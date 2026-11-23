@@ -1,8 +1,8 @@
 [
   {
-    "what": "offers the option Stage",
+    "what": "offers the options Amount and Created at",
     "responses": [
-      "{\"clarification\":{\"question\":\"Which column is a person?\",\"options\":[\"Owner\",\"Name\",\"Stage\"]}}"
+      "{\"clarification\":{\"question\":\"Which column is a person?\",\"options\":[\"Owner\",\"Amount\",\"Created at\"]}}"
     ]
   }
 ]

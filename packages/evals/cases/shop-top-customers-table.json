@@ -164,6 +164,76 @@
             ],
             "anyColumnOrder": true
           }
+        ],
+        [
+          {
+            "type": "assumptions_include",
+            "pattern": "pending"
+          },
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                "Customer 17",
+                817.5
+              ],
+              [
+                "Customer 50",
+                807.5
+              ],
+              [
+                "Customer 46",
+                760
+              ],
+              [
+                "Customer 30",
+                740
+              ],
+              [
+                "Customer 49",
+                725
+              ]
+            ]
+          }
+        ],
+        [
+          {
+            "type": "assumptions_include",
+            "pattern": "pending"
+          },
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                17,
+                "Customer 17",
+                817.5
+              ],
+              [
+                50,
+                "Customer 50",
+                807.5
+              ],
+              [
+                46,
+                "Customer 46",
+                760
+              ],
+              [
+                30,
+                "Customer 30",
+                740
+              ],
+              [
+                49,
+                "Customer 49",
+                725
+              ]
+            ],
+            "anyColumnOrder": true
+          }
         ]
       ]
     }

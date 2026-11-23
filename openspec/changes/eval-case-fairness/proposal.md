@@ -27,6 +27,12 @@ The owner approved fixing all of it, together with four guards that keep it from
 - The status of a shop order used `g % 4`, as the region did, so all EU orders were cancelled and all APAC orders shipped. The seed now mixes the statuses, and a model that leaves cancelled orders out (a reasonable reading of revenue) is accepted by `shop-revenue-by-region`, `shop-eu-revenue-filter`, `shop-segment-category-matrix`, `shop-revenue-by-category` and `shop-top-customers-table`, if it says so.
 - `shop-top-customers-table` grouped only by name; grouping by id and name is correct, so both are accepted.
 
+**The full baseline (on 4002806c)** found, besides model misses, three case or harness faults, fixed before the baseline is accepted:
+
+- `chat-person-means-owner` allowed only owner, name and email; Sonnet's reasonable options with source and stage failed it 0 of 5.
+- `shop-eu-revenue-filter` and four sibling cases lacked the reading paid and shipped only (pending and cancelled left out), which Sonnet used.
+- `result_values`, `result_row_count` and `result_scalar` judged only the first widget of the component, which failed Opus's three-widget answer to `shop-segment-category-matrix`.
+
 ## What Changes
 
 All of it is in `packages/evals`: cases, two scripted answers, checks, tests and harness. No product package changes. The spec delta lists every case, value, rule and lint.
@@ -95,6 +101,9 @@ Prompt-contract gaps. Each needs its own change to `packages/model` and a measur
 - **Wrong answers that fail for an unintended reason (follow-up).** A known wrong answer may fail on a check other than the one it is meant to test; the guard only requires that it fails.
 
 The `options_among` values of `infra-average-value-per-host`, `chat-average-value-asks` and `chat-join-add-widget` are widened because the billed Haiku run 5 of prompt-diet refused reasonable options ("All three, shown separately per host", "Order amount (orders)").
+
+- **Provider errors counted as failures.** A run that ends only in `provider_timeout` or another `provider_*` issue is reported as `failed`, as "Eval runner" says (a provider failure makes the `status` check fail and the run does not throw). Reporting such runs as `error` and leaving them out of the pass rate conflicts with that text and needs the owner's decision (Haiku `crm-leads-per-week`, 4/5, baseline on 4002806c).
+- **The grouping gap.** `shop-customer-order-totals` grouped by name (Haiku 2/5, Opus 1/5), and the assumption "orders without a customer are not listed" is false because the joins are LEFT; both go to a new prompt change.
 
 Left as they are, by judgement:
 

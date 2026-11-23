@@ -44,3 +44,45 @@ describe("the shape of a case", () => {
     for (const c of evalCases) expect(() => checkShape(c), c.id).not.toThrow();
   });
 });
+
+describe("result checks over several widgets of the named component", () => {
+  const widget = (id: string, component: string) => ({ ...EXAMPLE_DASHBOARD.widgets[0]!, id, component, props: { columns: [] } }) as unknown as Dashboard["widgets"][number];
+  const run = async (check: Record<string, unknown>, rowsOf: Record<string, unknown[][]>, order: string[]) => {
+    const outcome: EvalOutcome = { status: "ok", dashboard: { ...EXAMPLE_DASHBOARD, widgets: order.map((id) => widget(id, "BarChart")) } };
+    const execute = async (w: Dashboard["widgets"][number]) => {
+      const rows = rowsOf[w.id]!;
+      return { columns: (rows[0] ?? []).map((_, i) => ({ alias: `c${i}` })), rows: rows.map((r) => Object.fromEntries(r.map((v, i) => [`c${i}`, v]))) };
+    };
+    return evaluateCheck(check as never, outcome, { execute });
+  };
+  const rows = { a: [["x", 1]], b: [["y", 2]] };
+  it("passes when the second widget holds, in either order", async () => {
+    expect((await run({ type: "result_values", component: "BarChart", values: [["y", 2]] }, rows, ["a", "b"])).status).toBe("passed");
+    expect((await run({ type: "result_values", component: "BarChart", values: [["y", 2]] }, rows, ["b", "a"])).status).toBe("passed");
+    expect((await run({ type: "result_scalar", component: "BarChart", value: 2 }, { a: [[1]], b: [[2]] }, ["a", "b"])).status).toBe("passed");
+    expect((await run({ type: "result_row_count", component: "BarChart", min: 1, max: 1 }, { a: [["x", 1], ["z", 3]], b: [["y", 2]] }, ["a", "b"])).status).toBe("passed");
+  });
+  it("fails with 'no <component> widget' when the dashboard has none of the component", async () => {
+    for (const check of [{ type: "result_values", component: "DataTable", values: [["y", 2]] }, { type: "result_scalar", component: "DataTable", value: 2 }]) {
+      const r = await run(check, { a: [[1]], b: [[2]] }, ["a", "b"]);
+      expect(r.status).toBe("failed");
+      expect(r.detail).toBe("no DataTable widget");
+    }
+  });
+  it("fails when two widgets are both wrong, with the detail of the first, for result_values and result_row_count", async () => {
+    const values = await run({ type: "result_values", component: "BarChart", values: [["z", 9]] }, rows, ["a", "b"]);
+    expect(values.status).toBe("failed");
+    expect(values.detail).toBe("the rows differ from the expected values");
+    const wrongCount = { a: [["x", 1], ["y", 2], ["z", 3]], b: [["y", 2]] };
+    const count = await run({ type: "result_row_count", component: "BarChart", min: 2, max: 2 }, wrongCount, ["a", "b"].reverse());
+    expect(count.status).toBe("failed");
+    expect(count.detail).toBe("1 rows, expected 2 to 2"); // the first widget in order is b
+    const first = await run({ type: "result_row_count", component: "BarChart", min: 5, max: 5 }, wrongCount, ["a", "b"]);
+    expect(first.detail).toBe("3 rows, expected 5 to 5");
+  });
+  it("fails when none holds, and reports the detail of the first widget", async () => {
+    const r = await run({ type: "result_scalar", component: "BarChart", value: 9 }, { a: [[1]], b: [[2]] }, ["a", "b"]);
+    expect(r.status).toBe("failed");
+    expect(r.detail).toContain("the first value is 1");
+  });
+});
