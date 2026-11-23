@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Prompt diet (`prompt-diet`)
+
+- **Changed:** the system prompts of every kind are shorter with the same rules (generate and edit 23 % to 27 %, the chat about 20 % to 26 %; the chat keeps the decision lines of before word for word): repeated rules said once, overlapping lines merged, examples shortened. The prompt budget stays 24 500 characters, so the schema gets more room (the tightest `shop` chat case has about 4 400 characters to spare instead of 460).
+- **Changed:** the catalog text sent to the model is more compact (2 922 characters instead of 4 563): no `variants:` line, size and data on one line, enums as `a|b|c`, shorter usage notes, also in `catalog.v2.json`.
+- **Changed:** new prompt ids `generate@47` to `@54` and `chat@45` to `@52` (`docs/model.md`, "Prompt versions"); older ids are never built again.
+
 ### Filter rule and case fixes (`filter-rule-and-case-fixes`)
 
 - **Changed:** a request that asks for a measure or a widget together with a filter on a column of more than 50 values is built (no Filter, an assumption says why); only a request for nothing but such a filter gets a question. New prompt ids where a question is allowed: `generate@23` to `@26`, `chat@21` to `@24`.
