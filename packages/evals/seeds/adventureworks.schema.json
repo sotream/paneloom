@@ -2147,12 +2147,6 @@
       "type": "text",
       "nativeType": "public.\"Name\"",
       "nullable": false,
-      "values": [
-       "David",
-       "Jill",
-       "John Smith",
-       "Laura Norman"
-      ],
       "distinct": 4
      },
      {
