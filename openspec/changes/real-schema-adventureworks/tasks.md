@@ -71,7 +71,7 @@ Implementation starts only after the owner approves this change.
 
 ## 6. The lead: measurement (billed, only with the owner's approval)
 
-- [ ] 6.1 Runs, all with `GENERATE_ATTEMPTS=1`, `--execute` through the loader and `--debug-raw` (the raw file is not committed):
+- [x] 6.1 Runs, all with `GENERATE_ATTEMPTS=1`, `--execute` through the loader and `--debug-raw` (the raw file is not committed):
   1. **Smoke**: `--case aw-order-count-smoke --repeat 1` on `claude-haiku-5-5`. It must pass, or its failure must be a model miss and not a loader, harness or case bug, before anything else runs.
   2. **Haiku**: `--dataset adventureworks --repeat 5`.
   3. **Sonnet** and **Opus**: the same on `claude-sonnet-5-5` and `claude-opus-5-5`, unless step 2 shows a loader or harness failure (fixed first). There is no pass-rate gate.
@@ -93,7 +93,7 @@ Implementation starts only after the owner approves this change.
   - The lead stops and reports when the total reaches 32 USD. Nothing goes above 35 USD.
   - There is no rerun to improve a number.
   - If this change's own runs pass 6 USD (the estimate plus 70 %), the lead stops: something loops or the estimate is wrong.
-- [ ] 6.2 `docs/eval-runs/real-schema-adventureworks/README.md` and the reports:
+- [x] 6.2 `docs/eval-runs/real-schema-adventureworks/README.md` and the reports:
   - the pass rates by case and model, and the spend table;
   - `selection.via` per case;
   - which path `aw-headcount-by-department` took (view or tables, read from the raw answers);
