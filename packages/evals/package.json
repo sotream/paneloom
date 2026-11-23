@@ -12,7 +12,9 @@
     "test": "vitest run --passWithNoTests",
     "test:integration": "node scripts/run-integration.mjs",
     "build": "tsc -p tsconfig.build.json",
-    "gen:seeds": "node scripts/gen-seeds.mjs"
+    "gen:seeds": "node scripts/gen-seeds.mjs",
+    "test:aw": "node scripts/adventureworks.mjs -- vitest run -c vitest.aw.config.ts",
+    "gen:adventureworks": "PANELOOM_AW_WRITE=1 node scripts/adventureworks.mjs -- vitest run -c vitest.aw.config.ts -t \"the static schema\""
   },
   "dependencies": {
     "@paneloom/catalog": "workspace:*",

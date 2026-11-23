@@ -6,11 +6,12 @@ import { seedSchemas } from "./schemas.js";
 export type Check = { type: string; [key: string]: unknown };
 export const categories = ["kpi", "trend", "comparison", "table", "filters", "mixed_quantities", "ambiguous", "unanswerable", "messy", "injection", "chat"] as const;
 export type Category = (typeof categories)[number];
-export const datasets = ["crm", "infra", "helpdesk", "shop", "erp", "enterprise"] as const;
+export const datasets = ["crm", "infra", "helpdesk", "shop", "erp", "enterprise", "adventureworks"] as const;
 export type Dataset = (typeof datasets)[number];
-export type Tier = "simple" | "medium" | "heavy";
-/** The schema tier of a dataset: `simple` fits the prompt budget, `medium` and `heavy` run table selection. */
-export const tierOf = (dataset: Dataset): Tier => (dataset === "erp" ? "medium" : dataset === "enterprise" ? "heavy" : "simple");
+export type Tier = "simple" | "medium" | "heavy" | "real";
+export const tiers = ["simple", "medium", "heavy", "real"] as const satisfies readonly Tier[];
+/** The schema tier of a dataset: `simple` fits the prompt budget; `medium`, `heavy` (generated) and `real` (AdventureWorks, downloaded) run table selection. */
+export const tierOf = (dataset: Dataset): Tier => (dataset === "erp" ? "medium" : dataset === "enterprise" ? "heavy" : dataset === "adventureworks" ? "real" : "simple");
 /**
  * A chat case is one turn of the assistant panel: the `prompt` is the message, `chat.dashboard` the dashboard it is sent on (the source is the
  * case's dataset), `chat.widgetId` the selected widget and `chat.history` the earlier turns. Its outcome is judged by the chat checks.
@@ -43,6 +44,9 @@ export const caseIds = [
   // the medium and heavy tiers: table selection runs for these (generated seeds)
   "erp-open-work-orders", "erp-spend-by-supplier-country", "erp-stock-by-warehouse", "erp-chat-add-work-orders", "erp-unanswerable-satisfaction", "erp-fallback-filter",
   "ent-web-orders-per-month", "ent-shipments-by-carrier", "ent-overtime-by-department", "ent-chat-add-tickets-by-priority", "ent-view-account-revenue", "ent-unanswerable-carbon", "ent-fallback-timeout",
+  // the real tier: AdventureWorks, downloaded at test time (scripts/adventureworks.mjs); offline the cases read seeds/adventureworks.schema.json
+  "aw-order-count-smoke", "aw-revenue-by-territory", "aw-top-subcategories-units", "aw-units-by-category-too-deep", "aw-headcount-by-department", "aw-avg-list-price-by-product-line",
+  "aw-orders-by-status-ambiguous", "aw-unanswerable-web-traffic", "aw-chat-add-scrap-by-reason", "aw-top-vendors-by-spend", "aw-online-orders-per-month-2024", "aw-inventory-by-location",
 ] as const;
 
 export const checkTypes = [

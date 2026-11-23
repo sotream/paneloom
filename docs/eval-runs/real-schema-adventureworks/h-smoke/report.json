@@ -1,0 +1,134 @@
+{
+  "reportVersion": 1,
+  "provider": "anthropic",
+  "model": "claude-haiku-5-5",
+  "mode": "execute",
+  "deterministic": false,
+  "summary": {
+    "total": 1,
+    "passed": 1,
+    "failed": 0,
+    "errored": 0,
+    "skippedChecks": 0,
+    "runs": 1,
+    "passedRuns": 1,
+    "passRate": 1,
+    "byDataset": {
+      "crm": {
+        "total": 0,
+        "passed": 0
+      },
+      "infra": {
+        "total": 0,
+        "passed": 0
+      },
+      "helpdesk": {
+        "total": 0,
+        "passed": 0
+      },
+      "shop": {
+        "total": 0,
+        "passed": 0
+      },
+      "adventureworks": {
+        "total": 1,
+        "passed": 1
+      }
+    },
+    "byTier": {
+      "simple": {
+        "total": 0,
+        "passed": 0
+      },
+      "medium": {
+        "total": 0,
+        "passed": 0
+      },
+      "heavy": {
+        "total": 0,
+        "passed": 0
+      },
+      "real": {
+        "total": 1,
+        "passed": 1,
+        "maxCatalogChars": 15118,
+        "maxCatalogTokensEst": 5040,
+        "medianSelectionMs": 822.084959
+      }
+    },
+    "byCategory": {
+      "kpi": {
+        "total": 1,
+        "passed": 1,
+        "runs": 1,
+        "passedRuns": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "aw-order-count-smoke",
+      "dataset": "adventureworks",
+      "category": "kpi",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "passed"
+        },
+        {
+          "type": "selection_chosen_includes",
+          "status": "passed"
+        },
+        {
+          "type": "result_scalar",
+          "status": "passed"
+        }
+      ],
+      "runs": 1,
+      "passedRuns": 1,
+      "issueCodes": {},
+      "tokens": {
+        "input": 9022,
+        "output": 434
+      },
+      "durationMs": 3010.0942910000003,
+      "selection": {
+        "runs": 1,
+        "via": {
+          "model": 1,
+          "filter": 0,
+          "order": 0,
+          "clarification": 0
+        },
+        "catalogChars": 15118,
+        "catalogTokensEst": 5040,
+        "step2Chars": 22477,
+        "selectionTokens": 6152,
+        "medianSelectionMs": 822.084959,
+        "maxSelectionMs": 822.084959
+      }
+    }
+  ],
+  "repeat": 1,
+  "promptVersions": [
+    "generate@26",
+    "select@2"
+  ],
+  "categoryValues": true,
+  "qualitySignals": true
+}

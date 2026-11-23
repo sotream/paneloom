@@ -19,8 +19,8 @@ const FIELDS = ["unique", "duplicates", "hasNegative", "hasZero"];
 const tmp = () => mkdtempSync(join(tmpdir(), "pa-eval-sqs-"));
 
 describe("seedSignals", () => {
-  it("has the six seeds, each with rows and columns", () => {
-    expect(Object.keys(seedSignals).sort()).toEqual(["crm", "enterprise", "erp", "helpdesk", "infra", "shop"]);
+  it("has the seven seeds, each with rows and columns", () => {
+    expect(Object.keys(seedSignals).sort()).toEqual(["adventureworks", "crm", "enterprise", "erp", "helpdesk", "infra", "shop"]);
     for (const d of Object.values(seedSignals)) {
       expect(Object.keys(d).sort()).toEqual(["columns", "rows"]);
       for (const n of Object.values(d.rows)) expect(Number.isInteger(n) && n >= 0 && n <= 100000).toBe(true);

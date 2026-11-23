@@ -1,0 +1,115 @@
+{
+  "reportVersion": 1,
+  "provider": "anthropic",
+  "model": "claude-haiku-5-5",
+  "mode": "execute",
+  "deterministic": false,
+  "summary": {
+    "total": 1,
+    "passed": 1,
+    "failed": 0,
+    "errored": 0,
+    "skippedChecks": 0,
+    "runs": 5,
+    "passedRuns": 5,
+    "passRate": 1,
+    "byDataset": {
+      "crm": {
+        "total": 0,
+        "passed": 0
+      },
+      "infra": {
+        "total": 0,
+        "passed": 0
+      },
+      "helpdesk": {
+        "total": 0,
+        "passed": 0
+      },
+      "shop": {
+        "total": 0,
+        "passed": 0
+      },
+      "adventureworks": {
+        "total": 1,
+        "passed": 1
+      }
+    },
+    "byTier": {
+      "simple": {
+        "total": 0,
+        "passed": 0
+      },
+      "medium": {
+        "total": 0,
+        "passed": 0
+      },
+      "heavy": {
+        "total": 0,
+        "passed": 0
+      },
+      "real": {
+        "total": 1,
+        "passed": 1,
+        "maxCatalogChars": 15102,
+        "maxCatalogTokensEst": 5034,
+        "medianSelectionMs": 927.4307920000001
+      }
+    },
+    "byCategory": {
+      "ambiguous": {
+        "total": 1,
+        "passed": 1,
+        "runs": 5,
+        "passedRuns": 5
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "aw-orders-by-status-ambiguous",
+      "dataset": "adventureworks",
+      "category": "ambiguous",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "any_of",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 48504,
+        "output": 3810,
+        "cacheRead": 20160
+      },
+      "durationMs": 22187.849167,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 5,
+          "filter": 0,
+          "order": 0,
+          "clarification": 0
+        },
+        "catalogChars": 15102,
+        "catalogTokensEst": 5034,
+        "step2Chars": 24489,
+        "selectionTokens": 30775,
+        "medianSelectionMs": 927.4307920000001,
+        "maxSelectionMs": 1038.6535
+      }
+    }
+  ],
+  "repeat": 5,
+  "promptVersions": [
+    "generate@26",
+    "select@2"
+  ],
+  "categoryValues": true,
+  "qualitySignals": true
+}

@@ -1,0 +1,6 @@
+{
+  "responses": [
+    "{\"tables\":[\"workorder\",\"scrapreason\"]}",
+    "{\"outcome\":\"changes\",\"text\":\"Added the scrapped quantity by scrap reason.\",\"widgets\":[{\"id\":\"scrap-by-reason\",\"component\":\"BarChart\",\"props\":{\"title\":\"Scrapped quantity by scrap reason\"},\"query\":{\"source\":\"adventureworks\",\"table\":\"workorder\",\"joins\":[{\"table\":\"scrapreason\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"scrappedqty\",\"alias\":\"scrapped\"}],\"dimensions\":[{\"table\":\"scrapreason\",\"field\":\"name\",\"alias\":\"reason\"}],\"filters\":[{\"field\":\"scrapreasonid\",\"op\":\"is_not_null\"}],\"orderBy\":[{\"by\":\"scrapped\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":0,\"row\":2,\"w\":8,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"Work orders without a scrap reason are left out.\"]}]}"
+  ]
+}

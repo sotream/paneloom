@@ -1,0 +1,6 @@
+{
+  "responses": [
+    "{\"tables\":[\"productinventory\",\"location\"]}",
+    "{\"version\":2,\"title\":\"Inventory by location\",\"widgets\":[{\"id\":\"inventory-by-location\",\"component\":\"BarChart\",\"props\":{\"title\":\"Inventory quantity by location\"},\"query\":{\"source\":\"adventureworks\",\"table\":\"productinventory\",\"joins\":[{\"table\":\"location\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"quantity\",\"alias\":\"quantity\"}],\"dimensions\":[{\"table\":\"location\",\"field\":\"name\",\"alias\":\"location\"}],\"filters\":[],\"orderBy\":[{\"by\":\"quantity\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.9}]}"
+  ]
+}

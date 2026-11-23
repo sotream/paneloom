@@ -10,8 +10,8 @@ const clar = (options: string[]): EvalOutcome => ({ status: "clarification", cla
 const run = async (check: Record<string, unknown>, o: EvalOutcome) => (await evaluateCheck(check as never, o, {})).status;
 
 describe("case set", () => {
-  it("106 cases (filter-rule-and-case-fixes adds one), 93 in the simple tier, shop 16, categories unchanged in number", () => {
-    expect(evalCases).toHaveLength(106);
+  it("118 cases (filter-rule-and-case-fixes adds one, real-schema-adventureworks 12), 93 in the simple tier, shop 16, categories unchanged in number", () => {
+    expect(evalCases).toHaveLength(118);
     expect(evalCases.filter((c) => tierOf(c.dataset) === "simple")).toHaveLength(93);
     expect(evalCases.filter((c) => c.dataset === "shop")).toHaveLength(16);
   });
@@ -67,7 +67,7 @@ describe("offline", () => {
   });
   it("the whole set passes offline; simple tier 93 with no select@2 and no selection key", async () => {
     const r = (await runEvals({ cases: evalCases, provider: scriptedProviderForCase })) as Any;
-    expect(r.summary).toMatchObject({ total: 106, passed: 106 });
+    expect(r.summary).toMatchObject({ total: 118, passed: 118 });
     expect(r.summary.byTier.simple).toEqual({ total: 93, passed: 93 });
     expect(r.summary.byTier.heavy).toMatchObject({ total: 7, passed: 7 });
     for (const c of r.cases.filter((x: Any) => tierOf(byId(x.id).dataset) === "simple")) expect(c, c.id).not.toHaveProperty("selection");

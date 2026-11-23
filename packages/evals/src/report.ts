@@ -1,5 +1,5 @@
 import type { Category, Dataset, Tier } from "./cases.js";
-import { categories, tierOf } from "./cases.js";
+import { categories, tierOf, tiers } from "./cases.js";
 import type { CheckResult } from "./checks.js";
 
 export type CaseResult = {
@@ -55,8 +55,8 @@ export type EvalReport = {
     total: number; passed: number; failed: number; errored: number; skippedChecks: number; passRate: number;
     /** Runs over all cases (cases times repeat) and the runs that passed; `passRate` is passedRuns / runs. */
     runs: number; passedRuns: number;
-    byDataset: { crm: { total: number; passed: number }; infra: { total: number; passed: number }; helpdesk?: { total: number; passed: number }; shop?: { total: number; passed: number }; erp?: { total: number; passed: number }; enterprise?: { total: number; passed: number } };
-    /** Absent in older reports. `medium` and `heavy` also carry the largest selection catalog of their cases. */
+    byDataset: { crm: { total: number; passed: number }; infra: { total: number; passed: number }; helpdesk?: { total: number; passed: number }; shop?: { total: number; passed: number }; erp?: { total: number; passed: number }; enterprise?: { total: number; passed: number }; adventureworks?: { total: number; passed: number } };
+    /** Absent in older reports, and `real` is absent in reports before that tier (read as 0 of 0). `medium`, `heavy` and `real` also carry the largest selection catalog of their cases. */
     byTier?: Record<Tier, TierSummary>;
     byCategory?: Partial<Record<Category, { total: number; passed: number; runs: number; passedRuns: number }>>;
   };
@@ -79,8 +79,8 @@ export function summarize(cases: CaseResult[]): EvalReport["summary"] {
     runs: cases.reduce((a, c) => a + c.runs, 0),
     passedRuns: cases.reduce((a, c) => a + c.passedRuns, 0),
     passRate: runsTotal === 0 ? 0 : Math.round((cases.reduce((a, c) => a + c.passedRuns, 0) / runsTotal) * 10000) / 10000,
-    byDataset: { crm: by("crm"), infra: by("infra"), helpdesk: by("helpdesk"), shop: by("shop"), ...(by("erp").total > 0 && { erp: by("erp") }), ...(by("enterprise").total > 0 && { enterprise: by("enterprise") }) },
-    byTier: Object.fromEntries((["simple", "medium", "heavy"] as const).map((t) => {
+    byDataset: { crm: by("crm"), infra: by("infra"), helpdesk: by("helpdesk"), shop: by("shop"), ...(by("erp").total > 0 && { erp: by("erp") }), ...(by("enterprise").total > 0 && { enterprise: by("enterprise") }), ...(by("adventureworks").total > 0 && { adventureworks: by("adventureworks") }) },
+    byTier: Object.fromEntries(tiers.map((t) => {
       const of = cases.filter((c) => tierOf(c.dataset) === t);
       const sels = of.flatMap((c) => (c.selection ? [c.selection] : []));
       const ms = sels.flatMap((x) => (x.medianSelectionMs === undefined ? [] : [x.medianSelectionMs])).sort((a, b) => a - b);
@@ -111,7 +111,7 @@ export function toMarkdown(report: EvalReport): string {
     `Provider: ${report.provider} (${report.model})`,
     `Mode: ${report.mode}`,
     `Pass rate: ${percent(s.passRate)}% (${s.runs === s.total ? `${s.passed}/${s.total}` : `${s.passedRuns}/${s.runs} runs`})`,
-    ...(["simple", "medium", "heavy"] as const).flatMap((t) => {
+    ...tiers.flatMap((t) => {
       const r = s.byTier?.[t];
       return r && r.total > 0 ? [`Tier ${t}: ${r.passed}/${r.total}${r.maxCatalogChars === undefined ? "" : `, catalog up to ${r.maxCatalogChars} chars (~${r.maxCatalogTokensEst} tokens of 8192, the smallest local context the selection prompt must fit)`}`] : [];
     }),
