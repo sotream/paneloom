@@ -59,7 +59,7 @@ describe("offline", () => {
     }
     expect(r.promptVersions).not.toContain("select@2");
     // the prompts of a question-allowed turn carry the ids of prompt-diet (51 to 54, chat 49 to 52)
-    expect(r.promptVersions.some((v: string) => /^(generate@5[1-4]|chat@(49|5[0-2]))$/.test(v))).toBe(true);
+    expect(r.promptVersions.some((v: string) => /^(generate@(59|6[0-2])|chat@(5[7-9]|60))$/.test(v))).toBe(true);
   });
   it("the scripted answer of the chat case is a clarification with CPU, Memory and Disk, and the crm one names the missing customer", async () => {
     const r = (await runEvals({ cases: [byId("chat-average-value-asks")], provider: scriptedProviderForCase })) as Any;
