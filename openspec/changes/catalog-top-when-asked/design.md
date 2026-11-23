@@ -75,86 +75,29 @@ The tightest margins:
 
 On the schema budget: the tightest `simple` case had 4 456 characters to spare after `prompt-diet`, so it has about 4 437 now (at least 4 400). The largest `shop` chat prompt is about 20 063 characters (at most 20 100). The engineer measures both offline and pastes the numbers into the pull request.
 
-### 4. Measurement (the lead, billed)
+### 4. Measurement: the eval-case-fairness baseline
 
-**The cases.** The set is `aw-chat-add-scrap-by-reason` plus every case whose checks name `BarChart` or whose expected result has more than 10 rows. The list was found by scanning `packages/evals/cases/*.json`. `ent-fallback-timeout` is offline-only and is skipped with a real provider. That leaves 36 cases:
+The owner decided that this change gets no separate targeted run. It is measured by the full baseline of `eval-case-fairness` (its task 4.1): 118 cases on `claude-haiku-5-5`, `claude-sonnet-5-5` and `claude-opus-5-5`, `GENERATE_ATTEMPTS=1`, `--repeat 5`, `--execute`, `--debug-raw`. That baseline runs on `main` after this change lands, so it measures the new ids. Its cost is part of that baseline's estimate and cap; this change adds none.
 
-- **AdventureWorks, `--execute` through `scripts/adventureworks.mjs` (9):**
-  - `aw-chat-add-scrap-by-reason` (16 rows)
-  - `aw-headcount-by-department` (16 rows)
-  - `aw-inventory-by-location` (14 rows)
-  - `aw-online-orders-per-month-2024` (12 rows, LineChart)
-  - `aw-revenue-by-territory` (10 rows)
-  - `aw-avg-list-price-by-product-line`
-  - `aw-top-subcategories-units`
-  - `aw-top-vendors-by-spend`
-  - `aw-units-by-category-too-deep`
-- **`erp` and `enterprise`, `--execute` (5):**
-  - `erp-spend-by-supplier-country`
-  - `erp-stock-by-warehouse`
-  - `ent-overtime-by-department`
-  - `ent-shipments-by-carrier`
-  - `ent-view-account-revenue`
-- **`simple` tier, static as in the latest records (22):**
-  - `chat-add-first-message`
-  - `crm-filter-by-source`
-  - `crm-filter-by-stage-stays`
-  - `crm-funnel-by-stage`
-  - `crm-leads-by-source-and-stage` (24 rows)
-  - `crm-leads-per-week` (13 rows)
-  - `crm-won-amount-by-owner`
-  - `hd-subject-injection`
-  - `hd-tickets-by-channel`
-  - `hd-tickets-by-status`
-  - `infra-avg-cpu-by-host`
-  - `infra-avg-memory-by-cluster`
-  - `infra-filter-by-cluster`
-  - `infra-readings-per-cluster`
-  - `infra-top-3-cpu-hosts` (a count is named: the guard that `top` or `limit` 3 still holds)
-  - `shop-avg-customer-age-by-status`
-  - `shop-customer-order-totals` (61 rows)
-  - `shop-headcount-per-manager`
-  - `shop-relation-name-injection`
-  - `shop-revenue-by-category`
-  - `shop-revenue-by-region`
-  - `shop-segment-category-matrix` (21 rows)
+The cases that judge the new clause are in that set:
+- `aw-chat-add-scrap-by-reason`, the case the change is for;
+- every case whose checks name `BarChart` or whose expected result has more than 10 rows (35 more, found by scanning `packages/evals/cases/*.json`);
+- `infra-top-3-cpu-hosts` and the `aw-top-*` cases, where the request names a count and `top` or `limit` must still follow it.
 
-**Settings.** `--provider anthropic`, `GENERATE_ATTEMPTS=1`, `--repeat 5`, `--debug-raw`, defaults otherwise. The models are `claude-haiku-5-5`, then `claude-sonnet-5-5`, then `claude-opus-5-5`. Each model has three invocations:
-- the AdventureWorks set through `node packages/evals/scripts/adventureworks.mjs -- paneloom-eval run … --execute`;
-- the `erp` and `enterprise` set with `--execute` on a throwaway PostgreSQL bound to 127.0.0.1;
-- the `simple` set static.
+Because the baseline runs every case with `--execute`, a folded `top` shows in the `result_values` checks of every tier, the simple tier included.
 
-The simple tier stays static, so its records compare with the latest ones. A static run skips `result_values`, so a folded `top` shows there only through `limit_at_most`. The cases where a fold changes the result are the AdventureWorks, `erp` and `enterprise` ones.
-
-**Estimate.** Per-case tokens come from the latest records of the same cases:
-- simple: `prompt-diet/run2/*-s`;
-- `erp` and `enterprise`: `prompt-diet/run2/*-n`;
-- AdventureWorks: `real-schema-adventureworks/*-aw`.
-
-They are scaled to 5 runs and priced at the rates of `prompt-diet` (USD per million tokens, input / output / cache read: Haiku 0.10 / 0.50 / 0.01, Sonnet 2 / 10 / 0.10, Opus 4 / 20 / 0.20):
-
-| Model | Input | Output | Cache read | USD |
-| --- | ---: | ---: | ---: | ---: |
-| Haiku 5.5 | 0.74 M | 0.16 M | 0.73 M | 0.16 |
-| Sonnet 5.5 | 0.70 M | 0.08 M | 0.70 M | 2.31 |
-| Opus 5.5 | 0.67 M | 0.08 M | 0.69 M | 4.40 |
-| **Total** | | | | **about 6.9 (6 to 8.5 with variance in output length)** |
-
-**Budget.** The shared cap is 55 USD and the run stops at 52. 28.84 USD is spent, so 23.16 USD is left before the stop line. After this run the total is about 35.7 USD. Run order: Haiku, Sonnet, Opus. The lead stops before any run whose estimate would pass 52 USD.
-
-**Acceptance.** This follows `eval-measurement`, rule 1 of "Accepting a prompt that only gets shorter", applied to this set, plus the gain that "Rule for changing the generate prompt" asks for:
+**Acceptance**, from `eval-measurement`:
 1. No case that passed 5 of 5 on a model in its latest committed record drops below 5 of 5 on that model. The tolerance of `compare` for one lost run does not apply.
-2. `aw-chat-add-scrap-by-reason` rises on Haiku and on Sonnet (from 0 of 5 and 2 of 5) and stays 5 of 5 on Opus.
-3. Every failed run is read from `--debug-raw`, and its root cause goes into the record. A miss caused by the new line needs a wording fix and a new targeted run, not a rerun.
-4. The record gives the token sums per model against the latest records.
+2. `aw-chat-add-scrap-by-reason` rises on Haiku and on Sonnet (from 0 of 5 and 2 of 5).
+3. Every failed run gets a root cause from `--debug-raw` in the record. A miss caused by the new clause needs a wording fix, with its own spec and a targeted run of the cases it affects, not a rerun.
 
 ## Risks / Trade-offs
 
 - **"Before Other" is shorter than "before the rest is folded into Other".** The fold is still named, and the chart behaviour is unchanged. The 400-character limit leaves no room for both.
 - **A named count could stop being honoured.** `infra-top-3-cpu-hosts` and `aw-top-*` are in the set to catch this.
-- **The static simple tier does not see a fold.** The cases that would show one are the execute-mode ones. A fold in a simple case would also have passed before this change, so nothing is lost.
-- **A targeted run, not a full one.** Only one clause of one usage note changes. Every case where a BarChart or a large result is judged is in the set. The other cases see 19 more characters in a part of the catalog that is not about their widget. The owner confirms this scope when approving the change (open question 1).
+- **Measured after the merge.** The change lands before its measurement. A drop found by the baseline is fixed by a follow-up change, as rule 3 of the acceptance says.
+- **Two changes in one baseline.** The baseline measures `eval-case-fairness` (fixed cases) and this text at once. Every miss gets a root cause, which says which of the two it traces to.
 
 ## Open Questions
 
-1. Does the owner accept a targeted run of these 36 cases, instead of a full run, as the record for this change?
+1. Closed: the owner accepts the full `eval-case-fairness` baseline as this change's measurement. No separate targeted run is made.

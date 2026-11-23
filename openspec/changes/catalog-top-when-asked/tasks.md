@@ -1,15 +1,15 @@
 Implementation starts only after the owner approves this change. The work comes in this order, each one commit on its own branch, squash merged:
 1. the implementer's pull request (sections 1 and 2);
 2. the tester's (section 3);
-3. the lead's record (section 4);
+3. the lead's reading of the baseline (section 4);
 4. the closing (section 5).
 
 Rules for every part:
 - No AI attribution in a commit or a pull request.
 - No real credential; test values only.
-- No billed model run by the implementer or the tester. Section 4 is the lead's, with the owner's approval.
+- No billed model run by the implementer or the tester. No billed run is part of this change: it is measured by the `eval-case-fairness` baseline (owner decision).
 - Prefix runs with `export PATH="$HOME/.nvm/versions/node/v26.13.1/bin:$PATH"`.
-- The prompt pull request is not merged before the owner accepts the record of section 4.
+- The prompt pull request may merge before the baseline; the baseline runs on `main` after it lands.
 
 ## 1. Catalog and model (implementer)
 
@@ -51,27 +51,16 @@ Rules for every part:
 
   Bring `tester-prompt-diet.test.ts` and the other `tester-*` files that pin the old note, the length or the ids to the new spec. After every run, check for orphaned `cli.js serve` processes under the worktree and kill them by PID.
 
-## 4. The lead: eval measurement (billed, only with the owner's approval)
+## 4. The lead: measurement by the eval-case-fairness baseline
 
-- [ ] 4.1 After the owner approves the spend, run the 36 cases of design decision 4 on the branch of sections 1 and 2, on `claude-haiku-5-5`, then `claude-sonnet-5-5`, then `claude-opus-5-5`. Settings: `--provider anthropic`, `GENERATE_ATTEMPTS=1`, `--repeat 5`, `--debug-raw`. Each model has three invocations, each with one `--case` per id:
-  - the 9 AdventureWorks cases with `--execute` through `node packages/evals/scripts/adventureworks.mjs -- paneloom-eval run …`;
-  - the 5 `erp` and `enterprise` cases with `--execute` on a throwaway PostgreSQL bound to 127.0.0.1 (`PANELOOM_EVAL_DATABASE_URL` in the environment only);
-  - the 22 `simple`-tier cases static.
-
-  `ent-fallback-timeout` is offline-only and is not selected. The estimate is about 6.9 USD (Haiku 0.16, Sonnet 2.31, Opus 4.40), with a range of 6 to 8.5. The shared cap is 55 USD, with a stop at 52; 28.84 is spent. Keep the running total from the `tokens` of each report, and stop before any run whose estimate would pass 52 USD, reporting what is done.
+- [ ] 4.1 No separate run. After this change lands, the full baseline of `eval-case-fairness` (its task 4.1: 118 cases, Haiku, Sonnet and Opus, `--repeat 5`, `--execute`, `--debug-raw`) measures it. Check that the baseline's reports carry the new ids (`generate@55` … `@62`, `chat@53` … `@60`). The cost is in that baseline's estimate; this change adds none.
 - [ ] 4.2 Acceptance, for the owner (`eval-measurement`; design decision 4):
   - no case that was 5 of 5 on a model in its latest committed record drops below 5 of 5 on it;
-  - `aw-chat-add-scrap-by-reason` rises on Haiku and Sonnet and stays 5 of 5 on Opus;
-  - every failed run has a root cause from `--debug-raw` in the record.
+  - `aw-chat-add-scrap-by-reason` rises on Haiku and Sonnet;
+  - every failed run has a root cause from `--debug-raw` in the record, saying whether it traces to this clause or to `eval-case-fairness`.
 
-  A miss caused by the new clause gets a wording fix in this change and a new targeted run, not a rerun.
-- [ ] 4.3 Commit `docs/eval-runs/catalog-top-when-asked/`. It holds:
-  - `report.json` and `report.md` per run, but not `debug-raw.jsonl`;
-  - the pass table against the latest records;
-  - the spend table and the token sums against the latest records;
-  - the root causes.
-
-  Keys never go in a file.
+  A miss caused by the new clause gets a wording fix in a follow-up change with a targeted run, not a rerun.
+- [ ] 4.3 In the baseline record (`docs/eval-runs/eval-case-fairness/`), add a short section for this change: `aw-chat-add-scrap-by-reason` against its earlier records, the BarChart and large-result cases against their latest records, and the root causes of their misses. Keys never go in a file.
 
 ## 5. Closing
 
