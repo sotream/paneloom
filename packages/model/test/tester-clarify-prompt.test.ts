@@ -27,6 +27,7 @@ const VIEW = '- A table of "kind" "view" is a stored query: when a view holds ev
 const TABLE = [
   '- A delta column shows the change of its field against "previous" (an alias that needs no column of its own), not the value; its alias gets no second, plain column.',
   '- A list of records (a DataTable with no measure, a dimension per column) shows a date as stored, with no "bucket": a bucket groups rows by period for counts and totals, not to show when one record happened.',
+  '- A table per person or item groups by its id and shows its name beside it, as two can share a name: cost per patient has patient_id and name.',
   '- Example from another domain: "the ten latest loans with title and date" has the dimensions title and loaned_at (no bucket), ordered by loaned_at desc, limit 10; "late days against the average late days, per branch" has one delta column (field late_days, "previous" avg_late_days) and no other column late_days.',
 ];
 const ALL = [SIZE, CHAT_SHAPE, CHAT_SIZE, ...ASK, VIEW, ...TABLE];
@@ -60,8 +61,8 @@ const ASKING = ["generate", "edit", "chat"];
 
 describe("ids and version tables", () => {
   const T: [string, number[]][] = [
-    ["promptVersions", [55, 53]], ["joinPromptVersions", [56, 54]], ["signalPromptVersions", [57, 55]], ["signalJoinPromptVersions", [58, 56]],
-    ["clarifyPromptVersions", [59, 57]], ["clarifyJoinPromptVersions", [60, 58]], ["clarifySignalPromptVersions", [61, 59]], ["clarifySignalJoinPromptVersions", [62, 60]],
+    ["promptVersions", [63, 61]], ["joinPromptVersions", [64, 62]], ["signalPromptVersions", [65, 63]], ["signalJoinPromptVersions", [66, 64]],
+    ["clarifyPromptVersions", [67, 65]], ["clarifyJoinPromptVersions", [68, 66]], ["clarifySignalPromptVersions", [69, 67]], ["clarifySignalJoinPromptVersions", [70, 68]],
   ];
   it.each(T)("%s", (name, [g, c]) => {
     expect(M[name]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c });
@@ -69,11 +70,11 @@ describe("ids and version tables", () => {
   it.each(FAMILIES)("%s family: ids with 0, 1 and 2 earlier clarifications", (_n, schema, fam) => {
     for (const prior of [0, 1]) {
       const b = kinds.map((k) => build(k, schema, prior));
-      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${59 + fam - (isChat(k) ? 2 : 0)}`));
+      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${67 + fam - (isChat(k) ? 2 : 0)}`));
       expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
     }
     const none = kinds.map((k) => build(k, schema, 2));
-    expect(none.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${55 + fam - (isChat(k) ? 2 : 0)}`));
+    expect(none.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${63 + fam - (isChat(k) ? 2 : 0)}`));
     expect(none.every((x) => x.clarificationAllowed === false)).toBe(true);
   });
   it("ids 11 to 14 (chat 9 to 12) are never built", () => {
@@ -129,7 +130,7 @@ describe("the lines, word for word and in place", () => {
         expect(L[vi + 1]).toBe(VIEW);
         const fi = L.findIndex((x) => x.startsWith('- A "select" or "multiselect" Filter'));
         expect(fi).toBeGreaterThan(-1);
-        expect(L.slice(fi + 1, fi + 4)).toEqual(TABLE);
+        expect(L.slice(fi + 1, fi + 1 + TABLE.length)).toEqual(TABLE);
         for (const l of [VIEW, ...TABLE]) expect(count(L, l)).toBe(1);
       }
     });
