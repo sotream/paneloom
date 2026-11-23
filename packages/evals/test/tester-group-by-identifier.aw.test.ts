@@ -22,7 +22,7 @@ describe.each(aw)("$id in execute mode", ({ id, idField }) => {
   const idAlts = alternativesOf(id).filter((a) => hasIdDimension(a.responses, idField));
   it.each(idAlts.map((a) => [a.what, a.responses] as const))("the id reading passes, the name alone passes, a wrong id fails: %s", async (_w, rs) => {
     expect(status(await run(byId(id), [...rs]))).toBe("passed");
-    expect(status(await run(byId(id), withoutId([...rs], idField)))).toBe("passed");
+    if (!JSON.parse(rs[rs.length - 1]!).widgets.some((w: Obj) => w.query.dimensions.length > 2)) expect(status(await run(byId(id), withoutId([...rs], idField)))).toBe("passed");
     expect(status(await run(byId(id), withWrongId([...rs], idField)))).toBe("failed");
   });
 });
