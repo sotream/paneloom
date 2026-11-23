@@ -1,12 +1,13 @@
 // Black-box tests of group-by-identifier on AdventureWorks, execute mode. Runs through `pnpm --filter @paneloom/evals test:aw`.
 import { describe, expect, it } from "vitest";
-import { checkExpectedSql, checkKnownAnswers, runEvals, scriptedProviderFromResponses, type EvalCase } from "../src/index.js";
+import { createScriptedProvider } from "@paneloom/model";
+import { checkExpectedSql, checkKnownAnswers, runEvals, type EvalCase } from "../src/index.js";
 import { alternativesOf, byId, CASES, hasIdDimension, scriptedOf, withoutId, withWrongId, wrongOf, type Obj } from "./tester-group-by-identifier-shared.js";
 
 const url = process.env["PANELOOM_EVAL_DATABASE_URL"] ?? "";
 const aw = CASES.filter((c) => c.dataset === "adventureworks");
 const run = async (c: EvalCase, responses: string[]) => {
-  const rep = (await runEvals({ cases: [c], provider: () => scriptedProviderFromResponses(responses as never), mode: "execute", databaseUrl: url } as never)) as unknown as { cases: Obj[] };
+  const rep = (await runEvals({ cases: [c], provider: () => createScriptedProvider({ responses: responses as never, onExhausted: "repeat-last" }), mode: "execute", databaseUrl: url } as never)) as unknown as { cases: Obj[] };
   return rep.cases[0]!;
 };
 const status = (r: Obj) => r.status ?? r.outcome ?? r.result;
