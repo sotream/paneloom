@@ -1,0 +1,9 @@
+[
+  {
+    "what": "by id and name",
+    "responses": [
+      "{\"tables\":[\"salesorderdetail\",\"productsubcategory\"]}",
+      "{\"version\":2,\"title\":\"Top product subcategories\",\"widgets\":[{\"id\":\"top-subcategories\",\"component\":\"DataTable\",\"props\":{\"title\":\"Top 5 product subcategories by units sold\",\"columns\":[{\"field\":\"id\",\"label\":\"Id\",\"type\":\"number\",\"priority\":1},{\"field\":\"subcategory\",\"label\":\"Subcategory\",\"type\":\"text\",\"priority\":1},{\"field\":\"units\",\"label\":\"Units\",\"type\":\"number\",\"priority\":1}],\"sort\":{\"field\":\"units\",\"direction\":\"desc\"}},\"query\":{\"source\":\"adventureworks\",\"table\":\"salesorderdetail\",\"joins\":[{\"table\":\"specialofferproduct\"},{\"table\":\"product\",\"via\":\"FK_SpecialOfferProduct_Product_ProductID\"},{\"table\":\"productsubcategory\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"orderqty\",\"alias\":\"units\"}],\"dimensions\":[{\"table\":\"productsubcategory\",\"field\":\"productsubcategoryid\",\"alias\":\"id\"},{\"table\":\"productsubcategory\",\"field\":\"name\",\"alias\":\"subcategory\"}],\"filters\":[],\"orderBy\":[{\"by\":\"units\",\"dir\":\"desc\"}],\"limit\":5},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":5},\"confidence\":0.9}]}"
+    ]
+  }
+]

@@ -32,67 +32,153 @@
       ]
     },
     {
-      "type": "result_values",
-      "component": [
-        "BarChart",
-        "DataTable"
-      ],
-      "values": [
+      "type": "any_of",
+      "of": [
         [
-          "Subassembly",
-          95477
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "Subassembly",
+                95477
+              ],
+              [
+                "Miscellaneous Storage",
+                83173
+              ],
+              [
+                "Tool Crib",
+                72899
+              ],
+              [
+                "Final Assembly",
+                20419
+              ],
+              [
+                "Metal Storage",
+                20295
+              ],
+              [
+                "Finished Goods Storage",
+                17319
+              ],
+              [
+                "Frame Forming",
+                13584
+              ],
+              [
+                "Sheet Metal Racks",
+                5549
+              ],
+              [
+                "Frame Welding",
+                5165
+              ],
+              [
+                "Debur and Polish",
+                958
+              ],
+              [
+                "Paint",
+                508
+              ],
+              [
+                "Specialized Paint",
+                332
+              ],
+              [
+                "Paint Shop",
+                186
+              ],
+              [
+                "Paint Storage",
+                110
+              ]
+            ]
+          }
         ],
         [
-          "Miscellaneous Storage",
-          83173
-        ],
-        [
-          "Tool Crib",
-          72899
-        ],
-        [
-          "Final Assembly",
-          20419
-        ],
-        [
-          "Metal Storage",
-          20295
-        ],
-        [
-          "Finished Goods Storage",
-          17319
-        ],
-        [
-          "Frame Forming",
-          13584
-        ],
-        [
-          "Sheet Metal Racks",
-          5549
-        ],
-        [
-          "Frame Welding",
-          5165
-        ],
-        [
-          "Debur and Polish",
-          958
-        ],
-        [
-          "Paint",
-          508
-        ],
-        [
-          "Specialized Paint",
-          332
-        ],
-        [
-          "Paint Shop",
-          186
-        ],
-        [
-          "Paint Storage",
-          110
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                50,
+                "Subassembly",
+                95477
+              ],
+              [
+                6,
+                "Miscellaneous Storage",
+                83173
+              ],
+              [
+                1,
+                "Tool Crib",
+                72899
+              ],
+              [
+                60,
+                "Final Assembly",
+                20419
+              ],
+              [
+                5,
+                "Metal Storage",
+                20295
+              ],
+              [
+                7,
+                "Finished Goods Storage",
+                17319
+              ],
+              [
+                10,
+                "Frame Forming",
+                13584
+              ],
+              [
+                2,
+                "Sheet Metal Racks",
+                5549
+              ],
+              [
+                20,
+                "Frame Welding",
+                5165
+              ],
+              [
+                30,
+                "Debur and Polish",
+                958
+              ],
+              [
+                40,
+                "Paint",
+                508
+              ],
+              [
+                45,
+                "Specialized Paint",
+                332
+              ],
+              [
+                3,
+                "Paint Shop",
+                186
+              ],
+              [
+                4,
+                "Paint Storage",
+                110
+              ]
+            ],
+            "anyColumnOrder": true
+          }
         ]
       ]
     }

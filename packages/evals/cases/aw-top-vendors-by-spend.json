@@ -40,34 +40,76 @@
       ]
     },
     {
-      "type": "result_values",
-      "component": [
-        "BarChart",
-        "DataTable"
-      ],
-      "values": [
+      "type": "any_of",
+      "of": [
         [
-          "Superior Bicycles",
-          4555897.5
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "Superior Bicycles",
+                4555897.5
+              ],
+              [
+                "Professional Athletic Consultants",
+                3058774.95
+              ],
+              [
+                "Chicago City Saddles",
+                3029108.775
+              ],
+              [
+                "Jackson Authority",
+                2553243
+              ],
+              [
+                "Vision Cycles, Inc.",
+                2513742
+              ]
+            ],
+            "tolerance": 0.01
+          }
         ],
         [
-          "Professional Athletic Consultants",
-          3058774.95
-        ],
-        [
-          "Chicago City Saddles",
-          3029108.775
-        ],
-        [
-          "Jackson Authority",
-          2553243
-        ],
-        [
-          "Vision Cycles, Inc.",
-          2513742
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                1576,
+                "Superior Bicycles",
+                4555897.5
+              ],
+              [
+                1684,
+                "Professional Athletic Consultants",
+                3058774.95
+              ],
+              [
+                1696,
+                "Chicago City Saddles",
+                3029108.775
+              ],
+              [
+                1680,
+                "Jackson Authority",
+                2553243
+              ],
+              [
+                1578,
+                "Vision Cycles, Inc.",
+                2513742
+              ]
+            ],
+            "tolerance": 0.01,
+            "anyColumnOrder": true
+          }
         ]
-      ],
-      "tolerance": 0.01
+      ]
     }
   ]
 }

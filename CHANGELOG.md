@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Group by identifier (`group-by-identifier`)
+
+- **Changed:** a table per person or item is grouped by its id with the name beside it (one new line in every system message; charts are left out); the join line says that unmatched base rows stay as one empty group.
+- **Changed:** new prompt ids `generate@63` to `@70` and `chat@61` to `@68` (`docs/model.md`, "Prompt versions"); older ids are never built again. The size bounds move from 77 % to 78 % (`generate`, `repair`, `edit`, `edit-repair`) and from 80 % to 81 % (chat).
+- **Changed:** eight eval cases also accept the id beside the name, each with a hand-written SQL and a known answer.
+
 ### A real-schema eval tier (`real-schema-adventureworks`)
 
 - **Added:** the eval tier `real` with the dataset `adventureworks` (AdventureWorks for PostgreSQL, 89 relations) and 12 `aw-*` cases. The data is not committed: `packages/evals/scripts/adventureworks.mjs` downloads it pinned by sha256 into a throwaway container; offline the cases read `seeds/adventureworks.schema.json`. `pnpm --filter @paneloom/evals test:aw` checks the file and the expected numbers before a release; it is not part of the pull-request CI.

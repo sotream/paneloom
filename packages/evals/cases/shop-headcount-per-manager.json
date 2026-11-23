@@ -96,6 +96,69 @@
               ]
             ]
           }
+        ],
+        [
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                null,
+                null,
+                1
+              ],
+              [
+                2,
+                "Employee 02",
+                3
+              ],
+              [
+                1,
+                "Employee 01",
+                3
+              ],
+              [
+                4,
+                "Employee 04",
+                2
+              ],
+              [
+                3,
+                "Employee 03",
+                3
+              ]
+            ],
+            "anyColumnOrder": true
+          }
+        ],
+        [
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                2,
+                "Employee 02",
+                3
+              ],
+              [
+                1,
+                "Employee 01",
+                3
+              ],
+              [
+                4,
+                "Employee 04",
+                2
+              ],
+              [
+                3,
+                "Employee 03",
+                3
+              ]
+            ],
+            "anyColumnOrder": true
+          }
         ]
       ]
     }

@@ -32,27 +32,63 @@
       ]
     },
     {
-      "type": "result_values",
-      "component": [
-        "BarChart",
-        "DataTable"
-      ],
-      "values": [
+      "type": "any_of",
+      "of": [
         [
-          "North Hub",
-          80
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "North Hub",
+                80
+              ],
+              [
+                "East Hub",
+                40
+              ],
+              [
+                "South Hub",
+                50
+              ],
+              [
+                "West Hub",
+                30
+              ]
+            ]
+          }
         ],
         [
-          "East Hub",
-          40
-        ],
-        [
-          "South Hub",
-          50
-        ],
-        [
-          "West Hub",
-          30
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                1,
+                "North Hub",
+                80
+              ],
+              [
+                3,
+                "East Hub",
+                40
+              ],
+              [
+                2,
+                "South Hub",
+                50
+              ],
+              [
+                4,
+                "West Hub",
+                30
+              ]
+            ],
+            "anyColumnOrder": true
+          }
         ]
       ]
     }

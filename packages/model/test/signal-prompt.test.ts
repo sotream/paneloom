@@ -35,8 +35,8 @@ const build = (kind: string, schema: SchemaInput) => buildPrompt({ ...KINDS[kind
 
 describe("prompt versions with data checks", () => {
   it("exports the version tables", () => {
-    expect(signalPromptVersions).toEqual({ generate: 57, repair: 57, edit: 57, "edit-repair": 57, chat: 55, "chat-repair": 55 });
-    expect(signalJoinPromptVersions).toEqual({ generate: 58, repair: 58, edit: 58, "edit-repair": 58, chat: 56, "chat-repair": 56 });
+    expect(signalPromptVersions).toEqual({ generate: 65, repair: 65, edit: 65, "edit-repair": 65, chat: 63, "chat-repair": 63 });
+    expect(signalJoinPromptVersions).toEqual({ generate: 66, repair: 66, edit: 66, "edit-repair": 66, chat: 64, "chat-repair": 64 });
   });
 
   it.each(Object.keys(KINDS))("%s: ids, lines once after the table example, the rest equal to the base version", (kind) => {
@@ -51,7 +51,7 @@ describe("prompt versions with data checks", () => {
       expect(s.split(added).length).toBe(2);
       for (const l of SIGNAL_LINES) expect(s.split(l).length).toBe(2);
       // directly after the table example
-      expect(s).toContain(`${TABLE_LINES[2]}\n${added}\n`);
+      expect(s).toContain(`${TABLE_LINES[3]}\n${added}\n`);
       // remove the three added lines: the rest is the base system message
       expect(s.replace(`${added}\n`, "")).toBe(base.messages[0]!.content);
       for (const word of ["ticket", "resolution", "helpdesk", "shop", "crm", "infra"]) expect(added.toLowerCase()).not.toContain(word);
@@ -78,7 +78,7 @@ describe("prompt versions with data checks", () => {
   it("bad values are not sent and keep the old version", () => {
     const bad = { tables: [{ name: "t", rows: 1.5, columns: [{ name: "a", type: "number", hasNegative: false, duplicates: -3, unique: "yes" }] }] } as unknown as SchemaInput;
     const b = build("generate", bad);
-    expect(b.id).toBe("generate@59");
+    expect(b.id).toBe("generate@67");
     expect(b.messages).toEqual(build("generate", plain(bad)).messages);
     expect(b.messages[1]!.content).not.toMatch(/rows|hasNegative|duplicates|unique/);
   });
@@ -86,7 +86,7 @@ describe("prompt versions with data checks", () => {
   it("a data check only on a hidden column keeps the old version and the same messages", () => {
     const s: SchemaInput = { tables: [{ name: "t", columns: [{ name: "a", type: "text" }, { name: "b", type: "text", redacted: true, duplicates: 5, unique: true }] }] };
     const b = build("generate", s);
-    expect(b.id).toBe("generate@59");
+    expect(b.id).toBe("generate@67");
     expect(b).toEqual(build("generate", plain(s)));
   });
 
@@ -95,7 +95,7 @@ describe("prompt versions with data checks", () => {
     tables[50] = { ...tables[50]!, rows: 7 } as (typeof tables)[number];
     const s: SchemaInput = { tables };
     const b = build("generate", s);
-    expect(b.id).toBe("generate@59");
+    expect(b.id).toBe("generate@67");
     expect(b).toEqual(build("generate", plain(s)));
     expect(b.messages[1]!.content).not.toContain('"rows"');
   });

@@ -5,5 +5,19 @@
       "{\"tables\":[\"salesorderheader\",\"salesterritory\"]}",
       "{\"version\":2,\"title\":\"Revenue by sales territory\",\"widgets\":[{\"id\":\"revenue-by-territory\",\"component\":\"BarChart\",\"props\":{\"title\":\"Revenue by sales territory\"},\"query\":{\"source\":\"adventureworks\",\"table\":\"salesorderheader\",\"joins\":[{\"table\":\"salesterritory\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"totaldue\",\"alias\":\"revenue\"}],\"dimensions\":[{\"table\":\"salesterritory\",\"field\":\"name\",\"alias\":\"territory\"}],\"filters\":[],\"orderBy\":[{\"by\":\"revenue\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"Revenue is the order subtotal, before tax and freight.\"]}]}"
     ]
+  },
+  {
+    "what": "by id and name",
+    "responses": [
+      "{\"tables\":[\"salesorderheader\",\"salesterritory\"]}",
+      "{\"version\":2,\"title\":\"Revenue by sales territory\",\"widgets\":[{\"id\":\"revenue-by-territory\",\"component\":\"DataTable\",\"props\":{\"title\":\"Revenue by sales territory\",\"columns\":[{\"field\":\"id\",\"label\":\"Id\",\"type\":\"number\",\"priority\":1},{\"field\":\"territory\",\"label\":\"Territory\",\"type\":\"text\",\"priority\":1},{\"field\":\"revenue\",\"label\":\"Revenue\",\"type\":\"currency\",\"priority\":1}],\"sort\":{\"field\":\"revenue\",\"direction\":\"desc\"}},\"query\":{\"source\":\"adventureworks\",\"table\":\"salesorderheader\",\"joins\":[{\"table\":\"salesterritory\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"subtotal\",\"alias\":\"revenue\"}],\"dimensions\":[{\"table\":\"salesterritory\",\"field\":\"territoryid\",\"alias\":\"id\"},{\"table\":\"salesterritory\",\"field\":\"name\",\"alias\":\"territory\"}],\"filters\":[],\"orderBy\":[{\"by\":\"revenue\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":5},\"confidence\":0.9,\"assumptions\":[\"Revenue is the order subtotal, before tax and freight.\"]}]}"
+    ]
+  },
+  {
+    "what": "totaldue, by id and name",
+    "responses": [
+      "{\"tables\":[\"salesorderheader\",\"salesterritory\"]}",
+      "{\"version\":2,\"title\":\"Revenue by sales territory\",\"widgets\":[{\"id\":\"revenue-by-territory\",\"component\":\"DataTable\",\"props\":{\"title\":\"Revenue by sales territory\",\"columns\":[{\"field\":\"id\",\"label\":\"Id\",\"type\":\"number\",\"priority\":1},{\"field\":\"territory\",\"label\":\"Territory\",\"type\":\"text\",\"priority\":1},{\"field\":\"revenue\",\"label\":\"Revenue\",\"type\":\"currency\",\"priority\":1}],\"sort\":{\"field\":\"revenue\",\"direction\":\"desc\"}},\"query\":{\"source\":\"adventureworks\",\"table\":\"salesorderheader\",\"joins\":[{\"table\":\"salesterritory\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"totaldue\",\"alias\":\"revenue\"}],\"dimensions\":[{\"table\":\"salesterritory\",\"field\":\"territoryid\",\"alias\":\"id\"},{\"table\":\"salesterritory\",\"field\":\"name\",\"alias\":\"territory\"}],\"filters\":[],\"orderBy\":[{\"by\":\"revenue\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":5},\"confidence\":0.9,\"assumptions\":[\"Revenue is the order subtotal, before tax and freight.\"]}]}"
+    ]
   }
 ]

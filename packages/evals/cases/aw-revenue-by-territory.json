@@ -132,6 +132,126 @@
             ],
             "tolerance": 0.01
           }
+        ],
+        [
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                4,
+                "Southwest",
+                24184609.6011
+              ],
+              [
+                6,
+                "Canada",
+                16355770.4553
+              ],
+              [
+                1,
+                "Northwest",
+                16084942.5482
+              ],
+              [
+                9,
+                "Australia",
+                10655335.9598
+              ],
+              [
+                3,
+                "Central",
+                7909009.0062
+              ],
+              [
+                5,
+                "Southeast",
+                7879655.0731
+              ],
+              [
+                10,
+                "United Kingdom",
+                7670721.0356
+              ],
+              [
+                7,
+                "France",
+                7251555.6473
+              ],
+              [
+                2,
+                "Northeast",
+                6939374.4813
+              ],
+              [
+                8,
+                "Germany",
+                4915407.596
+              ]
+            ],
+            "tolerance": 0.01,
+            "anyColumnOrder": true
+          }
+        ],
+        [
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                4,
+                "Southwest",
+                27150594.59
+              ],
+              [
+                6,
+                "Canada",
+                18398929.19
+              ],
+              [
+                1,
+                "Northwest",
+                18061660.37
+              ],
+              [
+                9,
+                "Australia",
+                11814376.1
+              ],
+              [
+                3,
+                "Central",
+                8913299.25
+              ],
+              [
+                5,
+                "Southeast",
+                8884099.37
+              ],
+              [
+                10,
+                "United Kingdom",
+                8574048.71
+              ],
+              [
+                7,
+                "France",
+                8119749.35
+              ],
+              [
+                2,
+                "Northeast",
+                7820209.63
+              ],
+              [
+                8,
+                "Germany",
+                5479819.58
+              ]
+            ],
+            "tolerance": 0.01,
+            "anyColumnOrder": true
+          }
         ]
       ]
     }

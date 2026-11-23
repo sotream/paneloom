@@ -7,7 +7,7 @@ const entries = (rel: string) => JSON.parse(readFileSync(file(rel), "utf8")) as 
 
 /** The cases that the three changing requirements of eval-case-fairness name: each has a wrong file. The 11 cases that only gained a `rule` have none. */
 const WRONG = [
-  "shop-customer-order-totals", "shop-revenue-by-region", "shop-eu-revenue-filter", "shop-segment-category-matrix", "shop-headcount-per-manager", "shop-revenue-by-category",
+  "shop-customer-order-totals", "shop-revenue-by-region", "shop-eu-revenue-filter", "shop-segment-category-matrix", "shop-headcount-per-manager", "shop-revenue-by-category", "aw-top-vendors-by-spend",
   "crm-won-amount-by-owner", "crm-largest-deal", "crm-won-amount-per-month", "infra-max-memory", "infra-avg-memory-by-cluster", "infra-readings-per-cluster",
   "ent-web-orders-per-month", "erp-spend-by-supplier-country", "aw-units-by-category-too-deep", "hd-avg-resolution-time",
   "aw-online-orders-per-month-2024", "crm-direction-won-amount", "crm-owner-leaderboard", "crm-period-ambiguous-month", "crm-created-in-month", "erp-chat-add-work-orders", "hd-direction-open-tickets", "infra-direction-peak-cpu",
@@ -34,10 +34,10 @@ describe("the known-answer and SQL files of the cases", () => {
   });
   it("the in-code alternatives and view paths became entries: six of adventureworks, three views of enterprise", () => {
     const names = (id: string) => entries(`scripted/${id}.alternatives.json`).map((e) => e.what);
-    expect(names("aw-revenue-by-territory")).toEqual(["totaldue"]);
+    expect(names("aw-revenue-by-territory")).toEqual(["totaldue", "by id and name", "totaldue, by id and name"]);
     expect(names("aw-avg-list-price-by-product-line")).toEqual(["the null group kept", "list price above 0, null group kept"]);
     expect(names("aw-chat-add-scrap-by-reason")).toEqual(["the null group kept"]);
-    expect(names("aw-headcount-by-department")).toEqual(["the history table and department", "the history view with open rows"]);
+    expect(names("aw-headcount-by-department")).toEqual(["the history table and department", "the history view with open rows", "the history table and department, by id and name"]);
     expect(names("ent-shipments-by-carrier")).toEqual(["the view, by carrier code", "the view, by carrier name", "the base tables, by carrier name"]);
     expect(names("ent-web-orders-per-month")).toContain("the view of web orders");
   });
