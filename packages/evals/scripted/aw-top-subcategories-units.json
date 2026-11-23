@@ -1,0 +1,6 @@
+{
+  "responses": [
+    "{\"tables\":[\"salesorderdetail\",\"productsubcategory\"]}",
+    "{\"version\":2,\"title\":\"Top product subcategories\",\"widgets\":[{\"id\":\"top-subcategories\",\"component\":\"BarChart\",\"props\":{\"title\":\"Top 5 product subcategories by units sold\"},\"query\":{\"source\":\"adventureworks\",\"table\":\"salesorderdetail\",\"joins\":[{\"table\":\"specialofferproduct\"},{\"table\":\"product\",\"via\":\"FK_SpecialOfferProduct_Product_ProductID\"},{\"table\":\"productsubcategory\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"orderqty\",\"alias\":\"units\"}],\"dimensions\":[{\"table\":\"productsubcategory\",\"field\":\"name\",\"alias\":\"subcategory\"}],\"filters\":[],\"orderBy\":[{\"by\":\"units\",\"dir\":\"desc\"}],\"limit\":5},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.9}]}"
+  ]
+}

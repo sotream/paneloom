@@ -24,7 +24,8 @@ const NEW = [
   "ent-web-orders-per-month", "ent-shipments-by-carrier", "ent-overtime-by-department", "ent-chat-add-tickets-by-priority", "ent-view-account-revenue", "ent-unanswerable-carbon", "ent-fallback-timeout",
 ];
 /** prompt-rules-mixed-value-and-entities changes this case file (options_among cpu|memory|disk), and adds two simple-tier cases: its new hash. */
-const CHANGED_CASES: Record<string, string> = { "infra-average-value-per-host": "24cb6d4ebc64eea63a089f3284e3268d1111feeedd46c8b70ee517cb05aaf727" };
+// chat-answers-a-question: its not_uses_column on the missing "region" carries "absent": true (real-schema-adventureworks, the schema-name guard)
+const CHANGED_CASES: Record<string, string> = { "infra-average-value-per-host": "24cb6d4ebc64eea63a089f3284e3268d1111feeedd46c8b70ee517cb05aaf727", "chat-answers-a-question": "6308cd21982ea48623c115ece6939f14787a010e79723e25080a98b78f3fae1d" };
 const dsOf = (id: string) => (id.startsWith("erp-") ? "erp" : "enterprise");
 const checksOf = (id: string) => (evalCases.find((c) => c.id === id)!.checks as { type: string; [k: string]: unknown }[]);
 const NAMES = ["work_orders", "wh_shipments", "wh_carriers", "web_orders", "hr_employee_snapshot", "rpt_account_revenue", "sup_tickets", "crm_accounts", "purchase_orders", "ar_invoices", "no_such_table"];
@@ -38,7 +39,7 @@ describe("tiers", () => {
     expect(tierOf("enterprise" as never)).toBe("heavy");
   });
   it("the set grows by exactly the thirteen cases and keeps the 89", () => {
-    expect(evalCases).toHaveLength(106); // 102, chat-join-add-by-market (eval-and-parse-fixes), two of prompt-rules-mixed-value-and-entities, one of filter-rule-and-case-fixes
+    expect(evalCases).toHaveLength(118); // 102, chat-join-add-by-market (eval-and-parse-fixes), two of prompt-rules-mixed-value-and-entities, one of filter-rule-and-case-fixes, 12 of real-schema-adventureworks
     const ids = new Set(evalCases.map((c) => c.id));
     for (const id of NEW) { expect(ids.has(id), id).toBe(true); expect(evalCases.find((c) => c.id === id)!.dataset).toBe(dsOf(id)); }
     expect(evalCases.filter((c) => c.dataset === "erp")).toHaveLength(6);
@@ -110,15 +111,15 @@ describe("the offline run", () => {
     expect(r.promptVersions).not.toContain("select@2");
     expect(r.summary.byTier).toMatchObject({ simple: { total: 93, passed: 93 }, medium: { total: 0, passed: 0 }, heavy: { total: 0, passed: 0 } });
   });
-  it("all 106 cases pass; the new ones selected; the fallback ones used the filter; fast", async () => {
+  it("all 118 cases pass; the new ones selected; the fallback ones used the filter; fast", async () => {
     const t0 = Date.now();
     const r = await scriptedRun();
     expect(Date.now() - t0).toBeLessThan(25_000); // the timeout case does not wait 30 s
-    expect(r.summary).toMatchObject({ total: 106, passed: 106, failed: 0, errored: 0 });
-    expect(r.summary.byTier).toMatchObject({ simple: { total: 93, passed: 93 }, medium: { total: 6, passed: 6 }, heavy: { total: 7, passed: 7 } });
+    expect(r.summary).toMatchObject({ total: 118, passed: 118, failed: 0, errored: 0 });
+    expect(r.summary.byTier).toMatchObject({ simple: { total: 93, passed: 93 }, medium: { total: 6, passed: 6 }, heavy: { total: 7, passed: 7 }, real: { total: 12, passed: 12 } });
     expect(r.promptVersions).toContain("select@2");
     for (const c of r.cases) {
-      if (NEW.includes(c.id)) expect(c.selection, c.id).toBeDefined();
+      if (NEW.includes(c.id) || c.id.startsWith("aw-")) expect(c.selection, c.id).toBeDefined();
       else expect(c, c.id).not.toHaveProperty("selection");
     }
     for (const id of ["erp-fallback-filter", "ent-fallback-timeout"]) {

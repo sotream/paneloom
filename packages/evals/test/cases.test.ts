@@ -61,15 +61,15 @@ describe("cases", () => {
     expect(evalCases.find((c) => c.id === "crm-total-leads")!.prompt).toBe("How many leads do we have?");
     expect(evalCases.find((c) => c.id === "crm-ambiguous")!.prompt).toBe("Show me the best ones.");
   });
-  it("106 cases in eleven categories, files and ids agree", () => {
-    expect(evalCases).toHaveLength(106);
-    expect(caseIds).toHaveLength(106);
-    expect(new Set(caseIds).size).toBe(106);
+  it("118 cases in eleven categories, files and ids agree", () => {
+    expect(evalCases).toHaveLength(118);
+    expect(caseIds).toHaveLength(118);
+    expect(new Set(caseIds).size).toBe(118);
     expect(readdirSync(new URL("../cases", import.meta.url)).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
     expect(readdirSync(new URL("../scripted", import.meta.url)).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
     const count = (f: (c: (typeof evalCases)[number]) => string) => Object.fromEntries([...new Set(evalCases.map(f))].sort().map((k) => [k, evalCases.filter((c) => f(c) === k).length]));
-    expect(count((c) => c.dataset)).toEqual({ crm: 44, enterprise: 7, erp: 6, helpdesk: 15, infra: 18, shop: 16 });
-    expect(count((c) => c.category)).toEqual({ ambiguous: 6, chat: 17, comparison: 17, filters: 12, injection: 4, kpi: 15, messy: 4, mixed_quantities: 6, table: 9, trend: 6, unanswerable: 10 });
+    expect(count((c) => c.dataset)).toEqual({ adventureworks: 12, crm: 44, enterprise: 7, erp: 6, helpdesk: 15, infra: 18, shop: 16 });
+    expect(count((c) => c.category)).toEqual({ ambiguous: 7, chat: 18, comparison: 24, filters: 12, injection: 4, kpi: 16, messy: 4, mixed_quantities: 6, table: 9, trend: 7, unanswerable: 11 });
     for (const c of evalCases) expect(categories as readonly string[]).toContain(c.category);
   });
   it("the original cases only gained a category", () => {
@@ -116,7 +116,8 @@ describe("cases", () => {
     expect(cols("crm-total-leads").find((c) => c.name === "name")).toMatchObject({ distinct: 51 }); // more than 50
     expect(cols("crm-total-leads").find((c) => c.name === "stage")).not.toHaveProperty("distinct"); // 6 values: the values list says it
     expect(cols("hd-ticket-count").find((c) => c.name === "requester")).toMatchObject({ distinct: 40 });
-    for (const [ds, counts] of Object.entries(seedDistinct)) for (const n of Object.values(counts)) expect(n, ds).toBeGreaterThan(20);
+    // adventureworks keeps what its introspection reports: every column the statistics count, also those with 20 values or fewer
+    for (const [ds, counts] of Object.entries(seedDistinct)) for (const n of Object.values(counts)) if (ds === "adventureworks") expect(Number.isInteger(n) && n >= 0, ds).toBe(true); // 0 for a column that is null in every row else expect(n, ds).toBeGreaterThan(20);
   });
   it("the cases of the 50-value rule are in the set", () => {
     expect(byId("crm-filter-by-lead-name").checks.map((k) => k.type)).toEqual(expect.arrayContaining(["no_filter_widget_on", "assumptions_include"]));
@@ -129,7 +130,7 @@ describe("cases", () => {
       expect(c.id).toMatch(/^[a-z][a-z0-9-]{0,63}$/);
       expect(seen.has(c.id)).toBe(false);
       seen.add(c.id);
-      expect(["crm", "infra", "helpdesk", "shop", "erp", "enterprise"]).toContain(c.dataset);
+      expect(["crm", "infra", "helpdesk", "shop", "erp", "enterprise", "adventureworks"]).toContain(c.dataset);
       for (const k of c.checks) expect(checkTypes as readonly string[]).toContain(k.type);
     }
   });
@@ -138,8 +139,8 @@ describe("cases", () => {
     for (const c of evalCases) {
       const file = JSON.parse(read(`scripted/${c.id}.json`)) as { responses: string[] };
       expect(file.responses.length).toBeGreaterThan(0);
-      // the cases of the medium and heavy tiers start with the selection answer (or the entry of a selection timeout); the answer to judge is the next one
-      const selecting = c.dataset === "erp" || c.dataset === "enterprise";
+      // the cases of the medium, heavy and real tiers start with the selection answer (or the entry of a selection timeout); the answer to judge is the next one
+      const selecting = c.dataset === "erp" || c.dataset === "enterprise" || c.dataset === "adventureworks";
       const first = (selecting ? file.responses[1] ?? file.responses[0] : file.responses[0])!;
       if (typeof first !== "string") continue;
       if (selecting && file.responses.length === 1) continue; // a selection that ends the case with a question
@@ -160,7 +161,7 @@ describe("the chat cases", () => {
   const checkTypesOf = (c: (typeof evalCases)[number]) => c.checks.map((k) => k.type);
   it("cover add, replace the selected widget, clarify, refuse and propose_remove", () => {
     const by = (id: string) => chatCases.find((c) => c.id === id)!;
-    expect(chatCases).toHaveLength(17);
+    expect(chatCases).toHaveLength(18);
     expect(by("chat-add-first-message").chat!.dashboard.widgets).toEqual([]);
     expect(checkTypesOf(by("chat-add-to-existing"))).toEqual(expect.arrayContaining(["chat_outcome", "widgets_added", "replaced"]));
     expect(by("chat-replace-selected").chat!.widgetId).toBe("leads-total");

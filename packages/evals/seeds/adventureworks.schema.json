@@ -1,0 +1,7140 @@
+{
+ "pins": [
+  {
+   "file": "install.sql",
+   "url": "https://raw.githubusercontent.com/lorint/AdventureWorks-for-Postgres/b474991f0df1c4bf55ca4735eb0254ca0709eed2/install.sql",
+   "bytes": 194955,
+   "sha256": "27f71c99365aa5f44dba5d3b7ca092a654fcf50e6931c4dbe96ba2a13f8b7e0e"
+  },
+  {
+   "file": "AdventureWorks-oltp-install-script.zip",
+   "url": "https://github.com/microsoft/sql-server-samples/releases/download/adventureworks/AdventureWorks-oltp-install-script.zip",
+   "bytes": 17486641,
+   "sha256": "58962e94ea386ef7cd3d8a08211bfd42a79d9b81bdd68fd4b6b0051de6c5bd42"
+  }
+ ],
+ "schema": {
+  "namespace": "adventureworks",
+  "tables": [
+   {
+    "name": "address",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "addressid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 19614
+     },
+     {
+      "name": "addressline1",
+      "type": "text",
+      "nativeType": "character varying(60)",
+      "nullable": false,
+      "distinct": 13572
+     },
+     {
+      "name": "addressline2",
+      "type": "text",
+      "nativeType": "character varying(60)",
+      "nullable": true,
+      "distinct": 195
+     },
+     {
+      "name": "city",
+      "type": "text",
+      "nativeType": "character varying(30)",
+      "nullable": false,
+      "distinct": 575
+     },
+     {
+      "name": "stateprovinceid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 74
+     },
+     {
+      "name": "postalcode",
+      "type": "text",
+      "nativeType": "character varying(15)",
+      "nullable": false,
+      "distinct": 661
+     },
+     {
+      "name": "spatiallocation",
+      "type": "other",
+      "nativeType": "bytea",
+      "nullable": true
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 19614
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1280
+     }
+    ],
+    "rows": 19614
+   },
+   {
+    "name": "addresstype",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "addresstypeid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 6
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 6
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 6
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1
+     }
+    ],
+    "rows": 6
+   },
+   {
+    "name": "billofmaterials",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "billofmaterialsid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 2679,
+      "unique": true
+     },
+     {
+      "name": "productassemblyid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true,
+      "distinct": 238
+     },
+     {
+      "name": "componentid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 325
+     },
+     {
+      "name": "startdate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 19
+     },
+     {
+      "name": "enddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": true,
+      "distinct": 8
+     },
+     {
+      "name": "unitmeasurecode",
+      "type": "text",
+      "nativeType": "character(3)",
+      "nullable": false,
+      "values": [
+       "EA",
+       "IN",
+       "OZ"
+      ],
+      "distinct": 3
+     },
+     {
+      "name": "bomlevel",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 5,
+      "hasZero": true
+     },
+     {
+      "name": "perassemblyqty",
+      "type": "number",
+      "nativeType": "numeric(8,2)",
+      "nullable": false,
+      "distinct": 12
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 27
+     }
+    ],
+    "rows": 2679
+   },
+   {
+    "name": "businessentity",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 20777,
+      "unique": true
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 20777
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 20777
+     }
+    ],
+    "rows": 20777
+   },
+   {
+    "name": "businessentityaddress",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 19579
+     },
+     {
+      "name": "addressid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 19614
+     },
+     {
+      "name": "addresstypeid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 3
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 19614
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1127
+     }
+    ],
+    "rows": 19614
+   },
+   {
+    "name": "businessentitycontact",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 805
+     },
+     {
+      "name": "personid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 909
+     },
+     {
+      "name": "contacttypeid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 7
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 909
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 763
+     }
+    ],
+    "rows": 909
+   },
+   {
+    "name": "contacttype",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "contacttypeid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 20,
+      "unique": true
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 20
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1
+     }
+    ],
+    "rows": 20
+   },
+   {
+    "name": "countryregion",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "countryregioncode",
+      "type": "text",
+      "nativeType": "character varying(3)",
+      "nullable": false,
+      "distinct": 238,
+      "unique": true
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 238
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1
+     }
+    ],
+    "rows": 238
+   },
+   {
+    "name": "countryregioncurrency",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "countryregioncode",
+      "type": "text",
+      "nativeType": "character varying(3)",
+      "nullable": false,
+      "distinct": 96
+     },
+     {
+      "name": "currencycode",
+      "type": "text",
+      "nativeType": "character(3)",
+      "nullable": false,
+      "distinct": 97
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 2
+     }
+    ],
+    "rows": 109
+   },
+   {
+    "name": "creditcard",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "creditcardid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "redacted": true
+     },
+     {
+      "name": "cardtype",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": false,
+      "redacted": true
+     },
+     {
+      "name": "cardnumber",
+      "type": "text",
+      "nativeType": "character varying(25)",
+      "nullable": false,
+      "redacted": true
+     },
+     {
+      "name": "expmonth",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 12
+     },
+     {
+      "name": "expyear",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 4
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1279
+     }
+    ],
+    "rows": 19118
+   },
+   {
+    "name": "culture",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "cultureid",
+      "type": "text",
+      "nativeType": "character(6)",
+      "nullable": false,
+      "values": [
+       "",
+       "ar",
+       "en",
+       "es",
+       "fr",
+       "he",
+       "th",
+       "zh-cht"
+      ],
+      "distinct": 8,
+      "unique": true
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 8
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1
+     }
+    ],
+    "rows": 8
+   },
+   {
+    "name": "currency",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "currencycode",
+      "type": "text",
+      "nativeType": "character(3)",
+      "nullable": false,
+      "distinct": 105,
+      "unique": true
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 105
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1
+     }
+    ],
+    "rows": 105
+   },
+   {
+    "name": "currencyrate",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "currencyrateid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 13532,
+      "unique": true
+     },
+     {
+      "name": "currencyratedate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1097
+     },
+     {
+      "name": "fromcurrencycode",
+      "type": "text",
+      "nativeType": "character(3)",
+      "nullable": false,
+      "values": [
+       "USD"
+      ],
+      "distinct": 1
+     },
+     {
+      "name": "tocurrencycode",
+      "type": "text",
+      "nativeType": "character(3)",
+      "nullable": false,
+      "values": [
+       "ARS",
+       "AUD",
+       "BRL",
+       "CAD",
+       "CNY",
+       "DEM",
+       "EUR",
+       "FRF",
+       "GBP",
+       "JPY",
+       "MXN",
+       "SAR",
+       "VEB"
+      ],
+      "distinct": 14
+     },
+     {
+      "name": "averagerate",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 6127
+     },
+     {
+      "name": "endofdayrate",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 7232
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1098
+     }
+    ],
+    "rows": 13532
+   },
+   {
+    "name": "customer",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "customerid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 19820,
+      "unique": true
+     },
+     {
+      "name": "personid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true,
+      "distinct": 19119
+     },
+     {
+      "name": "storeid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true,
+      "distinct": 701
+     },
+     {
+      "name": "territoryid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true,
+      "distinct": 10
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 19820
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1
+     }
+    ],
+    "rows": 19820
+   },
+   {
+    "name": "department",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "departmentid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 16,
+      "unique": true
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 16
+     },
+     {
+      "name": "groupname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "values": [
+       "Executive General and Administration",
+       "Inventory Management",
+       "Manufacturing",
+       "Quality Assurance",
+       "Research and Development",
+       "Sales and Marketing"
+      ],
+      "distinct": 6
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1
+     }
+    ],
+    "rows": 16
+   },
+   {
+    "name": "document",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "title",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": false,
+      "distinct": 12
+     },
+     {
+      "name": "owner",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 3
+     },
+     {
+      "name": "folderflag",
+      "type": "boolean",
+      "nativeType": "public.\"Flag\"",
+      "nullable": false,
+      "distinct": 2
+     },
+     {
+      "name": "filename",
+      "type": "text",
+      "nativeType": "character varying(400)",
+      "nullable": false,
+      "values": [
+       "Assembly",
+       "Crank Arm and Tire Maintenance.doc",
+       "Documents",
+       "Front Reflector Bracket Installation.doc",
+       "Front Reflector Bracket and Reflector Assembly 3.doc",
+       "Installing Replacement Pedals.doc",
+       "Introduction 1.doc",
+       "Lubrication Maintenance.doc",
+       "Maintenance",
+       "Overview",
+       "Repair and Service Guidelines.doc",
+       "Seat Assembly.doc"
+      ],
+      "distinct": 12
+     },
+     {
+      "name": "fileextension",
+      "type": "text",
+      "nativeType": "character varying(8)",
+      "nullable": true,
+      "values": [
+       ".doc"
+      ],
+      "distinct": 1
+     },
+     {
+      "name": "revision",
+      "type": "text",
+      "nativeType": "character(5)",
+      "nullable": false,
+      "values": [
+       "0",
+       "1",
+       "2",
+       "3",
+       "4",
+       "8"
+      ],
+      "distinct": 6
+     },
+     {
+      "name": "changenumber",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 8,
+      "hasZero": true
+     },
+     {
+      "name": "status",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 2
+     },
+     {
+      "name": "documentsummary",
+      "type": "text",
+      "nativeType": "text",
+      "nullable": true,
+      "distinct": 5
+     },
+     {
+      "name": "document",
+      "type": "other",
+      "nativeType": "bytea",
+      "nullable": true
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 12,
+      "unique": true
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 9
+     },
+     {
+      "name": "documentnode",
+      "type": "text",
+      "nativeType": "character varying",
+      "nullable": false,
+      "values": [
+       "/",
+       "/1/",
+       "/1/1/",
+       "/1/2/",
+       "/2/",
+       "/2/1/",
+       "/2/2/",
+       "/3/",
+       "/3/1/",
+       "/3/2/",
+       "/3/3/",
+       "/3/4/"
+      ],
+      "distinct": 12,
+      "unique": true
+     }
+    ],
+    "rows": 12
+   },
+   {
+    "name": "emailaddress",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 19972
+     },
+     {
+      "name": "emailaddressid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 19972
+     },
+     {
+      "name": "emailaddress",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": true,
+      "distinct": 19972
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 19972
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1285
+     }
+    ],
+    "rows": 19972
+   },
+   {
+    "name": "employee",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 290,
+      "unique": true
+     },
+     {
+      "name": "nationalidnumber",
+      "type": "text",
+      "nativeType": "character varying(15)",
+      "nullable": false,
+      "distinct": 290
+     },
+     {
+      "name": "loginid",
+      "type": "text",
+      "nativeType": "character varying(256)",
+      "nullable": false,
+      "distinct": 290
+     },
+     {
+      "name": "jobtitle",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": false,
+      "distinct": 67
+     },
+     {
+      "name": "birthdate",
+      "type": "date",
+      "nativeType": "date",
+      "nullable": false,
+      "distinct": 275
+     },
+     {
+      "name": "maritalstatus",
+      "type": "text",
+      "nativeType": "character(1)",
+      "nullable": false,
+      "values": [
+       "M",
+       "S"
+      ],
+      "distinct": 2
+     },
+     {
+      "name": "gender",
+      "type": "text",
+      "nativeType": "character(1)",
+      "nullable": false,
+      "values": [
+       "F",
+       "M"
+      ],
+      "distinct": 2
+     },
+     {
+      "name": "hiredate",
+      "type": "date",
+      "nativeType": "date",
+      "nullable": false,
+      "distinct": 164
+     },
+     {
+      "name": "salariedflag",
+      "type": "boolean",
+      "nativeType": "public.\"Flag\"",
+      "nullable": false,
+      "distinct": 2
+     },
+     {
+      "name": "vacationhours",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 100,
+      "hasZero": true
+     },
+     {
+      "name": "sickleavehours",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 51
+     },
+     {
+      "name": "currentflag",
+      "type": "boolean",
+      "nativeType": "public.\"Flag\"",
+      "nullable": false,
+      "distinct": 1
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 290
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 2
+     },
+     {
+      "name": "organizationnode",
+      "type": "text",
+      "nativeType": "character varying",
+      "nullable": true,
+      "distinct": 290
+     }
+    ],
+    "rows": 290
+   },
+   {
+    "name": "employeedepartmenthistory",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 290
+     },
+     {
+      "name": "departmentid",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 16
+     },
+     {
+      "name": "shiftid",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 3
+     },
+     {
+      "name": "startdate",
+      "type": "date",
+      "nativeType": "date",
+      "nullable": false,
+      "distinct": 170
+     },
+     {
+      "name": "enddate",
+      "type": "date",
+      "nativeType": "date",
+      "nullable": true,
+      "distinct": 6
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 172
+     }
+    ],
+    "rows": 296
+   },
+   {
+    "name": "employeepayhistory",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 290
+     },
+     {
+      "name": "ratechangedate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 177
+     },
+     {
+      "name": "rate",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 66
+     },
+     {
+      "name": "payfrequency",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 2
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 26
+     }
+    ],
+    "rows": 316
+   },
+   {
+    "name": "illustration",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "illustrationid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 5,
+      "unique": true
+     },
+     {
+      "name": "diagram",
+      "type": "other",
+      "nativeType": "xml",
+      "nullable": true
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 5
+     }
+    ],
+    "rows": 5
+   },
+   {
+    "name": "jobcandidate",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "jobcandidateid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 13,
+      "unique": true
+     },
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true,
+      "distinct": 2
+     },
+     {
+      "name": "resume",
+      "type": "other",
+      "nativeType": "xml",
+      "nullable": true
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 3
+     }
+    ],
+    "rows": 13
+   },
+   {
+    "name": "location",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "locationid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 14,
+      "unique": true
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 14
+     },
+     {
+      "name": "costrate",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 7,
+      "hasZero": true
+     },
+     {
+      "name": "availability",
+      "type": "number",
+      "nativeType": "numeric(8,2)",
+      "nullable": false,
+      "distinct": 5,
+      "hasZero": true
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1
+     }
+    ],
+    "rows": 14
+   },
+   {
+    "name": "password",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 19972,
+      "unique": true
+     },
+     {
+      "name": "passwordhash",
+      "type": "text",
+      "nativeType": "character varying(128)",
+      "nullable": false,
+      "redacted": true
+     },
+     {
+      "name": "passwordsalt",
+      "type": "text",
+      "nativeType": "character varying(10)",
+      "nullable": false,
+      "redacted": true
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 19972
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1285
+     }
+    ],
+    "rows": 19972
+   },
+   {
+    "name": "person",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 19972,
+      "unique": true
+     },
+     {
+      "name": "persontype",
+      "type": "text",
+      "nativeType": "character(2)",
+      "nullable": false,
+      "values": [
+       "EM",
+       "GC",
+       "IN",
+       "SC",
+       "SP",
+       "VC"
+      ],
+      "distinct": 6
+     },
+     {
+      "name": "namestyle",
+      "type": "boolean",
+      "nativeType": "public.\"NameStyle\"",
+      "nullable": false,
+      "distinct": 1
+     },
+     {
+      "name": "title",
+      "type": "text",
+      "nativeType": "character varying(8)",
+      "nullable": true,
+      "distinct": 6
+     },
+     {
+      "name": "firstname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 1018
+     },
+     {
+      "name": "middlename",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true,
+      "distinct": 71
+     },
+     {
+      "name": "lastname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 1206
+     },
+     {
+      "name": "suffix",
+      "type": "text",
+      "nativeType": "character varying(10)",
+      "nullable": true,
+      "values": [
+       "II",
+       "III",
+       "IV",
+       "Jr.",
+       "PhD",
+       "Sr."
+      ],
+      "distinct": 6
+     },
+     {
+      "name": "emailpromotion",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 3
+     },
+     {
+      "name": "additionalcontactinfo",
+      "type": "other",
+      "nativeType": "xml",
+      "nullable": true
+     },
+     {
+      "name": "demographics",
+      "type": "other",
+      "nativeType": "xml",
+      "nullable": true
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 19972
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1285
+     }
+    ],
+    "rows": 19972
+   },
+   {
+    "name": "personcreditcard",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 19118
+     },
+     {
+      "name": "creditcardid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "redacted": true
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1124
+     }
+    ],
+    "rows": 19118
+   },
+   {
+    "name": "personphone",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 19972
+     },
+     {
+      "name": "phonenumber",
+      "type": "text",
+      "nativeType": "public.\"Phone\"",
+      "nullable": false,
+      "distinct": 9938
+     },
+     {
+      "name": "phonenumbertypeid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 3
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1285
+     }
+    ],
+    "rows": 19972
+   },
+   {
+    "name": "phonenumbertype",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "phonenumbertypeid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 3
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 3
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1
+     }
+    ],
+    "rows": 3
+   },
+   {
+    "name": "product",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "productid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 504,
+      "unique": true
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 504
+     },
+     {
+      "name": "productnumber",
+      "type": "text",
+      "nativeType": "character varying(25)",
+      "nullable": false,
+      "distinct": 504
+     },
+     {
+      "name": "makeflag",
+      "type": "boolean",
+      "nativeType": "public.\"Flag\"",
+      "nullable": false,
+      "distinct": 2
+     },
+     {
+      "name": "finishedgoodsflag",
+      "type": "boolean",
+      "nativeType": "public.\"Flag\"",
+      "nullable": false,
+      "distinct": 2
+     },
+     {
+      "name": "color",
+      "type": "text",
+      "nativeType": "character varying(15)",
+      "nullable": true,
+      "values": [
+       "Black",
+       "Blue",
+       "Grey",
+       "Multi",
+       "Red",
+       "Silver",
+       "Silver/Black",
+       "White",
+       "Yellow"
+      ],
+      "distinct": 9
+     },
+     {
+      "name": "safetystocklevel",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 6
+     },
+     {
+      "name": "reorderpoint",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 6
+     },
+     {
+      "name": "standardcost",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 114,
+      "hasZero": true
+     },
+     {
+      "name": "listprice",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 103,
+      "hasZero": true
+     },
+     {
+      "name": "size",
+      "type": "text",
+      "nativeType": "character varying(5)",
+      "nullable": true,
+      "values": [
+       "38",
+       "40",
+       "42",
+       "44",
+       "46",
+       "48",
+       "50",
+       "52",
+       "54",
+       "56",
+       "58",
+       "60",
+       "62",
+       "70",
+       "L",
+       "M",
+       "S",
+       "XL"
+      ],
+      "distinct": 18
+     },
+     {
+      "name": "sizeunitmeasurecode",
+      "type": "text",
+      "nativeType": "character(3)",
+      "nullable": true,
+      "values": [
+       "CM"
+      ],
+      "distinct": 1
+     },
+     {
+      "name": "weightunitmeasurecode",
+      "type": "text",
+      "nativeType": "character(3)",
+      "nullable": true,
+      "values": [
+       "G",
+       "LB"
+      ],
+      "distinct": 2
+     },
+     {
+      "name": "weight",
+      "type": "number",
+      "nativeType": "numeric(8,2)",
+      "nullable": true,
+      "distinct": 127
+     },
+     {
+      "name": "daystomanufacture",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 4,
+      "hasZero": true
+     },
+     {
+      "name": "productline",
+      "type": "text",
+      "nativeType": "character(2)",
+      "nullable": true,
+      "values": [
+       "M",
+       "R",
+       "S",
+       "T"
+      ],
+      "distinct": 4
+     },
+     {
+      "name": "class",
+      "type": "text",
+      "nativeType": "character(2)",
+      "nullable": true,
+      "values": [
+       "H",
+       "L",
+       "M"
+      ],
+      "distinct": 3
+     },
+     {
+      "name": "style",
+      "type": "text",
+      "nativeType": "character(2)",
+      "nullable": true,
+      "values": [
+       "M",
+       "U",
+       "W"
+      ],
+      "distinct": 3
+     },
+     {
+      "name": "productsubcategoryid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true,
+      "distinct": 37
+     },
+     {
+      "name": "productmodelid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true,
+      "distinct": 119
+     },
+     {
+      "name": "sellstartdate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 4
+     },
+     {
+      "name": "sellenddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": true,
+      "distinct": 2
+     },
+     {
+      "name": "discontinueddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": true,
+      "distinct": 0
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 504
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 2
+     }
+    ],
+    "rows": 504
+   },
+   {
+    "name": "productcategory",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "productcategoryid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 4,
+      "unique": true
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 4
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 4
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1
+     }
+    ],
+    "rows": 4
+   },
+   {
+    "name": "productcosthistory",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "productid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 293
+     },
+     {
+      "name": "startdate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 3
+     },
+     {
+      "name": "enddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": true,
+      "distinct": 2
+     },
+     {
+      "name": "standardcost",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 134
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 3
+     }
+    ],
+    "rows": 395
+   },
+   {
+    "name": "productdescription",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "productdescriptionid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 762,
+      "unique": true
+     },
+     {
+      "name": "description",
+      "type": "text",
+      "nativeType": "character varying(400)",
+      "nullable": false,
+      "distinct": 733
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 762
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 2
+     }
+    ],
+    "rows": 762
+   },
+   {
+    "name": "productdocument",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "productid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 31
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 2
+     },
+     {
+      "name": "documentnode",
+      "type": "text",
+      "nativeType": "character varying",
+      "nullable": false,
+      "values": [
+       "/1/1/",
+       "/2/1/",
+       "/3/1/",
+       "/3/2/",
+       "/3/3/",
+       "/3/4/"
+      ],
+      "distinct": 6
+     }
+    ],
+    "rows": 32
+   },
+   {
+    "name": "productinventory",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "productid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 432
+     },
+     {
+      "name": "locationid",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 14
+     },
+     {
+      "name": "shelf",
+      "type": "text",
+      "nativeType": "character varying(10)",
+      "nullable": false,
+      "distinct": 21
+     },
+     {
+      "name": "bin",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 62,
+      "hasZero": true
+     },
+     {
+      "name": "quantity",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 343,
+      "hasZero": true
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 1069
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 24
+     }
+    ],
+    "rows": 1069
+   },
+   {
+    "name": "productlistpricehistory",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "productid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 293
+     },
+     {
+      "name": "startdate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 3
+     },
+     {
+      "name": "enddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": true,
+      "distinct": 2
+     },
+     {
+      "name": "listprice",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 120
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 3
+     }
+    ],
+    "rows": 395
+   },
+   {
+    "name": "productmodel",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "productmodelid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 128,
+      "unique": true
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 128
+     },
+     {
+      "name": "catalogdescription",
+      "type": "other",
+      "nativeType": "xml",
+      "nullable": true
+     },
+     {
+      "name": "instructions",
+      "type": "other",
+      "nativeType": "xml",
+      "nullable": true
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 128
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 10
+     }
+    ],
+    "rows": 128
+   },
+   {
+    "name": "productmodelillustration",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "productmodelid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 5
+     },
+     {
+      "name": "illustrationid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 4
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 3
+     }
+    ],
+    "rows": 7
+   },
+   {
+    "name": "productmodelproductdescriptionculture",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "productmodelid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 127
+     },
+     {
+      "name": "productdescriptionid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 762
+     },
+     {
+      "name": "cultureid",
+      "type": "text",
+      "nativeType": "character(6)",
+      "nullable": false,
+      "values": [
+       "ar",
+       "en",
+       "fr",
+       "he",
+       "th",
+       "zh-cht"
+      ],
+      "distinct": 6
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1
+     }
+    ],
+    "rows": 762
+   },
+   {
+    "name": "productphoto",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "productphotoid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 101,
+      "unique": true
+     },
+     {
+      "name": "thumbnailphoto",
+      "type": "other",
+      "nativeType": "bytea",
+      "nullable": true
+     },
+     {
+      "name": "thumbnailphotofilename",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": true,
+      "distinct": 101
+     },
+     {
+      "name": "largephoto",
+      "type": "other",
+      "nativeType": "bytea",
+      "nullable": true
+     },
+     {
+      "name": "largephotofilename",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": true,
+      "distinct": 101
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 6
+     }
+    ],
+    "rows": 101
+   },
+   {
+    "name": "productproductphoto",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "productid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 504
+     },
+     {
+      "name": "productphotoid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 42
+     },
+     {
+      "name": "primary",
+      "type": "boolean",
+      "nativeType": "public.\"Flag\"",
+      "nullable": false,
+      "distinct": 1
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 4
+     }
+    ],
+    "rows": 504
+   },
+   {
+    "name": "productreview",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "productreviewid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 4,
+      "unique": true
+     },
+     {
+      "name": "productid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 3
+     },
+     {
+      "name": "reviewername",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 4
+     },
+     {
+      "name": "reviewdate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 3
+     },
+     {
+      "name": "emailaddress",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": false,
+      "distinct": 4
+     },
+     {
+      "name": "rating",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 3
+     },
+     {
+      "name": "comments",
+      "type": "text",
+      "nativeType": "character varying(3850)",
+      "nullable": true,
+      "distinct": 4
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 3
+     }
+    ]
+   },
+   {
+    "name": "productsubcategory",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "productsubcategoryid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 37,
+      "unique": true
+     },
+     {
+      "name": "productcategoryid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 4
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 37
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 37
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1
+     }
+    ]
+   },
+   {
+    "name": "productvendor",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "productid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 265
+     },
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 86
+     },
+     {
+      "name": "averageleadtime",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 13
+     },
+     {
+      "name": "standardprice",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 175
+     },
+     {
+      "name": "lastreceiptcost",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": true,
+      "distinct": 175
+     },
+     {
+      "name": "lastreceiptdate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": true,
+      "distinct": 43
+     },
+     {
+      "name": "minorderqty",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 11
+     },
+     {
+      "name": "maxorderqty",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 16
+     },
+     {
+      "name": "onorderqty",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true,
+      "distinct": 26
+     },
+     {
+      "name": "unitmeasurecode",
+      "type": "text",
+      "nativeType": "character(3)",
+      "nullable": false,
+      "values": [
+       "CAN",
+       "CS",
+       "CTN",
+       "DZ",
+       "EA",
+       "GAL",
+       "PAK"
+      ],
+      "distinct": 7
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 31
+     }
+    ]
+   },
+   {
+    "name": "purchaseorderdetail",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "purchaseorderid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 4012
+     },
+     {
+      "name": "purchaseorderdetailid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 8845
+     },
+     {
+      "name": "duedate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 299
+     },
+     {
+      "name": "orderqty",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 28
+     },
+     {
+      "name": "productid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 265
+     },
+     {
+      "name": "unitprice",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 177
+     },
+     {
+      "name": "receivedqty",
+      "type": "number",
+      "nativeType": "numeric(8,2)",
+      "nullable": false,
+      "distinct": 34
+     },
+     {
+      "name": "rejectedqty",
+      "type": "number",
+      "nativeType": "numeric(8,2)",
+      "nullable": false,
+      "distinct": 13
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 308
+     }
+    ]
+   },
+   {
+    "name": "purchaseorderheader",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "purchaseorderid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 4012,
+      "unique": true
+     },
+     {
+      "name": "revisionnumber",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 10
+     },
+     {
+      "name": "status",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 4
+     },
+     {
+      "name": "employeeid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 12
+     },
+     {
+      "name": "vendorid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 86
+     },
+     {
+      "name": "shipmethodid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 5
+     },
+     {
+      "name": "orderdate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 300
+     },
+     {
+      "name": "shipdate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": true,
+      "distinct": 297
+     },
+     {
+      "name": "subtotal",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 351
+     },
+     {
+      "name": "taxamt",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 351
+     },
+     {
+      "name": "freight",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 351
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 306
+     }
+    ]
+   },
+   {
+    "name": "salesorderdetail",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "salesorderid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 31465
+     },
+     {
+      "name": "salesorderdetailid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 121317
+     },
+     {
+      "name": "carriertrackingnumber",
+      "type": "text",
+      "nativeType": "character varying(25)",
+      "nullable": true,
+      "distinct": 3806
+     },
+     {
+      "name": "orderqty",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 41
+     },
+     {
+      "name": "productid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 266
+     },
+     {
+      "name": "specialofferid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 12
+     },
+     {
+      "name": "unitprice",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 287
+     },
+     {
+      "name": "unitpricediscount",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 9
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 121317
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1124
+     }
+    ]
+   },
+   {
+    "name": "salesorderheader",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "salesorderid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 31465,
+      "unique": true
+     },
+     {
+      "name": "revisionnumber",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 2
+     },
+     {
+      "name": "orderdate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1124
+     },
+     {
+      "name": "duedate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1124
+     },
+     {
+      "name": "shipdate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": true,
+      "distinct": 1124
+     },
+     {
+      "name": "status",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 1
+     },
+     {
+      "name": "onlineorderflag",
+      "type": "boolean",
+      "nativeType": "public.\"Flag\"",
+      "nullable": false,
+      "distinct": 2
+     },
+     {
+      "name": "purchaseordernumber",
+      "type": "text",
+      "nativeType": "public.\"OrderNumber\"",
+      "nullable": true,
+      "distinct": 3806
+     },
+     {
+      "name": "accountnumber",
+      "type": "text",
+      "nativeType": "public.\"AccountNumber\"",
+      "nullable": true,
+      "distinct": 19119
+     },
+     {
+      "name": "customerid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 19119
+     },
+     {
+      "name": "salespersonid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true,
+      "distinct": 17
+     },
+     {
+      "name": "territoryid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true,
+      "distinct": 10
+     },
+     {
+      "name": "billtoaddressid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 19119
+     },
+     {
+      "name": "shiptoaddressid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 19119
+     },
+     {
+      "name": "shipmethodid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 2
+     },
+     {
+      "name": "creditcardid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true,
+      "redacted": true
+     },
+     {
+      "name": "creditcardapprovalcode",
+      "type": "text",
+      "nativeType": "character varying(15)",
+      "nullable": true,
+      "redacted": true
+     },
+     {
+      "name": "currencyrateid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true,
+      "distinct": 2514
+     },
+     {
+      "name": "subtotal",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 4747
+     },
+     {
+      "name": "taxamt",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 4745
+     },
+     {
+      "name": "freight",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 4744
+     },
+     {
+      "name": "totaldue",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": true,
+      "distinct": 4754
+     },
+     {
+      "name": "comment",
+      "type": "text",
+      "nativeType": "character varying(128)",
+      "nullable": true,
+      "distinct": 0
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 31465
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1124
+     }
+    ]
+   },
+   {
+    "name": "salesorderheadersalesreason",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "salesorderid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 23012
+     },
+     {
+      "name": "salesreasonid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 7
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1109
+     }
+    ]
+   },
+   {
+    "name": "salesperson",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 17,
+      "unique": true
+     },
+     {
+      "name": "territoryid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true,
+      "distinct": 10
+     },
+     {
+      "name": "salesquota",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": true,
+      "distinct": 2
+     },
+     {
+      "name": "bonus",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 14
+     },
+     {
+      "name": "commissionpct",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 8
+     },
+     {
+      "name": "salesytd",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 17
+     },
+     {
+      "name": "saleslastyear",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 14
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 17
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 7
+     }
+    ]
+   },
+   {
+    "name": "salespersonquotahistory",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 17
+     },
+     {
+      "name": "quotadate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 12
+     },
+     {
+      "name": "salesquota",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 154
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 163
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 12
+     }
+    ]
+   },
+   {
+    "name": "salesreason",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "salesreasonid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 10,
+      "unique": true
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 10
+     },
+     {
+      "name": "reasontype",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "values": [
+       "Marketing",
+       "Other",
+       "Promotion"
+      ],
+      "distinct": 3
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1
+     }
+    ]
+   },
+   {
+    "name": "salestaxrate",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "salestaxrateid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 29,
+      "unique": true
+     },
+     {
+      "name": "stateprovinceid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 26
+     },
+     {
+      "name": "taxtype",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 3
+     },
+     {
+      "name": "taxrate",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 15
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 18
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 29
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1
+     }
+    ]
+   },
+   {
+    "name": "salesterritory",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "territoryid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 10,
+      "unique": true
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 10
+     },
+     {
+      "name": "countryregioncode",
+      "type": "text",
+      "nativeType": "character varying(3)",
+      "nullable": false,
+      "values": [
+       "AU",
+       "CA",
+       "DE",
+       "FR",
+       "GB",
+       "US"
+      ],
+      "distinct": 6
+     },
+     {
+      "name": "group",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": false,
+      "values": [
+       "Europe",
+       "North America",
+       "Pacific"
+      ],
+      "distinct": 3
+     },
+     {
+      "name": "salesytd",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 10
+     },
+     {
+      "name": "saleslastyear",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 10
+     },
+     {
+      "name": "costytd",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 1
+     },
+     {
+      "name": "costlastyear",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 1
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 10
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1
+     }
+    ]
+   },
+   {
+    "name": "salesterritoryhistory",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 14
+     },
+     {
+      "name": "territoryid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 10
+     },
+     {
+      "name": "startdate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 5
+     },
+     {
+      "name": "enddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": true,
+      "distinct": 3
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 17
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 8
+     }
+    ]
+   },
+   {
+    "name": "scrapreason",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "scrapreasonid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 16,
+      "unique": true
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 16
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1
+     }
+    ]
+   },
+   {
+    "name": "shift",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "shiftid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 3,
+      "unique": true
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 3
+     },
+     {
+      "name": "starttime",
+      "type": "other",
+      "nativeType": "time without time zone",
+      "nullable": false
+     },
+     {
+      "name": "endtime",
+      "type": "other",
+      "nativeType": "time without time zone",
+      "nullable": false
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1
+     }
+    ]
+   },
+   {
+    "name": "shipmethod",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "shipmethodid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 5,
+      "unique": true
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 5
+     },
+     {
+      "name": "shipbase",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 5
+     },
+     {
+      "name": "shiprate",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 5
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 5
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1
+     }
+    ]
+   },
+   {
+    "name": "shoppingcartitem",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "shoppingcartitemid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 3,
+      "unique": true
+     },
+     {
+      "name": "shoppingcartid",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": false,
+      "values": [
+       "14951",
+       "20621"
+      ],
+      "distinct": 2
+     },
+     {
+      "name": "quantity",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 3
+     },
+     {
+      "name": "productid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 3
+     },
+     {
+      "name": "datecreated",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1
+     }
+    ]
+   },
+   {
+    "name": "specialoffer",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "specialofferid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 16,
+      "unique": true
+     },
+     {
+      "name": "description",
+      "type": "text",
+      "nativeType": "character varying(255)",
+      "nullable": false,
+      "distinct": 16
+     },
+     {
+      "name": "discountpct",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 10
+     },
+     {
+      "name": "type",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": false,
+      "values": [
+       "Discontinued Product",
+       "Excess Inventory",
+       "New Product",
+       "No Discount",
+       "Seasonal Discount",
+       "Volume Discount"
+      ],
+      "distinct": 6
+     },
+     {
+      "name": "category",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": false,
+      "values": [
+       "Customer",
+       "No Discount",
+       "Reseller"
+      ],
+      "distinct": 3
+     },
+     {
+      "name": "startdate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 8
+     },
+     {
+      "name": "enddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 10
+     },
+     {
+      "name": "minqty",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 6
+     },
+     {
+      "name": "maxqty",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true,
+      "distinct": 4
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 16
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 8
+     }
+    ]
+   },
+   {
+    "name": "specialofferproduct",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "specialofferid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 15
+     },
+     {
+      "name": "productid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 295
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 538
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 8
+     }
+    ]
+   },
+   {
+    "name": "stateprovince",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "stateprovinceid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 181,
+      "unique": true
+     },
+     {
+      "name": "stateprovincecode",
+      "type": "text",
+      "nativeType": "character(3)",
+      "nullable": false,
+      "distinct": 181
+     },
+     {
+      "name": "countryregioncode",
+      "type": "text",
+      "nativeType": "character varying(3)",
+      "nullable": false,
+      "values": [
+       "AS",
+       "AU",
+       "CA",
+       "DE",
+       "FM",
+       "FR",
+       "GB",
+       "MH",
+       "MP",
+       "PW",
+       "US",
+       "VI"
+      ],
+      "distinct": 12
+     },
+     {
+      "name": "isonlystateprovinceflag",
+      "type": "boolean",
+      "nativeType": "public.\"Flag\"",
+      "nullable": false,
+      "distinct": 2
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 181
+     },
+     {
+      "name": "territoryid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 10
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 181
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 2
+     }
+    ]
+   },
+   {
+    "name": "store",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 701,
+      "unique": true
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 699
+     },
+     {
+      "name": "salespersonid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true,
+      "distinct": 13
+     },
+     {
+      "name": "demographics",
+      "type": "other",
+      "nativeType": "xml",
+      "nullable": true
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": false,
+      "distinct": 701
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1
+     }
+    ]
+   },
+   {
+    "name": "transactionhistory",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "transactionid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 113443,
+      "unique": true
+     },
+     {
+      "name": "productid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 441
+     },
+     {
+      "name": "referenceorderid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 37118
+     },
+     {
+      "name": "referenceorderlineid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 72
+     },
+     {
+      "name": "transactiondate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 365
+     },
+     {
+      "name": "transactiontype",
+      "type": "text",
+      "nativeType": "character(1)",
+      "nullable": false,
+      "values": [
+       "P",
+       "S",
+       "W"
+      ],
+      "distinct": 3
+     },
+     {
+      "name": "quantity",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 455
+     },
+     {
+      "name": "actualcost",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 252
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 365
+     }
+    ]
+   },
+   {
+    "name": "transactionhistoryarchive",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "transactionid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 89253,
+      "unique": true
+     },
+     {
+      "name": "productid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 497
+     },
+     {
+      "name": "referenceorderid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 51380
+     },
+     {
+      "name": "referenceorderlineid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 73
+     },
+     {
+      "name": "transactiondate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 794
+     },
+     {
+      "name": "transactiontype",
+      "type": "text",
+      "nativeType": "character(1)",
+      "nullable": false,
+      "values": [
+       "P",
+       "S",
+       "W"
+      ],
+      "distinct": 3
+     },
+     {
+      "name": "quantity",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 640
+     },
+     {
+      "name": "actualcost",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 293
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 794
+     }
+    ]
+   },
+   {
+    "name": "unitmeasure",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "unitmeasurecode",
+      "type": "text",
+      "nativeType": "character(3)",
+      "nullable": false,
+      "distinct": 38,
+      "unique": true
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 38
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1
+     }
+    ]
+   },
+   {
+    "name": "vadditionalcontactinfo",
+    "kind": "view",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true,
+      "distinct": 51
+     },
+     {
+      "name": "firstname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true,
+      "distinct": 51
+     },
+     {
+      "name": "middlename",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true,
+      "distinct": 51
+     },
+     {
+      "name": "lastname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true,
+      "distinct": 51
+     },
+     {
+      "name": "telephonenumber",
+      "type": "other",
+      "nativeType": "xml",
+      "nullable": true
+     },
+     {
+      "name": "telephonespecialinstructions",
+      "type": "text",
+      "nativeType": "text",
+      "nullable": true,
+      "distinct": 0
+     },
+     {
+      "name": "street",
+      "type": "other",
+      "nativeType": "xml",
+      "nullable": true
+     },
+     {
+      "name": "city",
+      "type": "other",
+      "nativeType": "xml",
+      "nullable": true
+     },
+     {
+      "name": "stateprovince",
+      "type": "other",
+      "nativeType": "xml",
+      "nullable": true
+     },
+     {
+      "name": "postalcode",
+      "type": "other",
+      "nativeType": "xml",
+      "nullable": true
+     },
+     {
+      "name": "countryregion",
+      "type": "other",
+      "nativeType": "xml",
+      "nullable": true
+     },
+     {
+      "name": "homeaddressspecialinstructions",
+      "type": "other",
+      "nativeType": "xml",
+      "nullable": true
+     },
+     {
+      "name": "emailaddress",
+      "type": "other",
+      "nativeType": "xml",
+      "nullable": true
+     },
+     {
+      "name": "emailspecialinstructions",
+      "type": "text",
+      "nativeType": "text",
+      "nullable": true,
+      "distinct": 0
+     },
+     {
+      "name": "emailtelephonenumber",
+      "type": "other",
+      "nativeType": "xml",
+      "nullable": true
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": true,
+      "distinct": 51
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": true,
+      "distinct": 51
+     }
+    ]
+   },
+   {
+    "name": "vemployee",
+    "kind": "view",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "title",
+      "type": "text",
+      "nativeType": "character varying(8)",
+      "nullable": true
+     },
+     {
+      "name": "firstname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "middlename",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "lastname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "suffix",
+      "type": "text",
+      "nativeType": "character varying(10)",
+      "nullable": true,
+      "values": [
+       "III",
+       "Jr."
+      ]
+     },
+     {
+      "name": "jobtitle",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": true
+     },
+     {
+      "name": "phonenumber",
+      "type": "text",
+      "nativeType": "public.\"Phone\"",
+      "nullable": true
+     },
+     {
+      "name": "phonenumbertype",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "emailaddress",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": true
+     },
+     {
+      "name": "emailpromotion",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "addressline1",
+      "type": "text",
+      "nativeType": "character varying(60)",
+      "nullable": true
+     },
+     {
+      "name": "addressline2",
+      "type": "text",
+      "nativeType": "character varying(60)",
+      "nullable": true
+     },
+     {
+      "name": "city",
+      "type": "text",
+      "nativeType": "character varying(30)",
+      "nullable": true
+     },
+     {
+      "name": "stateprovincename",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true,
+      "values": [
+       "Alberta",
+       "California",
+       "England",
+       "Gironde",
+       "Hamburg",
+       "Massachusetts",
+       "Michigan",
+       "Minnesota",
+       "Ontario",
+       "Oregon",
+       "Tennessee",
+       "Utah",
+       "Victoria",
+       "Washington"
+      ]
+     },
+     {
+      "name": "postalcode",
+      "type": "text",
+      "nativeType": "character varying(15)",
+      "nullable": true
+     },
+     {
+      "name": "countryregionname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true,
+      "values": [
+       "Australia",
+       "Canada",
+       "France",
+       "Germany",
+       "United Kingdom",
+       "United States"
+      ]
+     },
+     {
+      "name": "additionalcontactinfo",
+      "type": "other",
+      "nativeType": "xml",
+      "nullable": true
+     }
+    ]
+   },
+   {
+    "name": "vemployeedepartment",
+    "kind": "view",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "title",
+      "type": "text",
+      "nativeType": "character varying(8)",
+      "nullable": true
+     },
+     {
+      "name": "firstname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "middlename",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "lastname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "suffix",
+      "type": "text",
+      "nativeType": "character varying(10)",
+      "nullable": true,
+      "values": [
+       "III",
+       "Jr."
+      ]
+     },
+     {
+      "name": "jobtitle",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": true
+     },
+     {
+      "name": "department",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true,
+      "values": [
+       "Document Control",
+       "Engineering",
+       "Executive",
+       "Facilities and Maintenance",
+       "Finance",
+       "Human Resources",
+       "Information Services",
+       "Marketing",
+       "Production",
+       "Production Control",
+       "Purchasing",
+       "Quality Assurance",
+       "Research and Development",
+       "Sales",
+       "Shipping and Receiving",
+       "Tool Design"
+      ]
+     },
+     {
+      "name": "groupname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true,
+      "values": [
+       "Executive General and Administration",
+       "Inventory Management",
+       "Manufacturing",
+       "Quality Assurance",
+       "Research and Development",
+       "Sales and Marketing"
+      ]
+     },
+     {
+      "name": "startdate",
+      "type": "date",
+      "nativeType": "date",
+      "nullable": true
+     }
+    ]
+   },
+   {
+    "name": "vemployeedepartmenthistory",
+    "kind": "view",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "title",
+      "type": "text",
+      "nativeType": "character varying(8)",
+      "nullable": true
+     },
+     {
+      "name": "firstname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "middlename",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "lastname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "suffix",
+      "type": "text",
+      "nativeType": "character varying(10)",
+      "nullable": true,
+      "values": [
+       "III",
+       "Jr."
+      ]
+     },
+     {
+      "name": "shift",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true,
+      "values": [
+       "Day",
+       "Evening",
+       "Night"
+      ]
+     },
+     {
+      "name": "department",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true,
+      "values": [
+       "Document Control",
+       "Engineering",
+       "Executive",
+       "Facilities and Maintenance",
+       "Finance",
+       "Human Resources",
+       "Information Services",
+       "Marketing",
+       "Production",
+       "Production Control",
+       "Purchasing",
+       "Quality Assurance",
+       "Research and Development",
+       "Sales",
+       "Shipping and Receiving",
+       "Tool Design"
+      ]
+     },
+     {
+      "name": "groupname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true,
+      "values": [
+       "Executive General and Administration",
+       "Inventory Management",
+       "Manufacturing",
+       "Quality Assurance",
+       "Research and Development",
+       "Sales and Marketing"
+      ]
+     },
+     {
+      "name": "startdate",
+      "type": "date",
+      "nativeType": "date",
+      "nullable": true
+     },
+     {
+      "name": "enddate",
+      "type": "date",
+      "nativeType": "date",
+      "nullable": true
+     }
+    ]
+   },
+   {
+    "name": "vendor",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 104,
+      "unique": true
+     },
+     {
+      "name": "accountnumber",
+      "type": "text",
+      "nativeType": "public.\"AccountNumber\"",
+      "nullable": false,
+      "distinct": 104
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": false,
+      "distinct": 104
+     },
+     {
+      "name": "creditrating",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 5
+     },
+     {
+      "name": "preferredvendorstatus",
+      "type": "boolean",
+      "nativeType": "public.\"Flag\"",
+      "nullable": false,
+      "distinct": 2
+     },
+     {
+      "name": "activeflag",
+      "type": "boolean",
+      "nativeType": "public.\"Flag\"",
+      "nullable": false,
+      "distinct": 2
+     },
+     {
+      "name": "purchasingwebserviceurl",
+      "type": "text",
+      "nativeType": "character varying(1024)",
+      "nullable": true,
+      "values": [
+       "www.adatum.com/",
+       "www.litwareinc.com/",
+       "www.northwindtraders.com/",
+       "www.proseware.com/",
+       "www.treyresearch.net/",
+       "www.wideworldimporters.com/"
+      ],
+      "distinct": 6
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 10
+     }
+    ]
+   },
+   {
+    "name": "vindividualcustomer",
+    "kind": "view",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "title",
+      "type": "text",
+      "nativeType": "character varying(8)",
+      "nullable": true
+     },
+     {
+      "name": "firstname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "middlename",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "lastname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "suffix",
+      "type": "text",
+      "nativeType": "character varying(10)",
+      "nullable": true,
+      "values": [
+       "Jr."
+      ]
+     },
+     {
+      "name": "phonenumber",
+      "type": "text",
+      "nativeType": "public.\"Phone\"",
+      "nullable": true
+     },
+     {
+      "name": "phonenumbertype",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "emailaddress",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": true
+     },
+     {
+      "name": "emailpromotion",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "addresstype",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "addressline1",
+      "type": "text",
+      "nativeType": "character varying(60)",
+      "nullable": true
+     },
+     {
+      "name": "addressline2",
+      "type": "text",
+      "nativeType": "character varying(60)",
+      "nullable": true
+     },
+     {
+      "name": "city",
+      "type": "text",
+      "nativeType": "character varying(30)",
+      "nullable": true
+     },
+     {
+      "name": "stateprovincename",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "postalcode",
+      "type": "text",
+      "nativeType": "character varying(15)",
+      "nullable": true
+     },
+     {
+      "name": "countryregionname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true,
+      "values": [
+       "Australia",
+       "Canada",
+       "France",
+       "Germany",
+       "United Kingdom",
+       "United States"
+      ]
+     },
+     {
+      "name": "demographics",
+      "type": "other",
+      "nativeType": "xml",
+      "nullable": true
+     }
+    ]
+   },
+   {
+    "name": "vjobcandidate",
+    "kind": "view",
+    "columns": [
+     {
+      "name": "jobcandidateid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "Name.Prefix",
+      "type": "text",
+      "nativeType": "character varying(30)",
+      "nullable": true
+     },
+     {
+      "name": "Name.First",
+      "type": "text",
+      "nativeType": "character varying(30)",
+      "nullable": true
+     },
+     {
+      "name": "Name.Middle",
+      "type": "text",
+      "nativeType": "character varying(30)",
+      "nullable": true
+     },
+     {
+      "name": "Name.Last",
+      "type": "text",
+      "nativeType": "character varying(30)",
+      "nullable": true
+     },
+     {
+      "name": "Name.Suffix",
+      "type": "text",
+      "nativeType": "character varying(30)",
+      "nullable": true
+     },
+     {
+      "name": "Skills",
+      "type": "text",
+      "nativeType": "character varying",
+      "nullable": true
+     },
+     {
+      "name": "Addr.Type",
+      "type": "text",
+      "nativeType": "character varying(30)",
+      "nullable": true
+     },
+     {
+      "name": "Addr.Loc.CountryRegion",
+      "type": "text",
+      "nativeType": "character varying(100)",
+      "nullable": true
+     },
+     {
+      "name": "Addr.Loc.State",
+      "type": "text",
+      "nativeType": "character varying(100)",
+      "nullable": true
+     },
+     {
+      "name": "Addr.Loc.City",
+      "type": "text",
+      "nativeType": "character varying(100)",
+      "nullable": true
+     },
+     {
+      "name": "Addr.PostalCode",
+      "type": "text",
+      "nativeType": "character varying(20)",
+      "nullable": true
+     },
+     {
+      "name": "EMail",
+      "type": "text",
+      "nativeType": "character varying",
+      "nullable": true
+     },
+     {
+      "name": "WebSite",
+      "type": "text",
+      "nativeType": "character varying",
+      "nullable": true,
+      "values": [
+       "http://www.TreyResearch.net",
+       "http://www.Wingtiptoys.com"
+      ]
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": true
+     }
+    ]
+   },
+   {
+    "name": "vjobcandidateeducation",
+    "kind": "view",
+    "columns": [
+     {
+      "name": "jobcandidateid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "Edu.Level",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": true
+     },
+     {
+      "name": "Edu.StartDate",
+      "type": "date",
+      "nativeType": "date",
+      "nullable": true
+     },
+     {
+      "name": "Edu.EndDate",
+      "type": "date",
+      "nativeType": "date",
+      "nullable": true
+     },
+     {
+      "name": "Edu.Degree",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": true
+     },
+     {
+      "name": "Edu.Major",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": true
+     },
+     {
+      "name": "Edu.Minor",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": true
+     },
+     {
+      "name": "Edu.GPA",
+      "type": "text",
+      "nativeType": "character varying(5)",
+      "nullable": true
+     },
+     {
+      "name": "Edu.GPAScale",
+      "type": "text",
+      "nativeType": "character varying(5)",
+      "nullable": true
+     },
+     {
+      "name": "Edu.School",
+      "type": "text",
+      "nativeType": "character varying(100)",
+      "nullable": true
+     },
+     {
+      "name": "Edu.Loc.CountryRegion",
+      "type": "text",
+      "nativeType": "character varying(100)",
+      "nullable": true
+     },
+     {
+      "name": "Edu.Loc.State",
+      "type": "text",
+      "nativeType": "character varying(100)",
+      "nullable": true
+     },
+     {
+      "name": "Edu.Loc.City",
+      "type": "text",
+      "nativeType": "character varying(100)",
+      "nullable": true
+     }
+    ]
+   },
+   {
+    "name": "vjobcandidateemployment",
+    "kind": "view",
+    "columns": [
+     {
+      "name": "jobcandidateid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "Emp.StartDate",
+      "type": "date",
+      "nativeType": "date",
+      "nullable": true
+     },
+     {
+      "name": "Emp.EndDate",
+      "type": "date",
+      "nativeType": "date",
+      "nullable": true
+     },
+     {
+      "name": "Emp.OrgName",
+      "type": "text",
+      "nativeType": "character varying(100)",
+      "nullable": true
+     },
+     {
+      "name": "Emp.JobTitle",
+      "type": "text",
+      "nativeType": "character varying(100)",
+      "nullable": true
+     },
+     {
+      "name": "Emp.Responsibility",
+      "type": "text",
+      "nativeType": "character varying",
+      "nullable": true
+     },
+     {
+      "name": "Emp.FunctionCategory",
+      "type": "text",
+      "nativeType": "character varying",
+      "nullable": true,
+      "values": [
+       "Production",
+       "Purchasing",
+       "Sales",
+       "Technology",
+       "Ventes",
+       "ฝ่ายขาย",
+       "ฝ่ายขาย ",
+       "ฝ่ายผลิต",
+       "ฝ่ายผลิต ",
+       "ฝ่ายผลิต  ",
+       "生产",
+       "销售"
+      ]
+     },
+     {
+      "name": "Emp.IndustryCategory",
+      "type": "text",
+      "nativeType": "character varying",
+      "nullable": true,
+      "values": [
+       "Agro-alimentaire",
+       "Entertainment",
+       "Fabrication",
+       "Food and Beverage",
+       "Import/Export",
+       "Manufacturing",
+       "Market Research",
+       "Pharmaceuticals",
+       "นำเข้า/ส่งออก ",
+       "อาหารและเครื่องดื่ม ",
+       "อุตสาหกรรมการผลิต ",
+       "制造",
+       "进出口",
+       "食品和饮料"
+      ]
+     },
+     {
+      "name": "Emp.Loc.CountryRegion",
+      "type": "text",
+      "nativeType": "character varying",
+      "nullable": true,
+      "values": [
+       "France",
+       "US ",
+       "ประเทศไทย",
+       "ประเทศไทย "
+      ]
+     },
+     {
+      "name": "Emp.Loc.State",
+      "type": "text",
+      "nativeType": "character varying",
+      "nullable": true,
+      "values": [
+       "Bouches-du-Rhône",
+       "CO ",
+       "FL ",
+       "IA ",
+       "IL ",
+       "Loire",
+       "MI ",
+       "Pyrénées-Orientales",
+       "Rhône",
+       "Var",
+       "WA ",
+       "กรุงเทพมหานคร",
+       "กรุงเทพมหานคร "
+      ]
+     },
+     {
+      "name": "Emp.Loc.City",
+      "type": "text",
+      "nativeType": "character varying",
+      "nullable": true
+     }
+    ]
+   },
+   {
+    "name": "vpersondemographics",
+    "kind": "view",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "totalpurchaseytd",
+      "type": "other",
+      "nativeType": "money",
+      "nullable": true
+     },
+     {
+      "name": "datefirstpurchase",
+      "type": "date",
+      "nativeType": "date",
+      "nullable": true
+     },
+     {
+      "name": "birthdate",
+      "type": "date",
+      "nativeType": "date",
+      "nullable": true
+     },
+     {
+      "name": "maritalstatus",
+      "type": "text",
+      "nativeType": "character varying(1)",
+      "nullable": true
+     },
+     {
+      "name": "yearlyincome",
+      "type": "text",
+      "nativeType": "character varying(30)",
+      "nullable": true
+     },
+     {
+      "name": "gender",
+      "type": "text",
+      "nativeType": "character varying(1)",
+      "nullable": true
+     },
+     {
+      "name": "totalchildren",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "numberchildrenathome",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "education",
+      "type": "text",
+      "nativeType": "character varying(30)",
+      "nullable": true
+     },
+     {
+      "name": "occupation",
+      "type": "text",
+      "nativeType": "character varying(30)",
+      "nullable": true
+     },
+     {
+      "name": "homeownerflag",
+      "type": "boolean",
+      "nativeType": "boolean",
+      "nullable": true
+     },
+     {
+      "name": "numbercarsowned",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     }
+    ]
+   },
+   {
+    "name": "vproductanddescription",
+    "kind": "materialized_view",
+    "columns": [
+     {
+      "name": "productid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true,
+      "distinct": 294
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true,
+      "distinct": 294
+     },
+     {
+      "name": "productmodel",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true,
+      "distinct": 118
+     },
+     {
+      "name": "cultureid",
+      "type": "text",
+      "nativeType": "character(6)",
+      "nullable": true,
+      "values": [
+       "ar",
+       "en",
+       "fr",
+       "he",
+       "th",
+       "zh-cht"
+      ],
+      "distinct": 6
+     },
+     {
+      "name": "description",
+      "type": "text",
+      "nativeType": "character varying(400)",
+      "nullable": true,
+      "distinct": 679
+     }
+    ]
+   },
+   {
+    "name": "vproductmodelcatalogdescription",
+    "kind": "view",
+    "columns": [
+     {
+      "name": "productmodelid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "Summary",
+      "type": "text",
+      "nativeType": "character varying",
+      "nullable": true
+     },
+     {
+      "name": "manufacturer",
+      "type": "text",
+      "nativeType": "character varying",
+      "nullable": true,
+      "values": [
+       "AdventureWorks"
+      ]
+     },
+     {
+      "name": "copyright",
+      "type": "text",
+      "nativeType": "character varying(30)",
+      "nullable": true,
+      "values": [
+       "2002"
+      ]
+     },
+     {
+      "name": "producturl",
+      "type": "text",
+      "nativeType": "character varying(256)",
+      "nullable": true,
+      "values": [
+       "HTTP://www.Adventure-works.com"
+      ]
+     },
+     {
+      "name": "warrantyperiod",
+      "type": "text",
+      "nativeType": "character varying(256)",
+      "nullable": true,
+      "values": [
+       "1 year",
+       "3 years",
+       "4 years"
+      ]
+     },
+     {
+      "name": "warrantydescription",
+      "type": "text",
+      "nativeType": "character varying(256)",
+      "nullable": true,
+      "values": [
+       "parts and labor"
+      ]
+     },
+     {
+      "name": "noofyears",
+      "type": "text",
+      "nativeType": "character varying(256)",
+      "nullable": true,
+      "values": [
+       "10 years",
+       "3 years",
+       "5 years",
+       "7 years"
+      ]
+     },
+     {
+      "name": "maintenancedescription",
+      "type": "text",
+      "nativeType": "character varying(256)",
+      "nullable": true
+     },
+     {
+      "name": "wheel",
+      "type": "text",
+      "nativeType": "character varying(256)",
+      "nullable": true
+     },
+     {
+      "name": "saddle",
+      "type": "text",
+      "nativeType": "character varying(256)",
+      "nullable": true
+     },
+     {
+      "name": "pedal",
+      "type": "text",
+      "nativeType": "character varying(256)",
+      "nullable": true,
+      "values": [
+       " clipless pedals with adjustable tension.",
+       " so you can ride in any shoes; great for all-around riding.",
+       "A stable pedal for all-day riding."
+      ]
+     },
+     {
+      "name": "bikeframe",
+      "type": "text",
+      "nativeType": "character varying",
+      "nullable": true
+     },
+     {
+      "name": "crankset",
+      "type": "text",
+      "nativeType": "character varying(256)",
+      "nullable": true,
+      "values": [
+       " High-strength crank arm. ",
+       " Super rigid spindle. ",
+       " Triple crankset; alumunim crank arm; flawless shifting. "
+      ]
+     },
+     {
+      "name": "pictureangle",
+      "type": "text",
+      "nativeType": "character varying(256)",
+      "nullable": true,
+      "values": [
+       "front"
+      ]
+     },
+     {
+      "name": "picturesize",
+      "type": "text",
+      "nativeType": "character varying(256)",
+      "nullable": true,
+      "values": [
+       "small"
+      ]
+     },
+     {
+      "name": "productphotoid",
+      "type": "text",
+      "nativeType": "character varying(256)",
+      "nullable": true,
+      "values": [
+       "1",
+       "111",
+       "118",
+       "126",
+       "87"
+      ]
+     },
+     {
+      "name": "material",
+      "type": "text",
+      "nativeType": "character varying(256)",
+      "nullable": true,
+      "values": [
+       "Almuminum Alloy",
+       "Aluminum",
+       "Aluminum Alloy",
+       "Aluminum alloy "
+      ]
+     },
+     {
+      "name": "color",
+      "type": "text",
+      "nativeType": "character varying(256)",
+      "nullable": true,
+      "values": [
+       "Available in all colors except metallic.",
+       "Available in all colors.",
+       "Available in most colors",
+       "Available in most colors."
+      ]
+     },
+     {
+      "name": "productline",
+      "type": "text",
+      "nativeType": "character varying(256)",
+      "nullable": true,
+      "values": [
+       "Mountain bike",
+       "Road bike",
+       "Touring bike"
+      ]
+     },
+     {
+      "name": "style",
+      "type": "text",
+      "nativeType": "character varying(256)",
+      "nullable": true,
+      "values": [
+       "Men's",
+       "Unisex"
+      ]
+     },
+     {
+      "name": "riderexperience",
+      "type": "text",
+      "nativeType": "character varying(1024)",
+      "nullable": true,
+      "values": [
+       "Advanced to Professional riders",
+       "Intermediate to Advanced riders",
+       "Intermediate to Professional riders",
+       "Novice to Advanced riders",
+       "Novice to Intermediate riders"
+      ]
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": true
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": true
+     }
+    ]
+   },
+   {
+    "name": "vproductmodelinstructions",
+    "kind": "view",
+    "columns": [
+     {
+      "name": "productmodelid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "instructions",
+      "type": "text",
+      "nativeType": "character varying",
+      "nullable": true
+     },
+     {
+      "name": "LocationID",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "SetupHours",
+      "type": "number",
+      "nativeType": "numeric(9,4)",
+      "nullable": true
+     },
+     {
+      "name": "MachineHours",
+      "type": "number",
+      "nativeType": "numeric(9,4)",
+      "nullable": true
+     },
+     {
+      "name": "LaborHours",
+      "type": "number",
+      "nativeType": "numeric(9,4)",
+      "nullable": true
+     },
+     {
+      "name": "LotSize",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "Step",
+      "type": "text",
+      "nativeType": "character varying(1024)",
+      "nullable": true
+     },
+     {
+      "name": "rowguid",
+      "type": "text",
+      "nativeType": "uuid",
+      "nullable": true
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": true
+     }
+    ]
+   },
+   {
+    "name": "vsalesperson",
+    "kind": "view",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "title",
+      "type": "text",
+      "nativeType": "character varying(8)",
+      "nullable": true
+     },
+     {
+      "name": "firstname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "middlename",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "lastname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "suffix",
+      "type": "text",
+      "nativeType": "character varying(10)",
+      "nullable": true
+     },
+     {
+      "name": "jobtitle",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": true,
+      "values": [
+       "European Sales Manager",
+       "North American Sales Manager",
+       "Pacific Sales Manager",
+       "Sales Representative"
+      ]
+     },
+     {
+      "name": "phonenumber",
+      "type": "text",
+      "nativeType": "public.\"Phone\"",
+      "nullable": true
+     },
+     {
+      "name": "phonenumbertype",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "emailaddress",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": true
+     },
+     {
+      "name": "emailpromotion",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "addressline1",
+      "type": "text",
+      "nativeType": "character varying(60)",
+      "nullable": true
+     },
+     {
+      "name": "addressline2",
+      "type": "text",
+      "nativeType": "character varying(60)",
+      "nullable": true
+     },
+     {
+      "name": "city",
+      "type": "text",
+      "nativeType": "character varying(30)",
+      "nullable": true
+     },
+     {
+      "name": "stateprovincename",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true,
+      "values": [
+       "Alberta",
+       "California",
+       "England",
+       "Gironde",
+       "Hamburg",
+       "Massachusetts",
+       "Michigan",
+       "Minnesota",
+       "Ontario",
+       "Oregon",
+       "Tennessee",
+       "Utah",
+       "Victoria",
+       "Washington"
+      ]
+     },
+     {
+      "name": "postalcode",
+      "type": "text",
+      "nativeType": "character varying(15)",
+      "nullable": true
+     },
+     {
+      "name": "countryregionname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true,
+      "values": [
+       "Australia",
+       "Canada",
+       "France",
+       "Germany",
+       "United Kingdom",
+       "United States"
+      ]
+     },
+     {
+      "name": "territoryname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true,
+      "values": [
+       "Australia",
+       "Canada",
+       "Central",
+       "France",
+       "Germany",
+       "Northeast",
+       "Northwest",
+       "Southeast",
+       "Southwest",
+       "United Kingdom"
+      ]
+     },
+     {
+      "name": "territorygroup",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": true,
+      "values": [
+       "Europe",
+       "North America",
+       "Pacific"
+      ]
+     },
+     {
+      "name": "salesquota",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": true
+     },
+     {
+      "name": "salesytd",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": true
+     },
+     {
+      "name": "saleslastyear",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": true
+     }
+    ]
+   },
+   {
+    "name": "vsalespersonsalesbyfiscalyears",
+    "kind": "view",
+    "columns": [
+     {
+      "name": "SalesPersonID",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "FullName",
+      "type": "text",
+      "nativeType": "text",
+      "nullable": true
+     },
+     {
+      "name": "JobTitle",
+      "type": "text",
+      "nativeType": "text",
+      "nullable": true
+     },
+     {
+      "name": "SalesTerritory",
+      "type": "text",
+      "nativeType": "text",
+      "nullable": true
+     },
+     {
+      "name": "2012",
+      "type": "number",
+      "nativeType": "numeric(12,4)",
+      "nullable": true
+     },
+     {
+      "name": "2013",
+      "type": "number",
+      "nativeType": "numeric(12,4)",
+      "nullable": true
+     },
+     {
+      "name": "2014",
+      "type": "number",
+      "nativeType": "numeric(12,4)",
+      "nullable": true
+     }
+    ]
+   },
+   {
+    "name": "vsalespersonsalesbyfiscalyearsdata",
+    "kind": "view",
+    "columns": [
+     {
+      "name": "salespersonid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "fullname",
+      "type": "text",
+      "nativeType": "text",
+      "nullable": true
+     },
+     {
+      "name": "jobtitle",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": true,
+      "values": [
+       "Sales Representative"
+      ]
+     },
+     {
+      "name": "salesterritory",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true,
+      "values": [
+       "Australia",
+       "Canada",
+       "Central",
+       "France",
+       "Germany",
+       "Northeast",
+       "Northwest",
+       "Southeast",
+       "Southwest",
+       "United Kingdom"
+      ]
+     },
+     {
+      "name": "salestotal",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": true
+     },
+     {
+      "name": "fiscalyear",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": true
+     }
+    ]
+   },
+   {
+    "name": "vstateprovincecountryregion",
+    "kind": "materialized_view",
+    "columns": [
+     {
+      "name": "stateprovinceid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true,
+      "distinct": 181
+     },
+     {
+      "name": "stateprovincecode",
+      "type": "text",
+      "nativeType": "character(3)",
+      "nullable": true,
+      "distinct": 181
+     },
+     {
+      "name": "isonlystateprovinceflag",
+      "type": "boolean",
+      "nativeType": "public.\"Flag\"",
+      "nullable": true,
+      "distinct": 2
+     },
+     {
+      "name": "stateprovincename",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true,
+      "distinct": 181
+     },
+     {
+      "name": "territoryid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true,
+      "distinct": 10
+     },
+     {
+      "name": "countryregioncode",
+      "type": "text",
+      "nativeType": "character varying(3)",
+      "nullable": true,
+      "values": [
+       "AS",
+       "AU",
+       "CA",
+       "DE",
+       "FM",
+       "FR",
+       "GB",
+       "MH",
+       "MP",
+       "PW",
+       "US",
+       "VI"
+      ],
+      "distinct": 12
+     },
+     {
+      "name": "countryregionname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true,
+      "values": [
+       "American Samoa",
+       "Australia",
+       "Canada",
+       "France",
+       "Germany",
+       "Marshall Islands",
+       "Micronesia",
+       "Northern Mariana Islands",
+       "Palau",
+       "United Kingdom",
+       "United States",
+       "Virgin Islands, U.S."
+      ],
+      "distinct": 12
+     }
+    ]
+   },
+   {
+    "name": "vstorewithaddresses",
+    "kind": "view",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "addresstype",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "addressline1",
+      "type": "text",
+      "nativeType": "character varying(60)",
+      "nullable": true
+     },
+     {
+      "name": "addressline2",
+      "type": "text",
+      "nativeType": "character varying(60)",
+      "nullable": true
+     },
+     {
+      "name": "city",
+      "type": "text",
+      "nativeType": "character varying(30)",
+      "nullable": true
+     },
+     {
+      "name": "stateprovincename",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "postalcode",
+      "type": "text",
+      "nativeType": "character varying(15)",
+      "nullable": true
+     },
+     {
+      "name": "countryregionname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true,
+      "values": [
+       "Australia",
+       "Canada",
+       "France",
+       "Germany",
+       "United Kingdom",
+       "United States"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "vstorewithcontacts",
+    "kind": "view",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "contacttype",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true,
+      "values": [
+       "Owner",
+       "Purchasing Agent",
+       "Purchasing Manager"
+      ]
+     },
+     {
+      "name": "title",
+      "type": "text",
+      "nativeType": "character varying(8)",
+      "nullable": true
+     },
+     {
+      "name": "firstname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "middlename",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "lastname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "suffix",
+      "type": "text",
+      "nativeType": "character varying(10)",
+      "nullable": true,
+      "values": [
+       "II",
+       "III",
+       "IV",
+       "Jr.",
+       "PhD",
+       "Sr."
+      ]
+     },
+     {
+      "name": "phonenumber",
+      "type": "text",
+      "nativeType": "public.\"Phone\"",
+      "nullable": true
+     },
+     {
+      "name": "phonenumbertype",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "emailaddress",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": true
+     },
+     {
+      "name": "emailpromotion",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     }
+    ]
+   },
+   {
+    "name": "vstorewithdemographics",
+    "kind": "view",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "AnnualSales",
+      "type": "other",
+      "nativeType": "money",
+      "nullable": true
+     },
+     {
+      "name": "AnnualRevenue",
+      "type": "other",
+      "nativeType": "money",
+      "nullable": true
+     },
+     {
+      "name": "BankName",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": true,
+      "values": [
+       "Guardian Bank",
+       "International Bank",
+       "International Security",
+       "Primary Bank &amp; Reserve",
+       "Primary International",
+       "Reserve Security",
+       "United Security"
+      ]
+     },
+     {
+      "name": "BusinessType",
+      "type": "text",
+      "nativeType": "character varying(5)",
+      "nullable": true,
+      "values": [
+       "BM",
+       "BS",
+       "OS"
+      ]
+     },
+     {
+      "name": "YearOpened",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "Specialty",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": true,
+      "values": [
+       "Mountain",
+       "Road",
+       "Touring"
+      ]
+     },
+     {
+      "name": "SquareFeet",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "Brands",
+      "type": "text",
+      "nativeType": "character varying(30)",
+      "nullable": true,
+      "values": [
+       "2",
+       "3",
+       "4+",
+       "AW"
+      ]
+     },
+     {
+      "name": "Internet",
+      "type": "text",
+      "nativeType": "character varying(30)",
+      "nullable": true,
+      "values": [
+       "DSL",
+       "ISDN",
+       "T1",
+       "T2",
+       "T3"
+      ]
+     },
+     {
+      "name": "NumberEmployees",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     }
+    ]
+   },
+   {
+    "name": "vvendorwithaddresses",
+    "kind": "view",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "addresstype",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "addressline1",
+      "type": "text",
+      "nativeType": "character varying(60)",
+      "nullable": true
+     },
+     {
+      "name": "addressline2",
+      "type": "text",
+      "nativeType": "character varying(60)",
+      "nullable": true
+     },
+     {
+      "name": "city",
+      "type": "text",
+      "nativeType": "character varying(30)",
+      "nullable": true
+     },
+     {
+      "name": "stateprovincename",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "postalcode",
+      "type": "text",
+      "nativeType": "character varying(15)",
+      "nullable": true
+     },
+     {
+      "name": "countryregionname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true,
+      "values": [
+       "United States"
+      ]
+     }
+    ]
+   },
+   {
+    "name": "vvendorwithcontacts",
+    "kind": "view",
+    "columns": [
+     {
+      "name": "businessentityid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     },
+     {
+      "name": "name",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "contacttype",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true,
+      "values": [
+       "Assistant Sales Agent",
+       "Sales Agent",
+       "Sales Associate",
+       "Sales Manager"
+      ]
+     },
+     {
+      "name": "title",
+      "type": "text",
+      "nativeType": "character varying(8)",
+      "nullable": true
+     },
+     {
+      "name": "firstname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "middlename",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "lastname",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "suffix",
+      "type": "text",
+      "nativeType": "character varying(10)",
+      "nullable": true,
+      "values": [
+       "Jr.",
+       "Sr."
+      ]
+     },
+     {
+      "name": "phonenumber",
+      "type": "text",
+      "nativeType": "public.\"Phone\"",
+      "nullable": true
+     },
+     {
+      "name": "phonenumbertype",
+      "type": "text",
+      "nativeType": "public.\"Name\"",
+      "nullable": true
+     },
+     {
+      "name": "emailaddress",
+      "type": "text",
+      "nativeType": "character varying(50)",
+      "nullable": true
+     },
+     {
+      "name": "emailpromotion",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": true
+     }
+    ]
+   },
+   {
+    "name": "workorder",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "workorderid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 72591,
+      "unique": true
+     },
+     {
+      "name": "productid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 238
+     },
+     {
+      "name": "orderqty",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 903
+     },
+     {
+      "name": "scrappedqty",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 87
+     },
+     {
+      "name": "startdate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1093
+     },
+     {
+      "name": "enddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": true,
+      "distinct": 1098
+     },
+     {
+      "name": "duedate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1093
+     },
+     {
+      "name": "scrapreasonid",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": true,
+      "distinct": 16
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1098
+     }
+    ]
+   },
+   {
+    "name": "workorderrouting",
+    "kind": "table",
+    "columns": [
+     {
+      "name": "workorderid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 42625
+     },
+     {
+      "name": "productid",
+      "type": "number",
+      "nativeType": "integer",
+      "nullable": false,
+      "distinct": 149
+     },
+     {
+      "name": "operationsequence",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 7
+     },
+     {
+      "name": "locationid",
+      "type": "number",
+      "nativeType": "smallint",
+      "nullable": false,
+      "distinct": 7
+     },
+     {
+      "name": "scheduledstartdate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1093
+     },
+     {
+      "name": "scheduledenddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 1093
+     },
+     {
+      "name": "actualstartdate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": true,
+      "distinct": 671
+     },
+     {
+      "name": "actualenddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": true,
+      "distinct": 714
+     },
+     {
+      "name": "actualresourcehrs",
+      "type": "number",
+      "nativeType": "numeric(9,4)",
+      "nullable": true,
+      "distinct": 6
+     },
+     {
+      "name": "plannedcost",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": false,
+      "distinct": 7
+     },
+     {
+      "name": "actualcost",
+      "type": "number",
+      "nativeType": "numeric",
+      "nullable": true,
+      "distinct": 7
+     },
+     {
+      "name": "modifieddate",
+      "type": "timestamp",
+      "nativeType": "timestamp without time zone",
+      "nullable": false,
+      "distinct": 714
+     }
+    ]
+   }
+  ],
+  "truncated": false,
+  "relations": [
+   {
+    "name": "FK_Address_StateProvince_StateProvinceID",
+    "from": "address",
+    "to": "stateprovince",
+    "columns": [
+     {
+      "from": "stateprovinceid",
+      "to": "stateprovinceid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_BillOfMaterials_Product_ComponentID",
+    "from": "billofmaterials",
+    "to": "product",
+    "columns": [
+     {
+      "from": "componentid",
+      "to": "productid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_BillOfMaterials_Product_ProductAssemblyID",
+    "from": "billofmaterials",
+    "to": "product",
+    "columns": [
+     {
+      "from": "productassemblyid",
+      "to": "productid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_BillOfMaterials_UnitMeasure_UnitMeasureCode",
+    "from": "billofmaterials",
+    "to": "unitmeasure",
+    "columns": [
+     {
+      "from": "unitmeasurecode",
+      "to": "unitmeasurecode"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_BusinessEntityAddress_AddressType_AddressTypeID",
+    "from": "businessentityaddress",
+    "to": "addresstype",
+    "columns": [
+     {
+      "from": "addresstypeid",
+      "to": "addresstypeid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_BusinessEntityAddress_Address_AddressID",
+    "from": "businessentityaddress",
+    "to": "address",
+    "columns": [
+     {
+      "from": "addressid",
+      "to": "addressid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_BusinessEntityAddress_BusinessEntity_BusinessEntityID",
+    "from": "businessentityaddress",
+    "to": "businessentity",
+    "columns": [
+     {
+      "from": "businessentityid",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_BusinessEntityContact_BusinessEntity_BusinessEntityID",
+    "from": "businessentitycontact",
+    "to": "businessentity",
+    "columns": [
+     {
+      "from": "businessentityid",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_BusinessEntityContact_ContactType_ContactTypeID",
+    "from": "businessentitycontact",
+    "to": "contacttype",
+    "columns": [
+     {
+      "from": "contacttypeid",
+      "to": "contacttypeid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_BusinessEntityContact_Person_PersonID",
+    "from": "businessentitycontact",
+    "to": "person",
+    "columns": [
+     {
+      "from": "personid",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_CountryRegionCurrency_CountryRegion_CountryRegionCode",
+    "from": "countryregioncurrency",
+    "to": "countryregion",
+    "columns": [
+     {
+      "from": "countryregioncode",
+      "to": "countryregioncode"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_CountryRegionCurrency_Currency_CurrencyCode",
+    "from": "countryregioncurrency",
+    "to": "currency",
+    "columns": [
+     {
+      "from": "currencycode",
+      "to": "currencycode"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_CurrencyRate_Currency_FromCurrencyCode",
+    "from": "currencyrate",
+    "to": "currency",
+    "columns": [
+     {
+      "from": "fromcurrencycode",
+      "to": "currencycode"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_CurrencyRate_Currency_ToCurrencyCode",
+    "from": "currencyrate",
+    "to": "currency",
+    "columns": [
+     {
+      "from": "tocurrencycode",
+      "to": "currencycode"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_Customer_Person_PersonID",
+    "from": "customer",
+    "to": "person",
+    "columns": [
+     {
+      "from": "personid",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_Customer_SalesTerritory_TerritoryID",
+    "from": "customer",
+    "to": "salesterritory",
+    "columns": [
+     {
+      "from": "territoryid",
+      "to": "territoryid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_Customer_Store_StoreID",
+    "from": "customer",
+    "to": "store",
+    "columns": [
+     {
+      "from": "storeid",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_Document_Employee_Owner",
+    "from": "document",
+    "to": "employee",
+    "columns": [
+     {
+      "from": "owner",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_EmailAddress_Person_BusinessEntityID",
+    "from": "emailaddress",
+    "to": "person",
+    "columns": [
+     {
+      "from": "businessentityid",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_Employee_Person_BusinessEntityID",
+    "from": "employee",
+    "to": "person",
+    "columns": [
+     {
+      "from": "businessentityid",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_EmployeeDepartmentHistory_Department_DepartmentID",
+    "from": "employeedepartmenthistory",
+    "to": "department",
+    "columns": [
+     {
+      "from": "departmentid",
+      "to": "departmentid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_EmployeeDepartmentHistory_Employee_BusinessEntityID",
+    "from": "employeedepartmenthistory",
+    "to": "employee",
+    "columns": [
+     {
+      "from": "businessentityid",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_EmployeeDepartmentHistory_Shift_ShiftID",
+    "from": "employeedepartmenthistory",
+    "to": "shift",
+    "columns": [
+     {
+      "from": "shiftid",
+      "to": "shiftid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_EmployeePayHistory_Employee_BusinessEntityID",
+    "from": "employeepayhistory",
+    "to": "employee",
+    "columns": [
+     {
+      "from": "businessentityid",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_JobCandidate_Employee_BusinessEntityID",
+    "from": "jobcandidate",
+    "to": "employee",
+    "columns": [
+     {
+      "from": "businessentityid",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_Password_Person_BusinessEntityID",
+    "from": "password",
+    "to": "person",
+    "columns": [
+     {
+      "from": "businessentityid",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_Person_BusinessEntity_BusinessEntityID",
+    "from": "person",
+    "to": "businessentity",
+    "columns": [
+     {
+      "from": "businessentityid",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_PersonCreditCard_Person_BusinessEntityID",
+    "from": "personcreditcard",
+    "to": "person",
+    "columns": [
+     {
+      "from": "businessentityid",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_PersonPhone_Person_BusinessEntityID",
+    "from": "personphone",
+    "to": "person",
+    "columns": [
+     {
+      "from": "businessentityid",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_PersonPhone_PhoneNumberType_PhoneNumberTypeID",
+    "from": "personphone",
+    "to": "phonenumbertype",
+    "columns": [
+     {
+      "from": "phonenumbertypeid",
+      "to": "phonenumbertypeid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_Product_ProductModel_ProductModelID",
+    "from": "product",
+    "to": "productmodel",
+    "columns": [
+     {
+      "from": "productmodelid",
+      "to": "productmodelid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_Product_ProductSubcategory_ProductSubcategoryID",
+    "from": "product",
+    "to": "productsubcategory",
+    "columns": [
+     {
+      "from": "productsubcategoryid",
+      "to": "productsubcategoryid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_Product_UnitMeasure_SizeUnitMeasureCode",
+    "from": "product",
+    "to": "unitmeasure",
+    "columns": [
+     {
+      "from": "sizeunitmeasurecode",
+      "to": "unitmeasurecode"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_Product_UnitMeasure_WeightUnitMeasureCode",
+    "from": "product",
+    "to": "unitmeasure",
+    "columns": [
+     {
+      "from": "weightunitmeasurecode",
+      "to": "unitmeasurecode"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_ProductCostHistory_Product_ProductID",
+    "from": "productcosthistory",
+    "to": "product",
+    "columns": [
+     {
+      "from": "productid",
+      "to": "productid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_ProductDocument_Document_DocumentNode",
+    "from": "productdocument",
+    "to": "document",
+    "columns": [
+     {
+      "from": "documentnode",
+      "to": "documentnode"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_ProductDocument_Product_ProductID",
+    "from": "productdocument",
+    "to": "product",
+    "columns": [
+     {
+      "from": "productid",
+      "to": "productid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_ProductInventory_Location_LocationID",
+    "from": "productinventory",
+    "to": "location",
+    "columns": [
+     {
+      "from": "locationid",
+      "to": "locationid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_ProductInventory_Product_ProductID",
+    "from": "productinventory",
+    "to": "product",
+    "columns": [
+     {
+      "from": "productid",
+      "to": "productid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_ProductListPriceHistory_Product_ProductID",
+    "from": "productlistpricehistory",
+    "to": "product",
+    "columns": [
+     {
+      "from": "productid",
+      "to": "productid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_ProductModelIllustration_Illustration_IllustrationID",
+    "from": "productmodelillustration",
+    "to": "illustration",
+    "columns": [
+     {
+      "from": "illustrationid",
+      "to": "illustrationid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_ProductModelIllustration_ProductModel_ProductModelID",
+    "from": "productmodelillustration",
+    "to": "productmodel",
+    "columns": [
+     {
+      "from": "productmodelid",
+      "to": "productmodelid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_ProductModelProductDescriptionCulture_Culture_CultureID",
+    "from": "productmodelproductdescriptionculture",
+    "to": "culture",
+    "columns": [
+     {
+      "from": "cultureid",
+      "to": "cultureid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_ProductModelProductDescriptionCulture_ProductDescription_Pro",
+    "from": "productmodelproductdescriptionculture",
+    "to": "productdescription",
+    "columns": [
+     {
+      "from": "productdescriptionid",
+      "to": "productdescriptionid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_ProductModelProductDescriptionCulture_ProductModel_ProductMo",
+    "from": "productmodelproductdescriptionculture",
+    "to": "productmodel",
+    "columns": [
+     {
+      "from": "productmodelid",
+      "to": "productmodelid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_ProductProductPhoto_ProductPhoto_ProductPhotoID",
+    "from": "productproductphoto",
+    "to": "productphoto",
+    "columns": [
+     {
+      "from": "productphotoid",
+      "to": "productphotoid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_ProductProductPhoto_Product_ProductID",
+    "from": "productproductphoto",
+    "to": "product",
+    "columns": [
+     {
+      "from": "productid",
+      "to": "productid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_ProductReview_Product_ProductID",
+    "from": "productreview",
+    "to": "product",
+    "columns": [
+     {
+      "from": "productid",
+      "to": "productid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_ProductSubcategory_ProductCategory_ProductCategoryID",
+    "from": "productsubcategory",
+    "to": "productcategory",
+    "columns": [
+     {
+      "from": "productcategoryid",
+      "to": "productcategoryid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_ProductVendor_Product_ProductID",
+    "from": "productvendor",
+    "to": "product",
+    "columns": [
+     {
+      "from": "productid",
+      "to": "productid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_ProductVendor_UnitMeasure_UnitMeasureCode",
+    "from": "productvendor",
+    "to": "unitmeasure",
+    "columns": [
+     {
+      "from": "unitmeasurecode",
+      "to": "unitmeasurecode"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_ProductVendor_Vendor_BusinessEntityID",
+    "from": "productvendor",
+    "to": "vendor",
+    "columns": [
+     {
+      "from": "businessentityid",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_PurchaseOrderDetail_Product_ProductID",
+    "from": "purchaseorderdetail",
+    "to": "product",
+    "columns": [
+     {
+      "from": "productid",
+      "to": "productid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_PurchaseOrderDetail_PurchaseOrderHeader_PurchaseOrderID",
+    "from": "purchaseorderdetail",
+    "to": "purchaseorderheader",
+    "columns": [
+     {
+      "from": "purchaseorderid",
+      "to": "purchaseorderid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_PurchaseOrderHeader_Employee_EmployeeID",
+    "from": "purchaseorderheader",
+    "to": "employee",
+    "columns": [
+     {
+      "from": "employeeid",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_PurchaseOrderHeader_ShipMethod_ShipMethodID",
+    "from": "purchaseorderheader",
+    "to": "shipmethod",
+    "columns": [
+     {
+      "from": "shipmethodid",
+      "to": "shipmethodid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_PurchaseOrderHeader_Vendor_VendorID",
+    "from": "purchaseorderheader",
+    "to": "vendor",
+    "columns": [
+     {
+      "from": "vendorid",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_SalesOrderDetail_SalesOrderHeader_SalesOrderID",
+    "from": "salesorderdetail",
+    "to": "salesorderheader",
+    "columns": [
+     {
+      "from": "salesorderid",
+      "to": "salesorderid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_SalesOrderDetail_SpecialOfferProduct_SpecialOfferIDProductID",
+    "from": "salesorderdetail",
+    "to": "specialofferproduct",
+    "columns": [
+     {
+      "from": "specialofferid",
+      "to": "specialofferid"
+     },
+     {
+      "from": "productid",
+      "to": "productid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_SalesOrderHeader_Address_BillToAddressID",
+    "from": "salesorderheader",
+    "to": "address",
+    "columns": [
+     {
+      "from": "billtoaddressid",
+      "to": "addressid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_SalesOrderHeader_Address_ShipToAddressID",
+    "from": "salesorderheader",
+    "to": "address",
+    "columns": [
+     {
+      "from": "shiptoaddressid",
+      "to": "addressid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_SalesOrderHeader_CurrencyRate_CurrencyRateID",
+    "from": "salesorderheader",
+    "to": "currencyrate",
+    "columns": [
+     {
+      "from": "currencyrateid",
+      "to": "currencyrateid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_SalesOrderHeader_Customer_CustomerID",
+    "from": "salesorderheader",
+    "to": "customer",
+    "columns": [
+     {
+      "from": "customerid",
+      "to": "customerid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_SalesOrderHeader_SalesPerson_SalesPersonID",
+    "from": "salesorderheader",
+    "to": "salesperson",
+    "columns": [
+     {
+      "from": "salespersonid",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_SalesOrderHeader_SalesTerritory_TerritoryID",
+    "from": "salesorderheader",
+    "to": "salesterritory",
+    "columns": [
+     {
+      "from": "territoryid",
+      "to": "territoryid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_SalesOrderHeader_ShipMethod_ShipMethodID",
+    "from": "salesorderheader",
+    "to": "shipmethod",
+    "columns": [
+     {
+      "from": "shipmethodid",
+      "to": "shipmethodid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_SalesOrderHeaderSalesReason_SalesOrderHeader_SalesOrderID",
+    "from": "salesorderheadersalesreason",
+    "to": "salesorderheader",
+    "columns": [
+     {
+      "from": "salesorderid",
+      "to": "salesorderid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_SalesOrderHeaderSalesReason_SalesReason_SalesReasonID",
+    "from": "salesorderheadersalesreason",
+    "to": "salesreason",
+    "columns": [
+     {
+      "from": "salesreasonid",
+      "to": "salesreasonid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_SalesPerson_Employee_BusinessEntityID",
+    "from": "salesperson",
+    "to": "employee",
+    "columns": [
+     {
+      "from": "businessentityid",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_SalesPerson_SalesTerritory_TerritoryID",
+    "from": "salesperson",
+    "to": "salesterritory",
+    "columns": [
+     {
+      "from": "territoryid",
+      "to": "territoryid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_SalesPersonQuotaHistory_SalesPerson_BusinessEntityID",
+    "from": "salespersonquotahistory",
+    "to": "salesperson",
+    "columns": [
+     {
+      "from": "businessentityid",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_SalesTaxRate_StateProvince_StateProvinceID",
+    "from": "salestaxrate",
+    "to": "stateprovince",
+    "columns": [
+     {
+      "from": "stateprovinceid",
+      "to": "stateprovinceid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_SalesTerritory_CountryRegion_CountryRegionCode",
+    "from": "salesterritory",
+    "to": "countryregion",
+    "columns": [
+     {
+      "from": "countryregioncode",
+      "to": "countryregioncode"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_SalesTerritoryHistory_SalesPerson_BusinessEntityID",
+    "from": "salesterritoryhistory",
+    "to": "salesperson",
+    "columns": [
+     {
+      "from": "businessentityid",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_SalesTerritoryHistory_SalesTerritory_TerritoryID",
+    "from": "salesterritoryhistory",
+    "to": "salesterritory",
+    "columns": [
+     {
+      "from": "territoryid",
+      "to": "territoryid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_ShoppingCartItem_Product_ProductID",
+    "from": "shoppingcartitem",
+    "to": "product",
+    "columns": [
+     {
+      "from": "productid",
+      "to": "productid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_SpecialOfferProduct_Product_ProductID",
+    "from": "specialofferproduct",
+    "to": "product",
+    "columns": [
+     {
+      "from": "productid",
+      "to": "productid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_SpecialOfferProduct_SpecialOffer_SpecialOfferID",
+    "from": "specialofferproduct",
+    "to": "specialoffer",
+    "columns": [
+     {
+      "from": "specialofferid",
+      "to": "specialofferid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_StateProvince_CountryRegion_CountryRegionCode",
+    "from": "stateprovince",
+    "to": "countryregion",
+    "columns": [
+     {
+      "from": "countryregioncode",
+      "to": "countryregioncode"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_StateProvince_SalesTerritory_TerritoryID",
+    "from": "stateprovince",
+    "to": "salesterritory",
+    "columns": [
+     {
+      "from": "territoryid",
+      "to": "territoryid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_Store_BusinessEntity_BusinessEntityID",
+    "from": "store",
+    "to": "businessentity",
+    "columns": [
+     {
+      "from": "businessentityid",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_Store_SalesPerson_SalesPersonID",
+    "from": "store",
+    "to": "salesperson",
+    "columns": [
+     {
+      "from": "salespersonid",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_TransactionHistory_Product_ProductID",
+    "from": "transactionhistory",
+    "to": "product",
+    "columns": [
+     {
+      "from": "productid",
+      "to": "productid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_Vendor_BusinessEntity_BusinessEntityID",
+    "from": "vendor",
+    "to": "businessentity",
+    "columns": [
+     {
+      "from": "businessentityid",
+      "to": "businessentityid"
+     }
+    ],
+    "childIndexed": true
+   },
+   {
+    "name": "FK_WorkOrder_Product_ProductID",
+    "from": "workorder",
+    "to": "product",
+    "columns": [
+     {
+      "from": "productid",
+      "to": "productid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_WorkOrder_ScrapReason_ScrapReasonID",
+    "from": "workorder",
+    "to": "scrapreason",
+    "columns": [
+     {
+      "from": "scrapreasonid",
+      "to": "scrapreasonid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_WorkOrderRouting_Location_LocationID",
+    "from": "workorderrouting",
+    "to": "location",
+    "columns": [
+     {
+      "from": "locationid",
+      "to": "locationid"
+     }
+    ],
+    "childIndexed": false
+   },
+   {
+    "name": "FK_WorkOrderRouting_WorkOrder_WorkOrderID",
+    "from": "workorderrouting",
+    "to": "workorder",
+    "columns": [
+     {
+      "from": "workorderid",
+      "to": "workorderid"
+     }
+    ],
+    "childIndexed": true
+   }
+  ]
+ }
+}

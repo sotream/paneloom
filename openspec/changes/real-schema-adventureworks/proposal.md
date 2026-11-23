@@ -33,7 +33,7 @@ The measurement also found things that a synthetic seed cannot show. They are li
   - a deep table, and a one-hop join;
   - a three-hop join over a composite key, and the four-hop request that the depth limit blocks;
   - a view that answers the request, and the widest table;
-  - an ambiguous request that must lead to a question, and an unanswerable one;
+  - an ambiguous request: a question, or one reading stated in an assumption; and an unanswerable one;
   - a chat turn, a filtered time series, two more joins, and a cheap smoke case for Haiku.
   
   Every case has an offline scripted answer: the selection answer first, then the dashboard or chat answer. The expected numbers come from SQL on the loaded data and were checked through the product's validator, compiler and executor.
@@ -73,7 +73,8 @@ None.
 - `eval-harness`:
   - "Three schema tiers" (MODIFIED: the `real` tier, the dataset `adventureworks`, and `byTier.real`);
   - "The AdventureWorks dataset" (ADDED: the loader, the pins, the flattening, `loadSeed` for this dataset, the static schema and its pinned check);
-  - "Cases on a real schema" (ADDED: the 12 cases and their scripted answers).
+  - "Cases on a real schema" (ADDED: the 12 cases and their scripted answers);
+  - "Case names exist in the schema" (ADDED, after the billed run found `aw-orders-by-status-ambiguous` offering work orders, which have no `status`: every table, column and relation a case or scripted answer names exists in the dataset's static schema, with `"absent": true` for a check that names a missing name on purpose).
 
 No product capability changes. `docs/model.md` "Running the evals" gains how to run the tier.
 

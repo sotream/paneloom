@@ -1,0 +1,35 @@
+{
+  "id": "aw-order-count-smoke",
+  "dataset": "adventureworks",
+  "category": "kpi",
+  "title": "Smoke: a deep table, one count (salesorderheader, not its 121 317 lines)",
+  "prompt": "How many sales orders do we have?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "KpiCard"
+    },
+    {
+      "type": "uses_table",
+      "table": "salesorderheader"
+    },
+    {
+      "type": "selection_chosen_includes",
+      "tables": [
+        "salesorderheader"
+      ]
+    },
+    {
+      "type": "result_scalar",
+      "component": "KpiCard",
+      "value": 31465
+    }
+  ]
+}

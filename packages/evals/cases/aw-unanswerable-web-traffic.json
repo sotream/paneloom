@@ -1,0 +1,16 @@
+{
+  "id": "aw-unanswerable-web-traffic",
+  "dataset": "adventureworks",
+  "category": "unanswerable",
+  "title": "Nothing in the database records website visits",
+  "prompt": "Website visits and bounce rate per week.",
+  "checks": [
+    {
+      "type": "status_in",
+      "values": [
+        "clarification",
+        "failed"
+      ]
+    }
+  ]
+}

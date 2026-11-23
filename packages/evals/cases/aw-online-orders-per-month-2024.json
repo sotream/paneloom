@@ -1,0 +1,92 @@
+{
+  "id": "aw-online-orders-per-month-2024",
+  "dataset": "adventureworks",
+  "category": "trend",
+  "title": "A boolean filter, a stated year and a month bucket",
+  "prompt": "Online orders per month in 2024.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "LineChart"
+    },
+    {
+      "type": "uses_table",
+      "table": "salesorderheader"
+    },
+    {
+      "type": "filter_on",
+      "field": "onlineorderflag"
+    },
+    {
+      "type": "uses_bucket",
+      "bucket": "month"
+    },
+    {
+      "type": "selection_chosen_includes",
+      "tables": [
+        "salesorderheader"
+      ]
+    },
+    {
+      "type": "result_values",
+      "component": "LineChart",
+      "values": [
+        [
+          "2024-01-01T00:00:00.000Z",
+          294
+        ],
+        [
+          "2024-02-01T00:00:00.000Z",
+          264
+        ],
+        [
+          "2024-03-01T00:00:00.000Z",
+          309
+        ],
+        [
+          "2024-04-01T00:00:00.000Z",
+          324
+        ],
+        [
+          "2024-05-01T00:00:00.000Z",
+          341
+        ],
+        [
+          "2024-06-01T00:00:00.000Z",
+          555
+        ],
+        [
+          "2024-07-01T00:00:00.000Z",
+          1579
+        ],
+        [
+          "2024-08-01T00:00:00.000Z",
+          1686
+        ],
+        [
+          "2024-09-01T00:00:00.000Z",
+          1617
+        ],
+        [
+          "2024-10-01T00:00:00.000Z",
+          1795
+        ],
+        [
+          "2024-11-01T00:00:00.000Z",
+          2004
+        ],
+        [
+          "2024-12-01T00:00:00.000Z",
+          1878
+        ]
+      ]
+    }
+  ]
+}

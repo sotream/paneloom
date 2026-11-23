@@ -15,7 +15,7 @@ const KIND_TEXT: Record<string, string> = {
 };
 
 function typeText(schema: Json): string {
-  if (Array.isArray(schema["enum"])) return `one of ${(schema["enum"] as string[]).join("|")}`;
+  if (Array.isArray(schema["enum"])) return (schema["enum"] as string[]).join("|");
   switch (schema["type"]) {
     case "string":
       return schema["maxLength"] === undefined ? "string" : `string ${schema["minLength"] ?? 0}..${schema["maxLength"]}`;
@@ -50,17 +50,15 @@ export function describeCatalog(capabilities: Capabilities = DEFAULT_CAPABILITIE
     const props = c["propsSchema"] as { properties: Record<string, Json>; required?: string[] };
     const required = new Set(props.required ?? []);
     const propText = Object.entries(props.properties).map(([name, s]) => `${name} (${typeText(s)}${required.has(name) ? ", required" : ""})`);
+    const range = (r: { min: number; max: number }) => (r.min === r.max ? `${r.min}` : `${r.min} to ${r.max}`);
     return [
-      `Component ${c["name"]}`,
-      `  usage: ${c["usage"]}`,
-      `  variants: ${(c["variants"] as string[]).join(", ")}`,
-      `  size (columns x rows): min ${size.min.w}x${size.min.h}, max ${size.max.w}x${size.max.h}`,
-      `  data: measures ${data.measures.min} to ${data.measures.max}; dimensions ${data.dimensions.min} to ${data.dimensions.max} (${KIND_TEXT[data.dimensions.kind]}); at most ${data.maxTotal} columns`,
+      `Component ${c["name"]}: ${c["usage"]}`,
+      `  size ${size.min.w}x${size.min.h} to ${size.max.w}x${size.max.h}; measures ${range(data.measures)}; dimensions ${range(data.dimensions)} (${KIND_TEXT[data.dimensions.kind]})${data.maxTotal < data.measures.max + data.dimensions.max ? `; at most ${data.maxTotal} columns` : ""}`,
       `  props: ${propText.join(", ")}`,
     ].join("\n");
   });
   return [
-    `Layout: ${l.columns} columns, rows 0..${l.maxRows - 1}, widgets must not overlap, at most ${l.maxWidgets} widgets.`,
+    `Layout: ${l.columns} columns, rows 0..${l.maxRows - 1}, sizes are columns x rows, widgets must not overlap, at most ${l.maxWidgets} widgets.`,
     ...blocks,
     [`Aggregations: ${capabilities.aggregations.join(", ")}.`, `Operators: ${capabilities.operators.join(", ")}.`, `Buckets: ${capabilities.buckets.join(", ")}.`].join("\n"),
   ].join("\n\n");

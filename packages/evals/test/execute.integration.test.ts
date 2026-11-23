@@ -8,12 +8,15 @@ import { evalCases, loadSeed, runCli, runEvals, scriptedProviderForCase } from "
 import { read } from "./helpers.js";
 import { writerUrl } from "./env.js";
 
+// the seeds this suite loads itself: AdventureWorks is loaded by scripts/adventureworks.mjs and has its own suite (test:aw)
+const seeded = evalCases.filter((c) => c.dataset !== "adventureworks");
+
 describe("the cost guard and the seeds", () => {
   it("no widget query of the eval cases is refused by the default limits", async () => {
     const adapter = createPostgresAdapter();
     const guard = { maxCost: 1_000_000, maxRows: 5_000_000, explainTimeoutMs: 3000 };
     let ran = 0;
-    for (const ds of [...new Set(evalCases.map((c) => c.dataset))]) {
+    for (const ds of [...new Set(seeded.map((c) => c.dataset))]) {
       await loadSeed(writerUrl(), ds);
       const conn = await adapter.connect({ url: writerUrl(), schema: `eval_${ds}` });
       const schema = await adapter.introspect(conn, { relations: true });
@@ -140,9 +143,9 @@ describe("execute mode: the shop cases, offline (scripted answers, no model) aga
 
 describe("execute mode", () => {
   it("every case passes against the real seeds", async () => {
-    const r = await runEvals({ cases: evalCases, provider: scriptedProviderForCase, mode: "execute", databaseUrl: writerUrl() });
+    const r = await runEvals({ cases: seeded, provider: scriptedProviderForCase, mode: "execute", databaseUrl: writerUrl() });
     expect(r.cases.filter((c) => c.outcome !== "passed").map((c) => [c.id, c.checks.filter((k) => k.status === "failed")])).toEqual([]);
-    expect(r.summary).toMatchObject({ total: evalCases.length, passed: evalCases.length, skippedChecks: 0 });
+    expect(r.summary).toMatchObject({ total: seeded.length, passed: seeded.length, skippedChecks: 0 });
     expect(r.mode).toBe("execute");
   });
   it("a wrong expected value fails", async () => {
@@ -162,9 +165,10 @@ describe("execute mode", () => {
   it("the command line", async () => {
     const dir = mkdtempSync(join(tmpdir(), "pa-eval-"));
     let out = "";
-    const code = await runCli(["run", "--execute", "--out", dir], { PANELOOM_EVAL_DATABASE_URL: writerUrl() }, { out: (t) => (out += t), err: () => undefined });
+    const datasets = [...new Set(seeded.map((c) => c.dataset))].flatMap((d) => ["--dataset", d]);
+    const code = await runCli(["run", "--execute", ...datasets, "--out", dir], { PANELOOM_EVAL_DATABASE_URL: writerUrl() }, { out: (t) => (out += t), err: () => undefined });
     expect(code).toBe(0);
-    expect(out).toBe(`Pass rate: 100.0% (${evalCases.length}/${evalCases.length})\n`);
+    expect(out).toBe(`Pass rate: 100.0% (${seeded.length}/${seeded.length})\n`);
     expect(JSON.parse(readFileSync(join(dir, "report.json"), "utf8")).summary.skippedChecks).toBe(0);
   });
 });
