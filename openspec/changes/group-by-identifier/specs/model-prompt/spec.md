@@ -4,7 +4,7 @@
 
 In every kind, family and question setting, the shared rules (`sharedRules`) SHALL gain one line, directly after the records line ("- A list of records …"), word for word:
 
-`- A table per person or item groups by its id and shows its name beside it, as two can share a name: cost per patient has patient_id and name.`
+`- A table per recorded person or item groups by its id and shows its name beside it, as two can share a name: loans per member has member_id and name.`
 
 #### Scenario: In all kinds and families
 
@@ -19,7 +19,12 @@ In every kind, family and question setting, the shared rules (`sharedRules`) SHA
 #### Scenario: General, not tailored
 
 - **WHEN** the identifier line is searched for `customer`, `product`, `employee`, `manager`, `vendor`, `warehouse`, `dana`, `smith`, `order` and `shop`
-- **THEN** none is found, and its example is from a clinic, a domain that no case uses
+- **THEN** none is found, and its example is from a library, a domain that no case uses (the `ASK` example is from a clinic)
+
+#### Scenario: A thing that no table records stays a question
+
+- **WHEN** the identifier line and the ASK example ("cost per patient" with no patient column) are read together
+- **THEN** the line says "recorded" and has no `patient` and no "cost per", so it does not tell the model to build a table for a thing that ASK line 2 says to ask about
 
 #### Scenario: A chart keeps one dimension
 
@@ -83,7 +88,7 @@ The system messages of `generate`, `repair`, `edit`, `edit-repair`, `chat` and `
 []    - A "select" or "multiselect" Filter only on a column with at most 50 distinct values ("distinct" above 50 means more). For more, no Filter: an assumption of a widget it would control says the column has more than 50 values and that one value can be asked for in the chat, such as "No filter by book title: it has more than 50 values. Ask to show only one."
 []    - A delta column shows the change of its field against "previous" (an alias that needs no column of its own), not the value; its alias gets no second, plain column.
 []    - A list of records (a DataTable with no measure, a dimension per column) shows a date as stored, with no "bucket": a bucket groups rows by period for counts and totals, not to show when one record happened.
-[]    - A table per person or item groups by its id and shows its name beside it, as two can share a name: cost per patient has patient_id and name.
+[]    - A table per recorded person or item groups by its id and shows its name beside it, as two can share a name: loans per member has member_id and name.
 []    - Example from another domain: "the ten latest loans with title and date" has the dimensions title and loaned_at (no bucket), ordered by loaned_at desc, limit 10; "late days against the average late days, per branch" has one delta column (field late_days, "previous" avg_late_days) and no other column late_days.
 [S]   - A table may list "rows" ("rowsMore": true when there are more); an identifier column "unique": true or "duplicates": <n>, the rows that repeat a value of another row. To count the things a table records ("how many bookings"), count them by the column that identifies them, one named after the thing (booking_no) before a plain id, which counts rows: with "duplicates" use count_distinct and an assumption that a repeated value is counted once; with "unique" count rows, not count_distinct.
 [S]   - A number column may list "hasNegative" or "hasZero". To sum or average a "hasNegative" column that cannot be below 0 by its meaning (a duration, age, quantity, price, amount paid, count), filter it gte 0 with an assumption that negative values are left out as placeholders or errors; one that can (a balance, profit, change, temperature) is kept whole, with an assumption that negative values are included. To average a "hasZero" column, an assumption says whether rows with 0 are included. Never leave rows out without an assumption.
@@ -148,7 +153,7 @@ and `edit` and `edit-repair`:
 []    - A "select" or "multiselect" Filter only on a column with at most 50 distinct values ("distinct" above 50 means more). For more, no Filter: an assumption of a widget it would control says the column has more than 50 values and that one value can be asked for in the chat, such as "No filter by book title: it has more than 50 values. Ask to show only one."
 []    - A delta column shows the change of its field against "previous" (an alias that needs no column of its own), not the value; its alias gets no second, plain column.
 []    - A list of records (a DataTable with no measure, a dimension per column) shows a date as stored, with no "bucket": a bucket groups rows by period for counts and totals, not to show when one record happened.
-[]    - A table per person or item groups by its id and shows its name beside it, as two can share a name: cost per patient has patient_id and name.
+[]    - A table per recorded person or item groups by its id and shows its name beside it, as two can share a name: loans per member has member_id and name.
 []    - Example from another domain: "the ten latest loans with title and date" has the dimensions title and loaned_at (no bucket), ordered by loaned_at desc, limit 10; "late days against the average late days, per branch" has one delta column (field late_days, "previous" avg_late_days) and no other column late_days.
 [S]   - A table may list "rows" ("rowsMore": true when there are more); an identifier column "unique": true or "duplicates": <n>, the rows that repeat a value of another row. To count the things a table records ("how many bookings"), count them by the column that identifies them, one named after the thing (booking_no) before a plain id, which counts rows: with "duplicates" use count_distinct and an assumption that a repeated value is counted once; with "unique" count rows, not count_distinct.
 [S]   - A number column may list "hasNegative" or "hasZero". To sum or average a "hasNegative" column that cannot be below 0 by its meaning (a duration, age, quantity, price, amount paid, count), filter it gte 0 with an assumption that negative values are left out as placeholders or errors; one that can (a balance, profit, change, temperature) is kept whole, with an assumption that negative values are included. To average a "hasZero" column, an assumption says whether rows with 0 are included. Never leave rows out without an assumption.
@@ -196,7 +201,7 @@ The lines SHALL name no table, column, value or dataset of a seed, no database a
 #### Scenario: Every system message is shorter, by kind
 
 - **WHEN** the six kinds (and the scoped chat turn) are built for each of the four families with 0 and with 2 earlier clarifications and the default capabilities
-- **THEN** each system message of `generate`, `repair`, `edit` and `edit-repair` is at most 78 % and each of `chat` (unscoped and scoped) and `chat-repair` at most 81 % of the length of the same input before `prompt-diet`; with the measured lengths, `generate` with a question allowed is 9 138 (plain), 10 847 (relations), 10 462 (data checks) and 12 171 (both) characters, and `chat` unscoped 12 166, 13 905, 13 490 and 15 229
+- **THEN** each system message of `generate`, `repair`, `edit` and `edit-repair` is at most 78 % and each of `chat` (unscoped and scoped) and `chat-repair` at most 81 % of the length of the same input before `prompt-diet`; with the measured lengths, `generate` with a question allowed is 9 146 (plain), 10 855 (relations), 10 470 (data checks) and 12 179 (both) characters, and `chat` unscoped 12 174, 13 913, 13 498 and 15 237
 
 #### Scenario: Word for word
 
