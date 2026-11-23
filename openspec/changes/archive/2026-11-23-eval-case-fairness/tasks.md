@@ -53,7 +53,7 @@ Implementation starts only after the owner approves this change. This change is 
 
 The Engineer writes the case files, the known answers and the SQL. The tester tests the guards themselves through the functions of "Guard functions", on copies in a temporary directory, never on edits of the committed files.
 
-- [ ] 3.1 The tests:
+- [x] 3.1 The tests:
   - `anyColumnOrder`, with and without the flag;
   - `checkKnownAnswers`:
     - a planted failing alternative, a planted passing wrong answer and a removed alternative (a dead `any_of` branch) each give exactly their failure;
@@ -67,7 +67,7 @@ The Engineer writes the case files, the known answers and the SQL. The tester te
 
 ## 4. The lead: baseline (billed, only with the owner's approval)
 
-- [ ] 4.1 Runs, all with `GENERATE_ATTEMPTS=1`, `--execute`, `--repeat 5` and `--debug-raw` (the raw file is not committed), the models in this order: `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5` (`ANTHROPIC_MODEL`).
+- [x] 4.1 Runs, all with `GENERATE_ATTEMPTS=1`, `--execute`, `--repeat 5` and `--debug-raw` (the raw file is not committed), the models in this order: `claude-haiku-5-5`, `claude-sonnet-5-5`, `claude-opus-5-5` (`ANTHROPIC_MODEL`).
   - The full set is 118 cases, as two runs per model:
     - the six SQL-seeded and generated datasets, against a throwaway PostgreSQL of the pinned image on `127.0.0.1`, with `PANELOOM_EVAL_DATABASE_URL`:
 
@@ -98,13 +98,13 @@ The Engineer writes the case files, the known answers and the SQL. The tester te
   - Before each run, the lead adds up the running total from `tokens` of every report counted against that cap.
   - The lead stops and reports when the total reaches 52 USD. Nothing goes above 55 USD.
   - If this change's own runs pass 25 USD (the estimate plus 70 %), the lead stops: something loops or the estimate is wrong.
-- [ ] 4.2 `docs/eval-runs/eval-case-fairness/README.md` and the six reports (`report.json`, `report.md`):
+- [x] 4.2 `docs/eval-runs/eval-case-fairness/README.md` and the six reports (`report.json`, `report.md`):
   - the pass rates by case and model, and the spend table with the running total of the cap;
   - for each case this change edits, which alternative the models took (read from the raw answers);
   - a root-cause line for every case below 5 of 5. Every failure is analysed: a model miss, a case bug or a prompt-contract gap (the last go to the list of the proposal "Not in this change").
 
 ## 5. Closing (Engineer)
 
-- [ ] 5.1 Archive the change after the owner accepts the baseline, and after `real-schema-adventureworks` is archived. If 5.2 is still open then, it moves to the tasks of the prompt change that states the depth limit, and is ticked here as moved.
+- [x] 5.1 Archive the change after the owner accepts the baseline, and after `real-schema-adventureworks` is archived. If 5.2 is still open then, it moves to the tasks of the prompt change that states the depth limit, and is ticked here as moved.
 - [ ] 5.2 When a prompt change states `MAX_JOIN_DEPTH` in `JOIN_RULES`, the same change removes the allowlist entry of `aw-units-by-category-too-deep` and its `failed` acceptance, and `gap` from its rule.
-- [ ] 5.3 Remove the worktree and the branch of each merged pull request.
+- [x] 5.3 Remove the worktree and the branch of each merged pull request.

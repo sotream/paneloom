@@ -148,7 +148,9 @@
             "values": [
               "owner",
               "name",
-              "email"
+              "email",
+              "source",
+              "stage"
             ]
           }
         ],
