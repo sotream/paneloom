@@ -13,9 +13,9 @@ Rules for every part:
 
 ## 1. Prompt and ids (implementer)
 
-- [x] 1.1 `packages/model/src/prompt.ts`, in `TABLE_RULES`, directly after the records line, add the identifier line of `model-prompt` "The prompt groups a table per person or item by its id", word for word (142 characters).
+- [x] 1.1 `packages/model/src/prompt.ts`, in `TABLE_RULES`, directly after the records line, add the identifier line of `model-prompt` "The prompt groups a table per person or item by its id", word for word (150 characters, after the measurement).
 - [x] 1.2 In `JOIN_RULES`, at the end of the second line (after `group by a column of the "one" side.`), add a space and `Unmatched base rows stay as one empty group.`, word for word ("The join line says that unmatched rows stay").
-- [x] 1.3 Set the eight version tables to the values of `prompt-builder` "Prompt versions of the identifier rule" (`generate` 63 to 70, chat 61 to 68). In `packages/model/src/types.ts`, `PromptId` gains the 48 ids and keeps every old one. The comments over the tables say that 55 to 62 (chat 53 to 60) are no longer built. `select.ts`, `flow.ts`, `parse.ts`, `promptLimits`, `selectionLimits` and the catalog stay unchanged.
+- [x] 1.3 Set the eight version tables to the values of `prompt-builder` "Prompt versions of the identifier rule" (`generate` 71 to 78, chat 69 to 76). In `packages/model/src/types.ts`, `PromptId` gains the 48 ids and keeps every old one. The comments over the tables say that 55 to 62 (chat 53 to 60) are no longer built. `select.ts`, `flow.ts`, `parse.ts`, `promptLimits`, `selectionLimits` and the catalog stay unchanged.
 - [x] 1.4 Record the hashes again from the new texts, with no undo and no old text rebuilt:
   - the 56 hashes of `packages/model/test/prompt-texts.test.ts`;
   - `join-prompt.test.ts`;
@@ -29,7 +29,7 @@ Rules for every part:
   - `packages/backend/test`: `api.integration.test.ts`, `chat.integration.test.ts`.
 
   Ids read from committed reports stay. The `tester-*` files are the tester's (section 4), except where a test fails only on an id, a length or a bound. In that case, change the literal and name it in the body.
-- [x] 1.6 Paste into the pull request body the 56 system-message lengths against the new bounds (78 %, chat 81 %), with the tightest margins. Expected: `generate` relations 10 847 against 10 856; chat scoped plain 11 969 against 12 032. Also paste the largest `shop` chat prompt (at most 20 300) and the smallest `simple`-tier spare (at least 4 200).
+- [x] 1.6 Paste into the pull request body the 56 system-message lengths against the new bounds (78 %, chat 81 %), with the tightest margins. Expected: `generate` relations 10 855 against 10 856; chat scoped plain 11 977 against 12 032. Also paste the largest `shop` chat prompt (at most 20 300) and the smallest `simple`-tier spare (at least 4 200).
 
 ## 2. Cases (implementer)
 
@@ -45,7 +45,7 @@ Rules for every part:
 
 - [x] 3.1 `docs/model.md`:
   - "Prompt versions": the eight tables with the new ids, and the new bounds (78 %, chat 81 %) with the reason;
-  - a short note "Wording of `generate@63` … `chat@68`": why a table per person or item groups by its id; why charts are left out; the empty-group sentence; +143 and +45 characters.
+  - a short note "Wording of `generate@71` … `chat@76`": why a table per person or item groups by its id; why charts are left out; the empty-group sentence; +143 and +45 characters.
 
   `CHANGELOG.md` (Changed): a table per person or item is grouped by its id with the name beside it; the join line says that unmatched rows stay as an empty group; new prompt ids.
 
@@ -61,7 +61,7 @@ Rules for every part:
   - the identifier line word for word, once, directly after the records line, in every kind, family and question setting;
   - the empty-group sentence once, at the end of the second join line, in the relation families only;
   - the word lists of "General, not tailored";
-  - every system message is its earlier length plus 143, and plus 45 more in the relation families, with the lengths written in as numbers;
+  - every system message is its earlier length plus 151, and plus 45 more in the relation families, with the lengths written in as numbers;
   - the 48 ids with 0, 1 and 2 earlier clarifications, for the four families and six kinds;
   - the bounds (78 %, chat 81 %) for every kind, family and question setting, and the measured lengths of "Within the new size bounds";
   - `describeCatalog()` and `select@2` unchanged;

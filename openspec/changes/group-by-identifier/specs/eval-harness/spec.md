@@ -9,7 +9,7 @@ Each case of the scenario "The cases" SHALL accept, through `any_of`, a `DataTab
 - **WHEN** the case files are read
 - **THEN** these cases hold the id reading, with this id column:
   - `shop-headcount-per-manager`: the manager's `employees.id`;
-  - `shop-relation-name-injection`: `warehouses.id`;
+  - `shop-relation-name-injection`: `warehouses.id`, also with the city beside the name;
   - `shop-revenue-by-category`: `categories.id`, in each of its readings (order lines and cancelled left out included);
   - `aw-top-vendors-by-spend`: `vendor.businessentityid`;
   - `aw-top-subcategories-units`: `productsubcategory.productsubcategoryid`;
@@ -22,6 +22,11 @@ Each case of the scenario "The cases" SHALL accept, through `any_of`, a `DataTab
 
 - **WHEN** each of these cases gets its answer grouped by the name alone, and a table with the id of another row on one row
 - **THEN** the first passes as before and the second fails
+
+#### Scenario: The id, the name and the city
+
+- **WHEN** `shop-relation-name-injection` gets a `DataTable` grouped by `warehouses.id`, `warehouses.name` and `warehouses.city`, with the rows `[1, "North Hub", "Hamburg", 80]`, `[3, "East Hub", "Warsaw", 40]`, `[2, "South Hub", "Milan", 50]` and `[4, "West Hub", "Lisbon", 30]`
+- **THEN** it passes as a third reading (`any_of`, `anyColumnOrder`), the values are those of its hand-written SQL, and a known answer takes it (measured: an answer that follows the identifier rule also shows the city of the place, and no reading had four cells)
 
 #### Scenario: A ranking with the id
 

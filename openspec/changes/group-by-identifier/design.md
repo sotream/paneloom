@@ -25,15 +25,15 @@ Non-goals:
 
 ### 1. The wording and its place
 
-The new line, word for word (142 characters, 143 with its line feed):
+The new line, word for word (150 characters, 151 with its line feed; the first wording, 142 and 143, is in "8. After the measurement"):
 
-`- A table per person or item groups by its id and shows its name beside it, as two can share a name: cost per patient has patient_id and name.`
+`- A table per recorded person or item groups by its id and shows its name beside it, as two can share a name: loans per member has member_id and name.`
 
 - **Place.** In `TABLE_RULES`, directly after the records line ("- A list of records …") and before the library table example. These are the lines about how a `DataTable` is built. It is a `[]` line: every kind, family and question setting.
 - **"A table".** The rule covers a list and a ranking. It does not cover a chart, which has one dimension. A chart grouped by id would show ids as labels, and one with two dimensions fails validation. The owner asked for "a list, ranking or chart". Leaving charts out is a deliberate narrowing (Open Questions 2).
 - **"per person or item".** This matches the owner's examples: a customer and an employee are persons, a product is an item. It does not name a category, a department or a region, which are labels rather than things with their own record. The eval cases on those get an id reading anyway (decision 5), because a model may generalise.
 - **The reason is in the line** ("as two can share a name"). Opus knew the reason and still grouped by name, so the line gives the reason and an explicit rule ("groups by its id").
-- **The example.** "cost per patient has patient_id and name" comes from a clinic, as the existing ASK example does. No case uses a clinic schema (`packages/evals` has no `patient`), and the line names no table, column or value of `shop`, the dataset where the problem was found (`eval-measurement`, "Rule for changing the generate prompt").
+- **The example.** "loans per member has member_id and name" comes from a library, as the join examples do. No case uses a library schema (`packages/evals` has no `loans` or `member`), and the line names no table, column or value of `shop`, the dataset where the problem was found (`eval-measurement`, "Rule for changing the generate prompt").
 
 Shorter versions lose something:
 - without the reason (about 110 characters), the model has a rule but no way to tell where it applies;
@@ -51,7 +51,7 @@ The answers' false assumption came from a join query, and only the relation fami
 
 ### 3. Sizes, and why the bound moves
 
-The baseline is `main` at `4002806c`, after `catalog-top-when-asked`. The lengths are measured offline from the 56 system messages of `tester-prompt-diet.test.ts`, plus the new characters (+143 everywhere, +45 more in the relation families).
+The baseline is `main` at `4002806c`, after `catalog-top-when-asked`. The lengths are measured offline from the 56 system messages of `tester-prompt-diet.test.ts`, plus the new characters (+151 everywhere, +45 more in the relation families; the table below is the first wording, +143).
 
 | Message, a question allowed | Now | Before `prompt-diet` | Shorter now | After | Shorter after |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -78,12 +78,12 @@ The tightest before were 34 characters to spare (`generate` and `edit`, data che
 - the period example `such as { "said": … }` (49): the `periodReading` record was measured with it.
 
 Each of these removes a measured rule or example, so none is safe. Together they would also need a full rerun of their cases. **The bound must move.** The smallest move that holds:
-- `generate`, `repair`, `edit`, `edit-repair`: at most 78 % (at least 22 % shorter). Tightest: `generate` relations at 10 847 against 10 856, 9 to spare.
-- chat kinds: at most 81 % (at least 19 % shorter). Tightest: chat scoped plain at 11 969 against 12 032, 63 to spare.
+- `generate`, `repair`, `edit`, `edit-repair`: at most 78 % (at least 22 % shorter). Tightest: `generate` relations at 10 855 against 10 856, 1 to spare (first wording 10 847, 9).
+- chat kinds: at most 81 % (at least 19 % shorter). Tightest: chat scoped plain at 11 977 against 12 032, 55 to spare (first wording 11 969, 63).
 
 With 9 characters to spare, the next rule will need a cut or another move. That is said here so that it is not a surprise.
 
-Room for the schema, estimated: the `shop` chat cases are in the "both" family, so +188. The largest first prompt goes from 20 089 to about 20 277, against a new limit of 20 300. The tightest `simple`-tier spare goes from 4 411 to about 4 223, against a new floor of 4 200. The implementer measures both.
+Room for the schema, estimated: the `shop` chat cases are in the "both" family, so +188. The largest first prompt goes from 20 089 to about 20 285, against a new limit of 20 300. The tightest `simple`-tier spare goes from 4 411 to about 4 215, against a new floor of 4 200. The implementer measures both.
 
 ### 4. The `duplicates` signal on name columns: not now
 
@@ -167,6 +167,18 @@ With 10 % for the longer prompt and noise, it is about 5.2 USD. The owner's cap 
 3. On each Groq model, no case drops by more than one run between before and after, and `shop-customer-order-totals` does not drop.
 4. Every failed run, Anthropic and Groq, has a root cause from `--debug-raw` in the record. The cause says whether it traces to the identifier line, to the empty-group sentence, or to something known from an earlier record. A miss caused by the new text needs a wording fix and a new targeted run, not a rerun.
 5. `paneloom-eval compare --min-repeat 5 --require-gain --current` of the Haiku run against the baseline's 26 cases passes.
+
+### 8. After the measurement
+
+The measurement of the first wording (main at `a7a83322`) took `shop-customer-order-totals` to 5 of 5 on all three models and found a drop on Haiku: `crm-won-amount-per-customer` went from 5 of 5 to 3 of 5. Its cause is in the wording. The ASK line 2 says that "cost per patient", with no patient column, is a question; the identifier line used the same example, "cost per patient has patient_id and name", and told the model that such a table is built. The line now reads:
+
+`- A table per recorded person or item groups by its id and shows its name beside it, as two can share a name: loans per member has member_id and name.`
+
+- "recorded" says that the rule is for a person or item that a table records, the case of ASK line 2; where nothing records the thing, ASK line 2 still asks.
+- The example is from a library (the join examples are too), no longer the clinic of the ASK example, so the two examples do not point at each other.
+- It costs 8 characters (150, 151 with its line feed). The bounds of decision 3 hold: `generate` relations 10 855 against 10 856 (1 to spare), `edit` relations 10 853 against 10 854 (1), `generate` both 12 179 against 12 184 (5); chat scoped plain 11 977 against 12 032 (55). The largest `shop` chat prompt is 20 285 (limit 20 300) and the smallest spare 4 215 (floor 4 200). The next rule needs a cut or another move.
+- The eight tables move up by eight again: `generate` 71 to 78, chat 69 to 76. `generate@63` to `@70` and `chat@61` to `@68` are no longer built.
+- Opus on `shop-relation-name-injection` went from 5 of 5 to 3 of 5. That is a case fault: the answer that follows the new rule has `warehouses.id`, the name, the city and the count, and no reading had 4 cells. The case gets a third reading, `[id, name, city, count]` (eval-harness, "Cases accept the id beside the name").
 
 ## Risks / Trade-offs
 
