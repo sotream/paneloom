@@ -132,7 +132,7 @@ describe("lintCases", () => {
     const prompt = "How many leads are won?";
     const checks = [{ type: "status", equals: "ok" }, { type: "uses_table", table: "leads" }];
     const f = lint([withChecks(checks, prompt)]);
-    expect(f).toHaveLength(1); expect(f[0]).toContain("ecf-lint"); expect(f[0]).toContain("category-word"); expect(f[0].toLowerCase()).toContain("won");
+    expect(f).toHaveLength(1); expect(f[0]).toContain("ecf-lint"); expect(f[0]).toContain("category-word"); expect(f[0]!.toLowerCase()).toContain("won");
     expect(lint([withChecks(checks, "How many leads are WON?")])).toHaveLength(1); // ignoring case
     expect(lint([withChecks([...checks, { type: "filter_on", field: "stage", op: "eq", value: "won" }], prompt)])).toEqual([]);
     expect(lint([withChecks([...checks, { type: "assumptions_include", pattern: "won" }], prompt)])).toEqual([]);
