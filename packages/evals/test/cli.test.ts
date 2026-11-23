@@ -84,7 +84,8 @@ describe("paneloom-eval", () => {
     const r = await cli(["run", "--provider", "ollama", "--case", "crm-total-leads", "--out", dir], { OLLAMA_HOST: url });
     expect(r.code).toBe(1);
     const report = JSON.parse(readFileSync(join(dir, "report.json"), "utf8"));
-    expect(report.cases[0]).toMatchObject({ outcome: "failed", result: "failed" });
+    expect(r.out).toBe("Pass rate: 0.0% (0/1, 1 errored)\n");
+    expect(report.cases[0]).toMatchObject({ outcome: "error", result: "failed", error: { code: "provider_unreachable" } });
     expect(report.deterministic).toBe(false);
   });
   it("ollama through the fake server", async () => {

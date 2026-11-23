@@ -14,32 +14,32 @@ Rules for every part:
 
 ## 1. Provider failures are errors (implementer)
 
-- [ ] 1.1 In `packages/evals/src/runner.ts`, after the generation (or chat turn), when `status` is `failed` and `modelErrorCodes` (import it from `@paneloom/model`) holds `gen.error.code`:
+- [x] 1.1 In `packages/evals/src/runner.ts`, after the generation (or chat turn), when `status` is `failed` and `modelErrorCodes` (import it from `@paneloom/model`) holds `gen.error.code`:
   - the run is `outcome` `"error"`, `result` `"failed"` and `checks` `[]`, with `error` `{ code, message }` from the result;
   - skip the checks.
 
   Every other failed code goes through the checks as today. Classify by the final result only (`eval-harness` "A provider failure is an error").
-- [ ] 1.2 Count an errored run (this one and the `run_failed` catch) in a per-case `errorCodes`, not in `issueCodes`. Set `erroredRuns` and `errorCodes` on the case only when above 0 (`eval-measurement` "Errored runs are counted apart").
-- [ ] 1.3 The case entry: the first failed run, else the first errored run, else the last passed run (`eval-measurement` "The run that stands for a case").
-- [ ] 1.4 In `report.ts`:
+- [x] 1.2 Count an errored run (this one and the `run_failed` catch) in a per-case `errorCodes`, not in `issueCodes`. Set `erroredRuns` and `errorCodes` on the case only when above 0 (`eval-measurement` "Errored runs are counted apart").
+- [x] 1.3 The case entry: the first failed run, else the first errored run, else the last passed run (`eval-measurement` "The run that stands for a case").
+- [x] 1.4 In `report.ts`:
   - `CaseResult` gains `erroredRuns?`, `errorCodes?` and `anyOf?`;
   - `summary` gains `erroredRuns?`, set by `summarize` only when above 0;
   - `passRate` stays `passedRuns / runs`.
 
 ## 2. The report and the command line (implementer)
 
-- [ ] 2.1 `toMarkdown` and the stdout line in `run-cli.ts`: when `summary.erroredRuns` is above 0, end the `Pass rate:` line in `, <n> errored)`. Use one shared helper so both lines stay the same.
-- [ ] 2.2 `## Failures`: write an error case as ``- `<id>`: error <code>: <message>``. After the issue code table, add `## Error codes in errored runs` (`| Code | Count |`, sorted by count, then code), only when some case has `errorCodes`.
-- [ ] 2.3 The exit code rule is unchanged.
+- [x] 2.1 `toMarkdown` and the stdout line in `run-cli.ts`: when `summary.erroredRuns` is above 0, end the `Pass rate:` line in `, <n> errored)`. Use one shared helper so both lines stay the same.
+- [x] 2.2 `## Failures`: write an error case as ``- `<id>`: error <code>: <message>``. After the issue code table, add `## Error codes in errored runs` (`| Code | Count |`, sorted by count, then code), only when some case has `errorCodes`.
+- [x] 2.3 The exit code rule is unchanged.
 
 ## 3. any_of paths (implementer)
 
-- [ ] 3.1 In `checks.ts`, `CheckResult` gains `alternative?: number` and `alternatives?: { type: string; detail?: string }[]`.
+- [x] 3.1 In `checks.ts`, `CheckResult` gains `alternative?: number` and `alternatives?: { type: string; detail?: string }[]`.
   - The `any_of` branch sets `alternative` (1-based) on `passed` and `skipped`.
   - On failure it sets `alternatives`: each alternative's first failed check, with its own `detail` as that check gave it.
   - Keep `detail` as it is today.
-- [ ] 3.2 `toMarkdown`: a failed check that has `alternatives` reads ``- `<id>`: any_of failed: [1] <type>: <detail>; [2] <type>: <detail>``, each detail cut to 60 characters. Other failure lines are unchanged.
-- [ ] 3.3 In the runner, build `anyOf` per case for the case's own top-level `any_of` checks (`eval-harness` "Paths over the runs"):
+- [x] 3.2 `toMarkdown`: a failed check that has `alternatives` reads ``- `<id>`: any_of failed: [1] <type>: <detail>; [2] <type>: <detail>``, each detail cut to 60 characters. Other failure lines are unchanged.
+- [x] 3.3 In the runner, build `anyOf` per case for the case's own top-level `any_of` checks (`eval-harness` "Paths over the runs"):
   - `check` is the 1-based position;
   - `held` is one count per alternative;
   - `none` counts the failed runs;
@@ -48,22 +48,22 @@ Rules for every part:
 
 ## 4. --debug-raw (implementer)
 
-- [ ] 4.1 Call `onRaw` for every run, not only for failed or repaired runs. Write one record per entry of the run's `calls`, in order (`eval-harness` "--debug-raw writes every call of every run").
+- [x] 4.1 Call `onRaw` for every run, not only for failed or repaired runs. Write one record per entry of the run's `calls`, in order (`eval-harness` "--debug-raw writes every call of every run").
   - Take `promptId`, `attemptOutcome`, `errorCode` and `issueCount` from the trace by position: the selection first when it ran, then the attempts.
   - When there is no trace entry, set them `null`. Keep the `run_failed` rule of "The raw answers of a run with table selection" for the medium and heavy tiers.
-- [ ] 4.2 `RawRecord.runOutcome` becomes `"passed" | "failed" | "error"`. Update its doc comment and the one on `RunOptions.onRaw`.
-- [ ] 4.3 A run with no call writes nothing. Without `onRaw` nothing is wrapped differently, and the report is byte-identical with and without it.
+- [x] 4.2 `RawRecord.runOutcome` becomes `"passed" | "failed" | "error"`. Update its doc comment and the one on `RunOptions.onRaw`.
+- [x] 4.3 A run with no call writes nothing. Without `onRaw` nothing is wrapped differently, and the report is byte-identical with and without it.
 
 ## 5. Tests, docs and checks (implementer)
 
-- [ ] 5.1 Bring the existing non-tester tests that pin the old behaviour to the new one, and list each one in the pull request body:
+- [x] 5.1 Bring the existing non-tester tests that pin the old behaviour to the new one, and list each one in the pull request body:
   - `run-evals.test.ts` "provider failures are results";
   - `cli.test.ts` "A real provider that is down";
   - `debug-raw.test.ts` "a run that passed at once gives none" (now one record), and the `run_failed` record's `runOutcome`;
   - any `toEqual` on an `any_of` check result.
 
   Add the smallest tests for 1.1, 1.3, 2.1, 3.1 and 4.1. The `tester-*` files are the tester's. If one fails only on a literal named in the spec, change that literal and name it in the body.
-- [ ] 5.2 Update the docs:
+- [x] 5.2 Update the docs:
   - `docs/model.md`: the `--debug-raw` paragraph (every run, every call, `runOutcome` `error`), and a short note on `error` runs, `erroredRuns`, `errorCodes`, `anyOf` and the `Pass rate:` suffix;
   - `CHANGELOG.md` (Changed): provider failures are `error` runs, not misses; `--debug-raw` writes every run; `any_of` results name their path.
 - [ ] 5.3 Check:

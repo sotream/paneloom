@@ -1,5 +1,5 @@
 import { createPostgresAdapter, defaultLimits, type Connection, type Schema } from "@paneloom/data";
-import { chatTurn, generateDashboard, parseSelection, type ChatResponse, type GenerationResult, type ModelProvider, type Trace } from "@paneloom/model";
+import { chatTurn, generateDashboard, modelErrorCodes, parseSelection, type ChatResponse, type GenerationResult, type ModelProvider, type Trace } from "@paneloom/model";
 import { evaluateCheck, type CheckResult, type ChecksContext, type EvalOutcome } from "./checks.js";
 import { categories, checkTables, datasets, tierOf, type EvalCase } from "./cases.js";
 import { EvalError } from "./errors.js";
@@ -22,7 +22,7 @@ export type RunOptions = {
   /** `false` runs without the data checks (rows, uniqueness, negative and zero flags) in the schema; the default sends them, as the app does. */
   qualitySignals?: boolean;
   /**
-   * Debug only (`--debug-raw`): called for every attempt of a run that failed or needed a repair, with the model's own answer text.
+   * Debug only (`--debug-raw`): called for every model call of every run (passed ones too), with the model's own answer text.
    * The text goes nowhere else: never into the report.
    */
   onRaw?: (record: RawRecord) => void;
@@ -37,8 +37,8 @@ export type RawRecord = {
   /** The call of the run: 0 is the table selection (`select@2`, only when it ran), then the attempts from 1 (2 is the repair call, or a later attempt). */
   attempt: number;
   promptId: string | null;
-  /** The outcome of the run: `passed` (after a repair), `failed` or `error`. */
-  runOutcome: "passed" | "failed";
+  /** The outcome of the run: `passed`, `failed` or `error` (a provider failure, or a run that threw). */
+  runOutcome: "passed" | "failed" | "error";
   /** The attempt as the flow saw it: valid, invalid, parse_error, clarification, provider_error; for the selection its outcome (tables, invalid, empty, timeout, ...). */
   attemptOutcome: string | null;
   /** The parse error code of the attempt, or the number of validation issues. */
@@ -125,6 +125,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
       const issueCodes: Record<string, number> = {};
       const tokens: { input: number; output: number; cacheRead?: number } = { input: 0, output: 0 };
       const selRuns: { sel: NonNullable<Trace["selection"]>; step2: number }[] = [];
+      const errorCodes: Record<string, number> = {};
       const count = (code: string) => {
         issueCodes[code] = (issueCodes[code] ?? 0) + 1;
       };
@@ -199,14 +200,18 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
           }
           if (gen.status === "clarification") outcome.clarification = gen.clarification;
           if (gen.chat) outcome.chat = gen.chat;
+          // a provider failure (the final result only) is an error run, not a model miss: no checks
+          const providerFailure = gen.status === "failed" && (modelErrorCodes as readonly string[]).includes(gen.error.code) ? gen.error : undefined;
           const checks: CheckResult[] = [];
-          for (const check of c.checks) checks.push(await evaluateCheck(check, outcome, ctx));
+          if (!providerFailure) for (const check of c.checks) checks.push(await evaluateCheck(check, outcome, ctx));
           const failedRun = checks.some((k) => k.status === "failed");
           one = {
-            id: c.id, dataset: c.dataset, category: c.category, outcome: failedRun ? "failed" : "passed",
-            result: status, attempts: gen.trace.attempts.length, checks, runs: 1, passedRuns: failedRun ? 0 : 1, issueCodes: {},
+            id: c.id, dataset: c.dataset, category: c.category, outcome: providerFailure ? "error" : failedRun ? "failed" : "passed",
+            result: status, attempts: gen.trace.attempts.length, checks, runs: 1, passedRuns: failedRun || providerFailure ? 0 : 1, issueCodes: {},
+            ...(providerFailure ? { error: { code: providerFailure.code, message: providerFailure.message } } : {}),
           };
-          if (failedRun) {
+          if (providerFailure) errorCodes[providerFailure.code] = (errorCodes[providerFailure.code] ?? 0) + 1;
+          else if (failedRun) {
             if (gen.status === "failed") {
               note(gen.error.code);
               for (const i of gen.error.issues ?? []) note(i.code);
@@ -215,39 +220,56 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
             }
             for (const k of checks) if (k.status === "failed") note(`check:${k.type}`);
           }
-          if (options.onRaw && (failedRun || gen.trace.attempts.length > 1)) {
-            const failing = [...new Set([...runCodes, ...gen.trace.attempts.flatMap((a) => (a.errorCode ? [a.errorCode] : []))])];
-            const runOutcome = failedRun ? "failed" : "passed";
-            // the selection call is a call of its own, so the attempts start at the second answer
+          if (options.onRaw) {
+            const failing = [...new Set([...(providerFailure ? [providerFailure.code] : []), ...runCodes, ...gen.trace.attempts.flatMap((a) => (a.errorCode ? [a.errorCode] : []))])];
+            // the selection call is a call of its own, so the attempts start at the second answer; a call with no trace entry has nulls
             const shift = ts ? 1 : 0;
-            if (ts)
-              options.onRaw({
-                case: c.id, run, attempt: 0, promptId: ts.promptId, runOutcome, attemptOutcome: ts.outcome, errorCode: ts.errorCode ?? null, issueCount: null, failing, text: calls[0]?.text ?? null,
+            calls.forEach(({ text }, i) => {
+              const sel = ts && i === 0 ? ts : undefined;
+              const a = sel ? undefined : gen.trace.attempts[i - shift];
+              options.onRaw!({
+                case: c.id, run, attempt: sel ? 0 : i + 1 - shift, promptId: (sel ?? a)?.promptId ?? null, runOutcome: one.outcome as RawRecord["runOutcome"],
+                attemptOutcome: (sel ?? a)?.outcome ?? null, errorCode: (sel ?? a)?.errorCode ?? null, issueCount: a?.issueCount ?? null, failing, text,
               });
-            gen.trace.attempts.forEach((a, i) =>
-              options.onRaw?.({
-                case: c.id, run, attempt: i + 1, promptId: a.promptId, runOutcome, attemptOutcome: a.outcome,
-                errorCode: a.errorCode ?? null, issueCount: a.issueCount ?? null, failing, text: calls[i + shift]?.text ?? null,
-              }),
-            );
+            });
           }
         } catch (err) {
           // no trace here: the medium and heavy tiers always select (their schemas do not fit), so their first call is the selection
           const selected = tierOf(c.dataset) !== "simple";
           calls.forEach(({ text }, i) =>
             options.onRaw?.({
-              case: c.id, run, attempt: selected ? i : i + 1, promptId: selected && i === 0 ? "select@2" : null, runOutcome: "failed", attemptOutcome: null, errorCode: "run_failed", issueCount: null, failing: ["run_failed"], text,
+              case: c.id, run, attempt: selected ? i : i + 1, promptId: selected && i === 0 ? "select@2" : null, runOutcome: "error", attemptOutcome: null, errorCode: "run_failed", issueCount: null, failing: ["run_failed"], text,
             }),
           );
           one = { id: c.id, dataset: c.dataset, category: c.category, outcome: "error", result: null, attempts: 0, checks: [], runs: 1, passedRuns: 0, issueCodes: {}, error: { code: "run_failed", message: err instanceof Error ? err.message.slice(0, 200) : "The case could not run." } };
-          count("run_failed");
+          errorCodes["run_failed"] = (errorCodes["run_failed"] ?? 0) + 1;
         }
         runsOf.push(one);
       }
       if (runsOf.length === 0) continue;
-      // one entry per case: the worst run stands for it (an error, then a failure, else the last pass)
-      const worst = runsOf.find((r) => r.outcome === "error") ?? runsOf.find((r) => r.outcome === "failed") ?? (runsOf[runsOf.length - 1] as CaseResult);
-      const result: CaseResult = { ...worst, runs: runsOf.length, passedRuns: runsOf.reduce((a, r) => a + r.passedRuns, 0), issueCodes, tokens };
+      // one entry per case: the first failed run, else the first errored run, else the last pass (a miss is never hidden behind an error)
+      const stand = runsOf.find((r) => r.outcome === "failed") ?? runsOf.find((r) => r.outcome === "error") ?? (runsOf[runsOf.length - 1] as CaseResult);
+      const erroredRuns = runsOf.filter((r) => r.outcome === "error").length;
+      const result: CaseResult = { ...stand, runs: runsOf.length, passedRuns: runsOf.reduce((a, r) => a + r.passedRuns, 0), issueCodes, tokens };
+      if (erroredRuns > 0) {
+        result.erroredRuns = erroredRuns;
+        result.errorCodes = errorCodes;
+      }
+      const anyOf = c.checks.flatMap((k, idx) => {
+        if (k.type !== "any_of") return [];
+        const held: number[] = (Array.isArray(k["of"]) ? (k["of"] as unknown[]) : []).map(() => 0);
+        let none = 0;
+        let judged = 0;
+        for (const r of runsOf) {
+          const res = r.outcome === "error" ? undefined : r.checks[idx];
+          if (!res) continue;
+          judged++;
+          if (res.status === "failed") none++;
+          else if (res.alternative !== undefined && held[res.alternative - 1] !== undefined) held[res.alternative - 1]!++;
+        }
+        return judged === 0 ? [] : [{ check: idx + 1, held, none }];
+      });
+      if (anyOf.length > 0) result.anyOf = anyOf;
       if (!deterministic) result.durationMs = Math.max(0, now() - started);
       if (selRuns.length > 0) {
         const sel: CaseSelection = {

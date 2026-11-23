@@ -22,6 +22,11 @@ export type CaseResult = {
   tokens?: { input: number; output: number; cacheRead?: number };
   /** Present when the runs used table selection. Counts, sizes and durations only: never a table name, prompt text or answer. */
   selection?: CaseSelection;
+  /** Runs that ended in a provider failure, and a count by code over them; present only when above 0. */
+  erroredRuns?: number;
+  errorCodes?: Record<string, number>;
+  /** For each top-level any_of of the case: which alternative held, over the judged runs. Counts only. */
+  anyOf?: { check: number; held: number[]; none: number }[];
 };
 export type CaseSelection = {
   runs: number;
@@ -55,6 +60,8 @@ export type EvalReport = {
     total: number; passed: number; failed: number; errored: number; skippedChecks: number; passRate: number;
     /** Runs over all cases (cases times repeat) and the runs that passed; `passRate` is passedRuns / runs. */
     runs: number; passedRuns: number;
+    /** Present only when above 0. */
+    erroredRuns?: number;
     byDataset: { crm: { total: number; passed: number }; infra: { total: number; passed: number }; helpdesk?: { total: number; passed: number }; shop?: { total: number; passed: number }; erp?: { total: number; passed: number }; enterprise?: { total: number; passed: number }; adventureworks?: { total: number; passed: number } };
     /** Absent in older reports, and `real` is absent in reports before that tier (read as 0 of 0). `medium`, `heavy` and `real` also carry the largest selection catalog of their cases. */
     byTier?: Record<Tier, TierSummary>;
@@ -70,7 +77,9 @@ export function summarize(cases: CaseResult[]): EvalReport["summary"] {
   const runsTotal = cases.reduce((a, c) => a + c.runs, 0);
   const passed = cases.filter((c) => c.outcome === "passed").length;
   const by = (ds: Dataset) => ({ total: cases.filter((c) => c.dataset === ds).length, passed: cases.filter((c) => c.dataset === ds && c.outcome === "passed").length });
+  const erroredRuns = cases.reduce((a, c) => a + (c.erroredRuns ?? 0), 0);
   return {
+    ...(erroredRuns > 0 ? { erroredRuns } : {}),
     total: cases.length,
     passed,
     failed: cases.filter((c) => c.outcome === "failed").length,
@@ -103,6 +112,12 @@ export function summarize(cases: CaseResult[]): EvalReport["summary"] {
 
 export const percent = (rate: number) => (rate * 100).toFixed(1);
 
+/** The `Pass rate:` line, shared by the report and stdout. */
+export function passRateLine(s: EvalReport["summary"]): string {
+  const errored = s.erroredRuns ? `, ${s.erroredRuns} errored` : "";
+  return `Pass rate: ${percent(s.passRate)}% (${s.runs === s.total ? `${s.passed}/${s.total}` : `${s.passedRuns}/${s.runs} runs`}${errored})`;
+}
+
 export function toMarkdown(report: EvalReport): string {
   const s = report.summary;
   const lines = [
@@ -110,7 +125,7 @@ export function toMarkdown(report: EvalReport): string {
     "",
     `Provider: ${report.provider} (${report.model})`,
     `Mode: ${report.mode}`,
-    `Pass rate: ${percent(s.passRate)}% (${s.runs === s.total ? `${s.passed}/${s.total}` : `${s.passedRuns}/${s.runs} runs`})`,
+    passRateLine(s),
     ...tiers.flatMap((t) => {
       const r = s.byTier?.[t];
       return r && r.total > 0 ? [`Tier ${t}: ${r.passed}/${r.total}${r.maxCatalogChars === undefined ? "" : `, catalog up to ${r.maxCatalogChars} chars (~${r.maxCatalogTokensEst} tokens of 8192, the smallest local context the selection prompt must fit)`}`] : [];
@@ -127,8 +142,12 @@ export function toMarkdown(report: EvalReport): string {
   }
   const problems: string[] = [];
   for (const c of report.cases) {
-    if (c.outcome === "error") problems.push(`- \`${c.id}\`: error: ${c.error?.message ?? "unknown"}`);
-    for (const k of c.checks) if (k.status === "failed") problems.push(`- \`${c.id}\`: ${k.type} failed: ${k.detail ?? ""}`);
+    if (c.outcome === "error") problems.push(`- \`${c.id}\`: error ${c.error?.code ?? "unknown"}: ${c.error?.message ?? "unknown"}`);
+    for (const k of c.checks) {
+      if (k.status !== "failed") continue;
+      if (k.alternatives) problems.push(`- \`${c.id}\`: ${k.type} failed: ${k.alternatives.map((a, i) => `[${i + 1}] ${a.type}: ${(a.detail ?? "").slice(0, 60)}`).join("; ")}`);
+      else problems.push(`- \`${c.id}\`: ${k.type} failed: ${k.detail ?? ""}`);
+    }
   }
   if (report.skipped?.length) lines.push("", "## Skipped (offline only)", "", ...report.skipped.map((id) => `- \`${id}\``));
   if (problems.length > 0) lines.push("", "## Failures", "", ...problems);
@@ -137,6 +156,12 @@ export function toMarkdown(report: EvalReport): string {
   if (codes.size > 0) {
     lines.push("", "## Issue codes in failed runs", "", "| Code | Count |", "| --- | --- |");
     for (const [code, n] of [...codes].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) lines.push(`| ${code} | ${n} |`);
+  }
+  const errCodes = new Map<string, number>();
+  for (const c of report.cases) for (const [code, n] of Object.entries(c.errorCodes ?? {})) errCodes.set(code, (errCodes.get(code) ?? 0) + n);
+  if (errCodes.size > 0) {
+    lines.push("", "## Error codes in errored runs", "", "| Code | Count |", "| --- | --- |");
+    for (const [code, n] of [...errCodes].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) lines.push(`| ${code} | ${n} |`);
   }
   return lines.join("\n") + "\n";
 }
