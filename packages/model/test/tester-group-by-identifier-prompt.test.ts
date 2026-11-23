@@ -11,7 +11,7 @@ import { REQUEST, SCHEMA, SOURCE } from "./helpers.js";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 const M = model as Any;
-const ID = "- A table per person or item groups by its id and shows its name beside it, as two can share a name: cost per patient has patient_id and name.";
+const ID = "- A table per recorded person or item groups by its id and shows its name beside it, as two can share a name: loans per member has member_id and name.";
 const EMPTY = "Unmatched base rows stay as one empty group.";
 const RECORDS = "- A list of records (a DataTable with no measure, a dimension per column)";
 const PLAIN: SchemaInput = { namespace: "s", tables: [{ name: "t", columns: [{ name: "a", type: "number" }] }, { name: "u", columns: [{ name: "b", type: "text" }] }] } as Any;
@@ -44,8 +44,13 @@ describe("the identifier line", () => {
     expect(L.filter((l) => l === ID)).toHaveLength(1);
     expect(L[L.indexOf(ID) - 1]!.startsWith(RECORDS)).toBe(true);
   });
-  it("is 142 characters, 143 with its line feed, and general", () => {
-    expect(ID.length).toBe(142);
+  it("says recorded, and names neither patient nor cost per", () => {
+    expect(ID).toContain("recorded");
+    expect(ID.toLowerCase()).not.toContain("patient");
+    expect(ID.toLowerCase()).not.toContain("cost per");
+  });
+  it("is 150 characters, 151 with its line feed, and general", () => {
+    expect(ID.length).toBe(150);
     for (const w of ["customer", "product", "employee", "manager", "vendor", "warehouse", "dana", "smith", "order", "shop"]) expect(ID.toLowerCase(), w).not.toContain(w);
   });
   it("is there with no question allowed, and the message then has no 'clarification'", () => {
@@ -74,24 +79,24 @@ describe("removed, the text before", () => {
   it.each(cases)("%s / %s / %i: removing the line and the sentence gives the length before, plus nothing", (s, f, p) => {
     const t = sys(s, f, p);
     const back = t.replace(ID + "\n", "").replace(" " + EMPTY, "");
-    expect(t.length - back.length).toBe(143 + (FAM[f]!.rel ? 45 : 0));
+    expect(t.length - back.length).toBe(151 + (FAM[f]!.rel ? 45 : 0));
   });
 });
 
 describe("ids", () => {
-  const T: [string, number, number][] = [["promptVersions", 63, 61], ["joinPromptVersions", 64, 62], ["signalPromptVersions", 65, 63], ["signalJoinPromptVersions", 66, 64],
-    ["clarifyPromptVersions", 67, 65], ["clarifyJoinPromptVersions", 68, 66], ["clarifySignalPromptVersions", 69, 67], ["clarifySignalJoinPromptVersions", 70, 68]];
+  const T: [string, number, number][] = [["promptVersions", 71, 69], ["joinPromptVersions", 72, 70], ["signalPromptVersions", 73, 71], ["signalJoinPromptVersions", 74, 72],
+    ["clarifyPromptVersions", 75, 73], ["clarifyJoinPromptVersions", 76, 74], ["clarifySignalPromptVersions", 77, 75], ["clarifySignalJoinPromptVersions", 78, 76]];
   it.each(T)("%s", (n, g, c) => expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }));
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
   it.each(Object.keys(FAM))("%s: 0, 1 and 2 earlier clarifications", (f) => {
     const o = FAM[f]!.off;
     for (const p of [0, 1]) {
       const b = kinds.map((k) => build(k, f, p));
-      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 65 : 67) + o}`));
+      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 73 : 75) + o}`));
       expect(b.every((x) => x.clarificationAllowed)).toBe(true);
     }
     const n = kinds.map((k) => build(k, f, 2));
-    expect(n.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 61 : 63) + o}`));
+    expect(n.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 69 : 71) + o}`));
     expect(n.every((x) => x.clarificationAllowed === false)).toBe(true);
   });
   it("select@2, its limits and the catalog text are unchanged", () => {
@@ -106,8 +111,8 @@ describe("size bounds 78 % and chat 81 % of the length before prompt-diet", () =
   // The spec's measured lengths with a question allowed (generate, chat unscoped), for plain, relations, data checks, both.
   it("measured lengths", () => {
     const f = Object.keys(FAM);
-    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9138, 10847, 10462, 12171]);
-    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12166, 13905, 13490, 15229]);
+    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9146, 10855, 10470, 12179]);
+    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12174, 13913, 13498, 15237]);
   });
   // Lengths before prompt-diet (design "Context" table), question allowed then none, for plain, relations, checks, both.
   const B: Record<string, number[][]> = {
