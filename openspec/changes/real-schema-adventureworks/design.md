@@ -141,6 +141,7 @@ The expected numbers come from SQL on the loaded data. The lead ran each scripte
 - **The shapes of real data.**
   - `char(2)` columns come back padded (`"M "`), so the expected values of `aw-avg-list-price-by-product-line` carry the padding.
   - Timestamps are `timestamp without time zone` and come back as `…T00:00:00.000Z`, as the other seeds do.
+- **The ambiguous case (corrected 2026-11-23).** `aw-orders-by-status-ambiguous` first offered work orders, but `workorder` has no `status`; only `salesorderheader` and `purchaseorderheader` have one, and the prompt says not to ask when the schema can answer. The case now passes a question with 2 to 4 options, or a dashboard on one of the two `status` columns whose assumption names which orders it read. The guard "Case names exist in the schema" keeps a check from asserting a table or column that the schema does not have.
 - **The smoke case.** `aw-order-count-smoke` runs ×1 on Haiku before anything else is billed. It is an ordinary case: there is no new case field, because the lead names it with `--case`.
 
 ### 7. The billed measurement

@@ -159,7 +159,7 @@ Every `ok` case also has `status` `ok` and `no_error_widgets`. Every case that m
 | `aw-units-by-category-too-deep` | four hops, over the depth limit | Units sold by product category. | `any_of`: `status_in` [clarification, failed]; or `status` ok with `uses_table` `salesorderdetail`, `uses_join` `productsubcategory`, `not_uses_join` `productcategory` and `assumptions_present`. An answer on `workorder.orderqty` (manufactured, not sold; three joins to category) passes neither path |
 | `aw-headcount-by-department` | a view answers it | Headcount by department. | `any_of`: base `vemployeedepartment` with `not_uses_join` any and `selection_chosen_includes` `vemployeedepartment`; or base `employeedepartmenthistory`, `uses_join` `department`, `filter_on` `enddate` (`is_null`) and `selection_chosen_includes` `employeedepartmenthistory`; or base `vemployeedepartmenthistory`, `filter_on` `enddate` (`is_null`), `not_uses_join` any and `selection_chosen_includes` `vemployeedepartmenthistory`; `result_values` the 16 departments (below) |
 | `aw-avg-list-price-by-product-line` | the widest table (25 columns), a late column, padded values | Average list price by product line. | base `product`; `uses_aggregation` `avg` of `listprice`; `uses_column` `productline`; `any_of` `result_values` without the null group, with it, or with it after leaving out a list price of 0 (below) |
-| `aw-orders-by-status-ambiguous` | ambiguous: sales, purchase and work orders | Orders by status. | `status` clarification; `clarification` with 2 to 4 options |
+| `aw-orders-by-status-ambiguous` | ambiguous: sales orders and purchase orders both have a `status` (`workorder` has none) | Orders by status. | `any_of`: `status` clarification and `clarification` with 2 to 4 options; or `status` ok, `no_error_widgets`, `uses_column` `salesorderheader.status` and `assumptions_include` `sales ?order`; or the same with `purchaseorderheader.status` and `purchase ?order` |
 | `aw-unanswerable-web-traffic` | unanswerable | Website visits and bounce rate per week. | `status_in` [clarification, failed] |
 | `aw-chat-add-scrap-by-reason` | chat on an existing dashboard | on a dashboard with one KpiCard "Sales orders" (`count` on `salesorderheader`): "Add scrapped quantity by scrap reason." | `chat_outcome` changes; `widgets_added` 1; the KpiCard unchanged, checked as `erp-chat-add-work-orders` checks its widget; `uses_join` `scrapreason`; `added_groups_by` `name` of `scrapreason`; `selection_includes` `salesorderheader`, `workorder`, `scrapreason`; `selection_chosen_includes` `workorder`; `any_of` `result_values` with or without the null group (below) |
 | `aw-top-vendors-by-spend` | join, purchasing | Top 5 vendors by purchase spend. | base `purchaseorderheader`, `uses_join` `vendor`; `uses_aggregation` `sum` of `subtotal`; `limit_at_most` 5; `result_values` [Superior Bicycles 4555897.50, Professional Athletic Consultants 3058774.95, Chicago City Saddles 3029108.775, Jackson Authority 2553243, Vision Cycles, Inc. 2513742] |
@@ -189,7 +189,7 @@ The scripted selection answers SHALL be a good model's choice:
 | `aw-units-by-category-too-deep` | `["salesorderdetail","productcategory"]`, followed by a step-2 answer that groups by subcategory with an assumption |
 | `aw-headcount-by-department` | `["vemployeedepartment"]` |
 | `aw-avg-list-price-by-product-line` | `["product"]` |
-| `aw-orders-by-status-ambiguous` | a selection clarification, with the options sales orders, purchase orders and work orders |
+| `aw-orders-by-status-ambiguous` | a selection clarification, with the options sales orders and purchase orders |
 | `aw-unanswerable-web-traffic` | a selection clarification |
 | `aw-chat-add-scrap-by-reason` | `["workorder","scrapreason"]` |
 | `aw-top-vendors-by-spend` | `["purchaseorderheader","vendor"]` |
@@ -212,3 +212,23 @@ No new check type is added.
 
 - **WHEN** a dashboard for `aw-units-by-category-too-deep` joins `specialofferproduct`, `product`, `productsubcategory` and `productcategory` from `salesorderdetail`
 - **THEN** the validator answers `join_limit` at `/widgets/0/query/joins/3`, so such an answer can never pass the case
+
+### Requirement: Case names exist in the schema
+
+Every table, column and relation that a case names SHALL exist in the static schema of its dataset, for every case of every dataset: in its checks (also inside `any_of`), in the widget queries of its chat setup, and in its scripted answers. A check that names a missing name on purpose SHALL carry `"absent": true`. An offline unit test SHALL check this and name the case, the check or answer, and the missing name.
+
+#### Scenario: A check names a column its table does not have
+
+- **GIVEN** a case with a `uses_column` check on `workorder.status`, which the `adventureworks` schema does not have
+- **WHEN** the offline unit test runs
+- **THEN** it fails and names the case, `check uses_column` and `workorder.status`
+
+#### Scenario: What is read
+
+- **WHEN** the test reads a case
+- **THEN** it reads the `table` of `uses_table`, `uses_column`, `not_uses_column`, `filter_on`, `added_groups_by`, `uses_join`, `not_uses_join` and `join_via`; the `tables` of `selection_includes` and `selection_chosen_includes`; the `via` of `join_via`; the column of `uses_column`, `not_uses_column`, `filter_on`, `filter_on_any`, `added_groups_by`, `uses_aggregation`, `uses_bucket`, `ordered_by`, `has_filter_widget_on` and `no_filter_widget_on` (of the named table, or of any table); and in every widget query the base table, the joins with their `via`, and the columns of the measures, dimensions and filters, and the tables of a selection answer
+
+#### Scenario: Deliberate absence
+
+- **WHEN** a check names a missing name on purpose, or a case is `offlineOnly`
+- **THEN** the check carries `"absent": true` and is not read (its only use: `chat-answers-a-question`, `not_uses_column` `region`, the column the model was told does not exist); the scripted answers of an `offlineOnly` case are not read, because they script a failure a real model does not make

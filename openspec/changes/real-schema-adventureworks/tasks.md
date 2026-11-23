@@ -43,6 +43,7 @@ Implementation starts only after the owner approves this change.
 - [x] 3.1 The 12 case files and scripted files of `eval-harness` "Cases on a real schema", and their ids in `caseIds`. The scripted queries are the ones the lead checked (`design.md` decision 6); write each dashboard as a valid one, with layouts and `props.columns` where a component needs them
 - [x] 3.2 Add the execute-mode truth to `test:aw`: run the scripted provider on the `aw-*` cases with `mode: "execute"`, and run each listed alternative query (`totaldue`, the table path for headcount, the null groups) as an extra scripted answer. The depth-limit scenario is a unit test on the validator
 - [x] 3.3 The offline run is green with every case, and the `simple` tier guard is unchanged
+- [x] 3.4 After the billed run (owner, 2026-11-23): correct `aw-orders-by-status-ambiguous` (work orders have no `status`) and add the guard "Case names exist in the schema" (`test/schema-names.test.ts`) over every case, with `"absent": true` for a deliberate missing name
 
 ## 4. Docs (Engineer, with section 3)
 
