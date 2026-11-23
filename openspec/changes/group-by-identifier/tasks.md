@@ -90,7 +90,7 @@ Rules for every part:
   5. `paneloom-eval compare --min-repeat 5 --require-gain --current` of the Haiku run against the baseline's 26 cases passes.
 
   A miss caused by the new text gets a wording fix and a new targeted run, not a rerun.
-- [ ] 5.5 Write `docs/eval-runs/group-by-identifier/README.md`:
+- [x] 5.5 Write `docs/eval-runs/group-by-identifier/README.md`:
   - per case and model, before and after;
   - the token sums and USD per run, and the running total of the cap;
   - the root causes;
