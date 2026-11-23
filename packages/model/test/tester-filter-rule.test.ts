@@ -4,7 +4,8 @@ import { buildPrompt, promptLimits, type BuildPromptInput, type SchemaInput } fr
 import { SCHEMA, SOURCE } from "./helpers.js";
 
 /* Black-box tests of filter-rule-and-case-fixes (model-prompt "The prompt says when not to build a Filter"; prompt-builder "Prompt versions of
- * the filter-only rule" and "Limits and input checks"), from the spec text only. Lines are copied word for word from the spec. */
+ * the filter-only rule" and "Limits and input checks"), from the spec text only. Lines are copied word for word from the spec.
+ * prompt-diet: the lines and ids of model-prompt "The shortened system text" and prompt-builder "Prompt versions of the shortened text". */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 const M = model as Any;
@@ -12,7 +13,7 @@ const M = model as Any;
 const GEN =
   '- When the request asks for nothing but a filter on a column with more than 50 distinct values (no measure and no other widget), reply with one clarification that says the column has more than 50 values and offers asking for one value in a chat message, such as "show only Dune". When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.';
 const CHAT =
-  "- When the request asks for nothing but a filter on a column with more than 50 distinct values (no measure and no other widget), reply with one question that says the column has more than 50 values and offers asking for one value in a chat message. When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.";
+  "- A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one question that says the column has more than 50 values and offers asking for one value in the chat. When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.";
 
 const PLAIN = SCHEMA;
 const REL: SchemaInput = { ...SCHEMA, tables: [...SCHEMA.tables, { name: "owners", kind: "table", columns: [{ name: "id", type: "number" }] }], relations: [{ name: "l_o_fk", from: "leads", to: "owners" }] } as Any;
@@ -39,8 +40,8 @@ const lineFor = (k: string) => (isChat(k) ? CHAT : GEN);
 
 describe("version tables", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 15, 13], ["joinPromptVersions", 16, 14], ["signalPromptVersions", 17, 15], ["signalJoinPromptVersions", 18, 16],
-    ["clarifyPromptVersions", 23, 21], ["clarifyJoinPromptVersions", 24, 22], ["clarifySignalPromptVersions", 25, 23], ["clarifySignalJoinPromptVersions", 26, 24],
+    ["promptVersions", 47, 45], ["joinPromptVersions", 48, 46], ["signalPromptVersions", 49, 47], ["signalJoinPromptVersions", 50, 48],
+    ["clarifyPromptVersions", 51, 49], ["clarifyJoinPromptVersions", 52, 50], ["clarifySignalPromptVersions", 53, 51], ["clarifySignalJoinPromptVersions", 54, 52],
   ];
   it.each(T)("%s", (name, g, c) => {
     expect(M[name]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c });
@@ -48,14 +49,14 @@ describe("version tables", () => {
 });
 
 describe("ids", () => {
-  it.each(FAMILIES)("%s: question allowed gives @23..26 (chat 21..24)", (_n, schema, fam) => {
+  it.each(FAMILIES)("%s: question allowed gives @51..54 (chat 49..52)", (_n, schema, fam) => {
     const b = kinds.map((k) => build(k, schema, 0));
-    expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(isChat(k) ? 21 : 23) + fam}`));
+    expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(isChat(k) ? 49 : 51) + fam}`));
     expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
   });
-  it.each(FAMILIES)("%s: no question allowed keeps @15..18 (chat 13..16)", (_n, schema, fam) => {
+  it.each(FAMILIES)("%s: no question allowed gives @47..50 (chat 45..48)", (_n, schema, fam) => {
     const b = kinds.map((k) => build(k, schema, 2));
-    expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(isChat(k) ? 13 : 15) + fam}`));
+    expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(isChat(k) ? 45 : 47) + fam}`));
     expect(b.every((x) => x.clarificationAllowed === false)).toBe(true);
   });
 });
