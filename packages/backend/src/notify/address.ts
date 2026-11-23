@@ -123,7 +123,7 @@ export function parseNetworks(raw: string): { ok: true; networks: Networks } | {
   return { ok: true, networks };
 }
 
-/** True when the address may be connected to, given the operator's opt-in networks (a list, or a predicate such as the configured `BlockList`'s `check`). */
+/** True when the address may be connected to, given the operator's opt-in networks: the `Networks` list that config parses from `WEBHOOK_ALLOWED_NETWORKS`; a predicate is accepted for tests only. */
 export function addressAllowed(address: string, networks: Networks | ((address: string) => boolean) = []): boolean {
   const c = classify(address);
   if (c === "public") return true;

@@ -82,7 +82,7 @@ pass "no development dependency in /app/node_modules"
 # the test-only helpers of @paneloom/data (a statement runner that can commit, the conformance kit) must not ship
 testonly="$(grep -E '/@paneloom/data/dist/(testing|conformance)(/|$)' "$tmp/names" | head -n 3 || true)"
 [ -z "$testonly" ] || fail "test-only code of @paneloom/data in the image: $testonly"
-data_dir="$(grep -E '/@paneloom/data/dist/index\.js$' "$tmp/names" | head -n 1 | sed 's#/index\.js$##')"
+data_dir="$(grep -E '/@paneloom/data/dist/index\.js$' "$tmp/names" | head -n 1 | sed 's#/index\.js$##' || true)"
 [ -n "$data_dir" ] || fail "@paneloom/data is missing from the image"
 mkdir "$tmp/data"
 docker cp "$cid:/$data_dir/." "$tmp/data" >/dev/null
