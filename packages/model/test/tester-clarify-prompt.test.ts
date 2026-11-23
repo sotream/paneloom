@@ -61,8 +61,8 @@ const ASKING = ["generate", "edit", "chat"];
 
 describe("ids and version tables", () => {
   const T: [string, number[]][] = [
-    ["promptVersions", [71, 69]], ["joinPromptVersions", [72, 70]], ["signalPromptVersions", [73, 71]], ["signalJoinPromptVersions", [74, 72]],
-    ["clarifyPromptVersions", [75, 73]], ["clarifyJoinPromptVersions", [76, 74]], ["clarifySignalPromptVersions", [77, 75]], ["clarifySignalJoinPromptVersions", [78, 76]],
+    ["promptVersions", [71, 69]], ["joinPromptVersions", [79, 77]], ["signalPromptVersions", [73, 71]], ["signalJoinPromptVersions", [80, 78]],
+    ["clarifyPromptVersions", [75, 73]], ["clarifyJoinPromptVersions", [81, 79]], ["clarifySignalPromptVersions", [77, 75]], ["clarifySignalJoinPromptVersions", [82, 80]],
   ];
   it.each(T)("%s", (name, [g, c]) => {
     expect(M[name]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c });
@@ -70,11 +70,11 @@ describe("ids and version tables", () => {
   it.each(FAMILIES)("%s family: ids with 0, 1 and 2 earlier clarifications", (_n, schema, fam) => {
     for (const prior of [0, 1]) {
       const b = kinds.map((k) => build(k, schema, prior));
-      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${75 + fam - (isChat(k) ? 2 : 0)}`));
+      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${[75, 81, 77, 82][fam]! - (isChat(k) ? 2 : 0)}`));
       expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
     }
     const none = kinds.map((k) => build(k, schema, 2));
-    expect(none.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${71 + fam - (isChat(k) ? 2 : 0)}`));
+    expect(none.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${[71, 79, 73, 80][fam]! - (isChat(k) ? 2 : 0)}`));
     expect(none.every((x) => x.clarificationAllowed === false)).toBe(true);
   });
   it("ids 11 to 14 (chat 9 to 12) are never built", () => {
@@ -85,12 +85,12 @@ describe("ids and version tables", () => {
       expect(Number(v) >= 15 || (isChat(k!) && Number(v) >= 13)).toBe(true);
     }
   });
-  it("select@2 is unchanged and carries none of the lines", () => {
+  it("select@3 carries none of the lines", () => {
     const s = buildSelectionPrompt({ request: REQUEST, schema: SCHEMA, source: SOURCE } as never);
-    expect(s.id).toBe("select@2");
+    expect(s.id).toBe("select@3");
     const text = s.messages.map((m) => m.content).join("\n");
     for (const l of ALL) expect(text).not.toContain(l);
-    expect(M.selectionPromptVersions).toEqual({ select: 2 });
+    expect(M.selectionPromptVersions).toEqual({ select: 3 });
   });
 });
 

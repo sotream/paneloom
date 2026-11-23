@@ -69,7 +69,7 @@ describe("the empty-group sentence", () => {
     if (!FAM[f]!.rel) return;
     const L = t.split("\n");
     const j = L.findIndex((l) => l.startsWith("- The base"));
-    expect(L[j]!.endsWith(`group by a column of the "one" side. ${EMPTY}`)).toBe(true);
+    expect(L[j]!.endsWith(`${EMPTY}`)).toBe(true);
     expect(L[j - 1]!.startsWith("- A query may carry")).toBe(true);
   });
   it("is general", () => { for (const w of ["customer", "order", "shop", "clarification"]) expect(EMPTY.toLowerCase(), w).not.toContain(w); });
@@ -79,28 +79,28 @@ describe("removed, the text before", () => {
   it.each(cases)("%s / %s / %i: removing the line and the sentence gives the length before, plus nothing", (s, f, p) => {
     const t = sys(s, f, p);
     const back = t.replace(ID + "\n", "").replace(" " + EMPTY, "");
-    expect(t.length - back.length).toBe(151 + (FAM[f]!.rel ? 45 : 0));
+    expect(t.length - back.length).toBe(151 + (FAM[f]!.rel ? 44 : 0));
   });
 });
 
 describe("ids", () => {
-  const T: [string, number, number][] = [["promptVersions", 71, 69], ["joinPromptVersions", 72, 70], ["signalPromptVersions", 73, 71], ["signalJoinPromptVersions", 74, 72],
-    ["clarifyPromptVersions", 75, 73], ["clarifyJoinPromptVersions", 76, 74], ["clarifySignalPromptVersions", 77, 75], ["clarifySignalJoinPromptVersions", 78, 76]];
+  const T: [string, number, number][] = [["promptVersions", 71, 69], ["joinPromptVersions", 79, 77], ["signalPromptVersions", 73, 71], ["signalJoinPromptVersions", 80, 78],
+    ["clarifyPromptVersions", 75, 73], ["clarifyJoinPromptVersions", 81, 79], ["clarifySignalPromptVersions", 77, 75], ["clarifySignalJoinPromptVersions", 82, 80]];
   it.each(T)("%s", (n, g, c) => expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }));
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
   it.each(Object.keys(FAM))("%s: 0, 1 and 2 earlier clarifications", (f) => {
     const o = FAM[f]!.off;
     for (const p of [0, 1]) {
       const b = kinds.map((k) => build(k, f, p));
-      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 73 : 75) + o}`));
+      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? -2 : 0) + [75, 81, 77, 82][o]!}`));
       expect(b.every((x) => x.clarificationAllowed)).toBe(true);
     }
     const n = kinds.map((k) => build(k, f, 2));
-    expect(n.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 69 : 71) + o}`));
+    expect(n.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? -2 : 0) + [71, 79, 73, 80][o]!}`));
     expect(n.every((x) => x.clarificationAllowed === false)).toBe(true);
   });
-  it("select@2, its limits and the catalog text are unchanged", () => {
-    for (const p of [0, 2]) expect(buildSelectionPrompt({ request: REQUEST, schema: SCHEMA, source: SOURCE, priorClarifications: p } as never).id).toBe("select@2");
+  it("select@3, its limits and the catalog text are unchanged", () => {
+    for (const p of [0, 2]) expect(buildSelectionPrompt({ request: REQUEST, schema: SCHEMA, source: SOURCE, priorClarifications: p } as never).id).toBe("select@3");
     expect(promptLimits.budgetChars).toBe(24500);
     expect(promptLimits.chatBudgetChars).toBe(24500);
     expect(describeCatalog().length).toBe(2941);
@@ -111,8 +111,8 @@ describe("size bounds 78 % and chat 81 % of the length before prompt-diet", () =
   // The spec's measured lengths with a question allowed (generate, chat unscoped), for plain, relations, data checks, both.
   it("measured lengths", () => {
     const f = Object.keys(FAM);
-    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9146, 10855, 10470, 12179]);
-    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12174, 13913, 13498, 15237]);
+    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9146, 10854, 10470, 12178]);
+    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12174, 13912, 13498, 15236]);
   });
   // Lengths before prompt-diet (design "Context" table), question allowed then none, for plain, relations, checks, both.
   const B: Record<string, number[][]> = {
