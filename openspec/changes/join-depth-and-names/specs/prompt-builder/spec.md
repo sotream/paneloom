@@ -9,21 +9,21 @@ The join lines change only in the relation families, so the four relation tables
 - **WHEN** the version tables are read
 - **THEN** they are:
   - `promptVersions`, `signalPromptVersions`, `clarifyPromptVersions` and `clarifySignalPromptVersions`: unchanged (`generate` 71, 73, 75, 77; chat 69, 71, 73, 75);
-  - `joinPromptVersions` (relations, no question): `{ generate: 79, repair: 79, edit: 79, "edit-repair": 79, chat: 77, "chat-repair": 77 }`;
-  - `signalJoinPromptVersions` (both, no question): `{ generate: 80, repair: 80, edit: 80, "edit-repair": 80, chat: 78, "chat-repair": 78 }`;
-  - `clarifyJoinPromptVersions` (relations, question allowed): `{ generate: 81, repair: 81, edit: 81, "edit-repair": 81, chat: 79, "chat-repair": 79 }`;
-  - `clarifySignalJoinPromptVersions` (both, question allowed): `{ generate: 82, repair: 82, edit: 82, "edit-repair": 82, chat: 80, "chat-repair": 80 }`;
+  - `joinPromptVersions` (relations, no question): `{ generate: 83, repair: 83, edit: 83, "edit-repair": 83, chat: 81, "chat-repair": 81 }`;
+  - `signalJoinPromptVersions` (both, no question): `{ generate: 84, repair: 84, edit: 84, "edit-repair": 84, chat: 82, "chat-repair": 82 }`;
+  - `clarifyJoinPromptVersions` (relations, question allowed): `{ generate: 85, repair: 85, edit: 85, "edit-repair": 85, chat: 83, "chat-repair": 83 }`;
+  - `clarifySignalJoinPromptVersions` (both, question allowed): `{ generate: 86, repair: 86, edit: 86, "edit-repair": 86, chat: 84, "chat-repair": 84 }`;
   - `selectionPromptVersions`: `{ select: 3 }`
 
 #### Scenario: Ids by family
 
 - **WHEN** the six kinds are built for a schema with a relation, and with a relation and data checks, with `priorClarifications` 0 and 2
-- **THEN** the ids are `@81`/`@79` and `@82`/`@80` with a question allowed, `@79`/`@77` and `@80`/`@78` without (generate-side kinds / chat kinds); the plain and data-check families keep `@75`/`@73`, `@77`/`@75`, `@71`/`@69` and `@73`/`@71`
+- **THEN** the ids are `@85`/`@83` and `@86`/`@84` with a question allowed, `@83`/`@81` and `@84`/`@82` without (generate-side kinds / chat kinds); the plain and data-check families keep `@75`/`@73`, `@77`/`@75`, `@71`/`@69` and `@73`/`@71`
 
 #### Scenario: Old ids stay
 
 - **WHEN** `PromptId` is read
-- **THEN** it holds every earlier id (`generate@1` to `@78`, chat `@1` to `@76`, `select@1`, `select@2`) and the 25 new ones; `generate@72`, `@74`, `@76`, `@78` and `chat@70`, `@72`, `@74`, `@76` are no longer built, and no new id reuses a number that named another text
+- **THEN** it holds every earlier id (`generate@1` to `@82`, chat `@1` to `@80`, `select@1`, `select@2`) and the 25 new ones (generate and its three kin `@79` to `@86`, chat and `chat-repair` `@77` to `@84`, `select@3`); `generate@72`, `@74`, `@76`, `@78`, `@79` to `@82` and `chat@70`, `@72`, `@74`, `@76`, `@77` to `@80` are no longer built, and no new id reuses a number that named another text
 
 #### Scenario: Recorded hashes
 
@@ -37,17 +37,17 @@ The join lines change only in the relation families, so the four relation tables
 
 ### Requirement: Size bounds after join depth and names
 
-Each system message of a relation family SHALL be 1 character shorter than after group-by-identifier: the base line +62, the chain line -14, the `via` line -49. Every other system message SHALL be unchanged. The bounds stay at most 78 % of the length before `prompt-diet` for `generate`, `repair`, `edit` and `edit-repair`, and at most 81 % for the chat kinds.
+Each system message of a relation family SHALL be 7 characters shorter than after group-by-identifier: the base line +62, the chain line -14, the `via` line -49, the column line -6. Every other system message SHALL be unchanged. The bounds stay at most 78 % of the length before `prompt-diet` for `generate`, `repair`, `edit` and `edit-repair`, and at most 81 % for the chat kinds.
 
 #### Scenario: Within the bounds
 
 - **WHEN** the six kinds (and the scoped chat turn) are built for the four families with 0 and with 2 earlier clarifications
-- **THEN** each is within its bound, and with a question allowed `generate` is 9 146 (plain), 10 854 (relations, bound 10 856), 10 470 (data checks) and 12 178 (both, bound 12 184) characters, `edit` relations 10 852 (bound 10 854), and `chat` unscoped 12 174, 13 912, 13 498 and 15 236
+- **THEN** each is within its bound, and with a question allowed `generate` is 9 146 (plain), 10 848 (relations, bound 10 856), 10 470 (data checks) and 12 172 (both, bound 12 184) characters, `edit` relations 10 846 (bound 10 854), and `chat` unscoped 12 174, 13 906, 13 498 and 15 230
 
 #### Scenario: Only the three lines changed
 
 - **WHEN** each of the 56 system messages is built
-- **THEN** its length is the length after group-by-identifier, minus 1 in the relation families (the lengths before are numbers in the test)
+- **THEN** its length is the length after group-by-identifier, minus 7 in the relation families (minus 1 for the three lines, minus 6 for the column line of the amendment; the lengths before are numbers in the test)
 
 #### Scenario: The selection prompt grows by one line
 

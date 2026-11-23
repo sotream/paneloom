@@ -53,7 +53,7 @@ The system messages of `generate`, `repair`, `edit`, `edit-repair`, `chat` and `
 [J]   - The base ("table") is the table that holds the key, the "many" side: orders by customer region has the base orders and joins customers, never the reverse; for many-to-many the base holds both keys. To total or count the "many" side per row of the "one" side (each customer with the total of their orders), start from the "many" side and group by a column of the "one" side, joined even when it is the base table (members per referrer). Unmatched base rows stay as one empty group.
 [J]   - A join may go through a table already joined (a chain of at most 3 joins from the base) to a table it holds a key to; joins may be listed in any order, and columns reached by several chains are still one query.
 [J]   - Write "via" only for a pair that the relations mark with "via", copied from it. "as" (an alias) is needed to join one table twice or a table to itself; a join is named by its "as", else by its table.
-[J]   - A column of a joined table carries "table": the name of the join, in a measure, a dimension or a filter; a column of the base has none. A Filter has no joins. Leave "joins" out when there is none.
+[J]   - Any column of a joined table, its id too, carries "table": the name of the join, also in a filter; a column of the base has none. A Filter has no joins. Leave "joins" out when there is none.
 [J]   - Example from another domain: in a library, loans by member city has the base "loans", "joins": [ { "table": "members" } ] and the dimension { "table": "members", "field": "city", "alias": "city" }; loans by book genre joins copies, then books (copies holds the key to books).
 []    
 []    - Every widget except a Filter carries "assumptions": [1 to 6 sentences of at most 160 characters] that a person can check: how the measure is defined, the period (say so when none is named), what is excluded; no number from the data, no instruction.
@@ -118,7 +118,7 @@ and `edit` and `edit-repair`:
 [J]   - The base ("table") is the table that holds the key, the "many" side: orders by customer region has the base orders and joins customers, never the reverse; for many-to-many the base holds both keys. To total or count the "many" side per row of the "one" side (each customer with the total of their orders), start from the "many" side and group by a column of the "one" side, joined even when it is the base table (members per referrer). Unmatched base rows stay as one empty group.
 [J]   - A join may go through a table already joined (a chain of at most 3 joins from the base) to a table it holds a key to; joins may be listed in any order, and columns reached by several chains are still one query.
 [J]   - Write "via" only for a pair that the relations mark with "via", copied from it. "as" (an alias) is needed to join one table twice or a table to itself; a join is named by its "as", else by its table.
-[J]   - A column of a joined table carries "table": the name of the join, in a measure, a dimension or a filter; a column of the base has none. A Filter has no joins. Leave "joins" out when there is none.
+[J]   - Any column of a joined table, its id too, carries "table": the name of the join, also in a filter; a column of the base has none. A Filter has no joins. Leave "joins" out when there is none.
 [J]   - Example from another domain: in a library, loans by member city has the base "loans", "joins": [ { "table": "members" } ] and the dimension { "table": "members", "field": "city", "alias": "city" }; loans by book genre joins copies, then books (copies holds the key to books).
 []    
 []    - Every widget except a Filter carries "assumptions": [1 to 6 sentences of at most 160 characters] that a person can check: how the measure is defined, the period (say so when none is named), what is excluded; no number from the data, no instruction.
@@ -175,7 +175,7 @@ The lines SHALL name no table, column, value or dataset of a seed, no database a
 #### Scenario: Every system message is shorter, by kind
 
 - **WHEN** the six kinds (and the scoped chat turn) are built for each of the four families with 0 and with 2 earlier clarifications and the default capabilities
-- **THEN** each system message of `generate`, `repair`, `edit` and `edit-repair` is at most 78 % and each of `chat` (unscoped and scoped) and `chat-repair` at most 81 % of the length of the same input before `prompt-diet`; with the measured lengths, `generate` with a question allowed is 9 146 (plain), 10 854 (relations), 10 470 (data checks) and 12 178 (both) characters, and `chat` unscoped 12 174, 13 912, 13 498 and 15 236
+- **THEN** each system message of `generate`, `repair`, `edit` and `edit-repair` is at most 78 % and each of `chat` (unscoped and scoped) and `chat-repair` at most 81 % of the length of the same input before `prompt-diet`; with the measured lengths, `generate` with a question allowed is 9 146 (plain), 10 848 (relations), 10 470 (data checks) and 12 172 (both) characters, and `chat` unscoped 12 174, 13 906, 13 498 and 15 230
 
 #### Scenario: Word for word
 

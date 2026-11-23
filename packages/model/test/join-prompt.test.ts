@@ -182,8 +182,8 @@ const relationsOf = (b: ReturnType<typeof buildPrompt>): unknown => (JSON.parse(
 describe("ids", () => {
   it("the six kinds on a schema with one relation", () => {
     const ids = Object.keys(KINDS).map((k) => withKind(k, ONE).id);
-    expect(ids).toEqual(["generate@81", "repair@81", "edit@81", "edit-repair@81", "chat@79", "chat@79", "chat-repair@79"]);
-    expect(joinPromptVersions).toEqual({ generate: 79, repair: 79, edit: 79, "edit-repair": 79, chat: 77, "chat-repair": 77 });
+    expect(ids).toEqual(["generate@85", "repair@85", "edit@85", "edit-repair@85", "chat@83", "chat@83", "chat-repair@83"]);
+    expect(joinPromptVersions).toEqual({ generate: 83, repair: 83, edit: 83, "edit-repair": 83, chat: 81, "chat-repair": 81 });
     expect(Object.keys(KINDS).map((k) => withKind(k, ONE).messages.map((m) => m.role).join(","))).toEqual([
       "system,user", "system,user,assistant,user", "system,user", "system,user,assistant,user", "system,user", "system,user", "system,user,assistant,user",
     ]);
@@ -348,13 +348,13 @@ describe("the join rules", () => {
       expect(sys(k), k).toContain(`(a chain of at most ${MAX_JOIN_DEPTH} joins from the base) to a table it holds a key to;`);
     }
   });
-  it("the ids of the join prompts are the 81 and 79 ones with a question allowed, and the earlier join ids are gone", () => {
+  it("the ids of the join prompts are the 85 and 83 ones with a question allowed, and the earlier join ids are gone", () => {
     for (const k of Object.keys(KINDS)) {
       const b = withKind(k, ONE);
-      expect(b.id, k).toMatch(k.startsWith("chat") ? /^chat(-repair)?@79$/ : /@81$/);
+      expect(b.id, k).toMatch(k.startsWith("chat") ? /^chat(-repair)?@83$/ : /@85$/);
       expect(everything(b), k).not.toMatch(/(generate|repair|edit|edit-repair)@7|chat(-repair)?@5/);
     }
-    expect(Object.values(joinPromptVersions)).toEqual([79, 79, 79, 79, 77, 77]);
+    expect(Object.values(joinPromptVersions)).toEqual([83, 83, 83, 83, 81, 81]);
   });
   it("the chat prompts add the nulls line, the others do not", () => {
     for (const k of ["chat", "chat-scoped", "chat-repair"]) expect(sys(k)).toContain('- Never write "bucket": null, "table": null or "joins": []: leave the key out.');
@@ -386,7 +386,7 @@ describe("the repair issues of the validator", () => {
     const b = withKind("repair", SHOP, { previousOutput: JSON.stringify(w), issues: [issue] });
     expect(b.messages[3]!.content).toContain("orders_billing_fk");
     expect(b.messages[3]!.content).toContain("orders_shipping_fk");
-    expect(b.id).toBe("repair@81");
+    expect(b.id).toBe("repair@85");
   });
   it("join_fan_out names the table to start from", async () => {
     const { validateDashboard } = await import("@paneloom/catalog");
