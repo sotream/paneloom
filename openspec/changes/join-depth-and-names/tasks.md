@@ -86,7 +86,7 @@ Rules for every part:
   6. every failed run has a root cause.
 
   A miss caused by new text gets a wording fix (a new id) and a new targeted run of the affected cases, within the remaining budget.
-- [ ] 4.5 Write `docs/eval-runs/join-depth-and-names/README.md`. It holds:
+- [x] 4.5 Write `docs/eval-runs/join-depth-and-names/README.md`. It holds:
   - per case and model, the run before and after;
   - the attempts of `aw-units-by-category-too-deep`;
   - the token sums and USD per run, and the running total;
