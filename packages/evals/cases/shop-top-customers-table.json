@@ -31,28 +31,139 @@
       "n": 5
     },
     {
-      "type": "result_values",
-      "component": "DataTable",
-      "values": [
+      "type": "any_of",
+      "of": [
         [
-          "Customer 04",
-          1082.5
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                "Customer 04",
+                1082.5
+              ],
+              [
+                "Customer 27",
+                1065
+              ],
+              [
+                "Customer 23",
+                1042.5
+              ],
+              [
+                "Customer 40",
+                1032.5
+              ],
+              [
+                "Customer 50",
+                1030
+              ]
+            ]
+          }
         ],
         [
-          "Customer 27",
-          1065
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                4,
+                "Customer 04",
+                1082.5
+              ],
+              [
+                27,
+                "Customer 27",
+                1065
+              ],
+              [
+                23,
+                "Customer 23",
+                1042.5
+              ],
+              [
+                40,
+                "Customer 40",
+                1032.5
+              ],
+              [
+                50,
+                "Customer 50",
+                1030
+              ]
+            ],
+            "anyColumnOrder": true
+          }
         ],
         [
-          "Customer 23",
-          1042.5
+          {
+            "type": "assumptions_include",
+            "pattern": "cancel"
+          },
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                "Customer 27",
+                987.5
+              ],
+              [
+                "Customer 17",
+                950
+              ],
+              [
+                "Customer 50",
+                885
+              ],
+              [
+                "Customer 07",
+                880
+              ],
+              [
+                "Customer 39",
+                845
+              ]
+            ]
+          }
         ],
         [
-          "Customer 40",
-          1032.5
-        ],
-        [
-          "Customer 50",
-          1030
+          {
+            "type": "assumptions_include",
+            "pattern": "cancel"
+          },
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                27,
+                "Customer 27",
+                987.5
+              ],
+              [
+                17,
+                "Customer 17",
+                950
+              ],
+              [
+                50,
+                "Customer 50",
+                885
+              ],
+              [
+                7,
+                "Customer 07",
+                880
+              ],
+              [
+                39,
+                "Customer 39",
+                845
+              ]
+            ],
+            "anyColumnOrder": true
+          }
         ]
       ]
     }

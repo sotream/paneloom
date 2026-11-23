@@ -67,15 +67,17 @@ const FAIRNESS_CASES: Record<string, string> = {
   "infra-memory-over-time": "9ffc733d4cb0a90f9c7f5f0d1ada619b425980c5d679fa2640613da425aaeaff",
   "infra-readings-per-cluster": "a49c020b4bca84417bdaf4519403b26870c8648d649e2125bf8e085268df66c9",
   "infra-what-changed": "79f26d73152bca99f8897915a8e26a8394eab1f4c796e0e13439117e191c18a0",
+  "shop-avg-customer-age-by-status": "0db9ecf8334cbd7d4dec9cd1a48f263de54e3de11cd085b779b843c068ab2451",
   "shop-customer-order-totals": "0523add0aac105fb5579c26a0df0c33cd2269db7fa649eb841e6a8879eab86d8",
-  "shop-eu-revenue-filter": "6b6099d5ed9667567fca29966859a183cfac7a6f544c43f2240ccc42bd9694e6",
+  "shop-eu-revenue-filter": "c87289279d101f9e1932a08eb5617e119dc200e5a026ae9d11b67f76831fdb61",
   "shop-headcount-per-manager": "a6555d9c76671d3b493f4ce842c8f1a1150d2e2417460ae2155c4ee7e4040018",
   "shop-orders-by-city-ambiguous": "b27e5792173207d8116576fc113a9b16a422d9c1e2db279f92a571b202d75b89",
   "shop-orders-per-audit-kind": "aad3b6761e42e2b3b06a1f59e7197982b30f85c50ec91d93ac348fe098f59738",
   "shop-revenue-by-card-brand": "1bf776ca7fde1ac81a9e1eef3a796b2b58062c0f5ff7e9cd24da11293818e516",
-  "shop-revenue-by-category": "30ac22db19790745d0fd884b1ff4ac21cebaf2754c2dac1f322860cadf4618bb",
-  "shop-revenue-by-region": "3c24ba0a5937cee4d4b0623ed967b0acd0457f34b4afd3afdab85d90f994a86d",
-  "shop-segment-category-matrix": "a80aae7884f07c338f0c7bd0cb7488fc71cea8b5ff030bfd1726f3f303474589",
+  "shop-revenue-by-category": "40609657ad835212acf7c7c65f0d99e04d198638ff805d3fa6fe1ba54f389d38",
+  "shop-revenue-by-region": "effba44453cf3952b36c000b1dd10da631b64b580fd88f7a4c998f24db84e2b2",
+  "shop-segment-category-matrix": "1ae6cb315379459a20ae88940d876d3068e6e897a8cccc23270442ca30b0f2f0",
+  "shop-top-customers-table": "b917f591790aee3845a2ddf01521e10651345b8240d18b9026ed5684938704ad",
 };
 
 const dsOf = (id: string) => (id.startsWith("erp-") ? "erp" : "enterprise");

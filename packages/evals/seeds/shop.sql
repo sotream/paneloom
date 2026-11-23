@@ -125,7 +125,7 @@ SELECT
   1 + (g * 3) % 30,
   1 + (g * 7 + 5) % 30,
   1 + g % 5,
-  CASE WHEN g % 10 = 0 THEN 'Paid' ELSE (ARRAY['paid', 'shipped', 'pending', 'cancelled'])[1 + g % 4] END,
+  CASE WHEN g % 7 = 0 THEN 'Paid' ELSE (ARRAY['paid', 'shipped', 'pending', 'cancelled'])[1 + (g + g / 60) % 4] END,
   CASE WHEN g % 25 = 0 THEN 12.50 ELSE ((g * 7) % 23 + 1) * 12.50 + (g % 7) * 2.50 + (g % 4) * 5.00 END,
   timestamptz '2026-01-01 00:00:00+00' + (g - 1) * interval '8 hours'
 FROM generate_series(1, 300) AS g;
