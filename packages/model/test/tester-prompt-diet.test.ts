@@ -129,7 +129,7 @@ describe("every system message is the template, word for word", () => {
   });
 });
 
-describe("only the identifier line and the empty-group sentence changed: each system message is its earlier length plus 143 (plus 45 more in the relation families)", () => {
+describe("only the identifier line and the empty-group sentence changed: each system message is its earlier length plus 151 (plus 45 more in the relation families)", () => {
   // Lengths of the same inputs before group-by-identifier, written in as numbers (shape/family/earlier clarifications).
   const BEFORE: Record<string, number> = {
   "generate/plain/0": 8995,
@@ -189,15 +189,15 @@ describe("only the identifier line and the empty-group sentence changed: each sy
   "chat-repair/both/0": 13705,
   "chat-repair/both/2": 10827,
   };
-  const ID = "- A table per person or item groups by its id and shows its name beside it, as two can share a name: cost per patient has patient_id and name.";
+  const ID = "- A table per recorded person or item groups by its id and shows its name beside it, as two can share a name: loans per member has member_id and name.";
   const EMPTY = "Unmatched base rows stay as one empty group.";
   it("56 rows", () => expect(Object.keys(BEFORE).length).toBe(56));
   it.each(Object.entries(BEFORE))("%s", (key, before) => {
     const [s, f, p] = key.split("/") as [Shape, string, string];
     const t = system(s, f, Number(p));
     const rel = f === "relations" || f === "both";
-    expect(t.length).toBe(before + 143 + (rel ? 45 : 0));
-    expect(ID.length + 1).toBe(143);
+    expect(t.length).toBe(before + 151 + (rel ? 45 : 0));
+    expect(ID.length + 1).toBe(151);
     expect(count(t, ID)).toBe(1);
     expect(count(t, EMPTY)).toBe(rel ? 1 : 0);
     const L = t.split("\n");
@@ -234,7 +234,7 @@ describe("the rules are still there, once", () => {
       const l = base.find(([, x]) => x.startsWith(start))![1];
       expect(count(t, l), start).toBe(1);
     };
-    for (const st of ["- A table of \"kind\" \"view\"", "- Every widget except a Filter", "- A period that can be read", "- A KpiCard and every delta", "- A \"select\" or \"multiselect\" Filter", "- A delta column", "- A list of records", "- A table per person or item groups by its id", "- Example from another domain: \"the ten latest loans"]) {
+    for (const st of ["- A table of \"kind\" \"view\"", "- Every widget except a Filter", "- A period that can be read", "- A KpiCard and every delta", "- A \"select\" or \"multiselect\" Filter", "- A delta column", "- A list of records", "- A table per recorded person or item groups by its id", "- Example from another domain: \"the ten latest loans"]) {
       if (st === "- Every widget except a Filter" && (isEdit(s))) continue;
       once(st);
     }
@@ -266,7 +266,7 @@ describe("named nothing of a seed", () => {
   it("the view, delta, records, table example and clarification shape lines", () => {
     const g = LINES.G as Marked;
     const pick = (...s: string[]) => s.map((st) => g.find(([, x]) => x.startsWith(st))![1]).join("\n").toLowerCase();
-    const t = pick('- A table of "kind" "view"', "- A delta column", "- A list of records", "- A table per person or item groups by its id", "- Example from another domain: \"the ten latest", "- If the answer cannot be given");
+    const t = pick('- A table of "kind" "view"', "- A delta column", "- A list of records", "- A table per recorded person or item groups by its id", "- Example from another domain: \"the ten latest", "- If the answer cannot be given");
     for (const w of ["lead", "stage", "created_at", "amount", "recent", "carrier", "shipment", "rpt_", "web_orders", "crm", "erp", "enterprise", "shop"]) expect(t, w).not.toContain(w);
   });
   it("the identifier line and the empty-group sentence", () => {
@@ -300,15 +300,15 @@ describe("every system message is shorter, by kind", () => {
     expect(system(s, f, q === "allowed" ? 0 : 2).length).toBeLessThanOrEqual((s.startsWith("chat") ? 0.81 : 0.78) * before!);
   });
   it("the measured lengths of the spec: generate and chat unscoped with a question allowed", () => {
-    expect(fam.map((f) => system("generate", f, 0).length)).toEqual([9138, 10847, 10462, 12171]);
-    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([12166, 13905, 13490, 15229]);
+    expect(fam.map((f) => system("generate", f, 0).length)).toEqual([9146, 10855, 10470, 12179]);
+    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([12174, 13913, 13498, 15237]);
   });
 });
 
 describe("ids", () => {
   const TABLES: [string, number, number][] = [
-    ["promptVersions", 63, 61], ["joinPromptVersions", 64, 62], ["signalPromptVersions", 65, 63], ["signalJoinPromptVersions", 66, 64],
-    ["clarifyPromptVersions", 67, 65], ["clarifyJoinPromptVersions", 68, 66], ["clarifySignalPromptVersions", 69, 67], ["clarifySignalJoinPromptVersions", 70, 68],
+    ["promptVersions", 71, 69], ["joinPromptVersions", 72, 70], ["signalPromptVersions", 73, 71], ["signalJoinPromptVersions", 74, 72],
+    ["clarifyPromptVersions", 75, 73], ["clarifyJoinPromptVersions", 76, 74], ["clarifySignalPromptVersions", 77, 75], ["clarifySignalJoinPromptVersions", 78, 76],
   ];
   it.each(TABLES)("%s", (name, g, c) => {
     expect(M[name]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c });
@@ -319,27 +319,27 @@ describe("ids", () => {
     const o = FAMILIES[f]!.idOffset;
     for (const prior of [0, 1]) {
       const b = kinds.map((k) => build(shapeOf(k), f, prior));
-      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 65 : 67) + o}`));
+      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 73 : 75) + o}`));
       expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
     }
     const none = kinds.map((k) => build(shapeOf(k), f, 2));
-    expect(none.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 61 : 63) + o}`));
+    expect(none.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 69 : 71) + o}`));
     expect(none.every((x) => x.clarificationAllowed === false)).toBe(true);
   });
   it("the scoped chat turn has the id of the unscoped one", () => {
     for (const f of Object.keys(FAMILIES)) for (const p of [0, 2]) expect(build("chat-scoped", f, p).id).toBe(build("chat", f, p).id);
   });
   it("an id still names one kind", () => {
-    expect(build("repair", "plain", 0).id).toBe("repair@67");
-    expect(build("generate", "plain", 0).id).toBe("generate@67");
+    expect(build("repair", "plain", 0).id).toBe("repair@75");
+    expect(build("generate", "plain", 0).id).toBe("generate@75");
     expect(system("repair", "plain", 0)).not.toBe(system("generate", "plain", 0));
   });
-  it("no older id is built: every id is 63 to 70 (chat 61 to 68)", () => {
+  it("no older id is built: every id is 71 to 78 (chat 69 to 76)", () => {
     for (const s of SHAPES) for (const f of Object.keys(FAMILIES)) for (const p of [0, 1, 2, 3]) {
       const [k, v] = build(s, f, p).id.split("@");
       const n = Number(v);
       const m = isChat(k as Shape) ? n + 2 : n;
-      expect(m >= 63 && m <= 70, `${k}@${v}`).toBe(true);
+      expect(m >= 71 && m <= 78, `${k}@${v}`).toBe(true);
     }
   });
   it("select@2 is unchanged", () => {

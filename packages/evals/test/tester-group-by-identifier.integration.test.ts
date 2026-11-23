@@ -29,8 +29,12 @@ describe.each(shop)("$id in execute mode", ({ id, idField }) => {
   it.each(idAlts.map((a) => [a.what, a.responses] as const))("the id reading passes, the name alone passes, a wrong id fails: %s", async (_w, rs) => {
     const ok = await run(byId(id), [...rs]);
     expect(status(ok), JSON.stringify(ok)).toBe("passed");
-    const nameOnly = await run(byId(id), withoutId([...rs], idField));
-    expect(status(nameOnly), JSON.stringify(nameOnly)).toBe("passed");
+    // an answer with one more dimension than id and name (id, name, city) has no name-only reading: its id-less form holds no reading
+    const extra = JSON.parse(rs[rs.length - 1]!).widgets.some((w: Obj) => w.query.dimensions.length > 2);
+    if (!extra) {
+      const nameOnly = await run(byId(id), withoutId([...rs], idField));
+      expect(status(nameOnly), JSON.stringify(nameOnly)).toBe("passed");
+    }
     const bad = await run(byId(id), withWrongId([...rs], idField));
     expect(status(bad), JSON.stringify(bad)).toBe("failed");
   });

@@ -87,7 +87,7 @@ export const LINES = {
   ],
   [
    "",
-   "- A table per person or item groups by its id and shows its name beside it, as two can share a name: cost per patient has patient_id and name."
+   "- A table per recorded person or item groups by its id and shows its name beside it, as two can share a name: loans per member has member_id and name."
   ],
   [
    "",
@@ -253,7 +253,7 @@ export const LINES = {
   ],
   [
    "",
-   "- A table per person or item groups by its id and shows its name beside it, as two can share a name: cost per patient has patient_id and name."
+   "- A table per recorded person or item groups by its id and shows its name beside it, as two can share a name: loans per member has member_id and name."
   ],
   [
    "",
