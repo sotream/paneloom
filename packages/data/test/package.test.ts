@@ -16,6 +16,8 @@ describe("package", () => {
     expect(pkg.dependencies.pg).toMatch(/^\d+\.\d+\.\d+$/);
     expect(pkg.dependencies.mysql2).toMatch(/^\d+\.\d+\.\d+$/); // one exact version, no range
     expect(Object.keys(pkg.exports)).toEqual([".", "./conformance", "./testing"]);
+    // the test-only helpers are exported for the workspace but never published, so they are not in the image
+    expect(pkg.files).toEqual(["dist", "!dist/testing", "!dist/conformance"]);
     for (const s of ["lint", "typecheck", "test", "test:integration", "build"]) expect(pkg.scripts[s]).toBeTruthy();
   });
   it("@types/pg is a dev dependency with an exact version", () => {

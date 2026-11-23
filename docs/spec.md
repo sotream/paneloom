@@ -1,12 +1,12 @@
-# Paneloom: technical spec (draft 1)
+# Paneloom: technical spec
 
-Name: Paneloom (chosen 2026-10-27; npm, PyPI and the GitHub handle were free, domains not registered yet). Status: draft for the owner; no implementation until he says go.
+Name: Paneloom (chosen 2026-10-27; npm, PyPI and the GitHub handle were free, domains not registered yet). Status: built and maintained through the OpenSpec flow (section 9 has the state); each change is approved by the owner before it is implemented.
 Source: the designer brief of 2026-10-25 and the designer chat of the same day. The repository is private for now and opens later if the result is strong.
 Goal (owner, 2026-10-27): a complete open-source project that others can integrate and run in production, not a demo. Section 11 turns that into requirements.
 
 ## 1. What it is
 
-A self-hosted app. The user connects Postgres or uploads a CSV, describes a dashboard in words, and an AI model assembles it from a fixed catalog of design-system components. The model never draws UI: it emits a structured dashboard description that a validator checks against the catalog before anything reaches the canvas.
+A self-hosted app. The user connects Postgres, MySQL or MariaDB, or uploads a CSV, describes a dashboard in words, and an AI model assembles it from a fixed catalog of design-system components. The model never draws UI: it emits a structured dashboard description that a validator checks against the catalog before anything reaches the canvas.
 
 The wedge against "yet another BI": a dashboard built by conversation in minutes, every number explainable down to its query, and a look that is guaranteed to match the design system.
 
@@ -21,11 +21,11 @@ The wedge against "yet another BI": a dashboard built by conversation in minutes
 
 ## 3. Architecture (proposal, to confirm)
 
-- Monorepo, `docker compose up` runs everything. Packages: `catalog` (schemas and tokens, shared), `design-system` (React components), `backend`, `frontend`, `evals`.
+- Monorepo, `docker compose up` runs everything. Packages: `catalog` (schemas and tokens, shared), `data` (adapters, `QuerySpec` compiler, CSV loader, conformance suite), `model` (providers, prompts, generation flow), `design-system` (React components), `backend`, `frontend`, `evals`, `storybook`.
 - Backend: Node + TypeScript, Fastify (same family as the owner's other projects). Internal store: PostgreSQL (decision D6, settled) for projects, dashboards, conversation and run history. It is a separate database from any user data source, with its own role.
-- Frontend: React + Vite SPA, Tailwind with shadcn-style primitives, tokens from the designer's Figma Variables exported as CSS custom properties.
+- Frontend: React + Vite SPA, plain CSS on the `design-system` components (no CSS framework), tokens from the designer's Figma Variables exported as CSS custom properties.
 - CSV: parsed and loaded into a dedicated sandbox schema of a separate PostgreSQL database (not the internal store), then queried through the same Postgres adapter as any other source. This removes a second engine from the stack. The user never gets a writable connection to anything.
-- Model provider: an interface with Ollama first; remote providers behind an explicit opt-in that states what leaves the machine.
+- Model provider: an interface with Ollama as the default and first provider; `openai-compatible` (any server that speaks `/chat/completions`) and `anthropic` are also built and chosen with `MODEL_PROVIDER`. A remote provider needs an explicit opt-in (`MODEL_ALLOW_REMOTE`) that states what leaves the machine (`packages/model/src/registry.ts`, `docs/model.md`).
 - Dashboards live as versioned JSON in the internal store, so undo/redo and "revert the last AI change" are plain version operations.
 
 Decision D1 (default, changes only on the owner's word): CSV goes into Postgres. DuckDB is the alternative if large CSV analytics turn out slow.
@@ -36,16 +36,16 @@ Data sources are a strategy pattern: the core never speaks a database dialect. E
 
 ```
 interface DataSourceAdapter {
-  type: string                       // "postgres", later "mysql", "clickhouse", ...
+  type: string                       // "postgres", "mysql" (also MariaDB), later "clickhouse", ...
   capabilities: Capabilities         // date bucketing, ilike, percentile, window functions, ...
   connect(config): Connection        // always opened read-only (section 6)
   introspect(conn): Schema           // tables, columns, types, sample values (redactable)
-  compile(spec: QuerySpec): Compiled // QuerySpec -> dialect SQL + params, rejects what the dialect lacks
+  compile(spec: QuerySpec, schema, options?): Compiled // QuerySpec -> dialect SQL + params, rejects what the dialect lacks
   execute(conn, compiled, limits): Rows  // timeout, row cap, cancel
 }
 ```
 
-Rules: the catalog and the validator depend only on `Schema` and `Capabilities`, never on a dialect; the model is told the capabilities of the active source; adapters are registered through a plugin point so third parties can add one. Every adapter must pass a shared conformance suite (read-only enforcement, timeout, row cap, injection cases, type mapping) before it is accepted. MVP ships exactly one adapter: Postgres.
+Rules: the catalog and the validator depend only on `Schema` and `Capabilities`, never on a dialect; the model is told the capabilities of the active source; adapters are registered through a plugin point so third parties can add one. Every adapter must pass a shared conformance suite (read-only enforcement, timeout, row cap, injection cases, type mapping) before it is accepted. Two adapters ship, both in the registry that `createAdapterRegistry()` returns: Postgres and MySQL (which also serves MariaDB); the CSV sandbox is read through the Postgres adapter.
 
 ## 4. Catalog and the dashboard description
 
@@ -80,10 +80,12 @@ Layout rules (owned by the designer, enforced by the validator): 12 columns, row
 5. Execute queries read-only with timeout and row limit; stream widgets to the canvas as they finish.
 6. Point edit: the model receives the one widget plus the instruction and returns a replacement for that widget only.
 7. Ambiguity: the model may return a clarifying question with 2-4 answer options instead of a dashboard.
+8. Table selection (only when the full schema does not fit the prompt budget): a first small call gets a catalog of names (table, column names, keys) and the request, and the model picks at most 8 tables; the usual prompt then runs on those tables. If the answer is unusable or times out, a plain word-score filter chooses the tables. For a large database, views over the main business questions are preferred, so the schema the role can read is short and selection is not needed. A schema that fits is not affected (`openspec/specs/table-selection`, `docs/model.md`).
 
 ## 6. Security and trust
 
 - Database credentials: the UI asks for a read-only role and explains how to create one; the connection runs with `default_transaction_read_only = on`, a statement timeout and a row cap regardless of what the role allows. Credentials are stored encrypted at rest with a key from the environment.
+- MySQL and MariaDB sources use the same five layers with their own forms of layers 3 to 5: every query runs in `START TRANSACTION READ ONLY` on a session set to `SET SESSION TRANSACTION READ ONLY` and always ends in `ROLLBACK`, with `multipleStatements` off, a session statement timeout and a row cap; the compiled SQL passes the MySQL form of the single-SELECT check; and at connect the account's grants (and its active roles') are read with `SHOW GRANTS` and a source whose account can change data is refused. A read-only transaction on MySQL does not stop `SELECT ... INTO OUTFILE`, `GET_LOCK`, user variables or writes to temporary tables; the SQL check and the account check do (`openspec/specs/mysql-read-only`, `packages/data/src/mysql/connection.ts`, `grants.ts`).
 - No writes are expressible: `QuerySpec` has no write forms; compiled SQL is checked to be a single SELECT as a second layer.
 - What leaves the database for a model is limited to: sample values (off by default), the distinct values of category columns (on by default), and row counts and data checks (counts and yes or no only, never a value; on by default). Each has its own switch in Settings → Data & privacy. Nothing else from the database is sent. Local Ollama is the default; a remote provider needs an explicit switch, and Settings (the Data & privacy tab) shows where each category of data is processed. A "schema only, no sample values" mode is available.
 - CSV upload: size limit, encoding and delimiter detection, no formulas executed, stored locally.
@@ -142,7 +144,7 @@ Where to start next session:
 6. Waiting for the designer: her `menu-button-icons` code pull request (`review-fixes-3` 4.1, then the "MySQL or MariaDB" menu item 4.2 and 4.3) and her Version history pull request (8.1), the Tabs row of `tabs-row-indicator` (spec #412, not built), the sharing screens (`per-resource-access` 3.3 to 3.5) and her answers on the app shell (`app-shell` 9.3). Also open: the hand check of `replace-csv-source` 4.3 (keyboard and VoiceOver) and `release-images` 5.6 (only at the first release).
 7. The roadmap after that: BigQuery and Snowflake, and share links. Features are written by the implementers; a separate black-box tester agent writes the tests from the specs (a found bug is an `it.fails("BUG: ...")` test).
 
-Decisions taken during the build: image size limit is 350 MB of `docker image inspect` size (raised from 250 MB by the owner on 2026-11-21 for the Node 26 base on Debian 13; the exported filesystem is about 215 MB); `min` and `max` accept number, date and timestamp; new packages `@paneloom/data`, `@paneloom/model` (seven workspace packages); integration tests run through a wrapper that owns and removes its container; CI jobs `check`, `integration`, `audit`, `image`, `manifests`, `data`, `evals`.
+Decisions taken during the build: image size limit is 350 MB of `docker image inspect` size (raised from 250 MB by the owner on 2026-11-21 for the Node 26 base on Debian 13; the exported filesystem is about 215 MB); `min` and `max` accept number, date and timestamp; new packages `@paneloom/data`, `@paneloom/model` (eight workspace packages); integration tests run through a wrapper that owns and removes its container; CI jobs `check`, `integration`, `audit`, `image`, `manifests`, `data`, `evals`.
 
 Still open for the owner: repository visibility, domains. The runtime moved to Node 26 LTS (owner, 2026-11-20).
 
@@ -192,7 +194,7 @@ Dockerfile
 - Multi-stage build: dependency stage, build stage, and a minimal runtime stage on a distroless Node image, non-root numeric user (65532), no shell and no package manager in the runtime image. Base images pinned by digest and kept current by Dependabot.
 - Compatible with `readOnlyRootFilesystem`, `allowPrivilegeEscalation: false`, `capabilities: drop [ALL]` and the Kubernetes `restricted` Pod Security Standard. The only writable path is `/tmp` (an `emptyDir` or tmpfs).
 - Layer caching with BuildKit cache mounts, a strict `.dockerignore`, reproducible builds from a lockfile (`pnpm install --frozen-lockfile`), production dependencies only in the runtime image.
-- Multi-arch: `linux/amd64` and `linux/arm64` (Graviton). OCI labels (`org.opencontainers.image.*`), version build arg, SBOM and provenance attestations, keyless cosign signature, Trivy and hadolint gates in CI. Target under 250 MB (uncompressed, docker inspect; about 55 MB compressed).
+- Multi-arch: `linux/amd64` and `linux/arm64` (Graviton). OCI labels (`org.opencontainers.image.*`), version build arg, SBOM and provenance attestations, keyless cosign signature, Trivy and hadolint gates in CI. Limit 350 MB (uncompressed, docker inspect, see the decision in section 9; about 55 MB compressed).
 - Exec-form `CMD` so Node is PID 1 and receives SIGTERM; explicit `STOPSIGNAL SIGTERM`; compatible with `init: true` and ECS `initProcessEnabled`.
 - Non-privileged port (8080), `EXPOSE`, no `localhost` assumptions.
 

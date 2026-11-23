@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addressAllowed, classify, parseNetworks } from "../src/notify/address.js";
+import { addressAllowed, classify, parseCidr, parseNetworks } from "../src/notify/address.js";
 import { checkWebhookUrl, parseAllowedHosts } from "../src/notify/url.js";
 
 const allowed = (raw: string) => {
@@ -60,6 +60,34 @@ describe("WEBHOOK_ALLOWED_NETWORKS", () => {
       expect(parseNetworks(e).ok).toBe(false);
     },
   );
+
+  // a range that holds a metadata address is refused even inside fc00::/7; a mapped or 0.0.0.0/8 entry is never inside an allowed range
+  it.each(["fc00::/7", "fd00::/8", "fd00:ec2::/32", "fd00:ec2::254/128", "169.254.169.254/32", "::ffff:127.0.0.1", "::ffff:10.0.0.0/104", "::ffff:a00:1", "0.0.0.0/8", "0.0.0.1", "10.0.0.0/8,fd00:ec2::/64"])(
+    "%s is a configuration error (metadata, mapped, 0.0.0.0/8)",
+    (e) => {
+      expect(parseNetworks(e).ok).toBe(false);
+    },
+  );
+
+  it("an opened range never opens a metadata or mapped-loopback address", () => {
+    const r = parseNetworks("fd12:3456::/32,127.0.0.0/8");
+    if (!r.ok) throw new Error(r.message);
+    for (const a of ["169.254.169.254", "fd00:ec2::254", "::ffff:169.254.169.254", "0.0.0.0", "0.1.2.3"]) expect(addressAllowed(a, r.networks), a).toBe(false);
+    for (const a of ["fd12:3456::9", "127.0.0.1", "::ffff:127.0.0.1"]) expect(addressAllowed(a, r.networks), a).toBe(true);
+  });
+});
+
+describe("parseCidr, the one parser of every network list", () => {
+  it("reads an address as a full-length range and a CIDR with its prefix", () => {
+    expect(parseCidr("10.1.2.3")).toEqual({ bytes: [10, 1, 2, 3], bits: 32 });
+    expect(parseCidr(" 0.0.0.0/8 ")).toEqual({ bytes: [0, 0, 0, 0], bits: 8 });
+    expect(parseCidr("fd00:ec2::254")?.bits).toBe(128);
+    expect(parseCidr("::ffff:127.0.0.1")?.bytes).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 255, 127, 0, 0, 1]);
+  });
+
+  it.each(["", "nope", "10.0.0.0/33", "::1/129", "10.0.0.0/8/1", "10.0.0.0/x", "10.0.0.0/", "010.0.0.1", "1.2.3", "::1::2"])("refuses %j", (e) => {
+    expect(parseCidr(e)).toBeUndefined();
+  });
 });
 
 describe("the URL rules", () => {
