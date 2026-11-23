@@ -1,5 +1,5 @@
 {
   "responses": [
-    "{\"clarification\":{\"question\":\"Which orders do you mean?\",\"options\":[\"Sales orders\",\"Purchase orders\",\"Work orders\"]}}"
+    "{\"clarification\":{\"question\":\"Which orders do you mean?\",\"options\":[\"Sales orders\",\"Purchase orders\"]}}"
   ]
 }

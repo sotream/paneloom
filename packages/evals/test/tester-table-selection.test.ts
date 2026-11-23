@@ -24,7 +24,8 @@ const NEW = [
   "ent-web-orders-per-month", "ent-shipments-by-carrier", "ent-overtime-by-department", "ent-chat-add-tickets-by-priority", "ent-view-account-revenue", "ent-unanswerable-carbon", "ent-fallback-timeout",
 ];
 /** prompt-rules-mixed-value-and-entities changes this case file (options_among cpu|memory|disk), and adds two simple-tier cases: its new hash. */
-const CHANGED_CASES: Record<string, string> = { "infra-average-value-per-host": "24cb6d4ebc64eea63a089f3284e3268d1111feeedd46c8b70ee517cb05aaf727" };
+// chat-answers-a-question: its not_uses_column on the missing "region" carries "absent": true (real-schema-adventureworks, the schema-name guard)
+const CHANGED_CASES: Record<string, string> = { "infra-average-value-per-host": "24cb6d4ebc64eea63a089f3284e3268d1111feeedd46c8b70ee517cb05aaf727", "chat-answers-a-question": "6308cd21982ea48623c115ece6939f14787a010e79723e25080a98b78f3fae1d" };
 const dsOf = (id: string) => (id.startsWith("erp-") ? "erp" : "enterprise");
 const checksOf = (id: string) => (evalCases.find((c) => c.id === id)!.checks as { type: string; [k: string]: unknown }[]);
 const NAMES = ["work_orders", "wh_shipments", "wh_carriers", "web_orders", "hr_employee_snapshot", "rpt_account_revenue", "sup_tickets", "crm_accounts", "purchase_orders", "ar_invoices", "no_such_table"];

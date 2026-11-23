@@ -2,17 +2,60 @@
   "id": "aw-orders-by-status-ambiguous",
   "dataset": "adventureworks",
   "category": "ambiguous",
-  "title": "Ambiguous: sales orders, purchase orders and work orders all have a status",
+  "title": "Ambiguous: sales orders and purchase orders both have a status (work orders have none); ask, or pick one and say which",
   "prompt": "Orders by status.",
   "checks": [
     {
-      "type": "status",
-      "equals": "clarification"
-    },
-    {
-      "type": "clarification",
-      "minOptions": 2,
-      "maxOptions": 4
+      "type": "any_of",
+      "of": [
+        [
+          {
+            "type": "status",
+            "equals": "clarification"
+          },
+          {
+            "type": "clarification",
+            "minOptions": 2,
+            "maxOptions": 4
+          }
+        ],
+        [
+          {
+            "type": "status",
+            "equals": "ok"
+          },
+          {
+            "type": "no_error_widgets"
+          },
+          {
+            "type": "uses_column",
+            "table": "salesorderheader",
+            "column": "status"
+          },
+          {
+            "type": "assumptions_include",
+            "pattern": "sales ?order"
+          }
+        ],
+        [
+          {
+            "type": "status",
+            "equals": "ok"
+          },
+          {
+            "type": "no_error_widgets"
+          },
+          {
+            "type": "uses_column",
+            "table": "purchaseorderheader",
+            "column": "status"
+          },
+          {
+            "type": "assumptions_include",
+            "pattern": "purchase ?order"
+          }
+        ]
+      ]
     }
   ]
 }
