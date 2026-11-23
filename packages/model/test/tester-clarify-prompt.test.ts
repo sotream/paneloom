@@ -8,15 +8,16 @@ import { REQUEST, SCHEMA, SOURCE, json } from "./helpers.js";
  * Black-box tests of prompt-rules-mixed-value-and-entities (model-prompt: the three ADDED requirements; prompt-builder: "Prompt versions of
  * the question and widget rules", "Limits and input checks"; ollama-client: numCtx 16384; table-selection: "The schema of step 2"),
  * written by the tester from the spec text only. The rule lines are copied word for word from the spec.
- * prompt-diet: the lines and ids of model-prompt "The shortened system text" (the size of a question is in the clarification shape line
- * of generate and edit, SIZE; chat keeps its own size line, CHAT_SIZE) and prompt-builder "Prompt versions of the shortened text".
+ * prompt-diet: the lines and ids of model-prompt "The shortened system text" (the size of a question is in the clarification shape line,
+ * SIZE and CHAT_SIZE) and prompt-builder "Prompt versions of the shortened text".
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 const M = model as Any;
 
 const SIZE = '- If the answer cannot be given without a choice from the user, reply instead with { "clarification": { "question": <at most 200 characters>, "options": [<2 to 4 strings of at most 80 characters, each one choice in a few words that does not explain it>] } }. Ask when the request names no measure or criterion that the schema can answer (for example "the best ones" without saying best by what); otherwise do not ask.';
-const CHAT_SIZE = "- A question is at most 200 characters and each option at most 80: an option names one choice in a few words and does not explain it.";
+const CHAT_SHAPE = '- If the request cannot be done without a choice from the person, reply instead with { "clarification": { "question": <string>, "options": [<2 or 3 strings>] } } and nothing else. The chosen option comes back as the next message.';
+const CHAT_SIZE = '- A question is at most 200 characters and each option at most 80: an option names one choice in a few words and does not explain it.';
 const ASK = [
   '- Also ask when a widget would add up, average or rank a number column that holds different kinds of quantity, told apart by another column whose values name what each row measures, and the request names no kind: the options are those kinds. Never mix kinds or pick one yourself. A request that names a kind is answered, counting rows is not affected. A column that only gives the unit of one quantity (grams or kilograms) is not such a column: answer, and show the unit.',
   '- Also ask when the request is per or about a kind of thing that no table of the schema records and no column identifies. Never let the rows of another table, the rows with one status, or a name column stand in for that thing. The question says what the data does not hold; the options are what it can show instead. A thing the schema has under another name, or a column that plainly means it, is answered.',
@@ -28,7 +29,7 @@ const TABLE = [
   '- A list of records (a DataTable with no measure, a dimension per column) shows a date as stored, with no "bucket": a bucket groups rows by period for counts and totals, not to show when one record happened.',
   '- Example from another domain: "the ten latest loans with title and date" has the dimensions title and loaned_at (no bucket), ordered by loaned_at desc, limit 10; "late days against the average late days, per branch" has one delta column (field late_days, "previous" avg_late_days) and no other column late_days.',
 ];
-const ALL = [SIZE, CHAT_SIZE, ...ASK, VIEW, ...TABLE];
+const ALL = [SIZE, CHAT_SHAPE, CHAT_SIZE, ...ASK, VIEW, ...TABLE];
 const QUERY = "- A query is {";
 
 // the families: plain, relations, data checks, both
@@ -97,20 +98,22 @@ describe("the lines, word for word and in place", () => {
     it.each(kinds)("%s with a question allowed", (k) => {
       const L = sysLines(k, schema, 0);
       for (const l of [VIEW, ...TABLE]) expect(count(L, l), l.slice(0, 40)).toBe(1);
-      expect(count(L, isChat(k) ? CHAT_SIZE : SIZE)).toBe(1);
-      expect(count(L, isChat(k) ? SIZE : CHAT_SIZE)).toBe(0);
+      expect(count(L, isChat(k) ? CHAT_SHAPE : SIZE)).toBe(1);
+      expect(count(L, isChat(k) ? CHAT_SIZE : 'x-none')).toBe(isChat(k) ? 1 : 0);
+      expect(count(L, isChat(k) ? SIZE : CHAT_SHAPE)).toBe(0);
       for (const l of ASK) expect(count(L, l)).toBe(ASKING.includes(k) ? 1 : 0);
       // the clarification shape (with the size of a question) and the ask lines
-      const si = L.indexOf(isChat(k) ? CHAT_SIZE : SIZE);
+      const si = L.indexOf(isChat(k) ? CHAT_SHAPE : SIZE);
       if (isChat(k)) {
-        expect(L[si - 1]!.startsWith("- If the request cannot be done without a choice from the person")).toBe(true);
+        expect(L[si - 1]!.startsWith("- Decide in this order")).toBe(true);
       } else {
         expect(L[si - 1]).toBe("");
       }
       if (ASKING.includes(k)) {
         if (isChat(k)) {
           const ai = L.findIndex((x) => x.startsWith("- Ask when the request names a column, a table or a measure that the schema does not have"));
-          expect(ai).toBe(si + 1);
+          expect(L[si + 1]).toBe(CHAT_SIZE);
+          expect(ai).toBe(si + 2);
           expect(ai).toBeGreaterThan(-1);
           expect(L.slice(ai + 1, ai + 4)).toEqual(ASK);
         } else {
@@ -132,7 +135,7 @@ describe("the lines, word for word and in place", () => {
     });
     it.each(kinds)("%s with no question allowed: no size line, no ask lines, no clarification", (k) => {
       const text = build(k, schema, 2).messages.map((m) => m.content).join("\n");
-      for (const l of [SIZE, CHAT_SIZE, ...ASK]) expect(text).not.toContain(l);
+      for (const l of [SIZE, CHAT_SHAPE, CHAT_SIZE, ...ASK]) expect(text).not.toContain(l);
       expect(text.toLowerCase()).not.toContain("clarification");
       expect(text).not.toContain("Also ask when");
     });
@@ -148,7 +151,8 @@ describe("the lines, word for word and in place", () => {
         const rs = build(r, s, 0).messages[0]!.content;
         const gs = build(g, s, 0).messages[0]!.content;
         expect(rs).toBe(strip(gs, ASK));
-        expect(rs).toContain(isChat(r) ? CHAT_SIZE : SIZE);
+        expect(rs).toContain(isChat(r) ? CHAT_SHAPE : SIZE);
+        if (isChat(r)) expect(rs).toContain(CHAT_SIZE);
         expect(build(r, s, 2).messages[0]!.content).toBe(build(g, s, 2).messages[0]!.content);
       }
     }
@@ -161,7 +165,7 @@ describe("general, not tailored", () => {
     for (const w of ["metric", "host", "cpu", "memory", "disk", "lead", "customer", "lifetime", "stage", "infra", "crm", "helpdesk"]) expect(ask.toLowerCase(), w).not.toContain(w);
   });
   it("no seed word in the view, table and size lines", () => {
-    const t = [SIZE, CHAT_SIZE, VIEW, ...TABLE].join("\n").toLowerCase();
+    const t = [SIZE, CHAT_SHAPE, CHAT_SIZE, VIEW, ...TABLE].join("\n").toLowerCase();
     for (const w of ["lead", "stage", "created_at", "amount", "recent", "carrier", "shipment", "rpt_", "web_orders", "crm", "erp", "enterprise", "shop"]) expect(t, w).not.toContain(w);
   });
   it("the view and table lines do not say clarification; the lines the prompt holds are the ones above", () => {
