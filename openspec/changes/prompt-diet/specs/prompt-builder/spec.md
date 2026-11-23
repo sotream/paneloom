@@ -10,19 +10,19 @@ Every system text of `generate`, `repair`, `edit`, `edit-repair`, `chat` and `ch
 | `joinPromptVersions` | relations | no | `{ generate: 36, repair: 36, edit: 36, "edit-repair": 36, chat: 34, "chat-repair": 34 }` |
 | `signalPromptVersions` | data checks | no | `{ generate: 37, repair: 37, edit: 37, "edit-repair": 37, chat: 35, "chat-repair": 35 }` |
 | `signalJoinPromptVersions` | both | no | `{ generate: 38, repair: 38, edit: 38, "edit-repair": 38, chat: 36, "chat-repair": 36 }` |
-| `clarifyPromptVersions` | plain | yes | `{ generate: 39, repair: 39, edit: 39, "edit-repair": 39, chat: 37, "chat-repair": 37 }` |
-| `clarifyJoinPromptVersions` | relations | yes | `{ generate: 40, repair: 40, edit: 40, "edit-repair": 40, chat: 38, "chat-repair": 38 }` |
-| `clarifySignalPromptVersions` | data checks | yes | `{ generate: 41, repair: 41, edit: 41, "edit-repair": 41, chat: 39, "chat-repair": 39 }` |
-| `clarifySignalJoinPromptVersions` | both | yes | `{ generate: 42, repair: 42, edit: 42, "edit-repair": 42, chat: 40, "chat-repair": 40 }` |
+| `clarifyPromptVersions` | plain | yes | `{ generate: 43, repair: 43, edit: 43, "edit-repair": 43, chat: 41, "chat-repair": 41 }` |
+| `clarifyJoinPromptVersions` | relations | yes | `{ generate: 44, repair: 44, edit: 44, "edit-repair": 44, chat: 42, "chat-repair": 42 }` |
+| `clarifySignalPromptVersions` | data checks | yes | `{ generate: 45, repair: 45, edit: 45, "edit-repair": 45, chat: 43, "chat-repair": 43 }` |
+| `clarifySignalJoinPromptVersions` | both | yes | `{ generate: 46, repair: 46, edit: 46, "edit-repair": 46, chat: 44, "chat-repair": 44 }` |
 
-`PromptId` SHALL gain those forty-eight ids. Every earlier id (`@1` to `@34`, chat `@1` to `@32`; `@27` to `@34` and chat `@25` to `@32` named earlier wordings of this change, measured in its billed runs before the final text) stays in `PromptId` for the traces and reports that recorded it and is never built again; no new id reuses a number that named another text. The family is chosen after the fit as before, and an id still names one kind (`repair@39` and `generate@39` are two texts); the scoped chat turn and the capabilities stay inputs of the text, as before. Where another requirement or scenario names an id of the tables before this change for a prompt built now, the id is the one of the same kind, family and question setting in the table above.
+`PromptId` SHALL gain those forty-eight ids. Every earlier id (`@1` to `@34` and `@39` to `@42`, chat `@1` to `@32` and `@37` to `@40`; `@27` to `@34`, `@39` to `@42`, chat `@25` to `@32` and `@37` to `@40` named earlier wordings of this change, measured in its billed runs before the final text) stays in `PromptId` for the traces and reports that recorded it and is never built again; no new id reuses a number that named another text. The family is chosen after the fit as before, and an id still names one kind (`repair@43` and `generate@43` are two texts); the scoped chat turn and the capabilities stay inputs of the text, as before. Where another requirement or scenario names an id of the tables before this change for a prompt built now, the id is the one of the same kind, family and question setting in the table above.
 
 The promises of the earlier requirements that a text of an older id stays byte for byte the same when lines are removed, swapped back or an id is mapped back ("Prompt versions for sources with relations", "Prompt versions for schemas with data checks", "Prompt versions of the question and widget rules", "Prompt versions of the filter-only rule", and the scenarios that build on them) SHALL be withdrawn: no older text is built any more, and its wording stays in the history of the repository and in the eval records that measured it. The tests SHALL record the new texts instead: one table of hashes (the first 16 hex digits of the sha256 of the system message) for each of `generate`, `repair`, `edit`, `edit-repair`, `chat` unscoped, `chat` scoped and `chat-repair`, for each of the four families, with 0 and with 2 earlier clarifications (56 hashes), built from fixed test fixtures, and the existing hash tables (`join-prompt.test.ts`, `selection-fit-same.test.ts`) SHALL be recorded again from the new texts and ids, without any line removal, swap or id mapping. Old texts SHALL NOT be kept reachable in the tests: no test builds or reconstructs a text of an older id. `buildSelectionPrompt`, `selectionPromptVersions` (`select@2`) and `selectionLimits` SHALL be unchanged, and the recorded hashes of `select@2` keep passing as they are. `promptLimits` SHALL be unchanged (`budgetChars` and `chatBudgetChars` 24 500).
 
 #### Scenario: Ids with a question allowed
 
 - **WHEN** the six kinds are built with `priorClarifications` 0 for a schema with no relation and no data checks, one with a relation, one with data checks, and one with both
-- **THEN** the ids are `generate@39`, `repair@39`, `edit@39`, `edit-repair@39`, `chat@37`, `chat-repair@37`; then `@40` (`chat@38`); then `@41` (`chat@39`); then `@42` (`chat@40`), and `clarificationAllowed` is `true`
+- **THEN** the ids are `generate@43`, `repair@43`, `edit@43`, `edit-repair@43`, `chat@41`, `chat-repair@41`; then `@44` (`chat@42`); then `@45` (`chat@43`); then `@46` (`chat@44`), and `clarificationAllowed` is `true`
 
 #### Scenario: Ids with no question allowed
 
@@ -42,7 +42,7 @@ The promises of the earlier requirements that a text of an older id stays byte f
 #### Scenario: More room for the schema
 
 - **WHEN** the `shop` chat cases `chat-join-replace-selected`, `chat-join-add-widget` and `chat-join-add-by-market` are built offline at the budget of 24 500
-- **THEN** each first prompt is at most 19 600 characters (24 041, 23 995 and 23 995 before `prompt-diet`), and every case of the `simple` tier fits its budget with at least 4 900 characters to spare
+- **THEN** each first prompt is at most 20 100 characters (24 041, 23 995 and 23 995 before `prompt-diet`), and every case of the `simple` tier fits its budget with at least 4 400 characters to spare
 
 ## MODIFIED Requirements
 

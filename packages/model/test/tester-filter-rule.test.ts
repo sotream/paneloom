@@ -41,7 +41,7 @@ const lineFor = (k: string) => (isChat(k) ? CHAT : GEN);
 describe("version tables", () => {
   const T: [string, number, number][] = [
     ["promptVersions", 35, 33], ["joinPromptVersions", 36, 34], ["signalPromptVersions", 37, 35], ["signalJoinPromptVersions", 38, 36],
-    ["clarifyPromptVersions", 39, 37], ["clarifyJoinPromptVersions", 40, 38], ["clarifySignalPromptVersions", 41, 39], ["clarifySignalJoinPromptVersions", 42, 40],
+    ["clarifyPromptVersions", 43, 41], ["clarifyJoinPromptVersions", 44, 42], ["clarifySignalPromptVersions", 45, 43], ["clarifySignalJoinPromptVersions", 46, 44],
   ];
   it.each(T)("%s", (name, g, c) => {
     expect(M[name]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c });
@@ -49,9 +49,9 @@ describe("version tables", () => {
 });
 
 describe("ids", () => {
-  it.each(FAMILIES)("%s: question allowed gives @39..42 (chat 37..40)", (_n, schema, fam) => {
+  it.each(FAMILIES)("%s: question allowed gives @43..46 (chat 41..44)", (_n, schema, fam) => {
     const b = kinds.map((k) => build(k, schema, 0));
-    expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(isChat(k) ? 37 : 39) + fam}`));
+    expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(isChat(k) ? 41 : 43) + fam}`));
     expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
   });
   it.each(FAMILIES)("%s: no question allowed gives @35..38 (chat 33..36)", (_n, schema, fam) => {

@@ -2,7 +2,7 @@ import { DEFAULT_CAPABILITIES, describeCatalog } from "./catalog-description.js"
 import { ModelError } from "./errors.js";
 import type { Capabilities, ChatMessage, PromptId, SchemaInput } from "./types.js";
 
-/** The versions of prompt-diet (the shortened text, every kind and family). Every older id (generate 1 to 34, chat 1 to 32; 27 to 34 and chat 25 to 32 named the texts of the first two billed runs of prompt-diet) stays in `PromptId` for traces and reports and is never built again; 11 to 14 (chat 9 to 12) are skipped (an unmerged first plan built them with another text). */
+/** The versions of prompt-diet (the shortened text, every kind and family). Every older id (generate 1 to 34 and 39 to 42, chat 1 to 32 and 37 to 40; 27 to 34, 39 to 42, chat 25 to 32 and 37 to 40 named texts measured in the billed runs of prompt-diet before the final wording) stays in `PromptId` for traces and reports and is never built again; 11 to 14 (chat 9 to 12) are skipped (an unmerged first plan built them with another text). */
 export const promptVersions = { generate: 35, repair: 35, edit: 35, "edit-repair": 35, chat: 33, "chat-repair": 33 } as const;
 /** The versions used instead when the schema lists at least one relation the model may use (the join lines). */
 export const joinPromptVersions = { generate: 36, repair: 36, edit: 36, "edit-repair": 36, chat: 34, "chat-repair": 34 } as const;
@@ -10,10 +10,10 @@ export const joinPromptVersions = { generate: 36, repair: 36, edit: 36, "edit-re
 export const signalPromptVersions = { generate: 37, repair: 37, edit: 37, "edit-repair": 37, chat: 35, "chat-repair": 35 } as const;
 export const signalJoinPromptVersions = { generate: 38, repair: 38, edit: 38, "edit-repair": 38, chat: 36, "chat-repair": 36 } as const;
 /** The versions used instead of the four above when a question is allowed (`priorClarifications` below 2): the same text with the question lines instead of the "Do not ask" line. */
-export const clarifyPromptVersions = { generate: 39, repair: 39, edit: 39, "edit-repair": 39, chat: 37, "chat-repair": 37 } as const;
-export const clarifyJoinPromptVersions = { generate: 40, repair: 40, edit: 40, "edit-repair": 40, chat: 38, "chat-repair": 38 } as const;
-export const clarifySignalPromptVersions = { generate: 41, repair: 41, edit: 41, "edit-repair": 41, chat: 39, "chat-repair": 39 } as const;
-export const clarifySignalJoinPromptVersions = { generate: 42, repair: 42, edit: 42, "edit-repair": 42, chat: 40, "chat-repair": 40 } as const;
+export const clarifyPromptVersions = { generate: 43, repair: 43, edit: 43, "edit-repair": 43, chat: 41, "chat-repair": 41 } as const;
+export const clarifyJoinPromptVersions = { generate: 44, repair: 44, edit: 44, "edit-repair": 44, chat: 42, "chat-repair": 42 } as const;
+export const clarifySignalPromptVersions = { generate: 45, repair: 45, edit: 45, "edit-repair": 45, chat: 43, "chat-repair": 43 } as const;
+export const clarifySignalJoinPromptVersions = { generate: 46, repair: 46, edit: 46, "edit-repair": 46, chat: 44, "chat-repair": 44 } as const;
 /** At most this many relations are listed in a prompt. */
 const RELATIONS_MAX = 60;
 /** A constraint name the model may be told (as `via`): letters, digits, "_", "$" and "-" only, so a name cannot carry words that read as an order. */
@@ -130,9 +130,11 @@ const SIGNAL_RULES = [
 /** The three question lines (mixed quantities, things the schema does not record, one example); only where a question is allowed and never in a repair. */
 const ASK_RULES = [
   "- Also ask when a widget would add up, average or rank a number column that holds different kinds of quantity, told apart by another column whose values name what each row measures, and the request names no kind: the options are those kinds. Never mix kinds or pick one yourself. A request that names a kind is answered, counting rows is not affected. A column that only gives the unit of one quantity (grams or kilograms) is not such a column: answer, and show the unit.",
-  "- Also ask when the request is per or about a kind of thing that no table records and no column identifies. Never let the rows of another table, the rows of one status or a name column stand in for it. The question says what the data does not hold; the options are what it can show. A thing the schema has under another name, or a column that plainly means it, is answered.",
-  '- Example from another domain: if "figure" holds temperature, rainfall or wind speed, told apart by "kind", "average figure per station" asks "Which figure?" with those three options, while "average rainfall per station" is answered. In a clinic with only appointments and no patient column, "cost per patient" is a question that says there is no patient and offers cost per doctor or per month; finished appointments are not patients.',
+  "- Also ask when the request is per or about a kind of thing that no table of the schema records and no column identifies. Never let the rows of another table, the rows with one status, or a name column stand in for that thing. The question says what the data does not hold; the options are what it can show instead. A thing the schema has under another name, or a column that plainly means it, is answered.",
+  '- Example from another domain: if "figure" holds temperature, rainfall or wind speed, told apart by "kind", "average figure per station" asks "Which figure?" with those three options, while "average rainfall per station" is answered. In a clinic with only an appointments table and no patient column, "cost per patient" is a question that says there is no patient in the data and offers cost per doctor or per month; finished appointments are not patients.',
 ];
+/** The size of a question in chat (main's line; generate and edit carry it in their clarification shape). */
+const SIZE_RULE = "- A question is at most 200 characters and each option at most 80: an option names one choice in a few words and does not explain it.";
 /** The clarification shape with the limits `parseModelOutput` applies: generate, edit and their repairs ask the user for 2 to 4 options, chat the person for 2 or 3. */
 const clarifyShape = (who: string, options: string): string =>
   `- If the answer needs a choice from the ${who}, reply instead with { "clarification": { "question": <at most 200 characters>, "options": [<${options} strings of at most 80 characters, each one choice in a few words that does not explain it>] } }.`;
@@ -226,12 +228,14 @@ function chatSystemMessage(scoped: boolean, allowed: boolean, capabilities: Capa
   ];
   if (allowed) {
     lines.push(
-      '- Decide in this order: (1) doable with what the schema has: changes; (2) doable in more than one sensible way, or naming something unclear or missing with near candidates in the schema (a vague word such as "best" or "top", or a name the schema does not have): a question; (3) only a question about the dashboard, or what no data could answer (a forecast, a kind of data with no candidates at all): words.',
-      clarifyShape("person", "2 or 3") + " It has no \"outcome\"; the chosen option comes back as the next message.",
-      "- Ask when the request names a column, a table or a measure that the schema does not have (check <schema> first), or no measure that it can answer: a question, never words or a guess with another column, that says what is missing and offers 2 or 3 columns of the schema. Do not ask when the schema has the name or a column that plainly means it.",
+      '- Decide in this order. (1) The request can be done with what the schema has: reply with changes. (2) It can be done in more than one sensible way, or it names something unclear or missing that has near candidates in the schema (a vague word such as "best" or "top", or a name the schema does not have): reply with a question. (3) Only when it is a question about the dashboard, or no data could answer it (a forecast, a kind of data with no candidates at all): reply with words.',
+      '- If the request cannot be done without a choice from the person, reply instead with { "clarification": { "question": <string>, "options": [<2 or 3 strings>] } } and nothing else. The chosen option comes back as the next message.',
+      SIZE_RULE,
+      '- Ask when the request names a column, a table or a measure that the schema does not have (check the names in <schema> before you answer), or names no measure that the schema can answer. That is a question, never words and never a guess with another column. The question says what is missing; the options are 2 or 3 columns that the schema does have. Do not ask when the schema has the name or a column that plainly means it.',
       ...(repair ? [] : ASK_RULES),
-      '- Example from another domain: in a library with no genre column, "show the loans by genre" is answered with { "clarification": { "question": "There is no genre column. Which one do you want?", "options": ["Language", "Branch"] } }; "show the top ones" names no measure, so it is { "clarification": { "question": "Top by which measure?", "options": ["Loans", "Late days", "Copies"] } }.',
-      '- Words: { "outcome": "message", "text": <at most 400 characters> }, only for (3); say plainly what you cannot do. An answer that offers alternatives to choose from MUST be a "clarification": a message never offers them, not even as "you can split by language or branch instead", and never ends with suggestions of what to ask or try; if you would suggest, it is a clarification.',
+      '- A question is the whole answer and has exactly this form. Example from another domain: in a library with no genre column, "show the loans by genre" is answered with { "clarification": { "question": "There is no genre column. Which one do you want?", "options": ["Language", "Branch"] } }. Another: "show the top ones" does not say what top means, so the answer is { "clarification": { "question": "Top by which measure?", "options": ["Loans", "Late days", "Copies"] } }, with options built from real columns of the schema.',
+      '- An answer that lists alternatives for the person to choose from MUST be a "clarification". An "outcome": "message" never offers alternatives to choose from, also not in a sentence such as "you can split by language or branch instead". A message never ends with suggestions of what to ask or try; if you would suggest, it is a clarification.',
+      '- Words: { "outcome": "message", "text": <string, at most 400 characters> }, only for a question about the dashboard or for what no data could answer. Say plainly what you cannot do.',
       '- When the last turn of <history> is your question, the request answers it (an option or a few words): carry out the first request with that answer and reply with changes, with no second question about it; after the genre question, "Language" builds the loans by language.',
       "- A forecast, a prediction or anything else stored rows cannot contain gets no widget of past values: reply in words, or with one question that offers what the data can show.",
       "- A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one question that says the column has more than 50 values and offers asking for one value in the chat. When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.",

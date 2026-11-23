@@ -4,7 +4,7 @@ import {
   buildPrompt, buildSelectionPrompt, clarifyJoinPromptVersions, clarifyPromptVersions, clarifySignalJoinPromptVersions, clarifySignalPromptVersions, describeCatalog,
   joinPromptVersions, parseModelOutput, promptVersions, signalJoinPromptVersions, signalPromptVersions, type BuildPromptInput, type SchemaInput,
 } from "../src/index.js";
-import { ASK_LINES, CHAT_CLARIFY_LINE, CHAT_FILTER_ONLY_LINE, CHAT_FORECAST_LINE, CHAT_MISSING, CLARIFY_LINE, FILTER_LINE, FILTER_ONLY_LINE, FORECAST_LINE, SIGNAL_LINES, TABLE_LINES, VIEW_LINE } from "./prompt-lines.js";
+import { ASK_LINES, CHAT_CLARIFY_LINE, CHAT_SIZE_LINE, CHAT_FILTER_ONLY_LINE, CHAT_FORECAST_LINE, CHAT_MISSING, CLARIFY_LINE, FILTER_LINE, FILTER_ONLY_LINE, FORECAST_LINE, SIGNAL_LINES, TABLE_LINES, VIEW_LINE } from "./prompt-lines.js";
 
 /** The question lines (with the size of a question in the clarification shape), and the view and DataTable lines, with their ids (prompt-diet texts). */
 const widget = { id: "w1", component: "BarChart", props: {}, query: { source: "s", table: "t", measures: [], dimensions: [], filters: [], orderBy: [], limit: 10 } };
@@ -43,10 +43,10 @@ describe("the version tables", () => {
     expect(joinPromptVersions).toEqual({ generate: 36, repair: 36, edit: 36, "edit-repair": 36, chat: 34, "chat-repair": 34 });
     expect(signalPromptVersions).toEqual({ generate: 37, repair: 37, edit: 37, "edit-repair": 37, chat: 35, "chat-repair": 35 });
     expect(signalJoinPromptVersions).toEqual({ generate: 38, repair: 38, edit: 38, "edit-repair": 38, chat: 36, "chat-repair": 36 });
-    expect(clarifyPromptVersions).toEqual({ generate: 39, repair: 39, edit: 39, "edit-repair": 39, chat: 37, "chat-repair": 37 });
-    expect(clarifyJoinPromptVersions).toEqual({ generate: 40, repair: 40, edit: 40, "edit-repair": 40, chat: 38, "chat-repair": 38 });
-    expect(clarifySignalPromptVersions).toEqual({ generate: 41, repair: 41, edit: 41, "edit-repair": 41, chat: 39, "chat-repair": 39 });
-    expect(clarifySignalJoinPromptVersions).toEqual({ generate: 42, repair: 42, edit: 42, "edit-repair": 42, chat: 40, "chat-repair": 40 });
+    expect(clarifyPromptVersions).toEqual({ generate: 43, repair: 43, edit: 43, "edit-repair": 43, chat: 41, "chat-repair": 41 });
+    expect(clarifyJoinPromptVersions).toEqual({ generate: 44, repair: 44, edit: 44, "edit-repair": 44, chat: 42, "chat-repair": 42 });
+    expect(clarifySignalPromptVersions).toEqual({ generate: 45, repair: 45, edit: 45, "edit-repair": 45, chat: 43, "chat-repair": 43 });
+    expect(clarifySignalJoinPromptVersions).toEqual({ generate: 46, repair: 46, edit: 46, "edit-repair": 46, chat: 44, "chat-repair": 44 });
   });
   it("skip 11 to 14 (chat 9 to 12)", () => {
     for (const [, , a, b] of FAMILIES)
@@ -106,7 +106,8 @@ describe("the lines", () => {
   });
 
   it("the clarification shape gives the parser's limits", () => {
-    for (const l of [CLARIFY_LINE, CHAT_CLARIFY_LINE]) expect(l).toMatch(/"question": <at most 200 characters>, "options": \[<.* strings of at most 80 characters, each one choice in a few words that does not explain it>\]/);
+    expect(CLARIFY_LINE).toMatch(/"question": <at most 200 characters>, "options": \[<2 to 4 strings of at most 80 characters, each one choice in a few words that does not explain it>\]/);
+    expect(CHAT_SIZE_LINE).toContain("at most 200 characters and each option at most 80");
     const c = (question: string, options: string[]) => parseModelOutput(JSON.stringify({ clarification: { question, options } }));
     expect(c("q".repeat(200), ["o".repeat(80), "p".repeat(80)])).toMatchObject({ ok: true, kind: "clarification" });
     expect(c("q".repeat(201), ["a", "b"])).toMatchObject({ ok: false, error: { code: "invalid_clarification" } });
@@ -131,7 +132,7 @@ describe("the lines", () => {
     expect(a.stats.tablesOmitted).toBe(0);
     expect(b.stats.tablesOmitted).toBeGreaterThan(0);
     expect(b.stats.truncated).toBe(true);
-    expect(b.id).toBe("generate@39");
+    expect(b.id).toBe("generate@43");
     expect(JSON.parse(b.messages[1]!.content.split("<schema>\n")[1]!.split("\n</schema>")[0]!).omittedTables).toBe(b.stats.tablesOmitted);
   });
 });

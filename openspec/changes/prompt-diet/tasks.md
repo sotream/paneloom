@@ -10,30 +10,30 @@ Implementation starts only after the owner approves this change. The work is the
   - `select.ts`, `flow.ts`, `parse.ts` and `promptLimits` unchanged
 - [x] 1.2 `packages/model/src/catalog-description.ts`: the format of `prompt-builder` "The catalog description" (one `Component <name>: <usage>` line, one size-and-data line, one props line; enums as `a|b|c`; the column limit only where it binds; the new layout line)
 - [x] 1.3 `packages/catalog/src/catalog.ts`: the five `usage` notes word for word from the same requirement; rebuild `packages/catalog/schema/catalog.v2.json` with `pnpm --filter @paneloom/catalog build:schemas` and commit it
-- [x] 1.4 Versions: the eight tables of `prompt-builder` "Prompt versions of the shortened text" (35 to 42, chat 33 to 40); `types.ts` `PromptId` gains the 48 ids and keeps every old one; the comments over the tables say which ids are no longer built
+- [x] 1.4 Versions: the eight tables of `prompt-builder` "Prompt versions of the shortened text" (35 to 38 and 43 to 46, chat 33 to 36 and 41 to 44); `types.ts` `PromptId` gains the 48 ids and keeps every old one; the comments over the tables say which ids are no longer built
 - [x] 1.5 Hash tests (design, decision 5):
   - delete `packages/model/test/change-lines.ts` and every use of `withoutChange`, `undoChange`, `oldId`, `filterOldId`;
   - `join-prompt.test.ts` and `selection-fit-same.test.ts`: record the hashes again from the new texts and ids, same inputs, no undo;
-  - new `packages/model/test/prompt-texts.test.ts`: the 56 hashes of the system messages (7 shapes × 4 families × 0 or 2 earlier clarifications) from fixed fixtures, and the scenarios of `model-prompt` "The shortened system text" (word for word, rules present, no question allowed, seed words) and the 24 % scenario with the lengths before this change written into the test as numbers;
+  - new `packages/model/test/prompt-texts.test.ts`: the 56 hashes of the system messages (7 shapes × 4 families × 0 or 2 earlier clarifications) from fixed fixtures, and the scenarios of `model-prompt` "The shortened system text" (word for word, rules present, no question allowed, seed words) and the per-kind size scenario (24 %, chat 20 %) with the lengths before this change written into the test as numbers;
   - `select.test.ts` passes unchanged
 - [x] 1.6 The other tests that pin the old text, an old id or the old catalog text, brought to the new text with the smallest change (new line constants, new ids, the undo removed), each listed in the pull request body: `prompt.test.ts`, `clarify-prompt.test.ts`, `signal-prompt.test.ts`, `chat.test.ts`, `generate.test.ts`, `generate-retries.test.ts`, `selection-flow.test.ts`, and the tester's `tester-clarify-prompt.test.ts`, `tester-filter-rule.test.ts`, `tester-signal-prompt.test.ts` (their coverage is the tester's to extend in section 3). On the prototype 233 model tests failed, all in these files
-- [x] 1.7 `pnpm --filter @paneloom/model test` and `pnpm --filter @paneloom/catalog test` pass; the offline measurement of the 24 % scenario is pasted into the pull request body (the table of design "Context", recomputed)
+- [x] 1.7 `pnpm --filter @paneloom/model test` and `pnpm --filter @paneloom/catalog test` pass; the offline measurement of the per-kind size scenario (24 %, chat 20 %) is pasted into the pull request body (the table of design "Context", recomputed)
 
 ## 2. Evals (Engineer)
 
 - [x] 2.1 `packages/evals/test/step-two-fit.test.ts` ("a repair with a long previous answer cuts columns, not a chosen table"): the shorter text leaves room, so the test no longer cuts columns. Give it a longer previous answer or a wider fixture so that it cuts columns again, and keep its assertion
 - [x] 2.2 Tests that pin a prompt id literal (`compare.test.ts`, `run-evals.test.ts`, `set.test.ts`, `debug-raw.test.ts`, `tester-prompt-rules-mixed.test.ts`, and the backend `api.integration.test.ts` and `chat.integration.test.ts`) get the new literal where the id is the one of a prompt built now, and only that; ids read from committed reports stay
-- [x] 2.3 No case, scripted answer or seed changes; `tester-main-hashes.json` and the simple-tier guard pass unchanged. `pnpm --filter @paneloom/evals test` and the offline run (`paneloom-eval run`, scripted) pass 106 of 106; the offline margins of the `shop` chat cases (about 5 000 characters) go into the pull request body
+- [x] 2.3 No case, scripted answer or seed changes; `tester-main-hashes.json` and the simple-tier guard pass unchanged. `pnpm --filter @paneloom/evals test` and the offline run (`paneloom-eval run`, scripted) pass 106 of 106; the offline margins of the `shop` chat cases (about 4 450 characters) go into the pull request body
 
 ## 3. Tester (black-box, from the specs only)
 
-- [ ] 3.1 The tester agent writes black-box tests from the specs only, without reading the implementation: `model-prompt` "The shortened system text", `prompt-builder` "Prompt versions of the shortened text" and the MODIFIED "The catalog description". They cover: every line word for word, once, in its place, per kind, family, question setting and scoped or unscoped turn; no `[Q]` or `[A]` line and no `clarification` with 2 earlier clarifications; no ask line in a repair; the seed word lists; the 24 % bound per kind and family; the 48 ids with 0, 1 and 2 earlier clarifications; `select@2` unchanged; the catalog blocks, the layout line, no `variants:` line, the five usage notes and their 20 to 400 characters, the match with `catalog.v2.json`. The tester also reviews the Engineer's changes to the three `tester-*` files of 1.6. After every run, check for orphaned `cli.js serve` processes under the worktree
+- [ ] 3.1 The tester agent writes black-box tests from the specs only, without reading the implementation: `model-prompt` "The shortened system text", `prompt-builder` "Prompt versions of the shortened text" and the MODIFIED "The catalog description". They cover: every line word for word, once, in its place, per kind, family, question setting and scoped or unscoped turn; no `[Q]` or `[A]` line and no `clarification` with 2 earlier clarifications; no ask line in a repair; the seed word lists; the per-kind size bound (24 %, chat 20 %) per kind and family; the 48 ids with 0, 1 and 2 earlier clarifications; `select@2` unchanged; the catalog blocks, the layout line, no `variants:` line, the five usage notes and their 20 to 400 characters, the match with `catalog.v2.json`. The tester also reviews the Engineer's changes to the three `tester-*` files of 1.6. After every run, check for orphaned `cli.js serve` processes under the worktree
 
 ## 4. Docs (Engineer)
 
 - [x] 4.1 `docs/model.md`:
   - "Prompt versions": the eight tables with the new ids, the old ids never built again;
-  - a short "Wording of `generate@35` … `chat@40`" note: the owner rule of 2026-11-22, the methods, the sizes before and after, what is not cut;
+  - a short "Wording of `generate@35` … `chat@44`" note: the owner rule of 2026-11-22, the methods, the sizes before and after, what is not cut;
   - "The budget": the new system message sizes and the margins (24 500 unchanged);
   - the hash tests: recorded hashes of the new texts, no undo of old texts.
 
