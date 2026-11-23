@@ -8,7 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { checkExpectedSql, checkKnownAnswers, evalCases, loadSeed, runEvals, scriptedProviderFromResponses, type Dataset, type EvalCase } from "../src/index.js";
+import { createScriptedProvider } from "@paneloom/model";
+import { checkExpectedSql, checkKnownAnswers, evalCases, loadSeed, runEvals, type Dataset, type EvalCase } from "../src/index.js";
 import { writerUrl } from "./env.js";
 
 type Obj = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -143,7 +144,7 @@ describe("checkExpectedSql", () => {
 
 describe("scenarios in execute mode", () => {
   const run = async (c: EvalCase, responses: string[]) => {
-    const rep = (await runEvals({ cases: [c], provider: () => scriptedProviderFromResponses(responses as never), mode: "execute", databaseUrl: writerUrl() } as never)) as unknown as { cases: Obj[] };
+    const rep = (await runEvals({ cases: [c], provider: () => createScriptedProvider({ responses: responses as never, onExhausted: "repeat-last" }), mode: "execute", databaseUrl: writerUrl() } as never)) as unknown as { cases: Obj[] };
     return rep.cases[0]!;
   };
   const status = (r: Obj) => r.status ?? r.outcome ?? r.result;
