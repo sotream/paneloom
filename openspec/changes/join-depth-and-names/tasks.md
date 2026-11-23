@@ -13,23 +13,23 @@ Rules for every part:
 
 ## 1. Prompt and ids (implementer, Haiku with this list)
 
-- [ ] 1.1 `packages/model/src/prompt.ts`, `JOIN_RULES`, three replacements, word for word (`model-prompt` "The shortened system text"):
+- [x] 1.1 `packages/model/src/prompt.ts`, `JOIN_RULES`, three replacements, word for word (`model-prompt` "The shortened system text"):
   - line 2: `group by a column of the "one" side.` becomes `group by a column of the "one" side, joined even when it is the base table (members per referrer).` The sentence `Unmatched base rows stay as one empty group.` stays after it;
   - line 3: `(a chain) to a table that the base or a joined table holds a key to, by the relations;` becomes `(a chain of at most 3 joins from the base) to a table it holds a key to;`;
   - line 4: `"as" (lowercase letters, digits and "_", starting with a letter) is needed` becomes `"as" (an alias) is needed`.
 
   No other line changes.
-- [ ] 1.2 Set the four relation tables to `generate` 79, 80, 81, 82 and chat 77, 78, 79, 80 (`prompt-builder` "Prompt versions of join depth and names"). The four others stay. Update the comments over the tables: `generate@72`, `@74`, `@76`, `@78` and `chat@70`, `@72`, `@74`, `@76` are no longer built.
-- [ ] 1.3 `packages/model/src/select.ts`: directly after the line `Reply with exactly one JSON value and nothing else: no prose, no markdown, no code fences.`, add `Check every name against the catalog before you answer, and answer once: never a second, corrected JSON value after the first.`. Set the id to `select@3` and `selectionPromptVersions` to `{ select: 3 }`, and update the doc comment.
-- [ ] 1.4 `packages/model/src/types.ts`: `PromptId` gains `generate@79` to `@82`, `repair`, `edit` and `edit-repair` `@79` to `@82`, `chat@77` to `@80`, `chat-repair@77` to `@80`, and `select@3`. The selection id type gains `select@3`. Every old id stays.
-- [ ] 1.5 Tests that pin a text, a length, a hash or an id, with the smallest change, each listed in the pull request body:
+- [x] 1.2 Set the four relation tables to `generate` 79, 80, 81, 82 and chat 77, 78, 79, 80 (`prompt-builder` "Prompt versions of join depth and names"). The four others stay. Update the comments over the tables: `generate@72`, `@74`, `@76`, `@78` and `chat@70`, `@72`, `@74`, `@76` are no longer built.
+- [x] 1.3 `packages/model/src/select.ts`: directly after the line `Reply with exactly one JSON value and nothing else: no prose, no markdown, no code fences.`, add `Check every name against the catalog before you answer, and answer once: never a second, corrected JSON value after the first.`. Set the id to `select@3` and `selectionPromptVersions` to `{ select: 3 }`, and update the doc comment.
+- [x] 1.4 `packages/model/src/types.ts`: `PromptId` gains `generate@79` to `@82`, `repair`, `edit` and `edit-repair` `@79` to `@82`, `chat@77` to `@80`, `chat-repair@77` to `@80`, and `select@3`. The selection id type gains `select@3`. Every old id stays.
+- [x] 1.5 Tests that pin a text, a length, a hash or an id, with the smallest change, each listed in the pull request body:
   - `packages/model/test/prompt-lines.ts`: the three join lines;
   - `prompt-texts.test.ts`: the 28 relation-family hashes are recorded again, and the 28 others are unchanged. The measured lengths are `generate` 9 146, 10 854, 10 470, 12 178 and `chat` 12 174, 13 912, 13 498, 15 236;
   - `join-prompt.test.ts` and `selection-fit-same.test.ts` are recorded again;
   - `select.test.ts`: `select@3` without the new line equals the `select@2` hash pinned from `main` at `6752d0e2`, and without both lines the recorded `select@1`;
   - the other tests that name a moved id or `select@2` for a prompt built now (`grep -rn 'select@2\|@72\|@74\|@76\|@78\|chat@70' packages/*/test`), across model, evals and backend.
-- [ ] 1.6 A test that the chain line's number is `MAX_JOIN_DEPTH` from `@paneloom/catalog` (`model-prompt` scenario "The limit is the code's").
-- [ ] 1.7 `docs/model.md`: the depth line (about line 229) says that the prompt now states the limit and that `failed` no longer passes. Add a `CHANGELOG.md` entry.
+- [x] 1.6 A test that the chain line's number is `MAX_JOIN_DEPTH` from `@paneloom/catalog` (`model-prompt` scenario "The limit is the code's").
+- [x] 1.7 `docs/model.md`: the depth line (about line 229) says that the prompt now states the limit and that `failed` no longer passes. Add a `CHANGELOG.md` entry.
 
 ## 2. Cases (implementer)
 

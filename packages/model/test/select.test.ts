@@ -19,24 +19,28 @@ describe("the selection prompt", () => {
   it("ids and shape", () => {
     const schema: SchemaInput = { tables: [tbl("leads", ["id"])] };
     const p = buildSelectionPrompt({ request: "Leads per stage", schema, source: "crm" });
-    expect(p.id).toBe("select@2");
+    expect(p.id).toBe("select@3");
     expect(p.messages.map((m) => m.role)).toEqual(["system", "user"]);
     expect(p.format).toBe("json");
     expect(p.clarificationAllowed).toBe(true);
-    expect(selectionPromptVersions).toEqual({ select: 2 });
+    expect(selectionPromptVersions).toEqual({ select: 3 });
     expect(selectionLimits).toEqual({ budgetChars: 20000, catalogColumnsPerTable: 40, chosenMax: 8, totalMax: 12, maxOutputTokens: 256, timeoutMs: 30000 });
   });
 
-  it("select@2 is select@1 with one line against prose: removing it gives the recorded select@1 system messages", () => {
-    const line = "Reply with exactly one JSON value and nothing else: no prose, no markdown, no code fences.";
+  it("select@3 is select@2 with one line, and select@2 is select@1 with one line against prose", () => {
+    const reply = "Reply with exactly one JSON value and nothing else: no prose, no markdown, no code fences.";
+    const check = "Check every name against the catalog before you answer, and answer once: never a second, corrected JSON value after the first.";
     const schema: SchemaInput = { tables: [tbl("a", ["b"])] };
-    const hashes = [0, 2].map((prior) => {
+    const systems = [0, 2].map((prior) => {
       const s = buildSelectionPrompt({ request: "x", schema, source: "s", priorClarifications: prior }).messages[0]!.content;
-      expect(s).toContain(`\n${line}\n`);
-      return createHash("sha256").update(s.replace(`${line}\n`, "")).digest("hex").slice(0, 16);
+      expect(s).toContain(`\n${reply}\n${check}\n`);
+      return s;
     });
+    const sha = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 16);
+    // recorded from main at 6752d0e2 (select@2): the system messages without the check line
+    expect(systems.map((s) => sha(s.replace(`${check}\n`, "")))).toEqual(["0f32aa55407b4ec2", "6c01ecf63d23912d"]);
     // recorded from main at af86b650 (select@1), clarification allowed and not allowed
-    expect(hashes).toEqual(["30f876376a061dbe", "d458abc1eff263aa"]);
+    expect(systems.map((s) => sha(s.replace(`${check}\n`, "").replace(`${reply}\n`, "")))).toEqual(["30f876376a061dbe", "d458abc1eff263aa"]);
   });
 
   it("the lines: matching columns first, hidden columns and unknown relation targets are not named", () => {

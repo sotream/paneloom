@@ -36,7 +36,7 @@ describe("the tables considered are in the answer", () => {
     expect(r.body.selection).toMatchObject({ via: "model", total: 120 });
     expect(r.body.selection.tables[0]).toBe("t_097");
     expect(modelCalls() - before).toBe(2);
-    expect(r.body.trace.selection).toMatchObject({ promptId: "select@2", outcome: "tables" });
+    expect(r.body.trace.selection).toMatchObject({ promptId: "select@3", outcome: "tables" });
   });
 
   it("generate on a small source: no selection key and one call", async () => {

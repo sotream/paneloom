@@ -306,7 +306,7 @@ describe("paneloom-eval compare", () => {
     expect((await cli(["compare", before, put(report(all, { promptVersions: ["generate@1"] })), "--current"])).code).toBe(2);
     expect((await cli(["compare", before, put(report(all.slice(1), { promptVersions: ["generate@71"] })), "--current"])).code).toBe(2);
     // a real run uses several families and the selection prompt: every id the code builds counts (prompt-rules-mixed-value-and-entities)
-    expect((await cli(["compare", before, put(report(all, { promptVersions: ["chat@75", "chat@76", "generate@75", "generate@77", "generate@78", "select@2"] })), "--current"])).code).toBe(0);
+    expect((await cli(["compare", before, put(report(all, { promptVersions: ["chat@75", "chat@80", "generate@75", "generate@77", "generate@82", "select@3"] })), "--current"])).code).toBe(0);
     expect((await cli(["compare", before, put(report(all, { promptVersions: ["generate@75", "generate@6"] })), "--current"])).code).toBe(2);
     expect((await cli(["compare", before, put(report(all, { promptVersions: ["chat@75"] })), "--current"])).code).toBe(2);
   });

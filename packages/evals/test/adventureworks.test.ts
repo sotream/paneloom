@@ -31,12 +31,12 @@ describe("the AdventureWorks static schema", () => {
 });
 
 describe("the aw cases offline", () => {
-  it("pass with the scripted provider, each starting with select@2 (by the model, or a question for the two that ask)", async () => {
+  it("pass with the scripted provider, each starting with select@3 (by the model, or a question for the two that ask)", async () => {
     const r = await runEvals({ cases: aw, provider: scriptedProviderForCase });
     expect(r.summary).toMatchObject({ total: 12, passed: 12 });
     expect(r.summary.byTier).toMatchObject({ simple: { total: 0, passed: 0 }, medium: { total: 0, passed: 0 }, heavy: { total: 0, passed: 0 }, real: { total: 12, passed: 12 } });
     expect(r.summary.byTier!.real.maxCatalogTokensEst).toBeLessThanOrEqual(8192 - 256);
-    expect(r.promptVersions).toContain("select@2");
+    expect(r.promptVersions).toContain("select@3");
     const asking = ["aw-orders-by-status-ambiguous", "aw-unanswerable-web-traffic"];
     for (const c of r.cases) {
       expect(c.selection?.via, c.id).toMatchObject(asking.includes(c.id) ? { clarification: 1 } : { model: 1 });
