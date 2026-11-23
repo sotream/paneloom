@@ -57,17 +57,17 @@ const kinds = Object.keys(KINDS);
 describe("ids", () => {
   it("the version tables", () => {
     expect(signalPromptVersions).toEqual({ generate: 73, repair: 73, edit: 73, "edit-repair": 73, chat: 71, "chat-repair": 71 });
-    expect(signalJoinPromptVersions).toEqual({ generate: 80, repair: 80, edit: 80, "edit-repair": 80, chat: 78, "chat-repair": 78 });
+    expect(signalJoinPromptVersions).toEqual({ generate: 84, repair: 84, edit: 84, "edit-repair": 84, chat: 82, "chat-repair": 82 });
   });
   it("data checks and no relation", () => {
     expect(kinds.map((k) => build(k, HELPDESK).id)).toEqual(["generate@77", "repair@77", "edit@77", "edit-repair@77", "chat@75", "chat-repair@75"]);
   });
   it("data checks and a relation", () => {
-    expect(kinds.map((k) => build(k, withOwners(HELPDESK)).id)).toEqual(["generate@82", "repair@82", "edit@82", "edit-repair@82", "chat@80", "chat-repair@80"]);
+    expect(kinds.map((k) => build(k, withOwners(HELPDESK)).id)).toEqual(["generate@86", "repair@86", "edit@86", "edit-repair@86", "chat@84", "chat-repair@84"]);
   });
   it("no data checks keeps the old ids", () => {
     expect(kinds.map((k) => build(k, NONE).id)).toEqual(["generate@75", "repair@75", "edit@75", "edit-repair@75", "chat@73", "chat-repair@73"]);
-    expect(kinds.map((k) => build(k, withOwners(NONE)).id)).toEqual(["generate@81", "repair@81", "edit@81", "edit-repair@81", "chat@79", "chat-repair@79"]);
+    expect(kinds.map((k) => build(k, withOwners(NONE)).id)).toEqual(["generate@85", "repair@85", "edit@85", "edit-repair@85", "chat@83", "chat-repair@83"]);
   });
 });
 
