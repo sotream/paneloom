@@ -40,8 +40,8 @@ const lineFor = (k: string) => (isChat(k) ? CHAT : GEN);
 
 describe("version tables", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 47, 45], ["joinPromptVersions", 48, 46], ["signalPromptVersions", 49, 47], ["signalJoinPromptVersions", 50, 48],
-    ["clarifyPromptVersions", 51, 49], ["clarifyJoinPromptVersions", 52, 50], ["clarifySignalPromptVersions", 53, 51], ["clarifySignalJoinPromptVersions", 54, 52],
+    ["promptVersions", 55, 53], ["joinPromptVersions", 56, 54], ["signalPromptVersions", 57, 55], ["signalJoinPromptVersions", 58, 56],
+    ["clarifyPromptVersions", 59, 57], ["clarifyJoinPromptVersions", 60, 58], ["clarifySignalPromptVersions", 61, 59], ["clarifySignalJoinPromptVersions", 62, 60],
   ];
   it.each(T)("%s", (name, g, c) => {
     expect(M[name]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c });
@@ -49,14 +49,14 @@ describe("version tables", () => {
 });
 
 describe("ids", () => {
-  it.each(FAMILIES)("%s: question allowed gives @51..54 (chat 49..52)", (_n, schema, fam) => {
+  it.each(FAMILIES)("%s: question allowed gives @59..62 (chat 57..60)", (_n, schema, fam) => {
     const b = kinds.map((k) => build(k, schema, 0));
-    expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(isChat(k) ? 49 : 51) + fam}`));
+    expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(isChat(k) ? 57 : 59) + fam}`));
     expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
   });
-  it.each(FAMILIES)("%s: no question allowed gives @47..50 (chat 45..48)", (_n, schema, fam) => {
+  it.each(FAMILIES)("%s: no question allowed gives @55..58 (chat 53..56)", (_n, schema, fam) => {
     const b = kinds.map((k) => build(k, schema, 2));
-    expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(isChat(k) ? 45 : 47) + fam}`));
+    expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(isChat(k) ? 53 : 55) + fam}`));
     expect(b.every((x) => x.clarificationAllowed === false)).toBe(true);
   });
 });
