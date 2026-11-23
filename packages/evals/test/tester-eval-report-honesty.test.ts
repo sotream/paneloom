@@ -242,7 +242,7 @@ describe("The report shows errored runs", () => {
     expect(lines.map((l) => [l.run, l.runOutcome, l.attemptOutcome, l.errorCode, l.text])).toEqual([[0, "error", "provider_error", "provider_unreachable", null], [1, "error", "provider_error", "provider_unreachable", null]]);
   });
 
-  it("nothing errored: scripted stdout and report.md are byte for byte what main wrote (hashes recorded again by join-depth-and-names: ids and the case)", async () => {
+  it("nothing errored: scripted stdout and report.md are byte for byte what main wrote (hashes recorded again by join-depth-and-names: ids, the case and the id-table line (json hash only))", async () => {
     const dir = tmp();
     const r = await cli(["run", "--out", dir]);
     expect(r.code).toBe(0);
@@ -251,7 +251,7 @@ describe("The report shows errored runs", () => {
     expect(md).not.toContain("errored");
     expect(sha(md)).toBe("d95e958817b5ae74cc4a74bcc4e6442efb07197d9ae770a6753a18d0fc23233e");
     const json = JSON.parse(readFileSync(join(dir, "report.json"), "utf8"));
-    expect(sha(JSON.stringify(strip(json)))).toBe("b7e604b124212255a904b6a79d870687fba08cd930185d6e1a09dca322692dd0");
+    expect(sha(JSON.stringify(strip(json)))).toBe("7ba8dcab11ef878711bee2cd44b3aa8d78945dc3d33a61431d8c1355717e16dd");
     expect(json.summary.erroredRuns).toBeUndefined();
   });
 });

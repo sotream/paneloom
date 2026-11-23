@@ -51,7 +51,7 @@ export const LINES = {
   ],
   [
    "J",
-   "- A column of a joined table carries \"table\": the name of the join, in a measure, a dimension or a filter; a column of the base has none. A Filter has no joins. Leave \"joins\" out when there is none."
+   "- Any column of a joined table, its id too, carries \"table\": the name of the join, also in a filter; a column of the base has none. A Filter has no joins. Leave \"joins\" out when there is none."
   ],
   [
    "J",
@@ -217,7 +217,7 @@ export const LINES = {
   ],
   [
    "J",
-   "- A column of a joined table carries \"table\": the name of the join, in a measure, a dimension or a filter; a column of the base has none. A Filter has no joins. Leave \"joins\" out when there is none."
+   "- Any column of a joined table, its id too, carries \"table\": the name of the join, also in a filter; a column of the base has none. A Filter has no joins. Leave \"joins\" out when there is none."
   ],
   [
    "J",
