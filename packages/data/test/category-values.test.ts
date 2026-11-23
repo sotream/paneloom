@@ -4,7 +4,7 @@ import { CATEGORY_CHARS, CATEGORY_MAX, PERSONAL } from "../src/postgres/introspe
 describe("category values: the personal-data list", () => {
   it("matches the column names that suggest personal data", () => {
     for (const n of [
-      "email", "E_Mail", "phone", "mobile", "telephone", "tel", "fax", "name", "first_name", "last_name", "full_name", "customer_name", "requester_name", "address", "street", "city",
+      "email", "E_Mail", "phone", "mobile", "telephone", "tel", "fax", "name", "first_name", "last_name", "full_name", "customer_name", "requester_name", "reviewername", "ReviewerName", "reviewer_name", "address", "street", "city",
       "zip", "postal_code", "Zip", "city_name", "ip", "ip_address", "client_ip", "birth_date", "dob", "passport_no", "license", "licence_id", "account_number", "account_no", "salary", "income", "lat", "lon", "geo",
       "subject", "Subject", "body", "email_body", "description", "comment", "comments", "note", "notes", "message", "text", "created_text", "title", "job_title", "summary", "content",
       "owner", "Owner", "lead_owner", "assignee", "agent", "user_agent", "manager", "rep", "sales_rep", "author", "reviewer", "approver", "created_by", "updated_by",

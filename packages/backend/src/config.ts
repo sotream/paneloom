@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { isIP, type BlockList } from "node:net";
 import { loadModelConfig, type ModelConfig } from "@paneloom/model";
 import { parseTrustProxy } from "./limits/address.js";
+import { parseNetworks, type Networks } from "./notify/address.js";
 import { isRole, ROLES, type Role } from "./auth/roles.js";
 
 export type Command = "serve" | "migrate" | "healthcheck";
@@ -148,7 +149,7 @@ export interface JobsConfig {
   /** Unset: email is unavailable. `password` comes from SMTP_PASSWORD or its file and is never logged. */
   smtp?: { host: string; port: number; tls: "starttls" | "tls" | "none"; user?: string; password?: string; from: string; allowedDomains: string[]; timeoutMs: number };
   /** Unset `allowedHosts`: webhooks are off. Entries are lower-cased `host` or `host:port`. `allowedNetworks` are private or loopback only. */
-  webhook: { allowedHosts: string[]; allowedNetworks: BlockList | undefined; timeoutMs: number };
+  webhook: { allowedHosts: string[]; allowedNetworks: Networks | undefined; timeoutMs: number };
   /** Sends per window, shared by replicas; 0 is off. */
   notify: { emailPerHour: number; emailPerRecipientDay: number; webhookPerHour: number };
 }
@@ -347,35 +348,6 @@ const HOST_NAME = /^(?=.{1,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([
 const ADDR_SPEC = /^(?=.{3,254}$)[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$/;
 const csv = (raw: string): string[] => raw.split(",").map((e) => e.trim()).filter((e) => e !== "");
 
-/** The first and last address of a CIDR or single address as BigInts, with its family; undefined when it is not one. */
-function cidrSpan(entry: string): { family: 4 | 6; lo: bigint; hi: bigint } | undefined {
-  const [addr, prefix, extra] = entry.split("/") as [string, string | undefined, string | undefined];
-  const family = isIP(addr);
-  if (family === 0 || extra !== undefined) return undefined;
-  const bits = family === 4 ? 32 : 128;
-  const p = prefix === undefined ? bits : /^[0-9]{1,3}$/.test(prefix) ? Number(prefix) : -1;
-  if (p < 0 || p > bits) return undefined;
-  const n = family === 4
-    ? addr.split(".").reduce((a, o) => (a << 8n) | BigInt(o), 0n)
-    : (() => {
-        const [head = "", tail] = addr.split("::") as [string, string | undefined];
-        const g = (t: string) => (t === "" ? [] : t.split(":"));
-        const h = g(head);
-        const t = g(tail ?? "");
-        const all = tail === undefined ? h : [...h, ...Array<string>(8 - h.length - t.length).fill("0"), ...t];
-        return all.reduce((a, x) => (a << 16n) | BigInt(parseInt(x || "0", 16)), 0n);
-      })();
-  const host = (1n << BigInt(bits - p)) - 1n;
-  return { family: family as 4 | 6, lo: n & ~host, hi: n | host };
-}
-
-/** Private and loopback space (RFC 1918, fc00::/7, loopback): the only networks a webhook may be allowed to reach. */
-const INSIDE = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "fc00::/7", "::1/128"].map((c) => cidrSpan(c)!);
-const insidePrivate = (e: string): boolean => {
-  const s = cidrSpan(e);
-  return s !== undefined && INSIDE.some((r) => r.family === s.family && s.lo >= r.lo && s.hi <= r.hi);
-};
-
 /** The variables of jobs, mail, webhooks and the send limits (`serve` only). Every problem names its variable and never shows a secret. */
 function jobsConfig(env: Env, problems: string[]): JobsConfig {
   const int = (name: string, min: number, max: number, def: number): number => {
@@ -428,12 +400,12 @@ function jobsConfig(env: Env, problems: string[]): JobsConfig {
     return extra !== undefined || !HOST_NAME.test(name) || isIP(name) !== 0 || (port !== undefined && intInRange(port, 1, 65535) === undefined);
   };
   if (hosts.some(badHost)) problems.push("WEBHOOK_ALLOWED_HOSTS: must be a comma list of host or host:port (a name, no scheme, path or address)");
-  let allowedNetworks: BlockList | undefined;
-  const nets = csv(get(env, "WEBHOOK_ALLOWED_NETWORKS") ?? "");
-  if (nets.length > 0) {
-    const r = parseTrustProxy(nets.join(","));
-    if (!r.ok || nets.some((n) => n === "loopback" || n === "private" || !insidePrivate(n))) problems.push("WEBHOOK_ALLOWED_NETWORKS: must be a comma list of CIDR ranges or addresses inside the private or loopback ranges");
-    else allowedNetworks = r.list;
+  let allowedNetworks: Networks | undefined;
+  const nets = get(env, "WEBHOOK_ALLOWED_NETWORKS") ?? "";
+  if (csv(nets).length > 0) {
+    const r = parseNetworks(nets);
+    if (!r.ok) problems.push("WEBHOOK_ALLOWED_NETWORKS: must be a comma list of CIDR ranges or addresses inside the private or loopback ranges, holding no metadata address");
+    else allowedNetworks = r.networks;
   }
   const webhook = { allowedHosts: hosts, allowedNetworks, timeoutMs: int("WEBHOOK_TIMEOUT", 1, 60, 10) * 1000 };
   const notify = { emailPerHour: int("NOTIFY_EMAIL_PER_HOUR", 0, 1_000_000, 100), emailPerRecipientDay: int("NOTIFY_EMAIL_PER_RECIPIENT_DAY", 0, 100_000, 20), webhookPerHour: int("NOTIFY_WEBHOOK_PER_HOUR", 0, 1_000_000, 120) };
