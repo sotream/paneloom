@@ -169,7 +169,7 @@ export function buildSelectionPrompt(input: SelectionPromptInput): BuiltPrompt {
   ];
   const truncated = omitted > 0 || kept.some((i) => names[i]!.length > (listed.has(i) ? selectionLimits.catalogColumnsPerTable : 0));
   return {
-    id: "select@3",
+    id: `select@${selectionPromptVersions.select}` as const,
     messages,
     format: "json",
     clarificationAllowed: allowed,
