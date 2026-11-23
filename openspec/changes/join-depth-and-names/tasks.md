@@ -33,13 +33,13 @@ Rules for every part:
 
 ## 2. Cases (implementer)
 
-- [ ] 2.1 `packages/evals/cases/aw-units-by-category-too-deep.json`:
+- [x] 2.1 `packages/evals/cases/aw-units-by-category-too-deep.json`:
   - the first `any_of` branch becomes `[{ "type": "status", "equals": "clarification" }]`;
   - `rule.gap` is removed, and `rule.quote` and `rule.names` stay;
   - the title loses "fail, ".
-- [ ] 2.2 Remove the allowlist entry `aw-units-by-category-too-deep no-failed` from `packages/evals/test/case-lints.test.ts`, and update the lists in that file, in `case-rules.test.ts` and in `tester-case-fairness-guards.test.ts` (the `gap` list loses the case).
-- [ ] 2.3 `packages/evals/test/run-evals.test.ts` "provider failures are results": remove the `failureOk` exception, so every case fails. Touch nothing else in that test (`eval-report-honesty`).
-- [ ] 2.4 `packages/evals/scripted/aw-units-by-category-too-deep.wrong.json` gains "four joins to category": `{"tables":["salesorderdetail","productcategory"]}`, then a dashboard that joins `specialofferproduct`, `product`, `productsubcategory` and `productcategory` from `salesorderdetail`. `packages/evals/scripted/shop-headcount-per-manager.wrong.json` (new, or extended) gains "by manager id, no name": a `BarChart` of `count` by `employees.manager_id` with no join. Both must fail (`eval-harness` "Wrong answers of join depth and names").
+- [x] 2.2 Remove the allowlist entry `aw-units-by-category-too-deep no-failed` from `packages/evals/test/case-lints.test.ts`, and update the lists in that file, in `case-rules.test.ts` and in `tester-case-fairness-guards.test.ts` (the `gap` list loses the case).
+- [x] 2.3 `packages/evals/test/run-evals.test.ts` "provider failures are results": remove the `failureOk` exception, so every case fails. Touch nothing else in that test (`eval-report-honesty`).
+- [x] 2.4 `packages/evals/scripted/aw-units-by-category-too-deep.wrong.json` gains "four joins to category": `{"tables":["salesorderdetail","productcategory"]}`, then a dashboard that joins `specialofferproduct`, `product`, `productsubcategory` and `productcategory` from `salesorderdetail`. `packages/evals/scripted/shop-headcount-per-manager.wrong.json` (new, or extended) gains "by manager id, no name": a `BarChart` of `count` by `employees.manager_id` with no join. Both must fail (`eval-harness` "Wrong answers of join depth and names").
 - [ ] 2.5 `pnpm check`, `pnpm build`, and evals `test:integration` and `test:aw`, through `heavy.sh` on a throwaway PostgreSQL bound to 127.0.0.1. Stop every service you started, and check `ps` for an orphan `cli.js serve` under your worktree before you report.
 
 ## 3. Tester (black-box, from the specs only)

@@ -59,14 +59,12 @@ describe("the runner", () => {
   });
   it("provider failures are results", async () => {
     const r = await runEvals({ cases: evalCases, provider: createScriptedProvider({ responses: [new ModelError("provider_unreachable", "down")], onExhausted: "repeat-last" }) });
-    // a provider failure is a result; only for a request that is over the join depth limit is a failure an accepted answer (eval-case-fairness: an unanswerable request is answered with a question)
-    const failureOk = (c: { id: string; category?: string }) => c.id === "aw-units-by-category-too-deep";
-    expect(r.summary.failed).toBe(evalCases.filter((c) => !failureOk(c)).length);
-    for (const c of r.cases.filter((x) => !failureOk(x))) {
+    // a provider failure is a result: every case fails, none passes
+    expect(r.summary.failed).toBe(evalCases.length);
+    for (const c of r.cases) {
       expect(c).toMatchObject({ outcome: "failed", result: "failed" });
       expect(c.checks[0]).toMatchObject({ status: "failed" });
     }
-    expect(r.cases.find((x) => x.id === "aw-units-by-category-too-deep")).toMatchObject({ outcome: "passed", result: "failed" });
   });
   it("selection and order", async () => {
     const r = await runEvals({ cases: [evalCases.find((c) => c.id === "crm-won-amount")!, evalCases[0]!], provider: scriptedProviderForCase });
