@@ -125,6 +125,12 @@ For comparison, `group-by-identifier` measured 26 cases at 4.88 USD. Its targete
 
 `paneloom-eval compare --current` is not used. The "before" spans two records, and split reports wait for the CI gate change (after 1 December).
 
+## Amendment after measurement
+
+The miss: Haiku on `shop-top-customers-table` wrote `{"field":"id","alias":"customer_id"}` without `table` on a query with base `orders` joined to `customers`, so it grouped by `orders.id`. Root cause: a gap that was there before this change. The column line said that "a column of a joined table carries table", and `TABLE_RULES` shows `member_id` as the example of a key, so a bare `id` read as the base's own. Nothing said that the id of a joined table is such a column too.
+
+The fix, in the column line of `JOIN_RULES` (-6 characters): `Any column of a joined table, its id too, carries "table": the name of the join, also in a filter; a column of the base has none.` The four relation tables move to `generate` 83 to 86 and chat 81 to 84, in the order of decision 5. Lengths: `generate` relations 10 848, both 12 172, `edit` relations 10 846, `chat` relations 13 906 and both 15 230. The rerun is task 4.4a.
+
 ## Risks / Trade-offs
 
 - **2 characters to spare.** The next `[J]` or `[]` rule needs a cut or a bound move.

@@ -36,7 +36,7 @@ const build = (kind: string, schema: SchemaInput) => buildPrompt({ ...KINDS[kind
 describe("prompt versions with data checks", () => {
   it("exports the version tables", () => {
     expect(signalPromptVersions).toEqual({ generate: 73, repair: 73, edit: 73, "edit-repair": 73, chat: 71, "chat-repair": 71 });
-    expect(signalJoinPromptVersions).toEqual({ generate: 80, repair: 80, edit: 80, "edit-repair": 80, chat: 78, "chat-repair": 78 });
+    expect(signalJoinPromptVersions).toEqual({ generate: 84, repair: 84, edit: 84, "edit-repair": 84, chat: 82, "chat-repair": 82 });
   });
 
   it.each(Object.keys(KINDS))("%s: ids, lines once after the table example, the rest equal to the base version", (kind) => {

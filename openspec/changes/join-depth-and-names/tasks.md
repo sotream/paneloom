@@ -31,6 +31,9 @@ Rules for every part:
 - [x] 1.6 A test that the chain line's number is `MAX_JOIN_DEPTH` from `@paneloom/catalog` (`model-prompt` scenario "The limit is the code's").
 - [x] 1.7 `docs/model.md`: the depth line (about line 229) says that the prompt now states the limit and that `failed` no longer passes. Add a `CHANGELOG.md` entry.
 
+- [ ] 1.8 (amendment) `JOIN_RULES`, the column line, word for word (`model-prompt` "The shortened system text"): `- A column of a joined table carries "table": the name of the join, in a measure, a dimension or a filter; a column of the base has none. ...` becomes `- Any column of a joined table, its id too, carries "table": the name of the join, also in a filter; a column of the base has none. ...` (-6 characters).
+- [ ] 1.9 (amendment) The four relation tables move again: `generate` 83, 84, 85, 86 and chat 81, 82, 83, 84 (`prompt-builder`); `PromptId` gains them and keeps `generate@79` to `@82` and `chat@77` to `@80`. Update the comments, `docs/model.md` (version table), `CHANGELOG.md` and the pinned non-tester tests (ids, hashes, lengths).
+
 ## 2. Cases (implementer)
 
 - [x] 2.1 `packages/evals/cases/aw-units-by-category-too-deep.json`:
@@ -56,6 +59,8 @@ Rules for every part:
   - the two wrong answers failing;
   - the allowlist of two.
 - [ ] 3.2 Bring the tester files that pin a moved id, a relation-family length or `select@2` (`tester-prompt-diet*.ts`, `tester-group-by-identifier-prompt.test.ts`, `tester-select-prompt.test.ts`, `tester-case-fairness-guards.test.ts` and the others found by grep) to the new values.
+
+- [ ] 3.3 (amendment) Bring the tester files that pin the old column line, `@79` to `@82` / `chat@77` to `@80` as built ids, or the relation-family lengths to the new values.
 
 ## 4. Measurement (orchestrator, billed)
 
@@ -89,6 +94,8 @@ Rules for every part:
   - the Groq rows with dates and any resumed run.
 
   Keys and `debug-raw.jsonl` never go in a file.
+
+- [ ] 4.4a (amendment rerun, orchestrator) After the amendment is on `main`: Haiku on all 24 cases of design 7; Sonnet and Opus on `shop-top-customers-table`, `shop-customer-order-totals`, `shop-headcount-per-manager`, `shop-eu-revenue-filter`, `shop-segment-category-matrix`, `aw-top-vendors-by-spend`, `aw-headcount-by-department` and `erp-spend-by-supplier-country`; `--repeat 5`, `--execute`, `GENERATE_ATTEMPTS=1`, `--debug-raw`; about 1.6 USD. Acceptance: `shop-top-customers-table` groups by `customers.id` (with `table`) on every model, and no drop below the run before the amendment.
 
 ## 5. Closing
 
