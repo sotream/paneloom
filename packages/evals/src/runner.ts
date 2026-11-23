@@ -1,5 +1,5 @@
 import { createPostgresAdapter, defaultLimits, type Connection, type Schema } from "@paneloom/data";
-import { chatTurn, generateDashboard, modelErrorCodes, parseSelection, type ChatResponse, type GenerationResult, type ModelProvider, type Trace } from "@paneloom/model";
+import { chatTurn, generateDashboard, modelErrorCodes, parseSelection, selectionPromptVersions, type ChatResponse, type GenerationResult, type ModelProvider, type Trace } from "@paneloom/model";
 import { evaluateCheck, type CheckResult, type ChecksContext, type EvalOutcome } from "./checks.js";
 import { categories, checkTables, datasets, tierOf, type EvalCase } from "./cases.js";
 import { EvalError } from "./errors.js";
@@ -34,7 +34,7 @@ export type RawRecord = {
   case: string;
   /** The run of the case, from 0. */
   run: number;
-  /** The call of the run: 0 is the table selection (`select@2`, only when it ran), then the attempts from 1 (2 is the repair call, or a later attempt). */
+  /** The call of the run: 0 is the table selection (the id of `selectionPromptVersions`, only when it ran), then the attempts from 1 (2 is the repair call, or a later attempt). */
   attempt: number;
   promptId: string | null;
   /** The outcome of the run: `passed`, `failed` or `error` (a provider failure, or a run that threw). */
@@ -238,7 +238,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
           const selected = tierOf(c.dataset) !== "simple";
           calls.forEach(({ text }, i) =>
             options.onRaw?.({
-              case: c.id, run, attempt: selected ? i : i + 1, promptId: selected && i === 0 ? "select@2" : null, runOutcome: "error", attemptOutcome: null, errorCode: "run_failed", issueCount: null, failing: ["run_failed"], text,
+              case: c.id, run, attempt: selected ? i : i + 1, promptId: selected && i === 0 ? `select@${selectionPromptVersions.select}` : null, runOutcome: "error", attemptOutcome: null, errorCode: "run_failed", issueCount: null, failing: ["run_failed"], text,
             }),
           );
           one = { id: c.id, dataset: c.dataset, category: c.category, outcome: "error", result: null, attempts: 0, checks: [], runs: 1, passedRuns: 0, issueCodes: {}, error: { code: "run_failed", message: err instanceof Error ? err.message.slice(0, 200) : "The case could not run." } };

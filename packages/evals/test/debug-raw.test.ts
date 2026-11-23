@@ -66,7 +66,7 @@ describe("--debug-raw", () => {
     ]);
   });
 
-  it("a run that throws after the selection still writes the selection as attempt 0", async () => {
+  it("a medium-tier run that fails as a whole still writes the selection as attempt 0 with select@3", async () => {
     const [sel] = stored("ent-shipments-by-carrier") as [string];
     const records: RawRecord[] = [];
     const base = createScriptedProvider({ responses: [sel, "{}"] as never });
@@ -84,7 +84,7 @@ describe("--debug-raw", () => {
     const report = await runEvals({ cases: only("ent-shipments-by-carrier"), provider, onRaw: (r) => records.push(r) });
     expect(report.cases[0]!.outcome).toBe("error");
     expect(records.every((r) => r.runOutcome === "error")).toBe(true);
-    expect(records.map((r) => [r.attempt, r.promptId, r.errorCode, r.text])).toEqual([[0, "select@2", "run_failed", sel], [1, null, "run_failed", `${MARK} second`]]);
+    expect(records.map((r) => [r.attempt, r.promptId, r.errorCode, r.text])).toEqual([[0, "select@3", "run_failed", sel], [1, null, "run_failed", `${MARK} second`]]);
   });
 
   it("the provider given is called once per call, with or without onRaw", async () => {
