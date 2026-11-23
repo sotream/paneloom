@@ -686,6 +686,12 @@ describe("DataTable columns", () => {
     doc.widgets[2].query.dimensions[0].bucket = "fortnight";
     expect(errs(doc).find((x) => x.path === "/widgets/2/query/dimensions/0/bucket")!.message).toMatch(/^Must be one of: /);
   });
+  it("a string length limit says characters, not a bare number", () => {
+    const long = table((p) => (p.columns[0].label = "x".repeat(27)));
+    expect(errs(long)).toContainEqual(expect.objectContaining({ code: "too_big", path: "/widgets/3/props/columns/0/label", message: "Must be at most 24 characters." }));
+    const short = table((p) => (p.columns[0].label = ""));
+    expect(errs(short)).toContainEqual(expect.objectContaining({ code: "too_small", path: "/widgets/3/props/columns/0/label", message: "Must be at least 1 characters." }));
+  });
   it("a delta without previous, with an unknown or own previous", () => {
     expect(errs(table((p) => delete p.columns[1].previous))).toContainEqual(expect.objectContaining({ code: "required", path: "/widgets/3/props/columns/1/previous" }));
     expect(errs(table((p) => (p.columns[1].previous = "name")))).toContainEqual(expect.objectContaining({ path: "/widgets/3/props/columns/1/previous" }));
