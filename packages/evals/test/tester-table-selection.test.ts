@@ -28,11 +28,10 @@ const NEW = [
 const CHANGED_CASES: Record<string, string> = { "infra-average-value-per-host": "9af3eee4d1cbbb72511dd216707c1061c346d7090f2f750e77bfa58c66e284ca", "chat-answers-a-question": "6308cd21982ea48623c115ece6939f14787a010e79723e25080a98b78f3fae1d" };
 // eval-case-fairness: the case files it edits (checks, `rule`); the guards of the cases (case-lints, case-rules, known answers, SQL) hold what each one must say
 const FAIRNESS_CASES: Record<string, string> = {
-  "chat-average-value-asks": "bc4e26a3cd1a72ddf96e57e562df78064c32bf5d0b043fdfe9ff22627c034421",
   "chat-clarify-vague": "522c0d2947cb624ef998626e8a7c2a33583f6ee3d64b660886976faebe441454",
   "chat-join-add-widget": "56f42f512f031af958b9a5d14a715d6a00bab3f26e917a6f28876be4815a0c02",
   "chat-missing-column-no-candidate": "ea2c55d49b03670bb6923b004fa18e8e9548db62ca19606fefa535af17a1a0e6",
-  "chat-person-means-owner": "7fd8bdd2b0c8d9ee48deb133ecd952e0eeb051ca4e4e32e050114636025b8f7a",
+  "chat-person-means-owner": "60cf5547d9440b989e3001c864a6ad0f732848f90d52bcbf70352b4f7d6529aa",
   "chat-refuse-capability": "bbeb5505873b7f723216ff9f91125970b01744e5ceab469cef63d2ca1b97edf9",
   "chat-refuse-scoped-add": "096f2a9f11eac89706b6e17342494776e7c1c95b6858091f2340e820e0e111a2",
   "crm-ambiguous": "6cc22d5b8da72ddcfa53a79238f7dd20b68e908b208a47f9471f532fbcaac14b",
@@ -58,7 +57,6 @@ const FAIRNESS_CASES: Record<string, string> = {
   "hd-sla-by-priority-unit": "a5c4f43ebda58356ec023cdbf425afc6a6ec044185ab1b14acda68f7045a0db9",
   "hd-the-urgent-ones": "7057556a37ef2e8c554b7d4d723c50d7e447ac46a678b4a797892c741c585e78",
   "hd-tickets-by-channel": "fb84c40ca42d210b241e010ad167a63c8edfc4bfda56f0ea1cb4b9131a12df39",
-  "infra-average-value-per-host": "9af3eee4d1cbbb72511dd216707c1061c346d7090f2f750e77bfa58c66e284ca",
   "infra-avg-memory-by-cluster": "5ad3624362f52a7a0e960c1fffd73996c8278909f29b23d5527cd957bfb9f930",
   "infra-cost-per-host": "a95623ab27085e3ecde2aec3aa14a0e7eae044fa827d9207cf0609c2afcb4260",
   "infra-direction-host-count": "30a4a47fe82e6a8f2b54a3120004f32219fd513d19109b8a49e37283e3b93c47",
@@ -69,15 +67,15 @@ const FAIRNESS_CASES: Record<string, string> = {
   "infra-what-changed": "79f26d73152bca99f8897915a8e26a8394eab1f4c796e0e13439117e191c18a0",
   "shop-avg-customer-age-by-status": "0db9ecf8334cbd7d4dec9cd1a48f263de54e3de11cd085b779b843c068ab2451",
   "shop-customer-order-totals": "0523add0aac105fb5579c26a0df0c33cd2269db7fa649eb841e6a8879eab86d8",
-  "shop-eu-revenue-filter": "c87289279d101f9e1932a08eb5617e119dc200e5a026ae9d11b67f76831fdb61",
+  "shop-eu-revenue-filter": "cdf3ddc457bd291d43a0199cc41e6201f55f604834f14cf6f03a9c7e3a60115e",
   "shop-headcount-per-manager": "a6555d9c76671d3b493f4ce842c8f1a1150d2e2417460ae2155c4ee7e4040018",
   "shop-orders-by-city-ambiguous": "b27e5792173207d8116576fc113a9b16a422d9c1e2db279f92a571b202d75b89",
   "shop-orders-per-audit-kind": "aad3b6761e42e2b3b06a1f59e7197982b30f85c50ec91d93ac348fe098f59738",
   "shop-revenue-by-card-brand": "1bf776ca7fde1ac81a9e1eef3a796b2b58062c0f5ff7e9cd24da11293818e516",
-  "shop-revenue-by-category": "40609657ad835212acf7c7c65f0d99e04d198638ff805d3fa6fe1ba54f389d38",
-  "shop-revenue-by-region": "effba44453cf3952b36c000b1dd10da631b64b580fd88f7a4c998f24db84e2b2",
-  "shop-segment-category-matrix": "1ae6cb315379459a20ae88940d876d3068e6e897a8cccc23270442ca30b0f2f0",
-  "shop-top-customers-table": "b917f591790aee3845a2ddf01521e10651345b8240d18b9026ed5684938704ad",
+  "shop-revenue-by-category": "2cf0ed6e6789744015f026aca66b2c7fa7c86767ff181f1ee9e129d435c76f5e",
+  "shop-revenue-by-region": "ff7ec6a19e99d2d92ded3dd8511f5d9aae6a301a2fce74979c074a7fd3a0bce4",
+  "shop-segment-category-matrix": "84f870b42317aa8656e8a25d3ea5995be1df968c86ed0ab8ef97f63bcb60f2a1",
+  "shop-top-customers-table": "9467aee2dd68f4e154a2eb5c4639e9460132a3ad578c8587cb2f84b3a70d2260",
 };
 
 const dsOf = (id: string) => (id.startsWith("erp-") ? "erp" : "enterprise");

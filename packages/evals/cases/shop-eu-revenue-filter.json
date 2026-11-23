@@ -73,6 +73,28 @@
             "component": "KpiCard",
             "value": 9350
           }
+        ],
+        [
+          {
+            "type": "assumptions_include",
+            "pattern": "pending"
+          },
+          {
+            "type": "result_scalar",
+            "component": "KpiCard",
+            "value": 5667.5
+          }
+        ],
+        [
+          {
+            "type": "assumptions_include",
+            "pattern": "pending"
+          },
+          {
+            "type": "result_scalar",
+            "component": "KpiCard",
+            "value": 6912.5
+          }
         ]
       ]
     }

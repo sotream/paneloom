@@ -18,6 +18,16 @@
 - **WHEN** the case runs in execute mode with its scripted answer, and with an answer grouped by `customers.name` alone
 - **THEN** the first passes and the second fails, because it has one row of 967.5 for "Dana Smith"
 
+### Requirement: A result check passes when any widget of its component holds
+
+`result_scalar`, `result_values` and `result_row_count` SHALL judge every widget of the named component or components, in order, and pass when any one of them holds. When none holds, the failure SHALL report the detail of the first widget. Reason: Opus answered `shop-segment-category-matrix` with a BarChart by segment, a BarChart by category and a DataTable by both, and only the first widget was judged (baseline on 4002806c, 3 of 5).
+
+#### Scenario: A second widget holds
+
+- **GIVEN** two BarChart widgets, the second with the expected rows
+- **WHEN** a `result_values` check on `BarChart` runs
+- **THEN** it passes, in either order of the widgets; with no widget holding it fails with the detail of the first
+
 ### Requirement: Result rows in any column order
 
 `result_values` SHALL accept `anyColumnOrder` (boolean, default `false`). When it is `true`, a result row SHALL match an expected row when both hold the same cells as a multiset, with numbers within `tolerance`. The rows are still compared as a multiset, and the BarChart `top` rule is unchanged. When it is `false`, the cells are compared by position, as before.
@@ -69,6 +79,7 @@ For these cases, this replaces the rule that cases do not change and no check is
     - `shop-segment-category-matrix` and `shop-revenue-by-category`: each of their readings with cancelled left out;
     - `shop-top-customers-table`: the result check is an `any_of` over `[name, total]`, `[id, name, total]` (`anyColumnOrder`), and both of these with cancelled left out (27 987.5, 17 950, 50 885, 7 880, 39 845);
     - `shop-revenue-by-card-brand` has no dashboard branch, so it gets none
+  - paid and shipped only (`status` `in` `Paid`, `paid`, `shipped`; pending and cancelled left out), each alternative with `assumptions_include` `pending`: the same readings as for cancelled left out in `shop-revenue-by-region`, `shop-eu-revenue-filter` (5667.5 on `orders.amount`, 6912.5 on `order_items.line_total`), `shop-segment-category-matrix`, `shop-revenue-by-category` and `shop-top-customers-table`. Reason: Sonnet's baseline on 4002806c read revenue this way and `shop-eu-revenue-filter` passed 1 of 5
 
 #### Scenario: The crm and infra readings
 
@@ -140,7 +151,7 @@ For these cases, this replaces the rule that case files do not change. Every `st
 - **THEN** it fails:
   - `shop-revenue-by-card-brand`: `status` `clarification` only. Wrong: revenue by order status;
   - `chat-missing-column-no-candidate`: `options_among` `source`, `stage`, `owner`. Wrong: the option "Email";
-  - `chat-person-means-owner`: `options_among` `owner`, `name`, `email`. Wrong: "Stage";
+  - `chat-person-means-owner`: `options_among` `owner`, `name`, `email`, `source`, `stage`. Wrong: the options "Amount" and "Created at". Reason: Sonnet offered Owner with Source and Stage, or with Name and Source, which are reasonable (baseline on 4002806c, 0 of 5);
   - `aw-orders-by-status-ambiguous`: the question alternative gains `options_among` `sales`, `purchase`. Wrong: "Work orders";
   - `infra-average-value-per-host` and `chat-average-value-asks`: `options_among` `cpu`, `memory`, `disk`, `all three`, so the option "All three, shown separately per host" is accepted;
   - `chat-join-add-widget`: the question alternative's `options_among` `market`, `country`, `amount`, `line total`, so the option "Order amount (orders)" (a reading of revenue) is accepted;
