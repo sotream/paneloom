@@ -76,75 +76,171 @@
       ]
     },
     {
-      "type": "result_values",
-      "component": [
-        "BarChart",
-        "DataTable"
-      ],
-      "values": [
+      "type": "any_of",
+      "of": [
         [
-          "Document Control",
-          5
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "Document Control",
+                5
+              ],
+              [
+                "Engineering",
+                6
+              ],
+              [
+                "Executive",
+                2
+              ],
+              [
+                "Facilities and Maintenance",
+                7
+              ],
+              [
+                "Finance",
+                10
+              ],
+              [
+                "Human Resources",
+                6
+              ],
+              [
+                "Information Services",
+                10
+              ],
+              [
+                "Marketing",
+                9
+              ],
+              [
+                "Production",
+                179
+              ],
+              [
+                "Production Control",
+                6
+              ],
+              [
+                "Purchasing",
+                12
+              ],
+              [
+                "Quality Assurance",
+                6
+              ],
+              [
+                "Research and Development",
+                4
+              ],
+              [
+                "Sales",
+                18
+              ],
+              [
+                "Shipping and Receiving",
+                6
+              ],
+              [
+                "Tool Design",
+                4
+              ]
+            ]
+          }
         ],
         [
-          "Engineering",
-          6
-        ],
-        [
-          "Executive",
-          2
-        ],
-        [
-          "Facilities and Maintenance",
-          7
-        ],
-        [
-          "Finance",
-          10
-        ],
-        [
-          "Human Resources",
-          6
-        ],
-        [
-          "Information Services",
-          10
-        ],
-        [
-          "Marketing",
-          9
-        ],
-        [
-          "Production",
-          179
-        ],
-        [
-          "Production Control",
-          6
-        ],
-        [
-          "Purchasing",
-          12
-        ],
-        [
-          "Quality Assurance",
-          6
-        ],
-        [
-          "Research and Development",
-          4
-        ],
-        [
-          "Sales",
-          18
-        ],
-        [
-          "Shipping and Receiving",
-          6
-        ],
-        [
-          "Tool Design",
-          4
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                12,
+                "Document Control",
+                5
+              ],
+              [
+                1,
+                "Engineering",
+                6
+              ],
+              [
+                16,
+                "Executive",
+                2
+              ],
+              [
+                14,
+                "Facilities and Maintenance",
+                7
+              ],
+              [
+                10,
+                "Finance",
+                10
+              ],
+              [
+                9,
+                "Human Resources",
+                6
+              ],
+              [
+                11,
+                "Information Services",
+                10
+              ],
+              [
+                4,
+                "Marketing",
+                9
+              ],
+              [
+                7,
+                "Production",
+                179
+              ],
+              [
+                8,
+                "Production Control",
+                6
+              ],
+              [
+                5,
+                "Purchasing",
+                12
+              ],
+              [
+                13,
+                "Quality Assurance",
+                6
+              ],
+              [
+                6,
+                "Research and Development",
+                4
+              ],
+              [
+                3,
+                "Sales",
+                18
+              ],
+              [
+                15,
+                "Shipping and Receiving",
+                6
+              ],
+              [
+                2,
+                "Tool Design",
+                4
+              ]
+            ],
+            "anyColumnOrder": true
+          }
         ]
       ]
     }

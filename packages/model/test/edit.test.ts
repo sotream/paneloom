@@ -97,7 +97,7 @@ describe("repair, clarification and failures", () => {
     expect(p.calls).toHaveLength(2);
     expect(code(r)).toBe("invalid_widget");
     expect(r.status === "failed" && r.error.issues).toContainEqual(expect.objectContaining({ code: "unknown_column" }));
-    expect(r.trace.promptIds).toEqual(["edit@59", "edit-repair@59"]);
+    expect(r.trace.promptIds).toEqual(["edit@67", "edit-repair@67"]);
   });
   it("prose is repaired", async () => {
     const p = scripted("Here you go: " + json(W0), json(W0));
@@ -123,7 +123,7 @@ describe("repair, clarification and failures", () => {
     expect(r.trace.flow).toBe("edit");
     expect(r.trace.attempts.map((a) => a.outcome)).toEqual(["invalid", "valid"]);
     expect(events.map((e) => (e.type === "attempt_started" ? `started ${e.n} ${e.promptId}` : e.type === "attempt_finished" ? `finished ${e.n} ${e.outcome}` : e.type === "widget" ? `widget ${e.index} ${e.status}` : e.type === "done" ? `done ${e.status}` : e.type))).toEqual([
-      "started 1 edit@59", "finished 1 invalid", "started 2 edit-repair@59", "finished 2 valid", "widget 1 ok", "done ok",
+      "started 1 edit@67", "finished 1 invalid", "started 2 edit-repair@67", "finished 2 valid", "widget 1 ok", "done ok",
     ]);
     const text = JSON.stringify(r.trace);
     for (const s of ["Change it", "createdat", "leads-per-month"]) expect(text).not.toContain(s);

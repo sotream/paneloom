@@ -48,31 +48,72 @@
       ]
     },
     {
-      "type": "result_values",
-      "component": [
-        "BarChart",
-        "DataTable"
-      ],
-      "values": [
+      "type": "any_of",
+      "of": [
         [
-          "Road Bikes",
-          47196
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "Road Bikes",
+                47196
+              ],
+              [
+                "Mountain Bikes",
+                28321
+              ],
+              [
+                "Jerseys",
+                22711
+              ],
+              [
+                "Helmets",
+                19541
+              ],
+              [
+                "Tires and Tubes",
+                18006
+              ]
+            ]
+          }
         ],
         [
-          "Mountain Bikes",
-          28321
-        ],
-        [
-          "Jerseys",
-          22711
-        ],
-        [
-          "Helmets",
-          19541
-        ],
-        [
-          "Tires and Tubes",
-          18006
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                2,
+                "Road Bikes",
+                47196
+              ],
+              [
+                1,
+                "Mountain Bikes",
+                28321
+              ],
+              [
+                21,
+                "Jerseys",
+                22711
+              ],
+              [
+                31,
+                "Helmets",
+                19541
+              ],
+              [
+                37,
+                "Tires and Tubes",
+                18006
+              ]
+            ],
+            "anyColumnOrder": true
+          }
         ]
       ]
     }
