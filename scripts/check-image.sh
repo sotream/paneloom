@@ -79,6 +79,16 @@ dev="$(grep '^app/node_modules/' "$tmp/names" | awk -F/ '{ s = ($3 == ".pnpm") ?
 [ -z "$dev" ] || fail "development dependencies in /app/node_modules: $dev"
 pass "no development dependency in /app/node_modules"
 
+# the test-only helpers of @paneloom/data (a statement runner that can commit, the conformance kit) must not ship
+testonly="$(grep -E '/@paneloom/data/dist/(testing|conformance)(/|$)' "$tmp/names" | head -n 3 || true)"
+[ -z "$testonly" ] || fail "test-only code of @paneloom/data in the image: $testonly"
+data_dir="$(grep -E '/@paneloom/data/dist/index\.js$' "$tmp/names" | head -n 1 | sed 's#/index\.js$##' || true)"
+[ -n "$data_dir" ] || fail "@paneloom/data is missing from the image"
+mkdir "$tmp/data"
+docker cp "$cid:/$data_dir/." "$tmp/data" >/dev/null
+if grep -rqE 'unsafeExecute|injectionCorpus' "$tmp/data"; then fail "test-only code of @paneloom/data in $data_dir"; fi
+pass "no test-only code of @paneloom/data"
+
 # everything under /app is readable by every user, directories also searchable
 unreadable="$(paste -d' ' "$tmp/modes" "$tmp/names" | awk '
   $2 == "app" || $2 ~ /^app\// {

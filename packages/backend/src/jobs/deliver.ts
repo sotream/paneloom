@@ -1,4 +1,3 @@
-import { isIP } from "node:net";
 import { audit } from "../api/access.js";
 import type { ApiDeps } from "../api/context.js";
 import type { JobsConfig } from "../config.js";
@@ -104,7 +103,7 @@ export async function sendWebhookTo(deps: SendDeps, o: { destId: string; id: str
   return fromWebhook(
     await (deps.senders?.webhook ?? sendWebhook)({
       url: url.value, allowedHosts: hosts.hosts, headers, body: o.body, timeoutMs: jobs.webhook.timeoutMs,
-      ...(nets ? { networks: (a: string) => nets.check(a, isIP(a) === 6 ? "ipv6" : "ipv4") } : {}),
+      ...(nets ? { networks: nets } : {}),
       ...(deps.senders?.resolve ? { resolve: deps.senders.resolve } : {}),
       ...(deps.senders?.ca ? { ca: deps.senders.ca } : {}),
     }),
