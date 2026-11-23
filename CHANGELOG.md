@@ -10,6 +10,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Changed:** the table selection prompt says once that every name is checked against the catalog and that the answer is given once (`select@3`).
 - **Changed:** `aw-units-by-category-too-deep` no longer accepts `failed`; two wrong answers (the four-hop join, and a manager grouped by id with no join) must fail.
 
+### Eval report honesty (`eval-report-honesty`)
+
+- **Changed:** a provider failure in the eval runner (429, timeout, unreachable, ...) is an `error` run, not a model miss: `erroredRuns`, `errorCodes`, and `, <n> errored` on the `Pass rate:` line; `issueCodes` counts misses only.
+- **Changed:** `--debug-raw` writes every call of every run, passed runs included.
+- **Changed:** `any_of` results name their path (`alternative`, `alternatives`), and each case with an `any_of` has `anyOf` counts over the runs.
+
 ### Group by identifier (`group-by-identifier`)
 
 - **Changed:** a table per person or item is grouped by its id with the name beside it (one new line in every system message; charts are left out); the join line says that unmatched base rows stay as one empty group.

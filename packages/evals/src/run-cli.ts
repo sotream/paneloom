@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { createOllamaProvider, createProviderFromConfig, formatConfigErrors, loadModelConfig, promptVersions, joinPromptVersions, signalPromptVersions, signalJoinPromptVersions, clarifyPromptVersions, clarifyJoinPromptVersions, clarifySignalPromptVersions, clarifySignalJoinPromptVersions, selectionPromptVersions, type ModelProvider } from "@paneloom/model";
 import { caseIds, datasets, evalCases, type EvalCase } from "./cases.js";
 import { compareReports, readReport, type CompareOptions } from "./compare.js";
-import { percent, toJson, toMarkdown } from "./report.js";
+import { passRateLine, toJson, toMarkdown } from "./report.js";
 import { runEvals, type RunOptions } from "./runner.js";
 import { scriptedProviderForCase } from "./scripted.js";
 
@@ -141,6 +141,6 @@ export async function runCli(argv: string[], env: Record<string, string | undefi
   writeFileSync(resolve(out, "report.json"), toJson(report));
   writeFileSync(resolve(out, "report.md"), toMarkdown(report));
   const s = report.summary;
-  io.out(`Pass rate: ${percent(s.passRate)}% (${s.runs === s.total ? `${s.passed}/${s.total}` : `${s.passedRuns}/${s.runs} runs`})\n`);
+  io.out(`${passRateLine(s)}\n`);
   return report.summary.failed + report.summary.errored > 0 ? 1 : 0;
 }

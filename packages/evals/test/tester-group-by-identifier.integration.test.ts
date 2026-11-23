@@ -1,13 +1,14 @@
 // Black-box integration tests of group-by-identifier, eval-harness "Cases accept the id beside the name", on the shop seed in execute mode.
 // Run through `pnpm --filter @paneloom/evals test:integration`. The AdventureWorks cases run in tester-group-by-identifier.aw.test.ts.
 import { beforeAll, describe, expect, it } from "vitest";
-import { checkExpectedSql, checkKnownAnswers, loadSeed, runEvals, scriptedProviderFromResponses, type EvalCase } from "../src/index.js";
+import { createScriptedProvider } from "@paneloom/model";
+import { checkExpectedSql, checkKnownAnswers, loadSeed, runEvals, type EvalCase } from "../src/index.js";
 import { writerUrl } from "./env.js";
 import { alternativesOf, byId, CASES, hasIdDimension, scriptedOf, withoutId, withWrongId, type Obj } from "./tester-group-by-identifier-shared.js";
 
 const shop = CASES.filter((c) => c.dataset === "shop");
 const run = async (c: EvalCase, responses: string[]) => {
-  const rep = (await runEvals({ cases: [c], provider: () => scriptedProviderFromResponses(responses as never), mode: "execute", databaseUrl: writerUrl() } as never)) as unknown as { cases: Obj[] };
+  const rep = (await runEvals({ cases: [c], provider: () => createScriptedProvider({ responses: responses as never, onExhausted: "repeat-last" }), mode: "execute", databaseUrl: writerUrl() } as never)) as unknown as { cases: Obj[] };
   return rep.cases[0]!;
 };
 const status = (r: Obj) => r.status ?? r.outcome ?? r.result;

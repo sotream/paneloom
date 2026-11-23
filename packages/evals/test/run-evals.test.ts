@@ -59,12 +59,10 @@ describe("the runner", () => {
   });
   it("provider failures are results", async () => {
     const r = await runEvals({ cases: evalCases, provider: createScriptedProvider({ responses: [new ModelError("provider_unreachable", "down")], onExhausted: "repeat-last" }) });
-    // a provider failure is a result: every case fails, none passes
-    expect(r.summary.failed).toBe(evalCases.length);
-    for (const c of r.cases) {
-      expect(c).toMatchObject({ outcome: "failed", result: "failed" });
-      expect(c.checks[0]).toMatchObject({ status: "failed" });
-    }
+    // a provider failure is an error run, never a miss and never a pass (not even where a check accepts a failed status)
+    expect(r.summary).toMatchObject({ failed: 0, errored: r.summary.total, passRate: 0 });
+    for (const c of r.cases) expect(c).toMatchObject({ outcome: "error", result: "failed", checks: [], error: { code: "provider_unreachable" } });
+    expect(r.cases.find((x) => x.id === "aw-units-by-category-too-deep")).toMatchObject({ outcome: "error" });
   });
   it("selection and order", async () => {
     const r = await runEvals({ cases: [evalCases.find((c) => c.id === "crm-won-amount")!, evalCases[0]!], provider: scriptedProviderForCase });

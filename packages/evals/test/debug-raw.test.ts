@@ -31,7 +31,7 @@ describe("--debug-raw", () => {
     expect(JSON.stringify(report)).not.toContain(MARK);
   });
 
-  it("a run that passed after a repair gives both attempts; a run that passed at once gives none", async () => {
+  it("a run that passed after a repair gives both attempts; a run that passed at once gives one record", async () => {
     const good = stored("chat-propose-remove")[0]!;
     const repaired: RawRecord[] = [];
     await runEvals({ cases: only("chat-propose-remove"), provider: createScriptedProvider({ responses: [`${MARK} {`, good] as never }), onRaw: (r) => repaired.push(r) });
@@ -39,7 +39,7 @@ describe("--debug-raw", () => {
     expect(repaired[1]!.text).toBe(good);
     const plain: RawRecord[] = [];
     await runEvals({ cases: only("chat-propose-remove"), provider: createScriptedProvider({ responses: [good] as never }), onRaw: (r) => plain.push(r) });
-    expect(plain).toEqual([]);
+    expect(plain.map((r) => [r.run, r.attempt, r.promptId, r.runOutcome, r.attemptOutcome, r.text])).toEqual([[0, 1, expect.stringMatching(/^chat@/), "passed", "valid", good]]);
   });
 
   it("works for a generate case and counts the runs from 0", async () => {
@@ -49,8 +49,8 @@ describe("--debug-raw", () => {
     const provider = createScriptedProvider({ responses: [good, `${MARK} nope`, `${MARK} nope`] as never });
     const report = await runEvals({ cases: only("crm-total-leads"), provider, repeat: 2, onRaw: (r) => records.push(r) });
     expect(report.summary.runs).toBe(2);
-    expect(records.map((r) => [r.run, r.attempt, r.promptId])).toEqual([[1, 1, "generate@77"], [1, 2, "repair@77"]]);
-    expect(records[0]!.failing).toContain("not_json");
+    expect(records.map((r) => [r.run, r.attempt, r.promptId])).toEqual([[0, 1, "generate@77"], [1, 1, "generate@77"], [1, 2, "repair@77"]]);
+    expect(records[1]!.failing).toContain("not_json");
   });
 
   it("with table selection the selection answer is its own record (attempt 0, select@3) and each attempt has its own answer", async () => {
@@ -83,6 +83,7 @@ describe("--debug-raw", () => {
     };
     const report = await runEvals({ cases: only("ent-shipments-by-carrier"), provider, onRaw: (r) => records.push(r) });
     expect(report.cases[0]!.outcome).toBe("error");
+    expect(records.every((r) => r.runOutcome === "error")).toBe(true);
     expect(records.map((r) => [r.attempt, r.promptId, r.errorCode, r.text])).toEqual([[0, "select@2", "run_failed", sel], [1, null, "run_failed", `${MARK} second`]]);
   });
 
@@ -101,7 +102,7 @@ describe("--debug-raw", () => {
     const dir2 = mkdtempSync(join(tmpdir(), "pa-raw-"));
     const r2 = await cli(["run", "--case", "chat-propose-remove", "--out", dir2, "--debug-raw"]);
     expect(r2.code).toBe(0);
-    expect(readFileSync(join(dir2, DEBUG_RAW_FILE), "utf8")).toBe(""); // the scripted answer is good: no failed run
+    expect(readFileSync(join(dir2, DEBUG_RAW_FILE), "utf8")).not.toBe(""); // every run is written, passed ones too
     expect(readFileSync(join(dir, "report.json"), "utf8")).toBe(readFileSync(join(dir2, "report.json"), "utf8"));
     expect((await cli(["run", "--help-me"])).err).toContain("--debug-raw");
   });
