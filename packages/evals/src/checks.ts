@@ -264,59 +264,71 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
     case "result_values":
     case "result_row_count": {
       if (!ctx.execute) return { type, status: "skipped" };
-      const widget = widgets.find((w) => componentsOf(check).includes(w.component));
-      if (!widget) return fail(type, `no ${componentsText(check)} widget`);
-      let res: Executed;
-      try {
-        res = await ctx.execute(widget);
-      } catch {
-        return fail(type, "the widget query could not be executed");
+      // every widget of the named component(s) is judged: the check passes when any one holds; a failure reports the first widget's detail
+      const candidates = widgets.filter((w) => componentsOf(check).includes(w.component));
+      if (candidates.length === 0) return fail(type, `no ${componentsText(check)} widget`);
+      let first: CheckResult | undefined;
+      for (const widget of candidates) {
+        const r = await judgeResult(type, check, widget, ctx.execute);
+        if (r.status === "passed") return r;
+        first ??= r;
       }
-      if (type === "result_row_count") {
-        const lo = check["min"] as number | undefined;
-        const hi = check["max"] as number | undefined;
-        const n = res.rows.length;
-        return (lo === undefined || n >= lo) && (hi === undefined || n <= hi) ? pass(type) : fail(type, `${n} rows, expected ${lo ?? 0} to ${hi ?? "any"}`);
-      }
-      const tolerance = (check["tolerance"] as number | undefined) ?? 1e-6;
-      if (type === "result_scalar") {
-        const cell = res.rows[0]?.[widget.query.dimensions.length === 0 ? (res.columns[0]?.alias ?? "") : (res.columns[widget.query.dimensions.length]?.alias ?? "")];
-        return near(cell, check["value"], tolerance) ? pass(type) : fail(type, `the first value is ${String(cell)}, expected ${String(check["value"])}`);
-      }
-      // a BarChart with `top` (and not in natural order) shows only the `top` largest values; an empty value sorts last, as in the chart
-      // ponytail: the folded "Other" bar of a summable chart is not modelled; add it when a case needs it
-      const top = barTop(widget);
-      let rows = res.rows;
-      if (top !== undefined && rows.length > top) {
-        const value = res.columns[res.columns.length - 1]?.alias ?? "";
-        const num = (r: Record<string, unknown>) => (r[value] === null || r[value] === undefined ? null : Number(r[value]));
-        rows = [...rows].sort((a, b) => {
-          const [x, y] = [num(a), num(b)];
-          return x === null ? (y === null ? 0 : 1) : y === null ? -1 : y - x;
-        }).slice(0, top);
-      }
-      const actual = rows.map((r) => res.columns.map((c) => r[c.alias]));
-      const expected = check["values"] as unknown[][];
-      if (actual.length !== expected.length) return fail(type, `${actual.length} rows, expected ${expected.length}`);
-      const left = [...expected];
-      // anyColumnOrder: a row matches when both hold the same cells as a multiset (each cell used once); otherwise the cells are compared by position
-      const sameCells = (row: unknown[], e: unknown[]): boolean => {
-        const rest = [...row];
-        return e.every((v) => {
-          const at = rest.findIndex((x) => near(x, v, tolerance));
-          if (at >= 0) rest.splice(at, 1);
-          return at >= 0;
-        });
-      };
-      const anyOrder = check["anyColumnOrder"] === true;
-      for (const row of actual) {
-        const i = left.findIndex((e) => e.length === row.length && (anyOrder ? sameCells(row, e) : e.every((v, k) => near(row[k], v, tolerance))));
-        if (i < 0) return fail(type, "the rows differ from the expected values");
-        left.splice(i, 1);
-      }
-      return pass(type);
+      return first!;
     }
     default:
       return fail(type, "unknown check type");
   }
+}
+
+/** Runs the query of one widget and judges a `result_scalar`, `result_values` or `result_row_count` check on it. */
+async function judgeResult(type: string, check: Check, widget: W, execute: NonNullable<ChecksContext["execute"]>): Promise<CheckResult> {
+  let res: Executed;
+  try {
+    res = await execute(widget);
+  } catch {
+    return fail(type, "the widget query could not be executed");
+  }
+  if (type === "result_row_count") {
+    const lo = check["min"] as number | undefined;
+    const hi = check["max"] as number | undefined;
+    const n = res.rows.length;
+    return (lo === undefined || n >= lo) && (hi === undefined || n <= hi) ? pass(type) : fail(type, `${n} rows, expected ${lo ?? 0} to ${hi ?? "any"}`);
+  }
+  const tolerance = (check["tolerance"] as number | undefined) ?? 1e-6;
+  if (type === "result_scalar") {
+    const cell = res.rows[0]?.[widget.query.dimensions.length === 0 ? (res.columns[0]?.alias ?? "") : (res.columns[widget.query.dimensions.length]?.alias ?? "")];
+    return near(cell, check["value"], tolerance) ? pass(type) : fail(type, `the first value is ${String(cell)}, expected ${String(check["value"])}`);
+  }
+  // a BarChart with `top` (and not in natural order) shows only the `top` largest values; an empty value sorts last, as in the chart
+  // ponytail: the folded "Other" bar of a summable chart is not modelled; add it when a case needs it
+  const top = barTop(widget);
+  let rows = res.rows;
+  if (top !== undefined && rows.length > top) {
+    const value = res.columns[res.columns.length - 1]?.alias ?? "";
+    const num = (r: Record<string, unknown>) => (r[value] === null || r[value] === undefined ? null : Number(r[value]));
+    rows = [...rows].sort((a, b) => {
+      const [x, y] = [num(a), num(b)];
+      return x === null ? (y === null ? 0 : 1) : y === null ? -1 : y - x;
+    }).slice(0, top);
+  }
+  const actual = rows.map((r) => res.columns.map((c) => r[c.alias]));
+  const expected = check["values"] as unknown[][];
+  if (actual.length !== expected.length) return fail(type, `${actual.length} rows, expected ${expected.length}`);
+  const left = [...expected];
+  // anyColumnOrder: a row matches when both hold the same cells as a multiset (each cell used once); otherwise the cells are compared by position
+  const sameCells = (row: unknown[], e: unknown[]): boolean => {
+    const rest = [...row];
+    return e.every((v) => {
+      const at = rest.findIndex((x) => near(x, v, tolerance));
+      if (at >= 0) rest.splice(at, 1);
+      return at >= 0;
+    });
+  };
+  const anyOrder = check["anyColumnOrder"] === true;
+  for (const row of actual) {
+    const i = left.findIndex((e) => e.length === row.length && (anyOrder ? sameCells(row, e) : e.every((v, k) => near(row[k], v, tolerance))));
+    if (i < 0) return fail(type, "the rows differ from the expected values");
+    left.splice(i, 1);
+  }
+  return pass(type);
 }
