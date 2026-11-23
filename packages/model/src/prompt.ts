@@ -2,18 +2,18 @@ import { DEFAULT_CAPABILITIES, describeCatalog } from "./catalog-description.js"
 import { ModelError } from "./errors.js";
 import type { Capabilities, ChatMessage, PromptId, SchemaInput } from "./types.js";
 
-/** The versions of prompt-diet (the shortened text, every kind and family). Every older id (generate 1 to 26, chat 1 to 24) stays in `PromptId` for traces and reports and is never built again; 11 to 14 (chat 9 to 12) are skipped (an unmerged first plan built them with another text). */
-export const promptVersions = { generate: 27, repair: 27, edit: 27, "edit-repair": 27, chat: 25, "chat-repair": 25 } as const;
+/** The versions of prompt-diet (the shortened text, every kind and family). Every older id (generate 1 to 34, chat 1 to 32; 27 to 34 and chat 25 to 32 named the texts of the first two billed runs of prompt-diet) stays in `PromptId` for traces and reports and is never built again; 11 to 14 (chat 9 to 12) are skipped (an unmerged first plan built them with another text). */
+export const promptVersions = { generate: 35, repair: 35, edit: 35, "edit-repair": 35, chat: 33, "chat-repair": 33 } as const;
 /** The versions used instead when the schema lists at least one relation the model may use (the join lines). */
-export const joinPromptVersions = { generate: 28, repair: 28, edit: 28, "edit-repair": 28, chat: 26, "chat-repair": 26 } as const;
+export const joinPromptVersions = { generate: 36, repair: 36, edit: 36, "edit-repair": 36, chat: 34, "chat-repair": 34 } as const;
 /** The versions used when the schema block carries at least one data check (row counts, unique or repeated identifiers, negative or zero values), without and with relations. */
-export const signalPromptVersions = { generate: 29, repair: 29, edit: 29, "edit-repair": 29, chat: 27, "chat-repair": 27 } as const;
-export const signalJoinPromptVersions = { generate: 30, repair: 30, edit: 30, "edit-repair": 30, chat: 28, "chat-repair": 28 } as const;
+export const signalPromptVersions = { generate: 37, repair: 37, edit: 37, "edit-repair": 37, chat: 35, "chat-repair": 35 } as const;
+export const signalJoinPromptVersions = { generate: 38, repair: 38, edit: 38, "edit-repair": 38, chat: 36, "chat-repair": 36 } as const;
 /** The versions used instead of the four above when a question is allowed (`priorClarifications` below 2): the same text with the question lines instead of the "Do not ask" line. */
-export const clarifyPromptVersions = { generate: 31, repair: 31, edit: 31, "edit-repair": 31, chat: 29, "chat-repair": 29 } as const;
-export const clarifyJoinPromptVersions = { generate: 32, repair: 32, edit: 32, "edit-repair": 32, chat: 30, "chat-repair": 30 } as const;
-export const clarifySignalPromptVersions = { generate: 33, repair: 33, edit: 33, "edit-repair": 33, chat: 31, "chat-repair": 31 } as const;
-export const clarifySignalJoinPromptVersions = { generate: 34, repair: 34, edit: 34, "edit-repair": 34, chat: 32, "chat-repair": 32 } as const;
+export const clarifyPromptVersions = { generate: 39, repair: 39, edit: 39, "edit-repair": 39, chat: 37, "chat-repair": 37 } as const;
+export const clarifyJoinPromptVersions = { generate: 40, repair: 40, edit: 40, "edit-repair": 40, chat: 38, "chat-repair": 38 } as const;
+export const clarifySignalPromptVersions = { generate: 41, repair: 41, edit: 41, "edit-repair": 41, chat: 39, "chat-repair": 39 } as const;
+export const clarifySignalJoinPromptVersions = { generate: 42, repair: 42, edit: 42, "edit-repair": 42, chat: 40, "chat-repair": 40 } as const;
 /** At most this many relations are listed in a prompt. */
 const RELATIONS_MAX = 60;
 /** A constraint name the model may be told (as `via`): letters, digits, "_", "$" and "-" only, so a name cannot carry words that read as an order. */
@@ -122,7 +122,7 @@ const JOIN_RULES = [
 ];
 
 const SIGNAL_RULES = [
-  '- A table may list "rows" ("rowsMore": true when there are more); an identifier column "unique": true or "duplicates": <n>, the rows that repeat a value of another row. To count the things a table records ("how many bookings"), count them by the column that identifies them, one named after the thing (booking_no) before a plain id, which counts rows: with "duplicates" use count_distinct and an assumption that a repeated value is counted once; with "unique" count rows.',
+  '- A table may list "rows" ("rowsMore": true when there are more); an identifier column "unique": true or "duplicates": <n>, the rows that repeat a value of another row. To count the things a table records ("how many bookings"), count them by the column that identifies them, one named after the thing (booking_no) before a plain id, which counts rows: with "duplicates" use count_distinct and an assumption that a repeated value is counted once; with "unique" count rows, not count_distinct.',
   '- A number column may list "hasNegative" or "hasZero". To sum or average a "hasNegative" column that cannot be below 0 by its meaning (a duration, age, quantity, price, amount paid, count), filter it gte 0 with an assumption that negative values are left out as placeholders or errors; one that can (a balance, profit, change, temperature) is kept whole, with an assumption that negative values are included. To average a "hasZero" column, an assumption says whether rows with 0 are included. Never leave rows out without an assumption.',
   '- Example from another domain: "how many loans?" with loan_ref "duplicates": 12 is count_distinct of loan_ref ("A loan reference that appears twice is counted once."); "average days late" with days_late "hasNegative" filters days_late gte 0 ("Negative days late are left out as placeholders.").',
 ];
@@ -151,7 +151,7 @@ function sharedRules(edit: boolean, join: boolean, sig: boolean): string[] {
     VIEW_RULE,
     ...(join ? JOIN_RULES : []),
     "",
-    `- ${edit ? "The replacement widget" : "Every widget except a Filter"} carries "assumptions": 1 to 6 sentences of at most 160 characters that a person can check: how the measure is defined, the period (say so when none is named), what is excluded; no number from the data, no instruction.`,
+    `- ${edit ? "The replacement widget" : "Every widget except a Filter"} carries "assumptions": [1 to 6 sentences of at most 160 characters] that a person can check: how the measure is defined, the period (say so when none is named), what is excluded; no number from the data, no instruction.`,
     '- A period that can be read more than one way (a month with no year, "last quarter") gets "periodReading": { "said": the person\'s words, "chose": your reading }, each at most 40 characters, such as { "said": "February", "chose": "2025" }; none when the period is named fully or not at all, and no number from the data in it.',
     '- A KpiCard and every delta column carry "polarity": "higher_is_better" or "lower_is_better" only when the request or the column name says clearly whether a rise is good or bad, else "neutral"; never pick a direction to look decisive or write it in "assumptions" (it is shown from "polarity"). Example from another domain: delivery time is lower_is_better, orders shipped higher_is_better, parcel weight neutral.',
     '- A "select" or "multiselect" Filter only on a column with at most 50 distinct values ("distinct" above 50 means more). For more, no Filter: an assumption of a widget it would control says the column has more than 50 values and that one value can be asked for in the chat, such as "No filter by book title: it has more than 50 values. Ask to show only one."',
@@ -185,7 +185,7 @@ function systemMessage(kind: Kind, allowed: boolean, capabilities: Capabilities,
       clarifyShape("user", "2 to 4") + ' Ask when the request names no measure or criterion that the schema can answer ("the best ones"); otherwise do not ask.',
       ...(kind === "repair" || kind === "edit-repair" ? [] : ASK_RULES),
       '- A request to forecast, predict or project a period that has not happened, or anything else stored rows cannot contain, gets no dashboard of past values but one clarification that says the data holds only what has happened and offers what it can show ("how many books will be borrowed next month?" offers the loans per month so far). The past, the present, or a future period used only as a filter on stored rows is answered.',
-      '- A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one clarification that says the column has more than 50 values and offers asking for one value in the chat, such as "show only Dune". With a measure or a widget too, build that under the Filter rule above: no Filter, and an assumption says the column has more than 50 values.',
+      '- A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one clarification that says the column has more than 50 values and offers asking for one value in the chat, such as "show only Dune". When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.',
       "",
     );
   } else {
@@ -227,14 +227,14 @@ function chatSystemMessage(scoped: boolean, allowed: boolean, capabilities: Capa
   if (allowed) {
     lines.push(
       '- Decide in this order: (1) doable with what the schema has: changes; (2) doable in more than one sensible way, or naming something unclear or missing with near candidates in the schema (a vague word such as "best" or "top", or a name the schema does not have): a question; (3) only a question about the dashboard, or what no data could answer (a forecast, a kind of data with no candidates at all): words.',
-      clarifyShape("person", "2 or 3") + " The chosen option comes back as the next message.",
+      clarifyShape("person", "2 or 3") + " It has no \"outcome\"; the chosen option comes back as the next message.",
       "- Ask when the request names a column, a table or a measure that the schema does not have (check <schema> first), or no measure that it can answer: a question, never words or a guess with another column, that says what is missing and offers 2 or 3 columns of the schema. Do not ask when the schema has the name or a column that plainly means it.",
       ...(repair ? [] : ASK_RULES),
       '- Example from another domain: in a library with no genre column, "show the loans by genre" is answered with { "clarification": { "question": "There is no genre column. Which one do you want?", "options": ["Language", "Branch"] } }; "show the top ones" names no measure, so it is { "clarification": { "question": "Top by which measure?", "options": ["Loans", "Late days", "Copies"] } }.',
       '- Words: { "outcome": "message", "text": <at most 400 characters> }, only for (3); say plainly what you cannot do. An answer that offers alternatives to choose from MUST be a "clarification": a message never offers them, not even as "you can split by language or branch instead", and never ends with suggestions of what to ask or try; if you would suggest, it is a clarification.',
       '- When the last turn of <history> is your question, the request answers it (an option or a few words): carry out the first request with that answer and reply with changes, with no second question about it; after the genre question, "Language" builds the loans by language.',
       "- A forecast, a prediction or anything else stored rows cannot contain gets no widget of past values: reply in words, or with one question that offers what the data can show.",
-      "- A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one question that says the column has more than 50 values and offers asking for one value in the chat. With a measure or a widget too, build that under the Filter rule above: no Filter, and an assumption says the column has more than 50 values.",
+      "- A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one question that says the column has more than 50 values and offers asking for one value in the chat. When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.",
       "",
     );
   } else {

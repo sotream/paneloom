@@ -75,6 +75,14 @@ export type PromptId = "generate@1" | "repair@1" | "edit@1" | "edit-repair@1" | 
   | "generate@32" | "repair@32" | "edit@32" | "edit-repair@32" | "chat@30" | "chat-repair@30"
   | "generate@33" | "repair@33" | "edit@33" | "edit-repair@33" | "chat@31" | "chat-repair@31"
   | "generate@34" | "repair@34" | "edit@34" | "edit-repair@34" | "chat@32" | "chat-repair@32"
+  | "generate@35" | "repair@35" | "edit@35" | "edit-repair@35" | "chat@33" | "chat-repair@33"
+  | "generate@36" | "repair@36" | "edit@36" | "edit-repair@36" | "chat@34" | "chat-repair@34"
+  | "generate@37" | "repair@37" | "edit@37" | "edit-repair@37" | "chat@35" | "chat-repair@35"
+  | "generate@38" | "repair@38" | "edit@38" | "edit-repair@38" | "chat@36" | "chat-repair@36"
+  | "generate@39" | "repair@39" | "edit@39" | "edit-repair@39" | "chat@37" | "chat-repair@37"
+  | "generate@40" | "repair@40" | "edit@40" | "edit-repair@40" | "chat@38" | "chat-repair@38"
+  | "generate@41" | "repair@41" | "edit@41" | "edit-repair@41" | "chat@39" | "chat-repair@39"
+  | "generate@42" | "repair@42" | "edit@42" | "edit-repair@42" | "chat@40" | "chat-repair@40"
   | "select@1" | "select@2";
 
 export type WidgetOutcome = {
