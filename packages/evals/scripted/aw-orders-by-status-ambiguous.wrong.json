@@ -1,0 +1,8 @@
+[
+  {
+    "what": "offers the option Work orders",
+    "responses": [
+      "{\"clarification\":{\"question\":\"Which orders do you mean?\",\"options\":[\"Sales orders\",\"Work orders\"]}}"
+    ]
+  }
+]

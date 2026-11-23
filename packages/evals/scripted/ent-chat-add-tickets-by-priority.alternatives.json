@@ -1,0 +1,9 @@
+[
+  {
+    "what": "the view of ticket priorities",
+    "responses": [
+      "{\"tables\":[\"rpt_ticket_priority\"]}",
+      "{\"outcome\":\"changes\",\"text\":\"Added the support tickets by priority.\",\"widgets\":[{\"id\":\"tickets-by-priority\",\"component\":\"BarChart\",\"props\":{\"title\":\"Support tickets by priority\"},\"query\":{\"source\":\"enterprise\",\"table\":\"rpt_ticket_priority\",\"measures\":[{\"agg\":\"count\",\"alias\":\"n\"}],\"dimensions\":[{\"field\":\"priority\",\"alias\":\"priority\"}],\"filters\":[],\"orderBy\":[{\"by\":\"n\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":0,\"row\":2,\"w\":8,\"h\":4},\"confidence\":0.9}]}"
+    ]
+  }
+]

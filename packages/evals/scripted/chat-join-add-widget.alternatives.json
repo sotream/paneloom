@@ -1,0 +1,8 @@
+[
+  {
+    "what": "asks which region",
+    "responses": [
+      "{\"clarification\":{\"question\":\"Which region do you mean?\",\"options\":[\"Market\",\"Country\"]}}"
+    ]
+  }
+]

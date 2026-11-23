@@ -1,0 +1,16 @@
+[
+  {
+    "what": "the view of web orders",
+    "responses": [
+      "{\"tables\":[\"rpt_web_order_summary\"]}",
+      "{\"version\":2,\"title\":\"Web shop orders per month\",\"widgets\":[{\"id\":\"web-orders-month\",\"component\":\"LineChart\",\"props\":{\"title\":\"Web shop orders per month\"},\"query\":{\"source\":\"enterprise\",\"table\":\"rpt_web_order_summary\",\"measures\":[{\"agg\":\"count\",\"alias\":\"n\"}],\"dimensions\":[{\"field\":\"ordered_at\",\"alias\":\"month\",\"bucket\":\"month\"}],\"filters\":[],\"orderBy\":[{\"by\":\"month\",\"dir\":\"asc\"}],\"limit\":120},\"layout\":{\"col\":0,\"row\":0,\"w\":9,\"h\":4},\"confidence\":0.9}]}"
+    ]
+  },
+  {
+    "what": "only the orders of the channel web",
+    "responses": [
+      "{\"tables\":[\"web_orders\"]}",
+      "{\"version\":2,\"title\":\"Web shop orders per month\",\"widgets\":[{\"id\":\"web-orders-month\",\"component\":\"LineChart\",\"props\":{\"title\":\"Web shop orders per month\"},\"query\":{\"source\":\"enterprise\",\"table\":\"web_orders\",\"measures\":[{\"agg\":\"count\",\"alias\":\"n\"}],\"dimensions\":[{\"field\":\"ordered_at\",\"alias\":\"month\",\"bucket\":\"month\"}],\"filters\":[{\"field\":\"channel\",\"op\":\"eq\",\"value\":\"web\"}],\"orderBy\":[{\"by\":\"month\",\"dir\":\"asc\"}],\"limit\":120},\"layout\":{\"col\":0,\"row\":0,\"w\":9,\"h\":4},\"confidence\":0.9}]}"
+    ]
+  }
+]
