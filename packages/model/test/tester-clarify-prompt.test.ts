@@ -27,6 +27,7 @@ const VIEW = '- A table of "kind" "view" is a stored query: when a view holds ev
 const TABLE = [
   '- A delta column shows the change of its field against "previous" (an alias that needs no column of its own), not the value; its alias gets no second, plain column.',
   '- A list of records (a DataTable with no measure, a dimension per column) shows a date as stored, with no "bucket": a bucket groups rows by period for counts and totals, not to show when one record happened.',
+  '- A table per person or item groups by its id and shows its name beside it, as two can share a name: cost per patient has patient_id and name.',
   '- Example from another domain: "the ten latest loans with title and date" has the dimensions title and loaned_at (no bucket), ordered by loaned_at desc, limit 10; "late days against the average late days, per branch" has one delta column (field late_days, "previous" avg_late_days) and no other column late_days.',
 ];
 const ALL = [SIZE, CHAT_SHAPE, CHAT_SIZE, ...ASK, VIEW, ...TABLE];
