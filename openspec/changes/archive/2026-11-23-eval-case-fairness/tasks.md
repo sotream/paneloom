@@ -53,7 +53,7 @@ Implementation starts only after the owner approves this change. This change is 
 
 The Engineer writes the case files, the known answers and the SQL. The tester tests the guards themselves through the functions of "Guard functions", on copies in a temporary directory, never on edits of the committed files.
 
-- [ ] 3.1 The tests:
+- [x] 3.1 The tests:
   - `anyColumnOrder`, with and without the flag;
   - `checkKnownAnswers`:
     - a planted failing alternative, a planted passing wrong answer and a removed alternative (a dead `any_of` branch) each give exactly their failure;
@@ -105,6 +105,6 @@ The Engineer writes the case files, the known answers and the SQL. The tester te
 
 ## 5. Closing (Engineer)
 
-- [ ] 5.1 Archive the change after the owner accepts the baseline, and after `real-schema-adventureworks` is archived. If 5.2 is still open then, it moves to the tasks of the prompt change that states the depth limit, and is ticked here as moved.
+- [x] 5.1 Archive the change after the owner accepts the baseline, and after `real-schema-adventureworks` is archived. If 5.2 is still open then, it moves to the tasks of the prompt change that states the depth limit, and is ticked here as moved.
 - [ ] 5.2 When a prompt change states `MAX_JOIN_DEPTH` in `JOIN_RULES`, the same change removes the allowlist entry of `aw-units-by-category-too-deep` and its `failed` acceptance, and `gap` from its rule.
-- [ ] 5.3 Remove the worktree and the branch of each merged pull request.
+- [x] 5.3 Remove the worktree and the branch of each merged pull request.
