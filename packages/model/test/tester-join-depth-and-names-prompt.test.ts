@@ -77,6 +77,13 @@ describe("the three join lines", () => {
     expect(count(t, ALIAS)).toBeGreaterThanOrEqual(1);
     expect(t).toContain('"as" (an alias) is needed');
   });
+  const IDCOL = '- Any column of a joined table, its id too, carries "table": the name of the join, also in a filter; a column of the base has none. A Filter has no joins. Leave "joins" out when there is none.';
+  const OLDCOL = 'A column of a joined table carries "table": the name of the join, in a measure, a dimension or a filter;';
+  it.each(cases)("%s / %s / %i: the column line says the id of a joined table carries its table, once, in the relation families only", (s, f, p) => {
+    const t = sys(s, f, p);
+    expect(count(t, IDCOL)).toBe(FAM[f]!.rel ? 1 : 0);
+    expect(t).not.toContain(OLDCOL);
+  });
   it("the four message families without relations are those of main (pinned hashes)", () => {
     for (const [k, v] of Object.entries(PIN)) {
       if (k.startsWith("select/")) continue;
@@ -87,15 +94,15 @@ describe("the three join lines", () => {
 });
 
 describe("ids", () => {
-  const T: [string, number, number][] = [["promptVersions", 71, 69], ["joinPromptVersions", 79, 77], ["signalPromptVersions", 73, 71], ["signalJoinPromptVersions", 80, 78],
-    ["clarifyPromptVersions", 75, 73], ["clarifyJoinPromptVersions", 81, 79], ["clarifySignalPromptVersions", 77, 75], ["clarifySignalJoinPromptVersions", 82, 80]];
+  const T: [string, number, number][] = [["promptVersions", 71, 69], ["joinPromptVersions", 83, 81], ["signalPromptVersions", 73, 71], ["signalJoinPromptVersions", 84, 82],
+    ["clarifyPromptVersions", 75, 73], ["clarifyJoinPromptVersions", 85, 83], ["clarifySignalPromptVersions", 77, 75], ["clarifySignalJoinPromptVersions", 86, 84]];
   it.each(T)("%s", (n, g, c) => expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }));
   it("selectionPromptVersions", () => expect(M.selectionPromptVersions).toEqual({ select: 3 }));
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
   it.each(Object.keys(FAM))("%s: ids with 0, 1 and 2 earlier clarifications", (f) => {
     const i = FAM[f]!.i;
-    const allowed = [75, 81, 77, 82][i]!;
-    const none = [71, 79, 73, 80][i]!;
+    const allowed = [75, 85, 77, 86][i]!;
+    const none = [71, 83, 73, 84][i]!;
     for (const p of [0, 1]) {
       const b = kinds.map((k) => build(k, f, p));
       expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${allowed - (k.startsWith("chat") ? 2 : 0)}`));
@@ -110,10 +117,10 @@ describe("ids", () => {
   });
   it("PromptId holds the old ids and the new ones (checked by the compiler)", () => {
     const ids: PromptId[] = [
-      "generate@1", "generate@72", "generate@74", "generate@76", "generate@78", "generate@79", "generate@80", "generate@81", "generate@82",
-      "repair@78", "repair@79", "repair@82", "edit@78", "edit@79", "edit@82", "edit-repair@78", "edit-repair@79", "edit-repair@82",
-      "chat@1", "chat@70", "chat@72", "chat@74", "chat@76", "chat@77", "chat@78", "chat@79", "chat@80",
-      "chat-repair@76", "chat-repair@77", "chat-repair@80", "select@1", "select@2", "select@3",
+      "generate@1", "generate@72", "generate@74", "generate@76", "generate@78", "generate@79", "generate@80", "generate@81", "generate@82", "generate@83", "generate@84", "generate@85", "generate@86",
+      "repair@78", "repair@79", "repair@82", "repair@83", "repair@86", "edit@78", "edit@79", "edit@82", "edit@83", "edit@86", "edit-repair@78", "edit-repair@79", "edit-repair@82", "edit-repair@83", "edit-repair@86",
+      "chat@1", "chat@70", "chat@72", "chat@74", "chat@76", "chat@77", "chat@78", "chat@79", "chat@80", "chat@81", "chat@82", "chat@83", "chat@84",
+      "chat-repair@76", "chat-repair@77", "chat-repair@80", "chat-repair@81", "chat-repair@84", "select@1", "select@2", "select@3",
     ];
     expect(new Set(ids).size).toBe(ids.length);
   });
@@ -122,9 +129,9 @@ describe("ids", () => {
 describe("lengths and bounds", () => {
   it("the measured lengths with a question allowed", () => {
     const f = Object.keys(FAM);
-    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9146, 10854, 10470, 12178]);
-    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12174, 13912, 13498, 15236]);
-    expect(sys("edit", "relations", 0).length).toBe(10852);
+    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9146, 10848, 10470, 12172]);
+    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12174, 13906, 13498, 15230]);
+    expect(sys("edit", "relations", 0).length).toBe(10846);
     expect(sys("chat-scoped", "plain", 0).length).toBe(11977);
   });
   it("bounds: generate relations 10 856, both 12 184, edit relations 10 854, chat relations 14 072", () => {
