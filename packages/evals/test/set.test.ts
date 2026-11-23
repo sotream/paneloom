@@ -226,7 +226,7 @@ describe("a chat case", () => {
 
 describe("filter-rule-and-case-fixes: the cases", () => {
   const runCase = async (id: string, answer: unknown) =>
-    (await runEvals({ cases: [evalCases.find((c) => c.id === id)!], provider: createScriptedProvider({ responses: [JSON.stringify(answer)] }) })).cases[0]!;
+    (await runEvals({ cases: [evalCases.find((c) => c.id === id)!], provider: createScriptedProvider({ responses: [JSON.stringify(answer), JSON.stringify(answer)] }) })).cases[0]!;
   it("hd-the-urgent-ones: a question, or a dashboard filtered on priority whose assumption says what urgent means", async () => {
     expect((await runCase("hd-the-urgent-ones", answerOf("hd-the-urgent-ones"))).outcome).toBe("passed");
     const urgent = answerOf("hd-ticket-count");

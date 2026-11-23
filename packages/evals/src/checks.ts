@@ -1,7 +1,13 @@
 import type { Dashboard } from "@paneloom/catalog";
 import type { Check } from "./cases.js";
 
-export type CheckResult = { type: string; status: "passed" | "failed" | "skipped"; detail?: string };
+export type CheckResult = {
+  type: string; status: "passed" | "failed" | "skipped"; detail?: string;
+  /** any_of, passed or skipped: the 1-based alternative that held. */
+  alternative?: number;
+  /** any_of, failed: the first failed check of each alternative, in order. */
+  alternatives?: { type: string; detail?: string }[];
+};
 export type EvalOutcome = {
   status: "ok" | "partial" | "clarification" | "failed";
   dashboard?: Dashboard;
@@ -125,13 +131,15 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
       // (it is skipped when that alternative only holds because its result checks were skipped: no database)
       const alts = Array.isArray(check["of"]) ? (check["of"] as Check[][]) : [];
       const failed: string[] = [];
-      for (const alt of alts) {
+      const alternatives: { type: string; detail?: string }[] = [];
+      for (const [k, alt] of alts.entries()) {
         const rs = await Promise.all(alt.map((c) => evaluateCheck(c, o, ctx)));
         const bad = rs.find((r) => r.status === "failed");
-        if (!bad) return rs.some((r) => r.status === "skipped") ? { type, status: "skipped" } : pass(type);
+        if (!bad) return rs.some((r) => r.status === "skipped") ? { type, status: "skipped", alternative: k + 1 } : { ...pass(type), alternative: k + 1 };
         failed.push(`${bad.type}: ${bad.detail ?? ""}`);
+        alternatives.push({ type: bad.type, ...(bad.detail === undefined ? {} : { detail: bad.detail }) });
       }
-      return fail(type, `no alternative holds (${failed.join("; ")})`);
+      return { ...fail(type, `no alternative holds (${failed.join("; ")})`), alternatives };
     }
     case "added_groups_by": {
       if (!o.chat) return fail(type, "the result is not a chat turn");
