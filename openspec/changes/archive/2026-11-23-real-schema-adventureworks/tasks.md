@@ -58,7 +58,7 @@ Implementation starts only after the owner approves this change.
 
 ## 5. Tester (black-box, from the specs only)
 
-- [ ] 5.1 From `eval-harness` "Three schema tiers", "The AdventureWorks dataset" and "Cases on a real schema":
+- [x] 5.1 From `eval-harness` "Three schema tiers", "The AdventureWorks dataset" and "Cases on a real schema":
   - the tier and `byTier.real`, and `compare` on an older report;
   - `--dataset adventureworks` offline;
   - `loadSeed` check-only on an empty sandbox (`seed_not_loaded`);
@@ -102,5 +102,5 @@ Implementation starts only after the owner approves this change.
 
 ## 7. Closing (Engineer)
 
-- [ ] 7.1 Archive the change after the owner accepts the measurement; the prompt-diet change and this one rebase "Three schema tiers" on whichever is archived first
-- [ ] 7.2 Remove the worktree and the branch of each merged pull request
+- [x] 7.1 Archive the change after the owner accepts the measurement; the prompt-diet change and this one rebase "Three schema tiers" on whichever is archived first
+- [x] 7.2 Remove the worktree and the branch of each merged pull request
