@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
+import { MAX_JOIN_DEPTH } from "@paneloom/catalog";
 import { buildPrompt, chatTurn, createScriptedProvider, editWidget, generateDashboard, joinPromptVersions, promptLimits, type BuildPromptInput, type SchemaInput } from "../src/index.js";
 import { EXAMPLE_DASHBOARD as D, SCHEMA as CRM, clone } from "./helpers.js";
 import { CHAT_NULLS_PLAIN, JOIN_LINES } from "./prompt-lines.js";
@@ -181,8 +182,8 @@ const relationsOf = (b: ReturnType<typeof buildPrompt>): unknown => (JSON.parse(
 describe("ids", () => {
   it("the six kinds on a schema with one relation", () => {
     const ids = Object.keys(KINDS).map((k) => withKind(k, ONE).id);
-    expect(ids).toEqual(["generate@76", "repair@76", "edit@76", "edit-repair@76", "chat@74", "chat@74", "chat-repair@74"]);
-    expect(joinPromptVersions).toEqual({ generate: 72, repair: 72, edit: 72, "edit-repair": 72, chat: 70, "chat-repair": 70 });
+    expect(ids).toEqual(["generate@81", "repair@81", "edit@81", "edit-repair@81", "chat@79", "chat@79", "chat-repair@79"]);
+    expect(joinPromptVersions).toEqual({ generate: 79, repair: 79, edit: 79, "edit-repair": 79, chat: 77, "chat-repair": 77 });
     expect(Object.keys(KINDS).map((k) => withKind(k, ONE).messages.map((m) => m.role).join(","))).toEqual([
       "system,user", "system,user,assistant,user", "system,user", "system,user,assistant,user", "system,user", "system,user", "system,user,assistant,user",
     ]);
@@ -331,24 +332,29 @@ describe("the join rules", () => {
   });
   it("say what the delta says, and name no database", () => {
     const text = sys("generate");
-    for (const part of ["relations", "never write a join condition", "the \"many\" side", "many-to-many", "copied from it", '"as" (lowercase letters, digits and "_", starting with a letter) is needed', "carries \"table\"", "A Filter has no joins", "at most 4"]) expect(text, part).toContain(part);
+    for (const part of ["relations", "never write a join condition", "the \"many\" side", "many-to-many", "copied from it", '"as" (an alias) is needed', "carries \"table\"", "A Filter has no joins", "at most 4"]) expect(text, part).toContain(part);
     for (const db of ["postgres", "mysql", "mariadb", "sql", "sqlite", "oracle", "dialect"]) expect(text.toLowerCase(), db).not.toContain(db);
   });
   it("the chain rule and its example are in every join prompt, once, between the base rule and the via rule", () => {
     for (const k of Object.keys(KINDS)) {
       const text = sys(k);
-      for (const part of ["through a table already joined (a chain)", "in any order", "still one query", "loans by book genre joins copies, then books"]) expect(count(text, part), `${k}: ${part}`).toBe(1);
-      expect(text.indexOf("(a chain)"), k).toBeGreaterThan(text.indexOf("the \"many\" side"));
-      expect(text.indexOf("(a chain)"), k).toBeLessThan(text.indexOf('- Write "via" only'));
+      for (const part of ["through a table already joined (a chain of at most 3 joins from the base) to a table it holds a key to", "in any order", "still one query", "loans by book genre joins copies, then books"]) expect(count(text, part), `${k}: ${part}`).toBe(1);
+      expect(text.indexOf("(a chain of at most 3 joins from the base)"), k).toBeGreaterThan(text.indexOf("the \"many\" side"));
+      expect(text.indexOf("(a chain of at most 3 joins from the base)"), k).toBeLessThan(text.indexOf('- Write "via" only'));
     }
   });
-  it("the ids of the join prompts are the 76 and 74 ones with a question allowed, and the earlier join ids are gone", () => {
+  it("the chain line's number is MAX_JOIN_DEPTH of @paneloom/catalog", () => {
+    for (const k of Object.keys(KINDS)) {
+      expect(sys(k), k).toContain(`(a chain of at most ${MAX_JOIN_DEPTH} joins from the base) to a table it holds a key to;`);
+    }
+  });
+  it("the ids of the join prompts are the 81 and 79 ones with a question allowed, and the earlier join ids are gone", () => {
     for (const k of Object.keys(KINDS)) {
       const b = withKind(k, ONE);
-      expect(b.id, k).toMatch(k.startsWith("chat") ? /^chat(-repair)?@74$/ : /@76$/);
+      expect(b.id, k).toMatch(k.startsWith("chat") ? /^chat(-repair)?@79$/ : /@81$/);
       expect(everything(b), k).not.toMatch(/(generate|repair|edit|edit-repair)@7|chat(-repair)?@5/);
     }
-    expect(Object.values(joinPromptVersions)).toEqual([72, 72, 72, 72, 70, 70]);
+    expect(Object.values(joinPromptVersions)).toEqual([79, 79, 79, 79, 77, 77]);
   });
   it("the chat prompts add the nulls line, the others do not", () => {
     for (const k of ["chat", "chat-scoped", "chat-repair"]) expect(sys(k)).toContain('- Never write "bucket": null, "table": null or "joins": []: leave the key out.');
@@ -380,7 +386,7 @@ describe("the repair issues of the validator", () => {
     const b = withKind("repair", SHOP, { previousOutput: JSON.stringify(w), issues: [issue] });
     expect(b.messages[3]!.content).toContain("orders_billing_fk");
     expect(b.messages[3]!.content).toContain("orders_shipping_fk");
-    expect(b.id).toBe("repair@76");
+    expect(b.id).toBe("repair@81");
   });
   it("join_fan_out names the table to start from", async () => {
     const { validateDashboard } = await import("@paneloom/catalog");

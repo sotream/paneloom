@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Join depth and names (`join-depth-and-names`)
+
+- **Changed:** the join lines of the relation families state the depth limit (a chain of at most 3 joins from the base), say that the "one" side is joined even when it is the base table (members per referrer), and call `as` an alias; new prompt ids `generate@79` to `@82` and `chat@77` to `@80` (`docs/model.md`, "Prompt versions"); the four others are unchanged.
+- **Changed:** the table selection prompt says once that every name is checked against the catalog and that the answer is given once (`select@3`).
+- **Changed:** `aw-units-by-category-too-deep` no longer accepts `failed`; two wrong answers (the four-hop join, and a manager grouped by id with no join) must fail.
+
 ### Eval report honesty (`eval-report-honesty`)
 
 - **Changed:** a provider failure in the eval runner (429, timeout, unreachable, ...) is an `error` run, not a model miss: `erroredRuns`, `errorCodes`, and `, <n> errored` on the `Pass rate:` line; `issueCodes` counts misses only.

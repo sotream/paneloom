@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { promptLimits, type ChatRequest } from "@paneloom/model";
+import { promptLimits, selectionPromptVersions, type ChatRequest } from "@paneloom/model";
 import { evalCases, runEvals, scriptedProviderForCase, tierOf } from "../src/index.js";
 
 /** sha256 (first 16 hex digits) of the scripted files of the 89 cases of the simple tier, recorded from main before table selection. They must never change. */
@@ -108,7 +108,7 @@ describe("the simple tier is unchanged by table selection", () => {
   it("the offline run passes them with no select@2 and no selection in any case", async () => {
     const r = await runEvals({ cases: simple, provider: scriptedProviderForCase });
     expect(r.summary).toMatchObject({ total: 89, passed: 89 });
-    expect(r.promptVersions).not.toContain("select@2");
+    expect(r.promptVersions).not.toContain(`select@${selectionPromptVersions.select}`);
     for (const c of r.cases) expect(c, c.id).not.toHaveProperty("selection");
     expect(r.summary.byTier).toEqual({ simple: { total: 89, passed: 89 }, medium: { total: 0, passed: 0 }, heavy: { total: 0, passed: 0 }, real: { total: 0, passed: 0 } });
   });

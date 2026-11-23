@@ -40,13 +40,13 @@ const hash = (v: unknown): string => createHash("sha256").update(JSON.stringify(
 describe("the version tables", () => {
   it("are those of prompt-builder", () => {
     expect(promptVersions).toEqual({ generate: 71, repair: 71, edit: 71, "edit-repair": 71, chat: 69, "chat-repair": 69 });
-    expect(joinPromptVersions).toEqual({ generate: 72, repair: 72, edit: 72, "edit-repair": 72, chat: 70, "chat-repair": 70 });
+    expect(joinPromptVersions).toEqual({ generate: 79, repair: 79, edit: 79, "edit-repair": 79, chat: 77, "chat-repair": 77 });
     expect(signalPromptVersions).toEqual({ generate: 73, repair: 73, edit: 73, "edit-repair": 73, chat: 71, "chat-repair": 71 });
-    expect(signalJoinPromptVersions).toEqual({ generate: 74, repair: 74, edit: 74, "edit-repair": 74, chat: 72, "chat-repair": 72 });
+    expect(signalJoinPromptVersions).toEqual({ generate: 80, repair: 80, edit: 80, "edit-repair": 80, chat: 78, "chat-repair": 78 });
     expect(clarifyPromptVersions).toEqual({ generate: 75, repair: 75, edit: 75, "edit-repair": 75, chat: 73, "chat-repair": 73 });
-    expect(clarifyJoinPromptVersions).toEqual({ generate: 76, repair: 76, edit: 76, "edit-repair": 76, chat: 74, "chat-repair": 74 });
+    expect(clarifyJoinPromptVersions).toEqual({ generate: 81, repair: 81, edit: 81, "edit-repair": 81, chat: 79, "chat-repair": 79 });
     expect(clarifySignalPromptVersions).toEqual({ generate: 77, repair: 77, edit: 77, "edit-repair": 77, chat: 75, "chat-repair": 75 });
-    expect(clarifySignalJoinPromptVersions).toEqual({ generate: 78, repair: 78, edit: 78, "edit-repair": 78, chat: 76, "chat-repair": 76 });
+    expect(clarifySignalJoinPromptVersions).toEqual({ generate: 82, repair: 82, edit: 82, "edit-repair": 82, chat: 80, "chat-repair": 80 });
   });
   it("skip 11 to 14 (chat 9 to 12)", () => {
     for (const [, , a, b] of FAMILIES)
@@ -114,11 +114,11 @@ describe("the lines", () => {
     expect(c("q", ["o".repeat(81), "b"])).toMatchObject({ ok: false, error: { code: "invalid_clarification" } });
   });
 
-  it("the selection prompt is unchanged, the catalog text is the one of catalog-top-when-asked", () => {
-    // select@2 recorded from main at a5dc93eb (selection-answer-fixes); the catalog text recorded from catalog-top-when-asked
+  it("the selection prompt is select@3 (one line more), the catalog text is the one of catalog-top-when-asked", () => {
+    // select@3 (join-depth-and-names; select@2 recorded from main at a5dc93eb); the catalog text recorded from catalog-top-when-asked
     const sel = buildSelectionPrompt({ request: "Leads per stage", schema: { tables: T, relations: REL }, source: "crm" });
-    expect(sel.id).toBe("select@2");
-    expect(hash(sel.messages)).toBe("f9fdb6a43fec015e");
+    expect(sel.id).toBe("select@3");
+    expect(hash(sel.messages)).toBe("279a5fae4aa76b6d");
     expect(hash(describeCatalog())).toBe("e3d017a91858ddb7");
   });
 

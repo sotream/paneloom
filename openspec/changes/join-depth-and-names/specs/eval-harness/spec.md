@@ -232,3 +232,29 @@ An allowlist SHALL silence a finding of one lint for one case, each entry with a
 
 - **WHEN** an allowlist entry names a lint that finds nothing in its case
 - **THEN** the lints fail and name the entry
+
+### Requirement: The raw answers of a run with table selection
+
+When table selection ran, `--debug-raw` (the runner's `onRaw`) SHALL write the selection call as its own record before the attempts: `attempt` 0, `promptId` `select@3`, `attemptOutcome` the selection outcome, `text` its answer. Attempt `n` SHALL carry the answer of the `n`-th call after it. A run without selection starts at `attempt` 1. Calls are recorded in the order they start, so a call that never answers holds its place with `null`. Which runs are written: "--debug-raw writes every call of every run".
+
+#### Scenario: Selection outcomes
+
+- **WHEN** the selection outcome is `tables`, `clarification`, `invalid`, `empty`, `timeout` or `provider_error`
+- **THEN** that is the `attemptOutcome` of record 0
+
+#### Scenario: A run that fails as a whole
+
+- **WHEN** a run of the `medium` or `heavy` tier, where selection always runs, fails as a whole (`run_failed`, no trace)
+- **THEN** its first call is still written as `attempt` 0 with `select@3`
+
+#### Scenario: No shift
+
+- **GIVEN** `ent-shipments-by-carrier` with the answers selection, an answer that does not parse, then a valid dashboard
+- **WHEN** it runs with `onRaw`
+- **THEN** the records are `[0, "select@3", "tables", <selection>]`, `[1, generate, "parse_error", <bad answer>]` and `[2, repair, "valid", <dashboard>]`
+
+#### Scenario: A selection timeout, then an answer
+
+- **GIVEN** `ent-fallback-timeout` with its scripted answers (the selection call never answers)
+- **WHEN** it runs with `onRaw`
+- **THEN** the records are `[0, "select@3", "timeout", null]` and `[1, generate, "valid", <dashboard>]`, with `runOutcome` `"passed"`

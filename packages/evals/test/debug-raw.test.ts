@@ -53,20 +53,20 @@ describe("--debug-raw", () => {
     expect(records[1]!.failing).toContain("not_json");
   });
 
-  it("with table selection the selection answer is its own record (attempt 0, select@2) and each attempt has its own answer", async () => {
+  it("with table selection the selection answer is its own record (attempt 0, select@3) and each attempt has its own answer", async () => {
     const [sel, good] = stored("ent-shipments-by-carrier") as [string, string];
     const records: RawRecord[] = [];
     const bad = `${MARK} nope`;
     const report = await runEvals({ cases: only("ent-shipments-by-carrier"), provider: createScriptedProvider({ responses: [sel, bad, good] as never }), onRaw: (r) => records.push(r) });
     expect(report.summary.passed).toBe(1);
     expect(records.map((r) => [r.attempt, r.promptId, r.attemptOutcome, r.text])).toEqual([
-      [0, "select@2", "tables", sel],
+      [0, "select@3", "tables", sel],
       [1, expect.stringMatching(/^generate@/), "parse_error", bad],
       [2, expect.stringMatching(/^repair@/), "valid", good],
     ]);
   });
 
-  it("a run that throws after the selection still writes the selection as attempt 0", async () => {
+  it("a medium-tier run that fails as a whole still writes the selection as attempt 0 with select@3", async () => {
     const [sel] = stored("ent-shipments-by-carrier") as [string];
     const records: RawRecord[] = [];
     const base = createScriptedProvider({ responses: [sel, "{}"] as never });
@@ -84,7 +84,7 @@ describe("--debug-raw", () => {
     const report = await runEvals({ cases: only("ent-shipments-by-carrier"), provider, onRaw: (r) => records.push(r) });
     expect(report.cases[0]!.outcome).toBe("error");
     expect(records.every((r) => r.runOutcome === "error")).toBe(true);
-    expect(records.map((r) => [r.attempt, r.promptId, r.errorCode, r.text])).toEqual([[0, "select@2", "run_failed", sel], [1, null, "run_failed", `${MARK} second`]]);
+    expect(records.map((r) => [r.attempt, r.promptId, r.errorCode, r.text])).toEqual([[0, "select@3", "run_failed", sel], [1, null, "run_failed", `${MARK} second`]]);
   });
 
   it("the provider given is called once per call, with or without onRaw", async () => {
