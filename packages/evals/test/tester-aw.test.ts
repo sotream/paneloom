@@ -31,7 +31,7 @@ describe("tier and byTier.real", () => {
   it("An older report: compare reads missing byTier, and byTier without real, as real 0 of 0 and does not fail", async () => {
     const r = await run(aw.slice(0, 2));
     const clone = () => JSON.parse(JSON.stringify(r)) as Rep & { summary: { byTier?: Record<string, unknown> } };
-    const noTier = clone(); delete noTier.summary.byTier;
+    const noTier = clone(); delete (noTier.summary as { byTier?: unknown }).byTier;
     const noReal = clone(); delete (noReal.summary.byTier as Record<string, unknown>).real;
     for (const old of [noTier, noReal]) {
       expect(() => compareReports(old as never, r as never)).not.toThrow();
