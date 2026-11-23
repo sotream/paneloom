@@ -115,7 +115,7 @@ export const LINES = {
   ],
   [
    "Q",
-   "- If the answer needs a choice from the user, reply instead with { \"clarification\": { \"question\": <at most 200 characters>, \"options\": [<2 to 4 strings of at most 80 characters, each one choice in a few words that does not explain it>] } }. Ask when the request names no measure or criterion that the schema can answer (\"the best ones\"); otherwise do not ask."
+   "- If the answer cannot be given without a choice from the user, reply instead with { \"clarification\": { \"question\": <at most 200 characters>, \"options\": [<2 to 4 strings of at most 80 characters, each one choice in a few words that does not explain it>] } }. Ask when the request names no measure or criterion that the schema can answer (for example \"the best ones\" without saying best by what); otherwise do not ask."
   ],
   [
    "A",
@@ -135,7 +135,7 @@ export const LINES = {
   ],
   [
    "Q",
-   "- A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one clarification that says the column has more than 50 values and offers asking for one value in the chat, such as \"show only Dune\". When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values."
+   "- When the request asks for nothing but a filter on a column with more than 50 distinct values (no measure and no other widget), reply with one clarification that says the column has more than 50 values and offers asking for one value in a chat message, such as \"show only Dune\". When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values."
   ],
   [
    "",

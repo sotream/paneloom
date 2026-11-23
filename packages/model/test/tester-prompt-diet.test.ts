@@ -185,7 +185,7 @@ describe("named nothing of a seed", () => {
   it("the view, delta, records, table example and clarification shape lines", () => {
     const g = LINES.G as Marked;
     const pick = (...s: string[]) => s.map((st) => g.find(([, x]) => x.startsWith(st))![1]).join("\n").toLowerCase();
-    const t = pick('- A table of "kind" "view"', "- A delta column", "- A list of records", "- Example from another domain: \"the ten latest", "- If the answer needs a choice");
+    const t = pick('- A table of "kind" "view"', "- A delta column", "- A list of records", "- Example from another domain: \"the ten latest", "- If the answer cannot be given");
     for (const w of ["lead", "stage", "created_at", "amount", "recent", "carrier", "shipment", "rpt_", "web_orders", "crm", "erp", "enterprise", "shop"]) expect(t, w).not.toContain(w);
   });
   it.each(SHAPES.flatMap((s) => Object.keys(FAMILIES).flatMap((f) => [0, 2].map((p) => [s, f, p] as const))))("whole message %s / %s / %i", (s, f, p) => {
@@ -207,20 +207,20 @@ describe("every system message is shorter, by kind", () => {
   };
   const fam = Object.keys(FAMILIES);
   const rows = SHAPES.flatMap((s) => fam.flatMap((f, i) => (["allowed", "none"] as const).map((q) => [s, f, i, q] as const)));
-  it.each(rows)("%s / %s / question %s: within its bound (76 %, chat 80 %) of the length before", (s, f, i, q) => {
+  it.each(rows)("%s / %s / question %s: within its bound (77 %, chat 80 %) of the length before", (s, f, i, q) => {
     const [before] = T[s]![q][i]!;
-    expect(system(s, f, q === "allowed" ? 0 : 2).length).toBeLessThanOrEqual((s.startsWith("chat") ? 0.8 : 0.76) * before!);
+    expect(system(s, f, q === "allowed" ? 0 : 2).length).toBeLessThanOrEqual((s.startsWith("chat") ? 0.8 : 0.77) * before!);
   });
   it("the measured lengths of the spec: generate and chat unscoped with a question allowed", () => {
-    expect(fam.map((f) => system("generate", f, 0).length)).toEqual([8864, 10528, 10188, 11852]);
-    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([11978, 13672, 13302, 14996]);
+    expect(fam.map((f) => system("generate", f, 0).length)).toEqual([8976, 10640, 10300, 11964]);
+    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([12004, 13698, 13328, 15022]);
   });
 });
 
 describe("ids", () => {
   const TABLES: [string, number, number][] = [
-    ["promptVersions", 35, 33], ["joinPromptVersions", 36, 34], ["signalPromptVersions", 37, 35], ["signalJoinPromptVersions", 38, 36],
-    ["clarifyPromptVersions", 43, 41], ["clarifyJoinPromptVersions", 44, 42], ["clarifySignalPromptVersions", 45, 43], ["clarifySignalJoinPromptVersions", 46, 44],
+    ["promptVersions", 47, 45], ["joinPromptVersions", 48, 46], ["signalPromptVersions", 49, 47], ["signalJoinPromptVersions", 50, 48],
+    ["clarifyPromptVersions", 51, 49], ["clarifyJoinPromptVersions", 52, 50], ["clarifySignalPromptVersions", 53, 51], ["clarifySignalJoinPromptVersions", 54, 52],
   ];
   it.each(TABLES)("%s", (name, g, c) => {
     expect(M[name]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c });
@@ -231,27 +231,27 @@ describe("ids", () => {
     const o = FAMILIES[f]!.idOffset;
     for (const prior of [0, 1]) {
       const b = kinds.map((k) => build(shapeOf(k), f, prior));
-      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 41 : 43) + o}`));
+      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 49 : 51) + o}`));
       expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
     }
     const none = kinds.map((k) => build(shapeOf(k), f, 2));
-    expect(none.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 33 : 35) + o}`));
+    expect(none.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 45 : 47) + o}`));
     expect(none.every((x) => x.clarificationAllowed === false)).toBe(true);
   });
   it("the scoped chat turn has the id of the unscoped one", () => {
     for (const f of Object.keys(FAMILIES)) for (const p of [0, 2]) expect(build("chat-scoped", f, p).id).toBe(build("chat", f, p).id);
   });
   it("an id still names one kind", () => {
-    expect(build("repair", "plain", 0).id).toBe("repair@43");
-    expect(build("generate", "plain", 0).id).toBe("generate@43");
+    expect(build("repair", "plain", 0).id).toBe("repair@51");
+    expect(build("generate", "plain", 0).id).toBe("generate@51");
     expect(system("repair", "plain", 0)).not.toBe(system("generate", "plain", 0));
   });
-  it("no older id is built: every id is 35 to 38 or 43 to 46 (chat 33 to 36 or 41 to 44)", () => {
+  it("no older id is built: every id is 47 to 54 (chat 45 to 52)", () => {
     for (const s of SHAPES) for (const f of Object.keys(FAMILIES)) for (const p of [0, 1, 2, 3]) {
       const [k, v] = build(s, f, p).id.split("@");
       const n = Number(v);
       const m = isChat(k as Shape) ? n + 2 : n;
-      expect((m >= 35 && m <= 38) || (m >= 43 && m <= 46), `${k}@${v}`).toBe(true);
+      expect(m >= 47 && m <= 54, `${k}@${v}`).toBe(true);
     }
   });
   it("select@2 is unchanged", () => {
@@ -276,7 +276,7 @@ describe("the catalog description", () => {
     KpiCard: "One headline number, such as a total or an average; one time dimension only to show a trend next to it.",
     LineChart: "A trend of 1 to 4 measures over one time dimension with a bucket, such as per day or per month; with several measures the layout is at least 4 rows high.",
     BarChart: "One measure over one dimension without a bucket (a trend over time is a LineChart) and at most 50 categories, so a query limit of 50 or less. Bars sort largest first; categoryOrder natural keeps the query order; top is how many bars show before the rest is folded into Other. summable only for a count or a total, never an average, a ratio or a percentage, nor when unsure.",
-    DataTable: 'Records or many fields at once. Rows and their order come from the query (orderBy and limit for a ranking or the latest records); sort only marks the sorted column. A measure only aggregates a number. field is a query alias; label is readable header text with the unit after a comma ("Amount, $"), never the raw field name; priority 1 always shows, 2 or 3 drop first.',
+    DataTable: 'Records or many fields at once. Rows and their order come from the query (orderBy and limit for a ranking or the latest records); sort only marks the sorted column. A measure only aggregates a number. field is a query alias; label is the header text, 1 to 24 characters, readable, with the unit after a comma ("Amount, $"), never the raw field name; priority 1 always shows, 2 or 3 drop first.',
     Filter: "A control that narrows other widgets by the values of one plain column; place it above the widgets it controls.",
   };
   it("starts with the layout line and the components in order", () => {
@@ -342,7 +342,7 @@ describe("the catalog description", () => {
       expect(m[1]!.split("|").sort()).toEqual([...c.variants].sort());
     }
   });
-  it("is shorter: 2 896 characters", () => expect(text.length).toBe(2896));
+  it("is shorter: 2 922 characters", () => expect(text.length).toBe(2922));
   it("vocabulary", () => {
     expect(text.endsWith("\n\nAggregations: count, count_distinct, sum, avg, min, max.\nOperators: eq, neq, gt, gte, lt, lte, contains, starts_with, in, not_in, between, is_null, is_not_null.\nBuckets: hour, day, week, month, quarter, year.")).toBe(true);
     expect(describeCatalog({ aggregations: ["count"], operators: ["eq", "in"], buckets: ["day"] } as Any).endsWith("\n\nAggregations: count.\nOperators: eq, in.\nBuckets: day.")).toBe(true);

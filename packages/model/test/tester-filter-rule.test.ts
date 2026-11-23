@@ -11,7 +11,7 @@ type Any = any;
 const M = model as Any;
 
 const GEN =
-  '- A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one clarification that says the column has more than 50 values and offers asking for one value in the chat, such as "show only Dune". When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.';
+  '- When the request asks for nothing but a filter on a column with more than 50 distinct values (no measure and no other widget), reply with one clarification that says the column has more than 50 values and offers asking for one value in a chat message, such as "show only Dune". When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.';
 const CHAT =
   "- A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one question that says the column has more than 50 values and offers asking for one value in the chat. When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.";
 
@@ -40,8 +40,8 @@ const lineFor = (k: string) => (isChat(k) ? CHAT : GEN);
 
 describe("version tables", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 35, 33], ["joinPromptVersions", 36, 34], ["signalPromptVersions", 37, 35], ["signalJoinPromptVersions", 38, 36],
-    ["clarifyPromptVersions", 43, 41], ["clarifyJoinPromptVersions", 44, 42], ["clarifySignalPromptVersions", 45, 43], ["clarifySignalJoinPromptVersions", 46, 44],
+    ["promptVersions", 47, 45], ["joinPromptVersions", 48, 46], ["signalPromptVersions", 49, 47], ["signalJoinPromptVersions", 50, 48],
+    ["clarifyPromptVersions", 51, 49], ["clarifyJoinPromptVersions", 52, 50], ["clarifySignalPromptVersions", 53, 51], ["clarifySignalJoinPromptVersions", 54, 52],
   ];
   it.each(T)("%s", (name, g, c) => {
     expect(M[name]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c });
@@ -49,14 +49,14 @@ describe("version tables", () => {
 });
 
 describe("ids", () => {
-  it.each(FAMILIES)("%s: question allowed gives @43..46 (chat 41..44)", (_n, schema, fam) => {
+  it.each(FAMILIES)("%s: question allowed gives @51..54 (chat 49..52)", (_n, schema, fam) => {
     const b = kinds.map((k) => build(k, schema, 0));
-    expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(isChat(k) ? 41 : 43) + fam}`));
+    expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(isChat(k) ? 49 : 51) + fam}`));
     expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
   });
-  it.each(FAMILIES)("%s: no question allowed gives @35..38 (chat 33..36)", (_n, schema, fam) => {
+  it.each(FAMILIES)("%s: no question allowed gives @47..50 (chat 45..48)", (_n, schema, fam) => {
     const b = kinds.map((k) => build(k, schema, 2));
-    expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(isChat(k) ? 33 : 35) + fam}`));
+    expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(isChat(k) ? 45 : 47) + fam}`));
     expect(b.every((x) => x.clarificationAllowed === false)).toBe(true);
   });
 });
