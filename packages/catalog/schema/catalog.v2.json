@@ -156,7 +156,7 @@
     },
     {
       "name": "BarChart",
-      "usage": "One measure over one dimension without a bucket (a trend over time is a LineChart) and at most 50 categories, so a query limit of 50 or less. Bars sort largest first; categoryOrder natural keeps the query order; top is how many bars show before the rest is folded into Other. summable only for a count or a total, never an average, a ratio or a percentage, nor when unsure.",
+      "usage": "One measure over one dimension without a bucket (a trend over time is a LineChart) and at most 50 categories, so a query limit of 50 or less. Bars sort largest first; categoryOrder natural keeps the query order; top, set only when the request names how many, is how many bars show before Other. summable only for a count or a total, never an average, a ratio or a percentage, nor when unsure.",
       "variants": [
         "default"
       ],

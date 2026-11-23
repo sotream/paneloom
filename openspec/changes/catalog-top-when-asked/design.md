@@ -73,7 +73,7 @@ The tightest margins:
 
 `describeCatalog()` goes from 2 922 to 2 941 characters.
 
-On the schema budget: the tightest `simple` case had 4 456 characters to spare after `prompt-diet`, so it has about 4 437 now (at least 4 400). The largest `shop` chat prompt is about 20 063 characters (at most 20 100). The engineer measures both offline and pastes the numbers into the pull request.
+On the schema budget: the tightest `simple` case had 4 456 characters to spare after `prompt-diet`, so it has 4 411 now (measured offline on `chat-join-replace-selected`; at least 4 400). The largest `shop` chat prompt is 20 089 characters (`chat-join-replace-selected`; at most 20 100).
 
 ### 4. Measurement: the eval-case-fairness baseline
 

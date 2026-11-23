@@ -2,18 +2,18 @@ import { DEFAULT_CAPABILITIES, describeCatalog } from "./catalog-description.js"
 import { ModelError } from "./errors.js";
 import type { Capabilities, ChatMessage, PromptId, SchemaInput } from "./types.js";
 
-/** The versions of prompt-diet (the shortened text, every kind and family). Every older id (generate 1 to 46, chat 1 to 44; 27 to 46 and chat 25 to 44 named texts measured in the billed runs of prompt-diet before the final wording) stays in `PromptId` for traces and reports and is never built again; 11 to 14 (chat 9 to 12) are skipped (an unmerged first plan built them with another text). */
-export const promptVersions = { generate: 47, repair: 47, edit: 47, "edit-repair": 47, chat: 45, "chat-repair": 45 } as const;
+/** The versions of catalog-top-when-asked (the shortened text with the top rule, every kind and family). generate 47 to 54 and chat 45 to 52 (prompt-diet) are no longer built. Every older id (generate 1 to 46, chat 1 to 44; 27 to 46 and chat 25 to 44 named texts measured in the billed runs of prompt-diet before the final wording) stays in `PromptId` for traces and reports and is never built again; 11 to 14 (chat 9 to 12) are skipped (an unmerged first plan built them with another text). */
+export const promptVersions = { generate: 55, repair: 55, edit: 55, "edit-repair": 55, chat: 53, "chat-repair": 53 } as const;
 /** The versions used instead when the schema lists at least one relation the model may use (the join lines). */
-export const joinPromptVersions = { generate: 48, repair: 48, edit: 48, "edit-repair": 48, chat: 46, "chat-repair": 46 } as const;
+export const joinPromptVersions = { generate: 56, repair: 56, edit: 56, "edit-repair": 56, chat: 54, "chat-repair": 54 } as const;
 /** The versions used when the schema block carries at least one data check (row counts, unique or repeated identifiers, negative or zero values), without and with relations. */
-export const signalPromptVersions = { generate: 49, repair: 49, edit: 49, "edit-repair": 49, chat: 47, "chat-repair": 47 } as const;
-export const signalJoinPromptVersions = { generate: 50, repair: 50, edit: 50, "edit-repair": 50, chat: 48, "chat-repair": 48 } as const;
+export const signalPromptVersions = { generate: 57, repair: 57, edit: 57, "edit-repair": 57, chat: 55, "chat-repair": 55 } as const;
+export const signalJoinPromptVersions = { generate: 58, repair: 58, edit: 58, "edit-repair": 58, chat: 56, "chat-repair": 56 } as const;
 /** The versions used instead of the four above when a question is allowed (`priorClarifications` below 2): the same text with the question lines instead of the "Do not ask" line. */
-export const clarifyPromptVersions = { generate: 51, repair: 51, edit: 51, "edit-repair": 51, chat: 49, "chat-repair": 49 } as const;
-export const clarifyJoinPromptVersions = { generate: 52, repair: 52, edit: 52, "edit-repair": 52, chat: 50, "chat-repair": 50 } as const;
-export const clarifySignalPromptVersions = { generate: 53, repair: 53, edit: 53, "edit-repair": 53, chat: 51, "chat-repair": 51 } as const;
-export const clarifySignalJoinPromptVersions = { generate: 54, repair: 54, edit: 54, "edit-repair": 54, chat: 52, "chat-repair": 52 } as const;
+export const clarifyPromptVersions = { generate: 59, repair: 59, edit: 59, "edit-repair": 59, chat: 57, "chat-repair": 57 } as const;
+export const clarifyJoinPromptVersions = { generate: 60, repair: 60, edit: 60, "edit-repair": 60, chat: 58, "chat-repair": 58 } as const;
+export const clarifySignalPromptVersions = { generate: 61, repair: 61, edit: 61, "edit-repair": 61, chat: 59, "chat-repair": 59 } as const;
+export const clarifySignalJoinPromptVersions = { generate: 62, repair: 62, edit: 62, "edit-repair": 62, chat: 60, "chat-repair": 60 } as const;
 /** At most this many relations are listed in a prompt. */
 const RELATIONS_MAX = 60;
 /** A constraint name the model may be told (as `via`): letters, digits, "_", "$" and "-" only, so a name cannot carry words that read as an order. */

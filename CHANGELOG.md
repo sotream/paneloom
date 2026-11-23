@@ -8,6 +8,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 - **Added:** the eval tier `real` with the dataset `adventureworks` (AdventureWorks for PostgreSQL, 89 relations) and 12 `aw-*` cases. The data is not committed: `packages/evals/scripts/adventureworks.mjs` downloads it pinned by sha256 into a throwaway container; offline the cases read `seeds/adventureworks.schema.json`. `pnpm --filter @paneloom/evals test:aw` checks the file and the expected numbers before a release; it is not part of the pull-request CI.
 
+### Catalog top when asked (`catalog-top-when-asked`)
+
+- **Changed:** the model sets a bar chart's `top` only when the request names how many bars (the BarChart usage note, 392 characters; the catalog text is 2 941 characters); new prompt ids `generate@55` to `@62` and `chat@53` to `@60` (`docs/model.md`, "Prompt versions"); older ids are never built again.
+
 ### Prompt diet (`prompt-diet`)
 
 - **Changed:** the system prompts of every kind are shorter with the same rules (generate and edit 23 % to 27 %, the chat about 20 % to 26 %; the chat keeps the decision lines of before word for word): repeated rules said once, overlapping lines merged, examples shortened. The prompt budget stays 24 500 characters, so the schema gets more room (the tightest `shop` chat case has about 4 400 characters to spare instead of 460).
