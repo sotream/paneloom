@@ -27,7 +27,7 @@ Implementation starts only after the owner approves this change. The work is the
 
 ## 3. Tester (black-box, from the specs only)
 
-- [ ] 3.1 The tester agent writes black-box tests from the specs only, without reading the implementation: `model-prompt` "The shortened system text", `prompt-builder` "Prompt versions of the shortened text" and the MODIFIED "The catalog description". They cover: every line word for word, once, in its place, per kind, family, question setting and scoped or unscoped turn; no `[Q]` or `[A]` line and no `clarification` with 2 earlier clarifications; no ask line in a repair; the seed word lists; the per-kind size bound (23 %, chat 20 %) per kind and family; the 48 ids with 0, 1 and 2 earlier clarifications; `select@2` unchanged; the catalog blocks, the layout line, no `variants:` line, the five usage notes and their 20 to 400 characters, the match with `catalog.v2.json`. The tester also reviews the Engineer's changes to the three `tester-*` files of 1.6. After every run, check for orphaned `cli.js serve` processes under the worktree
+- [x] 3.1 The tester agent writes black-box tests from the specs only, without reading the implementation: `model-prompt` "The shortened system text", `prompt-builder` "Prompt versions of the shortened text" and the MODIFIED "The catalog description". They cover: every line word for word, once, in its place, per kind, family, question setting and scoped or unscoped turn; no `[Q]` or `[A]` line and no `clarification` with 2 earlier clarifications; no ask line in a repair; the seed word lists; the per-kind size bound (23 %, chat 20 %) per kind and family; the 48 ids with 0, 1 and 2 earlier clarifications; `select@2` unchanged; the catalog blocks, the layout line, no `variants:` line, the five usage notes and their 20 to 400 characters, the match with `catalog.v2.json`. The tester also reviews the Engineer's changes to the three `tester-*` files of 1.6. After every run, check for orphaned `cli.js serve` processes under the worktree
 
 ## 4. Docs (Engineer)
 
@@ -48,5 +48,5 @@ Implementation starts only after the owner approves this change. The work is the
 ## 6. Closing (Engineer)
 
 - [x] 6.1 `pnpm check`, `pnpm build`, `pnpm --filter @paneloom/evals test:integration` and the backend integration tests that pin prompt ids, through `heavy.sh`; the full suite once on `main` after the group lands — Done on the branch after the merge of `main` (2847f850), through `heavy.sh`: `pnpm check`, `pnpm build`, evals `test:integration` (43) and the backend `api` and `chat` integration tests (62) on a throwaway PostgreSQL bound to 127.0.0.1. The full suite once on `main` follows the merge.
-- [ ] 6.2 Archive the change (`openspec archive prompt-diet`); before archiving, check that no other open change modifies "The catalog description" of `prompt-builder`; if one landed in between, rebuild the MODIFIED text on it
-- [ ] 6.3 Remove the worktrees and branches of this change once merged
+- [x] 6.2 Archive the change (`openspec archive prompt-diet`); before archiving, check that no other open change modifies "The catalog description" of `prompt-builder`; if one landed in between, rebuild the MODIFIED text on it
+- [x] 6.3 Remove the worktrees and branches of this change once merged
