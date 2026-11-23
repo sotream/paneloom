@@ -130,7 +130,7 @@ describe("the lines, word for word and in place", () => {
         expect(L[vi + 1]).toBe(VIEW);
         const fi = L.findIndex((x) => x.startsWith('- A "select" or "multiselect" Filter'));
         expect(fi).toBeGreaterThan(-1);
-        expect(L.slice(fi + 1, fi + 4)).toEqual(TABLE);
+        expect(L.slice(fi + 1, fi + 1 + TABLE.length)).toEqual(TABLE);
         for (const l of [VIEW, ...TABLE]) expect(count(L, l)).toBe(1);
       }
     });

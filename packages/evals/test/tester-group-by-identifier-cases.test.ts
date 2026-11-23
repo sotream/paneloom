@@ -54,6 +54,6 @@ describe("the empty group", () => {
 describe("a ranking with the id", () => {
   it("aw-top-vendors-by-spend has a wrong answer with the id of another vendor", () => {
     const w = wrongOf("aw-top-vendors-by-spend");
-    expect(w.some((x) => hasIdDimension(x.responses, "businessentityid"))).toBe(true);
+    expect(w.some((x) => x.responses[x.responses.length - 1]!.includes('"alias":"id"'))).toBe(true);
   });
 });
