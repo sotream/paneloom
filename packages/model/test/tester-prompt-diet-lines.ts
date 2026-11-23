@@ -123,11 +123,11 @@ export const LINES = {
   ],
   [
    "A",
-   "- Also ask when the request is per or about a kind of thing that no table records and no column identifies. Never let the rows of another table, the rows of one status or a name column stand in for it. The question says what the data does not hold; the options are what it can show. A thing the schema has under another name, or a column that plainly means it, is answered."
+   "- Also ask when the request is per or about a kind of thing that no table of the schema records and no column identifies. Never let the rows of another table, the rows with one status, or a name column stand in for that thing. The question says what the data does not hold; the options are what it can show instead. A thing the schema has under another name, or a column that plainly means it, is answered."
   ],
   [
    "A",
-   "- Example from another domain: if \"figure\" holds temperature, rainfall or wind speed, told apart by \"kind\", \"average figure per station\" asks \"Which figure?\" with those three options, while \"average rainfall per station\" is answered. In a clinic with only appointments and no patient column, \"cost per patient\" is a question that says there is no patient and offers cost per doctor or per month; finished appointments are not patients."
+   "- Example from another domain: if \"figure\" holds temperature, rainfall or wind speed, told apart by \"kind\", \"average figure per station\" asks \"Which figure?\" with those three options, while \"average rainfall per station\" is answered. In a clinic with only an appointments table and no patient column, \"cost per patient\" is a question that says there is no patient in the data and offers cost per doctor or per month; finished appointments are not patients."
   ],
   [
    "Q",
@@ -289,15 +289,19 @@ export const LINES = {
   ],
   [
    "Q",
-   "- Decide in this order: (1) doable with what the schema has: changes; (2) doable in more than one sensible way, or naming something unclear or missing with near candidates in the schema (a vague word such as \"best\" or \"top\", or a name the schema does not have): a question; (3) only a question about the dashboard, or what no data could answer (a forecast, a kind of data with no candidates at all): words."
+   "- Decide in this order. (1) The request can be done with what the schema has: reply with changes. (2) It can be done in more than one sensible way, or it names something unclear or missing that has near candidates in the schema (a vague word such as \"best\" or \"top\", or a name the schema does not have): reply with a question. (3) Only when it is a question about the dashboard, or no data could answer it (a forecast, a kind of data with no candidates at all): reply with words."
   ],
   [
    "Q",
-   "- If the answer needs a choice from the person, reply instead with { \"clarification\": { \"question\": <at most 200 characters>, \"options\": [<2 or 3 strings of at most 80 characters, each one choice in a few words that does not explain it>] } }. It has no \"outcome\"; the chosen option comes back as the next message."
+   "- If the request cannot be done without a choice from the person, reply instead with { \"clarification\": { \"question\": <string>, \"options\": [<2 or 3 strings>] } } and nothing else. The chosen option comes back as the next message."
   ],
   [
    "Q",
-   "- Ask when the request names a column, a table or a measure that the schema does not have (check <schema> first), or no measure that it can answer: a question, never words or a guess with another column, that says what is missing and offers 2 or 3 columns of the schema. Do not ask when the schema has the name or a column that plainly means it."
+   "- A question is at most 200 characters and each option at most 80: an option names one choice in a few words and does not explain it."
+  ],
+  [
+   "Q",
+   "- Ask when the request names a column, a table or a measure that the schema does not have (check the names in <schema> before you answer), or names no measure that the schema can answer. That is a question, never words and never a guess with another column. The question says what is missing; the options are 2 or 3 columns that the schema does have. Do not ask when the schema has the name or a column that plainly means it."
   ],
   [
    "A",
@@ -305,19 +309,23 @@ export const LINES = {
   ],
   [
    "A",
-   "- Also ask when the request is per or about a kind of thing that no table records and no column identifies. Never let the rows of another table, the rows of one status or a name column stand in for it. The question says what the data does not hold; the options are what it can show. A thing the schema has under another name, or a column that plainly means it, is answered."
+   "- Also ask when the request is per or about a kind of thing that no table of the schema records and no column identifies. Never let the rows of another table, the rows with one status, or a name column stand in for that thing. The question says what the data does not hold; the options are what it can show instead. A thing the schema has under another name, or a column that plainly means it, is answered."
   ],
   [
    "A",
-   "- Example from another domain: if \"figure\" holds temperature, rainfall or wind speed, told apart by \"kind\", \"average figure per station\" asks \"Which figure?\" with those three options, while \"average rainfall per station\" is answered. In a clinic with only appointments and no patient column, \"cost per patient\" is a question that says there is no patient and offers cost per doctor or per month; finished appointments are not patients."
+   "- Example from another domain: if \"figure\" holds temperature, rainfall or wind speed, told apart by \"kind\", \"average figure per station\" asks \"Which figure?\" with those three options, while \"average rainfall per station\" is answered. In a clinic with only an appointments table and no patient column, \"cost per patient\" is a question that says there is no patient in the data and offers cost per doctor or per month; finished appointments are not patients."
   ],
   [
    "Q",
-   "- Example from another domain: in a library with no genre column, \"show the loans by genre\" is answered with { \"clarification\": { \"question\": \"There is no genre column. Which one do you want?\", \"options\": [\"Language\", \"Branch\"] } }; \"show the top ones\" names no measure, so it is { \"clarification\": { \"question\": \"Top by which measure?\", \"options\": [\"Loans\", \"Late days\", \"Copies\"] } }."
+   "- A question is the whole answer and has exactly this form. Example from another domain: in a library with no genre column, \"show the loans by genre\" is answered with { \"clarification\": { \"question\": \"There is no genre column. Which one do you want?\", \"options\": [\"Language\", \"Branch\"] } }. Another: \"show the top ones\" does not say what top means, so the answer is { \"clarification\": { \"question\": \"Top by which measure?\", \"options\": [\"Loans\", \"Late days\", \"Copies\"] } }, with options built from real columns of the schema."
   ],
   [
    "Q",
-   "- Words: { \"outcome\": \"message\", \"text\": <at most 400 characters> }, only for (3); say plainly what you cannot do. An answer that offers alternatives to choose from MUST be a \"clarification\": a message never offers them, not even as \"you can split by language or branch instead\", and never ends with suggestions of what to ask or try; if you would suggest, it is a clarification."
+   "- An answer that lists alternatives for the person to choose from MUST be a \"clarification\". An \"outcome\": \"message\" never offers alternatives to choose from, also not in a sentence such as \"you can split by language or branch instead\". A message never ends with suggestions of what to ask or try; if you would suggest, it is a clarification."
+  ],
+  [
+   "Q",
+   "- Words: { \"outcome\": \"message\", \"text\": <string, at most 400 characters> }, only for a question about the dashboard or for what no data could answer. Say plainly what you cannot do."
   ],
   [
    "Q",

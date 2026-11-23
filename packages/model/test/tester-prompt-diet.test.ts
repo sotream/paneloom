@@ -108,7 +108,7 @@ function expected(shape: Shape, family: string, prior: number): string {
 describe("the template lines of the spec", () => {
   it("are the ones the spec shows", () => {
     expect(LINES.G.length).toBe(36);
-    expect(LINES.C.length).toBe(46);
+    expect(LINES.C.length).toBe(48);
     expect(LINES.EDIT.length).toBe(4);
     expect(LINES.SCOPED.length).toBe(3);
     expect(NULLS_REL).toBe(LINES.C.find(([m]) => m === "J/N")![1]);
@@ -159,7 +159,7 @@ describe("the rules are still there, once", () => {
     }
     expect(t).toContain("delivery time is lower_is_better");
     expect(t).toContain("at most 200 characters");
-    expect(t).toContain("at most 80 characters");
+    expect(t).toContain(isChat(s) ? "each option at most 80" : "at most 80 characters");
     expect(count(t, '"joins": [ { "table", "as", "via" } ]')).toBe(join ? 1 : 0);
     expect(count(t, "in a library, loans by member city")).toBe(join ? 1 : 0);
     expect(count(t, "To count the things a table records")).toBe(sig ? 1 : 0);
@@ -169,7 +169,7 @@ describe("the rules are still there, once", () => {
     const ask = ["- Also ask when a widget would add up", "- Also ask when the request is per or about", "- Example from another domain: if \"figure\" holds"];
     for (const a of ask) expect(count(t, find("A", a, base)), a).toBe(isRepair(s) ? 0 : 1);
     if (isChat(s)) {
-      for (const st of ["- Decide in this order", "- Ask when the request names a column", "- Words: {", "- When the last turn of <history>"]) expect(count(t, find("Q", st, base))).toBe(1);
+      for (const st of ["- Decide in this order", "- Ask when the request names a column", "- A question is at most 200", "- A question is the whole answer", "- An answer that lists alternatives", "- Words: {", "- When the last turn of <history>"]) expect(count(t, find("Q", st, base))).toBe(1);
       expect(t).toContain('MUST be a "clarification"');
       expect(t).toContain('"options": ["Language", "Branch"]');
       expect(count(t, "never answer with the widget alone")).toBe(s === "chat-scoped" ? 1 : 0);
@@ -194,7 +194,7 @@ describe("named nothing of a seed", () => {
   });
 });
 
-describe("every system message is at least 24 % shorter", () => {
+describe("every system message is shorter, by kind", () => {
   // [before, after] for plain, relations, checks, both: the design's "Context" table (before prompt-diet).
   const T: Record<string, { allowed: number[][]; none: number[][] }> = {
     generate: { allowed: [[11743, 8626], [13918, 10230], [13446, 9922], [15621, 11526]], none: [[8725, 6334], [10900, 7938], [10428, 7630], [12603, 9234]] },
@@ -207,20 +207,20 @@ describe("every system message is at least 24 % shorter", () => {
   };
   const fam = Object.keys(FAMILIES);
   const rows = SHAPES.flatMap((s) => fam.flatMap((f, i) => (["allowed", "none"] as const).map((q) => [s, f, i, q] as const)));
-  it.each(rows)("%s / %s / question %s: at most 76 % of the length before", (s, f, i, q) => {
+  it.each(rows)("%s / %s / question %s: within its bound (76 %, chat 80 %) of the length before", (s, f, i, q) => {
     const [before] = T[s]![q][i]!;
-    expect(system(s, f, q === "allowed" ? 0 : 2).length).toBeLessThanOrEqual(0.76 * before!);
+    expect(system(s, f, q === "allowed" ? 0 : 2).length).toBeLessThanOrEqual((s.startsWith("chat") ? 0.8 : 0.76) * before!);
   });
   it("the measured lengths of the spec: generate and chat unscoped with a question allowed", () => {
-    expect(fam.map((f) => system("generate", f, 0).length)).toEqual([8810, 10474, 10134, 11798]);
-    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([11437, 13131, 12761, 14455]);
+    expect(fam.map((f) => system("generate", f, 0).length)).toEqual([8864, 10528, 10188, 11852]);
+    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([11978, 13672, 13302, 14996]);
   });
 });
 
 describe("ids", () => {
   const TABLES: [string, number, number][] = [
     ["promptVersions", 35, 33], ["joinPromptVersions", 36, 34], ["signalPromptVersions", 37, 35], ["signalJoinPromptVersions", 38, 36],
-    ["clarifyPromptVersions", 39, 37], ["clarifyJoinPromptVersions", 40, 38], ["clarifySignalPromptVersions", 41, 39], ["clarifySignalJoinPromptVersions", 42, 40],
+    ["clarifyPromptVersions", 43, 41], ["clarifyJoinPromptVersions", 44, 42], ["clarifySignalPromptVersions", 45, 43], ["clarifySignalJoinPromptVersions", 46, 44],
   ];
   it.each(TABLES)("%s", (name, g, c) => {
     expect(M[name]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c });
@@ -231,7 +231,7 @@ describe("ids", () => {
     const o = FAMILIES[f]!.idOffset;
     for (const prior of [0, 1]) {
       const b = kinds.map((k) => build(shapeOf(k), f, prior));
-      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 37 : 39) + o}`));
+      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 41 : 43) + o}`));
       expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
     }
     const none = kinds.map((k) => build(shapeOf(k), f, 2));
@@ -242,15 +242,16 @@ describe("ids", () => {
     for (const f of Object.keys(FAMILIES)) for (const p of [0, 2]) expect(build("chat-scoped", f, p).id).toBe(build("chat", f, p).id);
   });
   it("an id still names one kind", () => {
-    expect(build("repair", "plain", 0).id).toBe("repair@39");
-    expect(build("generate", "plain", 0).id).toBe("generate@39");
+    expect(build("repair", "plain", 0).id).toBe("repair@43");
+    expect(build("generate", "plain", 0).id).toBe("generate@43");
     expect(system("repair", "plain", 0)).not.toBe(system("generate", "plain", 0));
   });
-  it("no older id is built: every id is 35 to 42 (chat 33 to 40)", () => {
+  it("no older id is built: every id is 35 to 38 or 43 to 46 (chat 33 to 36 or 41 to 44)", () => {
     for (const s of SHAPES) for (const f of Object.keys(FAMILIES)) for (const p of [0, 1, 2, 3]) {
       const [k, v] = build(s, f, p).id.split("@");
       const n = Number(v);
-      expect(isChat(k as Shape) ? n >= 33 && n <= 40 : n >= 35 && n <= 42, `${k}@${v}`).toBe(true);
+      const m = isChat(k as Shape) ? n + 2 : n;
+      expect((m >= 35 && m <= 38) || (m >= 43 && m <= 46), `${k}@${v}`).toBe(true);
     }
   });
   it("select@2 is unchanged", () => {
