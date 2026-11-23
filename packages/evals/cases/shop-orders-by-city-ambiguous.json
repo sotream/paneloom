@@ -39,6 +39,11 @@
             "table": "addresses"
           },
           {
+            "type": "uses_column",
+            "column": "city",
+            "table": "addresses"
+          },
+          {
             "type": "any_of",
             "of": [
               [
@@ -64,5 +69,13 @@
         ]
       ]
     }
-  ]
+  ],
+  "rule": {
+    "quote": "cannot be given without a choice from the user",
+    "names": [
+      "orders_billing_fk",
+      "orders_shipping_fk"
+    ],
+    "gap": true
+  }
 }

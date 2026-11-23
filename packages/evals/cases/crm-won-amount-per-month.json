@@ -17,27 +17,51 @@
       "component": "LineChart"
     },
     {
-      "type": "uses_bucket",
-      "bucket": "month",
-      "field": "closed_at"
-    },
-    {
       "type": "filter_on",
       "field": "stage",
       "op": "eq",
       "value": "won"
     },
     {
-      "type": "result_values",
-      "component": "LineChart",
-      "values": [
+      "type": "any_of",
+      "of": [
         [
-          "2026-03-01T00:00:00.000Z",
-          65000
+          {
+            "type": "uses_bucket",
+            "bucket": "month",
+            "field": "closed_at"
+          },
+          {
+            "type": "result_values",
+            "component": "LineChart",
+            "values": [
+              [
+                "2026-03-01T00:00:00.000Z",
+                65000
+              ],
+              [
+                "2026-04-01T00:00:00.000Z",
+                5000
+              ]
+            ]
+          }
         ],
         [
-          "2026-04-01T00:00:00.000Z",
-          5000
+          {
+            "type": "uses_bucket",
+            "bucket": "month",
+            "field": "created_at"
+          },
+          {
+            "type": "result_values",
+            "component": "LineChart",
+            "values": [
+              [
+                "2026-03-01T00:00:00.000Z",
+                70000
+              ]
+            ]
+          }
         ]
       ]
     }

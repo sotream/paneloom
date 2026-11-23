@@ -13,6 +13,17 @@
       "type": "no_error_widgets"
     },
     {
+      "type": "has_component",
+      "component": [
+        "KpiCard",
+        "BarChart"
+      ]
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "count"
+    },
+    {
       "type": "has_filter_widget_on",
       "field": "source"
     },

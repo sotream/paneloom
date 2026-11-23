@@ -127,6 +127,8 @@ For these cases, this replaces the rule that case files do not change. Every `st
   - `chat-missing-column-no-candidate`: `options_among` `source`, `stage`, `owner`. Wrong: the option "Email";
   - `chat-person-means-owner`: `options_among` `owner`, `name`, `email`. Wrong: "Stage";
   - `aw-orders-by-status-ambiguous`: the question alternative gains `options_among` `sales`, `purchase`. Wrong: "Work orders";
+  - `infra-average-value-per-host` and `chat-average-value-asks`: `options_among` `cpu`, `memory`, `disk`, `all three`, so the option "All three, shown separately per host" is accepted;
+  - `chat-join-add-widget`: the question alternative's `options_among` `market`, `country`, `amount`, `line total`, so the option "Order amount (orders)" (a reading of revenue) is accepted;
   - `aw-unanswerable-web-traffic`, `erp-unanswerable-satisfaction`, `ent-unanswerable-carbon`, `crm-revenue-by-region`, `crm-customer-lifetime-value`, `crm-won-amount-per-customer`, `crm-forecast-next-quarter`, `infra-cost-per-host`, `hd-satisfaction-score` and `shop-orders-per-audit-kind`: `status` `clarification`. Wrong: a dashboard on an invented column (`failed`)
 
 ### Requirement: Known answers of a case
@@ -198,7 +200,7 @@ The check SHALL fail unless all three hold:
   - "forecast, predict or project": `crm-forecast-next-quarter`;
   - "asks for nothing but a filter on a column with more than 50 distinct values", names `leads.name`: `crm-lead-name-filter-only`;
   - "can be done in more than one sensible way", names `regions.market`, `regions.country`: `chat-join-add-widget`;
-  - "One widget of the dashboard is selected": `chat-refuse-scoped-add`;
+  - "One widget is selected": `chat-refuse-scoped-add`;
   - with `gap: true`:
     - "cannot be given without a choice from the user": `aw-orders-by-status-ambiguous` (names `salesorderheader.status`, `purchaseorderheader.status`), `shop-orders-by-city-ambiguous` (names `orders_billing_fk`, `orders_shipping_fk`) and `aw-units-by-category-too-deep` (names `productsubcategory.name`, `transactionhistory`);
     - "names a column, a table or a measure that the schema does not have": `chat-missing-column-no-candidate` (absent region);

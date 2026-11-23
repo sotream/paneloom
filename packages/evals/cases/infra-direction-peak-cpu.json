@@ -17,6 +17,12 @@
       "type": "no_error_widgets"
     },
     {
+      "type": "filter_on",
+      "field": "metric",
+      "op": "eq",
+      "value": "cpu_percent"
+    },
+    {
       "type": "assumptions_present"
     },
     {
@@ -25,6 +31,11 @@
     {
       "type": "polarity_not_inverted",
       "direction": "lower_is_better"
+    },
+    {
+      "type": "result_scalar",
+      "component": "KpiCard",
+      "value": 100
     }
   ]
 }

@@ -27,16 +27,32 @@
     {
       "type": "filter_on",
       "field": "market",
-      "table": "regions"
+      "table": "regions",
+      "op": "eq",
+      "value": "EU"
     },
     {
       "type": "uses_aggregation",
       "agg": "sum"
     },
     {
-      "type": "result_scalar",
-      "component": "KpiCard",
-      "value": 12282.5
+      "type": "any_of",
+      "of": [
+        [
+          {
+            "type": "result_scalar",
+            "component": "KpiCard",
+            "value": 12282.5
+          }
+        ],
+        [
+          {
+            "type": "result_scalar",
+            "component": "KpiCard",
+            "value": 13717.5
+          }
+        ]
+      ]
     }
   ]
 }

@@ -1,0 +1,8 @@
+[
+  {
+    "what": "asks which column a person is",
+    "responses": [
+      "{\"clarification\":{\"question\":\"Which column is a person?\",\"options\":[\"Owner\",\"Name\",\"Email\"]}}"
+    ]
+  }
+]

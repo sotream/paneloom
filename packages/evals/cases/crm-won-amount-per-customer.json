@@ -6,11 +6,14 @@
   "prompt": "Show the won amount per customer.",
   "checks": [
     {
-      "type": "status_in",
-      "values": [
-        "clarification",
-        "failed"
-      ]
+      "type": "status",
+      "equals": "clarification"
     }
-  ]
+  ],
+  "rule": {
+    "quote": "no table of the schema records",
+    "absent": [
+      "customer"
+    ]
+  }
 }

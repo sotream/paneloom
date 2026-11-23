@@ -1,0 +1,8 @@
+[
+  {
+    "what": "two Filter widgets",
+    "responses": [
+      "{\"version\":2,\"title\":\"Leads\",\"widgets\":[{\"id\":\"stage-filter\",\"component\":\"Filter\",\"props\":{\"label\":\"Stage\",\"control\":\"select\"},\"query\":{\"source\":\"crm\",\"table\":\"leads\",\"measures\":[],\"dimensions\":[{\"field\":\"stage\",\"alias\":\"stage\"}],\"filters\":[],\"orderBy\":[],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":3,\"h\":1},\"confidence\":0.9},{\"id\":\"stage-filter-2\",\"component\":\"Filter\",\"props\":{\"label\":\"Stage\",\"control\":\"select\"},\"query\":{\"source\":\"crm\",\"table\":\"leads\",\"measures\":[],\"dimensions\":[{\"field\":\"stage\",\"alias\":\"stage\"}],\"filters\":[],\"orderBy\":[],\"limit\":20},\"layout\":{\"col\":4,\"row\":0,\"w\":4,\"h\":2},\"confidence\":0.9}]}"
+    ]
+  }
+]

@@ -13,6 +13,10 @@
       "type": "no_error_widgets"
     },
     {
+      "type": "has_component",
+      "component": "LineChart"
+    },
+    {
       "type": "uses_bucket",
       "bucket": "month",
       "field": "created_at"
@@ -22,6 +26,24 @@
       "field": "source",
       "op": "eq",
       "value": "referral"
+    },
+    {
+      "type": "result_values",
+      "component": "LineChart",
+      "values": [
+        [
+          "2026-01-01T00:00:00.000Z",
+          21
+        ],
+        [
+          "2026-02-01T00:00:00.000Z",
+          12
+        ],
+        [
+          "2026-03-01T00:00:00.000Z",
+          17
+        ]
+      ]
     }
   ]
 }

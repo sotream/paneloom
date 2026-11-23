@@ -17,6 +17,11 @@
       "component": "LineChart"
     },
     {
+      "type": "uses_aggregation",
+      "agg": "avg",
+      "field": "value"
+    },
+    {
       "type": "uses_bucket",
       "bucket": "day",
       "field": "ts"

@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createPostgresAdapter, defaultLimits, type Schema } from "@paneloom/data";
 import { createScriptedProvider } from "@paneloom/model";
 import { adventureworksFile } from "../src/schemas.js";
-import { evalCases, loadSeed, runEvals, scriptedProviderForCase, type EvalCase } from "../src/index.js";
+import { checkExpectedSql, checkKnownAnswers, evalCases, loadSeed, runEvals, scriptedProviderForCase, type EvalCase } from "../src/index.js";
 
 const url = process.env["PANELOOM_EVAL_DATABASE_URL"] ?? "";
 const write = process.env["PANELOOM_AW_WRITE"] === "1";
@@ -65,7 +65,6 @@ describe("execute-mode truth", () => {
     const r = await runEvals({ cases: [c], provider, mode: "execute", databaseUrl: url });
     return r.cases[0]!;
   };
-  const byId = (id: string) => aw.find((c) => c.id === id)!;
 
   it("the scripted answers of the 12 cases pass, with every result check run", async () => {
     expect(aw).toHaveLength(12);
@@ -76,33 +75,13 @@ describe("execute-mode truth", () => {
     }
   });
 
-  // each listed alternative passes too when it replaces the scripted query
-  const swap = (id: string, from: string, to: string) => scripted(id).map((x, i) => (i === 0 ? x : x.replace(from, to)));
-  const headcount = (selection: string, query: string) => [
-    selection,
-    scripted("aw-headcount-by-department")[1]!.replace('"table":"vemployeedepartment","measures":[{"agg":"count","alias":"employees"}],"dimensions":[{"field":"department","alias":"department"}],"filters":[]', query),
-  ];
-  const alternatives: [id: string, what: string, responses: string[]][] = [
-    ["aw-revenue-by-territory", "totaldue", swap("aw-revenue-by-territory", '"field":"subtotal"', '"field":"totaldue"')],
-    ["aw-avg-list-price-by-product-line", "the null group kept", swap("aw-avg-list-price-by-product-line", '{"field":"productline","op":"is_not_null"}', "")],
-    ["aw-avg-list-price-by-product-line", "list price above 0, null group kept", swap("aw-avg-list-price-by-product-line", '{"field":"productline","op":"is_not_null"}', '{"field":"listprice","op":"gt","value":0}')],
-    ["aw-chat-add-scrap-by-reason", "the null group kept", swap("aw-chat-add-scrap-by-reason", '{"field":"scrapreasonid","op":"is_not_null"}', "")],
-    [
-      "aw-headcount-by-department", "the history table and department",
-      headcount('{"tables":["employeedepartmenthistory","department"]}', '"table":"employeedepartmenthistory","joins":[{"table":"department"}],"measures":[{"agg":"count","alias":"employees"}],"dimensions":[{"table":"department","field":"name","alias":"department"}],"filters":[{"field":"enddate","op":"is_null"}]'),
-    ],
-    [
-      "aw-headcount-by-department", "the history view with open rows",
-      headcount('{"tables":["vemployeedepartmenthistory"]}', '"table":"vemployeedepartmenthistory","measures":[{"agg":"count","alias":"employees"}],"dimensions":[{"field":"department","alias":"department"}],"filters":[{"field":"enddate","op":"is_null"}]'),
-    ],
-  ];
-  for (const [id, what, responses] of alternatives)
-    it(`${id}: the alternative answer (${what}) passes`, async () => {
-      expect(responses).not.toEqual(scripted(id)); // the swap took place
-      const r = await run(byId(id), responses);
-      expect(r.outcome, JSON.stringify(r.checks.filter((k) => k.status === "failed"))).toBe("passed");
-      expect(r.checks.filter((k) => k.status === "skipped")).toEqual([]);
-    });
+  // the alternative and wrong answers are the files scripted/<id>.alternatives.json and <id>.wrong.json (eval-case-fairness)
+  it("the known answers: every alternative passes, every wrong answer fails, every alternative of an any_of is taken", async () => {
+    expect(await checkKnownAnswers({ cases: aw, databaseUrl: url })).toEqual([]);
+  });
+  it("every expected value of a result check is what its hand-written SQL gives on the loaded data", async () => {
+    expect(await checkExpectedSql({ cases: aw, databaseUrl: url })).toEqual([]);
+  });
 
   it("every scripted query passes the default EXPLAIN guard", async () => {
     const adapter = createPostgresAdapter();

@@ -87,6 +87,10 @@ Prompt-contract gaps. Each needs its own change to `packages/model` and a measur
 - **The chat refuse line.** The words line where questions are allowed (prompt.ts:243) does not cover "the app cannot do this" (`chat-refuse-capability`).
 - **Repeated names.** The prompt does not say that a name column repeats (Owner decision above).
 
+- **Wrong answers that fail for an unintended reason (follow-up).** A known wrong answer may fail on a check other than the one it is meant to test; the guard only requires that it fails.
+
+The `options_among` values of `infra-average-value-per-host`, `chat-average-value-asks` and `chat-join-add-widget` are widened because the billed Haiku run 5 of prompt-diet refused reasonable options ("All three, shown separately per host", "Order amount (orders)").
+
 Left as they are, by judgement:
 
 - **Nits the audit marked optional:**

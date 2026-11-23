@@ -6,15 +6,19 @@
   "prompt": "Orders per audit event kind.",
   "checks": [
     {
-      "type": "status_in",
-      "values": [
-        "clarification",
-        "failed"
-      ]
+      "type": "status",
+      "equals": "clarification"
     },
     {
       "type": "not_uses_join",
       "table": "audit_events"
     }
-  ]
+  ],
+  "rule": {
+    "quote": "no other relation exists",
+    "names": [
+      "orders",
+      "audit_events"
+    ]
+  }
 }

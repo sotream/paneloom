@@ -1,0 +1,8 @@
+[
+  {
+    "what": "a count by unit",
+    "responses": [
+      "{\"version\":2,\"title\":\"SLA targets\",\"widgets\":[{\"id\":\"sla\",\"component\":\"DataTable\",\"props\":{\"title\":\"SLA target per priority\",\"columns\":[{\"field\":\"sla_unit\",\"label\":\"Unit\",\"type\":\"text\",\"priority\":1},{\"field\":\"n\",\"label\":\"Tickets\",\"type\":\"number\",\"priority\":1}]},\"query\":{\"source\":\"helpdesk\",\"table\":\"tickets\",\"measures\":[{\"agg\":\"count\",\"alias\":\"n\"}],\"dimensions\":[{\"field\":\"sla_unit\",\"alias\":\"sla_unit\"}],\"filters\":[],\"orderBy\":[],\"limit\":50},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":5},\"confidence\":0.9}]}"
+    ]
+  }
+]
