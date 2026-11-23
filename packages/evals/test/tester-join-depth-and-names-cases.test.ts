@@ -28,14 +28,14 @@ describe("aw-units-by-category-too-deep accepts no failure", () => {
     expect(c.title).not.toContain("fail, ");
     expect(c.prompt).toBe("Units sold by product category.");
   });
-  it("a run that ends failed does not pass the case", async () => {
+  it("a provider failure is an error, never a pass (eval-report-honesty), also for this case", async () => {
     const r = await runEvals({ cases: [evalCases.find((c) => c.id === ID)!], provider: () => createScriptedProvider({ responses: [new ModelError("provider_unreachable", "down")], onExhausted: "repeat-last" }) });
-    expect(r.cases[0]).toMatchObject({ outcome: "failed", result: "failed" });
+    expect(r.cases[0]).toMatchObject({ outcome: "error" });
   });
   it("no failure is an accepted answer for any case", async () => {
     const r = await runEvals({ cases: evalCases, provider: createScriptedProvider({ responses: [new ModelError("provider_unreachable", "down")], onExhausted: "repeat-last" }) });
-    expect(r.summary.failed).toBe(evalCases.length);
-    for (const c of r.cases) expect(c, c.id).toMatchObject({ outcome: "failed", result: "failed" });
+    expect(r.summary).toMatchObject({ passed: 0, passRate: 0 });
+    for (const c of r.cases) expect(c.outcome, c.id).not.toBe("passed");
   });
   it("the scripted answer of the case still passes offline", async () => {
     const r = await runEvals({ cases: [evalCases.find((c) => c.id === ID)!], provider: scriptedProviderForCase });
@@ -67,12 +67,12 @@ describe("wrong answers of join depth and names", () => {
     expect(q.table).toBe("salesorderdetail");
     expect(q.joins.map((j: Obj) => j.table)).toEqual(["specialofferproduct", "product", "productsubcategory", "productcategory"]);
   });
-  it("it fails offline: the run ends failed and the case fails (join_limit itself is the validator's, see the spec scenario)", async () => {
+  it("it fails offline: the run ends failed and the case fails", async () => {
     const e = file(`scripted/${ID}.wrong.json`).find((x) => x.what === "four joins to category")!;
     const c = evalCases.find((x) => x.id === ID) as EvalCase;
-    const r = await runEvals({ cases: [c], provider: () => scriptedProviderFromResponses(e.responses as never) });
+    const r = await runEvals({ cases: [c], provider: () => scriptedProviderFromResponses([...e.responses, e.responses[1], e.responses[1], e.responses[1]] as never) });
     expect(r.cases[0]).toMatchObject({ outcome: "failed", result: "failed" });
-    expect(JSON.stringify(r.cases[0])).toContain("status is failed");
+    expect(JSON.stringify(r.cases[0])).toContain("join_limit");
   });
   it("shop-headcount-per-manager.wrong.json has 'by manager id, no name': a BarChart of count by employees.manager_id, no join", () => {
     const e = file("scripted/shop-headcount-per-manager.wrong.json").find((x) => x.what === "by manager id, no name")!;
