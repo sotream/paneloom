@@ -5,11 +5,11 @@ import { buildPrompt, describeEgress, createScriptedProvider, type BuildPromptIn
  * Black-box tests of schema-quality-signals (prompt-builder "Prompt versions for schemas with data checks", model-prompt "The prompt uses
  * row counts...", quality-signals "What the prompt carries", model-provider "Egress"), written by the tester from the specs only.
  * `signalPromptVersions` / `signalJoinPromptVersions` are read from the package exports by name (pinned by the spec).
+ * prompt-diet: the ids and the place of the lines of model-prompt "The shortened system text" (after the table example).
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 import * as model from "../src/index.js";
-import { withoutChange } from "./change-lines.js";
 const signalPromptVersions = (model as Any).signalPromptVersions;
 const signalJoinPromptVersions = (model as Any).signalJoinPromptVersions;
 
@@ -56,27 +56,26 @@ const kinds = Object.keys(KINDS);
 
 describe("ids", () => {
   it("the version tables", () => {
-    expect(signalPromptVersions).toEqual({ generate: 17, repair: 17, edit: 17, "edit-repair": 17, chat: 15, "chat-repair": 15 });
-    expect(signalJoinPromptVersions).toEqual({ generate: 18, repair: 18, edit: 18, "edit-repair": 18, chat: 16, "chat-repair": 16 });
+    expect(signalPromptVersions).toEqual({ generate: 49, repair: 49, edit: 49, "edit-repair": 49, chat: 47, "chat-repair": 47 });
+    expect(signalJoinPromptVersions).toEqual({ generate: 50, repair: 50, edit: 50, "edit-repair": 50, chat: 48, "chat-repair": 48 });
   });
   it("data checks and no relation", () => {
-    expect(kinds.map((k) => build(k, HELPDESK).id)).toEqual(["generate@25", "repair@25", "edit@25", "edit-repair@25", "chat@23", "chat-repair@23"]);
+    expect(kinds.map((k) => build(k, HELPDESK).id)).toEqual(["generate@53", "repair@53", "edit@53", "edit-repair@53", "chat@51", "chat-repair@51"]);
   });
   it("data checks and a relation", () => {
-    expect(kinds.map((k) => build(k, withOwners(HELPDESK)).id)).toEqual(["generate@26", "repair@26", "edit@26", "edit-repair@26", "chat@24", "chat-repair@24"]);
+    expect(kinds.map((k) => build(k, withOwners(HELPDESK)).id)).toEqual(["generate@54", "repair@54", "edit@54", "edit-repair@54", "chat@52", "chat-repair@52"]);
   });
   it("no data checks keeps the old ids", () => {
-    expect(kinds.map((k) => build(k, NONE).id)).toEqual(["generate@23", "repair@23", "edit@23", "edit-repair@23", "chat@21", "chat-repair@21"]);
-    expect(kinds.map((k) => build(k, withOwners(NONE)).id)).toEqual(["generate@24", "repair@24", "edit@24", "edit-repair@24", "chat@22", "chat-repair@22"]);
+    expect(kinds.map((k) => build(k, NONE).id)).toEqual(["generate@51", "repair@51", "edit@51", "edit-repair@51", "chat@49", "chat-repair@49"]);
+    expect(kinds.map((k) => build(k, withOwners(NONE)).id)).toEqual(["generate@52", "repair@52", "edit@52", "edit-repair@52", "chat@50", "chat-repair@50"]);
   });
 });
 
 describe("the system message", () => {
   const baseOf = (k: string, rel: boolean) => build(k, rel ? withOwners(NONE) : NONE);
   it.each(kinds.flatMap((k) => [[k, false], [k, true]] as const))("%s (relations %s): the lines once, equal to the base otherwise", (k, rel) => {
-    // prompt-rules-mixed-value-and-entities: the structure is that of the text with its lines removed
-    const b = withoutChange(build(k, rel ? withOwners(HELPDESK) : HELPDESK));
-    const base = withoutChange(baseOf(k, rel));
+    const b = build(k, rel ? withOwners(HELPDESK) : HELPDESK);
+    const base = baseOf(k, rel);
     expect(b.messages[0]!.role).toBe("system");
     expect(sys(b).length).toBeGreaterThan(sys(base).length);
     expect(b.messages.length).toBe(base.messages.length);
@@ -86,19 +85,19 @@ describe("the system message", () => {
     let i = 0;
     for (const line of n) if (i < a.length && line === a[i]) i++;
     expect(i).toBe(a.length);
-    // the added text is one contiguous run directly after the last shared rule (the Filter rule)
+    // the added text is one contiguous run directly after the last shared rule (the table example)
     let first = 0;
     while (n[first] === a[first]) first++;
     const added = n.length - a.length;
     expect(n.slice(0, first).concat(n.slice(first + added))).toEqual(a);
-    expect(n.slice(Math.max(0, first - 1), first).join("\n")).toMatch(/filter/i);
+    expect(n.slice(Math.max(0, first - 1), first).join("\n")).toMatch(/^- Example from another domain: "the ten latest loans/);
   });
   it("names the fields and the example once", () => {
     for (const k of kinds) {
       const s = sys(build(k, HELPDESK));
       for (const w of ["rowsMore", "duplicates", "hasNegative", "hasZero", "count_distinct", "loan_ref", "days_late"]) expect(s, `${k} ${w}`).toContain(w);
       expect(s.split("loan_ref").length - 1, k).toBeGreaterThanOrEqual(1);
-      expect(s).toMatch(/"op":\s*"gte"/);
+      expect(s).toMatch(/gte 0/);
     }
   });
   it("is general: no seed name", () => {
@@ -187,7 +186,7 @@ describe("the budget decides the tables first", () => {
     const a = buildPrompt({ kind: "generate", request: "x", schema: withChecks, source: "s" });
     const b = buildPrompt({ kind: "generate", request: "x", schema: bare, source: "s" });
     expect(a.stats.tablesOmitted).toBeGreaterThan(0);
-    expect(a.id).toBe("generate@23");
+    expect(a.id).toBe("generate@51");
     expect(a.messages).toEqual(b.messages);
     expect(a.messages[1]!.content).not.toContain('"rows"');
     expect(a.messages[1]!.content).not.toContain('"duplicates"');
