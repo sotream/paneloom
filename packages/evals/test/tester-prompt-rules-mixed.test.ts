@@ -57,15 +57,15 @@ describe("offline", () => {
     for (const c of r.cases) {
       expect(c, c.id).not.toHaveProperty("selection");
     }
-    expect(r.promptVersions).not.toContain("select@2");
-    // the prompts of a question-allowed turn carry the ids of prompt-diet (75 to 78, chat 73 to 76)
+    expect(r.promptVersions).not.toContain("select@3");
+    // the prompts of a question-allowed turn carry the ids of prompt-diet (75, 77, 81, 82, chat 73, 75, 79, 80)
     expect(r.promptVersions.some((v: string) => /^(generate@7[5-8]|chat@7[3-6])$/.test(v))).toBe(true);
   });
   it("the scripted answer of the chat case is a clarification with CPU, Memory and Disk, and the crm one names the missing customer", async () => {
     const r = (await runEvals({ cases: [byId("chat-average-value-asks")], provider: scriptedProviderForCase })) as Any;
     expect(r.summary.passed).toBe(1);
   });
-  it("the whole set passes offline; simple tier 93 with no select@2 and no selection key", async () => {
+  it("the whole set passes offline; simple tier 93 with no select@3 and no selection key", async () => {
     const r = (await runEvals({ cases: evalCases, provider: scriptedProviderForCase })) as Any;
     expect(r.summary).toMatchObject({ total: 118, passed: 118 });
     expect(r.summary.byTier.simple).toEqual({ total: 93, passed: 93 });

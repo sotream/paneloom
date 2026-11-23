@@ -28,11 +28,11 @@ describe("selection prompt: ids, shape, limits", () => {
   const SCHEMA: SchemaInput = { tables: [t("leads", ["id", "stage"])] };
   it("ids and shape", () => {
     const b = sel("Leads per stage", SCHEMA, { source: "crm" });
-    expect(b.id).toBe("select@2");
+    expect(b.id).toBe("select@3");
     expect(b.messages.map((m) => m.role)).toEqual(["system", "user"]);
     expect(b.format).toBe("json");
     expect(b.clarificationAllowed).toBe(true);
-    expect(selectionPromptVersions).toEqual({ select: 2 });
+    expect(selectionPromptVersions).toEqual({ select: 3 });
     expect(selectionLimits).toEqual({ budgetChars: 20000, catalogColumnsPerTable: 40, chosenMax: 8, totalMax: 12, maxOutputTokens: 256, timeoutMs: 30000 });
     expect(b.stats).toMatchObject({ tablesIncluded: 1, tablesOmitted: 0, samplesIncluded: 0, truncated: false });
   });

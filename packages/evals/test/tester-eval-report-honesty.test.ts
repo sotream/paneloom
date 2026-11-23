@@ -120,12 +120,12 @@ describe("A provider failure is an error", () => {
     expect(r.cases[0]).toMatchObject({ outcome: "error", error: { code: "provider_unreachable" }, checks: [] });
   });
 
-  it("a failure accepted by a check: a provider that is down is an error, a model failure passes", async () => {
+  it("no check accepts a failure (join-depth-and-names): a provider that is down is an error, a model failure fails", async () => {
     const id = "aw-units-by-category-too-deep";
     const a = await runEvals({ cases: only(id), provider: scripted([down("provider_unreachable")]) });
     expect(a.cases[0]!.outcome).toBe("error");
     const b = await runEvals({ cases: only(id), provider: scripted(['{"tables":["salesorderdetail"]}', NO_VALID("adventureworks")]), generate: { attempts: 2 } });
-    expect(b.cases[0]).toMatchObject({ outcome: "passed", result: "failed" });
+    expect(b.cases[0]).toMatchObject({ outcome: "failed", result: "failed" });
   });
 
   it("a script that runs out is an error", async () => {
@@ -242,16 +242,16 @@ describe("The report shows errored runs", () => {
     expect(lines.map((l) => [l.run, l.runOutcome, l.attemptOutcome, l.errorCode, l.text])).toEqual([[0, "error", "provider_error", "provider_unreachable", null], [1, "error", "provider_error", "provider_unreachable", null]]);
   });
 
-  it("nothing errored: scripted stdout and report.md are byte for byte what main wrote", async () => {
+  it("nothing errored: scripted stdout and report.md are byte for byte what main wrote (hashes recorded again by join-depth-and-names: ids and the case)", async () => {
     const dir = tmp();
     const r = await cli(["run", "--out", dir]);
     expect(r.code).toBe(0);
     expect(sha(r.out)).toBe("23d8db48a341e51ca650fbca6383e8f80a2b6d53251a57c05b0decd028a397d5");
     const md = readFileSync(join(dir, "report.md"), "utf8");
     expect(md).not.toContain("errored");
-    expect(sha(md)).toBe("121f021ae122db0e69e84ae81c6b41ddca7cb3fb1e75e31a226fcf85c9367faa");
+    expect(sha(md)).toBe("d95e958817b5ae74cc4a74bcc4e6442efb07197d9ae770a6753a18d0fc23233e");
     const json = JSON.parse(readFileSync(join(dir, "report.json"), "utf8"));
-    expect(sha(JSON.stringify(strip(json)))).toBe("e4c2a7691daa63615c49ea8cf3e4b79aa4e0ae852f6f39f27bf61af0eecdd46e");
+    expect(sha(JSON.stringify(strip(json)))).toBe("b7e604b124212255a904b6a79d870687fba08cd930185d6e1a09dca322692dd0");
     expect(json.summary.erroredRuns).toBeUndefined();
   });
 });
@@ -283,10 +283,10 @@ describe("An any_of names the alternative that held", () => {
     const k = r.cases[0]!.checks[0] as { status: string; alternatives?: { type: string; detail?: string }[]; detail?: string };
     expect(k.status).toBe("failed");
     expect(k.alternatives).toHaveLength(3);
-    expect(k.alternatives![0]!.type).toBe("status_in");
+    expect(k.alternatives![0]!.type).toBe("status");
     expect(k.alternatives!.every((a) => typeof a.type === "string")).toBe(true);
     const md = toMarkdown(r);
-    expect(md).toContain(`- \`${id}\`: any_of failed: [1] status_in: `);
+    expect(md).toContain(`- \`${id}\`: any_of failed: [1] status: `);
     expect(md).toContain("; [2] ");
     expect(md).toContain("; [3] ");
     for (const a of k.alternatives!) if (a.detail && a.detail.length > 60) expect(md).not.toContain(a.detail.slice(0, 61));
@@ -332,7 +332,7 @@ describe("Paths over the runs", () => {
     });
     const c = r.cases[0]!;
     expect(c).toMatchObject({ runs: 3, erroredRuns: 1 });
-    expect(c.anyOf).toEqual([{ check: 1, held: [1, 0, 0], none: 1 }]);
+    expect(c.anyOf).toEqual([{ check: 1, held: [0, 0, 0], none: 2 }]);
     const e = await runEvals({ cases: only(id), provider: scripted([down("provider_http_error")]), repeat: 2 });
     expect(e.cases[0]!.anyOf).toBeUndefined();
     expect("anyOf" in e.cases[0]!).toBe(false);
@@ -384,14 +384,14 @@ describe("--debug-raw writes every call of every run", () => {
   it("a selection that fails is record 0, and the run ends", async () => {
     const records: RawRecord[] = [];
     await runEvals({ cases: only("ent-shipments-by-carrier"), provider: scripted([down("provider_http_error")]), onRaw: (x) => records.push(x) });
-    expect(records.map((x) => [x.attempt, x.promptId, x.runOutcome, x.attemptOutcome, x.errorCode, x.text])).toEqual([[0, "select@2", "error", "provider_error", "provider_http_error", null]]);
+    expect(records.map((x) => [x.attempt, x.promptId, x.runOutcome, x.attemptOutcome, x.errorCode, x.text])).toEqual([[0, "select@3", "error", "provider_error", "provider_http_error", null]]);
   });
 
   it("a selection timeout, then an answer", async () => {
     const records: RawRecord[] = [];
     await runEvals({ cases: only("ent-fallback-timeout"), provider: scriptedProviderForCase, onRaw: (x) => records.push(x) });
     const answers = stored("ent-fallback-timeout");
-    expect(records.map((x) => [x.attempt, x.promptId === "select@2" ? "select@2" : "generate", x.attemptOutcome, x.runOutcome])).toEqual([[0, "select@2", "timeout", "passed"], [1, "generate", "valid", "passed"]]);
+    expect(records.map((x) => [x.attempt, x.promptId === "select@3" ? "select@3" : "generate", x.attemptOutcome, x.runOutcome])).toEqual([[0, "select@3", "timeout", "passed"], [1, "generate", "valid", "passed"]]);
     expect(records[0]!.text).toBeNull();
     expect(records[1]!.text).toBe(answers[1]);
   });
@@ -401,7 +401,7 @@ describe("--debug-raw writes every call of every run", () => {
     const records: RawRecord[] = [];
     await runEvals({ cases: only("ent-shipments-by-carrier"), provider: scripted([sel, "nope nope", good], false), onRaw: (x) => records.push(x) });
     expect(records.map((x) => [x.attempt, x.attemptOutcome, x.text])).toEqual([[0, "tables", sel], [1, "parse_error", "nope nope"], [2, "valid", good]]);
-    expect(records[0]!.promptId).toBe("select@2");
+    expect(records[0]!.promptId).toBe("select@3");
     expect(records[1]!.promptId).toMatch(/^generate@/);
     expect(records[2]!.promptId).toMatch(/^repair@/);
   });
