@@ -1,0 +1,8 @@
+[
+  {
+    "what": "leaves out the orders that have no customer",
+    "responses": [
+      "{\"version\":2,\"title\":\"Order totals by customer\",\"widgets\":[{\"id\":\"customer-totals\",\"component\":\"DataTable\",\"props\":{\"title\":\"Order totals by customer\",\"columns\":[{\"field\":\"id\",\"label\":\"Id\",\"type\":\"number\",\"priority\":1},{\"field\":\"customer\",\"label\":\"Customer\",\"type\":\"text\",\"priority\":1},{\"field\":\"total\",\"label\":\"Total\",\"type\":\"currency\",\"priority\":1}]},\"query\":{\"source\":\"shop\",\"table\":\"orders\",\"joins\":[{\"table\":\"customers\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"amount\",\"alias\":\"total\"}],\"dimensions\":[{\"table\":\"customers\",\"field\":\"id\",\"alias\":\"id\"},{\"table\":\"customers\",\"field\":\"name\",\"alias\":\"customer\"}],\"filters\":[{\"table\":\"customers\",\"field\":\"id\",\"op\":\"is_not_null\"}],\"orderBy\":[{\"by\":\"total\",\"dir\":\"desc\"}],\"limit\":100},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":6},\"confidence\":0.9,\"assumptions\":[\"The total is the sum of the order amount per customer, by the id of the customer, so the table starts from the orders.\",\"Orders with no customer are in one group with no id and no name.\"]}]}"
+    ]
+  }
+]

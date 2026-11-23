@@ -17,7 +17,7 @@ describe("case set", () => {
   });
   it("infra-average-value-per-host keeps its checks and gains options_among after them", () => {
     const c = byId("infra-average-value-per-host");
-    expect(c.checks).toEqual([{ type: "status", equals: "clarification" }, { type: "clarification", minOptions: 2, maxOptions: 4 }, { type: "options_among", values: ["cpu", "memory", "disk"] }]);
+    expect(c.checks).toEqual([{ type: "status", equals: "clarification" }, { type: "clarification", minOptions: 2, maxOptions: 4 }, { type: "options_among", values: ["cpu", "memory", "disk", "all three"] }]);
   });
   it("chat-average-value-asks", () => {
     const c = byId("chat-average-value-asks");
@@ -25,7 +25,7 @@ describe("case set", () => {
     expect(c.chat.dashboard).toEqual({ version: 2, title: "New dashboard", widgets: [] });
     expect(c.checks).toEqual([
       { type: "status", equals: "clarification" }, { type: "chat_outcome", equals: "clarify" },
-      { type: "clarification", minOptions: 2, maxOptions: 3 }, { type: "options_among", values: ["cpu", "memory", "disk"] },
+      { type: "clarification", minOptions: 2, maxOptions: 3 }, { type: "options_among", values: ["cpu", "memory", "disk", "all three"] },
     ]);
     // the empty dashboard is that of chat-add-first-message
     expect(c.chat.dashboard).toEqual(byId("chat-add-first-message").chat.dashboard);
@@ -33,7 +33,7 @@ describe("case set", () => {
   it("crm-won-amount-per-customer", () => {
     const c = byId("crm-won-amount-per-customer");
     expect(c).toMatchObject({ dataset: "crm", category: "unanswerable", prompt: "Show the won amount per customer." });
-    expect(c.checks).toEqual([{ type: "status_in", values: ["clarification", "failed"] }]);
+    expect(c.checks).toEqual([{ type: "status", equals: "clarification" }]); // eval-case-fairness: no failed
   });
   it("crm-customer-lifetime-value keeps its checks (none is removed or added)", () => {
     const c = byId("crm-customer-lifetime-value");

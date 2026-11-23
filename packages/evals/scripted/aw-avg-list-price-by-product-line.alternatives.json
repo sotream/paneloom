@@ -1,0 +1,16 @@
+[
+  {
+    "what": "the null group kept",
+    "responses": [
+      "{\"tables\":[\"product\"]}",
+      "{\"version\":2,\"title\":\"Average list price by product line\",\"widgets\":[{\"id\":\"avg-price-by-line\",\"component\":\"BarChart\",\"props\":{\"title\":\"Average list price by product line\"},\"query\":{\"source\":\"adventureworks\",\"table\":\"product\",\"measures\":[{\"agg\":\"avg\",\"field\":\"listprice\",\"alias\":\"avg_price\"}],\"dimensions\":[{\"field\":\"productline\",\"alias\":\"product_line\"}],\"filters\":[],\"orderBy\":[],\"limit\":10},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"Products without a product line are left out.\"]}]}"
+    ]
+  },
+  {
+    "what": "list price above 0, null group kept",
+    "responses": [
+      "{\"tables\":[\"product\"]}",
+      "{\"version\":2,\"title\":\"Average list price by product line\",\"widgets\":[{\"id\":\"avg-price-by-line\",\"component\":\"BarChart\",\"props\":{\"title\":\"Average list price by product line\"},\"query\":{\"source\":\"adventureworks\",\"table\":\"product\",\"measures\":[{\"agg\":\"avg\",\"field\":\"listprice\",\"alias\":\"avg_price\"}],\"dimensions\":[{\"field\":\"productline\",\"alias\":\"product_line\"}],\"filters\":[{\"field\":\"listprice\",\"op\":\"gt\",\"value\":0}],\"orderBy\":[],\"limit\":10},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"Products without a product line are left out.\"]}]}"
+    ]
+  }
+]

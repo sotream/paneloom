@@ -24,6 +24,11 @@
     },
     {
       "type": "polarity_neutral_when_unclear"
+    },
+    {
+      "type": "result_scalar",
+      "component": "KpiCard",
+      "value": 6
     }
   ]
 }

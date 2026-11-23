@@ -299,8 +299,18 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
       const expected = check["values"] as unknown[][];
       if (actual.length !== expected.length) return fail(type, `${actual.length} rows, expected ${expected.length}`);
       const left = [...expected];
+      // anyColumnOrder: a row matches when both hold the same cells as a multiset (each cell used once); otherwise the cells are compared by position
+      const sameCells = (row: unknown[], e: unknown[]): boolean => {
+        const rest = [...row];
+        return e.every((v) => {
+          const at = rest.findIndex((x) => near(x, v, tolerance));
+          if (at >= 0) rest.splice(at, 1);
+          return at >= 0;
+        });
+      };
+      const anyOrder = check["anyColumnOrder"] === true;
       for (const row of actual) {
-        const i = left.findIndex((e) => e.length === row.length && e.every((v, k) => near(row[k], v, tolerance)));
+        const i = left.findIndex((e) => e.length === row.length && (anyOrder ? sameCells(row, e) : e.every((v, k) => near(row[k], v, tolerance))));
         if (i < 0) return fail(type, "the rows differ from the expected values");
         left.splice(i, 1);
       }

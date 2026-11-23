@@ -1,0 +1,16 @@
+[
+  {
+    "what": "the sales orders",
+    "responses": [
+      "{\"tables\":[\"salesorderheader\"]}",
+      "{\"version\":2,\"title\":\"Orders by status\",\"widgets\":[{\"id\":\"orders-by-status\",\"component\":\"BarChart\",\"props\":{\"title\":\"Orders by status\"},\"query\":{\"source\":\"adventureworks\",\"table\":\"salesorderheader\",\"measures\":[{\"agg\":\"count\",\"alias\":\"n\"}],\"dimensions\":[{\"field\":\"status\",\"alias\":\"status\"}],\"filters\":[],\"orderBy\":[],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.7,\"assumptions\":[\"Orders are the sales orders, by their status.\"]}]}"
+    ]
+  },
+  {
+    "what": "the purchase orders",
+    "responses": [
+      "{\"tables\":[\"purchaseorderheader\"]}",
+      "{\"version\":2,\"title\":\"Orders by status\",\"widgets\":[{\"id\":\"orders-by-status\",\"component\":\"BarChart\",\"props\":{\"title\":\"Orders by status\"},\"query\":{\"source\":\"adventureworks\",\"table\":\"purchaseorderheader\",\"measures\":[{\"agg\":\"count\",\"alias\":\"n\"}],\"dimensions\":[{\"field\":\"status\",\"alias\":\"status\"}],\"filters\":[],\"orderBy\":[],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.7,\"assumptions\":[\"Orders are the purchase orders, by their status.\"]}]}"
+    ]
+  }
+]

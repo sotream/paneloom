@@ -1,0 +1,8 @@
+[
+  {
+    "what": "the sum, not the average",
+    "responses": [
+      "{\"version\":2,\"title\":\"Memory\",\"widgets\":[{\"id\":\"memory-per-day\",\"component\":\"LineChart\",\"props\":{\"title\":\"Average memory per day\"},\"query\":{\"source\":\"infra\",\"table\":\"metrics\",\"measures\":[{\"agg\":\"sum\",\"field\":\"value\",\"alias\":\"avg_memory\"}],\"dimensions\":[{\"field\":\"ts\",\"alias\":\"day\",\"bucket\":\"day\"}],\"filters\":[{\"field\":\"metric\",\"op\":\"eq\",\"value\":\"memory_percent\"}],\"orderBy\":[{\"by\":\"day\",\"dir\":\"asc\"}],\"limit\":120},\"layout\":{\"col\":0,\"row\":0,\"w\":9,\"h\":4},\"confidence\":0.9}]}"
+    ]
+  }
+]

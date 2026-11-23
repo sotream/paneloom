@@ -1,0 +1,8 @@
+[
+  {
+    "what": "offers the option Stage",
+    "responses": [
+      "{\"clarification\":{\"question\":\"Which column is a person?\",\"options\":[\"Owner\",\"Name\",\"Stage\"]}}"
+    ]
+  }
+]

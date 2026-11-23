@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { evalCases, seedSchemas, type Check, type EvalCase } from "../src/index.js";
 
@@ -67,18 +67,23 @@ export function missingNames(c: EvalCase): string[] {
   if (c.chat) walk("chat setup", c.chat.dashboard);
   if (!c.offlineOnly) {
     const file = JSON.parse(readFileSync(new URL(`../scripted/${c.id}.json`, import.meta.url), "utf8")) as { responses: unknown[] };
-    file.responses.forEach((r, i) => {
-      if (typeof r !== "string") return;
-      let parsed: unknown;
-      try {
-        parsed = JSON.parse(r);
-      } catch {
-        return; // a scripted answer that is not JSON names nothing
-      }
-      const p = parsed as { tables?: unknown };
-      if (Array.isArray(p.tables)) for (const t of p.tables) if (!columns.has(String(t))) miss(`scripted answer ${i} selection`, t);
-      walk(`scripted answer ${i}`, parsed);
-    });
+    // the known alternatives are answers that pass, so they name real things too; the known wrong answers (`.wrong.json`) are not read: they may name a missing column on purpose (eval-case-fairness)
+    const altFile = new URL(`../scripted/${c.id}.alternatives.json`, import.meta.url);
+    const alternatives = existsSync(altFile) ? (JSON.parse(readFileSync(altFile, "utf8")) as { what: string; responses: unknown[] }[]) : [];
+    const lists = [{ name: "scripted answer", responses: file.responses }, ...alternatives.map((a) => ({ name: `alternative "${a.what}"`, responses: a.responses }))];
+    for (const { name, responses } of lists)
+      responses.forEach((r, i) => {
+        if (typeof r !== "string") return;
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(r);
+        } catch {
+          return; // a scripted answer that is not JSON names nothing
+        }
+        const p = parsed as { tables?: unknown };
+        if (Array.isArray(p.tables)) for (const t of p.tables) if (!columns.has(String(t))) miss(`${name} ${i} selection`, t);
+        walk(`${name} ${i}`, parsed);
+      });
   }
   return out;
 }

@@ -21,9 +21,40 @@
       "column": "channel"
     },
     {
+      "type": "uses_aggregation",
+      "agg": "count_distinct",
+      "field": "ticket_no"
+    },
+    {
+      "type": "assumptions_include",
+      "pattern": "once|repeat|duplicate|distinct"
+    },
+    {
       "type": "limit_at_most",
       "component": "BarChart",
       "n": 50
+    },
+    {
+      "type": "result_values",
+      "component": "BarChart",
+      "values": [
+        [
+          "chat",
+          111
+        ],
+        [
+          "email",
+          166
+        ],
+        [
+          "phone",
+          57
+        ],
+        [
+          "web",
+          57
+        ]
+      ]
     }
   ]
 }

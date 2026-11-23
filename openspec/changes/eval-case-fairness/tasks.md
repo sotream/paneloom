@@ -21,33 +21,33 @@ Implementation starts only after the owner approves this change. This change is 
 
 ## 1. Harness and cases (Engineer, first pull request)
 
-- [ ] 1.1 `src/checks.ts`: `result_values` with `anyColumnOrder`. `src/cases.ts` validates the new parameter (a boolean) and the case field `rule` (`quote` a non-empty string; `names` and `absent` arrays of strings; `gap` a boolean). Unit tests cover the scenario "Swapped dimensions" and a malformed `rule`.
-- [ ] 1.2 The case files: exactly the changes of the spec requirements "Customer totals count each customer once", "Cases accept each reasonable reading" and "Loose cases are tightened", and the `rule` of every case in the scenario "The rules". Nothing else changes.
-- [ ] 1.3 The two scripted files of "Two scripted files change". Then update the hashes:
+- [x] 1.1 `src/checks.ts`: `result_values` with `anyColumnOrder`. `src/cases.ts` validates the new parameter (a boolean) and the case field `rule` (`quote` a non-empty string; `names` and `absent` arrays of strings; `gap` a boolean). Unit tests cover the scenario "Swapped dimensions" and a malformed `rule`.
+- [x] 1.2 The case files: exactly the changes of the spec requirements "Customer totals count each customer once", "Cases accept each reasonable reading" and "Loose cases are tightened", and the `rule` of every case in the scenario "The rules". Nothing else changes.
+- [x] 1.3 (the case hashes are in `FAIRNESS_CASES`, beside `CHANGED_CASES`, in `tester-table-selection.test.ts`) The two scripted files of "Two scripted files change". Then update the hashes:
   - their new hashes in `SIMPLE_HASHES` (`simple-tier-guard.test.ts`) and `tester-main-hashes.json`, with a one-line comment naming this change;
   - every edited case file in `CHANGED_CASES` (`tester-table-selection.test.ts`), with the same comment.
-- [ ] 1.4 `src/guards.ts`, exported from `src/index.ts` (requirement "Guard functions"):
+- [x] 1.4 `src/guards.ts`, exported from `src/index.ts` (requirement "Guard functions"):
   - `lintCases(cases, allowlist)`: the five lints, the allowlist and stale entries, with `MAX_JOIN_DEPTH` from `@paneloom/catalog`. Category-value and distinct keys without a table name belong to the one table of their dataset;
   - `checkRules(cases)`: the prompt built with `buildPrompt`, or the chat prompt, of `@paneloom/model` on `schemaForCase` (with `buildSelectionPrompt` too, for a tier that selects);
   - `checkKnownAnswers` and `checkExpectedSql` (used in section 2).
-- [ ] 1.5 The offline tests:
+- [x] 1.5 The offline tests:
   - `test/case-lints.test.ts`: `lintCases` on the committed cases with the allowlist constant of the scenario "The allowlist" returns nothing;
   - `test/case-rules.test.ts`: `checkRules` returns nothing.
-- [ ] 1.6 The tests that list the case and scripted directories (`cases.test.ts`) ignore `*.sql`, `*.alternatives.json` and `*.wrong.json`. `schema-names.test.ts` also reads the alternatives files, and not the wrong files.
-- [ ] 1.7 `pnpm --filter @paneloom/evals test`, `typecheck` and `lint` pass. Every case passes offline with its scripted answer.
+- [x] 1.6 The tests that list the case and scripted directories (`cases.test.ts`) ignore `*.sql`, `*.alternatives.json` and `*.wrong.json`. `schema-names.test.ts` also reads the alternatives files, and not the wrong files.
+- [x] 1.7 `pnpm --filter @paneloom/evals test`, `typecheck` and `lint` pass. Every case passes offline with its scripted answer.
 
 ## 2. Known answers and SQL (Engineer, second pull request)
 
-- [ ] 2.1 `scripted/<id>.alternatives.json`:
+- [x] 2.1 `scripted/<id>.alternatives.json`:
   - one entry per reading of "Cases accept each reasonable reading" and "Customer totals count each customer once";
   - enough entries that every top-level `any_of` alternative of every case is taken;
   - the in-code alternatives of `adventureworks.aw.test.ts` (six) and the view paths of `execute.integration.test.ts` (three) become entries, and the code lists are removed.
-- [ ] 2.2 `scripted/<id>.wrong.json` for the cases of those three requirements only, holding at least the wrong answer each names (for `shop-customer-order-totals`, the answer grouped by name; for the unfair cases, the reading the case still rejects). The 11 cases that only gain `rule` get no wrong file.
-- [ ] 2.3 `cases/<id>.sql` for every case with a result check, in every dataset.
+- [x] 2.2 `scripted/<id>.wrong.json` for the cases of those three requirements only, holding at least the wrong answer each names (for `shop-customer-order-totals`, the answer grouped by name; for the unfair cases, the reading the case still rejects). The 11 cases that only gain `rule` get no wrong file.
+- [x] 2.3 `cases/<id>.sql` for every case with a result check, in every dataset.
   - Write each statement from the request and the seed, not from the scripted query.
   - Where a statement gives another value than the case, stop and report it. Do not change the value to match.
-- [ ] 2.4 `execute.integration.test.ts` calls `checkKnownAnswers` and `checkExpectedSql` for every dataset except `adventureworks`, and `adventureworks.aw.test.ts` calls them for `adventureworks`. Both expect no failures.
-- [ ] 2.5 `pnpm --filter @paneloom/evals test:integration` and `test:aw` pass. The pull request body gives the counts: entries per file kind, SQL statements, and coverage of `any_of` alternatives.
+- [x] 2.4 `execute.integration.test.ts` calls `checkKnownAnswers` and `checkExpectedSql` for every dataset except `adventureworks`, and `adventureworks.aw.test.ts` calls them for `adventureworks`. Both expect no failures.
+- [x] 2.5 `pnpm --filter @paneloom/evals test:integration` and `test:aw` pass. The pull request body gives the counts: entries per file kind, SQL statements, and coverage of `any_of` alternatives.
 
 ## 3. Tester (black-box, from the specs only)
 

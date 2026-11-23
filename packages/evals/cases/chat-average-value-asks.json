@@ -30,8 +30,15 @@
       "values": [
         "cpu",
         "memory",
-        "disk"
+        "disk",
+        "all three"
       ]
     }
-  ]
+  ],
+  "rule": {
+    "quote": "holds different kinds of quantity",
+    "names": [
+      "metrics.metric"
+    ]
+  }
 }

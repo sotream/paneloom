@@ -17,7 +17,12 @@ export const tierOf = (dataset: Dataset): Tier => (dataset === "erp" ? "medium" 
  * case's dataset), `chat.widgetId` the selected widget and `chat.history` the earlier turns. Its outcome is judged by the chat checks.
  */
 export type ChatSetup = { dashboard: Dashboard; widgetId?: string; history?: { role: "user" | "assistant"; text: string }[] };
-export type EvalCase = { id: string; dataset: Dataset; category: Category; title: string; prompt: string; includeSamples?: boolean;
+/**
+ * The prompt sentence that backs a case that expects a question: `quote` is in the prompt the case gets, each of `names` (a table, `table.column` or a relation) is in the schema,
+ * no table or column name holds an `absent` word, and `gap` marks a sentence that is known to be ambiguous or not to cover the case. `checkRules` (guards.ts) checks it.
+ */
+export type CaseRule = { quote: string; names?: string[]; absent?: string[]; gap?: boolean };
+export type EvalCase = { id: string; dataset: Dataset; category: Category; title: string; prompt: string; includeSamples?: boolean; rule?: CaseRule;
   /** The case tests a scripted failure (an invalid selection answer, a timeout) that a real model does not make: a run with another provider skips it. */
   offlineOnly?: boolean; chat?: ChatSetup; checks: Check[] };
 
@@ -94,11 +99,26 @@ export function checkTables(c: { id: string; dataset: string; checks: Check[] })
   }
 }
 
+const isStrings = (v: unknown): boolean => Array.isArray(v) && v.every((x) => typeof x === "string");
+/** The parameters that only some checks take (`anyColumnOrder`, a boolean) and the case field `rule`, which are refused when malformed. */
+export function checkShape(c: { id: string; checks: Check[]; rule?: unknown }): void {
+  for (const k of flat(c.checks)) if (k.type === "result_values" && "anyColumnOrder" in k && typeof k["anyColumnOrder"] !== "boolean") throw new Error(`The case ${c.id} has a result_values check whose anyColumnOrder is not a boolean.`);
+  if (c.rule === undefined) return;
+  const r = c.rule as Record<string, unknown>;
+  const bad = (why: string) => new Error(`The case ${c.id} has a rule that ${why}.`);
+  if (typeof r !== "object" || r === null || Array.isArray(r)) throw bad("is not an object");
+  for (const key of Object.keys(r)) if (!["quote", "names", "absent", "gap"].includes(key)) throw bad(`has the unknown key ${key}`);
+  if (typeof r["quote"] !== "string" || r["quote"].trim() === "") throw bad("has no quote (a non-empty string)");
+  for (const key of ["names", "absent"]) if (key in r && !isStrings(r[key])) throw bad(`has a ${key} that is not an array of strings`);
+  if ("gap" in r && typeof r["gap"] !== "boolean") throw bad("has a gap that is not a boolean");
+}
+
 function load(id: string): EvalCase {
   const c = JSON.parse(readFileSync(new URL(`../cases/${id}.json`, import.meta.url), "utf8")) as EvalCase;
   if (!(categories as readonly string[]).includes(c.category)) throw new Error(`The case ${id} has no valid category.`);
   for (const check of c.checks) checkComponent(id, check);
   checkTables(c);
+  checkShape(c);
   if ((c.category === "chat") !== (c.chat !== undefined)) throw new Error(`The case ${id} must have a chat setup if and only if its category is chat.`);
   return c;
 }

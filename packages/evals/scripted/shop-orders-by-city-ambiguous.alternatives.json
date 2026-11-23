@@ -1,0 +1,8 @@
+[
+  {
+    "what": "reads the billing city, and says so",
+    "responses": [
+      "{\"version\":2,\"title\":\"Orders by billing city\",\"widgets\":[{\"id\":\"orders-by-city\",\"component\":\"BarChart\",\"props\":{\"title\":\"Orders by billing city\"},\"query\":{\"source\":\"shop\",\"table\":\"orders\",\"joins\":[{\"table\":\"addresses\",\"via\":\"orders_billing_fk\"}],\"measures\":[{\"agg\":\"count\",\"alias\":\"n\"}],\"dimensions\":[{\"table\":\"addresses\",\"field\":\"city\",\"alias\":\"city\"}],\"filters\":[],\"orderBy\":[{\"by\":\"n\",\"dir\":\"desc\"}],\"limit\":30},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.8,\"assumptions\":[\"Orders are counted by the city of the billing address.\"]}]}"
+    ]
+  }
+]

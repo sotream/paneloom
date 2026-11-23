@@ -1,0 +1,9 @@
+[
+  {
+    "what": "no filter on the status",
+    "responses": [
+      "{\"tables\":[\"work_orders\"]}",
+      "{\"outcome\":\"changes\",\"text\":\"Added the open work orders per week.\",\"widgets\":[{\"id\":\"open-work-orders-week\",\"component\":\"LineChart\",\"props\":{\"title\":\"Open work orders per week\"},\"query\":{\"source\":\"erp\",\"table\":\"work_orders\",\"measures\":[{\"agg\":\"count\",\"alias\":\"n\"}],\"dimensions\":[{\"field\":\"created_at\",\"alias\":\"week\",\"bucket\":\"week\"}],\"filters\":[],\"orderBy\":[{\"by\":\"week\",\"dir\":\"asc\"}],\"limit\":120},\"layout\":{\"col\":0,\"row\":2,\"w\":9,\"h\":4},\"confidence\":0.9}]}"
+    ]
+  }
+]

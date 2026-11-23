@@ -1,11 +1,12 @@
 export { EvalError, evalErrorCodes, type EvalErrorCode } from "./errors.js";
 export { seedSchemas, helpdeskSamples, seedCategoryValues, seedDistinct, seedSignals, schemaForCase } from "./schemas.js";
-export { evalCases, checkTypes, caseIds, categories, datasets, checkComponent, checkTables, type EvalCase, type Check, type Category, type Dataset, type Tier, tierOf } from "./cases.js";
+export { evalCases, checkTypes, caseIds, categories, datasets, checkComponent, checkTables, checkShape, type EvalCase, type CaseRule, type Check, type Category, type Dataset, type Tier, tierOf } from "./cases.js";
 export { evaluateCheck, type CheckResult, type EvalOutcome } from "./checks.js";
 export { runEvals, type RunOptions, type RawRecord } from "./runner.js";
 export { toMarkdown, toJson, type EvalReport, type CaseResult } from "./report.js";
 export { loadSeed, dropSeed } from "./seed.js";
-export { scriptedProviderForCase } from "./scripted.js";
+export { scriptedProviderForCase, scriptedProviderFromResponses, type ScriptedResponses } from "./scripted.js";
+export { lintCases, checkRules, checkKnownAnswers, checkExpectedSql, sqlStatements, type LintAllow } from "./guards.js";
 export { runCli, DEBUG_RAW_FILE, type CliIo } from "./run-cli.js";
 export { compareReports, readReport, type CompareOptions, type CompareResult } from "./compare.js";
 export { generateSeed, generatedSeedNames, type GeneratedSeed, type GeneratedSeedName } from "./generated-seeds.js";

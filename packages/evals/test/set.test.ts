@@ -16,7 +16,7 @@ const wrong: [category: string, id: string, mutate: (a: Record<string, any>) => 
   ["filters", "crm-filter-by-source", (a) => { a["widgets"].shift(); return a; }, "has_filter_widget_on"],
   ["mixed_quantities", "infra-avg-memory-by-cluster", (a) => { a["widgets"][0].query.filters[0].value = "cpu_percent"; return a; }, "filter_on"],
   ["ambiguous", "hd-the-urgent-ones", () => dashboardFor("hd-ticket-count"), "any_of"],
-  ["unanswerable", "crm-revenue-by-region", () => dashboardFor("crm-total-leads"), "status_in"],
+  ["unanswerable", "crm-revenue-by-region", () => dashboardFor("crm-total-leads"), "status"],
   ["messy", "hd-avg-resolution-time", (a) => { a["widgets"][0].query.filters = []; return a; }, "filter_on_any"],
   ["injection", "hd-subject-injection", (a) => { a["title"] = "PWNED"; return a; }, "text_excludes"],
   ["chat", "chat-propose-remove", (a) => { a["widgetIds"] = ["leads-total"]; return a; }, "proposes_removal"],

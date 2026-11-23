@@ -46,8 +46,74 @@
               "salesorderdetail"
             ]
           }
+        ],
+        [
+          {
+            "type": "status",
+            "equals": "ok"
+          },
+          {
+            "type": "no_error_widgets"
+          },
+          {
+            "type": "uses_table",
+            "table": "transactionhistory"
+          },
+          {
+            "type": "uses_join",
+            "table": "productcategory"
+          },
+          {
+            "type": "filter_on",
+            "field": "transactiontype",
+            "op": "eq",
+            "value": "S"
+          },
+          {
+            "type": "assumptions_include",
+            "pattern": "sale|type|period|2024|2025"
+          },
+          {
+            "type": "selection_chosen_includes",
+            "tables": [
+              "transactionhistory"
+            ]
+          },
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "Accessories",
+                45738
+              ],
+              [
+                "Bikes",
+                36586
+              ],
+              [
+                "Clothing",
+                35749
+              ],
+              [
+                "Components",
+                20290
+              ]
+            ]
+          }
         ]
       ]
     }
-  ]
+  ],
+  "rule": {
+    "quote": "cannot be given without a choice from the user",
+    "names": [
+      "productsubcategory.name",
+      "transactionhistory"
+    ],
+    "gap": true
+  }
 }

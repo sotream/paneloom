@@ -95,11 +95,20 @@
             "type": "options_among",
             "values": [
               "market",
-              "country"
+              "country",
+              "amount",
+              "line total"
             ]
           }
         ]
       ]
     }
-  ]
+  ],
+  "rule": {
+    "quote": "can be done in more than one sensible way",
+    "names": [
+      "regions.market",
+      "regions.country"
+    ]
+  }
 }

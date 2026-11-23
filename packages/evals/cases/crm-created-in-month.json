@@ -32,6 +32,21 @@
       ]
     },
     {
+      "type": "filter_on_any",
+      "field": "created_at",
+      "anyOf": [
+        {
+          "op": "lt"
+        },
+        {
+          "op": "lte"
+        },
+        {
+          "op": "between"
+        }
+      ]
+    },
+    {
       "type": "result_scalar",
       "component": "KpiCard",
       "value": 48
