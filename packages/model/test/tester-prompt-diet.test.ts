@@ -270,9 +270,9 @@ describe("named nothing of a seed", () => {
     for (const w of ["lead", "stage", "created_at", "amount", "recent", "carrier", "shipment", "rpt_", "web_orders", "crm", "erp", "enterprise", "shop"]) expect(t, w).not.toContain(w);
   });
   it("the identifier line and the empty-group sentence", () => {
-    const id = (LINES.G as Marked).find(([, x]) => x.startsWith("- A table per person"))![1].toLowerCase();
+    const id = (LINES.G as Marked).find(([, x]) => x.startsWith("- A table per recorded person"))![1].toLowerCase();
     for (const w of ["customer", "product", "employee", "manager", "vendor", "warehouse", "dana", "smith", "order", "shop"]) expect(id, w).not.toContain(w);
-    expect(id).toContain("patient_id");
+    expect(id).toContain("member_id");
     const e = "unmatched base rows stay as one empty group.";
     for (const w of ["customer", "order", "shop", "clarification"]) expect(e, w).not.toContain(w);
   });
