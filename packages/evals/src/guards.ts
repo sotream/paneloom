@@ -155,6 +155,8 @@ export function lintCases(cases: EvalCase[], allowlist: LintAllow[], options: { 
           if (words.has(word) && !heldBy(c.checks, word)) add(c.id, "category-word", `the word "${word}" is a value of ${t} and no check holds it`);
         }
     }
+    // join-depth: a uses_join with no uses_table in its scope (the alternative, its enclosing alternatives or the top level) has no base to measure from and is skipped.
+    // A relation { from, to } leads from `from` to `to`, as a join does, so the steps follow that direction only.
     // join-depth: a joined table must be reachable from the base table of its path within MAX_JOIN_DEPTH steps
     for (const { check, where, scope } of withContext(c.checks))
       if (check.type === "uses_join" && typeof check["table"] === "string") {

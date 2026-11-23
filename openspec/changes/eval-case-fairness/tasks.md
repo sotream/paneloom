@@ -23,7 +23,7 @@ Implementation starts only after the owner approves this change. This change is 
 
 - [x] 1.1 `src/checks.ts`: `result_values` with `anyColumnOrder`. `src/cases.ts` validates the new parameter (a boolean) and the case field `rule` (`quote` a non-empty string; `names` and `absent` arrays of strings; `gap` a boolean). Unit tests cover the scenario "Swapped dimensions" and a malformed `rule`.
 - [x] 1.2 The case files: exactly the changes of the spec requirements "Customer totals count each customer once", "Cases accept each reasonable reading" and "Loose cases are tightened", and the `rule` of every case in the scenario "The rules". Nothing else changes.
-- [x] 1.3 The two scripted files of "Two scripted files change". Then update the hashes:
+- [x] 1.3 (the case hashes are in `FAIRNESS_CASES`, beside `CHANGED_CASES`, in `tester-table-selection.test.ts`) The two scripted files of "Two scripted files change". Then update the hashes:
   - their new hashes in `SIMPLE_HASHES` (`simple-tier-guard.test.ts`) and `tester-main-hashes.json`, with a one-line comment naming this change;
   - every edited case file in `CHANGED_CASES` (`tester-table-selection.test.ts`), with the same comment.
 - [x] 1.4 `src/guards.ts`, exported from `src/index.ts` (requirement "Guard functions"):

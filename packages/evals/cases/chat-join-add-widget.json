@@ -95,7 +95,9 @@
             "type": "options_among",
             "values": [
               "market",
-              "country"
+              "country",
+              "amount",
+              "line total"
             ]
           }
         ]

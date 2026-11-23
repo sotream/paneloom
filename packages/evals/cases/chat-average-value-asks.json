@@ -30,7 +30,8 @@
       "values": [
         "cpu",
         "memory",
-        "disk"
+        "disk",
+        "all three"
       ]
     }
   ],

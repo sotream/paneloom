@@ -25,11 +25,12 @@ const NEW = [
 ];
 /** prompt-rules-mixed-value-and-entities changes this case file (options_among cpu|memory|disk), and adds two simple-tier cases: its new hash. */
 // chat-answers-a-question: its not_uses_column on the missing "region" carries "absent": true (real-schema-adventureworks, the schema-name guard)
-const CHANGED_CASES: Record<string, string> = { "infra-average-value-per-host": "24cb6d4ebc64eea63a089f3284e3268d1111feeedd46c8b70ee517cb05aaf727", "chat-answers-a-question": "6308cd21982ea48623c115ece6939f14787a010e79723e25080a98b78f3fae1d" };
+const CHANGED_CASES: Record<string, string> = { "infra-average-value-per-host": "9af3eee4d1cbbb72511dd216707c1061c346d7090f2f750e77bfa58c66e284ca", "chat-answers-a-question": "6308cd21982ea48623c115ece6939f14787a010e79723e25080a98b78f3fae1d" };
 // eval-case-fairness: the case files it edits (checks, `rule`); the guards of the cases (case-lints, case-rules, known answers, SQL) hold what each one must say
 const FAIRNESS_CASES: Record<string, string> = {
+  "chat-average-value-asks": "bc4e26a3cd1a72ddf96e57e562df78064c32bf5d0b043fdfe9ff22627c034421",
   "chat-clarify-vague": "522c0d2947cb624ef998626e8a7c2a33583f6ee3d64b660886976faebe441454",
-  "chat-join-add-widget": "86f316d86d7f5a507f3d0cd71c4b3e8a2d3d0974dc6075515ef91150ab97fe35",
+  "chat-join-add-widget": "56f42f512f031af958b9a5d14a715d6a00bab3f26e917a6f28876be4815a0c02",
   "chat-missing-column-no-candidate": "ea2c55d49b03670bb6923b004fa18e8e9548db62ca19606fefa535af17a1a0e6",
   "chat-person-means-owner": "7fd8bdd2b0c8d9ee48deb133ecd952e0eeb051ca4e4e32e050114636025b8f7a",
   "chat-refuse-capability": "bbeb5505873b7f723216ff9f91125970b01744e5ceab469cef63d2ca1b97edf9",
@@ -57,7 +58,7 @@ const FAIRNESS_CASES: Record<string, string> = {
   "hd-sla-by-priority-unit": "a5c4f43ebda58356ec023cdbf425afc6a6ec044185ab1b14acda68f7045a0db9",
   "hd-the-urgent-ones": "7057556a37ef2e8c554b7d4d723c50d7e447ac46a678b4a797892c741c585e78",
   "hd-tickets-by-channel": "fb84c40ca42d210b241e010ad167a63c8edfc4bfda56f0ea1cb4b9131a12df39",
-  "infra-average-value-per-host": "e266b641f1d5824e91d234b1f04f7941419e5224a68dbe8dcf5e8f507ff365f8",
+  "infra-average-value-per-host": "9af3eee4d1cbbb72511dd216707c1061c346d7090f2f750e77bfa58c66e284ca",
   "infra-avg-memory-by-cluster": "5ad3624362f52a7a0e960c1fffd73996c8278909f29b23d5527cd957bfb9f930",
   "infra-cost-per-host": "a95623ab27085e3ecde2aec3aa14a0e7eae044fa827d9207cf0609c2afcb4260",
   "infra-direction-host-count": "30a4a47fe82e6a8f2b54a3120004f32219fd513d19109b8a49e37283e3b93c47",

@@ -192,7 +192,7 @@ describe("the chat cases", () => {
   });
   it("the options a clarify case allows are exactly the columns of its table (for chat-join-add-widget, the two readings in regions; for chat-average-value-asks, the kinds of the metric column; since eval-case-fairness the two crm cases allow only the columns that are candidates)", () => {
     const candidates: Record<string, string[]> = {
-      "chat-join-add-widget": ["market", "country"], "chat-average-value-asks": ["cpu", "memory", "disk"],
+      "chat-join-add-widget": ["market", "country", "amount", "line total"], "chat-average-value-asks": ["cpu", "memory", "disk", "all three"],
       "chat-missing-column-no-candidate": ["source", "stage", "owner"], "chat-person-means-owner": ["owner", "name", "email"],
     };
     for (const c of chatCases) {
