@@ -16,7 +16,7 @@ type Any = any;
 const M = model as Any;
 
 const SIZE = '- If the answer needs a choice from the user, reply instead with { "clarification": { "question": <at most 200 characters>, "options": [<2 to 4 strings of at most 80 characters, each one choice in a few words that does not explain it>] } }. Ask when the request names no measure or criterion that the schema can answer ("the best ones"); otherwise do not ask.';
-const CHAT_SIZE = '- If the answer needs a choice from the person, reply instead with { "clarification": { "question": <at most 200 characters>, "options": [<2 or 3 strings of at most 80 characters, each one choice in a few words that does not explain it>] } }. The chosen option comes back as the next message.';
+const CHAT_SIZE = '- If the answer needs a choice from the person, reply instead with { "clarification": { "question": <at most 200 characters>, "options": [<2 or 3 strings of at most 80 characters, each one choice in a few words that does not explain it>] } }. It has no "outcome"; the chosen option comes back as the next message.';
 const ASK = [
   '- Also ask when a widget would add up, average or rank a number column that holds different kinds of quantity, told apart by another column whose values name what each row measures, and the request names no kind: the options are those kinds. Never mix kinds or pick one yourself. A request that names a kind is answered, counting rows is not affected. A column that only gives the unit of one quantity (grams or kilograms) is not such a column: answer, and show the unit.',
   '- Also ask when the request is per or about a kind of thing that no table records and no column identifies. Never let the rows of another table, the rows of one status or a name column stand in for it. The question says what the data does not hold; the options are what it can show. A thing the schema has under another name, or a column that plainly means it, is answered.',
@@ -59,8 +59,8 @@ const ASKING = ["generate", "edit", "chat"];
 
 describe("ids and version tables", () => {
   const T: [string, number[]][] = [
-    ["promptVersions", [27, 25]], ["joinPromptVersions", [28, 26]], ["signalPromptVersions", [29, 27]], ["signalJoinPromptVersions", [30, 28]],
-    ["clarifyPromptVersions", [31, 29]], ["clarifyJoinPromptVersions", [32, 30]], ["clarifySignalPromptVersions", [33, 31]], ["clarifySignalJoinPromptVersions", [34, 32]],
+    ["promptVersions", [35, 33]], ["joinPromptVersions", [36, 34]], ["signalPromptVersions", [37, 35]], ["signalJoinPromptVersions", [38, 36]],
+    ["clarifyPromptVersions", [39, 37]], ["clarifyJoinPromptVersions", [40, 38]], ["clarifySignalPromptVersions", [41, 39]], ["clarifySignalJoinPromptVersions", [42, 40]],
   ];
   it.each(T)("%s", (name, [g, c]) => {
     expect(M[name]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c });
@@ -68,11 +68,11 @@ describe("ids and version tables", () => {
   it.each(FAMILIES)("%s family: ids with 0, 1 and 2 earlier clarifications", (_n, schema, fam) => {
     for (const prior of [0, 1]) {
       const b = kinds.map((k) => build(k, schema, prior));
-      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${31 + fam - (isChat(k) ? 2 : 0)}`));
+      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${39 + fam - (isChat(k) ? 2 : 0)}`));
       expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
     }
     const none = kinds.map((k) => build(k, schema, 2));
-    expect(none.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${27 + fam - (isChat(k) ? 2 : 0)}`));
+    expect(none.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${35 + fam - (isChat(k) ? 2 : 0)}`));
     expect(none.every((x) => x.clarificationAllowed === false)).toBe(true);
   });
   it("ids 11 to 14 (chat 9 to 12) are never built", () => {

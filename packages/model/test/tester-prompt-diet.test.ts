@@ -212,15 +212,15 @@ describe("every system message is at least 24 % shorter", () => {
     expect(system(s, f, q === "allowed" ? 0 : 2).length).toBeLessThanOrEqual(0.76 * before!);
   });
   it("the measured lengths of the spec: generate and chat unscoped with a question allowed", () => {
-    expect(fam.map((f) => system("generate", f, 0).length)).toEqual([8790, 10454, 10094, 11758]);
-    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([11396, 13090, 12700, 14394]);
+    expect(fam.map((f) => system("generate", f, 0).length)).toEqual([8810, 10474, 10134, 11798]);
+    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([11437, 13131, 12761, 14455]);
   });
 });
 
 describe("ids", () => {
   const TABLES: [string, number, number][] = [
-    ["promptVersions", 27, 25], ["joinPromptVersions", 28, 26], ["signalPromptVersions", 29, 27], ["signalJoinPromptVersions", 30, 28],
-    ["clarifyPromptVersions", 31, 29], ["clarifyJoinPromptVersions", 32, 30], ["clarifySignalPromptVersions", 33, 31], ["clarifySignalJoinPromptVersions", 34, 32],
+    ["promptVersions", 35, 33], ["joinPromptVersions", 36, 34], ["signalPromptVersions", 37, 35], ["signalJoinPromptVersions", 38, 36],
+    ["clarifyPromptVersions", 39, 37], ["clarifyJoinPromptVersions", 40, 38], ["clarifySignalPromptVersions", 41, 39], ["clarifySignalJoinPromptVersions", 42, 40],
   ];
   it.each(TABLES)("%s", (name, g, c) => {
     expect(M[name]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c });
@@ -231,26 +231,26 @@ describe("ids", () => {
     const o = FAMILIES[f]!.idOffset;
     for (const prior of [0, 1]) {
       const b = kinds.map((k) => build(shapeOf(k), f, prior));
-      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 29 : 31) + o}`));
+      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 37 : 39) + o}`));
       expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
     }
     const none = kinds.map((k) => build(shapeOf(k), f, 2));
-    expect(none.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 25 : 27) + o}`));
+    expect(none.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 33 : 35) + o}`));
     expect(none.every((x) => x.clarificationAllowed === false)).toBe(true);
   });
   it("the scoped chat turn has the id of the unscoped one", () => {
     for (const f of Object.keys(FAMILIES)) for (const p of [0, 2]) expect(build("chat-scoped", f, p).id).toBe(build("chat", f, p).id);
   });
   it("an id still names one kind", () => {
-    expect(build("repair", "plain", 0).id).toBe("repair@31");
-    expect(build("generate", "plain", 0).id).toBe("generate@31");
+    expect(build("repair", "plain", 0).id).toBe("repair@39");
+    expect(build("generate", "plain", 0).id).toBe("generate@39");
     expect(system("repair", "plain", 0)).not.toBe(system("generate", "plain", 0));
   });
-  it("no older id is built: every id is 27 to 34 (chat 25 to 32)", () => {
+  it("no older id is built: every id is 35 to 42 (chat 33 to 40)", () => {
     for (const s of SHAPES) for (const f of Object.keys(FAMILIES)) for (const p of [0, 1, 2, 3]) {
       const [k, v] = build(s, f, p).id.split("@");
       const n = Number(v);
-      expect(isChat(k as Shape) ? n >= 25 && n <= 32 : n >= 27 && n <= 34, `${k}@${v}`).toBe(true);
+      expect(isChat(k as Shape) ? n >= 33 && n <= 40 : n >= 35 && n <= 42, `${k}@${v}`).toBe(true);
     }
   });
   it("select@2 is unchanged", () => {
