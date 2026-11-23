@@ -1,0 +1,8 @@
+[
+  {
+    "what": "by the month of creation",
+    "responses": [
+      "{\"version\":2,\"title\":\"Won amount per month\",\"widgets\":[{\"id\":\"won-per-month\",\"component\":\"LineChart\",\"props\":{\"title\":\"Won amount per month\"},\"query\":{\"source\":\"crm\",\"table\":\"leads\",\"measures\":[{\"agg\":\"sum\",\"field\":\"amount\",\"alias\":\"total\"}],\"dimensions\":[{\"field\":\"created_at\",\"alias\":\"month\",\"bucket\":\"month\"}],\"filters\":[{\"field\":\"stage\",\"op\":\"eq\",\"value\":\"won\"}],\"orderBy\":[{\"by\":\"month\",\"dir\":\"asc\"}],\"limit\":120},\"layout\":{\"col\":0,\"row\":0,\"w\":9,\"h\":4},\"confidence\":0.9}]}"
+    ]
+  }
+]

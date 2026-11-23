@@ -22,9 +22,39 @@
       "field": "amount"
     },
     {
-      "type": "result_scalar",
-      "component": "KpiCard",
-      "value": 1000000
+      "type": "any_of",
+      "of": [
+        [
+          {
+            "type": "result_scalar",
+            "component": "KpiCard",
+            "value": 1000000
+          }
+        ],
+        [
+          {
+            "type": "filter_on_any",
+            "field": "stage",
+            "anyOf": [
+              {
+                "op": "eq",
+                "value": "won"
+              },
+              {
+                "op": "in",
+                "value": [
+                  "won"
+                ]
+              }
+            ]
+          },
+          {
+            "type": "result_scalar",
+            "component": "KpiCard",
+            "value": 10000
+          }
+        ]
+      ]
     }
   ]
 }

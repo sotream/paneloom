@@ -22,7 +22,9 @@
     },
     {
       "type": "filter_on",
-      "field": "onlineorderflag"
+      "field": "onlineorderflag",
+      "op": "eq",
+      "value": true
     },
     {
       "type": "uses_bucket",

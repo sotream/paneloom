@@ -25,9 +25,27 @@
       "value": "memory_percent"
     },
     {
-      "type": "result_scalar",
-      "component": "KpiCard",
-      "value": 250
+      "type": "any_of",
+      "of": [
+        [
+          {
+            "type": "result_scalar",
+            "component": "KpiCard",
+            "value": 250
+          }
+        ],
+        [
+          {
+            "type": "assumptions_include",
+            "pattern": "100|outlier|above|left out|exclud"
+          },
+          {
+            "type": "result_scalar",
+            "component": "KpiCard",
+            "value": 79
+          }
+        ]
+      ]
     }
   ]
 }

@@ -1,0 +1,8 @@
+[
+  {
+    "what": "leaves out the leads with no owner",
+    "responses": [
+      "{\"version\":2,\"title\":\"Won amount per owner\",\"widgets\":[{\"id\":\"won-by-owner\",\"component\":\"BarChart\",\"props\":{\"title\":\"Won amount per owner\"},\"query\":{\"source\":\"crm\",\"table\":\"leads\",\"measures\":[{\"agg\":\"sum\",\"field\":\"amount\",\"alias\":\"total\"}],\"dimensions\":[{\"field\":\"owner\",\"alias\":\"owner\"}],\"filters\":[{\"field\":\"stage\",\"op\":\"eq\",\"value\":\"won\"},{\"field\":\"owner\",\"op\":\"is_not_null\"}],\"orderBy\":[],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":6,\"h\":4},\"confidence\":0.9}]}"
+    ]
+  }
+]

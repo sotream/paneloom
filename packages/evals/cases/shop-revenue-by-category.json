@@ -32,35 +32,73 @@
       "table": "categories"
     },
     {
-      "type": "result_values",
-      "component": [
-        "BarChart",
-        "DataTable"
-      ],
-      "values": [
+      "type": "any_of",
+      "of": [
         [
-          null,
-          5280
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                null,
+                5280
+              ],
+              [
+                "Kitchen",
+                12237.5
+              ],
+              [
+                "Games",
+                8517.5
+              ],
+              [
+                "Toys",
+                11625
+              ],
+              [
+                "Books",
+                8467.5
+              ],
+              [
+                "Garden",
+                10372.5
+              ]
+            ]
+          }
         ],
         [
-          "Kitchen",
-          12237.5
-        ],
-        [
-          "Games",
-          8517.5
-        ],
-        [
-          "Toys",
-          11625
-        ],
-        [
-          "Books",
-          8467.5
-        ],
-        [
-          "Garden",
-          10372.5
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "Kitchen",
+                12237.5
+              ],
+              [
+                "Games",
+                8517.5
+              ],
+              [
+                "Toys",
+                11625
+              ],
+              [
+                "Books",
+                8467.5
+              ],
+              [
+                "Garden",
+                10372.5
+              ]
+            ]
+          }
         ]
       ]
     }

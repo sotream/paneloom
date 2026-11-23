@@ -70,6 +70,13 @@
       "column": "status"
     },
     {
+      "type": "filter_on",
+      "field": "status",
+      "table": "work_orders",
+      "op": "eq",
+      "value": "open"
+    },
+    {
       "type": "uses_bucket",
       "bucket": "week",
       "field": "created_at"

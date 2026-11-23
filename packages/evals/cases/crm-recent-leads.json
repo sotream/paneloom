@@ -34,6 +34,12 @@
       "type": "limit_at_most",
       "component": "DataTable",
       "n": 10
+    },
+    {
+      "type": "result_row_count",
+      "component": "DataTable",
+      "min": 10,
+      "max": 10
     }
   ]
 }

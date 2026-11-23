@@ -1,0 +1,16 @@
+[
+  {
+    "what": "by supplier",
+    "responses": [
+      "{\"tables\":[\"purchase_order_lines\",\"purchase_orders\",\"suppliers\"]}",
+      "{\"version\":2,\"title\":\"Purchase spend by supplier country\",\"widgets\":[{\"id\":\"spend-by-country\",\"component\":\"BarChart\",\"props\":{\"title\":\"Purchase spend by supplier country\"},\"query\":{\"source\":\"erp\",\"table\":\"purchase_order_lines\",\"joins\":[{\"table\":\"purchase_orders\"},{\"table\":\"suppliers\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"line_total\",\"alias\":\"spend\"}],\"dimensions\":[{\"table\":\"suppliers\",\"field\":\"name\",\"alias\":\"country\"}],\"filters\":[],\"orderBy\":[{\"by\":\"spend\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"Spend is the sum of the line totals, by the country of the supplier of the order.\"]}]}"
+    ]
+  },
+  {
+    "what": "drafts left out, unsaid",
+    "responses": [
+      "{\"tables\":[\"purchase_order_lines\",\"purchase_orders\",\"suppliers\"]}",
+      "{\"version\":2,\"title\":\"Purchase spend by supplier country\",\"widgets\":[{\"id\":\"spend-by-country\",\"component\":\"BarChart\",\"props\":{\"title\":\"Purchase spend by supplier country\"},\"query\":{\"source\":\"erp\",\"table\":\"purchase_order_lines\",\"joins\":[{\"table\":\"purchase_orders\"},{\"table\":\"suppliers\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"line_total\",\"alias\":\"spend\"}],\"dimensions\":[{\"table\":\"suppliers\",\"field\":\"country\",\"alias\":\"country\"}],\"filters\":[{\"table\":\"purchase_orders\",\"field\":\"status\",\"op\":\"neq\",\"value\":\"draft\"}],\"orderBy\":[{\"by\":\"spend\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.9}]}"
+    ]
+  }
+]

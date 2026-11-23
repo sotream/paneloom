@@ -22,7 +22,7 @@ const SIMPLE_HASHES: Record<string, string> = {
   "infra-readings-per-cluster": "305ddea91643092a",
   "crm-won-amount-by-owner": "87092a9cce147cb2",
   "crm-leads-by-source-and-stage": "7568cb89944dbfd7",
-  "hd-tickets-by-channel": "6e620f647e9a7069",
+  "hd-tickets-by-channel": "0aaf00db58b755ed", // eval-case-fairness: count_distinct of ticket_no (was 6e620f647e9a7069)
   "crm-recent-leads": "2224efcea4b7820c",
   "infra-disk-table": "e964d8fe1748b9cf",
   "crm-top-5-deals": "db3731b018a4fd09",
@@ -86,7 +86,7 @@ const SIMPLE_HASHES: Record<string, string> = {
   "shop-avg-customer-age-by-status": "11a623aadc1577c6",
   "shop-orders-by-city-ambiguous": "6adde488c4d820ce",
   "shop-headcount-per-manager": "09d51f3e69c09cf6",
-  "shop-customer-order-totals": "bdb1160815915383",
+  "shop-customer-order-totals": "9774927c87529e17", // eval-case-fairness: grouped by customer id (was bdb1160815915383)
   "shop-revenue-by-card-brand": "90d1d322da6c976c",
   "shop-orders-per-audit-kind": "09db41661051679a",
   "shop-eu-revenue-filter": "bac25af93e35334d",

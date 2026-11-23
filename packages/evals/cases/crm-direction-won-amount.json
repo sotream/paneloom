@@ -17,6 +17,22 @@
       "type": "no_error_widgets"
     },
     {
+      "type": "filter_on_any",
+      "field": "stage",
+      "anyOf": [
+        {
+          "op": "eq",
+          "value": "won"
+        },
+        {
+          "op": "in",
+          "value": [
+            "won"
+          ]
+        }
+      ]
+    },
+    {
       "type": "assumptions_present"
     },
     {

@@ -6,11 +6,15 @@
   "prompt": "Website visits and bounce rate per week.",
   "checks": [
     {
-      "type": "status_in",
-      "values": [
-        "clarification",
-        "failed"
-      ]
+      "type": "status",
+      "equals": "clarification"
     }
-  ]
+  ],
+  "rule": {
+    "quote": "no table of the schema records",
+    "absent": [
+      "visit",
+      "bounce"
+    ]
+  }
 }

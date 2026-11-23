@@ -1,0 +1,15 @@
+[
+  {
+    "what": "asks which level of the category",
+    "responses": [
+      "{\"clarification\":{\"question\":\"Category is too far from the order lines. Which level do you want?\",\"options\":[\"Product subcategory\",\"Product model\"]}}"
+    ]
+  },
+  {
+    "what": "the sale transactions of the history, by category",
+    "responses": [
+      "{\"tables\":[\"transactionhistory\"]}",
+      "{\"version\":2,\"title\":\"Units sold by category\",\"widgets\":[{\"id\":\"units-by-category\",\"component\":\"BarChart\",\"props\":{\"title\":\"Units sold by product category\"},\"query\":{\"source\":\"adventureworks\",\"table\":\"transactionhistory\",\"joins\":[{\"table\":\"product\"},{\"table\":\"productsubcategory\"},{\"table\":\"productcategory\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"quantity\",\"alias\":\"units\"}],\"dimensions\":[{\"table\":\"productcategory\",\"field\":\"name\",\"alias\":\"category\"}],\"filters\":[{\"field\":\"transactiontype\",\"op\":\"eq\",\"value\":\"S\"}],\"orderBy\":[{\"by\":\"units\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.7,\"assumptions\":[\"Units are the quantity of the sale transactions (type S) in the history, which has its own period.\"]}]}"
+    ]
+  }
+]

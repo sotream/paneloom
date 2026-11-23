@@ -1,0 +1,8 @@
+[
+  {
+    "what": "a count of rows",
+    "responses": [
+      "{\"version\":2,\"title\":\"Hosts\",\"widgets\":[{\"id\":\"host-count\",\"component\":\"KpiCard\",\"props\":{\"title\":\"Hosts\",\"polarity\":\"neutral\"},\"query\":{\"source\":\"infra\",\"table\":\"metrics\",\"measures\":[{\"agg\":\"count\",\"alias\":\"hosts\"}],\"dimensions\":[],\"filters\":[],\"orderBy\":[],\"limit\":1},\"layout\":{\"col\":0,\"row\":0,\"w\":3,\"h\":2},\"confidence\":0.85,\"assumptions\":[\"A host is a distinct host name in the metrics.\"]}]}"
+    ]
+  }
+]

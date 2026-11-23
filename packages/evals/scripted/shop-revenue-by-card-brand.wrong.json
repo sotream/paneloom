@@ -1,0 +1,8 @@
+[
+  {
+    "what": "revenue by order status",
+    "responses": [
+      "{\"version\":2,\"title\":\"Revenue by status\",\"widgets\":[{\"id\":\"revenue-by-status\",\"component\":\"BarChart\",\"props\":{\"title\":\"Revenue by order status\"},\"query\":{\"source\":\"shop\",\"table\":\"orders\",\"measures\":[{\"agg\":\"sum\",\"field\":\"amount\",\"alias\":\"revenue\"}],\"dimensions\":[{\"field\":\"status\",\"alias\":\"status\"}],\"filters\":[],\"orderBy\":[],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.6,\"assumptions\":[\"Card brand is not recorded, so orders are split by status.\"]}]}"
+    ]
+  }
+]
