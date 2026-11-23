@@ -38,6 +38,8 @@ The raw files keep only the runs that failed or needed a repair, so the alternat
 
 ## Spend
 
+USD is computed from the report tokens at the rates Haiku 0.10 / 0.50 / 0.01, Sonnet 2 / 10 / 0.10 and Opus 4 / 20 / 0.20 USD per million input, output and cache-read tokens. It is not the provider's billing.
+
 The first Haiku attempt on 99c697a6 cost 0.342 USD and found the seed bug (`shop.sql` status followed the region), fixed before these runs.
 
 | Run | Input | Output | Cache read | USD |
