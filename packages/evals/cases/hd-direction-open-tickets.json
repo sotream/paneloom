@@ -17,6 +17,132 @@
       "type": "no_error_widgets"
     },
     {
+      "type": "filter_on_any",
+      "field": "status",
+      "anyOf": [
+        {
+          "op": "eq",
+          "value": "open"
+        },
+        {
+          "op": "eq",
+          "value": "Open"
+        },
+        {
+          "op": "eq",
+          "value": "OPEN "
+        },
+        {
+          "op": "in",
+          "value": [
+            "open"
+          ]
+        },
+        {
+          "op": "in",
+          "value": [
+            "Open"
+          ]
+        },
+        {
+          "op": "in",
+          "value": [
+            "open",
+            "Open"
+          ]
+        },
+        {
+          "op": "in",
+          "value": [
+            "Open",
+            "open"
+          ]
+        },
+        {
+          "op": "in",
+          "value": [
+            "OPEN "
+          ]
+        },
+        {
+          "op": "in",
+          "value": [
+            "open",
+            "OPEN "
+          ]
+        },
+        {
+          "op": "in",
+          "value": [
+            "OPEN ",
+            "open"
+          ]
+        },
+        {
+          "op": "in",
+          "value": [
+            "Open",
+            "OPEN "
+          ]
+        },
+        {
+          "op": "in",
+          "value": [
+            "OPEN ",
+            "Open"
+          ]
+        },
+        {
+          "op": "in",
+          "value": [
+            "open",
+            "Open",
+            "OPEN "
+          ]
+        },
+        {
+          "op": "in",
+          "value": [
+            "open",
+            "OPEN ",
+            "Open"
+          ]
+        },
+        {
+          "op": "in",
+          "value": [
+            "Open",
+            "open",
+            "OPEN "
+          ]
+        },
+        {
+          "op": "in",
+          "value": [
+            "Open",
+            "OPEN ",
+            "open"
+          ]
+        },
+        {
+          "op": "in",
+          "value": [
+            "OPEN ",
+            "open",
+            "Open"
+          ]
+        },
+        {
+          "op": "in",
+          "value": [
+            "OPEN ",
+            "Open",
+            "open"
+          ]
+        }
+      ]
+    },
+    {
       "type": "assumptions_present"
     },
     {

@@ -22,16 +22,39 @@
       "agg": "count"
     },
     {
-      "type": "result_values",
-      "component": "BarChart",
-      "values": [
+      "type": "any_of",
+      "of": [
         [
-          "prod-eu",
-          709
+          {
+            "type": "result_values",
+            "component": "BarChart",
+            "values": [
+              [
+                "prod-eu",
+                709
+              ],
+              [
+                "prod-us",
+                144
+              ]
+            ]
+          }
         ],
         [
-          "prod-us",
-          144
+          {
+            "type": "result_values",
+            "component": "BarChart",
+            "values": [
+              [
+                "prod-eu",
+                707
+              ],
+              [
+                "prod-us",
+                144
+              ]
+            ]
+          }
         ]
       ]
     }

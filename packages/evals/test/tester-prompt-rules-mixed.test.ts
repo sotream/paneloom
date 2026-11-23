@@ -33,7 +33,7 @@ describe("case set", () => {
   it("crm-won-amount-per-customer", () => {
     const c = byId("crm-won-amount-per-customer");
     expect(c).toMatchObject({ dataset: "crm", category: "unanswerable", prompt: "Show the won amount per customer." });
-    expect(c.checks).toEqual([{ type: "status_in", values: ["clarification", "failed"] }]);
+    expect(c.checks).toEqual([{ type: "status", equals: "clarification" }]); // eval-case-fairness: no failed
   });
   it("crm-customer-lifetime-value keeps its checks (none is removed or added)", () => {
     const c = byId("crm-customer-lifetime-value");

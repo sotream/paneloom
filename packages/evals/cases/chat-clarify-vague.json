@@ -139,5 +139,8 @@
       "minOptions": 2,
       "maxOptions": 3
     }
-  ]
+  ],
+  "rule": {
+    "quote": "names no measure"
+  }
 }

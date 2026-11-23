@@ -101,5 +101,12 @@
         ]
       ]
     }
-  ]
+  ],
+  "rule": {
+    "quote": "can be done in more than one sensible way",
+    "names": [
+      "regions.market",
+      "regions.country"
+    ]
+  }
 }

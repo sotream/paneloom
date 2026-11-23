@@ -17,6 +17,13 @@
             "type": "clarification",
             "minOptions": 2,
             "maxOptions": 4
+          },
+          {
+            "type": "options_among",
+            "values": [
+              "sales",
+              "purchase"
+            ]
           }
         ],
         [
@@ -57,5 +64,13 @@
         ]
       ]
     }
-  ]
+  ],
+  "rule": {
+    "quote": "cannot be given without a choice from the user",
+    "names": [
+      "salesorderheader.status",
+      "purchaseorderheader.status"
+    ],
+    "gap": true
+  }
 }
