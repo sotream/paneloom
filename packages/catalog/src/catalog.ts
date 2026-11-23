@@ -45,7 +45,7 @@ const entries: Record<ComponentName, CatalogEntry> = {
   BarChart: {
     name: "BarChart",
     usage:
-      "One measure over one dimension without a bucket (a trend over time is a LineChart) and at most 50 categories, so a query limit of 50 or less. Bars sort largest first; categoryOrder natural keeps the query order; top is how many bars show before the rest is folded into Other. summable only for a count or a total, never an average, a ratio or a percentage, nor when unsure.",
+      "One measure over one dimension without a bucket (a trend over time is a LineChart) and at most 50 categories, so a query limit of 50 or less. Bars sort largest first; categoryOrder natural keeps the query order; top, set only when the request names how many, is how many bars show before Other. summable only for a count or a total, never an average, a ratio or a percentage, nor when unsure.",
     variants: ["default"],
     size: { min: { w: 4, h: 3 }, max: { w: 12, h: 8 } },
     data: { measures: { min: 1, max: 1 }, dimensions: { min: 1, max: 1, kind: "plain" }, maxTotal: 2 },

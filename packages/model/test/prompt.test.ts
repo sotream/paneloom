@@ -44,8 +44,8 @@ describe("ids and shapes", () => {
       buildPrompt(edit()),
       buildPrompt(edit({ kind: "edit-repair", previousOutput: "x", issues: [] })),
     ];
-    expect(results.map((r) => r.id)).toEqual(["generate@51", "repair@51", "edit@51", "edit-repair@51"]);
-    expect(promptVersions).toEqual({ generate: 47, repair: 47, edit: 47, "edit-repair": 47, chat: 45, "chat-repair": 45 });
+    expect(results.map((r) => r.id)).toEqual(["generate@59", "repair@59", "edit@59", "edit-repair@59"]);
+    expect(promptVersions).toEqual({ generate: 55, repair: 55, edit: 55, "edit-repair": 55, chat: 53, "chat-repair": 53 });
     expect(results.map((r) => r.messages.map((m) => m.role).join(","))).toEqual(["system,user", "system,user,assistant,user", "system,user", "system,user,assistant,user"]);
   });
   it("deterministic and pure", () => {
@@ -134,7 +134,7 @@ describe("the catalog description", () => {
       else expect(c.variants).toEqual(["default"]);
     }
     expect(text).not.toMatch(/^ {2}(variants|data|usage):/m);
-    expect(text).toHaveLength(2922);
+    expect(text).toHaveLength(2941);
   });
   it("vocabulary", () => {
     expect(text.endsWith("\n\nAggregations: count, count_distinct, sum, avg, min, max.\nOperators: eq, neq, gt, gte, lt, lte, contains, starts_with, in, not_in, between, is_null, is_not_null.\nBuckets: hour, day, week, month, quarter, year.")).toBe(true);

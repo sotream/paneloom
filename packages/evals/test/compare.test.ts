@@ -301,14 +301,14 @@ describe("paneloom-eval compare", () => {
   it("--current checks the prompt versions and the case ids of the checkout", async () => {
     const all = evalCases.map((c): Row => [c.id, 5, 5]);
     const before = put(report(all));
-    const good = put(report(all, { promptVersions: ["generate@47"] }));
+    const good = put(report(all, { promptVersions: ["generate@55"] }));
     expect((await cli(["compare", before, good, "--current"])).code).toBe(0);
     expect((await cli(["compare", before, put(report(all, { promptVersions: ["generate@1"] })), "--current"])).code).toBe(2);
-    expect((await cli(["compare", before, put(report(all.slice(1), { promptVersions: ["generate@47"] })), "--current"])).code).toBe(2);
+    expect((await cli(["compare", before, put(report(all.slice(1), { promptVersions: ["generate@55"] })), "--current"])).code).toBe(2);
     // a real run uses several families and the selection prompt: every id the code builds counts (prompt-rules-mixed-value-and-entities)
-    expect((await cli(["compare", before, put(report(all, { promptVersions: ["chat@51", "chat@52", "generate@51", "generate@53", "generate@54", "select@2"] })), "--current"])).code).toBe(0);
-    expect((await cli(["compare", before, put(report(all, { promptVersions: ["generate@51", "generate@6"] })), "--current"])).code).toBe(2);
-    expect((await cli(["compare", before, put(report(all, { promptVersions: ["chat@51"] })), "--current"])).code).toBe(2);
+    expect((await cli(["compare", before, put(report(all, { promptVersions: ["chat@59", "chat@60", "generate@59", "generate@61", "generate@62", "select@2"] })), "--current"])).code).toBe(0);
+    expect((await cli(["compare", before, put(report(all, { promptVersions: ["generate@59", "generate@6"] })), "--current"])).code).toBe(2);
+    expect((await cli(["compare", before, put(report(all, { promptVersions: ["chat@59"] })), "--current"])).code).toBe(2);
   });
   it("usage errors and unreadable reports are exit 2 and name the usage", async () => {
     for (const args of [["compare"], ["compare", "x"], ["compare", "a", "b", "--nope"], ["compare", "a", "b", "--min-repeat", "0"], ["compare", "a", "b", "--min-repeat"], ["compare", "a", "b", "--across-models", "--require-gain"]]) {
