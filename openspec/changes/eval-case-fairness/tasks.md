@@ -21,61 +21,47 @@ Implementation starts only after the owner approves this change. This change is 
 
 ## 1. Harness and cases (Engineer, first pull request)
 
-- [ ] 1.1 `src/checks.ts`: `result_values` with `anyColumnOrder` (design decision 2). `src/cases.ts` validates the parameter (a boolean) and the new case fields:
-  - `rule`: an object whose `id` is one of the nine ids of design "Rules";
-  - `lintOk`: an object of lint id to a non-empty string.
-
-  Unit tests cover the scenario "Swapped dimensions" and a wrong `rule` id.
-- [ ] 1.2 The case files of design "Unfair cases" and "Loose cases", exactly as listed, and `rule` on the 27 cases of design "Rules", with their params. `lintOk` goes on the three cases of design "Lints", with those reasons.
-  - `shop-segment-category-matrix` gets `category` `comparison`.
-  - `shop-revenue-by-region` drops `uses_column` `market`.
-  - Nothing else changes.
-- [ ] 1.3 `scripted/shop-customer-order-totals.json` groups by `customers.id` and `customers.name`, with an assumption that says so. Then update the hashes:
-  - its new hash in `SIMPLE_HASHES` (`simple-tier-guard.test.ts`) and `tester-main-hashes.json`, with a one-line comment naming this change;
+- [ ] 1.1 `src/checks.ts`: `result_values` with `anyColumnOrder`. `src/cases.ts` validates the new parameter (a boolean) and the case field `rule` (`quote` a non-empty string; `names` and `absent` arrays of strings; `gap` a boolean). Unit tests cover the scenario "Swapped dimensions" and a malformed `rule`.
+- [ ] 1.2 The case files: exactly the changes of the spec requirements "Customer totals count each customer once", "Cases accept each reasonable reading" and "Loose cases are tightened", and the `rule` of every case in the scenario "The rules". Nothing else changes.
+- [ ] 1.3 The two scripted files of "Two scripted files change". Then update the hashes:
+  - their new hashes in `SIMPLE_HASHES` (`simple-tier-guard.test.ts`) and `tester-main-hashes.json`, with a one-line comment naming this change;
   - every edited case file in `CHANGED_CASES` (`tester-table-selection.test.ts`), with the same comment.
-
-  No other scripted file changes.
-- [ ] 1.4 `test/case-rules.test.ts` (requirement "A cited rule for every question"):
-  - the quotes of design "Rules" are fixed in the test as strings;
-  - the prompt is built with `buildPrompt` (or the chat prompt) of `@paneloom/model` on `schemaForCase`;
-  - the mechanical check of each id.
-- [ ] 1.5 `test/case-lints.test.ts` (requirements "Lints of the checks" and "Lints against the schema"):
-  - the seven lints of design "Lints";
-  - `lintOk`, and stale entries;
-  - `MAX_JOIN_DEPTH` from `@paneloom/catalog`;
-  - the static schema, `seedDistinct`, `seedCategoryValues` and `seedSignals`. Keys without a table name belong to the one table of their dataset.
-
-  Each lint gets one unit test on a changed copy of a real case.
+- [ ] 1.4 `src/guards.ts`, exported from `src/index.ts` (requirement "Guard functions"):
+  - `lintCases(cases, allowlist)`: the five lints, the allowlist and stale entries, with `MAX_JOIN_DEPTH` from `@paneloom/catalog`. Category-value and distinct keys without a table name belong to the one table of their dataset;
+  - `checkRules(cases)`: the prompt built with `buildPrompt`, or the chat prompt, of `@paneloom/model` on `schemaForCase` (with `buildSelectionPrompt` too, for a tier that selects);
+  - `checkKnownAnswers` and `checkExpectedSql` (used in section 2).
+- [ ] 1.5 The offline tests:
+  - `test/case-lints.test.ts`: `lintCases` on the committed cases with the allowlist constant of the scenario "The allowlist" returns nothing;
+  - `test/case-rules.test.ts`: `checkRules` returns nothing.
 - [ ] 1.6 The tests that list the case and scripted directories (`cases.test.ts`) ignore `*.sql`, `*.alternatives.json` and `*.wrong.json`. `schema-names.test.ts` also reads the alternatives files, and not the wrong files.
 - [ ] 1.7 `pnpm --filter @paneloom/evals test`, `typecheck` and `lint` pass. Every case passes offline with its scripted answer.
 
 ## 2. Known answers and SQL (Engineer, second pull request)
 
-- [ ] 2.1 `scripted/<id>.alternatives.json` (design decision 1):
-  - for every case with a top-level `any_of`, enough entries that every alternative is taken;
-  - for the cases of design "Unfair cases", one entry per listed reading;
+- [ ] 2.1 `scripted/<id>.alternatives.json`:
+  - one entry per reading of "Cases accept each reasonable reading" and "Customer totals count each customer once";
+  - enough entries that every top-level `any_of` alternative of every case is taken;
   - the in-code alternatives of `adventureworks.aw.test.ts` (six) and the view paths of `execute.integration.test.ts` (three) become entries, and the code lists are removed.
-- [ ] 2.2 `scripted/<id>.wrong.json` for every case that section 1 edited: at least the answer in the last column of design "Loose cases", and for the unfair cases the reading excluded (for `shop-customer-order-totals` the answer grouped by name).
-- [ ] 2.3 `cases/<id>.sql` for every case with a result check, in every dataset (design decision 1).
+- [ ] 2.2 `scripted/<id>.wrong.json` for the cases of those three requirements only, holding at least the wrong answer each names (for `shop-customer-order-totals`, the answer grouped by name; for the unfair cases, the reading the case still rejects). The 11 cases that only gain `rule` get no wrong file.
+- [ ] 2.3 `cases/<id>.sql` for every case with a result check, in every dataset.
   - Write each statement from the request and the seed, not from the scripted query.
-  - Where a statement gives another value than the case, stop and report it. Do not edit the value to match.
-- [ ] 2.4 The tests:
-  - `execute.integration.test.ts` runs the known answers (pass, fail, coverage) and the SQL of every dataset except `adventureworks`;
-  - `adventureworks.aw.test.ts` does the same for `adventureworks`.
-
-  Each failure names the case, the file and the entry or check.
+  - Where a statement gives another value than the case, stop and report it. Do not change the value to match.
+- [ ] 2.4 `execute.integration.test.ts` calls `checkKnownAnswers` and `checkExpectedSql` for every dataset except `adventureworks`, and `adventureworks.aw.test.ts` calls them for `adventureworks`. Both expect no failures.
 - [ ] 2.5 `pnpm --filter @paneloom/evals test:integration` and `test:aw` pass. The pull request body gives the counts: entries per file kind, SQL statements, and coverage of `any_of` alternatives.
 
 ## 3. Tester (black-box, from the specs only)
 
-- [ ] 3.1 From the nine requirements of this change, without reading the implementation:
+The Engineer writes the case files, the known answers and the SQL. The tester tests the guards themselves through the functions of "Guard functions", on copies in a temporary directory, never on edits of the committed files.
+
+- [ ] 3.1 The tests:
   - `anyColumnOrder`, with and without the flag;
-  - the scenarios of "Customer totals count each customer once" and "Cases accept each reasonable reading", in execute mode against the seeds. Build the answers from the requirement text and design "Unfair cases";
-  - "Loose cases are tightened": the wrong answers of design "Loose cases", one per case, written by the tester and not copied from the wrong files;
-  - "Known answers of a case": a temporary failing alternative, a passing wrong answer and a dead alternative each fail the guard. Use copies in a temporary directory, never edits of the committed files;
-  - "Expected values from hand-written SQL": a changed expected value and a missing statement each fail;
-  - "A cited rule for every question": the three scenarios;
-  - the two lint requirements: each of the seven lints fires on a crafted case, `lintOk` silences it, and a stale `lintOk` fails.
+  - `checkKnownAnswers`:
+    - a planted failing alternative, a planted passing wrong answer and a removed alternative (a dead `any_of` branch) each give exactly their failure;
+    - the committed files give none;
+  - `checkExpectedSql`: a changed expected value and a missing statement each fail;
+  - `checkRules`: a missing `rule`, a quote not in the prompt, a missing name and an absent word that is a column each fail;
+  - `lintCases`: each of the five lints fires on a crafted case, an allowlist entry silences it, and a stale entry fails;
+  - the scenarios "Two customers with one name", "The outlier left out, unsaid" and "Swapped dimensions", in execute mode where they need it.
 
   A bug found is committed as `it.fails("BUG: ...")`. No billed run.
 
@@ -119,5 +105,6 @@ Implementation starts only after the owner approves this change. This change is 
 
 ## 5. Closing (Engineer)
 
-- [ ] 5.1 Archive the change after the owner accepts the baseline, and after `real-schema-adventureworks` is archived.
-- [ ] 5.2 Remove the worktree and the branch of each merged pull request.
+- [ ] 5.1 Archive the change after the owner accepts the baseline, and after `real-schema-adventureworks` is archived. If 5.2 is still open then, it moves to the tasks of the prompt change that states the depth limit, and is ticked here as moved.
+- [ ] 5.2 When a prompt change states `MAX_JOIN_DEPTH` in `JOIN_RULES`, the same change removes the allowlist entry of `aw-units-by-category-too-deep` and its `failed` acceptance, and `gap` from its rule.
+- [ ] 5.3 Remove the worktree and the branch of each merged pull request.

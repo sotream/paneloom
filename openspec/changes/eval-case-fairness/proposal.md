@@ -24,31 +24,36 @@ The owner approved fixing all of it, together with four guards that keep it from
 
 ## What Changes
 
-All of it is in `packages/evals`: cases, scripted answers, checks, tests and harness. No product package changes.
+All of it is in `packages/evals`: cases, two scripted answers, checks, tests and harness. No product package changes. The spec delta lists every case, value, rule and lint.
 
-- **The false fact.** `shop-customer-order-totals` counts each customer by `customers.id` and shows the name. Its scripted answer is the one scripted file that changes. The simple-tier hash guards record its new hash.
-- **Unfair cases** (design "Unfair cases"). Each listed case accepts every reasonable correct reading through `any_of`. The expected values were recomputed on 2026-11-23 from the loaded seeds. A reading that leaves rows out by value (an outlier, a status) must also state an assumption.
-- **A new parameter.** `result_values` gains `anyColumnOrder`, so two dimensions in swapped order are not a wrong answer.
-- **Loose cases** (design "Loose cases"). Each listed case gains the checks that fail the wrong answer the audit found passing.
-- **Guard (a), known answers.**
-  - `scripted/<id>.alternatives.json` holds correct answers that must pass, in execute mode against the loaded seed, for every dataset.
-  - `scripted/<id>.wrong.json` holds wrong answers that must fail.
-  - Every alternative of a top-level `any_of` must be taken by some known answer.
-- **Guard (b), independent SQL.** `cases/<id>.sql` holds one hand-written statement per `result_values` and `result_scalar` check. The integration tests run it against the seed and compare its result with the expected values.
-- **Guard (c), the cited rule.** A case that accepts a question or a chat message names its prompt rule in `rule`. An offline test checks two things:
-  - that the rule's sentence is in the prompt the case gets;
-  - the part that can be checked against the static schema (design "Rules").
-- **Guard (d), lints.** An offline test runs seven lints over every case:
-  - `filter_on` carries `op` and `value`;
-  - no case accepts `failed` unless it is `offlineOnly`;
-  - an empty group needs a variant without it;
-  - a measure on a column with negative or zero values needs a variant that leaves them out;
-  - a dimension on a column with one value is flagged;
-  - a prompt word that equals a category value must be checked;
-  - a required join must be within `MAX_JOIN_DEPTH`.
+- **The false fact.** `shop-customer-order-totals` groups by customer id and shows the name.
+- **Unfair cases.** Each one accepts every reasonable reading through `any_of`. The values were recomputed on 2026-11-23 from the loaded seeds. A reading that leaves rows out by value states it in an assumption that matches a pattern.
+- **A new parameter.** `result_values` gains `anyColumnOrder`.
+- **Loose cases.** Each one gains the checks that fail the wrong answer the audit found passing. `hd-tickets-by-channel` now requires `count_distinct` of `ticket_no`, as `SIGNAL_RULES` says when the identifier lists duplicates.
+- **Two scripted answers change:** `shop-customer-order-totals` and `hd-tickets-by-channel`. The hash guards record their new hashes.
+- **Guard (a), known answers.** `scripted/<id>.alternatives.json` holds answers that must pass and `scripted/<id>.wrong.json` answers that must fail. Both run in execute mode for every dataset, and every top-level `any_of` alternative must be taken.
+- **Guard (b), independent SQL.** `cases/<id>.sql` holds one hand-written statement per result check, run against the seed.
+- **Guard (c), the cited rule.** A case that accepts a question or a message carries `rule: { quote, names?, absent?, gap? }`. The guard checks three things:
+  - the quote is in the prompt;
+  - the names exist in the schema;
+  - the absent words name nothing in it.
 
-  A case can silence a lint by giving a reason in `lintOk`. A reason that silences nothing fails the test.
+  `gap: true` marks a citation of a known prompt gap.
+- **Guard (d), five lints:** `filter-value`, `no-failed`, `null-group`, `category-word` and `join-depth`. An allowlist in the lint test silences a lint for a case, with a reason; there are three entries.
+- **A test seam.** The guards are exported functions: `lintCases`, `checkRules`, `checkKnownAnswers` and `checkExpectedSql`. The tester plants faults in copies of the files through them.
 - **A billed baseline** for the lead: Haiku, Sonnet and Opus, the full set, 5 repeats, about 15 USD.
+
+## Owner decision
+
+**`shop-customer-order-totals` grouped by name alone.** The spec makes it fail, because it merges two customers. The prompt never tells the model that `customers.name` repeats:
+
+- the signals (`unique`, `duplicates`) are introspected for identifier columns only;
+- the `JOIN_RULES` example says to "group by a column of the 'one' side", and the name is such a column.
+
+The options:
+
+- **A. It fails** (this spec). The case measures the trap the seed plants, and the prompt gap goes to "Not in this change" for its own fix.
+- **B. It passes too, as a third alternative** (60 rows by name, or 59 without the empty group), until the prompt tells the model about repeated names. Then the alternative is removed.
 
 ## Capabilities
 
@@ -58,54 +63,50 @@ None.
 
 ### Modified Capabilities
 
-- `eval-harness`, nine ADDED requirements. Each one extends existing requirements and does not rewrite them:
+- `eval-harness`, ten ADDED requirements, which extend the existing ones:
   - "Customer totals count each customer once";
   - "Result rows in any column order";
+  - "Two scripted files change";
   - "Cases accept each reasonable reading";
   - "Loose cases are tightened";
   - "Known answers of a case";
   - "Expected values from hand-written SQL";
   - "A cited rule for every question";
-  - "Lints of the checks";
-  - "Lints against the schema".
+  - "Lints of the cases";
+  - "Guard functions".
 
-  "Cases accept each reasonable reading" and "Loose cases are tightened" replace one rule for the cases they name. That rule appears in "Cases for table selection", "Cases for mixed quantities and things the schema does not record", "Three schema tiers" and "Cases on a real schema", and says that existing cases and scripted files do not change and that no check is loosened. "Two cases accept what the prompt allows" set the precedent for this.
-
-The living requirements "Cases", "Checks" and "Scripted answers" are each well over 500 characters, so they are extended, not modified. The case table of "Cases" keeps its historical checks for the 13 first cases. Where a case listed there changes, the new requirement says so.
+The requirements that change cases replace, for the cases they name, one rule that appears in "Cases for table selection", "Cases for mixed quantities and things the schema does not record", "Three schema tiers" and "Cases on a real schema": that existing cases and scripted files do not change and that no check is loosened. "Two cases accept what the prompt allows" set the precedent. "Cases", "Checks" and "Scripted answers" are each far over 500 characters, so they are extended, not modified.
 
 ## Not in this change
 
-Prompt-contract issues. Each needs its own change to `packages/model` and a measurement:
+Prompt-contract gaps. Each needs its own change to `packages/model` and a measurement. The cases that cite them carry `gap: true`:
 
-- **The depth limit.** `JOIN_RULES` says "at most 4" joins but never states the depth limit of 3 (`MAX_JOIN_DEPTH`). The model learns it only from the repair message.
-- **The chat rule for a missing column.** Two lines disagree for a name with no candidate at all (`chat-missing-column-no-candidate`):
-  - prompt.ts:239 says a missing column "is a question, never words";
-  - decide-rule (3) allows words for "a kind of data with no candidates at all".
-
-  The case keeps accepting both. Only its options are narrowed.
+- **The depth limit.** `JOIN_RULES` says "at most 4" joins but never states `MAX_JOIN_DEPTH` (3). Until it does, `aw-units-by-category-too-deep` keeps accepting `failed`, under an allowlist entry.
+- **Two readings in `generate`.** prompt.ts:188 says both "cannot be given without a choice from the user", so ask, and "otherwise do not ask". `aw-orders-by-status-ambiguous`, `shop-orders-by-city-ambiguous` and `aw-units-by-category-too-deep` accept a question on the first sentence.
+- **The chat rule for a missing column.** prompt.ts:239 says a missing column "is a question, never words". Decide-rule (3) allows words for "a kind of data with no candidates at all". `chat-missing-column-no-candidate` keeps accepting both.
 - **The chat refuse line.** The words line where questions are allowed (prompt.ts:243) does not cover "the app cannot do this" (`chat-refuse-capability`).
-- **Two readings in `generate`.** prompt.ts:188 says both "if the answer cannot be given without a choice from the user, reply with a clarification" and "otherwise do not ask". Three cases accept a question on the first sentence: `aw-orders-by-status-ambiguous`, `shop-orders-by-city-ambiguous` and `aw-units-by-category-too-deep`. The audit found this for the first one. This change keeps their question branches and records the conflict.
+- **Repeated names.** The prompt does not say that a name column repeats (Owner decision above).
 
 Left as they are, by judgement:
 
-- **Weak readings and nits the audit marked optional:**
+- **Nits the audit marked optional:**
   - `aw-revenue-by-territory`: `salesterritory.salesytd` and the `customer.territoryid` path;
-  - `aw-top-vendors-by-spend`: rejected purchase orders, whose status codes are unlabelled;
-  - the crm cases that accept only `eq` and not `in ["won"]`.
-- **`hd-the-urgent-ones` accepting one spelling of "urgent".** The owner decided this in "Two cases accept what the prompt allows".
-- **Scripted answers that contradict the contract.** These are `ent-fallback-timeout` and seven `hd` answers. No check depends on them, and the simple-tier hash guard pins the `hd` files.
-- **A question for `shop-revenue-by-region`** (market or country). The generate prompt says not to ask when a measure is answerable.
-- **A 20-row cut of `shop-segment-category-matrix`.** It hides groups, so it is still a wrong answer.
-- **A warning for future cases.** The filler tables of the generated `erp` and `enterprise` seeds have generic `status` and `priority_level` columns with no category values. A future "X by status" case there would repeat the orders-by-status trap. The one-value and category-word lints catch part of it.
-- **A token match from each question option to the schema** (audit guard 2). The new `options_among` checks and the `rule` readings cover the cases that need it.
+  - `aw-top-vendors-by-spend`: rejected purchase orders, whose codes are unlabelled;
+  - the older crm cases that accept only `eq` `won`. The two new won filters accept `in ["won"]` too.
+- **`hd-the-urgent-ones` with one spelling.** The owner decided this in "Two cases accept what the prompt allows".
+- **Scripted answers that contradict the contract.** These are `ent-fallback-timeout` and seven `hd` answers. No check depends on them, and the hash guard pins them.
+- **A question for `shop-revenue-by-region`**, and a row with both market and country. The first is not asked for by the prompt; the second fails.
+- **A 20-row cut of `shop-segment-category-matrix`.** It hides groups.
+- **The lints `excluded-values` and `one-value-dimension`.** They were dropped as not worth their code; neither found anything today.
+- **A warning for future cases.** The filler tables of the generated `erp` and `enterprise` seeds have generic `status` and `priority_level` columns with no category values. A future "X by status" case there would repeat the orders-by-status trap.
 
 ## Impact
 
 - `packages/evals`:
-  - 59 case files: 47 with changed checks and 12 that only gain `rule` or `lintOk` (design lists each);
-  - one scripted file;
+  - 47 case files with changed checks, and 11 that only gain `rule`;
+  - two scripted files;
   - new `scripted/*.alternatives.json`, `scripted/*.wrong.json` and `cases/*.sql`;
-  - `src/checks.ts` (`anyColumnOrder`), `src/cases.ts` (`rule`, `lintOk`, the new parameter);
-  - new offline tests, and the two integration suites.
-- The hash guards of the simple tier (`simple-tier-guard.test.ts`, `tester-table-selection.test.ts`) record the changed files.
-- Pass rates of earlier reports are not comparable case by case for the cases this change touches. The lead's baseline in `docs/eval-runs/eval-case-fairness/` is the new reference.
+  - `src/checks.ts`, `src/cases.ts` and a new guards module exported from `src/index.ts`;
+  - offline tests and the two integration suites.
+- The simple-tier hash guards record the changed files.
+- Earlier reports are not comparable case by case for the touched cases. The lead's baseline in `docs/eval-runs/eval-case-fairness/` is the new reference.
