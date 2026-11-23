@@ -39,7 +39,7 @@ export const LINES = {
   ],
   [
    "J",
-   "- The base (\"table\") is the table that holds the key, the \"many\" side: orders by customer region has the base orders and joins customers, never the reverse; for many-to-many the base holds both keys. To total or count the \"many\" side per row of the \"one\" side (each customer with the total of their orders), start from the \"many\" side and group by a column of the \"one\" side."
+   "- The base (\"table\") is the table that holds the key, the \"many\" side: orders by customer region has the base orders and joins customers, never the reverse; for many-to-many the base holds both keys. To total or count the \"many\" side per row of the \"one\" side (each customer with the total of their orders), start from the \"many\" side and group by a column of the \"one\" side. Unmatched base rows stay as one empty group."
   ],
   [
    "J",
@@ -84,6 +84,10 @@ export const LINES = {
   [
    "",
    "- A list of records (a DataTable with no measure, a dimension per column) shows a date as stored, with no \"bucket\": a bucket groups rows by period for counts and totals, not to show when one record happened."
+  ],
+  [
+   "",
+   "- A table per person or item groups by its id and shows its name beside it, as two can share a name: cost per patient has patient_id and name."
   ],
   [
    "",
@@ -201,7 +205,7 @@ export const LINES = {
   ],
   [
    "J",
-   "- The base (\"table\") is the table that holds the key, the \"many\" side: orders by customer region has the base orders and joins customers, never the reverse; for many-to-many the base holds both keys. To total or count the \"many\" side per row of the \"one\" side (each customer with the total of their orders), start from the \"many\" side and group by a column of the \"one\" side."
+   "- The base (\"table\") is the table that holds the key, the \"many\" side: orders by customer region has the base orders and joins customers, never the reverse; for many-to-many the base holds both keys. To total or count the \"many\" side per row of the \"one\" side (each customer with the total of their orders), start from the \"many\" side and group by a column of the \"one\" side. Unmatched base rows stay as one empty group."
   ],
   [
    "J",
@@ -246,6 +250,10 @@ export const LINES = {
   [
    "",
    "- A list of records (a DataTable with no measure, a dimension per column) shows a date as stored, with no \"bucket\": a bucket groups rows by period for counts and totals, not to show when one record happened."
+  ],
+  [
+   "",
+   "- A table per person or item groups by its id and shows its name beside it, as two can share a name: cost per patient has patient_id and name."
   ],
   [
    "",
