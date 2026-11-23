@@ -125,6 +125,7 @@ It needs no write right, so execute mode runs with `aw_reader`, and the `sandbox
   A new pin, a change of the introspection, or the fix of the personal-data pattern therefore fails the check until the file is written again, deliberately.
 - **Offline.** An offline unit test checks the parts that need no database: the counts from the file, "does not fit", and "the catalog fits".
 - **What the pinned check keeps exact.** Distinct counts and row counts come from exact reads within the introspection's caps. The implementer confirms that by loading twice and comparing (task 2.4). A value that depends on `ANALYZE` sampling, if any, is compared after rounding by the rule the integration test of `erp` already uses, or left out of the comparison with a comment that says why.
+- **Statistics target (owner, 2026-11-23).** The loader runs `ANALYZE` with `default_statistics_target = 10000`: the default samples 30 000 rows, so the distinct counts of `salesorderheader`, `salesorderdetail` and `transactionhistory` differed between loads, while the highest target samples every row of every table here, so the counts are exact and the pinned check stays a plain deep-equal.
 
 ### 6. The cases
 
@@ -136,10 +137,11 @@ There are 12 cases, the minimum set that covers each structure the brief names:
 
 The expected numbers come from SQL on the loaded data. The lead ran each scripted query through `validateDashboard`, `compile` and `execute` against the loaded database, and the numbers in the spec are that output.
 
-- **Truth for result checks.** Where a correct answer can take two paths, the check is an `any_of` whose numbers are the same on both paths, or whose alternatives list each set of numbers. The paths of this kind are a view or tables, `subtotal` or `totaldue`, and whether a null group is filtered out.
+- **Truth for result checks.** Where a correct answer can take two paths, the check is an `any_of` whose numbers are the same on both paths, or whose alternatives list each set of numbers. The paths of this kind are a view or tables, `subtotal` or `totaldue`, and whether a null group is filtered out. Two more were added after review (2026-11-23): `vemployeedepartmenthistory` with `enddate` `is_null` for headcount (the same 16 departments), and for product line a filter `listprice` `gt` 0 that keeps the null group, whose average is then 146.40384615384616 (the 278 products priced 0 all have no product line).
 - **The shapes of real data.**
   - `char(2)` columns come back padded (`"M "`), so the expected values of `aw-avg-list-price-by-product-line` carry the padding.
   - Timestamps are `timestamp without time zone` and come back as `…T00:00:00.000Z`, as the other seeds do.
+- **The ambiguous case (corrected 2026-11-23).** `aw-orders-by-status-ambiguous` first offered work orders, but `workorder` has no `status`; only `salesorderheader` and `purchaseorderheader` have one, and the prompt says not to ask when the schema can answer. The case now passes a question with 2 to 4 options, or a dashboard on one of the two `status` columns whose assumption names which orders it read. The guard "Case names exist in the schema" keeps a check from asserting a table or column that the schema does not have.
 - **The smoke case.** `aw-order-count-smoke` runs ×1 on Haiku before anything else is billed. It is an ordinary case: there is no new case field, because the lead names it with `--case`.
 
 ### 7. The billed measurement

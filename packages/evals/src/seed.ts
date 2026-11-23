@@ -3,11 +3,13 @@ import pg from "pg";
 import { EvalError } from "./errors.js";
 
 const MARKER = "paneloom:eval-seed";
-const DATASETS = ["crm", "infra", "helpdesk", "shop", "erp", "enterprise"] as const;
+const DATASETS = ["crm", "infra", "helpdesk", "shop", "erp", "enterprise", "adventureworks"] as const;
+/** The relations of eval_adventureworks, which scripts/adventureworks.mjs loads (68 tables, 19 views, 2 materialized views). */
+const AW_RELATIONS = 89;
 const quote = (name: string) => `"${name.replace(/"/g, '""')}"`;
 
 function dataset(name: unknown): (typeof DATASETS)[number] {
-  if (!(DATASETS as readonly unknown[]).includes(name)) throw new EvalError("invalid_dataset", "The dataset must be crm, infra, helpdesk, shop, erp or enterprise.");
+  if (!(DATASETS as readonly unknown[]).includes(name)) throw new EvalError("invalid_dataset", "The dataset must be crm, infra, helpdesk, shop, erp, enterprise or adventureworks.");
   return name as (typeof DATASETS)[number];
 }
 
@@ -34,15 +36,25 @@ async function commentOf(client: pg.Client, schema: string): Promise<{ exists: b
   return { exists: rows.length > 0, ours: rows[0]?.c === MARKER };
 }
 
-/** Loads a seed into the schema eval_<dataset>. Only a schema that carries the marker comment is ever replaced. */
+/**
+ * Loads a seed into the schema eval_<dataset>. Only a schema that carries the marker comment is ever replaced. `adventureworks` is not loaded here:
+ * scripts/adventureworks.mjs loads it, and this only checks that it is there (so a read-only role is enough).
+ */
 export async function loadSeed(databaseUrl: string, name: string): Promise<void> {
   const ds = dataset(name);
   const schema = `eval_${ds}`;
-  const sql = readFileSync(new URL(`../seeds/${ds}.sql`, import.meta.url), "utf8");
+  const sql = ds === "adventureworks" ? "" : readFileSync(new URL(`../seeds/${ds}.sql`, import.meta.url), "utf8");
   const client = await connect(databaseUrl);
   try {
     const internal = await client.query("SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname = 'schema_migrations'");
     if (internal.rows.length > 0) throw new EvalError("sandbox_is_internal_store", "This database is the internal store, not a sandbox.");
+    if (ds === "adventureworks") {
+      const c = await commentOf(client, schema);
+      if (!c.ours) throw new EvalError("seed_not_loaded", `Load AdventureWorks first: node scripts/adventureworks.mjs -- <command> (${schema} is missing).`);
+      const { rows } = await client.query<{ n: number }>("SELECT count(*)::int AS n FROM pg_class WHERE relnamespace = $1::regnamespace AND relkind IN ('r', 'v', 'm')", [schema]);
+      if (rows[0]?.n !== AW_RELATIONS) throw new EvalError("unexpected_shape", `${schema} holds ${rows[0]?.n} relations, expected ${AW_RELATIONS}.`);
+      return;
+    }
     await client.query("BEGIN");
     try {
       const c = await commentOf(client, schema);

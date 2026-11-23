@@ -284,6 +284,10 @@ describe("loadSeed and dropSeed", () => {
     expect(e).toMatchObject({ code: "connection_failed" });
     expect((e as Error).message + JSON.stringify(e)).not.toMatch(/pw-canary-5|127\.0\.0\.1/);
   });
+  it("adventureworks is only checked: without the loader it is seed_not_loaded, and nothing is created", async () => {
+    await expect(loadSeed(writerUrl(), "adventureworks")).rejects.toMatchObject({ code: "seed_not_loaded", message: expect.stringContaining("scripts/adventureworks.mjs") });
+    expect(await one("SELECT count(*)::int FROM pg_namespace WHERE nspname = 'eval_adventureworks'")).toBe(0);
+  });
   it("dropSeed of a missing schema is fine", async () => {
     await dropSeed(writerUrl(), "infra");
     await dropSeed(writerUrl(), "infra");

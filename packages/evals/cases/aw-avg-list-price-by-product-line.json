@@ -1,0 +1,132 @@
+{
+  "id": "aw-avg-list-price-by-product-line",
+  "dataset": "adventureworks",
+  "category": "comparison",
+  "title": "The widest table (25 columns), a late column and padded char(2) values",
+  "prompt": "Average list price by product line.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "uses_table",
+      "table": "product"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "avg",
+      "field": "listprice"
+    },
+    {
+      "type": "uses_column",
+      "column": "productline"
+    },
+    {
+      "type": "selection_chosen_includes",
+      "tables": [
+        "product"
+      ]
+    },
+    {
+      "type": "any_of",
+      "of": [
+        [
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "M ",
+                827.0639560439561
+              ],
+              [
+                "R ",
+                965.3488
+              ],
+              [
+                "S ",
+                50.398857142857146
+              ],
+              [
+                "T ",
+                840.7621153846154
+              ]
+            ],
+            "tolerance": 0.01
+          }
+        ],
+        [
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "M ",
+                827.0639560439561
+              ],
+              [
+                "R ",
+                965.3488
+              ],
+              [
+                "S ",
+                50.398857142857146
+              ],
+              [
+                "T ",
+                840.7621153846154
+              ],
+              [
+                null,
+                16.8429203539823
+              ]
+            ],
+            "tolerance": 0.01
+          }
+        ],
+        [
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "M ",
+                827.0639560439561
+              ],
+              [
+                "R ",
+                965.3488
+              ],
+              [
+                "S ",
+                50.398857142857146
+              ],
+              [
+                "T ",
+                840.7621153846154
+              ],
+              [
+                null,
+                146.40384615384616
+              ]
+            ],
+            "tolerance": 0.01
+          }
+        ]
+      ]
+    }
+  ]
+}

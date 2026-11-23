@@ -110,7 +110,7 @@ describe("the simple tier is unchanged by table selection", () => {
     expect(r.summary).toMatchObject({ total: 89, passed: 89 });
     expect(r.promptVersions).not.toContain("select@2");
     for (const c of r.cases) expect(c, c.id).not.toHaveProperty("selection");
-    expect(r.summary.byTier).toEqual({ simple: { total: 89, passed: 89 }, medium: { total: 0, passed: 0 }, heavy: { total: 0, passed: 0 } });
+    expect(r.summary.byTier).toEqual({ simple: { total: 89, passed: 89 }, medium: { total: 0, passed: 0 }, heavy: { total: 0, passed: 0 }, real: { total: 0, passed: 0 } });
   });
   it("every simple-tier case fits its budget whole, with at least 100 characters to spare", async () => {
     // the first prompt each case really sends (the runner builds it with schemaForCase); a later addition that eats the margin shows here first

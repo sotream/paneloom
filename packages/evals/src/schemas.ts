@@ -1,9 +1,10 @@
+import { readFileSync } from "node:fs";
 import type { SchemaInput } from "@paneloom/model";
 import { generateSeed } from "./generated-seeds.js";
 
-export type DatasetName = "crm" | "infra" | "helpdesk" | "shop" | "erp" | "enterprise";
+export type DatasetName = "crm" | "infra" | "helpdesk" | "shop" | "erp" | "enterprise" | "adventureworks";
 /** The datasets whose static data is keyed `table.column` (many tables). */
-const MULTI_TABLE = new Set<string>(["shop", "erp", "enterprise"]);
+const MULTI_TABLE = new Set<string>(["shop", "erp", "enterprise", "adventureworks"]);
 
 type Col = [name: string, type: "number" | "text" | "boolean" | "date" | "timestamp", nativeType: string, nullable: boolean];
 const table = (namespace: string, name: string, cols: Col[]): SchemaInput => ({
@@ -63,6 +64,38 @@ const shopRelations = (): NonNullable<SchemaInput["relations"]> => [
   { name: "shipments_origin_fk", from: "shipments", to: "warehouses" },
 ];
 
+type IntrospectedSchema = Omit<SchemaInput, "relations"> & { relations?: { name: string; from: string; to: string; [k: string]: unknown }[] };
+/**
+ * The AdventureWorks dataset is not committed: `seeds/adventureworks.schema.json` holds the pins of its two downloads and the introspection of
+ * `eval_adventureworks` (`relations`, `values`, `distinct`, `signals`, default redaction), written by `gen:adventureworks` and checked by `test:aw`.
+ * Its static data is split from that one file here, keyed `table.column`.
+ */
+export const adventureworksFile = JSON.parse(readFileSync(new URL("../seeds/adventureworks.schema.json", import.meta.url), "utf8")) as {
+  pins: { file: string; url: string; bytes: number; sha256: string }[];
+  schema: IntrospectedSchema;
+};
+function splitIntrospection(intro: IntrospectedSchema) {
+  const categoryValues: Record<string, string[]> = {};
+  const distinct: Record<string, number> = {};
+  const signals: { rows: Record<string, number>; columns: Record<string, SignalColumn> } = { rows: {}, columns: {} };
+  const tables = intro.tables.map((t) => {
+    if (t.rows !== undefined) signals.rows[t.name] = t.rows;
+    const columns = t.columns.map((c): SchemaInput["tables"][number]["columns"][number] => {
+      const key = `${t.name}.${c.name}`;
+      const { values, distinct: d, unique, duplicates, hasNegative, hasZero, ...plain } = c;
+      if (values) categoryValues[key] = values;
+      if (d !== undefined) distinct[key] = d;
+      const flags = { ...(unique && { unique }), ...(duplicates !== undefined && { duplicates }), ...(hasNegative && { hasNegative }), ...(hasZero && { hasZero }) };
+      if (Object.keys(flags).length > 0) signals.columns[key] = flags;
+      return plain;
+    });
+    return { name: t.name, ...(t.kind !== undefined && { kind: t.kind }), columns };
+  });
+  const schema: SchemaInput = { namespace: "adventureworks", tables, relations: (intro.relations ?? []).map(({ name, from, to }) => ({ name, from, to })) };
+  return { schema, categoryValues, distinct, signals };
+}
+const adventureworks = splitIntrospection(adventureworksFile.schema);
+
 /** The loaded seed tables as plain schemas, so cases run without a database. */
 export const seedSchemas: Record<DatasetName, SchemaInput> = {
   crm: table("crm", "leads", [
@@ -84,6 +117,7 @@ export const seedSchemas: Record<DatasetName, SchemaInput> = {
   shop: { namespace: "shop", tables: shopTables(), relations: shopRelations() },
   erp: generateSeed("erp").schema,
   enterprise: generateSeed("enterprise").schema,
+  adventureworks: adventureworks.schema,
 };
 
 /** Sample values of the helpdesk seed that a case with includeSamples sends (5 per column at most, as docs/model.md limits). */
@@ -189,6 +223,7 @@ export const seedCategoryValues: Record<DatasetName, Record<string, string[]>> =
   // the generated seeds (generated-seeds.ts), keyed `table.column`
   erp: generateSeed("erp").categoryValues,
   enterprise: generateSeed("enterprise").categoryValues,
+  adventureworks: adventureworks.categoryValues,
 };
 
 /**
@@ -209,6 +244,7 @@ export const seedDistinct: Record<DatasetName, Record<string, number>> = {
   },
   erp: generateSeed("erp").distinct,
   enterprise: generateSeed("enterprise").distinct,
+  adventureworks: adventureworks.distinct,
 };
 
 type SignalColumn = { unique?: true; duplicates?: number; hasNegative?: true; hasZero?: true };
@@ -236,6 +272,7 @@ export const seedSignals: Record<DatasetName, { rows: Record<string, number>; co
   // the data checks of the first 40 tables only (the introspection reads no more), and the primary key of every table
   erp: generateSeed("erp").signals,
   enterprise: generateSeed("enterprise").signals,
+  adventureworks: adventureworks.signals,
 };
 
 /**

@@ -40,8 +40,8 @@ describe("hd-filter-by-ticket-number", () => {
       { type: "no_filter_widget_on", field: "ticket_no" }, { type: "assumptions_include", pattern: "more than 50" },
     ]);
   });
-  it("count: 106 cases, 93 simple; scripted file exists", () => {
-    expect(evalCases).toHaveLength(106);
+  it("count: 118 cases, 93 simple; scripted file exists", () => {
+    expect(evalCases).toHaveLength(118); // 106, and the 12 of real-schema-adventureworks
     expect(() => read("scripted/hd-filter-by-ticket-number.json")).not.toThrow();
   });
   it("passes offline with the scripted provider", async () => {
@@ -103,7 +103,7 @@ describe("crm-direction-average-deal", () => {
 describe("offline", () => {
   it("the whole set passes", async () => {
     const r = (await runEvals({ cases: evalCases, provider: scriptedProviderForCase })) as Any;
-    expect(r.summary).toMatchObject({ total: 106, passed: 106 });
+    expect(r.summary).toMatchObject({ total: 118, passed: 118 });
     expect(r.summary.byTier.simple).toEqual({ total: 93, passed: 93 });
   }, 120_000);
 });

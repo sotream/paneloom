@@ -43,7 +43,8 @@
     },
     {
       "type": "not_uses_column",
-      "column": "region"
+      "column": "region",
+      "absent": true
     }
   ]
 }
