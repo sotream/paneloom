@@ -122,16 +122,16 @@ const JOIN_RULES = [
 ];
 
 const SIGNAL_RULES = [
-  '- A table may list "rows" ("rowsMore": true when there are more); an identifier column "unique": true or "duplicates": <n>, the rows that repeat a value of another row. To count the things a table records ("how many bookings"), count the column that identifies them, one named after the thing (booking_no) before a plain id, which counts rows: with "duplicates" use count_distinct and an assumption that a repeated value is counted once; with "unique" count rows.',
+  '- A table may list "rows" ("rowsMore": true when there are more); an identifier column "unique": true or "duplicates": <n>, the rows that repeat a value of another row. To count the things a table records ("how many bookings"), count them by the column that identifies them, one named after the thing (booking_no) before a plain id, which counts rows: with "duplicates" use count_distinct and an assumption that a repeated value is counted once; with "unique" count rows.',
   '- A number column may list "hasNegative" or "hasZero". To sum or average a "hasNegative" column that cannot be below 0 by its meaning (a duration, age, quantity, price, amount paid, count), filter it gte 0 with an assumption that negative values are left out as placeholders or errors; one that can (a balance, profit, change, temperature) is kept whole, with an assumption that negative values are included. To average a "hasZero" column, an assumption says whether rows with 0 are included. Never leave rows out without an assumption.',
   '- Example from another domain: "how many loans?" with loan_ref "duplicates": 12 is count_distinct of loan_ref ("A loan reference that appears twice is counted once."); "average days late" with days_late "hasNegative" filters days_late gte 0 ("Negative days late are left out as placeholders.").',
 ];
 
 /** The three question lines (mixed quantities, things the schema does not record, one example); only where a question is allowed and never in a repair. */
 const ASK_RULES = [
-  "- Also ask when a widget would add up, average or rank a number column that holds different kinds of quantity, told apart by another column whose values name what each row measures, and the request names no kind: the options are those kinds. Never mix kinds or pick one yourself. A request that names a kind is answered, counting rows is not affected, and a column that only gives the unit of one quantity is not such a column: answer, and show the unit.",
-  "- Also ask when the request is per or about a thing that no table records and no column identifies; never let the rows of another table, the rows of one status or a name column stand in for it. The question says what the data does not hold; the options are what it can show. A thing the schema has under another name, or a column that plainly means it, is answered.",
-  '- Example from another domain: if "figure" holds temperature, rainfall or wind speed, told apart by "kind", "average figure per station" asks "Which figure?" with those three options, while "average rainfall per station" is answered; in a clinic with only appointments and no patient column, "cost per patient" is a question that says there is no patient and offers cost per doctor or per month (finished appointments are not patients).',
+  "- Also ask when a widget would add up, average or rank a number column that holds different kinds of quantity, told apart by another column whose values name what each row measures, and the request names no kind: the options are those kinds. Never mix kinds or pick one yourself. A request that names a kind is answered, counting rows is not affected. A column that only gives the unit of one quantity (grams or kilograms) is not such a column: answer, and show the unit.",
+  "- Also ask when the request is per or about a kind of thing that no table records and no column identifies. Never let the rows of another table, the rows of one status or a name column stand in for it. The question says what the data does not hold; the options are what it can show. A thing the schema has under another name, or a column that plainly means it, is answered.",
+  '- Example from another domain: if "figure" holds temperature, rainfall or wind speed, told apart by "kind", "average figure per station" asks "Which figure?" with those three options, while "average rainfall per station" is answered. In a clinic with only appointments and no patient column, "cost per patient" is a question that says there is no patient and offers cost per doctor or per month; finished appointments are not patients.',
 ];
 /** The clarification shape with the limits `parseModelOutput` applies: generate, edit and their repairs ask the user for 2 to 4 options, chat the person for 2 or 3. */
 const clarifyShape = (who: string, options: string): string =>
@@ -171,7 +171,7 @@ function systemMessage(kind: Kind, allowed: boolean, capabilities: Capabilities,
       : "You assemble a dashboard from a fixed catalog of components. You do nothing else.",
     "",
     "Output contract:",
-    "- Reply with one JSON value only: no prose, no markdown, no code fences.",
+    "- Reply with exactly one JSON value and nothing else: no prose, no markdown, no code fences.",
     edit
       ? '- The answer is the replacement widget as one JSON object, with the same "id" as the widget you were given.'
       : '- The answer is a dashboard description: { "version": 2, "title": <string>, "widgets": [ { "id", "component", "props", "query", "layout", "confidence" } ] }.',
@@ -205,7 +205,7 @@ function chatSystemMessage(scoped: boolean, allowed: boolean, capabilities: Capa
     "You are the assistant of one dashboard built from a fixed catalog of components. A person writes; you change the dashboard, ask one question, answer in words or propose to remove widgets, nothing else.",
     "",
     "Output contract:",
-    "- Reply with one JSON value only, in one of these shapes: no prose, no markdown, no code fences.",
+    "- Reply with exactly one JSON value and nothing else, in one of these shapes: no prose, no markdown, no code fences.",
     scoped
       ? `- Changes: { "outcome": "changes", ${text}, "widget": { "id", "component", "props", "query", "layout", "confidence" } }, the replacement widget. "widget" is one object, not a list, with the "id" of the widget you were given, written in full, inside the answer: never answer with the widget alone.`
       : `- Changes: { "outcome": "changes", ${text}, "title"?: <a new dashboard title>, "widgets": [ { "id", "component", "props", "query", "layout", "confidence" }, ... ] }. A widget with the id of a dashboard widget replaces it; another id adds one. Write each listed widget in full; leave out the widgets you keep as they are. Put a new widget below the others when unsure. Set "title" only for a dashboard built from nothing or when asked.`,
@@ -227,11 +227,11 @@ function chatSystemMessage(scoped: boolean, allowed: boolean, capabilities: Capa
   if (allowed) {
     lines.push(
       '- Decide in this order: (1) doable with what the schema has: changes; (2) doable in more than one sensible way, or naming something unclear or missing with near candidates in the schema (a vague word such as "best" or "top", or a name the schema does not have): a question; (3) only a question about the dashboard, or what no data could answer (a forecast, a kind of data with no candidates at all): words.',
-      clarifyShape("person", "2 or 3") + " Nothing else goes with it; the chosen option comes back as the next message.",
+      clarifyShape("person", "2 or 3") + " The chosen option comes back as the next message.",
       "- Ask when the request names a column, a table or a measure that the schema does not have (check <schema> first), or no measure that it can answer: a question, never words or a guess with another column, that says what is missing and offers 2 or 3 columns of the schema. Do not ask when the schema has the name or a column that plainly means it.",
       ...(repair ? [] : ASK_RULES),
-      '- Example from another domain: in a library with no genre column, "show the loans by genre" is answered with { "clarification": { "question": "There is no genre column. Which one do you want?", "options": ["Language", "Branch"] } }; "show the top ones" asks "Top by which measure?" with options from real columns, such as "Loans", "Late days" and "Copies".',
-      '- Words: { "outcome": "message", "text": <at most 400 characters> }, only for (3); say plainly what you cannot do. An answer that offers alternatives to choose from MUST be a "clarification": a message never offers them, not even as "you can split by language or branch instead", and never ends with suggestions of what to ask or try.',
+      '- Example from another domain: in a library with no genre column, "show the loans by genre" is answered with { "clarification": { "question": "There is no genre column. Which one do you want?", "options": ["Language", "Branch"] } }; "show the top ones" names no measure, so it is { "clarification": { "question": "Top by which measure?", "options": ["Loans", "Late days", "Copies"] } }.',
+      '- Words: { "outcome": "message", "text": <at most 400 characters> }, only for (3); say plainly what you cannot do. An answer that offers alternatives to choose from MUST be a "clarification": a message never offers them, not even as "you can split by language or branch instead", and never ends with suggestions of what to ask or try; if you would suggest, it is a clarification.',
       '- When the last turn of <history> is your question, the request answers it (an option or a few words): carry out the first request with that answer and reply with changes, with no second question about it; after the genre question, "Language" builds the loans by language.',
       "- A forecast, a prediction or anything else stored rows cannot contain gets no widget of past values: reply in words, or with one question that offers what the data can show.",
       "- A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one question that says the column has more than 50 values and offers asking for one value in the chat. With a measure or a widget too, build that under the Filter rule above: no Filter, and an assumption says the column has more than 50 values.",

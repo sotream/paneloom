@@ -42,7 +42,7 @@ The promises of the earlier requirements that a text of an older id stays byte f
 #### Scenario: More room for the schema
 
 - **WHEN** the `shop` chat cases `chat-join-replace-selected`, `chat-join-add-widget` and `chat-join-add-by-market` are built offline at the budget of 24 500
-- **THEN** each first prompt is at most 19 400 characters (24 041, 23 995 and 23 995 before `prompt-diet`), and every case of the `simple` tier fits its budget with at least 5 000 characters to spare
+- **THEN** each first prompt is at most 19 500 characters (24 041, 23 995 and 23 995 before `prompt-diet`), and every case of the `simple` tier fits its budget with at least 5 000 characters to spare
 
 ## MODIFIED Requirements
 

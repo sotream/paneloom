@@ -364,8 +364,8 @@ describe("the chat@4 wording", () => {
     expect(s.indexOf("(1) doable with what the schema has: changes")).toBeLessThan(s.indexOf("): a question; (3)"));
     expect(s.indexOf("): a question; (3)")).toBeLessThan(s.indexOf("at all): words."));
     expect(s).toContain('"options": ["Language", "Branch"]');
-    expect(s).toContain('"show the top ones" asks "Top by which measure?" with options from real columns, such as "Loans", "Late days" and "Copies"');
-    expect(s).toContain("and never ends with suggestions of what to ask or try.");
+    expect(s).toContain('"show the top ones" names no measure, so it is { "clarification": { "question": "Top by which measure?", "options": ["Loans", "Late days", "Copies"] } }');
+    expect(s).toContain("and never ends with suggestions of what to ask or try; if you would suggest, it is a clarification.");
     expect(s).toContain('- Never write "bucket": null: leave the key out.');
   });
 
