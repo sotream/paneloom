@@ -54,7 +54,7 @@ const entries: Record<ComponentName, CatalogEntry> = {
   DataTable: {
     name: "DataTable",
     usage:
-      "Records or many fields at once. Rows and their order come from the query (orderBy and limit for a ranking or the latest records); sort only marks the sorted column. A measure only aggregates a number. field is a query alias; label is readable header text with the unit after a comma (\"Amount, $\"), never the raw field name; priority 1 always shows, 2 or 3 drop first.",
+      "Records or many fields at once. Rows and their order come from the query (orderBy and limit for a ranking or the latest records); sort only marks the sorted column. A measure only aggregates a number. field is a query alias; label is the header text, 1 to 24 characters, readable, with the unit after a comma (\"Amount, $\"), never the raw field name; priority 1 always shows, 2 or 3 drop first.",
     variants: ["default", "compact"],
     size: { min: { w: 4, h: 3 }, max: { w: 12, h: 12 } },
     data: { measures: { min: 0, max: 12 }, dimensions: { min: 0, max: 12, kind: "any" }, maxTotal: 12 },

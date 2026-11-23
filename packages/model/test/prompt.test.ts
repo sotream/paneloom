@@ -44,8 +44,8 @@ describe("ids and shapes", () => {
       buildPrompt(edit()),
       buildPrompt(edit({ kind: "edit-repair", previousOutput: "x", issues: [] })),
     ];
-    expect(results.map((r) => r.id)).toEqual(["generate@43", "repair@43", "edit@43", "edit-repair@43"]);
-    expect(promptVersions).toEqual({ generate: 35, repair: 35, edit: 35, "edit-repair": 35, chat: 33, "chat-repair": 33 });
+    expect(results.map((r) => r.id)).toEqual(["generate@51", "repair@51", "edit@51", "edit-repair@51"]);
+    expect(promptVersions).toEqual({ generate: 47, repair: 47, edit: 47, "edit-repair": 47, chat: 45, "chat-repair": 45 });
     expect(results.map((r) => r.messages.map((m) => m.role).join(","))).toEqual(["system,user", "system,user,assistant,user", "system,user", "system,user,assistant,user"]);
   });
   it("deterministic and pure", () => {
@@ -134,7 +134,7 @@ describe("the catalog description", () => {
       else expect(c.variants).toEqual(["default"]);
     }
     expect(text).not.toMatch(/^ {2}(variants|data|usage):/m);
-    expect(text).toHaveLength(2896);
+    expect(text).toHaveLength(2922);
   });
   it("vocabulary", () => {
     expect(text.endsWith("\n\nAggregations: count, count_distinct, sum, avg, min, max.\nOperators: eq, neq, gt, gte, lt, lte, contains, starts_with, in, not_in, between, is_null, is_not_null.\nBuckets: hour, day, week, month, quarter, year.")).toBe(true);
@@ -448,8 +448,8 @@ describe("the Filter rule (at most 50 distinct values)", () => {
       expect(sys).toContain("For more, no Filter");
       expect(sys).toContain("one value can be asked for in the chat");
     }
-    expect(buildPrompt(gen()).messages[0]!.content).toContain("gets one clarification that says the column has more than 50 values and offers asking for one value in the chat");
-    expect(buildPrompt(gen({ priorClarifications: 2 })).messages[0]!.content).not.toContain("gets one clarification that says the column has more than 50 values");
+    expect(buildPrompt(gen()).messages[0]!.content).toContain("reply with one clarification that says the column has more than 50 values");
+    expect(buildPrompt(gen({ priorClarifications: 2 })).messages[0]!.content).not.toContain("reply with one clarification that says the column has more than 50 values");
   });
 });
 

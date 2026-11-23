@@ -58,8 +58,8 @@ describe("offline", () => {
       expect(c, c.id).not.toHaveProperty("selection");
     }
     expect(r.promptVersions).not.toContain("select@2");
-    // the prompts of a question-allowed turn carry the ids of prompt-diet (43 to 46, chat 41 to 44)
-    expect(r.promptVersions.some((v: string) => /^(generate@4[3-6]|chat@4[1-4])$/.test(v))).toBe(true);
+    // the prompts of a question-allowed turn carry the ids of prompt-diet (51 to 54, chat 49 to 52)
+    expect(r.promptVersions.some((v: string) => /^(generate@5[1-4]|chat@(49|5[0-2]))$/.test(v))).toBe(true);
   });
   it("the scripted answer of the chat case is a clarification with CPU, Memory and Disk, and the crm one names the missing customer", async () => {
     const r = (await runEvals({ cases: [byId("chat-average-value-asks")], provider: scriptedProviderForCase })) as Any;
@@ -73,7 +73,7 @@ describe("offline", () => {
     for (const c of r.cases.filter((x: Any) => tierOf(byId(x.id).dataset) === "simple")) expect(c, c.id).not.toHaveProperty("selection");
     for (const c of r.cases.filter((x: Any) => byId(x.id).dataset === "shop")) expect(c, c.id).not.toHaveProperty("selection");
   }, 120_000);
-  it("hd-ticket-count and its prompt ids: question allowed with data checks and no relation is generate@45, without data checks generate@43", async () => {
+  it("hd-ticket-count and its prompt ids: question allowed with data checks and no relation is generate@53, without data checks generate@51", async () => {
     const seen: string[] = [];
     const wrap = (c: Any) => {
       const p = (scriptedProviderForCase as Any)(c);
@@ -84,8 +84,8 @@ describe("offline", () => {
     expect(seen).toContain("ask");
     const r = (await runEvals({ cases: [byId("hd-ticket-count")], provider: scriptedProviderForCase, qualitySignals: false } as Any)) as Any;
     expect(r.qualitySignals).toBe(false);
-    expect(r.promptVersions).toContain("generate@43");
+    expect(r.promptVersions).toContain("generate@51");
     const on = (await runEvals({ cases: [byId("hd-ticket-count")], provider: scriptedProviderForCase } as Any)) as Any;
-    expect(on.promptVersions).toContain("generate@45");
+    expect(on.promptVersions).toContain("generate@53");
   });
 });

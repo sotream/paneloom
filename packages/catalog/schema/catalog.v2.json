@@ -220,7 +220,7 @@
     },
     {
       "name": "DataTable",
-      "usage": "Records or many fields at once. Rows and their order come from the query (orderBy and limit for a ranking or the latest records); sort only marks the sorted column. A measure only aggregates a number. field is a query alias; label is readable header text with the unit after a comma (\"Amount, $\"), never the raw field name; priority 1 always shows, 2 or 3 drop first.",
+      "usage": "Records or many fields at once. Rows and their order come from the query (orderBy and limit for a ranking or the latest records); sort only marks the sorted column. A measure only aggregates a number. field is a query alias; label is the header text, 1 to 24 characters, readable, with the unit after a comma (\"Amount, $\"), never the raw field name; priority 1 always shows, 2 or 3 drop first.",
       "variants": [
         "default",
         "compact"

@@ -94,13 +94,13 @@ describe("the data checks of the seeds", () => {
     expect(block).toContain('"rows":400');
     expect(block).toContain('"duplicates":20');
     expect(report.qualitySignals).toBe(true);
-    expect(report.promptVersions).toEqual(["generate@45"]);
+    expect(report.promptVersions).toEqual(["generate@53"]);
   });
   it("qualitySignals false sends none of them (the schema before)", async () => {
     const { report, block } = await run({ qualitySignals: false });
     expect(block).not.toMatch(/"rows"|"unique"|"duplicates"|"hasNegative"|"hasZero"/);
     expect(report.qualitySignals).toBe(false);
-    expect(report.promptVersions).toEqual(["generate@43"]);
+    expect(report.promptVersions).toEqual(["generate@51"]);
   });
   it("seedSignals has no key without a table or column of its seed", () => {
     for (const ds of ["crm", "infra", "helpdesk", "shop"] as const) {
@@ -172,7 +172,7 @@ describe("the report", () => {
     const text = JSON.parse(read("scripted/crm-total-leads.json")).responses[0] as string;
     const provider = createScriptedProvider({ responses: [{ text, model: "m", finishReason: "stop", usage: { inputTokens: 100, outputTokens: 20 } }], onExhausted: "repeat-last" });
     const r = await runEvals({ cases: [c], provider: () => provider, repeat: 5 });
-    expect(r).toMatchObject({ repeat: 5, promptVersions: ["generate@45"] });
+    expect(r).toMatchObject({ repeat: 5, promptVersions: ["generate@53"] });
     expect(r.cases[0]).toMatchObject({ runs: 5, passedRuns: 5, category: "kpi", tokens: { input: 500, output: 100 } });
     expect(r.summary.byCategory).toEqual({ kpi: { total: 1, passed: 1, runs: 5, passedRuns: 5 } });
     expect(JSON.stringify(r)).not.toContain(c.prompt);
@@ -205,7 +205,7 @@ describe("a chat case", () => {
     const provider = createScriptedProvider({ responses: [JSON.parse(read("scripted/chat-replace-selected.json")).responses[0] as string] });
     const r = await runEvals({ cases: [c], provider: () => provider });
     expect(r.cases[0]!.outcome).toBe("passed");
-    expect(r.promptVersions).toEqual(["chat@43"]);
+    expect(r.promptVersions).toEqual(["chat@51"]);
     const user = provider.calls[0]!.messages.find((m) => m.role === "user")!.content;
     expect(user).toContain("<widget>");
     expect(user).toContain("leads-total");

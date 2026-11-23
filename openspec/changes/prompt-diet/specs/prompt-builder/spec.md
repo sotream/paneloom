@@ -6,28 +6,28 @@ Every system text of `generate`, `repair`, `edit`, `edit-repair`, `chat` and `ch
 
 | Table | Family | Question allowed | Versions |
 | --- | --- | --- | --- |
-| `promptVersions` | plain | no | `{ generate: 35, repair: 35, edit: 35, "edit-repair": 35, chat: 33, "chat-repair": 33 }` |
-| `joinPromptVersions` | relations | no | `{ generate: 36, repair: 36, edit: 36, "edit-repair": 36, chat: 34, "chat-repair": 34 }` |
-| `signalPromptVersions` | data checks | no | `{ generate: 37, repair: 37, edit: 37, "edit-repair": 37, chat: 35, "chat-repair": 35 }` |
-| `signalJoinPromptVersions` | both | no | `{ generate: 38, repair: 38, edit: 38, "edit-repair": 38, chat: 36, "chat-repair": 36 }` |
-| `clarifyPromptVersions` | plain | yes | `{ generate: 43, repair: 43, edit: 43, "edit-repair": 43, chat: 41, "chat-repair": 41 }` |
-| `clarifyJoinPromptVersions` | relations | yes | `{ generate: 44, repair: 44, edit: 44, "edit-repair": 44, chat: 42, "chat-repair": 42 }` |
-| `clarifySignalPromptVersions` | data checks | yes | `{ generate: 45, repair: 45, edit: 45, "edit-repair": 45, chat: 43, "chat-repair": 43 }` |
-| `clarifySignalJoinPromptVersions` | both | yes | `{ generate: 46, repair: 46, edit: 46, "edit-repair": 46, chat: 44, "chat-repair": 44 }` |
+| `promptVersions` | plain | no | `{ generate: 47, repair: 47, edit: 47, "edit-repair": 47, chat: 45, "chat-repair": 45 }` |
+| `joinPromptVersions` | relations | no | `{ generate: 48, repair: 48, edit: 48, "edit-repair": 48, chat: 46, "chat-repair": 46 }` |
+| `signalPromptVersions` | data checks | no | `{ generate: 49, repair: 49, edit: 49, "edit-repair": 49, chat: 47, "chat-repair": 47 }` |
+| `signalJoinPromptVersions` | both | no | `{ generate: 50, repair: 50, edit: 50, "edit-repair": 50, chat: 48, "chat-repair": 48 }` |
+| `clarifyPromptVersions` | plain | yes | `{ generate: 51, repair: 51, edit: 51, "edit-repair": 51, chat: 49, "chat-repair": 49 }` |
+| `clarifyJoinPromptVersions` | relations | yes | `{ generate: 52, repair: 52, edit: 52, "edit-repair": 52, chat: 50, "chat-repair": 50 }` |
+| `clarifySignalPromptVersions` | data checks | yes | `{ generate: 53, repair: 53, edit: 53, "edit-repair": 53, chat: 51, "chat-repair": 51 }` |
+| `clarifySignalJoinPromptVersions` | both | yes | `{ generate: 54, repair: 54, edit: 54, "edit-repair": 54, chat: 52, "chat-repair": 52 }` |
 
-`PromptId` SHALL gain those forty-eight ids. Every earlier id (`@1` to `@34` and `@39` to `@42`, chat `@1` to `@32` and `@37` to `@40`; `@27` to `@34`, `@39` to `@42`, chat `@25` to `@32` and `@37` to `@40` named earlier wordings of this change, measured in its billed runs before the final text) stays in `PromptId` for the traces and reports that recorded it and is never built again; no new id reuses a number that named another text. The family is chosen after the fit as before, and an id still names one kind (`repair@43` and `generate@43` are two texts); the scoped chat turn and the capabilities stay inputs of the text, as before. Where another requirement or scenario names an id of the tables before this change for a prompt built now, the id is the one of the same kind, family and question setting in the table above.
+`PromptId` SHALL gain those forty-eight ids. Every earlier id (`@1` to `@46`, chat `@1` to `@44`; `@27` to `@46` and chat `@25` to `@44` named earlier wordings of this change, measured in its billed runs before the final text) stays in `PromptId` for the traces and reports that recorded it and is never built again; no new id reuses a number that named another text. The family is chosen after the fit as before, and an id still names one kind (`repair@51` and `generate@51` are two texts); the scoped chat turn and the capabilities stay inputs of the text, as before. Where another requirement or scenario names an id of the tables before this change for a prompt built now, the id is the one of the same kind, family and question setting in the table above.
 
 The promises of the earlier requirements that a text of an older id stays byte for byte the same when lines are removed, swapped back or an id is mapped back ("Prompt versions for sources with relations", "Prompt versions for schemas with data checks", "Prompt versions of the question and widget rules", "Prompt versions of the filter-only rule", and the scenarios that build on them) SHALL be withdrawn: no older text is built any more, and its wording stays in the history of the repository and in the eval records that measured it. The tests SHALL record the new texts instead: one table of hashes (the first 16 hex digits of the sha256 of the system message) for each of `generate`, `repair`, `edit`, `edit-repair`, `chat` unscoped, `chat` scoped and `chat-repair`, for each of the four families, with 0 and with 2 earlier clarifications (56 hashes), built from fixed test fixtures, and the existing hash tables (`join-prompt.test.ts`, `selection-fit-same.test.ts`) SHALL be recorded again from the new texts and ids, without any line removal, swap or id mapping. Old texts SHALL NOT be kept reachable in the tests: no test builds or reconstructs a text of an older id. `buildSelectionPrompt`, `selectionPromptVersions` (`select@2`) and `selectionLimits` SHALL be unchanged, and the recorded hashes of `select@2` keep passing as they are. `promptLimits` SHALL be unchanged (`budgetChars` and `chatBudgetChars` 24 500).
 
 #### Scenario: Ids with a question allowed
 
 - **WHEN** the six kinds are built with `priorClarifications` 0 for a schema with no relation and no data checks, one with a relation, one with data checks, and one with both
-- **THEN** the ids are `generate@43`, `repair@43`, `edit@43`, `edit-repair@43`, `chat@41`, `chat-repair@41`; then `@44` (`chat@42`); then `@45` (`chat@43`); then `@46` (`chat@44`), and `clarificationAllowed` is `true`
+- **THEN** the ids are `generate@51`, `repair@51`, `edit@51`, `edit-repair@51`, `chat@49`, `chat-repair@49`; then `@52` (`chat@50`); then `@53` (`chat@51`); then `@54` (`chat@52`), and `clarificationAllowed` is `true`
 
 #### Scenario: Ids with no question allowed
 
 - **WHEN** the same four schemas are built with `priorClarifications` 2
-- **THEN** the ids are `@35`/`@33`, `@36`/`@34`, `@37`/`@35` and `@38`/`@36`, and `clarificationAllowed` is `false`
+- **THEN** the ids are `@47`/`@45`, `@48`/`@46`, `@49`/`@47` and `@50`/`@48`, and `clarificationAllowed` is `false`
 
 #### Scenario: Recorded hashes of the new texts
 
@@ -65,7 +65,7 @@ The `usage` of each catalog entry (`@paneloom/catalog`, `component-catalog` "Cat
 | `KpiCard` | One headline number, such as a total or an average; one time dimension only to show a trend next to it. |
 | `LineChart` | A trend of 1 to 4 measures over one time dimension with a bucket, such as per day or per month; with several measures the layout is at least 4 rows high. |
 | `BarChart` | One measure over one dimension without a bucket (a trend over time is a LineChart) and at most 50 categories, so a query limit of 50 or less. Bars sort largest first; categoryOrder natural keeps the query order; top is how many bars show before the rest is folded into Other. summable only for a count or a total, never an average, a ratio or a percentage, nor when unsure. |
-| `DataTable` | Records or many fields at once. Rows and their order come from the query (orderBy and limit for a ranking or the latest records); sort only marks the sorted column. A measure only aggregates a number. field is a query alias; label is readable header text with the unit after a comma ("Amount, $"), never the raw field name; priority 1 always shows, 2 or 3 drop first. |
+| `DataTable` | Records or many fields at once. Rows and their order come from the query (orderBy and limit for a ranking or the latest records); sort only marks the sorted column. A measure only aggregates a number. field is a query alias; label is the header text, 1 to 24 characters, readable, with the unit after a comma ("Amount, $"), never the raw field name; priority 1 always shows, 2 or 3 drop first. |
 | `Filter` | A control that narrows other widgets by the values of one plain column; place it above the widgets it controls. |
 
 Each is one line of 20 to 400 characters. What the earlier usage notes said and these do not is said elsewhere: the column object, its `type` list and the shapes of `sort` and `threshold` by the `props` line; what a delta column shows, and that its `previous` needs no column, by the delta rule of `model-prompt` "The shortened system text"; that a list of records has a dimension per column and no measure by the records rule there; that a threshold needs a number, currency or percent column by the validator (`invalid_value` at `/props/threshold/field`, which a repair receives).
@@ -93,7 +93,7 @@ Each is one line of 20 to 400 characters. What the earlier usage notes said and 
 #### Scenario: Shorter
 
 - **WHEN** `describeCatalog()` is measured with the default capabilities
-- **THEN** it is 2 896 characters (4 563 before `prompt-diet`)
+- **THEN** it is 2 922 characters (4 563 before `prompt-diet`)
 
 #### Scenario: Vocabulary
 

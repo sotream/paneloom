@@ -2,18 +2,18 @@ import { DEFAULT_CAPABILITIES, describeCatalog } from "./catalog-description.js"
 import { ModelError } from "./errors.js";
 import type { Capabilities, ChatMessage, PromptId, SchemaInput } from "./types.js";
 
-/** The versions of prompt-diet (the shortened text, every kind and family). Every older id (generate 1 to 34 and 39 to 42, chat 1 to 32 and 37 to 40; 27 to 34, 39 to 42, chat 25 to 32 and 37 to 40 named texts measured in the billed runs of prompt-diet before the final wording) stays in `PromptId` for traces and reports and is never built again; 11 to 14 (chat 9 to 12) are skipped (an unmerged first plan built them with another text). */
-export const promptVersions = { generate: 35, repair: 35, edit: 35, "edit-repair": 35, chat: 33, "chat-repair": 33 } as const;
+/** The versions of prompt-diet (the shortened text, every kind and family). Every older id (generate 1 to 46, chat 1 to 44; 27 to 46 and chat 25 to 44 named texts measured in the billed runs of prompt-diet before the final wording) stays in `PromptId` for traces and reports and is never built again; 11 to 14 (chat 9 to 12) are skipped (an unmerged first plan built them with another text). */
+export const promptVersions = { generate: 47, repair: 47, edit: 47, "edit-repair": 47, chat: 45, "chat-repair": 45 } as const;
 /** The versions used instead when the schema lists at least one relation the model may use (the join lines). */
-export const joinPromptVersions = { generate: 36, repair: 36, edit: 36, "edit-repair": 36, chat: 34, "chat-repair": 34 } as const;
+export const joinPromptVersions = { generate: 48, repair: 48, edit: 48, "edit-repair": 48, chat: 46, "chat-repair": 46 } as const;
 /** The versions used when the schema block carries at least one data check (row counts, unique or repeated identifiers, negative or zero values), without and with relations. */
-export const signalPromptVersions = { generate: 37, repair: 37, edit: 37, "edit-repair": 37, chat: 35, "chat-repair": 35 } as const;
-export const signalJoinPromptVersions = { generate: 38, repair: 38, edit: 38, "edit-repair": 38, chat: 36, "chat-repair": 36 } as const;
+export const signalPromptVersions = { generate: 49, repair: 49, edit: 49, "edit-repair": 49, chat: 47, "chat-repair": 47 } as const;
+export const signalJoinPromptVersions = { generate: 50, repair: 50, edit: 50, "edit-repair": 50, chat: 48, "chat-repair": 48 } as const;
 /** The versions used instead of the four above when a question is allowed (`priorClarifications` below 2): the same text with the question lines instead of the "Do not ask" line. */
-export const clarifyPromptVersions = { generate: 43, repair: 43, edit: 43, "edit-repair": 43, chat: 41, "chat-repair": 41 } as const;
-export const clarifyJoinPromptVersions = { generate: 44, repair: 44, edit: 44, "edit-repair": 44, chat: 42, "chat-repair": 42 } as const;
-export const clarifySignalPromptVersions = { generate: 45, repair: 45, edit: 45, "edit-repair": 45, chat: 43, "chat-repair": 43 } as const;
-export const clarifySignalJoinPromptVersions = { generate: 46, repair: 46, edit: 46, "edit-repair": 46, chat: 44, "chat-repair": 44 } as const;
+export const clarifyPromptVersions = { generate: 51, repair: 51, edit: 51, "edit-repair": 51, chat: 49, "chat-repair": 49 } as const;
+export const clarifyJoinPromptVersions = { generate: 52, repair: 52, edit: 52, "edit-repair": 52, chat: 50, "chat-repair": 50 } as const;
+export const clarifySignalPromptVersions = { generate: 53, repair: 53, edit: 53, "edit-repair": 53, chat: 51, "chat-repair": 51 } as const;
+export const clarifySignalJoinPromptVersions = { generate: 54, repair: 54, edit: 54, "edit-repair": 54, chat: 52, "chat-repair": 52 } as const;
 /** At most this many relations are listed in a prompt. */
 const RELATIONS_MAX = 60;
 /** A constraint name the model may be told (as `via`): letters, digits, "_", "$" and "-" only, so a name cannot carry words that read as an order. */
@@ -135,9 +135,9 @@ const ASK_RULES = [
 ];
 /** The size of a question in chat (main's line; generate and edit carry it in their clarification shape). */
 const SIZE_RULE = "- A question is at most 200 characters and each option at most 80: an option names one choice in a few words and does not explain it.";
-/** The clarification shape with the limits `parseModelOutput` applies: generate, edit and their repairs ask the user for 2 to 4 options, chat the person for 2 or 3. */
-const clarifyShape = (who: string, options: string): string =>
-  `- If the answer needs a choice from the ${who}, reply instead with { "clarification": { "question": <at most 200 characters>, "options": [<${options} strings of at most 80 characters, each one choice in a few words that does not explain it>] } }.`;
+/** The clarification shape of generate, edit and their repairs, with the limits `parseModelOutput` applies (main's opening "cannot be given without a choice"). */
+const CLARIFY_RULE =
+  '- If the answer cannot be given without a choice from the user, reply instead with { "clarification": { "question": <at most 200 characters>, "options": [<2 to 4 strings of at most 80 characters, each one choice in a few words that does not explain it>] } }. Ask when the request names no measure or criterion that the schema can answer (for example "the best ones" without saying best by what); otherwise do not ask.';
 const VIEW_RULE = '- A table of "kind" "view" is a stored query: when a view holds every column and row the request needs, query the view, not its base tables.';
 const TABLE_RULES = [
   '- A delta column shows the change of its field against "previous" (an alias that needs no column of its own), not the value; its alias gets no second, plain column.',
@@ -184,10 +184,10 @@ function systemMessage(kind: Kind, allowed: boolean, capabilities: Capabilities,
   ];
   if (allowed) {
     lines.push(
-      clarifyShape("user", "2 to 4") + ' Ask when the request names no measure or criterion that the schema can answer ("the best ones"); otherwise do not ask.',
+      CLARIFY_RULE,
       ...(kind === "repair" || kind === "edit-repair" ? [] : ASK_RULES),
       '- A request to forecast, predict or project a period that has not happened, or anything else stored rows cannot contain, gets no dashboard of past values but one clarification that says the data holds only what has happened and offers what it can show ("how many books will be borrowed next month?" offers the loans per month so far). The past, the present, or a future period used only as a filter on stored rows is answered.',
-      '- A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one clarification that says the column has more than 50 values and offers asking for one value in the chat, such as "show only Dune". When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.',
+      '- When the request asks for nothing but a filter on a column with more than 50 distinct values (no measure and no other widget), reply with one clarification that says the column has more than 50 values and offers asking for one value in a chat message, such as "show only Dune". When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.',
       "",
     );
   } else {
