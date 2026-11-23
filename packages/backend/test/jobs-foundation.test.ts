@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ConfigError, ENV_VARS, loadConfig } from "../src/config.js";
+import { addressAllowed } from "../src/notify/address.js";
 import { JOB_PERMISSIONS, PERMISSIONS, rank, requiredRole } from "../src/auth/roles.js";
 import { Metrics } from "../src/metrics.js";
 import { createLimits } from "../src/limits/index.js";
@@ -42,10 +43,11 @@ describe("jobs configuration", () => {
     const dir = mkdtempSync(join(tmpdir(), "smtp-"));
     const file = join(dir, "pw");
     writeFileSync(file, "pw-from-file-0000\n");
-    const j = loadConfig({ ...base, SMTP_HOST: "SMTP.example.test", SMTP_FROM: "alerts@example.test", SMTP_USER: "u", SMTP_PASSWORD_FILE: file, SMTP_ALLOWED_DOMAINS: "Example.Test", WEBHOOK_ALLOWED_HOSTS: "Hooks.example.test,b.test:8443", WEBHOOK_ALLOWED_NETWORKS: "10.1.0.0/16,fd00::/8" }, "serve").jobs;
+    const j = loadConfig({ ...base, SMTP_HOST: "SMTP.example.test", SMTP_FROM: "alerts@example.test", SMTP_USER: "u", SMTP_PASSWORD_FILE: file, SMTP_ALLOWED_DOMAINS: "Example.Test", WEBHOOK_ALLOWED_HOSTS: "Hooks.example.test,b.test:8443", WEBHOOK_ALLOWED_NETWORKS: "10.1.0.0/16,fd12:3456::/32" }, "serve").jobs;
     expect(j.smtp).toMatchObject({ host: "smtp.example.test", port: 587, tls: "starttls", user: "u", password: "pw-from-file-0000", allowedDomains: ["example.test"], timeoutMs: 20_000 });
     expect(j.webhook.allowedHosts).toEqual(["hooks.example.test", "b.test:8443"]);
-    expect(j.webhook.allowedNetworks?.check("10.1.2.3")).toBe(true);
+    expect(addressAllowed("10.1.2.3", j.webhook.allowedNetworks)).toBe(true);
+    expect(addressAllowed("10.2.0.1", j.webhook.allowedNetworks)).toBe(false);
     expect(JSON.stringify(problems({ SMTP_HOST: "h.test", SMTP_FROM: "a@b.test", SMTP_PASSWORD: "secret-value-xyz", SMTP_PASSWORD_FILE: file }))).not.toContain("secret-value-xyz");
   });
 
@@ -60,6 +62,13 @@ describe("jobs configuration", () => {
     [{ WEBHOOK_ALLOWED_HOSTS: "https://a.test" }, "WEBHOOK_ALLOWED_HOSTS"],
     [{ WEBHOOK_ALLOWED_HOSTS: "10.0.0.1" }, "WEBHOOK_ALLOWED_HOSTS"],
     [{ WEBHOOK_ALLOWED_NETWORKS: "169.254.0.0/16" }, "WEBHOOK_ALLOWED_NETWORKS"],
+    [{ WEBHOOK_ALLOWED_NETWORKS: "fc00::/7" }, "WEBHOOK_ALLOWED_NETWORKS"],
+    [{ WEBHOOK_ALLOWED_NETWORKS: "fd00::/8" }, "WEBHOOK_ALLOWED_NETWORKS"],
+    [{ WEBHOOK_ALLOWED_NETWORKS: "fd00:ec2::/32" }, "WEBHOOK_ALLOWED_NETWORKS"],
+    [{ WEBHOOK_ALLOWED_NETWORKS: "10.0.0.0/8,fd00:ec2::254" }, "WEBHOOK_ALLOWED_NETWORKS"],
+    [{ WEBHOOK_ALLOWED_NETWORKS: "::ffff:127.0.0.1" }, "WEBHOOK_ALLOWED_NETWORKS"],
+    [{ WEBHOOK_ALLOWED_NETWORKS: "0.0.0.0/8" }, "WEBHOOK_ALLOWED_NETWORKS"],
+    [{ WEBHOOK_ALLOWED_NETWORKS: "private" }, "WEBHOOK_ALLOWED_NETWORKS"],
     [{ WEBHOOK_ALLOWED_NETWORKS: "10.0.0.0/7" }, "WEBHOOK_ALLOWED_NETWORKS"],
     [{ WEBHOOK_ALLOWED_NETWORKS: "8.8.8.8" }, "WEBHOOK_ALLOWED_NETWORKS"],
     [{ JOBS_MIN_PERIOD: "0" }, "JOBS_MIN_PERIOD"],
