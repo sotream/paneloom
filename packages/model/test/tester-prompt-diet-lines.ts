@@ -15,7 +15,7 @@ export const LINES = {
   ],
   [
    "",
-   "- Reply with one JSON value only: no prose, no markdown, no code fences."
+   "- Reply with exactly one JSON value and nothing else: no prose, no markdown, no code fences."
   ],
   [
    "",
@@ -91,7 +91,7 @@ export const LINES = {
   ],
   [
    "S",
-   "- A table may list \"rows\" (\"rowsMore\": true when there are more); an identifier column \"unique\": true or \"duplicates\": <n>, the rows that repeat a value of another row. To count the things a table records (\"how many bookings\"), count the column that identifies them, one named after the thing (booking_no) before a plain id, which counts rows: with \"duplicates\" use count_distinct and an assumption that a repeated value is counted once; with \"unique\" count rows."
+   "- A table may list \"rows\" (\"rowsMore\": true when there are more); an identifier column \"unique\": true or \"duplicates\": <n>, the rows that repeat a value of another row. To count the things a table records (\"how many bookings\"), count them by the column that identifies them, one named after the thing (booking_no) before a plain id, which counts rows: with \"duplicates\" use count_distinct and an assumption that a repeated value is counted once; with \"unique\" count rows."
   ],
   [
    "S",
@@ -119,15 +119,15 @@ export const LINES = {
   ],
   [
    "A",
-   "- Also ask when a widget would add up, average or rank a number column that holds different kinds of quantity, told apart by another column whose values name what each row measures, and the request names no kind: the options are those kinds. Never mix kinds or pick one yourself. A request that names a kind is answered, counting rows is not affected, and a column that only gives the unit of one quantity is not such a column: answer, and show the unit."
+   "- Also ask when a widget would add up, average or rank a number column that holds different kinds of quantity, told apart by another column whose values name what each row measures, and the request names no kind: the options are those kinds. Never mix kinds or pick one yourself. A request that names a kind is answered, counting rows is not affected. A column that only gives the unit of one quantity (grams or kilograms) is not such a column: answer, and show the unit."
   ],
   [
    "A",
-   "- Also ask when the request is per or about a thing that no table records and no column identifies; never let the rows of another table, the rows of one status or a name column stand in for it. The question says what the data does not hold; the options are what it can show. A thing the schema has under another name, or a column that plainly means it, is answered."
+   "- Also ask when the request is per or about a kind of thing that no table records and no column identifies. Never let the rows of another table, the rows of one status or a name column stand in for it. The question says what the data does not hold; the options are what it can show. A thing the schema has under another name, or a column that plainly means it, is answered."
   ],
   [
    "A",
-   "- Example from another domain: if \"figure\" holds temperature, rainfall or wind speed, told apart by \"kind\", \"average figure per station\" asks \"Which figure?\" with those three options, while \"average rainfall per station\" is answered; in a clinic with only appointments and no patient column, \"cost per patient\" is a question that says there is no patient and offers cost per doctor or per month (finished appointments are not patients)."
+   "- Example from another domain: if \"figure\" holds temperature, rainfall or wind speed, told apart by \"kind\", \"average figure per station\" asks \"Which figure?\" with those three options, while \"average rainfall per station\" is answered. In a clinic with only appointments and no patient column, \"cost per patient\" is a question that says there is no patient and offers cost per doctor or per month; finished appointments are not patients."
   ],
   [
    "Q",
@@ -169,7 +169,7 @@ export const LINES = {
   ],
   [
    "",
-   "- Reply with one JSON value only, in one of these shapes: no prose, no markdown, no code fences."
+   "- Reply with exactly one JSON value and nothing else, in one of these shapes: no prose, no markdown, no code fences."
   ],
   [
    "U/W",
@@ -253,7 +253,7 @@ export const LINES = {
   ],
   [
    "S",
-   "- A table may list \"rows\" (\"rowsMore\": true when there are more); an identifier column \"unique\": true or \"duplicates\": <n>, the rows that repeat a value of another row. To count the things a table records (\"how many bookings\"), count the column that identifies them, one named after the thing (booking_no) before a plain id, which counts rows: with \"duplicates\" use count_distinct and an assumption that a repeated value is counted once; with \"unique\" count rows."
+   "- A table may list \"rows\" (\"rowsMore\": true when there are more); an identifier column \"unique\": true or \"duplicates\": <n>, the rows that repeat a value of another row. To count the things a table records (\"how many bookings\"), count them by the column that identifies them, one named after the thing (booking_no) before a plain id, which counts rows: with \"duplicates\" use count_distinct and an assumption that a repeated value is counted once; with \"unique\" count rows."
   ],
   [
    "S",
@@ -293,7 +293,7 @@ export const LINES = {
   ],
   [
    "Q",
-   "- If the answer needs a choice from the person, reply instead with { \"clarification\": { \"question\": <at most 200 characters>, \"options\": [<2 or 3 strings of at most 80 characters, each one choice in a few words that does not explain it>] } }. Nothing else goes with it; the chosen option comes back as the next message."
+   "- If the answer needs a choice from the person, reply instead with { \"clarification\": { \"question\": <at most 200 characters>, \"options\": [<2 or 3 strings of at most 80 characters, each one choice in a few words that does not explain it>] } }. The chosen option comes back as the next message."
   ],
   [
    "Q",
@@ -301,23 +301,23 @@ export const LINES = {
   ],
   [
    "A",
-   "- Also ask when a widget would add up, average or rank a number column that holds different kinds of quantity, told apart by another column whose values name what each row measures, and the request names no kind: the options are those kinds. Never mix kinds or pick one yourself. A request that names a kind is answered, counting rows is not affected, and a column that only gives the unit of one quantity is not such a column: answer, and show the unit."
+   "- Also ask when a widget would add up, average or rank a number column that holds different kinds of quantity, told apart by another column whose values name what each row measures, and the request names no kind: the options are those kinds. Never mix kinds or pick one yourself. A request that names a kind is answered, counting rows is not affected. A column that only gives the unit of one quantity (grams or kilograms) is not such a column: answer, and show the unit."
   ],
   [
    "A",
-   "- Also ask when the request is per or about a thing that no table records and no column identifies; never let the rows of another table, the rows of one status or a name column stand in for it. The question says what the data does not hold; the options are what it can show. A thing the schema has under another name, or a column that plainly means it, is answered."
+   "- Also ask when the request is per or about a kind of thing that no table records and no column identifies. Never let the rows of another table, the rows of one status or a name column stand in for it. The question says what the data does not hold; the options are what it can show. A thing the schema has under another name, or a column that plainly means it, is answered."
   ],
   [
    "A",
-   "- Example from another domain: if \"figure\" holds temperature, rainfall or wind speed, told apart by \"kind\", \"average figure per station\" asks \"Which figure?\" with those three options, while \"average rainfall per station\" is answered; in a clinic with only appointments and no patient column, \"cost per patient\" is a question that says there is no patient and offers cost per doctor or per month (finished appointments are not patients)."
+   "- Example from another domain: if \"figure\" holds temperature, rainfall or wind speed, told apart by \"kind\", \"average figure per station\" asks \"Which figure?\" with those three options, while \"average rainfall per station\" is answered. In a clinic with only appointments and no patient column, \"cost per patient\" is a question that says there is no patient and offers cost per doctor or per month; finished appointments are not patients."
   ],
   [
    "Q",
-   "- Example from another domain: in a library with no genre column, \"show the loans by genre\" is answered with { \"clarification\": { \"question\": \"There is no genre column. Which one do you want?\", \"options\": [\"Language\", \"Branch\"] } }; \"show the top ones\" asks \"Top by which measure?\" with options from real columns, such as \"Loans\", \"Late days\" and \"Copies\"."
+   "- Example from another domain: in a library with no genre column, \"show the loans by genre\" is answered with { \"clarification\": { \"question\": \"There is no genre column. Which one do you want?\", \"options\": [\"Language\", \"Branch\"] } }; \"show the top ones\" names no measure, so it is { \"clarification\": { \"question\": \"Top by which measure?\", \"options\": [\"Loans\", \"Late days\", \"Copies\"] } }."
   ],
   [
    "Q",
-   "- Words: { \"outcome\": \"message\", \"text\": <at most 400 characters> }, only for (3); say plainly what you cannot do. An answer that offers alternatives to choose from MUST be a \"clarification\": a message never offers them, not even as \"you can split by language or branch instead\", and never ends with suggestions of what to ask or try."
+   "- Words: { \"outcome\": \"message\", \"text\": <at most 400 characters> }, only for (3); say plainly what you cannot do. An answer that offers alternatives to choose from MUST be a \"clarification\": a message never offers them, not even as \"you can split by language or branch instead\", and never ends with suggestions of what to ask or try; if you would suggest, it is a clarification."
   ],
   [
    "Q",
