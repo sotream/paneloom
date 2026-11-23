@@ -66,7 +66,7 @@ Rules for every part:
 - [x] 5.2 Update the docs:
   - `docs/model.md`: the `--debug-raw` paragraph (every run, every call, `runOutcome` `error`), and a short note on `error` runs, `erroredRuns`, `errorCodes`, `anyOf` and the `Pass rate:` suffix;
   - `CHANGELOG.md` (Changed): provider failures are `error` runs, not misses; `--debug-raw` writes every run; `any_of` results name their path.
-- [ ] 5.3 Check:
+- [ ] 5.3 Check (the optional Groq smoke run: skipped, optional):
   - `pnpm check`, and evals `test:integration` on a throwaway PostgreSQL bound to 127.0.0.1;
   - `paneloom-eval run` (scripted) on this branch and on `main` into two directories. `report.md` and stdout must be byte-identical. In `report.json`, `diff` must show only the added `alternative` and `anyOf` keys: paste a summary of that diff into the body.
 
@@ -74,12 +74,12 @@ Rules for every part:
 
 ## 6. Tester (black-box, from the specs only)
 
-- [ ] 6.1 The tester writes black-box tests from the specs only, never reading `packages/evals/src` or `packages/model/src`:
+- [x] 6.1 The tester writes black-box tests from the specs only, never reading `packages/evals/src` or `packages/model/src`:
   - `eval-harness`: "A provider failure is an error", "The report shows errored runs", "An any_of names the alternative that held", "Paths over the runs", "--debug-raw writes every call of every run" (ADDED); "The runner", "The command line", "The raw answers of a run with table selection" (MODIFIED);
   - `eval-measurement`: "Errored runs are counted apart" and "The run that stands for a case".
 
   Providers are scripted only (`createScriptedProvider` with `ModelError` entries, and a local fake server bound to 127.0.0.1 for the command line). No hosted model, no key.
-- [ ] 6.2 Cover at least:
+- [x] 6.2 Cover at least:
   - every code of "The codes", each making an `error` run, and each model code staying `failed`;
   - the selection timeout fallback that still passes;
   - `attempts` 2, with a usable try followed by a provider error, and a miss followed by a provider error;
@@ -88,10 +88,10 @@ Rules for every part:
   - `alternative` on passed, skipped and nested results;
   - the `anyOf` counts over 5 runs;
   - a record for a run that passed at once, for an errored run and for every run of a repeat.
-- [ ] 6.3 A bug found is committed as `it.fails("BUG: ...")` and turned on by the fix.
+- [x] 6.3 A bug found is committed as `it.fails("BUG: ...")` and turned on by the fix.
 
 ## 7. Closing
 
-- [ ] 7.1 Run the full evals suite once on `main` after both pull requests land.
-- [ ] 7.2 Archive the change (`openspec archive eval-report-honesty`). Before that, check that no other open change modifies "The runner", "The command line" or "The raw answers of a run with table selection". If one landed in the meantime, rebuild the MODIFIED text on it.
-- [ ] 7.3 Remove the worktrees and branches of this change once merged.
+- [x] 7.1 Run the full evals suite once on `main` after both pull requests land.
+- [x] 7.2 Archive the change (`openspec archive eval-report-honesty`). Before that, check that no other open change modifies "The runner", "The command line" or "The raw answers of a run with table selection". If one landed in the meantime, rebuild the MODIFIED text on it.
+- [x] 7.3 Remove the worktrees and branches of this change once merged.

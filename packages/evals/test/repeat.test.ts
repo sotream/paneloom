@@ -42,6 +42,19 @@ describe("--repeat in the runner", () => {
     expect(md).toContain("Pass rate: 66.7% (2/3 runs, 1 errored)");
   });
 
+  it("counts the issue codes of a real model miss in its own table", async () => {
+    const bad = stored("crm-total-leads")[0]!.replace('"table":"leads"', '"table":"nope"');
+    const provider = createScriptedProvider({ responses: [bad, bad, bad] as never, onExhausted: "error" });
+    const report = await runEvals({ cases: one, provider });
+    const c = report.cases[0]!;
+    expect(c.outcome).toBe("failed");
+    expect(c.issueCodes).toMatchObject({ no_valid_widgets: 1 });
+    const md = toMarkdown(report);
+    expect(md).toContain("## Issue codes in failed runs");
+    expect(md).toContain("| no_valid_widgets | 1 |");
+    expect(md).not.toContain("## Error codes in errored runs");
+  });
+
   it("keeps the report of a single run as it was", async () => {
     const report = await runEvals({ cases: one, provider: createScriptedProvider({ responses: stored("crm-total-leads") as never, onExhausted: "error" }) });
     expect(report.cases[0]).toMatchObject({ runs: 1, passedRuns: 1, issueCodes: {} });
@@ -62,7 +75,7 @@ describe("the command", () => {
     }
     const ok = await cli(["run", "--repeat", "2", "--out", mkdtempSync(join(tmpdir(), "pa-eval-"))]);
     expect(ok.code).toBe(1); // the scripted answers hold for one run; the second run of each case fails
-    expect(ok.out).toContain("runs, ");
+    expect(ok.out).toMatch(/^Pass rate: \d+\.\d% \(\d+\/\d+ runs, \d+ errored\)\n$/);
   });
 
   it("--provider openai-compatible reports a bad configuration by variable name, without the key", async () => {
