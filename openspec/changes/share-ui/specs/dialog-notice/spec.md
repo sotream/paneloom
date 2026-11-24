@@ -155,7 +155,7 @@ The body SHALL hold, top to bottom, `space-4` apart:
 1. An optional error `Notice` (a change that failed; see `access-screens`), the first block when present.
 2. The mode: a `fieldset` whose `legend` is the heading ("Who can open it" for a dashboard, "Who can use it" for a source; `label` text style, `text-muted`) and two `RadioOption`s, "Everyone in Paneloom" and "Only people on the list", each with its description, `space-3` apart.
 3. While the mode is "Only people on the list": the heading "Add people or groups" (`label`, `text-muted`) and under it, `space-2` apart, a row with the `Combobox` (the free width) and, for a dashboard only, the `LevelSelect` of `form-components` for new grants (named "Level for new people and groups", "Can view" chosen first), `space-2` between them.
-4. The list: a heading (`label`, `text-muted`; "People with access" in the restricted mode, "Can also manage access" in the open mode), then the rows, `GrantRow`s on `surface-sunken` with `radius-control`, each row after the first with a 1 px `border-default` line on top; under the list, `space-2` below, one line in `label` and `text-muted` (see `access-screens` for the texts). With no row (a source with no grant, an open dashboard with no grant) the list SHALL be left out with its heading.
+4. The list: a heading (`label`, `text-muted`; "People with access" in the restricted mode, "People on the list" in the open mode), then the rows, `GrantRow`s on `surface-sunken` with `radius-control`, each row after the first with a 1 px `border-default` line on top; under the list, `space-2` below, one line in `label` and `text-muted` (see `access-screens` for the texts). With no row (a source with no grant, an open dashboard with no grant) the list SHALL be left out with its heading.
 
 The footer SHALL hold, for a dashboard, the `secondary` button "Copy link" (the design-system `CopyButton`, with the `copy` icon before its text) at the left and the `primary` `Button` "Done" at the right; for a source only "Done" at the right. "Done" SHALL close the dialog. The footer has no Cancel: nothing is pending.
 
@@ -169,7 +169,7 @@ Every colour, length, radius and text style SHALL be a token (`surface-popover`,
 #### Scenario: Open (Figma 512:14353)
 
 - **WHEN** the same dialog is rendered in the open mode with one `manage` grant
-- **THEN** "Everyone in Paneloom" is checked, there is no "Add people or groups" row, the list is headed "Can also manage access" and holds one row and no owner row
+- **THEN** "Everyone in Paneloom" is checked, there is no "Add people or groups" row, the list is headed "People on the list" and holds one row and no owner row
 
 #### Scenario: A source
 

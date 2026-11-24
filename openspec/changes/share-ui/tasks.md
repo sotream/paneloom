@@ -1,4 +1,4 @@
-Spec first; the code follows in its own pull requests, one commit per task group, squash merged. The Designer's open points (proposal, 1 to 10) do not block groups 2 and 3. Group 2 (backend) goes first or in parallel with group 3; 3.6 needs it. This change carries `per-resource-access` 3.3 to 3.5: tick them there when group 3 lands. No backend change. Node: `export PATH="$HOME/.nvm/versions/node/v26.13.1/bin:$PATH"`.
+Spec first; the code follows in its own pull requests, one commit per task group, squash merged. The Designer answered the open points on issue #586 (proposal, "Decided by the Designer"). Group 2 (backend) goes first or in parallel with group 3; 3.6 needs it. This change carries `per-resource-access` 3.3 to 3.5: tick them there when group 3 lands. No backend change. Node: `export PATH="$HOME/.nvm/versions/node/v26.13.1/bin:$PATH"`.
 
 ## 1. Spec
 

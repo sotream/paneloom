@@ -16,12 +16,11 @@ Inputs: issue #520 (the Designer's handoff of 2026-11-21 and her menu order deci
 10. **Remove has no confirmation.** Re-adding is one step in the same dialog, and the audit keeps the change. A token's revoke dialog exists because a token cannot be given back.
 11. **Share… and Access… only for a person's session** (`actor.kind` `user`), as decision 15 of `per-resource-access` says: in `token` mode no access screen appears.
 12. **A token grant for a non-admin is shown as text** (the `self` look) with Remove: only an admin may `POST` a token grant on a dashboard (`403` before any lookup otherwise), but `DELETE` has no such rule.
-13. **Lost access is the existing not-found screen.** The `404` cannot tell lost from missing, by design; the app's screen for a missing dashboard is `screens/NotFound.tsx`. Open point 12.
-14. **The menu order is the Designer's**, with Copy for AI after Copy link (open point 4) and one divider before Delete dashboard. Email report… and Delete dashboard are hidden below `edit` (each is refused below `edit`: job creation and `DELETE /dashboards/{id}` need `edit`).
+13. **Lost access is the existing not-found screen.** The `404` cannot tell lost from missing, by design; the app's screen for a missing dashboard is `screens/NotFound.tsx`. The Designer kept it (issue #586, 11).
+14. **The menu order is the Designer's** (issue #586, 4): three groups with dividers, Copy link, Copy for AI, Share…, Email report…; Rename, Duplicate, Version history; Delete dashboard. Email report… and Delete dashboard are hidden below `edit` (each is refused below `edit`: job creation and `DELETE /dashboards/{id}` need `edit`).
 15. **`self` comes from the server, per request** (owner's decision on PR #585). `GET .../grants` marks the caller's own grant, a group grant whose name is one of the request's groups, and `owner` when the caller is the owner, with `self: true`, the key absent otherwise. It compares the request's actor (kind and id, and `groups`) with each principal in the handler that already builds the list (`api/grants-routes.ts`), so no id leaves the server and `GET /session` stays as pinned. A group the caller is in counts as their own because the API refuses a change to it as it does for their own grant. Rejected: the actor id in `GET /session` (pinned unchanged by `per-resource-access`, decision 15, and would not cover groups).
 
 ## Risks
 
 - **`self` follows the groups of the session**: a group membership changed at the provider shows at the next sign-in, as it takes effect (`per-resource-access`, design 11).
 - **`LevelSelect` is a new keyboard component**; its tests follow the listbox pattern key by key.
-- **The texts marked "Engineer's text"** may change after the Designer reads them; they are in one place in the code (`messages.ts`).
