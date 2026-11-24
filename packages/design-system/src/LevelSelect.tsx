@@ -20,12 +20,14 @@ export type LevelSelectProps = {
   value: Level;
   onChange: (value: Level) => void;
   disabled?: boolean;
+  /** Start open (for a story or a test); the current option takes focus. */
+  defaultOpen?: boolean;
 };
 
 /** The level of a grant: a select whose list is a custom listbox with a check mark on the current level (not a native `select`). ARIA listbox keys. */
-export function LevelSelect({ label, value, onChange, disabled = false }: LevelSelectProps) {
+export function LevelSelect({ label, value, onChange, disabled = false, defaultOpen = false }: LevelSelectProps) {
   const uid = useId();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -86,15 +88,22 @@ export function LevelSelect({ label, value, onChange, disabled = false }: LevelS
         aria-label={label}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-describedby={`${uid}-value`}
         aria-controls={open ? `${uid}-list` : undefined}
         aria-disabled={disabled || undefined}
         className="pl-level-select__button pl-t-control"
         onClick={() => !disabled && setOpen((o) => !o)}
         onKeyDown={onButtonKey}
       >
-        <span className="pl-level-select__text">{current?.text}</span>
+        {/* the name is the label ("Level for Finn Larsen"); the value is the button's description, so the name does not have to repeat the visible text */}
+        <span className="pl-level-select__text" aria-hidden="true">
+          {current?.text}
+        </span>
         <ChevronDownIcon className="pl-icon pl-level-select__chevron" />
       </button>
+      <span id={`${uid}-value`} hidden>
+        {current?.text}
+      </span>
       {open && (
         <div ref={list} id={`${uid}-list`} role="listbox" aria-label={label} {...(hasPopover() && { popover: "manual" })} className="pl-listbox pl-level-select__list" onKeyDown={onListKey}>
           {OPTIONS.map((o) => {

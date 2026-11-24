@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { SearchIcon } from "./icons.js";
 import { hasPopover, useTopLayer } from "./popover.js";
 
@@ -99,11 +99,14 @@ export function ComboboxMenu({ children }: ComboboxMenuProps) {
   const { menuId, anchor } = useContext(Combo);
   const ref = useRef<HTMLDivElement>(null);
   useTopLayer(ref, anchor, "fit");
+  // a listbox must hold an option: while there is only a message (searching, no match) the popup is a plain region, so the role is not claimed with nothing in it
+  const [options, setOptions] = useState(true);
+  useLayoutEffect(() => setOptions(ref.current?.querySelector('[role="option"]') !== null));
   return (
     <div
       ref={ref}
       id={menuId}
-      role="listbox"
+      role={options ? "listbox" : undefined}
       {...(hasPopover() && { popover: "manual" })}
       className="pl-listbox pl-combobox__menu"
       // a press on the menu must not take focus from the field

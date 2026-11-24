@@ -21,9 +21,12 @@ export type MenuMessageProps = { kind: "empty" | "loading"; children: ReactNode 
 /** A row of text in a menu that is not an item: `empty` shows its text; `loading` shows the turning loader before it, in a `status` region. */
 export function MenuMessage({ kind, children }: MenuMessageProps) {
   return kind === "loading" ? (
-    <div role="status" className="pl-menu-message pl-t-control">
-      <LoaderCircleIcon />
-      <span>{children}</span>
+    // a listbox may hold options and groups only: the status region sits in a group of its own
+    <div role="group" className="pl-menu-message-group">
+      <div role="status" className="pl-menu-message pl-t-control">
+        <LoaderCircleIcon />
+        <span>{children}</span>
+      </div>
     </div>
   ) : (
     <div role="presentation" className="pl-menu-message pl-t-control">

@@ -7,6 +7,9 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 ### Share dialog and source access (`share-ui`)
 
 - **Added:** `GET /dashboards/{id}/grants` and `GET /sources/{id}/grants` mark the caller's own grant (a group grant when the caller is in the group) and `owner` when the caller owns the dashboard with `self: true`; the key is absent otherwise and never in a `POST` answer.
+- **Added:** the Share dialog (Share… in the dashboard menu) and the source access dialog (Access… in the source card menu): the mode, the picker for people and groups, levels with their role captions, Remove, Copy link, the restrict confirmation of a source with open dashboards, a restricted mark on dashboard cards and the view-only note in the dashboard header.
+- **Added:** design-system `Radio`, `RadioOption`, `Combobox`, `ComboboxMenu`, `ComboboxOption`, `MenuSection`, `MenuMessage`, `LevelSelect`, `GrantRow`, the `share` dialog type, the icons `search`, `user`, `users`, `key-round`, `lock` and `copy`, and `restricted` on `DashboardCard`.
+- **Changed:** a tooltip is shown in the top layer, so that it is not covered by a popup.
 
 ### Join depth and names (`join-depth-and-names`)
 

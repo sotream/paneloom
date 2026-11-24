@@ -1,1 +1,158 @@
-[]
+[
+  {
+    "story": "dialog--share-change-failed",
+    "theme": "light",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "dialog--share-level-menu",
+    "theme": "light",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "dialog--share-open",
+    "theme": "light",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "dialog--share-picking",
+    "theme": "light",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "dialog--share-restricted",
+    "theme": "light",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "dialog--share-role-limits",
+    "theme": "light",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "dialog--share-source-restricted",
+    "theme": "light",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "grantrow--captions",
+    "theme": "light",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "grantrow--kinds",
+    "theme": "light",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "grantrow--variants",
+    "theme": "light",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "levelselect--closed",
+    "theme": "light",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "levelselect--open",
+    "theme": "light",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "dialog--share-change-failed",
+    "theme": "dark",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "dialog--share-level-menu",
+    "theme": "dark",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "dialog--share-open",
+    "theme": "dark",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "dialog--share-picking",
+    "theme": "dark",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "dialog--share-restricted",
+    "theme": "dark",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "dialog--share-role-limits",
+    "theme": "dark",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "dialog--share-source-restricted",
+    "theme": "dark",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "grantrow--captions",
+    "theme": "dark",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "grantrow--kinds",
+    "theme": "dark",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "grantrow--variants",
+    "theme": "dark",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "levelselect--closed",
+    "theme": "dark",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "levelselect--open",
+    "theme": "dark",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "dialog--share-viewport",
+    "theme": "light",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  },
+  {
+    "story": "dialog--share-viewport",
+    "theme": "dark",
+    "rule": "label-content-name-mismatch",
+    "reason": "The name of a LevelSelect is \"Level for <name>\" by the spec (form-components, LevelSelect) and the visible level is its description; see Open points for the designer in docs/design-system.md."
+  }
+]

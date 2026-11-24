@@ -55,7 +55,9 @@
 .pl-dcard__link { display: block; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-default); text-decoration: none; outline: none; }
 .pl-dcard__link::after { content: ""; position: absolute; inset: 0; }
 .pl-dcard__menu { position: relative; z-index: 1; flex: none; }
-.pl-dcard__meta { margin: 0; color: var(--color-text-subtle); }
+.pl-dcard__meta { margin: 0; color: var(--color-text-subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the lock of a restricted dashboard: 12 px (the icon's size prop), `space-1` before the text */
+.pl-dcard__lock { display: inline-block; vertical-align: -1px; margin-right: var(--space-1); color: var(--color-text-subtle); }
 
 /* SourceCard */
 .pl-scard { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-4); box-sizing: border-box; min-width: 0; min-height: var(--pl-source-card-min); padding: var(--space-5); background: var(--color-surface-default); border: 1px solid var(--color-border-default); border-radius: var(--radius-widget); }

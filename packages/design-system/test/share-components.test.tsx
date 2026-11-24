@@ -285,7 +285,7 @@ describe("GrantRow", () => {
     for (const svg of document.querySelectorAll(".pl-grant-row__icon svg")) expect(svg.getAttribute("aria-hidden")).toBe("true");
     expect(screen.getByText("Group").className).toContain("pl-grant-row__caption");
     // a token for a caller who may not change it: the level as text, with Remove
-    expect(screen.getAllByText("Can view").length).toBe(2);
+    expect(document.querySelector(".pl-grant-row__word")!.textContent).toBe("Can view");
     expect(screen.getByRole("button", { name: "Remove CI exports" })).toBeTruthy();
   });
   it("a source row has Remove and no select; busy disables both", () => {
