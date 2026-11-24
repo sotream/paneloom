@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Share dialog and source access (`share-ui`)
+
+- **Added:** `GET /dashboards/{id}/grants` and `GET /sources/{id}/grants` mark the caller's own grant (a group grant when the caller is in the group) and `owner` when the caller owns the dashboard with `self: true`; the key is absent otherwise and never in a `POST` answer.
+
 ### Join depth and names (`join-depth-and-names`)
 
 - **Changed:** the join lines of the relation families state the depth limit (a chain of at most 3 joins from the base), say that the "one" side is joined even when it is the base table (members per referrer), and call `as` an alias; new prompt ids `generate@79` to `@82` and `chat@77` to `@80` (`docs/model.md`, "Prompt versions"); the four others are unchanged.
