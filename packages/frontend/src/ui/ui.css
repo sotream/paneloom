@@ -162,3 +162,11 @@ code { font-family: var(--typography-code-font-family); }
   .jobs-table .pl-jobs__col--condition, .jobs-table .pl-jobs__col--schedule, .jobs-table .pl-jobs__col--next, .jobs-table .pl-jobs__col--used-by { display: none; }
   .jobs-table .pl-jobs__col--last-value, .jobs-table .pl-jobs__col--last-sent, .jobs-table .pl-jobs__col--secret { width: 40%; }
 }
+
+/* The share dialog (access-screens): the mode fieldset, the add row and the list under their headings. Only token variables. */
+.share-mode { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; margin: 0; padding: 0; border: 0; }
+.share-heading { padding: 0; color: var(--color-text-muted); }
+.share-mode > .share-heading { margin-bottom: var(--space-3); }
+.share-block { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.share-add { display: flex; align-items: flex-start; gap: var(--space-2); min-width: 0; }
+.share-line { margin: 0; color: var(--color-text-muted); }

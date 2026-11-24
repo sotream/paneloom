@@ -11,6 +11,7 @@ import { atLeast, type Dashboard, type DashboardAccess, type RequestFilter, type
 import { chosenFilterTexts, dashboardText, type WidgetCopy } from "./dashboard-copy.js";
 import { ConfirmDelete, Dialog, DialogBody, Menu, MenuDivider, MenuItem, Notice, Skeleton } from "../ui/index.js";
 import { ReportDialog } from "./report-dialog.js";
+import { ShareDialog } from "./share-dialog.js";
 
 /** The title limit of the catalog. */
 export const TITLE_MAX = 120;
@@ -39,10 +40,14 @@ export function useDashboardHeader(p: {
   hasUse?: boolean;
   updatedAt: string | undefined;
   onRecord: (r: { id: string; version: number; dashboard: Dashboard }) => void;
+  /** The dashboard's source is restricted (a restricted row of the source list, or not listed): Share cannot open the dashboard. */
+  sourceRestricted?: boolean;
+  /** The mode or the level changed in the Share dialog: the new `access` of the dashboard. */
+  onAccess?: (access: DashboardAccess) => void;
   /** The dashboard filters the person has chosen, as the canvas keeps them (what the inspector's Copy for AI sends too). */
   filters?: { current: RequestFilter[] };
 }) {
-  const { api, now, navigate, replace } = useEnv();
+  const { api, now, navigate, replace, me } = useEnv();
   const role = useCan("editor");
   const { record } = p;
   // the role is the ceiling, the level on this dashboard the filter
@@ -50,7 +55,7 @@ export function useDashboardHeader(p: {
   // Email report… needs the job screens: a known editor or admin role
   const jobs = useJobs();
   const [renaming, setRenaming] = useState(false);
-  const [dialog, setDialog] = useState<"history" | "delete" | "report">();
+  const [dialog, setDialog] = useState<"history" | "delete" | "report" | "share">();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const link = useCopyLink(record?.id ?? "");
@@ -119,6 +124,11 @@ export function useDashboardHeader(p: {
     setBusy(false);
   }
 
+  // Share… is for a person's session (no access screen in `token` mode) holding `manage`; a dashboard with no `level` has no Share…
+  const manager = role && me?.kind === "user" && record?.access?.level === "manage";
+  // a grant limits someone whose role could edit: the page says so (a viewer is view-only everywhere, the chat caption says it)
+  const limited = record?.access?.level === "view" && (me?.role === "editor" || me?.role === "admin");
+
   const meta: ReactNode = record && (
     <>
       {p.sourceName && `${p.sourceName} · `}
@@ -131,6 +141,7 @@ export function useDashboardHeader(p: {
           </time>
         </>
       )}
+      {limited && " · You can view this dashboard but not edit it"}
     </>
   );
 
@@ -145,6 +156,7 @@ export function useDashboardHeader(p: {
         <MenuItem keepOpen onSelect={forAi.copy}>
           {forAi.text}
         </MenuItem>
+        {manager && <MenuItem onSelect={() => setDialog("share")}>Share…</MenuItem>}
         {editor && jobs && <MenuItem onSelect={() => setDialog("report")}>Email report…</MenuItem>}
         <MenuDivider />
         {editor && <MenuItem onSelect={() => setRenaming(true)}>Rename</MenuItem>}
@@ -168,6 +180,7 @@ export function useDashboardHeader(p: {
     <>
       {error && dialog !== "delete" && <Notice tone="error">{error}</Notice>}
       {dialog === "history" && record && <VersionHistory id={record.id} dashboard={record.dashboard} canRestore={atLeast(record.access, "edit")} onRecord={p.onRecord} onClose={() => setDialog(undefined)} />}
+      {dialog === "share" && record && <ShareDialog target={{ kind: "dashboard", id: record.id, title: record.title, sourceRestricted: p.sourceRestricted === true }} onMode={p.onAccess} onClose={() => setDialog(undefined)} />}
       {dialog === "report" && record && <ReportDialog dashboardId={record.id} onClose={() => setDialog(undefined)} onSaved={() => setDialog(undefined)} />}
       {dialog === "delete" && record && (
         <ConfirmDelete

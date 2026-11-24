@@ -44,18 +44,37 @@ export interface Grant {
   id: string;
   principal: { kind: PrincipalKind; id: string; label: string };
   level: DashboardLevel | "use";
+  /** The level the grant gives after the role ceiling; `null` when it gives nothing. */
+  effectiveLevel?: DashboardLevel | "use" | null;
+  /** Why `effectiveLevel` differs from `level`; absent when it does not (never on a group). */
+  limit?: GrantLimit;
+  /** `true` on the caller's own grant (a group they are in too); absent otherwise. */
+  self?: true;
   createdAt: string;
   createdBy: { label: string };
+}
+export type GrantLimit = "role" | "unknown_role" | "inactive";
+/** The owner of a dashboard, in the grant list: the level they have on it by the rule of a request. */
+export interface GrantOwner {
+  principal: { kind: PrincipalKind | "static"; id: string; label: string };
+  role: Role | null;
+  effectiveLevel: DashboardLevel | null;
+  limit?: GrantLimit;
+  self?: true;
 }
 /** `GET /dashboards/{id}/grants` and `GET /sources/{id}/grants`. */
 export interface GrantList {
   mode: AccessMode;
+  /** A dashboard's answer only: `null` for a dashboard with no owner. */
+  owner?: GrantOwner | null;
   grants: Grant[];
 }
 /** A person from `GET /people`: an id and a label, never an email address. */
 export interface Person {
   id: string;
   label: string;
+  /** The role stored at the last sign-in; `null` when none. */
+  role?: Role | null;
 }
 
 /** What replacing the file of a CSV source would do, from `POST /sources/{id}/csv/preview` (and the `preview` of `409 widgets_affected`). */
