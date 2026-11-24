@@ -234,7 +234,8 @@ type Work<T> = (c: Session, ctl: { killed(): void; aborted(): boolean }) => Prom
  * the target of a kill is destroyed, never returned to the pool, because the kill can land after the statement ended. An abort before the query is
  * sent (the session setup, `START TRANSACTION`) has nothing to kill: the session is destroyed at once and the call rejects with `cancelled`.
  */
-async function readSession<T>(
+/** Internal to the package (also used by `testing`, which is not shipped in the image). */
+export async function readSession<T>(
   conn: unknown,
   opts: { signal?: AbortSignal | undefined; statementMs: number; softMs: number; hardMs: number; commit?: boolean; readOnlyTransaction?: boolean },
   fn: Work<T>,
@@ -343,7 +344,7 @@ function validateLimits(limits: unknown): Limits {
 }
 
 /** A value for the prepared statement: a boolean is `1` or `0`. */
-const bind = (p: unknown): unknown => (typeof p === "boolean" ? (p ? 1 : 0) : p);
+export const bind = (p: unknown): unknown => (typeof p === "boolean" ? (p ? 1 : 0) : p);
 
 function checkCompiled(compiled: Compiled): void {
   if (!isCompiled(compiled)) throw new DataError("invalid_compiled", "The query was not produced by compile.");
@@ -438,24 +439,6 @@ export async function executeOn(conn: unknown, compiled: Compiled, limitsIn: Lim
         truncated: all.length > limits.maxRows,
         durationMs: Math.max(0, performance.now() - started),
       };
-    },
-  );
-}
-
-/** FOR TESTS ONLY, through `@paneloom/data/testing`: one statement through the real session setup, without the compiler and without the SQL check. */
-export async function unsafeExecute(
-  conn: unknown,
-  sql: string,
-  params: unknown[] = [],
-  options: { readOnlyTransaction?: boolean; commit?: boolean } = {},
-): Promise<{ rows: Record<string, unknown>[]; rowCount: number }> {
-  return readSession(
-    conn,
-    { statementMs: 15_000, softMs: 15_000, hardMs: SESSION_HARD_MS, ...(options.commit === true && { commit: true }), readOnlyTransaction: options.readOnlyTransaction !== false },
-    async (c) => {
-      const [res] = params.length === 0 ? await c.query<mysql.RowDataPacket[]>(sql) : await c.execute<mysql.RowDataPacket[]>(sql, params.map(bind) as never);
-      if (Array.isArray(res)) return { rows: res as Row[], rowCount: res.length };
-      return { rows: [], rowCount: Number((res as { affectedRows?: number }).affectedRows ?? 0) };
     },
   );
 }

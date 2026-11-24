@@ -1,4 +1,4 @@
-import type { Dashboard, ChatMessageView } from "../types.js";
+import type { Dashboard, ChatMessageView, Selection } from "../types.js";
 import type { ChatChangeRow, ChatStep } from "@paneloom/design-system";
 
 // ---- what the browser remembers: the panel's collapse and the last source. Storage can be blocked or full: every access is guarded, and the page works without it.
@@ -99,4 +99,19 @@ export function withoutWidgets(dashboard: Dashboard, ids: readonly string[]): Da
       return targets.length === 0 ? [] : [{ ...w, props: { ...w.props, targets } }];
     });
   return { ...dashboard, widgets };
+}
+
+// ---- the tables looked at (chat-panel "The panel says which tables were looked at")
+/** From this many tables an admin gets the hint about views. */
+export const VIEWS_HINT_FROM = 50;
+export const VIEWS_HINT = "Tip for admins: on a database this size, create views for the main questions and give Paneloom's read-only user access to those views only. Fewer, clearer tables give better answers. See “Large databases” in the Paneloom docs.";
+
+/** The muted line under an answer, or null: no `selection`, or no table in it (a failed selection or a question). */
+export function selectionLine(s: Selection | undefined): string | null {
+  if (!s || s.tables.length === 0) return null;
+  const n = s.tables.length;
+  if (s.via === "order") return `Looked at the first ${n} of ${s.total} tables. Name the table you mean in your message.`;
+  const shown = s.tables.slice(0, 3).join(", ");
+  const names = n > 3 ? `${shown} and ${n - 3} more` : shown;
+  return `Looked at ${n} of ${s.total} tables${s.via === "filter" ? ", matched by name" : ""}: ${names}. To use another table, name it in your message.`;
 }

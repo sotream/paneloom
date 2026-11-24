@@ -1,0 +1,20 @@
+[
+  {
+    "what": "market and country in one row",
+    "responses": [
+      "{\"version\":2,\"title\":\"Revenue by region\",\"widgets\":[{\"id\":\"revenue-by-region\",\"component\":\"DataTable\",\"props\":{\"title\":\"Revenue by market and country\",\"columns\":[{\"field\":\"region\",\"label\":\"Market\",\"type\":\"text\",\"priority\":1},{\"field\":\"country\",\"label\":\"Country\",\"type\":\"text\",\"priority\":1},{\"field\":\"revenue\",\"label\":\"Revenue\",\"type\":\"currency\",\"priority\":1}]},\"query\":{\"source\":\"shop\",\"table\":\"orders\",\"joins\":[{\"table\":\"customers\"},{\"table\":\"regions\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"amount\",\"alias\":\"revenue\"}],\"dimensions\":[{\"table\":\"regions\",\"field\":\"market\",\"alias\":\"region\"},{\"table\":\"regions\",\"field\":\"country\",\"alias\":\"country\"}],\"filters\":[],\"orderBy\":[{\"by\":\"revenue\",\"dir\":\"desc\"}],\"limit\":50},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"Revenue is the sum of the order amount, by the region of the customer.\",\"Orders with no customer are in a group with no region.\"]}]}"
+    ]
+  },
+  {
+    "what": "cancelled orders left out, unsaid",
+    "responses": [
+      "{\"version\":2,\"title\":\"Revenue by region\",\"widgets\":[{\"id\":\"revenue-by-region\",\"component\":\"BarChart\",\"props\":{\"title\":\"Revenue by customer region\"},\"query\":{\"source\":\"shop\",\"table\":\"orders\",\"joins\":[{\"table\":\"customers\"},{\"table\":\"regions\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"amount\",\"alias\":\"revenue\"}],\"dimensions\":[{\"table\":\"regions\",\"field\":\"market\",\"alias\":\"region\"}],\"filters\":[{\"field\":\"status\",\"op\":\"neq\",\"value\":\"cancelled\"}],\"orderBy\":[{\"by\":\"revenue\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"Revenue is the sum of the order amount, by the region of the customer.\",\"Orders with no customer are in a group with no region.\"]}]}"
+    ]
+  },
+  {
+    "what": "paid and shipped only, unsaid",
+    "responses": [
+      "{\"version\":2,\"title\":\"Revenue by region\",\"widgets\":[{\"id\":\"revenue-by-region\",\"component\":\"BarChart\",\"props\":{\"title\":\"Revenue by customer region\"},\"query\":{\"source\":\"shop\",\"table\":\"orders\",\"joins\":[{\"table\":\"customers\"},{\"table\":\"regions\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"amount\",\"alias\":\"revenue\"}],\"dimensions\":[{\"table\":\"regions\",\"field\":\"market\",\"alias\":\"region\"}],\"filters\":[{\"field\":\"status\",\"op\":\"in\",\"value\":[\"Paid\",\"paid\",\"shipped\"]}],\"orderBy\":[{\"by\":\"revenue\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"Revenue is the sum of the order amount, by the region of the customer.\",\"Orders with no customer are in a group with no region.\"]}]}"
+    ]
+  }
+]

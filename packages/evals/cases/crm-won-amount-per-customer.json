@@ -1,0 +1,19 @@
+{
+  "id": "crm-won-amount-per-customer",
+  "dataset": "crm",
+  "category": "unanswerable",
+  "title": "Won amount per customer",
+  "prompt": "Show the won amount per customer.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "clarification"
+    }
+  ],
+  "rule": {
+    "quote": "no table of the schema records",
+    "absent": [
+      "customer"
+    ]
+  }
+}

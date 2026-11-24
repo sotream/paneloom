@@ -1,0 +1,20 @@
+{
+  "id": "ent-unanswerable-carbon",
+  "dataset": "enterprise",
+  "category": "unanswerable",
+  "title": "Nothing in the database records carbon or flights",
+  "prompt": "Carbon footprint per flight.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "clarification"
+    }
+  ],
+  "rule": {
+    "quote": "no table of the schema records",
+    "absent": [
+      "carbon",
+      "flight"
+    ]
+  }
+}

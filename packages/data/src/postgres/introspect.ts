@@ -1,7 +1,7 @@
 import type pg from "pg";
 import {
   CATEGORY_CHARS, CATEGORY_COLUMN_MS, CATEGORY_MAX, CATEGORY_ROWS, CATEGORY_TOTAL_MS, DISTINCT_BAND, DISTINCT_COLUMN_MS, DISTINCT_EXACT_LIMIT,
-  DISTINCT_MAX_COLUMNS, DISTINCT_TOTAL_MS, MAX_COLUMNS, MAX_ENUM_LABELS, MAX_TABLES, PERSONAL, SAMPLE_CHARS, SAMPLE_ROWS, SENSITIVE,
+  DISTINCT_MAX_COLUMNS, DISTINCT_TOTAL_MS, MAX_COLUMNS, SIGNAL_MAX_TABLES, SIGNAL_ROWS, signalBudget, applySignals, markCatalogUnique, signalPlan, type ColumnRead, MAX_ENUM_LABELS, MAX_TABLES, PERSONAL, SAMPLE_CHARS, SAMPLE_ROWS, SENSITIVE,
   isHidden, resolveOptions, type Resolved,
 } from "../introspect-shared.js";
 import { filterRelations, type RawRelation } from "../relations.js";
@@ -95,6 +95,7 @@ export async function introspect(conn: PostgresConnection, options?: IntrospectO
       if (opts.samples > 0) await sample(client, namespaceOf(conn), out, opts);
       if (opts.values) await categoryValues(client, namespaceOf(conn), out, opts);
       if (opts.distinct) await distinctCounts(client, namespaceOf(conn), listed, out, opts);
+      if (opts.signals) await qualitySignals(client, namespaceOf(conn), listed, out, opts);
       return { namespace: namespaceOf(conn), tables: out, truncated, ...(relations && { relations }) };
     });
   } catch (err) {
@@ -232,6 +233,59 @@ async function distinctCounts(client: pg.PoolClient, namespace: string, listed: 
     } catch {
       await client.query("ROLLBACK TO SAVEPOINT distinct_count");
       await client.query("RELEASE SAVEPOINT distinct_count");
+    }
+  }
+}
+
+/**
+ * The data checks (`quality-signals`). First the unique keys from `pg_index` (valid, not partial, one key column, no expression), no table read. Then, for
+ * each table or materialized view (never a view, at most 40, 8 s in all), one bounded query in its own savepoint under a 2 s statement timeout:
+ * `count(*)`, and for the id-like columns `count(c)` and `count(DISTINCT c)`, for the other number columns `bool_or(c < 0)` and `bool_or(c = 0)`, all over
+ * `LIMIT 100001`. A table that fails or times out keeps what the catalog gave. No planner estimate is read; only counts and booleans leave the table.
+ */
+async function qualitySignals(client: pg.PoolClient, namespace: string, listed: { oid: string; relkind: string }[], tables: SchemaTable[], opts: Resolved): Promise<void> {
+  const keys = new Map<string, string[]>();
+  await client.query("SAVEPOINT signal_keys");
+  try {
+    const unique = await client.query<{ rel: string; col: string }>(
+      `SELECT i.indrelid::text AS rel, a.attname::text AS col
+       FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = i.indkey[0]
+       WHERE i.indrelid = ANY($1::oid[]) AND i.indisunique AND i.indisvalid AND i.indpred IS NULL AND i.indexprs IS NULL AND i.indnkeyatts = 1 AND i.indkey[0] > 0
+       LIMIT 20000`,
+      [listed.map((t) => t.oid)],
+    );
+    await client.query("RELEASE SAVEPOINT signal_keys");
+    for (const u of unique.rows) keys.set(u.rel, [...(keys.get(u.rel) ?? []), u.col]);
+  } catch {
+    await client.query("ROLLBACK TO SAVEPOINT signal_keys");
+    await client.query("RELEASE SAVEPOINT signal_keys");
+  }
+  tables.forEach((t, i) => markCatalogUnique(t, keys.get(listed[i]!.oid) ?? [], opts));
+  const started = Date.now();
+  let read = 0;
+  for (const t of tables) {
+    if (t.kind === "view") continue;
+    const ms = signalBudget(started);
+    if (read >= SIGNAL_MAX_TABLES || ms <= 0) return;
+    read++;
+    const { ids, numbers } = signalPlan(t, opts);
+    const picks = ["count(*)::text AS n"];
+    ids.forEach((c, i) => picks.push(`count(${quote(c)})::text AS nn${i}`, `count(DISTINCT ${quote(c)})::text AS d${i}`));
+    numbers.forEach((c, i) => picks.push(`bool_or(${quote(c)} < 0) AS neg${i}`, `bool_or(${quote(c)} = 0) AS zero${i}`));
+    const inner = [...ids, ...numbers].map(quote).join(", ") || "1";
+    await client.query("SAVEPOINT signals");
+    try {
+      await client.query(`SELECT set_config('statement_timeout', '${ms}', true)`);
+      const res = await client.query<Record<string, string | boolean | null>>(`SELECT ${picks.join(", ")} FROM (SELECT ${inner} FROM ${quote(namespace)}.${quote(t.name)} LIMIT ${SIGNAL_ROWS + 1}) AS s`);
+      await client.query("RELEASE SAVEPOINT signals");
+      const row = res.rows[0]!;
+      const reads = new Map<string, ColumnRead>();
+      ids.forEach((c, i) => reads.set(c, { nn: Number(row[`nn${i}`]), d: Number(row[`d${i}`]) }));
+      numbers.forEach((c, i) => reads.set(c, { negative: row[`neg${i}`] === true, zero: row[`zero${i}`] === true }));
+      applySignals(t, Number(row["n"]), reads);
+    } catch {
+      await client.query("ROLLBACK TO SAVEPOINT signals");
+      await client.query("RELEASE SAVEPOINT signals");
     }
   }
 }

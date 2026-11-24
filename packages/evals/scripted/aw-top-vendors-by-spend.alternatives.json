@@ -1,0 +1,9 @@
+[
+  {
+    "what": "by id and name",
+    "responses": [
+      "{\"tables\":[\"purchaseorderheader\",\"vendor\"]}",
+      "{\"version\":2,\"title\":\"Top vendors by purchase spend\",\"widgets\":[{\"id\":\"top-vendors\",\"component\":\"DataTable\",\"props\":{\"title\":\"Top 5 vendors by purchase spend\",\"columns\":[{\"field\":\"id\",\"label\":\"Id\",\"type\":\"number\",\"priority\":1},{\"field\":\"vendor\",\"label\":\"Vendor\",\"type\":\"text\",\"priority\":1},{\"field\":\"spend\",\"label\":\"Spend\",\"type\":\"currency\",\"priority\":1}],\"sort\":{\"field\":\"spend\",\"direction\":\"desc\"}},\"query\":{\"source\":\"adventureworks\",\"table\":\"purchaseorderheader\",\"joins\":[{\"table\":\"vendor\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"subtotal\",\"alias\":\"spend\"}],\"dimensions\":[{\"table\":\"vendor\",\"field\":\"businessentityid\",\"alias\":\"id\"},{\"table\":\"vendor\",\"field\":\"name\",\"alias\":\"vendor\"}],\"filters\":[],\"orderBy\":[{\"by\":\"spend\",\"dir\":\"desc\"}],\"limit\":5},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":5},\"confidence\":0.9,\"assumptions\":[\"Spend is the purchase order subtotal, before tax and freight.\"]}]}"
+    ]
+  }
+]

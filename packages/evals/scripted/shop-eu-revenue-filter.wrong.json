@@ -1,0 +1,20 @@
+[
+  {
+    "what": "every market but EU",
+    "responses": [
+      "{\"version\":2,\"title\":\"EU revenue\",\"widgets\":[{\"id\":\"eu-revenue\",\"component\":\"KpiCard\",\"props\":{\"title\":\"Revenue from EU customers\",\"format\":\"currency\"},\"query\":{\"source\":\"shop\",\"table\":\"orders\",\"joins\":[{\"table\":\"customers\"},{\"table\":\"regions\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"amount\",\"alias\":\"revenue\"}],\"dimensions\":[],\"filters\":[{\"table\":\"regions\",\"field\":\"market\",\"op\":\"neq\",\"value\":\"EU\"}],\"orderBy\":[],\"limit\":1},\"layout\":{\"col\":0,\"row\":0,\"w\":3,\"h\":2},\"confidence\":0.9,\"assumptions\":[\"Revenue is the sum of the order amount of customers whose region is EU.\"]}]}"
+    ]
+  },
+  {
+    "what": "cancelled orders left out, unsaid",
+    "responses": [
+      "{\"version\":2,\"title\":\"EU revenue\",\"widgets\":[{\"id\":\"eu-revenue\",\"component\":\"KpiCard\",\"props\":{\"title\":\"Revenue from EU customers\",\"format\":\"currency\"},\"query\":{\"source\":\"shop\",\"table\":\"orders\",\"joins\":[{\"table\":\"customers\"},{\"table\":\"regions\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"amount\",\"alias\":\"revenue\"}],\"dimensions\":[],\"filters\":[{\"table\":\"regions\",\"field\":\"market\",\"op\":\"eq\",\"value\":\"EU\"},{\"field\":\"status\",\"op\":\"neq\",\"value\":\"cancelled\"}],\"orderBy\":[],\"limit\":1},\"layout\":{\"col\":0,\"row\":0,\"w\":3,\"h\":2},\"confidence\":0.9,\"assumptions\":[\"Revenue is the sum of the order amount of customers whose region is EU.\"]}]}"
+    ]
+  },
+  {
+    "what": "paid and shipped only, unsaid",
+    "responses": [
+      "{\"version\":2,\"title\":\"EU revenue\",\"widgets\":[{\"id\":\"eu-revenue\",\"component\":\"KpiCard\",\"props\":{\"title\":\"Revenue from EU customers\",\"format\":\"currency\"},\"query\":{\"source\":\"shop\",\"table\":\"orders\",\"joins\":[{\"table\":\"customers\"},{\"table\":\"regions\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"amount\",\"alias\":\"revenue\"}],\"dimensions\":[],\"filters\":[{\"table\":\"regions\",\"field\":\"market\",\"op\":\"eq\",\"value\":\"EU\"},{\"field\":\"status\",\"op\":\"in\",\"value\":[\"Paid\",\"paid\",\"shipped\"]}],\"orderBy\":[],\"limit\":1},\"layout\":{\"col\":0,\"row\":0,\"w\":3,\"h\":2},\"confidence\":0.9,\"assumptions\":[\"Revenue is the sum of the order amount of customers whose region is EU.\"]}]}"
+    ]
+  }
+]

@@ -87,12 +87,16 @@ function mendBrackets(s: string): string {
 /**
  * The slips that a model makes most in a long answer, mended where the strict parse has failed: a comma before a closing bracket,
  * a double quote inside a string that is not escaped (a closing quote is one that a comma, a colon or a closing bracket follows),
- * a line break inside a string and closing brackets that are too many, too few or in the wrong order. Text outside strings that is
- * not a bracket is left as it is, so prose and a second value still fail.
+ * a line break inside a string, a stray quote after the last value (`"text":"Done.","}`: the quote and its comma are dropped) and closing
+ * brackets that are too many, too few or in the wrong order. Text outside strings that is not a bracket is left as it is, so prose and
+ * a second value still fail.
  */
 export function mendJson(s: string): string {
   let out = "";
   let inString = false;
+  // the end of the last value: only closing brackets and spaces follow it
+  let tail = s.length;
+  while (tail > 0 && /[\s}\]]/.test(s[tail - 1]!)) tail--;
   const nextSignificant = (from: number): string | undefined => {
     let j = from;
     while (j < s.length && /\s/.test(s[j]!)) j++;
@@ -102,6 +106,10 @@ export function mendJson(s: string): string {
     const c = s[i]!;
     if (!inString) {
       if (c === "," && (nextSignificant(i + 1) === "}" || nextSignificant(i + 1) === "]")) continue;
+      if (c === '"' && i === tail - 1) {
+        out = out.replace(/,\s*$/, "");
+        continue;
+      }
       if (c === '"') inString = true;
       out += c;
     } else if (c === "\\") {
@@ -150,25 +158,54 @@ function balancedEnd(text: string, start: number): number {
   return -1;
 }
 
+/** The balanced objects of the text that parse (a `{` inside a string is not counted), and why the first one that did not failed. */
+function objectsIn(text: string, mend: boolean): { objects: unknown[]; sawBrace: boolean; detail?: string } {
+  const objects: unknown[] = [];
+  let sawBrace = false;
+  let detail: string | undefined;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] !== "{") continue;
+    sawBrace = true;
+    const end = balancedEnd(text, i);
+    if (end < 0) {
+      detail ??= "a bracket or a quote is not closed";
+      break;
+    }
+    const one = tryParse(text.slice(i, end), mend);
+    if (one.ok) objects.push(one.value);
+    else detail ??= near(one);
+    i = end - 1;
+  }
+  return { objects, sawBrace, detail };
+}
+
+/** An invalid clarification names its cause (a count or a place, never a piece of the text), so the repair can fix it. */
 function clarificationOf(obj: Record<string, unknown>): ParseResult | undefined {
   const keys = Object.keys(obj);
   if (keys.length !== 1 || keys[0] !== "clarification") return undefined;
   const c = obj["clarification"];
-  const bad = fail("invalid_clarification");
-  if (!isObject(c)) return bad;
+  const bad = (why: string) => fail("invalid_clarification", why);
+  if (!isObject(c)) return bad("clarification is not an object");
   const ck = Object.keys(c);
-  if (ck.length !== 2 || !ck.includes("question") || !ck.includes("options")) return bad;
+  if (ck.length !== 2 || !ck.includes("question") || !ck.includes("options")) return bad("it needs exactly the keys question and options");
   const q = c["question"];
   const o = c["options"];
-  if (typeof q !== "string" || !Array.isArray(o)) return bad;
+  if (typeof q !== "string") return bad("the question is not a string");
+  if (!Array.isArray(o)) return bad("options is not a list");
   const question = q.trim();
-  if (question.length < 1 || question.length > 200 || BAD_TEXT.test(question)) return bad;
-  if (o.length < 2 || o.length > 4) return bad;
+  if (question.length < 1) return bad("the question is empty");
+  if (question.length > 200) return bad(`the question has ${question.length} characters; at most 200`);
+  if (BAD_TEXT.test(question)) return bad("the question has a control or invisible character");
+  if (o.length < 2 || o.length > 4) return bad(`it has ${o.length} option${o.length === 1 ? "" : "s"}; give 2 to 4`);
   const options: string[] = [];
-  for (const x of o) {
-    if (typeof x !== "string") return bad;
+  for (const [k, x] of o.entries()) {
+    const n = k + 1;
+    if (typeof x !== "string") return bad(`option ${n} is not a string`);
     const t = x.trim();
-    if (t.length < 1 || t.length > 80 || BAD_TEXT.test(t) || options.includes(t)) return bad;
+    if (t.length < 1) return bad(`option ${n} is empty`);
+    if (t.length > 80) return bad(`option ${n} has ${t.length} characters; at most 80`);
+    if (BAD_TEXT.test(t)) return bad(`option ${n} has a control or invisible character`);
+    if (options.includes(t)) return bad(`option ${n} repeats an earlier option`);
     options.push(t);
   }
   return { ok: true, kind: "clarification", clarification: { question, options } };
@@ -182,15 +219,16 @@ function classify(value: unknown, from: "plain" | "fence"): ParseResult {
 /**
  * Takes the answer of a model and returns one JSON object (or a clarification). Never throws. `truncated` is true when the provider
  * said the token limit cut the answer: nothing is mended then (a shorter list closed by brackets would pass as a smaller dashboard),
- * the strict parse still reads an answer that is complete, and any other failure is `answer_cut_off`.
+ * the strict parse still reads an answer that is complete, and any other failure is `answer_cut_off`. `proseAround` (the selection
+ * call only) takes the one JSON object of an answer that would fail with `prose_around_json`.
  */
-export function parseModelOutput(input: unknown, opts: { truncated?: boolean } = {}): ParseResult {
-  const r = parseText(input, opts.truncated !== true);
+export function parseModelOutput(input: unknown, opts: { truncated?: boolean; proseAround?: boolean } = {}): ParseResult {
+  const r = parseText(input, opts.truncated !== true, opts.proseAround === true);
   const cut = new Set<string>(["invalid_json", "not_json", "prose_around_json"]);
   return opts.truncated && !r.ok && cut.has(r.error.code) ? fail("answer_cut_off") : r;
 }
 
-function parseText(input: unknown, mend: boolean): ParseResult {
+function parseText(input: unknown, mend: boolean, proseAround: boolean): ParseResult {
   try {
     if (typeof input !== "string") return fail("empty_output");
     const text = input.replace(BOM, "").trim();
@@ -207,28 +245,16 @@ function parseText(input: unknown, mend: boolean): ParseResult {
       const f = fences[0]!;
       const inner = tryParse(f[1] ?? "", mend);
       if (f[0].length === text.length) return inner.ok ? classify(inner.value, "fence") : fail("invalid_json", near(inner));
-      return inner.ok ? fail("prose_around_json") : fail("invalid_json", near(inner));
+      if (!inner.ok) return fail("invalid_json", near(inner));
+      if (!proseAround) return fail("prose_around_json");
+      // a fence and one more object outside it are two values
+      return objectsIn(text.replace(f[0], " "), mend).objects.length > 0 ? fail("multiple_json") : classify(inner.value, "fence");
     }
 
-    const objects: { start: number; end: number }[] = [];
-    let sawBrace = false;
-    let detail: string | undefined;
-    for (let i = 0; i < text.length; i++) {
-      if (text[i] !== "{") continue;
-      sawBrace = true;
-      const end = balancedEnd(text, i);
-      if (end < 0) {
-        detail ??= "a bracket or a quote is not closed";
-        break;
-      }
-      const one = tryParse(text.slice(i, end), mend);
-      if (one.ok) objects.push({ start: i, end });
-      else detail ??= near(one);
-      i = end - 1;
-    }
+    const { objects, sawBrace, detail } = objectsIn(text, mend);
     if (objects.length === 0) return sawBrace ? fail("invalid_json", detail) : fail("not_json");
     if (objects.length >= 2) return fail("multiple_json");
-    return fail("prose_around_json");
+    return proseAround ? classify(objects[0], "plain") : fail("prose_around_json");
   } catch {
     return fail("invalid_json");
   }

@@ -316,7 +316,16 @@ describe("schema-aware checks", () => {
     const doc = mutate(["/widgets/2/query/filters", [{ field: "created_at", op: "gte", value }]]);
     const r = validateDashboard(doc, { schema: SCHEMA });
     expect(r.ok).toBe(ok);
-    if (!r.ok) expect(r.errors).toMatchObject([{ code: "type_mismatch", path: "/widgets/2/query/filters/0/value", expected: "timestamp", received: "string" }]);
+    if (!r.ok) expect(r.errors).toMatchObject([{ code: "type_mismatch", path: "/widgets/2/query/filters/0/value", expected: "timestamp", received: "string",
+      message: "The value does not fit a timestamp column. Write it as ISO 8601: 2025-02-01 or 2025-02-01T00:00:00Z." }]);
+  });
+  it("a date column names its format; other types do not", () => {
+    const schema = clone(SCHEMA) as Any;
+    schema.sources.crm.tables[0].columns.push({ name: "due_on", type: "date" });
+    const date = errs(mutate(["/widgets/2/query/filters", [{ field: "due_on", op: "gte", value: "next week" }]]), schema);
+    expect(date).toMatchObject([{ code: "type_mismatch", expected: "date", message: "The value does not fit a date column. Write it as ISO 8601: 2025-02-01." }]);
+    const num = errs(mutate(["/widgets/2/query/filters", [{ field: "amount", op: "gt", value: "x" }]]), SCHEMA);
+    expect(num).toMatchObject([{ code: "type_mismatch", message: "The value does not fit a number column." }]);
   });
   it("list and range values", () => {
     expect(errs(mutate(["/widgets/2/query/filters", [{ field: "amount", op: "between", value: [1, "x"] }]]), SCHEMA)).toMatchObject([
@@ -665,6 +674,23 @@ describe("DataTable columns", () => {
   });
   it("duplicate fields", () => {
     expect(errs(table((p) => p.columns.push(col("name"))))).toContainEqual(expect.objectContaining({ code: "duplicate_value", path: "/widgets/3/props/columns/2/field" }));
+    // the message says what to do, so a repair does not move the repeat to another column
+    expect(errs(table((p) => p.columns.push(col("name")))).find((e) => e.code === "duplicate_value")?.message).toBe('"name" is listed twice; each column shows a different alias, so remove one of them.');
+  });
+  it("a null bucket says to leave the key out, not to pick a bucket", () => {
+    const doc = clone(EXAMPLE) as Any;
+    doc.widgets[2].query.dimensions[0].bucket = null;
+    const e = errs(doc).find((x) => x.path === "/widgets/2/query/dimensions/0/bucket")!;
+    expect(e).toMatchObject({ code: "invalid_value", received: null });
+    expect(e.message).toMatch(/^Leave bucket out for a dimension that is not grouped by time; a time bucket is one of: hour, day, week, month, quarter, year\.$/);
+    doc.widgets[2].query.dimensions[0].bucket = "fortnight";
+    expect(errs(doc).find((x) => x.path === "/widgets/2/query/dimensions/0/bucket")!.message).toMatch(/^Must be one of: /);
+  });
+  it("a string length limit says characters, not a bare number", () => {
+    const long = table((p) => (p.columns[0].label = "x".repeat(27)));
+    expect(errs(long)).toContainEqual(expect.objectContaining({ code: "too_big", path: "/widgets/3/props/columns/0/label", message: "Must be at most 24 characters." }));
+    const short = table((p) => (p.columns[0].label = ""));
+    expect(errs(short)).toContainEqual(expect.objectContaining({ code: "too_small", path: "/widgets/3/props/columns/0/label", message: "Must be at least 1 character." }));
   });
   it("a delta without previous, with an unknown or own previous", () => {
     expect(errs(table((p) => delete p.columns[1].previous))).toContainEqual(expect.objectContaining({ code: "required", path: "/widgets/3/props/columns/1/previous" }));

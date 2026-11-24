@@ -87,11 +87,12 @@ export interface SettingsView {
   /** An admin only: absent for an editor or a viewer (settings-redact-role). */
   redactColumns?: string[];
   categoryValues: boolean;
+  qualitySignals: boolean;
   model: {
     provider: string;
     location: "local" | "remote";
     target: string;
-    categories: { schema: boolean; request: boolean; samples: boolean; categoryValues: boolean };
+    categories: { schema: boolean; request: boolean; samples: boolean; categoryValues: boolean; qualitySignals: boolean };
     allowRemote: boolean;
     model: string;
   };
@@ -188,6 +189,13 @@ export interface Trace {
   promptIds: string[];
 }
 
+/** How the tables of a turn were chosen on a source that does not fit the prompt. */
+export interface Selection {
+  via: "model" | "filter" | "order";
+  tables: string[];
+  total: number;
+}
+
 export type ChatOutcome = "changes" | "clarify" | "message" | "propose_remove";
 
 /** A message of the conversation as `GET /dashboards/{id}/chat` gives it. */
@@ -206,6 +214,8 @@ export interface ChatMessageView {
     restored?: { widgetId: string; paths: string[] }[];
     options?: string[];
     widgets?: { id: string; title: string }[];
+    /** The tables the model looked at on a large source (`table-selection`). */
+    selection?: Selection;
   };
   /** A user message: who wrote it (`you`, and a label with no id). */
   actor?: { you: boolean; label: string };

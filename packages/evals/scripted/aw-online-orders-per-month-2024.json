@@ -1,0 +1,6 @@
+{
+  "responses": [
+    "{\"tables\":[\"salesorderheader\"]}",
+    "{\"version\":2,\"title\":\"Online orders in 2024\",\"widgets\":[{\"id\":\"online-orders-month\",\"component\":\"LineChart\",\"props\":{\"title\":\"Online orders per month in 2024\"},\"query\":{\"source\":\"adventureworks\",\"table\":\"salesorderheader\",\"measures\":[{\"agg\":\"count\",\"alias\":\"orders\"}],\"dimensions\":[{\"field\":\"orderdate\",\"alias\":\"month\",\"bucket\":\"month\"}],\"filters\":[{\"field\":\"onlineorderflag\",\"op\":\"eq\",\"value\":true},{\"field\":\"orderdate\",\"op\":\"between\",\"value\":[\"2024-01-01\",\"2024-12-31\"]}],\"orderBy\":[{\"by\":\"month\",\"dir\":\"asc\"}],\"limit\":120},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.9}]}"
+  ]
+}

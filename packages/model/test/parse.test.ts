@@ -92,6 +92,24 @@ describe("clarifications", () => {
     const bad = [c("Q?", ["a"]), c("Q?", ["a", "b", "c", "d", "e"]), c("Q?", []), JSON.stringify({ clarification: { question: "Q?" } }), c("Q?", "ab"), c("Q?", ["a", 5]), c("Q?", ["a", " "]), c("Q?", ["a", "b".repeat(81)]), c("Q".repeat(201), ["a", "b"]), c("", ["a", "b"]), c("Q?", ["A", " A "]), c("Q?", ["a", "b"], { extra: 1 }), c("Q?", ["a", "b\nc"])];
     for (const t of bad) expect(codeOf(t), t).toBe("invalid_clarification");
   });
+  it("an invalid clarification names its cause, never the text", () => {
+    const msg = (t: string) => {
+      const r = parseModelOutput(t);
+      return r.ok ? "" : r.error.message;
+    };
+    const long = "Ask in a chat message to show one lead by name, for example show only Acme Corp now";
+    expect(long.length).toBe(83);
+    expect(msg(c("Q?", ["a", long]))).toBe("The clarification does not have the required shape (option 2 has 83 characters; at most 80).");
+    expect(msg(c("Q".repeat(201), ["a", "b"]))).toContain("(the question has 201 characters; at most 200)");
+    expect(msg(c("Q?", ["a"]))).toContain("(it has 1 option; give 2 to 4)");
+    expect(msg(c("Q?", ["a", "b", "c", "d", "e"]))).toContain("(it has 5 options; give 2 to 4)");
+    expect(msg(c("Q?", ["A", " A "]))).toContain("(option 2 repeats an earlier option)");
+    expect(msg(c("Q?", ["a", 5]))).toContain("(option 2 is not a string)");
+    expect(msg(c("Q?", [" ", "b"]))).toContain("(option 1 is empty)");
+    expect(msg(c("Q?", ["a", "b"], { extra: 1 }))).toContain("(it needs exactly the keys question and options)");
+    expect(msg(c("Q?", ["a", "CANARY-z".repeat(11)]))).not.toContain("CANARY");
+    expect(msg(c("Q?", ["a", "CANARY-z".repeat(11)])).length).toBeLessThanOrEqual(200);
+  });
   it("not a clarification", () => {
     expect(parseModelOutput('{"clarification":{"question":"Which?","options":["A","B"]},"version":1}')).toMatchObject({ ok: true, kind: "json" });
     expect(parseModelOutput('{"clarification":5,"version":1}')).toMatchObject({ ok: true, kind: "json" });
@@ -112,6 +130,11 @@ describe("mended slips", () => {
     expect(ok('{"text":"Replaced the "Total leads" card","n":1}')).toEqual({ text: 'Replaced the "Total leads" card', n: 1 });
     expect(ok('{"text":"one\ntwo"}')).toEqual({ text: "one\ntwo" });
     expect(ok(`${FENCE}json\n{"a":"x "y" z",}\n${FENCE}`)).toEqual({ a: 'x "y" z' });
+  });
+  it("a stray quote after the last value is dropped with its comma (a chat answer of the eval run)", () => {
+    expect(ok('{"outcome":"message","text":"I can only change the selected widget.","}')).toEqual({ outcome: "message", text: "I can only change the selected widget." });
+    expect(ok('{"a":[1,2],"\n}')).toEqual({ a: [1, 2] });
+    expect(codeOf('{"a":"')).toBe("invalid_json");
   });
   it("valid JSON is never changed, and prose, a second value and an answer cut inside a string still fail", () => {
     expect(ok('{"a":"x, ] \\" y"}')).toEqual({ a: 'x, ] " y' });

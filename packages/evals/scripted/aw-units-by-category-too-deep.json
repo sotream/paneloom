@@ -1,0 +1,6 @@
+{
+  "responses": [
+    "{\"tables\":[\"salesorderdetail\",\"productcategory\"]}",
+    "{\"version\":2,\"title\":\"Units sold by product subcategory\",\"widgets\":[{\"id\":\"units-by-subcategory\",\"component\":\"BarChart\",\"props\":{\"title\":\"Units sold by product subcategory\"},\"query\":{\"source\":\"adventureworks\",\"table\":\"salesorderdetail\",\"joins\":[{\"table\":\"specialofferproduct\"},{\"table\":\"product\",\"via\":\"FK_SpecialOfferProduct_Product_ProductID\"},{\"table\":\"productsubcategory\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"orderqty\",\"alias\":\"units\"}],\"dimensions\":[{\"table\":\"productsubcategory\",\"field\":\"name\",\"alias\":\"subcategory\"}],\"filters\":[],\"orderBy\":[{\"by\":\"units\",\"dir\":\"desc\"}],\"limit\":40},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"Product category is one join too far from the order lines, so units are shown by product subcategory; each subcategory belongs to one category.\"]}]}"
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "responses": [
+    "{\"tables\":[\"stock_levels\",\"warehouses\"]}",
+    "{\"version\":2,\"title\":\"Stock on hand by warehouse city\",\"widgets\":[{\"id\":\"stock-by-city\",\"component\":\"BarChart\",\"props\":{\"title\":\"Stock on hand by warehouse city\"},\"query\":{\"source\":\"erp\",\"table\":\"stock_levels\",\"joins\":[{\"table\":\"warehouses\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"quantity_on_hand\",\"alias\":\"on_hand\"}],\"dimensions\":[{\"table\":\"warehouses\",\"field\":\"city\",\"alias\":\"city\"}],\"filters\":[],\"orderBy\":[{\"by\":\"on_hand\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.9}]}"
+  ]
+}

@@ -181,7 +181,7 @@ function semantic(w: Widget, env: Env): ValidationIssue[] {
     p.columns.forEach((c, k) => {
       const rel = `/props/columns/${k}`;
       if (!seen.has(c.field)) add("unknown_alias", `${rel}/field`, `"${c.field}" is not an alias of this query.`, { allowed: aliases, received: c.field });
-      if (fields.has(c.field)) add("duplicate_value", `${rel}/field`, `"${c.field}" is listed twice.`, { received: c.field });
+      if (fields.has(c.field)) add("duplicate_value", `${rel}/field`, `"${c.field}" is listed twice; each column shows a different alias, so remove one of them.`, { received: c.field });
       fields.add(c.field);
       if (c.type === "delta") {
         if (c.previous === undefined) add("required", `${rel}/previous`, "A delta column needs previous, the alias of the measure it is compared with.", { allowed: [...measureAliases] });
@@ -347,7 +347,8 @@ function schemaAware(w: Widget, env: Env): ValidationIssue[] {
         : t === "text" ? typeof v === "string"
         : t === "boolean" ? typeof v === "boolean"
         : typeof v === "string" && isIsoDate(v);
-      if (!ok) add("type_mismatch", rel, `The value does not fit a ${t} column.`, { expected: t, received: jsonType(v) });
+      const format = t === "date" ? " Write it as ISO 8601: 2025-02-01." : t === "timestamp" ? " Write it as ISO 8601: 2025-02-01 or 2025-02-01T00:00:00Z." : "";
+      if (!ok) add("type_mismatch", rel, `The value does not fit a ${t} column.${format}`, { expected: t, received: jsonType(v) });
     };
     const base = `/query/filters/${k}/value`;
     if (!("value" in f)) return;

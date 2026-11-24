@@ -37,8 +37,13 @@ export type SchemaColumnInput = {
   /** All the distinct values of a category column; sent whether or not samples are on. */
   values?: string[];
   redacted?: boolean;
+  /** Data checks (counts and yes or no only, never a value); only well-formed values are sent. */
+  unique?: true;
+  duplicates?: number;
+  hasNegative?: true;
+  hasZero?: true;
 };
-export type SchemaTableInput = { name: string; kind?: string; columns: SchemaColumnInput[] };
+export type SchemaTableInput = { name: string; kind?: string; /** Row count; `rowsMore` means "more than `rows`". */ rows?: number; rowsMore?: true; columns: SchemaColumnInput[] };
 /** `relations`: the foreign keys a join may use, for the validator and for the join prompts (which list `from` and `to`, and the name only where a pair needs a `via`); a relation names no column. */
 export type SchemaInput = { namespace?: string; tables: SchemaTableInput[]; truncated?: boolean; relations?: { name: string; from: string; to: string }[] };
 
@@ -47,7 +52,82 @@ export type Capabilities = { aggregations: string[]; operators: string[]; bucket
 
 export type PromptId = "generate@1" | "repair@1" | "edit@1" | "edit-repair@1" | "chat@1" | "chat-repair@1" | "chat@2" | "chat-repair@2" | "chat@3" | "chat-repair@3" | "chat@4" | "chat-repair@4"
   | "generate@7" | "repair@7" | "edit@7" | "edit-repair@7" | "chat@5" | "chat-repair@5"
-  | "generate@8" | "repair@8" | "edit@8" | "edit-repair@8" | "chat@6" | "chat-repair@6";
+  | "generate@8" | "repair@8" | "edit@8" | "edit-repair@8" | "chat@6" | "chat-repair@6"
+  | "generate@9" | "repair@9" | "edit@9" | "edit-repair@9" | "chat@7" | "chat-repair@7"
+  | "generate@10" | "repair@10" | "edit@10" | "edit-repair@10" | "chat@8" | "chat-repair@8"
+  | "generate@15" | "repair@15" | "edit@15" | "edit-repair@15" | "chat@13" | "chat-repair@13"
+  | "generate@16" | "repair@16" | "edit@16" | "edit-repair@16" | "chat@14" | "chat-repair@14"
+  | "generate@17" | "repair@17" | "edit@17" | "edit-repair@17" | "chat@15" | "chat-repair@15"
+  | "generate@18" | "repair@18" | "edit@18" | "edit-repair@18" | "chat@16" | "chat-repair@16"
+  | "generate@19" | "repair@19" | "edit@19" | "edit-repair@19" | "chat@17" | "chat-repair@17"
+  | "generate@20" | "repair@20" | "edit@20" | "edit-repair@20" | "chat@18" | "chat-repair@18"
+  | "generate@21" | "repair@21" | "edit@21" | "edit-repair@21" | "chat@19" | "chat-repair@19"
+  | "generate@22" | "repair@22" | "edit@22" | "edit-repair@22" | "chat@20" | "chat-repair@20"
+  | "generate@23" | "repair@23" | "edit@23" | "edit-repair@23" | "chat@21" | "chat-repair@21"
+  | "generate@24" | "repair@24" | "edit@24" | "edit-repair@24" | "chat@22" | "chat-repair@22"
+  | "generate@25" | "repair@25" | "edit@25" | "edit-repair@25" | "chat@23" | "chat-repair@23"
+  | "generate@26" | "repair@26" | "edit@26" | "edit-repair@26" | "chat@24" | "chat-repair@24"
+  | "generate@27" | "repair@27" | "edit@27" | "edit-repair@27" | "chat@25" | "chat-repair@25"
+  | "generate@28" | "repair@28" | "edit@28" | "edit-repair@28" | "chat@26" | "chat-repair@26"
+  | "generate@29" | "repair@29" | "edit@29" | "edit-repair@29" | "chat@27" | "chat-repair@27"
+  | "generate@30" | "repair@30" | "edit@30" | "edit-repair@30" | "chat@28" | "chat-repair@28"
+  | "generate@31" | "repair@31" | "edit@31" | "edit-repair@31" | "chat@29" | "chat-repair@29"
+  | "generate@32" | "repair@32" | "edit@32" | "edit-repair@32" | "chat@30" | "chat-repair@30"
+  | "generate@33" | "repair@33" | "edit@33" | "edit-repair@33" | "chat@31" | "chat-repair@31"
+  | "generate@34" | "repair@34" | "edit@34" | "edit-repair@34" | "chat@32" | "chat-repair@32"
+  | "generate@35" | "repair@35" | "edit@35" | "edit-repair@35" | "chat@33" | "chat-repair@33"
+  | "generate@36" | "repair@36" | "edit@36" | "edit-repair@36" | "chat@34" | "chat-repair@34"
+  | "generate@37" | "repair@37" | "edit@37" | "edit-repair@37" | "chat@35" | "chat-repair@35"
+  | "generate@38" | "repair@38" | "edit@38" | "edit-repair@38" | "chat@36" | "chat-repair@36"
+  | "generate@39" | "repair@39" | "edit@39" | "edit-repair@39" | "chat@37" | "chat-repair@37"
+  | "generate@40" | "repair@40" | "edit@40" | "edit-repair@40" | "chat@38" | "chat-repair@38"
+  | "generate@41" | "repair@41" | "edit@41" | "edit-repair@41" | "chat@39" | "chat-repair@39"
+  | "generate@42" | "repair@42" | "edit@42" | "edit-repair@42" | "chat@40" | "chat-repair@40"
+  | "generate@43" | "repair@43" | "edit@43" | "edit-repair@43" | "chat@41" | "chat-repair@41"
+  | "generate@44" | "repair@44" | "edit@44" | "edit-repair@44" | "chat@42" | "chat-repair@42"
+  | "generate@45" | "repair@45" | "edit@45" | "edit-repair@45" | "chat@43" | "chat-repair@43"
+  | "generate@46" | "repair@46" | "edit@46" | "edit-repair@46" | "chat@44" | "chat-repair@44"
+  | "generate@47" | "repair@47" | "edit@47" | "edit-repair@47" | "chat@45" | "chat-repair@45"
+  | "generate@48" | "repair@48" | "edit@48" | "edit-repair@48" | "chat@46" | "chat-repair@46"
+  | "generate@49" | "repair@49" | "edit@49" | "edit-repair@49" | "chat@47" | "chat-repair@47"
+  | "generate@50" | "repair@50" | "edit@50" | "edit-repair@50" | "chat@48" | "chat-repair@48"
+  | "generate@51" | "repair@51" | "edit@51" | "edit-repair@51" | "chat@49" | "chat-repair@49"
+  | "generate@52" | "repair@52" | "edit@52" | "edit-repair@52" | "chat@50" | "chat-repair@50"
+  | "generate@53" | "repair@53" | "edit@53" | "edit-repair@53" | "chat@51" | "chat-repair@51"
+  | "generate@54" | "repair@54" | "edit@54" | "edit-repair@54" | "chat@52" | "chat-repair@52"
+  | "generate@55" | "repair@55" | "edit@55" | "edit-repair@55" | "chat@53" | "chat-repair@53"
+  | "generate@56" | "repair@56" | "edit@56" | "edit-repair@56" | "chat@54" | "chat-repair@54"
+  | "generate@57" | "repair@57" | "edit@57" | "edit-repair@57" | "chat@55" | "chat-repair@55"
+  | "generate@58" | "repair@58" | "edit@58" | "edit-repair@58" | "chat@56" | "chat-repair@56"
+  | "generate@59" | "repair@59" | "edit@59" | "edit-repair@59" | "chat@57" | "chat-repair@57"
+  | "generate@60" | "repair@60" | "edit@60" | "edit-repair@60" | "chat@58" | "chat-repair@58"
+  | "generate@61" | "repair@61" | "edit@61" | "edit-repair@61" | "chat@59" | "chat-repair@59"
+  | "generate@62" | "repair@62" | "edit@62" | "edit-repair@62" | "chat@60" | "chat-repair@60"
+  | "generate@63" | "repair@63" | "edit@63" | "edit-repair@63" | "chat@61" | "chat-repair@61"
+  | "generate@64" | "repair@64" | "edit@64" | "edit-repair@64" | "chat@62" | "chat-repair@62"
+  | "generate@65" | "repair@65" | "edit@65" | "edit-repair@65" | "chat@63" | "chat-repair@63"
+  | "generate@66" | "repair@66" | "edit@66" | "edit-repair@66" | "chat@64" | "chat-repair@64"
+  | "generate@67" | "repair@67" | "edit@67" | "edit-repair@67" | "chat@65" | "chat-repair@65"
+  | "generate@68" | "repair@68" | "edit@68" | "edit-repair@68" | "chat@66" | "chat-repair@66"
+  | "generate@69" | "repair@69" | "edit@69" | "edit-repair@69" | "chat@67" | "chat-repair@67"
+  | "generate@70" | "repair@70" | "edit@70" | "edit-repair@70" | "chat@68" | "chat-repair@68"
+  | "generate@71" | "repair@71" | "edit@71" | "edit-repair@71" | "chat@69" | "chat-repair@69"
+  | "generate@72" | "repair@72" | "edit@72" | "edit-repair@72" | "chat@70" | "chat-repair@70"
+  | "generate@73" | "repair@73" | "edit@73" | "edit-repair@73" | "chat@71" | "chat-repair@71"
+  | "generate@74" | "repair@74" | "edit@74" | "edit-repair@74" | "chat@72" | "chat-repair@72"
+  | "generate@75" | "repair@75" | "edit@75" | "edit-repair@75" | "chat@73" | "chat-repair@73"
+  | "generate@76" | "repair@76" | "edit@76" | "edit-repair@76" | "chat@74" | "chat-repair@74"
+  | "generate@77" | "repair@77" | "edit@77" | "edit-repair@77" | "chat@75" | "chat-repair@75"
+  | "generate@78" | "repair@78" | "edit@78" | "edit-repair@78" | "chat@76" | "chat-repair@76"
+  | "generate@79" | "repair@79" | "edit@79" | "edit-repair@79" | "chat@77" | "chat-repair@77"
+  | "generate@80" | "repair@80" | "edit@80" | "edit-repair@80" | "chat@78" | "chat-repair@78"
+  | "generate@81" | "repair@81" | "edit@81" | "edit-repair@81" | "chat@79" | "chat-repair@79"
+  | "generate@82" | "repair@82" | "edit@82" | "edit-repair@82" | "chat@80" | "chat-repair@80"
+  | "generate@83" | "repair@83" | "edit@83" | "edit-repair@83" | "chat@81" | "chat-repair@81"
+  | "generate@84" | "repair@84" | "edit@84" | "edit-repair@84" | "chat@82" | "chat-repair@82"
+  | "generate@85" | "repair@85" | "edit@85" | "edit-repair@85" | "chat@83" | "chat-repair@83"
+  | "generate@86" | "repair@86" | "edit@86" | "edit-repair@86" | "chat@84" | "chat-repair@84"
+  | "select@1" | "select@2" | "select@3";
 
 export type WidgetOutcome = {
   index: number;
@@ -67,6 +147,24 @@ export type TraceAttempt = {
   finishReason?: FinishReason;
   usage?: Usage;
 };
+/** How the tables of step 2 were chosen: `model` (the selection call), `filter` (the fallback) or `order` (nothing scored; the schema in its own order). */
+export type Selection = { via: "model" | "filter" | "order"; tables: string[]; total: number };
+/** Counts, codes, durations and usage only; never a name. */
+export type TraceSelection = {
+  promptId: "select@1" | "select@2" | "select@3";
+  via: Selection["via"];
+  outcome: "tables" | "clarification" | "invalid" | "empty" | "timeout" | "provider_error";
+  durationMs: number;
+  promptChars: number;
+  catalogTables: number;
+  catalogOmitted: number;
+  chosen: number;
+  sent: number;
+  total: number;
+  errorCode?: string;
+  finishReason?: FinishReason;
+  usage?: Usage;
+};
 export type Trace = {
   flow: "generate" | "edit" | "chat";
   provider: string;
@@ -75,6 +173,7 @@ export type Trace = {
   attempts: TraceAttempt[];
   totalMs: number;
   promptTruncated: boolean;
+  selection?: TraceSelection;
 };
 export type GenerationEvent =
   | { type: "attempt_started"; n: number; promptId: PromptId }
@@ -84,12 +183,13 @@ export type GenerationEvent =
   | { type: "done"; status: string };
 
 export type FailureError = { code: string; message: string; issues?: ValidationIssue[] };
+/** `selection` is present only when table selection ran (the schema did not fit the prompt). */
 export type GenerationResult =
-  | { status: "ok"; dashboard: Dashboard; widgets: WidgetOutcome[]; trace: Trace }
-  | { status: "partial"; dashboard: Dashboard; widgets: WidgetOutcome[]; trace: Trace }
-  | { status: "clarification"; clarification: Clarification; trace: Trace }
-  | { status: "failed"; error: FailureError; trace: Trace };
+  | { status: "ok"; dashboard: Dashboard; widgets: WidgetOutcome[]; trace: Trace; selection?: Selection }
+  | { status: "partial"; dashboard: Dashboard; widgets: WidgetOutcome[]; trace: Trace; selection?: Selection }
+  | { status: "clarification"; clarification: Clarification; trace: Trace; selection?: Selection }
+  | { status: "failed"; error: FailureError; trace: Trace; selection?: Selection };
 export type EditResult =
-  | { status: "ok"; widget: Dashboard["widgets"][number]; dashboard: Dashboard; restored: string[]; trace: Trace }
-  | { status: "clarification"; clarification: Clarification; trace: Trace }
-  | { status: "failed"; error: FailureError; trace: Trace };
+  | { status: "ok"; widget: Dashboard["widgets"][number]; dashboard: Dashboard; restored: string[]; trace: Trace; selection?: Selection }
+  | { status: "clarification"; clarification: Clarification; trace: Trace; selection?: Selection }
+  | { status: "failed"; error: FailureError; trace: Trace; selection?: Selection };

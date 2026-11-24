@@ -1,11 +1,12 @@
 import { validateDashboard, validateWidget, type Dashboard, type ValidationIssue, type Widget } from "@paneloom/catalog";
 import { ModelError } from "./errors.js";
-import { checkProvider, emptyTrace, makeEmit, normalizeOptions, runEngine, type FlowOptions } from "./flow.js";
+import { afterSelection, checkProvider, emptyTrace, fitStepTwo, makeEmit, normalizeOptions, runEngine, runSelection, settleSelection, withSelection, type FlowOptions, type SelectionRun } from "./flow.js";
 import { nullsOut } from "./nulls.js";
 import { restorePinned, stripPinned } from "./pinned.js";
 import { buildPrompt, promptLimits, type BuiltPrompt, type HistoryTurn } from "./prompt.js";
 import { sourceSchemaOf } from "./source-schema.js";
-import type { Capabilities, Clarification, FailureError, ModelProvider, SchemaInput, Trace } from "./types.js";
+import { tablesOfWidget } from "./select.js";
+import type { Capabilities, Clarification, FailureError, ModelProvider, SchemaInput, Selection, Trace, TraceSelection } from "./types.js";
 
 export type ChatInput = {
   /** What the person wrote. */
@@ -26,11 +27,11 @@ export type ChatRestored = { widgetId: string; paths: string[] };
 
 /** One outcome per turn. `text` is what the panel shows as the answer. */
 export type ChatResult =
-  | { status: "ok"; outcome: "changes"; text: string; dashboard: Dashboard; changes: ChatChange[]; restored: ChatRestored[]; trace: Trace }
-  | { status: "ok"; outcome: "clarify"; text: string; clarification: Clarification; trace: Trace }
-  | { status: "ok"; outcome: "message"; text: string; trace: Trace }
-  | { status: "ok"; outcome: "propose_remove"; text: string; widgetIds: string[]; trace: Trace }
-  | { status: "failed"; error: FailureError; trace: Trace };
+  | { status: "ok"; outcome: "changes"; text: string; dashboard: Dashboard; changes: ChatChange[]; restored: ChatRestored[]; trace: Trace; selection?: Selection }
+  | { status: "ok"; outcome: "clarify"; text: string; clarification: Clarification; trace: Trace; selection?: Selection }
+  | { status: "ok"; outcome: "message"; text: string; trace: Trace; selection?: Selection }
+  | { status: "ok"; outcome: "propose_remove"; text: string; widgetIds: string[]; trace: Trace; selection?: Selection }
+  | { status: "failed"; error: FailureError; trace: Trace; selection?: Selection };
 
 type Success =
   | { outcome: "changes"; text: string; dashboard: Dashboard; changes: ChatChange[]; restored: ChatRestored[] }
@@ -65,26 +66,68 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
   const target = scope === undefined ? undefined : dashboard.widgets.find((w) => w.id === scope);
   if (scope !== undefined && !target) throw new ModelError("invalid_input", "No widget of the dashboard has this id.");
 
-  const common = {
-    request: input.message, history: input.history ?? [], schema: input.schema, source: input.source,
+  const commonFor = (schemaIn: SchemaInput) => ({
+    request: input.message, history: input.history ?? [], schema: schemaIn, source: input.source,
     includeSamples: opts.includeSamples, priorClarifications: opts.priorClarifications, ...(opts.capabilities ? { capabilities: opts.capabilities } : {}),
     ...(target
       ? { widget: target, others: dashboard.widgets.filter((w) => w !== target).map((w) => ({ id: w.id, component: w.component, layout: w.layout })) }
       : { dashboardTitle: dashboard.title, widgets: dashboard.widgets }),
-  };
+  });
   const emit = makeEmit(opts);
+  let selection: Selection | undefined;
+  const tag = (r: ChatResult): ChatResult => (selection ? ({ ...r, selection } as ChatResult) : r);
   const failedEarly = (code: string, message: string): ChatResult => {
     emit({ type: "done", status: "failed" });
     return { status: "failed", error: { code, message }, trace: emptyTrace("chat", provider) };
   };
   let first: BuiltPrompt;
   try {
-    first = buildPrompt({ kind: "chat", ...common });
+    first = buildPrompt({ kind: "chat", ...commonFor(input.schema) });
   } catch (err) {
     if (err instanceof ModelError && err.code === "prompt_too_large") return failedEarly(err.code, err.message);
     throw err;
   }
   if (provider.egress.location === "remote" && !opts.allowRemote) return failedEarly("remote_not_allowed", "This provider is remote; set allowRemote to use it.");
+
+  // the full schema did not fit: choose the tables once, then build every prompt on them. Scoped: the selected widget's tables first, then the
+  // dashboard's others. Unscoped: the model's picks first, then the dashboard's tables.
+  const clarifyResult = (clarification: Clarification, trace: Trace): ChatResult => {
+    const options = clarification.options.slice(0, 3);
+    return { status: "ok", outcome: "clarify", text: clarification.question, clarification: { question: clarification.question, options }, trace };
+  };
+  let schemaIn = input.schema;
+  let ran: Extract<SelectionRun, { type: "schema" }> | undefined;
+  let selTrace: TraceSelection | undefined;
+  if (first.stats.tablesOmitted > 0) {
+    const widgetTables = dashboard.widgets.map(tablesOfWidget);
+    const pinned = target ? [...tablesOfWidget(target), ...widgetTables.flat()] : widgetTables.flat();
+    const run = await runSelection(provider, opts, { request: input.message, schema: input.schema, source: input.source, pinned, pinnedAfter: !target });
+    selection = run.selection;
+    if (run.type !== "schema") {
+      const trace = withSelection(emptyTrace("chat", provider), run);
+      if (run.type === "clarification") {
+        emit({ type: "clarification", clarification: run.clarification });
+        emit({ type: "done", status: "clarify" });
+        return tag(clarifyResult(run.clarification, trace));
+      }
+      emit({ type: "done", status: "failed" });
+      return tag({ status: "failed", error: run.error, trace });
+    }
+    ran = run;
+    try {
+      ({ schema: schemaIn, prompt: first } = fitStepTwo(run, input.message, (s) => buildPrompt({ kind: "chat", ...commonFor(s) })));
+    } catch (err) {
+      if (err instanceof ModelError && err.code === "prompt_too_large") {
+        emit({ type: "done", status: "failed" });
+        selection = { ...run.selection, tables: [] };
+        return tag({ status: "failed", error: { code: err.code, message: err.message }, trace: withSelection(emptyTrace("chat", provider), { ...run, trace: { ...run.trace, sent: 0 } }) });
+      }
+      throw err;
+    }
+    const settled = settleSelection(run, first.stats.tablesIncluded);
+    selection = settled.selection;
+    selTrace = settled.trace;
+  }
 
   const schema = sourceSchemaOf(input.schema, input.source);
   // problems that the dashboard already has are not the model's to fix
@@ -128,7 +171,7 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
     list.forEach((given, i) => {
       const at = (p: string) => `${single ? "/widget" : `/widgets/${i}`}${p}`;
       // with a selection the widget is known: one that leaves out its id is the selected one
-      const item = nullsOut(target && isObject(given) && given["id"] === undefined ? { ...given, id: target.id } : given, { bucket: true });
+      const item = nullsOut(target && isObject(given) && given["id"] === undefined ? { ...given, id: target.id } : given);
       if (!isObject(item) || typeof item["id"] !== "string") {
         issues.push(bad("invalid_type", at(""), "A widget is an object with an id."));
         return;
@@ -167,22 +210,26 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
     return { issues: [], success: { outcome: "changes", text, dashboard: v.ok ? v.value : after, changes, restored } };
   };
 
-  const { ended, trace } = await runEngine<Success>({
-    flow: "chat", provider, opts, first, emit,
-    repair: (previousOutput, issues) => buildPrompt({ kind: "chat-repair", ...common, previousOutput, issues }),
+  const engine = await runEngine<Success>({
+    flow: "chat", provider, opts: ran ? afterSelection(opts, ran) : opts, first, emit,
+    repair: (previousOutput, issues) => {
+      // a repair has less room (the previous answer): it is fitted on the selection's schema again, so it leaves out no chosen table either
+      const build = (s: SchemaInput) => buildPrompt({ kind: "chat-repair", ...commonFor(s), previousOutput, issues });
+      return ran ? fitStepTwo(ran, input.message, build).prompt : build(schemaIn);
+    },
     evaluate,
   });
+  const ended = engine.ended;
+  const trace = ran && selTrace ? withSelection(engine.trace, { ...ran, trace: selTrace }) : engine.trace;
   const done = (r: ChatResult): ChatResult => {
     emit({ type: "done", status: r.status === "ok" ? r.outcome : r.status });
-    return r;
+    return tag(r);
   };
   switch (ended.type) {
     case "success":
       return done({ status: "ok", ...ended.value, trace } as ChatResult);
-    case "clarification": {
-      const options = ended.clarification.options.slice(0, 3);
-      return done({ status: "ok", outcome: "clarify", text: ended.clarification.question, clarification: { question: ended.clarification.question, options }, trace });
-    }
+    case "clarification":
+      return done(clarifyResult(ended.clarification, trace));
     case "failed":
       return done({ status: "failed", error: ended.error, trace });
     case "exhausted":

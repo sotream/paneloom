@@ -1,13 +1,13 @@
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { createOllamaProvider, createProviderFromConfig, formatConfigErrors, loadModelConfig, promptVersions, type ModelProvider } from "@paneloom/model";
-import { caseIds, evalCases, type EvalCase } from "./cases.js";
+import { createOllamaProvider, createProviderFromConfig, formatConfigErrors, loadModelConfig, promptVersions, joinPromptVersions, signalPromptVersions, signalJoinPromptVersions, clarifyPromptVersions, clarifyJoinPromptVersions, clarifySignalPromptVersions, clarifySignalJoinPromptVersions, selectionPromptVersions, type ModelProvider } from "@paneloom/model";
+import { caseIds, datasets, evalCases, type EvalCase } from "./cases.js";
 import { compareReports, readReport, type CompareOptions } from "./compare.js";
-import { percent, toJson, toMarkdown } from "./report.js";
+import { passRateLine, toJson, toMarkdown } from "./report.js";
 import { runEvals, type RunOptions } from "./runner.js";
 import { scriptedProviderForCase } from "./scripted.js";
 
-const RUN_USAGE = "usage: paneloom-eval run [--provider scripted|ollama|openai-compatible|anthropic] [--repeat <1-20>] [--out <dir>] [--case <id>]... [--execute] [--no-category-values] [--debug-raw]";
+const RUN_USAGE = "usage: paneloom-eval run [--provider scripted|ollama|openai-compatible|anthropic] [--repeat <1-20>] [--out <dir>] [--case <id>]... [--dataset <name>]... [--execute] [--no-category-values] [--no-quality-signals] [--debug-raw]";
 const COMPARE_USAGE = "       paneloom-eval compare <before-dir> <after-dir> [--out <dir>] [--min-repeat <n>] [--require-gain] [--current] [--rerun <dir>] [--across-models]";
 const USAGE = `${RUN_USAGE}\n${COMPARE_USAGE}`;
 /** The file of `--debug-raw` in the `--out` directory; it is in .gitignore and is never part of a record. */
@@ -39,7 +39,12 @@ function compareCommand(argv: string[], io: CliIo, usage: (message: string) => n
   }
   if (dirs.length !== 2) return usage("compare needs a before directory and an after directory");
   if (options.acrossModels && (options.requireGain || rerunDir !== undefined || options.current)) return usage("--across-models cannot be combined with --require-gain, --rerun or --current");
-  if (options.current) options.current = { promptVersions: (Object.entries(promptVersions) as [string, number][]).map(([k, v]) => `${k}@${v}`), caseIds: [...caseIds] };
+  if (options.current) {
+    // every id the code can build: the eight version tables of the six kinds and the selection prompt
+    const tables = [promptVersions, joinPromptVersions, signalPromptVersions, signalJoinPromptVersions, clarifyPromptVersions, clarifyJoinPromptVersions, clarifySignalPromptVersions, clarifySignalJoinPromptVersions, selectionPromptVersions];
+    const ids = [...new Set(tables.flatMap((t) => (Object.entries(t) as [string, number][]).map(([k, v]) => `${k}@${v}`)))];
+    options.current = { promptVersions: ids, caseIds: [...caseIds] };
+  }
   try {
     const before = readReport(dirs[0]!);
     const after = readReport(dirs[1]!);
@@ -70,15 +75,18 @@ export async function runCli(argv: string[], env: Record<string, string | undefi
   let execute = false;
   let repeat = 1;
   let categoryValues: boolean | undefined;
+  let qualitySignals: boolean | undefined;
   let debugRaw = false;
   const selected: string[] = [];
+  const chosenDatasets: string[] = [];
   for (let i = 1; i < argv.length; i++) {
     const a = argv[i]!;
-    const needsValue = a === "--provider" || a === "--out" || a === "--case" || a === "--repeat";
+    const needsValue = a === "--provider" || a === "--out" || a === "--case" || a === "--dataset" || a === "--repeat";
     if (needsValue && argv[i + 1] === undefined) return usage(`${a} needs a value`);
     if (a === "--provider") provider = argv[++i]!;
     else if (a === "--out") out = argv[++i]!;
     else if (a === "--case") selected.push(argv[++i]!);
+    else if (a === "--dataset") chosenDatasets.push(argv[++i]!);
     else if (a === "--repeat") {
       const v = argv[++i]!;
       if (!/^[0-9]{1,2}$/.test(v) || Number(v) < 1 || Number(v) > 20) return usage("--repeat must be an integer from 1 to 20");
@@ -86,11 +94,13 @@ export async function runCli(argv: string[], env: Record<string, string | undefi
     }
     else if (a === "--execute") execute = true;
     else if (a === "--no-category-values") categoryValues = false;
+    else if (a === "--no-quality-signals") qualitySignals = false;
     else if (a === "--debug-raw") debugRaw = true;
     else return usage(`unknown option ${a}`);
   }
   if (provider !== "scripted" && provider !== "ollama" && provider !== "openai-compatible" && provider !== "anthropic") return usage(`unknown provider ${provider}`);
   for (const id of selected) if (!(caseIds as readonly string[]).includes(id)) return usage(`unknown case ${id}`);
+  for (const d of chosenDatasets) if (!(datasets as readonly string[]).includes(d)) return usage(`unknown dataset ${d}`);
   const databaseUrl = env["PANELOOM_EVAL_DATABASE_URL"];
   if (execute && !databaseUrl) return usage("--execute needs the variable PANELOOM_EVAL_DATABASE_URL");
 
@@ -116,7 +126,8 @@ export async function runCli(argv: string[], env: Record<string, string | undefi
     make = createOllamaProvider(config.config.ollama);
   } else make = scriptedProviderForCase;
 
-  const cases = selected.length === 0 ? evalCases : evalCases.filter((c) => selected.includes(c.id));
+  // a case runs when it matches --case or --dataset; with neither, every case runs
+  const cases = selected.length === 0 && chosenDatasets.length === 0 ? evalCases : evalCases.filter((c) => selected.includes(c.id) || chosenDatasets.includes(c.dataset));
   // --debug-raw: the answer text of every failed (or repaired) run goes to one file beside the report, never into the report
   let onRaw: RunOptions["onRaw"];
   if (debugRaw) {
@@ -125,11 +136,11 @@ export async function runCli(argv: string[], env: Record<string, string | undefi
     writeFileSync(file, "");
     onRaw = (record) => appendFileSync(file, `${JSON.stringify(record)}\n`);
   }
-  const report = await runEvals({ cases, provider: make, repeat, generate, ...(onRaw ? { onRaw } : {}), ...(categoryValues === false ? { categoryValues } : {}), mode: execute ? "execute" : "static", ...(execute ? { databaseUrl: databaseUrl as string } : {}) });
+  const report = await runEvals({ cases, provider: make, repeat, generate, ...(onRaw ? { onRaw } : {}), ...(categoryValues === false ? { categoryValues } : {}), ...(qualitySignals === false ? { qualitySignals } : {}), mode: execute ? "execute" : "static", ...(execute ? { databaseUrl: databaseUrl as string } : {}) });
   mkdirSync(resolve(out), { recursive: true });
   writeFileSync(resolve(out, "report.json"), toJson(report));
   writeFileSync(resolve(out, "report.md"), toMarkdown(report));
   const s = report.summary;
-  io.out(`Pass rate: ${percent(s.passRate)}% (${s.runs === s.total ? `${s.passed}/${s.total}` : `${s.passedRuns}/${s.runs} runs`})\n`);
+  io.out(`${passRateLine(s)}\n`);
   return report.summary.failed + report.summary.errored > 0 ? 1 : 0;
 }

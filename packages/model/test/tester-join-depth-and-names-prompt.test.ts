@@ -1,0 +1,173 @@
+import { createHash } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import { MAX_JOIN_DEPTH } from "@paneloom/catalog";
+import * as model from "../src/index.js";
+import { buildPrompt, buildSelectionPrompt, selectionLimits, type BuildPromptInput, type PromptId, type SchemaInput } from "../src/index.js";
+
+/*
+ * Black-box tests of join-depth-and-names, written from the spec text only (model-prompt "The join lines state the depth limit and the name
+ * through a join", MODIFIED "The shortened system text"; prompt-builder "Prompt versions of join depth and names", "Size bounds after join
+ * depth and names", MODIFIED "The table selection prompt"). The pinned hashes are of the texts built from main at 57701068 (group-by-identifier),
+ * through the public API.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Any = any;
+const M = model as Any;
+const BASE = 'To total or count the "many" side per row of the "one" side (each customer with the total of their orders), start from the "many" side and group by a column of the "one" side, joined even when it is the base table (members per referrer). Unmatched base rows stay as one empty group.';
+const CHAIN = "- A join may go through a table already joined (a chain of at most 3 joins from the base) to a table it holds a key to; joins may be listed in any order, and columns reached by several chains are still one query.";
+const VIA = '- Write "via" only for a pair that the relations mark with "via", copied from it. "as" (an alias) is needed to join one table twice or a table to itself; a join is named by its "as", else by its table.';
+const OLD = ["(a chain) to a table that the base or a joined table holds a key to, by the relations;", 'group by a column of the "one" side. Unmatched', 'as" (lowercase letters, digits and "_", starting with a letter) is needed'];
+const ALIAS = 'An alias is lowercase letters, digits and "_", starting with a letter';
+const SEL_LINE = "Check every name against the catalog before you answer, and answer once: never a second, corrected JSON value after the first.";
+const CONTRACT = "Reply with exactly one JSON value and nothing else: no prose, no markdown, no code fences.";
+const PLAIN: SchemaInput = { namespace: "s", tables: [{ name: "t", columns: [{ name: "a", type: "number" }] }, { name: "u", columns: [{ name: "b", type: "text" }] }] } as Any;
+const REL = [{ name: "t_u_fk", from: "t", to: "u" }];
+const FAM: Record<string, { schema: SchemaInput; rel: boolean; i: number }> = {
+  plain: { schema: PLAIN, rel: false, i: 0 },
+  relations: { schema: { ...PLAIN, relations: REL } as Any, rel: true, i: 1 },
+  checks: { schema: { ...PLAIN, tables: [{ ...PLAIN.tables[0]!, rows: 5 }, PLAIN.tables[1]!] } as Any, rel: false, i: 2 },
+  both: { schema: { ...PLAIN, tables: [{ ...PLAIN.tables[0]!, rows: 5 }, PLAIN.tables[1]!], relations: REL } as Any, rel: true, i: 3 },
+};
+const widget = { id: "w1", component: "BarChart", props: { title: "x" }, query: { source: "s", table: "t", measures: [], dimensions: [], filters: [], orderBy: [], limit: 10 }, layout: { col: 0, row: 0, w: 4, h: 3 }, confidence: 1 };
+const rep = { previousOutput: "{}", issues: [] };
+const INPUT: Record<string, Partial<BuildPromptInput>> = {
+  generate: { kind: "generate", request: "x" },
+  repair: { kind: "repair", request: "x", ...rep },
+  edit: { kind: "edit", instruction: "x", widget, others: [] },
+  "edit-repair": { kind: "edit-repair", instruction: "x", widget, others: [], ...rep },
+  chat: { kind: "chat", request: "x", history: [], dashboardTitle: "D", widgets: [] },
+  "chat-scoped": { kind: "chat", request: "x", history: [], widget, others: [] },
+  "chat-repair": { kind: "chat-repair", request: "x", history: [], dashboardTitle: "D", widgets: [], ...rep },
+};
+const SHAPES = Object.keys(INPUT);
+const build = (s: string, f: string, p: number) => buildPrompt({ ...INPUT[s], schema: FAM[f]!.schema, source: "s", priorClarifications: p } as BuildPromptInput);
+const sys = (s: string, f: string, p: number) => build(s, f, p).messages[0]!.content;
+const cases = SHAPES.flatMap((s) => Object.keys(FAM).flatMap((f) => [0, 1, 2].map((p) => [s, f, p] as const)));
+const hash = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 16);
+const count = (t: string, sub: string) => t.split(sub).length - 1;
+const PIN: Record<string, string> = {"generate/plain/0":"72bfc9ca281f333f","generate/plain/2":"af5dc006e3b03b33","generate/checks/0":"47a1cc56e090868a","generate/checks/2":"a59e9dda71ccf7f7","repair/plain/0":"0fe05247c2f2b280","repair/plain/2":"af5dc006e3b03b33","repair/checks/0":"4a633139167b07a3","repair/checks/2":"a59e9dda71ccf7f7","edit/plain/0":"fec592b167cec944","edit/plain/2":"df25196687437b19","edit/checks/0":"698d2d84435f6ac4","edit/checks/2":"a12f075da978b199","edit-repair/plain/0":"34cc3c678b6753e4","edit-repair/plain/2":"df25196687437b19","edit-repair/checks/0":"55b6979936ba8310","edit-repair/checks/2":"a12f075da978b199","chat/plain/0":"14c18fea0b443a22","chat/plain/2":"5d2e28255e06b653","chat/checks/0":"62698f697e64f5ed","chat/checks/2":"5544d661f527d0d8","chat-scoped/plain/0":"8fb8b06ad3922de2","chat-scoped/plain/2":"73ff7c6de09d552a","chat-scoped/checks/0":"5c67208775ceebf7","chat-scoped/checks/2":"7ed16596c4986908","chat-repair/plain/0":"ddd3c10c8bd05122","chat-repair/plain/2":"5d2e28255e06b653","chat-repair/checks/0":"32e3ec8569831548","chat-repair/checks/2":"5544d661f527d0d8","select/0":"0f32aa55407b4ec2","select/2":"6c01ecf63d23912d"};
+
+describe("the three join lines", () => {
+  it.each(cases)("%s / %s / %i: word for word, once, in the relation families only", (s, f, p) => {
+    const t = sys(s, f, p);
+    const n = FAM[f]!.rel ? 1 : 0;
+    expect(count(t, CHAIN)).toBe(n);
+    expect(count(t, VIA)).toBe(n);
+    expect(count(t, BASE)).toBe(n);
+    expect(count(t, "a chain of at most 3 joins from the base")).toBe(n);
+    for (const o of OLD) expect(t, o).not.toContain(o);
+    if (n) {
+      const L = t.split("\n");
+      const j = L.findIndex((l) => l.startsWith("- The base"));
+      expect(L[j]!.endsWith(BASE)).toBe(true);
+      expect(L[j + 1]).toBe(CHAIN);
+      expect(L[j + 2]).toBe(VIA);
+    }
+  });
+  it("the 3 is MAX_JOIN_DEPTH of the catalog", () => {
+    expect(MAX_JOIN_DEPTH).toBe(3);
+    for (const s of SHAPES) for (const f of ["relations", "both"]) expect(count(sys(s, f, 0), `a chain of at most ${MAX_JOIN_DEPTH} joins from the base`)).toBe(1);
+  });
+  it("the added words are general", () => {
+    const added = "joined even when it is the base table (members per referrer) a chain of at most 3 joins from the base";
+    for (const w of ["employee", "manager", "staff", "product", "category", "subcategory", "shop", "sale"]) expect(added, w).not.toContain(w);
+  });
+  it.each(SHAPES.flatMap((s) => ["relations", "both"].map((f) => [s, f] as const)))("%s / %s: the alias is still defined in the query line, and the via line says alias", (s, f) => {
+    const t = sys(s, f, 0);
+    expect(count(t, ALIAS)).toBeGreaterThanOrEqual(1);
+    expect(t).toContain('"as" (an alias) is needed');
+  });
+  const IDCOL = '- Any column of a joined table, its id too, carries "table": the name of the join, also in a filter; a column of the base has none. A Filter has no joins. Leave "joins" out when there is none.';
+  const OLDCOL = 'A column of a joined table carries "table": the name of the join, in a measure, a dimension or a filter;';
+  it.each(cases)("%s / %s / %i: the column line says the id of a joined table carries its table, once, in the relation families only", (s, f, p) => {
+    const t = sys(s, f, p);
+    expect(count(t, IDCOL)).toBe(FAM[f]!.rel ? 1 : 0);
+    expect(t).not.toContain(OLDCOL);
+  });
+  it("the four message families without relations are those of main (pinned hashes)", () => {
+    for (const [k, v] of Object.entries(PIN)) {
+      if (k.startsWith("select/")) continue;
+      const [s, f, p] = k.split("/") as [string, string, string];
+      expect(hash(sys(s, f, Number(p))), k).toBe(v);
+    }
+  });
+});
+
+describe("ids", () => {
+  const T: [string, number, number][] = [["promptVersions", 71, 69], ["joinPromptVersions", 83, 81], ["signalPromptVersions", 73, 71], ["signalJoinPromptVersions", 84, 82],
+    ["clarifyPromptVersions", 75, 73], ["clarifyJoinPromptVersions", 85, 83], ["clarifySignalPromptVersions", 77, 75], ["clarifySignalJoinPromptVersions", 86, 84]];
+  it.each(T)("%s", (n, g, c) => expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }));
+  it("selectionPromptVersions", () => expect(M.selectionPromptVersions).toEqual({ select: 3 }));
+  const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
+  it.each(Object.keys(FAM))("%s: ids with 0, 1 and 2 earlier clarifications", (f) => {
+    const i = FAM[f]!.i;
+    const allowed = [75, 85, 77, 86][i]!;
+    const none = [71, 83, 73, 84][i]!;
+    for (const p of [0, 1]) {
+      const b = kinds.map((k) => build(k, f, p));
+      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${allowed - (k.startsWith("chat") ? 2 : 0)}`));
+      expect(b.every((x) => x.clarificationAllowed)).toBe(true);
+    }
+    const n = kinds.map((k) => build(k, f, 2));
+    expect(n.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${none - (k.startsWith("chat") ? 2 : 0)}`));
+    expect(n.every((x) => x.clarificationAllowed === false)).toBe(true);
+  });
+  it("the scoped chat turn has the id of the unscoped one", () => {
+    for (const f of Object.keys(FAM)) for (const p of [0, 2]) expect(build("chat-scoped", f, p).id).toBe(build("chat", f, p).id);
+  });
+  it("PromptId holds the old ids and the new ones (checked by the compiler)", () => {
+    const ids: PromptId[] = [
+      "generate@1", "generate@72", "generate@74", "generate@76", "generate@78", "generate@79", "generate@80", "generate@81", "generate@82", "generate@83", "generate@84", "generate@85", "generate@86",
+      "repair@78", "repair@79", "repair@82", "repair@83", "repair@86", "edit@78", "edit@79", "edit@82", "edit@83", "edit@86", "edit-repair@78", "edit-repair@79", "edit-repair@82", "edit-repair@83", "edit-repair@86",
+      "chat@1", "chat@70", "chat@72", "chat@74", "chat@76", "chat@77", "chat@78", "chat@79", "chat@80", "chat@81", "chat@82", "chat@83", "chat@84",
+      "chat-repair@76", "chat-repair@77", "chat-repair@80", "chat-repair@81", "chat-repair@84", "select@1", "select@2", "select@3",
+    ];
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+});
+
+describe("lengths and bounds", () => {
+  it("the measured lengths with a question allowed", () => {
+    const f = Object.keys(FAM);
+    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9146, 10848, 10470, 12172]);
+    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12174, 13906, 13498, 15230]);
+    expect(sys("edit", "relations", 0).length).toBe(10846);
+    expect(sys("chat-scoped", "plain", 0).length).toBe(11977);
+  });
+  it("bounds: generate relations 10 856, both 12 184, edit relations 10 854, chat relations 14 072", () => {
+    expect(sys("generate", "relations", 0).length).toBeLessThanOrEqual(10856);
+    expect(sys("generate", "both", 0).length).toBeLessThanOrEqual(12184);
+    expect(sys("edit", "relations", 0).length).toBeLessThanOrEqual(10854);
+    expect(sys("chat", "relations", 0).length).toBeLessThanOrEqual(14072);
+  });
+  it.each(SHAPES.flatMap((s) => ["relations", "both"].map((f) => [s, f] as const)))("%s / %s: the relation message is the plain one plus its rows, 1 shorter than the empty-group length", (s, f) => {
+    // The relation family adds the six join lines and the nulls variant; their size is the same as the plain+join text built with and without the three edits.
+    const t = sys(s, f, 0);
+    const before = t.replace(CHAIN, "- A join may go through a table already joined (a chain) to a table that the base or a joined table holds a key to, by the relations; joins may be listed in any order, and columns reached by several chains are still one query.")
+      .replace(VIA, VIA.replace("(an alias)", '(lowercase letters, digits and "_", starting with a letter)'))
+      .replace(BASE, BASE.replace(", joined even when it is the base table (members per referrer)", ""));
+    expect(before.length - t.length).toBe(1);
+  });
+});
+
+describe("the selection prompt", () => {
+  const sc: SchemaInput = { tables: [{ name: "a", columns: [{ name: "b", type: "text" }] }] } as Any;
+  const sel = (p: number) => buildSelectionPrompt({ request: "x", schema: sc, source: "s", priorClarifications: p } as never);
+  it.each([0, 2])("select@3, the line once, directly after the contract line (%i)", (p) => {
+    const b = sel(p);
+    expect(b.id).toBe("select@3");
+    const L = b.messages[0]!.content.split("\n");
+    expect(L.filter((l) => l === SEL_LINE)).toHaveLength(1);
+    expect(L[L.indexOf(CONTRACT) + 1]).toBe(SEL_LINE);
+    expect(SEL_LINE.length).toBe(126);
+  });
+  it.each([0, 2])("without the line it is the select@2 recorded from main (%i)", (p) => {
+    const s = sel(p).messages[0]!.content;
+    expect(s.length).toBe(s.replace(SEL_LINE + "\n", "").length + 127);
+    expect(hash(s.replace(SEL_LINE + "\n", ""))).toBe(PIN[`select/${p}`]);
+  });
+  it("limits unchanged", () => {
+    expect(selectionLimits.maxOutputTokens).toBe(256);
+    expect(selectionLimits).toEqual({ budgetChars: 20000, catalogColumnsPerTable: 40, chosenMax: 8, totalMax: 12, maxOutputTokens: 256, timeoutMs: 30000 });
+  });
+});

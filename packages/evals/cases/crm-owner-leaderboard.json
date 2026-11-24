@@ -29,6 +29,80 @@
       "type": "ordered_by",
       "field": "amount",
       "dir": "desc"
+    },
+    {
+      "type": "filter_on_any",
+      "field": "stage",
+      "anyOf": [
+        {
+          "op": "eq",
+          "value": "won"
+        },
+        {
+          "op": "in",
+          "value": [
+            "won"
+          ]
+        }
+      ]
+    },
+    {
+      "type": "any_of",
+      "of": [
+        [
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                null,
+                4000,
+                1
+              ],
+              [
+                "ann",
+                20000,
+                5
+              ],
+              [
+                "bob",
+                18500,
+                4
+              ],
+              [
+                "chen",
+                27500,
+                5
+              ]
+            ],
+            "anyColumnOrder": true
+          }
+        ],
+        [
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                "ann",
+                20000,
+                5
+              ],
+              [
+                "bob",
+                18500,
+                4
+              ],
+              [
+                "chen",
+                27500,
+                5
+              ]
+            ],
+            "anyColumnOrder": true
+          }
+        ]
+      ]
     }
   ]
 }

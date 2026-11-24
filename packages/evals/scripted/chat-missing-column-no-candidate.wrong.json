@@ -1,0 +1,8 @@
+[
+  {
+    "what": "offers the option Email",
+    "responses": [
+      "{\"clarification\":{\"question\":\"There is no region column. Which one do you want?\",\"options\":[\"Source\",\"Stage\",\"Email\"]}}"
+    ]
+  }
+]

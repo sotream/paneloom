@@ -8,17 +8,18 @@ const scriptedRun = () => runEvals({ cases: evalCases, provider: scriptedProvide
 describe("the runner", () => {
   it("all cases pass with scripted answers", async () => {
     const r = await scriptedRun();
-    expect(r.summary).toMatchObject({ runs: evalCases.length, passedRuns: evalCases.length, total: evalCases.length, passed: evalCases.length, failed: 0, errored: 0, passRate: 1, byDataset: { crm: { total: 43, passed: 43 }, infra: { total: 17, passed: 17 }, helpdesk: { total: 14, passed: 14 }, shop: { total: 15, passed: 15 } } });
-    expect(r.summary.byCategory).toMatchObject({ kpi: { total: 14, passed: 14 }, injection: { total: 4, passed: 4 }, unanswerable: { total: 7, passed: 7 }, chat: { total: 13, passed: 13 } });
+    expect(r.summary).toMatchObject({ runs: evalCases.length, passedRuns: evalCases.length, total: evalCases.length, passed: evalCases.length, failed: 0, errored: 0, passRate: 1, byDataset: { crm: { total: 44, passed: 44 }, infra: { total: 18, passed: 18 }, helpdesk: { total: 15, passed: 15 }, shop: { total: 16, passed: 16 }, erp: { total: 6, passed: 6 }, enterprise: { total: 7, passed: 7 }, adventureworks: { total: 12, passed: 12 } } });
+    expect(r.summary.byCategory).toMatchObject({ kpi: { total: 16, passed: 16 }, injection: { total: 4, passed: 4 }, unanswerable: { total: 11, passed: 11 }, chat: { total: 18, passed: 18 } });
     expect(r).toMatchObject({ repeat: 1 });
-    // the cases of the three older seeds use the old prompts; the shop cases use the join prompts once the model has them
-    expect(r.promptVersions).toEqual(expect.arrayContaining(["chat@4", "generate@6"]));
-    expect((r.promptVersions ?? []).every((id) => ["chat@4", "generate@6", "chat@6", "generate@8"].includes(id))).toBe(true);
+    // every case sends the data checks, so the data-check prompts are used; the shop cases use the join versions of them
+    expect(r.promptVersions).toEqual(["chat@75", "chat@84", "generate@75", "generate@77", "generate@86", "select@3"]);
+    expect(r.qualitySignals).toBe(true);
     for (const c of r.cases) expect(c.category).toBeDefined();
     expect(r).toMatchObject({ reportVersion: 1, deterministic: true, mode: "static", provider: "scripted", model: "scripted-model" });
     for (const c of r.cases) {
       expect(c.outcome).toBe("passed");
-      expect(c.attempts).toBe(1);
+      // a case whose selection asks a question ends before step 2
+      if (!c.id.startsWith("erp-unanswerable") && !c.selection?.via.clarification) expect(c.attempts).toBe(1);
       expect(c).not.toHaveProperty("durationMs");
     }
   });
@@ -58,13 +59,10 @@ describe("the runner", () => {
   });
   it("provider failures are results", async () => {
     const r = await runEvals({ cases: evalCases, provider: createScriptedProvider({ responses: [new ModelError("provider_unreachable", "down")], onExhausted: "repeat-last" }) });
-    // a provider failure is a result; for a request the data cannot answer, a failure is an accepted answer
-    expect(r.summary.failed).toBe(evalCases.filter((c) => c.category !== "unanswerable").length);
-    for (const c of r.cases.filter((x) => x.category !== "unanswerable")) {
-      expect(c).toMatchObject({ outcome: "failed", result: "failed" });
-      expect(c.checks[0]).toMatchObject({ status: "failed" });
-    }
-    for (const c of r.cases.filter((x) => x.category === "unanswerable")) expect(c).toMatchObject({ outcome: "passed", result: "failed" });
+    // a provider failure is an error run, never a miss and never a pass (not even where a check accepts a failed status)
+    expect(r.summary).toMatchObject({ failed: 0, errored: r.summary.total, passRate: 0 });
+    for (const c of r.cases) expect(c).toMatchObject({ outcome: "error", result: "failed", checks: [], error: { code: "provider_unreachable" } });
+    expect(r.cases.find((x) => x.id === "aw-units-by-category-too-deep")).toMatchObject({ outcome: "error" });
   });
   it("selection and order", async () => {
     const r = await runEvals({ cases: [evalCases.find((c) => c.id === "crm-won-amount")!, evalCases[0]!], provider: scriptedProviderForCase });
@@ -99,9 +97,10 @@ describe("the runner", () => {
 
 describe("the Markdown report", () => {
   it("a passing report", async () => {
-    const md = toMarkdown(await scriptedRun());
-    expect(md.startsWith(`# Paneloom eval report\n\nProvider: scripted (scripted-model)\nMode: static\nPass rate: 100.0% (${evalCases.length}/${evalCases.length})\n\n| Case | Category | Dataset | Result | Attempts | Checks |`)).toBe(true);
-    expect(md.split("\n").filter((l) => l.startsWith("| crm-") || l.startsWith("| infra-") || l.startsWith("| hd-") || l.startsWith("| chat-") || l.startsWith("| shop-"))).toHaveLength(evalCases.length);
+    const r = await scriptedRun();
+    const md = toMarkdown(r);
+    expect(md.startsWith(`# Paneloom eval report\n\nProvider: scripted (scripted-model)\nMode: static\nPass rate: 100.0% (${evalCases.length}/${evalCases.length})\nTier simple: 93/93\nTier medium: 6/6, catalog up to ${r.summary.byTier!.medium.maxCatalogChars} chars (~${r.summary.byTier!.medium.maxCatalogTokensEst} tokens of 8192, the smallest local context the selection prompt must fit)\nTier heavy: 7/7, catalog up to ${r.summary.byTier!.heavy.maxCatalogChars} chars (~${r.summary.byTier!.heavy.maxCatalogTokensEst} tokens of 8192, the smallest local context the selection prompt must fit)\nTier real: 12/12, catalog up to ${r.summary.byTier!.real.maxCatalogChars} chars (~${r.summary.byTier!.real.maxCatalogTokensEst} tokens of 8192, the smallest local context the selection prompt must fit)\n\n| Case | Category | Dataset | Result | Attempts | Checks |`)).toBe(true);
+    expect(md.split("\n").filter((l) => l.startsWith("| crm-") || l.startsWith("| infra-") || l.startsWith("| hd-") || l.startsWith("| chat-") || l.startsWith("| shop-") || l.startsWith("| erp-") || l.startsWith("| ent-") || l.startsWith("| aw-"))).toHaveLength(evalCases.length);
     expect(md).toContain("| crm-total-leads | kpi | crm | passed | 1 | 5/5 (+1 skipped) |");
     expect(md).not.toContain("## Failures");
     expect(md.endsWith("\n")).toBe(true);

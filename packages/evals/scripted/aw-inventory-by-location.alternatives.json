@@ -1,0 +1,9 @@
+[
+  {
+    "what": "by id and name",
+    "responses": [
+      "{\"tables\":[\"productinventory\",\"location\"]}",
+      "{\"version\":2,\"title\":\"Inventory by location\",\"widgets\":[{\"id\":\"inventory-by-location\",\"component\":\"DataTable\",\"props\":{\"title\":\"Inventory quantity by location\",\"columns\":[{\"field\":\"id\",\"label\":\"Id\",\"type\":\"number\",\"priority\":1},{\"field\":\"location\",\"label\":\"Location\",\"type\":\"text\",\"priority\":1},{\"field\":\"quantity\",\"label\":\"Quantity\",\"type\":\"number\",\"priority\":1}],\"sort\":{\"field\":\"quantity\",\"direction\":\"desc\"}},\"query\":{\"source\":\"adventureworks\",\"table\":\"productinventory\",\"joins\":[{\"table\":\"location\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"quantity\",\"alias\":\"quantity\"}],\"dimensions\":[{\"table\":\"location\",\"field\":\"locationid\",\"alias\":\"id\"},{\"table\":\"location\",\"field\":\"name\",\"alias\":\"location\"}],\"filters\":[],\"orderBy\":[{\"by\":\"quantity\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":5},\"confidence\":0.9}]}"
+    ]
+  }
+]

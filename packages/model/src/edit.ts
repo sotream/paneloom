@@ -1,11 +1,12 @@
 import { validateDashboard, validateWidget, type Dashboard, type ValidationIssue, type Widget } from "@paneloom/catalog";
 import { ModelError } from "./errors.js";
-import { checkProvider, emptyTrace, makeEmit, normalizeOptions, runEngine, type FlowOptions } from "./flow.js";
+import { afterSelection, checkProvider, emptyTrace, fitStepTwo, makeEmit, normalizeOptions, runEngine, runSelection, settleSelection, withSelection, type FlowOptions, type SelectionRun } from "./flow.js";
 import { buildPrompt, type BuiltPrompt } from "./prompt.js";
 import { nullsOut } from "./nulls.js";
 import { restorePinned } from "./pinned.js";
 import { sourceSchemaOf } from "./source-schema.js";
-import type { Capabilities, EditResult, ModelProvider, SchemaInput } from "./types.js";
+import { tablesOfWidget } from "./select.js";
+import type { Capabilities, EditResult, ModelProvider, SchemaInput, Selection, TraceSelection } from "./types.js";
 
 export type EditInput = {
   dashboard: Dashboard;
@@ -29,15 +30,17 @@ export async function editWidget(input: EditInput): Promise<EditResult> {
   if (index < 0) throw new ModelError("invalid_input", "No widget of the dashboard has this id.");
   const target = dashboard.widgets[index] as Widget;
   const others = dashboard.widgets.filter((_, i) => i !== index);
-  const common = {
+  const commonFor = (schemaIn: SchemaInput) => ({
     instruction: input.instruction, widget: target, others: others.map((w) => ({ id: w.id, component: w.component, layout: w.layout })),
-    schema: input.schema, source: input.source, includeSamples: opts.includeSamples, priorClarifications: opts.priorClarifications,
+    schema: schemaIn, source: input.source, includeSamples: opts.includeSamples, priorClarifications: opts.priorClarifications,
     ...(opts.capabilities ? { capabilities: opts.capabilities } : {}),
-  };
+  });
   const emit = makeEmit(opts);
+  let selection: Selection | undefined;
+  const tag = (r: EditResult): EditResult => (selection ? ({ ...r, selection } as EditResult) : r);
   let first: BuiltPrompt;
   try {
-    first = buildPrompt({ kind: "edit", ...common });
+    first = buildPrompt({ kind: "edit", ...commonFor(input.schema) });
   } catch (err) {
     if (err instanceof ModelError && err.code === "prompt_too_large") {
       emit({ type: "done", status: "failed" });
@@ -50,11 +53,48 @@ export async function editWidget(input: EditInput): Promise<EditResult> {
     return { status: "failed", error: { code: "remote_not_allowed", message: "This provider is remote; set allowRemote to use it." }, trace: emptyTrace("edit", provider) };
   }
 
+  // the full schema did not fit: choose the tables once (the edited widget's tables are pinned), then build every prompt on them
+  let schemaIn = input.schema;
+  let ran: Extract<SelectionRun, { type: "schema" }> | undefined;
+  let selTrace: TraceSelection | undefined;
+  if (first.stats.tablesOmitted > 0) {
+    const run = await runSelection(provider, opts, { request: input.instruction, schema: input.schema, source: input.source, pinned: tablesOfWidget(target) });
+    selection = run.selection;
+    if (run.type !== "schema") {
+      const trace = withSelection(emptyTrace("edit", provider), run);
+      if (run.type === "clarification") {
+        emit({ type: "clarification", clarification: run.clarification });
+        emit({ type: "done", status: "clarification" });
+        return tag({ status: "clarification", clarification: run.clarification, trace });
+      }
+      emit({ type: "done", status: "failed" });
+      return tag({ status: "failed", error: run.error, trace });
+    }
+    ran = run;
+    try {
+      ({ schema: schemaIn, prompt: first } = fitStepTwo(run, input.instruction, (s) => buildPrompt({ kind: "edit", ...commonFor(s) })));
+    } catch (err) {
+      if (err instanceof ModelError && err.code === "prompt_too_large") {
+        emit({ type: "done", status: "failed" });
+        selection = { ...run.selection, tables: [] };
+        return tag({ status: "failed", error: { code: err.code, message: err.message }, trace: withSelection(emptyTrace("edit", provider), { ...run, trace: { ...run.trace, sent: 0 } }) });
+      }
+      throw err;
+    }
+    const settled = settleSelection(run, first.stats.tablesIncluded);
+    selection = settled.selection;
+    selTrace = settled.trace;
+  }
+
   const schema = sourceSchemaOf(input.schema, input.source);
   let restored: string[] = [];
-  const { ended, trace } = await runEngine({
-    flow: "edit", provider, opts, first, emit,
-    repair: (previousOutput, issues) => buildPrompt({ kind: "edit-repair", ...common, previousOutput, issues }),
+  const engine = await runEngine({
+    flow: "edit", provider, opts: ran ? afterSelection(opts, ran) : opts, first, emit,
+    repair: (previousOutput, issues) => {
+      // a repair has less room (the previous answer): it is fitted on the selection's schema again, so it leaves out no chosen table either
+      const build = (s: SchemaInput) => buildPrompt({ kind: "edit-repair", ...commonFor(s), previousOutput, issues });
+      return ran ? fitStepTwo(ran, input.instruction, build).prompt : build(schemaIn);
+    },
     evaluate: (raw) => {
       // pinned fields go back to their old values before anything is validated
       const put = restorePinned(target, nullsOut(raw));
@@ -74,10 +114,12 @@ export async function editWidget(input: EditInput): Promise<EditResult> {
     },
   });
 
+  const ended = engine.ended;
+  const trace = ran && selTrace ? withSelection(engine.trace, { ...ran, trace: selTrace }) : engine.trace;
   const done = (r: EditResult): EditResult => {
     if (r.status === "ok") emit({ type: "widget", index, status: "ok" });
     emit({ type: "done", status: r.status });
-    return r;
+    return tag(r);
   };
   switch (ended.type) {
     case "success":

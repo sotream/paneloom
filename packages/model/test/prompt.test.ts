@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { buildPrompt, describeCatalog, promptLimits, promptVersions, type BuildPromptInput, type SchemaInput } from "../src/index.js";
+import { FORECAST_LINE, POLARITY_LINE, withoutAsk } from "./prompt-lines.js";
 import { BS, ch, clone } from "./helpers.js";
 
 const SCHEMA: SchemaInput = {
@@ -43,8 +44,8 @@ describe("ids and shapes", () => {
       buildPrompt(edit()),
       buildPrompt(edit({ kind: "edit-repair", previousOutput: "x", issues: [] })),
     ];
-    expect(results.map((r) => r.id)).toEqual(["generate@6", "repair@6", "edit@6", "edit-repair@6"]);
-    expect(promptVersions).toEqual({ generate: 6, repair: 6, edit: 6, "edit-repair": 6, chat: 4, "chat-repair": 4 });
+    expect(results.map((r) => r.id)).toEqual(["generate@75", "repair@75", "edit@75", "edit-repair@75"]);
+    expect(promptVersions).toEqual({ generate: 71, repair: 71, edit: 71, "edit-repair": 71, chat: 69, "chat-repair": 69 });
     expect(results.map((r) => r.messages.map((m) => m.role).join(","))).toEqual(["system,user", "system,user,assistant,user", "system,user", "system,user,assistant,user"]);
   });
   it("deterministic and pure", () => {
@@ -61,29 +62,29 @@ describe("ids and shapes", () => {
 describe("the catalog description", () => {
   const text = describeCatalog();
   it("the KpiCard block", () => {
-    expect(text).toContain("Component KpiCard\n  usage: A single headline number, such as a total or an average. Use it for one measure; add one time dimension only to show a trend next to the number.\n  variants: default, compact\n  size (columns x rows): min 2x2, max 4x3\n  data: measures 1 to 1; dimensions 0 to 1 (every dimension needs a bucket); at most 2 columns\n  props: title (string 1..80, required), format (one of number|percent|currency), unit (string 1..16), decimals (integer 0..6), variant (one of default|compact)");
+    expect(text).toContain("Component KpiCard: One headline number, such as a total or an average; one time dimension only to show a trend next to it.\n  size 2x2 to 4x3; measures 1; dimensions 0 to 1 (every dimension needs a bucket)\n  props: title (string 1..80, required), format (number|percent|currency), unit (string 1..16), decimals (integer 0..6), variant (default|compact), polarity (higher_is_better|lower_is_better|neutral)");
   });
   it("the system text tells the model to decline a request for the future with one clarification, with a library example and no dataset word", () => {
     const rep = { previousOutput: "{}", issues: [] };
     const systems = [gen(), gen({ kind: "repair", ...rep }), edit(), edit({ kind: "edit-repair", ...rep })].map((i) => buildPrompt(i).messages[0]!.content);
     for (const x of systems) {
-      expect(x).toContain("asks to forecast, predict or project values of a period that has not happened");
-      expect(x).toContain("do not build a dashboard of past values as if it answered");
-      expect(x).toContain("Reply with one clarification that says the data holds only what has happened");
-      expect(x).toContain("is answered as before");
-      expect(x).toContain('in a library, "how many books will be borrowed next month?"');
+      expect(x).toContain(FORECAST_LINE);
+      expect(x).toContain("to forecast, predict or project a period that has not happened");
+      expect(x).toContain("gets no dashboard of past values but one clarification that says the data holds only what has happened");
+      expect(x).toContain("used only as a filter on stored rows is answered");
+      expect(x).toContain('("how many books will be borrowed next month?" offers the loans per month so far)');
     }
-    expect(systems[1]).toBe(systems[0]);
-    expect(systems[3]).toBe(systems[2]);
+    // a repair has the same text without the three question lines (prompt-rules-mixed-value-and-entities)
+    expect(systems[1]).toBe(withoutAsk(systems[0]!));
+    expect(systems[3]).toBe(withoutAsk(systems[2]!));
     // where a question is not allowed the system text has no rule and no word about clarifications, as before
     const done = buildPrompt(gen({ priorClarifications: 2 } as never)).messages[0]!.content;
     expect(done).not.toContain("forecast");
     expect(done.toLowerCase()).not.toContain("clarification");
     // the rule and its example name no table, column, dataset or eval case
     const g = systems[0]!;
-    const at = g.indexOf("When the request asks to forecast");
-    const text = g.slice(at, g.indexOf("library", at) + 200).toLowerCase();
-    expect(text).toContain("library"); // the slice holds the rule and its example
+    const text = FORECAST_LINE.toLowerCase(); // the rule with its example
+    expect(g).toContain(FORECAST_LINE);
     for (const word of ["crm", "lead", "quarter", "revenue", "metric", "infra", "cpu", "host", "cluster", "ticket", "helpdesk", "delivery", "parcel"]) expect(text, word).not.toContain(word);
   });
 
@@ -91,42 +92,49 @@ describe("the catalog description", () => {
     const rep = { previousOutput: "{}", issues: [] };
     const systems = [gen(), gen({ kind: "repair", ...rep }), edit(), edit({ kind: "edit-repair", ...rep })].map((i) => buildPrompt(i).messages[0]!.content);
     const g = systems[0]!;
-    for (const needle of ['"assumptions"', "1 to 6 short sentences", '"polarity"', "higher_is_better", "lower_is_better", '"neutral"', "Never choose a direction only to look decisive", "delivery business"]) expect(g, needle).toContain(needle);
+    for (const needle of ['"assumptions"', "1 to 6 sentences of at most 160 characters", '"polarity"', "higher_is_better", "lower_is_better", '"neutral"', "never pick a direction to look decisive", "delivery time is lower_is_better"]) expect(g, needle).toContain(needle);
     for (const x of systems) {
       expect(x).not.toContain("Direction unclear");
       expect(x).not.toContain("and the direction");
-      expect(x).toContain('The direction is shown to the reader from "polarity", so do not write it in "assumptions"');
+      expect(x).toContain(POLARITY_LINE);
+      expect(x).toContain('or write it in "assumptions" (it is shown from "polarity")');
     }
-    expect(systems[1]).toBe(g);
+    expect(systems[1]).toBe(withoutAsk(g)); // a repair has no question lines (prompt-rules-mixed-value-and-entities)
     expect(systems[2]).toContain("The replacement widget carries \"assumptions\"");
-    expect(systems[3]).toBe(systems[2]);
+    expect(systems[3]).toBe(withoutAsk(systems[2]!));
     // the example comes from a domain no eval case uses
-    for (const word of ["CRM", "lead", "helpdesk", "ticket", "cluster", "host"]) expect(g.slice(g.indexOf("Example from another domain"), g.indexOf("Example from another domain") + 220).toLowerCase()).not.toContain(word.toLowerCase());
+    const example = POLARITY_LINE.slice(POLARITY_LINE.indexOf("Example from another domain"));
+    for (const word of ["CRM", "lead", "helpdesk", "ticket", "cluster", "host"]) expect(example.toLowerCase()).not.toContain(word.toLowerCase());
   });
 
   it("the BarChart and DataTable blocks describe the version 2 contract", () => {
-    expect(text).toContain("data: measures 1 to 1; dimensions 1 to 1 (no bucket); at most 2 columns");
-    expect(text).toContain("props: title (string 1..80), yFormat (one of number|percent|currency), categoryOrder (one of value_desc|natural), summable (boolean), top (integer 3..20)");
-    expect(text).toContain("columns (array of { field: string, label: string 1..24, type: one of text|number|currency|percent|date|delta, priority: integer 1..3, polarity?: one of higher_is_better|lower_is_better|neutral, previous?: string } 1..8, required)");
-    expect(text).toContain("threshold ({ field: string, value: number, direction: one of above|below })");
+    expect(text).toContain("  size 4x3 to 12x8; measures 1; dimensions 1 (no bucket)\n  props: title (string 1..80), yFormat (number|percent|currency), categoryOrder (value_desc|natural), summable (boolean), top (integer 3..20)");
+    expect(text).toContain("  size 4x3 to 12x12; measures 0 to 12; dimensions 0 to 12 (a bucket is optional); at most 12 columns\n");
+    expect(text).toContain("columns (array of { field: string, label: string 1..24, type: text|number|currency|percent|date|delta, priority: integer 1..3, polarity?: higher_is_better|lower_is_better|neutral, previous?: string } 1..8, required)");
+    expect(text).toContain("threshold ({ field: string, value: number, direction: above|below })");
+    // the column limit only where it binds
+    expect(text.split("at most 12 columns")).toHaveLength(2);
+    expect(text).not.toMatch(/one of |at most [0-9] columns/);
     expect(text).not.toMatch(/pageSize|showLegend: |stacked/);
   });
   it("the Filter block", () => {
-    expect(text).toContain("props: label (string 1..80, required), control (one of select|multiselect|date_range, required), targets (array of string 1..23), variant (one of default)");
-    expect(text).toContain("data: measures 0 to 0; dimensions 1 to 1 (no bucket); at most 1 columns");
+    expect(text).toContain("Component Filter: A control that narrows other widgets by the values of one plain column; place it above the widgets it controls.\n  size 2x1 to 6x2; measures 0; dimensions 1 (no bucket)\n  props: label (string 1..80, required), control (select|multiselect|date_range, required), targets (array of string 1..23), variant (default)");
   });
   it("layout line and order", () => {
-    expect(text.startsWith("Layout: 12 columns, rows 0..199, widgets must not overlap, at most 24 widgets.")).toBe(true);
-    const names = [...text.matchAll(/^Component (\w+)$/gm)].map((m) => m[1]);
+    expect(text.startsWith("Layout: 12 columns, rows 0..199, sizes are columns x rows, widgets must not overlap, at most 24 widgets.")).toBe(true);
+    const names = [...text.matchAll(/^Component (\w+): /gm)].map((m) => m[1]);
     expect(names).toEqual(["KpiCard", "LineChart", "BarChart", "DataTable", "Filter"]);
   });
   it("matches the generated file", () => {
     const file = JSON.parse(readFileSync(new URL("../../catalog/schema/catalog.v2.json", import.meta.url), "utf8")) as { components: { name: string; usage: string; variants: string[]; size: { min: { w: number; h: number }; max: { w: number; h: number } } }[] };
     for (const c of file.components) {
-      expect(text).toContain(c.usage);
-      expect(text).toContain(`variants: ${c.variants.join(", ")}`);
-      expect(text).toContain(`min ${c.size.min.w}x${c.size.min.h}, max ${c.size.max.w}x${c.size.max.h}`);
+      expect(text).toContain(`Component ${c.name}: ${c.usage}\n  size ${c.size.min.w}x${c.size.min.h} to ${c.size.max.w}x${c.size.max.h}; `);
+      // the variants are in the variant prop (BarChart has none: its only variant is the default, and its props refuse a variant)
+      if (c.name !== "BarChart") expect(text).toMatch(new RegExp(`Component ${c.name}: [^\\n]*\\n[^\\n]*\\n  props: .*variant \\(${c.variants.join("\\|")}\\)`));
+      else expect(c.variants).toEqual(["default"]);
     }
+    expect(text).not.toMatch(/^ {2}(variants|data|usage):/m);
+    expect(text).toHaveLength(2941);
   });
   it("vocabulary", () => {
     expect(text.endsWith("\n\nAggregations: count, count_distinct, sum, avg, min, max.\nOperators: eq, neq, gt, gte, lt, lte, contains, starts_with, in, not_in, between, is_null, is_not_null.\nBuckets: hour, day, week, month, quarter, year.")).toBe(true);
@@ -230,7 +238,9 @@ describe("the data blocks", () => {
     const r = buildPrompt({ ...base, kind: "repair", previousOutput: "y".repeat(10000), issues });
     expect(r.messages[2]!.content).toBe("y".repeat(6000) + "[cut]");
     expect(JSON.parse(block(r.messages[3]!.content, "issues"))).toHaveLength(50);
-    expect(r.messages.slice(0, 2)).toEqual(g.messages);
+    // the same user message; the system text without the three question lines (prompt-rules-mixed-value-and-entities)
+    expect(r.messages[1]).toEqual(g.messages[1]);
+    expect(r.messages[0]!.content).toBe(withoutAsk(g.messages[0]!.content));
     expect(buildPrompt({ ...base, kind: "repair", previousOutput: "short", issues: [] }).messages[2]!.content).toBe("short");
   });
   it("edit blocks", () => {
@@ -248,11 +258,11 @@ describe("prompt details, more cases", () => {
     const file = JSON.parse(readFileSync(new URL("../../catalog/schema/catalog.v2.json", import.meta.url), "utf8")) as { components: { name: string }[] };
     const text = describeCatalog();
     for (const c of file.components) {
-      const props = new RegExp(`Component ${c.name}\\n[\\s\\S]*?\\n  props: ([^\\n]*)`).exec(text)?.[1] ?? "";
+      const props = new RegExp(`Component ${c.name}: [\\s\\S]*?\\n  props: ([^\\n]*)`).exec(text)?.[1] ?? "";
       const parsed = [...props.matchAll(/([A-Za-z][A-Za-z0-9_]*) \(([^()]*)\)/g)].map((m) => [m[1]!, m[2]!] as const);
       expect(parsed.length, c.name).toBeGreaterThan(0);
       for (const [k, typ] of parsed)
-        expect(typ, `${c.name}.${k}`).toMatch(/^(string \d+\.\.\d+|integer -?\d+\.\.\d+|number -?[\d.]+\.\.[\d.]+|boolean|one of [^,]+|array of .+ \d+\.\.\d+|\{ .+ \})(, required)?$/);
+        expect(typ, `${c.name}.${k}`).toMatch(/^(string \d+\.\.\d+|integer -?\d+\.\.\d+|number -?[\d.]+\.\.[\d.]+|boolean|[a-z_]+(\|[a-z_]+)*|array of .+ \d+\.\.\d+|\{ .+ \})(, required)?$/);
     }
   });
   it("describeCatalog is deterministic", () => {
@@ -304,7 +314,8 @@ describe("prompt details, more cases", () => {
   it("edit-repair messages start with the edit messages", () => {
     const e = buildPrompt(edit());
     const r = buildPrompt(edit({ kind: "edit-repair", previousOutput: "x".repeat(7000), issues: [{ code: "a", path: "/", message: "m" }, { code: "b", path: "/", message: "m" }] }));
-    expect(r.messages.slice(0, 2)).toEqual(e.messages);
+    expect(r.messages[1]).toEqual(e.messages[1]); // the system text without the three question lines (prompt-rules-mixed-value-and-entities)
+    expect(r.messages[0]!.content).toBe(withoutAsk(e.messages[0]!.content));
     expect(r.messages[2]!.content).toBe("x".repeat(6000) + "[cut]");
     expect(JSON.parse(block(String(r.messages[3]!.content), "issues"))).toHaveLength(2);
   });
@@ -353,7 +364,7 @@ describe("limits and input checks", () => {
   });
 
   it("limits", () => {
-    expect(promptLimits).toEqual({ requestChars: 2000, instructionChars: 1000, budgetChars: 18000, tablesMax: 50, columnsPerTableMax: 60, samplesPerColumn: 5, valuesPerColumn: 20, valueChars: 64, sampleChars: 60, previousOutputChars: 6000, issuesMax: 50, chatBudgetChars: 24000, historyTurns: 12, historyTextChars: 400, dashboardChars: 6000 });
+    expect(promptLimits).toEqual({ requestChars: 2000, instructionChars: 1000, budgetChars: 24500, tablesMax: 50, columnsPerTableMax: 60, samplesPerColumn: 5, valuesPerColumn: 20, valueChars: 64, sampleChars: 60, previousOutputChars: 6000, issuesMax: 50, chatBudgetChars: 24500, historyTurns: 12, historyTextChars: 400, dashboardChars: 6000 });
   });
   it("long requests", () => {
     expect(() => buildPrompt(gen({ request: "a".repeat(2000) }))).not.toThrow();
@@ -377,7 +388,7 @@ describe("limits and input checks", () => {
   it("big schemas are cut", () => {
     const tables = Array.from({ length: 80 }, (_, t) => ({ name: `t${t}`, columns: Array.from({ length: 70 }, (_, c) => ({ name: `column_number_${c}`, type: "text" as const })) }));
     const b = buildPrompt(gen({ schema: { tables } }));
-    expect(b.stats.chars).toBeLessThanOrEqual(18000);
+    expect(b.stats.chars).toBeLessThanOrEqual(24500);
     expect(b.stats.tablesIncluded + b.stats.tablesOmitted).toBe(80);
     expect(b.stats.tablesIncluded).toBeLessThanOrEqual(50);
     expect(b.stats.truncated).toBe(true);
@@ -393,7 +404,7 @@ describe("limits and input checks", () => {
     const tables = Array.from({ length: 50 }, (_, t) => ({ name: `t${t}`, columns: [{ name: "c", type: "text" as const }] }));
     const issues = Array.from({ length: 50 }, (_, i) => ({ code: "x", path: `/${i}`, message: "m".repeat(300) }));
     const b = buildPrompt({ kind: "repair", request: "r".repeat(2000), schema: { tables }, source: "crm", previousOutput: "p".repeat(6000), issues });
-    expect(b.stats.chars).toBeLessThanOrEqual(18000);
+    expect(b.stats.chars).toBeLessThanOrEqual(24500);
     expect(b.stats.truncated).toBe(true);
     const n = (JSON.parse(block(b.messages[3]!.content, "issues")) as unknown[]).length;
     expect(b.stats.tablesOmitted > 0 || n < 50).toBe(true);
@@ -434,8 +445,8 @@ describe("the Filter rule (at most 50 distinct values)", () => {
     for (const b of [buildPrompt(gen()), buildPrompt({ ...gen(), kind: "repair", previousOutput: "x", issues: [] }), buildPrompt(edit())]) {
       const sys = b.messages[0]!.content;
       expect(sys).toContain('only on a column with at most 50 distinct values');
-      expect(sys).toContain("build no Filter on it");
-      expect(sys).toContain("one value can be asked for in a chat message");
+      expect(sys).toContain("For more, no Filter");
+      expect(sys).toContain("one value can be asked for in the chat");
     }
     expect(buildPrompt(gen()).messages[0]!.content).toContain("reply with one clarification that says the column has more than 50 values");
     expect(buildPrompt(gen({ priorClarifications: 2 })).messages[0]!.content).not.toContain("reply with one clarification that says the column has more than 50 values");

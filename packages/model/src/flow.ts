@@ -1,10 +1,11 @@
 import type { ValidationIssue } from "@paneloom/catalog";
 import { ModelError } from "./errors.js";
 import { parseModelOutput } from "./parse.js";
-import type { BuiltPrompt } from "./prompt.js";
+import { promptLimits, type BuiltPrompt } from "./prompt.js";
+import { buildSelectionPrompt, filterTables, matchesRequest, parseSelection, selectionLimits, selectionPromptVersions, stepTwoSchema } from "./select.js";
 import { isValidProvider } from "./provider-check.js";
 import type {
-  Capabilities, ChatResponse, Clarification, FailureError, GenerationEvent, ModelProvider, Trace, TraceAttempt,
+  Capabilities, ChatResponse, Clarification, FailureError, GenerationEvent, ModelProvider, SchemaInput, Selection, Trace, TraceAttempt, TraceSelection,
 } from "./types.js";
 
 export type FlowOptions = {
@@ -220,3 +221,182 @@ export async function runEngine<T>(cfg: EngineConfig<T>): Promise<{ ended: Ended
     opts.signal?.removeEventListener("abort", onAbort);
   }
 }
+
+export type SelectionRun =
+  /** `core`: how many tables at the start of `schema` are pinned or chosen (by the model or the filter); step 2 never leaves them out (`fitStepTwo`). */
+  | { type: "schema"; schema: SchemaInput; core: number; selection: Selection; trace: TraceSelection; model: string; elapsedMs: number; spentMs: number }
+  | { type: "clarification"; clarification: Clarification; selection: Selection; trace: TraceSelection; model: string; elapsedMs: number; spentMs: number }
+  | { type: "failed"; error: FailureError; selection: Selection; trace: TraceSelection; model: string; elapsedMs: number; spentMs: number };
+
+/**
+ * Table selection, once per call: one selection call (own time limit, same abort and traceparent wiring as `runEngine`), the validated answer or
+ * the filter, and the schema of step 2. `selection.tables` and `trace.sent` are those of the schema; the caller cuts them to what the step-2
+ * prompt included. A provider error other than a timeout, a cancel and the total limit end the call as `failed`.
+ */
+export async function runSelection(
+  provider: ModelProvider,
+  opts: FlowOptions,
+  input: { request: string; schema: SchemaInput; source: string; pinned: string[]; pinnedAfter?: boolean },
+): Promise<SelectionRun> {
+  const total = input.schema.tables.length;
+  const prompt = buildSelectionPrompt({ request: input.request, schema: input.schema, source: input.source, priorClarifications: opts.priorClarifications, pinned: input.pinned });
+  const t0 = opts.now();
+  const r0 = performance.now();
+  const trace: TraceSelection = {
+    promptId: `select@${selectionPromptVersions.select}` as const, via: "model", outcome: "provider_error", durationMs: 0, promptChars: prompt.stats.chars,
+    catalogTables: prompt.stats.tablesIncluded, catalogOmitted: prompt.stats.tablesOmitted, chosen: 0, sent: 0, total,
+  };
+  let model = "unknown";
+  const end = (): number => (trace.durationMs = Math.max(0, opts.now() - t0));
+  const fail = (code: string, message: string): SelectionRun => {
+    trace.errorCode = code;
+    return { type: "failed", error: { code, message }, selection: { via: "model", tables: [], total }, trace, model, elapsedMs: end(), spentMs: performance.now() - r0 };
+  };
+  if (opts.signal?.aborted) return fail("cancelled", "The call was cancelled.");
+
+  const ownMs = Math.min(selectionLimits.timeoutMs, opts.callTimeoutMs ?? Infinity, opts.totalTimeoutMs);
+  const ctl = new AbortController();
+  let cancelled = false;
+  let expired: "own" | "total" | undefined;
+  const onAbort = () => {
+    cancelled = true;
+    ctl.abort();
+  };
+  opts.signal?.addEventListener("abort", onAbort, { once: true });
+  const timer = setTimeout(() => {
+    expired = ownMs >= opts.totalTimeoutMs ? "total" : "own";
+    ctl.abort();
+  }, ownMs);
+  const aborted = new Promise<never>((_, reject) => {
+    ctl.signal.addEventListener("abort", () => reject(new ModelError("provider_cancelled", "The call was cancelled.")), { once: true });
+  });
+  aborted.catch(() => undefined);
+
+  let response: ChatResponse | undefined;
+  let timedOut = false;
+  try {
+    const call: { signal: AbortSignal; timeoutMs: number; traceparent?: string } = { signal: ctl.signal, timeoutMs: ownMs };
+    if (opts.traceparent !== undefined) call.traceparent = opts.traceparent;
+    const request: { messages: typeof prompt.messages; format: "json"; temperature: number; maxOutputTokens: number; seed?: number } = {
+      messages: prompt.messages, format: "json", temperature: opts.temperature, maxOutputTokens: selectionLimits.maxOutputTokens,
+    };
+    if (opts.seed !== undefined) request.seed = opts.seed;
+    response = await Promise.race([provider.chat(request, call), aborted]);
+  } catch (err) {
+    const code = err instanceof ModelError ? err.code : "provider_bad_response";
+    if (cancelled) return fail("cancelled", "The call was cancelled.");
+    if (expired === "total") return fail("provider_timeout", "The total time limit was reached.");
+    if (expired === "own" || code === "provider_timeout") {
+      timedOut = true;
+      trace.errorCode = "provider_timeout";
+    } else if (code === "provider_cancelled") return fail("cancelled", "The call was cancelled.");
+    else return fail(code, err instanceof ModelError ? err.message : "The provider failed.");
+  } finally {
+    clearTimeout(timer);
+    opts.signal?.removeEventListener("abort", onAbort);
+  }
+
+  const names = input.schema.tables.map((t) => t.name);
+  let chosen: string[] = [];
+  if (response) {
+    model = response.model;
+    trace.finishReason = response.finishReason;
+    if (response.usage) trace.usage = response.usage;
+    const parsed = parseSelection(response.text, response.finishReason, names, prompt.clarificationAllowed);
+    if (parsed.kind === "clarification") {
+      trace.outcome = "clarification";
+      return { type: "clarification", clarification: parsed.clarification, selection: { via: "model", tables: [], total }, trace, model, elapsedMs: end(), spentMs: performance.now() - r0 };
+    }
+    if (parsed.kind === "tables") {
+      trace.outcome = "tables";
+      chosen = parsed.chosen;
+      trace.chosen = chosen.length;
+    } else {
+      trace.outcome = parsed.kind;
+      if (parsed.errorCode !== undefined) trace.errorCode = parsed.errorCode;
+    }
+  } else if (timedOut) trace.outcome = "timeout";
+
+  const pinned = input.pinned.filter((p) => names.includes(p));
+  const pinnedAfter = input.pinnedAfter === true;
+  let via: Selection["via"] = "model";
+  let schema: SchemaInput;
+  let core = 0;
+  const coreOf = (picks: string[]): number => new Set([...pinned, ...picks.filter((p) => names.includes(p))]).size;
+  if (trace.outcome === "tables") {
+    schema = stepTwoSchema(input.schema, chosen, pinned, input.request, { pinnedAfter });
+    core = coreOf(chosen);
+  } else {
+    const picks = filterTables(input.request, input.schema);
+    if (picks.length > 0 || pinned.length > 0) {
+      via = "filter";
+      schema = stepTwoSchema(input.schema, picks, pinned, input.request, { pinnedAfter });
+      core = coreOf(picks);
+    } else {
+      via = "order";
+      schema = input.schema;
+    }
+  }
+  trace.via = via;
+  trace.sent = schema.tables.length;
+  return { type: "schema", schema, core: Math.min(core, schema.tables.length), selection: { via, tables: schema.tables.map((t) => t.name), total }, trace, model, elapsedMs: end(), spentMs: performance.now() - r0 };
+}
+
+/** A key column by its name: `id`, or ending in `_id` or `Id`. */
+const isKey = (name: string): boolean => name === "id" || /_id$/i.test(name) || /[a-z]Id$/.test(name);
+
+/**
+ * The step-2 prompt on the selection's schema, built so that no pinned or chosen table (the first `run.core`) is left out while another way exists.
+ * When they do not all fit, the bridges and neighbours after them are left out first (the budget cuts from the end), and then the columns of the
+ * pinned and chosen tables are cut: a column that matches the request and a key column always stay, of the others the fewest are dropped, from the end
+ * of the request order. Only when even that does not fit is a chosen table left out. `build` may throw `prompt_too_large` as `buildPrompt` does.
+ */
+export function fitStepTwo(run: Extract<SelectionRun, { type: "schema" }>, request: string, build: (schema: SchemaInput) => BuiltPrompt): { schema: SchemaInput; prompt: BuiltPrompt } {
+  const prompt = build(run.schema);
+  if (prompt.stats.tablesIncluded >= run.core) return { schema: run.schema, prompt };
+  /** The schema with at most `k` optional columns per pinned or chosen table; a hidden column is never in a prompt, so it takes no place in `k`. */
+  const cut = (k: number): { schema: SchemaInput; prompt: BuiltPrompt } => {
+    const tables = run.schema.tables.map((t, i) => {
+      if (i >= run.core) return t;
+      let extra = 0;
+      return { ...t, columns: t.columns.filter((c) => c.redacted === true || matchesRequest(c.name, request) || isKey(c.name) || extra++ < k) };
+    });
+    const schema = { ...run.schema, tables };
+    const p = build(schema);
+    return { schema, prompt: { ...p, stats: { ...p.stats, truncated: true } } }; // columns were left out
+  };
+  // a table shows at most columnsPerTableMax visible columns, so k at that number is the uncut prompt; fewer columns never fit fewer tables,
+  // so a binary search finds the largest k that fits every pinned and chosen table (at most 7 builds)
+  let lo = 0;
+  let hi = promptLimits.columnsPerTableMax - 1;
+  let best = cut(0);
+  if (best.prompt.stats.tablesIncluded < run.core) return best;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    const c = cut(mid);
+    if (c.prompt.stats.tablesIncluded >= run.core) {
+      lo = mid;
+      best = c;
+    } else hi = mid - 1;
+  }
+  return best;
+}
+
+/** The result's `selection` and the trace's, cut to the tables that the step-2 prompt included. */
+export function settleSelection(run: Extract<SelectionRun, { type: "schema" }>, tablesIncluded: number): { selection: Selection; trace: TraceSelection } {
+  return { selection: { ...run.selection, tables: run.selection.tables.slice(0, tablesIncluded) }, trace: { ...run.trace, sent: Math.min(run.trace.sent, tablesIncluded) } };
+}
+
+/** A trace with the selection call put first (`select@3` leads `promptIds`; the call is not an attempt). */
+export function withSelection(trace: Trace, run: { trace: TraceSelection; model: string; elapsedMs: number; spentMs: number }): Trace {
+  return {
+    ...trace,
+    model: trace.model === "unknown" ? run.model : trace.model,
+    promptIds: [`select@${selectionPromptVersions.select}` as const, ...trace.promptIds],
+    totalMs: trace.totalMs + run.elapsedMs,
+    selection: run.trace,
+  };
+}
+
+/** What is left of the total time limit after the selection call. */
+export const afterSelection = (opts: FlowOptions, run: { spentMs: number }): FlowOptions => ({ ...opts, totalTimeoutMs: Math.max(1, opts.totalTimeoutMs - Math.ceil(run.spentMs)) });

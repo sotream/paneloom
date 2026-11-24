@@ -69,6 +69,10 @@ Nothing is published yet, so no row here is `done`. The release is cut by the ow
 | Verify the published image | open: owner | Run the commands of `docs/deploy-guide.md` ("Verify the image") once against the published image and write the date and digest here. It is the only test of keyless signing there will be. |
 | Flip "Signed container images, SBOM published with them" to `done` | open: owner | With `.github/workflows/release.yaml` and `docs/deploy-guide.md` as evidence, after the row above. |
 
+## Before every release
+
+- Run `pnpm --filter @paneloom/evals test:aw` (Docker, and the network the first time): it loads AdventureWorks pinned by sha256 into a throwaway container, checks `packages/evals/seeds/adventureworks.schema.json` against a fresh introspection and the expected numbers of the `aw-*` cases. It is not part of the pull-request CI (owner, 2026-11-22). A `download_changed` failure means a pinned file changed upstream: the owner decides about a new pin before the release.
+
 ## Backlog from the security audit
 
 Known and not fixed. Each needs its own change; none is a way in today.

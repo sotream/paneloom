@@ -19,7 +19,9 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "!dist/testing",
+    "!dist/conformance"
   ],
   "scripts": {
     "lint": "eslint .",

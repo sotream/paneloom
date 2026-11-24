@@ -1,0 +1,143 @@
+{
+  "reportVersion": 1,
+  "provider": "anthropic",
+  "model": "claude-opus-5-5",
+  "mode": "execute",
+  "deterministic": false,
+  "summary": {
+    "total": 1,
+    "passed": 1,
+    "failed": 0,
+    "errored": 0,
+    "skippedChecks": 0,
+    "runs": 5,
+    "passedRuns": 5,
+    "passRate": 1,
+    "byDataset": {
+      "crm": {
+        "total": 0,
+        "passed": 0
+      },
+      "infra": {
+        "total": 0,
+        "passed": 0
+      },
+      "helpdesk": {
+        "total": 0,
+        "passed": 0
+      },
+      "shop": {
+        "total": 0,
+        "passed": 0
+      },
+      "adventureworks": {
+        "total": 1,
+        "passed": 1
+      }
+    },
+    "byTier": {
+      "simple": {
+        "total": 0,
+        "passed": 0
+      },
+      "medium": {
+        "total": 0,
+        "passed": 0
+      },
+      "heavy": {
+        "total": 0,
+        "passed": 0
+      },
+      "real": {
+        "total": 1,
+        "passed": 1,
+        "maxCatalogChars": 15117,
+        "maxCatalogTokensEst": 5039,
+        "medianSelectionMs": 1690.0042910000002
+      }
+    },
+    "byCategory": {
+      "comparison": {
+        "total": 1,
+        "passed": 1,
+        "runs": 5,
+        "passedRuns": 5
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "aw-top-vendors-by-spend",
+      "dataset": "adventureworks",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "limit_at_most",
+          "status": "passed"
+        },
+        {
+          "type": "selection_chosen_includes",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 41935,
+        "output": 2686,
+        "cacheRead": 20105
+      },
+      "durationMs": 30307.222292,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 5,
+          "filter": 0,
+          "order": 0,
+          "clarification": 0
+        },
+        "catalogChars": 15117,
+        "catalogTokensEst": 5039,
+        "step2Chars": 17486,
+        "selectionTokens": 30815,
+        "medianSelectionMs": 1690.0042910000002,
+        "maxSelectionMs": 1937.0712910000002
+      }
+    }
+  ],
+  "repeat": 5,
+  "promptVersions": [
+    "generate@78",
+    "select@2"
+  ],
+  "categoryValues": true,
+  "qualitySignals": true
+}

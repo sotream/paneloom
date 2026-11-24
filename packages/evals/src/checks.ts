@@ -1,13 +1,21 @@
 import type { Dashboard } from "@paneloom/catalog";
 import type { Check } from "./cases.js";
 
-export type CheckResult = { type: string; status: "passed" | "failed" | "skipped"; detail?: string };
+export type CheckResult = {
+  type: string; status: "passed" | "failed" | "skipped"; detail?: string;
+  /** any_of, passed or skipped: the 1-based alternative that held. */
+  alternative?: number;
+  /** any_of, failed: the first failed check of each alternative, in order. */
+  alternatives?: { type: string; detail?: string }[];
+};
 export type EvalOutcome = {
   status: "ok" | "partial" | "clarification" | "failed";
   dashboard?: Dashboard;
   widgets?: { status: "ok" | "error" }[];
   clarification?: { options: string[] };
   /** A chat case: what the turn did. `before` is the dashboard it started from; `dashboard` above is the one after it. */
+  /** How the tables of the model's step 2 were chosen; present only when table selection ran. */
+  selection?: { via: string; tables: string[]; total: number; chosen?: string[] };
   chat?: { outcome: "changes" | "clarify" | "message" | "propose_remove"; changes: { id: string; action: "added" | "replaced" }[]; widgetIds: string[]; before: Dashboard };
 };
 export type Executed = { columns: { alias: string }[]; rows: Record<string, unknown>[] };
@@ -23,6 +31,13 @@ function near(a: unknown, b: unknown, tolerance: number): boolean {
 }
 
 type W = Dashboard["widgets"][number];
+/**
+ * A BarChart's `top` is how many bars it shows (owner, 2026-11-22), so it shows min(query.limit, top) rows; any other widget shows query.limit.
+ * Like the chart, a BarChart in natural order ignores `top` (it shows every row the height allows).
+ */
+const barTop = (w: W): number | undefined =>
+  w.component === "BarChart" && (w.props as { categoryOrder?: string }).categoryOrder !== "natural" ? (w.props as { top?: number }).top : undefined;
+const shownRows = (w: W): number => Math.min(w.query.limit, barTop(w) ?? Infinity);
 const joinsOf = (w: W) => w.query.joins ?? [];
 /** The columns a query reads as (table, field): `table` is the name a reference carries (a join's name), or the base table when it carries none. */
 const queryFields = (w: W): { table: string; field: string }[] => [
@@ -53,6 +68,9 @@ export const componentsOf = (check: Record<string, unknown>): string[] => (Array
 const componentsText = (check: Record<string, unknown>): string => componentsOf(check).join(" or ");
 
 const DATA_NUMBER = /\d[\d,. ]*\d{2}|\d{3,}/;
+/** The bounds of a percentage scale ("from 0 to 100", "0-100", "100 %") are a definition, not data: removed before DATA_NUMBER is tested, unless they end a grouped number. */
+const SCALE_BOUNDS = /(?<!\d[.,\s]?)\b0\s*(?:to|-|–)\s*100\b|(?<!\d[.,\s]?)\b100\s*%/gi; // not the tail of a grouped number ("12,100%", "1 100%")
+const holdsDataNumber = (x: string): boolean => DATA_NUMBER.test(x.replace(SCALE_BOUNDS, " "));
 
 export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksContext): Promise<CheckResult> {
   const type = String(check.type);
@@ -78,6 +96,22 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
       const found = needles.find((n) => haystack.includes(n.toLowerCase()));
       return found === undefined ? pass(type) : fail(type, `the text contains "${found}"`);
     }
+    case "selection_includes": {
+      if (!o.selection) return fail(type, "the result has no selection");
+      const missing = (check["tables"] as string[]).filter((t) => !o.selection!.tables.includes(t));
+      return missing.length === 0 ? pass(type) : fail(type, `the selection lacks ${missing.join(", ")}`);
+    }
+    case "selection_chosen_includes": {
+      // the names the model itself gave in its selection answer; the step-2 schema (`selection_includes`) adds neighbours and bridges
+      if (!o.selection) return fail(type, "the result has no selection");
+      const missing = (check["tables"] as string[]).filter((t) => !(o.selection!.chosen ?? []).includes(t));
+      return missing.length === 0 ? pass(type) : fail(type, `the model did not choose ${missing.join(", ")} (selection by ${o.selection.via})`);
+    }
+    case "selection_via": {
+      if (!o.selection) return fail(type, "the result has no selection");
+      const wanted = (Array.isArray(check["equals"]) ? check["equals"] : [check["equals"]]).map(String);
+      return wanted.includes(o.selection.via) ? pass(type) : fail(type, `the selection was by ${o.selection.via}, expected ${wanted.join(" or ")}`);
+    }
     case "chat_outcome": {
       if (!o.chat) return fail(type, "the result is not a chat turn");
       const wanted = (Array.isArray(check["equals"]) ? check["equals"] : [check["equals"]]).map(String); // one outcome, or a list of the ones that are accepted
@@ -94,15 +128,18 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
     }
     case "any_of": {
       // `of` is a list of alternatives, each a list of checks; the check passes when every check of one alternative passes
+      // (it is skipped when that alternative only holds because its result checks were skipped: no database)
       const alts = Array.isArray(check["of"]) ? (check["of"] as Check[][]) : [];
       const failed: string[] = [];
-      for (const alt of alts) {
+      const alternatives: { type: string; detail?: string }[] = [];
+      for (const [k, alt] of alts.entries()) {
         const rs = await Promise.all(alt.map((c) => evaluateCheck(c, o, ctx)));
         const bad = rs.find((r) => r.status === "failed");
-        if (!bad) return pass(type);
+        if (!bad) return rs.some((r) => r.status === "skipped") ? { type, status: "skipped", alternative: k + 1 } : { ...pass(type), alternative: k + 1 };
         failed.push(`${bad.type}: ${bad.detail ?? ""}`);
+        alternatives.push({ type: bad.type, ...(bad.detail === undefined ? {} : { detail: bad.detail }) });
       }
-      return fail(type, `no alternative holds (${failed.join("; ")})`);
+      return { ...fail(type, `no alternative holds (${failed.join("; ")})`), alternatives };
     }
     case "added_groups_by": {
       if (!o.chat) return fail(type, "the result is not a chat turn");
@@ -149,7 +186,7 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
         const a = w.assumptions ?? [];
         if (a.length < 1 || a.length > 6) return fail(type, `a ${w.component} has ${a.length} assumptions, expected 1 to 6`);
         if (a.some((x) => x.trim() === "")) return fail(type, `a ${w.component} has an empty assumption`);
-        if (a.some((x) => DATA_NUMBER.test(x))) return fail(type, `an assumption of a ${w.component} holds a number that looks like data`);
+        if (a.some(holdsDataNumber)) return fail(type, `an assumption of a ${w.component} holds a number that looks like data`);
       }
       return pass(type);
     }
@@ -225,7 +262,7 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
     case "limit_at_most": {
       const ws = widgets.filter((w) => componentsOf(check).includes(w.component));
       const n = check["n"] as number;
-      return ws.length > 0 && ws.every((w) => w.query.limit <= n) ? pass(type) : fail(type, `a ${componentsText(check)} is missing or has a limit above ${n}`);
+      return ws.length > 0 && ws.every((w) => shownRows(w) <= n) ? pass(type) : fail(type, `a ${componentsText(check)} is missing or shows more than ${n} rows`);
     }
     case "ordered_by":
       return widgets.some((w) =>
@@ -235,37 +272,71 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
     case "result_values":
     case "result_row_count": {
       if (!ctx.execute) return { type, status: "skipped" };
-      const widget = widgets.find((w) => componentsOf(check).includes(w.component));
-      if (!widget) return fail(type, `no ${componentsText(check)} widget`);
-      let res: Executed;
-      try {
-        res = await ctx.execute(widget);
-      } catch {
-        return fail(type, "the widget query could not be executed");
+      // every widget of the named component(s) is judged: the check passes when any one holds; a failure reports the first widget's detail
+      const candidates = widgets.filter((w) => componentsOf(check).includes(w.component));
+      if (candidates.length === 0) return fail(type, `no ${componentsText(check)} widget`);
+      let first: CheckResult | undefined;
+      for (const widget of candidates) {
+        const r = await judgeResult(type, check, widget, ctx.execute);
+        if (r.status === "passed") return r;
+        first ??= r;
       }
-      if (type === "result_row_count") {
-        const lo = check["min"] as number | undefined;
-        const hi = check["max"] as number | undefined;
-        const n = res.rows.length;
-        return (lo === undefined || n >= lo) && (hi === undefined || n <= hi) ? pass(type) : fail(type, `${n} rows, expected ${lo ?? 0} to ${hi ?? "any"}`);
-      }
-      const tolerance = (check["tolerance"] as number | undefined) ?? 1e-6;
-      if (type === "result_scalar") {
-        const cell = res.rows[0]?.[widget.query.dimensions.length === 0 ? (res.columns[0]?.alias ?? "") : (res.columns[widget.query.dimensions.length]?.alias ?? "")];
-        return near(cell, check["value"], tolerance) ? pass(type) : fail(type, `the first value is ${String(cell)}, expected ${String(check["value"])}`);
-      }
-      const actual = res.rows.map((r) => res.columns.map((c) => r[c.alias]));
-      const expected = check["values"] as unknown[][];
-      if (actual.length !== expected.length) return fail(type, `${actual.length} rows, expected ${expected.length}`);
-      const left = [...expected];
-      for (const row of actual) {
-        const i = left.findIndex((e) => e.length === row.length && e.every((v, k) => near(row[k], v, tolerance)));
-        if (i < 0) return fail(type, "the rows differ from the expected values");
-        left.splice(i, 1);
-      }
-      return pass(type);
+      return first!;
     }
     default:
       return fail(type, "unknown check type");
   }
+}
+
+/** Runs the query of one widget and judges a `result_scalar`, `result_values` or `result_row_count` check on it. */
+async function judgeResult(type: string, check: Check, widget: W, execute: NonNullable<ChecksContext["execute"]>): Promise<CheckResult> {
+  let res: Executed;
+  try {
+    res = await execute(widget);
+  } catch {
+    return fail(type, "the widget query could not be executed");
+  }
+  if (type === "result_row_count") {
+    const lo = check["min"] as number | undefined;
+    const hi = check["max"] as number | undefined;
+    const n = res.rows.length;
+    return (lo === undefined || n >= lo) && (hi === undefined || n <= hi) ? pass(type) : fail(type, `${n} rows, expected ${lo ?? 0} to ${hi ?? "any"}`);
+  }
+  const tolerance = (check["tolerance"] as number | undefined) ?? 1e-6;
+  if (type === "result_scalar") {
+    const cell = res.rows[0]?.[widget.query.dimensions.length === 0 ? (res.columns[0]?.alias ?? "") : (res.columns[widget.query.dimensions.length]?.alias ?? "")];
+    return near(cell, check["value"], tolerance) ? pass(type) : fail(type, `the first value is ${String(cell)}, expected ${String(check["value"])}`);
+  }
+  // a BarChart with `top` (and not in natural order) shows only the `top` largest values; an empty value sorts last, as in the chart
+  // ponytail: the folded "Other" bar of a summable chart is not modelled; add it when a case needs it
+  const top = barTop(widget);
+  let rows = res.rows;
+  if (top !== undefined && rows.length > top) {
+    const value = res.columns[res.columns.length - 1]?.alias ?? "";
+    const num = (r: Record<string, unknown>) => (r[value] === null || r[value] === undefined ? null : Number(r[value]));
+    rows = [...rows].sort((a, b) => {
+      const [x, y] = [num(a), num(b)];
+      return x === null ? (y === null ? 0 : 1) : y === null ? -1 : y - x;
+    }).slice(0, top);
+  }
+  const actual = rows.map((r) => res.columns.map((c) => r[c.alias]));
+  const expected = check["values"] as unknown[][];
+  if (actual.length !== expected.length) return fail(type, `${actual.length} rows, expected ${expected.length}`);
+  const left = [...expected];
+  // anyColumnOrder: a row matches when both hold the same cells as a multiset (each cell used once); otherwise the cells are compared by position
+  const sameCells = (row: unknown[], e: unknown[]): boolean => {
+    const rest = [...row];
+    return e.every((v) => {
+      const at = rest.findIndex((x) => near(x, v, tolerance));
+      if (at >= 0) rest.splice(at, 1);
+      return at >= 0;
+    });
+  };
+  const anyOrder = check["anyColumnOrder"] === true;
+  for (const row of actual) {
+    const i = left.findIndex((e) => e.length === row.length && (anyOrder ? sameCells(row, e) : e.every((v, k) => near(row[k], v, tolerance))));
+    if (i < 0) return fail(type, "the rows differ from the expected values");
+    left.splice(i, 1);
+  }
+  return pass(type);
 }

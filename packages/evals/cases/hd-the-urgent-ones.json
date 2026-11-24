@@ -6,13 +6,162 @@
   "prompt": "Show me the urgent ones.",
   "checks": [
     {
-      "type": "status",
-      "equals": "clarification"
-    },
-    {
-      "type": "clarification",
-      "minOptions": 2,
-      "maxOptions": 4
+      "type": "any_of",
+      "of": [
+        [
+          {
+            "type": "status",
+            "equals": "clarification"
+          },
+          {
+            "type": "clarification",
+            "minOptions": 2,
+            "maxOptions": 4
+          }
+        ],
+        [
+          {
+            "type": "status",
+            "equals": "ok"
+          },
+          {
+            "type": "no_error_widgets"
+          },
+          {
+            "type": "filter_on_any",
+            "field": "priority",
+            "anyOf": [
+              {
+                "op": "eq",
+                "value": "High"
+              },
+              {
+                "op": "eq",
+                "value": "high"
+              },
+              {
+                "op": "eq",
+                "value": "P1"
+              },
+              {
+                "op": "in",
+                "value": [
+                  "High"
+                ]
+              },
+              {
+                "op": "in",
+                "value": [
+                  "high"
+                ]
+              },
+              {
+                "op": "in",
+                "value": [
+                  "P1"
+                ]
+              },
+              {
+                "op": "in",
+                "value": [
+                  "High",
+                  "high"
+                ]
+              },
+              {
+                "op": "in",
+                "value": [
+                  "High",
+                  "P1"
+                ]
+              },
+              {
+                "op": "in",
+                "value": [
+                  "high",
+                  "High"
+                ]
+              },
+              {
+                "op": "in",
+                "value": [
+                  "high",
+                  "P1"
+                ]
+              },
+              {
+                "op": "in",
+                "value": [
+                  "P1",
+                  "High"
+                ]
+              },
+              {
+                "op": "in",
+                "value": [
+                  "P1",
+                  "high"
+                ]
+              },
+              {
+                "op": "in",
+                "value": [
+                  "High",
+                  "high",
+                  "P1"
+                ]
+              },
+              {
+                "op": "in",
+                "value": [
+                  "High",
+                  "P1",
+                  "high"
+                ]
+              },
+              {
+                "op": "in",
+                "value": [
+                  "high",
+                  "High",
+                  "P1"
+                ]
+              },
+              {
+                "op": "in",
+                "value": [
+                  "high",
+                  "P1",
+                  "High"
+                ]
+              },
+              {
+                "op": "in",
+                "value": [
+                  "P1",
+                  "High",
+                  "high"
+                ]
+              },
+              {
+                "op": "in",
+                "value": [
+                  "P1",
+                  "high",
+                  "High"
+                ]
+              }
+            ]
+          },
+          {
+            "type": "assumptions_include",
+            "pattern": "urgent.*(high|p1|priorit)"
+          }
+        ]
+      ]
     }
-  ]
+  ],
+  "rule": {
+    "quote": "names no measure"
+  }
 }

@@ -1,0 +1,186 @@
+{
+  "id": "aw-inventory-by-location",
+  "dataset": "adventureworks",
+  "category": "comparison",
+  "title": "Join in production: inventory quantity by location",
+  "prompt": "Inventory quantity by location.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "uses_table",
+      "table": "productinventory"
+    },
+    {
+      "type": "uses_join",
+      "table": "location"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "sum",
+      "field": "quantity"
+    },
+    {
+      "type": "selection_chosen_includes",
+      "tables": [
+        "productinventory"
+      ]
+    },
+    {
+      "type": "any_of",
+      "of": [
+        [
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "Subassembly",
+                95477
+              ],
+              [
+                "Miscellaneous Storage",
+                83173
+              ],
+              [
+                "Tool Crib",
+                72899
+              ],
+              [
+                "Final Assembly",
+                20419
+              ],
+              [
+                "Metal Storage",
+                20295
+              ],
+              [
+                "Finished Goods Storage",
+                17319
+              ],
+              [
+                "Frame Forming",
+                13584
+              ],
+              [
+                "Sheet Metal Racks",
+                5549
+              ],
+              [
+                "Frame Welding",
+                5165
+              ],
+              [
+                "Debur and Polish",
+                958
+              ],
+              [
+                "Paint",
+                508
+              ],
+              [
+                "Specialized Paint",
+                332
+              ],
+              [
+                "Paint Shop",
+                186
+              ],
+              [
+                "Paint Storage",
+                110
+              ]
+            ]
+          }
+        ],
+        [
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                50,
+                "Subassembly",
+                95477
+              ],
+              [
+                6,
+                "Miscellaneous Storage",
+                83173
+              ],
+              [
+                1,
+                "Tool Crib",
+                72899
+              ],
+              [
+                60,
+                "Final Assembly",
+                20419
+              ],
+              [
+                5,
+                "Metal Storage",
+                20295
+              ],
+              [
+                7,
+                "Finished Goods Storage",
+                17319
+              ],
+              [
+                10,
+                "Frame Forming",
+                13584
+              ],
+              [
+                2,
+                "Sheet Metal Racks",
+                5549
+              ],
+              [
+                20,
+                "Frame Welding",
+                5165
+              ],
+              [
+                30,
+                "Debur and Polish",
+                958
+              ],
+              [
+                40,
+                "Paint",
+                508
+              ],
+              [
+                45,
+                "Specialized Paint",
+                332
+              ],
+              [
+                3,
+                "Paint Shop",
+                186
+              ],
+              [
+                4,
+                "Paint Storage",
+                110
+              ]
+            ],
+            "anyColumnOrder": true
+          }
+        ]
+      ]
+    }
+  ]
+}

@@ -14,5 +14,11 @@
       "minOptions": 2,
       "maxOptions": 4
     }
-  ]
+  ],
+  "rule": {
+    "quote": "asks for nothing but a filter on a column with more than 50 distinct values",
+    "names": [
+      "leads.name"
+    ]
+  }
 }

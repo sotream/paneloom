@@ -143,16 +143,17 @@
     {
       "type": "options_among",
       "values": [
-        "id",
-        "name",
-        "email",
         "source",
         "stage",
-        "owner",
-        "amount",
-        "created_at",
-        "closed_at"
+        "owner"
       ]
     }
-  ]
+  ],
+  "rule": {
+    "quote": "names a column, a table or a measure that the schema does not have",
+    "absent": [
+      "region"
+    ],
+    "gap": true
+  }
 }

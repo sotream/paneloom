@@ -1,0 +1,6 @@
+{
+  "responses": [
+    "{\"tables\":[]}",
+    "{\"clarification\":{\"question\":\"The database has no flights or emissions data. What would you like to see instead?\",\"options\":[\"Shipments by carrier\",\"Web orders per month\"]}}"
+  ]
+}

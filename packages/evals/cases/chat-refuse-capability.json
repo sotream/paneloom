@@ -147,5 +147,9 @@
       "min": 3,
       "max": 3
     }
-  ]
+  ],
+  "rule": {
+    "quote": "only for a question about the dashboard or for what no data could answer",
+    "gap": true
+  }
 }

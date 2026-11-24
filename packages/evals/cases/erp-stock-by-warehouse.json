@@ -1,0 +1,82 @@
+{
+  "id": "erp-stock-by-warehouse",
+  "dataset": "erp",
+  "category": "comparison",
+  "title": "Join, two deep tables: stock on hand by warehouse city",
+  "prompt": "Stock on hand by warehouse city.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ]
+    },
+    {
+      "type": "uses_table",
+      "table": "stock_levels"
+    },
+    {
+      "type": "uses_join",
+      "table": "warehouses"
+    },
+    {
+      "type": "uses_column",
+      "table": "warehouses",
+      "column": "city"
+    },
+    {
+      "type": "selection_includes",
+      "tables": [
+        "stock_levels",
+        "warehouses"
+      ]
+    },
+    {
+      "type": "selection_chosen_includes",
+      "tables": [
+        "stock_levels"
+      ]
+    },
+    {
+      "type": "result_values",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ],
+      "values": [
+        [
+          "Gdansk",
+          3738
+        ],
+        [
+          "Hamburg",
+          2156
+        ],
+        [
+          "Lyon",
+          4865
+        ],
+        [
+          "Milan",
+          4221
+        ],
+        [
+          "Porto",
+          1945
+        ],
+        [
+          "Valencia",
+          2693
+        ]
+      ]
+    }
+  ]
+}

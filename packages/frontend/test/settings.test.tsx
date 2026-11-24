@@ -7,11 +7,12 @@ const SET = {
   includeSamples: false,
   redactColumns: [] as string[],
   categoryValues: true,
+  qualitySignals: true,
   model: {
     provider: "ollama",
     location: "local",
     target: "127.0.0.1:11434",
-    categories: { schema: true, request: true, samples: false, categoryValues: true },
+    categories: { schema: true, request: true, samples: false, categoryValues: true, qualitySignals: true },
     allowRemote: false,
     model: "llama3.1:8b",
   },
@@ -68,7 +69,8 @@ describe("where data goes", () => {
 const sw = (name: string) => screen.getByRole("switch", { name }) as HTMLInputElement;
 const SAMPLES = "Send sample values to the model";
 const CATEGORY = "Send category values";
-const on = (extra: object = {}) => ({ ...withModel({ categories: { schema: true, request: true, samples: true, categoryValues: true }, ...extra }), includeSamples: true });
+const QUALITY = "Send row counts and data checks";
+const on = (extra: object = {}) => ({ ...withModel({ categories: { schema: true, request: true, samples: true, categoryValues: true, qualitySignals: true }, ...extra }), includeSamples: true });
 const REMOTE = { location: "remote", target: "api.example.test", allowRemote: true };
 
 describe("the privacy switches apply at once", () => {
@@ -90,7 +92,7 @@ describe("the privacy switches apply at once", () => {
     expect(await screen.findByText("Settings saved.")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe("Settings saved.");
     await waitFor(() => expect(api.callsTo("PUT", P)).toHaveLength(1));
-    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: true, redactColumns: ["email"], categoryValues: true });
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: true, redactColumns: ["email"], categoryValues: true, qualitySignals: true });
     expect(sw(SAMPLES).checked).toBe(true);
     expect(screen.getByText("Sample values: sent")).toBeTruthy();
     expect(document.activeElement).toBe(sw(SAMPLES));
@@ -98,13 +100,37 @@ describe("the privacy switches apply at once", () => {
 
   it("turns category values off, and the line follows", async () => {
     const api = setup();
-    api.on("PUT", P, { body: { ...withModel({ categories: { schema: true, request: true, samples: false, categoryValues: false } }), categoryValues: false } });
+    api.on("PUT", P, { body: { ...withModel({ categories: { schema: true, request: true, samples: false, categoryValues: false, qualitySignals: true } }), categoryValues: false } });
     const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
     await user.click(await screen.findByRole("switch", { name: CATEGORY }));
     expect(await screen.findByText("Settings saved.")).toBeTruthy();
-    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: false });
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: false, qualitySignals: true });
     expect(sw(CATEGORY).checked).toBe(false);
     expect(screen.getByText("Category values: not sent")).toBeTruthy();
+  });
+
+  it("turns row counts and data checks off at once, and the line follows", async () => {
+    const api = setup();
+    api.on("PUT", P, { body: { ...withModel({ categories: { schema: true, request: true, samples: false, categoryValues: true, qualitySignals: false } }), qualitySignals: false } });
+    const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
+    expect(await screen.findByText("Row counts and data checks: sent")).toBeTruthy();
+    expect(screen.getAllByText(/^How many rows each table has, whether an id column repeats/).length).toBeGreaterThan(0);
+    await user.click(screen.getByRole("switch", { name: QUALITY }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(await screen.findByText("Settings saved.")).toBeTruthy();
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: true, qualitySignals: false });
+    expect(sw(QUALITY).checked).toBe(false);
+    expect(screen.getByText("Row counts and data checks: not sent")).toBeTruthy();
+  });
+
+  it("every PUT carries qualitySignals, also Save hidden columns", async () => {
+    const api = setup({ ...SET, qualitySignals: false, redactColumns: ["a"] });
+    api.on("PUT", P, { body: { ...SET, qualitySignals: false, redactColumns: ["a", "b"] } });
+    const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
+    expect(await screen.findByText("Row counts and data checks: sent")).toBeTruthy(); // the line follows model.categories, not the switch
+    await user.type(await screen.findByLabelText("Columns to hide"), "{Enter}b");
+    await user.click(screen.getByRole("button", { name: "Save hidden columns" }));
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, redactColumns: ["a", "b"], categoryValues: true, qualitySignals: false });
   });
 
   it("does not send the text typed in Columns to hide", async () => {
@@ -166,7 +192,7 @@ describe("hidden columns have a form of their own", () => {
     await user.type(await screen.findByLabelText("Columns to hide"), "email{Enter}leads.name{Enter}");
     await user.click(screen.getByRole("button", { name: "Save hidden columns" }));
     expect(await screen.findByText("Settings saved.")).toBeTruthy();
-    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: true, redactColumns: ["email", "leads.name"], categoryValues: true });
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: true, redactColumns: ["email", "leads.name"], categoryValues: true, qualitySignals: true });
   });
 
   it("validates: the message, focus on the field and no call", async () => {
@@ -201,7 +227,7 @@ describe("turning a switch on with a remote model asks first", () => {
     await user.click(await screen.findByRole("switch", { name: SAMPLES }));
     expect(await screen.findByText("Settings saved.")).toBeTruthy();
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: true });
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: true, qualitySignals: true });
   });
 
   it("on with a local model applies at once, with no dialog", async () => {
@@ -235,7 +261,7 @@ describe("turning a switch on with a remote model asks first", () => {
     expect(sw(SAMPLES).checked).toBe(true);
     expect(await screen.findByText("Settings saved.")).toBeTruthy();
     await waitFor(() => expect(api.callsTo("PUT", P)).toHaveLength(1));
-    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: true, redactColumns: [], categoryValues: true });
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: true, redactColumns: [], categoryValues: true, qualitySignals: true });
     expect(document.activeElement).toBe(sw(SAMPLES));
   });
 
@@ -278,7 +304,20 @@ describe("turning a switch on with a remote model asks first", () => {
     expect(within(dialog).getByText("Category values will be sent to api.example.test.")).toBeTruthy();
     await user.click(within(dialog).getByRole("button", { name: "Turn on" }));
     await waitFor(() => expect(api.callsTo("PUT", P)).toHaveLength(1));
-    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: true });
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: true, qualitySignals: true });
+  });
+
+  it("asks before sending row counts and data checks to a remote model", async () => {
+    const api = setup({ ...withModel({ ...REMOTE, categories: { schema: true, request: true, samples: false, categoryValues: true, qualitySignals: false } }), qualitySignals: false });
+    api.on("PUT", P, { body: withModel(REMOTE) });
+    const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
+    await user.click(await screen.findByRole("switch", { name: QUALITY }));
+    const dialog = screen.getByRole("alertdialog", { name: "Send row counts and data checks to api.example.test?" });
+    expect(within(dialog).getByText("Row counts and data checks will be sent to api.example.test.")).toBeTruthy();
+    expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(api.callsTo("PUT", P)).toHaveLength(0);
+    await user.click(within(dialog).getByRole("button", { name: "Turn on" }));
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: true, qualitySignals: true });
   });
 
   it("a failed save after confirming puts the switch back and shows the alert", async () => {
@@ -350,6 +389,7 @@ describe("Data & privacy by role (settings-redact-role)", () => {
       expect(await screen.findByRole("heading", { name: "Where your data goes" })).toBeTruthy();
       expect(screen.getByText("Sample values: not sent")).toBeTruthy();
       expect(screen.getByText("Category values: sent")).toBeTruthy();
+      expect(screen.getByText("Row counts and data checks: sent")).toBeTruthy();
       expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Where your data goes"]);
       expect(screen.queryByText(/Hidden columns/)).toBeNull();
       expect(screen.queryByRole("switch")).toBeNull();
@@ -360,6 +400,6 @@ describe("Data & privacy by role (settings-redact-role)", () => {
   it("an admin still sees the switches and the hidden columns from the answer", async () => {
     renderApp(as("admin", { ...SET, redactColumns: ["email", "leads.name"] }), { hash: "#/settings/data-privacy" });
     expect(((await screen.findByRole("textbox", { name: "Columns to hide" })) as HTMLTextAreaElement).value).toBe("email\nleads.name");
-    expect(screen.getAllByRole("switch")).toHaveLength(2);
+    expect(screen.getAllByRole("switch")).toHaveLength(3);
   });
 });

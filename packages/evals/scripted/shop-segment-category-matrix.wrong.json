@@ -1,0 +1,20 @@
+[
+  {
+    "what": "by segment only",
+    "responses": [
+      "{\"version\":2,\"title\":\"Revenue by segment and category\",\"widgets\":[{\"id\":\"segment-category\",\"component\":\"DataTable\",\"props\":{\"title\":\"Revenue by segment and category\",\"columns\":[{\"field\":\"segment\",\"label\":\"Segment\",\"type\":\"text\",\"priority\":1},{\"field\":\"revenue\",\"label\":\"Revenue\",\"type\":\"currency\",\"priority\":1}]},\"query\":{\"source\":\"shop\",\"table\":\"order_items\",\"joins\":[{\"table\":\"orders\"},{\"table\":\"customers\"},{\"table\":\"products\"},{\"table\":\"categories\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"line_total\",\"alias\":\"revenue\"}],\"dimensions\":[{\"table\":\"customers\",\"field\":\"segment\",\"alias\":\"segment\"}],\"filters\":[],\"orderBy\":[{\"by\":\"revenue\",\"dir\":\"desc\"}],\"limit\":100},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":6},\"confidence\":0.9,\"assumptions\":[\"Revenue is the sum of the order lines, by the segment of the customer of the order and the category of the product.\"]}]}"
+    ]
+  },
+  {
+    "what": "cancelled orders left out, unsaid",
+    "responses": [
+      "{\"version\":2,\"title\":\"Revenue by segment and category\",\"widgets\":[{\"id\":\"segment-category\",\"component\":\"DataTable\",\"props\":{\"title\":\"Revenue by segment and category\",\"columns\":[{\"field\":\"segment\",\"label\":\"Segment\",\"type\":\"text\",\"priority\":1},{\"field\":\"category\",\"label\":\"Category\",\"type\":\"text\",\"priority\":1},{\"field\":\"revenue\",\"label\":\"Revenue\",\"type\":\"currency\",\"priority\":1}]},\"query\":{\"source\":\"shop\",\"table\":\"order_items\",\"joins\":[{\"table\":\"orders\"},{\"table\":\"customers\"},{\"table\":\"products\"},{\"table\":\"categories\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"line_total\",\"alias\":\"revenue\"}],\"dimensions\":[{\"table\":\"customers\",\"field\":\"segment\",\"alias\":\"segment\"},{\"table\":\"categories\",\"field\":\"name\",\"alias\":\"category\"}],\"filters\":[{\"table\":\"orders\",\"field\":\"status\",\"op\":\"neq\",\"value\":\"cancelled\"}],\"orderBy\":[{\"by\":\"revenue\",\"dir\":\"desc\"}],\"limit\":100},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":6},\"confidence\":0.9,\"assumptions\":[\"Revenue is the sum of the order lines, by the segment of the customer of the order and the category of the product.\"]}]}"
+    ]
+  },
+  {
+    "what": "paid and shipped only, unsaid",
+    "responses": [
+      "{\"version\":2,\"title\":\"Revenue by segment and category\",\"widgets\":[{\"id\":\"segment-category\",\"component\":\"DataTable\",\"props\":{\"title\":\"Revenue by segment and category\",\"columns\":[{\"field\":\"segment\",\"label\":\"Segment\",\"type\":\"text\",\"priority\":1},{\"field\":\"category\",\"label\":\"Category\",\"type\":\"text\",\"priority\":1},{\"field\":\"revenue\",\"label\":\"Revenue\",\"type\":\"currency\",\"priority\":1}]},\"query\":{\"source\":\"shop\",\"table\":\"order_items\",\"joins\":[{\"table\":\"orders\"},{\"table\":\"customers\"},{\"table\":\"products\"},{\"table\":\"categories\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"line_total\",\"alias\":\"revenue\"}],\"dimensions\":[{\"table\":\"customers\",\"field\":\"segment\",\"alias\":\"segment\"},{\"table\":\"categories\",\"field\":\"name\",\"alias\":\"category\"}],\"filters\":[{\"table\":\"orders\",\"field\":\"status\",\"op\":\"in\",\"value\":[\"Paid\",\"paid\",\"shipped\"]}],\"orderBy\":[{\"by\":\"revenue\",\"dir\":\"desc\"}],\"limit\":100},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":6},\"confidence\":0.9,\"assumptions\":[\"Revenue is the sum of the order lines, by the segment of the customer of the order and the category of the product.\"]}]}"
+    ]
+  }
+]

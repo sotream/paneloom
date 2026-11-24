@@ -9,5 +9,5 @@
       "@paneloom/model/testing": ["../model/src/testing/index.ts"]
     }
   },
-  "include": ["src", "test", "vitest.config.ts", "vitest.integration.config.ts"]
+  "include": ["src", "test", "vitest.config.ts", "vitest.integration.config.ts", "vitest.aw.config.ts"]
 }

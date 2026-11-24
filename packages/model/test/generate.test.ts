@@ -192,7 +192,7 @@ describe("clarification", () => {
     const p = scripted(json({ clarification: { question: "Which?", options: ["only one"] } }), json(D));
     const r = await run(p);
     const issues = JSON.parse(blockOf(p.calls[1]!.messages[3]!.content, "issues")) as { code: string; path: string }[];
-    expect(issues).toEqual([expect.objectContaining({ code: "invalid_clarification", path: "" })]);
+    expect(issues).toEqual([expect.objectContaining({ code: "invalid_clarification", path: "", message: "The clarification does not have the required shape (it has 1 option; give 2 to 4)." })]);
     expect(r.status).toBe("ok");
   });
   it("no more questions", async () => {
@@ -211,7 +211,7 @@ describe("provider errors, cancel and time limits", () => {
     const r = await run(p);
     expect(failedCode(r)).toBe("provider_unreachable");
     expect(p.calls).toHaveLength(1);
-    expect(r.trace.attempts).toEqual([expect.objectContaining({ n: 1, promptId: "generate@6", outcome: "provider_error", errorCode: "provider_unreachable" })]);
+    expect(r.trace.attempts).toEqual([expect.objectContaining({ n: 1, promptId: "generate@75", outcome: "provider_error", errorCode: "provider_unreachable" })]);
   });
   it("a failure during repair", async () => {
     const r = await run(scripted("nonsense", new ModelError("provider_timeout", "slow")));
@@ -267,10 +267,10 @@ describe("the trace", () => {
     const resp = (text: string): ChatResponse => ({ text, model: "scripted-model", finishReason: "stop", usage });
     let t = 0;
     const r = await run(scripted(resp(json(BAD_COLUMN(D))), resp(json(D))), { now: () => (t += 10) });
-    expect(r.trace).toMatchObject({ flow: "generate", provider: "scripted", model: "scripted-model", promptIds: ["generate@6", "repair@6"], promptTruncated: false });
-    expect(r.trace.attempts[0]).toMatchObject({ n: 1, promptId: "generate@6", outcome: "invalid", finishReason: "stop", usage });
+    expect(r.trace).toMatchObject({ flow: "generate", provider: "scripted", model: "scripted-model", promptIds: ["generate@75", "repair@75"], promptTruncated: false });
+    expect(r.trace.attempts[0]).toMatchObject({ n: 1, promptId: "generate@75", outcome: "invalid", finishReason: "stop", usage });
     expect(typeof r.trace.attempts[0]!.issueCount).toBe("number");
-    expect(r.trace.attempts[1]).toMatchObject({ n: 2, promptId: "repair@6", outcome: "valid" });
+    expect(r.trace.attempts[1]).toMatchObject({ n: 2, promptId: "repair@75", outcome: "valid" });
     expect(r.trace.totalMs).toBeGreaterThanOrEqual(0);
   });
   it("a deterministic clock", async () => {
@@ -320,7 +320,7 @@ describe("events", () => {
     const { events, onEvent } = record();
     await run(scripted(json(BAD_COLUMN(D)), json(D)), { onEvent });
     expect(events.map((e) => (e.type === "attempt_started" ? `started ${e.n} ${e.promptId}` : e.type === "attempt_finished" ? `finished ${e.n} ${e.outcome}` : e.type === "widget" ? `widget ${e.index} ${e.status}` : e.type === "done" ? `done ${e.status}` : e.type))).toEqual([
-      "started 1 generate@6", "finished 1 invalid", "started 2 repair@6", "finished 2 valid", "widget 0 ok", "widget 1 ok", "widget 2 ok", "widget 3 ok", "done ok",
+      "started 1 generate@75", "finished 1 invalid", "started 2 repair@75", "finished 2 valid", "widget 0 ok", "widget 1 ok", "widget 2 ok", "widget 3 ok", "done ok",
     ]);
   });
   it("partial and failed", async () => {
@@ -349,10 +349,13 @@ describe("output is never executed", () => {
   it("validation uses the full schema", async () => {
     const tables = Array.from({ length: 80 }, (_, i) => ({ name: `filler_${i}`, columns: Array.from({ length: 40 }, (_, c) => ({ name: `column_number_${c}`, type: "text" as const })) }));
     const schema: SchemaInput = { tables: [...tables, ...SCHEMA.tables] };
-    const p = scripted(json(D));
+    // the schema does not fit, so the first answer is the table selection (table-selection)
+    const p = scripted(json({ tables: ["leads"] }), json(D));
     const r = await generateDashboard({ request: REQUEST, schema, source: SOURCE, provider: p });
     expect(r.status).toBe("ok");
-    expect(r.trace.promptTruncated).toBe(true);
+    expect(r.trace.promptIds[0]).toBe("select@3");
+    // the step-2 prompt holds a cut schema (tables left out), so the validator still saw the full one
+    expect(r.selection?.tables.length).toBeLessThan(tables.length);
   });
 });
 

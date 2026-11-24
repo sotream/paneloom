@@ -1,0 +1,118 @@
+{
+  "reportVersion": 1,
+  "provider": "anthropic",
+  "model": "claude-sonnet-5-5",
+  "mode": "execute",
+  "deterministic": false,
+  "summary": {
+    "total": 1,
+    "passed": 0,
+    "failed": 1,
+    "errored": 0,
+    "skippedChecks": 0,
+    "runs": 5,
+    "passedRuns": 3,
+    "passRate": 0.6,
+    "byDataset": {
+      "crm": {
+        "total": 0,
+        "passed": 0
+      },
+      "infra": {
+        "total": 0,
+        "passed": 0
+      },
+      "helpdesk": {
+        "total": 0,
+        "passed": 0
+      },
+      "shop": {
+        "total": 0,
+        "passed": 0
+      },
+      "adventureworks": {
+        "total": 1,
+        "passed": 0
+      }
+    },
+    "byTier": {
+      "simple": {
+        "total": 0,
+        "passed": 0
+      },
+      "medium": {
+        "total": 0,
+        "passed": 0
+      },
+      "heavy": {
+        "total": 0,
+        "passed": 0
+      },
+      "real": {
+        "total": 1,
+        "passed": 0,
+        "maxCatalogChars": 15102,
+        "maxCatalogTokensEst": 5034,
+        "medianSelectionMs": 802.1891670000005
+      }
+    },
+    "byCategory": {
+      "ambiguous": {
+        "total": 1,
+        "passed": 0,
+        "runs": 5,
+        "passedRuns": 3
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "aw-orders-by-status-ambiguous",
+      "dataset": "adventureworks",
+      "category": "ambiguous",
+      "outcome": "failed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "any_of",
+          "status": "failed",
+          "detail": "no alternative holds (status: the status is ok, expected clarification; assumptions_include: no assumption matches sales ?order; uses_column: no query uses the column purchaseorderheader.status)"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 3,
+      "issueCodes": {
+        "check:any_of": 2
+      },
+      "tokens": {
+        "input": 45060,
+        "output": 1539,
+        "cacheRead": 20160
+      },
+      "durationMs": 16708.237291999998,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 5,
+          "filter": 0,
+          "order": 0,
+          "clarification": 0
+        },
+        "catalogChars": 15102,
+        "catalogTokensEst": 5034,
+        "step2Chars": 22461,
+        "selectionTokens": 30735,
+        "medianSelectionMs": 802.1891670000005,
+        "maxSelectionMs": 968.6316669999997
+      }
+    }
+  ],
+  "repeat": 5,
+  "promptVersions": [
+    "generate@26",
+    "select@2"
+  ],
+  "categoryValues": true,
+  "qualitySignals": true
+}

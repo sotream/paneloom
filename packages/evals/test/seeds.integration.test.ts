@@ -1,11 +1,12 @@
 import pg from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createPostgresAdapter, toSourceSchema } from "@paneloom/data";
-import { dropSeed, helpdeskSamples, loadSeed, seedCategoryValues, seedDistinct, seedSchemas } from "../src/index.js";
+import { dropSeed, helpdeskSamples, loadSeed, seedCategoryValues, seedDistinct, seedSchemas, seedSignals } from "../src/index.js";
 import { DB, adminUrl, writerUrl } from "./env.js";
 
 const admin = new pg.Client({ connectionString: adminUrl(DB) });
 const q = async (sql: string, params: unknown[] = []) => (await admin.query(sql, params)).rows as Record<string, unknown>[];
+const loadMs: Record<string, number> = {};
 const one = async (sql: string) => Object.values((await q(sql))[0]!)[0];
 
 beforeAll(async () => {
@@ -14,6 +15,12 @@ beforeAll(async () => {
   await loadSeed(writerUrl(), "infra");
   await loadSeed(writerUrl(), "helpdesk");
   await loadSeed(writerUrl(), "shop");
+  for (const ds of ["erp", "enterprise"] as const) {
+    const t0 = performance.now();
+    await loadSeed(writerUrl(), ds);
+    loadMs[ds] = Math.round(performance.now() - t0);
+  }
+  console.log(`generated seed load time (ms): ${JSON.stringify(loadMs)}`);
 });
 afterAll(async () => {
   await admin.end();
@@ -157,6 +164,26 @@ describe("static schemas match the database", () => {
       }
     }
   });
+  it("the data checks of the seeds are what introspection returns", async () => {
+    const adapter = createPostgresAdapter();
+    for (const ds of ["crm", "infra", "helpdesk", "shop"] as const) {
+      const conn = await adapter.connect({ url: writerUrl(), schema: `eval_${ds}` });
+      const real = await adapter.introspect(conn, { signals: true });
+      await conn.close();
+      const rows: Record<string, number> = {};
+      const columns: Record<string, Record<string, unknown>> = {};
+      for (const t of real.tables) {
+        expect(t.rowsMore, `${ds}.${t.name}`).toBeUndefined();
+        if (t.rows !== undefined) rows[t.name] = t.rows;
+        for (const c of t.columns) {
+          const f = Object.fromEntries(Object.entries({ unique: c.unique, duplicates: c.duplicates, hasNegative: c.hasNegative, hasZero: c.hasZero }).filter(([, v]) => v !== undefined));
+          if (Object.keys(f).length > 0) columns[ds === "shop" ? `${t.name}.${c.name}` : c.name] = f;
+        }
+      }
+      expect(rows, ds).toEqual(seedSignals[ds].rows);
+      expect(columns, ds).toEqual(seedSignals[ds].columns);
+    }
+  });
   it("introspection", async () => {
     const adapter = createPostgresAdapter();
     for (const ds of ["crm", "infra", "helpdesk"] as const) {
@@ -257,9 +284,66 @@ describe("loadSeed and dropSeed", () => {
     expect(e).toMatchObject({ code: "connection_failed" });
     expect((e as Error).message + JSON.stringify(e)).not.toMatch(/pw-canary-5|127\.0\.0\.1/);
   });
+  it("adventureworks is only checked: without the loader it is seed_not_loaded, and nothing is created", async () => {
+    await expect(loadSeed(writerUrl(), "adventureworks")).rejects.toMatchObject({ code: "seed_not_loaded", message: expect.stringContaining("scripts/adventureworks.mjs") });
+    expect(await one("SELECT count(*)::int FROM pg_namespace WHERE nspname = 'eval_adventureworks'")).toBe(0);
+  });
   it("dropSeed of a missing schema is fine", async () => {
     await dropSeed(writerUrl(), "infra");
     await dropSeed(writerUrl(), "infra");
     await loadSeed(writerUrl(), "infra");
+  });
+});
+
+describe("the generated seeds match their static data", () => {
+  for (const ds of ["erp", "enterprise"] as const) {
+    it(`${ds}: loads in under 30 s`, () => {
+      expect(loadMs[ds]!).toBeLessThan(30_000);
+    });
+    it(`${ds}: names, kind (views included), types, nullability, relations, values, distinct counts and data checks`, async () => {
+      const adapter = createPostgresAdapter();
+      const conn = await adapter.connect({ url: writerUrl(), schema: `eval_${ds}` });
+      const real = await adapter.introspect(conn, { relations: true, values: true, distinct: true, signals: true });
+      await conn.close();
+      const want = seedSchemas[ds];
+      const shape = (t: { name: string; kind?: string; columns: { name: string; type: string; nativeType?: string; nullable?: boolean; redacted?: boolean }[] }) => ({
+        name: t.name, kind: t.kind, columns: t.columns.map((c) => ({ name: c.name, type: c.type, nativeType: c.nativeType, nullable: c.nullable, redacted: c.redacted === true })),
+      });
+      expect(real.truncated).toBe(false);
+      expect(real.tables.map(shape)).toEqual(want.tables.map(shape));
+      const rel = (r: { name: string; from: string; to: string }) => ({ name: r.name, from: r.from, to: r.to });
+      expect((real.relations ?? []).map(rel)).toEqual((want.relations ?? []).map(rel));
+      const values = Object.fromEntries(real.tables.flatMap((t) => t.columns.filter((c) => c.values).map((c) => [`${t.name}.${c.name}`, [...c.values!].sort()])));
+      expect(values).toEqual(seedCategoryValues[ds]);
+      // the introspection counts the first 40 columns only; every column it reports is in the table, and every column of the table is reported or beyond them
+      const all = real.tables.flatMap((t) => t.columns.map((c) => ({ name: `${t.name}.${c.name}`, distinct: c.distinct })));
+      const found = Object.fromEntries(all.filter((c) => (c.distinct ?? 0) > 20).map((c) => [c.name, c.distinct!]));
+      const beyond = new Set(all.slice(40).map((c) => c.name));
+      expect(Object.keys(found).filter((k) => !(k in seedDistinct[ds]))).toEqual([]);
+      expect(Object.keys(seedDistinct[ds]).filter((k) => !(k in found) && !beyond.has(k))).toEqual([]);
+      for (const [name, got] of Object.entries(found)) {
+        const w = seedDistinct[ds][name]!;
+        if (w > 50) expect(got, name).toBeGreaterThan(50);
+        else expect(Math.abs(got - w), name).toBeLessThanOrEqual(3);
+      }
+      const rows: Record<string, number> = {};
+      const columns: Record<string, Record<string, unknown>> = {};
+      for (const t of real.tables) {
+        expect(t.rowsMore, t.name).toBeUndefined();
+        if (t.rows !== undefined) rows[t.name] = t.rows;
+        for (const c of t.columns) {
+          const f = Object.fromEntries(Object.entries({ unique: c.unique, duplicates: c.duplicates, hasNegative: c.hasNegative, hasZero: c.hasZero }).filter(([, v]) => v !== undefined));
+          if (Object.keys(f).length > 0) columns[`${t.name}.${c.name}`] = f;
+        }
+      }
+      expect(rows).toEqual(seedSignals[ds].rows);
+      expect(columns).toEqual(seedSignals[ds].columns);
+    });
+  }
+  it("the views and the target tables hold the rows the cases need", async () => {
+    expect(await one("SELECT count(*)::int FROM eval_enterprise.rpt_account_revenue")).toBe(await one("SELECT count(*)::int FROM eval_enterprise.fin_invoices"));
+    expect(await one("SELECT count(*)::int FROM eval_enterprise.rpt_orders_legacy")).toBe(3);
+    expect(await one("SELECT count(*)::int FROM eval_enterprise.hr_employee_snapshot WHERE overtime_hours IS NOT NULL")).toBe(60);
+    expect(await one("SELECT count(*)::int FROM eval_erp.work_orders WHERE status = 'open'")).toBeGreaterThan(0);
   });
 });

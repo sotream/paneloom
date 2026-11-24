@@ -1,0 +1,118 @@
+{
+  "id": "ent-fallback-timeout",
+  "dataset": "enterprise",
+  "category": "comparison",
+  "title": "Fallback: the selection call times out, the filter finds the shipment tables",
+  "prompt": "Shipments by carrier.",
+  "offlineOnly": true,
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ]
+    },
+    {
+      "type": "uses_table",
+      "table": "wh_shipments"
+    },
+    {
+      "type": "uses_join",
+      "table": "wh_carriers"
+    },
+    {
+      "type": "selection_via",
+      "equals": "filter"
+    },
+    {
+      "type": "selection_includes",
+      "tables": [
+        "wh_shipments",
+        "wh_carriers"
+      ]
+    },
+    {
+      "type": "any_of",
+      "of": [
+        [
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "DHL",
+                12
+              ],
+              [
+                "DPD",
+                13
+              ],
+              [
+                "FEDEX",
+                8
+              ],
+              [
+                "GLS",
+                10
+              ],
+              [
+                "TNT",
+                4
+              ],
+              [
+                "UPS",
+                13
+              ]
+            ]
+          }
+        ],
+        [
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "DHL Express",
+                12
+              ],
+              [
+                "DPD",
+                13
+              ],
+              [
+                "FedEx",
+                8
+              ],
+              [
+                "GLS",
+                10
+              ],
+              [
+                "TNT",
+                4
+              ],
+              [
+                "UPS",
+                13
+              ]
+            ]
+          }
+        ]
+      ]
+    }
+  ]
+}

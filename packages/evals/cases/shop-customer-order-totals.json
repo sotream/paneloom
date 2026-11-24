@@ -25,248 +25,630 @@
       "table": "customers"
     },
     {
-      "type": "result_values",
-      "component": "DataTable",
-      "values": [
+      "type": "any_of",
+      "of": [
         [
-          "Customer 56",
-          732.5
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                null,
+                null,
+                150
+              ],
+              [
+                1,
+                "Customer 01",
+                542.5
+              ],
+              [
+                2,
+                "Customer 02",
+                742.5
+              ],
+              [
+                3,
+                "Customer 03",
+                912.5
+              ],
+              [
+                4,
+                "Customer 04",
+                1082.5
+              ],
+              [
+                5,
+                "Customer 05",
+                595
+              ],
+              [
+                6,
+                "Customer 06",
+                720
+              ],
+              [
+                7,
+                "Customer 07",
+                935
+              ],
+              [
+                8,
+                "Customer 08",
+                817.5
+              ],
+              [
+                9,
+                "Customer 09",
+                905
+              ],
+              [
+                10,
+                "Customer 10",
+                787.5
+              ],
+              [
+                11,
+                "Customer 11",
+                610
+              ],
+              [
+                12,
+                "Customer 12",
+                857.5
+              ],
+              [
+                13,
+                "Customer 13",
+                927.5
+              ],
+              [
+                14,
+                "Customer 14",
+                810
+              ],
+              [
+                15,
+                "Customer 15",
+                692.5
+              ],
+              [
+                16,
+                "Customer 16",
+                602.5
+              ],
+              [
+                17,
+                "Customer 17",
+                950
+              ],
+              [
+                18,
+                "Customer 18",
+                832.5
+              ],
+              [
+                19,
+                "Customer 19",
+                732.5
+              ],
+              [
+                20,
+                "Customer 20",
+                902.5
+              ],
+              [
+                21,
+                "Dana Smith",
+                412.5
+              ],
+              [
+                22,
+                "Customer 22",
+                855
+              ],
+              [
+                23,
+                "Customer 23",
+                1042.5
+              ],
+              [
+                24,
+                "Customer 24",
+                637.5
+              ],
+              [
+                25,
+                "Customer 25",
+                707.5
+              ],
+              [
+                26,
+                "Customer 26",
+                692.5
+              ],
+              [
+                27,
+                "Customer 27",
+                1065
+              ],
+              [
+                28,
+                "Customer 28",
+                660
+              ],
+              [
+                29,
+                "Customer 29",
+                730
+              ],
+              [
+                30,
+                "Customer 30",
+                917.5
+              ],
+              [
+                31,
+                "Customer 31",
+                582.5
+              ],
+              [
+                32,
+                "Customer 32",
+                970
+              ],
+              [
+                33,
+                "Customer 33",
+                770
+              ],
+              [
+                34,
+                "Customer 34",
+                652.5
+              ],
+              [
+                35,
+                "Customer 35",
+                822.5
+              ],
+              [
+                36,
+                "Customer 36",
+                760
+              ],
+              [
+                37,
+                "Customer 37",
+                792.5
+              ],
+              [
+                38,
+                "Customer 38",
+                675
+              ],
+              [
+                39,
+                "Customer 39",
+                845
+              ],
+              [
+                40,
+                "Customer 40",
+                1032.5
+              ],
+              [
+                41,
+                "Customer 41",
+                672.5
+              ],
+              [
+                42,
+                "Customer 42",
+                697.5
+              ],
+              [
+                43,
+                "Customer 43",
+                867.5
+              ],
+              [
+                44,
+                "Customer 44",
+                767.5
+              ],
+              [
+                45,
+                "Customer 45",
+                837.5
+              ],
+              [
+                46,
+                "Customer 46",
+                850
+              ],
+              [
+                47,
+                "Customer 47",
+                620
+              ],
+              [
+                48,
+                "Customer 48",
+                790
+              ],
+              [
+                49,
+                "Customer 49",
+                860
+              ],
+              [
+                50,
+                "Customer 50",
+                1030
+              ],
+              [
+                51,
+                "Dana Smith",
+                555
+              ],
+              [
+                52,
+                "Customer 52",
+                812.5
+              ],
+              [
+                53,
+                "Customer 53",
+                882.5
+              ],
+              [
+                54,
+                "Customer 54",
+                782.5
+              ],
+              [
+                55,
+                "Customer 55",
+                952.5
+              ],
+              [
+                56,
+                "Customer 56",
+                732.5
+              ],
+              [
+                57,
+                "Customer 57",
+                617.5
+              ],
+              [
+                58,
+                "Customer 58",
+                805
+              ],
+              [
+                59,
+                "Customer 59",
+                975
+              ],
+              [
+                60,
+                "Customer 60",
+                857.5
+              ]
+            ],
+            "anyColumnOrder": true
+          }
         ],
         [
-          "Customer 36",
-          760
-        ],
-        [
-          "Customer 59",
-          975
-        ],
-        [
-          null,
-          150
-        ],
-        [
-          "Customer 57",
-          617.5
-        ],
-        [
-          "Customer 58",
-          805
-        ],
-        [
-          "Customer 28",
-          660
-        ],
-        [
-          "Customer 25",
-          707.5
-        ],
-        [
-          "Customer 15",
-          692.5
-        ],
-        [
-          "Customer 13",
-          927.5
-        ],
-        [
-          "Customer 40",
-          1032.5
-        ],
-        [
-          "Customer 26",
-          692.5
-        ],
-        [
-          "Customer 24",
-          637.5
-        ],
-        [
-          "Customer 52",
-          812.5
-        ],
-        [
-          "Customer 17",
-          950
-        ],
-        [
-          "Customer 09",
-          905
-        ],
-        [
-          "Customer 04",
-          1082.5
-        ],
-        [
-          "Customer 01",
-          542.5
-        ],
-        [
-          "Customer 53",
-          882.5
-        ],
-        [
-          "Customer 38",
-          675
-        ],
-        [
-          "Customer 49",
-          860
-        ],
-        [
-          "Customer 37",
-          792.5
-        ],
-        [
-          "Customer 29",
-          730
-        ],
-        [
-          "Customer 12",
-          857.5
-        ],
-        [
-          "Customer 05",
-          595
-        ],
-        [
-          "Customer 07",
-          935
-        ],
-        [
-          "Customer 14",
-          810
-        ],
-        [
-          "Customer 18",
-          832.5
-        ],
-        [
-          "Dana Smith",
-          967.5
-        ],
-        [
-          "Customer 11",
-          610
-        ],
-        [
-          "Customer 32",
-          970
-        ],
-        [
-          "Customer 19",
-          732.5
-        ],
-        [
-          "Customer 54",
-          782.5
-        ],
-        [
-          "Customer 31",
-          582.5
-        ],
-        [
-          "Customer 16",
-          602.5
-        ],
-        [
-          "Customer 06",
-          720
-        ],
-        [
-          "Customer 45",
-          837.5
-        ],
-        [
-          "Customer 02",
-          742.5
-        ],
-        [
-          "Customer 48",
-          790
-        ],
-        [
-          "Customer 27",
-          1065
-        ],
-        [
-          "Customer 60",
-          857.5
-        ],
-        [
-          "Customer 43",
-          867.5
-        ],
-        [
-          "Customer 34",
-          652.5
-        ],
-        [
-          "Customer 23",
-          1042.5
-        ],
-        [
-          "Customer 44",
-          767.5
-        ],
-        [
-          "Customer 30",
-          917.5
-        ],
-        [
-          "Customer 39",
-          845
-        ],
-        [
-          "Customer 08",
-          817.5
-        ],
-        [
-          "Customer 47",
-          620
-        ],
-        [
-          "Customer 22",
-          855
-        ],
-        [
-          "Customer 03",
-          912.5
-        ],
-        [
-          "Customer 20",
-          902.5
-        ],
-        [
-          "Customer 50",
-          1030
-        ],
-        [
-          "Customer 10",
-          787.5
-        ],
-        [
-          "Customer 55",
-          952.5
-        ],
-        [
-          "Customer 42",
-          697.5
-        ],
-        [
-          "Customer 33",
-          770
-        ],
-        [
-          "Customer 41",
-          672.5
-        ],
-        [
-          "Customer 35",
-          822.5
-        ],
-        [
-          "Customer 46",
-          850
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                1,
+                "Customer 01",
+                542.5
+              ],
+              [
+                2,
+                "Customer 02",
+                742.5
+              ],
+              [
+                3,
+                "Customer 03",
+                912.5
+              ],
+              [
+                4,
+                "Customer 04",
+                1082.5
+              ],
+              [
+                5,
+                "Customer 05",
+                595
+              ],
+              [
+                6,
+                "Customer 06",
+                720
+              ],
+              [
+                7,
+                "Customer 07",
+                935
+              ],
+              [
+                8,
+                "Customer 08",
+                817.5
+              ],
+              [
+                9,
+                "Customer 09",
+                905
+              ],
+              [
+                10,
+                "Customer 10",
+                787.5
+              ],
+              [
+                11,
+                "Customer 11",
+                610
+              ],
+              [
+                12,
+                "Customer 12",
+                857.5
+              ],
+              [
+                13,
+                "Customer 13",
+                927.5
+              ],
+              [
+                14,
+                "Customer 14",
+                810
+              ],
+              [
+                15,
+                "Customer 15",
+                692.5
+              ],
+              [
+                16,
+                "Customer 16",
+                602.5
+              ],
+              [
+                17,
+                "Customer 17",
+                950
+              ],
+              [
+                18,
+                "Customer 18",
+                832.5
+              ],
+              [
+                19,
+                "Customer 19",
+                732.5
+              ],
+              [
+                20,
+                "Customer 20",
+                902.5
+              ],
+              [
+                21,
+                "Dana Smith",
+                412.5
+              ],
+              [
+                22,
+                "Customer 22",
+                855
+              ],
+              [
+                23,
+                "Customer 23",
+                1042.5
+              ],
+              [
+                24,
+                "Customer 24",
+                637.5
+              ],
+              [
+                25,
+                "Customer 25",
+                707.5
+              ],
+              [
+                26,
+                "Customer 26",
+                692.5
+              ],
+              [
+                27,
+                "Customer 27",
+                1065
+              ],
+              [
+                28,
+                "Customer 28",
+                660
+              ],
+              [
+                29,
+                "Customer 29",
+                730
+              ],
+              [
+                30,
+                "Customer 30",
+                917.5
+              ],
+              [
+                31,
+                "Customer 31",
+                582.5
+              ],
+              [
+                32,
+                "Customer 32",
+                970
+              ],
+              [
+                33,
+                "Customer 33",
+                770
+              ],
+              [
+                34,
+                "Customer 34",
+                652.5
+              ],
+              [
+                35,
+                "Customer 35",
+                822.5
+              ],
+              [
+                36,
+                "Customer 36",
+                760
+              ],
+              [
+                37,
+                "Customer 37",
+                792.5
+              ],
+              [
+                38,
+                "Customer 38",
+                675
+              ],
+              [
+                39,
+                "Customer 39",
+                845
+              ],
+              [
+                40,
+                "Customer 40",
+                1032.5
+              ],
+              [
+                41,
+                "Customer 41",
+                672.5
+              ],
+              [
+                42,
+                "Customer 42",
+                697.5
+              ],
+              [
+                43,
+                "Customer 43",
+                867.5
+              ],
+              [
+                44,
+                "Customer 44",
+                767.5
+              ],
+              [
+                45,
+                "Customer 45",
+                837.5
+              ],
+              [
+                46,
+                "Customer 46",
+                850
+              ],
+              [
+                47,
+                "Customer 47",
+                620
+              ],
+              [
+                48,
+                "Customer 48",
+                790
+              ],
+              [
+                49,
+                "Customer 49",
+                860
+              ],
+              [
+                50,
+                "Customer 50",
+                1030
+              ],
+              [
+                51,
+                "Dana Smith",
+                555
+              ],
+              [
+                52,
+                "Customer 52",
+                812.5
+              ],
+              [
+                53,
+                "Customer 53",
+                882.5
+              ],
+              [
+                54,
+                "Customer 54",
+                782.5
+              ],
+              [
+                55,
+                "Customer 55",
+                952.5
+              ],
+              [
+                56,
+                "Customer 56",
+                732.5
+              ],
+              [
+                57,
+                "Customer 57",
+                617.5
+              ],
+              [
+                58,
+                "Customer 58",
+                805
+              ],
+              [
+                59,
+                "Customer 59",
+                975
+              ],
+              [
+                60,
+                "Customer 60",
+                857.5
+              ]
+            ],
+            "anyColumnOrder": true
+          }
         ]
       ]
     }

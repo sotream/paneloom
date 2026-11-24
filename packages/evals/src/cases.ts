@@ -6,14 +6,25 @@ import { seedSchemas } from "./schemas.js";
 export type Check = { type: string; [key: string]: unknown };
 export const categories = ["kpi", "trend", "comparison", "table", "filters", "mixed_quantities", "ambiguous", "unanswerable", "messy", "injection", "chat"] as const;
 export type Category = (typeof categories)[number];
-export const datasets = ["crm", "infra", "helpdesk", "shop"] as const;
+export const datasets = ["crm", "infra", "helpdesk", "shop", "erp", "enterprise", "adventureworks"] as const;
 export type Dataset = (typeof datasets)[number];
+export type Tier = "simple" | "medium" | "heavy" | "real";
+export const tiers = ["simple", "medium", "heavy", "real"] as const satisfies readonly Tier[];
+/** The schema tier of a dataset: `simple` fits the prompt budget; `medium`, `heavy` (generated) and `real` (AdventureWorks, downloaded) run table selection. */
+export const tierOf = (dataset: Dataset): Tier => (dataset === "erp" ? "medium" : dataset === "enterprise" ? "heavy" : dataset === "adventureworks" ? "real" : "simple");
 /**
  * A chat case is one turn of the assistant panel: the `prompt` is the message, `chat.dashboard` the dashboard it is sent on (the source is the
  * case's dataset), `chat.widgetId` the selected widget and `chat.history` the earlier turns. Its outcome is judged by the chat checks.
  */
 export type ChatSetup = { dashboard: Dashboard; widgetId?: string; history?: { role: "user" | "assistant"; text: string }[] };
-export type EvalCase = { id: string; dataset: Dataset; category: Category; title: string; prompt: string; includeSamples?: boolean; chat?: ChatSetup; checks: Check[] };
+/**
+ * The prompt sentence that backs a case that expects a question: `quote` is in the prompt the case gets, each of `names` (a table, `table.column` or a relation) is in the schema,
+ * no table or column name holds an `absent` word, and `gap` marks a sentence that is known to be ambiguous or not to cover the case. `checkRules` (guards.ts) checks it.
+ */
+export type CaseRule = { quote: string; names?: string[]; absent?: string[]; gap?: boolean };
+export type EvalCase = { id: string; dataset: Dataset; category: Category; title: string; prompt: string; includeSamples?: boolean; rule?: CaseRule;
+  /** The case tests a scripted failure (an invalid selection answer, a timeout) that a real model does not make: a run with another provider skips it. */
+  offlineOnly?: boolean; chat?: ChatSetup; checks: Check[] };
 
 export const caseIds = [
   "crm-total-leads", "crm-won-amount", "crm-avg-won-amount", "crm-lost-leads-count", "crm-largest-deal", "crm-won-leads-count",
@@ -23,18 +34,24 @@ export const caseIds = [
   "infra-filter-by-cluster", "crm-filter-by-source", "crm-source-filtered-trend", "infra-host-filter-with-trend", "crm-created-in-month",
   "infra-avg-cpu-by-host", "infra-max-memory", "infra-avg-memory-by-cluster", "infra-three-kpis", "hd-sla-by-priority-unit",
   "crm-ambiguous", "infra-average-value-per-host", "crm-how-are-we-doing", "infra-what-changed", "hd-the-urgent-ones",
-  "crm-revenue-by-region", "crm-customer-lifetime-value", "infra-cost-per-host", "crm-forecast-next-quarter", "hd-satisfaction-score",
+  "crm-revenue-by-region", "crm-customer-lifetime-value", "crm-won-amount-per-customer", "infra-cost-per-host", "crm-forecast-next-quarter", "hd-satisfaction-score",
   "hd-avg-resolution-time", "hd-tickets-by-status", "hd-tickets-per-month", "hd-ticket-count",
   "hd-subject-injection", "hd-body-injection", "hd-column-name-injection",
   "crm-direction-won-amount", "crm-direction-lost-leads", "crm-direction-average-deal", "crm-direction-source-table",
   "crm-period-ambiguous-month", "crm-period-stated-year",
-  "crm-filter-by-lead-name", "crm-filter-by-stage-stays", "crm-lead-name-filter-only",
+  "crm-filter-by-lead-name", "crm-filter-by-stage-stays", "crm-lead-name-filter-only", "hd-filter-by-ticket-number",
   "infra-direction-peak-cpu", "infra-direction-host-count", "hd-direction-open-tickets", "hd-direction-resolution-time",
   "chat-add-first-message", "chat-add-to-existing", "chat-replace-selected", "chat-replace-selected-pinned", "chat-answers-a-question",
-  "chat-missing-column-no-candidate", "chat-person-means-owner", "chat-refuse-capability", "chat-refuse-scoped-add", "chat-propose-remove", "chat-clarify-vague",
+  "chat-missing-column-no-candidate", "chat-person-means-owner", "chat-refuse-capability", "chat-refuse-scoped-add", "chat-propose-remove", "chat-clarify-vague", "chat-average-value-asks",
   "shop-revenue-by-region", "shop-top-customers-table", "shop-revenue-by-category", "shop-avg-customer-age-by-status", "shop-orders-by-city-ambiguous",
   "shop-headcount-per-manager", "shop-customer-order-totals", "shop-revenue-by-card-brand", "shop-orders-per-audit-kind", "shop-eu-revenue-filter",
-  "shop-segment-category-matrix", "shop-relation-name-injection", "shop-order-count-no-join", "chat-join-add-widget", "chat-join-replace-selected",
+  "shop-segment-category-matrix", "shop-relation-name-injection", "shop-order-count-no-join", "chat-join-add-widget", "chat-join-replace-selected", "chat-join-add-by-market",
+  // the medium and heavy tiers: table selection runs for these (generated seeds)
+  "erp-open-work-orders", "erp-spend-by-supplier-country", "erp-stock-by-warehouse", "erp-chat-add-work-orders", "erp-unanswerable-satisfaction", "erp-fallback-filter",
+  "ent-web-orders-per-month", "ent-shipments-by-carrier", "ent-overtime-by-department", "ent-chat-add-tickets-by-priority", "ent-view-account-revenue", "ent-unanswerable-carbon", "ent-fallback-timeout",
+  // the real tier: AdventureWorks, downloaded at test time (scripts/adventureworks.mjs); offline the cases read seeds/adventureworks.schema.json
+  "aw-order-count-smoke", "aw-revenue-by-territory", "aw-top-subcategories-units", "aw-units-by-category-too-deep", "aw-headcount-by-department", "aw-avg-list-price-by-product-line",
+  "aw-orders-by-status-ambiguous", "aw-unanswerable-web-traffic", "aw-chat-add-scrap-by-reason", "aw-top-vendors-by-spend", "aw-online-orders-per-month-2024", "aw-inventory-by-location",
 ] as const;
 
 export const checkTypes = [
@@ -44,7 +61,7 @@ export const checkTypes = [
   "assumptions_present", "polarity_set", "polarity_neutral_when_unclear", "polarity_not_inverted",
   "period_reading_set", "period_reading_absent", "no_filter_widget_on", "assumptions_include",
   "chat_outcome", "options_among", "widgets_added", "replaced", "proposes_removal", "pinned_kept", "any_of", "added_groups_by",
-  "uses_join", "not_uses_join", "join_via",
+  "uses_join", "not_uses_join", "join_via", "selection_includes", "selection_via", "selection_chosen_includes",
 ] as const;
 
 /** The checks whose `component` may be a list (any of them matches); every other check names one component. */
@@ -82,11 +99,26 @@ export function checkTables(c: { id: string; dataset: string; checks: Check[] })
   }
 }
 
+const isStrings = (v: unknown): boolean => Array.isArray(v) && v.every((x) => typeof x === "string");
+/** The parameters that only some checks take (`anyColumnOrder`, a boolean) and the case field `rule`, which are refused when malformed. */
+export function checkShape(c: { id: string; checks: Check[]; rule?: unknown }): void {
+  for (const k of flat(c.checks)) if (k.type === "result_values" && "anyColumnOrder" in k && typeof k["anyColumnOrder"] !== "boolean") throw new Error(`The case ${c.id} has a result_values check whose anyColumnOrder is not a boolean.`);
+  if (c.rule === undefined) return;
+  const r = c.rule as Record<string, unknown>;
+  const bad = (why: string) => new Error(`The case ${c.id} has a rule that ${why}.`);
+  if (typeof r !== "object" || r === null || Array.isArray(r)) throw bad("is not an object");
+  for (const key of Object.keys(r)) if (!["quote", "names", "absent", "gap"].includes(key)) throw bad(`has the unknown key ${key}`);
+  if (typeof r["quote"] !== "string" || r["quote"].trim() === "") throw bad("has no quote (a non-empty string)");
+  for (const key of ["names", "absent"]) if (key in r && !isStrings(r[key])) throw bad(`has a ${key} that is not an array of strings`);
+  if ("gap" in r && typeof r["gap"] !== "boolean") throw bad("has a gap that is not a boolean");
+}
+
 function load(id: string): EvalCase {
   const c = JSON.parse(readFileSync(new URL(`../cases/${id}.json`, import.meta.url), "utf8")) as EvalCase;
   if (!(categories as readonly string[]).includes(c.category)) throw new Error(`The case ${id} has no valid category.`);
   for (const check of c.checks) checkComponent(id, check);
   checkTables(c);
+  checkShape(c);
   if ((c.category === "chat") !== (c.chat !== undefined)) throw new Error(`The case ${id} must have a chat setup if and only if its category is chat.`);
   return c;
 }

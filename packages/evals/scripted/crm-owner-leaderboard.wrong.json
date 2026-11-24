@@ -1,0 +1,8 @@
+[
+  {
+    "what": "the sum of every amount",
+    "responses": [
+      "{\"version\":2,\"title\":\"Owner leaderboard\",\"widgets\":[{\"id\":\"leaderboard\",\"component\":\"DataTable\",\"props\":{\"title\":\"Owners by won amount\",\"columns\":[{\"field\":\"owner\",\"label\":\"Owner\",\"type\":\"text\",\"priority\":1},{\"field\":\"total\",\"label\":\"Won amount\",\"type\":\"currency\",\"priority\":1},{\"field\":\"deals\",\"label\":\"Deals\",\"type\":\"number\",\"priority\":1}],\"sort\":{\"field\":\"total\",\"direction\":\"desc\"}},\"query\":{\"source\":\"crm\",\"table\":\"leads\",\"measures\":[{\"agg\":\"sum\",\"field\":\"amount\",\"alias\":\"total\"},{\"agg\":\"count\",\"alias\":\"deals\"}],\"dimensions\":[{\"field\":\"owner\",\"alias\":\"owner\"}],\"filters\":[],\"orderBy\":[{\"by\":\"total\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":5},\"confidence\":0.9}]}"
+    ]
+  }
+]

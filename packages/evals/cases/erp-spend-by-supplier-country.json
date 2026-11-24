@@ -1,0 +1,254 @@
+{
+  "id": "erp-spend-by-supplier-country",
+  "dataset": "erp",
+  "category": "comparison",
+  "title": "Join: purchase spend by supplier country, three tables found by the selection",
+  "prompt": "Purchase spend by supplier country.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ]
+    },
+    {
+      "type": "any_of",
+      "of": [
+        [
+          {
+            "type": "uses_table",
+            "table": "purchase_order_lines"
+          },
+          {
+            "type": "uses_join",
+            "table": "purchase_orders"
+          },
+          {
+            "type": "uses_join",
+            "table": "suppliers"
+          },
+          {
+            "type": "selection_includes",
+            "tables": [
+              "purchase_order_lines",
+              "purchase_orders",
+              "suppliers"
+            ]
+          },
+          {
+            "type": "selection_chosen_includes",
+            "tables": [
+              "purchase_order_lines"
+            ]
+          },
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "Germany",
+                12813.36
+              ],
+              [
+                "Italy",
+                61128.39
+              ],
+              [
+                "Poland",
+                45060.77
+              ],
+              [
+                "Portugal",
+                115599.5
+              ],
+              [
+                "Spain",
+                23368.82
+              ]
+            ]
+          }
+        ],
+        [
+          {
+            "type": "uses_table",
+            "table": "purchase_order_lines"
+          },
+          {
+            "type": "uses_join",
+            "table": "purchase_orders"
+          },
+          {
+            "type": "uses_join",
+            "table": "suppliers"
+          },
+          {
+            "type": "selection_includes",
+            "tables": [
+              "purchase_order_lines",
+              "purchase_orders",
+              "suppliers"
+            ]
+          },
+          {
+            "type": "selection_chosen_includes",
+            "tables": [
+              "purchase_order_lines"
+            ]
+          },
+          {
+            "type": "assumptions_include",
+            "pattern": "draft"
+          },
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "Germany",
+                12813.36
+              ],
+              [
+                "Italy",
+                40870.02
+              ],
+              [
+                "Poland",
+                38073.04
+              ],
+              [
+                "Portugal",
+                83229.19
+              ],
+              [
+                "Spain",
+                23368.82
+              ]
+            ]
+          }
+        ],
+        [
+          {
+            "type": "uses_table",
+            "table": "purchase_orders"
+          },
+          {
+            "type": "uses_join",
+            "table": "suppliers"
+          },
+          {
+            "type": "selection_includes",
+            "tables": [
+              "purchase_orders",
+              "suppliers"
+            ]
+          },
+          {
+            "type": "selection_chosen_includes",
+            "tables": [
+              "purchase_orders"
+            ]
+          },
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "Germany",
+                12813.36
+              ],
+              [
+                "Italy",
+                61128.39
+              ],
+              [
+                "Poland",
+                45060.77
+              ],
+              [
+                "Portugal",
+                115599.5
+              ],
+              [
+                "Spain",
+                23368.82
+              ]
+            ]
+          }
+        ],
+        [
+          {
+            "type": "uses_table",
+            "table": "purchase_orders"
+          },
+          {
+            "type": "uses_join",
+            "table": "suppliers"
+          },
+          {
+            "type": "selection_includes",
+            "tables": [
+              "purchase_orders",
+              "suppliers"
+            ]
+          },
+          {
+            "type": "selection_chosen_includes",
+            "tables": [
+              "purchase_orders"
+            ]
+          },
+          {
+            "type": "assumptions_include",
+            "pattern": "draft"
+          },
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "Germany",
+                12813.36
+              ],
+              [
+                "Italy",
+                40870.02
+              ],
+              [
+                "Poland",
+                38073.04
+              ],
+              [
+                "Portugal",
+                83229.19
+              ],
+              [
+                "Spain",
+                23368.82
+              ]
+            ]
+          }
+        ]
+      ]
+    }
+  ]
+}

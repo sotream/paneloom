@@ -2,12 +2,12 @@ import {
   componentNames, validateDashboard, type Dashboard, type ValidationIssue,
 } from "@paneloom/catalog";
 import { ModelError } from "./errors.js";
-import { checkProvider, emptyTrace, makeEmit, normalizeOptions, runEngine, type FlowOptions } from "./flow.js";
+import { afterSelection, checkProvider, emptyTrace, fitStepTwo, makeEmit, normalizeOptions, runEngine, runSelection, settleSelection, withSelection, type FlowOptions, type SelectionRun } from "./flow.js";
 import { buildPrompt, type BuiltPrompt } from "./prompt.js";
 import { nullsOut } from "./nulls.js";
 import { stripPinned } from "./pinned.js";
 import { sourceSchemaOf } from "./source-schema.js";
-import type { Capabilities, GenerationEvent, GenerationResult, ModelProvider, SchemaInput, Trace, WidgetOutcome } from "./types.js";
+import type { Capabilities, GenerationEvent, GenerationResult, ModelProvider, SchemaInput, Selection, Trace, TraceSelection, WidgetOutcome } from "./types.js";
 
 export type GenerateInput = {
   request: string;
@@ -77,18 +77,27 @@ function judge(
   return { status: "partial", dashboard, widgets };
 }
 
-async function generateOnce(input: GenerateInput): Promise<GenerationResult> {
+/** The selection of one `generateDashboard` call: made by the first attempt, reused by the others (table-selection, "One selection per call"). */
+type Shared = { run?: Extract<SelectionRun, { type: "schema" }>; selection?: Selection; trace?: TraceSelection };
+
+async function generateOnce(input: GenerateInput, shared: Shared = {}): Promise<GenerationResult> {
   if (typeof input !== "object" || input === null) throw new ModelError("invalid_input", "The input must be an object.");
   const provider = checkProvider(input.provider);
   const opts = normalizeOptions(input.options);
-  const common = {
-    schema: input.schema, source: input.source, includeSamples: opts.includeSamples, priorClarifications: opts.priorClarifications,
+  const commonFor = (schemaIn: SchemaInput) => ({
+    schema: schemaIn, source: input.source, includeSamples: opts.includeSamples, priorClarifications: opts.priorClarifications,
     ...(opts.capabilities ? { capabilities: opts.capabilities } : {}),
-  };
+  });
   const emit = makeEmit(opts);
+  let selection: Selection | undefined = shared.selection;
+  const done = (r: GenerationResult): GenerationResult => {
+    if ("widgets" in r) for (const w of r.widgets) emit({ type: "widget", index: w.index, status: w.status });
+    emit({ type: "done", status: r.status });
+    return selection ? ({ ...r, selection } as GenerationResult) : r;
+  };
   let first: BuiltPrompt;
   try {
-    first = buildPrompt({ kind: "generate", request: input.request, ...common });
+    first = buildPrompt({ kind: "generate", request: input.request, ...commonFor(input.schema) });
   } catch (err) {
     if (err instanceof ModelError && err.code === "prompt_too_large") {
       emit({ type: "done", status: "failed" });
@@ -96,19 +105,56 @@ async function generateOnce(input: GenerateInput): Promise<GenerationResult> {
     }
     throw err;
   }
-  const done = (r: GenerationResult): GenerationResult => {
-    if ("widgets" in r) for (const w of r.widgets) emit({ type: "widget", index: w.index, status: w.status });
-    emit({ type: "done", status: r.status });
-    return r;
-  };
   const failed = (code: string, message: string, trace: Trace): GenerationResult => done({ status: "failed", error: { code, message }, trace });
   if (provider.egress.location === "remote" && !opts.allowRemote)
     return failed("remote_not_allowed", "This provider is remote; set allowRemote to use it.", emptyTrace("generate", provider));
 
+  // the full schema did not fit: choose the tables once, then build every prompt of the call on them
+  let madeHere = false;
+  let schemaIn = input.schema;
+  if (shared.run === undefined && first.stats.tablesOmitted > 0) {
+    const run = await runSelection(provider, opts, { request: input.request, schema: input.schema, source: input.source, pinned: [] });
+    if (run.type !== "schema") {
+      selection = run.selection;
+      const trace = withSelection(emptyTrace("generate", provider), run);
+      if (run.type === "clarification") {
+        emit({ type: "clarification", clarification: run.clarification });
+        return done({ status: "clarification", clarification: run.clarification, trace });
+      }
+      return failed(run.error.code, run.error.message, trace);
+    }
+    shared.run = run;
+    madeHere = true;
+  }
+  const ran = shared.run;
+  let selTrace: TraceSelection | undefined = shared.trace;
+  if (ran) {
+    try {
+      ({ schema: schemaIn, prompt: first } = fitStepTwo(ran, input.request, (s) => buildPrompt({ kind: "generate", request: input.request, ...commonFor(s) })));
+    } catch (err) {
+      if (err instanceof ModelError && err.code === "prompt_too_large") {
+        selection = { ...ran.selection, tables: [] };
+        return failed(err.code, err.message, madeHere ? withSelection(emptyTrace("generate", provider), { ...ran, trace: { ...ran.trace, sent: 0 } }) : emptyTrace("generate", provider));
+      }
+      throw err;
+    }
+    if (shared.selection === undefined) {
+      const settled = settleSelection(ran, first.stats.tablesIncluded);
+      shared.selection = settled.selection;
+      shared.trace = settled.trace;
+    }
+    selection = shared.selection;
+    selTrace = shared.trace;
+  }
+
   const schema = sourceSchemaOf(input.schema, input.source);
-  const { ended, trace } = await runEngine({
-    flow: "generate", provider, opts, first, emit,
-    repair: (previousOutput, issues) => buildPrompt({ kind: "repair", request: input.request, ...common, previousOutput, issues }),
+  const engine = await runEngine({
+    flow: "generate", provider, opts: madeHere && ran ? afterSelection(opts, ran) : opts, first, emit,
+    repair: (previousOutput, issues) => {
+      // a repair has less room (the previous answer): it is fitted on the selection's schema again, so it leaves out no chosen table either
+      const build = (s: SchemaInput) => buildPrompt({ kind: "repair", request: input.request, ...commonFor(s), previousOutput, issues });
+      return ran ? fitStepTwo(ran, input.request, build).prompt : build(schemaIn);
+    },
     evaluate: (value) => {
       // only people pin fields; strip in place so the per-widget judgement after a failed repair sees the same widgets
       if (Array.isArray(value["widgets"])) value["widgets"] = value["widgets"].map((w) => nullsOut(stripPinned(w)));
@@ -119,6 +165,8 @@ async function generateOnce(input: GenerateInput): Promise<GenerationResult> {
       return { issues: [], success: v.value };
     },
   });
+  const ended = engine.ended;
+  const trace = madeHere && ran && selTrace ? withSelection(engine.trace, { ...ran, trace: selTrace }) : engine.trace;
 
   switch (ended.type) {
     case "success":
@@ -153,7 +201,8 @@ function mergeTraces(traces: Trace[], chosen: Trace): Trace {
   const numbered = attempts.map((a, i) => ({ ...a, n: i + 1 }));
   const promptIds = [...new Set(traces.flatMap((t) => t.promptIds))];
   const model = [...traces].reverse().find((t) => t.model !== "unknown")?.model ?? chosen.model;
-  return { ...chosen, model, promptIds, attempts: numbered, totalMs: traces.reduce((sum, t) => sum + t.totalMs, 0), promptTruncated: traces.some((t) => t.promptTruncated) };
+  const selection = traces.find((t) => t.selection)?.selection;
+  return { ...chosen, model, promptIds, attempts: numbered, totalMs: traces.reduce((sum, t) => sum + t.totalMs, 0), promptTruncated: traces.some((t) => t.promptTruncated), ...(selection ? { selection } : {}) };
 }
 
 /**
@@ -165,7 +214,8 @@ export async function generateDashboard(input: GenerateInput): Promise<Generatio
   if (typeof input !== "object" || input === null) throw new ModelError("invalid_input", "The input must be an object.");
   const attempts = input.options?.attempts ?? 1;
   if (typeof attempts !== "number" || !Number.isInteger(attempts) || attempts < 1 || attempts > 5) throw new ModelError("invalid_input", "attempts must be an integer from 1 to 5.");
-  if (attempts === 1) return generateOnce(input);
+  const shared: Shared = {};
+  if (attempts === 1) return generateOnce(input, shared);
 
   const outer = input.options?.onEvent;
   const results: GenerationResult[] = [];
@@ -179,7 +229,7 @@ export async function generateDashboard(input: GenerateInput): Promise<Generatio
       else if (e.type === "clarification") outer?.(e);
       else buffered.push(e);
     };
-    const r = await generateOnce({ ...input, options: { ...input.options, onEvent } });
+    const r = await generateOnce({ ...input, options: { ...input.options, onEvent } }, shared);
     results.push(r);
     offset += r.trace.attempts.length;
     if (allValid(r) || r.status === "clarification") break;

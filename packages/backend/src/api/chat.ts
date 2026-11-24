@@ -70,6 +70,12 @@ async function append(c: pg.PoolClient, dashboardId: string, messages: Pending[]
 
 /** What the panel draws from an answer, besides its text. */
 function detailOf(r: Extract<ChatResult, { status: "ok" }>, titles: Map<string, string>): unknown {
+  const d = detailBase(r, titles);
+  if (!r.selection) return d;
+  return { ...(d as object | undefined), selection: r.selection };
+}
+
+function detailBase(r: Extract<ChatResult, { status: "ok" }>, titles: Map<string, string>): unknown {
   switch (r.outcome) {
     case "changes":
       return { changes: r.changes, ...(r.restored.length > 0 && { restored: r.restored }) };
@@ -139,7 +145,7 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       try {
         const settings = await getSettings(pool);
         const signal = abortOnClose(reply);
-        const schema = await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, values: settings.categoryValues, distinct: true, redactColumns: settings.redactColumns, relations: wantsRelations(deps) });
+        const schema = await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, values: settings.categoryValues, signals: settings.qualitySignals, distinct: true, redactColumns: settings.redactColumns, relations: wantsRelations(deps) });
         result = await chatTurn({
           message, history, dashboard: d.document, ...(scope !== undefined && { widgetId: scope as string }), schema, source: source.key, provider: deps.provider,
           options: { includeSamples: settings.includeSamples, allowRemote: deps.config.model.allowRemote, priorClarifications: Math.min(prior, 2), signal, traceparent: modelTraceparent(req) },
@@ -196,6 +202,7 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       return {
         status: "ok", outcome: result.outcome, version, user: view(u!, req.actor?.id), assistant: view(a!, req.actor?.id),
         ...(result.outcome === "changes" && { dashboard: result.dashboard, changes: result.changes, restored: result.restored }),
+        ...(result.selection && { selection: result.selection }),
         trace: result.trace,
       };
     },

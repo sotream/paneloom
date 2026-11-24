@@ -15,6 +15,14 @@
     {
       "type": "uses_column",
       "column": "sla_unit"
+    },
+    {
+      "type": "uses_column",
+      "column": "priority"
+    },
+    {
+      "type": "uses_column",
+      "column": "sla_value"
     }
   ]
 }

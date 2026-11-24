@@ -1,0 +1,20 @@
+{
+  "id": "aw-unanswerable-web-traffic",
+  "dataset": "adventureworks",
+  "category": "unanswerable",
+  "title": "Nothing in the database records website visits",
+  "prompt": "Website visits and bounce rate per week.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "clarification"
+    }
+  ],
+  "rule": {
+    "quote": "no table of the schema records",
+    "absent": [
+      "visit",
+      "bounce"
+    ]
+  }
+}

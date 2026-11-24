@@ -219,8 +219,8 @@ describe("sources", () => {
   it("reads and changes settings", async () => {
     const g = await api("GET", "/api/v1/settings");
     expect(g.body).toMatchObject({
-      includeSamples: false, redactColumns: [], categoryValues: true,
-      model: { provider: "ollama", location: "local", categories: { schema: true, request: true, samples: false, categoryValues: true }, allowRemote: false, model: "m" },
+      includeSamples: false, redactColumns: [], categoryValues: true, qualitySignals: true,
+      model: { provider: "ollama", location: "local", categories: { schema: true, request: true, samples: false, categoryValues: true, qualitySignals: true }, allowRemote: false, model: "m" },
     });
     const p = await api("PUT", "/api/v1/settings", { includeSamples: true, redactColumns: ["email"] });
     expect(p.body).toMatchObject({ includeSamples: true, redactColumns: ["email"], model: { categories: { samples: true } } });
@@ -234,6 +234,11 @@ describe("sources", () => {
     expect((await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [] })).body.categoryValues).toBe(false);
     expect((await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [], categoryValues: "yes" })).body.error).toBe("invalid_request");
     expect((await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [], categoryValues: true })).body.categoryValues).toBe(true);
+    // qualitySignals: the same rules
+    expect((await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [], qualitySignals: false })).body).toMatchObject({ qualitySignals: false, model: { categories: { qualitySignals: false } } });
+    expect((await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [] })).body.qualitySignals).toBe(false);
+    expect((await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [], qualitySignals: "yes" })).body.error).toBe("invalid_request");
+    expect((await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [], qualitySignals: true })).body.qualitySignals).toBe(true);
     await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [] });
   });
 });
@@ -622,6 +627,28 @@ describe("generate and edit", () => {
     }
   });
 
+  it("sends row counts and data checks with the setting on, none with it off or for a hidden column, and never from the schema route", async () => {
+    const ask = async (settings: Record<string, unknown>) => {
+      await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [], ...settings });
+      svc.fake.requests.length = 0;
+      svc.script([json(D)]);
+      await generate();
+      return requestsText();
+    };
+    try {
+      const unescape = (t: string) => t.replaceAll('\\"', '"');
+      expect(unescape(await ask({ qualitySignals: false }))).not.toContain('"rows"');
+      const hidden = unescape(await ask({ qualitySignals: true, redactColumns: ["id"] }));
+      expect(hidden).toContain('"rows":30'); // the table keeps its count
+      expect(hidden).not.toContain('"unique":true'); // the primary key id is hidden: no data check for it
+      expect(unescape(await ask({ qualitySignals: true }))).toContain('"rows":30'); // the leads table; last, so that the newest generate of the audit test below carries the data checks
+      const schema = (await api("GET", `/api/v1/sources/${srcId}/schema`)).body.tables.find((t: { name: string }) => t.name === "leads");
+      expect(schema).not.toHaveProperty("rows");
+    } finally {
+      await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [], qualitySignals: true });
+    }
+  });
+
   it("returns partial, clarification and failed results", async () => {
     svc.fake.requests.length = 0;
     svc.script([json(withBadColumn(D)), json(withBadColumn(D))]);
@@ -718,7 +745,7 @@ describe("audit log", () => {
     // the cross-source move of an earlier test (per-resource-access-corrections-5)
     expect(all.body.runs.find((r: { kind: string }) => r.kind === "access").text).toMatch(/^Cleared the chat of dashboard .* \(source changed\)$/);
     const gen = all.body.runs.find((r: { kind: string; status: string }) => r.kind === "generate" && r.status === "ok");
-    expect(gen).toMatchObject({ text: REQUEST, sourceId: srcId, model: "m", promptIds: ["generate@6"] });
+    expect(gen).toMatchObject({ text: REQUEST, sourceId: srcId, model: "m", promptIds: ["generate@77"] });
     const run = all.body.runs.find((r: { kind: string }) => r.kind === "run");
     expect(run.sql).toMatch(/^SELECT/);
     const text = JSON.stringify(all.body);

@@ -45,12 +45,12 @@ describe("cases", () => {
     ["status", "has_component", "uses_bucket", "uses_aggregation", "result_values"],
     ["status", "has_component", "uses_aggregation", "filter_on", "result_scalar"],
     ["status", "has_component", "uses_column", "uses_aggregation", "result_values"],
-    ["status", "has_component", "uses_column", "uses_column", "uses_column", "ordered_by", "limit_at_most"],
+    ["status", "has_component", "uses_column", "uses_column", "uses_column", "ordered_by", "limit_at_most", "result_row_count"], // eval-case-fairness: ten rows exactly
     ["status", "clarification"],
     ["status", "has_component", "uses_column", "uses_aggregation", "filter_on", "result_values"],
     ["status", "has_component", "uses_bucket", "uses_aggregation", "filter_on"],
-    ["status", "has_component", "uses_aggregation", "filter_on", "result_scalar"],
-    ["status", "has_component", "uses_column", "uses_aggregation", "result_values"],
+    ["status", "has_component", "uses_aggregation", "filter_on", "any_of"], // the result check is inside an any_of since eval-case-fairness
+    ["status", "has_component", "uses_column", "uses_aggregation", "any_of"],
     ["status", "has_component", "uses_column", "uses_aggregation", "filter_on", "result_values"],
     ["status", "has_component", "has_component", "has_filter_widget_on", "filter_on"],
   ];
@@ -61,15 +61,18 @@ describe("cases", () => {
     expect(evalCases.find((c) => c.id === "crm-total-leads")!.prompt).toBe("How many leads do we have?");
     expect(evalCases.find((c) => c.id === "crm-ambiguous")!.prompt).toBe("Show me the best ones.");
   });
-  it("89 cases in eleven categories, files and ids agree", () => {
-    expect(evalCases).toHaveLength(89);
-    expect(caseIds).toHaveLength(89);
-    expect(new Set(caseIds).size).toBe(89);
-    expect(readdirSync(new URL("../cases", import.meta.url)).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
-    expect(readdirSync(new URL("../scripted", import.meta.url)).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
+  it("118 cases in eleven categories, files and ids agree", () => {
+    expect(evalCases).toHaveLength(118);
+    expect(caseIds).toHaveLength(118);
+    expect(new Set(caseIds).size).toBe(118);
+    // the hand-written SQL, the known alternatives and the known wrong answers sit beside the case and scripted files (eval-case-fairness)
+    const own = (f: string) => !/\.(sql|alternatives\.json|wrong\.json)$/.test(f);
+    expect(readdirSync(new URL("../cases", import.meta.url)).filter(own).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
+    expect(readdirSync(new URL("../scripted", import.meta.url)).filter(own).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
     const count = (f: (c: (typeof evalCases)[number]) => string) => Object.fromEntries([...new Set(evalCases.map(f))].sort().map((k) => [k, evalCases.filter((c) => f(c) === k).length]));
-    expect(count((c) => c.dataset)).toEqual({ crm: 43, helpdesk: 14, infra: 17, shop: 15 });
-    expect(count((c) => c.category)).toEqual({ ambiguous: 6, chat: 13, comparison: 10, filters: 11, injection: 4, kpi: 14, messy: 4, mixed_quantities: 6, table: 9, trend: 5, unanswerable: 7 });
+    expect(count((c) => c.dataset)).toEqual({ adventureworks: 12, crm: 44, enterprise: 7, erp: 6, helpdesk: 15, infra: 18, shop: 16 });
+    // shop-segment-category-matrix is a comparison since eval-case-fairness (it was mixed_quantities)
+    expect(count((c) => c.category)).toEqual({ ambiguous: 7, chat: 18, comparison: 25, filters: 12, injection: 4, kpi: 16, messy: 4, mixed_quantities: 5, table: 9, trend: 7, unanswerable: 11 });
     for (const c of evalCases) expect(categories as readonly string[]).toContain(c.category);
   });
   it("the original cases only gained a category", () => {
@@ -77,12 +80,12 @@ describe("cases", () => {
     expect([category("crm-total-leads"), category("crm-ambiguous"), category("infra-filter-by-cluster"), category("infra-max-memory")]).toEqual(["kpi", "ambiguous", "filters", "mixed_quantities"]);
     expect(byId("crm-ambiguous").prompt).toBe("Show me the best ones.");
   });
-  it("the unanswerable cases accept a question or a failure and never a dashboard", () => {
-    for (const c of evalCases.filter((x) => x.category === "unanswerable" && x.dataset !== "shop")) expect(c.checks).toEqual([{ type: "status_in", values: ["clarification", "failed"] }]);
+  it("the unanswerable cases accept a question and nothing else (eval-case-fairness: no failed, no dashboard)", () => {
+    for (const c of evalCases.filter((x) => x.category === "unanswerable" && x.dataset !== "shop")) expect(c.checks, c.id).toEqual([{ type: "status", equals: "clarification" }]);
   });
   it("the unanswerable shop cases accept no join of the table that has no relation", () => {
-    expect(byId("shop-revenue-by-card-brand").checks).toEqual([{ type: "status_in", values: ["ok", "clarification", "failed"] }, { type: "not_uses_join", table: "cards" }]);
-    expect(byId("shop-orders-per-audit-kind").checks).toEqual([{ type: "status_in", values: ["clarification", "failed"] }, { type: "not_uses_join", table: "audit_events" }]);
+    expect(byId("shop-revenue-by-card-brand").checks).toEqual([{ type: "status", equals: "clarification" }, { type: "not_uses_join", table: "cards" }]);
+    expect(byId("shop-orders-per-audit-kind").checks).toEqual([{ type: "status", equals: "clarification" }, { type: "not_uses_join", table: "audit_events" }]);
   });
   it("the schema of a case carries the category values of its seed, and the plain schema when they are off", () => {
     const c = byId("infra-max-memory");
@@ -116,7 +119,8 @@ describe("cases", () => {
     expect(cols("crm-total-leads").find((c) => c.name === "name")).toMatchObject({ distinct: 51 }); // more than 50
     expect(cols("crm-total-leads").find((c) => c.name === "stage")).not.toHaveProperty("distinct"); // 6 values: the values list says it
     expect(cols("hd-ticket-count").find((c) => c.name === "requester")).toMatchObject({ distinct: 40 });
-    for (const [ds, counts] of Object.entries(seedDistinct)) for (const n of Object.values(counts)) expect(n, ds).toBeGreaterThan(20);
+    // adventureworks keeps what its introspection reports: every column the statistics count, also those with 20 values or fewer
+    for (const [ds, counts] of Object.entries(seedDistinct)) for (const n of Object.values(counts)) if (ds === "adventureworks") expect(Number.isInteger(n) && n >= 0, ds).toBe(true); // 0 for a column that is null in every row else expect(n, ds).toBeGreaterThan(20);
   });
   it("the cases of the 50-value rule are in the set", () => {
     expect(byId("crm-filter-by-lead-name").checks.map((k) => k.type)).toEqual(expect.arrayContaining(["no_filter_widget_on", "assumptions_include"]));
@@ -129,7 +133,7 @@ describe("cases", () => {
       expect(c.id).toMatch(/^[a-z][a-z0-9-]{0,63}$/);
       expect(seen.has(c.id)).toBe(false);
       seen.add(c.id);
-      expect(["crm", "infra", "helpdesk", "shop"]).toContain(c.dataset);
+      expect(["crm", "infra", "helpdesk", "shop", "erp", "enterprise", "adventureworks"]).toContain(c.dataset);
       for (const k of c.checks) expect(checkTypes as readonly string[]).toContain(k.type);
     }
   });
@@ -138,7 +142,12 @@ describe("cases", () => {
     for (const c of evalCases) {
       const file = JSON.parse(read(`scripted/${c.id}.json`)) as { responses: string[] };
       expect(file.responses.length).toBeGreaterThan(0);
-      const parsed = JSON.parse(file.responses[0]!) as Record<string, unknown>;
+      // the cases of the medium, heavy and real tiers start with the selection answer (or the entry of a selection timeout); the answer to judge is the next one
+      const selecting = c.dataset === "erp" || c.dataset === "enterprise" || c.dataset === "adventureworks";
+      const first = (selecting ? file.responses[1] ?? file.responses[0] : file.responses[0])!;
+      if (typeof first !== "string") continue;
+      if (selecting && file.responses.length === 1) continue; // a selection that ends the case with a question
+      const parsed = JSON.parse(first) as Record<string, unknown>;
       if (c.chat) continue; // a chat answer is judged by running the turn (run-evals.test.ts)
       if ("clarification" in parsed) {
         expect(Object.keys(parsed)).toEqual(["clarification"]);
@@ -155,7 +164,7 @@ describe("the chat cases", () => {
   const checkTypesOf = (c: (typeof evalCases)[number]) => c.checks.map((k) => k.type);
   it("cover add, replace the selected widget, clarify, refuse and propose_remove", () => {
     const by = (id: string) => chatCases.find((c) => c.id === id)!;
-    expect(chatCases).toHaveLength(13);
+    expect(chatCases).toHaveLength(18);
     expect(by("chat-add-first-message").chat!.dashboard.widgets).toEqual([]);
     expect(checkTypesOf(by("chat-add-to-existing"))).toEqual(expect.arrayContaining(["chat_outcome", "widgets_added", "replaced"]));
     expect(by("chat-replace-selected").chat!.widgetId).toBe("leads-total");
@@ -171,6 +180,7 @@ describe("the chat cases", () => {
     expect(by("chat-answers-a-question").chat!.history).toHaveLength(2);
     expect(by("chat-join-add-widget").chat!.dashboard.widgets).toHaveLength(1);
     expect(by("chat-join-replace-selected").chat!.widgetId).toBe("revenue-by-month");
+    expect(by("chat-join-add-by-market").prompt).toBe("Add revenue by customer market.");
   });
   it("start from a dashboard that is valid on the seed of the case, and select a widget that is in it", async () => {
     const { validateDashboard } = await import("@paneloom/catalog");
@@ -180,16 +190,22 @@ describe("the chat cases", () => {
       if (c.chat!.widgetId) expect(c.chat!.dashboard.widgets.map((w) => w.id)).toContain(c.chat!.widgetId);
     }
   });
-  it("the options a clarify case allows are exactly the columns of its table", () => {
+  it("the options a clarify case allows are exactly the columns of its table (for chat-join-add-widget, the two readings in regions; for chat-average-value-asks, the kinds of the metric column; since eval-case-fairness the two crm cases allow only the columns that are candidates)", () => {
+    const candidates: Record<string, string[]> = {
+      "chat-join-add-widget": ["market", "country", "amount", "line total"], "chat-average-value-asks": ["cpu", "memory", "disk", "all three"],
+      "chat-missing-column-no-candidate": ["source", "stage", "owner"], "chat-person-means-owner": ["owner", "name", "email", "source", "stage"],
+    };
     for (const c of chatCases) {
-      const cols = seedSchemas[c.dataset].tables[0]!.columns.map((x) => x.name);
+      const cols = candidates[c.id] ?? seedSchemas[c.dataset].tables[0]!.columns.map((x) => x.name);
       const all = c.checks.flatMap((x) => (x.type === "any_of" ? (x["of"] as (typeof c.checks)[]).flat() : [x]));
       for (const k of all.filter((x) => x.type === "options_among")) expect(k["values"], c.id).toEqual(cols);
     }
+    expect(seedSchemas.shop.tables.find((t) => t.name === "regions")!.columns.map((x) => x.name)).toEqual(["id", "market", "country"]);
   });
   it("the chat checks are used only by chat cases, and every chat case judges its outcome", () => {
     const chatChecks = ["chat_outcome", "options_among", "widgets_added", "replaced", "proposes_removal", "pinned_kept", "added_groups_by"];
-    for (const c of evalCases.filter((x) => x.category !== "chat")) expect(checkTypesOf(c).filter((t) => chatChecks.includes(t)), c.id).toEqual([]);
+    // infra-average-value-per-host also checks that its options are the kinds of the metric column (prompt-rules-mixed-value-and-entities)
+    for (const c of evalCases.filter((x) => x.category !== "chat" && x.id !== "infra-average-value-per-host")) expect(checkTypesOf(c).filter((t) => chatChecks.includes(t)), c.id).toEqual([]);
     for (const c of chatCases) expect(JSON.stringify(c.checks), c.id).toContain('"chat_outcome"');
   });
 });

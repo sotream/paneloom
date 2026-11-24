@@ -7,7 +7,7 @@ import { CHAT_CHANGED, CHAT_CHANGED_DETAIL, CHAT_DRAFT_SAVED, CHAT_FAILED, CHAT_
 import type { ChatMessageView, Dashboard, SourceView } from "../types.js";
 import { Notice, SelectInput } from "../ui/index.js";
 import { AddSource } from "../screens/Sources.js";
-import { carried, removalApplied, restoredLines, stepsOf, summaryRows, withoutWidgets } from "./model.js";
+import { VIEWS_HINT, VIEWS_HINT_FROM, carried, removalApplied, restoredLines, selectionLine, stepsOf, summaryRows, withoutWidgets } from "./model.js";
 
 type Item = { key: string; m: ChatMessageView; fresh: boolean };
 /** The turn in flight or failed: the person's message and the assistant's slot, which become stored messages (same keys) when the answer arrives. */
@@ -47,7 +47,8 @@ export interface AskAiProps {
 }
 
 export function AskAi(p: AskAiProps) {
-  const { api } = useEnv();
+  const { api, me } = useEnv();
+  const admin = me?.role === "admin";
   const id = p.record?.id;
   const version = p.record?.version ?? 1;
   // the dashboard this panel's first request just stored has no conversation to load: its thread is the turns this panel adds, so a load cannot answer over them
@@ -227,9 +228,20 @@ export function AskAi(p: AskAiProps) {
     const lines = m.outcome === "changes" ? restoredLines(m, titleOf) : [];
     const canUndo = p.editor && m.outcome === "changes" && m.version === p.record?.version && !undone.has(m.id);
     const ids = m.detail?.widgets?.map((w) => w.id) ?? [];
+    const looked = selectionLine(m.detail?.selection);
     return (
       <ChatMessage key={key} from="assistant" enter={fresh}>
         <span>{m.text}</span>
+        {looked && (
+          <p className="help chat-selection">
+            {looked}
+            {admin && m.detail!.selection!.total >= VIEWS_HINT_FROM && (
+              <>
+                {" "}{VIEWS_HINT}
+              </>
+            )}
+          </p>
+        )}
         {m.outcome === "changes" && (
           <>
             <ChatSteps steps={stepsOf(m)} />

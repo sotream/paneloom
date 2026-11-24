@@ -1,0 +1,31 @@
+{
+  "id": "erp-fallback-filter",
+  "dataset": "erp",
+  "category": "comparison",
+  "title": "Fallback: the selection answer names no table of the schema, the filter finds work_orders",
+  "prompt": "Open work orders by priority.",
+  "offlineOnly": true,
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "uses_table",
+      "table": "work_orders"
+    },
+    {
+      "type": "selection_via",
+      "equals": "filter"
+    },
+    {
+      "type": "selection_includes",
+      "tables": [
+        "work_orders"
+      ]
+    }
+  ]
+}

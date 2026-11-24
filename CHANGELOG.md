@@ -4,6 +4,64 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Join depth and names (`join-depth-and-names`)
+
+- **Changed:** the join lines of the relation families state the depth limit (a chain of at most 3 joins from the base), say that the "one" side is joined even when it is the base table (members per referrer), and call `as` an alias; new prompt ids `generate@79` to `@82` and `chat@77` to `@80` (`docs/model.md`, "Prompt versions"); the four others are unchanged.
+- **Changed:** the column line of the join lines says that any column of a joined table, its id too, carries "table" (a bare `id` was read as the base's); the relation families move again, to `generate@83` to `@86` and `chat@81` to `@84` (`docs/model.md`).
+- **Changed:** the table selection prompt says once that every name is checked against the catalog and that the answer is given once (`select@3`).
+- **Changed:** `aw-units-by-category-too-deep` no longer accepts `failed`; two wrong answers (the four-hop join, and a manager grouped by id with no join) must fail.
+
+### Eval report honesty (`eval-report-honesty`)
+
+- **Changed:** a provider failure in the eval runner (429, timeout, unreachable, ...) is an `error` run, not a model miss: `erroredRuns`, `errorCodes`, and `, <n> errored` on the `Pass rate:` line; `issueCodes` counts misses only.
+- **Changed:** `--debug-raw` writes every call of every run, passed runs included.
+- **Changed:** `any_of` results name their path (`alternative`, `alternatives`), and each case with an `any_of` has `anyOf` counts over the runs.
+
+### Group by identifier (`group-by-identifier`)
+
+- **Changed:** a table per person or item is grouped by its id with the name beside it (one new line in every system message; charts are left out); the join line says that unmatched base rows stay as one empty group.
+- **Changed:** after the measurement the line reads "A table per recorded person or item ... loans per member has member_id and name" (the first example, "cost per patient", is the question of the ASK line); +8 characters, new prompt ids `generate@71` to `@78` and `chat@69` to `@76` (`@63` to `@70`, chat `@61` to `@68`, are no longer built). `shop-relation-name-injection` also accepts the city beside the name.
+- **Changed:** first wording: new prompt ids `generate@63` to `@70` and `chat@61` to `@68` (`docs/model.md`, "Prompt versions"); older ids are never built again. The size bounds move from 77 % to 78 % (`generate`, `repair`, `edit`, `edit-repair`) and from 80 % to 81 % (chat).
+- **Changed:** eight eval cases also accept the id beside the name, each with a hand-written SQL and a known answer.
+
+### A real-schema eval tier (`real-schema-adventureworks`)
+
+- **Added:** the eval tier `real` with the dataset `adventureworks` (AdventureWorks for PostgreSQL, 89 relations) and 12 `aw-*` cases. The data is not committed: `packages/evals/scripts/adventureworks.mjs` downloads it pinned by sha256 into a throwaway container; offline the cases read `seeds/adventureworks.schema.json`. `pnpm --filter @paneloom/evals test:aw` checks the file and the expected numbers before a release; it is not part of the pull-request CI.
+
+### Catalog top when asked (`catalog-top-when-asked`)
+
+- **Changed:** the model sets a bar chart's `top` only when the request names how many bars (the BarChart usage note, 392 characters; the catalog text is 2 941 characters); new prompt ids `generate@55` to `@62` and `chat@53` to `@60` (`docs/model.md`, "Prompt versions"); older ids are never built again.
+
+### Prompt diet (`prompt-diet`)
+
+- **Changed:** the system prompts of every kind are shorter with the same rules (generate and edit 23 % to 27 %, the chat about 20 % to 26 %; the chat keeps the decision lines of before word for word): repeated rules said once, overlapping lines merged, examples shortened. The prompt budget stays 24 500 characters, so the schema gets more room (the tightest `shop` chat case has about 4 400 characters to spare instead of 460).
+- **Changed:** the catalog text sent to the model is more compact (2 922 characters instead of 4 563): no `variants:` line, size and data on one line, enums as `a|b|c`, shorter usage notes, also in `catalog.v2.json`.
+- **Changed:** new prompt ids `generate@47` to `@54` and `chat@45` to `@52` (`docs/model.md`, "Prompt versions"); older ids are never built again.
+
+### Filter rule and case fixes (`filter-rule-and-case-fixes`)
+
+- **Changed:** a request that asks for a measure or a widget together with a filter on a column of more than 50 values is built (no Filter, an assumption says why); only a request for nothing but such a filter gets a question. New prompt ids where a question is allowed: `generate@23` to `@26`, `chat@21` to `@24`.
+- **Changed:** the prompt budget is 24 500 characters for every kind (it was 24 000).
+- **Fixed:** the eval check `assumptions_present` no longer reads the bounds of a percentage scale ("0 to 100") as data; `hd-the-urgent-ones` also accepts a dashboard filtered on priority that says what urgent means, and `crm-direction-average-deal` accepts `higher_is_better`.
+- **Added:** the eval case `hd-filter-by-ticket-number`.
+
+### Question and widget rules (`prompt-rules-mixed-value-and-entities`)
+
+- **Changed:** the model asks which kind is meant when a number column mixes kinds of quantity (CPU, memory, disk in one column) and the request names none, and asks instead of letting other rows stand in for a thing the data does not record; a repair does not get these lines.
+- **Changed:** the prompt gives the size limits of a question (200 characters, options of 80), says what a view is so that step 2 uses a curated view that holds the request, shows each column once (a delta column shows only the change), and shows a list of records without a period bucket. New prompt ids `generate@15` to `@22` and `chat@13` to `@20` (`docs/model.md`, "Prompt versions").
+- **Changed:** the prompt budget is 24 000 characters for every kind (it was 18 000 outside the chat), and the default Ollama context `OLLAMA_NUM_CTX` is 16384 (it was 8192).
+- **Changed:** after table selection, the prompt never leaves out a chosen or pinned table while cutting columns can keep it.
+- **Added:** the eval cases `chat-average-value-asks` and `crm-won-amount-per-customer`; `infra-average-value-per-host` checks that the options are the kinds.
+
+### Table selection (`table-selection`)
+
+- **Added:** for a source whose schema does not fit one prompt, a first small call chooses the tables (names only, never a value, type or hidden column), with a filter as the fallback; the answer lists the tables considered. Views are preferred. Documented in `docs/model.md` ("Table selection"), `docs/security.md`, `docs/threat-model.md` and `docs/data-sources.md` ("Large databases: give Paneloom views").
+- **Added:** the eval harness has three schema tiers, the generated seeds `erp` and `enterprise` (`pnpm --filter @paneloom/evals gen:seeds`), 13 selection cases, the checks `selection_includes` and `selection_via`, `--dataset`, and `selection` and `byTier` in the report.
+
+### Schema quality signals (`schema-quality-signals`)
+
+- **Added:** row counts and data checks (counts and yes or no only, never a value) go to the model with the schema, on by default; admin switch "Send row counts and data checks" in Settings → Data & privacy; cached in memory for 5 minutes, never stored. Documented in `docs/security.md`, `docs/threat-model.md`, `docs/spec.md` and `docs/model.md`.
+
 ### Version history list (`version-history-list`, #519)
 
 - **Added:** `Dialog` type `list` (480 px, `role="dialog"`, no footer, focus on Close, Escape and the scrim close it, `DialogBody` at most 372 px high) and `VersionRow` / `VersionGroup` (a row 44 px high with the text, the meta and a fixed 84 px area holding "Current", "Restore" or nothing); stories for both in the light and the dark theme.

@@ -27,16 +27,76 @@
     {
       "type": "filter_on",
       "field": "market",
-      "table": "regions"
+      "table": "regions",
+      "op": "eq",
+      "value": "EU"
     },
     {
       "type": "uses_aggregation",
       "agg": "sum"
     },
     {
-      "type": "result_scalar",
-      "component": "KpiCard",
-      "value": 12282.5
+      "type": "any_of",
+      "of": [
+        [
+          {
+            "type": "result_scalar",
+            "component": "KpiCard",
+            "value": 12282.5
+          }
+        ],
+        [
+          {
+            "type": "result_scalar",
+            "component": "KpiCard",
+            "value": 13717.5
+          }
+        ],
+        [
+          {
+            "type": "assumptions_include",
+            "pattern": "cancel"
+          },
+          {
+            "type": "result_scalar",
+            "component": "KpiCard",
+            "value": 7907.5
+          }
+        ],
+        [
+          {
+            "type": "assumptions_include",
+            "pattern": "cancel"
+          },
+          {
+            "type": "result_scalar",
+            "component": "KpiCard",
+            "value": 9350
+          }
+        ],
+        [
+          {
+            "type": "assumptions_include",
+            "pattern": "pending"
+          },
+          {
+            "type": "result_scalar",
+            "component": "KpiCard",
+            "value": 5667.5
+          }
+        ],
+        [
+          {
+            "type": "assumptions_include",
+            "pattern": "pending"
+          },
+          {
+            "type": "result_scalar",
+            "component": "KpiCard",
+            "value": 6912.5
+          }
+        ]
+      ]
     }
   ]
 }

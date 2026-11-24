@@ -121,11 +121,16 @@ export function mapZodIssue(z0: z.core.$ZodIssue, root: unknown, base: readonly 
       const limit = Number(z0.code === "too_small" ? z0.minimum : z0.maximum);
       const received = typeof at === "string" || Array.isArray(at) ? at.length : at;
       const word = z0.code === "too_small" ? "at least" : "at most";
-      return [issue(z0.code, path, `Must be ${word} ${limit}.`, { expected: limit, received })];
+      // a string limit counts characters; say so, or the repair reads the bare number as words
+      const unit = z0.origin === "string" ? (limit === 1 ? " character" : " characters") : "";
+      return [issue(z0.code, path, `Must be ${word} ${limit}${unit}.`, { expected: limit, received })];
     }
     case "invalid_value": {
       if (at === undefined) return [issue("required", path, "This value is required.")];
       const allowed = (z0.values as unknown[]).map(String);
+      // a model writes "bucket": null for "no bucket"; "must be one of" would make it pick a bucket for a column that needs none
+      if (at === null && rel[rel.length - 1] === "bucket")
+        return [issue("invalid_value", path, `Leave bucket out for a dimension that is not grouped by time; a time bucket is one of: ${allowed.join(", ")}.`, { allowed, received: at })];
       return [issue("invalid_value", path, `Must be one of: ${allowed.join(", ")}.`, { allowed, received: at })];
     }
     case "invalid_format": {

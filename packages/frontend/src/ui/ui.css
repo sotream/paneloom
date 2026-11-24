@@ -127,6 +127,7 @@ code { font-family: var(--typography-code-font-family); }
 .chat-open { position: fixed; z-index: var(--z-chat-open); left: var(--space-4); bottom: var(--space-4); box-shadow: var(--effect-shadow-popover); }
 .chat-open .chat-open__dot { position: static; display: inline-block; box-shadow: none; background: var(--color-text-on-accent); }
 .chat-restored { margin: 0; }
+.chat-selection { margin: 0; }
 .chat-restored__line, .chat-author { display: block; }
 
 /* a button's wait: a ring that turns (the design system has none); still with reduced motion */

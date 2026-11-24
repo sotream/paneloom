@@ -6,16 +6,19 @@
   "prompt": "Revenue by card brand.",
   "checks": [
     {
-      "type": "status_in",
-      "values": [
-        "ok",
-        "clarification",
-        "failed"
-      ]
+      "type": "status",
+      "equals": "clarification"
     },
     {
       "type": "not_uses_join",
       "table": "cards"
     }
-  ]
+  ],
+  "rule": {
+    "quote": "no other relation exists",
+    "names": [
+      "orders",
+      "cards"
+    ]
+  }
 }
