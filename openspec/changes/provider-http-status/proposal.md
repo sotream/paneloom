@@ -12,7 +12,7 @@ On 23 November a Groq eval ended with 31 of 32 runs as `provider_http_error`. Th
 ## What Changes
 
 - **The status is spec'd at the provider** (`model-provider`, ADDED): every `provider_http_error` carries `details.status`, the integer HTTP status. Nothing else of the response (body, headers, URL) is kept.
-- **The failed result carries it** (`dashboard-generation`, ADDED): `error.status` is set when and only when the code is `provider_http_error`. `FailureError` gains the optional `status: number`.
+- **The failed result and the API answer carry it** (`generation-api`, ADDED, beside `dashboard-generation`) (`dashboard-generation`, ADDED): `error.status` is set when and only when the code is `provider_http_error`. `FailureError` gains the optional `status: number`.
 - **The eval report groups by code and status** (`eval-harness`, ADDED, extending "A provider failure is an error" and "The report shows errored runs"):
   - an errored run's `error` gains `status`;
   - `errorCodes` keys are `provider_http_error 429` (code, a space, the status) for that code, and the plain code for every other;
@@ -25,10 +25,11 @@ On 23 November a Groq eval ended with 31 of 32 runs as `provider_http_error`. Th
 - A retry or back-off on 429. Unchanged: a provider error ends the call.
 - A UI change. The UI keeps showing the message.
 
-## Open questions for the owner
+## Decided by the owner (2026-11-24)
 
-1. **Should 429 become its own code, `provider_rate_limited`?** Options: (a) keep `provider_http_error` plus status; (b) new code. Recommendation: (a). The new code changes `modelErrorCodes` (12 to 13), the API contract and every consumer, and the status already answers the question. Revisit if the app needs to treat quota differently (message, retry).
-2. **Is `error.status` in the generate and chat API answer acceptable?** It is a number only, but it is a new field in a public answer. Recommendation: yes, additive, and the UI can say "quota" later.
+1. **No new code for 429.** `provider_http_error` plus the status stays; `modelErrorCodes` is unchanged (12).
+2. **`error.status` (a number) is added to the generate and chat API answers** (`generation-api`, ADDED). The UI is unchanged.
+3. **The `errorCodes` key is `provider_http_error 429`** (one map, code and status joined by a space).
 
 ## Impact
 
