@@ -27,15 +27,15 @@
 
 ## Archive order
 
-Each MODIFIED requirement is the whole requirement, written from the latest open change that modifies it; archive this change after those:
+Each MODIFIED requirement is the whole requirement, built on the living text of `openspec/specs` (`version-history-list`, `header-rename-pencil`, `new-dashboard-draft`, `review-fixes-3` and `dashboard-card-tilt` are archived). Of the changes still active, these touch the same requirements; archive this change after them, so that their whole-requirement deltas do not replace this text:
 
-- `dialog-notice` "Dialog shell", "The five types", "Stories and checks", "Every dialog and notice of the app uses them": the text of `version-history-list`, which is archived after `alerts-review-448`. Archive this change after `alerts-review-448` and `version-history-list`. `version-row-restored-date` touches only "Version row": no conflict. "Combobox and ComboboxMenu" refers to "An open menu is in the top layer", added by `alerts-review-448`.
-- `app-navigation` "Dashboard page header": the text of `header-rename-pencil`, which is archived after `alerts-ui-corrections` and `new-dashboard-draft`. Archive this change after those three.
-- `app-navigation` "Dashboards page" and `source-screens` "A source card": the text of `dashboard-card-tilt`, which is archived after `review-fixes-3`. Archive this change after `dashboard-card-tilt`.
-- `resource-access` "A grant shows what it gives" and "The grant list names the owner's level": no open change modifies them (`per-resource-access` and its corrections modify other `resource-access` requirements: "Resources are open or restricted and carry grants", "Jobs are re-authorized at every claim", "Migration changes nothing that is visible", and the parent's ADDED ones), so they are built on `openspec/specs` and add no order constraint. The grants routes in `dashboards-api` and `sources-api` (`per-resource-access-corrections-4` and `-3`) do not state the answer's fields, so they are not restated.
-- `per-resource-access`: this change carries its tasks 3.3 to 3.5. When they are ticked, `per-resource-access` can be archived, with `per-resource-access-corrections` to `-5` after it and `per-resource-access-corrections-6` right after it (its "Permission table" replaces the parent's in the archive pull request; see `-6`, Archive order). This change modifies no `roles`, `dashboards-api` or `sources-api` requirement, and no `resource-access` requirement that an open change modifies, so it adds no constraint there.
+- `alerts-review-448`: MODIFIED `dialog-notice` "Dialog shell" (an older text than the living one) and ADDED "An open menu is in the top layer", to which "Combobox and ComboboxMenu" refers.
+- `alerts-ui-corrections`: MODIFIED `app-navigation` "Dashboard page header" (the same text as the living one).
+- `app-navigation` "Dashboards page" and `source-screens` "A source card": no active change modifies them (`designer-review-5` modifies other requirements of both).
+- `resource-access` "A grant shows what it gives" and "The grant list names the owner's level": no active change modifies them (`per-resource-access` and its corrections modify other `resource-access` requirements), so they add no order constraint. The grants routes in `dashboards-api` and `sources-api` (`per-resource-access-corrections-4` and `-3`) do not state the answer's fields, so they are not restated.
+- `per-resource-access`: this change carries its tasks 3.3 to 3.5. When they are ticked, `per-resource-access` can be archived, with `per-resource-access-corrections` to `-5` after it (`-6` is archived already). This change modifies no `roles`, `dashboards-api` or `sources-api` requirement, and no `resource-access` requirement that an active change modifies, so it adds no constraint there.
 
-Order: `alerts-review-448` → `version-history-list` → `alerts-ui-corrections` → `new-dashboard-draft` → `header-rename-pencil` → `review-fixes-3` → `dashboard-card-tilt` → `share-ui`.
+Order: `alerts-review-448` → `alerts-ui-corrections` → `share-ui`.
 
 ## Checked against the API and the specs
 

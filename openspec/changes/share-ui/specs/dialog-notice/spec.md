@@ -85,20 +85,6 @@ All seven SHALL be `aria-modal="true"` and `tabIndex={-1}`, and `aria-describedb
 - **WHEN** Escape is pressed in a `danger`, `confirm`, `connect`, `upload`, `list` or `share` dialog with no menu open inside it
 - **THEN** `onClose` is called once, and in a `token` dialog it is not closed
 
-### Requirement: The confirm dialog
-
-A `confirm` dialog SHALL be for a decision that is not destructive: a title that asks, a body paragraph in `body` text that says what follows (`aria-describedby`), "Cancel" first and the main action last as a `primary` button.
-
-#### Scenario: The privacy question
-
-- **WHEN** an admin turns "Send sample values to the model" on while the model is remote with the target "api.example.test"
-- **THEN** an alert dialog "Send sample values to api.example.test?" opens with "Sample values will be sent to api.example.test.", the footer holds "Cancel" then the `primary` button "Turn on", and Cancel has focus
-
-#### Scenario: Information only
-
-- **WHEN** a dialog only shows information (Version history)
-- **THEN** it is not a `confirm`: it is a `list` dialog (see "The list dialog"), because a `confirm` always asks a decision and has a footer
-
 ### Requirement: Stories and checks
 
 `Dialog` and `Notice` SHALL have Storybook stories: `Dialog` shows every type (`confirm`, `danger`, `connect`, `upload`, `token`, `list` and `share`) both on its own and over the scrim with page content behind it, with the `list` dialog (Version history) in its states A to D (a single version, many days, restoring, restore failed) and `VersionRow` in its states (current, restorable, restoring, disabled, long name), with the `share` dialog in the states of "The share dialog" (restricted, open, source is restricted, picking a person, change failed, role limits, level menu, and the source access dialog) and `GrantRow`, `Combobox`, `ComboboxMenu`, `MenuSection`, `MenuMessage`, `Radio` and `RadioOption` in their states, and `Notice` shows every tone with and without a title, with a long message and inside a dialog; both in the light and the dark theme through the toolbar. `MenuItem`'s danger item is in the existing `Menu` story. The story data SHALL NOT hold a value that looks like a real secret (the token is `pnl_example0000`-like text). The `a11y` job SHALL stay green without allowlist entries for a code defect, the layout check (four widths, both themes) SHALL stay green with a dialog open at 375 px and with a notice at every width, and `storybook.test.ts` (every exported component has a story) SHALL pass.
