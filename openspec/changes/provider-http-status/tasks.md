@@ -8,12 +8,13 @@ Implementation starts only after the owner approves this change. Rules for every
 - [ ] 1.4 `packages/evals/src/runner.ts`: `error` gains `status`; the `errorCodes` key is `` `${code} ${status}` `` for `provider_http_error` with a status, else the code.
 - [ ] 1.5 `packages/evals/src/report.ts`: the type gains `status?`; `## Failures` and the table show the key (code and status). Report text without an errored `provider_http_error` stays byte for byte.
 - [ ] 1.6 `docs/model.md` (the error list and the eval report notes) and `CHANGELOG.md`.
-- [ ] 1.7 No change to the app UI, the API routes or any prompt.
+- [ ] 1.7 No change to the app UI or any prompt. The generate and chat routes must pass `error.status` through.
 
 ## 2. Black-box tests (tester, from the specs only)
 
 - [ ] 2.1 `model-provider`: against a local fake server, 401, 403, 429, 500 and 503 give `provider_http_error` with `details` `{ status }`; a body with a marker text and a test key never appear in `JSON.stringify(error)`. Anthropic path with a faked SDK error (429, 529).
 - [ ] 2.2 `dashboard-generation`: scripted `provider_http_error` with status 429 gives `error.status` 429 in generate, chat, edit and the selection call; `provider_unreachable` and a parse failure give no `status` key; the failed error keys are exactly `code`, `message`, `status`.
+- [ ] 2.2b `generation-api`: the three scenarios of "The API answer carries the HTTP status" on generate and chat.
 - [ ] 2.3 `eval-harness`: the scenarios of "The report names the HTTP status of an errored run" (mixed 429 and 401 keys, the `## Failures` line, `report.json`, an older record, a missing status); a report with no errored `provider_http_error` equals the one before this change.
 - [ ] 2.4 Process hygiene: after the runs, `ps` for orphan `cli.js serve` under the worktree; kill by PID.
 

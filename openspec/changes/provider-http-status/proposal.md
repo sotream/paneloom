@@ -12,7 +12,7 @@ On 23 November a Groq eval ended with 31 of 32 runs as `provider_http_error`. Th
 ## What Changes
 
 - **The status is spec'd at the provider** (`model-provider`, ADDED): every `provider_http_error` carries `details.status`, the integer HTTP status. Nothing else of the response (body, headers, URL) is kept.
-- **The failed result and the API answer carry it** (`generation-api`, ADDED, beside `dashboard-generation`) (`dashboard-generation`, ADDED): `error.status` is set when and only when the code is `provider_http_error`. `FailureError` gains the optional `status: number`.
+- **The failed result and the API answer carry it** (`dashboard-generation` and `generation-api`, ADDED): `error.status` is set when and only when the code is `provider_http_error`. `FailureError` gains the optional `status: number`.
 - **The eval report groups by code and status** (`eval-harness`, ADDED, extending "A provider failure is an error" and "The report shows errored runs"):
   - an errored run's `error` gains `status`;
   - `errorCodes` keys are `provider_http_error 429` (code, a space, the status) for that code, and the plain code for every other;
