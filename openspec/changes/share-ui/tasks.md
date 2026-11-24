@@ -6,10 +6,10 @@ Spec first; the code follows in its own pull requests, one commit per task group
 
 ## 2. Backend (`self` in the grants answers)
 
-- [ ] 2.1 `packages/backend/src/api/grants-routes.ts`: `self: true` on each grant of `GET /dashboards/:id/grants` and `GET /sources/:id/grants` that is the caller's (user id, token id, or a group in the request's `groups`) and on `owner` when the caller is the owner; the key absent otherwise; never in the `POST` answer; `self` in a `POST` body is `400`
-- [ ] 2.2 `openapi.ts` and the contract tests (`api-contract`): `self` on the grant and `owner` shapes, optional, `true` only
-- [ ] 2.3 `docs/api.md` (the grants row), `CHANGELOG.md`
-- [ ] 2.4 Integration tests: the scenarios of the `resource-access` delta (own user grant, own group grant, nobody else's, a token caller, the owner, read-only), and that the answer holds no id it did not hold before
+- [x] 2.1 `packages/backend/src/api/grants-routes.ts`: `self: true` on each grant of `GET /dashboards/:id/grants` and `GET /sources/:id/grants` that is the caller's (user id, token id, or a group in the request's `groups`) and on `owner` when the caller is the owner; the key absent otherwise; never in the `POST` answer; `self` in a `POST` body is `400`
+- [x] 2.2 `openapi.ts` and the contract tests (`api-contract`): `self` on the grant and `owner` shapes, optional, `true` only
+- [x] 2.3 `docs/api.md` (the grants row), `CHANGELOG.md`
+- [x] 2.4 Integration tests: the scenarios of the `resource-access` delta (own user grant, own group grant, nobody else's, a token caller, the owner, read-only), and that the answer holds no id it did not hold before
 
 ## 2b. Design system
 

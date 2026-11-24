@@ -5,7 +5,7 @@
 :root { --pl-z-tooltip: 100; }
 .pl-tooltip-anchor { display: inline-flex; flex: none; }
 .pl-tooltip {
-  position: fixed; left: 0; top: 0; z-index: var(--pl-z-tooltip);
+  position: fixed; left: 0; top: 0; right: auto; bottom: auto; margin: 0; z-index: var(--pl-z-tooltip);
   box-sizing: border-box; height: 24px; width: max-content; max-width: 240px; padding: 0 var(--space-2);
   display: flex; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
   background: var(--color-surface-popover); border: 1px solid var(--color-border-strong); border-radius: var(--radius-control);

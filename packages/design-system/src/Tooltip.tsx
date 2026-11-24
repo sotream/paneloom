@@ -55,6 +55,15 @@ export function Tooltip({ text, children }: TooltipProps) {
   }, [bubble]);
   useLayoutEffect(() => {
     if (!mounted) return;
+    // in the top layer too, so that a tooltip of an option of a popup (a level list) is not covered by it; shown after the popup, it is above it
+    const el = bubble.current;
+    if (el && typeof el.showPopover === "function") {
+      try {
+        if (!el.matches(":popover-open")) el.showPopover();
+      } catch {
+        el.removeAttribute("popover");
+      }
+    }
     place();
     window.addEventListener("scroll", place, true); // capture: a scroll of any ancestor
     window.addEventListener("resize", place);
@@ -110,7 +119,7 @@ export function Tooltip({ text, children }: TooltipProps) {
       {open ? cloneElement(children, { "aria-describedby": id }) : children}
       {mounted &&
         createPortal(
-          <span role="tooltip" id={id} ref={presence.ref} data-state={presence.state} onAnimationEnd={presence.onAnimationEnd} className={text.includes("\n") ? "pl-tooltip pl-tooltip--lines pl-t-label" : "pl-tooltip pl-t-label"}>
+          <span role="tooltip" id={id} ref={presence.ref} {...(typeof HTMLElement !== "undefined" && typeof HTMLElement.prototype.showPopover === "function" && { popover: "manual" })} data-state={presence.state} onAnimationEnd={presence.onAnimationEnd} className={text.includes("\n") ? "pl-tooltip pl-tooltip--lines pl-t-label" : "pl-tooltip pl-t-label"}>
             {text.includes("\n") ? text.split("\n").map((line, i) => <span key={i}>{line}</span>) : text}
           </span>,
           document.body,
