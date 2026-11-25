@@ -180,9 +180,11 @@ function objectsIn(text: string, mend: boolean): { objects: unknown[]; sawBrace:
 }
 
 /** An invalid clarification names its cause (a count or a place, never a piece of the text), so the repair can fix it. */
-function clarificationOf(obj: Record<string, unknown>): ParseResult | undefined {
+function clarificationOf(obj: Record<string, unknown>, wrapped = false): ParseResult | undefined {
   const keys = Object.keys(obj);
-  if (keys.length !== 1 || keys[0] !== "clarification") return undefined;
+  // a chat turn also reads { "outcome": "clarification", "clarification": ... } (exactly these two keys) as the plain form
+  const wraps = wrapped && keys.length === 2 && obj["outcome"] === "clarification" && keys.includes("clarification");
+  if (!wraps && (keys.length !== 1 || keys[0] !== "clarification")) return undefined;
   const c = obj["clarification"];
   const bad = (why: string) => fail("invalid_clarification", why);
   if (!isObject(c)) return bad("clarification is not an object");
@@ -211,9 +213,9 @@ function clarificationOf(obj: Record<string, unknown>): ParseResult | undefined 
   return { ok: true, kind: "clarification", clarification: { question, options } };
 }
 
-function classify(value: unknown, from: "plain" | "fence"): ParseResult {
+function classify(value: unknown, from: "plain" | "fence", wrapped = false): ParseResult {
   if (!isObject(value)) return fail("not_json");
-  return clarificationOf(value) ?? { ok: true, kind: "json", value, extractedFrom: from };
+  return clarificationOf(value, wrapped) ?? { ok: true, kind: "json", value, extractedFrom: from };
 }
 
 /**
@@ -222,13 +224,13 @@ function classify(value: unknown, from: "plain" | "fence"): ParseResult {
  * the strict parse still reads an answer that is complete, and any other failure is `answer_cut_off`. `proseAround` (the selection
  * call only) takes the one JSON object of an answer that would fail with `prose_around_json`.
  */
-export function parseModelOutput(input: unknown, opts: { truncated?: boolean; proseAround?: boolean } = {}): ParseResult {
-  const r = parseText(input, opts.truncated !== true, opts.proseAround === true);
+export function parseModelOutput(input: unknown, opts: { truncated?: boolean; proseAround?: boolean; wrapped?: boolean } = {}): ParseResult {
+  const r = parseText(input, opts.truncated !== true, opts.proseAround === true, opts.wrapped === true);
   const cut = new Set<string>(["invalid_json", "not_json", "prose_around_json"]);
   return opts.truncated && !r.ok && cut.has(r.error.code) ? fail("answer_cut_off") : r;
 }
 
-function parseText(input: unknown, mend: boolean, proseAround: boolean): ParseResult {
+function parseText(input: unknown, mend: boolean, proseAround: boolean, wrapped: boolean): ParseResult {
   try {
     if (typeof input !== "string") return fail("empty_output");
     const text = input.replace(BOM, "").trim();
@@ -237,24 +239,24 @@ function parseText(input: unknown, mend: boolean, proseAround: boolean): ParseRe
     if (exceedsDepth(text)) return fail("json_too_deep");
 
     const whole = tryParse(text, mend);
-    if (whole.ok) return classify(whole.value, "plain");
+    if (whole.ok) return classify(whole.value, "plain", wrapped);
 
     const fences = [...text.matchAll(/```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n?```/g)];
     if (fences.length >= 2) return fail("multiple_json");
     if (fences.length === 1) {
       const f = fences[0]!;
       const inner = tryParse(f[1] ?? "", mend);
-      if (f[0].length === text.length) return inner.ok ? classify(inner.value, "fence") : fail("invalid_json", near(inner));
+      if (f[0].length === text.length) return inner.ok ? classify(inner.value, "fence", wrapped) : fail("invalid_json", near(inner));
       if (!inner.ok) return fail("invalid_json", near(inner));
       if (!proseAround) return fail("prose_around_json");
       // a fence and one more object outside it are two values
-      return objectsIn(text.replace(f[0], " "), mend).objects.length > 0 ? fail("multiple_json") : classify(inner.value, "fence");
+      return objectsIn(text.replace(f[0], " "), mend).objects.length > 0 ? fail("multiple_json") : classify(inner.value, "fence", wrapped);
     }
 
     const { objects, sawBrace, detail } = objectsIn(text, mend);
     if (objects.length === 0) return sawBrace ? fail("invalid_json", detail) : fail("not_json");
     if (objects.length >= 2) return fail("multiple_json");
-    return proseAround ? classify(objects[0], "plain") : fail("prose_around_json");
+    return proseAround ? classify(objects[0], "plain", wrapped) : fail("prose_around_json");
   } catch {
     return fail("invalid_json");
   }

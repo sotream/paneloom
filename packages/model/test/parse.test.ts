@@ -194,3 +194,13 @@ describe("mended brackets", () => {
     expect(codeOf('{"a":"cut')).toBe("invalid_json");
   });
 });
+
+describe("the wrapped question (output-parsing, A chat question that carries its outcome)", () => {
+  const w = JSON.stringify({ outcome: "clarification", clarification: { question: "Which?", options: ["A", "B"] } });
+  it("generate and edit leave it as JSON", () => {
+    expect(parseModelOutput(w)).toMatchObject({ ok: true, kind: "json", value: { outcome: "clarification" } });
+  });
+  it("a chat turn reads it as the plain question", () => {
+    expect(parseModelOutput(w, { wrapped: true })).toEqual({ ok: true, kind: "clarification", clarification: { question: "Which?", options: ["A", "B"] } });
+  });
+});

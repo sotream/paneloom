@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Full-run prompt fixes (`full-run-prompt-fixes`)
+
+- **Changed:** where a question is allowed, the generate filter-only line says "build that with no question" and the chat words line says "only in case (3)". The four question-allowed version tables moved to `generate@99` to `@102` and chat `@97` to `@100`; older ids stay in `PromptId`.
+- **Added:** a chat turn reads `{"outcome":"clarification","clarification":{...}}` (exactly these two keys) as the plain question.
+
 ### Readable names in the model (`readable-names-model`)
 
 - **Added:** the prompt tells the model that every title, label, assumption, question and "text" names a column or table in plain words, not by its key (one line in every system message, right after the assumptions line).
