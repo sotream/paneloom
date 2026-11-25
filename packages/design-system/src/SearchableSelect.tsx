@@ -83,7 +83,7 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
   useEffect(() => input.current?.focus({ preventScroll: true }), []);
 
   const found = q ? options.filter((o) => match(o, q)) : options;
-  const first = suggested?.length && !q ? options.filter((o) => suggested.includes(o.value)) : [];
+  const first = suggested?.length && !q ? suggested.flatMap((v) => options.filter((o) => o.value === v)) : []; // in the order of `suggested`
   const sections = first.length > 0 && sectionLabels !== undefined;
   const rest = sections ? options.filter((o) => !first.includes(o)) : found;
   const keys = useComboKeys({

@@ -80,3 +80,10 @@ describe("the example", () => {
     expect(currencyExample(null)).toBe("1,240.5");
   });
 });
+
+describe("suggested order", () => {
+  it("keeps the order the rule gives, not code order", () => {
+    expect(suggestedCurrencies("uk-UA")).toEqual(["UAH", "USD", "EUR", "GBP"]);
+    expect(suggestedCurrencies("de-DE")).toEqual(["EUR", "USD", "GBP"]);
+  });
+});

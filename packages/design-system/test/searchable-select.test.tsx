@@ -335,3 +335,13 @@ describe("SearchableSelect leading", () => {
     expect(opts()[0]).toBe("KyivUTC+2");
   });
 });
+
+describe("SearchableSelect suggested order", () => {
+  it("lists the suggested rows in the order of `suggested`, not of `options`", async () => {
+    const u = userEvent.setup();
+    render(<Box extra={{ suggested: ["Asia/Kolkata", "Europe/Lisbon", "America/Sao_Paulo"] }} />);
+    await open(u);
+    const group = screen.getByRole("group", { name: "Your time zone" });
+    expect(within(group).getAllByRole("option").map((o) => o.textContent)).toEqual(["KolkataUTC+5:30", "LisbonUTC+0", "Sao PauloUTC−3"]);
+  });
+});

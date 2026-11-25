@@ -133,6 +133,14 @@ describe("the Sources screen", () => {
     await waitFor(() => expect(api.callsTo("PATCH", `${S}/s1`)[0]!.body).toEqual({ currency: null }));
   });
 
+  it("Suggested lists US Dollar, Euro, British Pound in that order (not code order)", async () => {
+    const { user } = renderApp(sourcesApi(), { hash: "#/sources" });
+    const dialog = await openCurrency(user);
+    await user.click(within(dialog).getByRole("button", { name: FIELD }));
+    const group = screen.getByRole("group", { name: "Suggested" });
+    expect(within(group).getAllByRole("option").map((o) => o.textContent?.split(/[A-Z]{3}/)[0])).toEqual(["US Dollar", "Euro", "British Pound"]);
+  });
+
   it("Save without a change sends nothing and closes", async () => {
     const api = sourcesApi("admin", [{ ...SRC, currency: "EUR" }]);
     const { user } = renderApp(api, { hash: "#/sources" });
