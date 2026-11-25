@@ -59,7 +59,7 @@ describe("offline", () => {
     }
     expect(r.promptVersions).not.toContain("select@3");
     // the prompts of a question-allowed turn carry the ids of prompt-diet (75, 77, 81, 82, chat 73, 75, 79, 80)
-    expect(r.promptVersions.some((v: string) => /^(generate@7[5-8]|chat@7[3-6])$/.test(v))).toBe(true);
+    expect(r.promptVersions.some((v: string) => /^(generate@(7[5-8]|89)|chat@(7[3-6]|87))$/.test(v))).toBe(true);
   });
   it("the scripted answer of the chat case is a clarification with CPU, Memory and Disk, and the crm one names the missing customer", async () => {
     const r = (await runEvals({ cases: [byId("chat-average-value-asks")], provider: scriptedProviderForCase })) as Any;
@@ -73,7 +73,7 @@ describe("offline", () => {
     for (const c of r.cases.filter((x: Any) => tierOf(byId(x.id).dataset) === "simple")) expect(c, c.id).not.toHaveProperty("selection");
     for (const c of r.cases.filter((x: Any) => byId(x.id).dataset === "shop")) expect(c, c.id).not.toHaveProperty("selection");
   }, 120_000);
-  it("hd-ticket-count and its prompt ids: question allowed with data checks and no relation is generate@77, without data checks generate@75", async () => {
+  it("hd-ticket-count and its prompt ids: question allowed with data checks and no relation is generate@89, without data checks generate@75", async () => {
     const seen: string[] = [];
     const wrap = (c: Any) => {
       const p = (scriptedProviderForCase as Any)(c);
@@ -86,6 +86,6 @@ describe("offline", () => {
     expect(r.qualitySignals).toBe(false);
     expect(r.promptVersions).toContain("generate@75");
     const on = (await runEvals({ cases: [byId("hd-ticket-count")], provider: scriptedProviderForCase } as Any)) as Any;
-    expect(on.promptVersions).toContain("generate@77");
+    expect(on.promptVersions).toContain("generate@89");
   });
 });
