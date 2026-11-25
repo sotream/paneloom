@@ -45,6 +45,11 @@ const sys = (s: string, f: string, p: number) => build(s, f, p).messages[0]!.con
 const cases = SHAPES.flatMap((s) => Object.keys(FAM).flatMap((f) => [0, 1, 2].map((p) => [s, f, p] as const)));
 const hash = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 16);
 const count = (t: string, sub: string) => t.split(sub).length - 1;
+// the generate filter-only line before and after filter-line-build-first (only the hashes of the earlier text are pinned here)
+const OLD_GEN_LINE =
+  '- When the request asks for nothing but a filter on a column with more than 50 distinct values (no measure and no other widget), reply with one clarification that says the column has more than 50 values and offers asking for one value in a chat message, such as "show only Dune". When it also asks for a measure or a widget, build that with no question and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.';
+const NEW_GEN_LINE =
+  "- A request for a measure or a widget and also a filter on a column with more than 50 distinct values is built with no question: no Filter (follow the Filter rule above), and an assumption says the column has more than 50 values; leaving that Filter out needs no choice from the user (\"loans and a filter by book title\" is a KpiCard of loans). When the request asks for nothing but such a filter (no measure and no other widget), reply with one clarification that says the column has more than 50 values and offers asking for one value in a chat message, such as \"show only Dune\".";
 const PIN: Record<string, string> = {"generate/plain/0":"e651a4dc17842161","generate/plain/2":"a802109c9462335f","generate/checks/0":"dabe9e6d3a1a2cd3","generate/checks/2":"f71c34600a247c3b","repair/plain/0":"da1586fb08272da6","repair/plain/2":"a802109c9462335f","repair/checks/0":"2df01698862cb79b","repair/checks/2":"f71c34600a247c3b","edit/plain/0":"9312c8da7feb4483","edit/plain/2":"8a56b1a138ad4c1f","edit/checks/0":"ec0ca0a617989528","edit/checks/2":"60bf8cae8ec7a158","edit-repair/plain/0":"fc36c18e2f164bf3","edit-repair/plain/2":"8a56b1a138ad4c1f","edit-repair/checks/0":"1159d7beadbc7d42","edit-repair/checks/2":"60bf8cae8ec7a158","chat/plain/0":"7d4532df34705ce6","chat/plain/2":"236daddb265694a5","chat/checks/0":"5bddf4877b429896","chat/checks/2":"9e2b5d4755e20caa","chat-scoped/plain/0":"2730b73b9a9c773c","chat-scoped/plain/2":"49477979ab351519","chat-scoped/checks/0":"58d18cb1a5f4ee43","chat-scoped/checks/2":"3048325879ab3b52","chat-repair/plain/0":"571b2445bb84c634","chat-repair/plain/2":"236daddb265694a5","chat-repair/checks/0":"591c91523eedff6e","chat-repair/checks/2":"9e2b5d4755e20caa","select/0":"0f32aa55407b4ec2","select/2":"6c01ecf63d23912d"};
 
 describe("the three join lines", () => {
@@ -90,22 +95,23 @@ describe("the three join lines", () => {
       const [s, f, p] = k.split("/") as [string, string, string];
       // the data-check rows are pinned as the old text: put the old phrase back (count-unique-wording changes only that line)
       // full-run2-prompt-fixes: put its phrases back to the earlier text
-      const back = (t: string) => t.replace('"confidence", "assumptions" }', '"confidence" }').replace("what is excluded, a Filter asked for but not built;", "what is excluded;").replace('reply instead with { "outcome": "clarification", "clarification"', 'reply instead with { "clarification"').replace("reply with a clarification.", "reply with a question.");
+      // filter-line-build-first: the generate filter-only line and the assumptions phrase are put back to the earlier text too
+      const back = (t: string) => t.replace(NEW_GEN_LINE, OLD_GEN_LINE).replace('"confidence", "assumptions" }', '"confidence" }').replace("what is excluded, a Filter left out by the Filter rule below;", "what is excluded;").replace('reply instead with { "outcome": "clarification", "clarification"', 'reply instead with { "clarification"').replace("reply with a clarification.", "reply with a question.");
       expect(hash(back(sys(s, f, Number(p))).replace("with \"unique\" use count, not count_distinct.", "with \"unique\" count rows, not count_distinct.")), k).toBe(v);
     }
   });
 });
 
 describe("ids", () => {
-  const T: [string, number, number][] = [["promptVersions", 103, 101], ["joinPromptVersions", 104, 102], ["signalPromptVersions", 105, 103], ["signalJoinPromptVersions", 106, 104],
-    ["clarifyPromptVersions", 107, 105], ["clarifyJoinPromptVersions", 108, 106], ["clarifySignalPromptVersions", 109, 107], ["clarifySignalJoinPromptVersions", 110, 108]];
+  const T: [string, number, number][] = [["promptVersions", 111, 109], ["joinPromptVersions", 112, 110], ["signalPromptVersions", 113, 111], ["signalJoinPromptVersions", 114, 112],
+    ["clarifyPromptVersions", 115, 113], ["clarifyJoinPromptVersions", 116, 114], ["clarifySignalPromptVersions", 117, 115], ["clarifySignalJoinPromptVersions", 118, 116]];
   it.each(T)("%s", (n, g, c) => expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }));
   it("selectionPromptVersions", () => expect(M.selectionPromptVersions).toEqual({ select: 3 }));
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
   it.each(Object.keys(FAM))("%s: ids with 0, 1 and 2 earlier clarifications", (f) => {
     const i = FAM[f]!.i;
-    const allowed = [107, 108, 109, 110][i]!;
-    const none = [103, 104, 105, 106][i]!;
+    const allowed = [115, 116, 117, 118][i]!;
+    const none = [111, 112, 113, 114][i]!;
     for (const p of [0, 1]) {
       const b = kinds.map((k) => build(k, f, p));
       expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${allowed - (k.startsWith("chat") ? 2 : 0)}`));
@@ -132,16 +138,16 @@ describe("ids", () => {
 describe("lengths and bounds", () => {
   it("the measured lengths with a question allowed", () => {
     const f = Object.keys(FAM);
-    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9350, 11052, 10673, 12375]);
-    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12268, 14000, 13591, 15323]);
-    expect(sys("edit", "relations", 0).length).toBe(11001 + 34);
-    expect(sys("chat-scoped", "plain", 0).length).toBe(12071);
+    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9484, 11186, 10807, 12509]);
+    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12278, 14010, 13601, 15333]);
+    expect(sys("edit", "relations", 0).length).toBe(11001 + 34 + 134);
+    expect(sys("chat-scoped", "plain", 0).length).toBe(12081);
   });
   it("bounds: generate relations 10 994, both 12 322, edit relations 10 992, chat relations 14 198", () => {
-    expect(sys("generate", "relations", 0).length).toBeLessThanOrEqual(11011 + 49);
-    expect(sys("generate", "both", 0).length).toBeLessThanOrEqual(12339 + 49);
-    expect(sys("edit", "relations", 0).length).toBeLessThanOrEqual(11009 + 34);
-    expect(sys("chat", "relations", 0).length).toBeLessThanOrEqual(14084 + 82);
+    expect(sys("generate", "relations", 0).length).toBeLessThanOrEqual(11011 + 49 + 134);
+    expect(sys("generate", "both", 0).length).toBeLessThanOrEqual(12339 + 49 + 134);
+    expect(sys("edit", "relations", 0).length).toBeLessThanOrEqual(11009 + 34 + 134);
+    expect(sys("chat", "relations", 0).length).toBeLessThanOrEqual(14084 + 82 + 10);
   });
   it.each(SHAPES.flatMap((s) => ["relations", "both"].map((f) => [s, f] as const)))("%s / %s: the relation message is the plain one plus its rows, 1 shorter than the empty-group length", (s, f) => {
     // The relation family adds the six join lines and the nulls variant; their size is the same as the plain+join text built with and without the three edits.
