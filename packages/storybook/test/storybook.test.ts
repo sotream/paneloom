@@ -103,6 +103,17 @@ const SHOWN_IN: Record<string, string> = {
   JobTable: "AlertRow",
   DialogBody: "Dialog",
   VersionGroup: "VersionRow",
+  RadioOption: "Radio",
+  ComboboxMenu: "Combobox",
+  ComboboxOption: "Combobox",
+  MenuSection: "Combobox",
+  MenuMessage: "Combobox",
+  SearchIcon: "Combobox",
+  UserIcon: "GrantRow",
+  UsersIcon: "GrantRow",
+  KeyRoundIcon: "GrantRow",
+  LockIcon: "DashboardCard",
+  CopyIcon: "GrantRow",
 };
 
 describe("stories", () => {

@@ -109,6 +109,7 @@ export function Dashboards() {
                   href={`#/dashboards/${encodeURIComponent(d.id)}`}
                   widgets={d.layout}
                   widgetCount={d.widgetCount}
+                  restricted={d.restricted === true}
                   source={load.data.names.get(d.sourceId) ?? NEUTRAL_SOURCE}
                   updated={
                     <time dateTime={d.updatedAt} title={new Date(d.updatedAt).toLocaleString("en-US")}>

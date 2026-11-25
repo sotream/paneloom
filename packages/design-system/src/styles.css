@@ -18,6 +18,9 @@
 @import "./styles/dialog.css";
 @import "./styles/version-row.css";
 @import "./styles/form.css";
+@import "./styles/radio.css";
+@import "./styles/combobox.css";
+@import "./styles/grant-row.css";
 @import "./styles/app-shell.css";
 @import "./styles/layout-thumbnail.css";
 @import "./styles/app-nav.css";

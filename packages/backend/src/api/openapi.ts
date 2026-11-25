@@ -125,12 +125,12 @@ export const operations: Doc = {
     post: { summary: "Generate a dashboard from a request", body: ["sourceId", "request", "priorClarifications?"], codes: [200, 400, 404, 413, 415, 502, ...err] },
   },
   "/api/v1/dashboards/{id}/grants": {
-    get: { summary: "Editor with manage on the dashboard: { mode, owner: { principal: { kind, id, label }, role, effectiveLevel, limit? } | null, grants: [{ id, principal: { kind, id, label }, level, effectiveLevel, limit?, createdAt, createdBy: { label } }] }; effectiveLevel is the level after the role ceiling, null when the grant gives nothing; limit (role, unknown_role or inactive) says why it differs from level and is absent otherwise", codes: [200, 403, 404, ...err] },
+    get: { summary: "Editor with manage on the dashboard: { mode, owner: { principal: { kind, id, label }, role, effectiveLevel, limit?, self? } | null, grants: [{ id, principal: { kind, id, label }, level, effectiveLevel, limit?, self?, createdAt, createdBy: { label } }] }; effectiveLevel is the level after the role ceiling, null when the grant gives nothing; limit (role, unknown_role or inactive) says why it differs from level and is absent otherwise; self is true on the caller's own grant (a group they are in too) and on owner when the caller owns it, absent otherwise, never in the POST answer", codes: [200, 403, 404, ...err] },
     post: { summary: "Editor with manage: grant principal { kind user, group or token, id } the level view, edit or manage; 201, or 200 when it changed the principal's existing grant; 403 for one's own grant or a level above one's own", body: ["principal", "level"], codes: [200, 201, 400, 403, 404, 413, 415, ...err] },
   },
   "/api/v1/dashboards/{id}/grants/{grantId}": { delete: { summary: "Editor with manage: revoke a grant; 404 grant_not_found for a grant of another dashboard, 403 for one's own grant or the owner's", codes: [204, 403, 404, ...err] } },
   "/api/v1/sources/{id}/grants": {
-    get: { summary: "Admin: { mode, grants } of a source", codes: [200, 403, 404, ...err] },
+    get: { summary: "Admin: { mode, grants } of a source; a grant carries self: true when it is the caller's own (a group they are in too), absent otherwise", codes: [200, 403, 404, ...err] },
     post: { summary: "Admin: grant principal { kind user, group or token, id } the level use; 201, or 200 when it changed an existing grant", body: ["principal", "level"], codes: [200, 201, 400, 403, 404, 413, 415, ...err] },
   },
   "/api/v1/sources/{id}/grants/{grantId}": { delete: { summary: "Admin: revoke a source grant; 404 grant_not_found for a grant of another source", codes: [204, 403, 404, ...err] } },

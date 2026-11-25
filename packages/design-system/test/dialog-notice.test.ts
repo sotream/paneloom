@@ -6,7 +6,7 @@ import { declarations, readStyle } from "./helpers.js";
 const exportDir = resolve(import.meta.dirname, "../../catalog/tokens/export");
 const token = (file: string, group: string, name: string): string | undefined =>
   (JSON.parse(readFileSync(resolve(exportDir, file), "utf8")) as Record<string, Record<string, { $value: string }>>)[group]?.[name]?.$value;
-const FILES = ["dialog.css", "notice.css", "version-row.css"] as const;
+const FILES = ["dialog.css", "notice.css", "version-row.css", "radio.css", "combobox.css", "grant-row.css"] as const;
 const raw = (f: string) => readFileSync(resolve(import.meta.dirname, "../src/styles", f), "utf8");
 
 /** The fallback of a status colour is stale when the export has the token and the stylesheet still reads the data colour: the real token wins at once, so the fallback must go. */
@@ -16,7 +16,7 @@ export function staleFallbacks(css: string, inExport: (name: string) => boolean)
 
 describe("Dialog and Notice stylesheets: no literals", () => {
   /** Declarations of the named custom properties that hold a size with no token (the two widths, the 2 px edge, the 372 px list body, the 84 px right area of a row) are the only size literals. */
-  const NAMED = /--pl-(?:dialog-width|dialog-width-form|dialog-list-body|version-row-end|notice-edge)\s*:\s*\d+px\s*;/g;
+  const NAMED = /--pl-(?:dialog-width|dialog-width-form|dialog-list-body|version-row-end|notice-edge|radio-size|radio-dot|radio-option-min|listbox-max|level-select-width|level-select-list)\s*:\s*\d+px\s*;/g;
   const problems = (file: string, css: string): string[] => {
     const out: string[] = [];
     const lines = css.replace(NAMED, "").split("\n");
