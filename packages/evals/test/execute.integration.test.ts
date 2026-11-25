@@ -131,7 +131,7 @@ describe("execute mode", () => {
   it("a wrong query is caught by the values", async () => {
     const c = evalCases.find((x) => x.id === "crm-funnel-by-stage")!;
     const answer = JSON.parse(JSON.parse(read("scripted/crm-funnel-by-stage.json")).responses[0]);
-    answer.widgets[0].query.dimensions[0] = { field: "source", alias: "stage" };
+    answer.widgets[0].query.dimensions[0] = { field: "source", alias: "source" };
     const r = await runEvals({ cases: [c], provider: createScriptedProvider({ responses: [JSON.stringify(answer)] }), mode: "execute", databaseUrl: writerUrl() });
     expect(r.cases[0]!.checks.find((k) => k.type === "result_values")!.status).toBe("failed");
   });
