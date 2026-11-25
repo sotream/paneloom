@@ -22,7 +22,8 @@
             "type": "options_among",
             "values": [
               "billing",
-              "shipping"
+              "shipping",
+              "both"
             ]
           }
         ],

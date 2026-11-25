@@ -4,12 +4,12 @@ Rules for every part: no AI attribution in a commit or pull request; no real cre
 
 ## 1. Validator, checks and cases (implementer)
 
-- [ ] 1.1 `packages/catalog/src/validate.ts`, the alias rule (`shadows`): skip the reference when `table` names a join, `field` is `id` and the alias is the join name (its `as`, else its table) plus `_id`, all compared lowercased (design 1). Nothing else of the rule or its messages changes.
-- [ ] 1.2 `packages/catalog/src/issues.ts`: the `unknown_key` message for the key `assumptions` directly under a widget's `props`, word for word `Move "assumptions" out of "props": it is a key of the widget, beside "query" and "layout".`; every other key keeps `Unknown key "<key>".`.
-- [ ] 1.3 `packages/evals/src/checks.ts`: `result_values` `extraColumns` (with `anyColumnOrder` only; design 3), and `uses_table` judges the widgets that are not Filters (design 4). The case lint rejects `extraColumns` without `anyColumnOrder`.
-- [ ] 1.4 The four case files of "Cases after the full run of 25 November", nothing else in them.
-- [ ] 1.5 Unit tests with the fixtures of the scenarios written in the test files (never read from a scratch directory or a `debug-raw.jsonl`). The sweep of committed scripted answers and alternatives still validates, and the three `.wrong.json` answers of `alias-shadow-guard` still fail with `alias_shadows_column`. Non-tester tests that pin the old behaviour are brought along, smallest change, each listed in the pull request body.
-- [ ] 1.6 `docs/catalog.md` (the alias row and the new message), a `CHANGELOG.md` entry under `[Unreleased]`.
+- [x] 1.1 `packages/catalog/src/validate.ts`, the alias rule (`shadows`): skip the reference when `table` names a join, `field` is `id` and the alias is the join name (its `as`, else its table) plus `_id`, all compared lowercased (design 1). Nothing else of the rule or its messages changes.
+- [x] 1.2 `packages/catalog/src/issues.ts`: the `unknown_key` message for the key `assumptions` directly under a widget's `props`, word for word `Move "assumptions" out of "props": it is a key of the widget, beside "query" and "layout".`; every other key keeps `Unknown key "<key>".`.
+- [x] 1.3 `packages/evals/src/checks.ts`: `result_values` `extraColumns` (with `anyColumnOrder` only; design 3), and `uses_table` judges the widgets that are not Filters (design 4). The case lint rejects `extraColumns` without `anyColumnOrder`.
+- [x] 1.4 The four case files of "Cases after the full run of 25 November", nothing else in them.
+- [x] 1.5 Unit tests with the fixtures of the scenarios written in the test files (never read from a scratch directory or a `debug-raw.jsonl`). The sweep of committed scripted answers and alternatives still validates, and the three `.wrong.json` answers of `alias-shadow-guard` still fail with `alias_shadows_column`. Non-tester tests that pin the old behaviour are brought along, smallest change, each listed in the pull request body.
+- [x] 1.6 `docs/catalog.md` (the alias row and the new message), a `CHANGELOG.md` entry under `[Unreleased]`.
 - [ ] 1.7 `pnpm check` and `pnpm build`; evals `test:integration` through `heavy.sh` on a throwaway PostgreSQL bound to 127.0.0.1 (the case changes run there in execute mode). Stop every service you started, and check `ps` for an orphan `cli.js serve` under your worktree before you report.
 
 ## 2. Tester (black-box, from the specs only)
