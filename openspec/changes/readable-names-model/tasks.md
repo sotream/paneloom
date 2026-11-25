@@ -1,4 +1,4 @@
-Implementation starts only after the owner approves this change and after `count-unique-wording` is implemented on `main`. Order, each part one commit on its own branch, squash merged: the Groq "before" (3.1, on `main` with `count-unique-wording`), the implementer (1), the tester (2), the measurement (3.2 to 3.5), the closing (4).
+The owner approved this change on 2026-11-25 (design, "Decided by the owner"); `count-unique-wording` is on `main` (#674). Order, each part one commit on its own branch, squash merged: the Groq "before" (3.1, on `main` with `count-unique-wording`), the implementer (1), the tester (2), the measurement (3.2 to 3.5), the closing (4).
 
 Rules for every part: no AI attribution in a commit or pull request; no real credential, test values only, never read `.env` files; no billed run by the implementer or the tester; prefix runs with `export PATH="$HOME/.nvm/versions/node/v26.13.1/bin:$PATH"`.
 
@@ -23,7 +23,7 @@ Rules for every part: no AI attribution in a commit or pull request; no real cre
 - [ ] 3.1 Groq "before", free, on `main` with `count-unique-wording` and before this change: the 15 cases and flags of design "Measurement" on `openai/gpt-oss-20b`, `openai/gpt-oss-120b`, `qwen/qwen3.8-27b`, to `docs/eval-runs/readable-names-model/groq-<model>/before`. A run stopped by the daily limit resumes the next day, and the record says so.
 - [ ] 3.2 Groq "after": the same on `main` with the change, to `.../groq-<model>/after`.
 - [ ] 3.3 Count the keys in model-written text for each run (design "Measurement"), before and after.
-- [ ] 3.4 Billed, ONLY after the owner approves it: the same 15 cases on `claude-haiku-5-5`, `--provider anthropic`, `--repeat 3`, to `docs/eval-runs/readable-names-model/h`. Check the running total against the cap before the run.
+- [ ] 3.4 Anthropic, billed (approved by the owner), after the Groq "before" and "after": the same 15 cases on `claude-haiku-5-5`, then `claude-sonnet-5-5`, then `claude-opus-5-5`, `--provider anthropic`, `GENERATE_ATTEMPTS=1`, `--repeat 3`, `--execute`, `--debug-raw`, to `docs/eval-runs/readable-names-model/{h,s,o}`. Estimate about 2 to 2.5 USD for the three. Check the running total before each model: cap 75 USD, stop at 72.
 - [ ] 3.5 Acceptance (design "Measurement"): every failed run gets a root cause; a miss caused by the new line gets a wording fix (new ids) and a targeted rerun. Write `docs/eval-runs/readable-names-model/README.md`: per case and model before and after, the key counts, repairs, token sums (and USD for a billed run, with the running total), the root causes, the Groq dates. Keys and `debug-raw.jsonl` never go in a file.
 
 ## 4. Closing

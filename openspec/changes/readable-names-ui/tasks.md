@@ -1,4 +1,4 @@
-Implementation starts only after the owner approves this change. It ships alone: no prompt, no eval. Order, each part one commit on its own branch, squash merged: the implementer (1, 2), the tester (3), the closing (4).
+The owner approved this change on 2026-11-25 (design, "Decided by the owner"). It ships alone: no prompt, no eval. Order, each part one commit on its own branch, squash merged: the implementer (1, 2), the tester (3), the closing (4).
 
 Rules for every part: no AI attribution in a commit or pull request; no real credential, test values only, never read `.env` files; prefix runs with `export PATH="$HOME/.nvm/versions/node/v26.13.1/bin:$PATH"`; bind any service to 127.0.0.1, stop it, and check `ps` for an orphan `cli.js serve` under the worktree before reporting.
 

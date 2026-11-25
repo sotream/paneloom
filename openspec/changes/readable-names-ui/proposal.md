@@ -13,7 +13,7 @@ This is the UI half. It ships alone: no prompt, no model call, no eval. The mode
 - **Upload CSV** (`source-screens`, MODIFIED): the default Name comes from the one rule; `OrderLines.csv` is "Order Lines", `api_logs.csv` "API logs". The "Key: ..." hint under Name stays.
 - **Stored names stay as written**: a source name, titles, column and filter labels, assumptions and chat texts are never passed through the rule; a source the person cannot see shows `humanField(<key>)` in the Source row.
 
-Not in this change: the View data page (Data overview) column labels, which wait for #528 (the designer checks that page against Figma first); the model's wording (`readable-names-model`); the CSV/Excel export headers, the "(No <label>)" text of `category-labels`, the data notes and the "Looked at N of M tables" line, which keep their specified wording (see design, Open questions).
+Not in this change: the View data page (Data overview) column labels, which wait for #528 (the designer checks that page against Figma first); the model's wording (`readable-names-model`); the CSV/Excel export headers, the "(No <label>)" text of `category-labels`, the data notes and the "Looked at N of M tables" line, which keep their specified wording (a follow-up change, design "Decided by the owner").
 
 ## Impact
 

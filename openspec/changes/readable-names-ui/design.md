@@ -17,7 +17,7 @@ What exists (grep on `main` at 408dc728):
 4. **Copy for AI keeps the keys.** The designer puts Copy for AI with the SQL blocks. `queryDetails` and `describeQuery` stay byte for byte (their tests and `copy.ts` read them); the readable form is a second function, `readableQueryDetails`, over the same parts, so the two cannot list different things.
 5. **Readable Query details wording.** The designer gave "Count of rows" and "Month of Date". The rest is the Engineer's proposal, checked by the designer in the built app after merge: `<Agg> of <field>` with "Count", "Distinct count", "Sum", "Average", "Smallest", "Largest"; a dimension `<Bucket> of <field>` or the field; a sort by `sortLabel` (already used by Settings); a joined field `<field> (<join>)`; operators and values as in `queryDetails`.
 6. **The empty title** writes its fields with `inSentence(humanField(...))`: "where lead source is Web"; one-word keys read as today ("where stage is won"), so the existing scenarios hold.
-7. **Left as specified**: `noCategory` ("(No <label>)", `category-labels`), the data notes (`data-notes`), `tableNoun`, `migrate.ts` (a migration's output must not change), `suggestions.ts`, the export headers and the "Looked at" line. Each has its own spec text; changing them is a separate decision (Open questions).
+7. **Left as specified**: `noCategory` ("(No <label>)", `category-labels`), the data notes (`data-notes`), `tableNoun`, `migrate.ts` (a migration's output must not change), `suggestions.ts`, the export headers and the "Looked at" line. Each has its own spec text; routing them through the rule is a follow-up change (Decided by the owner, 2).
 8. **Hidden columns**: nothing new is read. A name is made only from a key the screen already shows; a hidden column cannot be in a query (`hidden-columns-never-reach-the-model`), so it cannot reach Query details or a chart.
 
 ## Risks
@@ -25,8 +25,8 @@ What exists (grep on `main` at 408dc728):
 - A test or tester file pins a key-form text on screen ("count of rows as", a chart header `lead_count`, `month`). The implementer lists each one changed in the pull request; the tester brings the black-box files.
 - The canvas spec's old "Components" scenario names the table columns `month`, `lead_count`; that line chart is already replaced by `frontend-components` "Line chart is the design-system component" and its table by "One table mode for every chart", so the scenario is stale and not modified here.
 
-## Open questions
+## Decided by the owner (2026-11-25)
 
-1. Joined field wording: "Region (Customers)" in Query details and "region (customers)" in the empty title. Recommended: keep; the designer changes it after merge if she wants "Customers region".
-2. Should the "Looked at 7 of 184 tables: orders, customers ..." line, the "(No <label>)" text, the data notes and the export headers use the rule too? Recommended: yes, as one small follow-up after the designer has seen this in the app (each has its own spec text and tests).
-3. Keep the CSV header text as a stored column label (the analysis has it)? Recommended: no, not now; the rule gives "Order ID" from `order_id`, and a stored label is a contract change. Revisit with #528.
+1. Joined field wording: keep "Region (Customers)" in Query details and "region (customers)" in the empty title; the designer may change it after she sees the built app, as a delta.
+2. The "Looked at N tables" line, "(No <label>)", the data notes and the export headers keep their wording here; routing them through the rule is a follow-up change, later.
+3. No stored CSV column labels: the rule is enough for now; revisit with #528.

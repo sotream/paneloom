@@ -10,7 +10,7 @@ This is the model half of #526. The UI half, `readable-names-ui`, ships alone an
 - **The chat text line** names only a widget in single quotes: `(name a widget or a column in single quotes)` becomes `(name a widget in single quotes)` (-12 characters).
 - **Ids** (`prompt-builder`, ADDED): all eight version tables move, `generate` 91 to 98 and chat 89 to 96, after `count-unique-wording`'s 87 to 90 / 85 to 88. Old ids stay in `PromptId`.
 - **Size bounds** (`prompt-builder`, ADDED): `generate` and its kin +138 characters, the chat kinds +126. The bounds move from 78 % to 80 % and from 81 % to 82 % of the length before `prompt-diet` (with the line, the longest are 79.06 % and 81.47 %). `promptLimits` unchanged.
-- **Measurement**: Groq (free) before and after, with a count of keys in model-written text; Anthropic (billed) only with the owner's approval.
+- **Measurement**: Groq (free) before and after, with a count of keys in model-written text; Anthropic (billed, approved by the owner): Haiku, Sonnet and Opus 5.5 on the same 15 cases, cap 75 USD, stop at 72.
 
 Not changed: the schema block (the model still gets keys only; no column label is added to the catalog or the prompt), the table selection prompt (`select@3`), the validator, stored dashboards (titles and labels written before stay as they are; nothing is rewritten).
 
