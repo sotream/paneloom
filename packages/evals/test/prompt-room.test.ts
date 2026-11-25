@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { promptLimits, type ChatRequest } from "@paneloom/model";
 import { evalCases, runEvals, scriptedProviderForCase, tierOf } from "../src/index.js";
 
-/** prompt-builder, "Room for the schema after full-run-prompt-fixes": the three shop chat cases are at most 20 300 characters, and every simple-tier case fits its budget with at least 4 200 characters to spare. */
-describe("room for the schema (prompt-builder, after full-run-prompt-fixes)", () => {
+/** prompt-builder, "Room for the schema after full-run2-prompt-fixes": the three shop chat cases are at most 20 500 characters, and every simple-tier case fits its budget with at least 4 000 characters to spare. */
+describe("room for the schema (prompt-builder, after full-run2-prompt-fixes)", () => {
   it("the shop chat cases and the simple tier keep their room", async () => {
     const first = new Map<string, ChatRequest>();
     await runEvals({
@@ -16,11 +16,11 @@ describe("room for the schema (prompt-builder, after full-run-prompt-fixes)", ()
     });
     const chars = (id: string) => first.get(id)!.messages.reduce((a, m) => a + m.content.length, 0);
     for (const id of ["chat-join-replace-selected", "chat-join-add-widget", "chat-join-add-by-market"]) {
-      expect(chars(id), id).toBeLessThanOrEqual(20300);
+      expect(chars(id), id).toBeLessThanOrEqual(20500);
     }
     for (const c of evalCases.filter((x) => tierOf(x.dataset) === "simple")) {
       const budget = c.chat ? promptLimits.chatBudgetChars : promptLimits.budgetChars;
-      expect(budget - chars(c.id), c.id).toBeGreaterThanOrEqual(4200);
+      expect(budget - chars(c.id), c.id).toBeGreaterThanOrEqual(4000);
     }
   });
 });
