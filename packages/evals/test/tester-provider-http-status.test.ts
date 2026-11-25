@@ -10,8 +10,14 @@ import { evalCases, runCli, runEvals, toJson, toMarkdown, DEBUG_RAW_FILE } from 
 
 const SECRET = "secret-body-marker-9f3a";
 const only = (id: string) => evalCases.filter((c) => c.id === id);
-const http = (status?: number) => new ModelError("provider_http_error", "scripted http", status === undefined ? undefined : { status });
-const scripted = (responses: unknown[]) => createScriptedProvider({ responses: responses as never, onExhausted: "repeat-last" as const });
+const http = (status?: number) =>
+  new ModelError(
+    "provider_http_error",
+    "scripted http",
+    status === undefined ? undefined : { status },
+  );
+const scripted = (responses: unknown[]) =>
+  createScriptedProvider({ responses: responses as never, onExhausted: "repeat-last" as const });
 const tmp = () => mkdtempSync(join(tmpdir(), "pa-phs-"));
 const cli = async (args: string[], env: Record<string, string> = {}) => {
   let out = "";
@@ -20,7 +26,8 @@ const cli = async (args: string[], env: Record<string, string> = {}) => {
 };
 const sumCodes = (cases: { errorCodes?: Record<string, number> }[]) => {
   const t: Record<string, number> = {};
-  for (const c of cases) for (const [k, v] of Object.entries(c.errorCodes ?? {})) t[k] = (t[k] ?? 0) + v;
+  for (const c of cases)
+    for (const [k, v] of Object.entries(c.errorCodes ?? {})) t[k] = (t[k] ?? 0) + v;
   return t;
 };
 
@@ -28,25 +35,45 @@ describe("The report names the HTTP status of an errored run", () => {
   it("a quota: 2 cases, --repeat 5, nine 429 and one 401", async () => {
     const cases = evalCases.filter((c) => /^crm-/.test(c.id) && !/chat/.test(c.id)).slice(0, 2);
     expect(cases).toHaveLength(2);
-    const r = await runEvals({ cases, provider: scripted([...Array(9).fill(http(429)), http(401)]), repeat: 5 });
-    expect(sumCodes(r.cases)).toEqual({ "provider_http_error 429": 9, "provider_http_error 401": 1 });
+    const r = await runEvals({
+      cases,
+      provider: scripted([...Array(9).fill(http(429)), http(401)]),
+      repeat: 5,
+    });
+    expect(sumCodes(r.cases)).toEqual({
+      "provider_http_error 429": 9,
+      "provider_http_error 401": 1,
+    });
     const md = toMarkdown(r);
     expect(md).toContain("| provider_http_error 429 | 9 |");
     expect(md).toContain("| provider_http_error 401 | 1 |");
     const json = JSON.parse(toJson(r));
-    expect(sumCodes(json.cases)).toEqual({ "provider_http_error 429": 9, "provider_http_error 401": 1 });
+    expect(sumCodes(json.cases)).toEqual({
+      "provider_http_error 429": 9,
+      "provider_http_error 401": 1,
+    });
   });
 
   it("a failure line and report.json carry the status", async () => {
     const r = await runEvals({ cases: only("crm-total-leads"), provider: scripted([http(429)]) });
     const c = r.cases[0]!;
-    expect(c).toMatchObject({ outcome: "error", error: { code: "provider_http_error", status: 429 }, errorCodes: { "provider_http_error 429": 1 } });
+    expect(c).toMatchObject({
+      outcome: "error",
+      error: { code: "provider_http_error", status: 429 },
+      errorCodes: { "provider_http_error 429": 1 },
+    });
     expect(toMarkdown(r)).toContain("- `crm-total-leads`: error provider_http_error 429: ");
-    expect(JSON.parse(toJson(r)).cases[0].error).toMatchObject({ code: "provider_http_error", status: 429 });
+    expect(JSON.parse(toJson(r)).cases[0].error).toMatchObject({
+      code: "provider_http_error",
+      status: 429,
+    });
   });
 
   it("other codes keep the plain code and have no status", async () => {
-    const r = await runEvals({ cases: only("crm-total-leads"), provider: scripted([new ModelError("provider_timeout", "slow")]) });
+    const r = await runEvals({
+      cases: only("crm-total-leads"),
+      provider: scripted([new ModelError("provider_timeout", "slow")]),
+    });
     const c = r.cases[0]!;
     expect(c.errorCodes).toEqual({ provider_timeout: 1 });
     expect(c.error).not.toHaveProperty("status");
@@ -89,7 +116,21 @@ describe("The report names the HTTP status of an errored run", () => {
     const url = `http://127.0.0.1:${(s.address() as AddressInfo).port}`;
     try {
       const dir = tmp();
-      const r = await cli(["run", "--provider", "ollama", "--case", "crm-total-leads", "--repeat", "2", "--out", dir, "--debug-raw"], { OLLAMA_HOST: url, OLLAMA_MODEL: "m" });
+      const r = await cli(
+        [
+          "run",
+          "--provider",
+          "ollama",
+          "--case",
+          "crm-total-leads",
+          "--repeat",
+          "2",
+          "--out",
+          dir,
+          "--debug-raw",
+        ],
+        { OLLAMA_HOST: url, OLLAMA_MODEL: "m" },
+      );
       expect(r.code).toBe(1);
       const md = readFileSync(join(dir, "report.md"), "utf8");
       expect(md).toContain("| provider_http_error 429 | 2 |");
@@ -97,7 +138,8 @@ describe("The report names the HTTP status of an errored run", () => {
       const rep = JSON.parse(readFileSync(join(dir, "report.json"), "utf8"));
       expect(rep.cases[0].error).toMatchObject({ code: "provider_http_error", status: 429 });
       expect(rep.cases[0].errorCodes).toEqual({ "provider_http_error 429": 2 });
-      for (const f of readdirSync(dir)) expect(readFileSync(join(dir, f), "utf8") + r.out, f).not.toContain(SECRET);
+      for (const f of readdirSync(dir))
+        expect(readFileSync(join(dir, f), "utf8") + r.out, f).not.toContain(SECRET);
       expect(readdirSync(dir)).toContain(DEBUG_RAW_FILE);
     } finally {
       await new Promise<void>((r) => s.close(() => r()));
