@@ -138,6 +138,35 @@ try {
     if (Math.abs(day - 30) > 0.5) problems.push(`[${theme}] a DayToggle is ${day} px high, it should be 30`);
     await jobs.close();
 
+    // the searchable select (searchable-select): the popup is 280 px under a 240 px trigger, 4 px below it, its list at most 256 px high; the trailing texts line up and are not cut
+    const sel = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width: 1280, height: 900 }, colorScheme: theme });
+    const sl = await sel.newPage();
+    for (const id of ["searchableselect--open", "searchableselect--long-label"]) {
+      await open(sl, id, theme);
+      const m = await sl.evaluate(() => {
+        const menu = document.querySelector<HTMLElement>(".pl-select-menu")!.getBoundingClientRect();
+        const trigger = document.querySelector(".pl-searchable__trigger")!.getBoundingClientRect();
+        const list = document.querySelector<HTMLElement>(".pl-select-menu__list")!;
+        const rights = [...document.querySelectorAll(".pl-option__trailing")].map((el) => Math.round(el.getBoundingClientRect().right));
+        const cut = [...document.querySelectorAll<HTMLElement>(".pl-option__trailing")].some((el) => el.scrollWidth > el.clientWidth + 1);
+        return { w: menu.width, gap: menu.top - trigger.bottom, list: list.getBoundingClientRect().height, scrolls: list.scrollHeight > list.clientHeight, aligned: new Set(rights).size === 1, cut };
+      });
+      if (Math.abs(m.w - 280) > 1 || Math.abs(m.gap - 4) > 1 || m.list > 256.5 || !m.scrolls || !m.aligned || m.cut) problems.push(`[${theme}] ${id}: ${JSON.stringify(m)}; it should be 280 wide, 4 px under the trigger, a list of at most 256 px that scrolls, trailing texts in one column and whole`);
+    }
+    await sel.close();
+    const selPhone = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width: 375, height: 667 }, colorScheme: theme });
+    const sph = await selPhone.newPage();
+    for (const id of ["searchableselect--in-report-dialog", "searchableselect--open"]) {
+      await open(sph, id, theme);
+      const m = await sph.evaluate(() => {
+        const menu = document.querySelector<HTMLElement>(".pl-select-menu")!.getBoundingClientRect();
+        const cut = [...document.querySelectorAll<HTMLElement>(".pl-option__trailing")].some((el) => el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > menu.right);
+        return { left: menu.left, right: window.innerWidth - menu.right, cut };
+      });
+      if (m.left < 15.5 || m.right < 15.5 || m.cut) problems.push(`[${theme}] 375 px ${id}: ${JSON.stringify(m)}; the menu keeps 16 px at each side and its trailing texts are whole`);
+      if ((await sideways(sph)) > 0) problems.push(`[${theme}] 375 px ${id}: the page scrolls sideways with the menu open`);
+    }
+    await selPhone.close();
     // the shell's components: the card grid at four widths, the cards' size, the bar, the nav item's width, the empty state
     for (const [width, columns] of GRID_WIDTHS) {
       const ctx = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width, height: 900 }, colorScheme: theme });
@@ -218,4 +247,4 @@ if (problems.length > 0) {
   for (const p of problems) console.error(`  ${p}`);
   process.exit(1);
 }
-console.log(`layout (dialog, notice and the shell's components): the five dialogs are 440 or 480 px wide, a tall one scrolls inside the box, at 375 px the dialog is 343 px wide with 16 px margins and nothing scrolls sideways, and a notice fits at ${NOTICE_WIDTHS.length} widths in ${THEMES.length} themes; the card grid gives three, two and one columns (three of 384 px at 1200 on Sources, 379 on Dashboards), the thumbnail is 384 x 240, a source card 200 px high, the bar 56 px high with one 2 px line, a nav item keeps its width, an empty state is at most 440 px wide (the three role pages with a 48 px tile and no button), the summary action word is text-muted and the account control is 28 px high with a 24 px circle at 1440 and 320 px; the report, webhook and secret dialogs are 480, 440 and 440 px, the report dialog scrolls only its body in a short window, the alerts panel, the recipients field, the day picker and the disclosure fit at every notice width and the job tables at 1024 and 1280 px, the job table rows are 32 and 56 px with the drawn column widths, a JobState is 20 px, a chip 24 in a 32 px field, a day toggle 30`);
+console.log(`layout (dialog, notice and the shell's components): the five dialogs are 440 or 480 px wide, a tall one scrolls inside the box, at 375 px the dialog is 343 px wide with 16 px margins and nothing scrolls sideways, and a notice fits at ${NOTICE_WIDTHS.length} widths in ${THEMES.length} themes; the card grid gives three, two and one columns (three of 384 px at 1200 on Sources, 379 on Dashboards), the thumbnail is 384 x 240, a source card 200 px high, the bar 56 px high with one 2 px line, a nav item keeps its width, an empty state is at most 440 px wide (the three role pages with a 48 px tile and no button), the summary action word is text-muted and the account control is 28 px high with a 24 px circle at 1440 and 320 px; the report, webhook and secret dialogs are 480, 440 and 440 px, the report dialog scrolls only its body in a short window, the alerts panel, the recipients field, the day picker and the disclosure fit at every notice width and the job tables at 1024 and 1280 px, the job table rows are 32 and 56 px with the drawn column widths, a JobState is 20 px, a chip 24 in a 32 px field, a day toggle 30; the searchable select menu is 280 px wide 4 px under its trigger with a list of at most 256 px that scrolls, its trailing texts line up whole, and at 375 px it keeps 16 px at each side with no sideways scroll`);

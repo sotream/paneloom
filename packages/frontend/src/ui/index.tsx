@@ -24,11 +24,14 @@ import {
   Notice,
   PageHeader,
   PasswordField,
+  SearchableSelect,
   TextField,
   type ButtonProps,
   type FieldControlProps,
   type FileDropProps,
   type PasswordFieldProps,
+  type SearchableSelectProps,
+  type SelectOption,
   type TextFieldProps,
 } from "@paneloom/design-system";
 import logoSvg from "../assets/paneloom-p-animated.svg?raw";
@@ -208,8 +211,19 @@ const optionText = (children: ReactNode, value: unknown): string | undefined => 
   return undefined;
 };
 
-/** A native select that looks like `TextInput` (`NativeSelect`); the design system has none yet. With `readOnly` it shows `readOnlyText` (or the chosen option's text) in a read-only input. */
-export function SelectInput({ label, help, error, required, optional, id, className, readOnly, readOnlyText, ...rest }: FieldProps & Omit<ComponentPropsWithRef<"select">, Own> & { readOnly?: boolean; readOnlyText?: string }) {
+type NativeProps = FieldProps & Omit<ComponentPropsWithRef<"select">, Own> & { searchable?: false; readOnly?: boolean; readOnlyText?: string };
+/** `searchable`: one value from a long list, with a search field (`SearchableSelect`); `onChange` gets the value, `options` replace the `option` children. */
+type SearchableProps<O extends SelectOption = SelectOption> = FieldProps &
+  Omit<SearchableSelectProps<O>, "label" | "aria-describedby" | "aria-invalid"> & { searchable: true; readOnly?: boolean; readOnlyText?: string };
+
+/**
+ * A select in a `FormField`. By default a native select that looks like `TextInput` (`NativeSelect`). With `searchable` it is the design system's `SearchableSelect`
+ * (form-components "The searchable select"). With `readOnly` either shows `readOnlyText` (or the chosen option's text) in a read-only input.
+ */
+export function SelectInput<O extends SelectOption = SelectOption>(props: NativeProps | SearchableProps<O>) {
+  if (props.searchable) return <SearchableInput {...props} />;
+  const { label, help, error, required, optional, id, className, readOnly, readOnlyText, searchable, ...rest } = props;
+  void searchable;
   return (
     <FormField label={label} help={help} error={error} required={required} optional={optional} id={id}>
       {(c) =>
@@ -219,6 +233,22 @@ export function SelectInput({ label, help, error, required, optional, id, classN
           <NativeSelect {...rest} {...aria(c)} {...(className && { className })} />
         )
       }
+    </FormField>
+  );
+}
+
+function SearchableInput<O extends SelectOption>({ label, help, error, required, optional, id, readOnly, readOnlyText, searchable, ...rest }: SearchableProps<O>) {
+  void searchable;
+  return (
+    <FormField label={label} help={help} error={error} required={required} optional={optional} id={id}>
+      {(c) => {
+        if (readOnly) {
+          const chosen = rest.options.find((o) => o.value === rest.value);
+          const text = readOnlyText ?? (chosen ? (rest.valueText ?? ((o: O) => o.label))(chosen) : "");
+          return <input type="text" readOnly value={text} {...aria(c)} className="pl-field-native pl-field-native--readonly pl-t-control" />;
+        }
+        return <SearchableSelect {...rest} label={label} id={c.id} aria-describedby={c["aria-describedby"]} aria-invalid={c["aria-invalid"]} />;
+      }}
     </FormField>
   );
 }
