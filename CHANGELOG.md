@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Readable names in the UI (`readable-names-ui`)
+
+- **Changed:** `humanField` is the one rule that makes a readable name from a key (camel case split, six acronyms in capitals); `aliasName` and Upload CSV's default Name use it (`OrderLines.csv` is "Order Lines", `api_logs.csv` "API logs"). Added `inSentence` and `readableQueryDetails`.
+- **Changed:** the Query tab's details and Period, the inspector's meta line, a line chart's series and the table headers of line and bar charts, and the empty title use readable names ("Count of rows", "Month of Date", "No leads where lead source is Web", "region (customers)"). Keys stay in SQL, Copy SQL and Copy for AI; `queryDetails` and `describeQuery` are unchanged.
+
 ### Report dialog prefilled (`report-dialog-prefilled`)
 
 - **Added:** a read-only state of the form select (a focusable `readonly` input, no chevron, no border, `surface-sunken` fill).

@@ -359,7 +359,7 @@ describe("components", () => {
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
     const table = within(s).getByRole("table");
     expect(within(table).getAllByRole("row")).toHaveLength(7);
-    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["month", "lead_count"]);
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Month", "Lead count"]);
     expect(within(table).getByText("Jan 2026")).toBeTruthy();
     expect(within(table).queryByText("2026-01-01")).toBeNull();
     // the same table as a bar chart's: the design-system table, numbers right-aligned by type, the note and the way back
@@ -875,7 +875,7 @@ describe("filters", () => {
       await waitFor(() => expect(api.callsTo("POST", run("leads-total"))).toHaveLength(2));
       await user.click(await within(section("Leads")).findByRole("button", { name: /Show query/ }));
       const panel = await screen.findByRole("complementary", { name: /Leads/ }).catch(() => screen.findByRole("region", { name: /Leads inspector|Leads/ }));
-      expect((await within(panel).findAllByText(/created_at from 2026-03-01 to 2026-03-31/)).length).toBeGreaterThanOrEqual(2); // the inspector's header and the Period row
+      expect((await within(panel).findAllByText(/Created at from 2026-03-01 to 2026-03-31/)).length).toBeGreaterThanOrEqual(2); // the inspector's header and the Period row
     });
   });
 
