@@ -105,3 +105,43 @@ export const InReportDialog: Story = {
     </Dialog>
   ),
 };
+
+const CUR = (code: string, label: string, symbol?: string): SelectOption => ({ value: code, label, trailing: symbol ? <>{code} · <bdi>{symbol}</bdi></> : code });
+const CURRENCIES: SelectOption[] = [
+  CUR("AED", "United Arab Emirates Dirham"),
+  CUR("AFN", "Afghan Afghani", "؋"),
+  CUR("ARS", "Argentine Peso", "$"),
+  CUR("CLP", "Chilean Peso", "$"),
+  CUR("COP", "Colombian Peso", "$"),
+  CUR("EUR", "Euro", "€"),
+  CUR("GBP", "British Pound", "£"),
+  CUR("MXN", "Mexican Peso", "$"),
+  CUR("UAH", "Ukrainian Hryvnia", "₴"),
+  CUR("USD", "US Dollar", "$"),
+];
+const currencyProps = {
+  label: "Show money values in",
+  leading: { value: "", label: "None — show plain numbers" },
+  valueText: (o: SelectOption) => (o.value === "" ? o.label : `${o.value} · ${o.label}`),
+  suggested: ["UAH", "USD", "EUR", "GBP"],
+  sectionLabels: { suggested: "Suggested", rest: "All currencies" },
+  searchLabel: "Search currencies",
+  noMatch: (q: string) => `No currencies match “${q}”.`,
+};
+function CurrencyField({ initial = "UAH", ...p }: { initial?: string; defaultOpen?: boolean; defaultQuery?: string }) {
+  const [v, setV] = useState(initial);
+  return (
+    <FormField label="Show money values in" help="Formatting only, nothing is converted. Example: UAH 1,240.50">
+      {(c) => <SearchableSelect {...currencyProps} {...p} options={CURRENCIES} value={v} onChange={setV} id={c.id} aria-describedby={c["aria-describedby"]} aria-invalid={c["aria-invalid"]} />}
+    </FormField>
+  );
+}
+
+/** The currency field open on UAH (Figma 617:24376, 617:24558): "None" first, outside the sections, then Suggested and All currencies. */
+export const CurrencyOpen: Story = { render: () => <div style={{ width: 360, minHeight: 440 }}><CurrencyField defaultOpen /></div> };
+
+/** "peso" (Figma 617:24738): one flat list in code order; "None" is not a result. */
+export const CurrencyResults: Story = { render: () => <div style={{ width: 360, minHeight: 300 }}><CurrencyField defaultOpen defaultQuery="peso" /></div> };
+
+/** No currency matches. */
+export const CurrencyEmpty: Story = { render: () => <div style={{ width: 360, minHeight: 200 }}><CurrencyField defaultOpen defaultQuery="none" /></div> };

@@ -26,6 +26,8 @@ export type SearchableSelectProps<O extends SelectOption = SelectOption> = {
   onChange: (value: string) => void;
   /** The trigger text of an option; default its label. */
   valueText?: (option: O) => string;
+  /** An option above the sections, in none of them and never a search result (a "None" row). */
+  leading?: { value: string; label: string };
   /** Values shown first, in a section, while there is no query. */
   suggested?: string[];
   sectionLabels?: { suggested: string; rest: string };
@@ -40,6 +42,8 @@ export type SearchableSelectProps<O extends SelectOption = SelectOption> = {
   "aria-invalid"?: boolean | "true" | undefined;
   disabled?: boolean;
   className?: string | undefined;
+  /** Present on the trigger: a `Dialog` starts focus on it. */
+  "data-autofocus"?: boolean;
   /** Start open (for a story or a test). */
   defaultOpen?: boolean;
   /** With `defaultOpen`: the text the search field starts with (a story of the results). */
@@ -51,7 +55,7 @@ const defaultMatch = (o: SelectOption, q: string) => {
   return [o.label, o.value, ...(o.terms ?? [])].some((t) => t.toLowerCase().includes(n));
 };
 
-export type SelectMenuProps<O extends SelectOption = SelectOption> = Pick<SearchableSelectProps<O>, "label" | "options" | "value" | "suggested" | "sectionLabels" | "searchLabel" | "noMatch" | "defaultQuery"> & {
+export type SelectMenuProps<O extends SelectOption = SelectOption> = Pick<SearchableSelectProps<O>, "label" | "options" | "value" | "leading" | "suggested" | "sectionLabels" | "searchLabel" | "noMatch" | "defaultQuery"> & {
   match: (option: O, query: string) => boolean;
   /** The id of the list (the trigger's `aria-controls`). */
   listId: string;
@@ -71,7 +75,7 @@ export type SelectMenuProps<O extends SelectOption = SelectOption> = Pick<Search
  * The popup of a `SearchableSelect`: in the top layer under the trigger, a search row (the ARIA `combobox`, focus stays in it), a divider and a list of at most 8 rows.
  * The query is local, so each opening starts empty.
  */
-export function SelectMenu<O extends SelectOption = SelectOption>({ listId, label, options, value, suggested, sectionLabels, searchLabel, noMatch, defaultQuery = "", match, anchor, open, onChoose, onClose, menuRef, state, onAnimationEnd }: SelectMenuProps<O>) {
+export function SelectMenu<O extends SelectOption = SelectOption>({ listId, label, options, value, leading, suggested, sectionLabels, searchLabel, noMatch, defaultQuery = "", match, anchor, open, onChoose, onClose, menuRef, state, onAnimationEnd }: SelectMenuProps<O>) {
   const [query, setQuery] = useState(defaultQuery);
   const input = useRef<HTMLInputElement>(null);
   const q = query.trim();
@@ -79,7 +83,7 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
   useEffect(() => input.current?.focus({ preventScroll: true }), []);
 
   const found = q ? options.filter((o) => match(o, q)) : options;
-  const first = suggested?.length && !q ? options.filter((o) => suggested.includes(o.value)) : [];
+  const first = suggested?.length && !q ? suggested.flatMap((v) => options.filter((o) => o.value === v)) : []; // in the order of `suggested`
   const sections = first.length > 0 && sectionLabels !== undefined;
   const rest = sections ? options.filter((o) => !first.includes(o)) : found;
   const keys = useComboKeys({
@@ -96,6 +100,11 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
     </ComboboxOption>
   );
   const none = found.length === 0;
+  const lead = leading && !q ? (
+    <ComboboxOption key={leading.value} selected={leading.value === value} onSelect={() => onChoose(leading.value)}>
+      {leading.label}
+    </ComboboxOption>
+  ) : null;
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === "Tab") onClose(true); // focus is on the trigger before the browser moves it on
     else keys.onKeyDown(e);
@@ -140,11 +149,15 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
             <MenuMessage kind="empty">{typeof noMatch === "function" ? noMatch(q) : noMatch}</MenuMessage>
           ) : sections ? (
             <>
+              {lead}
               <MenuSection label={sectionLabels.suggested}>{first.map(row)}</MenuSection>
               <MenuSection label={sectionLabels.rest}>{rest.map(row)}</MenuSection>
             </>
           ) : (
-            found.map(row)
+            <>
+              {lead}
+              {found.map(row)}
+            </>
           )}
         </div>
       </Combo.Provider>
@@ -156,7 +169,7 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
  * A select for one value from a long list (a time zone): the trigger looks like the closed native select; it opens a `SelectMenu` with a search field. ARIA: the trigger is a
  * `button` (`aria-haspopup="listbox"`), the search field is the one `combobox`. Typing filters and never changes the value; Enter or a click chooses.
  */
-export function SearchableSelect<O extends SelectOption = SelectOption>({ label, options, value, onChange, valueText, suggested, sectionLabels, searchLabel, noMatch, match = defaultMatch as (option: O, query: string) => boolean, id, disabled = false, className, defaultOpen = false, defaultQuery, ...aria }: SearchableSelectProps<O>) {
+export function SearchableSelect<O extends SelectOption = SelectOption>({ label, options, value, onChange, valueText, leading, suggested, sectionLabels, searchLabel, noMatch, match = defaultMatch as (option: O, query: string) => boolean, id, disabled = false, className, defaultOpen = false, defaultQuery, ...aria }: SearchableSelectProps<O>) {
   const uid = useId();
   const [open, setOpen] = useState(defaultOpen);
   const root = useRef<HTMLDivElement>(null);
@@ -180,7 +193,7 @@ export function SearchableSelect<O extends SelectOption = SelectOption>({ label,
     close(true);
     if (v !== value) onChange(v);
   };
-  const current = options.find((o) => o.value === value);
+  const current = leading && leading.value === value ? (leading as O) : options.find((o) => o.value === value);
   const text = current ? (valueText ?? ((o: O) => o.label))(current) : "";
   return (
     <div ref={root} className="pl-searchable">
@@ -198,6 +211,7 @@ export function SearchableSelect<O extends SelectOption = SelectOption>({ label,
         aria-controls={open ? `${uid}-list` : undefined}
         aria-describedby={aria["aria-describedby"]}
         aria-invalid={aria["aria-invalid"]}
+        data-autofocus={aria["data-autofocus"] ? "" : undefined}
         className={["pl-field-native", "pl-searchable__trigger", "pl-t-control", className].filter(Boolean).join(" ")}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={(e) => {
@@ -218,6 +232,7 @@ export function SearchableSelect<O extends SelectOption = SelectOption>({ label,
           label={label}
           options={options}
           value={value}
+          leading={leading}
           suggested={suggested}
           sectionLabels={sectionLabels}
           searchLabel={searchLabel}

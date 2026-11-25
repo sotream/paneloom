@@ -4,7 +4,7 @@ import { CloseIcon } from "./icons.js";
 import { IconButton } from "./IconButton.js";
 import { animates } from "./presence.js";
 
-export type DialogType = "confirm" | "danger" | "connect" | "upload" | "token" | "list" | "share" | "report" | "webhook" | "webhook-secret";
+export type DialogType = "confirm" | "danger" | "connect" | "upload" | "token" | "list" | "share" | "report" | "webhook" | "webhook-secret" | "currency";
 
 type Common = {
   /** The name of the dialog: an `h2` in the `title` text style, and the dialog's accessible name. */
@@ -32,8 +32,8 @@ export type DialogProps =
   /** `share` (Share, source access): 480 wide, `role="dialog"`, focus on the checked mode radio; Escape and the scrim close it. Every change is sent when it is made, so there is no `dirty` and no Cancel. */
   | (Common & { type: "share"; onClose: () => void; role?: never; dirty?: never })
   | (Common & {
-      /** `report` is 480 wide with a `DialogBody` that scrolls between the header and the footer; `webhook` is 440. */
-      type: "connect" | "upload" | "report" | "webhook";
+      /** `report` is 480 wide with a `DialogBody` that scrolls between the header and the footer; `webhook` and `currency` are 440 (`currency`: focus on the `data-autofocus` trigger). */
+      type: "connect" | "upload" | "report" | "webhook" | "currency";
       onClose: () => void;
       /** The form holds a typed value or a chosen file: a click on the scrim then does nothing (Escape, Close and Cancel still close). */
       dirty?: boolean;
@@ -143,7 +143,7 @@ export function Dialog({ type, title, describedBy, onClose, dirty = false, role,
     }
   };
   // a confirmation and a danger dialog close on the scrim; a form only while nothing was typed or chosen; a token or a secret never
-  const form = type === "connect" || type === "upload" || type === "report" || type === "webhook";
+  const form = type === "connect" || type === "upload" || type === "report" || type === "webhook" || type === "currency";
   const closesOnScrim = () => type === "confirm" || type === "danger" || type === "list" || type === "share" || (form && !latest.current.dirty);
   return (
     <div

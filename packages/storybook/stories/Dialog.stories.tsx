@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useId, useState, type ReactNode } from "react";
-import { Button, Combobox, ComboboxMenu, ComboboxOption, CopyButton, DayPicker, Dialog, DialogBody, DialogFooter, FileDrop, FormField, GrantRow, LevelSelect, MenuSection, Notice, PlusIcon, RadioOption, PasswordField, PlayIcon, PlugZapIcon, RecipientsField, SegmentedControl, SendIcon, TextField, TokenValue, UserIcon, UsersIcon, VersionGroup, VersionRow } from "@paneloom/design-system";
+import { Button, SearchableSelect, Combobox, ComboboxMenu, ComboboxOption, CopyButton, DayPicker, Dialog, DialogBody, DialogFooter, FileDrop, FormField, GrantRow, LevelSelect, MenuSection, Notice, PlusIcon, RadioOption, PasswordField, PlayIcon, PlugZapIcon, RecipientsField, SegmentedControl, SendIcon, TextField, TokenValue, UserIcon, UsersIcon, VersionGroup, VersionRow } from "@paneloom/design-system";
 import { Stack } from "./frame.js";
 
 const meta = { title: "Dialog", component: Dialog, parameters: { design: { figma: "Dialog" } } } satisfies Meta<typeof Dialog>;
@@ -295,6 +295,33 @@ function WebhookSecretDialog({ close }: { close: () => void }) {
     </Dialog>
   );
 }
+
+/** Currency of a source (`type="currency"`, 440 px, Figma 617:24338): the field, what the change touches, Cancel and Save. Focus starts on the field's trigger (`data-autofocus`). */
+function CurrencyDialog({ close, open = false }: { close: () => void; open?: boolean }) {
+  const [v, setV] = useState("UAH");
+  const options = [{ value: "EUR", label: "Euro", trailing: <>EUR · <bdi>€</bdi></> }, { value: "UAH", label: "Ukrainian Hryvnia", trailing: <>UAH · <bdi>₴</bdi></> }, { value: "USD", label: "US Dollar", trailing: <>USD · <bdi>$</bdi></> }];
+  return (
+    <Dialog type="currency" title="Currency of “Shop orders”" dirty={v !== "UAH"} onClose={close}>
+      <form onSubmit={(e) => { e.preventDefault(); close(); }}>
+        <DialogBody>
+          <FormField label="Show money values in" help="Formatting only, nothing is converted. Example: UAH 1,240.50">
+            {(c) => (
+              <SearchableSelect label="Show money values in" data-autofocus id={c.id} aria-describedby={c["aria-describedby"]} options={options} value={v} onChange={setV} defaultOpen={open} leading={{ value: "", label: "None — show plain numbers" }} valueText={(o) => (o.value === "" ? o.label : `${o.value} · ${o.label}`)} suggested={["UAH", "USD", "EUR"]} sectionLabels={{ suggested: "Suggested", rest: "All currencies" }} searchLabel="Search currencies" noMatch={(q) => `No currencies match “${q}”.`} />
+            )}
+          </FormField>
+          <p>Changes how money looks on 2 dashboards: Sales overview, Orders.</p>
+        </DialogBody>
+        <DialogFooter>
+          <Button onClick={close}>Cancel</Button>
+          <Button variant="primary" type="submit">Save</Button>
+        </DialogFooter>
+      </form>
+    </Dialog>
+  );
+}
+export const Currency: Story = { render: () => <Stage make={(close) => <CurrencyDialog close={close} />} /> };
+/** The Currency dialog with its menu open, over the real scrim (no stage), so the layout check can measure it at 375 px. */
+export const CurrencyViewport: Story = { render: () => <CurrencyDialog close={() => undefined} open /> };
 
 export const Report: Story = { render: () => <Stage make={(close) => <ReportDialog close={close} edit />} /> };
 export const ReportNew: Story = { render: () => <Stage make={(close) => <ReportDialog close={close} edit={false} />} /> };
