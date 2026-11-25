@@ -2,6 +2,10 @@ import type { Category, Dataset, Tier } from "./cases.js";
 import { categories, tierOf, tiers } from "./cases.js";
 import type { CheckResult } from "./checks.js";
 
+/** The key of an errored run in `errorCodes`: the code, and for `provider_http_error` with a status, the code and the status (`provider_http_error 429`). */
+export const errorKey = (e: { code: string; status?: number }): string =>
+  e.code === "provider_http_error" && e.status !== undefined ? `${e.code} ${e.status}` : e.code;
+
 export type CaseResult = {
   id: string;
   dataset: Dataset;
@@ -11,7 +15,8 @@ export type CaseResult = {
   result: "ok" | "partial" | "clarification" | "failed" | null;
   attempts: number;
   checks: CheckResult[];
-  error?: { code: string; message: string };
+  /** `status`: the HTTP status of a `provider_http_error`; absent otherwise and in older reports. */
+  error?: { code: string; message: string; status?: number };
   durationMs?: number;
   /** How many times the case ran, how many runs passed, and a count by issue code over the runs that did not. */
   runs: number;
@@ -22,7 +27,7 @@ export type CaseResult = {
   tokens?: { input: number; output: number; cacheRead?: number };
   /** Present when the runs used table selection. Counts, sizes and durations only: never a table name, prompt text or answer. */
   selection?: CaseSelection;
-  /** Runs that ended in a provider failure, and a count by code over them; present only when above 0. */
+  /** Runs that ended in a provider failure, and a count by key over them (`errorKey`: the code, with the HTTP status for `provider_http_error`); present only when above 0. */
   erroredRuns?: number;
   errorCodes?: Record<string, number>;
   /** For each top-level any_of of the case: which alternative held, over the judged runs. Counts only. */
@@ -144,7 +149,7 @@ export function toMarkdown(report: EvalReport): string {
   }
   const problems: string[] = [];
   for (const c of report.cases) {
-    if (c.outcome === "error") problems.push(`- \`${c.id}\`: error ${c.error?.code ?? "unknown"}: ${c.error?.message ?? "unknown"}`);
+    if (c.outcome === "error") problems.push(`- \`${c.id}\`: error ${c.error ? errorKey(c.error) : "unknown"}: ${c.error?.message ?? "unknown"}`);
     for (const k of c.checks) {
       if (k.status !== "failed") continue;
       if (k.alternatives) problems.push(`- \`${c.id}\`: ${k.type} failed: ${k.alternatives.map((a, i) => `[${i + 1}] ${a.type}: ${(a.detail ?? "").slice(0, 60)}`).join("; ")}`);

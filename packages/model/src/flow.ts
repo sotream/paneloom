@@ -27,6 +27,11 @@ export type FlowOptions = {
 
 const invalid = (message: string) => new ModelError("invalid_input", message);
 const intIn = (v: unknown, lo: number, hi: number) => typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi;
+/** A failed result; only a `provider_http_error` carries the HTTP status of the provider's answer (`err.details.status`), any other code has none. */
+const failure = (code: string, message: string, err?: unknown): FailureError => {
+  const status = err instanceof ModelError ? err.details?.["status"] : undefined;
+  return code === "provider_http_error" && intIn(status, 100, 599) ? { code, message, status: status as number } : { code, message };
+};
 
 export function checkProvider(provider: unknown): ModelProvider {
   if (!isValidProvider(provider)) throw invalid("provider is not a valid ModelProvider.");
@@ -167,7 +172,7 @@ export async function runEngine<T>(cfg: EngineConfig<T>): Promise<{ ended: Ended
         }
         attempt.errorCode = code;
         close("provider_error");
-        return finish({ type: "failed", error: { code, message } });
+        return finish({ type: "failed", error: failure(code, message, err) });
       }
       trace.model = response.model;
       attempt.finishReason = response.finishReason;
@@ -248,9 +253,9 @@ export async function runSelection(
   };
   let model = "unknown";
   const end = (): number => (trace.durationMs = Math.max(0, opts.now() - t0));
-  const fail = (code: string, message: string): SelectionRun => {
+  const fail = (code: string, message: string, err?: unknown): SelectionRun => {
     trace.errorCode = code;
-    return { type: "failed", error: { code, message }, selection: { via: "model", tables: [], total }, trace, model, elapsedMs: end(), spentMs: performance.now() - r0 };
+    return { type: "failed", error: failure(code, message, err), selection: { via: "model", tables: [], total }, trace, model, elapsedMs: end(), spentMs: performance.now() - r0 };
   };
   if (opts.signal?.aborted) return fail("cancelled", "The call was cancelled.");
 
@@ -290,7 +295,7 @@ export async function runSelection(
       timedOut = true;
       trace.errorCode = "provider_timeout";
     } else if (code === "provider_cancelled") return fail("cancelled", "The call was cancelled.");
-    else return fail(code, err instanceof ModelError ? err.message : "The provider failed.");
+    else return fail(code, err instanceof ModelError ? err.message : "The provider failed.", err);
   } finally {
     clearTimeout(timer);
     opts.signal?.removeEventListener("abort", onAbort);

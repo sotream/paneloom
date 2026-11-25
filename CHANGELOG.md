@@ -8,6 +8,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 - **Added:** the eval report counts, in execute mode, the runs where a table or bar chart grouped by a `name` column merged records that share a label (`mergedNames` per case and a `## Merged names` section); counts only, never a check, and no outcome, pass rate or gate changes.
 
+### Provider HTTP status (`provider-http-status`)
+
+- **Added:** a `provider_http_error` carries its HTTP status: `details.status` from the providers, `error.status` (a number) in the failed result and in the generate and chat answers, and `status` in an errored eval run. No body, header or URL is kept.
+- **Changed:** the eval report keys a provider HTTP error by code and status (`provider_http_error 429`) in `errorCodes`, `## Failures` and `## Error codes in errored runs`; other codes are unchanged.
+
 ### Alias shadow guard (`alias-shadow-guard`)
 
 - **Added:** the issue code `alias_shadows_column`: with `requireReason` (model output), a dimension or a measure with a field whose alias names another column of the table it reads is refused, with the fix in the message (`docs/catalog.md`).
