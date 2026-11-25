@@ -18,7 +18,7 @@ Yes, a source can have no currency, and that is the default. `currency` is `null
 
 1. **The list is a checked-in copy of ISO 4217 List One**, as she asked, in `currencies.ts`: code and the alpha-2 region codes of the entities List One names. Names come from `Intl.DisplayNames` (her rule), region names too (`type: "region"`), so the file holds no English text to keep up. The header comment names the List One amendment and date; it is updated by a pull request when SIX publishes an amendment (a few a year, usually a new or withdrawn code). A unit test checks that every code is accepted by the server's check, so the UI never offers a code the PATCH would refuse; that is why `VED` is left out on Node 26.
 2. **Which X-codes stay.** Her text excludes "X-codes for metals and funds". Five X-codes are the money of countries (`XAF`, `XOF` CFA francs, `XCD`, `XCG`, `XPF`), so they stay; the metals, bond units, SDR, test and "no currency" codes go, and so do the fund codes that are not X-codes (`BOV`, `CLF`, `MXV`, …).
-3. **The server's check does not change.** It keeps accepting any runtime code, so a source stored with `HRK` (possible today) stays valid; the UI shows such a value as one more row instead of losing it. Narrowing the API to the list is not needed for anything she drew (owner question 1).
+3. **The server's check does not change.** It keeps accepting any runtime code, so a source stored with `HRK` (possible today) stays valid; the UI shows such a value as one more row instead of losing it. Narrowing the API to the list is not needed for anything she drew (decided by the owner, item 1 below).
 4. **The hint shows what the widgets show.** The example is 1240.5 through the same `formatValue` as a table cell. For UAH that is "UAH 1,240.50", not the drawn "₴1,240.50": widgets use the default symbol display, which writes the code where the symbol is ambiguous in English. A hint that promised "₴" while the dashboard showed "UAH" would be wrong. For "None" it is "1,240.5", the plain number widgets show (designer questions 2 and 3).
 5. **`leading` in `SearchableSelect`** carries "None" (Figma: first row, outside sections, not in results). It is generic, like the other props; the time zone field does not pass it.
 6. **Dashboard names**: the count is the card's `dashboardCount` (already loaded, exact), the names come from `GET /api/v1/dashboards?sourceId=` made by the dialog (as the delete dialog does). An admin sees every dashboard (`per-resource-access`), so the names are complete. At most three names, then "and K more": the line stays one or two lines in a 440 px dialog. Failure or loading only drops the names; the dialog is still usable (designer question 4).
@@ -32,12 +32,12 @@ Yes, a source can have no currency, and that is the default. `currency` is `null
 - Narrow symbols in widgets (a `number-formats` change, if wanted).
 - The time zone field, the Ask AI source select.
 
+## Decided by the owner (2026-11-25)
+
+1. The server does not refuse codes outside the list: create and `PATCH` keep accepting any code of `Intl.supportedValuesOf("currency")`, as today (decision 3).
+2. Changing the currency stays admin only (decision 8; decided by the owner, item 2 below).
+
 ## Open questions
-
-For the owner:
-
-1. Should `PATCH` and create also refuse codes outside the list (withdrawn codes, metals)? Recommendation: no. Nothing needs it, it would make stored `HRK` sources fail validation on their next change, and the API stays as documented.
-2. Who may change the currency: admin only, as today (decision 8). Recommendation: keep; an editor with `use` on a source still cannot change how every dashboard on it shows money.
 
 For the designer (to batch on #716):
 
