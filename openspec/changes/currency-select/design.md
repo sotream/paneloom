@@ -23,7 +23,7 @@ Yes, a source can have no currency, and that is the default. `currency` is `null
 5. **`leading` in `SearchableSelect`** carries "None" (Figma: first row, outside sections, not in results). It is generic, like the other props; the time zone field does not pass it.
 6. **Dashboard names**: the count is the card's `dashboardCount` (already loaded, exact), the names come from `GET /api/v1/dashboards?sourceId=` made by the dialog (as the delete dialog does). An admin sees every dashboard (`per-resource-access`), so the names are complete. At most three names, then "and K more": the line stays one or two lines in a 440 px dialog. Failure or loading only drops the names; the dialog is still usable (designer question 4).
 7. **Save without a change sends nothing**; the old dialog always sent a PATCH, which only wrote a log line.
-8. **Who may change it**: admin only, as today. `PATCH /sources/:id` checks the role `admin` and `use` on the source; creating a source is admin only too. Per-resource access adds nothing here: grants never give an editor admin rights on a source.
+8. **Who may change it**: admin only, as today. `PATCH /sources/:id` checks the role `admin` and `use` on the source; creating a source is admin only too. Per-resource access adds nothing here: grants never give an editor admin rights on a source. Decided by the owner, item 2 below.
 9. **Field order in Upload CSV.** Figma 383:4180 draws Name, File, then the currency field; the code has File, then Name (prefilled from the file name, `readable-names-ui`), then the currency field. The currency field is last in both, so the code's order stays (designer question 5).
 
 ## Non-goals
@@ -35,7 +35,7 @@ Yes, a source can have no currency, and that is the default. `currency` is `null
 ## Decided by the owner (2026-11-25)
 
 1. The server does not refuse codes outside the list: create and `PATCH` keep accepting any code of `Intl.supportedValuesOf("currency")`, as today (decision 3).
-2. Changing the currency stays admin only (decision 8; decided by the owner, item 2 below).
+2. Changing the currency stays admin only (decision 8).
 
 ## Open questions
 
