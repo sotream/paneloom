@@ -89,7 +89,7 @@ describe("lengths and bounds", () => {
   it("the measured lengths with a question allowed", () => {
     const f = Object.keys(FAM);
     expect(f.map((x) => system("generate", x, 0).length)).toEqual([9284, 10986, 10607, 12309]);
-    expect(f.map((x) => system("chat", x, 0).length)).toEqual([12300, 14032, 13623, 15355]);
+    expect(f.map((x) => system("chat", x, 0).length)).toEqual([12168, 13900, 13491, 15223]);
   });
   it("the bounds of the data-check families", () => {
     expect(system("generate", "checks", 0).length).toBeLessThanOrEqual(10625);

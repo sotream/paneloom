@@ -106,7 +106,7 @@ describe("size bounds 80 % and chat 82 % of the length before prompt-diet", () =
   it("measured lengths", () => {
     const f = Object.keys(FAM);
     expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9284, 10986, 10607, 12309]);
-    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12300, 14032, 13623, 15355]);
+    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12168, 13900, 13491, 15223]);
   });
   // Lengths before prompt-diet (design "Context" table), question allowed then none, for plain, relations, checks, both.
   const B: Record<string, number[][]> = {

@@ -139,16 +139,41 @@ describe("PromptId", () => {
   });
 });
 
+describe("The chat rules are cut for room", () => {
+  const EX = "- Example from another domain: in a library with no genre";
+  const WORDS = '- Words: { "outcome": "message", "text": <string, at most 400 characters> }. Say plainly what you cannot do.';
+  it.each(FAMS.flatMap((f) => ["chat", "chat-scoped", "chat-repair"].flatMap((s) => [0, 1].map((p) => [s, f, p] as const))))("%s / %s / %i: both lines cut, once", (s, f, p) => {
+    const t = sys(s, f, p);
+    expect(count(t, WORDS)).toBe(1);
+    expect(t.split("\n").filter((l) => l.startsWith(EX))).toHaveLength(1);
+    expect(t).not.toContain("A question is the whole answer and has exactly this form.");
+    expect(t).not.toContain(", only for a question about the dashboard or for what no data could answer");
+  });
+  it.each(["chat", "chat-scoped", "chat-repair"])("%s with no question allowed has neither line", (s) => {
+    const t = sys(s, "plain", 2);
+    expect(t).not.toContain(EX);
+    expect(t).not.toContain("- Words: {");
+  });
+  it("generate, repair, edit and edit-repair are not cut", () => {
+    for (const s of ["generate", "repair", "edit", "edit-repair"]) expect(sys(s, "plain", 0)).not.toContain(WORDS);
+  });
+});
+
 describe("Lengths and bounds", () => {
   // Lengths after count-unique-wording, written as numbers: generate kinds and the chat kinds, plain / relations / checks / both, question allowed.
   const before: Record<string, number[]> = { generate: [9146, 10848, 10469, 12171], chat: [12174, 13906, 13497, 15229] };
   it("the measured lengths with a question allowed", () => {
     expect(FAMS.map((f) => sys("generate", f, 0).length)).toEqual([9284, 10986, 10607, 12309]);
-    expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([12300, 14032, 13623, 15355]);
+    expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([12168, 13900, 13491, 15223]);
   });
-  it("+138 for generate, +126 for chat", () => {
+  it("+138 for generate, -6 for chat (the chat room cut)", () => {
     expect(before.generate!.map((n) => n + 138)).toEqual(FAMS.map((f) => sys("generate", f, 0).length));
-    expect(before.chat!.map((n) => n + 126)).toEqual(FAMS.map((f) => sys("chat", f, 0).length));
+    expect(before.chat!.map((n) => n - 6)).toEqual(FAMS.map((f) => sys("chat", f, 0).length));
+  });
+  it("no question allowed: chat kinds are 126 longer (plain family, lengths before in the test)", () => {
+    expect(sys("chat", "plain", 2).length).toBe(7960 + 126);
+    expect(sys("chat-repair", "plain", 2).length).toBe(7960 + 126);
+    expect(sys("chat-scoped", "plain", 2).length).toBe(7763 + 126);
   });
   it("the new line less the 12 characters of the shorter chat phrase is 126", () => {
     expect(NEW.length + 1).toBe(138);
@@ -175,8 +200,12 @@ describe("Lengths and bounds", () => {
     const c = Math.max(...SHAPES.filter(isChat).flatMap((s) => FAMS.flatMap((f, i) => [0, 2].map((p) => sys(s, f, p).length / B[s]![p === 0 ? 0 : 1]![i]!))));
     expect(g).toBeGreaterThan(0.78);
     expect(g).toBeLessThanOrEqual(0.8);
-    expect(c).toBeGreaterThan(0.81);
     expect(c).toBeLessThanOrEqual(0.82);
+  });
+  it("the longest are 79.06 % (generate, plain) and 80.59 % (scoped chat, plain)", () => {
+    const pct = (s: string, f: string, i: number) => (100 * sys(s, f, 0).length) / B[s]![0]![i]!;
+    expect(pct("generate", "plain", 0)).toBeCloseTo(79.06, 2);
+    expect(pct("chat-scoped", "plain", 0)).toBeCloseTo(80.59, 2);
   });
   it("promptLimits are unchanged", () => {
     expect(M.promptLimits.budgetChars).toBe(24500);

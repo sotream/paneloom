@@ -132,7 +132,7 @@ describe("every system message is the template, word for word", () => {
   });
 });
 
-describe("only the identifier line and the empty-group sentence changed: each system message is its earlier length plus 151 (plus 38 more in the relation families), plus 138 (chat kinds 126) of readable-names-model", () => {
+describe("only the identifier line and the empty-group sentence changed: each system message is its earlier length plus 151 (plus 38 more in the relation families), plus 138 (chat kinds 126 with no question allowed, minus 6 with one) of readable-names-model", () => {
   // Lengths of the same inputs before group-by-identifier, written in as numbers (shape/family/earlier clarifications).
   const BEFORE: Record<string, number> = {
   "generate/plain/0": 8995,
@@ -199,7 +199,7 @@ describe("only the identifier line and the empty-group sentence changed: each sy
     const [s, f, p] = key.split("/") as [Shape, string, string];
     const t = system(s, f, Number(p));
     const rel = f === "relations" || f === "both";
-    expect(t.length).toBe(before + 151 + (rel ? 44 - 6 : 0) - (f === "checks" || f === "both" ? 1 : 0) + (isChat(s) ? 126 : 138)); // count-unique-wording: 1 shorter in the data-check families; readable-names-model: +138 (+126 for the chat kinds)
+    expect(t.length).toBe(before + 151 + (rel ? 44 - 6 : 0) - (f === "checks" || f === "both" ? 1 : 0) + (isChat(s) ? (p === "0" ? -6 : 126) : 138)); // count-unique-wording: 1 shorter in the data-check families; readable-names-model: +138 (chat kinds +126 with no question, -6 with one)
     expect(ID.length + 1).toBe(151);
     expect(count(t, ID)).toBe(1);
     expect(count(t, EMPTY)).toBe(rel ? 1 : 0);
@@ -253,7 +253,7 @@ describe("the rules are still there, once", () => {
     const ask = ["- Also ask when a widget would add up", "- Also ask when the request is per or about", "- Example from another domain: if \"figure\" holds"];
     for (const a of ask) expect(count(t, find("A", a, base)), a).toBe(isRepair(s) ? 0 : 1);
     if (isChat(s)) {
-      for (const st of ["- Decide in this order", "- Ask when the request names a column", "- A question is at most 200", "- A question is the whole answer", "- An answer that lists alternatives", "- Words: {", "- When the last turn of <history>"]) expect(count(t, find("Q", st, base))).toBe(1);
+      for (const st of ["- Decide in this order", "- Ask when the request names a column", "- A question is at most 200", "- Example from another domain: in a library with no genre", "- An answer that lists alternatives", "- Words: {", "- When the last turn of <history>"]) expect(count(t, find("Q", st, base))).toBe(1);
       expect(t).toContain('MUST be a "clarification"');
       expect(t).toContain('"options": ["Language", "Branch"]');
       expect(count(t, "never answer with the widget alone")).toBe(s === "chat-scoped" ? 1 : 0);
@@ -304,7 +304,7 @@ describe("every system message is shorter, by kind", () => {
   });
   it("the measured lengths of the spec: generate and chat unscoped with a question allowed", () => {
     expect(fam.map((f) => system("generate", f, 0).length)).toEqual([9284, 10986, 10607, 12309]);
-    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([12300, 14032, 13623, 15355]);
+    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([12168, 13900, 13491, 15223]);
   });
 });
 

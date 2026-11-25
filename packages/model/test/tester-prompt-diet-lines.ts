@@ -325,7 +325,7 @@ export const LINES = {
   ],
   [
    "Q",
-   "- A question is the whole answer and has exactly this form. Example from another domain: in a library with no genre column, \"show the loans by genre\" is answered with { \"clarification\": { \"question\": \"There is no genre column. Which one do you want?\", \"options\": [\"Language\", \"Branch\"] } }. Another: \"show the top ones\" does not say what top means, so the answer is { \"clarification\": { \"question\": \"Top by which measure?\", \"options\": [\"Loans\", \"Late days\", \"Copies\"] } }, with options built from real columns of the schema."
+   "- Example from another domain: in a library with no genre column, \"show the loans by genre\" is answered with { \"clarification\": { \"question\": \"There is no genre column. Which one do you want?\", \"options\": [\"Language\", \"Branch\"] } }. Another: \"show the top ones\" does not say what top means, so the answer is { \"clarification\": { \"question\": \"Top by which measure?\", \"options\": [\"Loans\", \"Late days\", \"Copies\"] } }, with options built from real columns of the schema."
   ],
   [
    "Q",
@@ -333,7 +333,7 @@ export const LINES = {
   ],
   [
    "Q",
-   "- Words: { \"outcome\": \"message\", \"text\": <string, at most 400 characters> }, only for a question about the dashboard or for what no data could answer. Say plainly what you cannot do."
+   "- Words: { \"outcome\": \"message\", \"text\": <string, at most 400 characters> }. Say plainly what you cannot do."
   ],
   [
    "Q",
