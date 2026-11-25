@@ -75,12 +75,14 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
 
   const jobs = ok?.jobs;
   const webhooks = jobs?.webhooks.available ? (ok?.webhooks ?? []) : [];
-  const schedule: ReportSchedule = { frequency, time, ...(frequency === "weekly" && { weekdays }), ...(frequency === "monthly" && { dayOfMonth }) };
+  // only the fields of the frequency, weekdays in order: a stored schedule is compared in the same shape, so an untouched one is no change
+  const shape = (f: ReportSchedule["frequency"], t: string, w: number[], d: number | "last"): ReportSchedule => ({ frequency: f, time: t, ...(f === "weekly" && { weekdays: [...w].sort((a, b) => a - b) }), ...(f === "monthly" && { dayOfMonth: d }) });
+  const schedule = shape(frequency, time, weekdays, dayOfMonth);
 
   function body(): ReportBody {
     const all: ReportBody = { name: name.trim(), widgetIds: choose ? cards : null, schedule, timezone: report && currentZone(report.timezone) === timezone ? report.timezone : timezone, recipients, webhookIds: hooks };
     if (!report) return { ...all, dashboardId };
-    const was: ReportBody = { name: report.name, widgetIds: report.widgetIds, schedule: report.schedule, timezone: report.timezone, recipients: report.recipients, webhookIds: report.webhookIds };
+    const was: ReportBody = { name: report.name, widgetIds: report.widgetIds, schedule: shape(report.schedule.frequency, report.schedule.time, report.schedule.weekdays ?? [1], report.schedule.dayOfMonth ?? 1), timezone: report.timezone, recipients: report.recipients, webhookIds: report.webhookIds };
     return Object.fromEntries(Object.entries(all).filter(([k, v]) => !same(v, was[k as keyof ReportBody]))) as ReportBody;
   }
 

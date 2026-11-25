@@ -253,3 +253,34 @@ describe("ComboboxOption trailing and selected", () => {
     expect(document.querySelector(".pl-option__check, .pl-option__trailing")).toBeNull();
   });
 });
+
+describe("SelectMenu placement", () => {
+  it("keeps space-4 (16 px) from both sides of a 375 px window", async () => {
+    const proto = HTMLElement.prototype as unknown as Record<string, unknown>;
+    const saved = { showPopover: proto["showPopover"], offsetWidth: Object.getOwnPropertyDescriptor(proto, "offsetWidth"), matches: Element.prototype.matches };
+    proto["showPopover"] = () => undefined;
+    Object.defineProperty(proto, "offsetWidth", { configurable: true, get: () => 280 });
+    Object.defineProperty(proto, "offsetHeight", { configurable: true, get: () => 100 });
+    Element.prototype.matches = function (this: Element, s: string) { return s === ":popover-open" ? false : saved.matches.call(this, s); };
+    const rect = (left: number) => () => ({ left, right: left + 280, width: 280, top: 0, bottom: 32, x: left, y: 0, height: 32, toJSON: () => ({}) }) as DOMRect;
+    const spy = vi.spyOn(HTMLButtonElement.prototype, "getBoundingClientRect");
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 375 });
+    try {
+      const u = userEvent.setup();
+      for (const [at, want] of [[95, 79], [-10, 16]] as const) {
+        spy.mockImplementation(rect(at));
+        const { unmount } = render(<Box />);
+        await u.click(trigger());
+        const menu = document.querySelector<HTMLElement>(".pl-select-menu")!;
+        expect(parseFloat(menu.style.left)).toBe(want);
+        unmount();
+      }
+    } finally {
+      spy.mockRestore();
+      if (saved.showPopover === undefined) delete proto["showPopover"]; else proto["showPopover"] = saved.showPopover;
+      delete proto["offsetWidth"];
+      delete proto["offsetHeight"];
+      Element.prototype.matches = saved.matches;
+    }
+  });
+});

@@ -75,7 +75,7 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
   const [query, setQuery] = useState(defaultQuery);
   const input = useRef<HTMLInputElement>(null);
   const q = query.trim();
-  useTopLayer(menuRef, anchor, "fit");
+  useTopLayer(menuRef, anchor, "fit", true, 16); // space-4 from each side of the window
   useEffect(() => input.current?.focus({ preventScroll: true }), []);
 
   const found = q ? options.filter((o) => match(o, q)) : options;

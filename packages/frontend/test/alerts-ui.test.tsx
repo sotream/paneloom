@@ -513,6 +513,19 @@ describe("the report dialog Time zone field", () => {
     expect(api.callsTo("PATCH", "/api/v1/reports/r1")).toHaveLength(0);
   });
 
+  it("A stored old name with a weekly schedule in the server's shape: choosing Kyiv and saving sends nothing", async () => {
+    const weekly = { ...stored, schedule: { frequency: "weekly", time: "08:30", weekdays: [5, 1], dayOfMonth: null } };
+    const api = setup({ reports: [weekly] });
+    const { user } = renderApp(api, { hash: "#/alerts/reports" });
+    await user.click(await within(await screen.findByRole("table", { name: "Reports" })).findByRole("button", { name: "Monday KPIs" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit report" });
+    await user.click(zoneButton(dialog));
+    await user.click(screen.getByRole("option", { name: /^Kyiv/ }));
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit report" })).toBeNull());
+    expect(api.callsTo("PATCH", "/api/v1/reports/r1")).toHaveLength(0);
+  });
+
   it("A stored old name, changed: Lisbon is sent", async () => {
     const api = setup({ reports: [stored] });
     api.on("PATCH", "/api/v1/reports/r1", { body: stored });
