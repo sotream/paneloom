@@ -109,6 +109,7 @@ An issue is `{ code, path, message, widgetIndex?, widgetId?, expected?, received
 | `join_limit` | more joins than allowed (`/joins`), or a joined table more than 3 steps from the base (`/joins/<k>`) |
 | `join_alias` | a join's name (`as`, else `table`) equals the base table's or another join's; a self-join needs `as` |
 | `join_disabled` | joins are turned off (`maxJoins` 0) and the query has one |
+| `alias_shadows_column` | model output only (option `requireReason`): a dimension, or a measure with a `field`, has an alias that differs from its field and equals another column of the table it reads (case-insensitive); `received` the alias; a count with no field, a column of another table and a hidden column are not reported |
 
 Source schemas are plain data: `{ sources: { [id]: { tables: { name, columns: { name, type }[] }[], relations?: { name, from, to }[] } } }` (a relation is a many-to-one foreign key from the table `from` to the table `to`, composite keys included as one) with column types `number`, `text`, `boolean`, `date`, `timestamp`, `other`. Without one, only structure, layout and data requirements are checked.
 
