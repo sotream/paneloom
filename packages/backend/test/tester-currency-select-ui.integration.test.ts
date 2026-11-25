@@ -469,7 +469,6 @@ describe("currency select in the browser", () => {
       it(`Suggested for ${loc} holds ${want.join(", ")}, once each`, async () => {
         expect((await suggested()).sort()).toEqual([...want].sort());
       });
-      // currency-select "Currency order": "the locale's currency followed by USD, EUR and GBP". Built: sorted by code.
       it.fails(
         `BUG: Suggested for ${loc} is in the spec's order (${want.join(", ")})`,
         async () => {
