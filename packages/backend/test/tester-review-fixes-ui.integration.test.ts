@@ -368,8 +368,8 @@ describe("review fixes in the browser", () => {
       expect(await name.inputValue()).toBe("Ariel product metrics");
       const hint = await name.evaluate((el: HTMLElement) => (el.getAttribute("aria-describedby") ?? "").split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? "").join(" ").trim());
       expect(hint).toMatch(/Key: ariel_product_metrics$/);
-      expect(await d.getByRole("combobox", { name: "Show money values in" }).count()).toBe(1);
-      expect(((await d.textContent()) ?? "")).toContain("Formatting only, nothing is converted. You can change it later.");
+      expect(await d.getByRole("button", { name: /^Show money values in / }).count()).toBe(1);
+      expect(((await d.textContent()) ?? "")).toContain("Formatting only, nothing is converted. Example: 1,240.5");
       const note = d.getByRole("status").filter({ hasText: "The file is stored in this server's sandbox database. Formulas are not run." });
       expect(await note.count()).toBe(1);
       for (const [file, want] of [["sales.csv", "Sales"], ["q4--report..final.csv", "Q4 report final"], ["Shop orders.csv", "Shop orders"]] as const) {
@@ -386,11 +386,11 @@ describe("review fixes in the browser", () => {
       await d.waitFor();
       const adv = d.getByText("Advanced");
       if (await adv.count()) await adv.first().click();
-      expect(await d.getByRole("combobox", { name: "Show money values in" }).count()).toBe(1);
+      expect(await d.getByRole("button", { name: /^Show money values in / }).count()).toBe(1);
       await page.keyboard.press("Escape");
       await settle(page);
       await page.getByRole("button", { name: "Actions for CRM" }).click();
-      expect(await page.getByRole("menu").getByRole("menuitem").allTextContents()).toEqual(["Currency", "Delete source"]);
+      expect(await page.getByRole("menu").getByRole("menuitem").allTextContents()).toEqual(["Currency…", "Delete source"]);
       await context.close();
     });
 
