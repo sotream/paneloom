@@ -1,0 +1,122 @@
+## ADDED Requirements
+
+### Requirement: One rule turns a key into a readable name
+
+`humanField(key)` of `@paneloom/catalog` SHALL be the one rule that turns a key (a column, an alias, a table, a join name, a file name without its extension) into a name a person reads. In order: (1) a key with a space and none of `_`, `-`, `.` is returned as it is; (2) runs of `_`, `-`, `.` and white space become one space, ends trimmed, and an empty result returns the key; (3) camel case boundaries become spaces; (4) six words are capitals; (5) the first character is upper-cased.
+
+#### Scenario: Snake case and separators
+
+- **WHEN** `humanField` is given `ordered_at`, `shop-orders`, `ariel_product_metrics`, `lead_source`, `row_count`, `orders.v2`, `data`
+- **THEN** it returns "Ordered at", "Shop orders", "Ariel product metrics", "Lead source", "Row count", "Orders v2", "Data"
+
+#### Scenario: Camel case
+
+- **WHEN** it is given `OrderDate`, `SalesOrderID` and `HTTPStatus`
+- **THEN** it returns "Order Date", "Sales Order ID" and "HTTP Status": a space goes between a lower-case letter and a capital, and before the last capital of a run of capitals that a lower-case letter follows; no other letter changes its case
+
+#### Scenario: Acronyms
+
+- **WHEN** it is given `customer_id`, `video_url`, `id`, `user_ids`
+- **THEN** it returns "Customer ID", "Video URL", "ID", "User ids": only a whole word that is, in any case, one of `id`, `url`, `ip`, `sku`, `uuid`, `api` is written in capitals
+
+#### Scenario: Digits
+
+- **WHEN** it is given `q3_2024` and `address2`
+- **THEN** it returns "Q3 2024" and "Address2": a digit is never split from a letter
+
+#### Scenario: Names and edge cases
+
+- **WHEN** it is given "Order date", "order date", "Q3-Sales Report", `__`, `продажі_2024` and ""
+- **THEN** it returns "Order date", "order date", "Q3 Sales Report", `__`, "Продажі 2024" and ""
+
+### Requirement: Readable names are derived, never stored
+
+A readable name SHALL be made when it is shown, by `humanField`, with no model, no database and no list of names beyond the six words. Nothing SHALL be stored for it: no migration, no new field in a dashboard, a source, a run result or the catalog. `nameFromFile` and `aliasName` SHALL call `humanField` and have no rule of their own.
+
+#### Scenario: No stored label
+
+- **WHEN** a dashboard is saved and read back after this change
+- **THEN** its document and its version are the same as before, with no new field
+
+#### Scenario: One rule
+
+- **WHEN** `nameFromFile("OrderLines.csv")` and `aliasName` of a `LineChart` for `lead_count` are made
+- **THEN** they are `humanField("OrderLines")` ("Order Lines") and `humanField("lead_count")` ("Lead count")
+
+### Requirement: A readable name inside a sentence
+
+`inSentence(name)` of `@paneloom/catalog` SHALL write a readable name inside a sentence: a name whose first character is its only capital SHALL get a lower-case first letter; any other name SHALL stay as it is.
+
+#### Scenario: In a sentence
+
+- **WHEN** `inSentence(humanField(k))` is made for `lead_source`, `stage`, `customer_id` and `SalesOrderID`
+- **THEN** it is "lead source", "stage", "Customer ID" and "Sales Order ID"
+
+### Requirement: Where the key stays
+
+A key SHALL be shown only in SQL (the SQL block of the Query tab, Copy SQL, the SQL in Copy for AI), in the rest of the Copy for AI text, which is for another AI tool and SHALL stay byte for byte as it is, and as the "Key: <key>" hint under Name in the Upload CSV and Connect forms. `describeQuery` and `queryDetails` SHALL keep their exact output. The View data page is not changed here: its column labels wait for issue #528.
+
+#### Scenario: Copy for AI keeps the keys
+
+- **WHEN** a widget with `count` as `row_count` by `created_at` with the bucket `month` as `month` is copied with "Copy for AI"
+- **THEN** its lines read "- Aggregation: count of rows as row_count" and "- Grouping: by month of created_at as month", as before
+
+#### Scenario: Copy SQL keeps the keys
+
+- **WHEN** "Copy SQL" is pressed for the same widget
+- **THEN** the text is the SQL as before, with `created_at` and the aliases
+
+#### Scenario: The hint under Name
+
+- **WHEN** the user picks `ariel_product_metrics.csv` in Upload CSV
+- **THEN** Name is "Ariel product metrics" and the hint under it ends with "Key: ariel_product_metrics", as before
+
+### Requirement: A name a person or the model wrote is shown as written
+
+A name stored as text SHALL be shown as written and SHALL NOT pass through `humanField`: a source's `name` (prefilled, typed or renamed), a dashboard or widget title, a `DataTable` column or `Filter` `label`, assumptions, chat texts and history rows. A stored label for an alias SHALL win over the derived name, as in `aliasName` today.
+
+#### Scenario: A source named with underscores
+
+- **GIVEN** a source an admin named "shop_orders"
+- **WHEN** its card, the Query tab's Source row and the chat panel show it
+- **THEN** each shows "shop_orders"
+
+#### Scenario: A table label wins
+
+- **GIVEN** a `DataTable` with the column `{ field: "ordered_at", label: "Order date" }`
+- **WHEN** the widget's sort by `ordered_at` descending is shown in Query details
+- **THEN** it reads "Order date, descending", not "Ordered at, descending"
+
+### Requirement: A source known only by its key
+
+Where only a source's key is known (a widget whose `query.source` is not in the source list the person can see), the Query tab's Source row SHALL show `humanField(<key>)` instead of the key.
+
+#### Scenario: A source the person cannot see
+
+- **GIVEN** a widget whose `query.source` is `shop_orders` and a source list without it
+- **WHEN** the Query tab is open
+- **THEN** the Source row reads "Shop orders"
+
+### Requirement: Charts and their tables name columns in readable words
+
+The series of a `LineChart` (legend, end labels, tooltip, hidden table) and the headers of the table view of a `LineChart` and a `BarChart` SHALL be `aliasName(widget, alias)`: the column's stored `label` where one exists, else `humanField(alias)`. A week bucket's header SHALL stay "Week of". Cells, rows, order, the export and every copied text SHALL NOT change.
+
+#### Scenario: A line chart
+
+- **WHEN** a line chart has the measures `lead_count` and `won_count` by `month`
+- **THEN** the end labels or the legend read "Lead count" and "Won count", and "Show as table" has the columns "Month", "Lead count" and "Won count"
+
+#### Scenario: A week
+
+- **WHEN** the dimension has the bucket `week`
+- **THEN** its header is "Week of"
+
+### Requirement: Hidden columns are not touched
+
+Readable names SHALL be made only from keys a screen already shows. A hidden (redacted) column, a PERSONAL column and a column hidden by the default sensitive pattern SHALL stay out of every screen, text and prompt exactly as before.
+
+#### Scenario: A hidden column
+
+- **GIVEN** a source whose column `email` is hidden
+- **WHEN** its widgets, Query details and charts are shown
+- **THEN** neither `email` nor "Email" appears in them
