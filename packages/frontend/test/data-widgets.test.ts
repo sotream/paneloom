@@ -51,7 +51,7 @@ describe("barChartModel", () => {
   });
   it("Show all is a table of every row: aliases as headers, the measure in yFormat, a note and a way back", () => {
     const m = allRowsModel(bar({ yFormat: "percent" }), barRun([0.5, null, 0.25]));
-    expect(m.columns.map((c) => [c.label, c.type])).toEqual([["stage", "text"], ["n", "percent"]]);
+    expect(m.columns.map((c) => [c.label, c.type])).toEqual([["Stage", "text"], ["N", "percent"]]);
     expect(m.rows).toHaveLength(3);
     expect(m.rows[0]?.["n"]).toBe("50%");
     expect(m.rows[1]?.["n"]).toBeNull();
@@ -277,6 +277,6 @@ describe("allRowsModel dates", () => {
     const w = { id: "b", component: "BarChart", props: {}, query: query([{ field: "created", alias: "week", bucket: "week" }]), layout } as unknown as Bar;
     const r = run([{ alias: "week", kind: "dimension", type: "date" }, { alias: "n", kind: "measure", type: "number" }], [{ week: "2025-12-01", n: 3 }]);
     expect(allRowsModel(w, r).rows[0]).toEqual({ week: "1 Dec 2025", n: "3" });
-    expect(allRowsModel(w, r).columns.map((c) => c.label)).toEqual(["Week of", "n"]);
+    expect(allRowsModel(w, r).columns.map((c) => c.label)).toEqual(["Week of", "N"]);
   });
 });
