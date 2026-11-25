@@ -13,9 +13,9 @@ What the browsers report (checked in Node 26, the same V8 as Chrome): `Intl.supp
 3. **One keyboard implementation.** The arrow-key and Enter handling of `Combobox` is moved into a shared hook used by both, so the search field of a `SelectMenu` behaves exactly like the Share picker; the trigger opens with the keys of `LevelSelect`. The search field is the `combobox`; the trigger is a `button` with `aria-haspopup="listbox"` named "<label> <value>" (as `LevelSelect`), not a second `combobox`, so a screen reader meets one combobox at a time.
 4. **`aria-selected` marks the chosen value.** In the `SelectMenu` the check and `aria-selected="true"` are on the chosen row, as in `LevelSelect` and her description ("options role=option aria-selected"); the highlight is `aria-activedescendant`. `ComboboxOption` without `selected` keeps today's meaning (the active row), so Share is unchanged.
 5. **Rename table, no data dependency.** The labels must not depend on the browser's naming, so `time-zones.ts` holds `ZONE_RENAMES`, the 18 IANA `backward` renames that V8 still reports, plus `Europe/Uzhgorod` and `Europe/Zaporozhye` (merged into Kyiv) for stored values. It is a checked-in object, not a package; a unit test checks that each pair is accepted and has the same offset in January and July. `Intl` cannot do this itself: V8 canonicalises to the old name. A zone missing from the table only keeps its browser label ("Kiev" if V8 ever adds a rename), which the test makes visible when the table is updated.
-6. **What is saved.** A choice saves the current IANA name, so a report made in Chrome and one made in Firefox store the same id and the Reports row reads "Europe/Kyiv". A stored old name is kept until the person picks another zone: choosing the same zone under its current name sends no `timezone` (it would reschedule the next send for nothing, `PATCH /reports` "a changed … timezone schedules the next send from now"). Owner question 1.
+6. **What is saved.** A choice saves the current IANA name, so a report made in Chrome and one made in Firefox store the same id and the Reports row reads "Europe/Kyiv". A stored old name is kept until the person picks another zone: choosing the same zone under its current name sends no `timezone` (it would reschedule the next send for nothing, `PATCH /reports` "a changed … timezone schedules the next send from now"). Decided by the owner, item 1 below.
 7. **Offsets are computed once per open dialog**, from `Intl.DateTimeFormat(…, { timeZoneName: "longOffset" })` ("GMT+05:30") for today's date, and formatted "UTC+5:30", "UTC−3", "UTC+0". A zone's offset that changes with summer time shows today's.
-8. **A `UTC` row when the browser has none** (V8 lists no `UTC` and no `Etc/*`): reports in UTC are common, and the alert jobs already store `UTC`. Label "UTC", trailing "UTC+0". Designer question 2.
+8. **A `UTC` row when the browser has none** (V8 lists no `UTC` and no `Etc/*`): reports in UTC are common, and the alert jobs already store `UTC`. Label "UTC", trailing "UTC+0" (decided by the owner, item 2 below; its look is designer question 2).
 9. **Search** is plain substring matching over the label, the current name, the old names and the `_`-as-space forms, plus one regular expression for offsets; it runs on about 420 rows per key press, which needs no index.
 
 ## Non-goals
@@ -25,12 +25,12 @@ What the browsers report (checked in Node 26, the same V8 as Chrome): `Intl.supp
 - The action `Menu` and its `MenuItem` do not change.
 - No API change.
 
+## Decided by the owner (2026-11-25)
+
+1. A choice saves the current IANA name; a stored old name is kept until a different zone is chosen, and choosing the same zone under either name sends no `timezone` (decision 6; "Stored and saved time zones").
+2. A `UTC` row is added when the browser lists none (decision 8; "Time zone rows").
+
 ## Open questions
-
-For the owner:
-
-1. Save the current IANA name on a choice and keep a stored old name until another zone is chosen (decision 6)? Recommendation: yes; the alternative, saving whatever the browser lists, stores `Europe/Kiev` from Chrome and `Europe/Kyiv` from Firefox for the same choice.
-2. Add the `UTC` row when the browser lists none (decision 8)? Recommendation: yes; otherwise a Chrome user cannot pick UTC at all, and it is one row.
 
 For the designer (to batch on #713):
 

@@ -26,5 +26,5 @@ Rules for every part: no AI attribution in a commit or pull request; no new depe
 
 ## 4. Closing
 
-- [ ] 4.1 The orchestrator batches the designer's questions of `design.md` on #713; a changed answer is a later delta. The owner's two questions are answered before part 1 starts.
+- [ ] 4.1 The orchestrator batches the designer's questions of `design.md` on #713; a changed answer is a later delta. The owner answered his two questions on 2026-11-25 (design.md).
 - [ ] 4.2 After merge: archive after `alerts-ui`, `alerts-ui-corrections`, `alerts-review-448`, `share-ui` and `report-dialog-prefilled`; remove the worktrees and branches.
