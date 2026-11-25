@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Full-run prompt fixes (`full-run-prompt-fixes`)
+
+- **Changed:** where a question is allowed, the generate filter-only line says "build that with no question" and the chat words line says "only in case (3)". The four question-allowed version tables moved to `generate@99` to `@102` and chat `@97` to `@100`; older ids stay in `PromptId`.
+- **Added:** a chat turn reads `{"outcome":"clarification","clarification":{...}}` (exactly these two keys) as the plain question.
+
 ### Full-run check fixes (`full-run-check-fixes`)
 
 - **Fixed:** `alias_shadows_column` no longer fires for the `id` of a join aliased `<join name>_id` (`manager.id` as `manager_id` in a self-join); near misses still fire.
