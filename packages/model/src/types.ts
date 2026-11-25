@@ -195,7 +195,7 @@ export type GenerationEvent =
   | { type: "done"; status: string };
 
 /** `status`: the HTTP status (an integer) of a `provider_http_error`; absent for every other code. */
-export type FailureError = { code: string; message: string; issues?: ValidationIssue[]; status?: number };
+export type FailureError = { code: string; message: string; issues?: ValidationIssue[]; status?: number; providerCode?: string };
 /** `selection` is present only when table selection ran (the schema did not fit the prompt). */
 export type GenerationResult =
   | { status: "ok"; dashboard: Dashboard; widgets: WidgetOutcome[]; trace: Trace; selection?: Selection }
