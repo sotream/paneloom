@@ -131,7 +131,7 @@ describe("the assumptions line says a Filter left out by the Filter rule", () =>
 describe("the eight tables and the ids", () => {
   const T: [string, number, number][] = [
     ["promptVersions", 111, 109], ["joinPromptVersions", 112, 110], ["signalPromptVersions", 113, 111], ["signalJoinPromptVersions", 114, 112],
-    ["clarifyPromptVersions", 115, 113], ["clarifyJoinPromptVersions", 116, 114], ["clarifySignalPromptVersions", 117, 115], ["clarifySignalJoinPromptVersions", 118, 116],
+    ["clarifyPromptVersions", 119, 113], ["clarifyJoinPromptVersions", 120, 114], ["clarifySignalPromptVersions", 121, 115], ["clarifySignalJoinPromptVersions", 122, 116],
   ];
   it.each(T)("%s", (n, g, c) => expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }));
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];

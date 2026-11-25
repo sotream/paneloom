@@ -267,10 +267,10 @@ describe("the eight tables and the ids", () => {
     ["joinPromptVersions", 112, 110],
     ["signalPromptVersions", 113, 111],
     ["signalJoinPromptVersions", 114, 112],
-    ["clarifyPromptVersions", 115, 113],
-    ["clarifyJoinPromptVersions", 116, 114],
-    ["clarifySignalPromptVersions", 117, 115],
-    ["clarifySignalJoinPromptVersions", 118, 116],
+    ["clarifyPromptVersions", 119, 113],
+    ["clarifyJoinPromptVersions", 120, 114],
+    ["clarifySignalPromptVersions", 121, 115],
+    ["clarifySignalJoinPromptVersions", 122, 116],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -291,7 +291,7 @@ describe("the eight tables and the ids", () => {
       [2, [111, 112, 113, 114]],
     ] as const) {
       expect(kinds.map((k) => build(k, f, prior).id)).toEqual(
-        kinds.map((k) => `${k}@${base[i]! - (isChat(k) ? 2 : 0)}`),
+        kinds.map((k) => `${k}@${base[i]! - (isChat(k) ? 2 : prior === 2 ? 0 : -4)}`),
       );
     }
     expect(build("chat-scoped", f, 0).id).toBe(build("chat", f, 0).id);
@@ -414,13 +414,13 @@ describe("lengths and bounds", () => {
     for (const [s, [a, n]] of Object.entries(raw)) {
       const afterA = a + 151 + (isChat(s) ? -6 + 18 : 138 + 17);
       const afterN = n + 151 + (isChat(s) ? 126 : 138);
-      const add = isChat(s) ? [92, 59] : EDITS.includes(s) ? [168, 44] : [183, 59];
+      const add = isChat(s) ? [92, 59] : EDITS.includes(s) ? [168 + 65, 44] : [183 + 65, 59];
       expect(sys(s, "plain", 0).length - afterA, `${s} allowed`).toBe(add[0]);
       expect(sys(s, "plain", 2).length - afterN, `${s} none`).toBe(add[1]);
     }
   });
-  it("the two question-allowed messages differ from the none ones by the same as before (generate 2 703 after filter-line-build-first, chat 4 133 in the plain family)", () => {
-    expect(sys("generate", "plain", 0).length - sys("generate", "plain", 2).length).toBe(2703);
+  it("the two question-allowed messages differ from the none ones by the same as before (generate 2 768 after filter-line-scope, chat 4 133 in the plain family)", () => {
+    expect(sys("generate", "plain", 0).length - sys("generate", "plain", 2).length).toBe(2703 + 65);
     expect(sys("chat", "plain", 0).length - sys("chat", "plain", 2).length).toBe(4133);
   });
   it("one earlier clarification is the question-allowed message", () => {

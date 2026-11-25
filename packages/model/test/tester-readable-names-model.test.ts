@@ -91,7 +91,7 @@ describe("The selection prompt", () => {
 describe("The eight tables", () => {
   const T: [string, number, number][] = [
     ["promptVersions", 111, 109], ["joinPromptVersions", 112, 110], ["signalPromptVersions", 113, 111], ["signalJoinPromptVersions", 114, 112],
-    ["clarifyPromptVersions", 115, 113], ["clarifyJoinPromptVersions", 116, 114], ["clarifySignalPromptVersions", 117, 115], ["clarifySignalJoinPromptVersions", 118, 116],
+    ["clarifyPromptVersions", 119, 113], ["clarifyJoinPromptVersions", 120, 114], ["clarifySignalPromptVersions", 121, 115], ["clarifySignalJoinPromptVersions", 122, 116],
   ];
   it.each(T)("%s", (n, g, c) => expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }));
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
@@ -101,7 +101,7 @@ describe("The eight tables", () => {
   it.each(FAMS)("%s: ids with a question allowed (0, 1 earlier) and none (2)", (f) => {
     const i = FAMS.indexOf(f);
     for (const [prior, base] of [[0, ALLOWED], [1, ALLOWED], [2, NONE]] as const) {
-      expect(kinds.map((k) => build(k, f, prior).id)).toEqual(kinds.map((k) => `${k}@${base[i]! - (isChat(k) ? 2 : 0)}`));
+      expect(kinds.map((k) => build(k, f, prior).id)).toEqual(kinds.map((k) => `${k}@${base[i]! - (isChat(k) ? 2 : base === ALLOWED ? -4 : 0)}`));
     }
     expect(build("chat-scoped", f, 0).id).toBe(build("chat", f, 0).id);
   });
@@ -113,7 +113,7 @@ describe("The eight tables", () => {
     for (const id of built) {
       const [k, v] = id.split("@");
       const n = Number(v) + (isChat(k!) ? 2 : 0);
-      expect(n >= 111 && n <= 118, id).toBe(true);
+      expect(isChat(k!) ? n >= 111 && n <= 118 : (n >= 111 && n <= 114) || (n >= 119 && n <= 122), id).toBe(true);
     }
   });
 });
