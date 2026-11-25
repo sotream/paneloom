@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Repeated names signal (`repeated-names-signal`)
+
+- **Added:** the eval report counts, in execute mode, the runs where a table or bar chart grouped by a `name` column merged records that share a label (`mergedNames` per case and a `## Merged names` section); counts only, never a check, and no outcome, pass rate or gate changes.
+
 ### Provider HTTP status (`provider-http-status`)
 
 - **Added:** a `provider_http_error` carries its HTTP status: `details.status` from the providers, `error.status` (a number) in the failed result and in the generate and chat answers, and `status` in an errored eval run. No body, header or URL is kept.
