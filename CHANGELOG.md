@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Alias shadow guard (`alias-shadow-guard`)
+
+- **Added:** the issue code `alias_shadows_column`: with `requireReason` (model output), a dimension or a measure with a field whose alias names another column of the table it reads is refused, with the fix in the message (`docs/catalog.md`).
+
 ### Join depth and names (`join-depth-and-names`)
 
 - **Changed:** the join lines of the relation families state the depth limit (a chain of at most 3 joins from the base), say that the "one" side is joined even when it is the base table (members per referrer), and call `as` an alias; new prompt ids `generate@79` to `@82` and `chat@77` to `@80` (`docs/model.md`, "Prompt versions"); the four others are unchanged.
