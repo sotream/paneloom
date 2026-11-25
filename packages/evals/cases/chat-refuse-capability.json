@@ -149,7 +149,7 @@
     }
   ],
   "rule": {
-    "quote": "only for a question about the dashboard or for what no data could answer",
+    "quote": "Say plainly what you cannot do.",
     "gap": true
   }
 }
