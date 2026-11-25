@@ -334,12 +334,12 @@ describe("ids", () => {
     expect(build("generate", "plain", 0).id).toBe("generate@75");
     expect(system("repair", "plain", 0)).not.toBe(system("generate", "plain", 0));
   });
-  it("no older id is built: every id is one of 71, 73, 75, 77, 83 to 86 (chat 69, 71, 73, 75, 81 to 84)", () => {
+  it("no older id is built: every id is one of 71, 75, 83, 85, 87 to 90 (chat 69, 73, 81, 83, 85 to 88)", () => {
     for (const s of SHAPES) for (const f of Object.keys(FAMILIES)) for (const p of [0, 1, 2, 3]) {
       const [k, v] = build(s, f, p).id.split("@");
       const n = Number(v);
       const m = isChat(k as Shape) ? n + 2 : n;
-      expect([71, 73, 75, 77, 83, 84, 85, 86].includes(m), `${k}@${v}`).toBe(true);
+      expect([71, 75, 83, 85, 87, 88, 89, 90].includes(m), `${k}@${v}`).toBe(true);
     }
   });
   it("select@3 is the id now", () => {

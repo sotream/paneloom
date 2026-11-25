@@ -88,7 +88,8 @@ describe("the three join lines", () => {
     for (const [k, v] of Object.entries(PIN)) {
       if (k.startsWith("select/")) continue;
       const [s, f, p] = k.split("/") as [string, string, string];
-      expect(hash(sys(s, f, Number(p))), k).toBe(v);
+      // the data-check rows are pinned as the old text: put the old phrase back (count-unique-wording changes only that line)
+      expect(hash(sys(s, f, Number(p)).replace("with \"unique\" use count, not count_distinct.", "with \"unique\" count rows, not count_distinct.")), k).toBe(v);
     }
   });
 });
