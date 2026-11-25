@@ -17,12 +17,6 @@ const GEN_LINE =
 // the chat line, unchanged
 const CHAT_LINE =
   "- A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one question that says the column has more than 50 values and offers asking for one value in the chat. When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.";
-const ASSUME =
-  '- Every widget except a Filter carries "assumptions": [1 to 6 sentences of at most 160 characters] that a person can check: how the measure is defined, the period (say so when none is named), what is excluded, a Filter left out by the Filter rule below; no number from the data, no instruction.';
-const ASSUME_EDIT = ASSUME.replace("- Every widget except a Filter carries", "- The replacement widget carries");
-const OLD_PHRASE = "a Filter asked for but not built";
-const NEW_PHRASE = "a Filter left out by the Filter rule below";
-const FILTER_LINE = '- A "select" or "multiselect" Filter only on a column with at most 50 distinct values';
 const SEED_WORDS = ["lead", "customer", "ticket", "helpdesk", "shop", "crm", "infra", "book", "loan"];
 
 const PLAIN: SchemaInput = { namespace: "s", tables: [{ name: "t", columns: [{ name: "a", type: "number" }] }, { name: "u", columns: [{ name: "b", type: "text" }] }] } as Any;
@@ -49,8 +43,6 @@ const INPUT: Record<string, Partial<BuildPromptInput>> = {
 const SHAPES = Object.keys(INPUT);
 const GENS = ["generate", "repair", "edit", "edit-repair"];
 const CHATS = ["chat", "chat-scoped", "chat-repair"];
-const EDITS = ["edit", "edit-repair"];
-const isChat = (s: string) => s.startsWith("chat");
 const build = (s: string, f: string, p: number) => buildPrompt({ ...INPUT[s], schema: FAM[f]!, source: "s", priorClarifications: p } as BuildPromptInput);
 const sys = (s: string, f: string, p: number) => build(s, f, p).messages[0]!.content;
 const count = (t: string, sub: string) => t.split(sub).length - 1;
