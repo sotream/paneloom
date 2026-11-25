@@ -17,7 +17,7 @@ Rules for every part: no AI attribution in a commit or pull request; no real cre
 - [x] 2.3 `canvas/line-model.ts`: series `name` is `aliasName(widget, alias)`; `chartColumnLabel` gives "Week of" for a week, else `aliasName`. `canvas/data-widgets.ts` passes the widget.
 - [x] 2.4 Non-tester tests that pin a key on screen, smallest change, each listed in the pull request body (start with `query-tab.test.tsx`, `line-model.test.ts`, `empty-text.test.ts`, `widget-shell.test.tsx`, and `grep -rn "as row_count\|count of rows as\|by month of" packages/frontend/test packages/backend/test`). `copy.test.ts` and `describe-query*.test.ts` must pass unchanged.
 - [x] 2.5 `docs/catalog.md` (or where `describeQuery` is documented): one paragraph on the readable form and the rule; a `CHANGELOG.md` entry under `[Unreleased]`.
-- [ ] 2.6 `pnpm check` and `pnpm build`; the frontend browser suites with `A11Y_BROWSER` set (they skip silently without it).
+- [x] 2.6 `pnpm check` and `pnpm build`; the frontend browser suites with `A11Y_BROWSER` set (they skip silently without it).
 
 ## 3. Tester (black-box, from the specs only)
 
