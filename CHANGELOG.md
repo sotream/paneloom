@@ -8,6 +8,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 - **Changed:** the message of `alias_shadows_column` names the right fix when the shadowed column is a relation key (`<stem>_id` with a relation from the table to one whose name starts with the stem, a final y dropped): "This groups by orders.id. For the customer use \"field\": \"customer_id\", or \"table\": \"customers\", \"field\": \"id\"." (the second fix only when that table has an id column). No rename is offered for it; other columns keep the message of the alias shadow guard.
 
+### Provider output limit (`provider-output-limit`)
+
+- **Added:** `OPENAI_COMPAT_MAX_TOKENS` (256 to 131072, unset by default): when set it is the `max_tokens` of every call of the OpenAI-compatible provider, table selection included. Unset, nothing changes (3072, 256 for selection).
+- **Added:** `providerCode`: the short `error.code` of a provider's error body (not 401 and 403; `^[a-z0-9_.-]{1,64}$`, never one containing the key) in the failed result, the generate and chat answers and the eval record; the `errorCodes` key becomes `provider_http_error 400 json_validate_failed`. Message, `failed_generation`, headers and URL are not kept.
+
 ### Readable names in the UI (`readable-names-ui`)
 
 - **Changed:** `humanField` is the one rule that makes a readable name from a key (camel case split, six acronyms in capitals); `aliasName` and Upload CSV's default Name use it (`OrderLines.csv` is "Order Lines", `api_logs.csv` "API logs"). Added `inSentence` and `readableQueryDetails`.

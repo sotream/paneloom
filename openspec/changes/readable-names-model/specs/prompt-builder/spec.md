@@ -26,14 +26,23 @@ The new line of `model-prompt` "The prompt names columns in plain words" is in e
 
 ### Requirement: Size bounds after readable-names-model
 
-Each system message of `generate`, `repair`, `edit` and `edit-repair` SHALL be 138 characters longer than after `count-unique-wording`, and each of `chat` (unscoped and scoped) and `chat-repair` 126 longer (the new line, less 12 for the shorter chat text line). The bounds SHALL move from 78 % to 80 % for the first four kinds and from 81 % to 82 % for the chat kinds, of the length before `prompt-diet`. `promptLimits` SHALL be unchanged.
+Each system message of `generate`, `repair`, `edit` and `edit-repair` SHALL be 138 characters longer than after `count-unique-wording`, and each of `chat` (unscoped and scoped) and `chat-repair` 126 longer with no question allowed and 6 shorter with one (the chat room cut). The bounds SHALL move from 78 % to 80 % for the first four kinds and from 81 % to 82 % for the chat kinds, of the length before `prompt-diet`. `promptLimits` SHALL be unchanged.
 
 #### Scenario: Within the bounds
 
 - **WHEN** the six kinds (and the scoped chat turn) are built for the four families with 0 and with 2 earlier clarifications
-- **THEN** each is within its bound, and with a question allowed `generate` is 9 284 (plain), 10 986 (relations), 10 607 (data checks) and 12 309 (both) characters, and `chat` unscoped 12 300, 14 032, 13 623 and 15 355
+- **THEN** each is within its bound, and with a question allowed `generate` is 9 284 (plain), 10 986 (relations), 10 607 (data checks) and 12 309 (both) characters, and `chat` unscoped 12 168, 13 900, 13 491 and 15 223; the longest are 79.06 % (`generate`, plain) and 80.59 % (scoped `chat`, plain)
 
-#### Scenario: Only the two lines changed
+#### Scenario: Only these lines changed
 
 - **WHEN** each of the 56 system messages is built
-- **THEN** its length is the length after `count-unique-wording` plus 138 (`generate` and its three kin) or plus 126 (the chat kinds); the lengths before are numbers in the test, and no test builds or keeps the old text
+- **THEN** its length is the length after `count-unique-wording` plus 138 (`generate` and its three kin), plus 126 (the chat kinds with no question allowed) or minus 6 (the chat kinds with a question allowed); the lengths before are numbers in the test, and no test builds or keeps the old text
+
+### Requirement: Room for the schema after readable-names-model
+
+The room for the schema SHALL stay as `group-by-identifier` "Size bounds after the identifier rule" sets it (at most 20 300 characters, at least 4 200 to spare); those numbers replace the 20 100 and 4 400 that the living text still shows until that change is archived. `promptLimits` stays 24 500.
+
+#### Scenario: Room for the schema
+
+- **WHEN** the `shop` chat cases `chat-join-replace-selected`, `chat-join-add-widget` and `chat-join-add-by-market` are built offline at the budget of 24 500
+- **THEN** their first prompts are 20 271, 20 141 and 20 141 characters (at most 20 300), and every case of the `simple` tier fits its budget with at least 4 200 to spare (the least is 4 229, `chat-join-replace-selected`)

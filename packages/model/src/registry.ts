@@ -47,7 +47,7 @@ export function createProviderFromConfig(config: ModelConfig): ModelProvider {
   if (config.provider === "openai-compatible") {
     const c = config.openaiCompat;
     if (c === undefined) throw new ModelError("invalid_config", "The openai-compatible settings are missing.");
-    return createOpenAiCompatProvider({ baseUrl: c.baseUrl, model: c.model, timeoutMs: c.timeoutMs, minIntervalMs: c.minIntervalMs, ...(c.apiKey ? { apiKey: c.apiKey } : {}) });
+    return createOpenAiCompatProvider({ baseUrl: c.baseUrl, model: c.model, timeoutMs: c.timeoutMs, minIntervalMs: c.minIntervalMs, ...(c.apiKey ? { apiKey: c.apiKey } : {}), ...(c.maxTokens !== undefined ? { maxTokens: c.maxTokens } : {}) });
   }
   const o = config.ollama;
   return createOllamaProvider({ host: o.host, model: o.model, timeoutMs: o.timeoutMs, numCtx: o.numCtx, ...(o.apiKey ? { apiKey: o.apiKey } : {}) });
