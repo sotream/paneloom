@@ -7,8 +7,6 @@ import { createFixtures, D, SRC_URL, startService, type Service } from "./api-ha
  * Black-box tests of the generate and chat routes for the change provider-output-limit (generation-api delta), from the spec only.
  * The model is a fake OpenAI-compatible server on 127.0.0.1 that answers a scripted status and body.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type Any = any;
 const SB = "secret-body-planted-b7";
 const SG = "secret-gen-planted-c9";
 const KEY = "test-key-limit-canary-123456";
