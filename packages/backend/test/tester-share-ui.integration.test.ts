@@ -384,6 +384,46 @@ describe("share-ui: role captions", () => {
     await context.close();
   });
 
+  it("Space opens the level list, and the tooltip 'Can edit and share' shows on keyboard focus alone (no hover)", async () => {
+    const id = await dash(REVENUE, { restricted: true, grants: [["user", uid.finn!, "view"]] });
+    const { page, context } = await openAs("nina", `#/dashboards/${id}`);
+    const d = await openShare(page, REVENUE);
+    await d.getByRole("button", { name: "Level for Finn Larsen" }).focus();
+    await page.keyboard.press("Space");
+    const list = page.getByRole("listbox");
+    await list.waitFor();
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    expect(await list.getByRole("option", { name: "Can manage" }).evaluate((el: HTMLElement) => el === document.activeElement)).toBe(true);
+    await page.getByRole("tooltip").filter({ hasText: "Can edit and share" }).waitFor();
+    await context.close();
+  });
+
+  it("A grant removed elsewhere: Remove answers 404 grant_not_found, the dialog stays open and the list is reloaded without the row", async () => {
+    const id = await dash(REVENUE, { restricted: true, grants: [["group", "finance", "view"], ["group", "ops", "view"]] });
+    const { page, context } = await openAs("nina", `#/dashboards/${id}`);
+    const d = await openShare(page, REVENUE);
+    const grants = (await s.api("GET", `/api/v1/dashboards/${id}/grants`)).body.grants as Any[];
+    await s.api("DELETE", `/api/v1/dashboards/${id}/grants/${grants.find((g) => g.principal.id === "finance").id}`);
+    await d.getByRole("button", { name: "Remove finance" }).click();
+    await row(d, "finance").waitFor({ state: "detached" });
+    expect(await d.isVisible()).toBe(true);
+    expect(await row(d, "ops").count()).toBe(1);
+    await context.close();
+  });
+
+  for (let i = 1; i <= 5; i++) {
+    it(`Owner caption, viewer-role owner with a grant on the list, restricted (attempt ${i} of 5)`, async () => {
+      const id = await dash(REVENUE, { owner: "dana", restricted: true, grants: [["user", uid.finnV!, "edit"]] });
+      await q("UPDATE people SET role = 'viewer' WHERE label = 'Dana Demoted'");
+      const { page, context } = await openAs("ada", `#/dashboards/${id}`);
+      const d = await openShare(page, REVENUE);
+      expect(await text(d.getByRole("listitem").filter({ hasText: "Dana Demoted" }))).toContain("No access with their role");
+      await q("UPDATE people SET role = 'editor' WHERE label = 'Dana Demoted'");
+      await context.close();
+    });
+  }
+
   it("Not signed in yet: named by its id; Role unknown (no role stored); Revoked or expired token", async () => {
     await q("INSERT INTO people (id, label, role) VALUES ('su-norole', 'Rolf Norole', NULL) ON CONFLICT (id) DO UPDATE SET role = NULL");
     const t = await token("Old key");
