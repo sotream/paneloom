@@ -184,7 +184,7 @@ describe("a chat question that carries its outcome", () => {
   const turn = (provider: Any, extra: Record<string, unknown> = {}, options: Record<string, unknown> = {}) =>
     chatTurn({ message: "Best leads", dashboard: D, schema: SCHEMA, source: SOURCE, provider, options, ...extra } as never);
   const issuesOf = (p: Any, n: number): { code: string; path: string; message: string }[] => {
-    const m = (p.calls[n].messages as { content: string }[]).find((x) => x.content.includes("<issues>"))!.content;
+    const m = (p.calls[n].messages as { content: string }[]).slice(1).find((x) => x.content.includes("<issues>\n"))!.content;
     return JSON.parse(m.slice(m.indexOf("<issues>\n") + 9, m.indexOf("\n</issues>")));
   };
 
