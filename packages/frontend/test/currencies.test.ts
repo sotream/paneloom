@@ -15,7 +15,7 @@ describe("the list", () => {
     expect(codes).toEqual([...codes].sort());
     const reg = new Intl.DisplayNames(["en"], { type: "region" });
     for (const c of CURRENCIES) for (const r of c.regions) expect(reg.of(r), `${c.code} ${r}`).not.toBe(r);
-    for (const no of "BOV CHE CHW CLF COU MXV USN UYI UYW XAG XAU XBA XBB XBC XBD XDR XPD XPT XSU XTS XUA XXX".split(" ")) expect(codes).not.toContain(no);
+    for (const no of "BOV CHE CHW CLF COU MXV USN UYI UYW XAD XAG XAU XBA XBB XBC XBD XDR XPD XPT XSU XTS XUA XXX".split(" ")) expect(codes).not.toContain(no);
     for (const yes of "XAF XCD XCG XOF XPF UAH USD EUR GBP".split(" ")) expect(codes).toContain(yes);
     expect(codes.length).toBeGreaterThanOrEqual(140);
     expect(codes.length).toBeLessThanOrEqual(170);
@@ -23,7 +23,7 @@ describe("the list", () => {
   it("every code is one the server's check accepts, and the file names its amendment and date", () => {
     const known = new Set(Intl.supportedValuesOf("currency"));
     for (const c of codes) expect(known.has(c), c).toBe(true);
-    expect(readFileSync("src/currencies.ts", "utf8")).toMatch(/amendment \d+ of \d{4}-\d{2}/);
+    expect(readFileSync("src/currencies.ts", "utf8")).toMatch(/published \d{4}-\d{2}-\d{2}/);
   });
 });
 
@@ -62,6 +62,9 @@ describe("search", () => {
   it("by code, symbol and country", () => {
     for (const q of ["uah", "₴", "ukraine"]) expect(found(q)).toContain("Ukrainian Hryvnia");
     expect(found("germany")).toContain("Euro");
+  });
+  it("by a country that uses a currency besides its own", () => {
+    expect(found("panama")).toEqual(expect.arrayContaining(["US Dollar", "Panamanian Balboa"]));
   });
   it("ignoring accents", () => {
     expect(found("bolivar")).toContain("Venezuelan Bolívar");
