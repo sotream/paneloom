@@ -2,6 +2,7 @@ import { createServer, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { ModelError, chatTurn, createOpenAiCompatProvider, createScriptedProvider, generateDashboard, loadModelConfig } from "../src/index.js";
+import type { SchemaInput } from "../src/index.js";
 import { EXAMPLE_DASHBOARD as D, REQUEST, SCHEMA, SOURCE } from "./helpers.js";
 
 const KEY = "k-canary-1234567890";
@@ -141,5 +142,24 @@ describe("OPENAI_COMPAT_MAX_TOKENS", () => {
       expect(JSON.stringify(r)).not.toContain(`"${v}"`);
     }
     expect(loadModelConfig({ MODEL_PROVIDER: "ollama", OPENAI_COMPAT_MAX_TOKENS: "8192" }).ok).toBe(false);
+  });
+});
+
+const BIG: SchemaInput = {
+  tables: [
+    ...Array.from({ length: 120 }, (_, i) => ({ name: `t_${String(i).padStart(3, "0")}`, kind: "table", columns: Array.from({ length: 15 }, (_, c) => ({ name: `col_${c}`, type: "text" as const })) })),
+    ...SCHEMA.tables,
+  ],
+};
+describe("providerCode from the selection call", () => {
+  const sel = () => createScriptedProvider({ responses: [new ModelError("provider_http_error", "x", { status: 400, providerCode: "json_validate_failed" })] as never });
+  const want = { code: "provider_http_error", message: "x", status: 400, providerCode: "json_validate_failed" };
+  it("generate and chat keep status and providerCode", async () => {
+    const g = await generateDashboard({ request: REQUEST, schema: BIG, source: SOURCE, provider: sel() } as never);
+    if (g.status !== "failed") throw new Error("expected failed");
+    expect(g.error).toEqual(want);
+    const c = await chatTurn({ message: "Show it", dashboard: D, schema: BIG, source: SOURCE, provider: sel() });
+    if (c.status !== "failed") throw new Error("expected failed");
+    expect(c.error).toEqual(want);
   });
 });
