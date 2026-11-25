@@ -696,40 +696,35 @@ describe("searchable select, report dialog", () => {
       ).toBeGreaterThanOrEqual(16);
       await f.context.close();
     });
-
-    // BUG: at 375 px the 280 px menu is placed at x=95..375, flush with the right edge (spec: "at least space-4 on each side").
-    it.fails(
-      "BUG: 375 px: the menu lies inside the viewport with 16 px each side, no horizontal page scroll, trailing texts whole",
-      async () => {
-        const f = await newReport({ width: 375 });
-        await openMenu(f);
-        await anims(f.page);
-        const m = await f.search.evaluate((e: HTMLElement) => {
-          let p: HTMLElement | null = e;
-          while (p && getComputedStyle(p).boxShadow === "none") p = p.parentElement;
-          const r = p!.getBoundingClientRect();
-          return { l: r.left, r: r.right };
-        });
-        expect(m.l).toBeGreaterThanOrEqual(15.5);
-        expect(m.r).toBeLessThanOrEqual(375 - 15.5);
-        expect(
-          await f.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-        ).toBe(true);
-        const cut = await f.opts.evaluateAll(
-          (els: HTMLElement[]) =>
-            els.filter((o) =>
-              [...o.querySelectorAll("*")].some(
-                (n) =>
-                  n.children.length === 0 &&
-                  /^UTC[+−]\d/.test(n.textContent ?? "") &&
-                  n.scrollWidth > n.clientWidth + 1,
-              ),
-            ).length,
-        );
-        expect(cut).toBe(0);
-        await f.context.close();
-      },
-    );
+    it("375 px: the menu lies inside the viewport with 16 px each side, no horizontal page scroll, trailing texts whole", async () => {
+      const f = await newReport({ width: 375 });
+      await openMenu(f);
+      await anims(f.page);
+      const m = await f.search.evaluate((e: HTMLElement) => {
+        let p: HTMLElement | null = e;
+        while (p && getComputedStyle(p).boxShadow === "none") p = p.parentElement;
+        const r = p!.getBoundingClientRect();
+        return { l: r.left, r: r.right };
+      });
+      expect(m.l).toBeGreaterThanOrEqual(15.5);
+      expect(m.r).toBeLessThanOrEqual(375 - 15.5);
+      expect(
+        await f.page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      ).toBe(true);
+      const cut = await f.opts.evaluateAll(
+        (els: HTMLElement[]) =>
+          els.filter((o) =>
+            [...o.querySelectorAll("*")].some(
+              (n) =>
+                n.children.length === 0 &&
+                /^UTC[+−]\d/.test(n.textContent ?? "") &&
+                n.scrollWidth > n.clientWidth + 1,
+            ),
+          ).length,
+      );
+      expect(cut).toBe(0);
+      await f.context.close();
+    });
 
     for (const [dark, width] of [
       [false, 1280],
@@ -811,32 +806,27 @@ describe("searchable select, report dialog", () => {
       expect((await api("GET", `/reports/${ids.kiev}`)).timezone).toBe("Europe/Kiev");
       await f.context.close();
     });
-
-    // BUG: spec "A stored old name": no PATCH /reports/{id} is sent when nothing changed; the build sends a PATCH with only a schedule.
-    it.fails(
-      "BUG: a stored Europe/Kiev shows Kyiv with the check; choosing Kyiv and Save sends no PATCH and keeps Europe/Kiev",
-      async () => {
-        const f = await editReport("Kiev KPIs");
-        expect(norm(await f.trigger.innerText())).toBe("Kyiv · UTC+2");
-        expect(
-          await f.dlg.getByRole("button", { name: "Time zone Kyiv · UTC+2", exact: true }).count(),
-        ).toBe(1);
-        await openMenu(f);
-        expect(
-          await f.page.getByRole("option", { name: /^Kyiv/ }).getAttribute("aria-selected"),
-        ).toBe("true");
-        expect(await rows(f.page)).toEqual([KYIV, ...ORDER]);
-        await f.page.getByRole("option", { name: /^Kyiv/ }).click();
-        await f.search.waitFor({ state: "detached" });
-        await f.dlg.getByRole("button", { name: "Save" }).click();
-        await f.dlg.waitFor({ state: "detached" });
-        await settle(f.page);
-        expect(bodyOf(f.reqs, /\/api\/v1\/reports\/[^/]+$/, "PATCH")).toEqual([]);
-        expect(bodyOf(f.reqs, /\/api\/v1\/reports\/[^/]+$/, "PUT")).toEqual([]);
-        expect((await api("GET", `/reports/${ids.kiev}`)).timezone).toBe("Europe/Kiev");
-        await f.context.close();
-      },
-    );
+    it("a stored Europe/Kiev shows Kyiv with the check; choosing Kyiv and Save sends no PATCH and keeps Europe/Kiev", async () => {
+      const f = await editReport("Kiev KPIs");
+      expect(norm(await f.trigger.innerText())).toBe("Kyiv · UTC+2");
+      expect(
+        await f.dlg.getByRole("button", { name: "Time zone Kyiv · UTC+2", exact: true }).count(),
+      ).toBe(1);
+      await openMenu(f);
+      expect(
+        await f.page.getByRole("option", { name: /^Kyiv/ }).getAttribute("aria-selected"),
+      ).toBe("true");
+      expect(await rows(f.page)).toEqual([KYIV, ...ORDER]);
+      await f.page.getByRole("option", { name: /^Kyiv/ }).click();
+      await f.search.waitFor({ state: "detached" });
+      await f.dlg.getByRole("button", { name: "Save" }).click();
+      await f.dlg.waitFor({ state: "detached" });
+      await settle(f.page);
+      expect(bodyOf(f.reqs, /\/api\/v1\/reports\/[^/]+$/, "PATCH")).toEqual([]);
+      expect(bodyOf(f.reqs, /\/api\/v1\/reports\/[^/]+$/, "PUT")).toEqual([]);
+      expect((await api("GET", `/reports/${ids.kiev}`)).timezone).toBe("Europe/Kiev");
+      await f.context.close();
+    });
 
     it("a stored Europe/Kiev changed to Lisbon sends PATCH with timezone Europe/Lisbon", async () => {
       const f = await editReport("Kiev KPIs");
