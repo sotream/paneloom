@@ -43,10 +43,10 @@ describe("the version tables", () => {
     expect(joinPromptVersions).toEqual({ generate: 112, repair: 112, edit: 112, "edit-repair": 112, chat: 110, "chat-repair": 110 });
     expect(signalPromptVersions).toEqual({ generate: 113, repair: 113, edit: 113, "edit-repair": 113, chat: 111, "chat-repair": 111 });
     expect(signalJoinPromptVersions).toEqual({ generate: 114, repair: 114, edit: 114, "edit-repair": 114, chat: 112, "chat-repair": 112 });
-    expect(clarifyPromptVersions).toEqual({ generate: 115, repair: 115, edit: 115, "edit-repair": 115, chat: 113, "chat-repair": 113 });
-    expect(clarifyJoinPromptVersions).toEqual({ generate: 116, repair: 116, edit: 116, "edit-repair": 116, chat: 114, "chat-repair": 114 });
-    expect(clarifySignalPromptVersions).toEqual({ generate: 117, repair: 117, edit: 117, "edit-repair": 117, chat: 115, "chat-repair": 115 });
-    expect(clarifySignalJoinPromptVersions).toEqual({ generate: 118, repair: 118, edit: 118, "edit-repair": 118, chat: 116, "chat-repair": 116 });
+    expect(clarifyPromptVersions).toEqual({ generate: 119, repair: 119, edit: 119, "edit-repair": 119, chat: 113, "chat-repair": 113 });
+    expect(clarifyJoinPromptVersions).toEqual({ generate: 120, repair: 120, edit: 120, "edit-repair": 120, chat: 114, "chat-repair": 114 });
+    expect(clarifySignalPromptVersions).toEqual({ generate: 121, repair: 121, edit: 121, "edit-repair": 121, chat: 115, "chat-repair": 115 });
+    expect(clarifySignalJoinPromptVersions).toEqual({ generate: 122, repair: 122, edit: 122, "edit-repair": 122, chat: 116, "chat-repair": 116 });
   });
   it("skip 11 to 14 (chat 9 to 12)", () => {
     for (const [, , a, b] of FAMILIES)
@@ -132,7 +132,7 @@ describe("the lines", () => {
     expect(a.stats.tablesOmitted).toBe(0);
     expect(b.stats.tablesOmitted).toBeGreaterThan(0);
     expect(b.stats.truncated).toBe(true);
-    expect(b.id).toBe("generate@115");
+    expect(b.id).toBe("generate@119");
     expect(JSON.parse(b.messages[1]!.content.split("<schema>\n")[1]!.split("\n</schema>")[0]!).omittedTables).toBe(b.stats.tablesOmitted);
   });
 });
