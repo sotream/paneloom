@@ -469,12 +469,9 @@ describe("currency select in the browser", () => {
       it(`Suggested for ${loc} holds ${want.join(", ")}, once each`, async () => {
         expect((await suggested()).sort()).toEqual([...want].sort());
       });
-      it.fails(
-        `BUG: Suggested for ${loc} is in the spec's order (${want.join(", ")})`,
-        async () => {
-          expect(await suggested()).toEqual([...want]);
-        },
-      );
+      it(`Suggested for ${loc} is in the spec's order (${want.join(", ")})`, async () => {
+        expect(await suggested()).toEqual([...want]);
+      });
     }
 
     it("labels and trailing: UAH '₴', AED code only, AFN with the Arabic symbol last", async () => {
