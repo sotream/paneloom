@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Alias shadow relation key (`alias-shadow-relation-key`)
+
+- **Changed:** the message of `alias_shadows_column` names the right fix when the shadowed column is a relation key (`<stem>_id` with a relation from the table to one whose name starts with the stem, a final y dropped): "This groups by orders.id. For the customer use \"field\": \"customer_id\", or \"table\": \"customers\", \"field\": \"id\"." (the second fix only when that table has an id column). No rename is offered for it; other columns keep the message of the alias shadow guard.
+
 ### Readable names in the UI (`readable-names-ui`)
 
 - **Changed:** `humanField` is the one rule that makes a readable name from a key (camel case split, six acronyms in capitals); `aliasName` and Upload CSV's default Name use it (`OrderLines.csv` is "Order Lines", `api_logs.csv` "API logs"). Added `inSentence` and `readableQueryDetails`.
