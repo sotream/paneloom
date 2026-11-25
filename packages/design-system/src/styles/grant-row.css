@@ -1,0 +1,26 @@
+/* LevelSelect and GrantRow. Only token variables; the 136 px button and the 176 px list have no token and are named properties. */
+.pl-level-select { --pl-level-select-width: 136px; --pl-level-select-list: 176px; position: relative; flex: none; }
+.pl-level-select__button {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); box-sizing: border-box; width: var(--pl-level-select-width); height: var(--size-control-m); margin: 0; padding: 0 var(--space-3);
+  background: var(--color-surface-default); border: 1px solid var(--color-border-control); border-radius: var(--radius-control); color: var(--color-text-default); cursor: pointer; text-align: left;
+  transition: border-color var(--motion-duration-hover) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
+}
+.pl-level-select__button:hover:not([aria-disabled="true"]) { border-color: var(--color-icon-muted); }
+.pl-level-select__button:focus-visible { outline: none; box-shadow: var(--pl-ring); }
+.pl-level-select__button[aria-disabled="true"] { color: var(--color-text-muted); cursor: not-allowed; }
+.pl-level-select__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-level-select__chevron { flex: none; color: var(--color-icon-subtle); }
+.pl-level-select__list { right: 0; left: auto; min-width: var(--pl-level-select-list); }
+
+/* A grant row: 44 px (taller when a caption wraps), on `surface-sunken` inside the list; a line on top of every row but the first. */
+.pl-grant-row { display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box; width: 100%; min-width: 0; min-height: calc(2 * var(--space-2) + var(--size-control-s)); padding: var(--space-2) var(--space-3); }
+.pl-grant-row:not(:first-child) { border-top: 1px solid var(--color-border-default); }
+.pl-grant-row__icon { display: flex; flex: none; color: var(--color-icon-muted); }
+.pl-grant-row__text { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
+.pl-grant-row__text > .pl-tooltip-anchor { display: flex; min-width: 0; max-width: 100%; }
+.pl-grant-row__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-default); }
+.pl-grant-row__caption { color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-grant-row__end { display: flex; flex: none; align-items: center; gap: var(--space-2); }
+.pl-grant-row__word { color: var(--color-text-muted); white-space: nowrap; }
+/* The list of rows (the share dialog's): on `surface-sunken` with `radius-control`. */
+.pl-grant-list { display: flex; flex-direction: column; background: var(--color-surface-sunken); border-radius: var(--radius-control); }

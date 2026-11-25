@@ -40,7 +40,7 @@ export const limitOf = (kind: string, present: boolean, role: string | null, lev
   return effective === level ? undefined : "role";
 };
 /** A grant row: `effectiveLevel` is the level after the role ceiling (`role` is the stored role of a person, the current one of a token, null when none). */
-const grantView = (resource: "dashboard" | "source", r: Row) => {
+const grantView = (resource: "dashboard" | "source", r: Row, self = false) => {
   const effectiveLevel = effectiveLevelOf(resource, { id: r.principal_id, kind: r.principal_kind, role: r.role ?? "none" }, { kind: r.principal_kind, id: r.principal_id, level: r.level as Level });
   const limit = limitOf(r.principal_kind, r.present, r.role, r.level, effectiveLevel);
   return {
@@ -49,6 +49,7 @@ const grantView = (resource: "dashboard" | "source", r: Row) => {
     level: r.level,
     effectiveLevel,
     ...(limit ? { limit } : {}),
+    ...(self ? { self: true as const } : {}),
     createdAt: r.created_at.toISOString(),
     createdBy: { label: r.created_by_label ?? "" },
   };
@@ -102,7 +103,7 @@ export function grantRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
    * The owner of a dashboard, by the rule of a request (`levelOf` with the real mode and grants). The owner's groups are not known to this route, so they
    * are left out. The static token is admin. A person not in `people` or a token that is not live has no role for the rule; `role` is what is stored.
    */
-  const ownerOf = async (d: { mode: string; ownerKind: string | null; ownerId: string | null }, grants: readonly Grant[]) => {
+  const ownerOf = async (d: { mode: string; ownerKind: string | null; ownerId: string | null }, grants: readonly Grant[], me: { id: string; kind: string }) => {
     if (d.ownerKind === null || d.ownerId === null) return null;
     let label: string;
     let stored: string | null;
@@ -127,16 +128,18 @@ export function grantRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
     const role = present ? stored : null;
     const effectiveLevel = levelOf({ id: d.ownerId, kind: d.ownerKind, role: role ?? "none" }, { access: d.mode as "open" | "restricted", ownerId: d.ownerId, ownerKind: d.ownerKind, grants });
     const limit = limitOf(d.ownerKind, present, stored, "manage", effectiveLevel);
-    return { principal: { kind: d.ownerKind, id: d.ownerId, label }, role: stored, effectiveLevel, ...(limit ? { limit } : {}) };
+    return { principal: { kind: d.ownerKind, id: d.ownerId, label }, role: stored, effectiveLevel, ...(limit ? { limit } : {}), ...(d.ownerKind === me.kind && d.ownerId === me.id ? { self: true as const } : {}) };
   };
 
   const list = (kind: Kinded): Handler => async (req) => {
     const res = await lookup(kind, (req.params as { id: string }).id, req.actor);
     const { rows } = await pool.query<Row>(`${grantRows(R[kind].grants)} WHERE g.${R[kind].col} = $1 ORDER BY g.created_at, g.id`, [res.id]);
-    const grants = rows.map((r) => grantView(kind, r));
+    const me = req.actor!;
+    // `self`: the caller's own grant (a group they are in too), from the request alone, so no id leaves the server
+    const grants = rows.map((r) => grantView(kind, r, own(me, r.principal_kind, r.principal_id)));
     if (kind === "source") return { mode: res.mode, grants };
     const real = rows.map((r): Grant => ({ kind: r.principal_kind, id: r.principal_id, level: r.level as Level }));
-    return { mode: res.mode, owner: await ownerOf(res, real), grants };
+    return { mode: res.mode, owner: await ownerOf(res, real, me), grants };
   };
 
   /** The one transaction of a change: the grant change and its audit entry commit together or not at all. */

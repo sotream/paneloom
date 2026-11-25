@@ -95,7 +95,7 @@ export const LINES = {
   ],
   [
    "S",
-   "- A table may list \"rows\" (\"rowsMore\": true when there are more); an identifier column \"unique\": true or \"duplicates\": <n>, the rows that repeat a value of another row. To count the things a table records (\"how many bookings\"), count them by the column that identifies them, one named after the thing (booking_no) before a plain id, which counts rows: with \"duplicates\" use count_distinct and an assumption that a repeated value is counted once; with \"unique\" count rows, not count_distinct."
+   "- A table may list \"rows\" (\"rowsMore\": true when there are more); an identifier column \"unique\": true or \"duplicates\": <n>, the rows that repeat a value of another row. To count the things a table records (\"how many bookings\"), count them by the column that identifies them, one named after the thing (booking_no) before a plain id, which counts rows: with \"duplicates\" use count_distinct and an assumption that a repeated value is counted once; with \"unique\" use count, not count_distinct."
   ],
   [
    "S",
@@ -261,7 +261,7 @@ export const LINES = {
   ],
   [
    "S",
-   "- A table may list \"rows\" (\"rowsMore\": true when there are more); an identifier column \"unique\": true or \"duplicates\": <n>, the rows that repeat a value of another row. To count the things a table records (\"how many bookings\"), count them by the column that identifies them, one named after the thing (booking_no) before a plain id, which counts rows: with \"duplicates\" use count_distinct and an assumption that a repeated value is counted once; with \"unique\" count rows, not count_distinct."
+   "- A table may list \"rows\" (\"rowsMore\": true when there are more); an identifier column \"unique\": true or \"duplicates\": <n>, the rows that repeat a value of another row. To count the things a table records (\"how many bookings\"), count them by the column that identifies them, one named after the thing (booking_no) before a plain id, which counts rows: with \"duplicates\" use count_distinct and an assumption that a repeated value is counted once; with \"unique\" use count, not count_distinct."
   ],
   [
    "S",

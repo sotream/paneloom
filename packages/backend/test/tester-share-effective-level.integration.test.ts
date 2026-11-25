@@ -440,8 +440,8 @@ describe("corrections: owner in the grant list", () => {
     const r = await post(d, { principal: { kind: "group", id: "se-own-grp" }, level: "view" });
     expect(r.status).toBe(201);
     expect(Object.keys(r.body)).not.toContain("owner");
-    // the owner reading its own list sees the same
-    expect((await ownerOf(d, owner())).owner).toEqual(b.owner);
+    // the owner reading its own list sees the same, plus self: true (share-ui, "The grant list names the owner's level")
+    expect((await ownerOf(d, owner())).owner).toEqual({ ...b.owner, self: true });
   });
 
   it("an admin owner (by group): role admin, manage, no limit", async () => {

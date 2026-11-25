@@ -41,12 +41,12 @@ describe("the version tables", () => {
   it("are those of prompt-builder", () => {
     expect(promptVersions).toEqual({ generate: 71, repair: 71, edit: 71, "edit-repair": 71, chat: 69, "chat-repair": 69 });
     expect(joinPromptVersions).toEqual({ generate: 83, repair: 83, edit: 83, "edit-repair": 83, chat: 81, "chat-repair": 81 });
-    expect(signalPromptVersions).toEqual({ generate: 73, repair: 73, edit: 73, "edit-repair": 73, chat: 71, "chat-repair": 71 });
-    expect(signalJoinPromptVersions).toEqual({ generate: 84, repair: 84, edit: 84, "edit-repair": 84, chat: 82, "chat-repair": 82 });
+    expect(signalPromptVersions).toEqual({ generate: 87, repair: 87, edit: 87, "edit-repair": 87, chat: 85, "chat-repair": 85 });
+    expect(signalJoinPromptVersions).toEqual({ generate: 88, repair: 88, edit: 88, "edit-repair": 88, chat: 86, "chat-repair": 86 });
     expect(clarifyPromptVersions).toEqual({ generate: 75, repair: 75, edit: 75, "edit-repair": 75, chat: 73, "chat-repair": 73 });
     expect(clarifyJoinPromptVersions).toEqual({ generate: 85, repair: 85, edit: 85, "edit-repair": 85, chat: 83, "chat-repair": 83 });
-    expect(clarifySignalPromptVersions).toEqual({ generate: 77, repair: 77, edit: 77, "edit-repair": 77, chat: 75, "chat-repair": 75 });
-    expect(clarifySignalJoinPromptVersions).toEqual({ generate: 86, repair: 86, edit: 86, "edit-repair": 86, chat: 84, "chat-repair": 84 });
+    expect(clarifySignalPromptVersions).toEqual({ generate: 89, repair: 89, edit: 89, "edit-repair": 89, chat: 87, "chat-repair": 87 });
+    expect(clarifySignalJoinPromptVersions).toEqual({ generate: 90, repair: 90, edit: 90, "edit-repair": 90, chat: 88, "chat-repair": 88 });
   });
   it("skip 11 to 14 (chat 9 to 12)", () => {
     for (const [, , a, b] of FAMILIES)
