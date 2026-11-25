@@ -35,7 +35,7 @@ Rules for every part:
     - measured lengths `generate` 9 350, 11 052, 10 673, 12 375 and `chat` 12 268, 14 000, 13 591, 15 323;
     - bounds 0.80 and 0.82 unchanged;
   - `join-prompt.test.ts`, `selection-fit-same.test.ts`;
-  - `prompt-room.test.ts`: the bound moves to 20 400 / 4 100 and passes with 20 371 / 4 129;
+  - `prompt-room.test.ts`: the bound moves to 20 500 / 4 000 and passes with 20 371 / 4 129;
   - the tests that name a moved id (`grep -rn '@9[1-4]\|@99\|@10[0-2]\|chat@89\|chat@9[0-2]\|chat@97\|chat@98' packages/*/test`) across model, evals and backend;
   - the tests that pin one of the old lines.
 - [ ] 1.6 `docs/model.md`: the version table, the list of earlier ids, the three key lists, the assumptions line, the two chat lines and the room bounds. A `CHANGELOG.md` entry under `[Unreleased]`.

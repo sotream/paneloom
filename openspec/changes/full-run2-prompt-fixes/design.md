@@ -26,9 +26,16 @@
    - Generate and edit are not touched: they have no `outcome`, and their parser does not read the wrapped form.
 4. **Move the room bounds, cut no text.**
    - The `shop` chat cases had 11 characters of room after `full-run-prompt-fixes`; chat-allowed messages grow by 82.
-   - The owner's rule is that existing prompt text is never cut for room, so the bounds move to the smallest round numbers that hold: at most 20 400 (measured 20 371) and at least 4 100 to spare (measured 4 129).
+   - The owner's rule is that existing prompt text is never cut for room, so the bounds move. Decided by the owner (2026-11-26): at most 20 500 (measured 20 371) and at least 4 000 to spare (measured 4 129), which leaves room for the next small chat change.
    - The real budget (`promptLimits`, 24 500) does not change. The schema keeps 4 129 characters on the tightest case.
 5. **All eight tables move.** P1 and P2 are outside the question block, so with 2 earlier clarifications every message changes as well.
+
+## Decided by the owner (2026-11-26)
+
+- The change is approved with the room bounds at most 20 500 and at least 4 000 to spare, not the 20 400 / 4 100 first proposed.
+- The two chat examples stay in the plain form. Switching them to the wrapped form (+56 characters) is a later change, made only if the targeted Haiku chat set is below 9/10.
+- "The shortened system text" is extended by scenarios, as in `readable-names-model` and `full-run-prompt-fixes`; its templates are not rewritten in this change.
+- Assumptions written on a Filter (a risk of the key list) are watched in the full run.
 
 ## Measurement
 
@@ -52,4 +59,4 @@ Acceptance:
 - Naming `assumptions` in the key list may make a model write assumptions on a Filter. This is valid and harmless; the full run shows how often it happens.
 - "a Filter asked for but not built" may lead a model to write a Filter assumption when no Filter was asked for. The `chat-add-*` and filter cases of the full run measure that.
 - The wrapped clarification shape in the chat may push a model to wrap other answers, or to answer `"outcome": "clarification"` with a third key. Such an answer is read as today, an `invalid_value` and a repair. The chat guards measure it.
-- The room bounds now have 29 and 29 characters of margin. The next chat text change has to move them again.
+- The room bounds now have 129 characters of margin each (20 500 − 20 371, 4 129 − 4 000). A chat text change larger than that has to move them again.

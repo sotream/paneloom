@@ -25,7 +25,7 @@ The owner approved P1, P2 and P3 of the RCA on 2026-11-25. P4 (naming the chosen
 - **Ids** (`prompt-builder`, ADDED): P1 and P2 are in every message, so all eight tables move: `generate` 103 to 110, chat 101 to 108. That is 48 new `PromptId`s.
 - **Lengths, bounds and room** (`prompt-builder`, ADDED):
   - The prompt-texts bounds hold (80 % / 82 %). The longest are 79.62 % and 81.26 %.
-  - The room bounds move. The three `shop` chat cases are now 20 371 / 20 241 / 20 241 characters, so at most 20 300 becomes at most **20 400**. The least spare is 4 129, so at least 4 200 becomes at least **4 100**.
+  - The room bounds move. The three `shop` chat cases are now 20 371 / 20 241 / 20 241 characters, so at most 20 300 becomes at most **20 500**. The least spare is 4 129, so at least 4 200 becomes at least **4 000** (the owner's numbers, 2026-11-26).
   - No prompt text is cut. `promptLimits` stays 24 500.
 - **Measurement**, billed and approved:
   - the targeted reruns of the RCA (four sets, about 0.7 USD);

@@ -77,15 +77,15 @@ Each system message SHALL grow by exactly the characters of this change, measure
 
 ### Requirement: Room for the schema after full-run2-prompt-fixes
 
-The three `shop` chat cases SHALL be at most 20 400 characters, and every `simple`-tier case SHALL fit its budget with at least 4 100 to spare. These bounds replace the 20 300 and 4 200 of "Room for the schema after full-run-prompt-fixes" and "Room for the schema after readable-names-model", because no prompt text is cut for room. `promptLimits` stays 24 500.
+The three `shop` chat cases SHALL be at most 20 500 characters, and every `simple`-tier case SHALL fit its budget with at least 4 000 to spare. These bounds replace the 20 300 and 4 200 of "Room for the schema after full-run-prompt-fixes" and "Room for the schema after readable-names-model", because no prompt text is cut for room. `promptLimits` stays 24 500.
 
 #### Scenario: Room for the schema
 
 - **WHEN** the `shop` chat cases `chat-join-replace-selected`, `chat-join-add-widget` and `chat-join-add-by-market` are built offline at the budget of 24 500
-- **THEN** their first prompts are 20 371, 20 241 and 20 241 characters (at most 20 400)
-- **AND** every case of the `simple` tier fits its budget with at least 4 100 to spare; the least is 4 129, `chat-join-replace-selected`
+- **THEN** their first prompts are 20 371, 20 241 and 20 241 characters (at most 20 500)
+- **AND** every case of the `simple` tier fits its budget with at least 4 000 to spare; the least is 4 129, `chat-join-replace-selected`
 
 #### Scenario: The old bounds no longer apply
 
 - **WHEN** `prompt-room.test.ts` and the tester room tests are run
-- **THEN** they check at most 20 400 and at least 4 100, and none checks 20 300 or 4 200
+- **THEN** they check at most 20 500 and at least 4 000, and none checks 20 300 or 4 200
