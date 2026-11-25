@@ -640,7 +640,7 @@ describe("alerts-ui screens", () => {
       await page.getByRole("menuitem", { name: "Email report…" }).click();
       const dlg = page.getByRole("dialog", { name: "Email report" });
       await dlg.waitFor();
-      expect(await dlg.getByRole("combobox", { name: "Dashboard" }).evaluate((e: HTMLSelectElement) => e.selectedOptions[0]?.textContent)).toBe("Shop sales");
+      expect(await dlg.getByRole("textbox", { name: "Dashboard" }).inputValue()).toBe("Shop sales");
       await dlg.getByRole("radio", { name: "Choose cards" }).check();
       for (const c of ["Orders today", "Refund rate"]) expect(await dlg.getByRole("checkbox", { name: c }).count(), c).toBe(1);
       await settle(page);
@@ -723,7 +723,7 @@ describe("alerts-ui screens", () => {
       await edit.waitFor();
       await settle(page);
       expect((await edit.getByRole("button").allTextContents()).map((t: string) => t.trim()).slice(-4)).toEqual(["Preview email", "Send test", "Cancel", "Save"]);
-      expect(await edit.getByRole("combobox", { name: "Dashboard" }).isDisabled(), "the dashboard is fixed").toBe(true);
+      expect(await edit.getByRole("textbox", { name: "Dashboard" }).isEditable(), "the dashboard is fixed (read-only)").toBe(false);
       await edit.getByRole("button", { name: "Cancel" }).click();
       await edit.waitFor({ state: "detached" });
       await page.getByRole("button", { name: "New report" }).click();
