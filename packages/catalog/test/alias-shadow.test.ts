@@ -41,7 +41,7 @@ describe("alias_shadows_column", () => {
     expect(errs[0]).toMatchObject({ code: "alias_shadows_column", path: "/query/dimensions/0/alias", received: "customer_id" });
     expect(errs[0]!.message).toContain("orders.id");
     expect(errs[0]!.message).toContain("customer_id");
-    expect(errs[0]!.message).toContain('use it as the field (with "table" for a joined table)');
+    expect(errs[0]!.message).toBe('This groups by orders.id. For the customer use "field": "customer_id", or "table": "customers", "field": "id".');
   });
 
   it("the honest answer, the joined table's own id, passes", () => {

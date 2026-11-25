@@ -268,6 +268,25 @@ function semantic(w: Widget, env: Env): ValidationIssue[] {
   return out;
 }
 
+/**
+ * A relation key (alias-shadow-relation-key, design 1): a column "<stem>_id" that a relation from the real table
+ * points from, to a table whose name starts with the stem's last word (a final "y" dropped). `to` is that table
+ * when it has an `id` column; otherwise the second fix is left out.
+ */
+function relationKey(column: string, real: string, source: SourceSchema["sources"][string]): { stem: string; to?: string } | undefined {
+  const lower = column.toLowerCase();
+  if (!lower.endsWith("_id") || lower.length <= 3) return undefined;
+  const stem = lower.slice(0, -3);
+  const word = stem.split("_").pop()!.replace(/y$/, "");
+  const found = (source.relations ?? [])
+    .filter((r) => r.from === real && word.length > 0 && r.to.toLowerCase().startsWith(word))
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))[0];
+  if (found === undefined) return undefined;
+  const target = source.tables.find((t) => t.name === found.to);
+  const hasId = target?.columns.some((c) => c.name.toLowerCase() === "id") ?? false;
+  return { stem: stem.replace(/_/g, " "), ...(hasId ? { to: found.to } : {}) };
+}
+
 function schemaAware(w: Widget, env: Env): ValidationIssue[] {
   const out: ValidationIssue[] = [];
   const add = (code: ValidationIssue["code"], rel: string, message: string, extra = {}) =>
@@ -361,21 +380,21 @@ function schemaAware(w: Widget, env: Env): ValidationIssue[] {
   });
   // model output only: an alias that names another column of the table it reads (case-insensitive) is a mislabel
   if (env.requireReason) {
-    const shadows = (ref: { field: string; table?: string | undefined; alias: string }, rel: string) => {
+    const shadows = (ref: { field: string; table?: string | undefined; alias: string }, rel: string, verb: string) => {
       const alias = ref.alias.toLowerCase();
       if (ref.field.toLowerCase() === alias || !of(ref.table).names.some((n) => n.toLowerCase() === alias)) return;
       const real = realName.get(ref.table ?? table.name) ?? table.name;
-      add(
-        "alias_shadows_column",
-        rel,
-        `The alias "${ref.alias}" is the name of another column of ${real}, but this reads ${real}.${ref.field}. If you meant ${ref.alias}, use it as the field (with "table" for a joined table); else pick an alias that is no column of ${real}, and use it in orderBy and the columns too.`,
-        { received: ref.alias },
-      );
+      const column = of(ref.table).names.find((n) => n.toLowerCase() === alias)!;
+      const key = relationKey(column, real, sources[q.source]!);
+      const message = key
+        ? `${verb} ${real}.${ref.field}. For the ${key.stem} use "field": "${column}"${key.to === undefined ? "" : `, or "table": "${key.to}", "field": "id"`}.`
+        : `The alias "${ref.alias}" is the name of another column of ${real}, but this reads ${real}.${ref.field}. If you meant ${ref.alias}, use it as the field (with "table" for a joined table); else pick an alias that is no column of ${real}, and use it in orderBy and the columns too.`;
+      add("alias_shadows_column", rel, message, { received: ref.alias });
     };
     q.measures.forEach((m, k) => {
-      if (m.field !== undefined) shadows({ ...m, field: m.field }, `/query/measures/${k}/alias`);
+      if (m.field !== undefined) shadows({ ...m, field: m.field }, `/query/measures/${k}/alias`, "This reads");
     });
-    q.dimensions.forEach((dim, k) => shadows(dim, `/query/dimensions/${k}/alias`));
+    q.dimensions.forEach((dim, k) => shadows(dim, `/query/dimensions/${k}/alias`, "This groups by"));
   }
   return out;
 }

@@ -8,11 +8,11 @@ Rules for every part:
 
 ## 1. The message (implementer)
 
-- [ ] 1.1 `packages/catalog/src/validate.ts`, the `shadows` helper: decide the relation key by design 1 (relations of `sources[q.source]` from the real table) and build the message of design 2. Other messages unchanged.
-- [ ] 1.2 Unit tests in `packages/catalog/test`: the relation-key scenarios (dimension, measure), the three non-key pairs and `orders.id` as `status` keeping the old text, the length under 300, no `id` column in U (one branch only), no matching relation (old text).
-- [ ] 1.3 A scripted test in `packages/model/test`: `generate` with the replay of design 4 (attempt 1 invalid with `alias_shadows_column`, repair prompt holds the new message and not "pick an alias", result ok).
-- [ ] 1.4 `docs/catalog.md` if it quotes the message, and a `CHANGELOG.md` line.
-- [ ] 1.5 Run `pnpm --filter @paneloom/catalog test`, `pnpm --filter @paneloom/model test`, `pnpm --filter @paneloom/evals test` and `pnpm check`.
+- [x] 1.1 `packages/catalog/src/validate.ts`, the `shadows` helper: decide the relation key by design 1 (relations of `sources[q.source]` from the real table) and build the message of design 2. Other messages unchanged.
+- [x] 1.2 Unit tests in `packages/catalog/test`: the relation-key scenarios (dimension, measure), the three non-key pairs and `orders.id` as `status` keeping the old text, the length under 300, no `id` column in U (one branch only), no matching relation (old text).
+- [x] 1.3 A scripted test in `packages/model/test`: `generate` with the replay of design 4 (attempt 1 invalid with `alias_shadows_column`, repair prompt holds the new message and not "pick an alias", result ok).
+- [x] 1.4 `docs/catalog.md` if it quotes the message, and a `CHANGELOG.md` line.
+- [x] 1.5 Run `pnpm --filter @paneloom/catalog test`, `pnpm --filter @paneloom/model test`, `pnpm --filter @paneloom/evals test` and `pnpm check`.
 
 ## 2. Black-box tests (tester, from the spec only)
 
