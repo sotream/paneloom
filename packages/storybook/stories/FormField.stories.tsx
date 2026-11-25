@@ -54,6 +54,11 @@ export const NativeControls: Story = {
         </FormField>
       </Box>
       <Box>
+        <FormField label="Dashboard" help="A report belongs to one dashboard.">
+          {(c) => <input id={c.id} aria-describedby={c["aria-describedby"]} readOnly value="Shop sales" className="pl-field-native pl-field-native--readonly pl-t-control" />}
+        </FormField>
+      </Box>
+      <Box>
         <FormField label="Columns to hide" help="One column per line." optional>
           {(c) => <textarea id={c.id} aria-describedby={c["aria-describedby"]} aria-invalid={c["aria-invalid"]} className="pl-field-native pl-t-control" rows={3} />}
         </FormField>

@@ -57,6 +57,21 @@ describe("the field wrappers of ui", () => {
     expect(chevron.getAttribute("width")).toBe("16");
   });
 
+  it("SelectInput readOnly renders a focusable readonly input with the option's text: no select, no chevron", () => {
+    const { container } = render(
+      <SelectInput label="Dashboard" readOnly value="d1" onChange={() => {}}>
+        <option value="d0">Other</option>
+        <option value="d1">Shop sales</option>
+      </SelectInput>,
+    );
+    const el = screen.getByLabelText("Dashboard") as HTMLInputElement;
+    expect(el.tagName).toBe("INPUT");
+    expect(el.readOnly).toBe(true);
+    expect(el.value).toBe("Shop sales");
+    expect(el.className).toContain("pl-field-native--readonly");
+    expect(container.querySelector("select, svg, .pl-select")).toBeNull();
+  });
+
   it("TextArea and SelectInput are native elements in the field style, with the same wiring and no state attribute", () => {
     render(
       <>
