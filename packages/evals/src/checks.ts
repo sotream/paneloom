@@ -227,7 +227,10 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
       return (lo === undefined || n >= lo) && (hi === undefined || n <= hi) ? pass(type) : fail(type, `${n} widgets`);
     }
     case "uses_table":
-      return widgets.length > 0 && widgets.every((w) => w.query.table === check["table"]) ? pass(type) : fail(type, `not every widget uses the table ${String(check["table"])}`);
+    {
+      const data = widgets.filter((w) => w.component !== "Filter");
+      return data.length > 0 && data.every((w) => w.query.table === check["table"]) ? pass(type) : fail(type, `not every widget uses the table ${String(check["table"])}`);
+    }
     case "uses_column":
       return widgets.some((w) => reads(w, check)) ? pass(type) : fail(type, `no query uses the column ${check["table"] === undefined ? "" : `${String(check["table"])}.`}${String(check["column"])}`);
     case "uses_join":
@@ -333,8 +336,9 @@ async function judgeResult(type: string, check: Check, widget: W, execute: NonNu
     });
   };
   const anyOrder = check["anyColumnOrder"] === true;
+  const extra = anyOrder && check["extraColumns"] === true;
   for (const row of actual) {
-    const i = left.findIndex((e) => e.length === row.length && (anyOrder ? sameCells(row, e) : e.every((v, k) => near(row[k], v, tolerance))));
+    const i = left.findIndex((e) => (extra ? e.length <= row.length : e.length === row.length) && (anyOrder ? sameCells(row, e) : e.every((v, k) => near(row[k], v, tolerance))));
     if (i < 0) return fail(type, "the rows differ from the expected values");
     left.splice(i, 1);
   }
