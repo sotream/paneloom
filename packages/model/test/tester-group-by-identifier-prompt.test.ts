@@ -78,19 +78,19 @@ describe("the empty-group sentence", () => {
 // "removed, the text before" is withdrawn by join-depth-and-names (prompt-builder "Withdrawn comparisons"); lengths are pinned in tester-join-depth-and-names-prompt.test.ts.
 
 describe("ids", () => {
-  const T: [string, number, number][] = [["promptVersions", 91, 89], ["joinPromptVersions", 92, 90], ["signalPromptVersions", 93, 91], ["signalJoinPromptVersions", 94, 92],
-    ["clarifyPromptVersions", 99, 97], ["clarifyJoinPromptVersions", 100, 98], ["clarifySignalPromptVersions", 101, 99], ["clarifySignalJoinPromptVersions", 102, 100]];
+  const T: [string, number, number][] = [["promptVersions", 103, 101], ["joinPromptVersions", 104, 102], ["signalPromptVersions", 105, 103], ["signalJoinPromptVersions", 106, 104],
+    ["clarifyPromptVersions", 107, 105], ["clarifyJoinPromptVersions", 108, 106], ["clarifySignalPromptVersions", 109, 107], ["clarifySignalJoinPromptVersions", 110, 108]];
   it.each(T)("%s", (n, g, c) => expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }));
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
   it.each(Object.keys(FAM))("%s: 0, 1 and 2 earlier clarifications", (f) => {
     const o = FAM[f]!.off;
     for (const p of [0, 1]) {
       const b = kinds.map((k) => build(k, f, p));
-      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? -2 : 0) + [99, 100, 101, 102][o]!}`));
+      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? -2 : 0) + [107, 108, 109, 110][o]!}`));
       expect(b.every((x) => x.clarificationAllowed)).toBe(true);
     }
     const n = kinds.map((k) => build(k, f, 2));
-    expect(n.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? -2 : 0) + [91, 92, 93, 94][o]!}`));
+    expect(n.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? -2 : 0) + [103, 104, 105, 106][o]!}`));
     expect(n.every((x) => x.clarificationAllowed === false)).toBe(true);
   });
   it("select@3, its limits and the catalog text are unchanged", () => {
@@ -105,8 +105,8 @@ describe("size bounds 80 % and chat 82 % of the length before prompt-diet", () =
   // The spec's measured lengths with a question allowed (generate, chat unscoped), for plain, relations, data checks, both.
   it("measured lengths", () => {
     const f = Object.keys(FAM);
-    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9301, 11003, 10624, 12326]);
-    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12186, 13918, 13509, 15241]);
+    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9350, 11052, 10673, 12375]);
+    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12268, 14000, 13591, 15323]);
   });
   // Lengths before prompt-diet (design "Context" table), question allowed then none, for plain, relations, checks, both.
   const B: Record<string, number[][]> = {
