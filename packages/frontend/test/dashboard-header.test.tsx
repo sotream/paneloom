@@ -52,7 +52,7 @@ describe("the dashboard page header", () => {
     expect(kids).toEqual(["Copy link", "Copy for AI", "|", "Version history"]);
   });
 
-  it("Email report… opens the report dialog with this dashboard chosen; the select stays editable and nothing is sent", async () => {
+  it("Email report… opens the report dialog with this dashboard chosen; Dashboard is read-only, Name has its hint, Create report is disabled and nothing is sent", async () => {
     const api = setup();
     api.on("GET", "/api/v1/dashboards", { body: { dashboards: [{ ...REC, id: "d0", title: "Another", level: "edit", layout: [], widgetCount: 1 }, { ...REC, level: "edit", layout: [], widgetCount: 4 }] } });
     api.on("GET", "/api/v1/webhooks", { body: { webhooks: [] } });
@@ -61,9 +61,24 @@ describe("the dashboard page header", () => {
     await open(user);
     await user.click(screen.getByRole("menuitem", { name: "Email report…" }));
     const dialog = await screen.findByRole("dialog", { name: "Email report" });
-    const select = within(dialog).getByLabelText("Dashboard") as HTMLSelectElement;
-    expect(select.value).toBe("d1");
-    expect(select.disabled).toBe(false);
+    const dash = within(dialog).getByLabelText("Dashboard") as HTMLInputElement;
+    expect(dash.tagName).toBe("INPUT");
+    expect(dash.readOnly).toBe(true);
+    expect(dash.disabled).toBe(false);
+    expect(dash.value).toBe(REC.title);
+    expect(within(dialog).queryByRole("combobox", { name: "Dashboard" })).toBeNull();
+    const name = within(dialog).getByLabelText("Name") as HTMLInputElement;
+    expect(name.value).toBe("");
+    expect(name.placeholder).toBe("e.g. Weekly sales summary");
+    const create = within(dialog).getByRole("button", { name: "Create report" }) as HTMLButtonElement;
+    expect(create.disabled).toBe(true);
+    await user.type(name, "  ");
+    expect(create.disabled).toBe(true);
+    expect(name.placeholder).toBe("e.g. Weekly sales summary");
+    await user.type(name, "M");
+    expect(create.disabled).toBe(false);
+    expect(within(dialog).queryByRole("radio", { name: "All KPI cards" })).not.toBeNull();
+    expect(within(dialog).queryByText("Preview email")).toBeNull();
     expect(api.calls.some((c) => c.method === "POST" && /\/reports/.test(c.path))).toBe(false);
   });
 

@@ -1,10 +1,12 @@
 // Primitives. Screens import only from here and never style anything themselves; group 5 replaces this folder.
 import {
+  Children,
   createContext,
   useContext,
   useEffect,
   useId,
   useRef,
+  isValidElement,
   type AnchorHTMLAttributes,
   type ComponentPropsWithRef,
   type InputHTMLAttributes,
@@ -198,11 +200,25 @@ export function NativeSelect({ className, ...rest }: ComponentPropsWithRef<"sele
   );
 }
 
-/** A native select that looks like `TextInput` (`NativeSelect`); the design system has none yet. */
-export function SelectInput({ label, help, error, required, optional, id, className, ...rest }: FieldProps & Omit<ComponentPropsWithRef<"select">, Own>) {
+/** The read-only state of a select (form-components "The read-only select"): a focusable, `readonly` text input in the field style, no chevron and no list. */
+const optionText = (children: ReactNode, value: unknown): string | undefined => {
+  for (const c of Children.toArray(children)) {
+    if (isValidElement<{ value?: unknown; children?: ReactNode }>(c) && String(c.props.value ?? "") === String(value ?? "")) return Children.toArray(c.props.children).join("");
+  }
+  return undefined;
+};
+
+/** A native select that looks like `TextInput` (`NativeSelect`); the design system has none yet. With `readOnly` it shows `readOnlyText` (or the chosen option's text) in a read-only input. */
+export function SelectInput({ label, help, error, required, optional, id, className, readOnly, readOnlyText, ...rest }: FieldProps & Omit<ComponentPropsWithRef<"select">, Own> & { readOnly?: boolean; readOnlyText?: string }) {
   return (
     <FormField label={label} help={help} error={error} required={required} optional={optional} id={id}>
-      {(c) => <NativeSelect {...rest} {...aria(c)} {...(className && { className })} />}
+      {(c) =>
+        readOnly ? (
+          <input type="text" readOnly value={readOnlyText ?? optionText(rest.children, rest.value) ?? ""} {...aria(c)} className={["pl-field-native", "pl-field-native--readonly", "pl-t-control", className].filter(Boolean).join(" ")} />
+        ) : (
+          <NativeSelect {...rest} {...aria(c)} {...(className && { className })} />
+        )
+      }
     </FormField>
   );
 }

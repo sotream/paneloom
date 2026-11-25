@@ -632,3 +632,11 @@ describe("the native select (.pl-select)", () => {
     expect(css.match(/@supports/g)).toHaveLength(1);
   });
 });
+
+describe("the read-only select (.pl-field-native--readonly)", () => {
+  it("is the surface-sunken fill with no border, no hover change, in token variables, and the input has the field height", () => {
+    const css = readStyle("form.css");
+    expect(css).toMatch(/\.pl-field-native--readonly, \.pl-field-native--readonly:hover \{ background: var\(--color-surface-sunken\); border: 0; \}/);
+    expect(css).toContain("select.pl-field-native, input.pl-field-native { height: var(--size-control-m); }");
+  });
+});
