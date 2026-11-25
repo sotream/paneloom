@@ -89,7 +89,7 @@ variable apply unchanged (the table above); Compose adds only the prefix and, fo
 | `PANELOOM_SANDBOX_WRITER_PASSWORD` | password in `SANDBOX_WRITER_URL` | no | a dev-only value | override for anything shared; secret |
 | `PANELOOM_SANDBOX_READER_PASSWORD` | password in `SANDBOX_READER_URL` | no | a dev-only value | override for anything shared; secret |
 | `PANELOOM_OLLAMA_HOST`, `PANELOOM_OLLAMA_MODEL`, `PANELOOM_MODEL_ALLOW_REMOTE`, `PANELOOM_MODEL_PROVIDER` | `OLLAMA_HOST`, `OLLAMA_MODEL`, `MODEL_ALLOW_REMOTE`, `MODEL_PROVIDER` | no | `http://ollama:11434`, `llama3.1:8b`, `false`, `ollama` | see `docs/model.md` |
-| `PANELOOM_OPENAI_COMPAT_BASE_URL`, `_MODEL`, `_API_KEY`, `_TIMEOUT`, `_MIN_INTERVAL_MS` | the same names without `PANELOOM_` | no | empty | a hosted model; the key is secret; see `docs/model.md` |
+| `PANELOOM_OPENAI_COMPAT_BASE_URL`, `_MODEL`, `_API_KEY`, `_TIMEOUT`, `_MIN_INTERVAL_MS`, `_MAX_TOKENS` | the same names without `PANELOOM_` | no | empty | a hosted model; the key is secret; see `docs/model.md` |
 | `PANELOOM_ANTHROPIC_MODEL`, `_API_KEY`, `_EFFORT`, `_MAX_TOKENS`, `_TIMEOUT`, `_MIN_INTERVAL_MS` | the same names without `PANELOOM_` | no | empty | Claude; the key is secret; see `docs/model.md` |
 | `PANELOOM_GENERATE_ATTEMPTS` | `GENERATE_ATTEMPTS` | no | empty (the service default) | 1 to 5; see `docs/model.md` |
 

@@ -6,10 +6,11 @@ export { isPlainHttpToRemote };
 import type { CallOptions, ChatRequest, ChatResponse, FinishReason, ModelProvider, Usage } from "./types.js";
 import { API_KEY, MODEL_NAME, intInRange, invalidConfig, normalizeHost } from "./validate.js";
 
-export type OpenAiCompatProviderConfig = { baseUrl: string; model: string; apiKey?: string; timeoutMs?: number; minIntervalMs?: number };
+export type OpenAiCompatProviderConfig = { baseUrl: string; model: string; apiKey?: string; timeoutMs?: number; minIntervalMs?: number; maxTokens?: number };
 
 const MAX_BODY = 8 * 1024 * 1024;
 const MAX_ERROR_BODY = 64 * 1024;
+export const PROVIDER_CODE = /^[a-z0-9_.-]{1,64}$/;
 const USER_AGENT = "paneloom-model/1";
 
 const finish = (v: unknown): FinishReason => (v === "stop" ? "stop" : v === "length" ? "length" : "other");
@@ -22,7 +23,7 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "obj
  */
 export function createOpenAiCompatProvider(config: OpenAiCompatProviderConfig): ModelProvider {
   if (!isObject(config)) throw invalidConfig("The configuration must be an object.");
-  for (const k of Object.keys(config)) if (!["baseUrl", "model", "apiKey", "timeoutMs", "minIntervalMs"].includes(k)) throw invalidConfig(`Unknown configuration key ${k}.`);
+  for (const k of Object.keys(config)) if (!["baseUrl", "model", "apiKey", "timeoutMs", "minIntervalMs", "maxTokens"].includes(k)) throw invalidConfig(`Unknown configuration key ${k}.`);
   const base = normalizeHost(config.baseUrl);
   if (base === undefined) throw invalidConfig("The base URL must be an http or https URL without credentials, query or fragment.");
   if (isPlainHttpToRemote(base)) throw invalidConfig("The base URL must use https unless the host is local.");
@@ -31,16 +32,19 @@ export function createOpenAiCompatProvider(config: OpenAiCompatProviderConfig): 
   if (!intInRange(timeoutMs, 1000, 1_800_000)) throw invalidConfig("timeoutMs must be an integer from 1000 to 1800000.");
   const minIntervalMs = config.minIntervalMs ?? 0;
   if (!intInRange(minIntervalMs, 0, 600_000)) throw invalidConfig("minIntervalMs must be an integer from 0 to 600000.");
+  if (config.maxTokens !== undefined && !intInRange(config.maxTokens, 256, 131_072)) throw invalidConfig("maxTokens must be an integer from 256 to 131072.");
   if (config.apiKey !== undefined && (typeof config.apiKey !== "string" || !API_KEY.test(config.apiKey))) throw invalidConfig("The API key is not valid.");
   const model = config.model;
   const apiKey = config.apiKey;
+  const maxTokens = config.maxTokens;
   const url = `${base}/chat/completions`;
   const spacer = createSpacer(minIntervalMs);
 
   const requestBody = (request: ChatRequest): string => {
     const body: Record<string, unknown> = { model, messages: request.messages, stream: false };
     if (request.temperature !== undefined) body["temperature"] = request.temperature;
-    if (request.maxOutputTokens !== undefined) body["max_tokens"] = request.maxOutputTokens;
+    const limit = maxTokens ?? request.maxOutputTokens;
+    if (limit !== undefined) body["max_tokens"] = limit;
     if (request.format === "json") body["response_format"] = { type: "json_object" };
     return JSON.stringify(body);
   };
@@ -74,19 +78,30 @@ export function createOpenAiCompatProvider(config: OpenAiCompatProviderConfig): 
       await res.body?.cancel().catch(() => undefined);
       throw new ModelError("provider_http_error", "The model server refused the key.", { status: res.status });
     }
+    let text: string;
+    try {
+      text = await readCapped(res, MAX_ERROR_BODY);
+    } catch {
+      text = "";
+    }
     if (res.status === 404) {
-      let text: string;
-      try {
-        text = await readCapped(res, MAX_ERROR_BODY);
-      } catch {
-        text = "";
-      }
       const lower = text.toLowerCase();
       if (lower.includes("model") && (lower.includes("not found") || lower.includes("not_found") || lower.includes("does not exist"))) {
         throw new ModelError("model_not_found", "The model is not available on the server.");
       }
-    } else await res.body?.cancel().catch(() => undefined);
-    throw new ModelError("provider_http_error", "The model server answered with an error status.", { status: res.status });
+    }
+    // only the provider's short error code is kept: never the message, failed_generation, a header or the URL
+    let code: unknown;
+    try {
+      const parsed: unknown = JSON.parse(text);
+      const err = isObject(parsed) ? parsed["error"] : undefined;
+      code = isObject(err) ? err["code"] : undefined;
+    } catch {
+      code = undefined;
+    }
+    const details: Record<string, string | number> = { status: res.status };
+    if (typeof code === "string" && PROVIDER_CODE.test(code) && (apiKey === undefined || !code.includes(apiKey))) details["providerCode"] = code;
+    throw new ModelError("provider_http_error", "The model server answered with an error status.", details);
   }
 
   function usageOf(body: Record<string, unknown>): Usage | undefined {

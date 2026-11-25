@@ -1,5 +1,6 @@
 import type { ValidationIssue } from "@paneloom/catalog";
 import { ModelError } from "./errors.js";
+import { PROVIDER_CODE } from "./openai-compat.js";
 import { parseModelOutput } from "./parse.js";
 import { promptLimits, type BuiltPrompt } from "./prompt.js";
 import { buildSelectionPrompt, filterTables, matchesRequest, parseSelection, selectionLimits, selectionPromptVersions, stepTwoSchema } from "./select.js";
@@ -30,7 +31,9 @@ const intIn = (v: unknown, lo: number, hi: number) => typeof v === "number" && N
 /** A failed result; only a `provider_http_error` carries the HTTP status of the provider's answer (`err.details.status`), any other code has none. */
 const failure = (code: string, message: string, err?: unknown): FailureError => {
   const status = err instanceof ModelError ? err.details?.["status"] : undefined;
-  return code === "provider_http_error" && intIn(status, 100, 599) ? { code, message, status: status as number } : { code, message };
+  if (code !== "provider_http_error" || !intIn(status, 100, 599)) return { code, message };
+  const pc = err instanceof ModelError ? err.details?.["providerCode"] : undefined;
+  return typeof pc === "string" && PROVIDER_CODE.test(pc) ? { code, message, status: status as number, providerCode: pc } : { code, message, status: status as number };
 };
 
 export function checkProvider(provider: unknown): ModelProvider {
