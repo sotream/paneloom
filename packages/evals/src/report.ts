@@ -3,8 +3,8 @@ import { categories, tierOf, tiers } from "./cases.js";
 import type { CheckResult } from "./checks.js";
 
 /** The key of an errored run in `errorCodes`: the code, and for `provider_http_error` with a status, the code and the status (`provider_http_error 429`). */
-export const errorKey = (e: { code: string; status?: number }): string =>
-  e.code === "provider_http_error" && e.status !== undefined ? `${e.code} ${e.status}` : e.code;
+export const errorKey = (e: { code: string; status?: number; providerCode?: string }): string =>
+  e.code === "provider_http_error" && e.status !== undefined ? `${e.code} ${e.status}${e.providerCode !== undefined ? ` ${e.providerCode}` : ""}` : e.code;
 
 export type CaseResult = {
   id: string;
@@ -16,7 +16,7 @@ export type CaseResult = {
   attempts: number;
   checks: CheckResult[];
   /** `status`: the HTTP status of a `provider_http_error`; absent otherwise and in older reports. */
-  error?: { code: string; message: string; status?: number };
+  error?: { code: string; message: string; status?: number; providerCode?: string };
   durationMs?: number;
   /** How many times the case ran, how many runs passed, and a count by issue code over the runs that did not. */
   runs: number;
