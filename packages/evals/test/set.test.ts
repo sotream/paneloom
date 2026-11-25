@@ -134,6 +134,8 @@ describe("the assumption and polarity checks", () => {
     expect(await run("assumptions_present", widget({ assumptions: ["Values are read as percentages from 0 to 100."] }))).toBe("passed");
     expect(await run("assumptions_present", widget({ assumptions: ["CPU is a percentage, 0-100.", "A full host is 100 %."] }))).toBe("passed");
     expect(await run("assumptions_present", widget({ assumptions: ["There are about 4500 leads."] }))).toBe("failed");
+    expect(await run("assumptions_present", widget({ assumptions: ["CPU percent values are between 0 and 100."] }))).toBe("passed");
+    expect(await run("assumptions_present", widget({ assumptions: ["There are 200 leads."] }))).toBe("failed");
     expect(await run("assumptions_present", widget({ assumptions: ["Read from 0 to 100; the peak was 873."] }))).toBe("failed");
     // the tail of a grouped number stays data
     expect(await run("assumptions_present", widget({ assumptions: ["Revenue grew 12,100%."] }))).toBe("failed");

@@ -10,7 +10,7 @@
   transition: background-color var(--motion-duration-hover) var(--motion-ease-standard), border-color var(--motion-duration-hover) var(--motion-ease-standard),
     color var(--motion-duration-hover) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
 }
-.pl-textfield, select.pl-field-native { height: var(--size-control-m); }
+.pl-textfield, select.pl-field-native, input.pl-field-native { height: var(--size-control-m); }
 .pl-textfield--l { height: var(--size-control-l); }
 textarea.pl-field-native { min-height: calc(var(--size-control-m) * 2); padding: var(--space-2) var(--space-3); resize: vertical; }
 .pl-textfield::placeholder, .pl-field-native::placeholder { color: var(--color-text-subtle); }
@@ -26,6 +26,9 @@ textarea.pl-field-native { min-height: calc(var(--size-control-m) * 2); padding:
 .pl-textfield[aria-invalid="true"]:focus-visible, .pl-field-native[aria-invalid="true"]:focus-visible { box-shadow: inset 0 0 0 1px var(--color-status-error); }
 /* Disabled comes last: it wins over an error. */
 .pl-textfield:disabled, .pl-field-native:disabled { background: transparent; border-color: var(--color-border-default); color: var(--color-text-subtle); cursor: not-allowed; }
+
+/* The read-only select (an input, no chevron): the sunken fill, no border, the text where the default state puts it, no hover change; the focus ring stays. */
+.pl-field-native--readonly, .pl-field-native--readonly:hover { background: var(--color-surface-sunken); border: 0; }
 
 /* PasswordField: the eye button sits inside the input at its right end; the input's padding makes room, and the field does not clip its ring. */
 .pl-password { position: relative; display: block; width: 100%; }

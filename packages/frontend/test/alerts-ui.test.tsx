@@ -394,6 +394,41 @@ describe("the report dialog", () => {
     expect(api.callsTo("POST", "/api/v1/reports/r1/run")).toHaveLength(1);
   });
 
+  it("Edit report shows its dashboard read-only, in the tab order, and a save sends no dashboardId", async () => {
+    const api = setup({ reports: [report] });
+    api.on("PATCH", "/api/v1/reports/r1", { body: report });
+    const { user } = renderApp(api, { hash: "#/alerts/reports" });
+    const table = await screen.findByRole("table", { name: "Reports" });
+    await user.click(within(table).getByRole("button", { name: "Monday KPIs" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit report" });
+    const dash = within(dialog).getByLabelText("Dashboard") as HTMLInputElement;
+    expect(dash.tagName).toBe("INPUT");
+    expect(dash.readOnly).toBe(true);
+    expect(dash.disabled).toBe(false);
+    expect(dash.value).toBe("CRM overview");
+    const name = within(dialog).getByLabelText("Name");
+    await user.type(name, "x");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    const [call] = await api.waitForCalls("PATCH", "/api/v1/reports/r1");
+    expect(call!.body).not.toHaveProperty("dashboardId");
+  });
+
+  it("New report from the Reports page: editable Dashboard, the Name hint, Create report disabled until a name that is not spaces", async () => {
+    const api = setup();
+    const { user } = renderApp(api, { hash: "#/alerts/reports" });
+    await user.click(await screen.findByRole("button", { name: "New report" }));
+    const dialog = await screen.findByRole("dialog", { name: "Email report" });
+    expect(within(dialog).getByLabelText("Dashboard").tagName).toBe("SELECT");
+    const name = within(dialog).getByLabelText("Name") as HTMLInputElement;
+    expect(name.placeholder).toBe("e.g. Weekly sales summary");
+    const create = within(dialog).getByRole("button", { name: "Create report" }) as HTMLButtonElement;
+    expect(create.disabled).toBe(true);
+    await user.type(name, "   ");
+    expect(create.disabled).toBe(true);
+    await user.type(name, "a");
+    expect(create.disabled).toBe(false);
+  });
+
   it("New report: Email report, Cancel and Create report, no preview; a weekly report posts its schedule and time zone", async () => {
     const api = setup();
     api.on("POST", "/api/v1/reports", { status: 201, body: report });
