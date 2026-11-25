@@ -346,11 +346,11 @@ describe("the app-shell pages in the browser", () => {
     it("the menu: an admin's CSV card has Currency, Replace file, a divider, Delete source; a database card has Currency, a divider, Delete source; others have no ⋯", async () => {
       const ad = await open("#/sources");
       await ad.page.getByRole("button", { name: `Actions for ${SHOP}` }).click();
-      expect(await menuItems(ad.page)).toEqual(["Currency", "Replace file", "---", "Delete source"]);
+      expect(await menuItems(ad.page)).toEqual(["Currency…", "Replace file", "---", "Delete source"]);
       await ad.page.keyboard.press("Escape");
       await ad.page.getByRole("menu").waitFor({ state: "detached" });
       await ad.page.getByRole("button", { name: "Actions for CRM" }).click();
-      expect(await menuItems(ad.page)).toEqual(["Currency", "---", "Delete source"]);
+      expect(await menuItems(ad.page)).toEqual(["Currency…", "---", "Delete source"]);
       await ad.context.close();
       for (const role of ["editor", "viewer"]) {
         const o = await open("#/sources", { role });
@@ -367,16 +367,18 @@ describe("the app-shell pages in the browser", () => {
       const { page, context, requests } = await open("#/sources");
       const card = cardOf(page, `View data of ${name}`);
       await card.getByRole("button", { name: `Actions for ${name}` }).click();
-      await page.getByRole("menuitem", { name: "Currency" }).click();
-      const d = page.getByRole("dialog", { name: `Currency of ${name}` });
+      await page.getByRole("menuitem", { name: "Currency…" }).click();
+      const d = page.getByRole("dialog", { name: `Currency of “${name}”` });
       await d.waitFor();
-      expect(await text(d)).toContain("Formatting only, nothing is converted. You can change it later.");
+      expect(await text(d)).toContain("Formatting only, nothing is converted. Example: 1,240.5");
       await d.getByRole("button", { name: "Cancel" }).click();
       await d.waitFor({ state: "detached" });
       expect(requests.filter((r) => r.method === "PATCH")).toEqual([]);
       await card.getByRole("button", { name: `Actions for ${name}` }).click();
-      await page.getByRole("menuitem", { name: "Currency" }).click();
-      await d.getByRole("combobox", { name: "Show money values in" }).selectOption({ label: "EUR · Euro" });
+      await page.getByRole("menuitem", { name: "Currency…" }).click();
+      await d.getByRole("button", { name: /^Show money values in / }).click();
+      await page.getByRole("combobox", { name: "Search currencies" }).fill("eur");
+      await page.keyboard.press("Enter");
       await d.getByRole("button", { name: "Save" }).click();
       await d.waitFor({ state: "detached" });
       const patches = requests.filter((r) => r.method === "PATCH");
