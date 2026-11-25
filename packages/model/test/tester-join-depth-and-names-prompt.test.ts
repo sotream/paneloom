@@ -94,15 +94,15 @@ describe("the three join lines", () => {
 });
 
 describe("ids", () => {
-  const T: [string, number, number][] = [["promptVersions", 71, 69], ["joinPromptVersions", 83, 81], ["signalPromptVersions", 73, 71], ["signalJoinPromptVersions", 84, 82],
-    ["clarifyPromptVersions", 75, 73], ["clarifyJoinPromptVersions", 85, 83], ["clarifySignalPromptVersions", 77, 75], ["clarifySignalJoinPromptVersions", 86, 84]];
+  const T: [string, number, number][] = [["promptVersions", 71, 69], ["joinPromptVersions", 83, 81], ["signalPromptVersions", 87, 85], ["signalJoinPromptVersions", 88, 86],
+    ["clarifyPromptVersions", 75, 73], ["clarifyJoinPromptVersions", 85, 83], ["clarifySignalPromptVersions", 89, 87], ["clarifySignalJoinPromptVersions", 90, 88]];
   it.each(T)("%s", (n, g, c) => expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }));
   it("selectionPromptVersions", () => expect(M.selectionPromptVersions).toEqual({ select: 3 }));
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
   it.each(Object.keys(FAM))("%s: ids with 0, 1 and 2 earlier clarifications", (f) => {
     const i = FAM[f]!.i;
-    const allowed = [75, 85, 77, 86][i]!;
-    const none = [71, 83, 73, 84][i]!;
+    const allowed = [75, 85, 89, 90][i]!;
+    const none = [71, 83, 87, 88][i]!;
     for (const p of [0, 1]) {
       const b = kinds.map((k) => build(k, f, p));
       expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${allowed - (k.startsWith("chat") ? 2 : 0)}`));
@@ -129,8 +129,8 @@ describe("ids", () => {
 describe("lengths and bounds", () => {
   it("the measured lengths with a question allowed", () => {
     const f = Object.keys(FAM);
-    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9146, 10848, 10470, 12172]);
-    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12174, 13906, 13498, 15230]);
+    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9146, 10848, 10469, 12171]);
+    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12174, 13906, 13497, 15229]);
     expect(sys("edit", "relations", 0).length).toBe(10846);
     expect(sys("chat-scoped", "plain", 0).length).toBe(11977);
   });
