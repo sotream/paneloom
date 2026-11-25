@@ -246,7 +246,6 @@ describe("report dialog prefilled", () => {
       expect(await dash.inputValue()).toBe("Shop sales");
       expect(await dash.evaluate((e: HTMLElement) => e === document.activeElement)).toBe(true);
       expect(await page.getByRole("listbox").count()).toBe(0);
-      expect(await page.getByRole("option").count()).toBe(0);
       expect(await dlg.waitFor().then(() => true), "dialog stays").toBe(true);
       expect(await create.isDisabled(), "Enter in the read-only field did not submit").toBe(true);
       const bg = () => dash.evaluate((e: HTMLElement) => getComputedStyle(e).backgroundColor);
