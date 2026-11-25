@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Widget } from "@paneloom/catalog";
-import { queryDetails } from "@paneloom/catalog/describe-query";
-import { choiceRows } from "@paneloom/catalog/reading";
+import { humanField } from "@paneloom/catalog/describe-query";
+import { choiceRows, readableQueryDetails } from "@paneloom/catalog/reading";
 import { Button, ChoiceSource, CloseIcon, CopyButton, Notice, PencilIcon } from "@paneloom/design-system";
 import { isAbort, type ExportedFile } from "../api.js";
 import { useCanEdit, useEnv } from "../env.js";
@@ -70,9 +70,9 @@ export function QueryTab({
   const editor = useCanEdit();
   const [sources] = useLoad((signal) => api.listSources(signal), []);
   const shown = withAppliedPeriod(widget, result);
-  const details = queryDetails(shown.query);
+  const details = readableQueryDetails(shown);
   const source = sources.state === "ok" ? sources.data.sources.find((s) => s.key === widget.query.source) : undefined;
-  const sourceText = source ? `${source.name} · ${engineLabel(source)}` : widget.query.source;
+  const sourceText = source ? `${source.name} · ${engineLabel(source)}` : humanField(widget.query.source);
   // fetched on click, never kept: what is copied is always the text of the current version
   const copy = (pick: "forAi" | "sql") => async () => (await api.copyTexts(dashboardId, widget.id, undefined, filters))[pick];
   const rows = choiceRows(widget, { period: true });
@@ -137,7 +137,7 @@ export function QueryTab({
           <Row k="Source" v={sourceText} />
           <Row k="Period" v={periodText(shown)} />
           <Row k="Filters" v={details.filters.join("; ") || "None"} />
-          {details.joins !== null && <Row k="Joins" v={details.joins.replace(/^joined: /, "")} />}
+          {details.joins !== null && <Row k="Joins" v={details.joins} />}
           {result?.dashboardFilters && result.dashboardFilters.applied.length > 0 && <Row k="Dashboard filter" v={result.dashboardFilters.applied.map((a) => a.text).join("; ")} />}
           <Row k="Aggregation" v={details.aggregation} />
           {details.grouping !== null && <Row k="Grouping" v={details.grouping} />}

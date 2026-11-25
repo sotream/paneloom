@@ -16,8 +16,8 @@ const RECORDED: Record<string, string> = {
   "generate attempts 3": "7f5f88580b0acb94",
   "generate clarification": "d658b048001d0dc6",
   "edit ok": "35a0c89b20eee11e",
-  "chat message": "b32be77a7c6de08d",
-  "chat scoped": "fbee1dc31ba2848e",
+  "chat message": "e6112a4604069576",
+  "chat scoped": "f57c944e8c957ed4",
 };
 const cases: Record<string, () => Promise<string>> = {
   "generate ok": async () => { const p = scripted(json(D)); return summary(p, await generateDashboard({ request: REQUEST, schema: SCHEMA, source: SOURCE, provider: p })); },

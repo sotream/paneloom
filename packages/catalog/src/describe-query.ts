@@ -28,13 +28,48 @@ function isPeriodFilter(query: QuerySpec, f: Condition, bucketed: ReadonlySet<st
   return bucketed.has(fieldKey(query, f)) || (tableKey(query, f) === "" && typeof a === "string" && DATE_ONLY.test(a) && typeof b === "string" && DATE_ONLY.test(b));
 }
 
-function measureLine(query: QuerySpec, m: QuerySpec["measures"][number]): string {
-  if (m.agg === "count") return m.field === undefined ? `count of rows as ${m.alias}` : `count of ${qualified(query, { field: m.field, table: m.table })} as ${m.alias}`;
-  return `${AGG_WORD[m.agg]} of ${qualified(query, { field: m.field, table: m.table })} as ${m.alias}`;
-}
+/** How `parts` names things: the keys as stored (`KEY_NAMING`, for `describeQuery` and `queryDetails`) or in words a person reads (`readableQueryDetails`). */
+export type Naming = {
+  field: (r: Ref) => string;
+  measure: (m: QuerySpec["measures"][number]) => string;
+  dim: (d: QuerySpec["dimensions"][number]) => string;
+  period: (field: string, from: string, to: string) => string;
+  sort: (o: QuerySpec["orderBy"][number], isMeasure: boolean) => string;
+  join: (j: NonNullable<QuerySpec["joins"]>[number]) => string;
+  joined: (list: string[]) => string;
+};
 
-function conditionLine(query: QuerySpec, c: Condition): string {
-  const f = { ...c, field: qualified(query, c) };
+const keyNaming = (query: QuerySpec): Naming => {
+  const field = (r: Ref) => qualified(query, r);
+  return {
+    field,
+    measure: (m) => (m.agg === "count" ? (m.field === undefined ? `count of rows as ${m.alias}` : `count of ${field({ field: m.field, table: m.table })} as ${m.alias}`) : `${AGG_WORD[m.agg]} of ${field({ field: m.field, table: m.table })} as ${m.alias}`),
+    dim: (d) => (d.bucket !== undefined ? `by ${d.bucket} of ${field(d)} as ${d.alias}` : `by ${field(d)} as ${d.alias}`),
+    period: (f, a, b) => `period: ${f} from ${a} to ${b}`,
+    sort: (o, isMeasure) => (isMeasure ? `${o.dir === "asc" ? "lowest" : "highest"} ${o.by} first` : `sorted by ${o.by}, ${o.dir === "asc" ? "ascending" : "descending"}`),
+    join: (j) => (j.as !== undefined && j.as !== j.table ? `${j.table} (as ${j.as})` : j.table),
+    joined: (l) => `joined: ${l.join(", ")}`,
+  };
+};
+
+const READABLE_AGG = { sum: "Sum", avg: "Average", min: "Smallest", max: "Largest", count_distinct: "Distinct count" } as const;
+
+/** The naming of `readableQueryDetails`: no alias, no key; `sort` is given by the caller because it reads the widget's column labels. */
+export const readableNaming = (query: QuerySpec, sort: Naming["sort"]): Naming => {
+  const field = (r: Ref) => (tableKey(query, r) === "" ? humanField(r.field) : `${humanField(r.field)} (${humanField(tableKey(query, r))})`);
+  return {
+    field,
+    measure: (m) => (m.agg === "count" && m.field === undefined ? "Count of rows" : `${m.agg === "count" ? "Count" : READABLE_AGG[m.agg]} of ${field({ field: m.field!, table: m.table })}`),
+    dim: (d) => (d.bucket !== undefined ? `${humanField(d.bucket)} of ${field(d)}` : field(d)),
+    period: (f, a, b) => `${f} from ${a} to ${b}`,
+    sort,
+    join: (j) => (j.as !== undefined && j.as !== j.table ? `${humanField(j.table)} (as ${humanField(j.as)})` : humanField(j.table)),
+    joined: (l) => l.join(", "),
+  };
+};
+
+function conditionLine(query: QuerySpec, c: Condition, field: (r: Ref) => string = (r) => qualified(query, r)): string {
+  const f = { ...c, field: field(c) };
   switch (f.op) {
     case "eq": return `${f.field} is ${show(f.value)}`;
     case "neq": return `${f.field} is not ${show(f.value)}`;
@@ -64,13 +99,10 @@ export type QueryDetails = {
 };
 
 // the lines of a query by part; `describeQuery` and `queryDetails` both read this, so they cannot drift
-function parts(query: QuerySpec) {
-  const dims = query.dimensions.map((d) => {
-    const field = qualified(query, d);
-    return d.bucket !== undefined ? `by ${d.bucket} of ${field} as ${d.alias}` : `by ${field} as ${d.alias}`;
-  });
+function parts(query: QuerySpec, n: Naming = keyNaming(query)) {
+  const dims = query.dimensions.map(n.dim);
   // in the order listed: the relations that would give the resolved order are not known here
-  const joined = (query.joins ?? []).map((j) => (j.as !== undefined && j.as !== j.table ? `${j.table} (as ${j.as})` : j.table));
+  const joined = (query.joins ?? []).map(n.join);
 
   // the period: see isPeriodFilter
   const bucketed = new Set(query.dimensions.filter((d) => d.bucket !== undefined).map((d) => fieldKey(query, d)));
@@ -80,22 +112,20 @@ function parts(query: QuerySpec) {
     if (f.op !== "between") continue;
     const [a, b] = f.value;
     if (isPeriodFilter(query, f, bucketed)) {
-      periods.push(`period: ${qualified(query, f)} from ${show(a!)} to ${show(b!)}`);
+      periods.push(n.period(n.field(f), show(a!), show(b!)));
       isPeriod.add(f);
     }
   }
 
   const measures = new Set(query.measures.map((m) => m.alias));
-  const sorts = query.orderBy.map((o) =>
-    measures.has(o.by) ? `${o.dir === "asc" ? "lowest" : "highest"} ${o.by} first` : `sorted by ${o.by}, ${o.dir === "asc" ? "ascending" : "descending"}`,
-  );
+  const sorts = query.orderBy.map((o) => n.sort(o, measures.has(o.by)));
   return {
-    joined: joined.length === 0 ? null : `joined: ${joined.join(", ")}`,
-    measures: query.measures.map((m) => measureLine(query, m)),
+    joined: joined.length === 0 ? null : n.joined(joined),
+    measures: query.measures.map(n.measure),
     dims,
     periods,
-    filters: query.filters.map((f) => conditionLine(query, f)),
-    otherFilters: query.filters.filter((f) => !isPeriod.has(f)).map((f) => conditionLine(query, f)),
+    filters: query.filters.map((f) => conditionLine(query, f, n.field)),
+    otherFilters: query.filters.filter((f) => !isPeriod.has(f)).map((f) => conditionLine(query, f, n.field)),
     sorts,
     limit: query.limit === 1 ? "first 1 row" : `first ${query.limit} rows`,
   };
@@ -120,8 +150,8 @@ export function describeQuery(query: QuerySpec): string[] {
 }
 
 /** The same lines as `describeQuery`, by part, for a panel that labels each row. Several lines of a part are joined with "; ". `filters` leaves out the conditions already shown as `period`. */
-export function queryDetails(query: QuerySpec): QueryDetails {
-  const p = parts(query);
+export function queryDetails(query: QuerySpec, naming?: Naming): QueryDetails {
+  const p = parts(query, naming);
   const join = (l: string[]): string | null => (l.length === 0 ? null : l.join("; "));
   return { period: join(p.periods), filters: p.otherFilters, aggregation: p.measures.join("; "), grouping: join(p.dims), sort: join(p.sorts), limit: p.limit, joins: p.joined };
 }
@@ -194,17 +224,35 @@ export function dataSpanText(min: string, max: string): string | undefined {
   return a.y === b.y ? `${day(a, false)} – ${day(b, true)}` : `${day(a, true)} – ${day(b, true)}`;
 }
 
-/** A field name as a person reads it: "created_at" is "Created at". */
-export function humanField(field: string): string {
-  const words = field.replace(/_/g, " ").trim();
-  return words === "" ? field : words[0]!.toUpperCase() + words.slice(1);
+const ACRONYMS = new Set(["id", "url", "ip", "sku", "uuid", "api"]);
+
+/** The one rule that turns a key into a name a person reads ("created_at" is "Created at", "SalesOrderID" is "Sales Order ID"); see the `readable-names` spec. */
+export function humanField(key: string): string {
+  if (/\s/.test(key) && !/[_\-.]/.test(key)) return key;
+  const spaced = key.replace(/[_\-.\s]+/g, " ").trim();
+  if (spaced === "") return key;
+  const words = spaced
+    .replace(/(?<=\p{Ll})(?=\p{Lu})|(?<=\p{Lu})(?=\p{Lu}\p{Ll})/gu, " ")
+    .split(" ")
+    .map((w) => (ACRONYMS.has(w.toLowerCase()) ? w.toUpperCase() : w))
+    .join(" ");
+  return words[0]!.toUpperCase() + words.slice(1);
 }
+
+/** A readable name inside a sentence: a name whose first character is its only capital gets a lower-case first letter. */
+export function inSentence(name: string): string {
+  return /^\p{Lu}[^\p{Lu}]*$/u.test(name) ? name[0]!.toLowerCase() + name.slice(1) : name;
+}
+
+/** A field of the empty title: "lead source", or "region (customers)" for a joined table. */
+const sentenceField = (query: QuerySpec, r: Ref): string =>
+  tableKey(query, r) === "" ? inSentence(humanField(r.field)) : `${inSentence(humanField(r.field))} (${inSentence(humanField(tableKey(query, r)))})`;
 
 /** The title of an empty widget: what was asked, from the query alone ("No leads from 1 to 28 Feb 2025 where stage is won"). */
 export function emptyTitle(query: QuerySpec): string {
   const period = periodOf(query);
   const periodFilter = period ? query.filters[periodFilterIndex(query)] : undefined;
-  const others = query.filters.filter((f) => f !== periodFilter).map((f) => conditionLine(query, f));
+  const others = query.filters.filter((f) => f !== periodFilter).map((f) => conditionLine(query, f, (r) => sentenceField(query, r)));
   let title = `No ${tableNoun(query.table)}`;
   if (period) title += ` ${shortDateRange(period.from, period.to)}`;
   others.slice(0, 2).forEach((c, i) => (title += `${i === 0 ? " where " : " and "}${c}`));

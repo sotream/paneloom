@@ -22,8 +22,8 @@ export {
   type SourceSchema,
 } from "./schema.js";
 export { resolveJoins, type ResolvedJoin, type JoinIssue, type ResolveJoinsResult } from "./joins.js";
-export { describeQuery, queryDetails, periodOf, periodFilterIndex, emptyTitle, dataCoversText, dataSpanText, periodOutsideData, shortDateRange, shortDateSpan, humanField, tableNoun, type QueryDetails } from "./describe-query.js";
-export { LOW_CONFIDENCE, directionLines, storedAssumptions, shownAssumptions, choiceRows, choiceGroups, currentSortText, sortLabel, aliasName, CATEGORY_ORDER_LABEL, NOT_SORTED, type ChoiceRow } from "./reading.js";
+export { describeQuery, queryDetails, periodOf, periodFilterIndex, emptyTitle, dataCoversText, dataSpanText, periodOutsideData, shortDateRange, shortDateSpan, humanField, inSentence, tableNoun, type QueryDetails } from "./describe-query.js";
+export { LOW_CONFIDENCE, directionLines, storedAssumptions, shownAssumptions, choiceRows, choiceGroups, currentSortText, sortLabel, aliasName, readableQueryDetails, CATEGORY_ORDER_LABEL, NOT_SORTED, type ChoiceRow } from "./reading.js";
 export { issueCodes, type IssueCode, type ValidationIssue } from "./issues.js";
 export { validateDashboard, validateWidget, type ValidationResult, type WidgetValidationResult } from "./validate.js";
 export { DASHBOARD_VERSION, dashboardMigrations, migrateDashboard, type Migration, type MigrationResult } from "./migrate.js";

@@ -27,14 +27,14 @@ describe("the line chart widget", () => {
     observe(568, 252);
     const { container } = render(<LineChart widget={widget(3)} result={result(3)} />);
     expect(await screen.findByRole("group", { name: "Funnel: 4 points" })).toBeTruthy();
-    expect([...container.querySelectorAll(".pl-lc__end-label")].map((l) => l.textContent)).toEqual(["leads", "deals", "wins"]);
+    expect([...container.querySelectorAll(".pl-lc__end-label")].map((l) => l.textContent)).toEqual(["Leads", "Deals", "Wins"]);
     expect(container.querySelector(".pl-lc-legend")).toBeNull();
   });
   it("three series in a narrow body: a legend", async () => {
     observe(360, 240);
     const { container } = render(<LineChart widget={widget(3)} result={result(3)} />);
     await screen.findByRole("group");
-    expect([...container.querySelectorAll(".pl-lc-legend__name")].map((l) => l.textContent)).toEqual(["leads", "deals", "wins"]);
+    expect([...container.querySelectorAll(".pl-lc-legend__name")].map((l) => l.textContent)).toEqual(["Leads", "Deals", "Wins"]);
   });
   it('variant "area" is drawn as a plain line: a polyline, no filled shape', async () => {
     observe(568, 252);

@@ -1,0 +1,26 @@
+import { describe, expect, it } from "vitest";
+import { promptLimits, type ChatRequest } from "@paneloom/model";
+import { evalCases, runEvals, scriptedProviderForCase, tierOf } from "../src/index.js";
+
+/** prompt-builder, "Room for the schema after readable-names-model": the three shop chat cases are at most 20 300 characters, and every simple-tier case fits its budget with at least 4 200 characters to spare. */
+describe("room for the schema (prompt-builder, after readable-names-model)", () => {
+  it("the shop chat cases and the simple tier keep their room", async () => {
+    const first = new Map<string, ChatRequest>();
+    await runEvals({
+      cases: evalCases,
+      provider: (c) => {
+        const p = scriptedProviderForCase(c);
+        const chat = p.chat.bind(p);
+        return { ...p, chat: (q, o) => { if (!first.has(c.id)) first.set(c.id, q); return chat(q, o); } };
+      },
+    });
+    const chars = (id: string) => first.get(id)!.messages.reduce((a, m) => a + m.content.length, 0);
+    for (const id of ["chat-join-replace-selected", "chat-join-add-widget", "chat-join-add-by-market"]) {
+      expect(chars(id), id).toBeLessThanOrEqual(20300);
+    }
+    for (const c of evalCases.filter((x) => tierOf(x.dataset) === "simple")) {
+      const budget = c.chat ? promptLimits.chatBudgetChars : promptLimits.budgetChars;
+      expect(budget - chars(c.id), c.id).toBeGreaterThanOrEqual(4200);
+    }
+  });
+});

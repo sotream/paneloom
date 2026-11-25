@@ -7,7 +7,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 ### Readable names in the model (`readable-names-model`)
 
 - **Added:** the prompt tells the model that every title, label, assumption, question and "text" names a column or table in plain words, not by its key (one line in every system message, right after the assumptions line).
-- **Changed:** the chat text line names a widget in single quotes only; a column is named in plain words. All eight prompt version tables moved to `generate@91` to `@98` and chat `@89` to `@96`; older ids stay in `PromptId`. The length bounds of the prompt tests moved to 80 % and 82 %.
+- **Changed:** the chat text line names a widget in single quotes only; a column is named in plain words. All eight prompt version tables moved to `generate@91` to `@98` and chat `@89` to `@96`; older ids stay in `PromptId`. The length bounds of the prompt tests moved to 80 % and 82 %. With a question allowed, the chat question example line and words line lose words that another rule already says (the room for the schema: the three shop chat cases are at most 20 300 characters, the simple tier keeps at least 4 200 spare).
+
+### Readable names in the UI (`readable-names-ui`)
+
+- **Changed:** `humanField` is the one rule that makes a readable name from a key (camel case split, six acronyms in capitals); `aliasName` and Upload CSV's default Name use it (`OrderLines.csv` is "Order Lines", `api_logs.csv` "API logs"). Added `inSentence` and `readableQueryDetails`.
+- **Changed:** the Query tab's details and Period, the inspector's meta line, a line chart's series and the table headers of line and bar charts, and the empty title use readable names ("Count of rows", "Month of Date", "No leads where lead source is Web", "region (customers)"). Keys stay in SQL, Copy SQL and Copy for AI; `queryDetails` and `describeQuery` are unchanged.
 
 ### Report dialog prefilled (`report-dialog-prefilled`)
 

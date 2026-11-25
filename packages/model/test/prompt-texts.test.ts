@@ -64,29 +64,29 @@ const RECORDED: Record<string, string> = {
   "edit-repair/checks/prior2": "2bdca66b4cf97d48",
   "edit-repair/both/prior0": "207cc20455e0cdf8",
   "edit-repair/both/prior2": "db01e90b4ba97afa",
-  "chat/plain/prior0": "5414a5543efd59c0",
+  "chat/plain/prior0": "2b30cec2a59efb60",
   "chat/plain/prior2": "236daddb265694a5",
-  "chat/relations/prior0": "f31060c21fa79fb5",
+  "chat/relations/prior0": "e852044ec06e165d",
   "chat/relations/prior2": "ad9b824c4b948371",
-  "chat/checks/prior0": "e6bcbf98bd462c1b",
+  "chat/checks/prior0": "6cd3fa390b4839c0",
   "chat/checks/prior2": "cf3a70e62b54be18",
-  "chat/both/prior0": "e1941327faadcf6c",
+  "chat/both/prior0": "97d88f7a1e0ac0a0",
   "chat/both/prior2": "e705aa2c44136d89",
-  "chat-scoped/plain/prior0": "7287d1635b175a9c",
+  "chat-scoped/plain/prior0": "02bd79b90652d330",
   "chat-scoped/plain/prior2": "49477979ab351519",
-  "chat-scoped/relations/prior0": "0e9fa606e23f7aef",
+  "chat-scoped/relations/prior0": "accff9b761eaa6ed",
   "chat-scoped/relations/prior2": "c210b6c9b24f403a",
-  "chat-scoped/checks/prior0": "95078a6e8cc37df1",
+  "chat-scoped/checks/prior0": "a971d3b92badd77b",
   "chat-scoped/checks/prior2": "bb7293568ae4f21e",
-  "chat-scoped/both/prior0": "1f7d103becf08636",
+  "chat-scoped/both/prior0": "f0ba3266ceec3635",
   "chat-scoped/both/prior2": "4f64fc1b9855c150",
-  "chat-repair/plain/prior0": "669660cba67d8043",
+  "chat-repair/plain/prior0": "0e7a8dbd64e28de4",
   "chat-repair/plain/prior2": "236daddb265694a5",
-  "chat-repair/relations/prior0": "61eb184c9bde29a6",
+  "chat-repair/relations/prior0": "c16250067c69cb71",
   "chat-repair/relations/prior2": "ad9b824c4b948371",
-  "chat-repair/checks/prior0": "8a2ee4cfd5261550",
+  "chat-repair/checks/prior0": "b6f1fbe78d5acef4",
   "chat-repair/checks/prior2": "cf3a70e62b54be18",
-  "chat-repair/both/prior0": "1cf19ea1a000beff",
+  "chat-repair/both/prior0": "c9fc272986249534",
   "chat-repair/both/prior2": "e705aa2c44136d89",
 };
 
@@ -172,7 +172,7 @@ describe("every system message is shorter: generate, edit and their repairs at l
   });
   it("the measured lengths of generate and chat with a question allowed", () => {
     expect(Object.keys(FAMILIES).map((f) => system("generate", f, 0).length)).toEqual([9284, 10986, 10607, 12309]);
-    expect(Object.keys(FAMILIES).map((f) => system("chat", f, 0).length)).toEqual([12300, 14032, 13623, 15355]);
+    expect(Object.keys(FAMILIES).map((f) => system("chat", f, 0).length)).toEqual([12168, 13900, 13491, 15223]);
   });
 });
 

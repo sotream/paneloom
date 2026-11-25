@@ -68,7 +68,7 @@ describe("describeQuery with joins", () => {
     });
     it("the empty title leaves out only the period filter", () => {
       const query = q({ joins, filters: [between(), { field: "region", table: "customers", op: "eq", value: "EU" }] });
-      expect(emptyTitle(query)).toBe("No orders from 1 Jan to 1 Feb 2026 where customers.region is EU");
+      expect(emptyTitle(query)).toBe("No orders from 1 Jan to 1 Feb 2026 where region (customers) is EU");
     });
   });
   it("does not change its input", () => {
