@@ -89,21 +89,23 @@ describe("the three join lines", () => {
       if (k.startsWith("select/")) continue;
       const [s, f, p] = k.split("/") as [string, string, string];
       // the data-check rows are pinned as the old text: put the old phrase back (count-unique-wording changes only that line)
-      expect(hash(sys(s, f, Number(p)).replace("with \"unique\" use count, not count_distinct.", "with \"unique\" count rows, not count_distinct.")), k).toBe(v);
+      // full-run2-prompt-fixes: put its phrases back to the earlier text
+      const back = (t: string) => t.replace('"confidence", "assumptions" }', '"confidence" }').replace("what is excluded, a Filter asked for but not built;", "what is excluded;").replace('reply instead with { "outcome": "clarification", "clarification"', 'reply instead with { "clarification"').replace("reply with a clarification.", "reply with a question.");
+      expect(hash(back(sys(s, f, Number(p))).replace("with \"unique\" use count, not count_distinct.", "with \"unique\" count rows, not count_distinct.")), k).toBe(v);
     }
   });
 });
 
 describe("ids", () => {
-  const T: [string, number, number][] = [["promptVersions", 91, 89], ["joinPromptVersions", 92, 90], ["signalPromptVersions", 93, 91], ["signalJoinPromptVersions", 94, 92],
-    ["clarifyPromptVersions", 99, 97], ["clarifyJoinPromptVersions", 100, 98], ["clarifySignalPromptVersions", 101, 99], ["clarifySignalJoinPromptVersions", 102, 100]];
+  const T: [string, number, number][] = [["promptVersions", 103, 101], ["joinPromptVersions", 104, 102], ["signalPromptVersions", 105, 103], ["signalJoinPromptVersions", 106, 104],
+    ["clarifyPromptVersions", 107, 105], ["clarifyJoinPromptVersions", 108, 106], ["clarifySignalPromptVersions", 109, 107], ["clarifySignalJoinPromptVersions", 110, 108]];
   it.each(T)("%s", (n, g, c) => expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }));
   it("selectionPromptVersions", () => expect(M.selectionPromptVersions).toEqual({ select: 3 }));
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
   it.each(Object.keys(FAM))("%s: ids with 0, 1 and 2 earlier clarifications", (f) => {
     const i = FAM[f]!.i;
-    const allowed = [99, 100, 101, 102][i]!;
-    const none = [91, 92, 93, 94][i]!;
+    const allowed = [107, 108, 109, 110][i]!;
+    const none = [103, 104, 105, 106][i]!;
     for (const p of [0, 1]) {
       const b = kinds.map((k) => build(k, f, p));
       expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${allowed - (k.startsWith("chat") ? 2 : 0)}`));
@@ -130,16 +132,16 @@ describe("ids", () => {
 describe("lengths and bounds", () => {
   it("the measured lengths with a question allowed", () => {
     const f = Object.keys(FAM);
-    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9301, 11003, 10624, 12326]);
-    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12186, 13918, 13509, 15241]);
-    expect(sys("edit", "relations", 0).length).toBe(11001);
-    expect(sys("chat-scoped", "plain", 0).length).toBe(11989);
+    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9350, 11052, 10673, 12375]);
+    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12268, 14000, 13591, 15323]);
+    expect(sys("edit", "relations", 0).length).toBe(11001 + 34);
+    expect(sys("chat-scoped", "plain", 0).length).toBe(12071);
   });
   it("bounds: generate relations 10 994, both 12 322, edit relations 10 992, chat relations 14 198", () => {
-    expect(sys("generate", "relations", 0).length).toBeLessThanOrEqual(11011);
-    expect(sys("generate", "both", 0).length).toBeLessThanOrEqual(12339);
-    expect(sys("edit", "relations", 0).length).toBeLessThanOrEqual(11009);
-    expect(sys("chat", "relations", 0).length).toBeLessThanOrEqual(14084);
+    expect(sys("generate", "relations", 0).length).toBeLessThanOrEqual(11011 + 49);
+    expect(sys("generate", "both", 0).length).toBeLessThanOrEqual(12339 + 49);
+    expect(sys("edit", "relations", 0).length).toBeLessThanOrEqual(11009 + 34);
+    expect(sys("chat", "relations", 0).length).toBeLessThanOrEqual(14084 + 82);
   });
   it.each(SHAPES.flatMap((s) => ["relations", "both"].map((f) => [s, f] as const)))("%s / %s: the relation message is the plain one plus its rows, 1 shorter than the empty-group length", (s, f) => {
     // The relation family adds the six join lines and the nulls variant; their size is the same as the plain+join text built with and without the three edits.
