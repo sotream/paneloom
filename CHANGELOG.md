@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Full-run check fixes (`full-run-check-fixes`)
+
+- **Fixed:** `alias_shadows_column` no longer fires for the `id` of a join aliased `<join name>_id` (`manager.id` as `manager_id` in a self-join); near misses still fire.
+- **Changed:** the `unknown_key` message for `assumptions` under a widget's `props` says where it goes: `Move "assumptions" out of "props": it is a key of the widget, beside "query" and "layout".`
+- **Added (evals):** `result_values` `extraColumns` (only with `anyColumnOrder`; the case lint refuses it alone). `uses_table` no longer judges Filter widgets. Case changes: `aw-top-vendors-by-spend`, `shop-customer-order-totals` (`extraColumns`), `shop-orders-by-city-ambiguous` (option `both`), `ent-chat-add-tickets-by-priority` (alternative 1 no longer requires the selection).
+
 ### Readable names in the model (`readable-names-model`)
 
 - **Added:** the prompt tells the model that every title, label, assumption, question and "text" names a column or table in plain words, not by its key (one line in every system message, right after the assumptions line).

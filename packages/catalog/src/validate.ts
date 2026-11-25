@@ -382,6 +382,8 @@ function schemaAware(w: Widget, env: Env): ValidationIssue[] {
   if (env.requireReason) {
     const shadows = (ref: { field: string; table?: string | undefined; alias: string }, rel: string, verb: string) => {
       const alias = ref.alias.toLowerCase();
+      // the id of a join under its own name plus _id (manager.id as manager_id) is the value the base's key holds
+      if (ref.table !== undefined && ref.table !== table.name && realName.has(ref.table) && ref.field.toLowerCase() === "id" && alias === `${ref.table.toLowerCase()}_id`) return;
       if (ref.field.toLowerCase() === alias || !of(ref.table).names.some((n) => n.toLowerCase() === alias)) return;
       const real = realName.get(ref.table ?? table.name) ?? table.name;
       const column = of(ref.table).names.find((n) => n.toLowerCase() === alias)!;

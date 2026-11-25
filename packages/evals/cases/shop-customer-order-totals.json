@@ -338,7 +338,8 @@
                 857.5
               ]
             ],
-            "anyColumnOrder": true
+            "anyColumnOrder": true,
+            "extraColumns": true
           }
         ],
         [
@@ -647,7 +648,8 @@
                 857.5
               ]
             ],
-            "anyColumnOrder": true
+            "anyColumnOrder": true,
+            "extraColumns": true
           }
         ]
       ]

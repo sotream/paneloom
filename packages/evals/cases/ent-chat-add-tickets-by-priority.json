@@ -76,19 +76,6 @@
             "type": "added_groups_by",
             "table": "sup_tickets",
             "field": "priority"
-          },
-          {
-            "type": "selection_includes",
-            "tables": [
-              "crm_accounts",
-              "sup_tickets"
-            ]
-          },
-          {
-            "type": "selection_chosen_includes",
-            "tables": [
-              "sup_tickets"
-            ]
           }
         ],
         [
