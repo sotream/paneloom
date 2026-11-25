@@ -1,4 +1,5 @@
 import { useEffect, useRef, type AnchorHTMLAttributes, type PointerEvent, type ReactNode } from "react";
+import { LockIcon } from "./icons.js";
 import { LayoutThumbnail, type ThumbnailWidget } from "./LayoutThumbnail.js";
 
 /** The meta line: "<source> · <n> widgets · Updated <time>"; a dashboard with no widget says "No widgets yet" in place of the count. */
@@ -26,6 +27,8 @@ export type DashboardCardProps = {
   menu?: ReactNode;
   /** Replaces the link in the name row (the input of Rename in place). The card is then not a link. */
   renaming?: ReactNode;
+  /** A restricted dashboard: the meta line starts with the `lock` icon (12 px, `text-subtle`) and the text "Restricted · ". */
+  restricted?: boolean;
 };
 
 /**
@@ -38,7 +41,7 @@ export type DashboardCardProps = {
 const TILT_MAX = 7;
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
-export function DashboardCard({ name, href, onClick, widgets, widgetCount, source, updated, menu, renaming }: DashboardCardProps) {
+export function DashboardCard({ name, href, onClick, widgets, widgetCount, source, updated, menu, renaming, restricted = false }: DashboardCardProps) {
   const thumbRef = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
@@ -84,6 +87,12 @@ export function DashboardCard({ name, href, onClick, widgets, widgetCount, sourc
           {menu && <div className="pl-dcard__menu">{menu}</div>}
         </div>
         <p className="pl-dcard__meta pl-t-label">
+          {restricted && (
+            <>
+              <LockIcon size={12} className="pl-icon pl-dcard__lock" />
+              Restricted ·{" "}
+            </>
+          )}
           {metaLead(source, widgetCount)}
           {updated}
         </p>

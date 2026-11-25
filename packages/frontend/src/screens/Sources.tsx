@@ -55,6 +55,7 @@ import type { SourceView } from "../types.js";
 import { nameFromFile } from "../source-name.js";
 import { NewDashboardButton } from "../new-dashboard.js";
 import { ReplaceFile } from "./ReplaceFile.js";
+import { ShareDialog } from "./share-dialog.js";
 import { DatabaseIcon, EmptyState, FileTextIcon, PlugZapIcon, PlusIcon, SegmentedControl, SourceCard, TrashIcon } from "@paneloom/design-system";
 import { sourceMeta } from "../source-meta.js";
 import { Button, ConfirmDelete, Dialog, DialogBody, DialogFooter, FileInput, Menu, MenuDivider, MenuItem, Name, Notice, PaneloomLogo, PasswordInput, Screen, SelectInput, TextArea, TextInput } from "../ui/index.js";
@@ -124,12 +125,13 @@ function CurrencyDialog({ source, onSaved, onCancel }: { source: SourceView; onS
 }
 
 export function Sources() {
-  const { api, now } = useEnv();
+  const { api, now, me } = useEnv();
   const admin = useCan("admin");
   const editor = useCan("editor");
   const [load, reload, set] = useLoad(async (signal) => ({ sources: (await api.listSources(signal)).sources }), []);
   const [dialog, setDialog] = useState<"postgres" | "mysql" | "csv" | SourceView | null>(null);
   const [currencyOf, setCurrencyOf] = useState<SourceView>();
+  const [accessOf, setAccessOf] = useState<SourceView>();
   const [replacing, setReplacing] = useState<SourceView>();
   const [replaced, setReplaced] = useState<string>();
   const [focusId, setFocusId] = useState<string>();
@@ -257,6 +259,7 @@ export function Sources() {
                           Replace file
                         </MenuItem>
                       )}
+                      {me?.kind === "user" && <MenuItem onSelect={() => setAccessOf(s)}>Access…</MenuItem>}
                       <MenuDivider />
                       <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => setDialog(s)}>
                         Delete source
@@ -277,6 +280,13 @@ export function Sources() {
             setSources(sources.map((x) => (x.id === u.id ? { ...x, ...u } : x)));
             setCurrencyOf(undefined);
           }}
+        />
+      )}
+      {accessOf && (
+        <ShareDialog
+          target={{ kind: "source", id: accessOf.id, name: accessOf.name }}
+          onClose={() => setAccessOf(undefined)}
+          onChanged={(mode) => (mode ? setSources(sources.map((x) => (x.id === accessOf.id ? { ...x, restricted: mode === "restricted" } : x))) : reload())}
         />
       )}
       {replacing && (

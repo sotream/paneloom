@@ -31,7 +31,26 @@ import {
 } from "@paneloom/design-system";
 import logoSvg from "../assets/paneloom-p-animated.svg?raw";
 
-export { Dialog, DialogBody, DialogFooter, Menu, MenuDivider, MenuItem, Notice, TokenValue } from "@paneloom/design-system";
+export {
+  Combobox,
+  ComboboxMenu,
+  ComboboxOption,
+  CopyButton,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  GrantRow,
+  LevelSelect,
+  Menu,
+  MenuDivider,
+  MenuItem,
+  MenuMessage,
+  MenuSection,
+  Notice,
+  RadioOption,
+  TokenValue,
+  type Level,
+} from "@paneloom/design-system";
 
 /** Set by the app once the person has navigated: the heading of a screen takes focus then, not on first load. */
 export const NavigatedContext = createContext<{ current: boolean }>({ current: false });
