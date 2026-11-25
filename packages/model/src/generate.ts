@@ -121,7 +121,7 @@ async function generateOnce(input: GenerateInput, shared: Shared = {}): Promise<
         emit({ type: "clarification", clarification: run.clarification });
         return done({ status: "clarification", clarification: run.clarification, trace });
       }
-      return failed(run.error.code, run.error.message, trace);
+      return done({ status: "failed", error: run.error, trace });
     }
     shared.run = run;
     madeHere = true;
