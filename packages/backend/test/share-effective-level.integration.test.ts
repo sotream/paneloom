@@ -221,6 +221,7 @@ describe("limit says why effectiveLevel differs", () => {
       principal: { kind: "static", id: "static", label: "static token" },
       role: "admin",
       effectiveLevel: "manage",
+      self: true, // the caller is the owner: self is on the caller's own row
     });
   });
 
@@ -254,7 +255,7 @@ describe("the owner's level is the owner's own level", () => {
     expect((await api("PATCH", `/api/v1/dashboards/${restricted}/access`, { mode: "restricted" }, editorTok)).status).toBe(200);
     for (const dash of [open, restricted]) {
       const owner = (await api("GET", `/api/v1/dashboards/${dash}/grants`, undefined, editorTok)).body.owner;
-      expect(owner).toEqual({ principal: { kind: "user", id: editorId, label: "sel-editor" }, role: "editor", effectiveLevel: "manage" });
+      expect(owner).toEqual({ principal: { kind: "user", id: editorId, label: "sel-editor" }, role: "editor", effectiveLevel: "manage", self: true });
       expect((await api("GET", `/api/v1/dashboards/${dash}`, undefined, editorTok)).status).toBe(200);
       expect((await api("PUT", `/api/v1/dashboards/${dash}`, { baseVersion: await version(dash), dashboard: D }, editorTok)).status).toBe(200);
     }
