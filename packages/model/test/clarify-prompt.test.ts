@@ -43,10 +43,10 @@ describe("the version tables", () => {
     expect(joinPromptVersions).toEqual({ generate: 92, repair: 92, edit: 92, "edit-repair": 92, chat: 90, "chat-repair": 90 });
     expect(signalPromptVersions).toEqual({ generate: 93, repair: 93, edit: 93, "edit-repair": 93, chat: 91, "chat-repair": 91 });
     expect(signalJoinPromptVersions).toEqual({ generate: 94, repair: 94, edit: 94, "edit-repair": 94, chat: 92, "chat-repair": 92 });
-    expect(clarifyPromptVersions).toEqual({ generate: 95, repair: 95, edit: 95, "edit-repair": 95, chat: 93, "chat-repair": 93 });
-    expect(clarifyJoinPromptVersions).toEqual({ generate: 96, repair: 96, edit: 96, "edit-repair": 96, chat: 94, "chat-repair": 94 });
-    expect(clarifySignalPromptVersions).toEqual({ generate: 97, repair: 97, edit: 97, "edit-repair": 97, chat: 95, "chat-repair": 95 });
-    expect(clarifySignalJoinPromptVersions).toEqual({ generate: 98, repair: 98, edit: 98, "edit-repair": 98, chat: 96, "chat-repair": 96 });
+    expect(clarifyPromptVersions).toEqual({ generate: 99, repair: 99, edit: 99, "edit-repair": 99, chat: 97, "chat-repair": 97 });
+    expect(clarifyJoinPromptVersions).toEqual({ generate: 100, repair: 100, edit: 100, "edit-repair": 100, chat: 98, "chat-repair": 98 });
+    expect(clarifySignalPromptVersions).toEqual({ generate: 101, repair: 101, edit: 101, "edit-repair": 101, chat: 99, "chat-repair": 99 });
+    expect(clarifySignalJoinPromptVersions).toEqual({ generate: 102, repair: 102, edit: 102, "edit-repair": 102, chat: 100, "chat-repair": 100 });
   });
   it("skip 11 to 14 (chat 9 to 12)", () => {
     for (const [, , a, b] of FAMILIES)
@@ -132,7 +132,7 @@ describe("the lines", () => {
     expect(a.stats.tablesOmitted).toBe(0);
     expect(b.stats.tablesOmitted).toBeGreaterThan(0);
     expect(b.stats.truncated).toBe(true);
-    expect(b.id).toBe("generate@95");
+    expect(b.id).toBe("generate@99");
     expect(JSON.parse(b.messages[1]!.content.split("<schema>\n")[1]!.split("\n</schema>")[0]!).omittedTables).toBe(b.stats.tablesOmitted);
   });
 });

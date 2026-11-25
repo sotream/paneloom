@@ -4,17 +4,17 @@ Rules for every part: no AI attribution in a commit or pull request; no real cre
 
 ## 1. Prompt, ids and the chat reading (implementer)
 
-- [ ] 1.1 `packages/model/src/prompt.ts`, `systemMessage`, the filter-only line of the question-allowed block, word for word: `build that and follow the Filter rule above` becomes `build that with no question and follow the Filter rule above`. The chat filter-only line in `chatSystemMessage` is not touched.
-- [ ] 1.2 `chatSystemMessage`, the words line of the question-allowed block, word for word: `- Words: { "outcome": "message", "text": <string, at most 400 characters> }. Say plainly what you cannot do.` becomes `- Words: { "outcome": "message", "text": <string, at most 400 characters> }, only in case (3). Say plainly what you cannot do.`. No other line changes; `select.ts` is not touched.
-- [ ] 1.3 Version tables: `clarifyPromptVersions` 99 / chat 97, `clarifyJoinPromptVersions` 100 / 98, `clarifySignalPromptVersions` 101 / 99, `clarifySignalJoinPromptVersions` 102 / 100 (the next free numbers if another change took these; say so in the pull request). The four others stay. The comment over the tables says `generate@95` to `@98` and `chat@93` to `@96` are no longer built. `packages/model/src/types.ts`: `PromptId` gains the 24 ids; every old id stays.
-- [ ] 1.4 The chat turn reads `{"outcome":"clarification","clarification":{…}}` (exactly these two keys) as the plain clarification (`output-parsing` "A chat question that carries its outcome"). Put it where the chat answer is read (`chat` and `chat-repair` only, unscoped and scoped). `parseModelOutput` for generate and edit is unchanged. Unit tests for each scenario.
-- [ ] 1.5 Non-tester tests, smallest change, each listed in the pull request body:
+- [x] 1.1 `packages/model/src/prompt.ts`, `systemMessage`, the filter-only line of the question-allowed block, word for word: `build that and follow the Filter rule above` becomes `build that with no question and follow the Filter rule above`. The chat filter-only line in `chatSystemMessage` is not touched.
+- [x] 1.2 `chatSystemMessage`, the words line of the question-allowed block, word for word: `- Words: { "outcome": "message", "text": <string, at most 400 characters> }. Say plainly what you cannot do.` becomes `- Words: { "outcome": "message", "text": <string, at most 400 characters> }, only in case (3). Say plainly what you cannot do.`. No other line changes; `select.ts` is not touched.
+- [x] 1.3 Version tables: `clarifyPromptVersions` 99 / chat 97, `clarifyJoinPromptVersions` 100 / 98, `clarifySignalPromptVersions` 101 / 99, `clarifySignalJoinPromptVersions` 102 / 100 (the next free numbers if another change took these; say so in the pull request). The four others stay. The comment over the tables says `generate@95` to `@98` and `chat@93` to `@96` are no longer built. `packages/model/src/types.ts`: `PromptId` gains the 24 ids; every old id stays.
+- [x] 1.4 The chat turn reads `{"outcome":"clarification","clarification":{…}}` (exactly these two keys) as the plain clarification (`output-parsing` "A chat question that carries its outcome"). Put it where the chat answer is read (`chat` and `chat-repair` only, unscoped and scoped). `parseModelOutput` for generate and edit is unchanged. Unit tests for each scenario.
+- [x] 1.5 Non-tester tests, smallest change, each listed in the pull request body:
   - `prompt-lines.ts` (both templates);
   - `prompt-texts.test.ts`: the 28 prior-0 rows rehashed, the 28 prior-2 rows unchanged; measured lengths `generate` 9 301, 11 003, 10 624, 12 326 and `chat` 12 186, 13 918, 13 509, 15 241; bounds 0.80 and 0.82 unchanged;
   - `join-prompt.test.ts`, `selection-fit-same.test.ts`;
   - `prompt-room.test.ts`: the bound stays 20 300 / 4 200 and passes with 20 289 / 4 211;
   - the tests that name a moved id (`grep -rn '@95\|@96\|@97\|@98\|chat@93\|chat@94\|chat@95\|chat@96' packages/*/test`) across model, evals and backend.
-- [ ] 1.6 `docs/model.md`: the version table, the list of earlier ids, the two phrases, the chat reading. A `CHANGELOG.md` entry under `[Unreleased]`.
+- [x] 1.6 `docs/model.md`: the version table, the list of earlier ids, the two phrases, the chat reading. A `CHANGELOG.md` entry under `[Unreleased]`.
 - [ ] 1.7 `pnpm check` and `pnpm build`; evals `test:integration` through `heavy.sh` on a throwaway PostgreSQL bound to 127.0.0.1. Stop every service you started, and check `ps` for an orphan `cli.js serve` under your worktree before you report.
 
 ## 2. Tester (black-box, from the specs only)

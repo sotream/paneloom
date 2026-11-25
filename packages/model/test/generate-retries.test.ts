@@ -24,7 +24,7 @@ describe("generation retries", () => {
     expect(r.status).toBe("ok");
     expect(p.calls).toHaveLength(3);
     expect(r.trace.attempts.map((a) => a.n)).toEqual([1, 2, 3]);
-    expect(r.trace.promptIds).toEqual(["generate@95", "repair@95"]);
+    expect(r.trace.promptIds).toEqual(["generate@99", "repair@99"]);
   });
 
   it("returns the attempt with the most valid widgets, the earlier one on a tie", async () => {

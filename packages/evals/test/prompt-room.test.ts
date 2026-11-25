@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { promptLimits, type ChatRequest } from "@paneloom/model";
 import { evalCases, runEvals, scriptedProviderForCase, tierOf } from "../src/index.js";
 
-/** prompt-builder, "Room for the schema after readable-names-model": the three shop chat cases are at most 20 300 characters, and every simple-tier case fits its budget with at least 4 200 characters to spare. */
-describe("room for the schema (prompt-builder, after readable-names-model)", () => {
+/** prompt-builder, "Room for the schema after full-run-prompt-fixes": the three shop chat cases are at most 20 300 characters, and every simple-tier case fits its budget with at least 4 200 characters to spare. */
+describe("room for the schema (prompt-builder, after full-run-prompt-fixes)", () => {
   it("the shop chat cases and the simple tier keep their room", async () => {
     const first = new Map<string, ChatRequest>();
     await runEvals({

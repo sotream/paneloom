@@ -181,7 +181,7 @@ export async function runEngine<T>(cfg: EngineConfig<T>): Promise<{ ended: Ended
       attempt.finishReason = response.finishReason;
       if (response.usage) attempt.usage = response.usage;
 
-      const parsed = parseModelOutput(response.text, { truncated: response.finishReason === "length" });
+      const parsed = parseModelOutput(response.text, { truncated: response.finishReason === "length", wrapped: cfg.flow === "chat" });
       let issues: ValidationIssue[] = [];
       let value: Record<string, unknown> = {};
       if (!parsed.ok) {
