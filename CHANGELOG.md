@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Full-run 2 prompt fixes (`full-run2-prompt-fixes`)
+
+- **Changed:** the widget key lists of the dashboard shape, the unscoped chat changes shape and the scoped chat replacement widget end with `"assumptions"`; the assumptions line adds "a Filter asked for but not built"; the chat clarification line shows `{ "outcome": "clarification", "clarification": { ... } }` and the decision line says "reply with a clarification". All eight prompt version tables moved to `generate@103` to `@110` and chat `@101` to `@108`; older ids stay in `PromptId`.
+- **Changed (tests):** the room bounds are at most 20 500 characters for the shop chat cases and at least 4 000 to spare (measured 20 371 and 4 129); no prompt text was cut.
+
 ### Full-run prompt fixes (`full-run-prompt-fixes`)
 
 - **Changed:** where a question is allowed, the generate filter-only line says "build that with no question" and the chat words line says "only in case (3)". The four question-allowed version tables moved to `generate@99` to `@102` and chat `@97` to `@100`; older ids stay in `PromptId`.

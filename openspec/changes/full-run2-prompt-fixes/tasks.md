@@ -13,22 +13,22 @@ Rules for every part:
 
 ## 1. Prompt and ids (implementer)
 
-- [ ] 1.1 `packages/model/src/prompt.ts`, word for word:
+- [x] 1.1 `packages/model/src/prompt.ts`, word for word:
   - `systemMessage`: `"widgets": [ { "id", "component", "props", "query", "layout", "confidence" } ] }.` becomes `"widgets": [ { "id", "component", "props", "query", "layout", "confidence", "assumptions" } ] }.`
   - `chatSystemMessage`, scoped: `"widget": { "id", "component", "props", "query", "layout", "confidence" } }, the replacement widget.` becomes `"widget": { "id", "component", "props", "query", "layout", "confidence", "assumptions" } }, the replacement widget.`
   - `chatSystemMessage`, unscoped: `"widgets": [ { "id", "component", "props", "query", "layout", "confidence" }, ... ] }.` becomes `"widgets": [ { "id", "component", "props", "query", "layout", "confidence", "assumptions" }, ... ] }.`
-- [ ] 1.2 `sharedRules`, the assumptions line: `what is excluded; no number from the data` becomes `what is excluded, a Filter asked for but not built; no number from the data`. This covers both the `Every widget except a Filter` and the `The replacement widget` forms.
-- [ ] 1.3 `chatSystemMessage`, question-allowed block, word for word:
+- [x] 1.2 `sharedRules`, the assumptions line: `what is excluded; no number from the data` becomes `what is excluded, a Filter asked for but not built; no number from the data`. This covers both the `Every widget except a Filter` and the `The replacement widget` forms.
+- [x] 1.3 `chatSystemMessage`, question-allowed block, word for word:
   - `reply instead with { "clarification": { "question": <string>, "options": [<2 or 3 strings>] } } and nothing else.` becomes `reply instead with { "outcome": "clarification", "clarification": { "question": <string>, "options": [<2 or 3 strings>] } } and nothing else.`
   - in the decision line, `does not have): reply with a question.` becomes `does not have): reply with a clarification.`
   - The example line, the words line and both filter-only lines are not touched; `select.ts` is not touched.
-- [ ] 1.4 Version tables:
+- [x] 1.4 Version tables:
   - `promptVersions` 103 / chat 101, `joinPromptVersions` 104 / 102, `signalPromptVersions` 105 / 103, `signalJoinPromptVersions` 106 / 104;
   - `clarifyPromptVersions` 107 / 105, `clarifyJoinPromptVersions` 108 / 106, `clarifySignalPromptVersions` 109 / 107, `clarifySignalJoinPromptVersions` 110 / 108;
   - if another change took these, use the next free numbers and say so in the pull request;
   - the comment over the tables names the moved ids, which are no longer built;
   - `packages/model/src/types.ts`: `PromptId` gains the 48 ids; every old id stays.
-- [ ] 1.5 Non-tester tests, smallest change, each listed in the pull request body:
+- [x] 1.5 Non-tester tests, smallest change, each listed in the pull request body:
   - `prompt-lines.ts` (both templates);
   - `prompt-texts.test.ts`:
     - all 56 rows rehashed;
@@ -38,7 +38,7 @@ Rules for every part:
   - `prompt-room.test.ts`: the bound moves to 20 500 / 4 000 and passes with 20 371 / 4 129;
   - the tests that name a moved id (`grep -rn '@9[1-4]\|@99\|@10[0-2]\|chat@89\|chat@9[0-2]\|chat@97\|chat@98' packages/*/test`) across model, evals and backend;
   - the tests that pin one of the old lines.
-- [ ] 1.6 `docs/model.md`: the version table, the list of earlier ids, the three key lists, the assumptions line, the two chat lines and the room bounds. A `CHANGELOG.md` entry under `[Unreleased]`.
+- [x] 1.6 `docs/model.md`: the version table, the list of earlier ids, the three key lists, the assumptions line, the two chat lines and the room bounds. A `CHANGELOG.md` entry under `[Unreleased]`.
 - [ ] 1.7 `pnpm check` and `pnpm build`; evals `test:integration` through `heavy.sh` on a throwaway PostgreSQL bound to 127.0.0.1. Stop every service you started. Check `ps` for an orphan `cli.js serve` under your worktree before you report.
 
 ## 2. Tester (black-box, from the specs only)
