@@ -242,7 +242,7 @@ describe("The report shows errored runs", () => {
     expect(lines.map((l) => [l.run, l.runOutcome, l.attemptOutcome, l.errorCode, l.text])).toEqual([[0, "error", "provider_error", "provider_unreachable", null], [1, "error", "provider_error", "provider_unreachable", null]]);
   });
 
-  it("nothing errored: scripted stdout and report.md are byte for byte what main wrote (json hash recorded again by filter-line-build-first and full-run2-prompt-fixes (ids and step2Chars moved again), by full-run-prompt-fixes (ids and step2Chars of the chat cases moved) and before by readable-names-model: only the ids and the step2Chars of the chat cases moved (+138 generate kinds; chat -132 with the room cut))", async () => {
+  it("nothing errored: scripted stdout and report.md are byte for byte what main wrote (json hash recorded again by filter-line-scope (ids @119-@122 in the report), filter-line-build-first and full-run2-prompt-fixes (ids and step2Chars moved again), by full-run-prompt-fixes (ids and step2Chars of the chat cases moved) and before by readable-names-model: only the ids and the step2Chars of the chat cases moved (+138 generate kinds; chat -132 with the room cut))", async () => {
     const dir = tmp();
     const r = await cli(["run", "--out", dir]);
     expect(r.code).toBe(0);
@@ -251,7 +251,7 @@ describe("The report shows errored runs", () => {
     expect(md).not.toContain("errored");
     expect(sha(md)).toBe("d95e958817b5ae74cc4a74bcc4e6442efb07197d9ae770a6753a18d0fc23233e");
     const json = JSON.parse(readFileSync(join(dir, "report.json"), "utf8"));
-    expect(sha(JSON.stringify(strip(json)))).toBe("2b7c619b427c436cdd426748e8b4d6800f2eecb4e27bafa06f441bb4018539d2");
+    expect(sha(JSON.stringify(strip(json)))).toBe("6d137319316e2d99f0da78d26b116db1ec0f3e9f46c90d8aadc343ebeaf8845c");
     expect(json.summary.erroredRuns).toBeUndefined();
   });
 });

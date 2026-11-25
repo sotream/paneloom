@@ -79,14 +79,14 @@ describe("the empty-group sentence", () => {
 
 describe("ids", () => {
   const T: [string, number, number][] = [["promptVersions", 111, 109], ["joinPromptVersions", 112, 110], ["signalPromptVersions", 113, 111], ["signalJoinPromptVersions", 114, 112],
-    ["clarifyPromptVersions", 115, 113], ["clarifyJoinPromptVersions", 116, 114], ["clarifySignalPromptVersions", 117, 115], ["clarifySignalJoinPromptVersions", 118, 116]];
+    ["clarifyPromptVersions", 119, 113], ["clarifyJoinPromptVersions", 120, 114], ["clarifySignalPromptVersions", 121, 115], ["clarifySignalJoinPromptVersions", 122, 116]];
   it.each(T)("%s", (n, g, c) => expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }));
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
   it.each(Object.keys(FAM))("%s: 0, 1 and 2 earlier clarifications", (f) => {
     const o = FAM[f]!.off;
     for (const p of [0, 1]) {
       const b = kinds.map((k) => build(k, f, p));
-      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? -2 : 0) + [115, 116, 117, 118][o]!}`));
+      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? -2 : 4) + [115, 116, 117, 118][o]!}`));
       expect(b.every((x) => x.clarificationAllowed)).toBe(true);
     }
     const n = kinds.map((k) => build(k, f, 2));
@@ -105,7 +105,7 @@ describe("size bounds 80 % and chat 82 % of the length before prompt-diet", () =
   // The spec's measured lengths with a question allowed (generate, chat unscoped), for plain, relations, data checks, both.
   it("measured lengths", () => {
     const f = Object.keys(FAM);
-    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9484, 11186, 10807, 12509]);
+    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9549, 11251, 10872, 12574]);
     expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12278, 14010, 13601, 15333]);
   });
   // Lengths before prompt-diet (design "Context" table), question allowed then none, for plain, relations, checks, both.
