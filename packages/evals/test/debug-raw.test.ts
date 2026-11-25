@@ -49,7 +49,7 @@ describe("--debug-raw", () => {
     const provider = createScriptedProvider({ responses: [good, `${MARK} nope`, `${MARK} nope`] as never });
     const report = await runEvals({ cases: only("crm-total-leads"), provider, repeat: 2, onRaw: (r) => records.push(r) });
     expect(report.summary.runs).toBe(2);
-    expect(records.map((r) => [r.run, r.attempt, r.promptId])).toEqual([[0, 1, "generate@117"], [1, 1, "generate@117"], [1, 2, "repair@117"]]);
+    expect(records.map((r) => [r.run, r.attempt, r.promptId])).toEqual([[0, 1, "generate@121"], [1, 1, "generate@121"], [1, 2, "repair@121"]]);
     expect(records[1]!.failing).toContain("not_json");
   });
 

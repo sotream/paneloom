@@ -260,7 +260,7 @@ describe("roles, audit and the cap", () => {
     svc.script([json(D)]);
     const g = await svc.api("POST", "/api/v1/generate", { sourceId, request: "overview" });
     expect([g.body.status, g.body.version]).toEqual(["ok", 1]);
-    expect(g.body.trace.promptIds).toEqual(["generate@117"]);
+    expect(g.body.trace.promptIds).toEqual(["generate@121"]);
   });
 });
 

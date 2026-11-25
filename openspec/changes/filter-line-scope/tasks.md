@@ -13,14 +13,14 @@ Rules for every part:
 
 ## 1. Prompt and ids (implementer)
 
-- [ ] 1.1 `packages/model/src/prompt.ts`, `systemMessage`, question-allowed block: replace the generate filter-only line with the `generate` line of `model-prompt` "The prompt says when not to build a Filter", word for word (645 characters). The chat filter-only line, the assumptions line, the forecast line, the clarification line and the ASK lines are not touched.
-- [ ] 1.2 Version tables:
+- [x] 1.1 `packages/model/src/prompt.ts`, `systemMessage`, question-allowed block: replace the generate filter-only line with the `generate` line of `model-prompt` "The prompt says when not to build a Filter", word for word (645 characters). The chat filter-only line, the assumptions line, the forecast line, the clarification line and the ASK lines are not touched.
+- [x] 1.2 Version tables:
   - `clarifyPromptVersions`, `clarifyJoinPromptVersions`, `clarifySignalPromptVersions` and `clarifySignalJoinPromptVersions`: `generate`, `repair`, `edit` and `edit-repair` become 119, 120, 121 and 122; `chat` and `chat-repair` stay 113, 114, 115 and 116;
   - the four other tables stay;
   - if another change took these numbers, use the next free ones and say so in the pull request;
   - the comment over the tables says that `generate`, `repair`, `edit` and `edit-repair` `@115` to `@118` are no longer built;
   - `packages/model/src/types.ts`: `PromptId` gains the 16 ids; every old id stays.
-- [ ] 1.3 Non-tester tests, smallest change, each listed in the pull request body:
+- [x] 1.3 Non-tester tests, smallest change, each listed in the pull request body:
   - `prompt-lines.ts` (template G and the filter-only line);
   - `prompt-texts.test.ts`:
     - the 16 rows of the four `generate` kinds with 0 earlier clarifications rehashed, and the 40 others unchanged;
@@ -30,7 +30,7 @@ Rules for every part:
   - `prompt-room.test.ts`: unchanged, 20 381 / 4 119;
   - the tests that name a moved id (`grep -rn 'generate@11[5-8]\|repair@11[5-8]\|edit@11[5-8]' packages/*/test`) across model, evals and backend;
   - the tests that pin the old line or `is built with no question`.
-- [ ] 1.4 `docs/model.md`: the version table, the list of earlier ids, the filter-only line and the margins. A `CHANGELOG.md` entry under `[Unreleased]`.
+- [x] 1.4 `docs/model.md`: the version table, the list of earlier ids, the filter-only line and the margins. A `CHANGELOG.md` entry under `[Unreleased]`.
 - [ ] 1.5 `pnpm check` and `pnpm build`; evals `test:integration` through `heavy.sh` on a throwaway PostgreSQL bound to 127.0.0.1. Stop every service you started. Check `ps` for an orphan `cli.js serve` under your worktree before you report.
 
 ## 2. Tester (black-box, from the specs only)

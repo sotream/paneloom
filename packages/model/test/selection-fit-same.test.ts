@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { chatTurn, createScriptedProvider, editWidget, generateDashboard, type ModelProvider } from "../src/index.js";
 import { BAD_COLUMN, EXAMPLE_DASHBOARD as D, REQUEST, SCHEMA, SOURCE, json } from "./helpers.js";
 
-/** table-selection 2.4: a schema that fits sends no selection call. Hashes recorded from the texts of prompt-diet (generate@115, chat@113 and their repairs); a later prompt change records them again. */
+/** table-selection 2.4: a schema that fits sends no selection call. Hashes recorded from the texts of prompt-diet (generate@119, chat@113 and their repairs); a later prompt change records them again. */
 const hash = (v: unknown): string => createHash("sha256").update(JSON.stringify(v)).digest("hex").slice(0, 16);
 const scripted = (...responses: unknown[]) => createScriptedProvider({ responses: responses as never });
 const W = D.widgets[0]!;
@@ -11,11 +11,11 @@ const summary = (p: ModelProvider & { calls: unknown[] }, r: { status: string; t
   hash({ calls: p.calls, status: r.status, keys: Object.keys(r).sort(), promptIds: r.trace.promptIds, attempts: (r.trace.attempts as unknown[]).length });
 
 const RECORDED: Record<string, string> = {
-  "generate ok": "b48db9a03eae5cb6",
-  "generate repair": "575571bcef6abe2b",
-  "generate attempts 3": "c178e62a8f75fb35",
-  "generate clarification": "51d9fed10cfb0203",
-  "edit ok": "40327e9c5b20e6b1",
+  "generate ok": "a3907710a6895a86",
+  "generate repair": "f626c59369edc32c",
+  "generate attempts 3": "dbc2341077509e38",
+  "generate clarification": "b10420771bea3185",
+  "edit ok": "73108e3e0bd86530",
   "chat message": "c53adade9d6ba5cf",
   "chat scoped": "21f85ed6ee21799f",
 };

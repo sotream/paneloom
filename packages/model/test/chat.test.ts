@@ -239,7 +239,7 @@ describe("the prompt", () => {
   it("the generate and edit prompts do not know the chat outcomes", () => {
     const g = buildPrompt({ kind: "generate", request: "x", schema: SCHEMA, source: SOURCE });
     expect(g.messages[0]!.content).not.toContain("propose_remove");
-    expect(g.id).toBe("generate@115");
+    expect(g.id).toBe("generate@119");
   });
 
   it("rejects what it cannot send", () => {

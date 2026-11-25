@@ -155,7 +155,7 @@ describe("selection in generateDashboard", () => {
     expect(p.calls).toHaveLength(1);
     expect(r).not.toHaveProperty("selection");
     expect(r.trace).not.toHaveProperty("selection");
-    expect(r.trace.promptIds).toEqual(["generate@115"]);
+    expect(r.trace.promptIds).toEqual(["generate@119"]);
   });
 
   it("the trace has no name or answer text; usage and finish reason are those of the call", async () => {
