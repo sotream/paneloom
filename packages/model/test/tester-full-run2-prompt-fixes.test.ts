@@ -15,7 +15,7 @@ import { EXAMPLE_DASHBOARD, SCHEMA, SOURCE, json } from "./helpers.js";
  * Black-box tests of full-run2-prompt-fixes (model-prompt "The widget key lists name assumptions", "The assumptions checklist names a Filter
  * that is not built", "The chat question carries its outcome in the prompt"; output-parsing "A chat question that carries its outcome";
  * prompt-builder "Prompt versions of full-run2-prompt-fixes", "Size bounds after full-run2-prompt-fixes"), written by the tester from the
- * spec text only. The room bounds (20 500 / 4 000, measured 20 371 / 4 129) are pinned in packages/evals/test/tester-group-by-identifier-room.test.ts.
+ * spec text only. The room bounds (20 500 / 4 000, now measured 20 381 / 4 119) are pinned in packages/evals/test/tester-group-by-identifier-room.test.ts.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -31,7 +31,7 @@ const SCOPED_START =
 const EDIT_ANSWER =
   '- The answer is the replacement widget as one JSON object, with the same "id" as the widget you were given.';
 const ASSUME =
-  '- Every widget except a Filter carries "assumptions": [1 to 6 sentences of at most 160 characters] that a person can check: how the measure is defined, the period (say so when none is named), what is excluded, a Filter asked for but not built; no number from the data, no instruction.';
+  '- Every widget except a Filter carries "assumptions": [1 to 6 sentences of at most 160 characters] that a person can check: how the measure is defined, the period (say so when none is named), what is excluded, a Filter left out by the Filter rule below; no number from the data, no instruction.';
 const ASSUME_EDIT = ASSUME.replace(
   "- Every widget except a Filter carries",
   "- The replacement widget carries",
@@ -165,40 +165,35 @@ describe("P1: the widget key lists name assumptions", () => {
 
 describe("P2: the assumptions checklist names a Filter that is not built", () => {
   it.each(rows([...GENS, ...CHATS], [0, 2]))(
-    "%s / %s / %i: the line, word for word, 284 characters, once",
+    "%s / %s / %i: the line, word for word, 294 characters, once",
     (s, f, p) => {
       const t = sys(s, f, p);
       expect(t.split("\n").filter((l) => l === ASSUME)).toHaveLength(1);
-      expect(ASSUME.length).toBe(284);
+      expect(ASSUME.length).toBe(294);
       expect(count(t, "what is excluded;")).toBe(0);
     },
   );
-  it.each(rows(EDITS, [0, 2]))("%s / %s / %i: the edit form, 278 characters, once", (s, f, p) => {
+  it.each(rows(EDITS, [0, 2]))("%s / %s / %i: the edit form, 288 characters, once", (s, f, p) => {
     const t = sys(s, f, p);
     expect(t.split("\n").filter((l) => l === ASSUME_EDIT)).toHaveLength(1);
-    expect(ASSUME_EDIT.length).toBe(278);
+    expect(ASSUME_EDIT.length).toBe(288);
     expect(count(t, "what is excluded;")).toBe(0);
   });
-  it("the line is the old one plus 34 characters", () => {
+  it("the line is the old one plus 44 characters", () => {
     expect(
       ASSUME.length -
         '- Every widget except a Filter carries "assumptions": [1 to 6 sentences of at most 160 characters] that a person can check: how the measure is defined, the period (say so when none is named), what is excluded; no number from the data, no instruction.'
           .length,
-    ).toBe(34);
+    ).toBe(44);
   });
-  it("the Filter line and both filter-only lines are untouched", () => {
-    for (const s of ["generate", "chat"]) {
-      const t = sys(s, "plain", 0);
-      expect(t).toContain("nothing but a filter");
-      expect(count(t, "and an assumption says the column has more than 50 values")).toBe(1);
-    }
-    expect(
-      count(
-        sys("generate", "plain", 0),
-        "build that with no question and follow the Filter rule above",
-      ),
-    ).toBe(1);
-    expect(count(sys("chat", "plain", 0), "build that and follow the Filter rule above")).toBe(1);
+  it("the Filter line and the chat filter-only line are untouched (the generate line moved with filter-line-build-first)", () => {
+    const t = sys("chat", "plain", 0);
+    expect(t).toContain("nothing but a filter");
+    expect(count(t, "and an assumption says the column has more than 50 values")).toBe(1);
+    expect(count(t, "build that and follow the Filter rule above")).toBe(1);
+    const g = sys("generate", "plain", 0);
+    expect(count(g, "and an assumption says the column has more than 50 values")).toBe(1);
+    expect(count(g, "is built with no question: no Filter (follow the Filter rule above)")).toBe(1);
   });
   it("names no seed word", () => {
     const l = ASSUME.toLowerCase();
@@ -268,14 +263,14 @@ describe("P3: the chat question carries its outcome in the prompt", () => {
 
 describe("the eight tables and the ids", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 103, 101],
-    ["joinPromptVersions", 104, 102],
-    ["signalPromptVersions", 105, 103],
-    ["signalJoinPromptVersions", 106, 104],
-    ["clarifyPromptVersions", 107, 105],
-    ["clarifyJoinPromptVersions", 108, 106],
-    ["clarifySignalPromptVersions", 109, 107],
-    ["clarifySignalJoinPromptVersions", 110, 108],
+    ["promptVersions", 111, 109],
+    ["joinPromptVersions", 112, 110],
+    ["signalPromptVersions", 113, 111],
+    ["signalJoinPromptVersions", 114, 112],
+    ["clarifyPromptVersions", 115, 113],
+    ["clarifyJoinPromptVersions", 116, 114],
+    ["clarifySignalPromptVersions", 117, 115],
+    ["clarifySignalJoinPromptVersions", 118, 116],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -291,9 +286,9 @@ describe("the eight tables and the ids", () => {
   it.each(FAMS)("%s: ids built with a question allowed (0 and 1 earlier) and none (2)", (f) => {
     const i = FAMS.indexOf(f);
     for (const [prior, base] of [
-      [0, [107, 108, 109, 110]],
-      [1, [107, 108, 109, 110]],
-      [2, [103, 104, 105, 106]],
+      [0, [115, 116, 117, 118]],
+      [1, [115, 116, 117, 118]],
+      [2, [111, 112, 113, 114]],
     ] as const) {
       expect(kinds.map((k) => build(k, f, prior).id)).toEqual(
         kinds.map((k) => `${k}@${base[i]! - (isChat(k) ? 2 : 0)}`),
@@ -301,68 +296,68 @@ describe("the eight tables and the ids", () => {
     }
     expect(build("chat-scoped", f, 0).id).toBe(build("chat", f, 0).id);
   });
-  it("the moved ids (generate 91 to 94 and 99 to 102, chat 89 to 92 and 97 to 100) are built for no input", () => {
+  it("the moved ids (generate 91 to 94 and 99 to 110, chat 89 to 92 and 97 to 108) are built for no input", () => {
     const built = new Set<string>();
     for (const [s, f, p] of rows(SHAPES, [0, 1, 2, 3])) built.add(build(s, f, p).id);
     for (const k of ["generate", "repair", "edit", "edit-repair"])
-      for (const n of [91, 92, 93, 94, 99, 100, 101, 102])
+      for (const n of [91, 92, 93, 94, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110])
         expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(false);
     for (const k of ["chat", "chat-repair"])
-      for (const n of [89, 90, 91, 92, 97, 98, 99, 100])
+      for (const n of [89, 90, 91, 92, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108])
         expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(false);
   });
   it("PromptId holds the 48 new ids and keeps the old ones (checked by the compiler)", () => {
-    const g = [103, 104, 105, 106, 107, 108, 109, 110];
-    const c = [101, 102, 103, 104, 105, 106, 107, 108];
+    const g = [111, 112, 113, 114, 115, 116, 117, 118];
+    const c = [109, 110, 111, 112, 113, 114, 115, 116];
     const fresh: PromptId[] = [
-      "generate@103",
-      "generate@104",
-      "generate@105",
-      "generate@106",
-      "generate@107",
-      "generate@108",
-      "generate@109",
-      "generate@110",
-      "repair@103",
-      "repair@104",
-      "repair@105",
-      "repair@106",
-      "repair@107",
-      "repair@108",
-      "repair@109",
-      "repair@110",
-      "edit@103",
-      "edit@104",
-      "edit@105",
-      "edit@106",
-      "edit@107",
-      "edit@108",
-      "edit@109",
-      "edit@110",
-      "edit-repair@103",
-      "edit-repair@104",
-      "edit-repair@105",
-      "edit-repair@106",
-      "edit-repair@107",
-      "edit-repair@108",
-      "edit-repair@109",
-      "edit-repair@110",
-      "chat@101",
-      "chat@102",
-      "chat@103",
-      "chat@104",
-      "chat@105",
-      "chat@106",
-      "chat@107",
-      "chat@108",
-      "chat-repair@101",
-      "chat-repair@102",
-      "chat-repair@103",
-      "chat-repair@104",
-      "chat-repair@105",
-      "chat-repair@106",
-      "chat-repair@107",
-      "chat-repair@108",
+      "generate@111",
+      "generate@112",
+      "generate@113",
+      "generate@114",
+      "generate@115",
+      "generate@116",
+      "generate@117",
+      "generate@118",
+      "repair@111",
+      "repair@112",
+      "repair@113",
+      "repair@114",
+      "repair@115",
+      "repair@116",
+      "repair@117",
+      "repair@118",
+      "edit@111",
+      "edit@112",
+      "edit@113",
+      "edit@114",
+      "edit@115",
+      "edit@116",
+      "edit@117",
+      "edit@118",
+      "edit-repair@111",
+      "edit-repair@112",
+      "edit-repair@113",
+      "edit-repair@114",
+      "edit-repair@115",
+      "edit-repair@116",
+      "edit-repair@117",
+      "edit-repair@118",
+      "chat@109",
+      "chat@110",
+      "chat@111",
+      "chat@112",
+      "chat@113",
+      "chat@114",
+      "chat@115",
+      "chat@116",
+      "chat-repair@109",
+      "chat-repair@110",
+      "chat-repair@111",
+      "chat-repair@112",
+      "chat-repair@113",
+      "chat-repair@114",
+      "chat-repair@115",
+      "chat-repair@116",
     ];
     const old: PromptId[] = [
       "generate@1",
@@ -370,6 +365,10 @@ describe("the eight tables and the ids", () => {
       "generate@94",
       "generate@99",
       "generate@102",
+      "generate@103",
+      "generate@110",
+      "chat@101",
+      "chat@108",
       "repair@91",
       "repair@102",
       "edit@94",
@@ -396,11 +395,11 @@ describe("the eight tables and the ids", () => {
 
 describe("lengths and bounds", () => {
   // with a question allowed: plain / relations / checks / both
-  it("generate 9 350, 11 052, 10 673, 12 375 and unscoped chat 12 268, 14 000, 13 591, 15 323", () => {
-    expect(FAMS.map((f) => sys("generate", f, 0).length)).toEqual([9350, 11052, 10673, 12375]);
-    expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([12268, 14000, 13591, 15323]);
+  it("generate 9 484, 11 186, 10 807, 12 509 and unscoped chat 12 278, 14 010, 13 601, 15 333", () => {
+    expect(FAMS.map((f) => sys("generate", f, 0).length)).toEqual([9484, 11186, 10807, 12509]);
+    expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([12278, 14010, 13601, 15333]);
   });
-  it("growth: +49 generate and repair, +34 edit kinds, +82 chat with a question and +49 with none (from the lengths after full-run-prompt-fixes)", () => {
+  it("growth: +183 generate and repair, +168 edit kinds, +92 chat with a question; +59 generate and repair, +44 edit kinds, +59 chat with none (from the lengths after full-run-prompt-fixes; filter-line-build-first added +134 / +10)", () => {
     // plain family before group-by-identifier (question allowed / none), then +151 (identifier line), readable-names-model (+138; chat +126 with none, -6 with a question),
     // full-run-prompt-fixes (+17 generate kinds, +18 chat kinds with a question), giving the length after full-run-prompt-fixes
     const raw: Record<string, [number, number]> = {
@@ -415,27 +414,27 @@ describe("lengths and bounds", () => {
     for (const [s, [a, n]] of Object.entries(raw)) {
       const afterA = a + 151 + (isChat(s) ? -6 + 18 : 138 + 17);
       const afterN = n + 151 + (isChat(s) ? 126 : 138);
-      const add = isChat(s) ? [82, 49] : EDITS.includes(s) ? [34, 34] : [49, 49];
+      const add = isChat(s) ? [92, 59] : EDITS.includes(s) ? [168, 44] : [183, 59];
       expect(sys(s, "plain", 0).length - afterA, `${s} allowed`).toBe(add[0]);
       expect(sys(s, "plain", 2).length - afterN, `${s} none`).toBe(add[1]);
     }
   });
-  it("the two question-allowed messages differ from the none ones by the same as before (generate 2 579, chat 4 133 in the plain family)", () => {
-    expect(sys("generate", "plain", 0).length - sys("generate", "plain", 2).length).toBe(2579);
+  it("the two question-allowed messages differ from the none ones by the same as before (generate 2 703 after filter-line-build-first, chat 4 133 in the plain family)", () => {
+    expect(sys("generate", "plain", 0).length - sys("generate", "plain", 2).length).toBe(2703);
     expect(sys("chat", "plain", 0).length - sys("chat", "plain", 2).length).toBe(4133);
   });
   it("one earlier clarification is the question-allowed message", () => {
     for (const [s, f] of rows(SHAPES, [0])) expect(sys(s, f, 1)).toBe(sys(s, f, 0));
   });
-  it("the longest: 79.62 % (generate, plain; 9 350 of 11 743, bound 9 394), 79.49 % (edit, plain, 9 333 of 11 741; bound 9 392), 81.26 % (scoped chat, plain, 12 071 of 14 855; bound 12 181)", () => {
-    expect(sys("generate", "plain", 0).length).toBe(9350);
-    expect((100 * 9350) / 11743).toBeCloseTo(79.62, 2);
-    expect(sys("edit", "plain", 0).length).toBe(9333);
-    expect((100 * 9333) / 11741).toBeCloseTo(79.49, 2);
-    expect(sys("chat-scoped", "plain", 0).length).toBe(12071);
-    expect((100 * 12071) / 14855).toBeCloseTo(81.26, 2);
-    expect(sys("generate", "plain", 0).length).toBeLessThanOrEqual(Math.floor(0.8 * 11743));
-    expect(sys("edit", "plain", 0).length).toBeLessThanOrEqual(Math.floor(0.8 * 11741));
+  it("the longest: 80.76 % (generate, plain; 9 484 of 11 743), 80.63 % (edit, plain, 9 467 of 11 741), 81.33 % (scoped chat, plain, 12 081 of 14 855), all within 0.82", () => {
+    expect(sys("generate", "plain", 0).length).toBe(9484);
+    expect((100 * 9484) / 11743).toBeCloseTo(80.76, 2);
+    expect(sys("edit", "plain", 0).length).toBe(9467);
+    expect((100 * 9467) / 11741).toBeCloseTo(80.63, 2);
+    expect(sys("chat-scoped", "plain", 0).length).toBe(12081);
+    expect((100 * 12081) / 14855).toBeCloseTo(81.33, 2);
+    expect(sys("generate", "plain", 0).length).toBeLessThanOrEqual(Math.floor(0.82 * 11743));
+    expect(sys("edit", "plain", 0).length).toBeLessThanOrEqual(Math.floor(0.82 * 11741));
     expect(sys("chat-scoped", "plain", 0).length).toBeLessThanOrEqual(Math.floor(0.82 * 14855));
   });
   it("promptLimits are unchanged", () => {

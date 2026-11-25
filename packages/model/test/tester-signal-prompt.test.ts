@@ -56,18 +56,18 @@ const kinds = Object.keys(KINDS);
 
 describe("ids", () => {
   it("the version tables", () => {
-    expect(signalPromptVersions).toEqual({ generate: 105, repair: 105, edit: 105, "edit-repair": 105, chat: 103, "chat-repair": 103 });
-    expect(signalJoinPromptVersions).toEqual({ generate: 106, repair: 106, edit: 106, "edit-repair": 106, chat: 104, "chat-repair": 104 });
+    expect(signalPromptVersions).toEqual({ generate: 113, repair: 113, edit: 113, "edit-repair": 113, chat: 111, "chat-repair": 111 });
+    expect(signalJoinPromptVersions).toEqual({ generate: 114, repair: 114, edit: 114, "edit-repair": 114, chat: 112, "chat-repair": 112 });
   });
   it("data checks and no relation", () => {
-    expect(kinds.map((k) => build(k, HELPDESK).id)).toEqual(["generate@109", "repair@109", "edit@109", "edit-repair@109", "chat@107", "chat-repair@107"]);
+    expect(kinds.map((k) => build(k, HELPDESK).id)).toEqual(["generate@117", "repair@117", "edit@117", "edit-repair@117", "chat@115", "chat-repair@115"]);
   });
   it("data checks and a relation", () => {
-    expect(kinds.map((k) => build(k, withOwners(HELPDESK)).id)).toEqual(["generate@110", "repair@110", "edit@110", "edit-repair@110", "chat@108", "chat-repair@108"]);
+    expect(kinds.map((k) => build(k, withOwners(HELPDESK)).id)).toEqual(["generate@118", "repair@118", "edit@118", "edit-repair@118", "chat@116", "chat-repair@116"]);
   });
   it("no data checks keeps the old ids", () => {
-    expect(kinds.map((k) => build(k, NONE).id)).toEqual(["generate@107", "repair@107", "edit@107", "edit-repair@107", "chat@105", "chat-repair@105"]);
-    expect(kinds.map((k) => build(k, withOwners(NONE)).id)).toEqual(["generate@108", "repair@108", "edit@108", "edit-repair@108", "chat@106", "chat-repair@106"]);
+    expect(kinds.map((k) => build(k, NONE).id)).toEqual(["generate@115", "repair@115", "edit@115", "edit-repair@115", "chat@113", "chat-repair@113"]);
+    expect(kinds.map((k) => build(k, withOwners(NONE)).id)).toEqual(["generate@116", "repair@116", "edit@116", "edit-repair@116", "chat@114", "chat-repair@114"]);
   });
 });
 
@@ -186,7 +186,7 @@ describe("the budget decides the tables first", () => {
     const a = buildPrompt({ kind: "generate", request: "x", schema: withChecks, source: "s" });
     const b = buildPrompt({ kind: "generate", request: "x", schema: bare, source: "s" });
     expect(a.stats.tablesOmitted).toBeGreaterThan(0);
-    expect(a.id).toBe("generate@107");
+    expect(a.id).toBe("generate@115");
     expect(a.messages).toEqual(b.messages);
     expect(a.messages[1]!.content).not.toContain('"rows"');
     expect(a.messages[1]!.content).not.toContain('"duplicates"');
