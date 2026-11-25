@@ -24,7 +24,7 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.8.0",
+    "@anthropic-ai/sdk": "1.10.0",
     "@paneloom/catalog": "workspace:*"
   },
   "devDependencies": {
