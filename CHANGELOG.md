@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Readable names in the model (`readable-names-model`)
+
+- **Added:** the prompt tells the model that every title, label, assumption, question and "text" names a column or table in plain words, not by its key (one line in every system message, right after the assumptions line).
+- **Changed:** the chat text line names a widget in single quotes only; a column is named in plain words. All eight prompt version tables moved to `generate@91` to `@98` and chat `@89` to `@96`; older ids stay in `PromptId`. The length bounds of the prompt tests moved to 80 % and 82 %.
+
 ### Report dialog prefilled (`report-dialog-prefilled`)
 
 - **Added:** a read-only state of the form select (a focusable `readonly` input, no chevron, no border, `surface-sunken` fill).

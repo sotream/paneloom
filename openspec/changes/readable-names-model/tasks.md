@@ -4,13 +4,13 @@ Rules for every part: no AI attribution in a commit or pull request; no real cre
 
 ## 1. Prompt and ids (implementer)
 
-- [ ] 1.1 `packages/model/src/prompt.ts`, `sharedRules`: right after the assumptions line, word for word: `- Every title, label, assumption, question and "text" names a column or table in plain words ("loan date" for loaned_at), not by its key.`
-- [ ] 1.2 `chatSystemMessage`: `(name a widget or a column in single quotes)` becomes `(name a widget in single quotes)`. No other line changes; `select.ts` is not touched.
-- [ ] 1.3 The eight version tables: `generate` 91 to 98 and chat 89 to 96 in the order of `prompt-builder` "Prompt versions of readable-names-model" (the next free numbers if another change took these first; say so in the pull request). The comment over the tables names the ids no longer built.
-- [ ] 1.4 `packages/model/src/types.ts`: `PromptId` gains the 48 ids; every old id stays.
-- [ ] 1.5 Non-tester tests, smallest change, each listed in the pull request body: `prompt-lines.ts` (both templates), `prompt-texts.test.ts` (56 hashes, the measured lengths `generate` 9 284, 10 986, 10 607, 12 309 and `chat` 12 300, 14 032, 13 623, 15 355, the bounds 0.80 and 0.82), `join-prompt.test.ts`, `selection-fit-same.test.ts`, and the tests that name a moved id (`grep -rn '@71\|@75\|@83\|@85\|@87\|@88\|@89\|@90' packages/*/test` and the chat ids) across model, evals and backend.
+- [x] 1.1 `packages/model/src/prompt.ts`, `sharedRules`: right after the assumptions line, word for word: `- Every title, label, assumption, question and "text" names a column or table in plain words ("loan date" for loaned_at), not by its key.`
+- [x] 1.2 `chatSystemMessage`: `(name a widget or a column in single quotes)` becomes `(name a widget in single quotes)`. No other line changes; `select.ts` is not touched.
+- [x] 1.3 The eight version tables: `generate` 91 to 98 and chat 89 to 96 in the order of `prompt-builder` "Prompt versions of readable-names-model" (the next free numbers if another change took these first; say so in the pull request). The comment over the tables names the ids no longer built.
+- [x] 1.4 `packages/model/src/types.ts`: `PromptId` gains the 48 ids; every old id stays.
+- [x] 1.5 Non-tester tests, smallest change, each listed in the pull request body: `prompt-lines.ts` (both templates), `prompt-texts.test.ts` (56 hashes, the measured lengths `generate` 9 284, 10 986, 10 607, 12 309 and `chat` 12 300, 14 032, 13 623, 15 355, the bounds 0.80 and 0.82), `join-prompt.test.ts`, `selection-fit-same.test.ts`, and the tests that name a moved id (`grep -rn '@71\|@75\|@83\|@85\|@87\|@88\|@89\|@90' packages/*/test` and the chat ids) across model, evals and backend.
 - [ ] 1.6 Check `prompt-builder` "Prompt versions of the shortened text" scenario "More room for the schema" (the three `shop` chat cases at most 20 100 characters, the `simple` tier 4 400 to spare) still holds; if not, stop and report the numbers.
-- [ ] 1.7 `docs/model.md`: the version table, the list of earlier ids, the naming rule. A `CHANGELOG.md` entry under `[Unreleased]`.
+- [x] 1.7 `docs/model.md`: the version table, the list of earlier ids, the naming rule. A `CHANGELOG.md` entry under `[Unreleased]`.
 - [ ] 1.8 `pnpm check` and `pnpm build`; evals `test:integration` through `heavy.sh` on a throwaway PostgreSQL bound to 127.0.0.1. Stop every service you started, and check `ps` for an orphan `cli.js serve` under your worktree before you report.
 
 ## 2. Tester (black-box, from the specs only)
