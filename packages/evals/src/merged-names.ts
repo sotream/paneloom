@@ -39,7 +39,8 @@ export async function hasMergedName(widget: W, schema: Schema, run: (query: unkn
       added.push({ ...(d.table === undefined ? {} : { table: d.table }), field: key, alias });
     }
     if (added.length === 0) return false;
-    const res = await run({ ...q, dimensions: [...q.dimensions, ...added], orderBy: [], limit: 10000 }) // no limit or order: the largest limit the spec allows, which is also the default row cap;
+    // no limit or order: the largest limit the spec allows, which is also the default row cap
+    const res = await run({ ...q, dimensions: [...q.dimensions, ...added], orderBy: [], limit: 10000 });
     const seen = new Set<string>();
     for (const row of res.rows) {
       const label = JSON.stringify(q.dimensions.map((d) => row[d.alias]));
