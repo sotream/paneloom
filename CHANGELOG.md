@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Count unique wording (`count-unique-wording`)
+
+- **Changed:** the data-check line of the prompt says `with "unique" use count, not count_distinct.` (it said "count rows"; a model counted an id marked unique with `count_distinct`). The four data-check prompt families move to `generate` 87 to 90 and chat 85 to 88; older ids stay in `PromptId` and are no longer built.
+
 ### Share dialog and source access (`share-ui`)
 
 - **Added:** `GET /dashboards/{id}/grants` and `GET /sources/{id}/grants` mark the caller's own grant (a group grant when the caller is in the group) and `owner` when the caller owns the dashboard with `self: true`; the key is absent otherwise and never in a `POST` answer.
