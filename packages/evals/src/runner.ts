@@ -3,7 +3,7 @@ import { chatTurn, generateDashboard, modelErrorCodes, parseSelection, selection
 import { evaluateCheck, type CheckResult, type ChecksContext, type EvalOutcome } from "./checks.js";
 import { categories, checkTables, datasets, tierOf, type EvalCase } from "./cases.js";
 import { EvalError } from "./errors.js";
-import { summarize, type CaseResult, type CaseSelection, type EvalReport } from "./report.js";
+import { errorKey, summarize, type CaseResult, type CaseSelection, type EvalReport } from "./report.js";
 import { schemaForCase } from "./schemas.js";
 import { loadSeed } from "./seed.js";
 
@@ -208,9 +208,12 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
           one = {
             id: c.id, dataset: c.dataset, category: c.category, outcome: providerFailure ? "error" : failedRun ? "failed" : "passed",
             result: status, attempts: gen.trace.attempts.length, checks, runs: 1, passedRuns: failedRun || providerFailure ? 0 : 1, issueCodes: {},
-            ...(providerFailure ? { error: { code: providerFailure.code, message: providerFailure.message } } : {}),
+            ...(providerFailure ? { error: { code: providerFailure.code, message: providerFailure.message, ...(providerFailure.status !== undefined ? { status: providerFailure.status } : {}) } } : {}),
           };
-          if (providerFailure) errorCodes[providerFailure.code] = (errorCodes[providerFailure.code] ?? 0) + 1;
+          if (providerFailure) {
+            const key = errorKey(providerFailure);
+            errorCodes[key] = (errorCodes[key] ?? 0) + 1;
+          }
           else if (failedRun) {
             if (gen.status === "failed") {
               note(gen.error.code);
