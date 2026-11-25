@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Report dialog prefilled (`report-dialog-prefilled`)
+
+- **Added:** a read-only state of the form select (a focusable `readonly` input, no chevron, no border, `surface-sunken` fill).
+- **Changed:** the report dialog opened from the dashboard menu, and Edit report, show their Dashboard read-only; every new report has the Name hint "e.g. Weekly sales summary" and "Create report" stays disabled while Name is empty or only spaces.
+
 ### Count unique wording (`count-unique-wording`)
 
 - **Changed:** the data-check line of the prompt says `with "unique" use count, not count_distinct.` (it said "count rows"; a model counted an id marked unique with `count_distinct`). The four data-check prompt families move to `generate` 87 to 90 and chat 85 to 88; older ids stay in `PromptId` and are no longer built.

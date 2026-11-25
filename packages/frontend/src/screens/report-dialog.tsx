@@ -24,7 +24,7 @@ const byLayout = (a: Widget, b: Widget) => a.layout.row - b.layout.row || a.layo
 /**
  * The report dialog (alerts-screens "The report dialog"): "Email report" for a new one, "Edit report" for a saved one. Opening it runs nothing: the preview is read
  * when "Preview email" is pressed (`previewOnOpen` is that press, made from a row's ⋯). Preview email and Send test exist once the report is saved. `dashboardId`
- * chooses a dashboard in a new report (the dashboard menu's "Email report…"); the person can still choose another.
+ * chooses a dashboard in a new report (the dashboard menu's "Email report…"); that Dashboard, and an existing report's, is read-only.
  */
 export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = false, onClose, onSaved }: { report?: ReportView; dashboardId?: string; previewOnOpen?: boolean; onClose: () => void; onSaved: () => void }) {
   const { api } = useEnv();
@@ -139,6 +139,9 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
     setBusy(false);
   }
 
+  // the dashboard is fixed from the dashboard menu and for a saved report: shown read-only
+  const fixed = !!report || !!chosen;
+  const shown = report?.dashboardTitle ?? ok?.dashboards.find((d) => d.id === dashboardId)?.title ?? "";
   const err = (f: string) => errors.fields[f];
   const why = report && jobNotice(report, admin);
   // the dialog opens once its lists are there, so its first field takes focus
@@ -166,9 +169,9 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
               </Notice>
             ))}
             <FormField label="Name" error={err("name")}>
-              {(c) => <TextField {...c} maxLength={80} value={name} onChange={(e) => touch(setName)(e.target.value)} />}
+              {(c) => <TextField {...c} maxLength={80} placeholder="e.g. Weekly sales summary" value={name} onChange={(e) => touch(setName)(e.target.value)} />}
             </FormField>
-            <SelectInput label="Dashboard" error={err("dashboardId")} value={dashboardId} disabled={!!report} onChange={(e) => {
+            <SelectInput label="Dashboard" error={err("dashboardId")} value={dashboardId} readOnly={fixed} readOnlyText={shown} onChange={(e) => {
               touch(setDashboardId)(e.target.value);
               setCards([]);
             }}>
@@ -280,7 +283,7 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
             }
           >
             <Button onClick={onClose}>Cancel</Button>
-            <Button variant="primary" type="submit" disabled={busy}>
+            <Button variant="primary" type="submit" disabled={busy || (!report && name.trim() === "")}>
               {report ? "Save" : "Create report"}
             </Button>
           </DialogFooter>

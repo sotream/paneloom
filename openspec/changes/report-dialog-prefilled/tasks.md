@@ -4,17 +4,17 @@ Rules for every part: no AI attribution in a commit or pull request; no real cre
 
 ## 1. Read-only select (implementer, design system and `src/ui`)
 
-- [ ] 1.1 `packages/frontend/src/ui/index.tsx`: `SelectInput` (and `NativeSelect`) take `readOnly` and the shown text (`readOnlyText` or the chosen option's label); with it they render `input.pl-field-native.pl-field-native--readonly.pl-t-control` with `readOnly`, the FormField's `id` and `aria-describedby`, no `span.pl-select` and no chevron. Without it nothing changes.
-- [ ] 1.2 `packages/design-system/src/styles/form.css` (at the end of the file): `.pl-field-native--readonly`: `background: var(--color-surface-sunken)`, `border: 0` with the padding kept so the text sits where it does in the default state, no hover rule, the existing `:focus-visible` ring. Token variables only.
-- [ ] 1.3 Story: the read-only state in the existing story of the native select (or `FormField.stories.tsx` if that is where `SelectInput` is shown), beside default, focus and disabled, in both themes. `a11y` (axe, both themes) and the layout check stay green with no new allowlist entry; `packages/storybook/test/storybook.test.ts` passes.
-- [ ] 1.4 Contrast: `text-default` on `surface-sunken` checked at 4.5:1 or more in light and dark (the existing token contrast test, or one row added to it).
+- [x] 1.1 `packages/frontend/src/ui/index.tsx`: `SelectInput` (and `NativeSelect`) take `readOnly` and the shown text (`readOnlyText` or the chosen option's label); with it they render `input.pl-field-native.pl-field-native--readonly.pl-t-control` with `readOnly`, the FormField's `id` and `aria-describedby`, no `span.pl-select` and no chevron. Without it nothing changes.
+- [x] 1.2 `packages/design-system/src/styles/form.css` (at the end of the file): `.pl-field-native--readonly`: `background: var(--color-surface-sunken)`, `border: 0` with the padding kept so the text sits where it does in the default state, no hover rule, the existing `:focus-visible` ring. Token variables only.
+- [x] 1.3 Story: the read-only state in the existing story of the native select (or `FormField.stories.tsx` if that is where `SelectInput` is shown), beside default, focus and disabled, in both themes. `a11y` (axe, both themes) and the layout check stay green with no new allowlist entry; `packages/storybook/test/storybook.test.ts` passes.
+- [x] 1.4 Contrast: `text-default` on `surface-sunken` checked at 4.5:1 or more in light and dark (the existing token contrast test, or one row added to it).
 
 ## 2. Report dialog (implementer, `packages/frontend`)
 
-- [ ] 2.1 `screens/report-dialog.tsx`: when opened with `dashboardId` and no `report` (the dashboard menu), and for an existing report (replacing `disabled={!!report}`), Dashboard is `SelectInput` read-only with the dashboard's title (from the `GET /dashboards` list the dialog already loads, or `report.dashboardTitle`; if the header passes the title, use it while the list loads, one optional prop in `dashboard-header.tsx`). Remove "the person can still choose another" from the file comment.
-- [ ] 2.2 Every new report (both entries): Name gets `placeholder="e.g. Weekly sales summary"`; "Create report" is `disabled` while `name.trim()` is empty. Cards already start at "All KPI cards". The existing tests of the dialog and `dashboard-header.test.tsx` pass, updated only where they pin the old editable or disabled Dashboard or the enabled Create report.
-- [ ] 2.3 Unit tests for each scenario of `alerts-screens` "The report dialog" that this change adds. `pnpm check` and `pnpm build`.
-- [ ] 2.4 `CHANGELOG.md` entry under `[Unreleased]`.
+- [x] 2.1 `screens/report-dialog.tsx`: when opened with `dashboardId` and no `report` (the dashboard menu), and for an existing report (replacing `disabled={!!report}`), Dashboard is `SelectInput` read-only with the dashboard's title (from the `GET /dashboards` list the dialog already loads, or `report.dashboardTitle`; if the header passes the title, use it while the list loads, one optional prop in `dashboard-header.tsx`). Remove "the person can still choose another" from the file comment.
+- [x] 2.2 Every new report (both entries): Name gets `placeholder="e.g. Weekly sales summary"`; "Create report" is `disabled` while `name.trim()` is empty. Cards already start at "All KPI cards". The existing tests of the dialog and `dashboard-header.test.tsx` pass, updated only where they pin the old editable or disabled Dashboard or the enabled Create report.
+- [x] 2.3 Unit tests for each scenario of `alerts-screens` "The report dialog" that this change adds. `pnpm check` and `pnpm build`.
+- [x] 2.4 `CHANGELOG.md` entry under `[Unreleased]`.
 
 ## 3. Tester (black-box, from the specs only)
 
