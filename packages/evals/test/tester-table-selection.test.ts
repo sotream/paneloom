@@ -32,7 +32,7 @@ const FAIRNESS_CASES: Record<string, string> = {
   "chat-join-add-widget": "56f42f512f031af958b9a5d14a715d6a00bab3f26e917a6f28876be4815a0c02",
   "chat-missing-column-no-candidate": "ea2c55d49b03670bb6923b004fa18e8e9548db62ca19606fefa535af17a1a0e6",
   "chat-person-means-owner": "60cf5547d9440b989e3001c864a6ad0f732848f90d52bcbf70352b4f7d6529aa",
-  "chat-refuse-capability": "bbeb5505873b7f723216ff9f91125970b01744e5ceab469cef63d2ca1b97edf9",
+  "chat-refuse-capability": "fa75889263c507f5f89d21e1c01b88800395ca519c1aea9ece1b6714be96ced1",
   "chat-refuse-scoped-add": "096f2a9f11eac89706b6e17342494776e7c1c95b6858091f2340e820e0e111a2",
   "crm-ambiguous": "6cc22d5b8da72ddcfa53a79238f7dd20b68e908b208a47f9471f532fbcaac14b",
   "crm-created-in-month": "45b080e799d57e4f3b58591b6ff225111fb570839f80f049733f469dcbeeaec4",
