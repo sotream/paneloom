@@ -60,14 +60,14 @@ describe("ids", () => {
     expect(signalJoinPromptVersions).toEqual({ generate: 114, repair: 114, edit: 114, "edit-repair": 114, chat: 112, "chat-repair": 112 });
   });
   it("data checks and no relation", () => {
-    expect(kinds.map((k) => build(k, HELPDESK).id)).toEqual(["generate@117", "repair@117", "edit@117", "edit-repair@117", "chat@115", "chat-repair@115"]);
+    expect(kinds.map((k) => build(k, HELPDESK).id)).toEqual(["generate@121", "repair@121", "edit@121", "edit-repair@121", "chat@115", "chat-repair@115"]);
   });
   it("data checks and a relation", () => {
-    expect(kinds.map((k) => build(k, withOwners(HELPDESK)).id)).toEqual(["generate@118", "repair@118", "edit@118", "edit-repair@118", "chat@116", "chat-repair@116"]);
+    expect(kinds.map((k) => build(k, withOwners(HELPDESK)).id)).toEqual(["generate@122", "repair@122", "edit@122", "edit-repair@122", "chat@116", "chat-repair@116"]);
   });
   it("no data checks keeps the old ids", () => {
-    expect(kinds.map((k) => build(k, NONE).id)).toEqual(["generate@115", "repair@115", "edit@115", "edit-repair@115", "chat@113", "chat-repair@113"]);
-    expect(kinds.map((k) => build(k, withOwners(NONE)).id)).toEqual(["generate@116", "repair@116", "edit@116", "edit-repair@116", "chat@114", "chat-repair@114"]);
+    expect(kinds.map((k) => build(k, NONE).id)).toEqual(["generate@119", "repair@119", "edit@119", "edit-repair@119", "chat@113", "chat-repair@113"]);
+    expect(kinds.map((k) => build(k, withOwners(NONE)).id)).toEqual(["generate@120", "repair@120", "edit@120", "edit-repair@120", "chat@114", "chat-repair@114"]);
   });
 });
 
@@ -186,7 +186,7 @@ describe("the budget decides the tables first", () => {
     const a = buildPrompt({ kind: "generate", request: "x", schema: withChecks, source: "s" });
     const b = buildPrompt({ kind: "generate", request: "x", schema: bare, source: "s" });
     expect(a.stats.tablesOmitted).toBeGreaterThan(0);
-    expect(a.id).toBe("generate@115");
+    expect(a.id).toBe("generate@119");
     expect(a.messages).toEqual(b.messages);
     expect(a.messages[1]!.content).not.toContain('"rows"');
     expect(a.messages[1]!.content).not.toContain('"duplicates"');

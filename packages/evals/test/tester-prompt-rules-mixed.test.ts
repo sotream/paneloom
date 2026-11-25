@@ -73,7 +73,7 @@ describe("offline", () => {
     for (const c of r.cases.filter((x: Any) => tierOf(byId(x.id).dataset) === "simple")) expect(c, c.id).not.toHaveProperty("selection");
     for (const c of r.cases.filter((x: Any) => byId(x.id).dataset === "shop")) expect(c, c.id).not.toHaveProperty("selection");
   }, 120_000);
-  it("hd-ticket-count and its prompt ids: question allowed with data checks and no relation is generate@117, without data checks generate@115", async () => {
+  it("hd-ticket-count and its prompt ids: question allowed with data checks and no relation is generate@121, without data checks generate@119", async () => {
     const seen: string[] = [];
     const wrap = (c: Any) => {
       const p = (scriptedProviderForCase as Any)(c);
@@ -84,8 +84,8 @@ describe("offline", () => {
     expect(seen).toContain("ask");
     const r = (await runEvals({ cases: [byId("hd-ticket-count")], provider: scriptedProviderForCase, qualitySignals: false } as Any)) as Any;
     expect(r.qualitySignals).toBe(false);
-    expect(r.promptVersions).toContain("generate@115");
+    expect(r.promptVersions).toContain("generate@119");
     const on = (await runEvals({ cases: [byId("hd-ticket-count")], provider: scriptedProviderForCase } as Any)) as Any;
-    expect(on.promptVersions).toContain("generate@117");
+    expect(on.promptVersions).toContain("generate@121");
   });
 });

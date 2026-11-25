@@ -193,7 +193,7 @@ describe("P2: the assumptions checklist names a Filter that is not built", () =>
     expect(count(t, "build that and follow the Filter rule above")).toBe(1);
     const g = sys("generate", "plain", 0);
     expect(count(g, "and an assumption says the column has more than 50 values")).toBe(1);
-    expect(count(g, "is built with no question: no Filter (follow the Filter rule above)")).toBe(1);
+    expect(count(g, "gets no question of its own: build the rest with no Filter (follow the Filter rule above)")).toBe(1);
   });
   it("names no seed word", () => {
     const l = ASSUME.toLowerCase();
@@ -267,10 +267,10 @@ describe("the eight tables and the ids", () => {
     ["joinPromptVersions", 112, 110],
     ["signalPromptVersions", 113, 111],
     ["signalJoinPromptVersions", 114, 112],
-    ["clarifyPromptVersions", 115, 113],
-    ["clarifyJoinPromptVersions", 116, 114],
-    ["clarifySignalPromptVersions", 117, 115],
-    ["clarifySignalJoinPromptVersions", 118, 116],
+    ["clarifyPromptVersions", 119, 113],
+    ["clarifyJoinPromptVersions", 120, 114],
+    ["clarifySignalPromptVersions", 121, 115],
+    ["clarifySignalJoinPromptVersions", 122, 116],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -291,7 +291,7 @@ describe("the eight tables and the ids", () => {
       [2, [111, 112, 113, 114]],
     ] as const) {
       expect(kinds.map((k) => build(k, f, prior).id)).toEqual(
-        kinds.map((k) => `${k}@${base[i]! - (isChat(k) ? 2 : 0)}`),
+        kinds.map((k) => `${k}@${base[i]! - (isChat(k) ? 2 : prior === 2 ? 0 : -4)}`),
       );
     }
     expect(build("chat-scoped", f, 0).id).toBe(build("chat", f, 0).id);
@@ -395,8 +395,8 @@ describe("the eight tables and the ids", () => {
 
 describe("lengths and bounds", () => {
   // with a question allowed: plain / relations / checks / both
-  it("generate 9 484, 11 186, 10 807, 12 509 and unscoped chat 12 278, 14 010, 13 601, 15 333", () => {
-    expect(FAMS.map((f) => sys("generate", f, 0).length)).toEqual([9484, 11186, 10807, 12509]);
+  it("generate 9 549, 11 186, 10 807, 12 509 and unscoped chat 12 278, 14 010, 13 601, 15 333", () => {
+    expect(FAMS.map((f) => sys("generate", f, 0).length)).toEqual([9549, 11251, 10872, 12574]);
     expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([12278, 14010, 13601, 15333]);
   });
   it("growth: +183 generate and repair, +168 edit kinds, +92 chat with a question; +59 generate and repair, +44 edit kinds, +59 chat with none (from the lengths after full-run-prompt-fixes; filter-line-build-first added +134 / +10)", () => {
@@ -414,23 +414,23 @@ describe("lengths and bounds", () => {
     for (const [s, [a, n]] of Object.entries(raw)) {
       const afterA = a + 151 + (isChat(s) ? -6 + 18 : 138 + 17);
       const afterN = n + 151 + (isChat(s) ? 126 : 138);
-      const add = isChat(s) ? [92, 59] : EDITS.includes(s) ? [168, 44] : [183, 59];
+      const add = isChat(s) ? [92, 59] : EDITS.includes(s) ? [168 + 65, 44] : [183 + 65, 59];
       expect(sys(s, "plain", 0).length - afterA, `${s} allowed`).toBe(add[0]);
       expect(sys(s, "plain", 2).length - afterN, `${s} none`).toBe(add[1]);
     }
   });
-  it("the two question-allowed messages differ from the none ones by the same as before (generate 2 703 after filter-line-build-first, chat 4 133 in the plain family)", () => {
-    expect(sys("generate", "plain", 0).length - sys("generate", "plain", 2).length).toBe(2703);
+  it("the two question-allowed messages differ from the none ones by the same as before (generate 2 768 after filter-line-scope, chat 4 133 in the plain family)", () => {
+    expect(sys("generate", "plain", 0).length - sys("generate", "plain", 2).length).toBe(2703 + 65);
     expect(sys("chat", "plain", 0).length - sys("chat", "plain", 2).length).toBe(4133);
   });
   it("one earlier clarification is the question-allowed message", () => {
     for (const [s, f] of rows(SHAPES, [0])) expect(sys(s, f, 1)).toBe(sys(s, f, 0));
   });
-  it("the longest: 80.76 % (generate, plain; 9 484 of 11 743), 80.63 % (edit, plain, 9 467 of 11 741), 81.33 % (scoped chat, plain, 12 081 of 14 855), all within 0.82", () => {
-    expect(sys("generate", "plain", 0).length).toBe(9484);
-    expect((100 * 9484) / 11743).toBeCloseTo(80.76, 2);
-    expect(sys("edit", "plain", 0).length).toBe(9467);
-    expect((100 * 9467) / 11741).toBeCloseTo(80.63, 2);
+  it("the longest: 81.32 % (generate, plain; 9 549 of 11 743), 81.19 % (edit, plain, 9 532 of 11 741), 81.33 % (scoped chat, plain, 12 081 of 14 855), all within 0.82", () => {
+    expect(sys("generate", "plain", 0).length).toBe(9549);
+    expect((100 * 9549) / 11743).toBeCloseTo(81.32, 2);
+    expect(sys("edit", "plain", 0).length).toBe(9532);
+    expect((100 * 9532) / 11741).toBeCloseTo(81.19, 2);
     expect(sys("chat-scoped", "plain", 0).length).toBe(12081);
     expect((100 * 12081) / 14855).toBeCloseTo(81.33, 2);
     expect(sys("generate", "plain", 0).length).toBeLessThanOrEqual(Math.floor(0.82 * 11743));
