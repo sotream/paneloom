@@ -11,13 +11,13 @@ Rules for every part:
 
 ## 1. Signal and report (implementer)
 
-- [ ] 1.1 `packages/evals/src/runner.ts`: in execute mode, after the checks of a judged run (not an errored one), for each `DataTable` and `BarChart` of the outcome, build the extra query of design 2 (name dimensions only, key from `schema.relations` else `id`, skip when the key is already a dimension of the same table reference, a fresh alias per added key, no `limit`, no `orderBy`), compile it with the case's adapter and schema, run it with `defaultLimits`, and count the labels on more than one row. A compile or execute error is caught and gives no signal. A run with any count above 0 is a merged run.
-- [ ] 1.2 `packages/evals/src/report.ts`: `CaseResult` gains `mergedNames?: number` (merged runs, present only above 0, summed over the runs like `passedRuns`). `toMarkdown` ends, only when some case has it, with a blank line, `## Merged names` and ``- `<case id>`: <n> of <runs> runs merge rows that share a label`` per such case in report order (`eval-harness` "Merged names in the report").
-- [ ] 1.3 No change to checks, outcomes, `summary`, `compare`, the eval gate, the prompts, the cases or the scripted answers.
-- [ ] 1.4 One integration test in `packages/evals/test` (execute mode, shop seed): the `.wrong.json` answer of `shop-customer-order-totals` gives `mergedNames` 1 and the same outcome and checks as before; the scripted answer gives none.
-- [ ] 1.5 Run the scripted provider in execute mode over all committed cases once (`test:integration` and `test:aw`). List in the pull request body every case that gets `mergedNames`; each is a finding for the owner, not something to fix in this change.
-- [ ] 1.6 `docs/model.md`: one line on `mergedNames` where the report fields are described. A `CHANGELOG.md` entry.
-- [ ] 1.7 `pnpm check`, `pnpm build`, and evals `test:integration` and `test:aw` through `heavy.sh`.
+- [x] 1.1 `packages/evals/src/runner.ts`: in execute mode, after the checks of a judged run (not an errored one), for each `DataTable` and `BarChart` of the outcome, build the extra query of design 2 (name dimensions only, key from `schema.relations` else `id`, skip when the key is already a dimension of the same table reference, a fresh alias per added key, no `limit`, no `orderBy`), compile it with the case's adapter and schema, run it with `defaultLimits`, and count the labels on more than one row. A compile or execute error is caught and gives no signal. A run with any count above 0 is a merged run.
+- [x] 1.2 `packages/evals/src/report.ts`: `CaseResult` gains `mergedNames?: number` (merged runs, present only above 0, summed over the runs like `passedRuns`). `toMarkdown` ends, only when some case has it, with a blank line, `## Merged names` and ``- `<case id>`: <n> of <runs> runs merge rows that share a label`` per such case in report order (`eval-harness` "Merged names in the report").
+- [x] 1.3 No change to checks, outcomes, `summary`, `compare`, the eval gate, the prompts, the cases or the scripted answers.
+- [x] 1.4 One integration test in `packages/evals/test` (execute mode, shop seed): the `.wrong.json` answer of `shop-customer-order-totals` gives `mergedNames` 1 and the same outcome and checks as before; the scripted answer gives none.
+- [x] 1.5 Run the scripted provider in execute mode over all committed cases once (`test:integration` and `test:aw`). List in the pull request body every case that gets `mergedNames`; each is a finding for the owner, not something to fix in this change.
+- [x] 1.6 `docs/model.md`: one line on `mergedNames` where the report fields are described. A `CHANGELOG.md` entry.
+- [x] 1.7 `pnpm check`, `pnpm build`, and evals `test:integration` and `test:aw` through `heavy.sh`.
 
 ## 2. Tester (black-box, from the specs only)
 

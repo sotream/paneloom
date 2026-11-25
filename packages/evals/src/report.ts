@@ -32,6 +32,8 @@ export type CaseResult = {
   errorCodes?: Record<string, number>;
   /** For each top-level any_of of the case: which alternative held, over the judged runs. Counts only. */
   anyOf?: { check: number; held: number[]; none: number }[];
+  /** Judged runs with a merged name (rows that share a label, found in execute mode); present only above 0. Counts only. */
+  mergedNames?: number;
 };
 export type CaseSelection = {
   runs: number;
@@ -168,6 +170,8 @@ export function toMarkdown(report: EvalReport): string {
     lines.push("", "## Error codes in errored runs", "", "| Code | Count |", "| --- | --- |");
     for (const [code, n] of [...errCodes].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))) lines.push(`| ${code} | ${n} |`);
   }
+  const merged = report.cases.filter((c) => c.mergedNames !== undefined);
+  if (merged.length > 0) lines.push("", "## Merged names", "", ...merged.map((c) => `- \`${c.id}\`: ${c.mergedNames} of ${c.runs} runs merge rows that share a label`));
   return lines.join("\n") + "\n";
 }
 
