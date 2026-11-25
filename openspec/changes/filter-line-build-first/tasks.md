@@ -26,7 +26,7 @@ Rules for every part:
   - `prompt-texts.test.ts`:
     - all 56 rows rehashed;
     - measured lengths `generate` 9 484, 11 186, 10 807, 12 509 and `chat` 12 278, 14 010, 13 601, 15 333;
-    - the bound of `generate` and its kin 0.80 becomes 0.81, and chat stays 0.82;
+    - the bound of `generate` and its kin 0.80 becomes 0.82, the same as chat (least margin 145 characters, `generate` plain 9 484 of 9 629);
   - `join-prompt.test.ts`, `selection-fit-same.test.ts`;
   - `prompt-room.test.ts`: the bounds stay 20 500 / 4 000 and pass with 20 381 / 4 119;
   - the tests that name a moved id (`grep -rn 'generate@10[3-9]\|generate@110\|repair@1[01][0-9]\|chat@10[1-8]\|chat-repair@10[1-8]' packages/*/test`) across model, evals and backend;
@@ -40,7 +40,7 @@ Rules for every part:
   - the generate filter-only line, its place, the chat line unchanged, and the seed words;
   - the assumptions line in both forms, and the old phrase gone;
   - the eight tables and the old ids in `PromptId`;
-  - the growth per kind, the lengths, the 81 % / 82 % bounds and the room.
+  - the growth per kind, the lengths, the 82 % bound of every kind and the room.
 - [ ] 2.2 Bring the tester files that pin a moved id, a length, an old line or the 0.80 bound to the new values: `tester-prompt-diet-lines.ts`, `tester-prompt-diet.test.ts`, `tester-full-run-prompt-fixes.test.ts`, `tester-full-run2-prompt-fixes.test.ts`, and the others found by grep.
 
 ## 3. Measurement (orchestrator)

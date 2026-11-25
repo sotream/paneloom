@@ -41,8 +41,14 @@ Throwaway copies of 548d21cf, with only `prompt.ts` edited. Sonnet 5.5, static, 
    - It drops "asked for", which framed the missing Filter as a broken promise.
    - The Filter line follows the assumptions line in every kind, so "below" holds everywhere.
 3. **F2 is left out.** It added no pass in the A/B, and D had one question that C did not.
-4. **Move the `generate` bound, cut no text.** `generate` and its kin with a question allowed grow by 134 and pass 80 %. The owner's rule is that existing prompt text is never cut for room, so the bound becomes 81 %. The longest is 80.76 %, a margin of 27 characters on `generate` plain. The chat bound (82 %) and the room bounds hold.
+4. **Move the `generate` bound, cut no text.** `generate` and its kin with a question allowed grow by 134 and pass 80 %. The owner's rule is that existing prompt text is never cut for room, so the bound becomes 82 %, the same as the chat kinds. The longest is 80.76 %. The margins are 145 characters on `generate` plain (9 484 of 9 629), 160 on `edit` plain (9 467 of 9 627), and 100 on scoped `chat` plain (12 081 of 12 181). The room bounds hold.
 5. **All eight tables move.** F3 is in the shared rules, so every message changes, with 2 earlier clarifications too.
+
+## Decided by the owner (2026-11-26)
+
+- The change is approved with the size bound of `generate`, `repair`, `edit` and `edit-repair` at most 82 %, the same as the chat kinds, not the 81 % first proposed.
+- F2 stays out.
+- Haiku is checked first in the full run (design "Measurement" step 2); it was not in the A/B.
 
 ## Measurement
 
@@ -61,4 +67,4 @@ Acceptance:
 - **"Is built with no question" might reach a filter-only request.** The guard `crm-lead-name-filter-only` was 10/10 in the A/B and 5/5 in the confirmation; the full run measures it again.
 - **Haiku was not in the A/B.** The full run measures Haiku on the new text.
 - **"Below" in F3 reads in order.** If a later change moves the Filter line above the assumptions line, the phrase has to change with it.
-- **The `generate` bound has a 27-character margin.** A generate text change larger than that has to move it again.
+- **The bound margins are 145 characters (`generate`) and 100 (chat).** A text change larger than that has to move them again.

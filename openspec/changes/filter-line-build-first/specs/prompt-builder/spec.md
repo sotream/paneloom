@@ -40,7 +40,7 @@ The assumptions line of this change is in every system message, so all eight ver
 
 ### Requirement: Size bounds after filter-line-build-first
 
-Each system message SHALL grow by exactly the characters of this change, measured against the message after `full-run2-prompt-fixes`. The bound of `generate`, `repair`, `edit` and `edit-repair` SHALL be at most 81 % of the length before `prompt-diet` (it was 80 %), because no prompt text is cut for room. The bound of the chat kinds SHALL stay at most 82 %. `promptLimits` SHALL be unchanged.
+Each system message SHALL grow by exactly the characters of this change, measured against the message after `full-run2-prompt-fixes`. The bound of `generate`, `repair`, `edit` and `edit-repair` SHALL be at most 82 % of the length before `prompt-diet` (it was 80 %), the same as the chat kinds, because no prompt text is cut for room (decided by the owner, 2026-11-26). The bound of the chat kinds SHALL stay at most 82 %. `promptLimits` SHALL be unchanged.
 
 #### Scenario: The growth per kind
 
@@ -64,14 +64,14 @@ Each system message SHALL grow by exactly the characters of this change, measure
   | unscoped `chat` | 12 278 | 14 010 | 13 601 | 15 333 |
 
 - **AND** the longest are:
-  - 80.76 % (`generate`, plain; bound 9 511);
-  - 80.63 % (`edit`, plain, 9 467; bound 9 510);
-  - 81.33 % (scoped `chat`, plain, 12 081; bound 12 181).
+  - 80.76 % (`generate`, plain; bound 9 629, 145 to spare);
+  - 80.63 % (`edit`, plain, 9 467; bound 9 627, 160 to spare);
+  - 81.33 % (scoped `chat`, plain, 12 081; bound 12 181, 100 to spare).
 
 #### Scenario: The old bound no longer applies
 
 - **WHEN** `prompt-texts.test.ts` and the tester size tests are run
-- **THEN** they check `generate` and its kin at 0.81 and the chat kinds at 0.82, and none checks 0.80
+- **THEN** they check every kind, `generate` and its kin and the chat kinds, at 0.82, and none checks 0.80 or 0.81
 - **AND** `generate` plain (80.76 %), relations (80.37 %), data checks (80.37 %) and both (80.08 %), and `edit` plain (80.63 %), relations (80.26 %) and data checks (80.26 %), would fail the old 80 %
 
 #### Scenario: Only these phrases changed

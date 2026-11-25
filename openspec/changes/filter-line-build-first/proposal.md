@@ -19,7 +19,7 @@ An A/B on four variants (Sonnet 5.5, static, `--repeat 10`, owner-approved, 0.38
 - **F3, the reworded P2** (`model-prompt`, MODIFIED "The assumptions checklist names a Filter that is not built"; every kind): `what is excluded, a Filter asked for but not built; no number` becomes `what is excluded, a Filter left out by the Filter rule below; no number` (+10).
 - **Ids** (`prompt-builder`, ADDED): F3 is in every message, so all eight tables move: `generate` 111 to 118, chat 109 to 116. That is 48 new `PromptId`s.
 - **Lengths, bounds and room** (`prompt-builder`, ADDED):
-  - **The `generate` bound moves from at most 80 % to at most 81 %.** This follows the owner's rule that no text is cut for room. With a question allowed, `generate` plain is now 80.76 % (9 484), and `edit` plain, relations and checks are 80.26–80.63 %. The chat bound of 82 % holds: the longest is 81.33 %, scoped `chat` plain at 12 081.
+  - **The `generate` bound moves from at most 80 % to at most 82 %, the same as chat** (decided by the owner, 2026-11-26). This follows the owner's rule that no text is cut for room. The least margin is 145 characters (`generate` plain, 9 484 of 9 629). With a question allowed, `generate` plain is now 80.76 % (9 484), and `edit` plain, relations and checks are 80.26–80.63 %. The chat bound of 82 % holds: the longest is 81.33 %, scoped `chat` plain at 12 081.
   - **The room bounds hold unchanged** (at most 20 500, at least 4 000). The `shop` chat cases are 20 381 / 20 251 / 20 251, and the least spare is 4 119.
   - `promptLimits` stays 24 500.
 - Not in this change: F2 (a carve-out in the clarification line). In the A/B it added nothing, and D got one clarification back.
