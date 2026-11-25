@@ -20,6 +20,8 @@ Inputs: issue #520 (the Designer's handoff of 2026-11-21 and her menu order deci
 14. **The menu order is the Designer's** (issue #586, 4): three groups with dividers, Copy link, Copy for AI, Share…, Email report…; Rename, Duplicate, Version history; Delete dashboard. Email report… and Delete dashboard are hidden below `edit` (each is refused below `edit`: job creation and `DELETE /dashboards/{id}` need `edit`).
 15. **`self` comes from the server, per request** (owner's decision on PR #585). `GET .../grants` marks the caller's own grant, a group grant whose name is one of the request's groups, and `owner` when the caller is the owner, with `self: true`, the key absent otherwise. It compares the request's actor (kind and id, and `groups`) with each principal in the handler that already builds the list (`api/grants-routes.ts`), so no id leaves the server and `GET /session` stays as pinned. A group the caller is in counts as their own because the API refuses a change to it as it does for their own grant. Rejected: the actor id in `GET /session` (pinned unchanged by `per-resource-access`, decision 15, and would not cover groups).
 
+Owner decision 2026-11-25: the accessible name of `LevelSelect` is `label` followed by the current level (`aria-labelledby` the hidden label and the visible value), so that the visible text is part of the name (axe `label-content-name-mismatch`), instead of the name `label` alone.
+
 ## Risks
 
 - **`self` follows the groups of the session**: a group membership changed at the provider shows at the next sign-in, as it takes effect (`per-resource-access`, design 11).

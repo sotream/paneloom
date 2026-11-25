@@ -46,7 +46,8 @@ describe("controls follow the level on the dashboard", () => {
 
   it.each(["edit", "manage"])("%s: Rename and Delete, the message box and the edit buttons", async (level) => {
     const { user } = renderApp(setup({ level }), { hash: "#/dashboards/d1" });
-    expect(await menu(user)).toEqual(["Copy link", "Copy for AI", "Email report…", "Rename", "Duplicate", "Version history", "Delete dashboard"]);
+    // Share… is for `manage` only (a person's session)
+    expect(await menu(user)).toEqual(level === "manage" ? ["Copy link", "Copy for AI", "Share…", "Email report…", "Rename", "Duplicate", "Version history", "Delete dashboard"] : ["Copy link", "Copy for AI", "Email report…", "Rename", "Duplicate", "Version history", "Delete dashboard"]);
     expect(screen.getByLabelText("Message to Ask AI")).toBeTruthy();
   });
 

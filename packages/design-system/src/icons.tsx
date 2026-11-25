@@ -1,4 +1,4 @@
-import { ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Database, Eye, EyeOff, FileText, LayoutGrid, Link, LoaderCircle, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Send, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, Webhook, X } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, Database, Eye, EyeOff, FileText, KeyRound, LayoutGrid, Link, LoaderCircle, Lock, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Search, Send, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, User, Users, Webhook, X } from "lucide-react";
 
 export type IconProps = { size?: number; className?: string };
 
@@ -103,3 +103,11 @@ export const PauseIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <P
 
 /** Lucide `loader-circle`: the busy spinner of the sign-in button (one turn per second). */
 export const LoaderCircleIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <LoaderCircle size={size} className={`${className} pl-spinner`} aria-hidden="true" />;
+
+/** The access icons of the Share dialog (Lucide `search`, `user`, `users`, `key-round`, `lock`, `copy`). No gesture: the designer named none for them. */
+export const SearchIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Search size={size} className={className} aria-hidden="true" />;
+export const UserIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <User size={size} className={className} aria-hidden="true" />;
+export const UsersIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Users size={size} className={className} aria-hidden="true" />;
+export const KeyRoundIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <KeyRound size={size} className={className} aria-hidden="true" />;
+export const LockIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Lock size={size} className={className} aria-hidden="true" />;
+export const CopyIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Copy size={size} className={className} aria-hidden="true" />;

@@ -80,3 +80,12 @@ export const InTheGrid: Story = {
     </div>
   ),
 };
+
+/** A restricted dashboard: the `LockIcon` (12 px) and "Restricted · " start the meta line. */
+export const Restricted: Story = {
+  render: () => (
+    <Row>
+      <div style={width}>{card({ restricted: true, source: "Sales CRM", updated: "2 h ago" })}</div>
+    </Row>
+  ),
+};
