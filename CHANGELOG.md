@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Filter line scope (`filter-line-scope`)
+
+- **Changed:** where a question is allowed, the `generate`, `repair`, `edit` and `edit-repair` filter-only line has the Filter as its subject ("gets no question of its own: build the rest") and ends the build branch with "and every other reason to ask above still holds", so a request per a thing the schema does not record is still asked about (+65 characters, 645). Only those four kinds of the four question-allowed tables moved, to `@119` to `@122`; chat ids and the other tables are unchanged. No bound moved and no text was cut.
+
 ### Filter line builds first (`filter-line-build-first`)
 
 - **Changed:** where a question is allowed, the `generate`, `repair`, `edit` and `edit-repair` filter-only line gives the build branch first ("is built with no question", leaving the Filter out needs no choice from the user) and the clarification second; the assumptions line of every kind says "a Filter left out by the Filter rule below". All eight prompt version tables moved to `generate@111` to `@118` and chat `@109` to `@116`; older ids stay in `PromptId`.

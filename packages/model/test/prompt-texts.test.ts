@@ -32,37 +32,37 @@ const key = (s: string, f: string, p: number) => `${s}/${f}/prior${p}`;
 
 /** Hashes of the system messages (first 16 hex digits of sha256); a change of any line shows up here. */
 const RECORDED: Record<string, string> = {
-  "generate/plain/prior0": "b6bc23647f5dc716",
+  "generate/plain/prior0": "bdc85044ad998f6f",
   "generate/plain/prior2": "4671548cf9a15422",
-  "generate/relations/prior0": "563fa3ebe24caac2",
+  "generate/relations/prior0": "6708ada887af466b",
   "generate/relations/prior2": "f5c3262bd094538c",
-  "generate/checks/prior0": "76024408fd1ccf08",
+  "generate/checks/prior0": "3f8f18738f0a7544",
   "generate/checks/prior2": "e758f53f2add221a",
-  "generate/both/prior0": "d8b7d40f08a13f42",
+  "generate/both/prior0": "299cdca3ccfbce18",
   "generate/both/prior2": "dbf1b07bd06ebc7a",
-  "repair/plain/prior0": "06e57c8740685ed8",
+  "repair/plain/prior0": "440b4849c8ebda4e",
   "repair/plain/prior2": "4671548cf9a15422",
-  "repair/relations/prior0": "82351f99ca70b95b",
+  "repair/relations/prior0": "92f52671c66f4c57",
   "repair/relations/prior2": "f5c3262bd094538c",
-  "repair/checks/prior0": "4a9d6357981746e7",
+  "repair/checks/prior0": "e9a4e08461bf079c",
   "repair/checks/prior2": "e758f53f2add221a",
-  "repair/both/prior0": "9619f0505ec45ddd",
+  "repair/both/prior0": "d6280a471cc76883",
   "repair/both/prior2": "dbf1b07bd06ebc7a",
-  "edit/plain/prior0": "981fde6a89323616",
+  "edit/plain/prior0": "cd1382ce427d2d66",
   "edit/plain/prior2": "65eadb8f835e7e79",
-  "edit/relations/prior0": "fc40b525ea7d58f7",
+  "edit/relations/prior0": "5d97996fbb5f54f6",
   "edit/relations/prior2": "854af7c137247681",
-  "edit/checks/prior0": "a7658a5b1b798304",
+  "edit/checks/prior0": "3670398b6cfa9043",
   "edit/checks/prior2": "28cec7b5e283738e",
-  "edit/both/prior0": "c80792662ebb7e98",
+  "edit/both/prior0": "2c747bc467bd28c2",
   "edit/both/prior2": "3ac864fa9c6311cc",
-  "edit-repair/plain/prior0": "f21da1ea6ad33796",
+  "edit-repair/plain/prior0": "3b7320664050537b",
   "edit-repair/plain/prior2": "65eadb8f835e7e79",
-  "edit-repair/relations/prior0": "00a65c18855e74f6",
+  "edit-repair/relations/prior0": "4fd67f7a856b5df3",
   "edit-repair/relations/prior2": "854af7c137247681",
-  "edit-repair/checks/prior0": "494efad4d6a98386",
+  "edit-repair/checks/prior0": "5d0bf5fe3b3f8520",
   "edit-repair/checks/prior2": "28cec7b5e283738e",
-  "edit-repair/both/prior0": "be670dc40c3a843a",
+  "edit-repair/both/prior0": "9444002d6477ccf7",
   "edit-repair/both/prior2": "3ac864fa9c6311cc",
   "chat/plain/prior0": "41fffed7fc781c47",
   "chat/plain/prior2": "b35d738bd39942f4",
@@ -171,7 +171,7 @@ describe("every system message is shorter: generate, edit and their repairs at l
     expect(system(s, f, p).length).toBeLessThanOrEqual(before * 0.82);
   });
   it("the measured lengths of generate and chat with a question allowed", () => {
-    expect(Object.keys(FAMILIES).map((f) => system("generate", f, 0).length)).toEqual([9484, 11186, 10807, 12509]);
+    expect(Object.keys(FAMILIES).map((f) => system("generate", f, 0).length)).toEqual([9549, 11251, 10872, 12574]);
     expect(Object.keys(FAMILIES).map((f) => system("chat", f, 0).length)).toEqual([12278, 14010, 13601, 15333]);
   });
 });
@@ -182,7 +182,7 @@ describe("ids (prompt-builder, Prompt versions of the shortened text)", () => {
   it("with a question allowed (0 and 1 earlier clarifications)", () => {
     for (const prior of [0, 1]) {
       const got = ids(prior);
-      expect(got.map((r) => r.map((b) => b.id))).toEqual([115, 116, 117, 118].map((v) => KINDS.map((k) => `${k}@${k.startsWith("chat") ? v - 2 : v}`)));
+      expect(got.map((r) => r.map((b) => b.id))).toEqual([115, 116, 117, 118].map((v) => KINDS.map((k) => `${k}@${k.startsWith("chat") ? v - 2 : v + 4}`)));
       expect(got.flat().every((b) => b.clarificationAllowed)).toBe(true);
     }
   });
