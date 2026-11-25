@@ -12,5 +12,9 @@ describe("room for the schema", () => {
     for (const id of ["chat-join-replace-selected", "chat-join-add-widget", "chat-join-add-by-market"]) expect(size(id), id).toBeLessThanOrEqual(20300);
     const spare = cases.map((c) => (c.chat ? promptLimits.chatBudgetChars : promptLimits.budgetChars) - size(c.id));
     expect(Math.min(...spare)).toBeGreaterThanOrEqual(4200);
+    // full-run-prompt-fixes: the sizes after the two phrases, and the least room
+    expect(["chat-join-replace-selected", "chat-join-add-widget", "chat-join-add-by-market"].map(size)).toEqual([20289, 20159, 20159]);
+    expect(Math.min(...spare)).toBe(4211);
+    expect(spare[cases.findIndex((c) => c.id === "chat-join-replace-selected")]).toBe(4211);
   });
 });

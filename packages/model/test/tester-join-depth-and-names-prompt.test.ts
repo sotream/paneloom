@@ -45,7 +45,7 @@ const sys = (s: string, f: string, p: number) => build(s, f, p).messages[0]!.con
 const cases = SHAPES.flatMap((s) => Object.keys(FAM).flatMap((f) => [0, 1, 2].map((p) => [s, f, p] as const)));
 const hash = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 16);
 const count = (t: string, sub: string) => t.split(sub).length - 1;
-const PIN: Record<string, string> = {"generate/plain/0":"28d1a645eac77de5","generate/plain/2":"a802109c9462335f","generate/checks/0":"02eb335ce76d22c4","generate/checks/2":"f71c34600a247c3b","repair/plain/0":"5f59c05f779ff341","repair/plain/2":"a802109c9462335f","repair/checks/0":"0e737325df790bc2","repair/checks/2":"f71c34600a247c3b","edit/plain/0":"a18daa4e6939e7cc","edit/plain/2":"8a56b1a138ad4c1f","edit/checks/0":"53a389aa55395a0f","edit/checks/2":"60bf8cae8ec7a158","edit-repair/plain/0":"17419c578a71efd6","edit-repair/plain/2":"8a56b1a138ad4c1f","edit-repair/checks/0":"5935288a7ad194b1","edit-repair/checks/2":"60bf8cae8ec7a158","chat/plain/0":"2b30cec2a59efb60","chat/plain/2":"236daddb265694a5","chat/checks/0":"0e598221f4680d3c","chat/checks/2":"9e2b5d4755e20caa","chat-scoped/plain/0":"02bd79b90652d330","chat-scoped/plain/2":"49477979ab351519","chat-scoped/checks/0":"b2b0c7647451b44f","chat-scoped/checks/2":"3048325879ab3b52","chat-repair/plain/0":"0e7a8dbd64e28de4","chat-repair/plain/2":"236daddb265694a5","chat-repair/checks/0":"cb8df2e58857fa69","chat-repair/checks/2":"9e2b5d4755e20caa","select/0":"0f32aa55407b4ec2","select/2":"6c01ecf63d23912d"};
+const PIN: Record<string, string> = {"generate/plain/0":"e651a4dc17842161","generate/plain/2":"a802109c9462335f","generate/checks/0":"dabe9e6d3a1a2cd3","generate/checks/2":"f71c34600a247c3b","repair/plain/0":"da1586fb08272da6","repair/plain/2":"a802109c9462335f","repair/checks/0":"2df01698862cb79b","repair/checks/2":"f71c34600a247c3b","edit/plain/0":"9312c8da7feb4483","edit/plain/2":"8a56b1a138ad4c1f","edit/checks/0":"ec0ca0a617989528","edit/checks/2":"60bf8cae8ec7a158","edit-repair/plain/0":"fc36c18e2f164bf3","edit-repair/plain/2":"8a56b1a138ad4c1f","edit-repair/checks/0":"1159d7beadbc7d42","edit-repair/checks/2":"60bf8cae8ec7a158","chat/plain/0":"7d4532df34705ce6","chat/plain/2":"236daddb265694a5","chat/checks/0":"5bddf4877b429896","chat/checks/2":"9e2b5d4755e20caa","chat-scoped/plain/0":"2730b73b9a9c773c","chat-scoped/plain/2":"49477979ab351519","chat-scoped/checks/0":"58d18cb1a5f4ee43","chat-scoped/checks/2":"3048325879ab3b52","chat-repair/plain/0":"571b2445bb84c634","chat-repair/plain/2":"236daddb265694a5","chat-repair/checks/0":"591c91523eedff6e","chat-repair/checks/2":"9e2b5d4755e20caa","select/0":"0f32aa55407b4ec2","select/2":"6c01ecf63d23912d"};
 
 describe("the three join lines", () => {
   it.each(cases)("%s / %s / %i: word for word, once, in the relation families only", (s, f, p) => {
@@ -96,13 +96,13 @@ describe("the three join lines", () => {
 
 describe("ids", () => {
   const T: [string, number, number][] = [["promptVersions", 91, 89], ["joinPromptVersions", 92, 90], ["signalPromptVersions", 93, 91], ["signalJoinPromptVersions", 94, 92],
-    ["clarifyPromptVersions", 95, 93], ["clarifyJoinPromptVersions", 96, 94], ["clarifySignalPromptVersions", 97, 95], ["clarifySignalJoinPromptVersions", 98, 96]];
+    ["clarifyPromptVersions", 99, 97], ["clarifyJoinPromptVersions", 100, 98], ["clarifySignalPromptVersions", 101, 99], ["clarifySignalJoinPromptVersions", 102, 100]];
   it.each(T)("%s", (n, g, c) => expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }));
   it("selectionPromptVersions", () => expect(M.selectionPromptVersions).toEqual({ select: 3 }));
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
   it.each(Object.keys(FAM))("%s: ids with 0, 1 and 2 earlier clarifications", (f) => {
     const i = FAM[f]!.i;
-    const allowed = [95, 96, 97, 98][i]!;
+    const allowed = [99, 100, 101, 102][i]!;
     const none = [91, 92, 93, 94][i]!;
     for (const p of [0, 1]) {
       const b = kinds.map((k) => build(k, f, p));
@@ -130,16 +130,16 @@ describe("ids", () => {
 describe("lengths and bounds", () => {
   it("the measured lengths with a question allowed", () => {
     const f = Object.keys(FAM);
-    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9284, 10986, 10607, 12309]);
-    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12168, 13900, 13491, 15223]);
-    expect(sys("edit", "relations", 0).length).toBe(10984);
-    expect(sys("chat-scoped", "plain", 0).length).toBe(11971);
+    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9301, 11003, 10624, 12326]);
+    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12186, 13918, 13509, 15241]);
+    expect(sys("edit", "relations", 0).length).toBe(11001);
+    expect(sys("chat-scoped", "plain", 0).length).toBe(11989);
   });
   it("bounds: generate relations 10 994, both 12 322, edit relations 10 992, chat relations 14 198", () => {
-    expect(sys("generate", "relations", 0).length).toBeLessThanOrEqual(10994);
-    expect(sys("generate", "both", 0).length).toBeLessThanOrEqual(12322);
-    expect(sys("edit", "relations", 0).length).toBeLessThanOrEqual(10992);
-    expect(sys("chat", "relations", 0).length).toBeLessThanOrEqual(14066);
+    expect(sys("generate", "relations", 0).length).toBeLessThanOrEqual(11011);
+    expect(sys("generate", "both", 0).length).toBeLessThanOrEqual(12339);
+    expect(sys("edit", "relations", 0).length).toBeLessThanOrEqual(11009);
+    expect(sys("chat", "relations", 0).length).toBeLessThanOrEqual(14084);
   });
   it.each(SHAPES.flatMap((s) => ["relations", "both"].map((f) => [s, f] as const)))("%s / %s: the relation message is the plain one plus its rows, 1 shorter than the empty-group length", (s, f) => {
     // The relation family adds the six join lines and the nulls variant; their size is the same as the plain+join text built with and without the three edits.
