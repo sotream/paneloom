@@ -261,7 +261,7 @@ describe("SelectMenu placement", () => {
     proto["showPopover"] = () => undefined;
     Object.defineProperty(proto, "offsetWidth", { configurable: true, get: () => 280 });
     Object.defineProperty(proto, "offsetHeight", { configurable: true, get: () => 100 });
-    Element.prototype.matches = function (this: Element, s: string) { return s === ":popover-open" ? false : saved.matches.call(this, s); };
+    Element.prototype.matches = function (this: Element, s: string) { return s === ":popover-open" ? false : saved.matches.call(this, s); } as typeof Element.prototype.matches;
     const rect = (left: number) => () => ({ left, right: left + 280, width: 280, top: 0, bottom: 32, x: left, y: 0, height: 32, toJSON: () => ({}) }) as DOMRect;
     const spy = vi.spyOn(HTMLButtonElement.prototype, "getBoundingClientRect");
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 375 });
