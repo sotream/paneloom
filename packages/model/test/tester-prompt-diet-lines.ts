@@ -181,7 +181,7 @@ export const LINES = {
   ],
   [
    "",
-   "- Every \"text\" is plain words in one line: no double quotes (name a widget or a column in single quotes), no line break, no braces."
+   "- Every \"text\" is plain words in one line: no double quotes (name a widget in single quotes), no line break, no braces."
   ],
   [
    "U",

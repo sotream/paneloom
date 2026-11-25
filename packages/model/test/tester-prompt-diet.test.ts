@@ -44,6 +44,7 @@ const count = (text: string, sub: string): number => text.split(sub).length - 1;
 
 type Marked = readonly (readonly [string, string])[];
 const NULLS_REL = '- Never write "bucket": null, "table": null or "joins": []: leave the key out.';
+const READABLE = '- Every title, label, assumption, question and "text" names a column or table in plain words ("loan date" for loaned_at), not by its key.';
 const NULLS_PLAIN = '- Never write "bucket": null: leave the key out.';
 
 /** The system message the spec's templates give for a shape, family and question setting. */
@@ -102,6 +103,8 @@ function expected(shape: Shape, family: string, prior: number): string {
       out.push(text === "<CATALOG>" ? catalog : text);
     }
   }
+  const at = out.findIndex((l) => l.startsWith("- Every widget except a Filter carries") || l.startsWith("- The replacement widget carries"));
+  out.splice(at + 1, 0, READABLE); // readable-names-model: right after the assumptions line
   return out.join("\n");
 }
 
@@ -129,7 +132,7 @@ describe("every system message is the template, word for word", () => {
   });
 });
 
-describe("only the identifier line and the empty-group sentence changed: each system message is its earlier length plus 151 (plus 45 more in the relation families)", () => {
+describe("only the identifier line and the empty-group sentence changed: each system message is its earlier length plus 151 (plus 38 more in the relation families), plus 138 (chat kinds 126) of readable-names-model", () => {
   // Lengths of the same inputs before group-by-identifier, written in as numbers (shape/family/earlier clarifications).
   const BEFORE: Record<string, number> = {
   "generate/plain/0": 8995,
@@ -196,7 +199,7 @@ describe("only the identifier line and the empty-group sentence changed: each sy
     const [s, f, p] = key.split("/") as [Shape, string, string];
     const t = system(s, f, Number(p));
     const rel = f === "relations" || f === "both";
-    expect(t.length).toBe(before + 151 + (rel ? 44 - 6 : 0) - (f === "checks" || f === "both" ? 1 : 0)); // count-unique-wording: 1 shorter in the data-check families
+    expect(t.length).toBe(before + 151 + (rel ? 44 - 6 : 0) - (f === "checks" || f === "both" ? 1 : 0) + (isChat(s) ? 126 : 138)); // count-unique-wording: 1 shorter in the data-check families; readable-names-model: +138 (+126 for the chat kinds)
     expect(ID.length + 1).toBe(151);
     expect(count(t, ID)).toBe(1);
     expect(count(t, EMPTY)).toBe(rel ? 1 : 0);
@@ -295,20 +298,20 @@ describe("every system message is shorter, by kind", () => {
   };
   const fam = Object.keys(FAMILIES);
   const rows = SHAPES.flatMap((s) => fam.flatMap((f, i) => (["allowed", "none"] as const).map((q) => [s, f, i, q] as const)));
-  it.each(rows)("%s / %s / question %s: within its bound (78 %, chat 81 %) of the length before", (s, f, i, q) => {
+  it.each(rows)("%s / %s / question %s: within its bound (80 %, chat 82 %) of the length before", (s, f, i, q) => {
     const [before] = T[s]![q][i]!;
-    expect(system(s, f, q === "allowed" ? 0 : 2).length).toBeLessThanOrEqual((s.startsWith("chat") ? 0.81 : 0.78) * before!);
+    expect(system(s, f, q === "allowed" ? 0 : 2).length).toBeLessThanOrEqual((s.startsWith("chat") ? 0.82 : 0.80) * before!);
   });
   it("the measured lengths of the spec: generate and chat unscoped with a question allowed", () => {
-    expect(fam.map((f) => system("generate", f, 0).length)).toEqual([9146, 10848, 10469, 12171]);
-    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([12174, 13906, 13497, 15229]);
+    expect(fam.map((f) => system("generate", f, 0).length)).toEqual([9284, 10986, 10607, 12309]);
+    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([12300, 14032, 13623, 15355]);
   });
 });
 
 describe("ids", () => {
   const TABLES: [string, number, number][] = [
-    ["promptVersions", 71, 69], ["joinPromptVersions", 83, 81], ["signalPromptVersions", 87, 85], ["signalJoinPromptVersions", 88, 86],
-    ["clarifyPromptVersions", 75, 73], ["clarifyJoinPromptVersions", 85, 83], ["clarifySignalPromptVersions", 89, 87], ["clarifySignalJoinPromptVersions", 90, 88],
+    ["promptVersions", 91, 89], ["joinPromptVersions", 92, 90], ["signalPromptVersions", 93, 91], ["signalJoinPromptVersions", 94, 92],
+    ["clarifyPromptVersions", 95, 93], ["clarifyJoinPromptVersions", 96, 94], ["clarifySignalPromptVersions", 97, 95], ["clarifySignalJoinPromptVersions", 98, 96],
   ];
   it.each(TABLES)("%s", (name, g, c) => {
     expect(M[name]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c });
@@ -319,27 +322,27 @@ describe("ids", () => {
     const o = FAMILIES[f]!.idOffset;
     for (const prior of [0, 1]) {
       const b = kinds.map((k) => build(shapeOf(k), f, prior));
-      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? -2 : 0) + [75, 85, 89, 90][o]!}`));
+      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? -2 : 0) + [95, 96, 97, 98][o]!}`));
       expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
     }
     const none = kinds.map((k) => build(shapeOf(k), f, 2));
-    expect(none.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? -2 : 0) + [71, 83, 87, 88][o]!}`));
+    expect(none.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? -2 : 0) + [91, 92, 93, 94][o]!}`));
     expect(none.every((x) => x.clarificationAllowed === false)).toBe(true);
   });
   it("the scoped chat turn has the id of the unscoped one", () => {
     for (const f of Object.keys(FAMILIES)) for (const p of [0, 2]) expect(build("chat-scoped", f, p).id).toBe(build("chat", f, p).id);
   });
   it("an id still names one kind", () => {
-    expect(build("repair", "plain", 0).id).toBe("repair@75");
-    expect(build("generate", "plain", 0).id).toBe("generate@75");
+    expect(build("repair", "plain", 0).id).toBe("repair@95");
+    expect(build("generate", "plain", 0).id).toBe("generate@95");
     expect(system("repair", "plain", 0)).not.toBe(system("generate", "plain", 0));
   });
-  it("no older id is built: every id is one of 71, 75, 83, 85, 87 to 90 (chat 69, 73, 81, 83, 85 to 88)", () => {
+  it("no older id is built: every id is one of 91 to 98 (chat 89 to 96)", () => {
     for (const s of SHAPES) for (const f of Object.keys(FAMILIES)) for (const p of [0, 1, 2, 3]) {
       const [k, v] = build(s, f, p).id.split("@");
       const n = Number(v);
       const m = isChat(k as Shape) ? n + 2 : n;
-      expect([71, 75, 83, 85, 87, 88, 89, 90].includes(m), `${k}@${v}`).toBe(true);
+      expect([91, 92, 93, 94, 95, 96, 97, 98].includes(m), `${k}@${v}`).toBe(true);
     }
   });
   it("select@3 is the id now", () => {

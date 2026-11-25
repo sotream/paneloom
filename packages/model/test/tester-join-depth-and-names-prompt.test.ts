@@ -7,7 +7,7 @@ import { buildPrompt, buildSelectionPrompt, selectionLimits, type BuildPromptInp
 /*
  * Black-box tests of join-depth-and-names, written from the spec text only (model-prompt "The join lines state the depth limit and the name
  * through a join", MODIFIED "The shortened system text"; prompt-builder "Prompt versions of join depth and names", "Size bounds after join
- * depth and names", MODIFIED "The table selection prompt"). The pinned hashes are of the texts built from main at 57701068 (group-by-identifier),
+ * depth and names", MODIFIED "The table selection prompt"). The pinned system-message hashes were re-recorded for readable-names-model (the select ones are of main at 57701068),
  * through the public API.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -45,7 +45,7 @@ const sys = (s: string, f: string, p: number) => build(s, f, p).messages[0]!.con
 const cases = SHAPES.flatMap((s) => Object.keys(FAM).flatMap((f) => [0, 1, 2].map((p) => [s, f, p] as const)));
 const hash = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 16);
 const count = (t: string, sub: string) => t.split(sub).length - 1;
-const PIN: Record<string, string> = {"generate/plain/0":"72bfc9ca281f333f","generate/plain/2":"af5dc006e3b03b33","generate/checks/0":"47a1cc56e090868a","generate/checks/2":"a59e9dda71ccf7f7","repair/plain/0":"0fe05247c2f2b280","repair/plain/2":"af5dc006e3b03b33","repair/checks/0":"4a633139167b07a3","repair/checks/2":"a59e9dda71ccf7f7","edit/plain/0":"fec592b167cec944","edit/plain/2":"df25196687437b19","edit/checks/0":"698d2d84435f6ac4","edit/checks/2":"a12f075da978b199","edit-repair/plain/0":"34cc3c678b6753e4","edit-repair/plain/2":"df25196687437b19","edit-repair/checks/0":"55b6979936ba8310","edit-repair/checks/2":"a12f075da978b199","chat/plain/0":"14c18fea0b443a22","chat/plain/2":"5d2e28255e06b653","chat/checks/0":"62698f697e64f5ed","chat/checks/2":"5544d661f527d0d8","chat-scoped/plain/0":"8fb8b06ad3922de2","chat-scoped/plain/2":"73ff7c6de09d552a","chat-scoped/checks/0":"5c67208775ceebf7","chat-scoped/checks/2":"7ed16596c4986908","chat-repair/plain/0":"ddd3c10c8bd05122","chat-repair/plain/2":"5d2e28255e06b653","chat-repair/checks/0":"32e3ec8569831548","chat-repair/checks/2":"5544d661f527d0d8","select/0":"0f32aa55407b4ec2","select/2":"6c01ecf63d23912d"};
+const PIN: Record<string, string> = {"generate/plain/0":"28d1a645eac77de5","generate/plain/2":"a802109c9462335f","generate/checks/0":"02eb335ce76d22c4","generate/checks/2":"f71c34600a247c3b","repair/plain/0":"5f59c05f779ff341","repair/plain/2":"a802109c9462335f","repair/checks/0":"0e737325df790bc2","repair/checks/2":"f71c34600a247c3b","edit/plain/0":"a18daa4e6939e7cc","edit/plain/2":"8a56b1a138ad4c1f","edit/checks/0":"53a389aa55395a0f","edit/checks/2":"60bf8cae8ec7a158","edit-repair/plain/0":"17419c578a71efd6","edit-repair/plain/2":"8a56b1a138ad4c1f","edit-repair/checks/0":"5935288a7ad194b1","edit-repair/checks/2":"60bf8cae8ec7a158","chat/plain/0":"5414a5543efd59c0","chat/plain/2":"236daddb265694a5","chat/checks/0":"d27ffdd111e80662","chat/checks/2":"9e2b5d4755e20caa","chat-scoped/plain/0":"7287d1635b175a9c","chat-scoped/plain/2":"49477979ab351519","chat-scoped/checks/0":"c2353325ee1bcf4b","chat-scoped/checks/2":"3048325879ab3b52","chat-repair/plain/0":"669660cba67d8043","chat-repair/plain/2":"236daddb265694a5","chat-repair/checks/0":"9fe40d6b82a034f3","chat-repair/checks/2":"9e2b5d4755e20caa","select/0":"0f32aa55407b4ec2","select/2":"6c01ecf63d23912d"};
 
 describe("the three join lines", () => {
   it.each(cases)("%s / %s / %i: word for word, once, in the relation families only", (s, f, p) => {
@@ -84,7 +84,7 @@ describe("the three join lines", () => {
     expect(count(t, IDCOL)).toBe(FAM[f]!.rel ? 1 : 0);
     expect(t).not.toContain(OLDCOL);
   });
-  it("the four message families without relations are those of main (pinned hashes)", () => {
+  it("the plain and data-check messages are the pinned hashes (recorded for readable-names-model: new line after the assumptions line, chat text line shortened)", () => {
     for (const [k, v] of Object.entries(PIN)) {
       if (k.startsWith("select/")) continue;
       const [s, f, p] = k.split("/") as [string, string, string];
@@ -95,15 +95,15 @@ describe("the three join lines", () => {
 });
 
 describe("ids", () => {
-  const T: [string, number, number][] = [["promptVersions", 71, 69], ["joinPromptVersions", 83, 81], ["signalPromptVersions", 87, 85], ["signalJoinPromptVersions", 88, 86],
-    ["clarifyPromptVersions", 75, 73], ["clarifyJoinPromptVersions", 85, 83], ["clarifySignalPromptVersions", 89, 87], ["clarifySignalJoinPromptVersions", 90, 88]];
+  const T: [string, number, number][] = [["promptVersions", 91, 89], ["joinPromptVersions", 92, 90], ["signalPromptVersions", 93, 91], ["signalJoinPromptVersions", 94, 92],
+    ["clarifyPromptVersions", 95, 93], ["clarifyJoinPromptVersions", 96, 94], ["clarifySignalPromptVersions", 97, 95], ["clarifySignalJoinPromptVersions", 98, 96]];
   it.each(T)("%s", (n, g, c) => expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }));
   it("selectionPromptVersions", () => expect(M.selectionPromptVersions).toEqual({ select: 3 }));
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
   it.each(Object.keys(FAM))("%s: ids with 0, 1 and 2 earlier clarifications", (f) => {
     const i = FAM[f]!.i;
-    const allowed = [75, 85, 89, 90][i]!;
-    const none = [71, 83, 87, 88][i]!;
+    const allowed = [95, 96, 97, 98][i]!;
+    const none = [91, 92, 93, 94][i]!;
     for (const p of [0, 1]) {
       const b = kinds.map((k) => build(k, f, p));
       expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${allowed - (k.startsWith("chat") ? 2 : 0)}`));
@@ -130,16 +130,16 @@ describe("ids", () => {
 describe("lengths and bounds", () => {
   it("the measured lengths with a question allowed", () => {
     const f = Object.keys(FAM);
-    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9146, 10848, 10469, 12171]);
-    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12174, 13906, 13497, 15229]);
-    expect(sys("edit", "relations", 0).length).toBe(10846);
-    expect(sys("chat-scoped", "plain", 0).length).toBe(11977);
+    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9284, 10986, 10607, 12309]);
+    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12300, 14032, 13623, 15355]);
+    expect(sys("edit", "relations", 0).length).toBe(10984);
+    expect(sys("chat-scoped", "plain", 0).length).toBe(12103);
   });
-  it("bounds: generate relations 10 856, both 12 184, edit relations 10 854, chat relations 14 072", () => {
-    expect(sys("generate", "relations", 0).length).toBeLessThanOrEqual(10856);
-    expect(sys("generate", "both", 0).length).toBeLessThanOrEqual(12184);
-    expect(sys("edit", "relations", 0).length).toBeLessThanOrEqual(10854);
-    expect(sys("chat", "relations", 0).length).toBeLessThanOrEqual(14072);
+  it("bounds: generate relations 10 994, both 12 322, edit relations 10 992, chat relations 14 198", () => {
+    expect(sys("generate", "relations", 0).length).toBeLessThanOrEqual(10994);
+    expect(sys("generate", "both", 0).length).toBeLessThanOrEqual(12322);
+    expect(sys("edit", "relations", 0).length).toBeLessThanOrEqual(10992);
+    expect(sys("chat", "relations", 0).length).toBeLessThanOrEqual(14198);
   });
   it.each(SHAPES.flatMap((s) => ["relations", "both"].map((f) => [s, f] as const)))("%s / %s: the relation message is the plain one plus its rows, 1 shorter than the empty-group length", (s, f) => {
     // The relation family adds the six join lines and the nulls variant; their size is the same as the plain+join text built with and without the three edits.
