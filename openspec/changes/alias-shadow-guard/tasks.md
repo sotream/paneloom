@@ -8,15 +8,15 @@ Rules for every part:
 
 ## 1. The rule (implementer)
 
-- [ ] 1.1 `packages/catalog/src/issues.ts`: add `alias_shadows_column` to `issueCodes`, after `join_disabled`.
-- [ ] 1.2 `packages/catalog/src/validate.ts`, `schemaAware`, after the joins are resolved and only when `env.requireReason` is on: for each measure with a `field` and each dimension, take `of(ref).names` of the table the reference reads, lowercase the alias, the field and the names, and add `alias_shadows_column` at `/query/<measures|dimensions>/<k>/alias` with `received` the alias when the alias is not the field and is one of the names. Use the message of design 1, with the real table name.
-- [ ] 1.3 Unit tests in `packages/catalog/test` for each scenario of the requirement: the measured answer, a measure, honest and cross-table aliases, case-insensitive, a hidden column, no `requireReason`. Update the tests that pin the list of `issueCodes`, and list them in the pull request body.
-- [ ] 1.4 Docs: add the code where the issue codes are listed for readers (`docs/catalog.md`), and add a `CHANGELOG.md` line.
+- [x] 1.1 `packages/catalog/src/issues.ts`: add `alias_shadows_column` to `issueCodes`, after `join_disabled`.
+- [x] 1.2 `packages/catalog/src/validate.ts`, `schemaAware`, after the joins are resolved and only when `env.requireReason` is on: for each measure with a `field` and each dimension, take `of(ref).names` of the table the reference reads, lowercase the alias, the field and the names, and add `alias_shadows_column` at `/query/<measures|dimensions>/<k>/alias` with `received` the alias when the alias is not the field and is one of the names. Use the message of design 1, with the real table name.
+- [x] 1.3 Unit tests in `packages/catalog/test` for each scenario of the requirement: the measured answer, a measure, honest and cross-table aliases, case-insensitive, a hidden column, no `requireReason`. Update the tests that pin the list of `issueCodes`, and list them in the pull request body.
+- [x] 1.4 Docs: add the code where the issue codes are listed for readers (`docs/catalog.md`), and add a `CHANGELOG.md` line.
 
 ## 2. Model flow (implementer)
 
-- [ ] 2.1 A scripted test in `packages/model/test`: `generate` with the scripted answers of the "repair gets the message" scenario. Assert that attempt 1 is invalid with `alias_shadows_column`, the repair prompt holds the message, and the result is ok. No change to `flow.ts` is expected. If one is needed, stop and ask.
-- [ ] 2.2 Run `pnpm --filter @paneloom/catalog test`, `pnpm --filter @paneloom/model test` and `pnpm --filter @paneloom/evals test` (the scoped tier for catalog changes), plus `pnpm check`.
+- [x] 2.1 A scripted test in `packages/model/test`: `generate` with the scripted answers of the "repair gets the message" scenario. Assert that attempt 1 is invalid with `alias_shadows_column`, the repair prompt holds the message, and the result is ok. No change to `flow.ts` is expected. If one is needed, stop and ask.
+- [x] 2.2 Run `pnpm --filter @paneloom/catalog test`, `pnpm --filter @paneloom/model test` and `pnpm --filter @paneloom/evals test` (the scoped tier for catalog changes), plus `pnpm check`.
 
 ## 3. Black-box tests and replay (tester, from the spec only)
 
