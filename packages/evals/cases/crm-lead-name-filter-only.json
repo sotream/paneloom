@@ -16,7 +16,7 @@
     }
   ],
   "rule": {
-    "quote": "asks for nothing but a filter on a column with more than 50 distinct values",
+    "quote": "asks for nothing but such a filter (no measure and no other widget)",
     "names": [
       "leads.name"
     ]
