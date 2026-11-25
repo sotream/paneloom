@@ -139,7 +139,7 @@ export const LINES = {
   ],
   [
    "Q",
-   "- When the request asks for nothing but a filter on a column with more than 50 distinct values (no measure and no other widget), reply with one clarification that says the column has more than 50 values and offers asking for one value in a chat message, such as \"show only Dune\". When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values."
+   "- When the request asks for nothing but a filter on a column with more than 50 distinct values (no measure and no other widget), reply with one clarification that says the column has more than 50 values and offers asking for one value in a chat message, such as \"show only Dune\". When it also asks for a measure or a widget, build that with no question and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values."
   ],
   [
    "",
@@ -333,7 +333,7 @@ export const LINES = {
   ],
   [
    "Q",
-   "- Words: { \"outcome\": \"message\", \"text\": <string, at most 400 characters> }. Say plainly what you cannot do."
+   "- Words: { \"outcome\": \"message\", \"text\": <string, at most 400 characters> }, only in case (3). Say plainly what you cannot do."
   ],
   [
    "Q",
