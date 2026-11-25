@@ -21,8 +21,8 @@ describe("a line chart point with no time value", () => {
   it("is labelled (No month) on the axis and in the table view; the tooltip keeps the measure alias", async () => {
     const { container, rerender } = render(<LineChart widget={widget} result={result} />);
     expect([...container.querySelectorAll("text.pl-lc__tick")].map((t) => t.textContent).join(" ")).toContain("(No month)");
-    expect(within(container.querySelector(".pl-lc__sr") as HTMLElement).queryByText("leads")).toBeNull();
-    expect(within(container.querySelector("table.pl-lc__sr") as HTMLElement).getByText("leads")).toBeTruthy();
+    expect(within(container.querySelector(".pl-lc__sr") as HTMLElement).queryByText("Leads")).toBeNull();
+    expect(within(container.querySelector("table.pl-lc__sr") as HTMLElement).getByText("Leads")).toBeTruthy();
     rerender(<LineChart widget={widget} result={result} table />);
     const rows = screen.getAllByRole("row").map((r) => r.textContent);
     expect(rows.some((t) => t?.startsWith("(No month)"))).toBe(true);
