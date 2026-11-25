@@ -31,7 +31,8 @@ import { fakeSmtp, type FakeSmtp } from "./smtp-server.js";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 const dist = resolve(import.meta.dirname, "../../frontend/dist");
-const sb = (p: string) => pathToFileURL(resolve(import.meta.dirname, "../../storybook/node_modules", p)).href;
+const sb = (p: string) =>
+  pathToFileURL(resolve(import.meta.dirname, "../../storybook/node_modules", p)).href;
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 let pw: Any;
 let AxeBuilder: Any;
@@ -43,38 +44,70 @@ let hookPort = 0;
 let ready = false;
 const tok: Record<string, string> = {};
 const ids: Record<string, string> = {};
-const q = (sql: string, args: unknown[] = []) => withClient(async (c) => (await c.query(sql, args)).rows as Any[]);
+const q = (sql: string, args: unknown[] = []) =>
+  withClient(async (c) => (await c.query(sql, args)).rows as Any[]);
 
 const KPI = "leads-total";
 const REFUND = "refund-rate";
 const LINE = "leads-per-month";
 const base = (D.widgets as Any[]).map((w) => structuredClone(w));
 const shopDoc = () => {
-  const ws = base.map((w) => (w.id === KPI ? { ...w, props: { title: "Orders today", format: "number" } } : w.id === LINE ? { ...w, props: { ...w.props, title: "New leads per week" } } : w));
+  const ws = base.map((w) =>
+    w.id === KPI
+      ? { ...w, props: { title: "Orders today", format: "number" } }
+      : w.id === LINE
+        ? { ...w, props: { ...w.props, title: "New leads per week" } }
+        : w,
+  );
   const kpi = ws.find((w) => w.id === KPI)!;
-  ws.push({ ...structuredClone(kpi), id: REFUND, props: { title: "Refund rate", format: "percent" }, layout: { ...kpi.layout, row: 30 } });
+  ws.push({
+    ...structuredClone(kpi),
+    id: REFUND,
+    props: { title: "Refund rate", format: "percent" },
+    layout: { ...kpi.layout, row: 30 },
+  });
   return { ...D, title: "Shop sales", widgets: ws };
 };
 const api = async (method: string, path: string, body?: unknown, who = "admin") => {
-  const r = await s.api(method, `/api/v1${path}`, body, who === "static" ? {} : { token: tok[who] });
+  const r = await s.api(
+    method,
+    `/api/v1${path}`,
+    body,
+    who === "static" ? {} : { token: tok[who] },
+  );
   expect(r.status, `${method} ${path}: ${JSON.stringify(r.body).slice(0, 300)}`).toBeLessThan(300);
   return r.body;
 };
 const alert = async (name: string, widgetId: string, o: Any = {}, dashboardId = ids.shop!) =>
-  (await api("POST", "/alerts", { name, dashboardId, widgetId, condition: { operator: "lt", threshold: 100 }, schedule: { everyMinutes: 15 }, recipients: ["ops@example.test"], ...o })).id as string;
+  (
+    await api("POST", "/alerts", {
+      name,
+      dashboardId,
+      widgetId,
+      condition: { operator: "lt", threshold: 100 },
+      schedule: { everyMinutes: 15 },
+      recipients: ["ops@example.test"],
+      ...o,
+    })
+  ).id as string;
 
 // Seeded states are set with SQL, so no check may run behind them: a replica of the scheduler that reaches the store (the
 // flake: "Alerts: 2 triggered") would turn the due "ok" alerts, such as Refund ok (lt 100 is met), into triggered. Every job is
 // parked far out of the due window, here and before each test (a created, resumed or patched job gets a new slot).
 const parkJobs = () => q("UPDATE jobs SET next_run_at = now() + interval '30 days' WHERE enabled");
 beforeAll(async () => {
-  if (!existsSync(resolve(dist, "index.html"))) return console.warn("tester-alerts-screens-ui: skipped, packages/frontend/dist is not built");
+  if (!existsSync(resolve(dist, "index.html")))
+    return console.warn("tester-alerts-screens-ui: skipped, packages/frontend/dist is not built");
   try {
     pw = await import(sb("playwright-core/index.mjs"));
     AxeBuilder = (await import(sb("@axe-core/playwright/dist/index.mjs"))).default;
-    browser = await pw.chromium.launch(process.env.A11Y_BROWSER ? { executablePath: process.env.A11Y_BROWSER } : {});
+    browser = await pw.chromium.launch(
+      process.env.A11Y_BROWSER ? { executablePath: process.env.A11Y_BROWSER } : {},
+    );
   } catch (e) {
-    return console.warn(`tester-alerts-screens-ui: skipped, no browser (${String(e).split("\n")[0]})`);
+    return console.warn(
+      `tester-alerts-screens-ui: skipped, no browser (${String(e).split("\n")[0]})`,
+    );
   }
   await createFixtures();
   const cert = makeCert("localhost", "DNS:localhost");
@@ -88,39 +121,98 @@ beforeAll(async () => {
   hookPort = (hooks.address() as AddressInfo).port;
   smtp = await fakeSmtp({ mode: "none" });
   s = await startService({
-    STATIC_DIR: dist, SMTP_HOST: "localhost", SMTP_PORT: String(smtp.port), SMTP_TLS: "none", SMTP_FROM: "alerts@example.test", SMTP_ALLOWED_DOMAINS: "example.test",
-    WEBHOOK_ALLOWED_HOSTS: `localhost:${hookPort}`, WEBHOOK_ALLOWED_NETWORKS: "127.0.0.0/8,::1", NODE_EXTRA_CA_CERTS: caFile,
-    JOBS_MIN_PERIOD: "5", SCHEDULER_ENABLED: "false", RATE_LIMIT_JOB_ACTIONS: "0", SOURCE_QUERY_BUDGET: "100000",
+    STATIC_DIR: dist,
+    SMTP_HOST: "localhost",
+    SMTP_PORT: String(smtp.port),
+    SMTP_TLS: "none",
+    SMTP_FROM: "alerts@example.test",
+    SMTP_ALLOWED_DOMAINS: "example.test",
+    WEBHOOK_ALLOWED_HOSTS: `localhost:${hookPort}`,
+    WEBHOOK_ALLOWED_NETWORKS: "127.0.0.0/8,::1",
+    NODE_EXTRA_CA_CERTS: caFile,
+    JOBS_MIN_PERIOD: "5",
+    SCHEDULER_ENABLED: "false",
+    RATE_LIMIT_JOB_ACTIONS: "0",
+    SOURCE_QUERY_BUDGET: "100000",
   });
-  const src = await s.api("POST", "/api/v1/sources", { name: "CRM", key: "crm", type: "postgres", url: SRC_URL, schema: "crm" });
+  const src = await s.api("POST", "/api/v1/sources", {
+    name: "CRM",
+    key: "crm",
+    type: "postgres",
+    url: SRC_URL,
+    schema: "crm",
+  });
   expect(src.status).toBe(201);
-  for (const [name, role] of [["viewer", "viewer"], ["E", "editor"], ["G", "editor"], ["admin", "admin"]] as const) {
+  for (const [name, role] of [
+    ["viewer", "viewer"],
+    ["E", "editor"],
+    ["G", "editor"],
+    ["admin", "admin"],
+  ] as const) {
     const t = await s.api("POST", "/api/v1/tokens", { name: `pt-${name}`, role, expiresInDays: 1 });
     expect(t.status).toBe(201);
     tok[name] = t.body.token;
     ids[`tok-${name}`] = t.body.id;
   }
   ids.shop = (await api("POST", "/dashboards", { sourceId: src.body.id, dashboard: shopDoc() })).id;
-  ids.hidden = (await api("POST", "/dashboards", { sourceId: src.body.id, dashboard: { ...shopDoc(), title: "pt restricted" } })).id;
+  ids.hidden = (
+    await api("POST", "/dashboards", {
+      sourceId: src.body.id,
+      dashboard: { ...shopDoc(), title: "pt restricted" },
+    })
+  ).id;
   await q("UPDATE dashboards SET access = 'restricted' WHERE id = $1", [ids.hidden]);
-  await q("INSERT INTO dashboard_grants (dashboard_id, principal_kind, principal_id, level) VALUES ($1, 'token', $2, 'edit')", [ids.hidden, ids["tok-G"]]);
+  await q(
+    "INSERT INTO dashboard_grants (dashboard_id, principal_kind, principal_id, level) VALUES ($1, 'token', $2, 'edit')",
+    [ids.hidden, ids["tok-G"]],
+  );
   // the mockup's four states, and a second (ok) alert on Refund rate for the worst-state rule
-  ids.triggered = await alert("Refund rate high", REFUND, { condition: { operator: "gt", threshold: 0.03 }, webhookIds: [] });
+  ids.triggered = await alert("Refund rate high", REFUND, {
+    condition: { operator: "gt", threshold: 0.03 },
+    webhookIds: [],
+  });
   ids.refundOk = await alert("Refund ok", REFUND);
-  ids.error = await alert("Revenue dropped", KPI, { condition: { operator: "lt", threshold: 5000 } });
+  ids.error = await alert("Revenue dropped", KPI, {
+    condition: { operator: "lt", threshold: 5000 },
+  });
   ids.ok = await alert("Orders below 100", KPI);
-  ids.paused = await alert("Signups slow", LINE, { point: "previous", measure: "lead_count", condition: { operator: "lt", threshold: 20 } });
+  ids.paused = await alert("Signups slow", LINE, {
+    point: "previous",
+    measure: "lead_count",
+    condition: { operator: "lt", threshold: 20 },
+  });
   ids.hiddenAlert = await alert("Hidden alert", KPI, {}, ids.hidden);
-  await q("UPDATE jobs SET state = 'triggered', state_since = now(), last_value = 0.042, last_checked_at = now() WHERE id = $1", [ids.triggered]);
-  await q("UPDATE jobs SET state = 'error', state_since = now(), failures = 3, last_error_class = 'source_unreachable', last_checked_at = now() WHERE id = $1", [ids.error]);
-  await q("UPDATE jobs SET last_value = 1240, last_checked_at = now() - interval '4 minutes' WHERE id = $1", [ids.ok]);
+  await q(
+    "UPDATE jobs SET state = 'triggered', state_since = now(), last_value = 0.042, last_checked_at = now() WHERE id = $1",
+    [ids.triggered],
+  );
+  await q(
+    "UPDATE jobs SET state = 'error', state_since = now(), failures = 3, last_error_class = 'source_unreachable', last_checked_at = now() WHERE id = $1",
+    [ids.error],
+  );
+  await q(
+    "UPDATE jobs SET last_value = 1240, last_checked_at = now() - interval '4 minutes' WHERE id = $1",
+    [ids.ok],
+  );
   await api("PATCH", `/alerts/${ids.paused}`, { enabled: false });
   // pauses the scheduler would write: the reasons are set with SQL (the API has no route for them)
   ids.lost = await alert("pt lost access", KPI);
   ids.badSchedule = await alert("pt bad schedule", KPI);
-  await q("UPDATE jobs SET enabled = false, disabled_reason = 'access_lost' WHERE id = $1", [ids.lost]);
-  await q("UPDATE jobs SET enabled = false, disabled_reason = 'invalid_schedule' WHERE id = $1", [ids.badSchedule]);
-  ids.report = (await api("POST", "/reports", { name: "Monday KPIs", dashboardId: ids.shop, schedule: { frequency: "weekly", weekdays: [1], time: "08:30" }, timezone: "UTC", recipients: ["ops@example.test"] })).id;
+  await q("UPDATE jobs SET enabled = false, disabled_reason = 'access_lost' WHERE id = $1", [
+    ids.lost,
+  ]);
+  await q("UPDATE jobs SET enabled = false, disabled_reason = 'invalid_schedule' WHERE id = $1", [
+    ids.badSchedule,
+  ]);
+  ids.report = (
+    await api("POST", "/reports", {
+      name: "Monday KPIs",
+      dashboardId: ids.shop,
+      schedule: { frequency: "weekly", weekdays: [1], time: "08:30" },
+      timezone: "UTC",
+      recipients: ["ops@example.test"],
+    })
+  ).id;
   await parkJobs();
   ready = true;
 }, 180_000);
@@ -133,22 +225,44 @@ afterAll(async () => {
 
 type Req = { method: string; url: string; body: string | null };
 async function open(path: string, who: string, opts: { width?: number; dark?: boolean } = {}) {
-  const context = await browser.newContext({ viewport: { width: opts.width ?? 1280, height: 900 }, colorScheme: opts.dark ? "dark" : "light", reducedMotion: "reduce" });
+  const context = await browser.newContext({
+    viewport: { width: opts.width ?? 1280, height: 900 },
+    colorScheme: opts.dark ? "dark" : "light",
+    reducedMotion: "reduce",
+  });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), who === "static" ? TOKEN : tok[who]);
+  await page.addInitScript(
+    (t: string) => sessionStorage.setItem("paneloom.token", t),
+    who === "static" ? TOKEN : tok[who],
+  );
   const reqs: Req[] = [];
   page.on("request", (r: Any) => {
-    if (r.url().includes("/api/v1/")) reqs.push({ method: r.method(), url: r.url(), body: r.postData() });
+    if (r.url().includes("/api/v1/"))
+      reqs.push({ method: r.method(), url: r.url(), body: r.postData() });
   });
   await page.goto(`http://127.0.0.1:${s.port}/#${path}`);
   return { page, context, reqs };
 }
 const settle = (page: Any) => page.waitForLoadState("networkidle").catch(() => undefined);
-const text = async (loc: Any) => ((await loc.evaluate((e: HTMLElement) => e.innerText)) ?? "").replace(/\s+/g, " ").trim();
-const jobCalls = (reqs: Req[]) => reqs.filter((r) => /\/api\/v1\/(alerts|reports|webhooks)/.test(r.url));
-const runOrTest = (reqs: Req[]) => reqs.filter((r) => r.method === "POST" && /\/api\/v1\/(alerts|reports)\/[^/]+\/(run|test)$/.test(new URL(r.url).pathname));
-const posted = (reqs: Req[], path: RegExp) => reqs.filter((r) => r.method === "POST" && path.test(new URL(r.url).pathname)).map((r) => JSON.parse(r.body ?? "null"));
-async function openDash(who: string, opts: { width?: number; dark?: boolean } = {}, dash = ids.shop!) {
+const text = async (loc: Any) =>
+  ((await loc.evaluate((e: HTMLElement) => e.innerText)) ?? "").replace(/\s+/g, " ").trim();
+const jobCalls = (reqs: Req[]) =>
+  reqs.filter((r) => /\/api\/v1\/(alerts|reports|webhooks)/.test(r.url));
+const runOrTest = (reqs: Req[]) =>
+  reqs.filter(
+    (r) =>
+      r.method === "POST" &&
+      /\/api\/v1\/(alerts|reports)\/[^/]+\/(run|test)$/.test(new URL(r.url).pathname),
+  );
+const posted = (reqs: Req[], path: RegExp) =>
+  reqs
+    .filter((r) => r.method === "POST" && path.test(new URL(r.url).pathname))
+    .map((r) => JSON.parse(r.body ?? "null"));
+async function openDash(
+  who: string,
+  opts: { width?: number; dark?: boolean } = {},
+  dash = ids.shop!,
+) {
   const o = await open(`/dashboards/${dash}`, who, opts);
   await o.page.getByRole("heading", { level: 1 }).waitFor();
   await settle(o.page);
@@ -157,11 +271,23 @@ async function openDash(who: string, opts: { width?: number; dark?: boolean } = 
 const panel = (page: Any) => page.getByRole("tabpanel", { name: "Alerts" });
 async function axe(page: Any, label: string, include?: string) {
   // an entering dialog or panel is mid-fade for a moment, and axe would measure the blended colours
-  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
+  await page.evaluate(() =>
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+        .map((a) => a.finished.catch(() => undefined)),
+    ),
+  );
   let b = new AxeBuilder({ page }).withTags(TAGS);
   if (include) b = b.include(include);
   const r = await b.analyze();
-  expect(r.violations.map((v: Any) => `${v.id}: ${v.nodes.map((x: Any) => x.target.join(" ")).join(", ")}`), label).toEqual([]);
+  expect(
+    r.violations.map(
+      (v: Any) => `${v.id}: ${v.nodes.map((x: Any) => x.target.join(" ")).join(", ")}`,
+    ),
+    label,
+  ).toEqual([]);
 }
 
 describe("alerts-ui screens", () => {
@@ -175,15 +301,26 @@ describe("alerts-ui screens", () => {
       const { page, context, reqs } = await openDash("viewer");
       expect(await page.getByRole("button", { name: /^Alerts:/ }).count(), "no bell").toBe(0);
       await page.getByRole("button", { name: "Show query for Orders today" }).click();
-      const tabs = await page.getByRole("tablist", { name: /inspector/ }).getByRole("tab").allTextContents();
+      const tabs = await page
+        .getByRole("tablist", { name: /inspector/ })
+        .getByRole("tab")
+        .allTextContents();
       expect(tabs.map((t: string) => t.trim())).not.toContain("Alerts");
-      expect(await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Alerts" }).count()).toBe(0);
+      expect(
+        await page
+          .getByRole("navigation", { name: "Main" })
+          .getByRole("link", { name: "Alerts" })
+          .count(),
+      ).toBe(0);
       for (const p of ["/alerts", "/alerts/reports", "/settings/webhooks"]) {
         await page.goto(`http://127.0.0.1:${s.port}/#${p}`);
         await page.getByText("Page not found").first().waitFor({ timeout: 10_000 });
       }
       await settle(page);
-      expect(jobCalls(reqs).map((r) => `${r.method} ${r.url}`), "no job call").toEqual([]);
+      expect(
+        jobCalls(reqs).map((r) => `${r.method} ${r.url}`),
+        "no job call",
+      ).toEqual([]);
       await context.close();
     });
 
@@ -194,20 +331,34 @@ describe("alerts-ui screens", () => {
       // nav-count-badge: the Alerts name may be "Alerts, <n> need(s) attention" (the badge digit is aria-hidden), so match the accessible name, in bar order
       const links = nav.getByRole("link");
       expect(await links.count()).toBe(3);
-      expect((await links.allTextContents()).map((t: string) => /^(Dashboards|Sources|Alerts)/.exec(t.trim())?.[1])).toEqual(["Dashboards", "Sources", "Alerts"]);
-      expect(await nav.getByRole("link", { name: /^Alerts(, (1 needs|\d+ need) attention)?$/ }).count()).toBe(1);
+      expect(
+        (await links.allTextContents()).map(
+          (t: string) => /^(Dashboards|Sources|Alerts)/.exec(t.trim())?.[1],
+        ),
+      ).toEqual(["Dashboards", "Sources", "Alerts"]);
+      expect(
+        await nav.getByRole("link", { name: /^Alerts(, (1 needs|\d+ need) attention)?$/ }).count(),
+      ).toBe(1);
       expect(await nav.getByRole("link", { name: "Dashboards", exact: true }).count()).toBe(1);
       expect(await nav.getByRole("link", { name: "Sources", exact: true }).count()).toBe(1);
-      expect(await nav.getByRole("link", { name: /^Alerts/ }).getAttribute("aria-current")).toBe("page");
+      expect(await nav.getByRole("link", { name: /^Alerts/ }).getAttribute("aria-current")).toBe(
+        "page",
+      );
       expect(await page.getByRole("heading", { level: 1 }).textContent()).toBe("Alerts");
       await page.getByRole("tab", { name: "Alerts" }).click();
       await page.waitForURL(/#\/alerts$/);
-      expect(await nav.getByRole("link", { name: /^Alerts/ }).getAttribute("aria-current"), "current on #/alerts too").toBe("page");
+      expect(
+        await nav.getByRole("link", { name: /^Alerts/ }).getAttribute("aria-current"),
+        "current on #/alerts too",
+      ).toBe("page");
       await context.close();
     });
 
     it("jobs on a dashboard hidden from the editor are not listed; an editor with an edit grant sees them", async () => {
-      for (const [who, n] of [["E", 0], ["G", 1]] as const) {
+      for (const [who, n] of [
+        ["E", 0],
+        ["G", 1],
+      ] as const) {
         const { page, context } = await open("/alerts", who);
         await page.getByRole("table", { name: "Alerts" }).waitFor();
         await settle(page);
@@ -220,10 +371,27 @@ describe("alerts-ui screens", () => {
   describe("The AlertBell and the inspector's Alerts tab", () => {
     it("Worst state: the bells say triggered, can't be checked and all OK; none on the bar chart or the table", async () => {
       const { page, context } = await openDash("E");
-      const bell = (w: string) => page.getByRole("region", { name: w }).getByRole("button", { name: /^Alerts:/ });
-      expect(await bell("Refund rate").getAttribute("aria-label").then((x: string | null) => x ?? bell("Refund rate").textContent())).toBe("Alerts: 1 triggered");
-      expect(await page.getByRole("region", { name: "Orders today" }).getByRole("button", { name: "Alerts: 1 can't be checked" }).count(), "error over ok").toBe(1);
-      expect(await page.getByRole("region", { name: "New leads per week" }).getByRole("button", { name: "Alerts: all OK" }).count(), "only a paused alert: ok").toBe(1);
+      const bell = (w: string) =>
+        page.getByRole("region", { name: w }).getByRole("button", { name: /^Alerts:/ });
+      expect(
+        await bell("Refund rate")
+          .getAttribute("aria-label")
+          .then((x: string | null) => x ?? bell("Refund rate").textContent()),
+      ).toBe("Alerts: 1 triggered");
+      expect(
+        await page
+          .getByRole("region", { name: "Orders today" })
+          .getByRole("button", { name: "Alerts: 1 can't be checked" })
+          .count(),
+        "error over ok",
+      ).toBe(1);
+      expect(
+        await page
+          .getByRole("region", { name: "New leads per week" })
+          .getByRole("button", { name: "Alerts: all OK" })
+          .count(),
+        "only a paused alert: ok",
+      ).toBe(1);
       for (const w of ["Leads by stage", "Recent leads"]) expect(await bell(w).count(), w).toBe(0);
       await context.close();
     });
@@ -237,7 +405,10 @@ describe("alerts-ui screens", () => {
       await page.keyboard.press("Escape");
       await page.getByRole("complementary", { name: "Refund rate" }).waitFor({ state: "detached" });
       expect(await bell.getAttribute("aria-pressed")).toBe("false");
-      expect(await bell.evaluate((b: Element) => b === document.activeElement), "the bell has focus").toBe(true);
+      expect(
+        await bell.evaluate((b: Element) => b === document.activeElement),
+        "the bell has focus",
+      ).toBe(true);
       await context.close();
     });
 
@@ -245,16 +416,24 @@ describe("alerts-ui screens", () => {
       const { page, context } = await openDash("E");
       await page.getByRole("button", { name: "Show query for Refund rate" }).click();
       const tabs = page.getByRole("tablist", { name: /Refund rate/ }).getByRole("tab");
-      expect((await tabs.allTextContents()).map((t: string) => t.trim())).toEqual(["Query", "Edit", "Alerts"]);
+      expect((await tabs.allTextContents()).map((t: string) => t.trim())).toEqual([
+        "Query",
+        "Edit",
+        "Alerts",
+      ]);
       await page.getByRole("tab", { name: "Edit" }).click();
       await page.getByRole("tab", { name: "Edit" }).focus();
       await page.keyboard.press("ArrowRight");
       await page.getByRole("tab", { name: "Alerts", selected: true }).waitFor();
       await panel(page).getByRole("listitem").first().waitFor();
-      const items = (await panel(page).getByRole("listitem").getByRole("button").allTextContents()).filter((t: string) => t.trim() !== "" && !/^Actions/.test(t.trim()));
+      const items = (
+        await panel(page).getByRole("listitem").getByRole("button").allTextContents()
+      ).filter((t: string) => t.trim() !== "" && !/^Actions/.test(t.trim()));
       expect(items.map((t: string) => t.trim().split(" ")[0])).toEqual(["Triggered", "OK"]);
       expect(items[0]).toContain("Refund rate high");
-      expect(await text(panel(page))).toContain("Checked on the server every few minutes, without dashboard filters.");
+      expect(await text(panel(page))).toContain(
+        "Checked on the server every few minutes, without dashboard filters.",
+      );
       await context.close();
     });
 
@@ -262,12 +441,26 @@ describe("alerts-ui screens", () => {
       const { page, context } = await openDash("E");
       await page.getByRole("button", { name: "Alerts: 1 triggered" }).click();
       await page.getByRole("tab", { name: "Alerts", selected: true }).waitFor();
-      await page.getByRole("region", { name: "Orders today" }).getByRole("heading", { name: "Orders today" }).click();
+      await page
+        .getByRole("region", { name: "Orders today" })
+        .getByRole("heading", { name: "Orders today" })
+        .click();
       await page.getByRole("complementary", { name: "Orders today" }).waitFor();
-      expect(await page.getByRole("tab", { name: "Alerts", selected: true }).count(), "a KPI keeps the Alerts tab").toBe(1);
-      await page.getByRole("region", { name: "Leads by stage" }).getByRole("heading", { name: "Leads by stage" }).click();
+      expect(
+        await page.getByRole("tab", { name: "Alerts", selected: true }).count(),
+        "a KPI keeps the Alerts tab",
+      ).toBe(1);
+      await page
+        .getByRole("region", { name: "Leads by stage" })
+        .getByRole("heading", { name: "Leads by stage" })
+        .click();
       await page.getByRole("complementary", { name: "Leads by stage" }).waitFor();
-      const tabs = (await page.getByRole("tablist", { name: /Leads by stage/ }).getByRole("tab").allTextContents()).map((t: string) => t.trim());
+      const tabs = (
+        await page
+          .getByRole("tablist", { name: /Leads by stage/ })
+          .getByRole("tab")
+          .allTextContents()
+      ).map((t: string) => t.trim());
       expect(tabs).not.toContain("Alerts");
       expect(await page.getByRole("tab", { name: "Query", selected: true }).count()).toBe(1);
       await context.close();
@@ -284,22 +477,43 @@ describe("alerts-ui screens", () => {
       expect(runOrTest(reqs), "opening a form runs nothing").toEqual([]);
       expect(await form.getByRole("button", { name: "Run now" }).count()).toBe(0);
       expect(await form.getByRole("button", { name: "Send test" }).count()).toBe(0);
-      expect(await form.getByText("Webhooks", { exact: true }).count(), "no destination: no Webhooks section").toBe(0);
-      expect(await text(form)).toContain("on the card. The server reads the widget without dashboard filters, so its number can differ.");
+      expect(
+        await form.getByText("Webhooks", { exact: true }).count(),
+        "no destination: no Webhooks section",
+      ).toBe(0);
+      expect(await text(form)).toContain(
+        "on the card. The server reads the widget without dashboard filters, so its number can differ.",
+      );
       await form.getByRole("textbox", { name: "Name" }).fill("pt orders under 100");
       await form.getByRole("combobox", { name: "Operator" }).selectOption({ label: "is below" });
       await form.getByRole("textbox", { name: "Threshold" }).fill("100");
-      expect(await form.getByRole("combobox", { name: "Check every" }).evaluate((e: HTMLSelectElement) => e.selectedOptions[0]?.textContent)).toBe("15 minutes");
+      expect(
+        await form
+          .getByRole("combobox", { name: "Check every" })
+          .evaluate((e: HTMLSelectElement) => e.selectedOptions[0]?.textContent),
+      ).toBe("15 minutes");
       await form.getByRole("textbox", { name: "Email" }).fill("ops@example.test");
       await page.keyboard.press("Enter");
-      expect((await form.getByRole("button").allTextContents()).map((t: string) => t.trim()).slice(-2)).toEqual(["Cancel", "Create alert"]);
+      expect(
+        (await form.getByRole("button").allTextContents()).map((t: string) => t.trim()).slice(-2),
+      ).toEqual(["Cancel", "Create alert"]);
       await form.getByRole("button", { name: "Create alert" }).click();
       await form.getByRole("button", { name: /^OK pt orders under 100/ }).waitFor();
       const body = posted(reqs, /\/api\/v1\/alerts$/)[0];
-      expect(body).toMatchObject({ dashboardId: ids.shop, widgetId: KPI, condition: { operator: "lt", threshold: 100 }, schedule: { everyMinutes: 15 }, recipients: ["ops@example.test"] });
+      expect(body).toMatchObject({
+        dashboardId: ids.shop,
+        widgetId: KPI,
+        condition: { operator: "lt", threshold: 100 },
+        schedule: { everyMinutes: 15 },
+        recipients: ["ops@example.test"],
+      });
       expect(body).not.toHaveProperty("measure");
       expect(body).not.toHaveProperty("point");
-      expect((await text(form.getByRole("button", { name: /^OK pt orders under 100/ }))).startsWith("OK")).toBe(true);
+      expect(
+        (await text(form.getByRole("button", { name: /^OK pt orders under 100/ }))).startsWith(
+          "OK",
+        ),
+      ).toBe(true);
       expect(runOrTest(reqs)).toEqual([]);
       await context.close();
     });
@@ -308,10 +522,23 @@ describe("alerts-ui screens", () => {
       const { page, context } = await openDash("E");
       await page.getByRole("button", { name: "Alerts: 1 can't be checked" }).click();
       await panel(page).getByRole("button", { name: "New alert" }).click();
-      const opts = await panel(page).getByRole("combobox", { name: "Check every" }).locator("option").allTextContents();
+      const opts = await panel(page)
+        .getByRole("combobox", { name: "Check every" })
+        .locator("option")
+        .allTextContents();
       expect(opts).toEqual(["5 minutes", "15 minutes", "30 minutes", "1 hour", "6 hours", "1 day"]);
-      const ops = await panel(page).getByRole("combobox", { name: "Operator" }).locator("option").allTextContents();
-      expect(ops).toEqual(["is above", "is at or above", "is below", "is at or below", "equals", "doesn't equal"]);
+      const ops = await panel(page)
+        .getByRole("combobox", { name: "Operator" })
+        .locator("option")
+        .allTextContents();
+      expect(ops).toEqual([
+        "is above",
+        "is at or above",
+        "is below",
+        "is at or below",
+        "equals",
+        "doesn't equal",
+      ]);
       await context.close();
     });
 
@@ -320,14 +547,19 @@ describe("alerts-ui screens", () => {
       await page.getByRole("button", { name: "Alerts: 1 triggered" }).click();
       await panel(page).getByRole("button", { name: "New alert" }).click();
       await panel(page).getByRole("textbox", { name: "Name" }).fill("pt refund above 3");
-      await panel(page).getByRole("combobox", { name: "Operator" }).selectOption({ label: "is above" });
+      await panel(page)
+        .getByRole("combobox", { name: "Operator" })
+        .selectOption({ label: "is above" });
       await panel(page).getByRole("textbox", { name: "Threshold" }).fill("3");
       await panel(page).getByRole("textbox", { name: "Email" }).fill("ops@example.test");
       await page.keyboard.press("Enter");
       await panel(page).getByRole("button", { name: "Create alert" }).click();
       const item = panel(page).getByRole("button", { name: /^OK pt refund above 3/ });
       await item.waitFor();
-      expect(posted(reqs, /\/api\/v1\/alerts$/)[0].condition).toEqual({ operator: "gt", threshold: 0.03 });
+      expect(posted(reqs, /\/api\/v1\/alerts$/)[0].condition).toEqual({
+        operator: "gt",
+        threshold: 0.03,
+      });
       expect(await text(item)).toContain("Above 3% ·");
       await context.close();
     });
@@ -338,7 +570,9 @@ describe("alerts-ui screens", () => {
       await panel(page).getByRole("button", { name: "New alert" }).click();
       const form = panel(page);
       await form.getByRole("radio", { name: "Previous point" }).check();
-      expect(await text(form)).toContain("The last point can still be filling up. The previous point is the last complete one.");
+      expect(await text(form)).toContain(
+        "The last point can still be filling up. The previous point is the last complete one.",
+      );
       expect(await text(form)).toMatch(/When .+ \(previous point\)/);
       await form.getByRole("combobox", { name: "Operator" }).selectOption({ label: "is above" });
       await form.getByRole("textbox", { name: "Threshold" }).fill("24");
@@ -350,8 +584,16 @@ describe("alerts-ui screens", () => {
       await form.getByRole("button", { name: "Create alert" }).click();
       await form.getByRole("button", { name: /^OK pt leads above 24/ }).waitFor();
       const body = posted(reqs, /\/api\/v1\/alerts$/)[0];
-      expect(body).toMatchObject({ widgetId: LINE, point: "previous", measure: "lead_count", condition: { operator: "gt", threshold: 24 } });
-      expect(await chart.getByText("Alert: above 24").count(), "the threshold goes when the form closes").toBe(0);
+      expect(body).toMatchObject({
+        widgetId: LINE,
+        point: "previous",
+        measure: "lead_count",
+        condition: { operator: "gt", threshold: 24 },
+      });
+      expect(
+        await chart.getByText("Alert: above 24").count(),
+        "the threshold goes when the form closes",
+      ).toBe(0);
       await context.close();
     });
 
@@ -359,7 +601,15 @@ describe("alerts-ui screens", () => {
       const { page, context } = await openDash("E");
       await page.route("**/api/v1/alerts", (route: Any) =>
         route.request().method() === "POST"
-          ? route.fulfill({ status: 400, contentType: "application/json", body: JSON.stringify({ error: "invalid_request", message: "The request is not valid.", issues: [{ path: "/renotifyMinutes", message: "PT remind is wrong." }] }) })
+          ? route.fulfill({
+              status: 400,
+              contentType: "application/json",
+              body: JSON.stringify({
+                error: "invalid_request",
+                message: "The request is not valid.",
+                issues: [{ path: "/renotifyMinutes", message: "PT remind is wrong." }],
+              }),
+            })
           : route.continue(),
       );
       await page.getByRole("button", { name: "Alerts: 1 can't be checked" }).click();
@@ -370,13 +620,29 @@ describe("alerts-ui screens", () => {
       await page.keyboard.press("Enter");
       await form.getByRole("button", { name: "Create alert" }).click();
       const remind = form.getByRole("combobox", { name: "Remind while triggered" });
-      await page.waitForFunction(() => document.querySelector('[role="tabpanel"] select[aria-invalid="true"]') !== null, undefined, { timeout: 10_000 });
-      expect(await form.getByRole("button", { name: /^Advanced/ }).getAttribute("aria-expanded")).toBe("true");
+      await page.waitForFunction(
+        () => document.querySelector('[role="tabpanel"] select[aria-invalid="true"]') !== null,
+        undefined,
+        { timeout: 10_000 },
+      );
+      expect(
+        await form.getByRole("button", { name: /^Advanced/ }).getAttribute("aria-expanded"),
+      ).toBe("true");
       expect(await remind.getAttribute("aria-invalid")).toBe("true");
       // the field shows a message of its own for the path (the server's message text is not required to be shown)
-      const said = await remind.evaluate((el: Element) => (el.getAttribute("aria-describedby") ?? "").split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? "").join(" ").trim());
+      const said = await remind.evaluate((el: Element) =>
+        (el.getAttribute("aria-describedby") ?? "")
+          .split(/\s+/)
+          .map((id) => document.getElementById(id)?.textContent ?? "")
+          .join(" ")
+          .trim(),
+      );
       expect(said.length, "the message is tied to Remind while triggered").toBeGreaterThan(0);
-      for (const other of ["Trigger after", "Quiet time after a notice"]) expect(await form.getByRole("combobox", { name: other }).getAttribute("aria-invalid"), other).not.toBe("true");
+      for (const other of ["Trigger after", "Quiet time after a notice"])
+        expect(
+          await form.getByRole("combobox", { name: other }).getAttribute("aria-invalid"),
+          other,
+        ).not.toBe("true");
       await context.close();
     });
 
@@ -389,11 +655,25 @@ describe("alerts-ui screens", () => {
       expect(await adv.textContent()).toContain("1 check · quiet for 1 h · no data is an error");
       await adv.click();
       const quiet = panel(page).getByRole("combobox", { name: "Quiet time after a notice" });
-      expect(await quiet.locator("option").allTextContents()).toEqual(["Off", "15 minutes", "1 hour", "6 hours", "1 day", "1 week"]);
+      expect(await quiet.locator("option").allTextContents()).toEqual([
+        "Off",
+        "15 minutes",
+        "1 hour",
+        "6 hours",
+        "1 day",
+        "1 week",
+      ]);
       await quiet.selectOption({ label: "1 day" });
       const remind = panel(page).getByRole("combobox", { name: "Remind while triggered" });
-      const state = await remind.locator("option").evaluateAll((os: HTMLOptionElement[]) => os.map((o) => `${o.textContent}:${o.disabled}`));
-      expect(state).toEqual(["Off:false", "Every hour:true", "Every 6 hours:true", "Every day:false"]);
+      const state = await remind
+        .locator("option")
+        .evaluateAll((os: HTMLOptionElement[]) => os.map((o) => `${o.textContent}:${o.disabled}`));
+      expect(state).toEqual([
+        "Off:false",
+        "Every hour:true",
+        "Every 6 hours:true",
+        "Every day:false",
+      ]);
       await context.close();
     });
 
@@ -408,7 +688,9 @@ describe("alerts-ui screens", () => {
       await page.reload();
       await page.getByRole("button", { name: "Alerts: 1 can't be checked" }).click();
       await panel(page).getByRole("button", { name: "New alert" }).click();
-      await panel(page).getByText("Email isn't set up on this server. An admin can turn it on.").waitFor();
+      await panel(page)
+        .getByText("Email isn't set up on this server. An admin can turn it on.")
+        .waitFor();
       expect(await panel(page).getByRole("textbox", { name: "Email" }).count()).toBe(0);
       await context.close();
     });
@@ -417,21 +699,38 @@ describe("alerts-ui screens", () => {
       const { page, context, reqs } = await openDash("E");
       let n = 0;
       await page.route("**/api/v1/alerts/*/run", (route: Any) =>
-        ++n === 1 ? route.continue() : route.fulfill({ status: 429, headers: { "retry-after": "30", "content-type": "application/json" }, body: JSON.stringify({ error: "rate_limited" }) }),
+        ++n === 1
+          ? route.continue()
+          : route.fulfill({
+              status: 429,
+              headers: { "retry-after": "30", "content-type": "application/json" },
+              body: JSON.stringify({ error: "rate_limited" }),
+            }),
       );
       await page.getByRole("button", { name: "Alerts: 1 can't be checked" }).click();
-      await panel(page).getByRole("button", { name: /Orders below 100/ }).first().click();
+      await panel(page)
+        .getByRole("button", { name: /Orders below 100/ })
+        .first()
+        .click();
       const form = panel(page);
       await form.getByRole("button", { name: "Run now" }).waitFor();
       expect(runOrTest(reqs), "opening an existing alert runs nothing").toEqual([]);
-      expect(await text(form)).toContain("Changing the value, point or condition resets the state to OK.");
+      expect(await text(form)).toContain(
+        "Changing the value, point or condition resets the state to OK.",
+      );
       const name0 = await form.getByRole("textbox", { name: "Name" }).inputValue();
       await form.getByRole("textbox", { name: "Threshold" }).fill("123");
       await form.getByRole("button", { name: "Run now" }).click();
       // the saved alert is "is below 100" and the card reads 30: met, a warning
-      await form.getByText("Orders today is 30. The condition is met. Nothing was sent: this was a dry run.").waitFor();
+      await form
+        .getByText(
+          "Orders today is 30. The condition is met. Nothing was sent: this was a dry run.",
+        )
+        .waitFor();
       await form.getByRole("button", { name: "Run now" }).click();
-      await form.getByText("Too many actions in a minute. Try again in 30 seconds.").waitFor({ timeout: 5_000 });
+      await form
+        .getByText("Too many actions in a minute. Try again in 30 seconds.")
+        .waitFor({ timeout: 5_000 });
       expect(await form.getByRole("textbox", { name: "Name" }).inputValue()).toBe(name0);
       expect(await form.getByRole("textbox", { name: "Threshold" }).inputValue()).toBe("123");
       expect(runOrTest(reqs).length).toBe(2);
@@ -440,27 +739,52 @@ describe("alerts-ui screens", () => {
 
     it("A short wait: a 429 with retry-after 4 reads Try again in a moment.", async () => {
       const { page, context } = await openDash("E");
-      await page.route("**/api/v1/alerts/*/run", (route: Any) => route.fulfill({ status: 429, headers: { "retry-after": "4", "content-type": "application/json" }, body: JSON.stringify({ error: "rate_limited" }) }));
+      await page.route("**/api/v1/alerts/*/run", (route: Any) =>
+        route.fulfill({
+          status: 429,
+          headers: { "retry-after": "4", "content-type": "application/json" },
+          body: JSON.stringify({ error: "rate_limited" }),
+        }),
+      );
       await page.getByRole("button", { name: "Alerts: 1 can't be checked" }).click();
-      await panel(page).getByRole("button", { name: /^OK Orders below 100/ }).click();
+      await panel(page)
+        .getByRole("button", { name: /^OK Orders below 100/ })
+        .click();
       await panel(page).getByRole("button", { name: "Run now" }).click();
-      await panel(page).getByText("Too many actions in a minute. Try again in a moment.").waitFor({ timeout: 5_000 });
+      await panel(page)
+        .getByText("Too many actions in a minute. Try again in a moment.")
+        .waitFor({ timeout: 5_000 });
       await context.close();
     });
 
     it("Why it is paused: the form's Notice warning by role for access_lost; a failing alert's Notice error for its class", async () => {
       const E = await open(`/dashboards/${ids.shop}/alerts/${KPI}/${ids.lost}`, "E");
-      await panel(E.page).getByText("Paused because the person who created it can no longer edit this dashboard. It can run again once they have edit access, or an admin takes it over.").waitFor();
+      await panel(E.page)
+        .getByText(
+          "Paused because the person who created it can no longer edit this dashboard. It can run again once they have edit access, or an admin takes it over.",
+        )
+        .waitFor();
       await E.context.close();
       const A = await open(`/dashboards/${ids.shop}/alerts/${KPI}/${ids.lost}`, "admin");
-      await panel(A.page).getByText("Paused because the person who created it can no longer edit this dashboard. Resume it to run it as you.").waitFor();
+      await panel(A.page)
+        .getByText(
+          "Paused because the person who created it can no longer edit this dashboard. Resume it to run it as you.",
+        )
+        .waitFor();
       await A.context.close();
       const err = await open(`/dashboards/${ids.shop}/alerts/${KPI}/${ids.error}`, "E");
-      await panel(err.page).getByText("Paneloom couldn't reach the data source. It will try again at the next check.").waitFor();
+      await panel(err.page)
+        .getByText("Paneloom couldn't reach the data source. It will try again at the next check.")
+        .waitFor();
       await err.context.close();
       const man = await open(`/dashboards/${ids.shop}/alerts/${LINE}/${ids.paused}`, "E");
       await panel(man.page).getByRole("button", { name: "Save" }).waitFor();
-      expect(await panel(man.page).getByText(/^Paused because/).count(), "a manual pause shows nothing more").toBe(0);
+      expect(
+        await panel(man.page)
+          .getByText(/^Paused because/)
+          .count(),
+        "a manual pause shows nothing more",
+      ).toBe(0);
       await man.context.close();
     });
   });
@@ -471,17 +795,29 @@ describe("alerts-ui screens", () => {
       const table = page.getByRole("table", { name: "Alerts" });
       await table.waitFor();
       await settle(page);
-      expect((await table.getByRole("columnheader").allTextContents()).map((t: string) => t.trim()).filter(Boolean)).toEqual(["State", "Alert", "Condition", "Last value", "Checks", "Sends to"]);
+      expect(
+        (await table.getByRole("columnheader").allTextContents())
+          .map((t: string) => t.trim())
+          .filter(Boolean),
+      ).toEqual(["State", "Alert", "Condition", "Last value", "Checks", "Sends to"]);
       const rows = table.getByRole("row");
       const body: { state: string; name: string; row: Any }[] = [];
       for (let i = 1; i < (await rows.count()); i++) {
         const cells = rows.nth(i).getByRole("cell");
-        body.push({ state: await text(cells.nth(0)), name: await text(cells.nth(1).getByRole("link")), row: rows.nth(i) });
+        body.push({
+          state: await text(cells.nth(0)),
+          name: await text(cells.nth(1).getByRole("link")),
+          row: rows.nth(i),
+        });
       }
       const rank = (st: string) => ["Triggered", "Error", "OK", "Paused"].indexOf(st);
       for (let i = 1; i < body.length; i++) {
         const [a, b] = [body[i - 1]!, body[i]!];
-        expect(rank(a.state) < rank(b.state) || (rank(a.state) === rank(b.state) && a.name.localeCompare(b.name) <= 0), `${a.state} ${a.name} before ${b.state} ${b.name}`).toBe(true);
+        expect(
+          rank(a.state) < rank(b.state) ||
+            (rank(a.state) === rank(b.state) && a.name.localeCompare(b.name) <= 0),
+          `${a.state} ${a.name} before ${b.state} ${b.name}`,
+        ).toBe(true);
       }
       expect(body[0]!.name).toBe("Refund rate high");
       const err = body.find((b) => b.name === "Revenue dropped")!;
@@ -490,27 +826,71 @@ describe("alerts-ui screens", () => {
       expect(await text(err.row.getByRole("cell").nth(1))).toContain("Shop sales · Orders today");
       const paused = body.find((b) => b.name === "Signups slow")!;
       expect(paused.state).toBe("Paused");
-      expect(await text(paused.row.getByRole("cell").nth(3)), "a manual pause: nothing below the dash").toBe("—");
-      expect(await text(body.find((b) => b.name === "pt lost access")!.row.getByRole("cell").nth(3))).toBe("— Creator lost access");
-      expect(await text(body.find((b) => b.name === "pt bad schedule")!.row.getByRole("cell").nth(3))).toBe("— Schedule can't be read");
+      expect(
+        await text(paused.row.getByRole("cell").nth(3)),
+        "a manual pause: nothing below the dash",
+      ).toBe("—");
+      expect(
+        await text(
+          body
+            .find((b) => b.name === "pt lost access")!
+            .row.getByRole("cell")
+            .nth(3),
+        ),
+      ).toBe("— Creator lost access");
+      expect(
+        await text(
+          body
+            .find((b) => b.name === "pt bad schedule")!
+            .row.getByRole("cell")
+            .nth(3),
+        ),
+      ).toBe("— Schedule can't be read");
       expect(await text(paused.row.getByRole("cell").nth(2))).toContain("(previous point) <");
       // the colour of the element that holds the Condition text
-      const color = (r: Any) => r.getByRole("cell").nth(2).evaluate((c: Element) => getComputedStyle([...c.querySelectorAll("*"), c].find((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()))!).color);
-      expect(await color(paused.row), "the paused row is muted").not.toBe(await color(body.find((b) => b.state === "OK")!.row));
-      expect(await text(body.find((b) => b.name === "Orders below 100")!.row.getByRole("cell").nth(4))).toBe("Every 15 min");
-      expect(await page.getByRole("button", { name: "New alert" }).count(), "no New alert on this page").toBe(0);
+      const color = (r: Any) =>
+        r
+          .getByRole("cell")
+          .nth(2)
+          .evaluate(
+            (c: Element) =>
+              getComputedStyle(
+                [...c.querySelectorAll("*"), c].find((e) =>
+                  [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()),
+                )!,
+              ).color,
+          );
+      expect(await color(paused.row), "the paused row is muted").not.toBe(
+        await color(body.find((b) => b.state === "OK")!.row),
+      );
+      expect(
+        await text(
+          body
+            .find((b) => b.name === "Orders below 100")!
+            .row.getByRole("cell")
+            .nth(4),
+        ),
+      ).toBe("Every 15 min");
+      expect(
+        await page.getByRole("button", { name: "New alert" }).count(),
+        "no New alert on this page",
+      ).toBe(0);
       await context.close();
     });
 
     it("A row opens the widget: the address, the card selected, the inspector on Alerts with that alert's form", async () => {
       const { page, context } = await open("/alerts", "E");
       await page.getByRole("link", { name: "Refund rate high" }).click();
-      await page.waitForURL(new RegExp(`#/dashboards/${ids.shop}/alerts/${REFUND}/${ids.triggered}$`));
+      await page.waitForURL(
+        new RegExp(`#/dashboards/${ids.shop}/alerts/${REFUND}/${ids.triggered}$`),
+      );
       const insp = page.getByRole("complementary", { name: "Refund rate" });
       await insp.waitFor();
       expect(await page.getByRole("tab", { name: "Alerts", selected: true }).count()).toBe(1);
       await insp.getByRole("button", { name: "Save" }).waitFor();
-      expect(await insp.getByRole("textbox", { name: "Name" }).inputValue()).toBe("Refund rate high");
+      expect(await insp.getByRole("textbox", { name: "Name" }).inputValue()).toBe(
+        "Refund rate high",
+      );
       await page.goBack();
       await page.waitForURL(/#\/alerts$/);
       await context.close();
@@ -518,7 +898,10 @@ describe("alerts-ui screens", () => {
 
     it("An alert id that does not open: unknown, of another widget, or hidden: the card's list, no form", async () => {
       for (const bad of ["00000000-0000-4000-8000-0000000000aa", ids.ok!, ids.hiddenAlert!]) {
-        const { page, context } = await open(`/dashboards/${ids.shop}/alerts/${REFUND}/${bad}`, "E");
+        const { page, context } = await open(
+          `/dashboards/${ids.shop}/alerts/${REFUND}/${bad}`,
+          "E",
+        );
         const insp = page.getByRole("complementary", { name: "Refund rate" });
         await insp.waitFor();
         await panel(page).getByRole("button", { name: "New alert" }).waitFor();
@@ -531,17 +914,34 @@ describe("alerts-ui screens", () => {
       const u = await open(`/dashboards/${ids.shop}/alerts/no-such-widget`, "E");
       await u.page.getByRole("heading", { name: "Shop sales", level: 1 }).waitFor();
       await settle(u.page);
-      expect(await u.page.getByRole("complementary", { name: /Orders|Refund|leads/i }).count(), "nothing selected").toBe(0);
+      expect(
+        await u.page.getByRole("complementary", { name: /Orders|Refund|leads/i }).count(),
+        "nothing selected",
+      ).toBe(0);
       await u.context.close();
     });
 
     it("no alert and no report: the EmptyState page=alerts with its texts, and Open dashboards goes to #/dashboards", async () => {
       const { page, context } = await open("/alerts", "E");
-      await page.route(/\/api\/v1\/alerts(\?|$)/, (route: Any) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ alerts: [], next: null }) }));
-      await page.route(/\/api\/v1\/reports(\?|$)/, (route: Any) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ reports: [], next: null }) }));
+      await page.route(/\/api\/v1\/alerts(\?|$)/, (route: Any) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ alerts: [], next: null }),
+        }),
+      );
+      await page.route(/\/api\/v1\/reports(\?|$)/, (route: Any) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ reports: [], next: null }),
+        }),
+      );
       await page.reload();
       await page.getByRole("heading", { name: "No alerts or reports yet" }).waitFor();
-      expect(await text(page.locator("main"))).toContain("Open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab. A report starts from the dashboard menu: ⋯ → Email report.");
+      expect(await text(page.locator("main"))).toContain(
+        "Open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab. A report starts from the dashboard menu: ⋯ → Email report.",
+      );
       await page.getByRole("button", { name: "Open dashboards" }).click();
       await page.waitForURL(/#\/dashboards$/);
       await context.close();
@@ -549,11 +949,19 @@ describe("alerts-ui screens", () => {
 
     it("Reports but no alerts: No alerts yet, its body, and no button", async () => {
       const { page, context } = await open("/alerts", "E");
-      await page.route(/\/api\/v1\/alerts(\?|$)/, (route: Any) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ alerts: [], next: null }) }));
+      await page.route(/\/api\/v1\/alerts(\?|$)/, (route: Any) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ alerts: [], next: null }),
+        }),
+      );
       await page.reload();
       const tab = page.getByRole("tabpanel", { name: "Alerts" });
       await tab.getByRole("heading", { name: "No alerts yet" }).waitFor();
-      expect(await text(tab)).toBe("No alerts yet Open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab.");
+      expect(await text(tab)).toBe(
+        "No alerts yet Open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab.",
+      );
       expect(await tab.getByRole("button").count(), "no button").toBe(0);
       await context.close();
     });
@@ -561,7 +969,9 @@ describe("alerts-ui screens", () => {
     it("Resume: an editor is not offered Resume for access_lost, in the row's ⋯ or the item's ⋯; an admin is; manual and invalid_schedule offer it to both", async () => {
       const menu = async (page: Any, scope: Any, name: string) => {
         await scope.getByRole("button", { name: `Actions for ${name}` }).click();
-        const items = (await page.getByRole("menuitem").allTextContents()).map((x: string) => x.trim());
+        const items = (await page.getByRole("menuitem").allTextContents()).map((x: string) =>
+          x.trim(),
+        );
         await page.keyboard.press("Escape");
         return items;
       };
@@ -573,7 +983,9 @@ describe("alerts-ui screens", () => {
       await E.context.close();
       const Ei = await open(`/dashboards/${ids.shop}/alerts/${KPI}`, "E");
       await panel(Ei.page).getByRole("button", { name: "New alert" }).waitFor();
-      expect(await menu(Ei.page, panel(Ei.page), "pt lost access"), "the item's ⋯").not.toContain("Resume");
+      expect(await menu(Ei.page, panel(Ei.page), "pt lost access"), "the item's ⋯").not.toContain(
+        "Resume",
+      );
       await Ei.context.close();
       const A = await open("/alerts", "admin");
       await A.page.getByRole("table", { name: "Alerts" }).waitFor();
@@ -589,10 +1001,22 @@ describe("alerts-ui screens", () => {
       await page.getByRole("menuitem", { name: "Run now" }).click();
       const note = page.getByRole("alert").filter({ hasText: /^Orders below 100: / });
       await note.waitFor();
-      expect(await text(note)).toContain("Orders below 100: the condition is met. Nothing was sent: this was a dry run.");
-      const above = await note.evaluate((n: Element) => !!(n.compareDocumentPosition(document.querySelector('table[aria-label="Alerts"], [role="table"]')!) & Node.DOCUMENT_POSITION_FOLLOWING));
+      expect(await text(note)).toContain(
+        "Orders below 100: the condition is met. Nothing was sent: this was a dry run.",
+      );
+      const above = await note.evaluate(
+        (n: Element) =>
+          !!(
+            n.compareDocumentPosition(
+              document.querySelector('table[aria-label="Alerts"], [role="table"]')!,
+            ) & Node.DOCUMENT_POSITION_FOLLOWING
+          ),
+      );
       expect(above, "above the table").toBe(true);
-      expect(await dots.evaluate((b: Element) => b === document.activeElement), "focus stays on the ⋯").toBe(true);
+      expect(
+        await dots.evaluate((b: Element) => b === document.activeElement),
+        "focus stays on the ⋯",
+      ).toBe(true);
       await context.close();
     });
 
@@ -602,8 +1026,14 @@ describe("alerts-ui screens", () => {
       await page.getByRole("menuitem", { name: "Delete alert" }).click();
       const d = page.getByRole("alertdialog", { name: "Delete “Orders below 100”?" });
       await d.waitFor();
-      expect(await text(d)).toContain("It stops checking, and its recipients get no more notices. This can’t be undone.");
-      expect(await d.getByRole("button", { name: "Cancel" }).evaluate((b: Element) => b === document.activeElement)).toBe(true);
+      expect(await text(d)).toContain(
+        "It stops checking, and its recipients get no more notices. This can’t be undone.",
+      );
+      expect(
+        await d
+          .getByRole("button", { name: "Cancel" })
+          .evaluate((b: Element) => b === document.activeElement),
+      ).toBe(true);
       expect(await d.getByRole("button", { name: "Delete alert" }).count()).toBe(1);
       await d.getByRole("button", { name: "Cancel" }).click();
       expect(reqs.filter((x) => x.method === "DELETE")).toEqual([]);
@@ -612,7 +1042,13 @@ describe("alerts-ui screens", () => {
 
     it("Condition formats the threshold like the widget: a percent card's threshold 100 reads 10,000%, as 0.03 reads 3%", async () => {
       const { page, context } = await open("/alerts", "E");
-      const cond = async (name: string) => text(page.getByRole("row", { name: new RegExp(name) }).getByRole("cell").nth(2));
+      const cond = async (name: string) =>
+        text(
+          page
+            .getByRole("row", { name: new RegExp(name) })
+            .getByRole("cell")
+            .nth(2),
+        );
       await page.getByRole("link", { name: "Refund ok" }).waitFor();
       expect(await cond("Refund rate high")).toBe("Refund rate > 3%");
       expect(await cond("Refund ok")).toBe("Refund rate < 10,000%");
@@ -626,11 +1062,15 @@ describe("alerts-ui screens", () => {
       await page.getByRole("button", { name: "New report" }).click();
       const dlg = page.getByRole("dialog", { name: "Email report" });
       await dlg.waitFor();
-      const buttons = (await dlg.getByRole("button").allTextContents()).map((t: string) => t.trim());
+      const buttons = (await dlg.getByRole("button").allTextContents()).map((t: string) =>
+        t.trim(),
+      );
       expect(buttons.slice(-2)).toEqual(["Cancel", "Create report"]);
       for (const b of ["Preview email", "Send test"]) expect(buttons, b).not.toContain(b);
       expect(await text(dlg)).not.toContain("What the next email will say");
-      expect(await text(dlg)).toContain("Up to 12 cards. Charts and tables can't be in a report yet.");
+      expect(await text(dlg)).toContain(
+        "Up to 12 cards. Charts and tables can't be in a report yet.",
+      );
       await context.close();
     });
 
@@ -642,20 +1082,31 @@ describe("alerts-ui screens", () => {
       await dlg.waitFor();
       expect(await dlg.getByRole("textbox", { name: "Dashboard" }).inputValue()).toBe("Shop sales");
       await dlg.getByRole("radio", { name: "Choose cards" }).check();
-      for (const c of ["Orders today", "Refund rate"]) expect(await dlg.getByRole("checkbox", { name: c }).count(), c).toBe(1);
+      for (const c of ["Orders today", "Refund rate"])
+        expect(await dlg.getByRole("checkbox", { name: c }).count(), c).toBe(1);
       await settle(page);
       expect(runOrTest(reqs)).toEqual([]);
-      expect(posted(reqs, /\/api\/v1\/reports$/), "nothing is sent until Create report").toEqual([]);
+      expect(posted(reqs, /\/api\/v1\/reports$/), "nothing is sent until Create report").toEqual(
+        [],
+      );
       await context.close();
     });
 
     it("No report yet: No reports yet, its body, and New report opens the dialog", async () => {
       const { page, context } = await open("/alerts/reports", "E");
-      await page.route(/\/api\/v1\/reports(\?|$)/, (route: Any) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ reports: [], next: null }) }));
+      await page.route(/\/api\/v1\/reports(\?|$)/, (route: Any) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({ reports: [], next: null }),
+        }),
+      );
       await page.reload();
       const tab = page.getByRole("tabpanel", { name: "Reports" });
       await tab.getByRole("heading", { name: "No reports yet" }).waitFor();
-      expect(await text(tab)).toContain("A report emails a dashboard's KPI cards on a schedule. Start one here or from a dashboard: ⋯ → Email report.");
+      expect(await text(tab)).toContain(
+        "A report emails a dashboard's KPI cards on a schedule. Start one here or from a dashboard: ⋯ → Email report.",
+      );
       await tab.getByRole("button", { name: "New report" }).click();
       await page.getByRole("dialog", { name: "Email report" }).waitFor();
       await context.close();
@@ -668,7 +1119,8 @@ describe("alerts-ui screens", () => {
       await dlg.getByRole("textbox", { name: "Name" }).fill("pt weekday KPIs");
       await dlg.getByRole("combobox", { name: "Dashboard" }).selectOption({ label: "Shop sales" });
       await dlg.getByRole("radio", { name: "Choose cards" }).check();
-      for (const c of ["Orders today", "Refund rate"]) await dlg.getByRole("checkbox", { name: c }).check();
+      for (const c of ["Orders today", "Refund rate"])
+        await dlg.getByRole("checkbox", { name: c }).check();
       await dlg.getByRole("radio", { name: "Weekly" }).check();
       const days = dlg.getByRole("group", { name: "Days" });
       for (const d of ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]) {
@@ -681,7 +1133,9 @@ describe("alerts-ui screens", () => {
       }
       await dlg.getByRole("textbox", { name: "Time" }).fill("08:30");
       const zone = dlg.getByRole("combobox", { name: "Time zone" });
-      const kyiv = (await zone.locator("option").allTextContents()).find((z: string) => /Europe\/(Kyiv|Kiev)$/.test(z))!;
+      const kyiv = (await zone.locator("option").allTextContents()).find((z: string) =>
+        /Europe\/(Kyiv|Kiev)$/.test(z),
+      )!;
       expect(kyiv, "the zone is offered").toBeDefined();
       await zone.selectOption({ label: kyiv });
       await dlg.getByRole("textbox", { name: "Email" }).fill("ops@example.test");
@@ -689,11 +1143,18 @@ describe("alerts-ui screens", () => {
       await dlg.getByRole("button", { name: "Create report" }).click();
       await dlg.waitFor({ state: "detached" });
       const body = posted(reqs, /\/api\/v1\/reports$/)[0];
-      expect(body).toMatchObject({ name: "pt weekday KPIs", dashboardId: ids.shop, widgetIds: [KPI, REFUND], schedule: { frequency: "weekly", time: "08:30", weekdays: [1, 2, 3, 4, 5] } });
+      expect(body).toMatchObject({
+        name: "pt weekday KPIs",
+        dashboardId: ids.shop,
+        widgetIds: [KPI, REFUND],
+        schedule: { frequency: "weekly", time: "08:30", weekdays: [1, 2, 3, 4, 5] },
+      });
       expect(body.timezone).toMatch(/^Europe\/(Kyiv|Kiev)$/);
       const row = page.getByRole("row", { name: /pt weekday KPIs/ });
       await row.waitFor();
-      expect(await text(row.getByRole("cell").nth(2))).toMatch(/^Mon–Fri at 08:30 Europe\/(Kyiv|Kiev)$/);
+      expect(await text(row.getByRole("cell").nth(2))).toMatch(
+        /^Mon–Fri at 08:30 Europe\/(Kyiv|Kiev)$/,
+      );
       await context.close();
     });
 
@@ -704,26 +1165,45 @@ describe("alerts-ui screens", () => {
         const c = new pg.Client({ connectionString: u.toString() });
         await c.connect();
         try {
-          await c.query("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'pa_src' AND pid <> pg_backend_pid() AND usename = 'pa_reader' AND state = 'idle'");
+          await c.query(
+            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = 'pa_src' AND pid <> pg_backend_pid() AND usename = 'pa_reader' AND state = 'idle'",
+          );
           await new Promise((r) => setTimeout(r, 300));
           await c.query("SELECT pg_stat_force_next_flush()");
-          return Number((await c.query("SELECT coalesce(sum(coalesce(seq_scan, 0) + coalesce(idx_scan, 0)), 0) AS n FROM pg_stat_user_tables WHERE schemaname = 'crm'")).rows[0].n);
+          return Number(
+            (
+              await c.query(
+                "SELECT coalesce(sum(coalesce(seq_scan, 0) + coalesce(idx_scan, 0)), 0) AS n FROM pg_stat_user_tables WHERE schemaname = 'crm'",
+              )
+            ).rows[0].n,
+          );
         } finally {
           await c.end();
         }
       };
       const usage = async () => JSON.stringify(await q("SELECT * FROM usage ORDER BY 1"));
-      const manual = async () => ((await api("GET", `/reports/${ids.report}/runs`)).runs as Any[]).filter((r) => r.trigger === "manual").length;
+      const manual = async () =>
+        ((await api("GET", `/reports/${ids.report}/runs`)).runs as Any[]).filter(
+          (r) => r.trigger === "manual",
+        ).length;
       const { page, context, reqs } = await open("/alerts/reports", "E");
       await page.getByRole("table", { name: "Reports" }).waitFor();
       await settle(page);
       const [s0, u0, m0] = [await scans(), await usage(), await manual()];
-      await page.getByRole("row", { name: /Monday KPIs/ }).getByRole("button", { name: "Monday KPIs", exact: true }).click();
+      await page
+        .getByRole("row", { name: /Monday KPIs/ })
+        .getByRole("button", { name: "Monday KPIs", exact: true })
+        .click();
       const edit = page.getByRole("dialog", { name: "Edit report" });
       await edit.waitFor();
       await settle(page);
-      expect((await edit.getByRole("button").allTextContents()).map((t: string) => t.trim()).slice(-4)).toEqual(["Preview email", "Send test", "Cancel", "Save"]);
-      expect(await edit.getByRole("textbox", { name: "Dashboard" }).isEditable(), "the dashboard is fixed (read-only)").toBe(false);
+      expect(
+        (await edit.getByRole("button").allTextContents()).map((t: string) => t.trim()).slice(-4),
+      ).toEqual(["Preview email", "Send test", "Cancel", "Save"]);
+      expect(
+        await edit.getByRole("textbox", { name: "Dashboard" }).isEditable(),
+        "the dashboard is fixed (read-only)",
+      ).toBe(false);
       await edit.getByRole("button", { name: "Cancel" }).click();
       await edit.waitFor({ state: "detached" });
       await page.getByRole("button", { name: "New report" }).click();
@@ -745,8 +1225,12 @@ describe("alerts-ui screens", () => {
       // "in code on surface-sunken": the type style; the text starts with the subject line, then the returned text
       const preview = edit.getByText(/^\s*Subject: \[Paneloom\] Report: Monday KPIs/);
       expect(await preview.count()).toBe(1);
-      expect(await preview.evaluate((e: HTMLElement) => e.innerText)).toMatch(/^Subject: \[Paneloom\] Report: Monday KPIs\n\n\S/);
-      expect(runOrTest(reqs).map((r) => new URL(r.url).pathname)).toEqual([`/api/v1/reports/${ids.report}/run`]);
+      expect(await preview.evaluate((e: HTMLElement) => e.innerText)).toMatch(
+        /^Subject: \[Paneloom\] Report: Monday KPIs\n\n\S/,
+      );
+      expect(runOrTest(reqs).map((r) => new URL(r.url).pathname)).toEqual([
+        `/api/v1/reports/${ids.report}/run`,
+      ]);
       await context.close();
     });
 
@@ -759,10 +1243,47 @@ describe("alerts-ui screens", () => {
         const at = "2026-11-16T08:30:00.000Z";
         const mk = (id: string, name: string, o: Any) => ({ ...r0, id, name, ...o });
         b.reports = [
-          mk("00000000-0000-4000-8000-000000000001", "pt partial", { cards: 12, lastRun: { status: "partial", scheduledFor: at, finishedAt: at, cards: { ok: 11, noData: 0, unavailable: 1 }, skipReason: null } }),
-          mk("00000000-0000-4000-8000-000000000002", "pt failed", { state: "error", cards: 2, lastRun: { status: "error", scheduledFor: at, finishedAt: at, cards: null, skipReason: null } }),
-          mk("00000000-0000-4000-8000-000000000003", "pt own total", { cards: 4, lastRun: { status: "ok", scheduledFor: at, finishedAt: at, cards: { ok: 3, noData: 0, unavailable: 0 }, skipReason: null } }),
-          mk("00000000-0000-4000-8000-000000000004", "pt missed", { cards: 2, lastRun: { status: "skipped", scheduledFor: at, finishedAt: at, cards: null, skipReason: "missed" } }),
+          mk("00000000-0000-4000-8000-000000000001", "pt partial", {
+            cards: 12,
+            lastRun: {
+              status: "partial",
+              scheduledFor: at,
+              finishedAt: at,
+              cards: { ok: 11, noData: 0, unavailable: 1 },
+              skipReason: null,
+            },
+          }),
+          mk("00000000-0000-4000-8000-000000000002", "pt failed", {
+            state: "error",
+            cards: 2,
+            lastRun: {
+              status: "error",
+              scheduledFor: at,
+              finishedAt: at,
+              cards: null,
+              skipReason: null,
+            },
+          }),
+          mk("00000000-0000-4000-8000-000000000003", "pt own total", {
+            cards: 4,
+            lastRun: {
+              status: "ok",
+              scheduledFor: at,
+              finishedAt: at,
+              cards: { ok: 3, noData: 0, unavailable: 0 },
+              skipReason: null,
+            },
+          }),
+          mk("00000000-0000-4000-8000-000000000004", "pt missed", {
+            cards: 2,
+            lastRun: {
+              status: "skipped",
+              scheduledFor: at,
+              finishedAt: at,
+              cards: null,
+              skipReason: "missed",
+            },
+          }),
         ];
         b.next = null;
         await route.fulfill({ response: res, body: JSON.stringify(b) });
@@ -770,11 +1291,24 @@ describe("alerts-ui screens", () => {
       await page.reload();
       const table = page.getByRole("table", { name: "Reports" });
       await table.getByRole("row", { name: /pt partial/ }).waitFor();
-      const last = async (n: string) => text(table.getByRole("row", { name: new RegExp(n) }).getByRole("cell").nth(3));
+      const last = async (n: string) =>
+        text(
+          table
+            .getByRole("row", { name: new RegExp(n) })
+            .getByRole("cell")
+            .nth(3),
+        );
       expect(await last("pt partial")).toContain("11 of 12 cards");
       expect(await last("pt failed")).toMatch(/^Failed .+ No card could be read$/);
       expect(await last("pt own total")).toContain("3 of 3 cards");
-      expect(await text(table.getByRole("row", { name: /pt own total/ }).getByRole("cell").nth(1))).toContain("Shop sales · 4 cards");
+      expect(
+        await text(
+          table
+            .getByRole("row", { name: /pt own total/ })
+            .getByRole("cell")
+            .nth(1),
+        ),
+      ).toContain("Shop sales · 4 cards");
       expect(await last("pt missed")).toBe("Skipped: the service was down");
       const firstBody = await text(table.getByRole("row").nth(1).getByRole("cell").nth(1));
       expect(firstBody.startsWith("pt failed"), "the Error row first").toBe(true);
@@ -787,10 +1321,14 @@ describe("alerts-ui screens", () => {
       const { page, context, reqs } = await open("/settings/webhooks", "admin");
       const region = page.getByRole("region", { name: "Webhooks" });
       await region.waitFor();
-      expect(await text(region)).toContain(`Only these hosts are allowed on this server: localhost:${hookPort}.`);
+      expect(await text(region)).toContain(
+        `Only these hosts are allowed on this server: localhost:${hookPort}.`,
+      );
       await page.getByRole("button", { name: "Add webhook" }).click();
       const add = page.getByRole("dialog", { name: "Add webhook" });
-      expect(await text(add)).toContain("Editors see this name when they pick where an alert goes.");
+      expect(await text(add)).toContain(
+        "Editors see this name when they pick where an alert goes.",
+      );
       await add.getByRole("textbox", { name: "Name" }).fill("Ops channel");
       await add.getByRole("textbox", { name: "URL" }).fill(`https://localhost:${hookPort}/in/ops`);
       await add.getByRole("button", { name: "Add webhook" }).click();
@@ -820,15 +1358,23 @@ describe("alerts-ui screens", () => {
       await add.getByRole("textbox", { name: "URL" }).fill("https://elsewhere.example.test/in");
       await add.getByRole("button", { name: "Add webhook" }).click();
       const url = add.getByRole("textbox", { name: "URL" });
-      await page.waitForFunction(() => document.querySelector('[role="dialog"] input[aria-invalid="true"]') !== null, undefined, { timeout: 5_000 });
+      await page.waitForFunction(
+        () => document.querySelector('[role="dialog"] input[aria-invalid="true"]') !== null,
+        undefined,
+        { timeout: 5_000 },
+      );
       expect(await url.getAttribute("aria-invalid")).toBe("true");
-      await add.getByText(`Only these hosts are allowed on this server: localhost:${hookPort}.`).waitFor();
+      await add
+        .getByText(`Only these hosts are allowed on this server: localhost:${hookPort}.`)
+        .waitFor();
       expect(await add.isVisible()).toBe(true);
       await context.close();
     });
 
     it("An editor: rows with Used by and Secret, no Add webhook, no ⋯, and no URL anywhere on the page; Used by counts", async () => {
-      const w = (await api("GET", "/webhooks")).webhooks?.find((x: Any) => x.name === "Ops channel") ?? (await api("GET", "/webhooks")).find?.((x: Any) => x.name === "Ops channel");
+      const w =
+        (await api("GET", "/webhooks")).webhooks?.find((x: Any) => x.name === "Ops channel") ??
+        (await api("GET", "/webhooks")).find?.((x: Any) => x.name === "Ops channel");
       ids.hook = w.id;
       await api("PATCH", `/alerts/${ids.ok}`, { webhookIds: [ids.hook] });
       await api("PATCH", `/alerts/${ids.error}`, { webhookIds: [ids.hook] });
@@ -839,7 +1385,9 @@ describe("alerts-ui screens", () => {
       expect(await text(row)).toContain("2 alerts, 1 report");
       expect(await page.getByRole("button", { name: "Add webhook" }).count()).toBe(0);
       expect(await row.getByRole("button").count(), "no ⋯").toBe(0);
-      expect(await page.locator("body").evaluate((b: Element) => b.innerHTML.includes("https://"))).toBe(false);
+      expect(
+        await page.locator("body").evaluate((b: Element) => b.innerHTML.includes("https://")),
+      ).toBe(false);
       await context.close();
     });
 
@@ -850,41 +1398,74 @@ describe("alerts-ui screens", () => {
       await page.getByRole("menuitem", { name: "Delete" }).click();
       const d = page.getByRole("alertdialog", { name: "“Ops channel” is in use" });
       await d.waitFor();
-      const body = ((await d.locator("p").filter({ hasText: "Remove it from these alerts and reports first:" }).textContent()) ?? "").trim();
+      const body = (
+        (await d
+          .locator("p")
+          .filter({ hasText: "Remove it from these alerts and reports first:" })
+          .textContent()) ?? ""
+      ).trim();
       const m = /^Remove it from these alerts and reports first: (.+)\.$/.exec(body);
       expect(m, body).not.toBeNull();
       const names = m![1]!.split(", ");
       expect([...names.slice(0, 2)].sort()).toEqual(["Orders below 100", "Revenue dropped"]);
       expect(names[2], "the reports after the alerts").toBe("Monday KPIs");
-      expect((await d.locator("strong").allTextContents()).map((x: string) => x.trim())).toEqual(names);
-      expect((await d.getByRole("button").allTextContents()).map((x: string) => x.trim()).filter(Boolean), "only Close besides the header ×").toEqual(["Close"]);
-      expect(await d.getByRole("button", { name: "Close" }).last().evaluate((b: Element) => b === document.activeElement)).toBe(true);
+      expect((await d.locator("strong").allTextContents()).map((x: string) => x.trim())).toEqual(
+        names,
+      );
+      expect(
+        (await d.getByRole("button").allTextContents())
+          .map((x: string) => x.trim())
+          .filter(Boolean),
+        "only Close besides the header ×",
+      ).toEqual(["Close"]);
+      expect(
+        await d
+          .getByRole("button", { name: "Close" })
+          .last()
+          .evaluate((b: Element) => b === document.activeElement),
+      ).toBe(true);
       expect(await text(d)).not.toContain("This can’t be undone.");
-      expect(reqs.filter((x) => x.method === "DELETE"), "no DELETE").toEqual([]);
+      expect(
+        reqs.filter((x) => x.method === "DELETE"),
+        "no DELETE",
+      ).toEqual([]);
       expect((await api("GET", `/webhooks/${ids.hook}`)).id, "not deleted").toBe(ids.hook);
       await context.close();
     });
 
-    it("The is-in-use names read as one sentence (innerText), joined by \", \"", async () => {
+    it('The is-in-use names read as one sentence (innerText), joined by ", "', async () => {
       const { page, context } = await open("/settings/webhooks", "admin");
       await page.getByRole("button", { name: "Actions for Ops channel" }).click();
       await page.getByRole("menuitem", { name: "Delete" }).click();
       const d = page.getByRole("alertdialog", { name: "“Ops channel” is in use" });
       await d.waitFor();
-      const body = await text(d.locator("p").filter({ hasText: "Remove it from these alerts and reports first:" }));
+      const body = await text(
+        d.locator("p").filter({ hasText: "Remove it from these alerts and reports first:" }),
+      );
       await context.close();
-      expect(body).toMatch(/^Remove it from these alerts and reports first: [^,\n]*[^\s,], [^,\n]*[^\s,], [^,\n]*[^\s,.]\.$/);
+      expect(body).toMatch(
+        /^Remove it from these alerts and reports first: [^,\n]*[^\s,], [^,\n]*[^\s,], [^,\n]*[^\s,.]\.$/,
+      );
     });
 
     it("Delete one not in use: Delete “<name>”?, the host, Cancel focused, and only Delete webhook sends DELETE", async () => {
-      await api("POST", "/webhooks", { name: "pt unused", url: `https://localhost:${hookPort}/in/unused` });
+      await api("POST", "/webhooks", {
+        name: "pt unused",
+        url: `https://localhost:${hookPort}/in/unused`,
+      });
       const { page, context, reqs } = await open("/settings/webhooks", "admin");
       await page.getByRole("button", { name: "Actions for pt unused" }).click();
       await page.getByRole("menuitem", { name: "Delete" }).click();
       const d = page.getByRole("alertdialog", { name: "Delete “pt unused”?" });
       await d.waitFor();
-      expect(await text(d)).toContain(`Paneloom stops sending to localhost:${hookPort}. This can’t be undone.`);
-      expect(await d.getByRole("button", { name: "Cancel" }).evaluate((b: Element) => b === document.activeElement)).toBe(true);
+      expect(await text(d)).toContain(
+        `Paneloom stops sending to localhost:${hookPort}. This can’t be undone.`,
+      );
+      expect(
+        await d
+          .getByRole("button", { name: "Cancel" })
+          .evaluate((b: Element) => b === document.activeElement),
+      ).toBe(true);
       expect(reqs.filter((x) => x.method === "DELETE")).toEqual([]);
       await d.getByRole("button", { name: "Delete webhook" }).click();
       await d.waitFor({ state: "detached" });
@@ -896,11 +1477,18 @@ describe("alerts-ui screens", () => {
   describe("narrow layouts and axe", () => {
     for (const width of [640, 320])
       it(`at ${width} px the Alerts and Reports pages and the Alerts tab have no horizontal page scroll`, async () => {
-        for (const path of ["/alerts", "/alerts/reports", `/dashboards/${ids.shop}/alerts/${REFUND}`]) {
+        for (const path of [
+          "/alerts",
+          "/alerts/reports",
+          `/dashboards/${ids.shop}/alerts/${REFUND}`,
+        ]) {
           const { page, context } = await open(path, "E", { width });
           await page.getByRole("heading", { level: 1 }).waitFor();
           await settle(page);
-          const [sw, cw] = await page.evaluate(() => [document.scrollingElement!.scrollWidth, document.scrollingElement!.clientWidth]);
+          const [sw, cw] = await page.evaluate(() => [
+            document.scrollingElement!.scrollWidth,
+            document.scrollingElement!.clientWidth,
+          ]);
           expect(sw, `${path} at ${width}`).toBeLessThanOrEqual(cw);
           await context.close();
         }
@@ -926,7 +1514,9 @@ describe("alerts-ui screens", () => {
         await panel(d.page).getByRole("button", { name: "New alert" }).waitFor();
         await axe(d.page, `Alerts tab list ${theme}`, '[role="complementary"]');
         await panel(d.page).getByRole("button", { name: "New alert" }).click();
-        await panel(d.page).getByRole("button", { name: /^Advanced/ }).click();
+        await panel(d.page)
+          .getByRole("button", { name: /^Advanced/ })
+          .click();
         await axe(d.page, `Alerts tab form ${theme}`, '[role="complementary"]');
         await d.context.close();
         const w = await open("/settings/webhooks", "admin", { dark });
