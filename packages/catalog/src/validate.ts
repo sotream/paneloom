@@ -292,6 +292,7 @@ function schemaAware(w: Widget, env: Env): ValidationIssue[] {
     names: t.columns.map((c) => c.name),
   });
   const byName = new Map([[table.name, lookup(table)]]);
+  const realName = new Map([[table.name, table.name]]); // a reference's real table, for the message
   const joins = w.component === "Filter" ? [] : (q.joins ?? []);
   const hasRef = w.component !== "Filter" && [...q.measures, ...q.dimensions, ...q.filters].some((r) => r.table !== undefined);
   if (joins.length > 0 || hasRef) {
@@ -305,7 +306,10 @@ function schemaAware(w: Widget, env: Env): ValidationIssue[] {
       add(r.issue.code, `/query${r.issue.path}`, r.issue.message, r.issue.allowed === undefined ? {} : { allowed: r.issue.allowed });
       return out;
     }
-    for (const j of r.joins) byName.set(j.name, lookup(tables.find((t) => t.name === j.table)!));
+    for (const j of r.joins) {
+      byName.set(j.name, lookup(tables.find((t) => t.name === j.table)!));
+      realName.set(j.name, j.table);
+    }
   }
   // a Filter's table is already refused above; its column is then read in the base table
   const of = (ref: string | undefined) => (ref === undefined ? undefined : byName.get(ref)) ?? byName.get(table.name)!;
@@ -355,6 +359,24 @@ function schemaAware(w: Widget, env: Env): ValidationIssue[] {
     if (Array.isArray(f.value)) f.value.forEach((v, i) => check(v, `${base}/${i}`));
     else check(f.value, base);
   });
+  // model output only: an alias that names another column of the table it reads (case-insensitive) is a mislabel
+  if (env.requireReason) {
+    const shadows = (ref: { field: string; table?: string | undefined; alias: string }, rel: string) => {
+      const alias = ref.alias.toLowerCase();
+      if (ref.field.toLowerCase() === alias || !of(ref.table).names.some((n) => n.toLowerCase() === alias)) return;
+      const real = realName.get(ref.table ?? table.name) ?? table.name;
+      add(
+        "alias_shadows_column",
+        rel,
+        `The alias "${ref.alias}" is the name of another column of ${real}, but this reads ${real}.${ref.field}. If you meant ${ref.alias}, use it as the field (with "table" for a joined table); else pick an alias that is no column of ${real}, and use it in orderBy and the columns too.`,
+        { received: ref.alias },
+      );
+    };
+    q.measures.forEach((m, k) => {
+      if (m.field !== undefined) shadows({ ...m, field: m.field }, `/query/measures/${k}/alias`);
+    });
+    q.dimensions.forEach((dim, k) => shadows(dim, `/query/dimensions/${k}/alias`));
+  }
   return out;
 }
 
