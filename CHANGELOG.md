@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Count unique wording (`count-unique-wording`)
+
+- **Changed:** the data-check line of the prompt says `with "unique" use count, not count_distinct.` (it said "count rows"; a model counted an id marked unique with `count_distinct`). The four data-check prompt families move to `generate` 87 to 90 and chat 85 to 88; older ids stay in `PromptId` and are no longer built.
+
 ### Repeated names signal (`repeated-names-signal`)
 
 - **Added:** the eval report counts, in execute mode, the runs where a table or bar chart grouped by a `name` column merged records that share a label (`mergedNames` per case and a `## Merged names` section); counts only, never a check, and no outcome, pass rate or gate changes.

@@ -4,14 +4,14 @@ Rules for every part: no AI attribution in a commit or pull request; no real cre
 
 ## 1. Prompt and ids (implementer)
 
-- [ ] 1.1 `packages/model/src/prompt.ts`, `SIGNAL_RULES`, first line, word for word: `with "unique" count rows, not count_distinct.` becomes `with "unique" use count, not count_distinct.` No other line changes.
-- [ ] 1.2 `signalPromptVersions` 87 / chat 85, `signalJoinPromptVersions` 88 / 86, `clarifySignalPromptVersions` 89 / 87, `clarifySignalJoinPromptVersions` 90 / 88 (`repair`, `edit`, `edit-repair` the generate number, `chat-repair` the chat number). The four others stay. Update the comment over the tables: `generate@73`, `@77`, `@84`, `@86` and `chat@71`, `@75`, `@82`, `@84` are no longer built.
-- [ ] 1.3 `packages/model/src/types.ts`: `PromptId` gains `generate`, `repair`, `edit`, `edit-repair` `@87` to `@90` and `chat`, `chat-repair` `@85` to `@88`. Every old id stays.
-- [ ] 1.4 Non-tester tests that pin the line, a length, a hash or an id, smallest change, each listed in the pull request body:
+- [x] 1.1 `packages/model/src/prompt.ts`, `SIGNAL_RULES`, first line, word for word: `with "unique" count rows, not count_distinct.` becomes `with "unique" use count, not count_distinct.` No other line changes.
+- [x] 1.2 `signalPromptVersions` 87 / chat 85, `signalJoinPromptVersions` 88 / 86, `clarifySignalPromptVersions` 89 / 87, `clarifySignalJoinPromptVersions` 90 / 88 (`repair`, `edit`, `edit-repair` the generate number, `chat-repair` the chat number). The four others stay. Update the comment over the tables: `generate@73`, `@77`, `@84`, `@86` and `chat@71`, `@75`, `@82`, `@84` are no longer built.
+- [x] 1.3 `packages/model/src/types.ts`: `PromptId` gains `generate`, `repair`, `edit`, `edit-repair` `@87` to `@90` and `chat`, `chat-repair` `@85` to `@88`. Every old id stays.
+- [x] 1.4 Non-tester tests that pin the line, a length, a hash or an id, smallest change, each listed in the pull request body:
   - `packages/model/test/prompt-lines.ts`: the `[S]` line in both templates;
   - `prompt-texts.test.ts`: the 28 data-check rows rehashed, the 28 others unchanged; measured lengths `generate` 9 146, 10 848, 10 469, 12 171 and `chat` 12 174, 13 906, 13 497, 15 229;
   - other tests that name a moved id for a prompt built now (`grep -rn '@73\|@77\|@84\|@86\|chat@71\|chat@75\|chat@82' packages/*/test`), across model, evals and backend.
-- [ ] 1.5 `docs/model.md`: the version table (data checks and both rows) and the list of earlier ids. A `CHANGELOG.md` entry under `[Unreleased]`.
+- [x] 1.5 `docs/model.md`: the version table (data checks and both rows) and the list of earlier ids. A `CHANGELOG.md` entry under `[Unreleased]`.
 - [ ] 1.6 `pnpm check` and `pnpm build`; evals `test:integration` through `heavy.sh` on a throwaway PostgreSQL bound to 127.0.0.1. Stop every service you started, and check `ps` for an orphan `cli.js serve` under your worktree before you report.
 
 ## 2. Tester (black-box, from the specs only)
