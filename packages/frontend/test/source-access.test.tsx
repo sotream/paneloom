@@ -27,7 +27,7 @@ describe("Access… on a source card", () => {
     const { user, unmount } = renderApp(setup(), { hash: "#/sources" });
     await user.click(await screen.findByRole("button", { name: "Actions for Sales CRM" }));
     const kids = [...screen.getByRole("menu").children].map((k) => (k.getAttribute("role") === "separator" ? "|" : k.textContent));
-    expect(kids).toEqual(["Currency", "Access…", "|", "Delete source"]);
+    expect(kids).toEqual(["Currency…", "Access…", "|", "Delete source"]);
     unmount();
     const t = renderApp(setup({ kind: "static" }), { hash: "#/sources" });
     await t.user.click(await screen.findByRole("button", { name: "Actions for Sales CRM" }));

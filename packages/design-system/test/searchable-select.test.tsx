@@ -284,3 +284,54 @@ describe("SelectMenu placement", () => {
     }
   });
 });
+
+describe("SearchableSelect leading", () => {
+  const leading = { value: "", label: "None — show plain numbers" };
+  const extra = { leading, valueText: (o: SelectOption) => (o.value === "" ? o.label : text(o)) };
+  const opts = () => screen.getAllByRole("option").map((o) => o.textContent);
+
+  it("is the first row, in no group, and ArrowUp from the first row reaches it", async () => {
+    const u = userEvent.setup();
+    render(<Box extra={extra} />);
+    await open(u);
+    expect(opts()[0]).toBe("None — show plain numbers");
+    const row = screen.getAllByRole("option")[0]!;
+    expect(row.closest('[role="group"]')).toBeNull();
+    expect(screen.getByRole("group", { name: "Your time zone" })).toBeTruthy();
+    await u.keyboard("{ArrowUp}");
+    expect(search().getAttribute("aria-activedescendant")).toBe(row.id);
+  });
+
+  it("is never a result", async () => {
+    const u = userEvent.setup();
+    render(<Box extra={extra} />);
+    await open(u);
+    await u.type(search(), "plain");
+    expect(screen.queryAllByRole("option")).toHaveLength(0);
+    await u.clear(search());
+    await u.type(search(), "lis");
+    expect(opts()).toEqual(["LisbonUTC+0"]);
+  });
+
+  it("is chosen with Enter, shows its text, and is checked on the next opening", async () => {
+    const u = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Box extra={extra} onChange={onChange} />);
+    await open(u);
+    await u.keyboard("{ArrowUp}{Enter}");
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith("");
+    expect(trigger().textContent).toContain("None — show plain numbers");
+    await open(u);
+    const row = screen.getAllByRole("option")[0]!;
+    expect(row.getAttribute("aria-selected")).toBe("true");
+    expect(search().getAttribute("aria-activedescendant")).toBe(row.id);
+  });
+
+  it("changes nothing without it: no row before the first section", async () => {
+    const u = userEvent.setup();
+    render(<Box />);
+    await open(u);
+    expect(opts()[0]).toBe("KyivUTC+2");
+  });
+});

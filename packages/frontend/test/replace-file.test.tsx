@@ -75,13 +75,13 @@ describe("Replace file: the menu", () => {
     const { user } = renderApp(setup([PG, CSVSRC]), { hash: "#/sources" });
     await user.click(await screen.findByRole("button", { name: "Actions for CRM" }));
     expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual([
-      "Currency",
+      "Currency…",
       "Delete source",
     ]);
     await user.keyboard("{Escape}");
     await user.click(screen.getByRole("button", { name: `Actions for ${CSVSRC.name}` }));
     expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual([
-      "Currency",
+      "Currency…",
       "Replace file",
       "Delete source",
     ]);
