@@ -103,6 +103,7 @@ const isStrings = (v: unknown): boolean => Array.isArray(v) && v.every((x) => ty
 /** The parameters that only some checks take (`anyColumnOrder`, a boolean) and the case field `rule`, which are refused when malformed. */
 export function checkShape(c: { id: string; checks: Check[]; rule?: unknown }): void {
   for (const k of flat(c.checks)) if (k.type === "result_values" && "anyColumnOrder" in k && typeof k["anyColumnOrder"] !== "boolean") throw new Error(`The case ${c.id} has a result_values check whose anyColumnOrder is not a boolean.`);
+  for (const k of flat(c.checks)) if (k.type === "result_values" && "extraColumns" in k && (typeof k["extraColumns"] !== "boolean" || (k["extraColumns"] && k["anyColumnOrder"] !== true))) throw new Error(`The case ${c.id} has a result_values check whose extraColumns is not a boolean or is set without anyColumnOrder.`);
   if (c.rule === undefined) return;
   const r = c.rule as Record<string, unknown>;
   const bad = (why: string) => new Error(`The case ${c.id} has a rule that ${why}.`);

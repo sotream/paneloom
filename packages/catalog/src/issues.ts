@@ -146,7 +146,15 @@ export function mapZodIssue(z0: z.core.$ZodIssue, root: unknown, base: readonly 
       ];
     }
     case "unrecognized_keys":
-      return z0.keys.map((k) => issue("unknown_key", pointer([...base, ...rel, k]), `Unknown key "${k}".`));
+      return z0.keys.map((k) =>
+        issue(
+          "unknown_key",
+          pointer([...base, ...rel, k]),
+          k === "assumptions" && rel[rel.length - 1] === "props"
+            ? `Move "assumptions" out of "props": it is a key of the widget, beside "query" and "layout".`
+            : `Unknown key "${k}".`,
+        ),
+      );
     case "invalid_union": {
       const key = String(rel[rel.length - 1] ?? "");
       if (z0.discriminator !== undefined) {

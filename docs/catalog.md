@@ -81,7 +81,7 @@ An issue is `{ code, path, message, widgetIndex?, widgetId?, expected?, received
 | --- | --- |
 | `invalid_type` | wrong JSON type; `expected` and `received` are type names |
 | `required` | a required key is missing |
-| `unknown_key` | a key that is not allowed |
+| `unknown_key` | a key that is not allowed; for `assumptions` directly under a widget's `props` the message is `Move "assumptions" out of "props": it is a key of the widget, beside "query" and "layout".`, any other key `Unknown key "<key>".` |
 | `invalid_value` | value outside an enum, pattern or the text-safety rule; `allowed` for enums |
 | `too_small` | below a minimum; `expected` the minimum, `received` the length or value |
 | `too_big` | above a maximum |
@@ -110,7 +110,7 @@ An issue is `{ code, path, message, widgetIndex?, widgetId?, expected?, received
 | `join_limit` | more joins than allowed (`/joins`), or a joined table more than 3 steps from the base (`/joins/<k>`) |
 | `join_alias` | a join's name (`as`, else `table`) equals the base table's or another join's; a self-join needs `as` |
 | `join_disabled` | joins are turned off (`maxJoins` 0) and the query has one |
-| `alias_shadows_column` | model output only (option `requireReason`): a dimension, or a measure with a `field`, has an alias that differs from its field and equals another column of the table it reads (case-insensitive); `received` the alias; a count with no field, a column of another table and a hidden column are not reported; when the shadowed column is a relation key (`<stem>_id` with a relation from the table to one whose name starts with the stem, a final y dropped), the message names the field to use (and `"table": U, "field": "id"` when U has an id column) and offers no rename |
+| `alias_shadows_column` | model output only (option `requireReason`): a dimension, or a measure with a `field`, has an alias that differs from its field and equals another column of the table it reads (case-insensitive); `received` the alias; a count with no field, a column of another table, a hidden column and the `id` of a join aliased `<join name>_id` (its `as`, else its table; `manager.id` as `manager_id`) are not reported; when the shadowed column is a relation key (`<stem>_id` with a relation from the table to one whose name starts with the stem, a final y dropped), the message names the field to use (and `"table": U, "field": "id"` when U has an id column) and offers no rename |
 
 Source schemas are plain data: `{ sources: { [id]: { tables: { name, columns: { name, type }[] }[], relations?: { name, from, to }[] } } }` (a relation is a many-to-one foreign key from the table `from` to the table `to`, composite keys included as one) with column types `number`, `text`, `boolean`, `date`, `timestamp`, `other`. Without one, only structure, layout and data requirements are checked.
 
