@@ -6,6 +6,7 @@ import { EvalError } from "./errors.js";
 import { summarize, type CaseResult, type CaseSelection, type EvalReport } from "./report.js";
 import { schemaForCase } from "./schemas.js";
 import { loadSeed } from "./seed.js";
+import { hasMergedName } from "./merged-names.js";
 
 export type RunOptions = {
   cases: EvalCase[];
@@ -205,10 +206,21 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
           const checks: CheckResult[] = [];
           if (!providerFailure) for (const check of c.checks) checks.push(await evaluateCheck(check, outcome, ctx));
           const failedRun = checks.some((k) => k.status === "failed");
+          // a signal beside the outcome, never a check: counts only (execute mode, judged runs)
+          let merged = false;
+          if (mode === "execute" && !providerFailure && outcome.dashboard) {
+            const { conn, schema: dbSchema } = await access(c.dataset);
+            for (const w of outcome.dashboard.widgets)
+              merged ||= await hasMergedName(w, dbSchema, async (q) => {
+                const res = await adapter.execute(conn, adapter.compile(q as never, dbSchema), { ...defaultLimits });
+                return { columns: res.columns, rows: res.rows };
+              });
+          }
           one = {
             id: c.id, dataset: c.dataset, category: c.category, outcome: providerFailure ? "error" : failedRun ? "failed" : "passed",
             result: status, attempts: gen.trace.attempts.length, checks, runs: 1, passedRuns: failedRun || providerFailure ? 0 : 1, issueCodes: {},
             ...(providerFailure ? { error: { code: providerFailure.code, message: providerFailure.message } } : {}),
+            ...(merged ? { mergedNames: 1 } : {}),
           };
           if (providerFailure) errorCodes[providerFailure.code] = (errorCodes[providerFailure.code] ?? 0) + 1;
           else if (failedRun) {
@@ -251,6 +263,8 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
       const stand = runsOf.find((r) => r.outcome === "failed") ?? runsOf.find((r) => r.outcome === "error") ?? (runsOf[runsOf.length - 1] as CaseResult);
       const erroredRuns = runsOf.filter((r) => r.outcome === "error").length;
       const result: CaseResult = { ...stand, runs: runsOf.length, passedRuns: runsOf.reduce((a, r) => a + r.passedRuns, 0), issueCodes, tokens };
+      const mergedRuns = runsOf.reduce((a, r) => a + (r.mergedNames ?? 0), 0);
+      if (mergedRuns > 0) result.mergedNames = mergedRuns;
       if (erroredRuns > 0) {
         result.erroredRuns = erroredRuns;
         result.errorCodes = errorCodes;

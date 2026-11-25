@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Repeated names signal (`repeated-names-signal`)
+
+- **Added:** the eval report counts, in execute mode, the runs where a table or bar chart grouped by a `name` column merged records that share a label (`mergedNames` per case and a `## Merged names` section); counts only, never a check, and no outcome, pass rate or gate changes.
+
 ### Join depth and names (`join-depth-and-names`)
 
 - **Changed:** the join lines of the relation families state the depth limit (a chain of at most 3 joins from the base), say that the "one" side is joined even when it is the base table (members per referrer), and call `as` an alias; new prompt ids `generate@79` to `@82` and `chat@77` to `@80` (`docs/model.md`, "Prompt versions"); the four others are unchanged.
