@@ -13,6 +13,15 @@
 - **No `reasoning_effort`.** Not every OpenAI-compatible service accepts it; the limit is the general knob. Open question 2.
 - **`json_validate_failed` stays a provider error** in this change (open question 1). Moving it to the repair turn needs a repair prompt without a previous answer and changes the outcome classes of `eval-report-honesty`; it waits for the owner and for the Groq check.
 
+## Decided by the owner (2026-11-25)
+
+The four open questions of the proposal are settled as recommended:
+
+1. **`json_validate_failed` stays a provider error** for now: `provider_http_error`, no repair, an `error` run. A follow-up only if the Groq check (task 3.3) still shows it with the higher limit.
+2. **No `reasoning_effort`.** The output limit is the only knob in this change.
+3. **`providerCode` is in the generate and chat API answers**, beside `status`; the UI is unchanged.
+4. **`OPENAI_COMPAT_MAX_TOKENS` is unset by default** (today's 3072, 256 for selection); the docs suggest 8192 for reasoning models on Groq.
+
 ## Spacing Groq calls (run-script practice, not spec)
 
 `OPENAI_COMPAT_MIN_INTERVAL_MS` spaces the calls of one process. Three eval chains in three processes on one key do not see each other, so Groq answers 429. In the run scripts:
