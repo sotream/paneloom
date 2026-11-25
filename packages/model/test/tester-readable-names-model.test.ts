@@ -152,7 +152,7 @@ describe("The chat rules are cut for room", () => {
   it.each(["chat", "chat-scoped", "chat-repair"])("%s with no question allowed has neither line", (s) => {
     const t = sys(s, "plain", 2);
     expect(t).not.toContain(EX);
-    expect(t).not.toContain("- Words: {");
+    expect(t).not.toContain(WORDS);
   });
   it("generate, repair, edit and edit-repair are not cut", () => {
     for (const s of ["generate", "repair", "edit", "edit-repair"]) expect(sys(s, "plain", 0)).not.toContain(WORDS);
