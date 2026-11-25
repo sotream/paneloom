@@ -85,13 +85,15 @@ export function LevelSelect({ label, value, onChange, disabled = false, defaultO
   const current = OPTIONS.find((o) => o.value === value);
   return (
     <div ref={root} className="pl-level-select">
+      <span id={`${uid}-name`} hidden>
+        {label}
+      </span>
       <button
         ref={button}
         type="button"
-        aria-label={label}
+        aria-labelledby={`${uid}-name ${uid}-value`}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-describedby={`${uid}-value`}
         aria-controls={open ? `${uid}-list` : undefined}
         aria-disabled={disabled || undefined}
         className="pl-level-select__button pl-t-control"
@@ -102,15 +104,12 @@ export function LevelSelect({ label, value, onChange, disabled = false, defaultO
           spaceChose.current = false;
         }}
       >
-        {/* the name is the label ("Level for Finn Larsen"); the value is the button's description, so the name does not have to repeat the visible text */}
-        <span className="pl-level-select__text" aria-hidden="true">
+        {/* the name is the label followed by the visible level ("Level for Finn Larsen Can edit"), so the visible text is part of it */}
+        <span id={`${uid}-value`} className="pl-level-select__text">
           {current?.text}
         </span>
         <ChevronDownIcon className="pl-icon pl-level-select__chevron" />
       </button>
-      <span id={`${uid}-value`} hidden>
-        {current?.text}
-      </span>
       {open && (
         <div ref={list} id={`${uid}-list`} role="listbox" aria-label={label} {...(hasPopover() && { popover: "manual" })} className="pl-listbox pl-level-select__list" onKeyDown={onListKey}>
           {OPTIONS.map((o) => {

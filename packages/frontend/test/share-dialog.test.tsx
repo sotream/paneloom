@@ -69,7 +69,7 @@ describe("the Share dialog", () => {
     expect(within(d).getByRole("radio", { name: /Only people on the list/ })).toHaveProperty("checked", true);
     expect(within(d).getByText("Admins and the people below can open it. Nobody else sees that it exists.")).toBeTruthy();
     expect(within(d).getByRole("combobox", { name: "Add people or groups" }).getAttribute("placeholder")).toBe("Search by name, or type a group");
-    expect(within(d).getByRole("button", { name: "Level for new people and groups" }).textContent).toBe("Can view");
+    expect(within(d).getByRole("button", { name: /^Level for new people and groups/ }).textContent).toBe("Can view");
     const rows = within(within(d).getByRole("list", { name: "People with access" })).getAllByRole("listitem");
     expect(rows.map((r) => r.textContent)).toEqual([
       "NinaOwner",
@@ -122,23 +122,23 @@ describe("the Share dialog", () => {
     api.on("POST", "/api/v1/dashboards/d1/grants", { body: g("g1", "user", "u-finn", "Finn Larsen", "manage") });
     const { user } = renderApp(api, { hash: "#/dashboards/d1" });
     const d = await openShare(user);
-    await user.click(await within(d).findByRole("button", { name: "Level for Finn Larsen" }));
+    await user.click(await within(d).findByRole("button", { name: /^Level for Finn Larsen/ }));
     await user.click(screen.getByRole("option", { name: /Can manage/ }));
     const posts = await api.waitForCalls("POST", "/api/v1/dashboards/d1/grants");
     expect(posts).toHaveLength(1);
     expect(posts[0]!.body).toEqual({ principal: { kind: "user", id: "u-finn" }, level: "manage" });
-    await waitFor(() => expect(within(d).getByRole("button", { name: "Level for Finn Larsen" }).textContent).toBe("Can manage"));
+    await waitFor(() => expect(within(d).getByRole("button", { name: /^Level for Finn Larsen/ }).textContent).toBe("Can manage"));
     // a failure
     api.on("POST", "/api/v1/dashboards/d1/grants", { status: 500, body: { error: "internal" } });
-    await user.click(within(d).getByRole("button", { name: "Level for Finn Larsen" }));
+    await user.click(within(d).getByRole("button", { name: /^Level for Finn Larsen/ }));
     await user.click(screen.getByRole("option", { name: "Can view" }));
     const alert = await within(d).findByRole("alert");
     expect(alert.textContent).toContain("Couldn’t change access");
     expect(alert.textContent).toContain("Nothing was changed. Check your connection and try again.");
-    expect(within(d).getByRole("button", { name: "Level for Finn Larsen" }).textContent).toBe("Can manage");
+    expect(within(d).getByRole("button", { name: /^Level for Finn Larsen/ }).textContent).toBe("Can manage");
     // a refusal says so; the Notice goes when the next change starts
     api.on("POST", "/api/v1/dashboards/d1/grants", { status: 403, body: { error: "forbidden" } });
-    await user.click(within(d).getByRole("button", { name: "Level for Finn Larsen" }));
+    await user.click(within(d).getByRole("button", { name: /^Level for Finn Larsen/ }));
     await user.click(screen.getByRole("option", { name: "Can edit" }));
     await waitFor(() => expect(within(d).getByRole("alert").textContent).toContain("Nothing was changed. You can’t make this change."));
   });

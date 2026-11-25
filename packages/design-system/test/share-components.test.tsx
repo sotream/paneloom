@@ -176,7 +176,7 @@ describe("LevelSelect", () => {
       </Dialog>
     );
   }
-  const button = () => screen.getByRole("button", { name: "Level for Finn Larsen" });
+  const button = () => screen.getByRole("button", { name: /^Level for Finn Larsen/ });
   it("opens on the current option with a check mark", () => {
     render(<Select initial="edit" />);
     expect(button().textContent).toBe("Can edit");
@@ -267,7 +267,7 @@ describe("GrantRow", () => {
     expect(screen.queryByRole("button")).toBeNull();
     unmount();
     render(<GrantRow kind="user" name="Finn Larsen" variant="grant" level="edit" onLevel={() => undefined} onRevoke={() => undefined} />);
-    expect(screen.getByRole("button", { name: "Level for Finn Larsen" }).textContent).toBe("Can edit");
+    expect(screen.getByRole("button", { name: /^Level for Finn Larsen/ }).textContent).toBe("Can edit");
     expect(screen.getByRole("button", { name: "Remove Finn Larsen" })).toBeTruthy();
     cleanup();
     render(<GrantRow kind="user" name="Finn Larsen" variant="self" level="manage" />);
@@ -296,7 +296,7 @@ describe("GrantRow", () => {
     expect(onRevoke).toHaveBeenCalledTimes(1);
     rerender(<GrantRow kind="user" name="Fiona" variant="grant" level="view" onLevel={() => undefined} onRevoke={onRevoke} busy />);
     expect(screen.getByRole("button", { name: "Remove Fiona" })).toHaveProperty("disabled", true);
-    expect(screen.getByRole("button", { name: "Level for Fiona" }).getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("button", { name: /^Level for Fiona/ }).getAttribute("aria-disabled")).toBe("true");
   });
 });
 
@@ -344,7 +344,7 @@ describe("LevelSelect with Space and a real keyboard", () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(<LevelSelect label="Level for Finn" value="view" onChange={onChange} />);
-    screen.getByRole("button", { name: "Level for Finn" }).focus();
+    screen.getByRole("button", { name: /^Level for Finn/ }).focus();
     await user.keyboard(" ");
     await user.keyboard("{ArrowDown}");
     await user.keyboard(" ");
