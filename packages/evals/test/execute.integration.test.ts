@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DataError, createPostgresAdapter, defaultLimits } from "@paneloom/data";
 import { createScriptedProvider } from "@paneloom/model";
-import { checkExpectedSql, checkKnownAnswers, evalCases, loadSeed, runCli, runEvals, scriptedProviderForCase } from "../src/index.js";
+import { checkExpectedSql, checkKnownAnswers, evalCases, loadSeed, runCli, runEvals, scriptedProviderForCase, scriptedProviderFromResponses, toMarkdown } from "../src/index.js";
 import { read } from "./helpers.js";
 import { writerUrl } from "./env.js";
 
@@ -131,7 +131,7 @@ describe("execute mode", () => {
   it("a wrong query is caught by the values", async () => {
     const c = evalCases.find((x) => x.id === "crm-funnel-by-stage")!;
     const answer = JSON.parse(JSON.parse(read("scripted/crm-funnel-by-stage.json")).responses[0]);
-    answer.widgets[0].query.dimensions[0] = { field: "source", alias: "stage" };
+    answer.widgets[0].query.dimensions[0] = { field: "source", alias: "source" };
     const r = await runEvals({ cases: [c], provider: createScriptedProvider({ responses: [JSON.stringify(answer)] }), mode: "execute", databaseUrl: writerUrl() });
     expect(r.cases[0]!.checks.find((k) => k.type === "result_values")!.status).toBe("failed");
   });
@@ -143,5 +143,23 @@ describe("execute mode", () => {
     expect(code).toBe(0);
     expect(out).toBe(`Pass rate: 100.0% (${seeded.length}/${seeded.length})\n`);
     expect(JSON.parse(readFileSync(join(dir, "report.json"), "utf8")).summary.skippedChecks).toBe(0);
+  });
+});
+
+describe("the merged-names signal (repeated-names-signal)", () => {
+  const c = evalCases.find((x) => x.id === "shop-customer-order-totals")!;
+  it("the wrong answer (grouped by the name) counts a merged name and keeps its outcome; the scripted answer counts none", async () => {
+    const wrong = (JSON.parse(read("scripted/shop-customer-order-totals.wrong.json")) as { responses: string[] }[])[0]!.responses;
+    const bad = await runEvals({ cases: [c], provider: scriptedProviderFromResponses(wrong), mode: "execute", databaseUrl: writerUrl() });
+    const { mergedNames, ...rest } = bad.cases[0]!;
+    expect(mergedNames).toBe(1);
+    expect(rest.outcome).toBe("failed");
+    expect(toMarkdown(bad)).toMatch(/\n## Merged names\n\n- `shop-customer-order-totals`: 1 of 1 runs merge rows that share a label\n$/);
+    const good = await runEvals({ cases: [c], provider: scriptedProviderForCase, mode: "execute", databaseUrl: writerUrl() });
+    expect(good.cases[0]!.outcome).toBe("passed");
+    expect(good.cases[0]).not.toHaveProperty("mergedNames");
+    expect(toMarkdown(good)).not.toContain("## Merged names");
+    const stat = await runEvals({ cases: [c], provider: scriptedProviderFromResponses(wrong), mode: "static" });
+    expect(stat.cases[0]).not.toHaveProperty("mergedNames");
   });
 });
