@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Currency select (`currency-select`)
+
+- **Changed:** the currency field "Show money values in" (Connect, Upload CSV, and the new Currency dialog of a source's menu item "Currency…") is the searchable select: "None — show plain numbers" first, "Suggested" (the browser's region currency, USD, EUR, GBP) and "All currencies" from a checked-in copy of ISO 4217 List One (about 150 active codes, no funds or metals), names from `Intl.DisplayNames`, search by code, name, symbol and country ignoring accents, and a hint with a live example of how a table cell shows 1240.5. A stored code outside the list stays as a row. Save sends a `PATCH` only when the value changed; the dialog names at most three of the dashboards it touches. No API, storage or formatting change.
+- **Added:** `SearchableSelect` takes `leading` (an option above the sections that is never a result) and `data-autofocus`; `Dialog` has `type="currency"` (440 px).
+
 ### Searchable select (`searchable-select`)
 
 - **Added:** the design-system `SearchableSelect` and its `SelectMenu` (a trigger that looks like the closed native select, a search field, a list of at most 8 rows with sections and an empty message) and `SelectInput searchable` in the app. `ComboboxOption` takes `trailing` and `selected` (a reserved check slot); the arrow-key handling of `Combobox` is a shared hook. No new dependency.

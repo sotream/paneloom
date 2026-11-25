@@ -286,13 +286,25 @@ export function partialNote(bucket: string, p: { first: boolean; last: boolean }
 }
 
 // ---- a source's currency
-export const CURRENCY_LABEL = "Currency";
-export const CURRENCY_NONE = "None";
-export const CURRENCY_COMMON = "Common currencies";
-export const CURRENCY_OTHERS = "All other currencies";
-/** The field of the Connect and Upload forms; a source's row keeps "Currency of ...". */
+export const CURRENCY_ITEM = "Currency…";
+export const CURRENCY_NONE = "None — show plain numbers";
+export const CURRENCY_SUGGESTED = "Suggested";
+export const CURRENCY_ALL = "All currencies";
+export const CURRENCY_SEARCH = "Search currencies";
+export const currencyNoMatch = (q: string) => `No currencies match “${q}”.`;
+/** The field of the Connect and Upload forms and of the Currency dialog. */
 export const CURRENCY_FIELD = "Show money values in";
-export const CURRENCY_HELP = "Formatting only, nothing is converted. You can change it later.";
+/** The hint is this text and the example. */
+export const CURRENCY_HINT = "Formatting only, nothing is converted. Example:";
+export const currencyTitle = (name: string) => `Currency of “${name}”`;
+/** "Changes how money looks on 2 dashboards: A, B." / "...on 5 dashboards: A, B, C and 2 more." / without names while they are not known. */
+export function dashboardsTouched(n: number, titles: readonly string[]): string {
+  const head = `Changes how money looks on ${n} ${n === 1 ? "dashboard" : "dashboards"}`;
+  const shown = titles.slice(0, 3);
+  if (shown.length === 0) return `${head}.`;
+  const more = n - shown.length;
+  return `${head}: ${shown.join(", ")}${more > 0 ? ` and ${more} more` : ""}.`;
+}
 export const CURRENCY_SAVE_FAILED = "The currency could not be saved. It is unchanged.";
 
 /** The header note of a widget a chosen dashboard filter was not applied to: "Not filtered by Stage, Owner". */

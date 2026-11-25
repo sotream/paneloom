@@ -5,7 +5,6 @@ import { barChartModel, dataTableModel } from "../src/canvas/data-widgets.js";
 import { KpiCard } from "../src/canvas/widgets.js";
 import { LineChart } from "../src/canvas/line-chart.js";
 import { formatValue } from "../src/charts/format.js";
-import { currencyGroups } from "../src/currencies.js";
 import type { RunResult } from "../src/types.js";
 import { fakeApi, renderApp, SRC } from "./helpers.js";
 
@@ -81,17 +80,6 @@ describe("the widgets use the source's currency", () => {
   });
 });
 
-describe("the currency list", () => {
-  it("common codes first in the given order, then every other code, each as <code> · <name>", () => {
-    const { common, others } = currencyGroups();
-    expect(common.map((o) => o.value)).toEqual(["USD", "EUR", "GBP", "UAH", "PLN", "JPY", "CHF", "CAD", "AUD"]);
-    expect(common[0]!.label).toBe("USD · US Dollar");
-    expect(others.length).toBeGreaterThan(100);
-    expect(others.some((o) => o.value === "USD")).toBe(false);
-    expect(others.map((o) => o.value)).toEqual([...others.map((o) => o.value)].sort());
-  });
-});
-
 const S = "/api/v1/sources";
 const ME = (role: string) => ({ body: { ok: true, version: "1", actor: { kind: "user", role, label: "Ada" }, csrf: "csrf-1" } });
 function sourcesApi(role = "admin", sources: unknown[] = [SRC]) {
@@ -101,85 +89,158 @@ function sourcesApi(role = "admin", sources: unknown[] = [SRC]) {
   return api;
 }
 
+const FIELD = /^Show money values in/;
+/** Opens the currency menu, types the query and presses Enter on the first result. */
+async function pick(user: ReturnType<typeof renderApp>["user"], scope: HTMLElement, query: string) {
+  await user.click(within(scope).getByRole("button", { name: FIELD }));
+  await user.type(screen.getByRole("combobox", { name: "Search currencies" }), `${query}{Enter}`);
+}
+const DASH = (n: number) => ({ body: { dashboards: Array.from({ length: n }, (_, i) => ({ id: `d${i}`, title: `Dash ${i + 1}` })) } });
 async function openCurrency(user: ReturnType<typeof renderApp>["user"], name = "CRM") {
   await user.click(await screen.findByRole("button", { name: `Actions for ${name}` }));
-  await user.click(screen.getByRole("menuitem", { name: "Currency" }));
-  return screen.getByRole("dialog", { name: `Currency of ${name}` });
+  await user.click(screen.getByRole("menuitem", { name: "Currency…" }));
+  return screen.getByRole("dialog", { name: `Currency of “${name}”` });
 }
 
 describe("the Sources screen", () => {
-  it("an admin changes a source's currency from Currency in the card's menu: a dialog with the select, one PATCH on Save, and the card's first line shows it", async () => {
+  it("an admin changes a source's currency from Currency… in the card's menu: the hint follows the choice, one PATCH on Save, and the card's first line shows it", async () => {
     const api = sourcesApi();
-    api.on("PATCH", `${S}/s1`, { body: { ...SRC, currency: "UAH" } });
+    api.on("PATCH", `${S}/s1`, { body: { ...SRC, currency: "EUR" } });
     const { user } = renderApp(api, { hash: "#/sources" });
     const dialog = await openCurrency(user);
-    expect(within(dialog).getByText("Formatting only, nothing is converted. You can change it later.")).toBeTruthy();
-    const select = within(dialog).getByLabelText("Show money values in") as HTMLSelectElement;
-    expect(select.value).toBe("");
-    expect(within(select).getByRole("option", { name: "None" })).toBeTruthy();
-    await user.selectOptions(select, "UAH");
+    expect(within(dialog).getByRole("button", { name: FIELD }).textContent).toBe("None — show plain numbers");
+    expect(within(dialog).getByText("Formatting only, nothing is converted. Example: 1,240.5")).toBeTruthy();
+    await pick(user, dialog, "euro");
+    expect(within(dialog).getByRole("button", { name: FIELD }).textContent).toBe("EUR · Euro");
+    expect(within(dialog).getByText("Formatting only, nothing is converted. Example: €1,240.50")).toBeTruthy();
     expect(api.callsTo("PATCH", `${S}/s1`)).toHaveLength(0); // nothing is sent until Save
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect((await api.waitForCalls("PATCH", `${S}/s1`, 1))[0]!.body).toEqual({ currency: "UAH" });
-    expect(document.querySelector(".pl-scard__meta")!.textContent).toBe("PostgreSQL · UAH");
+    expect((await api.waitForCalls("PATCH", `${S}/s1`, 1))[0]!.body).toEqual({ currency: "EUR" });
+    expect(document.querySelector(".pl-scard__meta")!.textContent).toBe("PostgreSQL · EUR");
   });
 
   it("choosing None sends null", async () => {
-    const api = sourcesApi("admin", [{ ...SRC, currency: "EUR" }]);
+    const api = sourcesApi("admin", [{ ...SRC, currency: "UAH" }]);
     api.on("PATCH", `${S}/s1`, { body: { ...SRC, currency: null } });
     const { user } = renderApp(api, { hash: "#/sources" });
     const dialog = await openCurrency(user);
-    expect((within(dialog).getByLabelText("Show money values in") as HTMLSelectElement).value).toBe("EUR");
-    await user.selectOptions(within(dialog).getByLabelText("Show money values in"), "");
+    expect(within(dialog).getByRole("button", { name: FIELD }).textContent).toBe("UAH · Ukrainian Hryvnia");
+    expect(within(dialog).getByText("Formatting only, nothing is converted. Example: UAH 1,240.50")).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: FIELD }));
+    await user.click(screen.getByRole("option", { name: "None — show plain numbers" }));
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(api.callsTo("PATCH", `${S}/s1`)[0]!.body).toEqual({ currency: null }));
+  });
+
+  it("Suggested lists US Dollar, Euro, British Pound in that order (not code order)", async () => {
+    const { user } = renderApp(sourcesApi(), { hash: "#/sources" });
+    const dialog = await openCurrency(user);
+    await user.click(within(dialog).getByRole("button", { name: FIELD }));
+    const group = screen.getByRole("group", { name: "Suggested" });
+    expect(within(group).getAllByRole("option").map((o) => o.textContent?.split(/[A-Z]{3}/)[0])).toEqual(["US Dollar", "Euro", "British Pound"]);
+  });
+
+  it("Save without a change sends nothing and closes", async () => {
+    const api = sourcesApi("admin", [{ ...SRC, currency: "EUR" }]);
+    const { user } = renderApp(api, { hash: "#/sources" });
+    const dialog = await openCurrency(user);
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(api.callsTo("PATCH", `${S}/s1`)).toHaveLength(0);
+  });
+
+  it("a stored code outside the list stays: the trigger shows it, it is a row between HNL and HTG, and Save sends nothing", async () => {
+    const api = sourcesApi("admin", [{ ...SRC, currency: "HRK" }]);
+    const { user } = renderApp(api, { hash: "#/sources" });
+    const dialog = await openCurrency(user);
+    expect(within(dialog).getByRole("button", { name: FIELD }).textContent).toBe("HRK · Croatian Kuna");
+    await user.click(within(dialog).getByRole("button", { name: FIELD }));
+    const rows = screen.getAllByRole("option");
+    const at = rows.findIndex((r) => r.textContent?.startsWith("Croatian Kuna"));
+    expect(rows[at]!.getAttribute("aria-selected")).toBe("true");
+    expect(rows[at - 1]!.textContent).toContain("HNL");
+    expect(rows[at + 1]!.textContent).toContain("HTG");
+    await user.keyboard("{Escape}");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(api.callsTo("PATCH", `${S}/s1`)).toHaveLength(0);
+  });
+
+  it("the dashboards line: none for 0 (and no request), two names, three names and 'and 2 more' for 5, no names when the list fails", async () => {
+    const none = sourcesApi("admin", [{ ...SRC, dashboardCount: 0 }]);
+    const a = renderApp(none, { hash: "#/sources" });
+    const d0 = await openCurrency(a.user);
+    expect(within(d0).queryByText(/Changes how money looks/)).toBeNull();
+    expect(none.callsTo("GET", "/api/v1/dashboards")).toHaveLength(0);
+    a.unmount();
+
+    const two = sourcesApi("admin", [{ ...SRC, dashboardCount: 2 }]);
+    two.on("GET", "/api/v1/dashboards", DASH(2));
+    const b = renderApp(two, { hash: "#/sources" });
+    const d2 = await openCurrency(b.user);
+    expect(await within(d2).findByText("Changes how money looks on 2 dashboards: Dash 1, Dash 2.")).toBeTruthy();
+    b.unmount();
+
+    const five = sourcesApi("admin", [{ ...SRC, dashboardCount: 5 }]);
+    five.on("GET", "/api/v1/dashboards", DASH(5));
+    const c = renderApp(five, { hash: "#/sources" });
+    const d5 = await openCurrency(c.user);
+    expect(await within(d5).findByText("Changes how money looks on 5 dashboards: Dash 1, Dash 2, Dash 3 and 2 more.")).toBeTruthy();
+    c.unmount();
+
+    const bad = sourcesApi("admin", [{ ...SRC, dashboardCount: 2 }]);
+    bad.on("GET", "/api/v1/dashboards", { status: 500, body: { error: "x" } });
+    const e = renderApp(bad, { hash: "#/sources" });
+    const dx = await openCurrency(e.user);
+    await waitFor(() => expect(bad.callsTo("GET", "/api/v1/dashboards")).toHaveLength(1));
+    expect(within(dx).getByText("Changes how money looks on 2 dashboards.")).toBeTruthy();
+    expect(within(dx).queryByRole("alert")).toBeNull();
   });
 
   it("Cancel sends nothing and leaves the currency as it was", async () => {
     const api = sourcesApi("admin", [{ ...SRC, currency: "EUR" }]);
     const { user } = renderApp(api, { hash: "#/sources" });
     const dialog = await openCurrency(user);
-    await user.selectOptions(within(dialog).getByLabelText("Show money values in"), "GBP");
+    await pick(user, dialog, "british");
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(api.callsTo("PATCH", `${S}/s1`)).toHaveLength(0);
     expect(document.querySelector(".pl-scard__meta")!.textContent).toBe("PostgreSQL · EUR");
   });
 
-  it("a failed save keeps the old value, says so in the dialog, and the dialog stays open", async () => {
+  it("a failed save keeps the old value, says so in the dialog, and the dialog stays open with the chosen value", async () => {
     const api = sourcesApi("admin", [{ ...SRC, currency: "EUR" }]);
     api.on("PATCH", `${S}/s1`, { status: 500, body: { error: "x" } });
     const { user } = renderApp(api, { hash: "#/sources" });
     const dialog = await openCurrency(user);
-    await user.selectOptions(within(dialog).getByLabelText("Show money values in"), "GBP");
+    await pick(user, dialog, "british");
     await user.click(within(dialog).getByRole("button", { name: "Save" }));
     expect(await within(dialog).findByText("The currency could not be saved. It is unchanged.")).toBeTruthy();
-    expect(screen.getByRole("dialog", { name: "Currency of CRM" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: "Currency of “CRM”" })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: FIELD }).textContent).toBe("GBP · British Pound");
     expect(document.querySelector(".pl-scard__meta")!.textContent).toBe("PostgreSQL · EUR");
   });
 
-  it("an editor sees the currency in the card's text and has no menu or select", async () => {
+  it("an editor sees the currency in the card's text and has no menu or field", async () => {
     const api = sourcesApi("editor", [{ ...SRC, currency: "EUR" }]);
     renderApp(api, { hash: "#/sources" });
     await screen.findByRole("link", { name: "View data of CRM" });
     expect(document.querySelector(".pl-scard__meta")!.textContent).toBe("PostgreSQL · EUR");
     expect(screen.queryByRole("button", { name: "Actions for CRM" })).toBeNull();
-    expect(screen.queryByLabelText(/Currency of CRM|Show money values in/)).toBeNull();
+    expect(screen.queryByRole("button", { name: FIELD })).toBeNull();
   });
 
-  it("the connect form has an optional Currency select with its help, and sends the code only when one is chosen", async () => {
+  it("the connect form has the field on None with its example, and sends the code only when one is chosen", async () => {
     const api = sourcesApi();
     api.on("POST", S, { status: 201, body: { ...SRC, currency: "USD" } });
     const { user } = renderApp(api, { hash: "#/sources" });
     await user.click(await screen.findByRole("button", { name: "Add source" }));
     await user.click(screen.getByRole("menuitem", { name: "PostgreSQL" }));
     const dialog = screen.getByRole("dialog", { name: "Connect PostgreSQL" });
-    expect(within(dialog).getByText("Formatting only, nothing is converted. You can change it later.")).toBeTruthy();
-    const select = within(dialog).getByLabelText("Show money values in") as HTMLSelectElement;
-    expect(select.value).toBe("");
+    expect(within(dialog).getByText("Formatting only, nothing is converted. Example: 1,240.5")).toBeTruthy();
     for (const [label, value] of [["Name", "CRM"], ["Host", "db"], ["Database", "crm"], ["User", "r"], ["Password", "pw"]] as const) await user.type(within(dialog).getByLabelText(label), value);
-    await user.selectOptions(select, "USD");
+    await pick(user, dialog, "usd");
     await user.click(within(dialog).getByRole("button", { name: "Connect" }));
     await waitFor(() => expect(api.callsTo("POST", S)).toHaveLength(1));
     expect((await api.waitForCalls("POST", S, 1))[0]!.body).toEqual({ name: "CRM", type: "postgres", host: "db", port: 5432, database: "crm", user: "r", password: "pw", currency: "USD" });
@@ -193,7 +254,7 @@ describe("the Sources screen", () => {
     await user.click(screen.getByRole("menuitem", { name: "CSV file" }));
     const dialog = screen.getByRole("dialog", { name: "Upload CSV" });
     await user.upload(within(dialog).getByLabelText("CSV file", { selector: "input" }), new File(["id\n1\n"], "sales.csv", { type: "text/csv" }));
-    await user.selectOptions(within(dialog).getByLabelText("Show money values in"), "PLN");
+    await pick(user, dialog, "pln");
     await user.click(within(dialog).getByRole("button", { name: "Upload" }));
     await waitFor(() => expect(api.callsTo("POST", `${S}/csv`)).toHaveLength(1));
     expect((await api.waitForCalls("POST", `${S}/csv`, 1))[0]!.query.get("currency")).toBe("PLN");

@@ -601,3 +601,31 @@ describe("Dialog: the type of onClose", () => {
     expect(bad).toHaveLength(4);
   });
 });
+
+describe("Dialog type currency", () => {
+  it("is a 440 dialog, focus on the data-autofocus trigger, the scrim closes it only while not dirty, Escape closes it", () => {
+    const onClose = vi.fn();
+    const Box = ({ dirty }: { dirty: boolean }) => (
+      <Dialog type="currency" title="Currency of “Orders”" dirty={dirty} onClose={onClose}>
+        <form>
+          <button type="button" data-autofocus>
+            trigger
+          </button>
+          <input aria-label="other" />
+        </form>
+      </Dialog>
+    );
+    const { rerender } = render(<Box dirty={true} />);
+    expect(boxOf().getAttribute("role")).toBe("dialog");
+    expect(boxOf().getAttribute("aria-modal")).toBe("true");
+    expect(boxOf().className).not.toContain("pl-dialog--wide");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "trigger" }));
+    press(scrimOf(), scrimOf());
+    expect(onClose).not.toHaveBeenCalled();
+    rerender(<Box dirty={false} />);
+    press(scrimOf(), scrimOf());
+    expect(onClose).toHaveBeenCalledTimes(1);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+});

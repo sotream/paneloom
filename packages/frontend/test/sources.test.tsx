@@ -287,7 +287,8 @@ describe("connect PostgreSQL", () => {
     await user.selectOptions(screen.getByLabelText("SSL mode"), "Verify full");
     await user.click(screen.getByLabelText("CA certificate (optional)"));
     await user.paste(PEM);
-    await user.selectOptions(screen.getByLabelText(/Show money values in/), "EUR");
+    await user.click(screen.getByLabelText(/Show money values in/));
+    await user.type(screen.getByRole("combobox", { name: "Search currencies" }), "eur{Enter}");
     await user.click(connect());
     const body = (await api.waitForCalls("POST", S, 1))[0]?.body as Record<string, unknown>;
     expect(body).toMatchObject({ schema: "sales", sslmode: "verify-full", caCertificate: PEM, currency: "EUR" });
@@ -1060,7 +1061,7 @@ describe("source card menu", () => {
     await user.click(await screen.findByRole("button", { name: "Actions for CRM" }));
     const items = screen.getAllByRole("menuitem");
     // View data is the card's link, not a second place in the menu; Replace file is for a CSV only
-    expect(items.map((i) => i.textContent)).toEqual(["Currency", "Delete source"]);
+    expect(items.map((i) => i.textContent)).toEqual(["Currency…", "Delete source"]);
     const del = items[1]!;
     expect(del.className).toContain("pl-menu-item--danger");
     expect(del.querySelector("svg")).not.toBeNull();
@@ -1257,7 +1258,8 @@ describe("the Connect and Upload dialogs", () => {
 
   it("Connect: a chosen currency alone also counts as typed", async () => {
     const { user, dialog } = await openConnect(setup());
-    await user.selectOptions(screen.getByLabelText(/Show money values in/), "USD");
+    await user.click(screen.getByLabelText(/Show money values in/));
+    await user.type(screen.getByRole("combobox", { name: "Search currencies" }), "usd{Enter}");
     await clickScrim(user, dialog);
     expect(screen.getByRole("dialog", { name: "Connect PostgreSQL" })).toBeTruthy();
   });

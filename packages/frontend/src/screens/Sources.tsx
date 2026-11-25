@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { deriveSourceKey } from "@paneloom/catalog/source-key";
 import { ApiError, isAbort, type ConnectionFields } from "../api.js";
 import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { currencyGroups } from "../currencies.js";
+import { currencyExample, currencyMatch, currencyOptions, suggestedCurrencies } from "../currencies.js";
 import { issueMessage, issuePaths, useFormPolicy, type Rule } from "../forms.js";
 import {
   CSV_ACCEPT,
@@ -18,13 +18,17 @@ import {
   CSV_REQUIRED,
   csvFailure,
   csvFileProblem,
-  CURRENCY_COMMON,
+  CURRENCY_ALL,
   CURRENCY_FIELD,
-  CURRENCY_HELP,
-  CURRENCY_LABEL,
+  CURRENCY_HINT,
+  CURRENCY_ITEM,
   CURRENCY_NONE,
-  CURRENCY_OTHERS,
   CURRENCY_SAVE_FAILED,
+  CURRENCY_SEARCH,
+  CURRENCY_SUGGESTED,
+  currencyNoMatch,
+  currencyTitle,
+  dashboardsTouched,
   DATABASE_EMPTY,
   DATABASE_HINT_MYSQL,
   DATABASE_INVALID,
@@ -65,38 +69,48 @@ const UPLOAD_RULES = { name: NAME_RULE };
 /** The hint under Name: the designer's sentence, and once there is a name the key the server will derive (the same function, over the keys the page has loaded). */
 const nameHint = (name: string, keys: readonly string[]) => (name.trim() === "" ? NAME_HINT : `${NAME_HINT} Key: ${deriveSourceKey(name, keys)}`);
 
-/** An optional currency: "None", the common codes, then every other code. `value` "" is none. */
-function CurrencySelect({ label, value, onChange, disabled, help }: { label: string; value: string; onChange: (v: string) => void; disabled?: boolean; help?: string }) {
-  const { common, others } = currencyGroups();
+/** An optional currency: the searchable select, "None" first (value "" is none), a live example in the hint. `stored` is the source's code, kept as a row when it is outside the list. */
+function CurrencySelect({ value, onChange, disabled, stored, autofocus }: { value: string; onChange: (v: string) => void; disabled?: boolean; stored?: string | null; autofocus?: boolean }) {
+  const options = useMemo(() => currencyOptions(stored), [stored]);
+  const suggested = useMemo(() => suggestedCurrencies(navigator.language), []);
   return (
-    <SelectInput label={label} {...(help !== undefined && { help })} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
-      <option value="">{CURRENCY_NONE}</option>
-      <optgroup label={CURRENCY_COMMON}>
-        {common.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </optgroup>
-      <optgroup label={CURRENCY_OTHERS}>
-        {others.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </optgroup>
-    </SelectInput>
+    <SelectInput
+      searchable
+      label={CURRENCY_FIELD}
+      help={`${CURRENCY_HINT} ${currencyExample(value || null)}`}
+      options={options}
+      value={value}
+      onChange={onChange}
+      disabled={disabled}
+      leading={{ value: "", label: CURRENCY_NONE }}
+      suggested={suggested}
+      sectionLabels={{ suggested: CURRENCY_SUGGESTED, rest: CURRENCY_ALL }}
+      searchLabel={CURRENCY_SEARCH}
+      noMatch={currencyNoMatch}
+      match={currencyMatch}
+      valueText={(o) => (o.value === "" ? o.label : `${o.value} · ${o.label}`)}
+      {...(autofocus && { "data-autofocus": true as const })}
+    />
   );
 }
 
-/** "Currency of <name>": the existing select, Save and Cancel; one `PATCH` as before. A failed save keeps the old value and says so, and the dialog stays open. */
+/** "Changes how money looks on N dashboards: <at most three names> and K more." The names come from the dashboards of the source; while loading or after a failure the line has none. */
+function TouchedDashboards({ source, n }: { source: SourceView; n: number }) {
+  const { api } = useEnv();
+  const [load] = useLoad(async (signal) => (await api.listDashboards(signal, source.id)).dashboards.map((d) => d.title), [source.id]);
+  return <p>{dashboardsTouched(n, load.state === "ok" ? load.data : [])}</p>;
+}
+
+/** "Currency of “<name>”": the field, what the change touches, Save and Cancel. Save sends one `PATCH` only when the value changed; a failure keeps the old value and says so, and the dialog stays open. */
 function CurrencyDialog({ source, onSaved, onCancel }: { source: SourceView; onSaved: (s: SourceView) => void; onCancel: () => void }) {
   const { api } = useEnv();
-  const [value, setValue] = useState(source.currency ?? "");
+  const stored = source.currency ?? "";
+  const [value, setValue] = useState(stored);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   async function save(e: FormEvent) {
     e.preventDefault();
+    if (value === stored) return onCancel();
     setBusy(true);
     setFailed(false);
     try {
@@ -106,12 +120,14 @@ function CurrencyDialog({ source, onSaved, onCancel }: { source: SourceView; onS
       setBusy(false);
     }
   }
+  const n = source.dashboardCount ?? 0;
   return (
-    <Dialog type="upload" title={`${CURRENCY_LABEL} of ${source.name}`} dirty={value !== (source.currency ?? "")} onClose={onCancel}>
+    <Dialog type="currency" title={currencyTitle(source.name)} dirty={value !== stored} onClose={onCancel}>
       <form noValidate onSubmit={(e) => void save(e)}>
         <DialogBody>
           {failed && <Notice tone="error">{CURRENCY_SAVE_FAILED}</Notice>}
-          <CurrencySelect label={CURRENCY_FIELD} help={CURRENCY_HELP} value={value} disabled={busy} onChange={setValue} />
+          <CurrencySelect value={value} stored={source.currency} disabled={busy} autofocus onChange={setValue} />
+          {n > 0 && <TouchedDashboards source={source} n={n} />}
         </DialogBody>
         <DialogFooter>
           <Button onClick={onCancel}>Cancel</Button>
@@ -248,7 +264,7 @@ export function Sources() {
                 menu={
                   admin && (
                     <Menu label={`Actions for ${s.name}`}>
-                      <MenuItem onSelect={() => setCurrencyOf(s)}>{CURRENCY_LABEL}</MenuItem>
+                      <MenuItem onSelect={() => setCurrencyOf(s)}>{CURRENCY_ITEM}</MenuItem>
                       {s.type === "csv" && (
                         <MenuItem
                           onSelect={() => {
@@ -533,7 +549,7 @@ function ConnectForm({ engine, keys, onDone, onCancel }: { engine: Engine; keys:
                 ))}
               </SelectInput>
               {caShown && <TextArea label="CA certificate" optional help={CA_HINT} rows={6} spellCheck={false} className="pl-t-code" {...field("ca")} />}
-              <CurrencySelect label={CURRENCY_FIELD} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
+              <CurrencySelect value={currency} onChange={setCurrency} />
             </div>
           </details>
           {result && (
@@ -630,7 +646,7 @@ function UploadForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDon
           {notice && <Notice tone="error">{notice}</Notice>}
           <FileInput label="CSV file" required help={CSV_HINT} accept={CSV_ACCEPT} file={file ?? null} uploading={!!busy} onFiles={onFiles} onCancel={() => busy?.abort()} {...(fileError !== undefined && { error: fileError })} />
           <TextInput label="Name" required help={nameHint(f.values.name, keys)} {...f.field("name")} />
-          <CurrencySelect label={CURRENCY_FIELD} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
+          <CurrencySelect value={currency} onChange={setCurrency} />
           <Notice>The file is stored in this server's sandbox database. Formulas are not run.</Notice>
         </DialogBody>
         <DialogFooter>
