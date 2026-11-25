@@ -7,8 +7,8 @@ Implementation starts only after the owner approves this change. Rules for every
 - [x] 1.3 Check the three providers set `details: { status }` on every `provider_http_error` and nothing more (`openai-compat.ts`, `ollama.ts`, `anthropic.ts`); fix any path that does not.
 - [x] 1.4 `packages/evals/src/runner.ts`: `error` gains `status`; the `errorCodes` key is `` `${code} ${status}` `` for `provider_http_error` with a status, else the code.
 - [x] 1.5 `packages/evals/src/report.ts`: the type gains `status?`; `## Failures` and the table show the key (code and status). Report text without an errored `provider_http_error` stays byte for byte.
-- [ ] 1.6 `docs/model.md` (the error list and the eval report notes) and `CHANGELOG.md`.
-- [ ] 1.7 No change to the app UI or any prompt. The generate and chat routes must pass `error.status` through.
+- [x] 1.6 `docs/model.md` (the error list and the eval report notes) and `CHANGELOG.md`.
+- [x] 1.7 No change to the app UI or any prompt. The generate and chat routes must pass `error.status` through.
 
 ## 2. Black-box tests (tester, from the specs only)
 
