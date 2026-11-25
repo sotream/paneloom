@@ -97,7 +97,7 @@ export function allRowsModel(widget: Of<"BarChart"> | Of<"LineChart">, result: R
     const bucket = c.kind === "dimension" ? widget.query.dimensions.find((d) => d.alias === c.alias)?.bucket : undefined;
     // a date is written out as text ("1 Dec 2025"), so it is a text column: left-aligned, and the one that takes the spare width
     const type = c.kind === "measure" ? yFormat : "text";
-    return { field: c.alias, label: chartColumnLabel(c.alias, bucket), type, priority: 1 as Priority };
+    return { field: c.alias, label: chartColumnLabel(widget, c.alias, bucket), type, priority: 1 as Priority };
   });
   const measureAliases = result.columns.filter((c) => c.kind === "measure").map((c) => c.alias);
   const fraction = chartFraction(result.rows.flatMap((r) => measureAliases.map((a) => num(r[a]) ?? Number.NaN)));
