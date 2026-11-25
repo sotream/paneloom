@@ -26,3 +26,9 @@ The replay answer (`orders.id` as `customer_id`, relation `orders_customer_fk` t
 ## 4. Replay
 
 The qwen run is `shop-customer-order-totals`, run 1: attempt 1 was a DataTable on `orders` joined to `customers`, dimensions `{"field":"id","alias":"customer_id"}` and `customers.name` as `name`, measure `sum(amount)` as `total_orders`, `orderBy`, `columns` and `sort` on the aliases. The repair changed only the alias to `cust_id`. The test fixture rebuilds attempt 1 inline and a corrected second answer (`{"table":"customers","field":"id","alias":"customer_id"}`); it does not read the scratch file.
+
+## 5. Decided by the owner (2026-11-25)
+
+1. A relation key is found by the heuristic of design 1. Key columns on `Relation` are a later change, only if the heuristic misses in practice.
+2. The noun of the message is the stem of the column, not a singular of the related table.
+3. The `"table": U, "field": "id"` branch is offered only when U has an `id` column.
