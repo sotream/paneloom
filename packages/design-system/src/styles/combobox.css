@@ -1,0 +1,35 @@
+/* Combobox, ComboboxMenu, ComboboxOption, MenuSection, MenuMessage and the listbox look LevelSelect shares. Only token variables; the 320 px height has no token. */
+.pl-combobox { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box; height: var(--size-control-m);
+  padding: 0 var(--space-3); background: var(--color-surface-default); border: 1px solid var(--color-border-control); border-radius: var(--radius-control); color: var(--color-text-default);
+  transition: border-color var(--motion-duration-hover) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard); }
+.pl-combobox > .pl-icon { flex: none; color: var(--color-icon-muted); }
+.pl-combobox:hover:not(:has(:disabled)) { border-color: var(--color-icon-muted); }
+.pl-combobox:has(.pl-combobox__input:focus-visible) { box-shadow: var(--pl-ring); }
+.pl-combobox:has(:disabled) { background: transparent; border-color: var(--color-border-default); cursor: not-allowed; }
+.pl-combobox__input { flex: 1 1 0; min-width: 0; height: 100%; margin: 0; padding: 0; background: transparent; border: 0; outline: none; color: var(--color-text-default); }
+.pl-combobox__input::placeholder { color: var(--color-text-subtle); }
+.pl-combobox__input:disabled { color: var(--color-text-subtle); cursor: not-allowed; }
+
+/* The popup of a combobox or a level select: the look of a Menu, in the top layer where there is one (the place is set by popover.ts), in the page where there is not. */
+.pl-listbox {
+  --ring-offset: var(--color-surface-popover); --pl-listbox-max: 320px;
+  position: absolute; z-index: 30; top: calc(100% + var(--space-1)); left: 0; box-sizing: border-box; display: flex; flex-direction: column; max-height: var(--pl-listbox-max); overflow-y: auto;
+  padding: var(--space-1) 0; background: var(--color-surface-popover); border: 1px solid var(--color-border-strong); border-radius: var(--radius-widget); box-shadow: var(--effect-shadow-popover); color: var(--color-text-default);
+}
+.pl-combobox__menu { width: 100%; }
+.pl-listbox[popover] { margin: 0; inset: auto; overflow-x: hidden; }
+.pl-listbox .pl-tooltip-anchor { display: flex; width: 100%; }
+
+.pl-option {
+  display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box; width: 100%; min-height: var(--size-control-m); padding: 0 var(--space-3); cursor: pointer; color: var(--color-text-default);
+}
+.pl-option:hover, .pl-option[data-active], .pl-option:focus-visible { background: var(--color-surface-sunken); outline: none; }
+.pl-option:focus-visible { box-shadow: inset 0 0 0 var(--border-width-emphasis) var(--color-text-default); }
+.pl-option__icon { display: flex; flex: none; color: var(--color-icon-muted); }
+.pl-option__label { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-option > .pl-icon { flex: none; color: var(--color-icon-default); }
+
+.pl-menu-section + .pl-menu-section { margin-top: var(--space-1); }
+.pl-menu-section__label { display: flex; align-items: center; box-sizing: border-box; height: var(--size-control-s); padding: 0 var(--space-3); color: var(--color-text-subtle); }
+.pl-menu-message { display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box; height: var(--size-control-m); padding: 0 var(--space-3); color: var(--color-text-muted); }
+.pl-menu-message > .pl-icon { flex: none; color: var(--color-icon-muted); }

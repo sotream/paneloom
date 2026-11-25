@@ -1,0 +1,24 @@
+/* Radio and RadioOption. Only token variables; the 16 px circle and the 6 px dot have no token and are named properties. */
+.pl-radio, .pl-radio-option { --pl-radio-size: 16px; --pl-radio-dot: 6px; --pl-radio-option-min: 56px; }
+.pl-radio {
+  appearance: none; flex: none; box-sizing: border-box; display: grid; place-content: center; width: var(--pl-radio-size); height: var(--pl-radio-size); margin: 0;
+  background: var(--color-surface-default); border: 1px solid var(--color-border-control); border-radius: 50%; cursor: pointer;
+  transition: background-color var(--motion-duration-hover) var(--motion-ease-standard), border-color var(--motion-duration-hover) var(--motion-ease-standard);
+}
+.pl-radio::before { content: ""; width: var(--pl-radio-dot); height: var(--pl-radio-dot); border-radius: 50%; background: var(--color-text-on-accent); transform: scale(0); }
+.pl-radio:checked { background: var(--color-accent-fill); border-color: var(--color-accent-fill); }
+.pl-radio:checked::before { transform: scale(1); }
+.pl-radio:hover:not(:disabled):not(:checked) { border-color: var(--color-icon-muted); }
+.pl-radio:focus-visible { outline: none; box-shadow: var(--pl-ring); }
+.pl-radio:disabled { border-color: var(--color-border-default); cursor: not-allowed; }
+.pl-radio:disabled:checked { background: var(--color-text-subtle); border-color: var(--color-text-subtle); }
+
+.pl-radio-option { display: flex; align-items: flex-start; gap: var(--space-2); box-sizing: border-box; min-width: 0; cursor: pointer; color: var(--color-text-default); }
+.pl-radio-option--described { min-height: var(--pl-radio-option-min); }
+/* the radio sits on the first line: the line is 20 px (body), the circle 16 */
+.pl-radio-option .pl-radio { margin-top: calc((var(--typography-body-line-height) - var(--pl-radio-size)) / 2); }
+.pl-radio-option__text { display: flex; flex-direction: column; min-width: 0; }
+.pl-radio-option__label { color: var(--color-text-default); }
+.pl-radio-option__description { color: var(--color-text-muted); overflow-wrap: anywhere; }
+.pl-radio-option--disabled { cursor: not-allowed; }
+.pl-radio-option--disabled .pl-radio-option__label { color: var(--color-text-muted); }
