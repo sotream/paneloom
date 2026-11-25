@@ -11,7 +11,7 @@ const dashboardFor = (id: string) => answerOf(id);
 const wrong: [category: string, id: string, mutate: (a: Record<string, any>) => Record<string, any>, failing: string][] = [
   ["kpi", "crm-lost-leads-count", (a) => { a["widgets"][0].query.filters[0].value = "won"; return a; }, "filter_on"],
   ["trend", "crm-leads-per-week", (a) => { a["widgets"][0].query.dimensions[0].bucket = "month"; return a; }, "uses_bucket"],
-  ["comparison", "crm-won-amount-by-owner", (a) => { a["widgets"][0].query.dimensions[0].field = "source"; return a; }, "uses_column"],
+  ["comparison", "crm-won-amount-by-owner", (a) => { Object.assign(a["widgets"][0].query.dimensions[0], { field: "source", alias: "source" }); return a; }, "uses_column"],
   ["table", "crm-top-5-deals", (a) => { a["widgets"][0].query.limit = 50; return a; }, "limit_at_most"],
   ["filters", "crm-filter-by-source", (a) => { a["widgets"].shift(); return a; }, "has_filter_widget_on"],
   ["mixed_quantities", "infra-avg-memory-by-cluster", (a) => { a["widgets"][0].query.filters[0].value = "cpu_percent"; return a; }, "filter_on"],
