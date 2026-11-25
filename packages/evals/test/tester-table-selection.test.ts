@@ -25,7 +25,7 @@ const NEW = [
 ];
 /** prompt-rules-mixed-value-and-entities changes this case file (options_among cpu|memory|disk), and adds two simple-tier cases: its new hash. */
 // chat-answers-a-question: its not_uses_column on the missing "region" carries "absent": true (real-schema-adventureworks, the schema-name guard)
-const CHANGED_CASES: Record<string, string> = { "infra-average-value-per-host": "9af3eee4d1cbbb72511dd216707c1061c346d7090f2f750e77bfa58c66e284ca", "chat-answers-a-question": "6308cd21982ea48623c115ece6939f14787a010e79723e25080a98b78f3fae1d" };
+const CHANGED_CASES: Record<string, string> = { "ent-chat-add-tickets-by-priority": "bad7d3919e3060649f46299061a97cfd1c0df1d570d0604e341c2a6bb8c34bbe", "infra-average-value-per-host": "9af3eee4d1cbbb72511dd216707c1061c346d7090f2f750e77bfa58c66e284ca", "chat-answers-a-question": "6308cd21982ea48623c115ece6939f14787a010e79723e25080a98b78f3fae1d" };
 // eval-case-fairness: the case files it edits (checks, `rule`); the guards of the cases (case-lints, case-rules, known answers, SQL) hold what each one must say
 const FAIRNESS_CASES: Record<string, string> = {
   "chat-clarify-vague": "522c0d2947cb624ef998626e8a7c2a33583f6ee3d64b660886976faebe441454",
@@ -66,10 +66,10 @@ const FAIRNESS_CASES: Record<string, string> = {
   "infra-readings-per-cluster": "a49c020b4bca84417bdaf4519403b26870c8648d649e2125bf8e085268df66c9",
   "infra-what-changed": "79f26d73152bca99f8897915a8e26a8394eab1f4c796e0e13439117e191c18a0",
   "shop-avg-customer-age-by-status": "0db9ecf8334cbd7d4dec9cd1a48f263de54e3de11cd085b779b843c068ab2451",
-  "shop-customer-order-totals": "0523add0aac105fb5579c26a0df0c33cd2269db7fa649eb841e6a8879eab86d8",
+  "shop-customer-order-totals": "29adee67f3d8fd15106a8c4cb1a09178b688bf8aa299a8bb6108b09859a9c84c",
   "shop-eu-revenue-filter": "cdf3ddc457bd291d43a0199cc41e6201f55f604834f14cf6f03a9c7e3a60115e",
   "shop-headcount-per-manager": "a6555d9c76671d3b493f4ce842c8f1a1150d2e2417460ae2155c4ee7e4040018",
-  "shop-orders-by-city-ambiguous": "b27e5792173207d8116576fc113a9b16a422d9c1e2db279f92a571b202d75b89",
+  "shop-orders-by-city-ambiguous": "a3a1c3c31a5874054c396c4c5f67d2e4ae8a0ece357742622a0bfe1152a4a4e4",
   "shop-orders-per-audit-kind": "aad3b6761e42e2b3b06a1f59e7197982b30f85c50ec91d93ac348fe098f59738",
   "shop-revenue-by-card-brand": "1bf776ca7fde1ac81a9e1eef3a796b2b58062c0f5ff7e9cd24da11293818e516",
   "shop-revenue-by-category": "2cf0ed6e6789744015f026aca66b2c7fa7c86767ff181f1ee9e129d435c76f5e",
@@ -126,7 +126,9 @@ describe("tiers", () => {
     for (const id of ["erp-spend-by-supplier-country", "erp-stock-by-warehouse", "ent-web-orders-per-month", "ent-shipments-by-carrier", "ent-overtime-by-department", "ent-view-account-revenue"]) expect(has(id, "result_values"), id).toBe(true);
     for (const id of ["erp-fallback-filter", "ent-fallback-timeout"]) expect(has(id, "selection_via", (c) => c["equals"] === "filter" || (c["equals"] as string[]).includes("filter")), id).toBe(true);
     expect(has("erp-chat-add-work-orders", "selection_includes", (c) => ["ar_invoices", "work_orders"].every((t) => (c["tables"] as string[]).includes(t)))).toBe(true);
-    expect(has("ent-chat-add-tickets-by-priority", "selection_includes", (c) => ["crm_accounts", "sup_tickets"].every((t) => (c["tables"] as string[]).includes(t)))).toBe(true);
+    // full-run-check-fixes: alternative 1 (sup_tickets) lost its selection checks; the view alternative keeps them
+    expect(has("ent-chat-add-tickets-by-priority", "selection_includes", (c) => ["crm_accounts", "rpt_ticket_priority"].every((t) => (c["tables"] as string[]).includes(t)))).toBe(true);
+    expect(has("ent-chat-add-tickets-by-priority", "selection_includes", (c) => (c["tables"] as string[]).includes("sup_tickets"))).toBe(false);
     expect(has("ent-chat-add-tickets-by-priority", "added_groups_by")).toBe(true);
     expect(has("ent-view-account-revenue", "uses_table", (c) => c["table"] === "rpt_account_revenue")).toBe(true);
     expect(has("ent-view-account-revenue", "selection_includes", (c) => (c["tables"] as string[]).includes("rpt_account_revenue"))).toBe(true);
