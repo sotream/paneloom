@@ -11,17 +11,17 @@ Rules for every part: no AI attribution in a commit or pull request; no real cre
 
 ## 2. Report dialog (implementer, `packages/frontend`)
 
-- [ ] 2.1 `screens/report-dialog.tsx`: when opened with `dashboardId` and no `report` (the dashboard menu), Dashboard is `SelectInput` read-only with the dashboard's title (from the `GET /dashboards` list the dialog already loads; if the header passes the title, use it while the list loads, one optional prop in `dashboard-header.tsx`); Name gets `placeholder="e.g. Weekly sales summary"`; "Create report" is `disabled` while `name.trim()` is empty. Cards already start at "All KPI cards". Remove "the person can still choose another" from the file comment.
-- [ ] 2.2 "New report" and "Edit report" unchanged; the existing tests of the dialog and `dashboard-header.test.tsx` pass, updated only where they pin the editable select of the dashboard-menu entry.
+- [ ] 2.1 `screens/report-dialog.tsx`: when opened with `dashboardId` and no `report` (the dashboard menu), and for an existing report (replacing `disabled={!!report}`), Dashboard is `SelectInput` read-only with the dashboard's title (from the `GET /dashboards` list the dialog already loads, or `report.dashboardTitle`; if the header passes the title, use it while the list loads, one optional prop in `dashboard-header.tsx`). Remove "the person can still choose another" from the file comment.
+- [ ] 2.2 Every new report (both entries): Name gets `placeholder="e.g. Weekly sales summary"`; "Create report" is `disabled` while `name.trim()` is empty. Cards already start at "All KPI cards". The existing tests of the dialog and `dashboard-header.test.tsx` pass, updated only where they pin the old editable or disabled Dashboard or the enabled Create report.
 - [ ] 2.3 Unit tests for each scenario of `alerts-screens` "The report dialog" that this change adds. `pnpm check` and `pnpm build`.
 - [ ] 2.4 `CHANGELOG.md` entry under `[Unreleased]`.
 
 ## 3. Tester (black-box, from the specs only)
 
-- [ ] 3.1 From `specs/` of this change only, without reading the implementation diff: the scenarios of "The report dialog" (From the dashboard menu, the hint while focused and typing, a name of spaces only, creating from the dashboard menu, the other entries unchanged) through the UI against a test server, with no request to `/reports` before "Create report".
+- [ ] 3.1 From `specs/` of this change only, without reading the implementation diff: the scenarios of "The report dialog" (From the dashboard menu, the hint while focused and typing, a name of spaces only, creating from the dashboard menu, New report from the Reports page, Edit report shows its dashboard read-only) through the UI against a test server, with no request to `/reports` before "Create report".
 - [ ] 3.2 The scenarios of "The read-only select": the rendered element, keyboard (Tab, Space, Enter, Alt+Down, a letter), pointer, and the accessible name and read-only state; the browser suites run with `A11Y_BROWSER` set (they skip silently without it).
 
 ## 4. Closing
 
-- [ ] 4.1 Ask the designer the open questions of `design.md` (one batch on #524); a changed answer is a later delta.
+- [ ] 4.1 The orchestrator batches the designer's open question of `design.md` (the dialog title) on #524; a changed answer is a later delta.
 - [ ] 4.2 After merge: tick `alerts-ui` 6.9 and `alerts-ui-corrections` 4.2; archive after `alerts-ui`, `alerts-ui-corrections` and `alerts-review-448`; remove the worktrees and branches.
