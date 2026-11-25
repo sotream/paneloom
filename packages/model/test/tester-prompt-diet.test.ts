@@ -199,7 +199,7 @@ describe("only the identifier line and the empty-group sentence changed: each sy
     const [s, f, p] = key.split("/") as [Shape, string, string];
     const t = system(s, f, Number(p));
     const rel = f === "relations" || f === "both";
-    expect(t.length).toBe(before + 151 + (rel ? 44 - 6 : 0) - (f === "checks" || f === "both" ? 1 : 0) + (isChat(s) ? (p === "0" ? -6 : 126) : 138)); // count-unique-wording: 1 shorter in the data-check families; readable-names-model: +138 (chat kinds +126 with no question, -6 with one)
+    expect(t.length).toBe(before + 151 + (rel ? 44 - 6 : 0) - (f === "checks" || f === "both" ? 1 : 0) + (isChat(s) ? (p === "0" ? -6 + 18 : 126) : 138 + (p === "0" ? 17 : 0))); // full-run-prompt-fixes: +17 generate kinds, +18 chat kinds with a question allowed; count-unique-wording: 1 shorter in the data-check families; readable-names-model: +138 (chat kinds +126 with no question, -6 with one)
     expect(ID.length + 1).toBe(151);
     expect(count(t, ID)).toBe(1);
     expect(count(t, EMPTY)).toBe(rel ? 1 : 0);
@@ -303,15 +303,15 @@ describe("every system message is shorter, by kind", () => {
     expect(system(s, f, q === "allowed" ? 0 : 2).length).toBeLessThanOrEqual((s.startsWith("chat") ? 0.82 : 0.80) * before!);
   });
   it("the measured lengths of the spec: generate and chat unscoped with a question allowed", () => {
-    expect(fam.map((f) => system("generate", f, 0).length)).toEqual([9284, 10986, 10607, 12309]);
-    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([12168, 13900, 13491, 15223]);
+    expect(fam.map((f) => system("generate", f, 0).length)).toEqual([9301, 11003, 10624, 12326]);
+    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([12186, 13918, 13509, 15241]);
   });
 });
 
 describe("ids", () => {
   const TABLES: [string, number, number][] = [
     ["promptVersions", 91, 89], ["joinPromptVersions", 92, 90], ["signalPromptVersions", 93, 91], ["signalJoinPromptVersions", 94, 92],
-    ["clarifyPromptVersions", 95, 93], ["clarifyJoinPromptVersions", 96, 94], ["clarifySignalPromptVersions", 97, 95], ["clarifySignalJoinPromptVersions", 98, 96],
+    ["clarifyPromptVersions", 99, 97], ["clarifyJoinPromptVersions", 100, 98], ["clarifySignalPromptVersions", 101, 99], ["clarifySignalJoinPromptVersions", 102, 100],
   ];
   it.each(TABLES)("%s", (name, g, c) => {
     expect(M[name]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c });
@@ -322,7 +322,7 @@ describe("ids", () => {
     const o = FAMILIES[f]!.idOffset;
     for (const prior of [0, 1]) {
       const b = kinds.map((k) => build(shapeOf(k), f, prior));
-      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? -2 : 0) + [95, 96, 97, 98][o]!}`));
+      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? -2 : 0) + [99, 100, 101, 102][o]!}`));
       expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
     }
     const none = kinds.map((k) => build(shapeOf(k), f, 2));
@@ -333,16 +333,16 @@ describe("ids", () => {
     for (const f of Object.keys(FAMILIES)) for (const p of [0, 2]) expect(build("chat-scoped", f, p).id).toBe(build("chat", f, p).id);
   });
   it("an id still names one kind", () => {
-    expect(build("repair", "plain", 0).id).toBe("repair@95");
-    expect(build("generate", "plain", 0).id).toBe("generate@95");
+    expect(build("repair", "plain", 0).id).toBe("repair@99");
+    expect(build("generate", "plain", 0).id).toBe("generate@99");
     expect(system("repair", "plain", 0)).not.toBe(system("generate", "plain", 0));
   });
-  it("no older id is built: every id is one of 91 to 98 (chat 89 to 96)", () => {
+  it("no older id is built: every id is one of 91 to 94 and 99 to 102 (chat 89 to 92 and 97 to 100)", () => {
     for (const s of SHAPES) for (const f of Object.keys(FAMILIES)) for (const p of [0, 1, 2, 3]) {
       const [k, v] = build(s, f, p).id.split("@");
       const n = Number(v);
       const m = isChat(k as Shape) ? n + 2 : n;
-      expect([91, 92, 93, 94, 95, 96, 97, 98].includes(m), `${k}@${v}`).toBe(true);
+      expect([91, 92, 93, 94, 99, 100, 101, 102].includes(m), `${k}@${v}`).toBe(true);
     }
   });
   it("select@3 is the id now", () => {
