@@ -35,8 +35,8 @@ const build = (kind: string, schema: SchemaInput) => buildPrompt({ ...KINDS[kind
 
 describe("prompt versions with data checks", () => {
   it("exports the version tables", () => {
-    expect(signalPromptVersions).toEqual({ generate: 105, repair: 105, edit: 105, "edit-repair": 105, chat: 103, "chat-repair": 103 });
-    expect(signalJoinPromptVersions).toEqual({ generate: 106, repair: 106, edit: 106, "edit-repair": 106, chat: 104, "chat-repair": 104 });
+    expect(signalPromptVersions).toEqual({ generate: 113, repair: 113, edit: 113, "edit-repair": 113, chat: 111, "chat-repair": 111 });
+    expect(signalJoinPromptVersions).toEqual({ generate: 114, repair: 114, edit: 114, "edit-repair": 114, chat: 112, "chat-repair": 112 });
   });
 
   it.each(Object.keys(KINDS))("%s: ids, lines once after the table example, the rest equal to the base version", (kind) => {
@@ -78,7 +78,7 @@ describe("prompt versions with data checks", () => {
   it("bad values are not sent and keep the old version", () => {
     const bad = { tables: [{ name: "t", rows: 1.5, columns: [{ name: "a", type: "number", hasNegative: false, duplicates: -3, unique: "yes" }] }] } as unknown as SchemaInput;
     const b = build("generate", bad);
-    expect(b.id).toBe("generate@107");
+    expect(b.id).toBe("generate@115");
     expect(b.messages).toEqual(build("generate", plain(bad)).messages);
     expect(b.messages[1]!.content).not.toMatch(/rows|hasNegative|duplicates|unique/);
   });
@@ -86,7 +86,7 @@ describe("prompt versions with data checks", () => {
   it("a data check only on a hidden column keeps the old version and the same messages", () => {
     const s: SchemaInput = { tables: [{ name: "t", columns: [{ name: "a", type: "text" }, { name: "b", type: "text", redacted: true, duplicates: 5, unique: true }] }] };
     const b = build("generate", s);
-    expect(b.id).toBe("generate@107");
+    expect(b.id).toBe("generate@115");
     expect(b).toEqual(build("generate", plain(s)));
   });
 
@@ -95,7 +95,7 @@ describe("prompt versions with data checks", () => {
     tables[50] = { ...tables[50]!, rows: 7 } as (typeof tables)[number];
     const s: SchemaInput = { tables };
     const b = build("generate", s);
-    expect(b.id).toBe("generate@107");
+    expect(b.id).toBe("generate@115");
     expect(b).toEqual(build("generate", plain(s)));
     expect(b.messages[1]!.content).not.toContain('"rows"');
   });

@@ -13,15 +13,15 @@ Rules for every part:
 
 ## 1. Prompt and ids (implementer)
 
-- [ ] 1.1 `packages/model/src/prompt.ts`, `systemMessage`, question-allowed block: replace the generate filter-only line with the `generate` line of `model-prompt` "The prompt says when not to build a Filter", word for word (580 characters). The chat filter-only line, the forecast line, the clarification line and the ASK lines are not touched.
-- [ ] 1.2 `sharedRules`, the assumptions line: `what is excluded, a Filter asked for but not built; no number from the data` becomes `what is excluded, a Filter left out by the Filter rule below; no number from the data`. This covers both the `Every widget except a Filter` and the `The replacement widget` forms.
-- [ ] 1.3 Version tables:
+- [x] 1.1 `packages/model/src/prompt.ts`, `systemMessage`, question-allowed block: replace the generate filter-only line with the `generate` line of `model-prompt` "The prompt says when not to build a Filter", word for word (580 characters). The chat filter-only line, the forecast line, the clarification line and the ASK lines are not touched.
+- [x] 1.2 `sharedRules`, the assumptions line: `what is excluded, a Filter asked for but not built; no number from the data` becomes `what is excluded, a Filter left out by the Filter rule below; no number from the data`. This covers both the `Every widget except a Filter` and the `The replacement widget` forms.
+- [x] 1.3 Version tables:
   - `promptVersions` 111 / chat 109, `joinPromptVersions` 112 / 110, `signalPromptVersions` 113 / 111, `signalJoinPromptVersions` 114 / 112;
   - `clarifyPromptVersions` 115 / 113, `clarifyJoinPromptVersions` 116 / 114, `clarifySignalPromptVersions` 117 / 115, `clarifySignalJoinPromptVersions` 118 / 116;
   - if another change took these, use the next free numbers and say so in the pull request;
   - the comment over the tables names the moved ids, which are no longer built;
   - `packages/model/src/types.ts`: `PromptId` gains the 48 ids; every old id stays.
-- [ ] 1.4 Non-tester tests, smallest change, each listed in the pull request body:
+- [x] 1.4 Non-tester tests, smallest change, each listed in the pull request body:
   - `prompt-lines.ts` (template G and the filter-only and assumptions lines);
   - `prompt-texts.test.ts`:
     - all 56 rows rehashed;
@@ -31,7 +31,7 @@ Rules for every part:
   - `prompt-room.test.ts`: the bounds stay 20 500 / 4 000 and pass with 20 381 / 4 119;
   - the tests that name a moved id (`grep -rn 'generate@10[3-9]\|generate@110\|repair@1[01][0-9]\|chat@10[1-8]\|chat-repair@10[1-8]' packages/*/test`) across model, evals and backend;
   - the tests that pin the old filter-only line, `build that with no question`, or `a Filter asked for but not built`.
-- [ ] 1.5 `docs/model.md`: the version table, the list of earlier ids, the filter-only line, the assumptions line and the size bound. A `CHANGELOG.md` entry under `[Unreleased]`.
+- [x] 1.5 `docs/model.md`: the version table, the list of earlier ids, the filter-only line, the assumptions line and the size bound. A `CHANGELOG.md` entry under `[Unreleased]`.
 - [ ] 1.6 `pnpm check` and `pnpm build`; evals `test:integration` through `heavy.sh` on a throwaway PostgreSQL bound to 127.0.0.1. Stop every service you started. Check `ps` for an orphan `cli.js serve` under your worktree before you report.
 
 ## 2. Tester (black-box, from the specs only)

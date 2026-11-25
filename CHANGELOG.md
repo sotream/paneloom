@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Filter line builds first (`filter-line-build-first`)
+
+- **Changed:** where a question is allowed, the `generate`, `repair`, `edit` and `edit-repair` filter-only line gives the build branch first ("is built with no question", leaving the Filter out needs no choice from the user) and the clarification second; the assumptions line of every kind says "a Filter left out by the Filter rule below". All eight prompt version tables moved to `generate@111` to `@118` and chat `@109` to `@116`; older ids stay in `PromptId`.
+- **Changed (tests):** the size bound of `generate`, `repair`, `edit` and `edit-repair` is 82 % of the length before `prompt-diet`, as for chat; no prompt text was cut. The room bounds are unchanged (measured 20 381 and 4 119 spare).
+
 ### Full-run 2 prompt fixes (`full-run2-prompt-fixes`)
 
 - **Changed:** the widget key lists of the dashboard shape, the unscoped chat changes shape and the scoped chat replacement widget end with `"assumptions"`; the assumptions line adds "a Filter asked for but not built"; the chat clarification line shows `{ "outcome": "clarification", "clarification": { ... } }` and the decision line says "reply with a clarification". All eight prompt version tables moved to `generate@103` to `@110` and chat `@101` to `@108`; older ids stay in `PromptId`.
