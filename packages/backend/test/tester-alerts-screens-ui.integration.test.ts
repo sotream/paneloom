@@ -1132,12 +1132,13 @@ describe("alerts-ui screens", () => {
         if ((await b.getAttribute("aria-pressed")) === "true") await b.click();
       }
       await dlg.getByRole("textbox", { name: "Time" }).fill("08:30");
-      const zone = dlg.getByRole("combobox", { name: "Time zone" });
-      const kyiv = (await zone.locator("option").allTextContents()).find((z: string) =>
-        /Europe\/(Kyiv|Kiev)$/.test(z),
-      )!;
-      expect(kyiv, "the zone is offered").toBeDefined();
-      await zone.selectOption({ label: kyiv });
+      // Time zone is the searchable select (searchable-select): a button, a search field, rows of "<city> UTC±h".
+      await dlg.getByRole("button", { name: /^Time zone / }).click();
+      await page.getByRole("combobox", { name: "Search time zones" }).pressSequentially("kyiv");
+      await page.keyboard.press("Enter");
+      expect(await dlg.getByRole("button", { name: /^Time zone Kyiv · UTC\+[23]$/ }).count()).toBe(
+        1,
+      );
       await dlg.getByRole("textbox", { name: "Email" }).fill("ops@example.test");
       await page.keyboard.press("Enter");
       await dlg.getByRole("button", { name: "Create report" }).click();
@@ -1149,7 +1150,7 @@ describe("alerts-ui screens", () => {
         widgetIds: [KPI, REFUND],
         schedule: { frequency: "weekly", time: "08:30", weekdays: [1, 2, 3, 4, 5] },
       });
-      expect(body.timezone).toMatch(/^Europe\/(Kyiv|Kiev)$/);
+      expect(body.timezone).toBe("Europe/Kyiv");
       const row = page.getByRole("row", { name: /pt weekday KPIs/ });
       await row.waitFor();
       expect(await text(row.getByRole("cell").nth(2))).toMatch(
