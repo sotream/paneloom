@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Searchable select (`searchable-select`)
+
+- **Added:** the design-system `SearchableSelect` and its `SelectMenu` (a trigger that looks like the closed native select, a search field, a list of at most 8 rows with sections and an empty message) and `SelectInput searchable` in the app. `ComboboxOption` takes `trailing` and `selected` (a reserved check slot); the arrow-key handling of `Combobox` is a shared hook. No new dependency.
+- **Changed:** the report dialog's Time zone is the searchable select: city names with the UTC offset beside them, the viewer's zone first, search by city, id, old name or offset. Renamed zones show their current names (`Europe/Kiev` as Kyiv) through a checked-in table; a `UTC` row is added; a choice saves the current name, and a stored old name is kept until a different zone is chosen.
+
 ### Filter line scope (`filter-line-scope`)
 
 - **Changed:** where a question is allowed, the `generate`, `repair`, `edit` and `edit-repair` filter-only line has the Filter as its subject ("gets no question of its own: build the rest") and ends the build branch with "and every other reason to ask above still holds", so a request per a thing the schema does not record is still asked about (+65 characters, 645). Only those four kinds of the four question-allowed tables moved, to `@119` to `@122`; chat ids and the other tables are unchanged. No bound moved and no text was cut.

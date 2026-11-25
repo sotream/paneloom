@@ -6,9 +6,9 @@ export const hasPopover = () => typeof HTMLElement !== "undefined" && typeof HTM
 /**
  * Puts an open popup in the browser's top layer (`popover="manual"` on the element) and places it from its anchor's box with `position: fixed`, `space-1` below it
  * (above when it does not fit and there is more room there), following scroll and resize. `fit`: as wide as the anchor and under its left edge; `end`: its right edge
- * lines up with the anchor's right edge. Like `Menu`, which does the same for its list.
+ * lines up with the anchor's right edge. `margin` keeps that many px between the popup and each side of the window. Like `Menu`, which does the same for its list.
  */
-export function useTopLayer(popup: RefObject<HTMLElement | null>, anchor: RefObject<HTMLElement | null>, align: "fit" | "end", active = true) {
+export function useTopLayer(popup: RefObject<HTMLElement | null>, anchor: RefObject<HTMLElement | null>, align: "fit" | "end", active = true, margin = 0) {
   useLayoutEffect(() => {
     const el = popup.current;
     if (!active || !el || typeof el.showPopover !== "function") return;
@@ -36,7 +36,7 @@ export function useTopLayer(popup: RefObject<HTMLElement | null>, anchor: RefObj
       el.style.bottom = "auto";
       el.style.top = `${above ? t.top - gap - shown : t.bottom + gap}px`;
       const left = align === "end" ? t.right - w : t.left;
-      el.style.left = `${Math.max(0, Math.min(left, window.innerWidth - w))}px`;
+      el.style.left = `${Math.max(margin, Math.min(left, window.innerWidth - w - margin))}px`;
     };
     place();
     window.addEventListener("scroll", place, true);
@@ -45,5 +45,5 @@ export function useTopLayer(popup: RefObject<HTMLElement | null>, anchor: RefObj
       window.removeEventListener("scroll", place, true);
       window.removeEventListener("resize", place);
     };
-  }, [popup, anchor, align, active]);
+  }, [popup, anchor, align, active, margin]);
 }

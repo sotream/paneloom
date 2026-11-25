@@ -1,9 +1,9 @@
-import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { SearchIcon } from "./icons.js";
+import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { CheckIcon, SearchIcon } from "./icons.js";
 import { hasPopover, useTopLayer } from "./popover.js";
 
-type Ctx = { menuId: string; activeId: string | undefined; anchor: React.RefObject<HTMLDivElement | null> };
-const Combo = createContext<Ctx>({ menuId: "", activeId: undefined, anchor: { current: null } });
+type Ctx = { menuId: string; activeId: string | undefined; setActive: (id: string) => void; anchor: React.RefObject<HTMLDivElement | null> };
+export const Combo = createContext<Ctx>({ menuId: "", activeId: undefined, setActive: () => {}, anchor: { current: null } });
 
 export type ComboboxProps = {
   /** The accessible name (the visible heading above the field may say the same). */
@@ -24,29 +24,31 @@ export type ComboboxProps = {
 };
 
 /** The options the arrow keys visit: every option of the menu that is not disabled; section labels and messages are not options. */
-const optionsOf = (menu: HTMLElement | null) => [...(menu?.querySelectorAll<HTMLElement>('[role="option"]:not([aria-disabled="true"])') ?? [])];
+export const optionsOf = (menu: HTMLElement | null) => [...(menu?.querySelectorAll<HTMLElement>('[role="option"]:not([aria-disabled="true"])') ?? [])];
 
 /**
- * A text field that filters a list under it (the ARIA combobox with a listbox popup). Focus stays in the field; ArrowDown and ArrowUp move the active option
- * (`aria-activedescendant`), Enter chooses it, Escape closes an open menu and is left to the dialog only when it is closed.
+ * The keys of an ARIA combobox with a listbox popup, shared by `Combobox` and the search field of a `SelectMenu`: ArrowDown and ArrowUp move the active option
+ * (`aria-activedescendant`, wrapping, kept in view), Enter clicks it, Escape closes an open popup and does not reach a dialog. The active option is reset when
+ * `resetOn` or `open` changes, to `initial(options)` when given. `onOpenChange(true)` is asked by an arrow key on a closed popup.
  */
-export function Combobox({ label, placeholder, value, onValueChange, open, onOpenChange, activeId, onKeyDown, disabled, children }: ComboboxProps) {
-  const menuId = useId();
-  const anchor = useRef<HTMLDivElement>(null);
-  const input = useRef<HTMLInputElement>(null);
+export function useComboKeys({ listId, open, resetOn, activeId, initial, onOpenChange }: { listId: string; open: boolean; resetOn: unknown; activeId?: string | undefined; initial?: (options: HTMLElement[]) => string | undefined; onOpenChange?: ((open: boolean) => void) | undefined }) {
   const [own, setOwn] = useState<string | undefined>(undefined);
   const active = open ? (activeId ?? own) : undefined;
-  // a new text or a closed menu has no active option
-  useEffect(() => setOwn(undefined), [value, open]);
-  const list = () => optionsOf(document.getElementById(menuId));
+  const list = () => optionsOf(document.getElementById(listId));
+  // a new text or a closed popup has no active option, unless the caller names a first one (the options are in the DOM by now)
+  useLayoutEffect(() => {
+    setOwn(open ? initial?.(list()) : undefined);
+  }, [resetOn, open]);
+  // the first active option is kept in view too
+  useLayoutEffect(() => {
+    if (open && initial && own) document.getElementById(own)?.scrollIntoView?.({ block: "nearest" });
+  }, [open, resetOn, own === undefined]);
 
-  function onKey(e: KeyboardEvent<HTMLInputElement>) {
-    onKeyDown?.(e);
-    if (e.defaultPrevented) return;
+  function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       const options = list();
       if (!open) {
-        // the menu is closed: open it when the caller has options to show (it answers by rendering the menu)
+        // the popup is closed: open it when the caller has options to show (it answers by rendering the popup)
         onOpenChange?.(true);
         e.preventDefault();
         return;
@@ -54,7 +56,9 @@ export function Combobox({ label, placeholder, value, onValueChange, open, onOpe
       if (options.length === 0) return;
       const i = options.findIndex((o) => o.id === active);
       const next = e.key === "ArrowDown" ? (i + 1) % options.length : (i - 1 + options.length) % options.length;
-      setOwn(options[i === -1 && e.key === "ArrowUp" ? options.length - 1 : next]?.id);
+      const to = options[i === -1 && e.key === "ArrowUp" ? options.length - 1 : next];
+      setOwn(to?.id);
+      to?.scrollIntoView?.({ block: "nearest" });
       e.preventDefault();
     } else if (e.key === "Enter" && open && active) {
       document.getElementById(active)?.click();
@@ -64,6 +68,24 @@ export function Combobox({ label, placeholder, value, onValueChange, open, onOpe
       e.preventDefault();
       e.stopPropagation();
     }
+  }
+  return { active, setActive: setOwn, onKeyDown };
+}
+
+/**
+ * A text field that filters a list under it (the ARIA combobox with a listbox popup). Focus stays in the field; ArrowDown and ArrowUp move the active option
+ * (`aria-activedescendant`), Enter chooses it, Escape closes an open menu and is left to the dialog only when it is closed.
+ */
+export function Combobox({ label, placeholder, value, onValueChange, open, onOpenChange, activeId, onKeyDown, disabled, children }: ComboboxProps) {
+  const menuId = useId();
+  const anchor = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const keys = useComboKeys({ listId: menuId, open, resetOn: value, activeId, onOpenChange });
+  const { active } = keys;
+
+  function onKey(e: KeyboardEvent<HTMLInputElement>) {
+    onKeyDown?.(e);
+    if (!e.defaultPrevented) keys.onKeyDown(e);
   }
 
   return (
@@ -87,7 +109,7 @@ export function Combobox({ label, placeholder, value, onValueChange, open, onOpe
         onKeyDown={onKey}
         onBlur={() => onOpenChange?.(false)}
       />
-      <Combo.Provider value={{ menuId, activeId: active, anchor }}>{open && children}</Combo.Provider>
+      <Combo.Provider value={{ menuId, activeId: active, setActive: keys.setActive, anchor }}>{open && children}</Combo.Provider>
     </div>
   );
 }
@@ -120,22 +142,29 @@ export function ComboboxMenu({ children }: ComboboxMenuProps) {
 export type ComboboxOptionProps = {
   /** A 16 px icon before the text, in `icon-muted`. */
   icon?: ReactNode;
+  /** A short text at the right of the label (a UTC offset): `text-subtle`, tabular figures, never cut. */
+  trailing?: ReactNode;
+  /** In a list with a chosen value: the row keeps a 16 px check slot at its right end (the check drawn only when true) and `aria-selected` follows it, not the active row. */
+  selected?: boolean;
   onSelect: () => void;
   children: ReactNode;
 };
 
 /** One row of a `ComboboxMenu`: `surface-sunken` while active (by the arrow keys or the pointer). */
-export function ComboboxOption({ icon, onSelect, children }: ComboboxOptionProps) {
+export function ComboboxOption({ icon, trailing, selected, onSelect, children }: ComboboxOptionProps) {
   const id = useId();
-  const { activeId } = useContext(Combo);
+  const { activeId, setActive } = useContext(Combo);
+  const active = activeId === id;
   return (
-    <div id={id} role="option" aria-selected={activeId === id} className="pl-option pl-t-control" data-active={activeId === id || undefined} onClick={onSelect}>
+    <div id={id} role="option" aria-selected={selected ?? active} className="pl-option pl-t-control" data-active={active || undefined} onClick={onSelect} onMouseMove={() => !active && setActive(id)}>
       {icon && (
         <span className="pl-option__icon" aria-hidden="true">
           {icon}
         </span>
       )}
       <span className="pl-option__label">{children}</span>
+      {trailing !== undefined && <span className="pl-option__trailing">{trailing}</span>}
+      {selected !== undefined && <span className="pl-option__check">{selected && <CheckIcon />}</span>}
     </div>
   );
 }
