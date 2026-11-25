@@ -4,7 +4,7 @@ import { API_KEY, MODEL_NAME, normalizeHost } from "./validate.js";
 
 export type ConfigIssue = { variable: string; message: string };
 export type OllamaConfig = { host: string; model: string; timeoutMs: number; numCtx: number; apiKey?: string };
-export type OpenAiCompatConfig = { baseUrl: string; model: string; timeoutMs: number; minIntervalMs: number; apiKey?: string };
+export type OpenAiCompatConfig = { baseUrl: string; model: string; timeoutMs: number; minIntervalMs: number; apiKey?: string; maxTokens?: number };
 export type AnthropicConfig = { model: string; apiKey: string; effort: "low" | "medium" | "high"; maxTokens: number; timeoutMs: number; minIntervalMs: number };
 export type ModelConfig = {
   provider: "ollama" | "openai-compatible" | "anthropic";
@@ -103,7 +103,7 @@ export function loadModelConfig(
   const apiKey = readKey("OLLAMA_API_KEY");
   if (apiKey !== undefined && isPlainHttpToRemote(host)) bad("OLLAMA_HOST", "must use https when an API key is set, unless the host is local");
 
-  const COMPAT = ["OPENAI_COMPAT_BASE_URL", "OPENAI_COMPAT_MODEL", "OPENAI_COMPAT_API_KEY", "OPENAI_COMPAT_API_KEY_FILE", "OPENAI_COMPAT_TIMEOUT", "OPENAI_COMPAT_MIN_INTERVAL_MS"];
+  const COMPAT = ["OPENAI_COMPAT_BASE_URL", "OPENAI_COMPAT_MODEL", "OPENAI_COMPAT_API_KEY", "OPENAI_COMPAT_API_KEY_FILE", "OPENAI_COMPAT_TIMEOUT", "OPENAI_COMPAT_MIN_INTERVAL_MS", "OPENAI_COMPAT_MAX_TOKENS"];
   let compat: OpenAiCompatConfig | undefined;
   if (provider !== "openai-compatible") {
     for (const name of COMPAT) if (get(name) !== undefined) bad(name, "only valid with MODEL_PROVIDER=openai-compatible");
@@ -120,6 +120,7 @@ export function loadModelConfig(
     else if (!MODEL_NAME.test(rawCompatModel)) bad("OPENAI_COMPAT_MODEL", "must be 1 to 200 characters without whitespace or control characters");
     const compatTimeout = digits("OPENAI_COMPAT_TIMEOUT", 1, 1800, 120);
     const interval = digits("OPENAI_COMPAT_MIN_INTERVAL_MS", 0, 600000, 0);
+    const compatMax = get("OPENAI_COMPAT_MAX_TOKENS") === undefined ? undefined : digits("OPENAI_COMPAT_MAX_TOKENS", 256, 131072, 3072);
     const key = readKey("OPENAI_COMPAT_API_KEY");
     if (baseUrl !== undefined) {
       const remote = classify(baseUrl).location === "remote";
@@ -131,6 +132,7 @@ export function loadModelConfig(
     if (baseUrl !== undefined && rawCompatModel !== undefined && MODEL_NAME.test(rawCompatModel)) {
       compat = { baseUrl, model: rawCompatModel, timeoutMs: compatTimeout * 1000, minIntervalMs: interval };
       if (key !== undefined) compat.apiKey = key;
+      if (compatMax !== undefined) compat.maxTokens = compatMax;
     }
   }
 

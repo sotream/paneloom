@@ -219,7 +219,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
           one = {
             id: c.id, dataset: c.dataset, category: c.category, outcome: providerFailure ? "error" : failedRun ? "failed" : "passed",
             result: status, attempts: gen.trace.attempts.length, checks, runs: 1, passedRuns: failedRun || providerFailure ? 0 : 1, issueCodes: {},
-            ...(providerFailure ? { error: { code: providerFailure.code, message: providerFailure.message, ...(providerFailure.status !== undefined ? { status: providerFailure.status } : {}) } } : {}),
+            ...(providerFailure ? { error: { code: providerFailure.code, message: providerFailure.message, ...(providerFailure.status !== undefined ? { status: providerFailure.status } : {}), ...(providerFailure.providerCode !== undefined ? { providerCode: providerFailure.providerCode } : {}) } } : {}),
             ...(merged ? { mergedNames: 1 } : {}),
           };
           if (providerFailure) {
