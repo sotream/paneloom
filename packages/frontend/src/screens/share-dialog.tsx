@@ -65,7 +65,7 @@ const ownerIn = (o: GrantOwner | null | undefined, mode: AccessMode): GrantOwner
  * Share (a dashboard) and source access (a source), the `share` dialog of the design system. Every change is sent when it is made: the mode, adding, a level, Remove.
  * A dashboard's changes reach the page through `onMode`; a source's through `onChanged` (its new mode; none when the source is gone).
  */
-export function ShareDialog({ target, onClose, onMode, onChanged }: { target: ShareTarget; onClose: () => void; onMode?: (a: DashboardAccess) => void; onChanged?: (mode?: AccessMode) => void }) {
+export function ShareDialog({ target, onClose, onMode, onChanged, onGone }: { target: ShareTarget; onClose: () => void; /** The dashboard answered `404 dashboard_not_found`: the page shows its not-found screen. */ onGone?: () => void; onMode?: (a: DashboardAccess) => void; onChanged?: (mode?: AccessMode) => void }) {
   const { api } = useEnv();
   const admin = useCan("admin");
   const dash = target.kind === "dashboard";
@@ -78,6 +78,13 @@ export function ShareDialog({ target, onClose, onMode, onChanged }: { target: Sh
     latest.current = f(latest.current);
     set(latest.current);
   };
+  const lost = load.state === "error" && dash && load.error instanceof ApiError && load.error.code === "dashboard_not_found";
+  useEffect(() => {
+    if (lost) {
+      onClose();
+      onGone?.();
+    }
+  }, [lost]);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState<string>();
   const [pending, setPending] = useState<AccessMode>();
@@ -103,9 +110,15 @@ export function ShareDialog({ target, onClose, onMode, onChanged }: { target: Sh
 
   function fail(e: unknown) {
     if (e instanceof ApiError && e.status === 404) {
-      // the dashboard answered `404 dashboard_not_found` (the page shows the not-found screen); a source that is gone leaves the list
+      if (e.code === "grant_not_found") {
+        // the grant is gone already (removed elsewhere): the dialog stays and shows the list as it is now
+        void (dash ? api.getDashboardGrants(target.id) : api.getSourceGrants(target.id)).then((d) => update(() => d), () => undefined);
+        return;
+      }
       onClose();
-      if (!dash) onChanged?.();
+      // the dashboard is gone or hidden: the page shows its not-found screen; a source that is gone leaves the list
+      if (dash) onGone?.();
+      else onChanged?.();
       return;
     }
     setError(e instanceof ApiError && e.status === 403 ? FORBIDDEN : OFFLINE);
@@ -259,7 +272,7 @@ export function ShareDialog({ target, onClose, onMode, onChanged }: { target: Sh
       <Dialog type="share" title={title} onClose={onClose}>
         <DialogBody>
           {load.state === "loading" && <Skeleton />}
-          {load.state === "error" && <Notice tone="error">Who has access could not be loaded.</Notice>}
+          {load.state === "error" && !lost && <Notice tone="error">Who has access could not be loaded.</Notice>}
           {data && (
             <>
               {error && (
@@ -267,7 +280,7 @@ export function ShareDialog({ target, onClose, onMode, onChanged }: { target: Sh
                   {error}
                 </Notice>
               )}
-              <fieldset className="share-mode" disabled={false}>
+              <fieldset className="share-mode">
                 <legend className="share-heading pl-t-label" id={head}>
                   {dash ? "Who can open it" : "Who can use it"}
                 </legend>

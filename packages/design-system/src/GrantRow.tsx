@@ -23,6 +23,7 @@ const ICONS = { user: UserIcon, group: UsersIcon, token: KeyRoundIcon };
 /** One principal in the list of a `share` dialog: the kind's icon, the name and an optional caption, and by `variant` "Owner", the level select with "Remove", or the level as text. */
 export function GrantRow({ kind, name, caption, variant, level, onLevel, onRevoke, busy = false }: GrantRowProps) {
   const Icon = ICONS[kind];
+  const [within, setWithin] = useState(false);
   const label = useRef<HTMLSpanElement>(null);
   const [cut, setCut] = useState(false);
   const measure = () => {
@@ -51,12 +52,12 @@ export function GrantRow({ kind, name, caption, variant, level, onLevel, onRevok
     );
   }
   return (
-    <div role="listitem" className="pl-grant-row">
+    <div role="listitem" className="pl-grant-row" onFocus={() => setWithin(true)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setWithin(false)}>
       <span className="pl-grant-row__icon" aria-hidden="true">
         <Icon />
       </span>
       <div className="pl-grant-row__text">
-        <Tooltip text={cut ? name : ""}>
+        <Tooltip text={cut ? name : ""} open={within && cut}>
           <span ref={label} className="pl-grant-row__name pl-t-body">
             {name}
           </span>

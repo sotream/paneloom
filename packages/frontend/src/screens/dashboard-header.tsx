@@ -44,6 +44,8 @@ export function useDashboardHeader(p: {
   sourceRestricted?: boolean;
   /** The mode or the level changed in the Share dialog: the new `access` of the dashboard. */
   onAccess?: (access: DashboardAccess) => void;
+  /** The Share dialog got `404 dashboard_not_found`: show the page's not-found screen. */
+  onGone?: () => void;
   /** The dashboard filters the person has chosen, as the canvas keeps them (what the inspector's Copy for AI sends too). */
   filters?: { current: RequestFilter[] };
 }) {
@@ -180,7 +182,7 @@ export function useDashboardHeader(p: {
     <>
       {error && dialog !== "delete" && <Notice tone="error">{error}</Notice>}
       {dialog === "history" && record && <VersionHistory id={record.id} dashboard={record.dashboard} canRestore={atLeast(record.access, "edit")} onRecord={p.onRecord} onClose={() => setDialog(undefined)} />}
-      {dialog === "share" && record && <ShareDialog target={{ kind: "dashboard", id: record.id, title: record.title, sourceRestricted: p.sourceRestricted === true }} onMode={p.onAccess} onClose={() => setDialog(undefined)} />}
+      {dialog === "share" && record && <ShareDialog target={{ kind: "dashboard", id: record.id, title: record.title, sourceRestricted: p.sourceRestricted === true }} onMode={p.onAccess} onGone={p.onGone} onClose={() => setDialog(undefined)} />}
       {dialog === "report" && record && <ReportDialog dashboardId={record.id} onClose={() => setDialog(undefined)} onSaved={() => setDialog(undefined)} />}
       {dialog === "delete" && record && (
         <ConfirmDelete

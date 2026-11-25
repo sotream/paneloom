@@ -87,7 +87,7 @@ function initialFocus(box: HTMLElement, type: DialogType): HTMLElement {
         : type === "list"
           ? first(".pl-dialog__close")
           : type === "share"
-            ? (first(".pl-dialog__body input[type=radio]:checked") ?? field())
+            ? (first(".pl-dialog__body input[type=radio]:checked") ?? box)
             : field();
   return first("[data-autofocus]") ?? byType ?? field() ?? first(FOCUSABLE) ?? box;
 }

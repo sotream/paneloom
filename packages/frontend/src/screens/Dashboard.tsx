@@ -177,6 +177,7 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
     onRecord,
     // an open source is visible to every role, so a source that is not in the list (and the list is loaded) is restricted
     sourceRestricted: sources.state === "ok" && !!shown?.sourceId && (!sourceKnown || list.find((s) => s.id === shown.sourceId)?.restricted === true),
+    onGone: () => setGone(true),
     onAccess: (access) => setShown((s) => (s ? { ...s, access } : s)),
     filters: chosenFilters,
   });

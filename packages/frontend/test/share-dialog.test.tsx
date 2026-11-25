@@ -301,3 +301,34 @@ describe("the restrict confirmation text", () => {
     expect(restrictText({ dashboards: [two[0]!], jobs: 0 })).toBe("1 dashboard uses this source and is open to everyone. It will become restricted too: Shop sales.");
   });
 });
+
+describe("404 answers", () => {
+  it("grant_not_found keeps the dialog and shows the list as it is now", async () => {
+    const api = setup();
+    api.on("DELETE", "/api/v1/dashboards/d1/grants/g2", { status: 404, body: { error: "grant_not_found" } });
+    const { user } = renderApp(api, { hash: "#/dashboards/d1" });
+    const d = await openShare(user);
+    api.on("GET", "/api/v1/dashboards/d1/grants", { body: { ...LIST, grants: LIST.grants.filter((x) => x.id !== "g2") } });
+    await user.click(await within(d).findByRole("button", { name: "Remove finance" }));
+    await waitFor(() => expect(within(d).queryByText("finance")).toBeNull());
+    expect(screen.getByRole("dialog", { name: "Share “Revenue overview”" })).toBeTruthy();
+  });
+  it("dashboard_not_found on a change shows the not-found screen", async () => {
+    const api = setup();
+    api.on("DELETE", "/api/v1/dashboards/d1/grants/g2", { status: 404, body: { error: "dashboard_not_found" } });
+    const { user } = renderApp(api, { hash: "#/dashboards/d1" });
+    const d = await openShare(user);
+    await user.click(await within(d).findByRole("button", { name: "Remove finance" }));
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+  it("dashboard_not_found on the first load does too, with no load error", async () => {
+    const api = setup({ grantsStatus: 404 });
+    api.on("GET", "/api/v1/dashboards/d1/grants", { status: 404, body: { error: "dashboard_not_found" } });
+    const { user } = renderApp(api, { hash: "#/dashboards/d1" });
+    await user.click(await screen.findByRole("button", { name: "Dashboard actions" }));
+    await user.click(screen.getByRole("menuitem", { name: "Share…" }));
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
+    expect(screen.queryByText("Who has access could not be loaded.")).toBeNull();
+  });
+});

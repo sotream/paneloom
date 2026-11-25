@@ -1,4 +1,5 @@
 import { usePresence } from "./presence.js";
+import { hasPopover } from "./popover.js";
 import { cloneElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 
@@ -22,6 +23,8 @@ export function placeTooltip(anchor: { left: number; top: number; width: number;
 export type TooltipProps = {
   /** The short text; a "\n" starts a new line (the tooltip then grows to the lines). Empty text renders no tooltip. */
   text: string;
+  /** Shows the bubble while true, as hover and focus do (a row that describes its cut name when focus is anywhere in it). */
+  open?: boolean;
   /** The one element the tooltip describes. It gets `aria-describedby` while the tooltip is shown. */
   children: ReactElement<{ "aria-describedby"?: string }>;
 };
@@ -30,12 +33,12 @@ export type TooltipProps = {
  * Shown above the trigger after 500 ms of hover, at once on keyboard focus; closed on leave, blur and Esc. The bubble is rendered in a portal in
  * `document.body` with `position: fixed`, so no clipping ancestor (the widget frame, a scroll box) can cut it; it follows the trigger on scroll and resize.
  */
-export function Tooltip({ text, children }: TooltipProps) {
+export function Tooltip({ text, open: forced = false, children }: TooltipProps) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const pressed = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const presence = usePresence<HTMLSpanElement>(open);
+  const presence = usePresence<HTMLSpanElement>(open || forced);
   const anchor = useRef<HTMLSpanElement>(null);
   const bubble = presence.ref;
   const mounted = presence.mounted;
@@ -119,7 +122,7 @@ export function Tooltip({ text, children }: TooltipProps) {
       {open ? cloneElement(children, { "aria-describedby": id }) : children}
       {mounted &&
         createPortal(
-          <span role="tooltip" id={id} ref={presence.ref} {...(typeof HTMLElement !== "undefined" && typeof HTMLElement.prototype.showPopover === "function" && { popover: "manual" })} data-state={presence.state} onAnimationEnd={presence.onAnimationEnd} className={text.includes("\n") ? "pl-tooltip pl-tooltip--lines pl-t-label" : "pl-tooltip pl-t-label"}>
+          <span role="tooltip" id={id} ref={presence.ref} {...(hasPopover() && { popover: "manual" })} data-state={presence.state} onAnimationEnd={presence.onAnimationEnd} className={text.includes("\n") ? "pl-tooltip pl-tooltip--lines pl-t-label" : "pl-tooltip pl-t-label"}>
             {text.includes("\n") ? text.split("\n").map((line, i) => <span key={i}>{line}</span>) : text}
           </span>,
           document.body,

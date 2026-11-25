@@ -31,6 +31,8 @@ export function LevelSelect({ label, value, onChange, disabled = false, defaultO
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const list = useRef<HTMLDivElement>(null);
+  // Space chooses on keydown and hands focus to the button, whose keyup would click it and open the list again
+  const spaceChose = useRef(false);
   const options = () => [...(list.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])];
   useTopLayer(list, button, "end", open);
 
@@ -68,6 +70,7 @@ export function LevelSelect({ label, value, onChange, disabled = false, defaultO
     else if (k === "End") all[all.length - 1]?.focus();
     else if (k === "Enter" || k === " ") {
       const v = OPTIONS[i]?.value;
+      if (k === " ") spaceChose.current = true;
       if (v) choose(v);
     } else if (k === "Escape") {
       e.stopPropagation(); // the dialog keeps it for its own second press
@@ -92,8 +95,12 @@ export function LevelSelect({ label, value, onChange, disabled = false, defaultO
         aria-controls={open ? `${uid}-list` : undefined}
         aria-disabled={disabled || undefined}
         className="pl-level-select__button pl-t-control"
-        onClick={() => !disabled && setOpen((o) => !o)}
+        onClick={() => !disabled && !spaceChose.current && setOpen((o) => !o)}
         onKeyDown={onButtonKey}
+        onKeyUp={(e) => {
+          if (e.key === " " && spaceChose.current) e.preventDefault();
+          spaceChose.current = false;
+        }}
       >
         {/* the name is the label ("Level for Finn Larsen"); the value is the button's description, so the name does not have to repeat the visible text */}
         <span className="pl-level-select__text" aria-hidden="true">

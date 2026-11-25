@@ -337,3 +337,35 @@ describe("Dialog type share", () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("LevelSelect with Space and a real keyboard", () => {
+  it("choosing with Space does not open the list again on keyup", async () => {
+    const { userEvent } = await import("@testing-library/user-event");
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<LevelSelect label="Level for Finn" value="view" onChange={onChange} />);
+    screen.getByRole("button", { name: "Level for Finn" }).focus();
+    await user.keyboard(" ");
+    await user.keyboard("{ArrowDown}");
+    await user.keyboard(" ");
+    expect(onChange).toHaveBeenCalledWith("edit");
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+});
+
+describe("GrantRow tooltip on focus", () => {
+  it("the cut name's tooltip opens when focus is inside the row", () => {
+    const orig = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollWidth");
+    Object.defineProperty(HTMLElement.prototype, "scrollWidth", { configurable: true, get: () => 200 });
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get: () => 100 });
+    render(<GrantRow kind="user" name="A very long name" variant="grant" level="view" onLevel={() => undefined} onRevoke={() => undefined} />);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    act(() => screen.getByRole("button", { name: "Remove A very long name" }).focus());
+    expect(screen.getAllByRole("tooltip").map((t) => t.textContent)).toContain("A very long name");
+    act(() => screen.getByRole("button", { name: "Remove A very long name" }).blur());
+    expect(screen.queryAllByRole("tooltip").map((t) => t.textContent)).not.toContain("A very long name");
+    if (orig) Object.defineProperty(HTMLElement.prototype, "scrollWidth", orig);
+    else delete (HTMLElement.prototype as unknown as Record<string, unknown>)["scrollWidth"];
+    delete (HTMLElement.prototype as unknown as Record<string, unknown>)["clientWidth"];
+  });
+});
