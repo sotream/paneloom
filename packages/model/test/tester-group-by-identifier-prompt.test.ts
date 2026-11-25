@@ -105,7 +105,7 @@ describe("size bounds 80 % and chat 82 % of the length before prompt-diet", () =
   // The spec's measured lengths with a question allowed (generate, chat unscoped), for plain, relations, data checks, both.
   it("measured lengths", () => {
     const f = Object.keys(FAM);
-    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9484, 11186, 10807, 12509]);
+    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9549, 11251, 10872, 12574]);
     expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12278, 14010, 13601, 15333]);
   });
   // Lengths before prompt-diet (design "Context" table), question allowed then none, for plain, relations, checks, both.

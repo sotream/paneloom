@@ -163,11 +163,11 @@ describe("Lengths and bounds", () => {
   // Lengths after count-unique-wording, written as numbers: generate kinds and the chat kinds, plain / relations / checks / both, question allowed.
   const before: Record<string, number[]> = { generate: [9146, 10848, 10469, 12171], chat: [12174, 13906, 13497, 15229] };
   it("the measured lengths with a question allowed", () => {
-    expect(FAMS.map((f) => sys("generate", f, 0).length)).toEqual([9484, 11186, 10807, 12509]);
+    expect(FAMS.map((f) => sys("generate", f, 0).length)).toEqual([9549, 11251, 10872, 12574]);
     expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([12278, 14010, 13601, 15333]);
   });
   it("+155 for generate, +12 for chat (readable names, the chat room cut, full-run-prompt-fixes)", () => {
-    expect(before.generate!.map((n) => n + 155 + 49 + 134)).toEqual(FAMS.map((f) => sys("generate", f, 0).length));
+    expect(before.generate!.map((n) => n + 155 + 49 + 199)).toEqual(FAMS.map((f) => sys("generate", f, 0).length));
     expect(before.chat!.map((n) => n + 12 + 82 + 10)).toEqual(FAMS.map((f) => sys("chat", f, 0).length));
   });
   it("no question allowed: chat kinds are 126 longer (plain family, lengths before in the test)", () => {
@@ -202,9 +202,9 @@ describe("Lengths and bounds", () => {
     expect(g).toBeLessThanOrEqual(0.82);
     expect(c).toBeLessThanOrEqual(0.82);
   });
-  it("the longest are 80.76 % (generate, plain) and 81.33 % (scoped chat, plain)", () => {
+  it("the longest are 81.32 % (generate, plain) and 81.33 % (scoped chat, plain)", () => {
     const pct = (s: string, f: string, i: number) => (100 * sys(s, f, 0).length) / B[s]![0]![i]!;
-    expect(pct("generate", "plain", 0)).toBeCloseTo(80.76, 2);
+    expect(pct("generate", "plain", 0)).toBeCloseTo(81.32, 2);
     expect(pct("chat-scoped", "plain", 0)).toBeCloseTo(81.33, 2);
   });
   it("promptLimits are unchanged", () => {

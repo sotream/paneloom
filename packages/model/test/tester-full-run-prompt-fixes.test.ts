@@ -12,13 +12,13 @@ import { EXAMPLE_DASHBOARD, SCHEMA, SOURCE, json } from "./helpers.js";
 type Any = any;
 const M = model as Any;
 
-const NEWG = "is built with no question: no Filter (follow the Filter rule above)";
+const NEWG = "gets no question of its own: build the rest with no Filter (follow the Filter rule above)";
 const OLDG = "build that and follow the Filter rule above";
 const WORDS_NEW = '- Words: { "outcome": "message", "text": <string, at most 400 characters> }, only in case (3). Say plainly what you cannot do.';
 const WORDS_CUT = "}. Say plainly what you cannot do.";
 const CASE3 = "(3) Only when it is a question about the dashboard";
 const GEN_LINE =
-  "- A request for a measure or a widget and also a filter on a column with more than 50 distinct values is built with no question: no Filter (follow the Filter rule above), and an assumption says the column has more than 50 values; leaving that Filter out needs no choice from the user (\"loans and a filter by book title\" is a KpiCard of loans). When the request asks for nothing but such a filter (no measure and no other widget), reply with one clarification that says the column has more than 50 values and offers asking for one value in a chat message, such as \"show only Dune\".";
+  "- A filter on a column with more than 50 distinct values, asked for with a measure or a widget, gets no question of its own: build the rest with no Filter (follow the Filter rule above), and an assumption says the column has more than 50 values; leaving that Filter out needs no choice from the user (\"loans and a filter by book title\" is a KpiCard of loans), and every other reason to ask above still holds. When the request asks for nothing but such a filter (no measure and no other widget), reply with one clarification that says the column has more than 50 values and offers asking for one value in a chat message, such as \"show only Dune\".";
 // the chat line of the template in model-prompt "The shortened system text" (the requirement text quotes it in other words; this change leaves it alone)
 const CHAT_LINE =
   "- A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one question that says the column has more than 50 values and offers asking for one value in the chat. When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.";
@@ -141,10 +141,10 @@ describe("the eight tables and the ids", () => {
 describe("lengths and bounds", () => {
   // after readable-names-model, with a question allowed: plain / relations / checks / both
   const before = { generate: [9284, 10986, 10607, 12309], chat: [12168, 13900, 13491, 15223] };
-  it("generate kinds +17 and chat kinds +18 here, then +49 and +82 of full-run2-prompt-fixes, then +134 and +10 of filter-line-build-first: 9 484, 11 186, 10 807, 12 509 and 12 278, 14 010, 13 601, 15 333", () => {
-    expect(FAMS.map((f) => sys("generate", f, 0).length)).toEqual([9484, 11186, 10807, 12509]);
+  it("generate kinds +17 and chat kinds +18 here, then +49 and +82 of full-run2-prompt-fixes, then +134 and +10 of filter-line-build-first, +65 of filter-line-scope: 9 549, 11 251, 10 872, 12 574 and 12 278, 14 010, 13 601, 15 333", () => {
+    expect(FAMS.map((f) => sys("generate", f, 0).length)).toEqual([9549, 11251, 10872, 12574]);
     expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([12278, 14010, 13601, 15333]);
-    expect(before.generate.map((n) => n + 17 + 49 + 134)).toEqual(FAMS.map((f) => sys("generate", f, 0).length));
+    expect(before.generate.map((n) => n + 17 + 49 + 199)).toEqual(FAMS.map((f) => sys("generate", f, 0).length));
     expect(before.chat.map((n) => n + 18 + 82 + 10)).toEqual(FAMS.map((f) => sys("chat", f, 0).length));
   });
   it("the other kinds of each family are as long as their siblings (generate = repair kin, chat = chat-repair)", () => {
@@ -162,9 +162,9 @@ describe("lengths and bounds", () => {
     expect(sys("chat-scoped", "plain", 2).length).toBe(7612 + 151 + 126 + 49 + 10);
   });
   // lengths of the same inputs before prompt-diet, with a question allowed (plain family and the longest cases)
-  it("the longest are 80.76 % (generate, plain; 9 484, bound 9 629) and 81.33 % (scoped chat, plain, 12 081; bound 12 181)", () => {
+  it("the longest are 81.32 % (generate, plain; 9 549, bound 9 629) and 81.33 % (scoped chat, plain, 12 081; bound 12 181)", () => {
     expect(sys("generate", "plain", 0).length).toBeLessThanOrEqual(9629);
-    expect((100 * sys("generate", "plain", 0).length) / 11743).toBeCloseTo(80.76, 2);
+    expect((100 * sys("generate", "plain", 0).length) / 11743).toBeCloseTo(81.32, 2);
     expect(sys("chat-scoped", "plain", 0).length).toBe(12081);
     expect(sys("chat-scoped", "plain", 0).length).toBeLessThanOrEqual(12181);
     expect((100 * 12081) / 14855).toBeCloseTo(81.33, 2);

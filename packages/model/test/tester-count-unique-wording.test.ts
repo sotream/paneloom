@@ -88,12 +88,12 @@ describe("PromptId", () => {
 describe("lengths and bounds", () => {
   it("the measured lengths with a question allowed", () => {
     const f = Object.keys(FAM);
-    expect(f.map((x) => system("generate", x, 0).length)).toEqual([9484, 11186, 10807, 12509]);
+    expect(f.map((x) => system("generate", x, 0).length)).toEqual([9549, 11251, 10872, 12574]);
     expect(f.map((x) => system("chat", x, 0).length)).toEqual([12278, 14010, 13601, 15333]);
   });
   it("the bounds of the data-check families", () => {
-    expect(system("generate", "checks", 0).length).toBeLessThanOrEqual(10642 + 49 + 134);
-    expect(system("generate", "both", 0).length).toBeLessThanOrEqual(12339 + 49 + 134);
+    expect(system("generate", "checks", 0).length).toBeLessThanOrEqual(10642 + 49 + 199);
+    expect(system("generate", "both", 0).length).toBeLessThanOrEqual(12339 + 49 + 199);
   });
   it("the other families keep their lengths: only the data-check ones lose 1 character", () => {
     // plain and relations equal the same message with the phrase swapped back: the old phrase is 1 character longer than the new one

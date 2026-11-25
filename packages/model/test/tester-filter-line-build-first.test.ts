@@ -13,7 +13,7 @@ type Any = any;
 const M = model as Any;
 
 const GEN_LINE =
-  "- A request for a measure or a widget and also a filter on a column with more than 50 distinct values is built with no question: no Filter (follow the Filter rule above), and an assumption says the column has more than 50 values; leaving that Filter out needs no choice from the user (\"loans and a filter by book title\" is a KpiCard of loans). When the request asks for nothing but such a filter (no measure and no other widget), reply with one clarification that says the column has more than 50 values and offers asking for one value in a chat message, such as \"show only Dune\".";
+  "- A filter on a column with more than 50 distinct values, asked for with a measure or a widget, gets no question of its own: build the rest with no Filter (follow the Filter rule above), and an assumption says the column has more than 50 values; leaving that Filter out needs no choice from the user (\"loans and a filter by book title\" is a KpiCard of loans), and every other reason to ask above still holds. When the request asks for nothing but such a filter (no measure and no other widget), reply with one clarification that says the column has more than 50 values and offers asking for one value in a chat message, such as \"show only Dune\".";
 // the chat line, unchanged
 const CHAT_LINE =
   "- A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one question that says the column has more than 50 values and offers asking for one value in the chat. When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.";
@@ -58,18 +58,18 @@ const rows = (shapes: string[], priors: number[]) => shapes.flatMap((s) => FAMS.
 
 
 describe("the generate filter-only line builds first", () => {
-  it.each(rows(GENS, [0, 1]))("%s / %s / %i: the line word for word, 580 characters, once", (s, f, p) => {
+  it.each(rows(GENS, [0, 1]))("%s / %s / %i: the line word for word, 645 characters, once", (s, f, p) => {
     const t = sys(s, f, p);
-    expect(GEN_LINE.length).toBe(580);
+    expect(GEN_LINE.length).toBe(645);
     expect(t.split("\n").filter((l) => l === GEN_LINE)).toHaveLength(1);
-    expect(count(t, "is built with no question: no Filter (follow the Filter rule above)")).toBe(1);
+    expect(count(t, "gets no question of its own: build the rest with no Filter (follow the Filter rule above)")).toBe(1);
     expect(count(t, "leaving that Filter out needs no choice from the user")).toBe(1);
     expect(count(t, "When it also asks for a measure or a widget, build that")).toBe(0);
     expect(count(t, "build that with no question and follow the Filter rule above")).toBe(0);
   });
   it("the build branch comes before the ask branch, the consent clause and the example in between", () => {
     const t = sys("generate", "plain", 0);
-    const a = t.indexOf("is built with no question");
+    const a = t.indexOf("gets no question of its own");
     const b = t.indexOf("leaving that Filter out needs no choice from the user");
     const c = t.indexOf('"loans and a filter by book title" is a KpiCard of loans');
     const d = t.indexOf("reply with one clarification that says the column has more than 50 values");
@@ -137,8 +137,8 @@ describe("the eight tables and the ids", () => {
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
   it.each(FAMS)("%s: ids built with a question allowed (0 and 1 earlier) and none (2)", (f) => {
     const i = FAMS.indexOf(f);
-    for (const [prior, base] of [[0, [115, 116, 117, 118]], [1, [115, 116, 117, 118]], [2, [111, 112, 113, 114]]] as const) {
-      expect(kinds.map((k) => build(k, f, prior).id)).toEqual(kinds.map((k) => `${k}@${base[i]! - (isChat(k) ? 2 : 0)}`));
+    for (const [prior, base] of [[0, [119, 120, 121, 122]], [1, [119, 120, 121, 122]], [2, [111, 112, 113, 114]]] as const) {
+      expect(kinds.map((k) => build(k, f, prior).id)).toEqual(kinds.map((k) => `${k}@${isChat(k) ? (prior === 2 ? base[i]! - 2 : [113, 114, 115, 116][i]!) : base[i]!}`));
     }
     expect(build("chat-scoped", f, 0).id).toBe(build("chat", f, 0).id);
   });
@@ -169,11 +169,11 @@ describe("the eight tables and the ids", () => {
 
 describe("lengths and bounds", () => {
   // with a question allowed: plain / relations / checks / both
-  it("generate 9 484, 11 186, 10 807, 12 509 and unscoped chat 12 278, 14 010, 13 601, 15 333", () => {
-    expect(FAMS.map((f) => sys("generate", f, 0).length)).toEqual([9484, 11186, 10807, 12509]);
+  it("generate 9 549, 11 251, 10 872, 12 574 and unscoped chat 12 278, 14 010, 13 601, 15 333", () => {
+    expect(FAMS.map((f) => sys("generate", f, 0).length)).toEqual([9549, 11251, 10872, 12574]);
     expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([12278, 14010, 13601, 15333]);
   });
-  it("growth: +134 with a question and +10 with none for the generate kinds, +10 for every chat kind (from the lengths after full-run2-prompt-fixes)", () => {
+  it("growth: +199 with a question (134 of filter-line-build-first and 65 of filter-line-scope) and +10 with none for the generate kinds, +10 for every chat kind (from the lengths after full-run2-prompt-fixes)", () => {
     // plain lengths after full-run2-prompt-fixes, question allowed / none (tester-full-run2-prompt-fixes.test.ts: raw + 151 + readable-names + full-run-prompt-fixes + its own growth)
     const raw: Record<string, [number, number]> = {
       generate: [8995, 6433], repair: [7659, 6433], edit: [8993, 6440], "edit-repair": [7657, 6440],
@@ -182,7 +182,7 @@ describe("lengths and bounds", () => {
     for (const [s, [a, n]] of Object.entries(raw)) {
       const afterA = a + 151 + (isChat(s) ? -6 + 18 : 138 + 17) + (isChat(s) ? 82 : EDITS.includes(s) ? 34 : 49);
       const afterN = n + 151 + (isChat(s) ? 126 : 138) + (isChat(s) ? 49 : EDITS.includes(s) ? 34 : 49);
-      expect(sys(s, "plain", 0).length - afterA, `${s} allowed`).toBe(isChat(s) ? 10 : 134);
+      expect(sys(s, "plain", 0).length - afterA, `${s} allowed`).toBe(isChat(s) ? 10 : 199);
       expect(sys(s, "plain", 2).length - afterN, `${s} none`).toBe(10);
     }
   });
@@ -199,12 +199,12 @@ describe("lengths and bounds", () => {
   it.each(SHAPES.flatMap((s) => FAMS.flatMap((f, i) => [0, 2].map((p) => [s, f, i, p] as const))))("%s / %s / bound 82 %% of the length before prompt-diet (%i, %i)", (s, f, i, p) => {
     expect(sys(s, f, p).length).toBeLessThanOrEqual(0.82 * B[s]![p === 0 ? 0 : 1]![i]!);
   });
-  it("the longest: 80.76 % (generate, plain; 9 484 of 11 743, bound 9 629), 80.63 % (edit, plain, 9 467 of 11 741; bound 9 627), 81.33 % (scoped chat, plain, 12 081 of 14 855; bound 12 181)", () => {
-    expect(sys("generate", "plain", 0).length).toBe(9484);
-    expect((100 * 9484) / 11743).toBeCloseTo(80.76, 2);
+  it("the longest: 81.32 % (generate, plain; 9 549 of 11 743, bound 9 629), 81.19 % (edit, plain, 9 532 of 11 741; bound 9 627), 81.33 % (scoped chat, plain, 12 081 of 14 855; bound 12 181)", () => {
+    expect(sys("generate", "plain", 0).length).toBe(9549);
+    expect((100 * 9549) / 11743).toBeCloseTo(81.32, 2);
     expect(Math.floor(0.82 * 11743)).toBe(9629);
-    expect(sys("edit", "plain", 0).length).toBe(9467);
-    expect((100 * 9467) / 11741).toBeCloseTo(80.63, 2);
+    expect(sys("edit", "plain", 0).length).toBe(9532);
+    expect((100 * 9532) / 11741).toBeCloseTo(81.19, 2);
     expect(Math.floor(0.82 * 11741)).toBe(9627);
     expect(sys("chat-scoped", "plain", 0).length).toBe(12081);
     expect((100 * 12081) / 14855).toBeCloseTo(81.33, 2);

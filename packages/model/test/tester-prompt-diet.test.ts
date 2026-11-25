@@ -303,7 +303,7 @@ describe("every system message is shorter, by kind", () => {
     expect(system(s, f, q === "allowed" ? 0 : 2).length).toBeLessThanOrEqual(0.82 * before!);
   });
   it("the measured lengths of the spec: generate and chat unscoped with a question allowed", () => {
-    expect(fam.map((f) => system("generate", f, 0).length)).toEqual([9484, 11186, 10807, 12509]);
+    expect(fam.map((f) => system("generate", f, 0).length)).toEqual([9549, 11251, 10872, 12574]);
     expect(fam.map((f) => system("chat", f, 0).length)).toEqual([12278, 14010, 13601, 15333]);
   });
 });
@@ -337,12 +337,12 @@ describe("ids", () => {
     expect(build("generate", "plain", 0).id).toBe("generate@115");
     expect(system("repair", "plain", 0)).not.toBe(system("generate", "plain", 0));
   });
-  it("no older id is built: every id is one of 111 to 118 (chat 109 to 116)", () => {
+  it("no older id is built: every id is one of 111 to 114 and 119 to 122 (chat 109 to 116)", () => {
     for (const s of SHAPES) for (const f of Object.keys(FAMILIES)) for (const p of [0, 1, 2, 3]) {
       const [k, v] = build(s, f, p).id.split("@");
       const n = Number(v);
       const m = isChat(k as Shape) ? n + 2 : n;
-      expect([111, 112, 113, 114, 115, 116, 117, 118].includes(m), `${k}@${v}`).toBe(true);
+      expect((isChat(k as Shape) ? [111, 112, 113, 114, 115, 116, 117, 118] : [111, 112, 113, 114, 119, 120, 121, 122]).includes(m), `${k}@${v}`).toBe(true);
     }
   });
   it("select@3 is the id now", () => {
