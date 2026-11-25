@@ -484,7 +484,7 @@ describe("the chat reads the wrapped and the plain question the same", () => {
   it("the system message of that turn shows the wrapped form and the first call carries it", async () => {
     const p = scripted(WRAP);
     await turn(p);
-    const sysMsg = (p.calls[0].messages as { role: string; content: string }[])[0]!.content;
+    const sysMsg = (p.calls[0]!.messages as { role: string; content: string }[])[0]!.content;
     expect(sysMsg).toContain(CLARIFY);
     expect(sysMsg).toContain(ASSUME);
   });
