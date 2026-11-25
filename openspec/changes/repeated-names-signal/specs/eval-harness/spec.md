@@ -2,7 +2,7 @@
 
 ### Requirement: The merged-names signal
 
-In execute mode, for each `DataTable` and `BarChart` of a judged run, the runner SHALL run the widget's query again with no `limit` or `orderBy` and, for each dimension named `name` or ending in `_name`, its table's key added as a dimension. The key is the column a schema relation references, else `id`. A label of the widget's own dimensions on more than one row is a merged name. The signal SHALL change no check or outcome.
+In execute mode, for each `DataTable` and `BarChart` of a judged run, the runner SHALL run the widget's query again with no `limit` or `orderBy` and, for each dimension named `name` or ending in `_name`, its table's key added as a dimension. The key is the column a schema relation references, else `id`. A label of the widget's own dimensions on more than one row is a merged name. The signal SHALL change no check or outcome and SHALL never fail a run.
 
 #### Scenario: Two customers with one name
 

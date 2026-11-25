@@ -1,4 +1,4 @@
-Implementation starts only after the owner approves this change and answers Open Questions 1 in `design.md`. If the answer is (a) or (c), the app part is a change of its own and waits for the designer's text; this list stays the eval part. Each part is one commit on its own branch, squash merged:
+The owner approved this change on 2026-11-25: the eval signal only, as a signal that never fails a run (`design.md`, "Decided by the owner"). Each part is one commit on its own branch, squash merged:
 1. the implementer's pull request (section 1);
 2. the tester's (section 2).
 

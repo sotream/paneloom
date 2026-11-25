@@ -20,7 +20,7 @@ A merge cannot be seen in the result that made it. Grouped by `customers.name`, 
 - **(b) The evals.** The same idea on the seed, in execute mode only, reported as counts. Free, no text, no `PERSONAL` question (the seeds are fixtures).
 - **(c) Both.** (b) and then (a).
 
-Recommendation: **(b)**. It is the measurement that `group-by-identifier` said should come first: if the merged-names count is near zero after the new prompt rule, the app note is not worth a query per run and a designer round. If it stays high for charts, (a) follows as its own change with this evidence, the designer's text and the owner's word on `PERSONAL`.
+Decided by the owner (2026-11-25): **(b)**. It is the measurement that `group-by-identifier` said should come first: if the merged-names count is near zero after the new prompt rule, the app note is not worth a query per run and a designer round. If it stays high for charts, (a) follows as its own change with this evidence, the designer's text and the owner's word on `PERSONAL`.
 
 Text proposal for the designer, kept for (a) and not part of this change: "2 customers share a name and are summed in one row" (the noun from the table, as in the missing-values note). The designer approves or rewrites it; the UI part waits for her.
 
@@ -35,7 +35,7 @@ For each `DataTable` and `BarChart` of a judged run in execute mode:
 
 The query keeps the widget's filters and joins, so it reads what the widget reads. It drops the limit because a merge outside the top N is still a wrong grouping. A compile or execute error of the extra query is ignored (no signal for that widget); it never turns a run into an error. Null keys (the empty group of a `LEFT JOIN`) form one row, so they never count.
 
-### 3. A signal, not a check
+### 3. A signal, not a check (decided by the owner, 2026-11-25)
 
 The cases already judge the numbers. A check would double-count `shop-customer-order-totals` and change pass rates that the eval gate and `compare` read. As a count beside the outcome it changes nothing that is compared, and the next billed measurement shows it with no new run.
 
@@ -46,7 +46,7 @@ The cases already judge the numbers. A check would double-count `shop-customer-o
 - **The key rule is a heuristic.** A table with no foreign key pointing at it and no `id` column gets no signal. That fits the seeds; it can grow if a case needs it.
 - **Run time.** One more local query per such widget per run, in execute mode only.
 
-## Open Questions
+## Decided by the owner (2026-11-25)
 
-1. **For the owner: where the signal lives.** (a) a note in the app, (b) the eval signal only, (c) both. Recommendation: (b) now, and (a) as its own change only if the measurement shows merges that the prompt rule does not stop (most likely on charts), with the designer's text and a confirmation that a per-run count over a `PERSONAL` name column is fine.
-2. **For the owner: signal or check.** Should a merged name fail a run? Recommendation: no. The cases judge the numbers, and a check would move pass rates that `compare` reads.
+1. **Where the signal lives: (b), the eval signal only.** The app note (a) is not built. It may come later as its own change, only if the measurement shows merges that the prompt rule does not stop (most likely on charts), with the designer's text and the owner's word on a per-run count over a `PERSONAL` name column.
+2. **A signal, not a check.** A merged name never fails a run and moves no pass rate that `compare` or the eval gate reads.
