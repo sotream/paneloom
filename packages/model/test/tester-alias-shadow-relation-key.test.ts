@@ -88,8 +88,11 @@ describe("alias-shadow-relation-key in the model flow", () => {
     expect(r.trace.attempts[1]).toMatchObject({ n: 2, outcome: "valid" });
     const repair = repairOf(provider as never);
     expect(repair).toContain("alias_shadows_column");
+    // the issues are JSON in the prompt, so quotes are escaped
     expect(repair).toContain(
-      'This groups by orders.id. For the customer use "field": "customer_id", or "table": "customers", "field": "id".',
+      JSON.stringify(
+        'This groups by orders.id. For the customer use "field": "customer_id", or "table": "customers", "field": "id".',
+      ).slice(1, -1),
     );
     expect(repair).not.toContain("pick an alias");
   });

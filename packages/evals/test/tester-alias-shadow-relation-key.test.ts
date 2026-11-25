@@ -122,7 +122,7 @@ describe("replay of shop-customer-order-totals, run 1", () => {
     const run = await runEvals({ cases: [totals], provider });
     expect(provider.calls).toHaveLength(2);
     const repair = provider.calls[1]!.messages.map((m) => m.content).join("\n");
-    expect(repair).toContain(KEY_MSG);
+    expect(repair).toContain(JSON.stringify(KEY_MSG).slice(1, -1)); // JSON in the prompt
     expect(repair).not.toContain("pick an alias");
     expect((run.cases[0] as Any).outcome).toBe("passed");
   });
