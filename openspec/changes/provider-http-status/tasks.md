@@ -20,7 +20,7 @@ Implementation starts only after the owner approves this change. Rules for every
 
 ## 3. Verification (orchestrator, free)
 
-- [ ] 3.1 `npx @fission-ai/openspec validate provider-http-status --strict`; the scoped test tiers of the changed packages (`model`, `evals`); lint and typecheck.
+- [x] 3.1 `npx @fission-ai/openspec validate provider-http-status --strict`; the scoped test tiers of the changed packages (`model`, `evals`); lint and typecheck.
 - [ ] 3.2 Optional free check: a scripted run with a fake server answering 429 shows `provider_http_error 429` in the printed table. No billed run.
 
 ## 4. Closing
