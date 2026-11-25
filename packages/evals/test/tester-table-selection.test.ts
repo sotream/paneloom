@@ -43,7 +43,7 @@ const FAIRNESS_CASES: Record<string, string> = {
   "crm-forecast-next-quarter": "60a234e3d98cff7d6e314e078cdfb0a4789fb26915f2b5b166b3da501c03f774",
   "crm-how-are-we-doing": "59071f230a05b2bf964ccf7ae2a72a40b682efc015615282d0154b1b45ae70b9",
   "crm-largest-deal": "b73f55cef166cbb273b85cd9438d023780daef9e6bfcb220a8a15ac3813755fe",
-  "crm-lead-name-filter-only": "4373496b1a6b0e9b31a6417a08c5b33dd80e63d49d041dd41fad57292a289aee",
+  "crm-lead-name-filter-only": "4d5c1437fb8fb3567e10c8fe7041a217a86b7a2eebaa032be326280c5736e4d3",
   "crm-owner-leaderboard": "cedde180fde9288c2a4d87af70e71d4711236fb2183e28f6574d58aec4cc445a",
   "crm-period-ambiguous-month": "06975af3f3ffdcfaddb10ace0f1d532fad408e172931f2c091607dc7a79554dd",
   "crm-recent-leads": "d99f624e443e2725643675cb0978476688993030f44400e74b312d8d1be4876d",
