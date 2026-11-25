@@ -332,3 +332,35 @@ describe("404 answers", () => {
     expect(screen.queryByText("Who has access could not be loaded.")).toBeNull();
   });
 });
+
+describe("the owner's caption follows the server, in either order of arrival", () => {
+  const viewerOwner = (effectiveLevel: string | null) => ({ principal: { kind: "user", id: "u-nina", label: "Nina" }, role: "viewer", effectiveLevel, limit: "role" });
+  const open = { mode: "open", owner: viewerOwner("view"), grants: [g("g1", "user", "u-finn", "Finn Larsen", "edit")] };
+  async function restrict(slowLevel: boolean) {
+    const api = setup({ list: open });
+    api.on("PATCH", "/api/v1/dashboards/d1/access", { body: { ...REC, access: { mode: "restricted", level: "manage" } } });
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((r) => (release = r));
+    api.on("POST", "/api/v1/dashboards/d1/grants", async () => {
+      if (slowLevel) await gate;
+      return { body: g("g1", "user", "u-finn", "Finn Larsen", "view") };
+    });
+    const { user } = renderApp(api, { hash: "#/dashboards/d1" });
+    const d = await openShare(user);
+    if (slowLevel) {
+      await user.click(await within(d).findByRole("button", { name: /^Level for Finn Larsen/ }));
+      await user.click(screen.getByRole("option", { name: "Can view" }));
+    }
+    api.on("GET", "/api/v1/dashboards/d1/grants", { body: { mode: "restricted", owner: viewerOwner(null), grants: open.grants } });
+    await user.click(await within(d).findByRole("radio", { name: /Only people on the list/ }));
+    release();
+    return d;
+  }
+  for (const slow of [false, true]) {
+    it(`a viewer owner of a restricted dashboard with a grant reads "No access with their role" (slow level change: ${slow})`, async () => {
+      const d = await restrict(slow);
+      await waitFor(() => expect(within(d).getByText("No access with their role")).toBeTruthy());
+      expect(within(d).queryByText("Limited to view by their role")).toBeNull();
+    });
+  }
+});

@@ -131,8 +131,13 @@ export function ShareDialog({ target, onClose, onMode, onChanged, onGone }: { ta
     try {
       if (dash) {
         const r = await api.setDashboardAccess(target.id, m);
+        // the owner's level depends on the mode: shown at once from the rule, then replaced by what the server says (it is the one that knows)
         update((d) => ({ ...d, mode: m, owner: ownerIn(d.owner, m) }));
         onMode?.(r.access);
+        void api.getDashboardGrants(target.id).then(
+          (fresh) => update((d) => ({ ...d, owner: fresh.owner })),
+          () => undefined,
+        );
       } else {
         await api.setSourceAccess(target.id, m);
         update((d) => ({ ...d, mode: m }));
