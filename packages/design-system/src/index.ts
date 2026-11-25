@@ -46,6 +46,7 @@ export { VersionRow, VersionGroup, type VersionRowProps, type VersionGroupProps 
 export { Dialog, DialogBody, DialogFooter, TokenValue, type DialogProps, type DialogType, type DialogBodyProps, type DialogFooterProps, type TokenValueProps } from "./Dialog.js";
 export { Radio, RadioOption, type RadioProps, type RadioOptionProps } from "./Radio.js";
 export { Combobox, ComboboxMenu, ComboboxOption, type ComboboxProps, type ComboboxMenuProps, type ComboboxOptionProps } from "./Combobox.js";
+export { SearchableSelect, SelectMenu, type SearchableSelectProps, type SelectMenuProps, type SelectOption } from "./SearchableSelect.js";
 export { MenuSection, MenuMessage, type MenuSectionProps, type MenuMessageProps } from "./MenuParts.js";
 export { LevelSelect, levelText, type Level, type LevelSelectProps } from "./LevelSelect.js";
 export { GrantRow, type GrantRowProps } from "./GrantRow.js";

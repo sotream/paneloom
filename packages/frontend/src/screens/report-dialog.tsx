@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { DayPicker, DialogBody, FormField, PlayIcon, RecipientsField, SegmentedControl, SendIcon, TextField } from "@paneloom/design-system";
 import type { ReportBody, ReportSchedule, ReportView, WebhookView } from "../api.js";
@@ -6,6 +6,7 @@ import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { CARDS_HINT, EMAIL_OFF, PREVIEW_HINT, hostText, jobNotice, ordinal, refusalText, serverErrors, testResultLines, warningText } from "../job-texts.js";
 import { titleOf } from "../canvas/index.js";
+import { currentZone, zoneMatches, zoneOptions } from "../time-zones.js";
 import { atLeast } from "../types.js";
 import { Button, Dialog, DialogFooter, Notice, SelectInput } from "../ui/index.js";
 
@@ -13,12 +14,6 @@ type Note = { tone: "info" | "success" | "warning" | "error"; title?: string; li
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-/** The IANA zones of the browser, the viewer's own first (and a stored one that the browser does not list). */
-function zones(stored?: string): string[] {
-  const own = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const all = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [];
-  return [...new Set([...(stored ? [stored] : []), own, ...all])];
-}
 const byLayout = (a: Widget, b: Widget) => a.layout.row - b.layout.row || a.layout.col - b.layout.col;
 
 /**
@@ -42,7 +37,10 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
   const [weekdays, setWeekdays] = useState<number[]>(report?.schedule.weekdays ?? [1]);
   const [dayOfMonth, setDayOfMonth] = useState<number | "last">(report?.schedule.dayOfMonth ?? 1);
   const [time, setTime] = useState(report?.schedule.time ?? "08:00");
-  const [timezone, setTimezone] = useState(report?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const own = useMemo(() => currentZone(Intl.DateTimeFormat().resolvedOptions().timeZone), []);
+  // the zone is held under its current name; a stored old name is kept for the save until a different zone is chosen
+  const [timezone, setTimezone] = useState(currentZone(report?.timezone ?? own));
+  const zones = useMemo(() => zoneOptions(typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [], own, report?.timezone, new Date()), [own]);
   const [recipients, setRecipients] = useState<string[]>(report?.recipients ?? []);
   const [hooks, setHooks] = useState<string[]>(report?.webhookIds ?? []);
   const [errors, setErrors] = useState<{ fields: Record<string, string>; indexes: Record<string, number[]> }>({ fields: {}, indexes: {} });
@@ -80,7 +78,7 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
   const schedule: ReportSchedule = { frequency, time, ...(frequency === "weekly" && { weekdays }), ...(frequency === "monthly" && { dayOfMonth }) };
 
   function body(): ReportBody {
-    const all: ReportBody = { name: name.trim(), widgetIds: choose ? cards : null, schedule, timezone, recipients, webhookIds: hooks };
+    const all: ReportBody = { name: name.trim(), widgetIds: choose ? cards : null, schedule, timezone: report && currentZone(report.timezone) === timezone ? report.timezone : timezone, recipients, webhookIds: hooks };
     if (!report) return { ...all, dashboardId };
     const was: ReportBody = { name: report.name, widgetIds: report.widgetIds, schedule: report.schedule, timezone: report.timezone, recipients: report.recipients, webhookIds: report.webhookIds };
     return Object.fromEntries(Object.entries(all).filter(([k, v]) => !same(v, was[k as keyof ReportBody]))) as ReportBody;
@@ -224,13 +222,20 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
                 </FormField>
               </div>
               <div className="report-when__zone">
-                <SelectInput label="Time zone" error={err("timezone")} value={timezone} onChange={(e) => touch(setTimezone)(e.target.value)}>
-                  {zones(report?.timezone).map((z) => (
-                    <option key={z} value={z}>
-                      {z}
-                    </option>
-                  ))}
-                </SelectInput>
+                <SelectInput
+                  searchable
+                  label="Time zone"
+                  error={err("timezone")}
+                  options={zones}
+                  value={timezone}
+                  onChange={touch(setTimezone)}
+                  suggested={[own]}
+                  sectionLabels={{ suggested: "Your time zone", rest: "All time zones" }}
+                  searchLabel="Search time zones"
+                  noMatch={(q) => `No time zones match “${q}”.`}
+                  match={zoneMatches}
+                  valueText={(o) => (o.trailing ? `${o.label} · ${o.trailing}` : o.label)}
+                />
               </div>
             </div>
             {jobs?.email.available === false ? (

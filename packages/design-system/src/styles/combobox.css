@@ -33,3 +33,21 @@
 .pl-menu-section__label { display: flex; align-items: center; box-sizing: border-box; height: var(--size-control-s); padding: 0 var(--space-3); color: var(--color-text-subtle); }
 .pl-menu-message { display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box; height: var(--size-control-m); padding: 0 var(--space-3); color: var(--color-text-muted); }
 .pl-menu-message > .pl-icon { flex: none; color: var(--color-icon-muted); }
+
+/* ComboboxOption with `trailing` and `selected`: the label gives way, the trailing text never does, and a 16 px slot keeps the check column in every row. */
+.pl-option__trailing { flex: none; color: var(--color-text-subtle); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pl-option__check { display: flex; flex: none; align-items: center; justify-content: center; width: var(--size-icon); height: var(--size-icon); color: var(--color-icon-default); }
+
+/* SearchableSelect: the trigger is the closed native select (pl-field-native) as a button; SelectMenu is the popup (a search row, a divider, a list of 8 rows). */
+.pl-searchable { --pl-select-menu-min: 280px; --pl-select-menu-list: 256px; position: relative; display: block; min-width: 0; }
+.pl-searchable__trigger { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); height: var(--size-control-m); text-align: left; cursor: pointer; }
+.pl-searchable__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-searchable__chevron { flex: none; color: var(--color-icon-subtle); }
+.pl-searchable__trigger:disabled .pl-searchable__chevron { color: var(--color-text-subtle); }
+.pl-searchable__trigger[aria-expanded="true"], .pl-searchable__trigger[aria-expanded="true"]:hover:not(:disabled):not([aria-invalid="true"]) { border-color: var(--color-accent-fill); box-shadow: var(--effect-open-ring); }
+.pl-select-menu { --ring-offset: var(--color-surface-popover); min-width: var(--pl-select-menu-min); max-width: calc(100% - 2 * var(--space-4)); padding: var(--space-1) 0; overflow: hidden; }
+.pl-select-menu[popover] { overflow: hidden; }
+.pl-select-menu__search { display: flex; flex: none; align-items: center; gap: var(--space-2); box-sizing: border-box; height: var(--size-control-m); padding: 0 var(--space-3); }
+.pl-select-menu__search > .pl-icon { flex: none; color: var(--color-icon-subtle); }
+.pl-select-menu > .pl-menu-divider { flex: none; }
+.pl-select-menu__list { flex: 1 1 auto; min-height: 0; max-height: var(--pl-select-menu-list); overflow-y: auto; }

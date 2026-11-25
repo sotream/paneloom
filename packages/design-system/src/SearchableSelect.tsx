@@ -1,0 +1,238 @@
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { Combo, ComboboxOption, useComboKeys } from "./Combobox.js";
+import { ChevronDownIcon, SearchIcon } from "./icons.js";
+import { MenuDivider } from "./Menu.js";
+import { MenuMessage, MenuSection } from "./MenuParts.js";
+import { hasPopover, useTopLayer } from "./popover.js";
+import { usePresence } from "./presence.js";
+
+export type SelectOption = {
+  value: string;
+  /** The row's text and, by default, what the trigger shows. */
+  label: string;
+  /** A short text at the right of the row (never cut). */
+  trailing?: ReactNode;
+  /** Other words that find the row (an old name). */
+  terms?: string[];
+};
+
+export type SearchableSelectProps<O extends SelectOption = SelectOption> = {
+  /** The accessible name: the trigger is named "<label> <value text>", the list by the label. */
+  label: string;
+  /** In display order. */
+  options: O[];
+  value: string;
+  /** Called once with the chosen value; not called for the current value. */
+  onChange: (value: string) => void;
+  /** The trigger text of an option; default its label. */
+  valueText?: (option: O) => string;
+  /** Values shown first, in a section, while there is no query. */
+  suggested?: string[];
+  sectionLabels?: { suggested: string; rest: string };
+  /** The placeholder and the accessible name of the search field. */
+  searchLabel: string;
+  /** The text of an empty result; a function gets the trimmed query. */
+  noMatch: string | ((query: string) => string);
+  /** Default: case-insensitively, the label, the value or a term contains the query. */
+  match?: (option: O, query: string) => boolean;
+  id?: string | undefined;
+  "aria-describedby"?: string | undefined;
+  "aria-invalid"?: boolean | "true" | undefined;
+  disabled?: boolean;
+  className?: string | undefined;
+  /** Start open (for a story or a test). */
+  defaultOpen?: boolean;
+  /** With `defaultOpen`: the text the search field starts with (a story of the results). */
+  defaultQuery?: string;
+};
+
+const defaultMatch = (o: SelectOption, q: string) => {
+  const n = q.toLowerCase();
+  return [o.label, o.value, ...(o.terms ?? [])].some((t) => t.toLowerCase().includes(n));
+};
+
+export type SelectMenuProps<O extends SelectOption = SelectOption> = Pick<SearchableSelectProps<O>, "label" | "options" | "value" | "suggested" | "sectionLabels" | "searchLabel" | "noMatch" | "defaultQuery"> & {
+  match: (option: O, query: string) => boolean;
+  /** The id of the list (the trigger's `aria-controls`). */
+  listId: string;
+  /** The element the menu is placed under (the trigger). */
+  anchor: RefObject<HTMLElement | null>;
+  /** False while the exit animation plays. */
+  open: boolean;
+  onChoose: (value: string) => void;
+  /** Escape (`refocus`) and Tab ask for it. */
+  onClose: (refocus: boolean) => void;
+  menuRef: RefObject<HTMLDivElement | null>;
+  state: "open" | "closed";
+  onAnimationEnd: (e: React.AnimationEvent) => void;
+};
+
+/**
+ * The popup of a `SearchableSelect`: in the top layer under the trigger, a search row (the ARIA `combobox`, focus stays in it), a divider and a list of at most 8 rows.
+ * The query is local, so each opening starts empty.
+ */
+export function SelectMenu<O extends SelectOption = SelectOption>({ listId, label, options, value, suggested, sectionLabels, searchLabel, noMatch, defaultQuery = "", match, anchor, open, onChoose, onClose, menuRef, state, onAnimationEnd }: SelectMenuProps<O>) {
+  const [query, setQuery] = useState(defaultQuery);
+  const input = useRef<HTMLInputElement>(null);
+  const q = query.trim();
+  useTopLayer(menuRef, anchor, "fit");
+  useEffect(() => input.current?.focus({ preventScroll: true }), []);
+
+  const found = q ? options.filter((o) => match(o, q)) : options;
+  const first = suggested?.length && !q ? options.filter((o) => suggested.includes(o.value)) : [];
+  const sections = first.length > 0 && sectionLabels !== undefined;
+  const rest = sections ? options.filter((o) => !first.includes(o)) : found;
+  const keys = useComboKeys({
+    listId,
+    open,
+    resetOn: query,
+    // the chosen row when nothing is typed (if it is there), else the first match
+    initial: (rows) => (q ? rows[0] : (rows.find((r) => r.getAttribute("aria-selected") === "true") ?? rows[0]))?.id,
+    onOpenChange: (o) => !o && onClose(true),
+  });
+  const row = (o: O) => (
+    <ComboboxOption key={o.value} selected={o.value === value} trailing={o.trailing} onSelect={() => onChoose(o.value)}>
+      {o.label}
+    </ComboboxOption>
+  );
+  const none = found.length === 0;
+  function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === "Tab") onClose(true); // focus is on the trigger before the browser moves it on
+    else keys.onKeyDown(e);
+  }
+
+  return (
+    <div
+      ref={menuRef}
+      {...(hasPopover() && { popover: "manual" })}
+      data-state={state}
+      inert={!open}
+      onAnimationEnd={onAnimationEnd}
+      className="pl-listbox pl-select-menu"
+      // a press on the menu must not take focus from the search field
+      onMouseDown={(e) => e.preventDefault()}
+    >
+      <div className="pl-select-menu__search">
+        <SearchIcon />
+        <input
+          ref={input}
+          type="text"
+          role="combobox"
+          aria-label={searchLabel}
+          aria-expanded={true}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={keys.active}
+          autoComplete="off"
+          spellCheck={false}
+          className="pl-combobox__input pl-t-control"
+          placeholder={searchLabel}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={onKeyDown}
+        />
+      </div>
+      <MenuDivider />
+      <Combo.Provider value={{ menuId: listId, activeId: keys.active, setActive: keys.setActive, anchor: anchor as RefObject<HTMLDivElement | null> }}>
+        {/* a listbox must hold an option: while there is only the message it is a plain region */}
+        <div id={listId} role={none ? undefined : "listbox"} aria-label={none ? undefined : label} className="pl-select-menu__list">
+          {none ? (
+            <MenuMessage kind="empty">{typeof noMatch === "function" ? noMatch(q) : noMatch}</MenuMessage>
+          ) : sections ? (
+            <>
+              <MenuSection label={sectionLabels.suggested}>{first.map(row)}</MenuSection>
+              <MenuSection label={sectionLabels.rest}>{rest.map(row)}</MenuSection>
+            </>
+          ) : (
+            found.map(row)
+          )}
+        </div>
+      </Combo.Provider>
+    </div>
+  );
+}
+
+/**
+ * A select for one value from a long list (a time zone): the trigger looks like the closed native select; it opens a `SelectMenu` with a search field. ARIA: the trigger is a
+ * `button` (`aria-haspopup="listbox"`), the search field is the one `combobox`. Typing filters and never changes the value; Enter or a click chooses.
+ */
+export function SearchableSelect<O extends SelectOption = SelectOption>({ label, options, value, onChange, valueText, suggested, sectionLabels, searchLabel, noMatch, match = defaultMatch as (option: O, query: string) => boolean, id, disabled = false, className, defaultOpen = false, defaultQuery, ...aria }: SearchableSelectProps<O>) {
+  const uid = useId();
+  const [open, setOpen] = useState(defaultOpen);
+  const root = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const presence = usePresence<HTMLDivElement>(open);
+
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+
+  const close = (refocus: boolean) => {
+    setOpen(false);
+    if (refocus) trigger.current?.focus();
+  };
+  const choose = (v: string) => {
+    close(true);
+    if (v !== value) onChange(v);
+  };
+  const current = options.find((o) => o.value === value);
+  const text = current ? (valueText ?? ((o: O) => o.label))(current) : "";
+  return (
+    <div ref={root} className="pl-searchable">
+      <span id={`${uid}-name`} hidden>
+        {label}
+      </span>
+      <button
+        ref={trigger}
+        type="button"
+        id={id}
+        disabled={disabled}
+        aria-labelledby={`${uid}-name ${uid}-value`}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? `${uid}-list` : undefined}
+        aria-describedby={aria["aria-describedby"]}
+        aria-invalid={aria["aria-invalid"]}
+        className={["pl-field-native", "pl-searchable__trigger", "pl-t-control", className].filter(Boolean).join(" ")}
+        onClick={() => setOpen((o) => !o)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+            setOpen(true);
+          }
+        }}
+      >
+        <span id={`${uid}-value`} className="pl-searchable__text">
+          {text}
+        </span>
+        <ChevronDownIcon className="pl-icon pl-searchable__chevron" />
+      </button>
+      {presence.mounted && (
+        <SelectMenu
+          listId={`${uid}-list`}
+          label={label}
+          options={options}
+          value={value}
+          suggested={suggested}
+          sectionLabels={sectionLabels}
+          searchLabel={searchLabel}
+          noMatch={noMatch}
+          defaultQuery={defaultQuery}
+          match={match}
+          anchor={trigger}
+          open={open}
+          onChoose={choose}
+          onClose={close}
+          menuRef={presence.ref}
+          state={presence.state}
+          onAnimationEnd={presence.onAnimationEnd}
+        />
+      )}
+    </div>
+  );
+}

@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { D, fakeApi, renderApp, SRC } from "./helpers.js";
 import { RUN, viewport } from "./canvas-helpers.js";
 import { ApiError } from "../src/api.js";
@@ -443,11 +443,86 @@ describe("the report dialog", () => {
     const time = within(dialog).getByLabelText("Time");
     await user.clear(time);
     await user.type(time, "08:30");
-    await user.selectOptions(within(dialog).getByLabelText("Time zone"), "Europe/Berlin");
+    await user.click(within(dialog).getByRole("button", { name: /^Time zone/ }));
+    await user.type(screen.getByRole("combobox", { name: "Search time zones" }), "berlin{Enter}");
     await user.type(within(dialog).getByPlaceholderText("Add email address"), "ops@example.test{Enter}");
     await user.click(within(dialog).getByRole("button", { name: "Create report" }));
     const [post] = await api.waitForCalls("POST", "/api/v1/reports");
     expect(post!.body).toMatchObject({ name: "Monday KPIs", dashboardId: "d1", widgetIds: null, schedule: { frequency: "weekly", time: "08:30", weekdays: [1, 2, 3, 4, 5] }, timezone: "Europe/Berlin" });
+  });
+});
+
+describe("the report dialog Time zone field", () => {
+  const stored = {
+    id: "r1", name: "Monday KPIs", enabled: true, disabledReason: null, dashboardId: "d1", widgetIds: null, schedule: { frequency: "daily", time: "08:30" }, timezone: "Europe/Kiev",
+    recipients: ["ops@example.test"], webhookIds: [], state: "ok", stateSince: "", lastRunAt: null, lastStatus: null, lastErrorClass: null, nextRunAt: null, createdAt: "", updatedAt: "", warnings: [],
+    dashboardTitle: "CRM overview", cards: 1, lastRun: null,
+  };
+  const zoneButton = (d: HTMLElement) => within(d).getByRole("button", { name: /^Time zone/ });
+  beforeEach(() => {
+    // a Chrome-like browser: the viewer's zone is reported under its old name; the date is fixed so the offsets are
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-25T12:00:00Z") });
+    vi.spyOn(Intl.DateTimeFormat.prototype, "resolvedOptions").mockReturnValue({ timeZone: "Europe/Kiev" } as Intl.ResolvedDateTimeFormatOptions);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("Choosing a time zone by search: Kyiv before, Lisbon after, Europe/Lisbon is sent", async () => {
+    const api = setup();
+    api.on("POST", "/api/v1/reports", { status: 201, body: stored });
+    const { user } = renderApp(api, { hash: "#/alerts/reports" });
+    await user.click(await screen.findByRole("button", { name: "New report" }));
+    const dialog = await screen.findByRole("dialog", { name: "Email report" });
+    expect(zoneButton(dialog).getAttribute("aria-haspopup")).toBe("listbox");
+    expect(zoneButton(dialog).textContent).toBe("Kyiv · UTC+2");
+    await user.type(within(dialog).getByLabelText("Name"), "R");
+    await user.click(zoneButton(dialog));
+    await user.type(screen.getByRole("combobox", { name: "Search time zones" }), "lisb{Enter}");
+    expect(zoneButton(dialog).textContent).toBe("Lisbon · UTC+0");
+    expect(document.activeElement).toBe(zoneButton(dialog));
+    await user.click(within(dialog).getByRole("button", { name: "Create report" }));
+    const [post] = await api.waitForCalls("POST", "/api/v1/reports");
+    expect(post!.body).toMatchObject({ timezone: "Europe/Lisbon" });
+  });
+
+  it("a new report sends the current name of the browser's zone", async () => {
+    const api = setup();
+    api.on("POST", "/api/v1/reports", { status: 201, body: stored });
+    const { user } = renderApp(api, { hash: "#/alerts/reports" });
+    await user.click(await screen.findByRole("button", { name: "New report" }));
+    const dialog = await screen.findByRole("dialog", { name: "Email report" });
+    await user.type(within(dialog).getByLabelText("Name"), "R");
+    await user.click(within(dialog).getByRole("button", { name: "Create report" }));
+    expect((await api.waitForCalls("POST", "/api/v1/reports"))[0]!.body).toMatchObject({ timezone: "Europe/Kyiv" });
+  });
+
+  it("A stored old name: shown as Kyiv, choosing Kyiv sends nothing", async () => {
+    const api = setup({ reports: [stored] });
+    const { user } = renderApp(api, { hash: "#/alerts/reports" });
+    await user.click(await within(await screen.findByRole("table", { name: "Reports" })).findByRole("button", { name: "Monday KPIs" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit report" });
+    expect(zoneButton(dialog).textContent).toBe("Kyiv · UTC+2");
+    await user.click(zoneButton(dialog));
+    const kyiv = screen.getByRole("option", { name: /^Kyiv/ });
+    expect(kyiv.getAttribute("aria-selected")).toBe("true");
+    await user.click(kyiv);
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit report" })).toBeNull());
+    expect(api.callsTo("PATCH", "/api/v1/reports/r1")).toHaveLength(0);
+  });
+
+  it("A stored old name, changed: Lisbon is sent", async () => {
+    const api = setup({ reports: [stored] });
+    api.on("PATCH", "/api/v1/reports/r1", { body: stored });
+    const { user } = renderApp(api, { hash: "#/alerts/reports" });
+    await user.click(await within(await screen.findByRole("table", { name: "Reports" })).findByRole("button", { name: "Monday KPIs" }));
+    const dialog = await screen.findByRole("dialog", { name: "Edit report" });
+    await user.click(zoneButton(dialog));
+    await user.type(screen.getByRole("combobox", { name: "Search time zones" }), "lisbon{Enter}");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    expect((await api.waitForCalls("PATCH", "/api/v1/reports/r1"))[0]!.body).toEqual({ timezone: "Europe/Lisbon" });
   });
 });
 
