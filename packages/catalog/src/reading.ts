@@ -1,4 +1,4 @@
-import { humanField, periodOf, shortDateSpan } from "./describe-query.js";
+import { humanField, periodOf, queryDetails, readableNaming, shortDateSpan, type QueryDetails } from "./describe-query.js";
 import type { Widget } from "./schema.js";
 
 /** A widget with a `confidence` strictly below this is low confidence. */
@@ -53,9 +53,7 @@ const columnsOf = (w: Pick<Widget, "component" | "props">): Column[] => (w.compo
 /** The name of a query alias as a person sees it: the label of the table column with that field, else the alias as a name ("lead_count" is "Lead count"). */
 export function aliasName(w: Pick<Widget, "component" | "props">, alias: string): string {
   const label = columnsOf(w).find((c) => c.field === alias)?.label;
-  if (label !== undefined) return label;
-  const words = alias.replace(/_/g, " ").trim();
-  return words === "" ? alias : words[0]!.toUpperCase() + words.slice(1);
+  return label ?? humanField(alias);
 }
 
 /** "Total, highest first" for a measure, "Stage, descending" for a dimension: the wording of `describeQuery`. */
@@ -63,6 +61,12 @@ export function sortLabel(w: Pick<Widget, "component" | "props" | "query">, by: 
   const measure = w.query.measures.some((m) => m.alias === by);
   const word = measure ? (dir === "desc" ? "highest first" : "lowest first") : dir === "desc" ? "descending" : "ascending";
   return `${aliasName(w, by)}, ${word}`;
+}
+
+/** The query details in words a person reads: no alias, no key; the same parts as `queryDetails`, which keeps the keys. */
+export function readableQueryDetails(w: Pick<Widget, "component" | "props" | "query">): QueryDetails {
+  const sort = (o: { by: string; dir: "asc" | "desc" }) => sortLabel(w, o.by, o.dir);
+  return queryDetails(w.query, readableNaming(w.query, sort));
 }
 
 /**

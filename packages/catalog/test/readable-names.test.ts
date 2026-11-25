@@ -1,0 +1,85 @@
+import { describe, expect, it } from "vitest";
+import { aliasName, describeQuery, emptyTitle, humanField, inSentence, queryDetails, readableQueryDetails, type QuerySpec, type Widget } from "../src/index.js";
+
+const q = (over: Record<string, unknown>): QuerySpec =>
+  ({ source: "crm", table: "orders", measures: [], dimensions: [], filters: [], orderBy: [], limit: 10, ...over }) as QuerySpec;
+const w = (query: QuerySpec, props: Record<string, unknown> = {}, component = "BarChart") => ({ component, props, query }) as unknown as Widget;
+
+describe("humanField, the one rule", () => {
+  it.each([
+    ["ordered_at", "Ordered at"], ["shop-orders", "Shop orders"], ["ariel_product_metrics", "Ariel product metrics"], ["lead_source", "Lead source"],
+    ["row_count", "Row count"], ["orders.v2", "Orders v2"], ["data", "Data"],
+    ["OrderDate", "Order Date"], ["SalesOrderID", "Sales Order ID"], ["HTTPStatus", "HTTP Status"],
+    ["customer_id", "Customer ID"], ["video_url", "Video URL"], ["id", "ID"], ["user_ids", "User ids"], ["API_Key", "API Key"],
+    ["q3_2024", "Q3 2024"], ["address2", "Address2"],
+    ["Order date", "Order date"], ["order date", "order date"], ["Q3-Sales Report", "Q3 Sales Report"], ["__", "__"], ["продажі_2024", "Продажі 2024"], ["", ""],
+  ])("%s is %s", (key, name) => expect(humanField(key)).toBe(name));
+  it("inSentence", () => {
+    expect(["lead_source", "stage", "customer_id", "SalesOrderID"].map((k) => inSentence(humanField(k)))).toEqual(["lead source", "stage", "Customer ID", "Sales Order ID"]);
+  });
+  it("aliasName: a stored label wins, else the rule", () => {
+    const t = w(q({}), { columns: [{ field: "ordered_at", label: "Order date", type: "date" }] }, "DataTable");
+    expect(aliasName(t, "ordered_at")).toBe("Order date");
+    expect(aliasName(t, "lead_count")).toBe("Lead count");
+  });
+});
+
+describe("readableQueryDetails", () => {
+  it("count by month, no alias or key", () => {
+    const query = q({ measures: [{ agg: "count", alias: "row_count" }], dimensions: [{ field: "date", bucket: "month", alias: "month" }] });
+    expect(readableQueryDetails(w(query))).toMatchObject({ aggregation: "Count of rows", grouping: "Month of Date" });
+  });
+  it("measures", () => {
+    const query = q({
+      measures: [
+        { agg: "sum", field: "amount", alias: "a" }, { agg: "avg", field: "amount", alias: "b" }, { agg: "min", field: "amount", alias: "c" },
+        { agg: "max", field: "amount", alias: "d" }, { agg: "count", field: "order_id", alias: "e" }, { agg: "count_distinct", field: "customer_id", alias: "f" },
+      ],
+    });
+    expect(readableQueryDetails(w(query)).aggregation).toBe("Sum of Amount; Average of Amount; Smallest of Amount; Largest of Amount; Count of Order ID; Distinct count of Customer ID");
+  });
+  it("a sum with a filter and a sort", () => {
+    const query = q({
+      measures: [{ agg: "sum", field: "amount", alias: "total" }], dimensions: [{ field: "lead_source", alias: "lead_source" }],
+      filters: [{ field: "lead_source", op: "neq", value: "Partner" }], orderBy: [{ by: "total", dir: "desc" }],
+    });
+    expect(readableQueryDetails(w(query))).toMatchObject({ aggregation: "Sum of Amount", grouping: "Lead source", filters: ["Lead source is not Partner"], sort: "Total, highest first" });
+  });
+  it("a stored label wins in the sort", () => {
+    const query = q({ orderBy: [{ by: "ordered_at", dir: "desc" }] });
+    const t = w(query, { columns: [{ field: "ordered_at", label: "Order date", type: "date" }] }, "DataTable");
+    expect(readableQueryDetails(t).sort).toBe("Order date, descending");
+  });
+  it("conditions and joins", () => {
+    const query = q({
+      joins: [{ table: "customers" }, { table: "addresses", as: "billing" }],
+      dimensions: [{ field: "city", table: "billing", alias: "city" }],
+      filters: [{ field: "stage", op: "in", value: ["won", "lost"] }, { field: "region", table: "customers", op: "is_null" }],
+    });
+    expect(readableQueryDetails(w(query))).toMatchObject({
+      joins: "Customers, Addresses (as Billing)", grouping: "City (Billing)", filters: ["Stage is one of won, lost", "Region (Customers) is empty or has no match"],
+    });
+  });
+  it("a period", () => {
+    const query = q({
+      dimensions: [{ field: "created_at", bucket: "month", alias: "month" }], filters: [{ field: "created_at", op: "between", value: ["2026-01-01", "2026-11-30"] }],
+    });
+    expect(readableQueryDetails(w(query))).toMatchObject({ period: "Created at from 2026-01-01 to 2026-11-30", grouping: "Month of Created at", filters: [] });
+  });
+  it("the keyed details are unchanged and the input is not touched", () => {
+    const query = q({ measures: [{ agg: "count", alias: "row_count" }], dimensions: [{ field: "created_at", bucket: "month", alias: "month" }] });
+    const before = JSON.stringify(query);
+    readableQueryDetails(w(query));
+    expect(JSON.stringify(query)).toBe(before);
+    expect(queryDetails(query)).toMatchObject({ aggregation: "count of rows as row_count", grouping: "by month of created_at as month" });
+    expect(describeQuery(query)).toContain("by month of created_at as month");
+  });
+});
+
+describe("emptyTitle in readable words", () => {
+  it("underscores, ids and joined fields", () => {
+    expect(emptyTitle(q({ table: "leads", filters: [{ field: "lead_source", op: "eq", value: "Web" }] }))).toBe("No leads where lead source is Web");
+    expect(emptyTitle(q({ table: "leads", filters: [{ field: "customer_id", op: "eq", value: 42 }] }))).toBe("No leads where Customer ID is 42");
+    expect(emptyTitle(q({ joins: [{ table: "customers" }], filters: [{ field: "region", table: "customers", op: "eq", value: "EU" }] }))).toBe("No orders where region (customers) is EU");
+  });
+});

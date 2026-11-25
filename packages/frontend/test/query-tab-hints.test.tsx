@@ -55,7 +55,7 @@ describe("Make this query cheaper", () => {
     const heads = within(panel).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
     expect(heads.indexOf(HEAD)).toBe(heads.indexOf("Parameters") + 1);
     expect(heads.indexOf("Export data")).toBe(heads.indexOf(HEAD) + 1);
-    expect(within(panel).getByText("owners")).toBeTruthy(); // the Joins row
+    expect(within(panel).getByText("Owners")).toBeTruthy(); // the Joins row
     expect(within(panel).getByText("Joins")).toBeTruthy();
   });
 
