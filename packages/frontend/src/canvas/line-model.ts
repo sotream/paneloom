@@ -1,5 +1,6 @@
 /** What the design-system line chart needs, from a widget and its run result. Pure: no React, no DOM. */
 import type { Widget } from "@paneloom/catalog";
+import { aliasName } from "@paneloom/catalog/reading";
 import { MAX_SERIES, type LineSeriesData, type LineSize } from "@paneloom/design-system";
 import type { RunResult } from "../types.js";
 import { categoryText, formatValue, type NumberFormat } from "../charts/format.js";
@@ -63,8 +64,8 @@ export function titleOf(iso: string, bucket: string | undefined, withYear: boole
 /** A bucketed date in a chart's table view: the axis text with the year ("1 Dec 2025", a week by its start day, "Dec 2025", "Q4 2025", "2025"), an hour like the tooltip ("1 Dec 2025, 14:00"). */
 export const bucketDate = (iso: string, bucket: string): string => (bucket === "hour" ? titleOf(iso, bucket, true) : xLabel(iso, bucket, true));
 
-/** The header of a column in a chart's table view: "Week of" for a week bucket, otherwise the alias. */
-export const chartColumnLabel = (alias: string, bucket: string | undefined): string => (bucket === "week" ? "Week of" : alias);
+/** The header of a column in a chart's table view: "Week of" for a week bucket, otherwise the readable name of the alias. */
+export const chartColumnLabel = (widget: Pick<Widget, "component" | "props">, alias: string, bucket: string | undefined): string => (bucket === "week" ? "Week of" : aliasName(widget, alias));
 
 /** The text of a dimension cell in a chart's table view: a bucketed ISO date as `bucketDate`, anything else as `categoryText`. */
 export const chartDimensionText = (v: unknown, bucket: string | undefined, label?: string): string =>
@@ -100,7 +101,7 @@ export function lineModel(widget: Line, result: RunResult): LineModel {
   const numbers = measures.map((m) => result.rows.map((r) => (r[m.alias] === null || r[m.alias] === undefined || !Number.isFinite(Number(r[m.alias])) ? null : Number(r[m.alias]))));
   const top = Math.max(0, ...numbers.flat().map((v) => (v === null ? 0 : Math.abs(v))));
   const series = measures.map((m, k) => ({
-    name: m.alias,
+    name: aliasName(widget, m.alias),
     values: numbers[k]!,
     texts: numbers[k]!.map((v) => (v === null ? "–" : formatValue(v, fmt, { currency: result.currency }))),
   }));

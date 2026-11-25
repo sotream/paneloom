@@ -1,8 +1,5 @@
 import type { Widget } from "@paneloom/catalog";
-import { queryDetails } from "@paneloom/catalog/describe-query";
+import { readableQueryDetails } from "@paneloom/catalog/reading";
 
-/** The period of a query as one phrase, or "All time". `queryDetails` writes each period as `period: <field> from <a> to <b>`. */
-export function periodText(widget: Widget): string {
-  const p = queryDetails(widget.query).period;
-  return p === null ? "All time" : p.split("; ").map((x) => x.replace(/^period: /, "")).join("; ");
-}
+/** The period of a query as one phrase in readable words ("Created at from 2026-01-01 to 2026-11-30"), or "All time". */
+export const periodText = (widget: Widget): string => readableQueryDetails(widget).period ?? "All time";

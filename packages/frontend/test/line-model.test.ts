@@ -54,7 +54,7 @@ describe("lineModel", () => {
   const rows = [{ d: "2026-01-12T00:00:00.000Z", n: 3, m: 1000 }, { d: "2026-01-19T00:00:00.000Z", n: null, m: 2 }, { d: "2026-01-26T00:00:00.000Z", n: 5, m: 3 }];
   it("series per measure column, labels and headers from the dimension, missing stays missing", () => {
     const m = lineModel(widget("week"), run(rows, {}, ["n", "m"]));
-    expect(m.series.map((s) => s.name)).toEqual(["n", "m"]);
+    expect(m.series.map((s) => s.name)).toEqual(["N", "M"]);
     expect(m.series[0]!.values).toEqual([3, null, 5]);
     expect(m.series[0]!.texts).toEqual(["3", "–", "5"]);
     expect(m.xLabels).toEqual(["12 Jan", "19 Jan", "26 Jan"]);
@@ -105,9 +105,10 @@ describe("dates in a chart's table view", () => {
 });
 
 describe("chart table headers", () => {
-  it("a week bucket is headed Week of, anything else keeps the alias", () => {
-    expect(chartColumnLabel("week", "week")).toBe("Week of");
-    expect(chartColumnLabel("month", "month")).toBe("month");
-    expect(chartColumnLabel("leads", undefined)).toBe("leads");
+  it("a week bucket is headed Week of, anything else is the readable name", () => {
+    const w = { component: "LineChart", props: {} } as never;
+    expect(chartColumnLabel(w, "week", "week")).toBe("Week of");
+    expect(chartColumnLabel(w, "month", "month")).toBe("Month");
+    expect(chartColumnLabel(w, "lead_count", undefined)).toBe("Lead count");
   });
 });
