@@ -16,7 +16,7 @@ Rules for every part:
 ## 2. Model flow (implementer)
 
 - [x] 2.1 A scripted test in `packages/model/test`: `generate` with the scripted answers of the "repair gets the message" scenario. Assert that attempt 1 is invalid with `alias_shadows_column`, the repair prompt holds the message, and the result is ok. No change to `flow.ts` is expected. If one is needed, stop and ask.
-- [ ] 2.2 Run `pnpm --filter @paneloom/catalog test`, `pnpm --filter @paneloom/model test` and `pnpm --filter @paneloom/evals test` (the scoped tier for catalog changes), plus `pnpm check`.
+- [x] 2.2 Run `pnpm --filter @paneloom/catalog test`, `pnpm --filter @paneloom/model test` and `pnpm --filter @paneloom/evals test` (the scoped tier for catalog changes), plus `pnpm check`.
 
 ## 3. Black-box tests and replay (tester, from the spec only)
 
