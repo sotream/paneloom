@@ -11,7 +11,7 @@ Rules for every part: no AI attribution in a commit or pull request; no real cre
 - [x] 1.5 Non-tester tests, smallest change, each listed in the pull request body: `prompt-lines.ts` (both templates), `prompt-texts.test.ts` (56 hashes, the measured lengths `generate` 9 284, 10 986, 10 607, 12 309 and `chat` 12 300, 14 032, 13 623, 15 355, the bounds 0.80 and 0.82), `join-prompt.test.ts`, `selection-fit-same.test.ts`, and the tests that name a moved id (`grep -rn '@71\|@75\|@83\|@85\|@87\|@88\|@89\|@90' packages/*/test` and the chat ids) across model, evals and backend.
 - [ ] 1.6 Check `prompt-builder` "Prompt versions of the shortened text" scenario "More room for the schema" (the three `shop` chat cases at most 20 100 characters, the `simple` tier 4 400 to spare) still holds; if not, stop and report the numbers.
 - [x] 1.7 `docs/model.md`: the version table, the list of earlier ids, the naming rule. A `CHANGELOG.md` entry under `[Unreleased]`.
-- [ ] 1.8 `pnpm check` and `pnpm build`; evals `test:integration` through `heavy.sh` on a throwaway PostgreSQL bound to 127.0.0.1. Stop every service you started, and check `ps` for an orphan `cli.js serve` under your worktree before you report.
+- [x] 1.8 `pnpm check` and `pnpm build`; evals `test:integration` through `heavy.sh` on a throwaway PostgreSQL bound to 127.0.0.1. Stop every service you started, and check `ps` for an orphan `cli.js serve` under your worktree before you report.
 
 ## 2. Tester (black-box, from the specs only)
 
