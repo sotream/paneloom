@@ -109,7 +109,7 @@ describe("the Sources screen", () => {
     const { user } = renderApp(api, { hash: "#/sources" });
     const dialog = await openCurrency(user);
     expect(within(dialog).getByRole("button", { name: FIELD }).textContent).toBe("None — show plain numbers");
-    expect(within(dialog).getByText("Formatting only, nothing is converted. Example: 1,240.5")).toBeTruthy();
+    expect(within(dialog).getByText("Money values show as plain numbers: 1,240.5")).toBeTruthy();
     await pick(user, dialog, "euro");
     expect(within(dialog).getByRole("button", { name: FIELD }).textContent).toBe("EUR · Euro");
     expect(within(dialog).getByText("Formatting only, nothing is converted. Example: €1,240.50")).toBeTruthy();
@@ -238,7 +238,7 @@ describe("the Sources screen", () => {
     await user.click(await screen.findByRole("button", { name: "Add source" }));
     await user.click(screen.getByRole("menuitem", { name: "PostgreSQL" }));
     const dialog = screen.getByRole("dialog", { name: "Connect PostgreSQL" });
-    expect(within(dialog).getByText("Formatting only, nothing is converted. Example: 1,240.5")).toBeTruthy();
+    expect(within(dialog).getByText("Money values show as plain numbers: 1,240.5")).toBeTruthy();
     for (const [label, value] of [["Name", "CRM"], ["Host", "db"], ["Database", "crm"], ["User", "r"], ["Password", "pw"]] as const) await user.type(within(dialog).getByLabelText(label), value);
     await pick(user, dialog, "usd");
     await user.click(within(dialog).getByRole("button", { name: "Connect" }));

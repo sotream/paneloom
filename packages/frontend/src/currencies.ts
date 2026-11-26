@@ -1,4 +1,4 @@
-import { createElement, Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { formatValue } from "./charts/format.js";
 
 /**
@@ -59,7 +59,7 @@ export function currencyOptions(stored?: string | null): CurrencyOption[] {
     return {
       value: code,
       label,
-      trailing: symbol === code ? code : createElement(Fragment, null, `${code} · `, createElement("bdi", null, symbol)),
+      trailing: code,
       terms: [symbol, ...regions.map((r) => reg?.of(r) ?? r)],
     };
   });

@@ -296,6 +296,8 @@ export const currencyNoMatch = (q: string) => `No currencies match “${q}”.`;
 export const CURRENCY_FIELD = "Show money values in";
 /** The hint is this text and the example. */
 export const CURRENCY_HINT = "Formatting only, nothing is converted. Example:";
+/** The hint for "None": the plain number widgets show. */
+export const CURRENCY_NONE_HINT = "Money values show as plain numbers:";
 export const currencyTitle = (name: string) => `Currency of “${name}”`;
 /** "Changes how money looks on 2 dashboards: A, B." / "...on 5 dashboards: A, B, C and 2 more." / without names while they are not known. */
 export function dashboardsTouched(n: number, titles: readonly string[]): string {
