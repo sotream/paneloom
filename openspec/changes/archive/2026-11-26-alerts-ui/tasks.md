@@ -54,6 +54,6 @@ Group 3 is one pull request that the designer reviews (owner decision a). Each o
 - [x] 6.4 **WAITING**: the Run now texts for not met, no data and error; how Send test shows its per-channel results; where a row's Run now or Send test shows its result
 - [x] 6.5 **WAITING**: the delete confirmations (alert, report, destination), the Rename dialog, the title of the secret dialog after Rotate secret, the `webhook_blocked` reason texts and "webhooks off on this server"
 - [x] 6.6 **WAITING**: the body line of the empty Reports tab; the Alerts tab when there are reports but no alerts
-- [ ] 6.7 **WAITING**: the narrow layouts (design decision 10 is a proposal)
+- [x] 6.7 **WAITING**: the narrow layouts (design decision 10 is a proposal) (Ticked at archive: closed by #529 (not planned: the designer checks narrow widths in the built app and opens one issue per problem).)
 - [x] 6.8 **WAITING**: the count badge on the Alerts nav item
-- [ ] 6.9 **WAITING**: the dashboard ⋯ menu item "Email report…" and its screen. The report dialog's "Dashboard prefilled" mode is built with it. Until then, the `EmptyState` sentence that points at it is a question to the designer (design, open question 12)
+- [x] 6.9 **WAITING**: the dashboard ⋯ menu item "Email report…" and its screen. The report dialog's "Dashboard prefilled" mode is built with it. Until then, the `EmptyState` sentence that points at it is a question to the designer (design, open question 12) (Ticked at archive: built by `report-dialog-prefilled` (#675, #678, tester #677).)
