@@ -17,10 +17,16 @@ Rules for every part: no AI attribution in a commit or pull request; no new depe
 - [x] 2.3 Unit tests: `currencies.test.ts` for "The list is sound" and every rule of those requirements (labels, trailing, the code-only case, suggested with `uk-UA`, `en-US`, `de-DE`, `eo`, search by code, name, symbol, country and accents, None never a result, the examples for USD, UAH, JPY, KWD and None, a stored `HRK`); `currency.test.tsx` and the Sources tests updated for the new field and dialog (dashboards line with 0, 2 and 5 dashboards and a failed list, Save without a change, a failed save, `{ currency: null }`). Existing tests pass, updated only where they pin the native currency select or the old texts. `pnpm check` and `pnpm build`.
 - [x] 2.4 `CHANGELOG.md` entry under `[Unreleased]`.
 
+## 2b. Follow-up #723 (implementer, `packages/frontend`)
+
+- [ ] 2b.1 `currencies.ts` and `Sources.tsx`: the trailing text of a row is the code only (no `bdi` symbol); the symbol stays in the search terms. `currencyExample`/hint: for "None" the hint is "Money values show as plain numbers: 1,240.5", for a currency "Formatting only, nothing is converted. Example: <example>". `messages.ts` updated. Unit tests updated (trailing for UAH, USD, AED, AFN; "₴" still finds UAH; both hints). `CHANGELOG.md` line. `pnpm check` and `pnpm build`.
+
 ## 3. Tester (black-box, from the specs only)
 
 - [ ] 3.1 From `specs/` of this change only, without reading the implementation diff, through the UI against a test server: every scenario of `sources-screen` (add with a currency and with None, the Advanced placement, change, back to None, viewer and editor, the stored `HRK` source set through the API, the rows and sections for `uk-UA` and `en-US`, search "peso", "uah", "₴", "ukraine", "germany", "bolivar", "none", the hint examples, the dialog with 0, 2 and 5 dashboards, the failed list, cancel, save with no change, the failed save) and "A source card" "The menu" and "Token mode".
 - [ ] 3.2 In a browser (`A11Y_BROWSER` set; the suites skip silently without it): "Keyboard only", "Escape with the menu open", "Both themes and a phone" (1440 and 375 px, light and dark, axe with the menu open, no horizontal scroll), and the `form-components` and `dialog-notice` scenarios of this change.
+
+- [ ] 3.3 Tester, after 2b.1 is merged: "Labels, trailing texts and the trigger" (code only), "Currency search" for "₴", "The examples" and "The example follows the choice" (the "None" hint), from the specs only.
 
 ## 4. Closing
 
