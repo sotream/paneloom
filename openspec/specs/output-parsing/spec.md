@@ -105,7 +105,7 @@ Where the strict parse fails and mending is allowed, the parser SHALL also drop 
 
 ### Requirement: A chat question that carries its outcome
 
-In a chat turn (`chat`, `chat-repair`), an answer object with exactly the keys `outcome` and `clarification`, `outcome` being `"clarification"`, SHALL be read as `{ "clarification": <the same value> }`, with every rule of "Clarifications" and "Parse errors that help the repair". Any other object SHALL be read as today. `generate`, `repair`, `edit` and `edit-repair` SHALL NOT read it. No prompt text or id changes.
+In a chat turn (`chat`, `chat-repair`), an answer object with exactly the keys `outcome` and `clarification`, `outcome` being `"clarification"`, SHALL be read as `{ "clarification": <the same value> }`, with every rule of "Clarifications" and "Parse errors that help the repair". Any other object SHALL be read as today. `generate`, `repair`, `edit` and `edit-repair` SHALL NOT read it. Since `full-run2-prompt-fixes`, the chat prompt shows the question in this wrapped form (`model-prompt` "The chat question carries its outcome in the prompt") and its examples in the plain form; both SHALL stay accepted and SHALL give the same result.
 
 #### Scenario: The wrapped question of the billed run
 
@@ -136,3 +136,8 @@ In a chat turn (`chat`, `chat-repair`), an answer object with exactly the keys `
 
 - **WHEN** `parseModelOutput` (the reading of `generate`, `repair`, `edit` and `edit-repair`) gets the wrapped form of a valid question
 - **THEN** the result has `kind` `"json"` and the object is returned as it is
+
+#### Scenario: The form the prompt shows
+
+- **WHEN** a chat turn with a question allowed gets `{"outcome":"clarification","clarification":{"question":"Best by which measure?","options":["Won amount","Lead count","Average amount"]}}`, the form of the clarification line of the chat prompt
+- **THEN** the turn ends with `outcome` `"clarify"` after one provider call, and the plain form `{"clarification":{…}}` of the same question gives the same result
