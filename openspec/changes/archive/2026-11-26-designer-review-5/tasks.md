@@ -11,7 +11,7 @@ Implementation starts only after the owner approves this change and the lead say
   - `WidgetShell / Peek`, and the ladder side by side (default, hover, peek, selected), plus peek with selected and peek in `low_confidence`.
   - `EmptyState`: `Dashboards no data` (`DatabaseIcon`), `Dashboards viewer` (`LayoutGridIcon`) and `Sources no access` (`DatabaseIcon`), each with no actions. These replace `NoSourceAndNoRole` and `WithoutIcon`, whose texts are not the drawn ones.
   - The `AppNav` `Account` story and the `Chat` `Expanded` story, unchanged; they are checked by 2.4.
-- [ ] 2.3 Relative-time examples:
+- [x] 2.3 Relative-time examples: (Ticked at archive: the first three were already done; `VERSIONS` now reads "Version 7, 2 h ago", "Version 6, Yesterday", "Version 5, 3 days ago", "Version 4, Nov 10" (the words of "Relative time"); storybook typecheck and `pnpm a11y` with `A11Y_BROWSER` pass (250 stories x 2 themes, 0 violations).)
   - `DashboardCard.tsx:23` doc comment: "1 h ago", "just now".
   - `test/shell-components.test.tsx:181-183,202`: "Updated just now".
   - `stories/DashboardCard.stories.tsx:45`: `updated: "just now"`.
