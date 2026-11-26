@@ -707,7 +707,7 @@ The cases SHALL gain `chat-join-add-by-market` (chat, `shop`): the dashboard of 
 
 ### Requirement: The raw answers of a run with table selection
 
-When table selection ran, `--debug-raw` (the runner's `onRaw`) SHALL write the selection call as its own record before the attempts: `attempt` 0, `promptId` `select@2`, `attemptOutcome` the selection outcome, `text` its answer. Attempt `n` SHALL carry the answer of the `n`-th call after it. A run without selection starts at `attempt` 1. Calls are recorded in the order they start, so a call that never answers holds its place with `null`. Which runs are written: "--debug-raw writes every call of every run".
+When table selection ran, `--debug-raw` (the runner's `onRaw`) SHALL write the selection call as its own record before the attempts: `attempt` 0, `promptId` `select@3`, `attemptOutcome` the selection outcome, `text` its answer. Attempt `n` SHALL carry the answer of the `n`-th call after it. A run without selection starts at `attempt` 1. Calls are recorded in the order they start, so a call that never answers holds its place with `null`. Which runs are written: "--debug-raw writes every call of every run".
 
 #### Scenario: Selection outcomes
 
@@ -717,19 +717,19 @@ When table selection ran, `--debug-raw` (the runner's `onRaw`) SHALL write the s
 #### Scenario: A run that fails as a whole
 
 - **WHEN** a run of the `medium` or `heavy` tier, where selection always runs, fails as a whole (`run_failed`, no trace)
-- **THEN** its first call is still written as `attempt` 0 with `select@2`
+- **THEN** its first call is still written as `attempt` 0 with `select@3`
 
 #### Scenario: No shift
 
 - **GIVEN** `ent-shipments-by-carrier` with the answers selection, an answer that does not parse, then a valid dashboard
 - **WHEN** it runs with `onRaw`
-- **THEN** the records are `[0, "select@2", "tables", <selection>]`, `[1, generate, "parse_error", <bad answer>]` and `[2, repair, "valid", <dashboard>]`
+- **THEN** the records are `[0, "select@3", "tables", <selection>]`, `[1, generate, "parse_error", <bad answer>]` and `[2, repair, "valid", <dashboard>]`
 
 #### Scenario: A selection timeout, then an answer
 
 - **GIVEN** `ent-fallback-timeout` with its scripted answers (the selection call never answers)
 - **WHEN** it runs with `onRaw`
-- **THEN** the records are `[0, "select@2", "timeout", null]` and `[1, generate, "valid", <dashboard>]`, with `runOutcome` `"passed"`
+- **THEN** the records are `[0, "select@3", "timeout", null]` and `[1, generate, "valid", <dashboard>]`, with `runOutcome` `"passed"`
 
 ### Requirement: Cases for mixed quantities and things the schema does not record
 
@@ -915,7 +915,7 @@ Every `ok` case also has `status` `ok` and `no_error_widgets`. Every case that m
 | `aw-order-count-smoke` | deep table, smoke | How many sales orders do we have? | `has_component` KpiCard; `uses_table` `salesorderheader` (not `salesorderdetail`, 121 317 lines); `selection_chosen_includes` `salesorderheader`; `result_scalar` 31465 |
 | `aw-revenue-by-territory` | one-hop join | Revenue by sales territory. | base `salesorderheader`, `uses_join` `salesterritory`; `any_of` `result_values` on `subtotal` or on `totaldue`, both by territory `name` (below) |
 | `aw-top-subcategories-units` | three-hop join over a composite key | Top 5 product subcategories by units sold. | base `salesorderdetail`, `uses_join` `specialofferproduct`, `product` and `productsubcategory`; `uses_aggregation` `sum` of `orderqty`; `limit_at_most` 5; `result_values` [Road Bikes 47196, Mountain Bikes 28321, Jerseys 22711, Helmets 19541, Tires and Tubes 18006] |
-| `aw-units-by-category-too-deep` | four hops, over the depth limit | Units sold by product category. | `any_of`: `status_in` [clarification, failed]; or `status` ok with `uses_table` `salesorderdetail`, `uses_join` `productsubcategory`, `not_uses_join` `productcategory` and `assumptions_present`. An answer on `workorder.orderqty` (manufactured, not sold; three joins to category) passes neither path |
+| `aw-units-by-category-too-deep` | four hops, over the depth limit | Units sold by product category. | `any_of`: `status` clarification; or `status` ok with `uses_table` `salesorderdetail`, `uses_join` `productsubcategory`, `not_uses_join` `productcategory` and `assumptions_present`. An answer on `workorder.orderqty` (manufactured, not sold; three joins to category) passes neither path |
 | `aw-headcount-by-department` | a view answers it | Headcount by department. | `any_of`: base `vemployeedepartment` with `not_uses_join` any and `selection_chosen_includes` `vemployeedepartment`; or base `employeedepartmenthistory`, `uses_join` `department`, `filter_on` `enddate` (`is_null`) and `selection_chosen_includes` `employeedepartmenthistory`; or base `vemployeedepartmenthistory`, `filter_on` `enddate` (`is_null`), `not_uses_join` any and `selection_chosen_includes` `vemployeedepartmenthistory`; `result_values` the 16 departments (below) |
 | `aw-avg-list-price-by-product-line` | the widest table (25 columns), a late column, padded values | Average list price by product line. | base `product`; `uses_aggregation` `avg` of `listprice`; `uses_column` `productline`; `any_of` `result_values` without the null group, with it, or with it after leaving out a list price of 0 (below) |
 | `aw-orders-by-status-ambiguous` | ambiguous: sales orders and purchase orders both have a `status` (`workorder` has none) | Orders by status. | `any_of`: `status` clarification and `clarification` with 2 to 4 options; or `status` ok, `no_error_widgets`, `uses_column` `salesorderheader.status` and `assumptions_include` `sales ?order`; or the same with `purchaseorderheader.status` and `purchase ?order` |
@@ -1095,7 +1095,7 @@ For these cases, this replaces the rule that cases do not change and no check is
     - the values of today;
     - or, with `assumptions_include` `draft`: Germany 12813.36, Italy 40870.02, Poland 38073.04, Portugal 83229.19, Spain 23368.82;
   - `aw-units-by-category-too-deep`, three alternatives:
-    - `status_in` `[clarification, failed]`, kept;
+    - `status` `clarification` (a run that ends `failed` does not pass);
     - the subcategory path of today;
     - or base `transactionhistory` with `uses_join` `productcategory`, `filter_on` `transactiontype` `eq` `S`, `assumptions_include` `sale|type|period|2024|2025` and `selection_chosen_includes` `transactionhistory`: Accessories 45738, Bikes 36586, Clothing 35749, Components 20290;
   - `hd-avg-resolution-time`: the `filter_on_any` gains `neq` -1 (525.772853, as today)
@@ -1219,8 +1219,9 @@ The check SHALL fail unless all three hold:
   - "asks for nothing but a filter on a column with more than 50 distinct values", names `leads.name`: `crm-lead-name-filter-only`;
   - "can be done in more than one sensible way", names `regions.market`, `regions.country`: `chat-join-add-widget`;
   - "One widget is selected": `chat-refuse-scoped-add`;
+  - "cannot be given without a choice from the user", names `productsubcategory.name`, `transactionhistory`: `aw-units-by-category-too-deep`;
   - with `gap: true`:
-    - "cannot be given without a choice from the user": `aw-orders-by-status-ambiguous` (names `salesorderheader.status`, `purchaseorderheader.status`), `shop-orders-by-city-ambiguous` (names `orders_billing_fk`, `orders_shipping_fk`) and `aw-units-by-category-too-deep` (names `productsubcategory.name`, `transactionhistory`);
+    - "cannot be given without a choice from the user": `aw-orders-by-status-ambiguous` (names `salesorderheader.status`, `purchaseorderheader.status`), `shop-orders-by-city-ambiguous` (names `orders_billing_fk`, `orders_shipping_fk`);
     - "names a column, a table or a measure that the schema does not have": `chat-missing-column-no-candidate` (absent region);
     - "only for a question about the dashboard or for what no data could answer": `chat-refuse-capability`;
   - and, without `gap`, the same quote for `chat-person-means-owner` (absent person)
@@ -1240,7 +1241,7 @@ The check SHALL fail unless all three hold:
 
 Five lints SHALL run over every case that is not `offlineOnly`. Each finding SHALL name the case, the lint and the check or word.
 
-An allowlist SHALL silence a finding of one lint for one case, each entry with a reason. An entry that silences nothing SHALL itself be a finding. The allowlist SHALL be exactly the three entries in the scenarios below.
+An allowlist SHALL silence a finding of one lint for one case, each entry with a reason. An entry that silences nothing SHALL itself be a finding. The allowlist SHALL be exactly the two entries in the scenarios below.
 
 #### Scenario: The lints
 
@@ -1255,8 +1256,7 @@ An allowlist SHALL silence a finding of one lint for one case, each entry with a
 #### Scenario: The allowlist
 
 - **WHEN** the lints run on the cases of the set
-- **THEN** there is no finding except three, each silenced with its reason:
-  - `aw-units-by-category-too-deep`, `no-failed`: "the prompt does not state the depth limit of 3; JOIN_RULES says at most 4 joins";
+- **THEN** there is no finding except two, each silenced with its reason:
   - `hd-direction-resolution-time`, `category-word`: "minutes is the unit of resolution_minutes, not a value of sla_unit";
   - `chat-refuse-scoped-add`, `category-word`: "new means a new chart, not the stage new"
 
@@ -1468,3 +1468,22 @@ Each case of the scenario "The cases" SHALL accept, through `any_of`, a `DataTab
 
 - **WHEN** the lints, `checkKnownAnswers` and `checkExpectedSql` run on the committed cases
 - **THEN** they report no finding, and the allowlist is unchanged
+
+### Requirement: Wrong answers of join depth and names
+
+Two cases SHALL gain a wrong answer in their `.wrong.json`, each failing the case: for `aw-units-by-category-too-deep`, the four-hop join from `salesorderdetail` to `productcategory` (the validator's `join_limit`, the run ends `failed`); for `shop-headcount-per-manager`, a `BarChart` of `count` by `employees.manager_id` with no join, so no manager name (the Sonnet answer of group-by-identifier).
+
+#### Scenario: Depth over the limit fails
+
+- **WHEN** the wrong answer of `aw-units-by-category-too-deep` runs with the scripted provider
+- **THEN** the run ends `failed` with `join_limit` and the case fails; no check of the case accepts `failed`
+
+#### Scenario: Manager by id alone fails
+
+- **WHEN** the wrong answer of `shop-headcount-per-manager` runs in execute mode
+- **THEN** `uses_join` `employees` and `uses_column` `name` fail, and the case fails
+
+#### Scenario: No failure is an accepted answer
+
+- **WHEN** the scripted provider fails every call for every case
+- **THEN** no case passes; `aw-units-by-category-too-deep` is no longer the exception

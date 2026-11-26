@@ -222,10 +222,10 @@ The system messages of `generate`, `repair`, `edit`, `edit-repair`, `chat` and `
 []    - A query is { "source", "table", "measures": [ { "agg", "field", "alias" } ], "dimensions": [ { "field", "alias", "bucket" } ], "filters": [ { "field", "op", "value" } ], "orderBy": [ { "by", "dir" } ], "limit": <1..10000> }; every array is required, also when empty. "source" is the one of the schema block; use only its tables and columns. Only count may leave out "field". An alias is lowercase letters, digits and "_", starting with a letter; "by" names an alias; "dir" is asc or desc. A bucket makes a dimension a time dimension.
 []    - A table of "kind" "view" is a stored query: when a view holds every column and row the request needs, query the view, not its base tables.
 [J]   - A query may carry "joins": [ { "table", "as", "via" } ], at most 4, only when the request needs a column of another table that the "relations" of the schema connect: { "from", "to" } means "from" holds a key to "to"; no other relation exists. The code builds the join, so never write a join condition, a join type or a key column.
-[J]   - The base ("table") is the table that holds the key, the "many" side: orders by customer region has the base orders and joins customers, never the reverse; for many-to-many the base holds both keys. To total or count the "many" side per row of the "one" side (each customer with the total of their orders), start from the "many" side and group by a column of the "one" side. Unmatched base rows stay as one empty group.
-[J]   - A join may go through a table already joined (a chain) to a table that the base or a joined table holds a key to, by the relations; joins may be listed in any order, and columns reached by several chains are still one query.
-[J]   - Write "via" only for a pair that the relations mark with "via", copied from it. "as" (lowercase letters, digits and "_", starting with a letter) is needed to join one table twice or a table to itself; a join is named by its "as", else by its table.
-[J]   - A column of a joined table carries "table": the name of the join, in a measure, a dimension or a filter; a column of the base has none. A Filter has no joins. Leave "joins" out when there is none.
+[J]   - The base ("table") is the table that holds the key, the "many" side: orders by customer region has the base orders and joins customers, never the reverse; for many-to-many the base holds both keys. To total or count the "many" side per row of the "one" side (each customer with the total of their orders), start from the "many" side and group by a column of the "one" side, joined even when it is the base table (members per referrer). Unmatched base rows stay as one empty group.
+[J]   - A join may go through a table already joined (a chain of at most 3 joins from the base) to a table it holds a key to; joins may be listed in any order, and columns reached by several chains are still one query.
+[J]   - Write "via" only for a pair that the relations mark with "via", copied from it. "as" (an alias) is needed to join one table twice or a table to itself; a join is named by its "as", else by its table.
+[J]   - Any column of a joined table, its id too, carries "table": the name of the join, also in a filter; a column of the base has none. A Filter has no joins. Leave "joins" out when there is none.
 [J]   - Example from another domain: in a library, loans by member city has the base "loans", "joins": [ { "table": "members" } ] and the dimension { "table": "members", "field": "city", "alias": "city" }; loans by book genre joins copies, then books (copies holds the key to books).
 []    
 []    - Every widget except a Filter carries "assumptions": [1 to 6 sentences of at most 160 characters] that a person can check: how the measure is defined, the period (say so when none is named), what is excluded; no number from the data, no instruction.
@@ -287,10 +287,10 @@ and `edit` and `edit-repair`:
 []    - A query is { "source", "table", "measures": [ { "agg", "field", "alias" } ], "dimensions": [ { "field", "alias", "bucket" } ], "filters": [ { "field", "op", "value" } ], "orderBy": [ { "by", "dir" } ], "limit": <1..10000> }; every array is required, also when empty. "source" is the one of the schema block; use only its tables and columns. Only count may leave out "field". An alias is lowercase letters, digits and "_", starting with a letter; "by" names an alias; "dir" is asc or desc. A bucket makes a dimension a time dimension.
 []    - A table of "kind" "view" is a stored query: when a view holds every column and row the request needs, query the view, not its base tables.
 [J]   - A query may carry "joins": [ { "table", "as", "via" } ], at most 4, only when the request needs a column of another table that the "relations" of the schema connect: { "from", "to" } means "from" holds a key to "to"; no other relation exists. The code builds the join, so never write a join condition, a join type or a key column.
-[J]   - The base ("table") is the table that holds the key, the "many" side: orders by customer region has the base orders and joins customers, never the reverse; for many-to-many the base holds both keys. To total or count the "many" side per row of the "one" side (each customer with the total of their orders), start from the "many" side and group by a column of the "one" side. Unmatched base rows stay as one empty group.
-[J]   - A join may go through a table already joined (a chain) to a table that the base or a joined table holds a key to, by the relations; joins may be listed in any order, and columns reached by several chains are still one query.
-[J]   - Write "via" only for a pair that the relations mark with "via", copied from it. "as" (lowercase letters, digits and "_", starting with a letter) is needed to join one table twice or a table to itself; a join is named by its "as", else by its table.
-[J]   - A column of a joined table carries "table": the name of the join, in a measure, a dimension or a filter; a column of the base has none. A Filter has no joins. Leave "joins" out when there is none.
+[J]   - The base ("table") is the table that holds the key, the "many" side: orders by customer region has the base orders and joins customers, never the reverse; for many-to-many the base holds both keys. To total or count the "many" side per row of the "one" side (each customer with the total of their orders), start from the "many" side and group by a column of the "one" side, joined even when it is the base table (members per referrer). Unmatched base rows stay as one empty group.
+[J]   - A join may go through a table already joined (a chain of at most 3 joins from the base) to a table it holds a key to; joins may be listed in any order, and columns reached by several chains are still one query.
+[J]   - Write "via" only for a pair that the relations mark with "via", copied from it. "as" (an alias) is needed to join one table twice or a table to itself; a join is named by its "as", else by its table.
+[J]   - Any column of a joined table, its id too, carries "table": the name of the join, also in a filter; a column of the base has none. A Filter has no joins. Leave "joins" out when there is none.
 [J]   - Example from another domain: in a library, loans by member city has the base "loans", "joins": [ { "table": "members" } ] and the dimension { "table": "members", "field": "city", "alias": "city" }; loans by book genre joins copies, then books (copies holds the key to books).
 []    
 []    - Every widget except a Filter carries "assumptions": [1 to 6 sentences of at most 160 characters] that a person can check: how the measure is defined, the period (say so when none is named), what is excluded; no number from the data, no instruction.
@@ -347,7 +347,7 @@ The lines SHALL name no table, column, value or dataset of a seed, no database a
 #### Scenario: Every system message is shorter, by kind
 
 - **WHEN** the six kinds (and the scoped chat turn) are built for each of the four families with 0 and with 2 earlier clarifications and the default capabilities
-- **THEN** each system message of `generate`, `repair`, `edit` and `edit-repair` is at most 78 % and each of `chat` (unscoped and scoped) and `chat-repair` at most 81 % of the length of the same input before `prompt-diet`; with the measured lengths, `generate` with a question allowed is 9 146 (plain), 10 855 (relations), 10 470 (data checks) and 12 179 (both) characters, and `chat` unscoped 12 174, 13 913, 13 498 and 15 237
+- **THEN** each system message of `generate`, `repair`, `edit` and `edit-repair` is at most 78 % and each of `chat` (unscoped and scoped) and `chat-repair` at most 81 % of the length of the same input before `prompt-diet`; with the measured lengths, `generate` with a question allowed is 9 146 (plain), 10 848 (relations), 10 470 (data checks) and 12 172 (both) characters, and `chat` unscoped 12 174, 13 906, 13 498 and 15 230
 
 #### Scenario: Word for word
 
@@ -423,3 +423,32 @@ In the relation families, the second join line (the one that begins "- The base"
 
 - **WHEN** the sentence is searched for `customer`, `order`, `shop` and `clarification`
 - **THEN** none is found
+
+### Requirement: The join lines state the depth limit and the name through a join
+
+In the relation families, three join lines SHALL read as in "The shortened system text": the chain line says "a chain of at most 3 joins from the base" (`MAX_JOIN_DEPTH`), the base line says the "one" side is joined even when it is the base table (members per referrer), and the `via` line calls `as` an alias. No other line changes.
+
+#### Scenario: The limit is the code's
+
+- **WHEN** the six kinds are built for a schema with a relation
+- **THEN** each system message holds "a chain of at most 3 joins from the base" once, and the test takes the 3 from `MAX_JOIN_DEPTH` of `@paneloom/catalog`, so a change of the constant without the text fails it
+
+#### Scenario: Only where there are relations
+
+- **WHEN** the six kinds are built for a schema with no relation, with and without data checks, with `priorClarifications` 0 and 2
+- **THEN** each system message, its id and its hash are those of group-by-identifier, unchanged
+
+#### Scenario: General, not tailored
+
+- **WHEN** the words added to the base line and the chain line are searched for `employee`, `manager`, `staff`, `product`, `category`, `subcategory`, `shop` and `sale`
+- **THEN** none is found; the self-join example is from a library (members per referrer), the domain of the other join examples
+
+#### Scenario: The alias form is still said
+
+- **WHEN** a system message of a relation family is read
+- **THEN** the query line still defines an alias as lowercase letters, digits and "_", starting with a letter, and the `via` line says that `as` is an alias
+
+#### Scenario: Over the limit
+
+- **WHEN** an answer joins four tables in one chain from its base
+- **THEN** the validator still answers `join_limit`, with the message that names `MAX_JOIN_DEPTH`; the prompt line does not replace the check
