@@ -19,7 +19,7 @@ Rules for every part: no AI attribution in a commit or pull request; no new depe
 
 ## 2b. Follow-up #723 (implementer, `packages/frontend`)
 
-- [ ] 2b.1 `currencies.ts` and `Sources.tsx`: the trailing text of a row is the code only (no `bdi` symbol); the symbol stays in the search terms. `currencyExample`/hint: for "None" the hint is "Money values show as plain numbers: 1,240.5", for a currency "Formatting only, nothing is converted. Example: <example>". `messages.ts` updated. Unit tests updated (trailing for UAH, USD, AED, AFN; "₴" still finds UAH; both hints). `CHANGELOG.md` line. `pnpm check` and `pnpm build`.
+- [x] 2b.1 `currencies.ts` and `Sources.tsx`: the trailing text of a row is the code only (no `bdi` symbol); the symbol stays in the search terms. `currencyExample`/hint: for "None" the hint is "Money values show as plain numbers: 1,240.5", for a currency "Formatting only, nothing is converted. Example: <example>". `messages.ts` updated. Unit tests updated (trailing for UAH, USD, AED, AFN; "₴" still finds UAH; both hints). `CHANGELOG.md` line. `pnpm check` and `pnpm build`.
 
 ## 3. Tester (black-box, from the specs only)
 

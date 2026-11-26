@@ -299,7 +299,7 @@ function WebhookSecretDialog({ close }: { close: () => void }) {
 /** Currency of a source (`type="currency"`, 440 px, Figma 617:24338): the field, what the change touches, Cancel and Save. Focus starts on the field's trigger (`data-autofocus`). */
 function CurrencyDialog({ close, open = false }: { close: () => void; open?: boolean }) {
   const [v, setV] = useState("UAH");
-  const options = [{ value: "EUR", label: "Euro", trailing: <>EUR · <bdi>€</bdi></> }, { value: "UAH", label: "Ukrainian Hryvnia", trailing: <>UAH · <bdi>₴</bdi></> }, { value: "USD", label: "US Dollar", trailing: <>USD · <bdi>$</bdi></> }];
+  const options = [{ value: "EUR", label: "Euro", trailing: "EUR" }, { value: "UAH", label: "Ukrainian Hryvnia", trailing: "UAH" }, { value: "USD", label: "US Dollar", trailing: "USD" }];
   return (
     <Dialog type="currency" title="Currency of “Shop orders”" dirty={v !== "UAH"} onClose={close}>
       <form onSubmit={(e) => { e.preventDefault(); close(); }}>
