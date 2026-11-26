@@ -480,7 +480,7 @@ The Time zone field SHALL hold one row per id of `Intl.supportedValuesOf("timeZo
 
 ### Requirement: Time zone labels and order
 
-A row's label SHALL be the last segment of its current name with "_" as a space ("Ho Chi Minh"), and "UTC" for `UTC`. Its trailing text is the UTC offset when the dialog opens: "UTC+2", "UTC+5:30", "UTC−3" (minus sign U+2212), "UTC+0" at zero, minutes only when not zero. Rows are ordered by offset, then label, then name. With no query, "Your time zone" holds the browser's zone (renamed) and "All time zones" the rest. The trigger shows "<label> · <offset>".
+A row's label SHALL be the last segment of its current name with "_" as a space ("Ho Chi Minh"), and "UTC" for `UTC`. Its trailing text is the UTC offset when the dialog opens: "UTC+2", "UTC+5:30", "UTC−3" (minus sign U+2212), "UTC+0" at zero, minutes only when not zero. Rows are ordered by offset, then label, then name. With no query, "Your time zone" holds the browser's zone (renamed) and "All time zones" the rest. The trigger shows "<label> · <offset>". The UTC row keeps its offset like every other row: "UTC" with "UTC+0", and its trigger text is "UTC · UTC+0" (decided by the designer on #713).
 
 #### Scenario: Labels, offsets and order (Figma 615:24258, 615:24322)
 

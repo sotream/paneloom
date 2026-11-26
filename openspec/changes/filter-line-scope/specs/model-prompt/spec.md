@@ -6,7 +6,7 @@ The schema text SHALL give ` ~<n> distinct` after a column whose `distinct` is k
 
 Where a question is allowed, the line of `generate`, `repair`, `edit` and `edit-repair` SHALL be the line of the scenario "The generate line builds first", word for word, and the line of `chat` and `chat-repair`, word for word:
 
-- When the request asks for nothing but a filter on a column with more than 50 distinct values (no measure and no other widget), reply with one question that says the column has more than 50 values and offers asking for one value in a chat message. When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.
+- A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one question that says the column has more than 50 values and offers asking for one value in the chat. When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.
 
 Each line SHALL name no table, column, dataset or eval case of the seeds. Where no question is allowed, neither line is in the prompt.
 

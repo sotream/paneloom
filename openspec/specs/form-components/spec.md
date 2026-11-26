@@ -487,7 +487,7 @@ A select of the forms (`SelectInput` of `src/ui`) SHALL have a `readonly` state 
 
 ### Requirement: The searchable select trigger
 
-The trigger SHALL be a `button` that looks like the closed native select in every state (size, frame, text, chevron, hover, focus, error, disabled) and shows `valueText` of the chosen option with an ellipsis. While open its border is `accent-fill` with the `open-ring`. It SHALL have `aria-haspopup="listbox"`, `aria-expanded`, `aria-controls` while open, and the name of the label followed by the value. A click, Enter, Space, ArrowDown and ArrowUp open it; disabled, nothing opens.
+The trigger SHALL be a `button` that looks like the closed native select in every state (size, frame, text, chevron, hover, focus, error, disabled) and shows `valueText` of the chosen option with an ellipsis, in the `control` text style of the native select and the text fields beside it (decided by the designer on #713; Figma follows the code). While open its border is `accent-fill` with the `open-ring`. It SHALL have `aria-haspopup="listbox"`, `aria-expanded`, `aria-controls` while open, and the name of the label followed by the value. A click, Enter, Space, ArrowDown and ArrowUp open it; disabled, nothing opens.
 
 #### Scenario: The closed trigger looks like the native select
 
@@ -552,7 +552,7 @@ The search field SHALL be the `combobox` (named by `searchLabel`, `aria-expanded
 
 ### Requirement: Options with trailing text and a check
 
-`ComboboxOption` SHALL take `trailing` and `selected` (Figma MenuItem `trailing`, 253:1829). The label truncates; `trailing` follows in `text-subtle`, tabular figures, never truncated; with `selected` defined a 16 px check slot ends the row, `CheckIcon` drawn only when true. `aria-selected` then follows `selected`; the active row is the one `aria-activedescendant` names, in `surface-sunken`, and hover makes a row active. Options without the props are unchanged.
+`ComboboxOption` SHALL take `trailing` and `selected` (Figma MenuItem `trailing`, 253:1829). The label truncates; `trailing` follows in `text-subtle`, tabular figures, never truncated; with `selected` defined a 16 px check slot ends the row, `CheckIcon` drawn only when true. `aria-selected` then follows `selected`; the active row is the one `aria-activedescendant` names, in `surface-sunken`, and hover makes a row active. Options without the props are unchanged. The check slot and `trailing` SHALL be used only in lists where a row can be selected; action menus, where no row is ever checked, have neither (decided by the designer on #713).
 
 #### Scenario: Trailing text and the check slot
 

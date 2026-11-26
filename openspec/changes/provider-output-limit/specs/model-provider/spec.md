@@ -53,7 +53,7 @@ Every `provider_http_error` raised by the Ollama, OpenAI-compatible and Anthropi
 
 ### Requirement: The output limit of the OpenAI-compatible provider
 
-This requirement extends "OpenAI-compatible provider" and "Limits and errors". `OPENAI_COMPAT_MAX_TOKENS` SHALL be an integer from 256 to 131072, unset by default. When it is set, the provider SHALL send it as `max_tokens` on every call, in place of the request's `maxOutputTokens`; when it is not set, `max_tokens` SHALL be the request's `maxOutputTokens`, as before. Another provider SHALL refuse the variable, and an invalid value SHALL fail the configuration with its name and never its value.
+This requirement extends "OpenAI-compatible provider" and "Limits and errors". `OPENAI_COMPAT_MAX_TOKENS` SHALL be an integer from 256 to 131072, unset by default; an empty value counts as unset, as for every variable of the configuration. When it is set, the provider SHALL send it as `max_tokens` on every call, in place of the request's `maxOutputTokens`; when it is not set, `max_tokens` SHALL be the request's `maxOutputTokens`, as before. Another provider SHALL refuse the variable, and an invalid value SHALL fail the configuration with its name and never its value.
 
 #### Scenario: The limit of the request
 
@@ -69,8 +69,14 @@ This requirement extends "OpenAI-compatible provider" and "Limits and errors". `
 
 #### Scenario: Limit out of range
 
-- **WHEN** `OPENAI_COMPAT_MAX_TOKENS` is `255`, `131073`, `8k` or empty
+- **WHEN** `OPENAI_COMPAT_MAX_TOKENS` is `255`, `131073` or `8k`
 - **THEN** the configuration is invalid, the error names `OPENAI_COMPAT_MAX_TOKENS` and does not hold the value
+
+#### Scenario: An empty limit is unset
+
+- **GIVEN** `OPENAI_COMPAT_MAX_TOKENS` is empty
+- **WHEN** a chat request with `maxOutputTokens` 3072 is made
+- **THEN** the configuration is valid and the body carries `max_tokens` 3072
 
 #### Scenario: Limit with another provider
 
