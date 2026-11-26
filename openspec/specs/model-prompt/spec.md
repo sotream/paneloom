@@ -7,17 +7,15 @@ TBD - created by archiving change designer-round-6. Update Purpose after archive
 
 ### Requirement: The prompt says when not to build a Filter
 
-The schema text SHALL give ` ~<n> distinct` after a column whose `distinct` is known and above 20, and the instructions SHALL say: a `select` or `multiselect` Filter only on a column with at most 50 distinct values; for a column with more, build no Filter and say in an assumption of the widget it would control that the column has more than 50 values and that one value can be asked for in the chat; a request that asks for nothing but such a filter (no measure and no other widget) is answered with a clarification that offers the chat way, and a request that also asks for a measure or a widget is built, with no Filter and an assumption that says the column has more than 50 values. The prompt version SHALL change.
+The schema text SHALL give ` ~<n> distinct` after a column whose `distinct` is known and above 20, and the instructions SHALL say: a `select` or `multiselect` Filter only on a column with at most 50 distinct values; for a column with more, build no Filter and say in an assumption of the widget it would control that the column has more than 50 values and that one value can be asked for in the chat; a request that asks for nothing but such a filter (no measure and no other widget) is answered with a clarification that offers the chat way, and a request that also asks for a measure or a widget is built with no question, with no Filter and an assumption that says the column has more than 50 values. The prompt version SHALL change.
 
-Where a question is allowed, the line of `generate`, `repair`, `edit` and `edit-repair` SHALL be, word for word:
-
-- When the request asks for nothing but a filter on a column with more than 50 distinct values (no measure and no other widget), reply with one clarification that says the column has more than 50 values and offers asking for one value in a chat message, such as "show only Dune". When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.
-
-and the line of `chat` and `chat-repair`, word for word:
+Where a question is allowed, the line of `generate`, `repair`, `edit` and `edit-repair` SHALL be the line of the scenario "The generate line builds first", word for word, and the line of `chat` and `chat-repair`, word for word:
 
 - A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one question that says the column has more than 50 values and offers asking for one value in the chat. When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.
 
-Each line SHALL replace the filter-only line before `filter-rule-and-case-fixes` in its place, and SHALL name no table, column, dataset or eval case of the seeds. Where no question is allowed, neither line is in the prompt.
+Each line SHALL name no table, column, dataset or eval case of the seeds. Where no question is allowed, neither line is in the prompt.
+
+Since `filter-line-build-first`, the `generate` line SHALL give the measure-and-filter case first and say that leaving the Filter out needs no choice from the user.
 
 #### Scenario: A filter on a 200-value column
 
@@ -43,6 +41,44 @@ Each line SHALL replace the filter-only line before `filter-rule-and-case-fixes`
 
 - **WHEN** the six kinds are built with a question allowed and with none
 - **THEN** with a question allowed each system message holds its line once, right after the forecast line, and not the line before this change; with none it holds neither
+
+#### Scenario: The generate line builds first
+
+- **WHEN** `generate`, `repair`, `edit` and `edit-repair` are built for the four families with 0 earlier clarifications
+- **THEN** each holds once, word for word, the `generate` line:
+
+  `- A filter on a column with more than 50 distinct values, asked for with a measure or a widget, gets no question of its own: build the rest with no Filter (follow the Filter rule above), and an assumption says the column has more than 50 values; leaving that Filter out needs no choice from the user ("loans and a filter by book title" is a KpiCard of loans), and every other reason to ask above still holds. When the request asks for nothing but such a filter (no measure and no other widget), reply with one clarification that says the column has more than 50 values and offers asking for one value in a chat message, such as "show only Dune".`
+
+  (645 characters; it was 580 after `filter-line-build-first`, and 456 with the filter-only case first)
+- **AND** it holds `gets no question of its own: build the rest with no Filter (follow the Filter rule above)` once, `leaving that Filter out needs no choice from the user` once, `and every other reason to ask above still holds.` once, and `is built with no question` and `When it also asks for a measure or a widget, build that` nowhere
+- **AND** its index is right after the forecast line, as before
+- **AND** `chat` (unscoped and scoped) and `chat-repair` built the same way hold the chat line of this requirement once, unchanged, and `leaving that Filter out` nowhere
+
+#### Scenario: The generate line says no question
+
+- **WHEN** `generate`, `repair`, `edit` and `edit-repair` are built for the four families with 0 earlier clarifications
+- **THEN** each holds `build that with no question and follow the Filter rule above` nowhere; its build branch is the line of "The generate line builds first"
+- **AND** `chat` (unscoped and scoped) and `chat-repair` built the same way hold `build that and follow the Filter rule above` once and `with no question` nowhere
+
+#### Scenario: The generate line is scoped to the Filter
+
+- **WHEN** the `generate` line of "The generate line builds first" is read
+- **THEN** since `filter-line-scope` its first sentence has the filter, not the request, as its subject ("gets no question of its own: build the rest"), and it says that every other reason to ask above still holds, so the build branch covers only the left-out Filter and no other question of the clarification lines
+
+#### Scenario: A measure per a thing the schema does not record
+
+- **WHEN** the request is "Show the won amount per customer." and no table of the schema records a customer and no column identifies one, and a question is allowed
+- **THEN** the instruction the prompt gives is the clarification of the line "Also ask when the request is per or about a kind of thing that no table of the schema records", not a dashboard: the `generate` line covers only a Filter left out by the Filter rule, and every other reason to ask above it still holds
+
+#### Scenario: Named nothing of a seed
+
+- **WHEN** the `generate` line is checked against the word lists of "Named nothing of a seed"
+- **THEN** it names no seed word; its example is from another domain ("loans and a filter by book title")
+
+#### Scenario: The shortened system text reads the new line
+
+- **WHEN** template G of "The shortened system text" is compared with a `generate` message built with a question allowed
+- **THEN** its `[Q]` filter-only line reads as the `generate` line of this requirement, and no other line of the template differs for this change
 
 ### Requirement: The prompt teaches joins only where there are relations
 
@@ -236,7 +272,7 @@ The system messages of `generate`, `repair`, `edit`, `edit-repair`, `chat` and `
 []    - A list of records (a DataTable with no measure, a dimension per column) shows a date as stored, with no "bucket": a bucket groups rows by period for counts and totals, not to show when one record happened.
 []    - A table per recorded person or item groups by its id and shows its name beside it, as two can share a name: loans per member has member_id and name.
 []    - Example from another domain: "the ten latest loans with title and date" has the dimensions title and loaned_at (no bucket), ordered by loaned_at desc, limit 10; "late days against the average late days, per branch" has one delta column (field late_days, "previous" avg_late_days) and no other column late_days.
-[S]   - A table may list "rows" ("rowsMore": true when there are more); an identifier column "unique": true or "duplicates": <n>, the rows that repeat a value of another row. To count the things a table records ("how many bookings"), count them by the column that identifies them, one named after the thing (booking_no) before a plain id, which counts rows: with "duplicates" use count_distinct and an assumption that a repeated value is counted once; with "unique" count rows, not count_distinct.
+[S]   - A table may list "rows" ("rowsMore": true when there are more); an identifier column "unique": true or "duplicates": <n>, the rows that repeat a value of another row. To count the things a table records ("how many bookings"), count them by the column that identifies them, one named after the thing (booking_no) before a plain id, which counts rows: with "duplicates" use count_distinct and an assumption that a repeated value is counted once; with "unique" use count, not count_distinct.
 [S]   - A number column may list "hasNegative" or "hasZero". To sum or average a "hasNegative" column that cannot be below 0 by its meaning (a duration, age, quantity, price, amount paid, count), filter it gte 0 with an assumption that negative values are left out as placeholders or errors; one that can (a balance, profit, change, temperature) is kept whole, with an assumption that negative values are included. To average a "hasZero" column, an assumption says whether rows with 0 are included. Never leave rows out without an assumption.
 [S]   - Example from another domain: "how many loans?" with loan_ref "duplicates": 12 is count_distinct of loan_ref ("A loan reference that appears twice is counted once."); "average days late" with days_late "hasNegative" filters days_late gte 0 ("Negative days late are left out as placeholders.").
 []    
@@ -301,7 +337,7 @@ and `edit` and `edit-repair`:
 []    - A list of records (a DataTable with no measure, a dimension per column) shows a date as stored, with no "bucket": a bucket groups rows by period for counts and totals, not to show when one record happened.
 []    - A table per recorded person or item groups by its id and shows its name beside it, as two can share a name: loans per member has member_id and name.
 []    - Example from another domain: "the ten latest loans with title and date" has the dimensions title and loaned_at (no bucket), ordered by loaned_at desc, limit 10; "late days against the average late days, per branch" has one delta column (field late_days, "previous" avg_late_days) and no other column late_days.
-[S]   - A table may list "rows" ("rowsMore": true when there are more); an identifier column "unique": true or "duplicates": <n>, the rows that repeat a value of another row. To count the things a table records ("how many bookings"), count them by the column that identifies them, one named after the thing (booking_no) before a plain id, which counts rows: with "duplicates" use count_distinct and an assumption that a repeated value is counted once; with "unique" count rows, not count_distinct.
+[S]   - A table may list "rows" ("rowsMore": true when there are more); an identifier column "unique": true or "duplicates": <n>, the rows that repeat a value of another row. To count the things a table records ("how many bookings"), count them by the column that identifies them, one named after the thing (booking_no) before a plain id, which counts rows: with "duplicates" use count_distinct and an assumption that a repeated value is counted once; with "unique" use count, not count_distinct.
 [S]   - A number column may list "hasNegative" or "hasZero". To sum or average a "hasNegative" column that cannot be below 0 by its meaning (a duration, age, quantity, price, amount paid, count), filter it gte 0 with an assumption that negative values are left out as placeholders or errors; one that can (a balance, profit, change, temperature) is kept whole, with an assumption that negative values are included. To average a "hasZero" column, an assumption says whether rows with 0 are included. Never leave rows out without an assumption.
 [S]   - Example from another domain: "how many loans?" with loan_ref "duplicates": 12 is count_distinct of loan_ref ("A loan reference that appears twice is counted once."); "average days late" with days_late "hasNegative" filters days_late gte 0 ("Negative days late are left out as placeholders.").
 [J/N] - Never write "bucket": null, "table": null or "joins": []: leave the key out.
@@ -347,7 +383,7 @@ The lines SHALL name no table, column, value or dataset of a seed, no database a
 #### Scenario: Every system message is shorter, by kind
 
 - **WHEN** the six kinds (and the scoped chat turn) are built for each of the four families with 0 and with 2 earlier clarifications and the default capabilities
-- **THEN** each system message of `generate`, `repair`, `edit` and `edit-repair` is at most 78 % and each of `chat` (unscoped and scoped) and `chat-repair` at most 81 % of the length of the same input before `prompt-diet`; with the measured lengths, `generate` with a question allowed is 9 146 (plain), 10 848 (relations), 10 470 (data checks) and 12 172 (both) characters, and `chat` unscoped 12 174, 13 906, 13 498 and 15 230
+- **THEN** each system message of `generate`, `repair`, `edit` and `edit-repair` is at most 78 % and each of `chat` (unscoped and scoped) and `chat-repair` at most 81 % of the length of the same input before `prompt-diet`; with the measured lengths, `generate` with a question allowed is 9 146 (plain), 10 848 (relations), 10 469 (data checks) and 12 171 (both) characters, and `chat` unscoped 12 174, 13 906, 13 497 and 15 229
 
 #### Scenario: Word for word
 
@@ -368,6 +404,11 @@ The lines SHALL name no table, column, value or dataset of a seed, no database a
 
 - **WHEN** each word list of the earlier scenarios is applied to the new lines of the rule it guarded: `metric`, `host`, `cpu`, `memory`, `disk`, `lead`, `customer`, `lifetime`, `stage`, `infra`, `crm`, `helpdesk` to the two "Also ask" lines and their example; `lead`, `stage`, `created_at`, `amount`, `recent`, `carrier`, `shipment`, `rpt_`, `web_orders`, `crm`, `erp`, `enterprise`, `shop` to the view, delta, records and table-example lines and the clarification shape line; `customer`, `product`, `employee`, `manager`, `vendor`, `warehouse`, `dana`, `smith`, `order`, `shop` to the identifier line and the empty-group sentence; `ticket`, `resolution`, `helpdesk`, `shop`, `crm`, `infra` to the whole system message
 - **THEN** none is found
+
+#### Scenario: A unique identifier names its aggregation
+
+- **WHEN** the six kinds are built for a schema with data checks, with relations and without, with `priorClarifications` 0 and 2
+- **THEN** each system message holds `with "unique" use count, not count_distinct.` once and `count rows` nowhere; without data checks neither is in it
 
 ### Requirement: The prompt groups a table per person or item by its id
 
@@ -452,3 +493,123 @@ In the relation families, three join lines SHALL read as in "The shortened syste
 
 - **WHEN** an answer joins four tables in one chain from its base
 - **THEN** the validator still answers `join_limit`, with the message that names `MAX_JOIN_DEPTH`; the prompt line does not replace the check
+
+### Requirement: The prompt names columns in plain words
+
+This requirement extends "The shortened system text". Every system message of `generate`, `repair`, `edit`, `edit-repair`, `chat` and `chat-repair`, in every family and with or without a question allowed, SHALL hold one new line, marked `[]`, right after its assumptions line, and the chat kinds SHALL name a widget, not a column, in single quotes. No other line SHALL change, except as "The chat rules are cut for room" says, and `buildSelectionPrompt` SHALL be unchanged.
+
+#### Scenario: The new line
+
+- **WHEN** any of the 56 system messages of the hash table is built
+- **THEN** the line right after the line that starts `- Every widget except a Filter carries "assumptions"` (or, in `edit` and `edit-repair`, `- The replacement widget carries "assumptions"`) is, word for word, `- Every title, label, assumption, question and "text" names a column or table in plain words ("loan date" for loaned_at), not by its key.`, and it is in the message once
+
+#### Scenario: The chat text line
+
+- **WHEN** a `chat` (unscoped or scoped) or `chat-repair` system message is built
+- **THEN** it holds `- Every "text" is plain words in one line: no double quotes (name a widget in single quotes), no line break, no braces.` and not the phrase `name a widget or a column in single quotes`
+
+#### Scenario: Named nothing of a seed
+
+- **WHEN** the new line is checked against the word lists of "Named nothing of a seed"
+- **THEN** it names no seed word: its example is from the library domain of the other examples (`loaned_at`)
+
+#### Scenario: The selection prompt
+
+- **WHEN** `buildSelectionPrompt` is built with 0 and 2 earlier clarifications
+- **THEN** its id is `select@3` and its recorded hashes pass unchanged
+
+### Requirement: The chat rules are cut for room
+
+Where a question is allowed, the `chat` (unscoped and scoped) and `chat-repair` system messages SHALL drop words of two lines that repeat another rule, so the room for the schema holds with the readable-names line. Since `full-run-prompt-fixes`, the words line SHALL say that words are for case (3) of the decision line only. `generate`, `repair`, `edit` and `edit-repair` SHALL NOT change for this.
+
+#### Scenario: The chat room cut
+
+- **WHEN** a `chat` (unscoped or scoped) or `chat-repair` system message is built with a question allowed
+- **THEN** the question example line starts `- Example from another domain:`. It was `- A question is the whole answer and has exactly this form. Example from another domain:` (-58 characters: "and nothing else" of the clarification line already says it). A chat answer that wraps its question anyway is read by `output-parsing` "A chat question that carries its outcome"
+- **AND** the words line is `- Words: { "outcome": "message", "text": <string, at most 400 characters> }, only in case (3). Say plainly what you cannot do.`. It was `- Words: { "outcome": "message", "text": <string, at most 400 characters> }, only for a question about the dashboard or for what no data could answer. Say plainly what you cannot do.` before `readable-names-model`, and `}. Say plainly what you cannot do.` after its cut (+18 characters against the cut). Case (3) is the decision line's "(3) Only when it is a question about the dashboard, or no data could answer it"
+- **AND** with no question allowed neither line is in the message, as before
+
+#### Scenario: Words only in case (3)
+
+- **WHEN** the six kinds are built for the four families with 0 and with 2 earlier clarifications
+- **THEN** with 0, each `chat` (unscoped and scoped) and `chat-repair` message holds `}, only in case (3). Say plainly what you cannot do.` once and the cut line `}. Say plainly what you cannot do.` nowhere, and its decision line still holds `(3) Only when it is a question about the dashboard`
+- **AND** `generate`, `repair`, `edit` and `edit-repair` hold neither phrase, and with 2 earlier clarifications no message holds `only in case (3)`
+
+### Requirement: The widget key lists name assumptions
+
+This requirement extends "The shortened system text". The widget key list of the dashboard shape (`generate`, `repair`), of the changes shape of unscoped `chat` and `chat-repair`, and of the replacement widget of scoped `chat` SHALL end with `"assumptions"`, after `"confidence"`, in every family and with or without a question allowed. `edit` and `edit-repair` SHALL NOT change for this, and no other key SHALL move.
+
+#### Scenario: The dashboard shape
+
+- **WHEN** a `generate` or `repair` system message is built
+- **THEN** it holds, word for word, `- The answer is a dashboard description: { "version": 2, "title": <string>, "widgets": [ { "id", "component", "props", "query", "layout", "confidence", "assumptions" } ] }.` (172 characters; it was 157, without `, "assumptions"`)
+
+#### Scenario: The unscoped chat changes shape
+
+- **WHEN** an unscoped `chat` or a `chat-repair` system message is built
+- **THEN** its changes line starts `- Changes: { "outcome": "changes", "text": <one sentence of at most 200 characters on what you did>, "title"?: <a new dashboard title>, "widgets": [ { "id", "component", "props", "query", "layout", "confidence", "assumptions" }, ... ] }.` and the rest of the line is unchanged (506 characters; it was 491)
+
+#### Scenario: The scoped chat widget
+
+- **WHEN** a scoped `chat` system message is built
+- **THEN** its changes line starts `- Changes: { "outcome": "changes", "text": <one sentence of at most 200 characters on what you did>, "widget": { "id", "component", "props", "query", "layout", "confidence", "assumptions" } }, the replacement widget.` and the rest of the line is unchanged (368 characters; it was 353)
+
+#### Scenario: Edit unchanged
+
+- **WHEN** `edit` and `edit-repair` are built
+- **THEN** their answer line is still `- The answer is the replacement widget as one JSON object, with the same "id" as the widget you were given.`
+- **AND** the phrase `"layout", "confidence" }` (a key list without `"assumptions"`) is in none of the 56 system messages of the hash table
+
+### Requirement: The assumptions checklist names a Filter that is not built
+
+This requirement extends "The shortened system text". The assumptions line of every system message (`- Every widget except a Filter carries "assumptions"` and, in `edit` and `edit-repair`, `- The replacement widget carries "assumptions"`) SHALL list a Filter that the Filter rule leaves out among the things an assumption covers (since `filter-line-build-first` in the words "a Filter left out by the Filter rule below", which name the rule and not the request), in every family and with or without a question allowed. The Filter line and the chat filter-only line SHALL be unchanged; the generate filter-only line is set by "The prompt says when not to build a Filter". The Filter line SHALL come after this line in every system message, so that "below" holds.
+
+#### Scenario: The line
+
+- **WHEN** a `generate`, `repair`, `chat` (unscoped or scoped) or `chat-repair` system message is built
+- **THEN** it holds, word for word, `- Every widget except a Filter carries "assumptions": [1 to 6 sentences of at most 160 characters] that a person can check: how the measure is defined, the period (say so when none is named), what is excluded, a Filter left out by the Filter rule below; no number from the data, no instruction.` (294 characters; it was 284 with `a Filter asked for but not built`, and 250 before `full-run2-prompt-fixes`)
+- **AND** an `edit` or `edit-repair` system message holds the same line starting `- The replacement widget carries "assumptions"` (288 characters; it was 278, and 244 before `full-run2-prompt-fixes`)
+
+#### Scenario: A measure and a filter on a 200-value column
+
+- **WHEN** the request is "Show the number of leads and a filter for the lead name." and the lead name column has more than 50 values
+- **THEN** the instruction the prompt gives is a KpiCard with no Filter, and an assumption of it that says the column has more than 50 values, in the first answer
+
+#### Scenario: The old phrase is gone
+
+- **WHEN** the 56 system messages of the hash table are built
+- **THEN** none holds `a Filter asked for but not built`, and each holds `a Filter left out by the Filter rule below` once, before the Filter line `- A "select" or "multiselect" Filter only on a column with at most 50 distinct values`
+
+#### Scenario: Named nothing of a seed
+
+- **WHEN** the changed line is checked against the word lists of "Named nothing of a seed"
+- **THEN** it names no seed word
+
+### Requirement: The chat question carries its outcome in the prompt
+
+This requirement extends "The shortened system text". Where a question is allowed, the `chat` (unscoped and scoped) and `chat-repair` system messages SHALL show the question as `{ "outcome": "clarification", "clarification": { … } }`, and case (2) of the decision line SHALL say "reply with a clarification". The two chat examples SHALL keep the plain form. `generate`, `repair`, `edit` and `edit-repair` SHALL NOT change for this.
+
+#### Scenario: The clarification line
+
+- **WHEN** a `chat` (unscoped or scoped) or `chat-repair` system message is built with a question allowed
+- **THEN** it holds, word for word, `- If the request cannot be done without a choice from the person, reply instead with { "outcome": "clarification", "clarification": { "question": <string>, "options": [<2 or 3 strings>] } } and nothing else. The chosen option comes back as the next message.` (257 characters; it was 229, without `"outcome": "clarification", `)
+
+#### Scenario: The decision line
+
+- **WHEN** the same messages are built
+- **THEN** the decision line holds `does not have): reply with a clarification. (3) Only when it is a question about the dashboard` and not `reply with a question.` (484 characters; it was 479)
+
+#### Scenario: The examples keep the plain form
+
+- **WHEN** the same messages are built
+- **THEN** the example line still holds `is answered with { "clarification": { "question": "There is no genre column. Which one do you want?"` and `so the answer is { "clarification": { "question": "Top by which measure?"`
+
+#### Scenario: Generate and edit unchanged
+
+- **WHEN** `generate`, `repair`, `edit` and `edit-repair` are built
+- **THEN** none holds `"outcome": "clarification"` or `reply with a clarification`, and their clarification line is unchanged
+
+#### Scenario: A vague request in the chat
+
+- **WHEN** the request is "Show me the best ones." on a dashboard with three widgets, and a question is allowed
+- **THEN** the instruction the prompt gives is a clarification with 2 or 3 options, in either the wrapped or the plain form, and not `"outcome": "message"`

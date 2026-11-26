@@ -42,22 +42,18 @@ Since `filter-line-build-first`, the `generate` line SHALL give the measure-and-
 - **WHEN** `generate`, `repair`, `edit` and `edit-repair` are built for the four families with 0 earlier clarifications
 - **THEN** each holds once, word for word, the `generate` line:
 
-  `- A filter on a column with more than 50 distinct values, asked for with a measure or a widget, gets no question of its own: build the rest with no Filter (follow the Filter rule above), and an assumption says the column has more than 50 values; leaving that Filter out needs no choice from the user ("loans and a filter by book title" is a KpiCard of loans), and every other reason to ask above still holds. When the request asks for nothing but such a filter (no measure and no other widget), reply with one clarification that says the column has more than 50 values and offers asking for one value in a chat message, such as "show only Dune".`
+  `- A request for a measure or a widget and also a filter on a column with more than 50 distinct values is built with no question: no Filter (follow the Filter rule above), and an assumption says the column has more than 50 values; leaving that Filter out needs no choice from the user ("loans and a filter by book title" is a KpiCard of loans). When the request asks for nothing but such a filter (no measure and no other widget), reply with one clarification that says the column has more than 50 values and offers asking for one value in a chat message, such as "show only Dune".`
 
-  (645 characters; it was 580 after `filter-line-build-first`, and 456 with the filter-only case first)
-- **AND** it holds `gets no question of its own: build the rest with no Filter (follow the Filter rule above)` once, `leaving that Filter out needs no choice from the user` once, `and every other reason to ask above still holds.` once, and `is built with no question` and `When it also asks for a measure or a widget, build that` nowhere
+  (580 characters; it was 456, with the filter-only case first)
+- **AND** it holds `is built with no question: no Filter (follow the Filter rule above)` once, `leaving that Filter out needs no choice from the user` once, and `When it also asks for a measure or a widget, build that` nowhere
 - **AND** its index is right after the forecast line, as before
 - **AND** `chat` (unscoped and scoped) and `chat-repair` built the same way hold the chat line of this requirement once, unchanged, and `leaving that Filter out` nowhere
 
-#### Scenario: The generate line is scoped to the Filter
+#### Scenario: The generate line says no question
 
-- **WHEN** the `generate` line of "The generate line builds first" is read
-- **THEN** since `filter-line-scope` its first sentence has the filter, not the request, as its subject ("gets no question of its own: build the rest"), and it says that every other reason to ask above still holds, so the build branch covers only the left-out Filter and no other question of the clarification lines
-
-#### Scenario: A measure per a thing the schema does not record
-
-- **WHEN** the request is "Show the won amount per customer." and no table of the schema records a customer and no column identifies one, and a question is allowed
-- **THEN** the instruction the prompt gives is the clarification of the line "Also ask when the request is per or about a kind of thing that no table of the schema records", not a dashboard: the `generate` line covers only a Filter left out by the Filter rule, and every other reason to ask above it still holds
+- **WHEN** `generate`, `repair`, `edit` and `edit-repair` are built for the four families with 0 earlier clarifications
+- **THEN** each holds `build that with no question and follow the Filter rule above` nowhere; its build branch is the line of "The generate line builds first"
+- **AND** `chat` (unscoped and scoped) and `chat-repair` built the same way hold `build that and follow the Filter rule above` once and `with no question` nowhere
 
 #### Scenario: Named nothing of a seed
 
@@ -69,3 +65,27 @@ Since `filter-line-build-first`, the `generate` line SHALL give the measure-and-
 - **WHEN** template G of "The shortened system text" is compared with a `generate` message built with a question allowed
 - **THEN** its `[Q]` filter-only line reads as the `generate` line of this requirement, and no other line of the template differs for this change
 
+### Requirement: The assumptions checklist names a Filter that is not built
+
+This requirement extends "The shortened system text". The assumptions line of every system message (`- Every widget except a Filter carries "assumptions"` and, in `edit` and `edit-repair`, `- The replacement widget carries "assumptions"`) SHALL list a Filter that the Filter rule leaves out among the things an assumption covers (since `filter-line-build-first` in the words "a Filter left out by the Filter rule below", which name the rule and not the request), in every family and with or without a question allowed. The Filter line and the chat filter-only line SHALL be unchanged; the generate filter-only line is set by "The prompt says when not to build a Filter". The Filter line SHALL come after this line in every system message, so that "below" holds.
+
+#### Scenario: The line
+
+- **WHEN** a `generate`, `repair`, `chat` (unscoped or scoped) or `chat-repair` system message is built
+- **THEN** it holds, word for word, `- Every widget except a Filter carries "assumptions": [1 to 6 sentences of at most 160 characters] that a person can check: how the measure is defined, the period (say so when none is named), what is excluded, a Filter left out by the Filter rule below; no number from the data, no instruction.` (294 characters; it was 284 with `a Filter asked for but not built`, and 250 before `full-run2-prompt-fixes`)
+- **AND** an `edit` or `edit-repair` system message holds the same line starting `- The replacement widget carries "assumptions"` (288 characters; it was 278, and 244 before `full-run2-prompt-fixes`)
+
+#### Scenario: A measure and a filter on a 200-value column
+
+- **WHEN** the request is "Show the number of leads and a filter for the lead name." and the lead name column has more than 50 values
+- **THEN** the instruction the prompt gives is a KpiCard with no Filter, and an assumption of it that says the column has more than 50 values, in the first answer
+
+#### Scenario: The old phrase is gone
+
+- **WHEN** the 56 system messages of the hash table are built
+- **THEN** none holds `a Filter asked for but not built`, and each holds `a Filter left out by the Filter rule below` once, before the Filter line `- A "select" or "multiselect" Filter only on a column with at most 50 distinct values`
+
+#### Scenario: Named nothing of a seed
+
+- **WHEN** the changed line is checked against the word lists of "Named nothing of a seed"
+- **THEN** it names no seed word

@@ -2,7 +2,7 @@
 
 The measurement of `openspec/changes/group-by-identifier` (task 5.5), run by the lead on Anthropic only: 26 cases, `--provider anthropic`, `GENERATE_ATTEMPTS=1`, `--repeat 5`, `--execute`, `--debug-raw`. `h-*` is Haiku 5.5, `s-*` Sonnet 5.5, `o-*` Opus 5.5; `-main` is the SQL-seeded datasets (21 cases, 105 runs), `-aw` AdventureWorks (5 cases, 25 runs). Only `report.json` and `report.md` are committed (`run1/<model>-<set>`, `run2/<model>-<set>`); `debug-raw.jsonl` and keys are not.
 
-**The owner accepted the change with two residual misses** (below). **The Groq "before" and "after" (tasks 5.1 and 5.3) were not run.** The "before" had to be taken at commit `09cca1c5`, before the prompt pull request merged; that window was missed, so a clean "before" no longer exists. The Groq free quota is also pending. Only a partial overfit check on Groq exists (last section). The change is not archived for this reason.
+**The owner accepted the change with two residual misses** (below). **The Groq "before" and "after" (tasks 5.1 and 5.3) were not run.** The "before" had to be taken at commit `09cca1c5`, before the prompt pull request merged; that window was missed, so a clean "before" no longer exists. The Groq free quota is also pending. Only a partial overfit check on Groq exists (last section). The change was archived on 26 November (#725) with tasks 5.1 and 5.3 still open; the Groq part stays pending.
 
 The "before" for the Anthropic models is the full baseline of `eval-case-fairness` (main `4002806c`, `docs/eval-runs/eval-case-fairness`), which was not run again.
 

@@ -692,3 +692,404 @@ Each system message of a relation family SHALL be 7 characters shorter than afte
 
 - **WHEN** the selection prompt is built with 0 and 2 earlier clarifications
 - **THEN** its system message is 127 characters longer than `select@2` (the line and its line feed), `selectionLimits` is unchanged, and the AdventureWorks catalog still fits `budgetChars` with every table listed
+
+### Requirement: Prompt versions of count-unique-wording
+
+The data-check line changes only in the data-check families, so the four data-check tables SHALL move to the next free numbers and the four others keep theirs. `PromptId` SHALL gain the 24 new ids and keep every earlier id, never built again. Where another requirement or scenario names a moved id for a prompt built now, it reads as the new one.
+
+#### Scenario: The eight tables
+
+- **WHEN** the version tables are read
+- **THEN** `promptVersions`, `joinPromptVersions`, `clarifyPromptVersions` and `clarifyJoinPromptVersions` are unchanged (`generate` 71, 83, 75, 85; chat 69, 81, 73, 83), and `signalPromptVersions` is `generate` 87 / chat 85, `signalJoinPromptVersions` 88 / 86, `clarifySignalPromptVersions` 89 / 87, `clarifySignalJoinPromptVersions` 90 / 88 (`repair`, `edit` and `edit-repair` take the `generate` number, `chat-repair` the chat number)
+
+#### Scenario: Old ids stay
+
+- **WHEN** `PromptId` is read
+- **THEN** it holds every earlier id (`generate@1` to `@86`, chat `@1` to `@84`, `select@1` to `@3`) and the 24 new ones (generate and its three kin `@87` to `@90`, `chat` and `chat-repair` `@85` to `@88`); `generate@73`, `@77`, `@84`, `@86` and `chat@71`, `@75`, `@82`, `@84` are no longer built
+
+#### Scenario: Recorded hashes
+
+- **WHEN** the 56 system messages of the hash table are built
+- **THEN** the 28 rows of the data-check families (data checks, both) are recorded again from the new texts and the 28 others keep their hashes; `select@3` is unchanged
+
+### Requirement: Size bounds after count-unique-wording
+
+Each system message of a data-check family SHALL be 1 character shorter than after join-depth-and-names; every other system message SHALL be unchanged. The bounds stay at most 78 % of the length before `prompt-diet` for `generate`, `repair`, `edit` and `edit-repair`, and at most 81 % for the chat kinds.
+
+#### Scenario: Within the bounds
+
+- **WHEN** the six kinds (and the scoped chat turn) are built for the four families with 0 and with 2 earlier clarifications
+- **THEN** each is within its bound, and with a question allowed `generate` is 9 146 (plain), 10 848 (relations), 10 469 (data checks, bound 10 487) and 12 171 (both, bound 12 184), and `chat` unscoped 12 174, 13 906, 13 497 and 15 229
+
+#### Scenario: Only the one line changed
+
+- **WHEN** each of the 56 system messages is built
+- **THEN** its length is the length after join-depth-and-names, minus 1 in the data-check families (the lengths before are numbers in the test)
+
+### Requirement: Prompt versions of readable-names-model
+
+The new line of `model-prompt` "The prompt names columns in plain words" is in every system message, so all eight version tables SHALL move to the next free numbers after `count-unique-wording`, in the family order of "Prompt versions of the shortened text". `PromptId` SHALL gain the 48 new ids and keep every earlier id, never built again. Where another requirement or scenario names a moved id for a prompt built now, it reads as the new one.
+
+#### Scenario: The eight tables
+
+- **WHEN** the version tables are read
+- **THEN** `promptVersions` is `generate` 91 / chat 89, `joinPromptVersions` 92 / 90, `signalPromptVersions` 93 / 91, `signalJoinPromptVersions` 94 / 92, `clarifyPromptVersions` 95 / 93, `clarifyJoinPromptVersions` 96 / 94, `clarifySignalPromptVersions` 97 / 95 and `clarifySignalJoinPromptVersions` 98 / 96 (`repair`, `edit` and `edit-repair` take the `generate` number, `chat-repair` the chat number)
+
+#### Scenario: Another prompt change came first
+
+- **WHEN** a change other than `count-unique-wording` took some of these numbers before this one is built
+- **THEN** the tables take the next free numbers in the same order, and the pull request and `docs/model.md` say so
+
+#### Scenario: Old ids stay
+
+- **WHEN** `PromptId` is read
+- **THEN** it holds every earlier id (`generate@1` to `@90`, chat `@1` to `@88`, `select@1` to `@3`) and the 48 new ones; no new id reuses a number that named another text
+
+#### Scenario: Recorded hashes
+
+- **WHEN** the 56 system messages of the hash table are built
+- **THEN** all 56 rows are recorded again from the new texts, as are the other hash tables of system messages (`join-prompt.test.ts`, `selection-fit-same.test.ts`), and `select@3` is unchanged
+
+### Requirement: Size bounds after readable-names-model
+
+Each system message of `generate`, `repair`, `edit` and `edit-repair` SHALL be 138 characters longer than after `count-unique-wording`, and each of `chat` (unscoped and scoped) and `chat-repair` 126 longer with no question allowed and 6 shorter with one (the chat room cut). The bounds SHALL move from 78 % to 80 % for the first four kinds and from 81 % to 82 % for the chat kinds, of the length before `prompt-diet`. `promptLimits` SHALL be unchanged.
+
+#### Scenario: Within the bounds
+
+- **WHEN** the six kinds (and the scoped chat turn) are built for the four families with 0 and with 2 earlier clarifications
+- **THEN** each is within its bound, and with a question allowed `generate` is 9 284 (plain), 10 986 (relations), 10 607 (data checks) and 12 309 (both) characters, and `chat` unscoped 12 168, 13 900, 13 491 and 15 223; the longest are 79.06 % (`generate`, plain) and 80.59 % (scoped `chat`, plain)
+
+#### Scenario: Only these lines changed
+
+- **WHEN** each of the 56 system messages is built
+- **THEN** its length is the length after `count-unique-wording` plus 138 (`generate` and its three kin), plus 126 (the chat kinds with no question allowed) or minus 6 (the chat kinds with a question allowed); the lengths before are numbers in the test, and no test builds or keeps the old text
+
+### Requirement: Room for the schema after readable-names-model
+
+The room for the schema SHALL stay as `group-by-identifier` "Size bounds after the identifier rule" sets it (at most 20 300 characters, at least 4 200 to spare); those numbers replace the 20 100 and 4 400 that the living text still shows until that change is archived. `promptLimits` stays 24 500.
+
+#### Scenario: Room for the schema
+
+- **WHEN** the `shop` chat cases `chat-join-replace-selected`, `chat-join-add-widget` and `chat-join-add-by-market` are built offline at the budget of 24 500
+- **THEN** their first prompts are 20 271, 20 141 and 20 141 characters (at most 20 300), and every case of the `simple` tier fits its budget with at least 4 200 to spare (the least is 4 229, `chat-join-replace-selected`)
+
+### Requirement: Prompt versions of full-run-prompt-fixes
+
+Both phrases of this change are only where a question is allowed, so the four question-allowed tables SHALL move to the next free numbers after `readable-names-model`, in the family order of "Prompt versions of the shortened text", and the four others SHALL keep theirs. `PromptId` SHALL gain the 24 new ids and keep every earlier id. A moved id named elsewhere for a prompt built now reads as the new one.
+
+#### Scenario: The eight tables
+
+- **WHEN** the version tables are read
+- **THEN** `promptVersions`, `joinPromptVersions`, `signalPromptVersions` and `signalJoinPromptVersions` are unchanged (`generate` 91, 92, 93, 94; chat 89, 90, 91, 92), and `clarifyPromptVersions` is `generate` 99 / chat 97, `clarifyJoinPromptVersions` 100 / 98, `clarifySignalPromptVersions` 101 / 99, `clarifySignalJoinPromptVersions` 102 / 100 (`repair`, `edit` and `edit-repair` take the `generate` number, `chat-repair` the chat number)
+
+#### Scenario: Another prompt change came first
+
+- **WHEN** another change took some of these numbers before this one is built
+- **THEN** the four tables take the next free numbers in the same order, and the pull request and `docs/model.md` say so
+
+#### Scenario: Old ids stay
+
+- **WHEN** `PromptId` is read
+- **THEN** it holds every earlier id (`generate@1` to `@98`, chat `@1` to `@96`, `select@1` to `@3`) and the 24 new ones (`generate`, `repair`, `edit`, `edit-repair` `@99` to `@102`; `chat`, `chat-repair` `@97` to `@100`); `generate@95` to `@98` and `chat@93` to `@96` are no longer built
+
+#### Scenario: Recorded hashes
+
+- **WHEN** the 56 system messages of the hash table are built
+- **THEN** the 28 rows with 0 earlier clarifications are recorded again from the new texts and the 28 rows with 2 keep their hashes; the other hash tables of system messages (`join-prompt.test.ts`, `selection-fit-same.test.ts`) are recorded again where a row has a question allowed, and `select@3` is unchanged
+
+### Requirement: Size bounds after full-run-prompt-fixes
+
+With a question allowed, each system message of `generate`, `repair`, `edit` and `edit-repair` SHALL be 17 characters longer than after `readable-names-model`, and each of `chat` (unscoped and scoped) and `chat-repair` 18 longer. With no question allowed every message SHALL be unchanged. The bounds stay at most 80 % (`generate` and its kin) and 82 % (chat kinds) of the length before `prompt-diet`. `promptLimits` SHALL be unchanged.
+
+#### Scenario: Within the bounds
+
+- **WHEN** the six kinds (and the scoped chat turn) are built for the four families with 0 and with 2 earlier clarifications
+- **THEN** each is within its bound, and with a question allowed `generate` is 9 301 (plain), 11 003 (relations), 10 624 (data checks) and 12 326 (both) characters, and `chat` unscoped 12 186, 13 918, 13 509 and 15 241. The longest are 79.20 % (`generate`, plain; bound 9 394) and 80.71 % (scoped `chat`, plain, 11 989; bound 12 181)
+
+#### Scenario: Only these phrases changed
+
+- **WHEN** each of the 56 system messages is built
+- **THEN** its length is the length after `readable-names-model` plus 17 (`generate` and its three kin, 0 earlier clarifications), plus 18 (the chat kinds, 0 earlier clarifications) or plus 0 (2 earlier clarifications); the lengths before are numbers in the test, and no test builds or keeps the old text
+
+### Requirement: Room for the schema after full-run-prompt-fixes
+
+The room for the schema SHALL stay as `readable-names-model` "Room for the schema after readable-names-model" sets it: at most 20 300 characters for the three `shop` chat cases, and at least 4 200 to spare for every `simple`-tier case. `promptLimits` stays 24 500.
+
+#### Scenario: Room for the schema
+
+- **WHEN** the `shop` chat cases `chat-join-replace-selected`, `chat-join-add-widget` and `chat-join-add-by-market` are built offline at the budget of 24 500
+- **THEN** their first prompts are 20 289, 20 159 and 20 159 characters (at most 20 300), and every case of the `simple` tier fits its budget with at least 4 200 to spare (the least is 4 211, `chat-join-replace-selected`)
+
+### Requirement: Prompt versions of full-run2-prompt-fixes
+
+The key lists and the assumptions line of this change are in every system message, so all eight version tables SHALL move to the next free numbers after `full-run-prompt-fixes`, in the family order of "Prompt versions of the shortened text". `PromptId` SHALL gain the 48 new ids and keep every earlier id. A moved id named elsewhere for a prompt built now reads as the new one.
+
+#### Scenario: The eight tables
+
+- **WHEN** the version tables are read
+- **THEN** they are:
+
+  | Table | `generate` | chat |
+  | --- | --- | --- |
+  | `promptVersions` | 103 | 101 |
+  | `joinPromptVersions` | 104 | 102 |
+  | `signalPromptVersions` | 105 | 103 |
+  | `signalJoinPromptVersions` | 106 | 104 |
+  | `clarifyPromptVersions` | 107 | 105 |
+  | `clarifyJoinPromptVersions` | 108 | 106 |
+  | `clarifySignalPromptVersions` | 109 | 107 |
+  | `clarifySignalJoinPromptVersions` | 110 | 108 |
+
+- **AND** `repair`, `edit` and `edit-repair` take the `generate` number, and `chat-repair` the chat number
+
+#### Scenario: Another prompt change came first
+
+- **WHEN** another change took some of these numbers before this one is built
+- **THEN** the tables take the next free numbers in the same order, and the pull request and `docs/model.md` say so
+
+#### Scenario: Old ids stay
+
+- **WHEN** `PromptId` is read
+- **THEN** it holds every earlier id (`generate@1` to `@102`, chat `@1` to `@100`, `select@1` to `@3`) and the 48 new ones (`generate`, `repair`, `edit`, `edit-repair` `@103` to `@110`; `chat`, `chat-repair` `@101` to `@108`)
+- **AND** `generate@91` to `@94`, `generate@99` to `@102`, `chat@89` to `@92` and `chat@97` to `@100` are no longer built
+
+#### Scenario: Recorded hashes
+
+- **WHEN** the 56 system messages of the hash table are built
+- **THEN** all 56 rows are recorded again from the new texts, as are the other hash tables of system messages (`join-prompt.test.ts`, `selection-fit-same.test.ts`), and `select@3` is unchanged
+
+### Requirement: Size bounds after full-run2-prompt-fixes
+
+Each system message SHALL grow by exactly the characters of this change, measured against the message after `full-run-prompt-fixes`. The bounds SHALL stay at most 80 % (`generate` and its kin) and 82 % (chat kinds) of the length before `prompt-diet`. `promptLimits` SHALL be unchanged.
+
+#### Scenario: The growth per kind
+
+- **WHEN** each system message is compared with the same message after `full-run-prompt-fixes`
+- **THEN** it is longer by:
+
+  | Kind | 0 earlier clarifications | 2 earlier clarifications |
+  | --- | --- | --- |
+  | `generate`, `repair` | +49 (key list 15, assumptions line 34) | +49 |
+  | `edit`, `edit-repair` | +34 (assumptions line) | +34 |
+  | `chat` (unscoped and scoped), `chat-repair` | +82 (key list 15, assumptions line 34, clarification line 28, decision line 5) | +49 |
+
+#### Scenario: Within the bounds
+
+- **WHEN** the six kinds (and the scoped chat turn) are built for the four families with 0 and with 2 earlier clarifications
+- **THEN** each is within its bound
+- **AND** with a question allowed, the lengths in characters are:
+
+  | Message | plain | relations | data checks | both |
+  | --- | --- | --- | --- | --- |
+  | `generate` | 9 350 | 11 052 | 10 673 | 12 375 |
+  | unscoped `chat` | 12 268 | 14 000 | 13 591 | 15 323 |
+
+- **AND** the longest are:
+  - 79.62 % (`generate`, plain; bound 9 394);
+  - 79.49 % (`edit`, plain, 9 333; bound 9 392);
+  - 81.26 % (scoped `chat`, plain, 12 071; bound 12 181).
+
+#### Scenario: Only these phrases changed
+
+- **WHEN** each of the 56 system messages is built
+- **THEN** its length is the length after `full-run-prompt-fixes` plus the number of its row and column in "The growth per kind"
+- **AND** the lengths before are numbers in the test, and no test builds or keeps the old text
+
+### Requirement: Room for the schema after full-run2-prompt-fixes
+
+The three `shop` chat cases SHALL be at most 20 500 characters, and every `simple`-tier case SHALL fit its budget with at least 4 000 to spare. These bounds replace the 20 300 and 4 200 of "Room for the schema after full-run-prompt-fixes" and "Room for the schema after readable-names-model", because no prompt text is cut for room. `promptLimits` stays 24 500.
+
+#### Scenario: Room for the schema
+
+- **WHEN** the `shop` chat cases `chat-join-replace-selected`, `chat-join-add-widget` and `chat-join-add-by-market` are built offline at the budget of 24 500
+- **THEN** their first prompts are 20 371, 20 241 and 20 241 characters (at most 20 500)
+- **AND** every case of the `simple` tier fits its budget with at least 4 000 to spare; the least is 4 129, `chat-join-replace-selected`
+
+#### Scenario: The old bounds no longer apply
+
+- **WHEN** `prompt-room.test.ts` and the tester room tests are run
+- **THEN** they check at most 20 500 and at least 4 000, and none checks 20 300 or 4 200
+
+### Requirement: Prompt versions of filter-line-build-first
+
+The assumptions line of this change is in every system message, so all eight version tables SHALL move to the next free numbers after `full-run2-prompt-fixes`, in the family order of "Prompt versions of the shortened text". `PromptId` SHALL gain the 48 new ids and keep every earlier id. A moved id named elsewhere for a prompt built now reads as the new one.
+
+#### Scenario: The eight tables
+
+- **WHEN** the version tables are read
+- **THEN** they are:
+
+  | Table | `generate` | chat |
+  | --- | --- | --- |
+  | `promptVersions` | 111 | 109 |
+  | `joinPromptVersions` | 112 | 110 |
+  | `signalPromptVersions` | 113 | 111 |
+  | `signalJoinPromptVersions` | 114 | 112 |
+  | `clarifyPromptVersions` | 115 | 113 |
+  | `clarifyJoinPromptVersions` | 116 | 114 |
+  | `clarifySignalPromptVersions` | 117 | 115 |
+  | `clarifySignalJoinPromptVersions` | 118 | 116 |
+
+- **AND** `repair`, `edit` and `edit-repair` take the `generate` number, and `chat-repair` the chat number
+
+#### Scenario: Another prompt change came first
+
+- **WHEN** another change took some of these numbers before this one is built
+- **THEN** the tables take the next free numbers in the same order, and the pull request and `docs/model.md` say so
+
+#### Scenario: Old ids stay
+
+- **WHEN** `PromptId` is read
+- **THEN** it holds every earlier id (`generate@1` to `@110`, chat `@1` to `@108`, `select@1` to `@3`) and the 48 new ones (`generate`, `repair`, `edit`, `edit-repair` `@111` to `@118`; `chat`, `chat-repair` `@109` to `@116`)
+- **AND** `generate@103` to `@110` and `chat@101` to `@108` are no longer built
+
+#### Scenario: Recorded hashes
+
+- **WHEN** the 56 system messages of the hash table are built
+- **THEN** all 56 rows are recorded again from the new texts, as are the other hash tables of system messages (`join-prompt.test.ts`, `selection-fit-same.test.ts`), and `select@3` is unchanged
+
+### Requirement: Size bounds after filter-line-build-first
+
+Each system message SHALL grow by exactly the characters of this change, measured against the message after `full-run2-prompt-fixes`. The bound of `generate`, `repair`, `edit` and `edit-repair` SHALL be at most 82 % of the length before `prompt-diet` (it was 80 %), the same as the chat kinds, because no prompt text is cut for room (decided by the owner, 2026-11-26). The bound of the chat kinds SHALL stay at most 82 %. `promptLimits` SHALL be unchanged.
+
+#### Scenario: The growth per kind
+
+- **WHEN** each system message is compared with the same message after `full-run2-prompt-fixes`
+- **THEN** it is longer by:
+
+  | Kind | 0 earlier clarifications | 2 earlier clarifications |
+  | --- | --- | --- |
+  | `generate`, `repair`, `edit`, `edit-repair` | +134 (filter-only line 124, assumptions line 10) | +10 |
+  | `chat` (unscoped and scoped), `chat-repair` | +10 (assumptions line) | +10 |
+
+#### Scenario: Within the bounds
+
+- **WHEN** the six kinds (and the scoped chat turn) are built for the four families with 0 and with 2 earlier clarifications
+- **THEN** each is within its bound
+- **AND** with a question allowed, the lengths in characters are:
+
+  | Message | plain | relations | data checks | both |
+  | --- | --- | --- | --- | --- |
+  | `generate` | 9 484 | 11 186 | 10 807 | 12 509 |
+  | unscoped `chat` | 12 278 | 14 010 | 13 601 | 15 333 |
+
+- **AND** the longest are:
+  - 80.76 % (`generate`, plain; bound 9 629, 145 to spare);
+  - 80.63 % (`edit`, plain, 9 467; bound 9 627, 160 to spare);
+  - 81.33 % (scoped `chat`, plain, 12 081; bound 12 181, 100 to spare).
+
+#### Scenario: The old bound no longer applies
+
+- **WHEN** `prompt-texts.test.ts` and the tester size tests are run
+- **THEN** they check every kind, `generate` and its kin and the chat kinds, at 0.82, and none checks 0.80 or 0.81
+- **AND** `generate` plain (80.76 %), relations (80.37 %), data checks (80.37 %) and both (80.08 %), and `edit` plain (80.63 %), relations (80.26 %) and data checks (80.26 %), would fail the old 80 %
+
+#### Scenario: Only these phrases changed
+
+- **WHEN** each of the 56 system messages is built
+- **THEN** its length is the length after `full-run2-prompt-fixes` plus the number of its row and column in "The growth per kind"
+- **AND** the lengths before are numbers in the test, and no test builds or keeps the old text
+
+### Requirement: Room for the schema after filter-line-build-first
+
+The room bounds of "Room for the schema after full-run2-prompt-fixes" SHALL hold unchanged: the three `shop` chat cases at most 20 500 characters, and every `simple`-tier case at least 4 000 to spare. `promptLimits` stays 24 500.
+
+#### Scenario: Room for the schema
+
+- **WHEN** the `shop` chat cases `chat-join-replace-selected`, `chat-join-add-widget` and `chat-join-add-by-market` are built offline at the budget of 24 500
+- **THEN** their first prompts are 20 381, 20 251 and 20 251 characters (at most 20 500)
+- **AND** every case of the `simple` tier fits its budget with at least 4 000 to spare; the least is 4 119, `chat-join-replace-selected`
+
+### Requirement: Prompt versions of filter-line-scope
+
+The line of this change is only in `generate`, `repair`, `edit` and `edit-repair` where a question is allowed. In the four question-allowed tables those four kinds SHALL move to the next free numbers after `filter-line-build-first`; every other number SHALL stay. `PromptId` SHALL gain the 16 new ids and keep every earlier id.
+
+#### Scenario: Only the generate kinds move
+
+- **WHEN** the tables are compared with those after `filter-line-build-first`
+- **THEN** the four `generate` kinds of the four question-allowed tables moved, in the family order of "Prompt versions of the shortened text"; the chat kinds, which hold no part of this change, and the four tables with no question allowed keep their numbers
+- **AND** a moved id named elsewhere for a prompt built now reads as the new one
+
+#### Scenario: The eight tables
+
+- **WHEN** the version tables are read
+- **THEN** they are:
+
+  | Table | `generate` | chat |
+  | --- | --- | --- |
+  | `promptVersions` | 111 | 109 |
+  | `joinPromptVersions` | 112 | 110 |
+  | `signalPromptVersions` | 113 | 111 |
+  | `signalJoinPromptVersions` | 114 | 112 |
+  | `clarifyPromptVersions` | 119 | 113 |
+  | `clarifyJoinPromptVersions` | 120 | 114 |
+  | `clarifySignalPromptVersions` | 121 | 115 |
+  | `clarifySignalJoinPromptVersions` | 122 | 116 |
+
+- **AND** `repair`, `edit` and `edit-repair` take the `generate` number, and `chat-repair` the chat number
+
+#### Scenario: Another prompt change came first
+
+- **WHEN** another change took some of these numbers before this one is built
+- **THEN** the four kinds take the next free numbers in the same order, and the pull request and `docs/model.md` say so
+
+#### Scenario: Old ids stay
+
+- **WHEN** `PromptId` is read
+- **THEN** it holds every earlier id (`generate@1` to `@118`, chat `@1` to `@116`, `select@1` to `@3`) and the 16 new ones (`generate`, `repair`, `edit`, `edit-repair` `@119` to `@122`)
+- **AND** `generate`, `repair`, `edit` and `edit-repair` `@115` to `@118` are no longer built, while `@111` to `@114` and chat `@109` to `@116` are still built
+
+#### Scenario: Recorded hashes
+
+- **WHEN** the 56 system messages of the hash table are built
+- **THEN** the 16 rows of `generate`, `repair`, `edit` and `edit-repair` with 0 earlier clarifications are recorded again from the new texts, and the 40 other rows keep their hashes
+- **AND** the other hash tables of system messages (`join-prompt.test.ts`, `selection-fit-same.test.ts`) are recorded again only where a row is one of those four kinds with a question allowed, and `select@3` is unchanged
+
+### Requirement: Size bounds after filter-line-scope
+
+With a question allowed, each system message of `generate`, `repair`, `edit` and `edit-repair` SHALL be 65 characters longer than after `filter-line-build-first`. Every other message SHALL be unchanged. The bound of every kind SHALL stay at most 82 % of the length before `prompt-diet`; no text is cut and no bound moves. `promptLimits` SHALL be unchanged.
+
+#### Scenario: The growth per kind
+
+- **WHEN** each system message is compared with the same message after `filter-line-build-first`
+- **THEN** it is longer by:
+
+  | Kind | 0 earlier clarifications | 2 earlier clarifications |
+  | --- | --- | --- |
+  | `generate`, `repair`, `edit`, `edit-repair` | +65 (the `generate` filter-only line, 580 to 645) | 0 |
+  | `chat` (unscoped and scoped), `chat-repair` | 0 | 0 |
+
+#### Scenario: Within the bounds
+
+- **WHEN** the six kinds (and the scoped chat turn) are built for the four families with 0 and with 2 earlier clarifications
+- **THEN** each is within its bound
+- **AND** with a question allowed, the lengths in characters are:
+
+  | Message | plain | relations | data checks | both |
+  | --- | --- | --- | --- | --- |
+  | `generate` | 9 549 | 11 251 | 10 872 | 12 574 |
+  | `repair` | 8 213 | 9 915 | 9 536 | 11 238 |
+  | `edit` | 9 532 | 11 234 | 10 855 | 12 557 |
+  | `edit-repair` | 8 196 | 9 898 | 9 519 | 11 221 |
+  | unscoped `chat` | 12 278 | 14 010 | 13 601 | 15 333 |
+
+- **AND** the longest are:
+  - 81.32 % (`generate`, plain, 9 549; bound 9 629, 80 to spare);
+  - 81.19 % (`edit`, plain, 9 532; bound 9 627, 95 to spare);
+  - 81.33 % (scoped `chat`, plain, 12 081; bound 12 181, 100 to spare, unchanged).
+
+#### Scenario: Only this phrase changed
+
+- **WHEN** each of the 56 system messages is built
+- **THEN** its length is the length after `filter-line-build-first` plus the number of its row and column in "The growth per kind"
+- **AND** the lengths before are numbers in the test, and no test builds or keeps the old text
+
+### Requirement: Room for the schema after filter-line-scope
+
+The room bounds of "Room for the schema after filter-line-build-first" SHALL hold unchanged: the three `shop` chat cases at most 20 500 characters, and every `simple`-tier case at least 4 000 to spare. `promptLimits` stays 24 500.
+
+#### Scenario: Room for the schema
+
+- **WHEN** the `shop` chat cases `chat-join-replace-selected`, `chat-join-add-widget` and `chat-join-add-by-market` are built offline at the budget of 24 500
+- **THEN** their first prompts are 20 381, 20 251 and 20 251 characters (at most 20 500), unchanged, since no chat message changes
+- **AND** every case of the `simple` tier fits its budget with at least 4 000 to spare; the least is still 4 119, `chat-join-replace-selected`

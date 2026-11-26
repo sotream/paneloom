@@ -31,15 +31,15 @@ Rules for every part:
   - the tests that name a moved id (`grep -rn 'generate@11[5-8]\|repair@11[5-8]\|edit@11[5-8]' packages/*/test`) across model, evals and backend;
   - the tests that pin the old line or `is built with no question`.
 - [x] 1.4 `docs/model.md`: the version table, the list of earlier ids, the filter-only line and the margins. A `CHANGELOG.md` entry under `[Unreleased]`.
-- [ ] 1.5 `pnpm check` and `pnpm build`; evals `test:integration` through `heavy.sh` on a throwaway PostgreSQL bound to 127.0.0.1. Stop every service you started. Check `ps` for an orphan `cli.js serve` under your worktree before you report.
+- [x] 1.5 `pnpm check` and `pnpm build`; evals `test:integration` through `heavy.sh` on a throwaway PostgreSQL bound to 127.0.0.1. Stop every service you started. Check `ps` for an orphan `cli.js serve` under your worktree before you report. (Ticked at archive: run on main at 0ef1a641 with all six changes: `pnpm check`, `pnpm build`, evals `test:integration` 93/93 on a throwaway PostgreSQL bound to 127.0.0.1 (removed); no orphan `cli.js serve`.)
 
 ## 2. Tester (black-box, from the specs only)
 
-- [ ] 2.1 From `specs/` of this change only, without reading the implementation diff, a test for each MODIFIED and ADDED scenario:
+- [x] 2.1 From `specs/` of this change only, without reading the implementation diff, a test for each MODIFIED and ADDED scenario: (Ticked at archive: tester #711.)
   - the generate filter-only line, its phrases, its place, the chat line unchanged, and the seed words;
   - the eight tables, the 16 new ids and the old ids in `PromptId`;
   - the growth per kind, the lengths, the 82 % bound of every kind and the room.
-- [ ] 2.2 Bring the tester files that pin a moved id, a length, the old line or a margin to the new values: `tester-filter-line-build-first.test.ts`, `tester-prompt-diet-lines.ts`, `tester-prompt-diet.test.ts`, `tester-full-run2-prompt-fixes.test.ts`, `tester-group-by-identifier-prompt.test.ts`, `tester-readable-names-model.test.ts`, and the others found by grep.
+- [x] 2.2 Bring the tester files that pin a moved id, a length, the old line or a margin to the new values: `tester-filter-line-build-first.test.ts`, `tester-prompt-diet-lines.ts`, `tester-prompt-diet.test.ts`, `tester-full-run2-prompt-fixes.test.ts`, `tester-group-by-identifier-prompt.test.ts`, `tester-readable-names-model.test.ts`, and the others found by grep. (Ticked at archive: tester #711.)
 
 ## 3. Measurement (orchestrator)
 
@@ -54,5 +54,5 @@ Rules for every part:
 
 ## 4. Closing
 
-- [ ] 4.1 Archive the change (`openspec archive filter-line-scope`) after `filter-line-build-first`, whose text of "The prompt says when not to build a Filter" this change modifies. Before that, check that no other change has modified that requirement; if one has, rebuild the MODIFIED text on it.
-- [ ] 4.2 Remove the worktree and the branch of each merged pull request.
+- [x] 4.1 Archive the change (`openspec archive filter-line-scope`) after `filter-line-build-first`, whose text of "The prompt says when not to build a Filter" this change modifies. Before that, check that no other change has modified that requirement; if one has, rebuild the MODIFIED text on it. (Ticked at archive: archived in the chore(openspec) archive pull request of the 25–26 November prompt changes.)
+- [x] 4.2 Remove the worktree and the branch of each merged pull request. (Ticked at archive: done at archive.)
