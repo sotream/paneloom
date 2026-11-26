@@ -43,9 +43,9 @@ Rules for every part:
 
 ## 3. Measurement (orchestrator)
 
-- [ ] 3.1 Anthropic, billed (for the owner to approve), after the implementer's pull request is on `main`: design "Measurement" step 1 to `docs/eval-runs/filter-line-scope/full-{h,s}-{s,n,aw}`. Budget: 100.009 USD spent, cap 115, stop at 112. Check the total before each model; stop when the next model would pass 112.
-- [ ] 3.2 Acceptance (design "Measurement"): every failed run gets a root cause. A miss caused by the new text gets a wording fix (new ids) and a targeted rerun within the budget.
-- [ ] 3.3 Write `docs/eval-runs/filter-line-scope/README.md`. Keys and `debug-raw.jsonl` never go in a file. It covers:
+- [x] 3.1 Anthropic, billed (for the owner to approve), after the implementer's pull request is on `main`: design "Measurement" step 1 to `docs/eval-runs/filter-line-scope/full-{h,s}-{s,n,aw}`. Budget: 100.009 USD spent, cap 115, stop at 112. Check the total before each model; stop when the next model would pass 112. Done: Haiku 580 / 580, Sonnet 579 / 580. Record: `docs/eval-runs/filter-line-scope/README.md`.
+- [x] 3.2 Acceptance (design "Measurement"): every failed run gets a root cause. A miss caused by the new text gets a wording fix (new ids) and a targeted rerun within the budget. Done, except one Sonnet `aw-orders-by-status-ambiguous` run (4/5) with no root cause found, open in the record. Record: `docs/eval-runs/filter-line-scope/README.md`.
+- [x] 3.3 Write `docs/eval-runs/filter-line-scope/README.md`. Keys and `debug-raw.jsonl` never go in a file. It covers: Done. Record: `docs/eval-runs/filter-line-scope/README.md`.
   - the A/B results of `design.md`;
   - results per case and model;
   - `multiple_json` counts;

@@ -1,0 +1,174 @@
+{
+  "reportVersion": 1,
+  "provider": "anthropic",
+  "model": "claude-sonnet-5-5",
+  "mode": "static",
+  "deterministic": false,
+  "summary": {
+    "total": 3,
+    "passed": 3,
+    "failed": 0,
+    "errored": 0,
+    "skippedChecks": 0,
+    "runs": 30,
+    "passedRuns": 30,
+    "passRate": 1,
+    "byDataset": {
+      "crm": {
+        "total": 2,
+        "passed": 2
+      },
+      "infra": {
+        "total": 0,
+        "passed": 0
+      },
+      "helpdesk": {
+        "total": 1,
+        "passed": 1
+      },
+      "shop": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "byTier": {
+      "simple": {
+        "total": 3,
+        "passed": 3
+      },
+      "medium": {
+        "total": 0,
+        "passed": 0
+      },
+      "heavy": {
+        "total": 0,
+        "passed": 0
+      },
+      "real": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "byCategory": {
+      "filters": {
+        "total": 3,
+        "passed": 3,
+        "runs": 30,
+        "passedRuns": 30
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "crm-filter-by-lead-name",
+      "dataset": "crm",
+      "category": "filters",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "no_filter_widget_on",
+          "status": "passed"
+        },
+        {
+          "type": "assumptions_include",
+          "status": "passed"
+        }
+      ],
+      "runs": 10,
+      "passedRuns": 10,
+      "issueCodes": {},
+      "tokens": {
+        "input": 3480,
+        "output": 2476,
+        "cacheRead": 32400
+      },
+      "durationMs": 18106.4435
+    },
+    {
+      "id": "crm-lead-name-filter-only",
+      "dataset": "crm",
+      "category": "filters",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "clarification",
+          "status": "passed"
+        }
+      ],
+      "runs": 10,
+      "passedRuns": 10,
+      "issueCodes": {},
+      "tokens": {
+        "input": 3420,
+        "output": 958,
+        "cacheRead": 36000
+      },
+      "durationMs": 11628.842958000001
+    },
+    {
+      "id": "hd-filter-by-ticket-number",
+      "dataset": "helpdesk",
+      "category": "filters",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "no_filter_widget_on",
+          "status": "passed"
+        },
+        {
+          "type": "assumptions_include",
+          "status": "passed"
+        }
+      ],
+      "runs": 10,
+      "passedRuns": 10,
+      "issueCodes": {},
+      "tokens": {
+        "input": 5280,
+        "output": 2856,
+        "cacheRead": 36000
+      },
+      "durationMs": 25882.395583
+    }
+  ],
+  "repeat": 10,
+  "promptVersions": [
+    "generate@109"
+  ],
+  "categoryValues": true,
+  "qualitySignals": true
+}
