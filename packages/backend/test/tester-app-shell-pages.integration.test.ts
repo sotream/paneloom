@@ -370,7 +370,7 @@ describe("the app-shell pages in the browser", () => {
       await page.getByRole("menuitem", { name: "Currency…" }).click();
       const d = page.getByRole("dialog", { name: `Currency of “${name}”` });
       await d.waitFor();
-      expect(await text(d)).toContain("Formatting only, nothing is converted. Example: 1,240.5");
+      expect(await text(d)).toContain("Money values show as plain numbers: 1,240.5");
       await d.getByRole("button", { name: "Cancel" }).click();
       await d.waitFor({ state: "detached" });
       expect(requests.filter((r) => r.method === "PATCH")).toEqual([]);
