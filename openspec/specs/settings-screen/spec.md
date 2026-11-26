@@ -162,8 +162,10 @@ For an `admin` only:
     | `host_is_ip` | Use a host name, not an IP address. |
     | `host_not_allowed` | Only these hosts are allowed on this server: <hosts>. |
     | `port_not_allowed` | This port isn't allowed on this server. Allowed: <hosts>. |
+    | `address_blocked` | This address points to a private or blocked network. |
+    | `body_too_large` | The message is too large to send to this webhook. |
 
-    `<hosts>` is `jobs.webhooks.allowedHosts` joined by ", ".
+    `<hosts>` is `jobs.webhooks.allowedHosts` joined by ", ". The URL check of Add webhook and Change URL never answers `address_blocked` or `body_too_large`; a send does (the host resolved to a blocked address, or the request body is over the limit), so those two texts show in the lines of a Send test result (`alerts-screens` "The words of the job screens"). A reason not in the table SHALL use the text of `host_not_allowed`.
   - `422` `channel_unavailable` (webhooks off) is shown under URL as the admin's webhooks-off text below.
   - `409` `webhook_name_taken` goes under Name, in Add webhook and in Rename: "A webhook with this name already exists."
   - `409` `webhooks_limit` is a `Notice` error: "This server already has 20 webhooks, the most it allows. Delete one to add another."
@@ -212,3 +214,14 @@ An `editor` SHALL see the list without "Add webhook" and without ⋯. A `viewer`
 - **GIVEN** `WEBHOOK_ALLOWED_HOSTS` is empty
 - **WHEN** an admin and then an editor open `#/settings/webhooks`
 - **THEN** the admin sees the Notice info "Webhooks are off on this server. To turn them on, set WEBHOOK_ALLOWED_HOSTS." and the editor "Webhooks are off on this server. Ask an admin to turn them on.", and neither line names allowed hosts
+
+#### Scenario: A test to a blocked address
+
+- **GIVEN** the host of "Ops channel" resolves to a private address
+- **WHEN** an admin chooses Send test on its row
+- **THEN** the Notice error reads "Ops channel: test not sent." over "Ops channel — Blocked: This address points to a private or blocked network."
+
+#### Scenario: A message that is too large
+
+- **WHEN** a Send test result has `blocked` · `body_too_large` for "Ops channel"
+- **THEN** its line reads "Ops channel — Blocked: The message is too large to send to this webhook."

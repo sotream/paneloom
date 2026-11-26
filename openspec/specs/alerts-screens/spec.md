@@ -124,10 +124,10 @@ The Alerts tab holds the AlertsPanel. It SHALL work as follows.
 - **Alert**: the name, and "<dashboardTitle> · <widget title>".
 - **Condition**: the measure, the operator as a sign (`>`, `≥`, `<`, `≤`, `=`, `≠`) and the threshold formatted like the widget, with "(previous point)" after the measure when the point is previous ("Revenue (previous point) < 5,000").
 - **Last value**:
-  - ok or triggered: the last value formatted like the widget, with "checked <relative time>" below; a triggered alert has "since <time of stateSince>" below instead.
+  - ok or triggered: the last value formatted like the widget, with "checked <relative time>" below; a triggered alert has "since <time of stateSince>" below instead. A triggered alert whose `heldByQuietTime` is true (`jobs-api` "The alert view says when the quiet time held a trigger back") has "Not sent: quiet time" below instead, in `text-muted` (the cell's second line marked `muted`, `alert-components` "The list rows").
   - error: "Couldn't check" and the short text of its `lastErrorClass` ("The words of the job screens"), followed by " (<failedChecks>×)" when `failedChecks` is above 1.
   - paused: "—", and below it, in `text-muted`, the row text of its `disabledReason`; a `manual` pause has nothing below the "—". With the State column's "Paused", that is the whole paused row: no pauser and no date.
-- **Checks**: "Every 15 min", "Every 1 h", "Every 1 day", or "Every <n> min".
+- **Checks**, from `schedule.everyMinutes` (`checksText` in `job-texts.ts`): "Every hour" for 60; "Every <n> hours" for another whole number of hours below a day ("Every 6 hours"); "Every day" for 1440; "Every <n> min" for anything else ("Every 5 min", "Every 15 min", "Every 90 min"). The form's presets and the `AlertItem` rule line ("every 15 min") are not changed.
 - **Sends to**, and **⋯** with Run now, Send test, Pause or Resume, and Delete alert. Resume follows "Who may resume a paused job"; Delete alert asks first ("Deleting an alert or a report"); the results of Run now and Send test follow "The result of a row's action".
 
 The whole row SHALL be a link to `#/dashboards/<dashboardId>/alerts/<widgetId>/<alertId>`. There SHALL be no "New alert" on this page. The Alerts tab SHALL show, when it has no row:
@@ -158,6 +158,23 @@ The whole row SHALL be a link to `#/dashboards/<dashboardId>/alerts/<widgetId>/<
 - **WHEN** `#/alerts` opens
 - **THEN** the tab shows the heading "No alerts yet" and "Open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab.", and no button
 
+#### Scenario: A trigger held back by the quiet time
+
+- **GIVEN** a triggered alert "Refund rate high" whose `lastValue` is 0.042 on a percent widget and whose `heldByQuietTime` is true
+- **WHEN** the Alerts tab is shown
+- **THEN** its Last value reads "4.2%" over "Not sent: quiet time" in `text-muted`, and there is no "since" line
+
+#### Scenario: A trigger that was sent
+
+- **GIVEN** a triggered alert whose `heldByQuietTime` is false and whose `stateSince` is today at 09:12
+- **WHEN** the Alerts tab is shown
+- **THEN** its Last value has "since 09:12" below the value, in `text-subtle`
+
+#### Scenario: Checks in words
+
+- **WHEN** alerts with `everyMinutes` 5, 15, 60, 360 and 1440 are listed
+- **THEN** their Checks read "Every 5 min", "Every 15 min", "Every hour", "Every 6 hours" and "Every day"
+
 ### Requirement: The Reports page
 
 `#/alerts/reports` SHALL show the same title and tabs, a page action "New report" (secondary, plus icon), and a table of `ReportRow`s (all pages of `GET /reports`), sorted error, ok, paused, then by name. A row SHALL show the following columns.
@@ -170,7 +187,7 @@ The whole row SHALL be a link to `#/dashboards/<dashboardId>/alerts/<widgetId>/<
   - `skipped` with `skipReason` `missed`: "Skipped: the service was down".
   - `error`: "Failed <date and time>" and "No card could be read".
   - no run yet: "—".
-- **Next**: `nextRunAt` in the report's time zone; "—" when paused.
+- **Next**: `nextRunAt` in the report's time zone. When paused: "—", and below it, in `text-muted`, the row text of its `disabledReason` ("The words of the job screens"), as the Last value of an alert row; a `manual` pause has nothing below the "—".
 - **Sends to**, and **⋯** with "Preview email", "Send test", "Pause" or "Resume", and "Delete report". "Preview email" opens the report dialog of that report and reads its preview, as pressing Preview email there does. Resume follows "Who may resume a paused job"; Delete report asks first ("Deleting an alert or a report"); the result of Send test follows "The result of a row's action".
 
 A row SHALL open the report dialog for editing. With no report, the tab SHALL show an `EmptyState` with the heading "No reports yet", the body "A report emails a dashboard's KPI cards on a schedule. Start one here or from a dashboard: ⋯ → Email report." and the button "New report", which opens the report dialog as the page action does.
@@ -198,6 +215,12 @@ A row SHALL open the report dialog for editing. With no report, the tab SHALL sh
 - **GIVEN** the caller sees no report
 - **WHEN** the Reports tab is shown
 - **THEN** it shows "No reports yet", "A report emails a dashboard's KPI cards on a schedule. Start one here or from a dashboard: ⋯ → Email report." and the button "New report"
+
+#### Scenario: A paused report names its reason
+
+- **GIVEN** a paused report with `disabledReason` `creator_token_revoked`, and one with `manual`
+- **WHEN** the Reports tab is shown
+- **THEN** the first's Next reads "—" over "Creator's token revoked" in `text-muted`, and the second's Next reads "—" with nothing below it
 
 ### Requirement: The report dialog
 
