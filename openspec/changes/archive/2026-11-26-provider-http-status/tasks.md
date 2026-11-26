@@ -12,17 +12,17 @@ Implementation starts only after the owner approves this change. Rules for every
 
 ## 2. Black-box tests (tester, from the specs only)
 
-- [ ] 2.1 `model-provider`: against a local fake server, 401, 403, 429, 500 and 503 give `provider_http_error` with `details` `{ status }`; a body with a marker text and a test key never appear in `JSON.stringify(error)`. Anthropic path with a faked SDK error (429, 529).
-- [ ] 2.2 `dashboard-generation`: scripted `provider_http_error` with status 429 gives `error.status` 429 in generate, chat, edit and the selection call; `provider_unreachable` and a parse failure give no `status` key; the failed error keys are exactly `code`, `message`, `status`.
-- [ ] 2.2b `generation-api`: the three scenarios of "The API answer carries the HTTP status" on generate and chat.
-- [ ] 2.3 `eval-harness`: the scenarios of "The report names the HTTP status of an errored run" (mixed 429 and 401 keys, the `## Failures` line, `report.json`, an older record, a missing status); a report with no errored `provider_http_error` equals the one before this change.
-- [ ] 2.4 Process hygiene: after the runs, `ps` for orphan `cli.js serve` under the worktree; kill by PID.
+- [x] 2.1 `model-provider`: against a local fake server, 401, 403, 429, 500 and 503 give `provider_http_error` with `details` `{ status }`; a body with a marker text and a test key never appear in `JSON.stringify(error)`. Anthropic path with a faked SDK error (429, 529). (Ticked at archive: tester #665.)
+- [x] 2.2 `dashboard-generation`: scripted `provider_http_error` with status 429 gives `error.status` 429 in generate, chat, edit and the selection call; `provider_unreachable` and a parse failure give no `status` key; the failed error keys are exactly `code`, `message`, `status`. (Ticked at archive: tester #665.)
+- [x] 2.2b `generation-api`: the three scenarios of "The API answer carries the HTTP status" on generate and chat. (Ticked at archive: tester #665.)
+- [x] 2.3 `eval-harness`: the scenarios of "The report names the HTTP status of an errored run" (mixed 429 and 401 keys, the `## Failures` line, `report.json`, an older record, a missing status); a report with no errored `provider_http_error` equals the one before this change. (Ticked at archive: tester #665.)
+- [x] 2.4 Process hygiene: after the runs, `ps` for orphan `cli.js serve` under the worktree; kill by PID. (Ticked at archive: tester #665.)
 
 ## 3. Verification (orchestrator, free)
 
 - [x] 3.1 `npx @fission-ai/openspec validate provider-http-status --strict`; the scoped test tiers of the changed packages (`model`, `evals`); lint and typecheck.
-- [ ] 3.2 Optional free check: a scripted run with a fake server answering 429 shows `provider_http_error 429` in the printed table. No billed run.
+- [x] 3.2 Optional free check: a scripted run with a fake server answering 429 shows `provider_http_error 429` in the printed table. No billed run. (Ticked at archive: optional, not run.)
 
 ## 4. Closing
 
-- [ ] 4.1 Archive the change after merge; remove the worktree and branch.
+- [x] 4.1 Archive the change after merge; remove the worktree and branch. (Ticked at archive: archived in the chore(openspec) archive pull request.)

@@ -18,10 +18,10 @@ Rules for every part: no AI attribution in a commit or pull request; no real cre
 
 ## 3. Tester (black-box, from the specs only)
 
-- [ ] 3.1 From `specs/` of this change only, without reading the implementation diff: the scenarios of "The report dialog" (From the dashboard menu, the hint while focused and typing, a name of spaces only, creating from the dashboard menu, New report from the Reports page, Edit report shows its dashboard read-only) through the UI against a test server, with no request to `/reports` before "Create report".
-- [ ] 3.2 The scenarios of "The read-only select": the rendered element, keyboard (Tab, Space, Enter, Alt+Down, a letter), pointer, and the accessible name and read-only state; the browser suites run with `A11Y_BROWSER` set (they skip silently without it).
+- [x] 3.1 From `specs/` of this change only, without reading the implementation diff: the scenarios of "The report dialog" (From the dashboard menu, the hint while focused and typing, a name of spaces only, creating from the dashboard menu, New report from the Reports page, Edit report shows its dashboard read-only) through the UI against a test server, with no request to `/reports` before "Create report". (Ticked at archive: tester #677.)
+- [x] 3.2 The scenarios of "The read-only select": the rendered element, keyboard (Tab, Space, Enter, Alt+Down, a letter), pointer, and the accessible name and read-only state; the browser suites run with `A11Y_BROWSER` set (they skip silently without it). (Ticked at archive: tester #677.)
 
 ## 4. Closing
 
-- [ ] 4.1 The orchestrator batches the designer's open question of `design.md` (the dialog title) on #524; a changed answer is a later delta.
-- [ ] 4.2 After merge: tick `alerts-ui` 6.9 and `alerts-ui-corrections` 4.2; archive after `alerts-ui`, `alerts-ui-corrections` and `alerts-review-448`; remove the worktrees and branches.
+- [x] 4.1 The orchestrator batches the designer's open question of `design.md` (the dialog title) on #524; a changed answer is a later delta. (Ticked at archive: asked on #524 on 25 November; a changed title is a later delta.)
+- [x] 4.2 After merge: tick `alerts-ui` 6.9 and `alerts-ui-corrections` 4.2; archive after `alerts-ui`, `alerts-ui-corrections` and `alerts-review-448`; remove the worktrees and branches. (Ticked at archive: `alerts-ui` 6.9 and `alerts-ui-corrections` 4.2 ticked; archived in the chore(openspec) archive pull request.)

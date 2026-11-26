@@ -111,3 +111,48 @@ The `audit.kind` check SHALL allow the four kinds through the migration of this 
 
 - **WHEN** `paneloom migrate` runs on the fixture of the store before the migration
 - **THEN** the old migrations keep their checksums, the new one is applied, and an entry of each new kind can be written
+
+### Requirement: Changes of access are recorded
+
+This requirement extends "What is recorded" of the living `audit-log`. A grant, a change of a grant's level, a revoke, a change of `access` and a cross-source move of a dashboard SHALL write one entry of the new kind `access` in the same transaction as the change, with the actor, `dashboardId` or `sourceId`, status `ok` and a `text` of one of these shapes: `Granted <level> on dashboard <title> to <kind> <name>`, `Changed <title> for <kind> <name> to <level>`, `Revoked <level> on source <name> from <kind> <name>`, `Set dashboard <title> to restricted`, `Set source <name> to open`, and, for a dashboard moved to another source, `Cleared the chat of dashboard <title> (source changed)` (written by the move, with the new source's id as `sourceId`; the title is a label and the text holds no chat text, no message count and no id). A user SHALL be named by the display label without an email address, a group by its name, a token by its name; the text SHALL NOT hold an id of a person, a token value or a credential. A refused request (a `404` or `403` by grant) SHALL write no entry; it SHALL count in `paneloom_access_denied_total{resource,verb}` and write one `info` log line with the actor id, the route template and the status, never the id asked for. The kind check of the store SHALL accept `access`. `GET /runs` stays `admin` only and filters by the new kind like the others.
+
+#### Scenario: A grant is recorded
+
+- **WHEN** an admin grants `view` on a dashboard to the group `finance`
+- **THEN** one `access` entry with the admin as actor and "Granted view on dashboard ... to group finance" exists, in the same transaction as the grant
+
+#### Scenario: A refusal is not a row
+
+- **WHEN** a caller with no grant sends 50 requests for one restricted dashboard
+- **THEN** the audit has no new row, the counter has risen by 50 and the log lines name no dashboard id
+
+#### Scenario: A failed grant leaves no entry
+
+- **WHEN** a grant fails (`400`, or the transaction rolls back)
+- **THEN** no `access` entry is stored
+
+#### Scenario: A move is recorded
+
+- **WHEN** an editor moves a dashboard to another source
+- **THEN** one `access` entry "Cleared the chat of dashboard <title> (source changed)" exists, in the move's transaction
+
+### Requirement: A paused job is recorded
+
+This requirement extends "Changes of access are recorded" of `per-resource-access` and the living `audit-log`. When the scheduler pauses a job because its creator no longer has the access that `resource-access` requires, it SHALL write one entry of the existing kind `job` whose `text` is exactly `Paused job <kind>: access_lost`, `<kind>` being `alert` or `report`. The text SHALL NOT hold a group, an email address, a principal id, a grant, a level or a name of the creator. The entry SHALL carry what the existing `job` entries of the scheduler carry and nothing about the creator beyond that. One pause SHALL write one entry (a job that is already disabled is not claimed, so it writes none). A `409 access_lost` answer of `POST .../test` SHALL write no entry.
+
+#### Scenario: The sentence
+
+- **GIVEN** a report on a restricted dashboard whose creator's grant was deleted
+- **WHEN** its next fire is claimed
+- **THEN** one `job` entry with the text `Paused job report: access_lost` exists, and no other entry for the pause
+
+#### Scenario: Nothing personal
+
+- **GIVEN** an alert created by a person with groups `finance` and `ops`, paused for `access_lost`
+- **WHEN** the audit is read as an admin
+- **THEN** the entry's text contains no group name, no email address and no id of a person or a token
+
+#### Scenario: A refused test writes nothing
+
+- **WHEN** `POST /alerts/{id}/test` answers `409 access_lost`
+- **THEN** the audit has no new row
