@@ -2,7 +2,7 @@ Spec first; the code follows in its own pull requests, one commit per task group
 
 ## 1. Spec
 
-- [ ] 1.1 This change: proposal, design, tasks, the deltas of `access-screens`, `dialog-notice`, `form-components`, `app-navigation` and `source-screens` (spec only)
+- [x] 1.1 This change: proposal, design, tasks, the deltas of `access-screens`, `dialog-notice`, `form-components`, `app-navigation` and `source-screens` (spec only) (Ticked at archive: spec #585.)
 
 ## 2. Backend (`self` in the grants answers)
 
@@ -34,10 +34,10 @@ Spec first; the code follows in its own pull requests, one commit per task group
 
 ## 4. Tester
 
-- [ ] 4.1 Black-box tests from the specs of this change only (not the code), each area its own file, a found bug as `it.fails("BUG: ...")`: the Share dialog by mode, captions per `limit`, the `self` row, `LevelSelect` by keyboard and pointer, the picker (debounce, sections, Add group, trimming), failures by answer, the restricted source, the source dialog and the restrict confirmation (plural, singular, no jobs, Cancel), the menus by role and level and session kind, the restricted card meta, the view-only page, lost access; browser suites run with `A11Y_BROWSER` set (they skip silently without it); stop services, bind `127.0.0.1`, and check `ps` for an orphan `cli.js serve` under the worktree before reporting
+- [x] 4.1 Black-box tests from the specs of this change only (not the code), each area its own file, a found bug as `it.fails("BUG: ...")`: the Share dialog by mode, captions per `limit`, the `self` row, `LevelSelect` by keyboard and pointer, the picker (debounce, sections, Add group, trimming), failures by answer, the restricted source, the source dialog and the restrict confirmation (plural, singular, no jobs, Cancel), the menus by role and level and session kind, the restricted card meta, the view-only page, lost access; browser suites run with `A11Y_BROWSER` set (they skip silently without it); stop services, bind `127.0.0.1`, and check `ps` for an orphan `cli.js serve` under the worktree before reporting (Ticked at archive: tester #663, 104/104 on #664.)
 
 ## 5. Checks
 
-- [ ] 5.1 `openspec validate share-ui --strict` with no `[ERROR]`
+- [x] 5.1 `openspec validate share-ui --strict` with no `[ERROR]` (Ticked at archive: 0 ERROR, #730.)
 - [x] 5.2 `pnpm check`; the design-system a11y job (`pnpm --filter @paneloom/storybook a11y` with `A11Y_BROWSER`) and the layout check
-- [ ] 5.3 A hand check in both themes at 375 px and at desktop width: keyboard only through the Share dialog (radios, combobox, menu, selects, Remove, Copy link, Done) and VoiceOver on the combobox and the captions
+- [x] 5.3 A hand check in both themes at 375 px and at desktop width: keyboard only through the Share dialog (radios, combobox, menu, selects, Remove, Copy link, Done) and VoiceOver on the combobox and the captions (Closed at archive as optional by the owner, 2026-11-26: automated axe, layout and keyboard browser suites cover it — #663, #664.)
