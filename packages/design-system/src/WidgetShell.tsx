@@ -1,4 +1,5 @@
-import { CircleDashed, RotateCw, Table2 } from "lucide-react";
+import { CircleDashed, RotateCw } from "lucide-react";
+import { TableChartIcon } from "./TableChartIcon.js";
 import { PencilIcon } from "./icons.js";
 import { useId, type CSSProperties, type ReactNode } from "react";
 import { CircleAlertIcon } from "./icons.js";
@@ -39,10 +40,16 @@ export type WidgetShellProps = {
   /** Accessible name of Edit. Default "Edit". */
   editLabel?: string;
   canEdit?: boolean;
-  /** aria-pressed on Edit. Default: the same as `selected`. */
-  editPressed?: boolean;
-  /** A chart's "Show as table": an icon button first in the header (it changes the view in place; a divider follows it), `pressed` while the table is shown. The glyph is provisional. */
-  tableToggle?: { pressed: boolean; onClick: () => void; label: string };
+  /** aria-expanded on Edit (it opens the inspector's Edit tab: a disclosure, never aria-pressed). Default: the same as `selected`. */
+  editExpanded?: boolean;
+  /** The id of the inspector panel: `aria-controls` on Show query, Edit and the bell (`INSPECTOR_PANEL_ID`). */
+  inspectorId?: string;
+  /**
+   * A chart's table toggle: an icon button first in the header (it changes the view in place; a divider follows it). It shows the action, not the state: while the chart is
+   * shown (`table` false) the table icon and "Show as table", while the table is shown the chart icon of the widget (`chart`) and "Show as chart". The two icons morph on press.
+   * A plain button: no aria-pressed, no wash.
+   */
+  tableToggle?: { table: boolean; chart: "BarChart" | "LineChart"; onClick: () => void };
   /** The widget has at least one alert (editor and admin only): the AlertBell in the right group, before Show query. */
   showAlert?: boolean;
   /** With `showAlert`: the bell's state, label ("Alerts: 1 triggered"), `pressed` and click. */
@@ -158,11 +165,11 @@ export function WidgetShell(p: WidgetShellProps) {
         {!assembling && (
           <div className="pl-shell__actions">
             {/* The icons that change the view in place come first (Show as table), then a divider, then the icons that open the inspector. */}
-            {p.tableToggle && <IconButton icon={<Table2 className="pl-icon" size={16} aria-hidden="true" />} aria-label={p.tableToggle.label} pressed={p.tableToggle.pressed} onClick={p.tableToggle.onClick} />}
+            {p.tableToggle && <IconButton icon={<TableChartIcon glyph={p.tableToggle.table ? "chart" : "table"} chart={p.tableToggle.chart} />} aria-label={p.tableToggle.table ? "Show as chart" : "Show as table"} quietAfterPress onClick={p.tableToggle.onClick} />}
             {p.tableToggle && (bell || hasQuery || p.canEdit) && <span role="separator" aria-orientation="vertical" className="pl-shell__divider" />}
-            {bell && <AlertBell {...bell} />}
-            {hasQuery && <ShowQuery label={false} size="s" onClick={p.onShowQuery} ariaLabel={p.showQueryLabel} expanded={p.queryOpen} disabled={p.queryDisabled} />}
-            {p.canEdit && <IconButton icon={<PencilIcon />} aria-label={p.editLabel ?? "Edit"} pressed={p.editPressed ?? selected} onClick={p.onEdit} />}
+            {bell && <AlertBell {...bell} controls={p.inspectorId} />}
+            {hasQuery && <ShowQuery label={false} size="s" onClick={p.onShowQuery} ariaLabel={p.showQueryLabel} expanded={p.queryOpen} controls={p.inspectorId} disabled={p.queryDisabled} />}
+            {p.canEdit && <IconButton icon={<PencilIcon />} aria-label={p.editLabel ?? "Edit"} aria-expanded={p.editExpanded ?? selected} aria-controls={p.inspectorId} onClick={p.onEdit} />}
           </div>
         )}
       </div>

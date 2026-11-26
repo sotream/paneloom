@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Hint, KpiCard, ProgressBar, Skeleton, WidgetShell, type ShellState } from "@paneloom/design-system";
+import { BarChart, TableChartIcon, Hint, INSPECTOR_PANEL_ID, InspectorPanel, KpiCard, SegmentedControl, LineChart, ProgressBar, Skeleton, WidgetShell, barRatios, type ShellState } from "@paneloom/design-system";
 import { Frame, Row, Stack } from "./frame.js";
 
 const meta = { title: "WidgetShell", component: WidgetShell, parameters: { design: { figma: "WidgetShell" } } } satisfies Meta<typeof WidgetShell>;
@@ -205,7 +205,7 @@ export const HeaderIconOrder: Story = {
   render: () => (
     <Row>
       <Frame cols={4} rows={4}>
-        <WidgetShell {...base} title="Leads by stage" body={body} tableToggle={{ pressed: false, onClick: () => undefined, label: "Show as table" }} />
+        <WidgetShell {...base} title="Leads by stage" body={body} tableToggle={{ table: false, chart: "BarChart", onClick: () => undefined }} />
       </Frame>
       <Frame cols={4} rows={4}>
         <WidgetShell {...base} title="Leads" body={body} />
@@ -213,3 +213,66 @@ export const HeaderIconOrder: Story = {
     </Row>
   ),
 };
+
+const weeks = ["5 Jan", "12 Jan", "19 Jan", "26 Jan", "2 Feb", "9 Feb", "16 Feb"];
+const leads = [120, 132, 128, 151, 160, 149, 171];
+const stages: [string, string, number][] = [["Won", "1,420", 1420], ["Qualified", "980", 980], ["Contacted", "640", 640], ["New", "310", 310]];
+const stageRatios = barRatios(stages.map((s) => s[2]));
+
+/**
+ * The table toggle of a chart widget shows the action, not the state: "Show as table" with the `table-2` icon while the chart is shown, "Show as chart" with the icon of
+ * the widget's chart (`chart-line` for a LineChart, `chart-column` for a BarChart) while the table is shown. Press it: the icons morph into each other (the cap and the grid
+ * retract, the bars grow one after another or the line draws; back, the other way round). It is a plain button: no `aria-pressed`, no wash. Hover it: the grid of the table icon
+ * redraws, the bars grow, the line draws; after a press the new icon is quiet until the pointer leaves and returns. Reduced motion: the icon swaps.
+ */
+function ToggleDemo({ chart, open }: { chart: "LineChart" | "BarChart"; open?: "query" | "edit" | "alerts" }) {
+  const [table, setTable] = useState(false);
+  const w = { title: chart === "LineChart" ? "Leads per week" : "Leads by stage", period: "Last 8 weeks", canEdit: true, showAlert: true, alertBell: { state: "ok", label: "Alerts: all OK", expanded: open === "alerts" }, inspectorId: INSPECTOR_PANEL_ID, queryOpen: open === "query", editExpanded: open === "edit" } as const;
+  return (
+    <Frame cols={6} rows={4}>
+      <WidgetShell
+        {...w}
+        tableToggle={{ table, chart, onClick: () => setTable(!table) }}
+        body={
+          table ? (
+            <p style={{ margin: 0 }} className="pl-t-body">The table of every fetched row.</p>
+          ) : chart === "LineChart" ? (
+            <LineChart width={520} height={200} series={[{ name: "New leads", values: leads, texts: leads.map(String) }]} xLabels={weeks} titles={weeks.map((x) => `Week of ${x}`)} formatY={String} ariaLabel="New leads per week" />
+          ) : (
+            <BarChart rows={stages.map((s, i) => ({ category: s[0], value: s[1], amount: stageRatios[i] ?? 0 }))} />
+          )
+        }
+      />
+    </Frame>
+  );
+}
+
+/** A LineChart widget: the toggle is "Show as table" (table-2); press it and it becomes "Show as chart" with the line icon. */
+export const TableToggleLineChart: Story = { render: () => <ToggleDemo chart="LineChart" /> };
+
+/** A BarChart widget: the toggle is "Show as table"; press it and it becomes "Show as chart" with the bars icon. */
+export const TableToggleBarChart: Story = { render: () => <ToggleDemo chart="BarChart" /> };
+
+/**
+ * The inspector's tab is open: the button that opened it has `accent-wash` and `aria-expanded="true"` with `aria-controls` naming the panel; the others have
+ * `aria-expanded="false"`. Pick the tab: Show query on the Query tab, Edit on the Edit tab, the bell on the Alerts tab. Nothing else in the header is washed (the table toggle never is).
+ * The panel is a real `InspectorPanel`, so the id that `aria-controls` names is in the page.
+ */
+function InspectorDemo() {
+  const [tab, setTab] = useState("query");
+  return (
+    <Row>
+      <Stack>
+        <SegmentedControl label="Open tab" value={tab} onChange={setTab} options={[{ value: "query", label: "Query" }, { value: "edit", label: "Edit" }, { value: "alerts", label: "Alerts" }]} />
+        <ToggleDemo chart="LineChart" open={tab as "query" | "edit" | "alerts"} />
+      </Stack>
+      <div style={{ height: 320, display: "flex" }}>
+        <InspectorPanel title="Leads per week" meta="Line chart · Last 8 weeks" mode="push" onClose={() => undefined}>
+          <p className="pl-t-body" style={{ margin: 0 }}>The {tab} tab.</p>
+        </InspectorPanel>
+      </div>
+    </Row>
+  );
+}
+
+export const InspectorTabOpen: Story = { render: () => <InspectorDemo /> };

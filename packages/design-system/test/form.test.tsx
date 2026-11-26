@@ -204,7 +204,9 @@ describe("PasswordField", () => {
     expect(input().getAttribute("autocorrect")).toBe("off");
     const button = screen.getByRole("button", { name: "Show password" });
     expect(button.getAttribute("aria-pressed")).toBe("false");
-    expect(button.querySelector("svg.lucide-eye")).not.toBeNull();
+    // one eye with a slash that is drawn when the value is shown (the eye-off icon is not used: its outline is broken)
+    expect(button.querySelector("svg.pl-eye")?.getAttribute("data-shown")).toBe("false");
+    expect(button.querySelector("svg.pl-eye .pl-eye__slash")).not.toBeNull();
   });
 
   it("autocomplete is required by the types", () => {
@@ -219,7 +221,7 @@ describe("PasswordField", () => {
     expect(input().type).toBe("text");
     expect(input().value).toBe("pw-canary");
     const hide = screen.getByRole("button", { name: "Hide password" });
-    expect(hide.querySelector("svg.lucide-eye-off")).not.toBeNull();
+    expect(hide.querySelector("svg.pl-eye .pl-eye__slash")).not.toBeNull();
     expect(hide.getAttribute("aria-pressed")).toBe("true");
     expect(hide.querySelector(".pl-eye")!.getAttribute("data-shown")).toBe("true");
     expect(document.activeElement).toBe(input());

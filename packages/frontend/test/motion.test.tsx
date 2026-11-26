@@ -211,7 +211,7 @@ describe("the canvas animates", () => {
     expect(bars().querySelector(".view-swap__view.pl-appear--fade table")).not.toBeNull();
     animationEnd(ghost);
     expect(bars().querySelector(".pl-leave")).toBeNull();
-    await user.click(within(bars()).getByRole("button", { name: "Show as chart" }));
+    await user.click(within(bars()).getAllByRole("button", { name: "Show as chart" }).at(-1)!);
     expect(bars().querySelector(".pl-bar-chart")).not.toBeNull();
     expect(bars().querySelector(".pl-bar-chart--grow")).toBeNull(); // no redraw
   });

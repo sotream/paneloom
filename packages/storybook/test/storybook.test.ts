@@ -115,6 +115,10 @@ const SHOWN_IN: Record<string, string> = {
   KeyRoundIcon: "GrantRow",
   LockIcon: "DashboardCard",
   CopyIcon: "GrantRow",
+  TableChartIcon: "WidgetShell",
+  Table2Icon: "Motion",
+  ChartColumnIcon: "Motion",
+  ChartLineIcon: "Motion",
 };
 
 describe("stories", () => {

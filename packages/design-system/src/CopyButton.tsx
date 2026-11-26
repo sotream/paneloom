@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { Copy } from "lucide-react";
+import { CheckIcon } from "./icons.js";
 import { Button } from "./Button.js";
 
 export const COPIED_MS = 2000;
@@ -51,10 +52,9 @@ export function CopyButton({ label, getText, size = "md", variant = "secondary",
     }
   }
 
-  const Icon = state === "copied" ? Check : Copy;
   return (
     <span className="pl-copy">
-      <Button variant={variant} size={size === "sm" ? "s" : "m"} icon={<Icon size={16} aria-hidden="true" className={state === "copied" ? "pl-icon" : "pl-icon pl-gesture--copy"} />} onClick={() => void copy()}>{label}</Button>
+      <Button variant={variant} size={size === "sm" ? "s" : "m"} icon={state === "copied" ? <CheckIcon gesture /> : <Copy size={16} aria-hidden="true" className="pl-icon pl-gesture--copy" />} onClick={() => void copy()}>{label}</Button>
       <span role="status" className="pl-copy__status pl-t-caption">{state === "copied" ? "Copied" : state === "failed" ? COPY_FAILED : state === "load_failed" ? loadFailed : ""}</span>
     </span>
   );

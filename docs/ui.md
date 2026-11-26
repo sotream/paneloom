@@ -140,7 +140,7 @@ The icons that change the view in place come first, then a 1 px divider (`role="
 ### Widget inspector
 
 "Show query" opens a 400 px panel for the widget (Query tab), "Edit" opens it on the Edit tab; a viewer has only the Query tab. The widget gets the
-selected state; its Show query button carries `aria-expanded` and its Edit button `aria-pressed`. Clicking the card of another widget, or its Show query or Edit
+selected state; its Show query button, its Edit button and the alert bell carry `aria-expanded` and `aria-controls` (the id of the panel: they are disclosures, `accent-wash` marks the one whose tab is open, and none is `aria-pressed`). Clicking the card of another widget, or its Show query or Edit
 button, switches the panel to that widget and keeps the tab; a click on a control inside a card (Retry, a filter, a sort) does not. The close button or
 `Esc` inside the panel closes it and gives focus back to the button it was opened from; if the widget disappears (a chat turn, an undo, a delete
 elsewhere) the panel closes and focus goes to the screen heading. The header reads `<component> · <period or "All time">`.
@@ -190,7 +190,7 @@ The Edit tab (editors only), top to bottom, Settings first and History after it 
   version before its latest entry (`GET /versions/<n-1>`, then the ordinary `PUT` with `baseVersion`); it works after another widget changed and touches no other widget;
   it is disabled ("Nothing to undo.") when the latest entry is an undo or the creation, and absent while the history is empty ("No changes yet."); there is no redo and no Undo of an older entry.
 
-The line chart is the design-system `LineChart` with a "Show as table" icon button in the widget header, before Show query and Edit (view state, `aria-pressed` while the table is shown; the glyph is provisional). The widget body is measured and the chart draws at those pixels: one series has no labels; two to four series
+The line chart is the design-system `LineChart` with a "Show as table" icon button in the widget header, before Show query and Edit (view state; the button shows the action: "Show as table" with the table icon while the chart shows, "Show as chart" with the line icon while the table shows; it has no `aria-pressed`). The widget body is measured and the chart draws at those pixels: one series has no labels; two to four series
 get end labels when the body is at least 560 px wide and a legend above the plot otherwise; a widget of at most three rows (4x3), or a body under 110 px, draws the first series with two ticks per axis and says "Showing 1 of N series". At most four series are drawn
 (`data-series-1` to `data-series-4`); a fifth and later are left out with "Showing 4 of N series". `showLegend` and `variant: "area"` are accepted and draw a plain line. Dates on the axis read "12 Jan"; the year is written only on the first label and where it changes ("29 Dec 2025 … 5 Jan 2026"), and not at all inside one year; when both ends are partial the note reads "First and last weeks are partial · data 3 Jan – 25 Mar"; hovering a point, or Tab and the arrow keys, shows a crosshair and a tooltip with every series' value, and "Partial week · data until 25 Mar" on a partial end. Text from the model or the data is always rendered as
 text, never as HTML. Failures show fixed sentences (`src/messages.ts`); raw server text, URLs and SQL never
@@ -201,7 +201,7 @@ State mapping: no result yet or loading is `loading`; loading for 3 s or more is
 error is `error` with the code and sentence below; ready with confidence below 0.6 is `low_confidence` (the
 shell hint carries the cue); ready otherwise is `ready`. The shell has no cancelled state: a cancelled
 widget is `empty`, centred, with the title "Query cancelled", the detail "You stopped it after 4 s." (whole seconds of the run, at least 1; "You stopped it." when it had not started) and "Retry" in the footer. It never shows rows of an earlier result (a re-run for a changed filter that is cancelled included), and cancelling the refine form ("Edit with AI") only aborts that request: the widget and its data stay as they were. "Show query for <title>" carries `aria-expanded` and works without a result
-(the details and "Copy for AI" need only the widget); "Edit <title>" is shown to editors and carries `aria-pressed`. The KPI card reads its rows in time
+(the details and "Copy for AI" need only the widget); "Edit <title>" is shown to editors and carries `aria-expanded` and `aria-controls`. The KPI card reads its rows in time
 order, oldest first, when the query has a dimension with a time bucket (whatever order the query returned them in; without one, in the order returned). It gets the
 last row as `current`, the row before it as `previous` and the numeric values as the sparkline series (two
 rows or more). `polarity` is the widget's and the change is neutral when it is unset; the comparison label is not set because the widget props do not carry one.

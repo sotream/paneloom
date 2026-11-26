@@ -40,7 +40,8 @@
 .pl-icon-button { width: var(--size-control-s); height: var(--size-control-s); padding: 0; color: var(--color-icon-muted); }
 .pl-icon-button:hover:not(:disabled) { background: var(--color-surface-sunken); color: var(--color-icon-default); }
 .pl-icon-button:focus-visible { background: var(--color-surface-sunken); color: var(--color-icon-default); box-shadow: var(--pl-ring); }
-.pl-icon-button[aria-pressed="true"] { background: var(--color-accent-wash); color: var(--color-icon-default); }
+/* a toggle that is on (aria-pressed) and a disclosure that is open (aria-expanded: Show query, Edit, the bell) look the same */
+.pl-icon-button:is([aria-pressed="true"], [aria-expanded="true"]) { background: var(--color-accent-wash); color: var(--color-icon-default); }
 .pl-icon-button:disabled { color: var(--color-icon-subtle); }
 
 /* Focus moved by the code (for example "Change" on a row that points at a field) has no :focus-visible after a mouse click, so the code marks it. */

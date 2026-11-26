@@ -19,7 +19,8 @@ export { DataTable, TableCell, TableHeaderCell, type CellValue, type DataTablePr
 export { MAX_COLUMNS, columnAlign, columnWidths, nextSort, sortRows, visibleRowCount, type ColumnLayout, type ColumnType, type Priority, type Sort, type SortDirection, type TableColumn } from "./table.js";
 export { computeDelta, computeMeter, sparklineGeometry, type Polarity, type DeltaResult, type MeterResult } from "./kpi.js";
 export { Tabs, type TabItem, type TabsProps } from "./Tabs.js";
-export { InspectorPanel, type InspectorPanelProps, type PanelMode } from "./InspectorPanel.js";
+export { INSPECTOR_PANEL_ID, InspectorPanel, type InspectorPanelProps, type PanelMode } from "./InspectorPanel.js";
+export { TableChartIcon, type TableChartIconProps } from "./TableChartIcon.js";
 export { CopyButton, COPIED_MS, COPY_FAILED, type CopyButtonProps } from "./CopyButton.js";
 export { PinIcon, PinFilledIcon, LoaderCircleIcon, UndoIcon, SortDescIcon, SortAscIcon, type IconProps, type ThemeIconProps, type MorphIconProps } from "./icons.js";
 export { SegmentedControl, type SegmentedControlProps, type SegmentedOption } from "./SegmentedControl.js";
@@ -35,6 +36,7 @@ export { PasswordField, type PasswordFieldProps } from "./PasswordField.js";
 export { FormField, type FieldControlProps, type FormFieldProps } from "./FormField.js";
 export { Switch, type SwitchProps } from "./Switch.js";
 export { FileDrop, formatFileSize, type FileDropProps } from "./FileDrop.js";
+export { Table2Icon, ChartColumnIcon, ChartLineIcon, type CheckIconProps } from "./icons.js";
 export { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, MixedIcon, PencilIcon, TrashIcon, MoonIcon, SunIcon, LinkIcon, ArrowUpIcon, SparklesIcon, PanelCloseIcon, CloseIcon, EyeIcon, EyeOffIcon, UploadIcon, FileTextIcon, CircleAlertIcon, TriangleAlertIcon, PlusIcon, DatabaseIcon, LayoutGridIcon, BellIcon, BellRingIcon, MailIcon, WebhookIcon, PlayIcon, SendIcon, PauseIcon, PlugZapIcon, RotateCcwIcon, SearchIcon, UserIcon, UsersIcon, KeyRoundIcon, LockIcon, CopyIcon } from "./icons.js";
 export { CalendarDay, type CalendarDayKind, type CalendarDayProps } from "./CalendarDay.js";
 export { Calendar, openingMonth, type CalendarProps } from "./Calendar.js";

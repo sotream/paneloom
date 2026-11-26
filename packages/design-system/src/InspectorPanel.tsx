@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
-import { X } from "lucide-react";
+import { CloseIcon } from "./icons.js";
 import { IconButton } from "./IconButton.js";
 
 export type PanelMode = "push" | "overlay" | "sheet";
+/** The id of the inspector panel: one is open at a time, and the header buttons that open it (Show query, Edit, the bell) name it with `aria-controls`. */
+export const INSPECTOR_PANEL_ID = "pl-inspector";
 export type InspectorPanelProps = {
   title: string;
   /** One quiet line under the title. */
@@ -12,13 +14,15 @@ export type InspectorPanelProps = {
   onClose(): void;
   /** Defaults to `Close <title>`. */
   closeLabel?: string;
+  /** The panel's id. Default `INSPECTOR_PANEL_ID`. */
+  id?: string;
   children: ReactNode;
 };
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 /** 400 px wide, full height. While its container is `inert` (the exit animation of the caller) it neither pulls focus back nor answers Esc. Esc anywhere on the page closes and discards nothing for the caller: a caller with unsaved input decides in `onClose`. Where focus goes after close is the caller's. */
-export function InspectorPanel({ title, meta, mode, onClose, closeLabel, children }: InspectorPanelProps) {
+export function InspectorPanel({ title, meta, mode, onClose, closeLabel, id = INSPECTOR_PANEL_ID, children }: InspectorPanelProps) {
   const titleId = useId();
   const ref = useRef<HTMLElement>(null);
   const sheet = mode === "sheet";
@@ -67,13 +71,13 @@ export function InspectorPanel({ title, meta, mode, onClose, closeLabel, childre
 
   const a11y = sheet ? ({ role: "dialog", "aria-modal": true } as const) : ({ role: "complementary" } as const);
   return (
-    <aside {...a11y} aria-labelledby={titleId} ref={ref} className={`pl-inspector pl-inspector--${mode}`} onKeyDown={onKeyDown}>
+    <aside {...a11y} id={id} aria-labelledby={titleId} ref={ref} className={`pl-inspector pl-inspector--${mode}`} onKeyDown={onKeyDown}>
       <header className="pl-inspector__header">
         <div className="pl-inspector__heading">
           <h2 id={titleId} className="pl-inspector__title pl-t-title">{title}</h2>
           {meta ? <p className="pl-inspector__meta pl-t-caption">{meta}</p> : null}
         </div>
-        <IconButton icon={<X size={16} aria-hidden="true" className="pl-icon" />} aria-label={closeLabel ?? `Close ${title}`} onClick={onClose} />
+        <IconButton icon={<CloseIcon />} aria-label={closeLabel ?? `Close ${title}`} onClick={onClose} />
       </header>
       <div className="pl-inspector__body">{children}</div>
     </aside>
