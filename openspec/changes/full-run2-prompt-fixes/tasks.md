@@ -54,11 +54,11 @@ Rules for every part:
 
 ## 3. Measurement (orchestrator)
 
-- [ ] 3.1 Anthropic, billed (approved by the owner), after the implementer's pull request is on `main`: design "Measurement" step 1, the four targeted sets, to `docs/eval-runs/full-run2-prompt-fixes/targeted-{h,s}`. Budget: 86.538 USD spent, cap 105, stop at 102. Check the running total before each set.
-- [ ] 3.2 Design "Measurement" step 2: the full Haiku and Sonnet run, all tiers including AdventureWorks, `--repeat 5`, execute, to `docs/eval-runs/full-run2-prompt-fixes/full-{h,s}-{s,n,aw}`. Check the total before each model.
-- [ ] 3.3 Groq, free, later: step 3, to `docs/eval-runs/full-run2-prompt-fixes/groq-<model>`. A run stopped by the daily limit resumes the next day, and the record says so.
-- [ ] 3.4 Acceptance (design "Measurement"): every failed run gets a root cause. A miss caused by the new text gets a wording fix (new ids) and a targeted rerun within the budget.
-- [ ] 3.5 Write `docs/eval-runs/full-run2-prompt-fixes/README.md`. Keys and `debug-raw.jsonl` never go in a file. It covers:
+- [x] 3.1 Anthropic, billed (approved by the owner), after the implementer's pull request is on `main`: design "Measurement" step 1, the four targeted sets, to `docs/eval-runs/full-run2-prompt-fixes/targeted-{h,s}`. Budget: 86.538 USD spent, cap 105, stop at 102. Check the running total before each set. Done; Sonnet `crm-filter-by-lead-name` 0 / 10, the rest met. Record: `docs/eval-runs/full-run2-prompt-fixes/README.md`.
+- [x] 3.2 Design "Measurement" step 2: the full Haiku and Sonnet run, all tiers including AdventureWorks, `--repeat 5`, execute, to `docs/eval-runs/full-run2-prompt-fixes/full-{h,s}-{s,n,aw}`. Check the total before each model. Done: Haiku 579 / 580, Sonnet 569 / 580. Record: `docs/eval-runs/full-run2-prompt-fixes/README.md`.
+- [ ] 3.3 Groq, free, later: step 3, to `docs/eval-runs/full-run2-prompt-fixes/groq-<model>`. A run stopped by the daily limit resumes the next day, and the record says so. Not run; a free Groq run is queued, so this stays open. Record: `docs/eval-runs/full-run2-prompt-fixes/README.md`.
+- [x] 3.4 Acceptance (design "Measurement"): every failed run gets a root cause. A miss caused by the new text gets a wording fix (new ids) and a targeted rerun within the budget. Done. Record: `docs/eval-runs/full-run2-prompt-fixes/README.md`.
+- [x] 3.5 Write `docs/eval-runs/full-run2-prompt-fixes/README.md`. Keys and `debug-raw.jsonl` never go in a file. It covers: Done. Record: `docs/eval-runs/full-run2-prompt-fixes/README.md`.
   - results per case and model;
   - first-attempt `assumptions` inside `props` and the repairs, against 103 / 473 and 104;
   - the wrapped and plain chat questions, counted from `debug-raw.jsonl`;

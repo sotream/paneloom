@@ -1,0 +1,906 @@
+{
+  "reportVersion": 1,
+  "provider": "anthropic",
+  "model": "claude-haiku-5-5",
+  "mode": "execute",
+  "deterministic": false,
+  "summary": {
+    "total": 12,
+    "passed": 12,
+    "failed": 0,
+    "errored": 0,
+    "skippedChecks": 0,
+    "runs": 60,
+    "passedRuns": 60,
+    "passRate": 1,
+    "byDataset": {
+      "crm": {
+        "total": 0,
+        "passed": 0
+      },
+      "infra": {
+        "total": 0,
+        "passed": 0
+      },
+      "helpdesk": {
+        "total": 0,
+        "passed": 0
+      },
+      "shop": {
+        "total": 0,
+        "passed": 0
+      },
+      "adventureworks": {
+        "total": 12,
+        "passed": 12
+      }
+    },
+    "byTier": {
+      "simple": {
+        "total": 0,
+        "passed": 0
+      },
+      "medium": {
+        "total": 0,
+        "passed": 0
+      },
+      "heavy": {
+        "total": 0,
+        "passed": 0
+      },
+      "real": {
+        "total": 12,
+        "passed": 12,
+        "maxCatalogChars": 15254,
+        "maxCatalogTokensEst": 5085,
+        "medianSelectionMs": 617.2950410000049
+      }
+    },
+    "byCategory": {
+      "kpi": {
+        "total": 1,
+        "passed": 1,
+        "runs": 5,
+        "passedRuns": 5
+      },
+      "trend": {
+        "total": 1,
+        "passed": 1,
+        "runs": 5,
+        "passedRuns": 5
+      },
+      "comparison": {
+        "total": 7,
+        "passed": 7,
+        "runs": 35,
+        "passedRuns": 35
+      },
+      "ambiguous": {
+        "total": 1,
+        "passed": 1,
+        "runs": 5,
+        "passedRuns": 5
+      },
+      "unanswerable": {
+        "total": 1,
+        "passed": 1,
+        "runs": 5,
+        "passedRuns": 5
+      },
+      "chat": {
+        "total": 1,
+        "passed": 1,
+        "runs": 5,
+        "passedRuns": 5
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "aw-order-count-smoke",
+      "dataset": "adventureworks",
+      "category": "kpi",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "passed"
+        },
+        {
+          "type": "selection_chosen_includes",
+          "status": "passed"
+        },
+        {
+          "type": "result_scalar",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 45285,
+        "output": 1533,
+        "cacheRead": 20320
+      },
+      "durationMs": 11177.252,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 5,
+          "filter": 0,
+          "order": 0,
+          "clarification": 0
+        },
+        "catalogChars": 15245,
+        "catalogTokensEst": 5082,
+        "step2Chars": 19182,
+        "selectionTokens": 30935,
+        "medianSelectionMs": 582.9259999999995,
+        "maxSelectionMs": 716.090875
+      }
+    },
+    {
+      "id": "aw-revenue-by-territory",
+      "dataset": "adventureworks",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "selection_chosen_includes",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 2
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 49321,
+        "output": 4255,
+        "cacheRead": 20320
+      },
+      "anyOf": [
+        {
+          "check": 6,
+          "held": [
+            0,
+            5,
+            0,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 22319.831332999995,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 5,
+          "filter": 0,
+          "order": 0,
+          "clarification": 0
+        },
+        "catalogChars": 15239,
+        "catalogTokensEst": 5080,
+        "step2Chars": 21765,
+        "selectionTokens": 31021,
+        "medianSelectionMs": 677.9544999999998,
+        "maxSelectionMs": 740.3211250000004
+      }
+    },
+    {
+      "id": "aw-top-subcategories-units",
+      "dataset": "adventureworks",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "limit_at_most",
+          "status": "passed"
+        },
+        {
+          "type": "selection_chosen_includes",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 1
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 46755,
+        "output": 5680,
+        "cacheRead": 20320
+      },
+      "anyOf": [
+        {
+          "check": 10,
+          "held": [
+            5,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 28192.62625,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 5,
+          "filter": 0,
+          "order": 0,
+          "clarification": 0
+        },
+        "catalogChars": 15254,
+        "catalogTokensEst": 5085,
+        "step2Chars": 19911,
+        "selectionTokens": 31591,
+        "medianSelectionMs": 1160.5042079999985,
+        "maxSelectionMs": 1213.6942500000005
+      }
+    },
+    {
+      "id": "aw-units-by-category-too-deep",
+      "dataset": "adventureworks",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 1
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 50358,
+        "output": 6915,
+        "cacheRead": 20320
+      },
+      "anyOf": [
+        {
+          "check": 1,
+          "held": [
+            4,
+            1,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 36137.153874999996,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 5,
+          "filter": 0,
+          "order": 0,
+          "clarification": 0
+        },
+        "catalogChars": 15243,
+        "catalogTokensEst": 5081,
+        "step2Chars": 19900,
+        "selectionTokens": 31452,
+        "medianSelectionMs": 1127.1247909999947,
+        "maxSelectionMs": 1263.693833000012
+      }
+    },
+    {
+      "id": "aw-headcount-by-department",
+      "dataset": "adventureworks",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 1
+        },
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 1
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 41995,
+        "output": 4488,
+        "cacheRead": 20320
+      },
+      "anyOf": [
+        {
+          "check": 3,
+          "held": [
+            5,
+            0,
+            0
+          ],
+          "none": 0
+        },
+        {
+          "check": 4,
+          "held": [
+            5,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 24559.747625000004,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 5,
+          "filter": 0,
+          "order": 0,
+          "clarification": 0
+        },
+        "catalogChars": 15236,
+        "catalogTokensEst": 5079,
+        "step2Chars": 20581,
+        "selectionTokens": 31469,
+        "medianSelectionMs": 1155.7082089999894,
+        "maxSelectionMs": 1433.3331670000043
+      }
+    },
+    {
+      "id": "aw-avg-list-price-by-product-line",
+      "dataset": "adventureworks",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "selection_chosen_includes",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 2
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 46812,
+        "output": 3765,
+        "cacheRead": 20320
+      },
+      "anyOf": [
+        {
+          "check": 7,
+          "held": [
+            1,
+            4,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 21100.318708999985,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 5,
+          "filter": 0,
+          "order": 0,
+          "clarification": 0
+        },
+        "catalogChars": 15247,
+        "catalogTokensEst": 5083,
+        "step2Chars": 20552,
+        "selectionTokens": 30979,
+        "medianSelectionMs": 668.3277919999964,
+        "maxSelectionMs": 783.7157909999951
+      }
+    },
+    {
+      "id": "aw-orders-by-status-ambiguous",
+      "dataset": "adventureworks",
+      "category": "ambiguous",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 2
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 46430,
+        "output": 3401,
+        "cacheRead": 20320
+      },
+      "anyOf": [
+        {
+          "check": 1,
+          "held": [
+            0,
+            5,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 19336.872292000015,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 5,
+          "filter": 0,
+          "order": 0,
+          "clarification": 0
+        },
+        "catalogChars": 15229,
+        "catalogTokensEst": 5077,
+        "step2Chars": 22008,
+        "selectionTokens": 30920,
+        "medianSelectionMs": 547.1964999999909,
+        "maxSelectionMs": 556.2791250000009
+      }
+    },
+    {
+      "id": "aw-unanswerable-web-traffic",
+      "dataset": "adventureworks",
+      "category": "unanswerable",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 0,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 30855,
+        "output": 468
+      },
+      "durationMs": 4499.609624999983,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 0,
+          "filter": 0,
+          "order": 0,
+          "clarification": 5
+        },
+        "catalogChars": 15252,
+        "catalogTokensEst": 5084,
+        "step2Chars": 0,
+        "selectionTokens": 31323,
+        "medianSelectionMs": 894.7516670000041,
+        "maxSelectionMs": 940.4362079999992
+      }
+    },
+    {
+      "id": "aw-chat-add-scrap-by-reason",
+      "dataset": "adventureworks",
+      "category": "chat",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "chat_outcome",
+          "status": "passed"
+        },
+        {
+          "type": "widgets_added",
+          "status": "passed"
+        },
+        {
+          "type": "replaced",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "added_groups_by",
+          "status": "passed"
+        },
+        {
+          "type": "selection_includes",
+          "status": "passed"
+        },
+        {
+          "type": "selection_chosen_includes",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 2
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 49955,
+        "output": 3402,
+        "cacheRead": 24945
+      },
+      "anyOf": [
+        {
+          "check": 10,
+          "held": [
+            0,
+            5
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 18143.238041999983,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 5,
+          "filter": 0,
+          "order": 0,
+          "clarification": 0
+        },
+        "catalogChars": 15250,
+        "catalogTokensEst": 5084,
+        "step2Chars": 24212,
+        "selectionTokens": 30980,
+        "medianSelectionMs": 602.5717080000031,
+        "maxSelectionMs": 686.5677079999878
+      }
+    },
+    {
+      "id": "aw-top-vendors-by-spend",
+      "dataset": "adventureworks",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "limit_at_most",
+          "status": "passed"
+        },
+        {
+          "type": "selection_chosen_includes",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 1
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 46380,
+        "output": 4622,
+        "cacheRead": 20320
+      },
+      "anyOf": [
+        {
+          "check": 8,
+          "held": [
+            5,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 23708.798209,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 5,
+          "filter": 0,
+          "order": 0,
+          "clarification": 0
+        },
+        "catalogChars": 15244,
+        "catalogTokensEst": 5082,
+        "step2Chars": 19657,
+        "selectionTokens": 31045,
+        "medianSelectionMs": 617.2950410000049,
+        "maxSelectionMs": 672.5480419999803
+      }
+    },
+    {
+      "id": "aw-online-orders-per-month-2024",
+      "dataset": "adventureworks",
+      "category": "trend",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        },
+        {
+          "type": "uses_bucket",
+          "status": "passed"
+        },
+        {
+          "type": "selection_chosen_includes",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 45285,
+        "output": 2742,
+        "cacheRead": 20320
+      },
+      "durationMs": 14981.879667000001,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 5,
+          "filter": 0,
+          "order": 0,
+          "clarification": 0
+        },
+        "catalogChars": 15244,
+        "catalogTokensEst": 5082,
+        "step2Chars": 19181,
+        "selectionTokens": 30935,
+        "medianSelectionMs": 553.9905000000144,
+        "maxSelectionMs": 802.4552079999994
+      }
+    },
+    {
+      "id": "aw-inventory-by-location",
+      "dataset": "adventureworks",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "selection_chosen_includes",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 1
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 39160,
+        "output": 3129,
+        "cacheRead": 20320
+      },
+      "anyOf": [
+        {
+          "check": 7,
+          "held": [
+            5,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 17337.069292,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 5,
+          "filter": 0,
+          "order": 0,
+          "clarification": 0
+        },
+        "catalogChars": 15243,
+        "catalogTokensEst": 5081,
+        "step2Chars": 16321,
+        "selectionTokens": 30935,
+        "medianSelectionMs": 590.3269159999909,
+        "maxSelectionMs": 642.8532499999856
+      }
+    }
+  ],
+  "repeat": 5,
+  "promptVersions": [
+    "chat@100",
+    "generate@102",
+    "repair@102",
+    "select@3"
+  ],
+  "categoryValues": true,
+  "qualitySignals": true
+}

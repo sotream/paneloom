@@ -1,0 +1,203 @@
+{
+  "reportVersion": 1,
+  "provider": "anthropic",
+  "model": "claude-sonnet-5-5",
+  "mode": "static",
+  "deterministic": false,
+  "summary": {
+    "total": 4,
+    "passed": 4,
+    "failed": 0,
+    "errored": 0,
+    "skippedChecks": 0,
+    "runs": 40,
+    "passedRuns": 40,
+    "passRate": 1,
+    "byDataset": {
+      "crm": {
+        "total": 3,
+        "passed": 3
+      },
+      "infra": {
+        "total": 0,
+        "passed": 0
+      },
+      "helpdesk": {
+        "total": 1,
+        "passed": 1
+      },
+      "shop": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "byTier": {
+      "simple": {
+        "total": 4,
+        "passed": 4
+      },
+      "medium": {
+        "total": 0,
+        "passed": 0
+      },
+      "heavy": {
+        "total": 0,
+        "passed": 0
+      },
+      "real": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "byCategory": {
+      "filters": {
+        "total": 3,
+        "passed": 3,
+        "runs": 30,
+        "passedRuns": 30
+      },
+      "unanswerable": {
+        "total": 1,
+        "passed": 1,
+        "runs": 10,
+        "passedRuns": 10
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "crm-won-amount-per-customer",
+      "dataset": "crm",
+      "category": "unanswerable",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        }
+      ],
+      "runs": 10,
+      "passedRuns": 10,
+      "issueCodes": {},
+      "tokens": {
+        "input": 3410,
+        "output": 848,
+        "cacheRead": 32589
+      },
+      "durationMs": 17646.44175
+    },
+    {
+      "id": "crm-filter-by-lead-name",
+      "dataset": "crm",
+      "category": "filters",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "no_filter_widget_on",
+          "status": "passed"
+        },
+        {
+          "type": "assumptions_include",
+          "status": "passed"
+        }
+      ],
+      "runs": 10,
+      "passedRuns": 10,
+      "issueCodes": {},
+      "tokens": {
+        "input": 3480,
+        "output": 2477,
+        "cacheRead": 36210
+      },
+      "durationMs": 18036.385792
+    },
+    {
+      "id": "crm-lead-name-filter-only",
+      "dataset": "crm",
+      "category": "filters",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "clarification",
+          "status": "passed"
+        }
+      ],
+      "runs": 10,
+      "passedRuns": 10,
+      "issueCodes": {},
+      "tokens": {
+        "input": 3420,
+        "output": 884,
+        "cacheRead": 36210
+      },
+      "durationMs": 17521.894374999996
+    },
+    {
+      "id": "hd-filter-by-ticket-number",
+      "dataset": "helpdesk",
+      "category": "filters",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "no_filter_widget_on",
+          "status": "passed"
+        },
+        {
+          "type": "assumptions_include",
+          "status": "passed"
+        }
+      ],
+      "runs": 10,
+      "passedRuns": 10,
+      "issueCodes": {},
+      "tokens": {
+        "input": 5280,
+        "output": 2831,
+        "cacheRead": 36210
+      },
+      "durationMs": 24172.542666999994
+    }
+  ],
+  "repeat": 10,
+  "promptVersions": [
+    "generate@117"
+  ],
+  "categoryValues": true,
+  "qualitySignals": true
+}

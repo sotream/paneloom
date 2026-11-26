@@ -1,0 +1,286 @@
+{
+  "reportVersion": 1,
+  "provider": "anthropic",
+  "model": "claude-haiku-5-5",
+  "mode": "static",
+  "deterministic": false,
+  "summary": {
+    "total": 6,
+    "passed": 5,
+    "failed": 1,
+    "errored": 0,
+    "skippedChecks": 0,
+    "runs": 30,
+    "passedRuns": 29,
+    "passRate": 0.9667,
+    "byDataset": {
+      "crm": {
+        "total": 5,
+        "passed": 4
+      },
+      "infra": {
+        "total": 1,
+        "passed": 1
+      },
+      "helpdesk": {
+        "total": 0,
+        "passed": 0
+      },
+      "shop": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "byTier": {
+      "simple": {
+        "total": 6,
+        "passed": 5
+      },
+      "medium": {
+        "total": 0,
+        "passed": 0
+      },
+      "heavy": {
+        "total": 0,
+        "passed": 0
+      },
+      "real": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "byCategory": {
+      "chat": {
+        "total": 6,
+        "passed": 5,
+        "runs": 30,
+        "passedRuns": 29
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "chat-missing-column-no-candidate",
+      "dataset": "crm",
+      "category": "chat",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status_in",
+          "status": "passed"
+        },
+        {
+          "type": "chat_outcome",
+          "status": "passed"
+        },
+        {
+          "type": "options_among",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 4545,
+        "output": 273,
+        "cacheRead": 17808
+      },
+      "durationMs": 4387.248375
+    },
+    {
+      "id": "chat-person-means-owner",
+      "dataset": "crm",
+      "category": "chat",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 2
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 4545,
+        "output": 1508,
+        "cacheRead": 22260
+      },
+      "anyOf": [
+        {
+          "check": 1,
+          "held": [
+            4,
+            1
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 9502.951958
+    },
+    {
+      "id": "chat-refuse-capability",
+      "dataset": "crm",
+      "category": "chat",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "chat_outcome",
+          "status": "passed"
+        },
+        {
+          "type": "replaced",
+          "status": "passed"
+        },
+        {
+          "type": "widgets_added",
+          "status": "passed"
+        },
+        {
+          "type": "widget_count",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 4585,
+        "output": 324,
+        "cacheRead": 22260
+      },
+      "durationMs": 4406.665499999999
+    },
+    {
+      "id": "chat-refuse-scoped-add",
+      "dataset": "crm",
+      "category": "chat",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "chat_outcome",
+          "status": "passed"
+        },
+        {
+          "type": "replaced",
+          "status": "passed"
+        },
+        {
+          "type": "widgets_added",
+          "status": "passed"
+        },
+        {
+          "type": "widget_count",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 3140,
+        "output": 876,
+        "cacheRead": 17416
+      },
+      "durationMs": 6976.4355
+    },
+    {
+      "id": "chat-clarify-vague",
+      "dataset": "crm",
+      "category": "chat",
+      "outcome": "failed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "failed",
+          "detail": "the status is ok, expected clarification"
+        },
+        {
+          "type": "chat_outcome",
+          "status": "failed",
+          "detail": "the outcome is message, expected clarify"
+        },
+        {
+          "type": "clarification",
+          "status": "failed",
+          "detail": "the result is not a clarification"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 4,
+      "issueCodes": {
+        "check:status": 1,
+        "check:chat_outcome": 1,
+        "check:clarification": 1
+      },
+      "tokens": {
+        "input": 6687,
+        "output": 448,
+        "cacheRead": 26331
+      },
+      "durationMs": 5539.436500000003
+    },
+    {
+      "id": "chat-average-value-asks",
+      "dataset": "infra",
+      "category": "chat",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "chat_outcome",
+          "status": "passed"
+        },
+        {
+          "type": "clarification",
+          "status": "passed"
+        },
+        {
+          "type": "options_among",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1670,
+        "output": 1305,
+        "cacheRead": 22260
+      },
+      "durationMs": 8153.751292000001
+    }
+  ],
+  "repeat": 5,
+  "promptVersions": [
+    "chat-repair@99",
+    "chat@99"
+  ],
+  "categoryValues": true,
+  "qualitySignals": true
+}

@@ -1,0 +1,476 @@
+{
+  "reportVersion": 1,
+  "provider": "openai-compatible",
+  "model": "qwen/qwen3.8-27b",
+  "mode": "execute",
+  "deterministic": false,
+  "summary": {
+    "erroredRuns": 4,
+    "total": 10,
+    "passed": 6,
+    "failed": 0,
+    "errored": 4,
+    "skippedChecks": 0,
+    "runs": 30,
+    "passedRuns": 26,
+    "passRate": 0.8667,
+    "byDataset": {
+      "crm": {
+        "total": 6,
+        "passed": 5
+      },
+      "infra": {
+        "total": 3,
+        "passed": 1
+      },
+      "helpdesk": {
+        "total": 0,
+        "passed": 0
+      },
+      "shop": {
+        "total": 1,
+        "passed": 0
+      }
+    },
+    "byTier": {
+      "simple": {
+        "total": 10,
+        "passed": 6
+      },
+      "medium": {
+        "total": 0,
+        "passed": 0
+      },
+      "heavy": {
+        "total": 0,
+        "passed": 0
+      },
+      "real": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "byCategory": {
+      "kpi": {
+        "total": 1,
+        "passed": 1,
+        "runs": 3,
+        "passedRuns": 3
+      },
+      "trend": {
+        "total": 1,
+        "passed": 1,
+        "runs": 3,
+        "passedRuns": 3
+      },
+      "comparison": {
+        "total": 1,
+        "passed": 1,
+        "runs": 3,
+        "passedRuns": 3
+      },
+      "table": {
+        "total": 3,
+        "passed": 2,
+        "runs": 9,
+        "passedRuns": 8
+      },
+      "filters": {
+        "total": 1,
+        "passed": 1,
+        "runs": 3,
+        "passedRuns": 3
+      },
+      "mixed_quantities": {
+        "total": 1,
+        "passed": 0,
+        "runs": 3,
+        "passedRuns": 2
+      },
+      "ambiguous": {
+        "total": 1,
+        "passed": 0,
+        "runs": 3,
+        "passedRuns": 2
+      },
+      "chat": {
+        "total": 1,
+        "passed": 0,
+        "runs": 3,
+        "passedRuns": 2
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "crm-total-leads",
+      "dataset": "crm",
+      "category": "kpi",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "result_scalar",
+          "status": "passed"
+        }
+      ],
+      "runs": 3,
+      "passedRuns": 3,
+      "issueCodes": {},
+      "tokens": {
+        "input": 8736,
+        "output": 851
+      },
+      "durationMs": 61190.965124999995
+    },
+    {
+      "id": "crm-leads-per-month",
+      "dataset": "crm",
+      "category": "trend",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_bucket",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "passed"
+        }
+      ],
+      "runs": 3,
+      "passedRuns": 3,
+      "issueCodes": {},
+      "tokens": {
+        "input": 8739,
+        "output": 1035
+      },
+      "durationMs": 90403.134333
+    },
+    {
+      "id": "crm-funnel-by-stage",
+      "dataset": "crm",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "passed"
+        }
+      ],
+      "runs": 3,
+      "passedRuns": 3,
+      "issueCodes": {},
+      "tokens": {
+        "input": 8757,
+        "output": 989
+      },
+      "durationMs": 89481.280834
+    },
+    {
+      "id": "crm-top-5-deals",
+      "dataset": "crm",
+      "category": "table",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "ordered_by",
+          "status": "passed"
+        },
+        {
+          "type": "limit_at_most",
+          "status": "passed"
+        },
+        {
+          "type": "result_row_count",
+          "status": "passed"
+        }
+      ],
+      "runs": 3,
+      "passedRuns": 3,
+      "issueCodes": {},
+      "tokens": {
+        "input": 8736,
+        "output": 1758
+      },
+      "durationMs": 90542.99575000003
+    },
+    {
+      "id": "infra-top-3-cpu-hosts",
+      "dataset": "infra",
+      "category": "table",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "ordered_by",
+          "status": "passed"
+        },
+        {
+          "type": "limit_at_most",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "passed"
+        }
+      ],
+      "runs": 3,
+      "passedRuns": 3,
+      "issueCodes": {},
+      "tokens": {
+        "input": 8649,
+        "output": 1208
+      },
+      "durationMs": 89589.17583299999
+    },
+    {
+      "id": "crm-created-in-month",
+      "dataset": "crm",
+      "category": "filters",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on_any",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on_any",
+          "status": "passed"
+        },
+        {
+          "type": "result_scalar",
+          "status": "passed"
+        }
+      ],
+      "runs": 3,
+      "passedRuns": 3,
+      "issueCodes": {},
+      "tokens": {
+        "input": 8754,
+        "output": 1137
+      },
+      "durationMs": 89826.186958
+    },
+    {
+      "id": "infra-three-kpis",
+      "dataset": "infra",
+      "category": "mixed_quantities",
+      "outcome": "error",
+      "result": "failed",
+      "attempts": 1,
+      "checks": [],
+      "runs": 3,
+      "passedRuns": 2,
+      "issueCodes": {},
+      "error": {
+        "code": "provider_http_error",
+        "message": "The model server answered with an error status.",
+        "status": 429
+      },
+      "tokens": {
+        "input": 5786,
+        "output": 1854
+      },
+      "erroredRuns": 1,
+      "errorCodes": {
+        "provider_http_error 429": 1
+      },
+      "durationMs": 91464.03287499998
+    },
+    {
+      "id": "crm-ambiguous",
+      "dataset": "crm",
+      "category": "ambiguous",
+      "outcome": "error",
+      "result": "failed",
+      "attempts": 1,
+      "checks": [],
+      "runs": 3,
+      "passedRuns": 2,
+      "issueCodes": {},
+      "error": {
+        "code": "provider_http_error",
+        "message": "The model server answered with an error status.",
+        "status": 429
+      },
+      "tokens": {
+        "input": 5824,
+        "output": 72
+      },
+      "erroredRuns": 1,
+      "errorCodes": {
+        "provider_http_error 429": 1
+      },
+      "durationMs": 87828.50349999999
+    },
+    {
+      "id": "chat-add-first-message",
+      "dataset": "infra",
+      "category": "chat",
+      "outcome": "error",
+      "result": "failed",
+      "attempts": 1,
+      "checks": [],
+      "runs": 3,
+      "passedRuns": 2,
+      "issueCodes": {},
+      "error": {
+        "code": "provider_http_error",
+        "message": "The model server answered with an error status.",
+        "status": 429
+      },
+      "tokens": {
+        "input": 7292,
+        "output": 1558
+      },
+      "erroredRuns": 1,
+      "errorCodes": {
+        "provider_http_error 429": 1
+      },
+      "durationMs": 92054.180375
+    },
+    {
+      "id": "shop-customer-order-totals",
+      "dataset": "shop",
+      "category": "table",
+      "outcome": "error",
+      "result": "failed",
+      "attempts": 1,
+      "checks": [],
+      "runs": 3,
+      "passedRuns": 2,
+      "issueCodes": {},
+      "error": {
+        "code": "provider_http_error",
+        "message": "The model server answered with an error status.",
+        "status": 429
+      },
+      "tokens": {
+        "input": 8604,
+        "output": 1150
+      },
+      "erroredRuns": 1,
+      "errorCodes": {
+        "provider_http_error 429": 1
+      },
+      "anyOf": [
+        {
+          "check": 6,
+          "held": [
+            2,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 89262.30387499998
+    }
+  ],
+  "repeat": 3,
+  "promptVersions": [
+    "chat@75",
+    "generate@77",
+    "generate@86"
+  ],
+  "categoryValues": true,
+  "qualitySignals": true
+}
