@@ -272,6 +272,7 @@ A refused extra aggregate SHALL be skipped like any other failed extra: the run 
 - **GIVEN** a dashboard with two alerts and one report
 - **WHEN** it is deleted
 - **THEN** the answer is `204`, the three jobs are gone, and the `delete` entry reads "Deleted dashboard <title>, and 3 alerts and reports"
+
 ### Requirement: Runs, copies and document checks use the relations of the source
 
 This requirement extends "Run a widget", "Create and read" and "Save a new version" of the living `dashboards-api`. When `QUERY_MAX_JOINS` is above 0, every path that introspects a source in order to validate or compile a query (the run route and the export route, the copy route, a dashboard create and save through `checkDocument`, generation, edit and chat) SHALL ask for `relations: true`, and SHALL pass `schema.relations` to the validator (through `toSourceSchema`) and to `compile` (through the schema) so that the two see the same relations of one introspection. When `QUERY_MAX_JOINS` is 0 they SHALL ask for none, and a spec with `joins` SHALL be `join_disabled`. A stored widget whose relation no longer exists (the constraint was dropped, a key column was hidden since) SHALL fail to run as `422 query_rejected` with the existing fixed message, whose only variable part is the fixed word of the code (`The query was rejected (join_no_relation).`), and no key, constraint or table name; no other word about a relation appears; a dashboard save with such a widget SHALL be `422 invalid_dashboard` with the issues of `dashboard-validation`. The schema of one run SHALL be read once, so that the compile, the extras and the hints of that run use one snapshot.
@@ -323,3 +324,28 @@ The hidden-column checks of a run SHALL use the real table of each reference (`q
 
 - **WHEN** the existing run, copy, export and save tests run
 - **THEN** they pass unchanged and the statements the source receives are the same
+
+### Requirement: Dashboards routes follow the access of the caller
+
+This requirement extends "Create and read", "Save a new version" and "Run a widget" of the living `dashboards-api` with `resource-access`. Every dashboard route that has an id SHALL look the dashboard up through the access lookup: the levels are `view` for `GET /dashboards/{id}`, `/versions`, `/versions/{version}`, `/widgets/{widgetId}/run`, `/export`, `/copy` and `/choices`; `view` and `use` on the source for `/chat` (GET); `edit` and `use` on the source for `PUT`, `/widgets/{widgetId}/edit` and `/chat` (POST); `edit` only for `DELETE` and `/revert` (neither reads a source); a missing `use` is `404` `source_not_found`; `manage` for the grants and access routes. `GET /dashboards` SHALL list only visible dashboards and each row SHALL carry `restricted` (boolean). `GET /dashboards/{id}` SHALL carry `access: { mode: "open" | "restricted", level: "view" | "edit" | "manage" }`, the caller's own level, and no list of grants. `POST /dashboards` SHALL need `use` on the source of the body and SHALL set `owner_id` to the actor; `PUT` with a different `sourceId` SHALL need `use` on both sources. `GET /dashboards/{id}/grants` SHALL return `{ mode, grants: [{ id, principal: { kind, id, label }, level, createdAt, createdBy: { label } }] }`; `POST` takes `{ principal: { kind, id }, level }` (`kind` `user`, `group` or `token`; `level` `view`, `edit` or `manage`), answers `201`, or `200` when it changed an existing grant; `DELETE .../grants/{grantId}` answers `204`; `PATCH .../access` takes `{ mode }` and answers the new view. A grantId of another dashboard SHALL be `404` `grant_not_found`.
+
+#### Scenario: The view carries the caller's level
+
+- **GIVEN** a restricted dashboard with a `view` grant for an editor
+- **WHEN** the editor calls `GET /dashboards/{id}`
+- **THEN** `access` is `{ "mode": "restricted", "level": "view" }`
+
+#### Scenario: Grants of another dashboard
+
+- **WHEN** a manager of dashboard A calls `DELETE /dashboards/{A}/grants/{id of a grant of B}`
+- **THEN** the answer is `404` `grant_not_found` and B's grant remains
+
+#### Scenario: A restricted dashboard is not in a list
+
+- **WHEN** an editor with no grant lists dashboards, with and without `sourceId`
+- **THEN** the dashboard is absent, and each row of the visible ones has `restricted`
+
+#### Scenario: A malformed grant
+
+- **WHEN** `POST /dashboards/{id}/grants` has an unknown key, a `kind` of `team` or a `level` of `use`
+- **THEN** the answer is `400` and nothing is stored
