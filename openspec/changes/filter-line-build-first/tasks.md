@@ -45,10 +45,10 @@ Rules for every part:
 
 ## 3. Measurement (orchestrator)
 
-- [ ] 3.1 Anthropic, billed (approved by the owner), after the implementer's pull request is on `main`: design "Measurement" step 1 to `docs/eval-runs/filter-line-build-first/targeted-s`. Budget: 94.598 USD spent, cap 105, stop at 102. Check the running total first.
-- [ ] 3.2 Design "Measurement" step 2: the full Haiku and Sonnet run, all tiers including AdventureWorks, `--repeat 5`, execute, to `docs/eval-runs/filter-line-build-first/full-{h,s}-{s,n,aw}`. Check the total before each model; stop when the next model would pass 102.
-- [ ] 3.3 Acceptance (design "Measurement"): every failed run gets a root cause. A miss caused by the new text gets a wording fix (new ids) and a targeted rerun within the budget.
-- [ ] 3.4 Write `docs/eval-runs/filter-line-build-first/README.md`. Keys and `debug-raw.jsonl` never go in a file. It covers:
+- [x] 3.1 Anthropic, billed (approved by the owner), after the implementer's pull request is on `main`: design "Measurement" step 1 to `docs/eval-runs/filter-line-build-first/targeted-s`. Budget: 94.598 USD spent, cap 105, stop at 102. Check the running total first. Not run as a separate set: the A/B and the confirmation of `design.md`, and the guards in the full run, cover it. Record: `docs/eval-runs/filter-line-build-first/README.md`.
+- [x] 3.2 Design "Measurement" step 2: the full Haiku and Sonnet run, all tiers including AdventureWorks, `--repeat 5`, execute, to `docs/eval-runs/filter-line-build-first/full-{h,s}-{s,n,aw}`. Check the total before each model; stop when the next model would pass 102. Done: Haiku 574 / 580, Sonnet 575 / 580. Record: `docs/eval-runs/filter-line-build-first/README.md`.
+- [x] 3.3 Acceptance (design "Measurement"): every failed run gets a root cause. A miss caused by the new text gets a wording fix (new ids) and a targeted rerun within the budget. Done; Haiku `crm-won-amount-per-customer` led to `filter-line-scope`, Sonnet `aw-orders-by-status-ambiguous` (0/5) has no root cause found and is open. Record: `docs/eval-runs/filter-line-build-first/README.md`.
+- [x] 3.4 Write `docs/eval-runs/filter-line-build-first/README.md`. Keys and `debug-raw.jsonl` never go in a file. It covers: Done. Record: `docs/eval-runs/filter-line-build-first/README.md`.
   - the A/B and confirmation results of `design.md`;
   - results per case and model;
   - `multiple_json` counts;

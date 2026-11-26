@@ -29,10 +29,10 @@ Rules for every part: no AI attribution in a commit or pull request; no real cre
 
 ## 3. Measurement (orchestrator)
 
-- [ ] 3.1 Anthropic, billed (approved by the owner), after the implementer's pull request is on `main`: design "Measurement", Sonnet set then Haiku set, `--repeat 5`, static, to `docs/eval-runs/full-run-prompt-fixes/{s,h}`. Check the running total before each model: 80.484 USD spent, cap 95, stop at 92.
-- [ ] 3.2 Groq, free, later: the nine cases on the three Groq models, to `docs/eval-runs/full-run-prompt-fixes/groq-<model>`. A run stopped by the daily limit resumes the next day, and the record says so.
-- [ ] 3.3 Acceptance (design "Measurement"): every failed run gets a root cause; a miss caused by the new text gets a wording fix (new ids) and a targeted rerun within the budget.
-- [ ] 3.4 Write `docs/eval-runs/full-run-prompt-fixes/README.md`: covering
+- [x] 3.1 Anthropic, billed (approved by the owner), after the implementer's pull request is on `main`: design "Measurement", Sonnet set then Haiku set, `--repeat 5`, static, to `docs/eval-runs/full-run-prompt-fixes/{s,h}`. Check the running total before each model: 80.484 USD spent, cap 95, stop at 92. Done: Sonnet 14 / 15, Haiku 29 / 30; the full run 2 at `a63cdccc` is in the record too. Record: `docs/eval-runs/full-run-prompt-fixes/README.md`.
+- [ ] 3.2 Groq, free, later: the nine cases on the three Groq models, to `docs/eval-runs/full-run-prompt-fixes/groq-<model>`. A run stopped by the daily limit resumes the next day, and the record says so. Not run; a free Groq run is queued, so this stays open. Record: `docs/eval-runs/full-run-prompt-fixes/README.md`.
+- [x] 3.3 Acceptance (design "Measurement"): every failed run gets a root cause; a miss caused by the new text gets a wording fix (new ids) and a targeted rerun within the budget. Done. Record: `docs/eval-runs/full-run-prompt-fixes/README.md`.
+- [x] 3.4 Write `docs/eval-runs/full-run-prompt-fixes/README.md`: covering Done. Record: `docs/eval-runs/full-run-prompt-fixes/README.md`.
   - per case and model;
   - the wrapped answers read as questions (counted from `debug-raw.jsonl`);
   - repairs;
