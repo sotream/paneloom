@@ -1,4 +1,3 @@
-import { isValidElement } from "react";
 import { describe, expect, it } from "vitest";
 import { CURRENCIES, currencyExample, currencyMatch, currencyOptions, suggestedCurrencies } from "../src/currencies.js";
 import { readFileSync } from "node:fs";
@@ -7,7 +6,6 @@ const codes = CURRENCIES.map((c) => c.code);
 const rows = currencyOptions();
 const row = (code: string) => rows.find((r) => r.value === code)!;
 const found = (q: string) => rows.filter((r) => currencyMatch(r, q)).map((r) => r.label);
-const text = (n: unknown): string => (isValidElement(n) ? [(n.props as { children?: unknown }).children].flat().map(text).join("") : String(n));
 
 describe("the list", () => {
   it("is sound: unique, sorted, named regions, no funds or metals, the regional currencies, 140 to 170 rows", () => {
@@ -28,13 +26,13 @@ describe("the list", () => {
 });
 
 describe("rows", () => {
-  it("labels and trailing texts, the symbol in bdi", () => {
+  it("labels and trailing texts: the code alone, never the symbol", () => {
     expect(row("UAH").label).toBe("Ukrainian Hryvnia");
-    expect(text(row("UAH").trailing)).toBe("UAH · ₴");
-    expect(text(row("USD").trailing)).toBe("USD · $");
+    expect(row("UAH").trailing).toBe("UAH");
+    expect(row("USD").trailing).toBe("USD");
     expect(row("AED").trailing).toBe("AED");
-    expect(text(row("AFN").trailing)).toBe("AFN · ؋");
-    expect((row("UAH").trailing as { props: { children: unknown[] } }).props.children[1]).toMatchObject({ type: "bdi" });
+    expect(row("AFN").trailing).toBe("AFN");
+    expect(rows.filter((r) => /[^A-Z]/.test(String(r.trailing)))).toEqual([]);
   });
   it("a stored code outside the list is one more row by code", () => {
     const withHrk = currencyOptions("HRK").map((r) => r.value);

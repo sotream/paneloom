@@ -21,6 +21,7 @@ import {
   CURRENCY_ALL,
   CURRENCY_FIELD,
   CURRENCY_HINT,
+  CURRENCY_NONE_HINT,
   CURRENCY_ITEM,
   CURRENCY_NONE,
   CURRENCY_SAVE_FAILED,
@@ -77,7 +78,7 @@ function CurrencySelect({ value, onChange, disabled, stored, autofocus }: { valu
     <SelectInput
       searchable
       label={CURRENCY_FIELD}
-      help={`${CURRENCY_HINT} ${currencyExample(value || null)}`}
+      help={value ? `${CURRENCY_HINT} ${currencyExample(value)}` : `${CURRENCY_NONE_HINT} ${currencyExample(null)}`}
       options={options}
       value={value}
       onChange={onChange}
