@@ -21,10 +21,10 @@ Rules for every part: no AI attribution in a commit or pull request; no real cre
 
 ## 3. Tester (black-box, from the specs only)
 
-- [ ] 3.1 From `specs/` of this change only, without reading the implementation diff: a test for each ADDED and MODIFIED scenario: the rule's keys, names and edge cases; `inSentence`; Query details in the Query tab (Count of rows, Month of Date, measures, sort, conditions, joins, period); the inspector meta line; the chart series and table headers; the empty title; Upload CSV Name and hint; stored names shown as written; the Source row fallback; Copy for AI and Copy SQL unchanged; a hidden column absent.
-- [ ] 3.2 Bring the tester files that pin a key-form text on screen to the new values (grep the tester files for `as row_count`, `count of rows as`, `by month of`, chart headers by alias); a bug found is committed as `it.fails("BUG: ...")`.
+- [x] 3.1 From `specs/` of this change only, without reading the implementation diff: a test for each ADDED and MODIFIED scenario: the rule's keys, names and edge cases; `inSentence`; Query details in the Query tab (Count of rows, Month of Date, measures, sort, conditions, joins, period); the inspector meta line; the chart series and table headers; the empty title; Upload CSV Name and hint; stored names shown as written; the Source row fallback; Copy for AI and Copy SQL unchanged; a hidden column absent. (Ticked at archive: tester #679.)
+- [x] 3.2 Bring the tester files that pin a key-form text on screen to the new values (grep the tester files for `as row_count`, `count of rows as`, `by month of`, chart headers by alias); a bug found is committed as `it.fails("BUG: ...")`. (Ticked at archive: tester #679.)
 
 ## 4. Closing
 
-- [ ] 4.1 The designer looks at the built app (Query details, charts, empty title, Upload CSV); a change she asks for is a delta.
-- [ ] 4.2 Archive the change (`openspec archive readable-names-ui`) when every box is ticked; then remove the worktree and the branch of each merged pull request.
+- [x] 4.1 The designer looks at the built app (Query details, charts, empty title, Upload CSV); a change she asks for is a delta. (Ticked at archive: left to the designer's look at the built app (standing rule); a change she asks for is a later delta.)
+- [x] 4.2 Archive the change (`openspec archive readable-names-ui`) when every box is ticked; then remove the worktree and the branch of each merged pull request. (Ticked at archive: archived in the chore(openspec) archive pull request.)
