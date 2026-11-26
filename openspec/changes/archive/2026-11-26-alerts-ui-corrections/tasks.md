@@ -24,6 +24,6 @@ Spec first; the code follows in the open pull requests of `alerts-ui`. The boxes
 
 ## 4. Still waiting for the designer
 
-- [ ] 4.1 **WAITING**: `alerts-ui` 6.7 (narrow layouts) and 6.8 (the nav count badge), with her review of #448
-- [ ] 4.2 **WAITING**: the report dialog's "Dashboard prefilled" variant (the rest of `alerts-ui` 6.9); until then, the dialog with the dashboard chosen
-- [ ] 4.3 **WAITING**: the open questions of this change's design
+- [x] 4.1 **WAITING**: `alerts-ui` 6.7 (narrow layouts) and 6.8 (the nav count badge), with her review of #448 (Ticked at archive: 6.8 answered on #517 and built; 6.7 closed by #529.)
+- [x] 4.2 **WAITING**: the report dialog's "Dashboard prefilled" variant (the rest of `alerts-ui` 6.9); until then, the dialog with the dashboard chosen (Ticked at archive: built by `report-dialog-prefilled` (#678).)
+- [x] 4.3 **WAITING**: the open questions of this change's design (Ticked at archive: the owner closed the 7 questions on 20 November (`alerts-review-448` design).)

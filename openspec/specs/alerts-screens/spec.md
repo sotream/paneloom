@@ -42,19 +42,24 @@ The Alerts tab holds the AlertsPanel. It SHALL work as follows.
   - Under the condition of a new alert, the hint "Now <value> on the card. The server reads the widget without dashboard filters, so its number can differ." Under the condition of an existing alert, the hint "Changing the value, point or condition resets the state to OK."
   - Check every: the options "5 minutes", "15 minutes", "30 minutes", "1 hour", "6 hours", "1 day" (sent as `everyMinutes` 5, 15, 30, 60, 360, 1440), without the options below `jobs.minPeriodMinutes`. A stored value that is not an option is shown as one more option, "<n> minutes".
   - Email: a RecipientsField with the hint "Up to 10 addresses.". When `jobs.email.available` is false, the field is replaced by a `Notice` info "Email isn't set up on this server. An admin can turn it on."
-  - Webhooks: a checkbox per destination, with its name and its host (and its port when it is not 443), at most 3 checked. The section is absent when there are no destinations or `jobs.webhooks.available` is false.
+  - Webhooks: a checkbox per destination, with its name and its host (and its port when it is not 443), at most 3 checked. When `jobs.webhooks.available` is false, the checkboxes are replaced by the `Notice` info "Webhooks are off on this server. To turn them on, set WEBHOOK_ALLOWED_HOSTS." for an `admin` and "Webhooks are off on this server. Ask an admin to turn them on." for an `editor`. When webhooks are available and there is no destination, the section is absent.
   - Advanced: a Disclosure, collapsed on a new alert, whose summary names the current values ("1 check · quiet for 1 h · no data is an error"). It holds these fields:
     - Trigger after: "1 check in a row" … "10 checks in a row", with the hint "One odd reading won't notify anyone.". Sent as `forChecks`.
     - Quiet time after a notice: "Off", "15 minutes", "1 hour", "6 hours", "1 day", "1 week", default "1 hour", with the hint "A new trigger within this time changes the state but sends nothing.". Sent as `cooldownMinutes` 0, 15, 60, 360, 1440, 10080.
     - Remind while triggered: "Off", "Every hour", "Every 6 hours", "Every day". Options shorter than the quiet time are disabled. Sent as `renotifyMinutes` 0, 60, 360, 1440.
     - When there is no data: a SegmentedControl "Count as error" | "Ignore", with the hint "Three empty checks in a row put the alert in Error.". Sent as `onNoData` `error` or `ignore`.
   - The footer of a new alert is "Cancel" and "Create alert". The footer of an existing alert is "Run now" (ghost, play), "Send test" (ghost, send), "Cancel" and "Save".
+- **Why it is paused or failing.** Above the form of an existing alert:
+  - a paused alert whose `disabledReason` is not `manual` SHALL show a `Notice` warning with the form text of its reason for the caller's role ("The words of the job screens");
+  - an alert in `error` SHALL show a `Notice` error with the form sentence of its `lastErrorClass`.
+  - A `manual` pause shows nothing more.
 - **Run now and Send test** are absent on a new alert: the server runs saved alerts only. Opening a form, new or existing, SHALL send no `…/run` and no `…/test`; only the buttons do.
-- **The Run now result** SHALL be a `Notice` info titled "Run now" above the footer, with "<measure> is <formatted>. The condition is met. Nothing was sent: this was a dry run." when the condition is met. The texts for not met, no data and error wait for the designer.
+- **The Run now result** SHALL be a `Notice` titled "Run now" under the condition, with the tone and the text of the Run now table of "The words of the job screens" for the answer (met, not met, no data with each `onNoData`, error).
+- **The Send test result** SHALL be one `Notice` above the footer, as "The words of the job screens" says.
 - **Save** sends only the changed keys in `PATCH`. Create sends `POST /alerts` with the widget's `dashboardId` and `widgetId`; `measure` and `point` go only for a line chart.
-- **Errors** SHALL be shown under the field that the issue's `path` names (an Advanced field opens the Disclosure). The other refusals SHALL be shown as a `Notice` above the footer.
+- **Errors** SHALL be shown under the field that the issue's `path` names (an Advanced field opens the Disclosure). The other refusals SHALL be shown as a `Notice` above the footer, with the texts of "The words of the job screens" where it has one.
 - **The threshold preview.** While the form is open for a line chart, the chart SHALL show the threshold as its `ChartThreshold`, labelled "Alert: <operator in words> <threshold>" ("Alert: above 24"). The threshold goes when the tab closes or the form closes.
-- **The ⋯ of an item** holds "Run now", "Send test", "Pause" or "Resume" (`PATCH { enabled }`), and "Delete alert".
+- **The ⋯ of an item** holds "Run now", "Send test", "Pause" or "Resume" (`PATCH { enabled }`), and "Delete alert". Resume follows "Who may resume a paused job". Run now and Send test from the ⋯ show their result as the Notice of the form would, above the list. "Delete alert" asks first ("Deleting an alert or a report").
 
 #### Scenario: Create a KPI alert
 
@@ -83,10 +88,33 @@ The Alerts tab holds the AlertsPanel. It SHALL work as follows.
 - **WHEN** the form opens
 - **THEN** the Email field is the Notice "Email isn't set up on this server. An admin can turn it on."
 
+#### Scenario: Webhooks are off
+
+- **GIVEN** `jobs.webhooks.available` is false
+- **WHEN** an editor opens the form, and then an admin opens it
+- **THEN** the editor's Webhooks section is the Notice info "Webhooks are off on this server. Ask an admin to turn them on." and the admin's is "Webhooks are off on this server. To turn them on, set WEBHOOK_ALLOWED_HOSTS.", with no checkbox
+
 #### Scenario: Remind shorter than quiet
 
 - **WHEN** Quiet time is "1 day"
 - **THEN** "Every hour" and "Every 6 hours" are disabled under Remind while triggered
+
+#### Scenario: Run now, not met
+
+- **GIVEN** a saved alert on the KPI card whose measure label is "Revenue", "is below" 5,000, and the widget reads 5,120
+- **WHEN** Run now is pressed
+- **THEN** one `POST …/run` is sent and the Notice info under the condition reads "Revenue is 5,120. The condition isn't met. Nothing was sent: this was a dry run."
+
+#### Scenario: Run now, error
+
+- **WHEN** Run now answers `status: "error"` with `errorClass: "query_timeout"`
+- **THEN** the Notice error reads "Couldn't read Revenue: query timed out. Nothing was sent."
+
+#### Scenario: A failing alert says why
+
+- **GIVEN** an alert in `error` with `lastErrorClass` `budget_exceeded`
+- **WHEN** its form opens
+- **THEN** a Notice error above the form reads "This source has used up its query budget for now. Checks continue when it resets."
 
 ### Requirement: The Alerts page
 
@@ -97,23 +125,38 @@ The Alerts tab holds the AlertsPanel. It SHALL work as follows.
 - **Condition**: the measure, the operator as a sign (`>`, `≥`, `<`, `≤`, `=`, `≠`) and the threshold formatted like the widget, with "(previous point)" after the measure when the point is previous ("Revenue (previous point) < 5,000").
 - **Last value**:
   - ok or triggered: the last value formatted like the widget, with "checked <relative time>" below; a triggered alert has "since <time of stateSince>" below instead.
-  - error: "Couldn't check" and "<class in words> (<failedChecks>×)".
-  - paused: "—", and the text of its `disabledReason` below. With the State column's "Paused", that is the whole paused row: no pauser and no date.
+  - error: "Couldn't check" and the short text of its `lastErrorClass` ("The words of the job screens"), followed by " (<failedChecks>×)" when `failedChecks` is above 1.
+  - paused: "—", and below it, in `text-muted`, the row text of its `disabledReason`; a `manual` pause has nothing below the "—". With the State column's "Paused", that is the whole paused row: no pauser and no date.
 - **Checks**: "Every 15 min", "Every 1 h", "Every 1 day", or "Every <n> min".
-- **Sends to**, and **⋯** with Run now, Send test, Pause or Resume, and Delete alert.
+- **Sends to**, and **⋯** with Run now, Send test, Pause or Resume, and Delete alert. Resume follows "Who may resume a paused job"; Delete alert asks first ("Deleting an alert or a report"); the results of Run now and Send test follow "The result of a row's action".
 
-The whole row SHALL be a link to `#/dashboards/<dashboardId>/alerts/<widgetId>/<alertId>`. There SHALL be no "New alert" on this page. With no alert, the Alerts tab SHALL show `EmptyState` `page=alerts`, whose "Open dashboards" goes to `#/dashboards`.
+The whole row SHALL be a link to `#/dashboards/<dashboardId>/alerts/<widgetId>/<alertId>`. There SHALL be no "New alert" on this page. The Alerts tab SHALL show, when it has no row:
+
+- with no alert and no report: `EmptyState` `page=alerts`, whose "Open dashboards" goes to `#/dashboards`;
+- with no alert but at least one report: an `EmptyState` with the bell, the heading "No alerts yet", the body "Open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab." and no button.
 
 #### Scenario: The rows of the mockup
 
-- **GIVEN** alerts in the states triggered, error (3 failed checks, `source_unreachable`), ok and paused
+- **GIVEN** alerts in the states triggered, error (3 failed checks, `source_unreachable`), ok and paused (`manual`)
 - **WHEN** an editor opens `#/alerts`
-- **THEN** the rows are in that order, the error row reads "Couldn't check" over "Source unreachable (3×)", and the paused row's text is `text-muted` with "—" as Last value
+- **THEN** the rows are in that order, the error row reads "Couldn't check" over "Source unreachable (3×)", and the paused row's text is `text-muted` with "—" as Last value and nothing below it
+
+#### Scenario: A paused row names its reason
+
+- **GIVEN** a paused alert with `disabledReason` `access_lost`, and one with `invalid_schedule`
+- **WHEN** the Alerts tab is shown
+- **THEN** their Last value reads "—" over "Creator lost access" and "—" over "Schedule can't be read"
 
 #### Scenario: A row opens the widget
 
 - **WHEN** the "Refund rate high" row is activated
 - **THEN** the address is `#/dashboards/<Shop sales id>/alerts/<Refund rate id>/<alert id>`, and the dashboard "Shop sales" opens with the widget "Refund rate" selected and the inspector on its Alerts tab, the form of that alert open
+
+#### Scenario: Reports but no alerts
+
+- **GIVEN** the caller sees one report and no alert
+- **WHEN** `#/alerts` opens
+- **THEN** the tab shows the heading "No alerts yet" and "Open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab.", and no button
 
 ### Requirement: The Reports page
 
@@ -128,9 +171,9 @@ The whole row SHALL be a link to `#/dashboards/<dashboardId>/alerts/<widgetId>/<
   - `error`: "Failed <date and time>" and "No card could be read".
   - no run yet: "—".
 - **Next**: `nextRunAt` in the report's time zone; "—" when paused.
-- **Sends to**, and **⋯** with "Preview email", "Send test", "Pause" or "Resume", and "Delete report".
+- **Sends to**, and **⋯** with "Preview email", "Send test", "Pause" or "Resume", and "Delete report". "Preview email" opens the report dialog of that report and reads its preview, as pressing Preview email there does. Resume follows "Who may resume a paused job"; Delete report asks first ("Deleting an alert or a report"); the result of Send test follows "The result of a row's action".
 
-A row SHALL open the report dialog for editing. With no report, the tab SHALL show the heading "No reports yet" and "New report"; its body line waits for the designer.
+A row SHALL open the report dialog for editing. With no report, the tab SHALL show an `EmptyState` with the heading "No reports yet", the body "A report emails a dashboard's KPI cards on a schedule. Start one here or from a dashboard: ⋯ → Email report." and the button "New report", which opens the report dialog as the page action does.
 
 #### Scenario: Partial and failed
 
@@ -150,9 +193,15 @@ A row SHALL open the report dialog for editing. With no report, the tab SHALL sh
 - **WHEN** the Reports tab is shown
 - **THEN** its Last sent reads "Skipped: the service was down"
 
+#### Scenario: No report yet
+
+- **GIVEN** the caller sees no report
+- **WHEN** the Reports tab is shown
+- **THEN** it shows "No reports yet", "A report emails a dashboard's KPI cards on a schedule. Start one here or from a dashboard: ⋯ → Email report." and the button "New report"
+
 ### Requirement: The report dialog
 
-The report dialog (`Dialog` `type=report`) SHALL be titled "Email report" for a new report and "Edit report" for an existing one. It SHALL have these fields, in order:
+The report dialog (`Dialog` `type=report`) SHALL be titled "Email report" for a new report and "Edit report" for an existing one. It opens from "New report" and a row of the Reports page, and from "Email report…" of the dashboard menu (`app-navigation` "Dashboard page header"). Opened from the dashboard menu, it is the new-report dialog with that dashboard chosen in Dashboard; the person can still choose another. It SHALL have these fields, in order:
 
 - **Name.**
 - **Dashboard**: a Select of the dashboards the caller can edit. It is fixed for an existing report, since `dashboardId` cannot change.
@@ -163,7 +212,9 @@ The report dialog (`Dialog` `type=report`) SHALL be titled "Email report" for a 
 - **Webhooks**: a checkbox per destination; absent when there is none.
 - **Preview** (existing reports only): the `subject` and `text` of `POST /reports/{id}/run` as plain text, "Subject: <subject>", an empty line and the text, in `code` on `surface-sunken`, with the hint "What the next email will say, read now. Nothing was sent." The preview SHALL be read when "Preview email" is pressed, not when the dialog opens.
 
-The footer of a new report SHALL be "Cancel" and "Create report". The footer of an existing report SHALL be "Preview email" (ghost, play), "Send test" (ghost, send), "Cancel" and "Save". Preview email and Send test appear only once the report exists. The errors follow the alert form's rule.
+Above the fields of an existing report, a paused report whose `disabledReason` is not `manual` SHALL show the `Notice` warning of its reason for the caller's role, and a report in `error` the `Notice` error of its `lastErrorClass` ("The words of the job screens").
+
+The footer of a new report SHALL be "Cancel" and "Create report". The footer of an existing report SHALL be "Preview email" (ghost, play), "Send test" (ghost, send), "Cancel" and "Save". Preview email and Send test appear only once the report exists. The Send test result is the Notice of the alert form, above the footer. The errors follow the alert form's rule.
 
 #### Scenario: A weekly report
 
@@ -186,12 +237,165 @@ The footer of a new report SHALL be "Cancel" and "Create report". The footer of 
 - **WHEN** the dialog is opened from "New report"
 - **THEN** its title is "Email report", its footer is Cancel and Create report, and there is no Preview, Preview email or Send test
 
+#### Scenario: From the dashboard menu
+
+- **WHEN** an editor chooses "Email report…" in the ⋯ menu of the dashboard "Shop sales"
+- **THEN** the dialog "Email report" opens with "Shop sales" chosen in Dashboard and its KPI cards listed, nothing is sent until "Create report", and no `…/run` is sent
+
 ### Requirement: Rate limits and lost access in the job actions
 
-A `429` `rate_limited` from Run now, Send test or Preview email SHALL be shown as a `Notice` warning that says when to try again, from `retry-after`. A `409` `access_lost` from Send test SHALL be shown as a `Notice` error. The per-channel `results` of a test SHALL be shown; how they are drawn waits for the designer. A `422` `channel_unavailable` and the `warnings` `channel_unavailable` of a stored job SHALL say which channel is off.
+A `429` `rate_limited` from any job action SHALL be shown as a `Notice` warning "Too many actions in a minute. Try again in <n> seconds.", where `<n>` is the `retry-after` value in seconds; when `retry-after` is 5 or less or absent, the text SHALL be "Too many actions in a minute. Try again in a moment." A `409` `access_lost` from Send test SHALL be shown as a `Notice` error with the sentence the code already has. A `409` `jobs_limit` SHALL be shown as a `Notice` error above the footer, "This server has reached its limit of alerts and reports. Delete ones you no longer need." A `422` `channel_unavailable` and the `warnings` `channel_unavailable` of a stored job SHALL say which channel is off. The per-channel `results` of a test SHALL be shown as "The words of the job screens" says.
 
 #### Scenario: Too many runs
 
 - **GIVEN** `RATE_LIMIT_JOB_ACTIONS=1`
-- **WHEN** Run now is pressed twice within the window
-- **THEN** the second shows the warning Notice and the form keeps its values
+- **WHEN** Run now is pressed twice within the window and the second answer has `retry-after: 30`
+- **THEN** the second shows the warning Notice "Too many actions in a minute. Try again in 30 seconds." and the form keeps its values
+
+#### Scenario: A short wait
+
+- **WHEN** a job action answers `429` `rate_limited` with `retry-after: 4`
+- **THEN** the warning Notice reads "Too many actions in a minute. Try again in a moment."
+
+#### Scenario: The jobs limit
+
+- **WHEN** "Create alert" answers `409` `jobs_limit`
+- **THEN** a Notice error above the footer reads "This server has reached its limit of alerts and reports. Delete ones you no longer need." and the form keeps its values
+
+### Requirement: The words of the job screens
+
+The job screens SHALL use these texts exactly, and SHALL never show a server's message. A short label has no full stop; a sentence has one.
+
+**Pause reasons** (`disabledReason`). The row text goes under "—" in Last value of `AlertRow` and on line 3 of `AlertItem`. The form text goes in the `Notice` warning above the alert form or the report dialog, by the caller's role.
+
+| `disabledReason` | Row | Form, editor | Form, admin |
+| --- | --- | --- | --- |
+| `manual` | (nothing) | (no Notice) | (no Notice) |
+| `creator_token_revoked` | Creator's token revoked | Paused because the API token that created it was revoked. Ask an admin to take it over. | Paused because the API token that created it was revoked. Resume it to run it as you. |
+| `access_lost` | Creator lost access | Paused because the person who created it can no longer edit this dashboard. It can run again once they have edit access, or an admin takes it over. | Paused because the person who created it can no longer edit this dashboard. Resume it to run it as you. |
+| `invalid_schedule` | Schedule can't be read | Paused because its schedule can't be read. Set the schedule again and save. | Paused because its schedule can't be read. Set the schedule again and save. |
+
+**Error classes** (`lastErrorClass`, every `RunClass`). The short text goes in `AlertRow` under "Couldn't check" and in `AlertItem` after "Couldn't check: ", with " (<n>×)" after it when `failedChecks` is above 1. The sentence goes in the `Notice` error above the alert form or the report dialog. A class not in the table SHALL use the texts of `internal`.
+
+| class | Short | Sentence |
+| --- | --- | --- |
+| `source_unreachable` | Source unreachable | Paneloom couldn't reach the data source. It will try again at the next check. |
+| `query_timeout` | Query timed out | The query took too long. If this keeps happening, make the widget's query cheaper. |
+| `budget_exceeded` | Source budget used up | This source has used up its query budget for now. Checks continue when it resets. |
+| `busy` | Server busy | Paneloom was busy with other queries. It will try again at the next check. |
+| `column_hidden` | Uses a hidden column | The widget reads a column an admin has hidden. Change the widget or ask an admin. |
+| `query_rejected` | Query refused | The data source refused the query. Open the widget to see it. |
+| `query_too_expensive` | Query too expensive | The query would read too much data. Shorten the widget's period or make the query cheaper. |
+| `widget_gone` | Widget removed | The widget this alert watched was removed. Delete the alert or add the widget back. |
+| `not_alertable` | Widget can't be watched | Alerts work on KPI cards and line charts, and this widget is now another type. |
+| `not_reportable` | Not a KPI card | Reports send KPI cards only, and this card is now another type. |
+| `measure_gone` | Value removed | The value this alert watched is no longer in the widget. Pick another value and save. |
+| `not_numeric` | Not a number | The widget returned something that isn't a number, so it can't be compared with the threshold. |
+| `truncated` | Result cut off | The result was cut off, so the value can't be trusted. Narrow the widget to fewer rows. |
+| `no_widgets` | No cards to send | This dashboard has no KPI cards left for the report. |
+| `no_data` | No data | The widget returned no data. With “When there is no data: Count as error”, that is a failed check. |
+| `timeout` | Out of time | The report ran out of time before this card. The next report will try again. |
+| `internal` | Something went wrong | Something went wrong in Paneloom. It will try again at the next check. If it keeps happening, tell your admin. |
+
+**Run now of an alert.** `<measure>` is the value's label as in the form, with " (previous point)" when that point is chosen; `<value>` is `formatted`, the widget's format.
+
+| Answer | Tone | Text |
+| --- | --- | --- |
+| `conditionMet` true | warning | <measure> is <value>. The condition is met. Nothing was sent: this was a dry run. |
+| `conditionMet` false | info | <measure> is <value>. The condition isn't met. Nothing was sent: this was a dry run. |
+| `no_data`, `onNoData` `error` | warning | <measure> has no data right now. This check would count as an error. Nothing was sent: this was a dry run. |
+| `no_data`, `onNoData` `ignore` | info | <measure> has no data right now. This check would be skipped. Nothing was sent: this was a dry run. |
+| `error` | error | Couldn't read <measure>: <short text of `errorClass`, first letter in lower case>. Nothing was sent. |
+
+**Send test.** One `Notice`; its tone is that of the worst channel. The channels are listed in the order of the form, the addresses first; the results come in that order (an email result has `target: null` and is matched by order).
+
+- All sent (success): "Test sent to <channels>." with no list, `<channels>` in the words of `alert-components` "Sends to in words" ("Test sent to 2 addresses and 1 webhook.").
+- Some sent (warning): "Test sent to <sent> of <total> destinations." and one line per channel, "<target> — <status>", where `<target>` is the address or the destination's name ("anna@shop.example — Sent", "Ops channel — Failed: the receiver answered with an error", "ops@shop.example — Blocked: this server doesn't send to shop.example").
+- None sent (error): "Test not sent." and the same lines.
+
+| status · class | Email | Webhook |
+| --- | --- | --- |
+| `sent` | Sent | Sent |
+| `failed` · `timeout` | Failed: the mail server didn't answer in time | Failed: the receiver didn't answer in time |
+| `failed` · `network` | Failed: couldn't reach the mail server | Failed: couldn't reach the receiver |
+| `failed` · `tls` | Failed: the mail server's certificate wasn't accepted | Failed: the receiver's certificate wasn't accepted |
+| `failed` · `auth` | Failed: the mail server refused Paneloom's sign-in. Tell your admin. | — |
+| `failed` · `4xx` | Failed: the mail server refused the message | Failed: the receiver refused the request |
+| `failed` · `5xx` | Failed: the mail server had an error | Failed: the receiver had an error |
+| `failed` · `redirect` | — | Failed: the receiver tried to redirect. Use the final URL. |
+| `failed` · `unsafe_text` | Failed: the message has characters that can't be sent | — |
+| `failed` · `secret_unreadable` | — | Failed: the signing secret can't be read. Rotate it. |
+| `blocked` · `limit` | Not sent: too many messages right now | Not sent: too many requests right now |
+| `blocked` · any other | Blocked: this server doesn't send to <domain of the address> | Blocked: <the `webhook_blocked` text of the class, `settings-screen` "The Webhooks tab"; a class with no text there uses that of `host_not_allowed`> |
+| `channel_unavailable` | Not sent: email is off on this server | Not sent: webhooks are off on this server |
+| `destination_gone` | — | Not sent: this webhook was deleted |
+
+**Limits.** `409` `jobs_limit`: "This server has reached its limit of alerts and reports. Delete ones you no longer need." `429` `rate_limited`: "Too many actions in a minute. Try again in <n> seconds." or, at 5 seconds or less, "Too many actions in a minute. Try again in a moment."
+
+The frontend SHALL keep these texts in one table, and a test SHALL pin that every `RunClass` and every `disabledReason` has its texts.
+
+#### Scenario: Every class has words
+
+- **WHEN** the frontend's text table is read
+- **THEN** each of the 17 classes has its short text and its sentence as above, and each of the four reasons its row text and its two form texts
+
+#### Scenario: Partial test
+
+- **GIVEN** an alert with the addresses anna@shop.example and ops@shop.example and the destination "Ops channel"
+- **WHEN** Send test answers `sent`, `blocked` · `blocked` for the second address, and `failed` · `5xx` for the destination
+- **THEN** one Notice warning reads "Test sent to 1 of 3 destinations." over "anna@shop.example — Sent", "ops@shop.example — Blocked: this server doesn't send to shop.example" and "Ops channel — Failed: the receiver had an error"
+
+#### Scenario: All sent
+
+- **WHEN** Send test of a job with two addresses and one destination answers `sent` for all three
+- **THEN** one Notice success reads "Test sent to 2 addresses and 1 webhook." with no list
+
+#### Scenario: Nothing sent
+
+- **WHEN** every channel of a test answers `channel_unavailable`
+- **THEN** one Notice error reads "Test not sent." over one line per channel, "<address> — Not sent: email is off on this server"
+
+### Requirement: Who may resume a paused job
+
+For a paused alert or report whose `disabledReason` is `creator_token_revoked` or `access_lost`, an `editor` SHALL NOT be offered Resume anywhere: not in the ⋯ of an `AlertItem`, an `AlertRow` or a `ReportRow`, and not in the form or the report dialog. An editor's `PATCH` keeps the creator, so the job would pause again. An `admin` SHALL be offered Resume there: an admin's `PATCH { enabled: true }` is a takeover, and the job then runs as the admin. For `manual` and `invalid_schedule`, Resume is offered to both roles as before.
+
+#### Scenario: An editor and a revoked token
+
+- **GIVEN** an alert paused with `disabledReason` `creator_token_revoked`
+- **WHEN** an editor opens its ⋯ on the Alerts page and in the inspector, and opens its form
+- **THEN** neither ⋯ has Resume, and the form shows the Notice warning "Paused because the API token that created it was revoked. Ask an admin to take it over."
+
+#### Scenario: An admin takes it over
+
+- **GIVEN** the same alert
+- **WHEN** an admin opens its ⋯ and chooses Resume
+- **THEN** `PATCH /alerts/{id}` is sent with `{ enabled: true }`, and the form of that alert shows, while it is still paused, "Paused because the API token that created it was revoked. Resume it to run it as you."
+
+### Requirement: The result of a row's action
+
+Run now and Send test started from the ⋯ of a row on the Alerts or Reports page, and from the ⋯ of a destination on Settings · Webhooks, SHALL show their result in one `Notice` above the table, not in a toast. Its text SHALL start with the job's (or destination's) name and a colon. For Run now of an alert, the rest is the result text with the value sentence left out and its first letter in lower case ("Orders today below 100: the condition isn't met. Nothing was sent: this was a dry run."). For the other results, the rest is the result text of the form with its first letter in lower case, and the lines of a test follow it. The Notice SHALL have `role=status` for info and success and `role=alert` for warning and error. It SHALL close with its close button, or be replaced by the next result. Focus SHALL stay on the ⋯. Run now of a report is "Preview email", which opens the report dialog on its preview and shows no Notice above the table.
+
+#### Scenario: Run now from a row
+
+- **GIVEN** the alert "Orders today below 100" whose widget reads 1,240
+- **WHEN** an editor chooses Run now in its row's ⋯ on `#/alerts`
+- **THEN** a Notice info with `role=status` above the table reads "Orders today below 100: the condition isn't met. Nothing was sent: this was a dry run.", no toast is shown, and focus is on that row's ⋯
+
+#### Scenario: The next result replaces it
+
+- **WHEN** Send test is then chosen in another row and fails for every channel
+- **THEN** the first Notice is gone and one Notice with `role=alert` above the table starts with that job's name
+
+### Requirement: Deleting an alert or a report
+
+"Delete alert" and "Delete report" SHALL open a `danger` dialog whose focus starts on Cancel:
+
+- an alert: the title "Delete “<name>”?", the body "It stops checking, and its recipients get no more notices. This can’t be undone.", the button "Delete alert";
+- a report: the title "Delete “<name>”?", the body "No more emails are sent. The dashboard stays as it is. This can’t be undone.", the button "Delete report".
+
+The sentence "This can’t be undone." is the ending `dialog-notice` "The danger dialog" requires. Only the button sends `DELETE`.
+
+#### Scenario: Delete an alert
+
+- **WHEN** an editor chooses "Delete alert" for "Orders today below 100"
+- **THEN** an alert dialog "Delete “Orders today below 100”?" opens with "It stops checking, and its recipients get no more notices. This can’t be undone.", Cancel has focus, and no `DELETE` is sent until "Delete alert" is pressed
