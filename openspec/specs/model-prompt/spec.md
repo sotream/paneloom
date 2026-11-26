@@ -15,7 +15,7 @@ Where a question is allowed, the line of `generate`, `repair`, `edit` and `edit-
 
 and the line of `chat` and `chat-repair`, word for word:
 
-- When the request asks for nothing but a filter on a column with more than 50 distinct values (no measure and no other widget), reply with one question that says the column has more than 50 values and offers asking for one value in a chat message. When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.
+- A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one question that says the column has more than 50 values and offers asking for one value in the chat. When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.
 
 Each line SHALL replace the filter-only line before `filter-rule-and-case-fixes` in its place, and SHALL name no table, column, dataset or eval case of the seeds. Where no question is allowed, neither line is in the prompt.
 
@@ -222,10 +222,10 @@ The system messages of `generate`, `repair`, `edit`, `edit-repair`, `chat` and `
 []    - A query is { "source", "table", "measures": [ { "agg", "field", "alias" } ], "dimensions": [ { "field", "alias", "bucket" } ], "filters": [ { "field", "op", "value" } ], "orderBy": [ { "by", "dir" } ], "limit": <1..10000> }; every array is required, also when empty. "source" is the one of the schema block; use only its tables and columns. Only count may leave out "field". An alias is lowercase letters, digits and "_", starting with a letter; "by" names an alias; "dir" is asc or desc. A bucket makes a dimension a time dimension.
 []    - A table of "kind" "view" is a stored query: when a view holds every column and row the request needs, query the view, not its base tables.
 [J]   - A query may carry "joins": [ { "table", "as", "via" } ], at most 4, only when the request needs a column of another table that the "relations" of the schema connect: { "from", "to" } means "from" holds a key to "to"; no other relation exists. The code builds the join, so never write a join condition, a join type or a key column.
-[J]   - The base ("table") is the table that holds the key, the "many" side: orders by customer region has the base orders and joins customers, never the reverse; for many-to-many the base holds both keys. To total or count the "many" side per row of the "one" side (each customer with the total of their orders), start from the "many" side and group by a column of the "one" side.
-[J]   - A join may go through a table already joined (a chain) to a table that the base or a joined table holds a key to, by the relations; joins may be listed in any order, and columns reached by several chains are still one query.
-[J]   - Write "via" only for a pair that the relations mark with "via", copied from it. "as" (lowercase letters, digits and "_", starting with a letter) is needed to join one table twice or a table to itself; a join is named by its "as", else by its table.
-[J]   - A column of a joined table carries "table": the name of the join, in a measure, a dimension or a filter; a column of the base has none. A Filter has no joins. Leave "joins" out when there is none.
+[J]   - The base ("table") is the table that holds the key, the "many" side: orders by customer region has the base orders and joins customers, never the reverse; for many-to-many the base holds both keys. To total or count the "many" side per row of the "one" side (each customer with the total of their orders), start from the "many" side and group by a column of the "one" side, joined even when it is the base table (members per referrer). Unmatched base rows stay as one empty group.
+[J]   - A join may go through a table already joined (a chain of at most 3 joins from the base) to a table it holds a key to; joins may be listed in any order, and columns reached by several chains are still one query.
+[J]   - Write "via" only for a pair that the relations mark with "via", copied from it. "as" (an alias) is needed to join one table twice or a table to itself; a join is named by its "as", else by its table.
+[J]   - Any column of a joined table, its id too, carries "table": the name of the join, also in a filter; a column of the base has none. A Filter has no joins. Leave "joins" out when there is none.
 [J]   - Example from another domain: in a library, loans by member city has the base "loans", "joins": [ { "table": "members" } ] and the dimension { "table": "members", "field": "city", "alias": "city" }; loans by book genre joins copies, then books (copies holds the key to books).
 []    
 []    - Every widget except a Filter carries "assumptions": [1 to 6 sentences of at most 160 characters] that a person can check: how the measure is defined, the period (say so when none is named), what is excluded; no number from the data, no instruction.
@@ -234,6 +234,7 @@ The system messages of `generate`, `repair`, `edit`, `edit-repair`, `chat` and `
 []    - A "select" or "multiselect" Filter only on a column with at most 50 distinct values ("distinct" above 50 means more). For more, no Filter: an assumption of a widget it would control says the column has more than 50 values and that one value can be asked for in the chat, such as "No filter by book title: it has more than 50 values. Ask to show only one."
 []    - A delta column shows the change of its field against "previous" (an alias that needs no column of its own), not the value; its alias gets no second, plain column.
 []    - A list of records (a DataTable with no measure, a dimension per column) shows a date as stored, with no "bucket": a bucket groups rows by period for counts and totals, not to show when one record happened.
+[]    - A table per recorded person or item groups by its id and shows its name beside it, as two can share a name: loans per member has member_id and name.
 []    - Example from another domain: "the ten latest loans with title and date" has the dimensions title and loaned_at (no bucket), ordered by loaned_at desc, limit 10; "late days against the average late days, per branch" has one delta column (field late_days, "previous" avg_late_days) and no other column late_days.
 [S]   - A table may list "rows" ("rowsMore": true when there are more); an identifier column "unique": true or "duplicates": <n>, the rows that repeat a value of another row. To count the things a table records ("how many bookings"), count them by the column that identifies them, one named after the thing (booking_no) before a plain id, which counts rows: with "duplicates" use count_distinct and an assumption that a repeated value is counted once; with "unique" count rows, not count_distinct.
 [S]   - A number column may list "hasNegative" or "hasZero". To sum or average a "hasNegative" column that cannot be below 0 by its meaning (a duration, age, quantity, price, amount paid, count), filter it gte 0 with an assumption that negative values are left out as placeholders or errors; one that can (a balance, profit, change, temperature) is kept whole, with an assumption that negative values are included. To average a "hasZero" column, an assumption says whether rows with 0 are included. Never leave rows out without an assumption.
@@ -286,10 +287,10 @@ and `edit` and `edit-repair`:
 []    - A query is { "source", "table", "measures": [ { "agg", "field", "alias" } ], "dimensions": [ { "field", "alias", "bucket" } ], "filters": [ { "field", "op", "value" } ], "orderBy": [ { "by", "dir" } ], "limit": <1..10000> }; every array is required, also when empty. "source" is the one of the schema block; use only its tables and columns. Only count may leave out "field". An alias is lowercase letters, digits and "_", starting with a letter; "by" names an alias; "dir" is asc or desc. A bucket makes a dimension a time dimension.
 []    - A table of "kind" "view" is a stored query: when a view holds every column and row the request needs, query the view, not its base tables.
 [J]   - A query may carry "joins": [ { "table", "as", "via" } ], at most 4, only when the request needs a column of another table that the "relations" of the schema connect: { "from", "to" } means "from" holds a key to "to"; no other relation exists. The code builds the join, so never write a join condition, a join type or a key column.
-[J]   - The base ("table") is the table that holds the key, the "many" side: orders by customer region has the base orders and joins customers, never the reverse; for many-to-many the base holds both keys. To total or count the "many" side per row of the "one" side (each customer with the total of their orders), start from the "many" side and group by a column of the "one" side.
-[J]   - A join may go through a table already joined (a chain) to a table that the base or a joined table holds a key to, by the relations; joins may be listed in any order, and columns reached by several chains are still one query.
-[J]   - Write "via" only for a pair that the relations mark with "via", copied from it. "as" (lowercase letters, digits and "_", starting with a letter) is needed to join one table twice or a table to itself; a join is named by its "as", else by its table.
-[J]   - A column of a joined table carries "table": the name of the join, in a measure, a dimension or a filter; a column of the base has none. A Filter has no joins. Leave "joins" out when there is none.
+[J]   - The base ("table") is the table that holds the key, the "many" side: orders by customer region has the base orders and joins customers, never the reverse; for many-to-many the base holds both keys. To total or count the "many" side per row of the "one" side (each customer with the total of their orders), start from the "many" side and group by a column of the "one" side, joined even when it is the base table (members per referrer). Unmatched base rows stay as one empty group.
+[J]   - A join may go through a table already joined (a chain of at most 3 joins from the base) to a table it holds a key to; joins may be listed in any order, and columns reached by several chains are still one query.
+[J]   - Write "via" only for a pair that the relations mark with "via", copied from it. "as" (an alias) is needed to join one table twice or a table to itself; a join is named by its "as", else by its table.
+[J]   - Any column of a joined table, its id too, carries "table": the name of the join, also in a filter; a column of the base has none. A Filter has no joins. Leave "joins" out when there is none.
 [J]   - Example from another domain: in a library, loans by member city has the base "loans", "joins": [ { "table": "members" } ] and the dimension { "table": "members", "field": "city", "alias": "city" }; loans by book genre joins copies, then books (copies holds the key to books).
 []    
 []    - Every widget except a Filter carries "assumptions": [1 to 6 sentences of at most 160 characters] that a person can check: how the measure is defined, the period (say so when none is named), what is excluded; no number from the data, no instruction.
@@ -298,6 +299,7 @@ and `edit` and `edit-repair`:
 []    - A "select" or "multiselect" Filter only on a column with at most 50 distinct values ("distinct" above 50 means more). For more, no Filter: an assumption of a widget it would control says the column has more than 50 values and that one value can be asked for in the chat, such as "No filter by book title: it has more than 50 values. Ask to show only one."
 []    - A delta column shows the change of its field against "previous" (an alias that needs no column of its own), not the value; its alias gets no second, plain column.
 []    - A list of records (a DataTable with no measure, a dimension per column) shows a date as stored, with no "bucket": a bucket groups rows by period for counts and totals, not to show when one record happened.
+[]    - A table per recorded person or item groups by its id and shows its name beside it, as two can share a name: loans per member has member_id and name.
 []    - Example from another domain: "the ten latest loans with title and date" has the dimensions title and loaned_at (no bucket), ordered by loaned_at desc, limit 10; "late days against the average late days, per branch" has one delta column (field late_days, "previous" avg_late_days) and no other column late_days.
 [S]   - A table may list "rows" ("rowsMore": true when there are more); an identifier column "unique": true or "duplicates": <n>, the rows that repeat a value of another row. To count the things a table records ("how many bookings"), count them by the column that identifies them, one named after the thing (booking_no) before a plain id, which counts rows: with "duplicates" use count_distinct and an assumption that a repeated value is counted once; with "unique" count rows, not count_distinct.
 [S]   - A number column may list "hasNegative" or "hasZero". To sum or average a "hasNegative" column that cannot be below 0 by its meaning (a duration, age, quantity, price, amount paid, count), filter it gte 0 with an assumption that negative values are left out as placeholders or errors; one that can (a balance, profit, change, temperature) is kept whole, with an assumption that negative values are included. To average a "hasZero" column, an assumption says whether rows with 0 are included. Never leave rows out without an assumption.
@@ -345,7 +347,7 @@ The lines SHALL name no table, column, value or dataset of a seed, no database a
 #### Scenario: Every system message is shorter, by kind
 
 - **WHEN** the six kinds (and the scoped chat turn) are built for each of the four families with 0 and with 2 earlier clarifications and the default capabilities
-- **THEN** each system message of `generate`, `repair`, `edit` and `edit-repair` is at most 77 % and each of `chat` (unscoped and scoped) and `chat-repair` at most 80 % of the length of the same input before `prompt-diet`; with the measured lengths, `generate` with a question allowed is 8 976 (plain), 10 640 (relations), 10 300 (data checks) and 11 964 (both) characters, and `chat` unscoped 12 004, 13 698, 13 328 and 15 022
+- **THEN** each system message of `generate`, `repair`, `edit` and `edit-repair` is at most 78 % and each of `chat` (unscoped and scoped) and `chat-repair` at most 81 % of the length of the same input before `prompt-diet`; with the measured lengths, `generate` with a question allowed is 9 146 (plain), 10 848 (relations), 10 470 (data checks) and 12 172 (both) characters, and `chat` unscoped 12 174, 13 906, 13 498 and 15 230
 
 #### Scenario: Word for word
 
@@ -355,7 +357,7 @@ The lines SHALL name no table, column, value or dataset of a seed, no database a
 #### Scenario: The rules are still there
 
 - **WHEN** the system messages with a question allowed are searched
-- **THEN** each holds once: the view rule; the assumptions, period, polarity (with its delivery example), Filter, delta and records rules and the library table example; in the relation families the six join lines; in the data-check families the three data-check lines; the clarification shape with 200 and 80; the forecast line and, after it, the filter-only line; in `generate`, `edit` and `chat` the three ASK lines, in none of the repairs; in `chat` the decision order, the size line, the missing-name rule, the library question example with its exact clarification JSON, the line with `MUST be a "clarification"`, the words line, the history rule and, for a scoped turn, "never answer with the widget alone"
+- **THEN** each holds once: the view rule; the assumptions, period, polarity (with its delivery example), Filter, delta, records and identifier rules and the library table example; in the relation families the six join lines, the second with the empty-group sentence; in the data-check families the three data-check lines; the clarification shape with 200 and 80; the forecast line and, after it, the filter-only line; in `generate`, `edit` and `chat` the three ASK lines, in none of the repairs; in `chat` the decision order, the size line, the missing-name rule, the library question example with its exact clarification JSON, the line with `MUST be a "clarification"`, the words line, the history rule and, for a scoped turn, "never answer with the widget alone"
 
 #### Scenario: No question allowed
 
@@ -364,5 +366,89 @@ The lines SHALL name no table, column, value or dataset of a seed, no database a
 
 #### Scenario: Named nothing of a seed
 
-- **WHEN** each word list of the earlier scenarios is applied to the new lines of the rule it guarded: `metric`, `host`, `cpu`, `memory`, `disk`, `lead`, `customer`, `lifetime`, `stage`, `infra`, `crm`, `helpdesk` to the two "Also ask" lines and their example; `lead`, `stage`, `created_at`, `amount`, `recent`, `carrier`, `shipment`, `rpt_`, `web_orders`, `crm`, `erp`, `enterprise`, `shop` to the view, delta, records and table-example lines and the clarification shape line; `ticket`, `resolution`, `helpdesk`, `shop`, `crm`, `infra` to the whole system message
+- **WHEN** each word list of the earlier scenarios is applied to the new lines of the rule it guarded: `metric`, `host`, `cpu`, `memory`, `disk`, `lead`, `customer`, `lifetime`, `stage`, `infra`, `crm`, `helpdesk` to the two "Also ask" lines and their example; `lead`, `stage`, `created_at`, `amount`, `recent`, `carrier`, `shipment`, `rpt_`, `web_orders`, `crm`, `erp`, `enterprise`, `shop` to the view, delta, records and table-example lines and the clarification shape line; `customer`, `product`, `employee`, `manager`, `vendor`, `warehouse`, `dana`, `smith`, `order`, `shop` to the identifier line and the empty-group sentence; `ticket`, `resolution`, `helpdesk`, `shop`, `crm`, `infra` to the whole system message
 - **THEN** none is found
+
+### Requirement: The prompt groups a table per person or item by its id
+
+In every kind, family and question setting, the shared rules (`sharedRules`) SHALL gain one line, directly after the records line ("- A list of records …"), word for word:
+
+`- A table per recorded person or item groups by its id and shows its name beside it, as two can share a name: loans per member has member_id and name.`
+
+#### Scenario: In all kinds and families
+
+- **WHEN** the six kinds (and the scoped chat turn) are built with `priorClarifications` 0 and 2, for a schema with no relation and no data checks, with a relation, with data checks, and with both
+- **THEN** each system message holds the identifier line once, directly after the records line
+
+#### Scenario: Not without a question either
+
+- **WHEN** the six kinds are built with `priorClarifications` 2
+- **THEN** each holds the identifier line, and no message contains `clarification` in any case
+
+#### Scenario: General, not tailored
+
+- **WHEN** the identifier line is searched for `customer`, `product`, `employee`, `manager`, `vendor`, `warehouse`, `dana`, `smith`, `order` and `shop`
+- **THEN** none is found, and its example is from a library, a domain that no case uses (the `ASK` example is from a clinic)
+
+#### Scenario: A thing that no table records stays a question
+
+- **WHEN** the identifier line and the ASK example ("cost per patient" with no patient column) are read together
+- **THEN** the line says "recorded" and has no `patient` and no "cost per", so it does not tell the model to build a table for a thing that ASK line 2 says to ask about
+
+#### Scenario: A chart keeps one dimension
+
+- **WHEN** `describeCatalog()` is compared with its output before this change
+- **THEN** it is equal: the line covers a table (a list or a ranking), and a `BarChart` still has one dimension
+
+#### Scenario: Two people with one name
+
+- **WHEN** the scripted answer of `shop-customer-order-totals` (grouped by `customers.id` and `customers.name`) and an answer grouped by `customers.name` alone run in execute mode
+- **THEN** the first passes and the second fails, because it has one row for the two customers named "Dana Smith"
+
+### Requirement: The join line says that unmatched rows stay
+
+In the relation families, the second join line (the one that begins "- The base") SHALL end with one more sentence, word for word: `Unmatched base rows stay as one empty group.` A join compiles to a `LEFT JOIN` (`query-joins`), so a base row whose key is empty or matches nothing forms the group with an empty key, and an assumption SHALL NOT be led to say that such rows are left out.
+
+#### Scenario: Only where there are relations
+
+- **WHEN** the six kinds are built for the four families with `priorClarifications` 0 and 2
+- **THEN** each message of a relation family holds the sentence once, at the end of the second join line, and no other message holds it
+
+#### Scenario: Removed, the text before
+
+- **WHEN** the identifier line and the sentence (with its leading space) are removed from a system message
+- **THEN** it equals the system message of the same input before this change
+
+#### Scenario: General, not tailored
+
+- **WHEN** the sentence is searched for `customer`, `order`, `shop` and `clarification`
+- **THEN** none is found
+
+### Requirement: The join lines state the depth limit and the name through a join
+
+In the relation families, three join lines SHALL read as in "The shortened system text": the chain line says "a chain of at most 3 joins from the base" (`MAX_JOIN_DEPTH`), the base line says the "one" side is joined even when it is the base table (members per referrer), and the `via` line calls `as` an alias. No other line changes.
+
+#### Scenario: The limit is the code's
+
+- **WHEN** the six kinds are built for a schema with a relation
+- **THEN** each system message holds "a chain of at most 3 joins from the base" once, and the test takes the 3 from `MAX_JOIN_DEPTH` of `@paneloom/catalog`, so a change of the constant without the text fails it
+
+#### Scenario: Only where there are relations
+
+- **WHEN** the six kinds are built for a schema with no relation, with and without data checks, with `priorClarifications` 0 and 2
+- **THEN** each system message, its id and its hash are those of group-by-identifier, unchanged
+
+#### Scenario: General, not tailored
+
+- **WHEN** the words added to the base line and the chain line are searched for `employee`, `manager`, `staff`, `product`, `category`, `subcategory`, `shop` and `sale`
+- **THEN** none is found; the self-join example is from a library (members per referrer), the domain of the other join examples
+
+#### Scenario: The alias form is still said
+
+- **WHEN** a system message of a relation family is read
+- **THEN** the query line still defines an alias as lowercase letters, digits and "_", starting with a letter, and the `via` line says that `as` is an alias
+
+#### Scenario: Over the limit
+
+- **WHEN** an answer joins four tables in one chain from its base
+- **THEN** the validator still answers `join_limit`, with the message that names `MAX_JOIN_DEPTH`; the prompt line does not replace the check

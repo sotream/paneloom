@@ -219,7 +219,7 @@ A refused extra aggregate SHALL be skipped like any other failed extra: the run 
 
 ### Requirement: A dashboard's source can change until it has had a widget
 
-`PUT /api/v1/dashboards/:id` MAY carry a `sourceId` besides `baseVersion`, `dashboard` and `change`. Absent, or equal to the dashboard's source, the save is the ordinary one. A different `sourceId` SHALL be accepted only when all of these hold, checked in this order: `baseVersion` is the current version (`409` `version_conflict`); `sourceId` is a source id (`400` `invalid_request`) of an existing source (`404` `source_not_found`); the document sent has no widget and no version of the dashboard, the current one or an earlier one, holds a widget (otherwise `409` `source_locked`); the document is valid for the new source (`422` `invalid_dashboard`). The new version SHALL be stored, and `dashboards.source_id` updated, in one transaction; the answer is `200` with the dashboard view and the new `sourceId`. The role needed is the one of `PUT` (`editor`); the application has no per-actor source visibility, so every existing source is one the actor may choose. A version that ever held a widget locks the source because a revert restores an old document without checking it against the source. A dashboard whose widgets were all removed later therefore stays locked. `GET /api/v1/dashboards/:id` SHALL answer `sourceLocked`: `true` when any version of the dashboard has held a widget, by the same helper as the check above, so that a client offers a choice of source only while it is `false`; no other route has the field.
+`PUT /api/v1/dashboards/:id` MAY carry a `sourceId` besides `baseVersion`, `dashboard` and `change`. Absent, or equal to the dashboard's source, the save is the ordinary one. A different `sourceId` SHALL be accepted only when all of these hold, checked in this order: `baseVersion` is the current version (`409` `version_conflict`); `sourceId` is a source id (`400` `invalid_request`) of an existing source (`404` `source_not_found`); the document sent has no widget and no version of the dashboard, the current one or an earlier one, holds a widget (otherwise `409` `source_locked`); the document is valid for the new source (`422` `invalid_dashboard`). The new version SHALL be stored, and `dashboards.source_id` updated, in one transaction; the answer is `200` with the dashboard view and the new `sourceId`. In the same transaction a move SHALL delete every message of the dashboard's chat (`dashboard_messages`, which also holds the removal proposals, the only pending suggestions that are stored) and write one audit entry (`audit-log`, "Changes of access are recorded"), so that no text written against the old source stays readable through `GET /dashboards/{id}/chat` and the move, the clear and the entry commit together or not at all. A save with no `sourceId`, or with the dashboard's own, SHALL keep the chat. The versions of the dashboard, with their request and edit texts, are not touched: a move is only possible while no version holds a widget, and those texts are the person's own words, read through `GET /dashboards/{id}/versions` as before. The role needed is the one of `PUT` (`editor`); the application has no per-actor source visibility, so every existing source is one the actor may choose. A version that ever held a widget locks the source because a revert restores an old document without checking it against the source. A dashboard whose widgets were all removed later therefore stays locked. `GET /api/v1/dashboards/:id` SHALL answer `sourceLocked`: `true` when any version of the dashboard has held a widget, by the same helper as the check above, so that a client offers a choice of source only while it is `false`; no other route has the field.
 
 #### Scenario: Change the source of an empty dashboard
 
@@ -248,6 +248,22 @@ A refused extra aggregate SHALL be skipped like any other failed extra: the run 
 - **GIVEN** a dashboard that had a widget and was saved empty again
 - **THEN** `GET` shows `sourceLocked: true`, and `PUT` with another `sourceId` is `409` `source_locked`; a dashboard that never had a widget shows `sourceLocked: false`
 
+#### Scenario: A move clears the chat
+
+- **GIVEN** a dashboard with no widget on source A and a chat of 2 messages, one a removal proposal
+- **WHEN** `PUT` moves it to source B
+- **THEN** the status is `200`, `GET /dashboards/{id}/chat` has no message, and one `access` audit entry reads "Cleared the chat of dashboard <title> (source changed)"
+
+#### Scenario: Same source keeps the chat
+
+- **WHEN** `PUT` is sent with no `sourceId`, or with the dashboard's own
+- **THEN** the chat is as before
+
+#### Scenario: The move and the clear commit together
+
+- **WHEN** the audit entry cannot be written
+- **THEN** the move is not stored and the chat is as before
+
 ### Requirement: The dashboard and version lists are paged
 
 `GET /api/v1/dashboards` and `GET /api/v1/dashboards/:id/versions` SHALL take `limit` (an integer from 1 to 200, default 200) and `offset` (an integer from 0, default 0), keep their order, and answer at most `limit` rows after the first `offset`, with `next` in the body: the `offset` of the next page, or `null` on the last. A `limit` or `offset` that is not such an integer SHALL be `400` `invalid_request` with the issue at `/limit` or `/offset`.
@@ -272,6 +288,7 @@ A refused extra aggregate SHALL be skipped like any other failed extra: the run 
 - **GIVEN** a dashboard with two alerts and one report
 - **WHEN** it is deleted
 - **THEN** the answer is `204`, the three jobs are gone, and the `delete` entry reads "Deleted dashboard <title>, and 3 alerts and reports"
+
 ### Requirement: Runs, copies and document checks use the relations of the source
 
 This requirement extends "Run a widget", "Create and read" and "Save a new version" of the living `dashboards-api`. When `QUERY_MAX_JOINS` is above 0, every path that introspects a source in order to validate or compile a query (the run route and the export route, the copy route, a dashboard create and save through `checkDocument`, generation, edit and chat) SHALL ask for `relations: true`, and SHALL pass `schema.relations` to the validator (through `toSourceSchema`) and to `compile` (through the schema) so that the two see the same relations of one introspection. When `QUERY_MAX_JOINS` is 0 they SHALL ask for none, and a spec with `joins` SHALL be `join_disabled`. A stored widget whose relation no longer exists (the constraint was dropped, a key column was hidden since) SHALL fail to run as `422 query_rejected` with the existing fixed message, whose only variable part is the fixed word of the code (`The query was rejected (join_no_relation).`), and no key, constraint or table name; no other word about a relation appears; a dashboard save with such a widget SHALL be `422 invalid_dashboard` with the issues of `dashboard-validation`. The schema of one run SHALL be read once, so that the compile, the extras and the hints of that run use one snapshot.
@@ -323,3 +340,34 @@ The hidden-column checks of a run SHALL use the real table of each reference (`q
 
 - **WHEN** the existing run, copy, export and save tests run
 - **THEN** they pass unchanged and the statements the source receives are the same
+
+### Requirement: Dashboards routes follow the access of the caller
+
+This requirement extends "Create and read", "Save a new version" and "Run a widget" of the living `dashboards-api` with `resource-access`. Every dashboard route that has an id SHALL look the dashboard up through the access lookup: the levels are `view` for `GET /dashboards/{id}`, `/versions`, `/versions/{version}`, `/widgets/{widgetId}/run`, `/export`, `/copy` and `/choices`; `view` and `use` on the source for `/chat` (GET); `edit` and `use` on the source for `PUT`, `/widgets/{widgetId}/edit` and `/chat` (POST); `edit` only for `DELETE` and `/revert` (neither reads a source); a missing `use` is `404` `source_not_found`; `manage` for the grants and access routes. `GET /dashboards` SHALL list only visible dashboards and each row SHALL carry `restricted` (boolean) and `level` (`view`, `edit` or `manage`), the caller's own level on that dashboard exactly as `access.level` of `GET /dashboards/{id}` (the role ceilings and an open dashboard included: a `viewer` on an open dashboard has `view`), never the grants and never a group; paging and the visible rows are unchanged. `GET /dashboards/{id}` SHALL carry `access: { mode: "open" | "restricted", level: "view" | "edit" | "manage" }`, the caller's own level, and no list of grants. `POST /dashboards` SHALL need `use` on the source of the body and SHALL set `owner_id` to the actor; `PUT` with a different `sourceId` SHALL need `use` on both sources. `GET /dashboards/{id}/grants` SHALL return `{ mode, grants: [{ id, principal: { kind, id, label }, level, createdAt, createdBy: { label } }] }`; `POST` takes `{ principal: { kind, id }, level }` (`kind` `user`, `group` or `token`; `level` `view`, `edit` or `manage`), answers `201`, or `200` when it changed an existing grant; `DELETE .../grants/{grantId}` answers `204`; `PATCH .../access` takes `{ mode }` and answers the new view. A grantId of another dashboard SHALL be `404` `grant_not_found`.
+
+#### Scenario: The view carries the caller's level
+
+- **GIVEN** a restricted dashboard with a `view` grant for an editor
+- **WHEN** the editor calls `GET /dashboards/{id}`
+- **THEN** `access` is `{ "mode": "restricted", "level": "view" }`
+
+#### Scenario: Grants of another dashboard
+
+- **WHEN** a manager of dashboard A calls `DELETE /dashboards/{A}/grants/{id of a grant of B}`
+- **THEN** the answer is `404` `grant_not_found` and B's grant remains
+
+#### Scenario: A restricted dashboard is not in a list
+
+- **WHEN** an editor with no grant lists dashboards, with and without `sourceId`
+- **THEN** the dashboard is absent, and each row of the visible ones has `restricted`
+
+#### Scenario: A malformed grant
+
+- **WHEN** `POST /dashboards/{id}/grants` has an unknown key, a `kind` of `team` or a `level` of `use`
+- **THEN** the answer is `400` and nothing is stored
+
+#### Scenario: A list row carries the caller's level
+
+- **GIVEN** an editor with an `edit` grant on a restricted dashboard and a viewer with a `manage` grant on it
+- **WHEN** each lists dashboards
+- **THEN** the row of that dashboard has `level` `edit` for the editor and `view` for the viewer, the same as `access.level` of `GET /dashboards/{id}`, and no grants

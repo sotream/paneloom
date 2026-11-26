@@ -16,10 +16,10 @@ Rules for every part:
 
 ## 2. Black-box tests (tester, from the spec only)
 
-- [ ] 2.1 Tests from the new scenarios against the public `validateDashboard`, with fixture schemas only. A bug found is an `it.fails("BUG: ...")` test.
-- [ ] 2.2 In `packages/evals/test`: the three `.wrong.json` answers still give `alias_shadows_column` with the old message, and the sweep of committed answers still gives none.
-- [ ] 2.3 Scripted replay of the qwen run: rebuild attempt 1 of `shop-customer-order-totals` run 1 in the fixture (design 4), then the corrected answer. Assert the relation-key message on attempt 1, an ok result, and that a first answer with `cust_id` as alias is not offered by the message (it must not contain "alias"). Offline, no `debug-raw.jsonl` read.
+- [x] 2.1 Tests from the new scenarios against the public `validateDashboard`, with fixture schemas only. A bug found is an `it.fails("BUG: ...")` test. (Ticked at archive: tester #686.)
+- [x] 2.2 In `packages/evals/test`: the three `.wrong.json` answers still give `alias_shadows_column` with the old message, and the sweep of committed answers still gives none. (Ticked at archive: tester #686.)
+- [x] 2.3 Scripted replay of the qwen run: rebuild attempt 1 of `shop-customer-order-totals` run 1 in the fixture (design 4), then the corrected answer. Assert the relation-key message on attempt 1, an ok result, and that a first answer with `cust_id` as alias is not offered by the message (it must not contain "alias"). Offline, no `debug-raw.jsonl` read. (Ticked at archive: tester #686.)
 
 ## 3. Closing
 
-- [ ] 3.1 `npx @fission-ai/openspec validate alias-shadow-relation-key --strict`, then archive after `alias-shadow-guard`.
+- [x] 3.1 `npx @fission-ai/openspec validate alias-shadow-relation-key --strict`, then archive after `alias-shadow-guard`. (Ticked at archive: archived in the chore(openspec) archive pull request.)

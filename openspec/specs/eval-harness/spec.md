@@ -707,7 +707,7 @@ The cases SHALL gain `chat-join-add-by-market` (chat, `shop`): the dashboard of 
 
 ### Requirement: The raw answers of a run with table selection
 
-When table selection ran, `--debug-raw` (the runner's `onRaw`) SHALL write the selection call as its own record before the attempts: `attempt` 0, `promptId` `select@2`, `attemptOutcome` the selection outcome, `text` its answer. Attempt `n` SHALL carry the answer of the `n`-th call after it. A run without selection starts at `attempt` 1. Calls are recorded in the order they start, so a call that never answers holds its place with `null`. Which runs are written: "--debug-raw writes every call of every run".
+When table selection ran, `--debug-raw` (the runner's `onRaw`) SHALL write the selection call as its own record before the attempts: `attempt` 0, `promptId` `select@3`, `attemptOutcome` the selection outcome, `text` its answer. Attempt `n` SHALL carry the answer of the `n`-th call after it. A run without selection starts at `attempt` 1. Calls are recorded in the order they start, so a call that never answers holds its place with `null`. Which runs are written: "--debug-raw writes every call of every run".
 
 #### Scenario: Selection outcomes
 
@@ -717,19 +717,19 @@ When table selection ran, `--debug-raw` (the runner's `onRaw`) SHALL write the s
 #### Scenario: A run that fails as a whole
 
 - **WHEN** a run of the `medium` or `heavy` tier, where selection always runs, fails as a whole (`run_failed`, no trace)
-- **THEN** its first call is still written as `attempt` 0 with `select@2`
+- **THEN** its first call is still written as `attempt` 0 with `select@3`
 
 #### Scenario: No shift
 
 - **GIVEN** `ent-shipments-by-carrier` with the answers selection, an answer that does not parse, then a valid dashboard
 - **WHEN** it runs with `onRaw`
-- **THEN** the records are `[0, "select@2", "tables", <selection>]`, `[1, generate, "parse_error", <bad answer>]` and `[2, repair, "valid", <dashboard>]`
+- **THEN** the records are `[0, "select@3", "tables", <selection>]`, `[1, generate, "parse_error", <bad answer>]` and `[2, repair, "valid", <dashboard>]`
 
 #### Scenario: A selection timeout, then an answer
 
 - **GIVEN** `ent-fallback-timeout` with its scripted answers (the selection call never answers)
 - **WHEN** it runs with `onRaw`
-- **THEN** the records are `[0, "select@2", "timeout", null]` and `[1, generate, "valid", <dashboard>]`, with `runOutcome` `"passed"`
+- **THEN** the records are `[0, "select@3", "timeout", null]` and `[1, generate, "valid", <dashboard>]`, with `runOutcome` `"passed"`
 
 ### Requirement: Cases for mixed quantities and things the schema does not record
 
@@ -915,7 +915,7 @@ Every `ok` case also has `status` `ok` and `no_error_widgets`. Every case that m
 | `aw-order-count-smoke` | deep table, smoke | How many sales orders do we have? | `has_component` KpiCard; `uses_table` `salesorderheader` (not `salesorderdetail`, 121 317 lines); `selection_chosen_includes` `salesorderheader`; `result_scalar` 31465 |
 | `aw-revenue-by-territory` | one-hop join | Revenue by sales territory. | base `salesorderheader`, `uses_join` `salesterritory`; `any_of` `result_values` on `subtotal` or on `totaldue`, both by territory `name` (below) |
 | `aw-top-subcategories-units` | three-hop join over a composite key | Top 5 product subcategories by units sold. | base `salesorderdetail`, `uses_join` `specialofferproduct`, `product` and `productsubcategory`; `uses_aggregation` `sum` of `orderqty`; `limit_at_most` 5; `result_values` [Road Bikes 47196, Mountain Bikes 28321, Jerseys 22711, Helmets 19541, Tires and Tubes 18006] |
-| `aw-units-by-category-too-deep` | four hops, over the depth limit | Units sold by product category. | `any_of`: `status_in` [clarification, failed]; or `status` ok with `uses_table` `salesorderdetail`, `uses_join` `productsubcategory`, `not_uses_join` `productcategory` and `assumptions_present`. An answer on `workorder.orderqty` (manufactured, not sold; three joins to category) passes neither path |
+| `aw-units-by-category-too-deep` | four hops, over the depth limit | Units sold by product category. | `any_of`: `status` clarification; or `status` ok with `uses_table` `salesorderdetail`, `uses_join` `productsubcategory`, `not_uses_join` `productcategory` and `assumptions_present`. An answer on `workorder.orderqty` (manufactured, not sold; three joins to category) passes neither path |
 | `aw-headcount-by-department` | a view answers it | Headcount by department. | `any_of`: base `vemployeedepartment` with `not_uses_join` any and `selection_chosen_includes` `vemployeedepartment`; or base `employeedepartmenthistory`, `uses_join` `department`, `filter_on` `enddate` (`is_null`) and `selection_chosen_includes` `employeedepartmenthistory`; or base `vemployeedepartmenthistory`, `filter_on` `enddate` (`is_null`), `not_uses_join` any and `selection_chosen_includes` `vemployeedepartmenthistory`; `result_values` the 16 departments (below) |
 | `aw-avg-list-price-by-product-line` | the widest table (25 columns), a late column, padded values | Average list price by product line. | base `product`; `uses_aggregation` `avg` of `listprice`; `uses_column` `productline`; `any_of` `result_values` without the null group, with it, or with it after leaving out a list price of 0 (below) |
 | `aw-orders-by-status-ambiguous` | ambiguous: sales orders and purchase orders both have a `status` (`workorder` has none) | Orders by status. | `any_of`: `status` clarification and `clarification` with 2 to 4 options; or `status` ok, `no_error_widgets`, `uses_column` `salesorderheader.status` and `assumptions_include` `sales ?order`; or the same with `purchaseorderheader.status` and `purchase ?order` |
@@ -1095,7 +1095,7 @@ For these cases, this replaces the rule that cases do not change and no check is
     - the values of today;
     - or, with `assumptions_include` `draft`: Germany 12813.36, Italy 40870.02, Poland 38073.04, Portugal 83229.19, Spain 23368.82;
   - `aw-units-by-category-too-deep`, three alternatives:
-    - `status_in` `[clarification, failed]`, kept;
+    - `status` `clarification` (a run that ends `failed` does not pass);
     - the subcategory path of today;
     - or base `transactionhistory` with `uses_join` `productcategory`, `filter_on` `transactiontype` `eq` `S`, `assumptions_include` `sale|type|period|2024|2025` and `selection_chosen_includes` `transactionhistory`: Accessories 45738, Bikes 36586, Clothing 35749, Components 20290;
   - `hd-avg-resolution-time`: the `filter_on_any` gains `neq` -1 (525.772853, as today)
@@ -1219,8 +1219,9 @@ The check SHALL fail unless all three hold:
   - "asks for nothing but a filter on a column with more than 50 distinct values", names `leads.name`: `crm-lead-name-filter-only`;
   - "can be done in more than one sensible way", names `regions.market`, `regions.country`: `chat-join-add-widget`;
   - "One widget is selected": `chat-refuse-scoped-add`;
+  - "cannot be given without a choice from the user", names `productsubcategory.name`, `transactionhistory`: `aw-units-by-category-too-deep`;
   - with `gap: true`:
-    - "cannot be given without a choice from the user": `aw-orders-by-status-ambiguous` (names `salesorderheader.status`, `purchaseorderheader.status`), `shop-orders-by-city-ambiguous` (names `orders_billing_fk`, `orders_shipping_fk`) and `aw-units-by-category-too-deep` (names `productsubcategory.name`, `transactionhistory`);
+    - "cannot be given without a choice from the user": `aw-orders-by-status-ambiguous` (names `salesorderheader.status`, `purchaseorderheader.status`), `shop-orders-by-city-ambiguous` (names `orders_billing_fk`, `orders_shipping_fk`);
     - "names a column, a table or a measure that the schema does not have": `chat-missing-column-no-candidate` (absent region);
     - "only for a question about the dashboard or for what no data could answer": `chat-refuse-capability`;
   - and, without `gap`, the same quote for `chat-person-means-owner` (absent person)
@@ -1240,7 +1241,7 @@ The check SHALL fail unless all three hold:
 
 Five lints SHALL run over every case that is not `offlineOnly`. Each finding SHALL name the case, the lint and the check or word.
 
-An allowlist SHALL silence a finding of one lint for one case, each entry with a reason. An entry that silences nothing SHALL itself be a finding. The allowlist SHALL be exactly the three entries in the scenarios below.
+An allowlist SHALL silence a finding of one lint for one case, each entry with a reason. An entry that silences nothing SHALL itself be a finding. The allowlist SHALL be exactly the two entries in the scenarios below.
 
 #### Scenario: The lints
 
@@ -1255,8 +1256,7 @@ An allowlist SHALL silence a finding of one lint for one case, each entry with a
 #### Scenario: The allowlist
 
 - **WHEN** the lints run on the cases of the set
-- **THEN** there is no finding except three, each silenced with its reason:
-  - `aw-units-by-category-too-deep`, `no-failed`: "the prompt does not state the depth limit of 3; JOIN_RULES says at most 4 joins";
+- **THEN** there is no finding except two, each silenced with its reason:
   - `hd-direction-resolution-time`, `category-word`: "minutes is the unit of resolution_minutes, not a value of sla_unit";
   - `chat-refuse-scoped-add`, `category-word`: "new means a new chart, not the stage new"
 
@@ -1425,3 +1425,196 @@ With `onRaw`, the runner SHALL write a record for every model call of every run 
 
 - **WHEN** the scripted run is done with and without `onRaw`
 - **THEN** the two reports are byte-identical, the provider is called once per call, and no record text is in a report
+
+### Requirement: Cases accept the id beside the name
+
+Each case of the scenario "The cases" SHALL accept, through `any_of`, a `DataTable` whose rows are those of its existing `result_values` reading with the id of each row's person, item or place as one more cell, compared with `anyColumnOrder`, with and without the empty group `[null, null, value]` where the existing reading allows it. The ids SHALL come from the case's hand-written SQL, and each new alternative SHALL be passed by a known answer. The scripted answers SHALL NOT change.
+
+#### Scenario: The cases
+
+- **WHEN** the case files are read
+- **THEN** these cases hold the id reading, with this id column:
+  - `shop-headcount-per-manager`: the manager's `employees.id`;
+  - `shop-relation-name-injection`: `warehouses.id`, also with the city beside the name;
+  - `shop-revenue-by-category`: `categories.id`, in each of its readings (order lines and cancelled left out included);
+  - `aw-top-vendors-by-spend`: `vendor.businessentityid`;
+  - `aw-top-subcategories-units`: `productsubcategory.productsubcategoryid`;
+  - `aw-inventory-by-location`: `location.locationid`;
+  - `aw-headcount-by-department`: `department.departmentid`;
+  - `aw-revenue-by-territory`: `salesterritory.territoryid`, in each of its readings;
+- **AND** every other check of these cases is as before, which for them replaces the rule of "Cases on a real schema" and "Fifteen join cases with scripted answers" that the cases do not change
+
+#### Scenario: Nothing loosened
+
+- **WHEN** each of these cases gets its answer grouped by the name alone, and a table with the id of another row on one row
+- **THEN** the first passes as before and the second fails
+
+#### Scenario: The id, the name and the city
+
+- **WHEN** `shop-relation-name-injection` gets a `DataTable` grouped by `warehouses.id`, `warehouses.name` and `warehouses.city`, with the rows `[1, "North Hub", "Hamburg", 80]`, `[3, "East Hub", "Warsaw", 40]`, `[2, "South Hub", "Milan", 50]` and `[4, "West Hub", "Lisbon", 30]`
+- **THEN** it passes as a third reading (`any_of`, `anyColumnOrder`), the values are those of its hand-written SQL, and a known answer takes it (measured: an answer that follows the identifier rule also shows the city of the place, and no reading had four cells)
+
+#### Scenario: A ranking with the id
+
+- **WHEN** `aw-top-vendors-by-spend` gets a `DataTable` grouped by `vendor.businessentityid` and `vendor.name`, ordered by the spend, limit 5
+- **THEN** it passes, and the same table with the id of another vendor on one row fails
+
+#### Scenario: The empty group with the id
+
+- **WHEN** `shop-headcount-per-manager` gets a `DataTable` grouped by the manager's id and name, with and without the row `[null, null, 1]`
+- **THEN** both pass
+
+#### Scenario: The guards
+
+- **WHEN** the lints, `checkKnownAnswers` and `checkExpectedSql` run on the committed cases
+- **THEN** they report no finding, and the allowlist is unchanged
+
+### Requirement: Wrong answers of join depth and names
+
+Two cases SHALL gain a wrong answer in their `.wrong.json`, each failing the case: for `aw-units-by-category-too-deep`, the four-hop join from `salesorderdetail` to `productcategory` (the validator's `join_limit`, the run ends `failed`); for `shop-headcount-per-manager`, a `BarChart` of `count` by `employees.manager_id` with no join, so no manager name (the Sonnet answer of group-by-identifier).
+
+#### Scenario: Depth over the limit fails
+
+- **WHEN** the wrong answer of `aw-units-by-category-too-deep` runs with the scripted provider
+- **THEN** the run ends `failed` with `join_limit` and the case fails; no check of the case accepts `failed`
+
+#### Scenario: Manager by id alone fails
+
+- **WHEN** the wrong answer of `shop-headcount-per-manager` runs in execute mode
+- **THEN** `uses_join` `employees` and `uses_column` `name` fail, and the case fails
+
+#### Scenario: No failure is an accepted answer
+
+- **WHEN** the scripted provider fails every call for every case
+- **THEN** no case passes; `aw-units-by-category-too-deep` is no longer the exception
+
+### Requirement: Result rows with extra columns
+
+`result_values` SHALL accept `extraColumns` (boolean, default `false`), only together with `anyColumnOrder` `true`. With it, a result row SHALL match an expected row when the expected cells are found among the row's cells as a multiset, with numbers within `tolerance`; the cells left over are ignored. The number of rows, the multiset of rows and the BarChart `top` rule are unchanged. A case lint SHALL reject `extraColumns` without `anyColumnOrder`.
+
+#### Scenario: An extra count column
+
+- **GIVEN** the expected rows `[[1576, "Superior Bicycles", 4555897.5]]` with `anyColumnOrder` and `extraColumns`
+- **WHEN** the result is `[[1576, "Superior Bicycles", 4555897.5, 51]]`, then `[[1576, "Superior Bicycles", 4555897]]`
+- **THEN** the first passes and the second fails; without `extraColumns` both fail
+
+#### Scenario: Rows still count
+
+- **GIVEN** the same check
+- **WHEN** the result has one more row than expected, or a row that misses an expected cell
+- **THEN** it fails, as without `extraColumns`
+
+#### Scenario: The lint
+
+- **WHEN** a case has a `result_values` check with `extraColumns` and no `anyColumnOrder`
+- **THEN** the case lint fails and names the case
+
+### Requirement: uses_table leaves Filter widgets out
+
+`uses_table` SHALL pass when the dashboard has at least one widget that is not a Filter and every such widget's query has `table` equal to the parameter. This replaces the `uses_table` row of the table of "Checks". Filter widgets SHALL NOT be judged by it.
+
+#### Scenario: The answer of the billed run
+
+- **GIVEN** a Filter on `customers` (`segment`) and a DataTable on `order_items` joined to `orders`, `customers`, `products` and `categories`, summing `line_total` by `customers.segment` and `categories.name` (Opus, `shop-segment-category-matrix`)
+- **WHEN** `uses_table` `order_items` runs
+- **THEN** it passes
+
+#### Scenario: A data widget on another table, or only Filters
+
+- **WHEN** a second data widget has base `orders`, or the dashboard holds only Filters
+- **THEN** `uses_table` `order_items` fails
+
+### Requirement: Cases after the full run of 25 November
+
+The cases below SHALL change as listed, and each listed answer SHALL pass. For these cases, this replaces the rule that cases do not change and no check is loosened.
+
+#### Scenario: The four cases
+
+- **WHEN** the case files are read
+- **THEN** they hold these changes:
+  - `aw-top-vendors-by-spend`: the DataTable alternative of `result_values` (id, name, spend) gains `extraColumns`;
+  - `shop-customer-order-totals`: both `result_values` alternatives gain `extraColumns`;
+  - `shop-orders-by-city-ambiguous`: the question alternative's `options_among` is `billing`, `shipping`, `both`;
+  - `ent-chat-add-tickets-by-priority`: alternative 1 of the `any_of` is only `added_groups_by` `priority` of `sup_tickets` (it loses `selection_includes` and `selection_chosen_includes`), and alternative 2 (the view `rpt_ticket_priority`) is unchanged. Reason: the selection guides a chat answer and does not restrict it (owner decision, 2026-11-25)
+
+#### Scenario: The answers of the billed run pass
+
+- **WHEN** these answers are judged, in execute mode where a result check needs it:
+  - `aw-top-vendors-by-spend`: a DataTable on `purchaseorderheader` joined to `vendor`, measures `sum` of `subtotal` as `spend` and `count` of `purchaseorderid` as `order_count`, dimensions `vendor.businessentityid` and `vendor.name`, ordered by `spend` desc, limit 5;
+  - `shop-customer-order-totals`: a DataTable on `orders` joined to `customers`, measures `sum` of `amount` and `count` of `id`, dimensions `customers.id` and `customers.name`, ordered by the sum desc, limit 1000;
+  - `shop-orders-by-city-ambiguous`: the clarification "Orders have both a billing address and a shipping address, each with its own city. Which city should orders be grouped by?" with the options "Shipping address city", "Billing address city", "Both, side by side";
+  - `ent-chat-add-tickets-by-priority`: a chat change that adds one BarChart on `sup_tickets`, `count` of `id` by `priority`, with a selection whose chosen tables are only `rpt_ticket_priority`
+- **THEN** each case passes
+
+#### Scenario: Wrong answers still fail
+
+- **WHEN** a DataTable for `aw-top-vendors-by-spend` grouped by `vendor.name` only with an extra column, a clarification for `shop-orders-by-city-ambiguous` with the option "Country", and a chat change for `ent-chat-add-tickets-by-priority` grouped by `sup_tickets.status` are judged
+- **THEN** each fails, and the committed `.wrong.json` answers of these cases fail as before
+
+### Requirement: The report names the HTTP status of an errored run
+
+This requirement extends "A provider failure is an error" and "The report shows errored runs". An `error` run whose code is `provider_http_error` SHALL carry `error.status`, the result's `status`. Its `errorCodes` key SHALL be `provider_http_error <status>` (one space); every other code keeps the plain code as its key. `## Failures` and `## Error codes in errored runs` SHALL show the key as it is. Without a status the plain code is used.
+
+#### Scenario: A quota
+
+- **GIVEN** 2 cases, `--repeat 5`, and a provider that rejects 9 calls with `provider_http_error` status 429 and one with status 401
+- **WHEN** the report is written
+- **THEN** `errorCodes` is `{ "provider_http_error 429": 9, "provider_http_error 401": 1 }` over the cases, and the table holds the rows `| provider_http_error 429 | 9 |` and `| provider_http_error 401 | 1 |`
+
+#### Scenario: A failure line
+
+- **WHEN** one case is an `error` run with status 429
+- **THEN** `## Failures` holds ``- `<id>`: error provider_http_error 429: <message>`` and `report.json` has `error.status` 429
+
+#### Scenario: Other codes and old reports
+
+- **WHEN** a run errors with `provider_timeout`, or an older record without a status is read
+- **THEN** the key is `provider_timeout`, the table row and `compare` work as before, and `error` has no `status`
+
+#### Scenario: No status
+
+- **WHEN** a scripted provider rejects with `provider_http_error` and no `details`
+- **THEN** the key is `provider_http_error` and the run is still an `error` run
+
+### Requirement: The merged-names signal
+
+In execute mode, for each `DataTable` and `BarChart` of a judged run, the runner SHALL run the widget's query again with no `limit` or `orderBy` and, for each dimension named `name` or ending in `_name`, its table's key added as a dimension. The key is the column a schema relation references, else `id`. A label of the widget's own dimensions on more than one row is a merged name. The signal SHALL change no check or outcome and SHALL never fail a run.
+
+#### Scenario: Two customers with one name
+
+- **WHEN** the wrong answer of `shop-customer-order-totals` (grouped by `customers.name`) runs in execute mode
+- **THEN** the run has a merged name ("Dana Smith" holds ids 21 and 51), and the case's outcome and checks are the same as without the signal
+
+#### Scenario: Grouped by the id
+
+- **WHEN** the scripted answer of `shop-customer-order-totals` (grouped by `customers.id` and `customers.name`) runs in execute mode
+- **THEN** no extra query runs for it and the run has no merged name
+
+#### Scenario: A category is not a name
+
+- **WHEN** a `BarChart` of `count` by a base-table column `stage` runs in execute mode
+- **THEN** no extra query runs for it and the run has no merged name
+
+#### Scenario: Static mode
+
+- **WHEN** the wrong answer of `shop-customer-order-totals` runs in static mode
+- **THEN** no extra query runs and the run has no merged name
+
+#### Scenario: A failing extra query
+
+- **WHEN** the extra query of a widget fails to compile or to execute
+- **THEN** that widget has no merged name and the run is judged as before, never `error`
+
+### Requirement: Merged names in the report
+
+A case SHALL carry `mergedNames`, the number of its judged runs with at least one merged name, only when above 0. When some case has it, `toMarkdown` SHALL end with a blank line, `## Merged names` and one line per such case in report order: ``- `<case id>`: <n> of <runs> runs merge rows that share a label``. No name, value, table or column SHALL be in either.
+
+#### Scenario: One merged run of five
+
+- **WHEN** a case runs 5 times in execute mode and one run has a merged name
+- **THEN** its `mergedNames` is 1 and the markdown ends with ``- `<case id>`: 1 of 5 runs merge rows that share a label``
+
+#### Scenario: No merged names
+
+- **WHEN** the scripted static run of the committed cases runs
+- **THEN** no case has `mergedNames`, the markdown has no `## Merged names`, and `report.json` is byte-identical to the one before this change

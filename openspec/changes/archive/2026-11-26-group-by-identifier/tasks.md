@@ -51,7 +51,7 @@ Rules for every part:
 
 ## 4. Tester (black-box, from the specs only)
 
-- [ ] 4.1 The tester writes black-box tests from the specs only, without reading the implementation:
+- [x] 4.1 The tester writes black-box tests from the specs only, without reading the implementation: (Ticked at archive: tester #645.)
   - `model-prompt` "The prompt groups a table per person or item by its id" and "The join line says that unmatched rows stay" (ADDED);
   - `model-prompt` "The shortened system text" (MODIFIED);
   - `prompt-builder` "Prompt versions of the identifier rule" and "Size bounds after the identifier rule";
@@ -66,7 +66,7 @@ Rules for every part:
   - the bounds (78 %, chat 81 %) for every kind, family and question setting, and the measured lengths of "Within the new size bounds";
   - `describeCatalog()` and `select@2` unchanged;
   - for the eight cases, the id reading present, and a table with a wrong id failing (execute mode on the seeds).
-- [ ] 4.2 Bring `tester-prompt-diet.test.ts`, `tester-prompt-diet-lines.ts` and the other `tester-*` files that pin the old texts, lengths, bounds or ids to the new spec. After every run, check for orphaned `cli.js serve` processes under the worktree and kill them by PID.
+- [x] 4.2 Bring `tester-prompt-diet.test.ts`, `tester-prompt-diet-lines.ts` and the other `tester-*` files that pin the old texts, lengths, bounds or ids to the new spec. After every run, check for orphaned `cli.js serve` processes under the worktree and kill them by PID. (Ticked at archive: tester #645, #648.)
 
 ## 5. The lead: measurement (billed)
 
@@ -76,13 +76,13 @@ Rules for every part:
   - the AdventureWorks cases through `scripts/adventureworks.mjs`.
 
   Output goes to `docs/eval-runs/group-by-identifier/groq-<model>/before`. A run stopped by a daily limit resumes the next day with the cases it did not finish. The record says so; repeats are never cut silently.
-- [ ] 5.2 After the prompt pull request is on `main`, the Anthropic run of the same 26 cases on `claude-haiku-5-5`, then `claude-sonnet-5-5`, then `claude-opus-5-5`:
+- [x] 5.2 After the prompt pull request is on `main`, the Anthropic run of the same 26 cases on `claude-haiku-5-5`, then `claude-sonnet-5-5`, then `claude-opus-5-5`: (Ticked at archive: `docs/eval-runs/group-by-identifier` (#659).)
   - `--provider anthropic`, `GENERATE_ATTEMPTS=1`, `--repeat 5`, `--execute`, `--debug-raw`;
   - output to `docs/eval-runs/group-by-identifier/{h,s,o}`.
 
   The "before" is the full baseline at `4002806c`; it is not run again. Estimate about 5.2 USD (Haiku 0.11, Sonnet 1.51, Opus 3.12, plus 10 %). With 43.84 USD of the 55 USD cap spent, check the running total before Opus. If Opus would take it past the 52 USD stop, do not start it.
 - [ ] 5.3 Groq "after": the same as 5.1, on `main` with the change, to `.../groq-<model>/after`.
-- [ ] 5.4 Acceptance, for the owner (design decision 7):
+- [x] 5.4 Acceptance, for the owner (design decision 7): (Ticked at archive: the owner accepted the change with two residual misses (`docs/eval-runs/group-by-identifier/README.md`); item 3 (Groq) waits with 5.1 and 5.3.)
   1. `shop-customer-order-totals` at least 4 of 5 on each Anthropic model;
   2. no case at 5 of 5 on a model in the baseline drops below 5 of 5 on it;
   3. on each Groq model, no case drops by more than one run, and `shop-customer-order-totals` does not drop;
@@ -101,6 +101,6 @@ Rules for every part:
 
 ## 6. Closing
 
-- [ ] 6.1 Through `heavy.sh`: `pnpm check`, `pnpm build`, evals `test:integration`, and the backend `api` and `chat` integration tests that pin prompt ids, on a throwaway PostgreSQL bound to 127.0.0.1. Run the full suite once on `main` after the group lands.
-- [ ] 6.2 Archive the change (`openspec archive group-by-identifier`) only after `catalog-top-when-asked` and `eval-case-fairness` are archived. Before that, check that no other open change modifies "The shortened system text" of `model-prompt`. If one landed in the meantime, rebuild the MODIFIED text on it.
-- [ ] 6.3 Remove the worktrees and branches of this change once merged.
+- [x] 6.1 Through `heavy.sh`: `pnpm check`, `pnpm build`, evals `test:integration`, and the backend `api` and `chat` integration tests that pin prompt ids, on a throwaway PostgreSQL bound to 127.0.0.1. Run the full suite once on `main` after the group lands. (Ticked at archive: #646, #647 (check, build, evals `test:integration`, backend `api` and `chat` integration on a throwaway PostgreSQL).)
+- [x] 6.2 Archive the change (`openspec archive group-by-identifier`) only after `catalog-top-when-asked` and `eval-case-fairness` are archived. Before that, check that no other open change modifies "The shortened system text" of `model-prompt`. If one landed in the meantime, rebuild the MODIFIED text on it. (Ticked at archive: archived in the chore(openspec) archive pull request; 5.1 and 5.3 (free Groq runs) stay open and pending.)
+- [x] 6.3 Remove the worktrees and branches of this change once merged. (Ticked at archive: done at archive.)

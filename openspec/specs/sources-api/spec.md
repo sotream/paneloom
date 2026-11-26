@@ -813,3 +813,67 @@ Every source of `GET /api/v1/sources` SHALL carry `dashboardCount`, an integer: 
 - **GIVEN** a source with 201 dashboards and another with none
 - **WHEN** `GET /api/v1/sources` is called
 - **THEN** the first has `dashboardCount: 201` and the second `dashboardCount: 0`
+
+### Requirement: Sources routes follow the access of the caller
+
+This requirement extends the living `sources-api`. `GET /sources` SHALL list only the sources the caller has `use` on or that are `open` (an `admin` sees all), with `dashboardCount` over visible dashboards; `GET /sources/{id}`, `/schema`, `/suggestions` SHALL need `use` and answer `404` `source_not_found` without it. `GET /sources/{id}` SHALL carry `access: { mode, level }` with level `use` or `admin`. `PATCH` and `DELETE /sources/{id}` stay `admin`. Deleting a source SHALL delete its grants with it and SHALL count and confirm dashboards exactly as today (an admin sees all). When any dashboard of the source is hidden from the caller, `DELETE` SHALL answer a bare `409` `source_in_use` with no list and no count, with or without `dashboards=<N>`, and delete nothing: the caller cannot confirm what they cannot see, and the delete cascades to hidden dashboards. `GET`, `POST /sources/{id}/grants`, `DELETE /sources/{id}/grants/{grantId}` and `PATCH /sources/{id}/access` SHALL be `admin`; a source grant has level `use` only. `PATCH /sources/{id}/access` SHALL follow "A restricted source is not exposed through a dashboard" of `resource-access` (`409` `dashboards_open` unless `restrictDashboards` is true). `GET /sources` stays one unpaged list. A source connected after the migration SHALL be `open` unless `RESOURCE_ACCESS_DEFAULT=restricted`. Nothing in this requirement adds a way to write to a data source, and `GET /sources/{id}/schema?samples=n` keeps its `editor` minimum and the Settings switch.
+
+#### Scenario: A restricted source in the list
+
+- **GIVEN** an editor with no grant on a restricted source that has 3 dashboards, 1 of them visible to the editor through its own grant
+- **WHEN** the editor lists sources and calls `GET /sources/{id}`
+- **THEN** the source is absent from the list and the call is `404` `source_not_found`
+
+#### Scenario: Source deletion
+
+- **WHEN** an admin deletes a source that has grants and dashboards, confirming the number of dashboards shown
+- **THEN** the source, its dashboards and its grants are gone and the audit has the `delete` entries of today
+
+#### Scenario: Only use exists on a source
+
+- **WHEN** `POST /sources/{id}/grants` has `level` `edit`
+- **THEN** the answer is `400`
+
+#### Scenario: A hidden dashboard on the source
+
+- **GIVEN** a source with 3 dashboards, 1 of them hidden from the caller
+- **WHEN** the caller calls `DELETE /sources/{id}?dashboards=2`
+- **THEN** the answer is `409` `source_in_use` with no `dashboards` list and no count, and nothing is deleted
+
+### Requirement: Settings tell the job screens what the server can send
+
+This requirement extends "Settings". The existing body of `GET /api/v1/settings` and `PUT /api/v1/settings` (`includeSamples`, `redactColumns`, `categoryValues`, `model`) SHALL stay as it is. For an `editor` or an `admin`, both answers SHALL also hold the **new** read-only object `jobs`:
+
+- `email`: `{ available, allowedDomains }`. `available` is true when SMTP is configured. `allowedDomains` is `SMTP_ALLOWED_DOMAINS` as configured; an empty list means any domain.
+- `webhooks`: `{ available, allowedHosts }`. `available` is true when `WEBHOOK_ALLOWED_HOSTS` is not empty. `allowedHosts` lists each allowed host as `host`, or `host:port` when the port is not 443, in the configured order.
+- `minPeriodMinutes`: `JOBS_MIN_PERIOD`.
+
+The block goes by the caller's role, so `GET` and `PUT` SHALL both build the body with the request's actor (today `settingsBody` takes none). `PUT /settings` needs `admin` (the role table), so its answer always carries `jobs`. For a `viewer`, whether a person, a group-mapped user or an API token with the viewer role, the answer SHALL NOT hold `jobs`. `jobs` SHALL NOT be accepted by `PUT` (an unknown key is `400` as today). It SHALL NOT hold the SMTP host, port, user, password or sender, nor any webhook URL or secret. No endpoint is added: `GET /settings` is the existing response that describes the server's configuration.
+
+#### Scenario: An editor reads what can be sent
+
+- **GIVEN** SMTP configured with `SMTP_ALLOWED_DOMAINS=example.test`, `WEBHOOK_ALLOWED_HOSTS=hooks.example.test,alerts.example.test:8443` and `JOBS_MIN_PERIOD=5`
+- **WHEN** an editor calls `GET /api/v1/settings`
+- **THEN** the body has `jobs { email { available: true, allowedDomains: ["example.test"] }, webhooks { available: true, allowedHosts: ["hooks.example.test", "alerts.example.test:8443"] }, minPeriodMinutes: 5 }` and no SMTP host or credential
+
+#### Scenario: A viewer token
+
+- **GIVEN** an API token minted with the role `viewer`
+- **WHEN** it calls `GET /api/v1/settings`
+- **THEN** the body is the existing one without `jobs`
+
+#### Scenario: jobs cannot be written
+
+- **WHEN** an admin sends `PUT /api/v1/settings` with `{ includeSamples: false, redactColumns: [], jobs: { minPeriodMinutes: 1 } }`
+- **THEN** the answer is `400` `invalid_request` with an issue at `/jobs`, and the settings and `minPeriodMinutes` are unchanged
+
+#### Scenario: The PUT answer
+
+- **WHEN** an admin sends a valid `PUT /api/v1/settings`, and an editor sends the same
+- **THEN** the admin's `200` body carries `jobs`, and the editor's answer is `403` `forbidden`, so only an admin ever receives a `PUT` answer with `jobs`
+
+#### Scenario: Nothing configured
+
+- **GIVEN** no SMTP and no allowed webhook hosts
+- **WHEN** an admin calls `GET /api/v1/settings`
+- **THEN** `jobs.email.available` and `jobs.webhooks.available` are false and both lists are empty

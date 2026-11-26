@@ -21,6 +21,6 @@ Rules for every part:
 
 ## 2. Tester (black-box, from the specs only)
 
-- [ ] 2.1 From `specs/` of this change only, without reading the implementation diff: a test for each scenario of "The merged-names signal" and "Merged names in the report". Use the committed scripted and `.wrong.json` answers; for "A category is not a name", "A failing extra query" and "One merged run of five", use scripted answers written in the test (a failing extra query can name a key the seed does not have through a copied schema). A found bug is an `it.fails("BUG: ...")` test.
-- [ ] 2.2 A test that a report with `mergedNames` holds no customer name, value, table or column name of the case in `report.json` or the markdown.
-- [ ] 2.3 Run the new tests and the evals `test:integration` on a throwaway PostgreSQL; free runs only.
+- [x] 2.1 From `specs/` of this change only, without reading the implementation diff: a test for each scenario of "The merged-names signal" and "Merged names in the report". Use the committed scripted and `.wrong.json` answers; for "A category is not a name", "A failing extra query" and "One merged run of five", use scripted answers written in the test (a failing extra query can name a key the seed does not have through a copied schema). A found bug is an `it.fails("BUG: ...")` test. (Ticked at archive: tester #668.)
+- [x] 2.2 A test that a report with `mergedNames` holds no customer name, value, table or column name of the case in `report.json` or the markdown. (Ticked at archive: tester #668.)
+- [x] 2.3 Run the new tests and the evals `test:integration` on a throwaway PostgreSQL; free runs only. (Ticked at archive: tester #668.)
