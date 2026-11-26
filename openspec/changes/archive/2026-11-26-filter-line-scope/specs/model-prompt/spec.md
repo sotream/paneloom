@@ -49,6 +49,12 @@ Since `filter-line-build-first`, the `generate` line SHALL give the measure-and-
 - **AND** its index is right after the forecast line, as before
 - **AND** `chat` (unscoped and scoped) and `chat-repair` built the same way hold the chat line of this requirement once, unchanged, and `leaving that Filter out` nowhere
 
+#### Scenario: The generate line says no question
+
+- **WHEN** `generate`, `repair`, `edit` and `edit-repair` are built for the four families with 0 earlier clarifications
+- **THEN** each holds `build that with no question and follow the Filter rule above` nowhere; its build branch is the line of "The generate line builds first"
+- **AND** `chat` (unscoped and scoped) and `chat-repair` built the same way hold `build that and follow the Filter rule above` once and `with no question` nowhere
+
 #### Scenario: The generate line is scoped to the Filter
 
 - **WHEN** the `generate` line of "The generate line builds first" is read
