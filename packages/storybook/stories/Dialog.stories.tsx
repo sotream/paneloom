@@ -133,7 +133,7 @@ function TokenDialog({ close }: { close: () => void }) {
   );
 }
 
-const VERSIONS = ["Version 7, today", "Version 6, yesterday", "Version 5, 3 days ago", "Version 4, last week"];
+const VERSIONS = ["Version 7, 2 h ago", "Version 6, Yesterday", "Version 5, 3 days ago", "Version 4, Nov 10"];
 function InformationDialog({ close }: { close: () => void }) {
   return (
     <Dialog type="confirm" role="dialog" title="Version history" onClose={close}>
