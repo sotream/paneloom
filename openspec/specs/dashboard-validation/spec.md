@@ -512,7 +512,7 @@ The model layer already reads `"bucket": null` as absent (`model-prompt`), so th
 
 ### Requirement: An alias does not name another column of its table
 
-`issueCodes` SHALL gain `alias_shadows_column`. With `schema` and `requireReason`, a dimension or a measure with a `field` SHALL fail with it, at its `alias`, `received` the alias, when the alias differs from its `field` and equals another column of the table the reference reads, both compared lowercased. The message SHALL name both columns and the fix. When the shadowed column is a relation key (design 1), the message SHALL name the right field and SHALL NOT offer to rename the alias; otherwise it is the message of `alias-shadow-guard`. A count with no field, a column of another table and a hidden column SHALL NOT trigger it.
+`issueCodes` SHALL gain `alias_shadows_column`. With `schema` and `requireReason`, a dimension or a measure with a `field` SHALL fail with it, at its `alias`, `received` the alias, when the alias differs from its `field` and equals another column of the table the reference reads, both lowercased. The message SHALL name both columns and the fix; for a relation key (design 1) it SHALL name the right field and not offer a rename, else it is `alias-shadow-guard`'s. A count with no field, a column of another table, a hidden column, and the `id` of a join aliased `<join name>_id` SHALL NOT trigger it.
 
 #### Scenario: The measured answer
 
@@ -579,3 +579,41 @@ The model layer already reads `"bucket": null` as absent (`model-prompt`), so th
 - **GIVEN** a scripted provider that answers the widget of the measured answer (as a DataTable with `customer_id` in `columns`), then the same widget with `{ "table": "customers", "field": "id", "alias": "customer_id" }`
 - **WHEN** `generate` runs
 - **THEN** the repair prompt holds the relation-key message and not "pick an alias", and the result is ok; a provider that answers `cust_id` instead is not tested, the message no longer leads there
+
+#### Scenario: The self-join of the billed run
+
+- **GIVEN** the shop schema and a model widget on `employees` with `"joins": [{ "table": "employees", "as": "manager" }]`, the measure `{ "agg": "count", "field": "id", "alias": "headcount" }` and the dimensions `{ "table": "manager", "field": "id", "alias": "manager_id" }` and `{ "table": "manager", "field": "name", "alias": "manager_name" }`, ordered by `headcount` desc, limit 50, in a DataTable with props and assumptions (Sonnet, `shop-headcount-per-manager`)
+- **WHEN** it is validated with `schema` and `requireReason`
+- **THEN** there is no `alias_shadows_column` and the widget is valid
+- **AND** a scripted `generate` run that answers this widget is ok after one attempt
+
+#### Scenario: Only the join's own id under its own name
+
+- **GIVEN** the same widget
+- **WHEN** the first dimension is `{ "table": "manager", "field": "id", "alias": "department_id" }`, or `{ "table": "manager", "field": "name", "alias": "manager_id" }`, or the join is `{ "table": "employees", "as": "boss" }` and the dimension is `{ "table": "boss", "field": "id", "alias": "manager_id" }`
+- **THEN** each gives `alias_shadows_column` at that dimension's alias, as before this change (the join name is its `as`, else its table, and the alias must be that name plus `_id`, compared lowercased)
+
+#### Scenario: The original bug still fails
+
+- **WHEN** the dimension `{ "field": "id", "alias": "customer_id" }` on `orders` joined to `customers` (no `table`) is validated
+- **THEN** it gives `alias_shadows_column` with the relation-key message, as in "A relation key gets the right fix"
+
+### Requirement: The message for assumptions inside props
+
+An `unknown_key` issue whose key is `assumptions` directly under a widget's `props` (path `<widget>/props/assumptions`) SHALL have the message `Move "assumptions" out of "props": it is a key of the widget, beside "query" and "layout".`. Its `code`, `path` and place in the order SHALL be unchanged, and every other `unknown_key` SHALL keep `Unknown key "<key>".`.
+
+#### Scenario: The answer of the billed run
+
+- **WHEN** a dashboard's KpiCard has `"props": { "title": "Number of leads", "format": "number", "decimals": 0, "variant": "default", "polarity": "neutral", "assumptions": ["Counts every lead in the leads table by its id, which is unique."] }` and no widget-level `assumptions` (Sonnet, `crm-total-leads`)
+- **THEN** the issues hold `{ code: "unknown_key", path: "/widgets/0/props/assumptions" }` with the message above
+
+#### Scenario: Other unknown keys
+
+- **WHEN** a widget's `props` has the key `colour`, or `props.columns[0]` has the key `assumptions`
+- **THEN** each message is `Unknown key "<key>".` as before
+
+#### Scenario: The repair gets the message
+
+- **GIVEN** a scripted provider that answers the dashboard above, then the same with `assumptions` beside `query`
+- **WHEN** `generate` runs with `GENERATE_ATTEMPTS` 1
+- **THEN** the repair prompt holds the new message and the result is ok
