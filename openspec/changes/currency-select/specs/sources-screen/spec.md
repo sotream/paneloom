@@ -82,12 +82,12 @@ A stored currency that is not in the list (set through the API, for example `HRK
 
 ### Requirement: Currency row texts
 
-Each row SHALL have the label `new Intl.DisplayNames(["en"], { type: "currency" }).of(code)` unchanged (the code when there is no name) and the trailing text "<code> · <symbol>", the symbol being the `currency` part of `Intl.NumberFormat("en-US", { style: "currency", currency: code, currencyDisplay: "narrowSymbol" })`, or the code alone when the symbol equals it. The symbol is isolated for direction (`bdi`). The trigger SHALL show "<code> · <label>".
+Each row SHALL have the label `new Intl.DisplayNames(["en"], { type: "currency" }).of(code)` unchanged (the code when there is no name) and the trailing text the code alone ("UAH"), never the symbol: widgets show "UAH 1,240.50", so a symbol in the list would promise a look the dashboards do not have. The symbol stays a search term (the narrow symbol, see "Currency search"). The trigger SHALL show "<code> · <label>".
 
 #### Scenario: Labels, trailing texts and the trigger
 
 - **WHEN** the rows of UAH, USD, AED and AFN are shown and UAH is chosen
-- **THEN** they read "Ukrainian Hryvnia" `UAH · ₴`, "US Dollar" `USD · $`, "United Arab Emirates Dirham" `AED` and "Afghan Afghani" `AFN · ؋` (in that visual order, the Arabic symbol last), and the trigger reads "UAH · Ukrainian Hryvnia"
+- **THEN** they read "Ukrainian Hryvnia" `UAH`, "US Dollar" `USD`, "United Arab Emirates Dirham" `AED` and "Afghan Afghani" `AFN`, no trailing text contains a symbol, and the trigger reads "UAH · Ukrainian Hryvnia"
 
 ### Requirement: Currency order
 
@@ -153,18 +153,18 @@ The search field SHALL be named and have the placeholder "Search currencies". Th
 
 ### Requirement: The currency hint
 
-The hint of the currency field SHALL be "Formatting only, nothing is converted. Example: <example>", <example> being 1240.5 formatted exactly as a table cell of a `currency` column of that source (`formatValue` of `number-formats`, the currency's own fraction digits), and the plain number for "None". It SHALL follow the value as soon as it changes, before Save. It is the field's `aria-describedby` text, not a live region; an error of the field replaces it.
+The hint of the currency field SHALL be "Formatting only, nothing is converted. Example: <example>" for a currency, <example> being 1240.5 formatted exactly as a table cell of a `currency` column of that source (`formatValue`), and "Money values show as plain numbers: 1,240.5" for "None" (the plain number widgets show). It SHALL follow the value as soon as it changes, before Save. It is the field's `aria-describedby` text, not a live region; an error of the field replaces it.
 
 #### Scenario: The examples
 
 - **WHEN** the value is USD, EUR, UAH, JPY, KWD and then "None"
-- **THEN** <example> reads "$1,240.50", "€1,240.50", "UAH 1,240.50", "¥1,241", "KWD 1,240.500" and "1,240.5"
+- **THEN** the hint reads "Formatting only, nothing is converted. Example: $1,240.50", "… Example: €1,240.50", "… Example: UAH 1,240.50", "… Example: ¥1,241", "… Example: KWD 1,240.500" and, for "None", "Money values show as plain numbers: 1,240.5"
 
 #### Scenario: The example follows the choice
 
 - **GIVEN** the Currency dialog is open on "None"
 - **WHEN** the admin picks "Euro"
-- **THEN** the hint changes from "Formatting only, nothing is converted. Example: 1,240.5" to "Formatting only, nothing is converted. Example: €1,240.50" and no request has been sent
+- **THEN** the hint changes from "Money values show as plain numbers: 1,240.5" to "Formatting only, nothing is converted. Example: €1,240.50" and no request has been sent
 
 #### Scenario: Same as the widgets
 
