@@ -1,0 +1,161 @@
+{
+  "reportVersion": 1,
+  "provider": "openai-compatible",
+  "model": "openai/gpt-oss-120b",
+  "mode": "execute",
+  "deterministic": false,
+  "summary": {
+    "erroredRuns": 25,
+    "total": 3,
+    "passed": 0,
+    "failed": 0,
+    "errored": 3,
+    "skippedChecks": 0,
+    "runs": 30,
+    "passedRuns": 5,
+    "passRate": 0.1667,
+    "byDataset": {
+      "crm": {
+        "total": 3,
+        "passed": 0
+      },
+      "infra": {
+        "total": 0,
+        "passed": 0
+      },
+      "helpdesk": {
+        "total": 0,
+        "passed": 0
+      },
+      "shop": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "byTier": {
+      "simple": {
+        "total": 3,
+        "passed": 0
+      },
+      "medium": {
+        "total": 0,
+        "passed": 0
+      },
+      "heavy": {
+        "total": 0,
+        "passed": 0
+      },
+      "real": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "byCategory": {
+      "kpi": {
+        "total": 1,
+        "passed": 0,
+        "runs": 10,
+        "passedRuns": 5
+      },
+      "trend": {
+        "total": 1,
+        "passed": 0,
+        "runs": 10,
+        "passedRuns": 0
+      },
+      "comparison": {
+        "total": 1,
+        "passed": 0,
+        "runs": 10,
+        "passedRuns": 0
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "crm-total-leads",
+      "dataset": "crm",
+      "category": "kpi",
+      "outcome": "error",
+      "result": "failed",
+      "attempts": 2,
+      "checks": [],
+      "runs": 10,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "error": {
+        "code": "provider_http_error",
+        "message": "The model server answered with an error status.",
+        "status": 429
+      },
+      "tokens": {
+        "input": 20253,
+        "output": 4195
+      },
+      "erroredRuns": 5,
+      "errorCodes": {
+        "provider_http_error 429": 5
+      },
+      "durationMs": 330080.26375
+    },
+    {
+      "id": "crm-leads-per-month",
+      "dataset": "crm",
+      "category": "trend",
+      "outcome": "error",
+      "result": "failed",
+      "attempts": 1,
+      "checks": [],
+      "runs": 10,
+      "passedRuns": 0,
+      "issueCodes": {},
+      "error": {
+        "code": "provider_http_error",
+        "message": "The model server answered with an error status.",
+        "status": 429
+      },
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "erroredRuns": 10,
+      "errorCodes": {
+        "provider_http_error 429": 10
+      },
+      "durationMs": 300009.61525
+    },
+    {
+      "id": "crm-funnel-by-stage",
+      "dataset": "crm",
+      "category": "comparison",
+      "outcome": "error",
+      "result": "failed",
+      "attempts": 1,
+      "checks": [],
+      "runs": 10,
+      "passedRuns": 0,
+      "issueCodes": {},
+      "error": {
+        "code": "provider_http_error",
+        "message": "The model server answered with an error status.",
+        "status": 429
+      },
+      "tokens": {
+        "input": 2909,
+        "output": 722
+      },
+      "erroredRuns": 10,
+      "errorCodes": {
+        "provider_http_error 429": 10
+      },
+      "durationMs": 330014.7968339999
+    }
+  ],
+  "repeat": 10,
+  "promptVersions": [
+    "generate@77",
+    "repair@77"
+  ],
+  "categoryValues": true,
+  "qualitySignals": true
+}

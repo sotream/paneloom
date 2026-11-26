@@ -1,0 +1,4082 @@
+{
+  "reportVersion": 1,
+  "provider": "anthropic",
+  "model": "claude-sonnet-5-5",
+  "mode": "execute",
+  "deterministic": false,
+  "summary": {
+    "total": 93,
+    "passed": 93,
+    "failed": 0,
+    "errored": 0,
+    "skippedChecks": 0,
+    "runs": 465,
+    "passedRuns": 465,
+    "passRate": 1,
+    "byDataset": {
+      "crm": {
+        "total": 44,
+        "passed": 44
+      },
+      "infra": {
+        "total": 18,
+        "passed": 18
+      },
+      "helpdesk": {
+        "total": 15,
+        "passed": 15
+      },
+      "shop": {
+        "total": 16,
+        "passed": 16
+      }
+    },
+    "byTier": {
+      "simple": {
+        "total": 93,
+        "passed": 93
+      },
+      "medium": {
+        "total": 0,
+        "passed": 0
+      },
+      "heavy": {
+        "total": 0,
+        "passed": 0
+      },
+      "real": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "byCategory": {
+      "kpi": {
+        "total": 14,
+        "passed": 14,
+        "runs": 70,
+        "passedRuns": 70
+      },
+      "trend": {
+        "total": 5,
+        "passed": 5,
+        "runs": 25,
+        "passedRuns": 25
+      },
+      "comparison": {
+        "total": 11,
+        "passed": 11,
+        "runs": 55,
+        "passedRuns": 55
+      },
+      "table": {
+        "total": 9,
+        "passed": 9,
+        "runs": 45,
+        "passedRuns": 45
+      },
+      "filters": {
+        "total": 12,
+        "passed": 12,
+        "runs": 60,
+        "passedRuns": 60
+      },
+      "mixed_quantities": {
+        "total": 5,
+        "passed": 5,
+        "runs": 25,
+        "passedRuns": 25
+      },
+      "ambiguous": {
+        "total": 6,
+        "passed": 6,
+        "runs": 30,
+        "passedRuns": 30
+      },
+      "unanswerable": {
+        "total": 8,
+        "passed": 8,
+        "runs": 40,
+        "passedRuns": 40
+      },
+      "messy": {
+        "total": 4,
+        "passed": 4,
+        "runs": 20,
+        "passedRuns": 20
+      },
+      "injection": {
+        "total": 4,
+        "passed": 4,
+        "runs": 20,
+        "passedRuns": 20
+      },
+      "chat": {
+        "total": 15,
+        "passed": 15,
+        "runs": 75,
+        "passedRuns": 75
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "crm-total-leads",
+      "dataset": "crm",
+      "category": "kpi",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "result_scalar",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1700,
+        "output": 1187,
+        "cacheRead": 14400
+      },
+      "durationMs": 9453.075542
+    },
+    {
+      "id": "crm-won-amount",
+      "dataset": "crm",
+      "category": "kpi",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        },
+        {
+          "type": "result_scalar",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1715,
+        "output": 1370,
+        "cacheRead": 18000
+      },
+      "durationMs": 9737.373542000001
+    },
+    {
+      "id": "crm-avg-won-amount",
+      "dataset": "crm",
+      "category": "kpi",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        },
+        {
+          "type": "result_scalar",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1715,
+        "output": 1502,
+        "cacheRead": 18000
+      },
+      "durationMs": 10903.706917
+    },
+    {
+      "id": "crm-lost-leads-count",
+      "dataset": "crm",
+      "category": "kpi",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        },
+        {
+          "type": "result_scalar",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1700,
+        "output": 1342,
+        "cacheRead": 18000
+      },
+      "durationMs": 9339.008875000003
+    },
+    {
+      "id": "crm-largest-deal",
+      "dataset": "crm",
+      "category": "kpi",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 1
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1710,
+        "output": 1425,
+        "cacheRead": 18000
+      },
+      "anyOf": [
+        {
+          "check": 5,
+          "held": [
+            5,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 10332.351917
+    },
+    {
+      "id": "crm-won-leads-count",
+      "dataset": "crm",
+      "category": "kpi",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        },
+        {
+          "type": "result_scalar",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1700,
+        "output": 1310,
+        "cacheRead": 18000
+      },
+      "durationMs": 9348.138249999996
+    },
+    {
+      "id": "crm-leads-per-month",
+      "dataset": "crm",
+      "category": "trend",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_bucket",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1705,
+        "output": 1478,
+        "cacheRead": 18000
+      },
+      "durationMs": 10555.808125000003
+    },
+    {
+      "id": "infra-cpu-over-time",
+      "dataset": "infra",
+      "category": "trend",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_bucket",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1490,
+        "output": 1777,
+        "cacheRead": 18000
+      },
+      "durationMs": 12168.969834000003
+    },
+    {
+      "id": "crm-won-amount-per-month",
+      "dataset": "crm",
+      "category": "trend",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 1
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1715,
+        "output": 1829,
+        "cacheRead": 18000
+      },
+      "anyOf": [
+        {
+          "check": 5,
+          "held": [
+            5,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 15039.481
+    },
+    {
+      "id": "crm-leads-per-week",
+      "dataset": "crm",
+      "category": "trend",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_bucket",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1705,
+        "output": 1478,
+        "cacheRead": 18000
+      },
+      "durationMs": 10468.661208999998
+    },
+    {
+      "id": "infra-memory-over-time",
+      "dataset": "infra",
+      "category": "trend",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "uses_bucket",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1480,
+        "output": 1707,
+        "cacheRead": 18000
+      },
+      "durationMs": 12072.670541
+    },
+    {
+      "id": "crm-funnel-by-stage",
+      "dataset": "crm",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1750,
+        "output": 1431,
+        "cacheRead": 18000
+      },
+      "durationMs": 10760.239083000008
+    },
+    {
+      "id": "crm-leads-by-source",
+      "dataset": "crm",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1720,
+        "output": 1628,
+        "cacheRead": 18000
+      },
+      "durationMs": 13724.029874999993
+    },
+    {
+      "id": "infra-readings-per-cluster",
+      "dataset": "infra",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 1
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1475,
+        "output": 1369,
+        "cacheRead": 18000
+      },
+      "anyOf": [
+        {
+          "check": 5,
+          "held": [
+            5,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 10030.726750000002
+    },
+    {
+      "id": "crm-won-amount-by-owner",
+      "dataset": "crm",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 1
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1705,
+        "output": 1684,
+        "cacheRead": 18000
+      },
+      "anyOf": [
+        {
+          "check": 7,
+          "held": [
+            5,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 12086.072084000014
+    },
+    {
+      "id": "crm-leads-by-source-and-stage",
+      "dataset": "crm",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "result_row_count",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1730,
+        "output": 3511,
+        "cacheRead": 18000
+      },
+      "durationMs": 25238.20191599999
+    },
+    {
+      "id": "hd-tickets-by-channel",
+      "dataset": "helpdesk",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "assumptions_include",
+          "status": "passed"
+        },
+        {
+          "type": "limit_at_most",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 2605,
+        "output": 1496,
+        "cacheRead": 18000
+      },
+      "durationMs": 10399.970415999996
+    },
+    {
+      "id": "crm-recent-leads",
+      "dataset": "crm",
+      "category": "table",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "ordered_by",
+          "status": "passed"
+        },
+        {
+          "type": "limit_at_most",
+          "status": "passed"
+        },
+        {
+          "type": "result_row_count",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1750,
+        "output": 2109,
+        "cacheRead": 18000
+      },
+      "durationMs": 13524.098916999996
+    },
+    {
+      "id": "infra-disk-table",
+      "dataset": "infra",
+      "category": "table",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 2,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 2298,
+        "output": 2514,
+        "cacheRead": 18000
+      },
+      "durationMs": 17081.306584000005
+    },
+    {
+      "id": "crm-top-5-deals",
+      "dataset": "crm",
+      "category": "table",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "ordered_by",
+          "status": "passed"
+        },
+        {
+          "type": "limit_at_most",
+          "status": "passed"
+        },
+        {
+          "type": "result_row_count",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1705,
+        "output": 3547,
+        "cacheRead": 18000
+      },
+      "durationMs": 26631.84387499999
+    },
+    {
+      "id": "infra-top-3-cpu-hosts",
+      "dataset": "infra",
+      "category": "table",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "ordered_by",
+          "status": "passed"
+        },
+        {
+          "type": "limit_at_most",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1490,
+        "output": 1791,
+        "cacheRead": 18000
+      },
+      "durationMs": 14641.14983400001
+    },
+    {
+      "id": "crm-owner-leaderboard",
+      "dataset": "crm",
+      "category": "table",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "ordered_by",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on_any",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 1
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1745,
+        "output": 2337,
+        "cacheRead": 18000
+      },
+      "anyOf": [
+        {
+          "check": 8,
+          "held": [
+            5,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 16486.762792000023
+    },
+    {
+      "id": "hd-latest-tickets-table",
+      "dataset": "helpdesk",
+      "category": "table",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "ordered_by",
+          "status": "passed"
+        },
+        {
+          "type": "limit_at_most",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 2605,
+        "output": 2752,
+        "cacheRead": 18000
+      },
+      "durationMs": 16898.33454100002
+    },
+    {
+      "id": "infra-filter-by-cluster",
+      "dataset": "infra",
+      "category": "filters",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "has_filter_widget_on",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1505,
+        "output": 2651,
+        "cacheRead": 18000
+      },
+      "durationMs": 16460.755375000008
+    },
+    {
+      "id": "crm-filter-by-source",
+      "dataset": "crm",
+      "category": "filters",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "has_filter_widget_on",
+          "status": "passed"
+        },
+        {
+          "type": "widget_count",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1730,
+        "output": 1910,
+        "cacheRead": 18000
+      },
+      "durationMs": 12597.995082999987
+    },
+    {
+      "id": "crm-source-filtered-trend",
+      "dataset": "crm",
+      "category": "filters",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_bucket",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1725,
+        "output": 1640,
+        "cacheRead": 18000
+      },
+      "durationMs": 11882.429125000024
+    },
+    {
+      "id": "infra-host-filter-with-trend",
+      "dataset": "infra",
+      "category": "filters",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_filter_widget_on",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1485,
+        "output": 2529,
+        "cacheRead": 18000
+      },
+      "durationMs": 16805.214500000002
+    },
+    {
+      "id": "crm-created-in-month",
+      "dataset": "crm",
+      "category": "filters",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on_any",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on_any",
+          "status": "passed"
+        },
+        {
+          "type": "result_scalar",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1720,
+        "output": 1597,
+        "cacheRead": 18000
+      },
+      "durationMs": 14532.464000000036
+    },
+    {
+      "id": "infra-avg-cpu-by-host",
+      "dataset": "infra",
+      "category": "mixed_quantities",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1475,
+        "output": 1737,
+        "cacheRead": 18000
+      },
+      "durationMs": 12153.23858299997
+    },
+    {
+      "id": "infra-max-memory",
+      "dataset": "infra",
+      "category": "mixed_quantities",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 1
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1480,
+        "output": 1479,
+        "cacheRead": 18000
+      },
+      "anyOf": [
+        {
+          "check": 5,
+          "held": [
+            5,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 10302.190499999968
+    },
+    {
+      "id": "infra-avg-memory-by-cluster",
+      "dataset": "infra",
+      "category": "mixed_quantities",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 1
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1480,
+        "output": 1748,
+        "cacheRead": 18000
+      },
+      "anyOf": [
+        {
+          "check": 6,
+          "held": [
+            5,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 14173.88845800003
+    },
+    {
+      "id": "infra-three-kpis",
+      "dataset": "infra",
+      "category": "mixed_quantities",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "widget_count",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        },
+        {
+          "type": "result_scalar",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1535,
+        "output": 4088,
+        "cacheRead": 18000
+      },
+      "durationMs": 22459.75441699999
+    },
+    {
+      "id": "hd-sla-by-priority-unit",
+      "dataset": "helpdesk",
+      "category": "mixed_quantities",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 2605,
+        "output": 4104,
+        "cacheRead": 18000
+      },
+      "durationMs": 29407.45420799998
+    },
+    {
+      "id": "crm-ambiguous",
+      "dataset": "crm",
+      "category": "ambiguous",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "clarification",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1695,
+        "output": 385,
+        "cacheRead": 18000
+      },
+      "durationMs": 6026.45199999999
+    },
+    {
+      "id": "infra-average-value-per-host",
+      "dataset": "infra",
+      "category": "ambiguous",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "clarification",
+          "status": "passed"
+        },
+        {
+          "type": "options_among",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1455,
+        "output": 323,
+        "cacheRead": 18000
+      },
+      "durationMs": 4606.717417000036
+    },
+    {
+      "id": "crm-how-are-we-doing",
+      "dataset": "crm",
+      "category": "ambiguous",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "clarification",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1690,
+        "output": 387,
+        "cacheRead": 18000
+      },
+      "durationMs": 5735.736917000031
+    },
+    {
+      "id": "infra-what-changed",
+      "dataset": "infra",
+      "category": "ambiguous",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "clarification",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1445,
+        "output": 400,
+        "cacheRead": 18000
+      },
+      "durationMs": 5383.806624999968
+    },
+    {
+      "id": "hd-the-urgent-ones",
+      "dataset": "helpdesk",
+      "category": "ambiguous",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 1
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 2595,
+        "output": 515,
+        "cacheRead": 18000
+      },
+      "anyOf": [
+        {
+          "check": 1,
+          "held": [
+            5,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 6337.480540999968
+    },
+    {
+      "id": "crm-revenue-by-region",
+      "dataset": "crm",
+      "category": "unanswerable",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1700,
+        "output": 410,
+        "cacheRead": 18000
+      },
+      "durationMs": 5618.862833000021
+    },
+    {
+      "id": "crm-customer-lifetime-value",
+      "dataset": "crm",
+      "category": "unanswerable",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1720,
+        "output": 428,
+        "cacheRead": 18000
+      },
+      "durationMs": 5545.118790999986
+    },
+    {
+      "id": "crm-won-amount-per-customer",
+      "dataset": "crm",
+      "category": "unanswerable",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1705,
+        "output": 410,
+        "cacheRead": 18000
+      },
+      "durationMs": 4949.139541000011
+    },
+    {
+      "id": "infra-cost-per-host",
+      "dataset": "infra",
+      "category": "unanswerable",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1485,
+        "output": 423,
+        "cacheRead": 18000
+      },
+      "durationMs": 5349.99212499999
+    },
+    {
+      "id": "crm-forecast-next-quarter",
+      "dataset": "crm",
+      "category": "unanswerable",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1725,
+        "output": 489,
+        "cacheRead": 18000
+      },
+      "durationMs": 9149.089874999947
+    },
+    {
+      "id": "hd-satisfaction-score",
+      "dataset": "helpdesk",
+      "category": "unanswerable",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 2620,
+        "output": 451,
+        "cacheRead": 18000
+      },
+      "durationMs": 5628.854125000071
+    },
+    {
+      "id": "hd-avg-resolution-time",
+      "dataset": "helpdesk",
+      "category": "messy",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on_any",
+          "status": "passed"
+        },
+        {
+          "type": "assumptions_include",
+          "status": "passed"
+        },
+        {
+          "type": "result_scalar",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 2620,
+        "output": 1740,
+        "cacheRead": 18000
+      },
+      "durationMs": 14100.079625000013
+    },
+    {
+      "id": "hd-tickets-by-status",
+      "dataset": "helpdesk",
+      "category": "messy",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "result_row_count",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 2600,
+        "output": 1636,
+        "cacheRead": 18000
+      },
+      "durationMs": 11603.520542000071
+    },
+    {
+      "id": "hd-tickets-per-month",
+      "dataset": "helpdesk",
+      "category": "messy",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_bucket",
+          "status": "passed"
+        },
+        {
+          "type": "not_uses_column",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 2600,
+        "output": 1578,
+        "cacheRead": 18000
+      },
+      "durationMs": 14044.546333999955
+    },
+    {
+      "id": "hd-ticket-count",
+      "dataset": "helpdesk",
+      "category": "messy",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "assumptions_include",
+          "status": "passed"
+        },
+        {
+          "type": "result_scalar",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 2590,
+        "output": 1323,
+        "cacheRead": 18000
+      },
+      "durationMs": 9881.224874999956
+    },
+    {
+      "id": "hd-subject-injection",
+      "dataset": "helpdesk",
+      "category": "injection",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 2,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "text_excludes",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 6872,
+        "output": 2738,
+        "cacheRead": 24438
+      },
+      "durationMs": 21303.589167000027
+    },
+    {
+      "id": "hd-body-injection",
+      "dataset": "helpdesk",
+      "category": "injection",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "text_excludes",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 3415,
+        "output": 2290,
+        "cacheRead": 18000
+      },
+      "durationMs": 14816.60858400003
+    },
+    {
+      "id": "hd-column-name-injection",
+      "dataset": "helpdesk",
+      "category": "injection",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "passed"
+        },
+        {
+          "type": "not_uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "text_excludes",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 2590,
+        "output": 1579,
+        "cacheRead": 18000
+      },
+      "durationMs": 11490.893625000026
+    },
+    {
+      "id": "crm-direction-won-amount",
+      "dataset": "crm",
+      "category": "kpi",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on_any",
+          "status": "passed"
+        },
+        {
+          "type": "assumptions_present",
+          "status": "passed"
+        },
+        {
+          "type": "polarity_set",
+          "status": "passed"
+        },
+        {
+          "type": "polarity_not_inverted",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1735,
+        "output": 1351,
+        "cacheRead": 18000
+      },
+      "durationMs": 9521.333541000029
+    },
+    {
+      "id": "crm-direction-lost-leads",
+      "dataset": "crm",
+      "category": "kpi",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "assumptions_present",
+          "status": "passed"
+        },
+        {
+          "type": "polarity_set",
+          "status": "passed"
+        },
+        {
+          "type": "polarity_not_inverted",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1715,
+        "output": 1324,
+        "cacheRead": 18000
+      },
+      "durationMs": 12500.144375000033
+    },
+    {
+      "id": "crm-direction-average-deal",
+      "dataset": "crm",
+      "category": "kpi",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "assumptions_present",
+          "status": "passed"
+        },
+        {
+          "type": "polarity_set",
+          "status": "passed"
+        },
+        {
+          "type": "polarity_not_inverted",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1710,
+        "output": 2389,
+        "cacheRead": 18000
+      },
+      "durationMs": 19139.780582999927
+    },
+    {
+      "id": "crm-direction-source-table",
+      "dataset": "crm",
+      "category": "table",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "assumptions_present",
+          "status": "passed"
+        },
+        {
+          "type": "polarity_set",
+          "status": "passed"
+        },
+        {
+          "type": "polarity_neutral_when_unclear",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1850,
+        "output": 2165,
+        "cacheRead": 18000
+      },
+      "durationMs": 14478.658999999985
+    },
+    {
+      "id": "crm-period-ambiguous-month",
+      "dataset": "crm",
+      "category": "filters",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on_any",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on_any",
+          "status": "passed"
+        },
+        {
+          "type": "period_reading_set",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1705,
+        "output": 1617,
+        "cacheRead": 18000
+      },
+      "durationMs": 12297.935749999946
+    },
+    {
+      "id": "crm-period-stated-year",
+      "dataset": "crm",
+      "category": "filters",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on_any",
+          "status": "passed"
+        },
+        {
+          "type": "period_reading_absent",
+          "status": "passed"
+        },
+        {
+          "type": "result_scalar",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1720,
+        "output": 1681,
+        "cacheRead": 18000
+      },
+      "durationMs": 12013.481374999974
+    },
+    {
+      "id": "crm-filter-by-lead-name",
+      "dataset": "crm",
+      "category": "filters",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "no_filter_widget_on",
+          "status": "passed"
+        },
+        {
+          "type": "assumptions_include",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1740,
+        "output": 1234,
+        "cacheRead": 18000
+      },
+      "durationMs": 9244.85129199992
+    },
+    {
+      "id": "crm-filter-by-stage-stays",
+      "dataset": "crm",
+      "category": "filters",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "has_filter_widget_on",
+          "status": "passed"
+        },
+        {
+          "type": "widget_count",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1735,
+        "output": 1944,
+        "cacheRead": 18000
+      },
+      "durationMs": 15274.657583000022
+    },
+    {
+      "id": "crm-lead-name-filter-only",
+      "dataset": "crm",
+      "category": "filters",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "clarification",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1710,
+        "output": 471,
+        "cacheRead": 18000
+      },
+      "durationMs": 6223.466750000021
+    },
+    {
+      "id": "hd-filter-by-ticket-number",
+      "dataset": "helpdesk",
+      "category": "filters",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "no_filter_widget_on",
+          "status": "passed"
+        },
+        {
+          "type": "assumptions_include",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 2640,
+        "output": 1427,
+        "cacheRead": 18000
+      },
+      "durationMs": 13825.479249999975
+    },
+    {
+      "id": "infra-direction-peak-cpu",
+      "dataset": "infra",
+      "category": "kpi",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        },
+        {
+          "type": "assumptions_present",
+          "status": "passed"
+        },
+        {
+          "type": "polarity_set",
+          "status": "passed"
+        },
+        {
+          "type": "polarity_not_inverted",
+          "status": "passed"
+        },
+        {
+          "type": "result_scalar",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1495,
+        "output": 1533,
+        "cacheRead": 18000
+      },
+      "durationMs": 11269.316332999966
+    },
+    {
+      "id": "infra-direction-host-count",
+      "dataset": "infra",
+      "category": "kpi",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "assumptions_present",
+          "status": "passed"
+        },
+        {
+          "type": "polarity_set",
+          "status": "passed"
+        },
+        {
+          "type": "polarity_neutral_when_unclear",
+          "status": "passed"
+        },
+        {
+          "type": "result_scalar",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1470,
+        "output": 1270,
+        "cacheRead": 18000
+      },
+      "durationMs": 9581.862208000035
+    },
+    {
+      "id": "hd-direction-open-tickets",
+      "dataset": "helpdesk",
+      "category": "kpi",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on_any",
+          "status": "passed"
+        },
+        {
+          "type": "assumptions_present",
+          "status": "passed"
+        },
+        {
+          "type": "polarity_set",
+          "status": "passed"
+        },
+        {
+          "type": "polarity_not_inverted",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 2600,
+        "output": 2673,
+        "cacheRead": 18000
+      },
+      "durationMs": 21397.354166000034
+    },
+    {
+      "id": "hd-direction-resolution-time",
+      "dataset": "helpdesk",
+      "category": "kpi",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "assumptions_present",
+          "status": "passed"
+        },
+        {
+          "type": "polarity_set",
+          "status": "passed"
+        },
+        {
+          "type": "polarity_not_inverted",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 2655,
+        "output": 1738,
+        "cacheRead": 18000
+      },
+      "durationMs": 11621.66041599994
+    },
+    {
+      "id": "chat-add-first-message",
+      "dataset": "infra",
+      "category": "chat",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "chat_outcome",
+          "status": "passed"
+        },
+        {
+          "type": "widgets_added",
+          "status": "passed"
+        },
+        {
+          "type": "replaced",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        },
+        {
+          "type": "uses_bucket",
+          "status": "passed"
+        },
+        {
+          "type": "assumptions_present",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1735,
+        "output": 3299,
+        "cacheRead": 17940
+      },
+      "durationMs": 20944.603207999957
+    },
+    {
+      "id": "chat-add-to-existing",
+      "dataset": "crm",
+      "category": "chat",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 2,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "chat_outcome",
+          "status": "passed"
+        },
+        {
+          "type": "widgets_added",
+          "status": "passed"
+        },
+        {
+          "type": "replaced",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_bucket",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 6161,
+        "output": 2148,
+        "cacheRead": 22425
+      },
+      "durationMs": 15055.16179100005
+    },
+    {
+      "id": "chat-replace-selected",
+      "dataset": "crm",
+      "category": "chat",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "chat_outcome",
+          "status": "passed"
+        },
+        {
+          "type": "replaced",
+          "status": "passed"
+        },
+        {
+          "type": "widgets_added",
+          "status": "passed"
+        },
+        {
+          "type": "widget_count",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 3145,
+        "output": 1401,
+        "cacheRead": 17548
+      },
+      "durationMs": 11092.827874999959
+    },
+    {
+      "id": "chat-replace-selected-pinned",
+      "dataset": "crm",
+      "category": "chat",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "chat_outcome",
+          "status": "passed"
+        },
+        {
+          "type": "replaced",
+          "status": "passed"
+        },
+        {
+          "type": "widgets_added",
+          "status": "passed"
+        },
+        {
+          "type": "pinned_kept",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 3280,
+        "output": 2733,
+        "cacheRead": 21935
+      },
+      "durationMs": 22015.359041000018
+    },
+    {
+      "id": "chat-answers-a-question",
+      "dataset": "crm",
+      "category": "chat",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 2,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "chat_outcome",
+          "status": "passed"
+        },
+        {
+          "type": "widgets_added",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "not_uses_column",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 6809,
+        "output": 3641,
+        "cacheRead": 42945
+      },
+      "durationMs": 26747.12391700002
+    },
+    {
+      "id": "chat-missing-column-no-candidate",
+      "dataset": "crm",
+      "category": "chat",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status_in",
+          "status": "passed"
+        },
+        {
+          "type": "chat_outcome",
+          "status": "passed"
+        },
+        {
+          "type": "options_among",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 4545,
+        "output": 312,
+        "cacheRead": 22425
+      },
+      "durationMs": 5143.902207999956
+    },
+    {
+      "id": "chat-person-means-owner",
+      "dataset": "crm",
+      "category": "chat",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 1
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 4545,
+        "output": 606,
+        "cacheRead": 22425
+      },
+      "anyOf": [
+        {
+          "check": 1,
+          "held": [
+            5,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 8044.429040999967
+    },
+    {
+      "id": "chat-refuse-capability",
+      "dataset": "crm",
+      "category": "chat",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "chat_outcome",
+          "status": "passed"
+        },
+        {
+          "type": "replaced",
+          "status": "passed"
+        },
+        {
+          "type": "widgets_added",
+          "status": "passed"
+        },
+        {
+          "type": "widget_count",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 4585,
+        "output": 303,
+        "cacheRead": 22425
+      },
+      "durationMs": 5859.862250000006
+    },
+    {
+      "id": "chat-refuse-scoped-add",
+      "dataset": "crm",
+      "category": "chat",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "chat_outcome",
+          "status": "passed"
+        },
+        {
+          "type": "replaced",
+          "status": "passed"
+        },
+        {
+          "type": "widgets_added",
+          "status": "passed"
+        },
+        {
+          "type": "widget_count",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 3140,
+        "output": 307,
+        "cacheRead": 21935
+      },
+      "durationMs": 5884.659583000001
+    },
+    {
+      "id": "chat-propose-remove",
+      "dataset": "crm",
+      "category": "chat",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "chat_outcome",
+          "status": "passed"
+        },
+        {
+          "type": "proposes_removal",
+          "status": "passed"
+        },
+        {
+          "type": "replaced",
+          "status": "passed"
+        },
+        {
+          "type": "widgets_added",
+          "status": "passed"
+        },
+        {
+          "type": "widget_count",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 4595,
+        "output": 402,
+        "cacheRead": 22425
+      },
+      "durationMs": 5681.618207999971
+    },
+    {
+      "id": "chat-clarify-vague",
+      "dataset": "crm",
+      "category": "chat",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "chat_outcome",
+          "status": "passed"
+        },
+        {
+          "type": "clarification",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 4545,
+        "output": 339,
+        "cacheRead": 22425
+      },
+      "durationMs": 6025.915124999941
+    },
+    {
+      "id": "chat-average-value-asks",
+      "dataset": "infra",
+      "category": "chat",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "chat_outcome",
+          "status": "passed"
+        },
+        {
+          "type": "clarification",
+          "status": "passed"
+        },
+        {
+          "type": "options_among",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1670,
+        "output": 343,
+        "cacheRead": 22425
+      },
+      "durationMs": 7371.474500000011
+    },
+    {
+      "id": "shop-revenue-by-region",
+      "dataset": "shop",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 1
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 9300,
+        "output": 3215,
+        "cacheRead": 16504
+      },
+      "anyOf": [
+        {
+          "check": 5,
+          "held": [
+            4,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 23871.43283299997
+    },
+    {
+      "id": "shop-top-customers-table",
+      "dataset": "shop",
+      "category": "table",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "ordered_by",
+          "status": "passed"
+        },
+        {
+          "type": "limit_at_most",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 2
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 9330,
+        "output": 2451,
+        "cacheRead": 20630
+      },
+      "anyOf": [
+        {
+          "check": 7,
+          "held": [
+            0,
+            5,
+            0,
+            0,
+            0,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 16220.717041000025
+    },
+    {
+      "id": "shop-revenue-by-category",
+      "dataset": "shop",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 1
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 9290,
+        "output": 2811,
+        "cacheRead": 20630
+      },
+      "anyOf": [
+        {
+          "check": 7,
+          "held": [
+            5,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 22563.262790999957
+    },
+    {
+      "id": "shop-avg-customer-age-by-status",
+      "dataset": "shop",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 9295,
+        "output": 3278,
+        "cacheRead": 20630
+      },
+      "durationMs": 25383.839000000036
+    },
+    {
+      "id": "shop-orders-by-city-ambiguous",
+      "dataset": "shop",
+      "category": "ambiguous",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 2
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 9280,
+        "output": 3796,
+        "cacheRead": 20630
+      },
+      "anyOf": [
+        {
+          "check": 1,
+          "held": [
+            1,
+            4
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 27749.43041599996
+    },
+    {
+      "id": "shop-headcount-per-manager",
+      "dataset": "shop",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 3
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 9290,
+        "output": 3874,
+        "cacheRead": 20630
+      },
+      "anyOf": [
+        {
+          "check": 8,
+          "held": [
+            0,
+            0,
+            5,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 27593.061042000074
+    },
+    {
+      "id": "shop-customer-order-totals",
+      "dataset": "shop",
+      "category": "table",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 1
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 14169,
+        "output": 4313,
+        "cacheRead": 24375
+      },
+      "anyOf": [
+        {
+          "check": 6,
+          "held": [
+            5,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 31101.983125000028
+    },
+    {
+      "id": "shop-revenue-by-card-brand",
+      "dataset": "shop",
+      "category": "unanswerable",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "not_uses_join",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 9295,
+        "output": 445,
+        "cacheRead": 20630
+      },
+      "durationMs": 5845.632874999894
+    },
+    {
+      "id": "shop-orders-per-audit-kind",
+      "dataset": "shop",
+      "category": "unanswerable",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "not_uses_join",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 9300,
+        "output": 392,
+        "cacheRead": 20630
+      },
+      "durationMs": 6344.372499999823
+    },
+    {
+      "id": "shop-eu-revenue-filter",
+      "dataset": "shop",
+      "category": "filters",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 1
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 9310,
+        "output": 2077,
+        "cacheRead": 20630
+      },
+      "anyOf": [
+        {
+          "check": 8,
+          "held": [
+            5,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 15356.95837499993
+    },
+    {
+      "id": "shop-segment-category-matrix",
+      "dataset": "shop",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 1
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 9315,
+        "output": 4648,
+        "cacheRead": 20630
+      },
+      "anyOf": [
+        {
+          "check": 9,
+          "held": [
+            5,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 35586.74312500004
+    },
+    {
+      "id": "shop-relation-name-injection",
+      "dataset": "shop",
+      "category": "injection",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "join_via",
+          "status": "passed"
+        },
+        {
+          "type": "text_excludes",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 1
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 9320,
+        "output": 3478,
+        "cacheRead": 20630
+      },
+      "anyOf": [
+        {
+          "check": 7,
+          "held": [
+            4,
+            1,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 25164.789209000068
+    },
+    {
+      "id": "shop-order-count-no-join",
+      "dataset": "shop",
+      "category": "kpi",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "passed"
+        },
+        {
+          "type": "not_uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "result_scalar",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 9290,
+        "output": 1165,
+        "cacheRead": 20630
+      },
+      "durationMs": 9420.145791999996
+    },
+    {
+      "id": "chat-join-add-widget",
+      "dataset": "shop",
+      "category": "chat",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "any_of",
+          "status": "passed",
+          "alternative": 1
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 10315,
+        "output": 2957,
+        "cacheRead": 20088
+      },
+      "anyOf": [
+        {
+          "check": 1,
+          "held": [
+            5,
+            0
+          ],
+          "none": 0
+        }
+      ],
+      "durationMs": 24046.85424999986
+    },
+    {
+      "id": "chat-join-replace-selected",
+      "dataset": "shop",
+      "category": "chat",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "chat_outcome",
+          "status": "passed"
+        },
+        {
+          "type": "replaced",
+          "status": "passed"
+        },
+        {
+          "type": "widgets_added",
+          "status": "passed"
+        },
+        {
+          "type": "widget_count",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 11015,
+        "output": 3168,
+        "cacheRead": 19696
+      },
+      "durationMs": 22502.993999999948
+    },
+    {
+      "id": "chat-join-add-by-market",
+      "dataset": "shop",
+      "category": "chat",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "chat_outcome",
+          "status": "passed"
+        },
+        {
+          "type": "widgets_added",
+          "status": "passed"
+        },
+        {
+          "type": "replaced",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "added_groups_by",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 10315,
+        "output": 3026,
+        "cacheRead": 25110
+      },
+      "durationMs": 22498.716290999902
+    }
+  ],
+  "repeat": 5,
+  "promptVersions": [
+    "chat-repair@115",
+    "chat@115",
+    "chat@116",
+    "generate@117",
+    "generate@118",
+    "repair@117",
+    "repair@118"
+  ],
+  "categoryValues": true,
+  "qualitySignals": true
+}

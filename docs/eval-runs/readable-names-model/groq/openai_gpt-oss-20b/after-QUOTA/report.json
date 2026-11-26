@@ -1,0 +1,546 @@
+{
+  "reportVersion": 1,
+  "provider": "openai-compatible",
+  "model": "unknown",
+  "mode": "execute",
+  "deterministic": false,
+  "summary": {
+    "erroredRuns": 44,
+    "total": 15,
+    "passed": 0,
+    "failed": 1,
+    "errored": 14,
+    "skippedChecks": 0,
+    "runs": 45,
+    "passedRuns": 0,
+    "passRate": 0,
+    "byDataset": {
+      "crm": {
+        "total": 10,
+        "passed": 0
+      },
+      "infra": {
+        "total": 3,
+        "passed": 0
+      },
+      "helpdesk": {
+        "total": 0,
+        "passed": 0
+      },
+      "shop": {
+        "total": 2,
+        "passed": 0
+      }
+    },
+    "byTier": {
+      "simple": {
+        "total": 15,
+        "passed": 0
+      },
+      "medium": {
+        "total": 0,
+        "passed": 0
+      },
+      "heavy": {
+        "total": 0,
+        "passed": 0
+      },
+      "real": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "byCategory": {
+      "kpi": {
+        "total": 1,
+        "passed": 0,
+        "runs": 3,
+        "passedRuns": 0
+      },
+      "trend": {
+        "total": 1,
+        "passed": 0,
+        "runs": 3,
+        "passedRuns": 0
+      },
+      "comparison": {
+        "total": 1,
+        "passed": 0,
+        "runs": 3,
+        "passedRuns": 0
+      },
+      "table": {
+        "total": 3,
+        "passed": 0,
+        "runs": 9,
+        "passedRuns": 0
+      },
+      "filters": {
+        "total": 1,
+        "passed": 0,
+        "runs": 3,
+        "passedRuns": 0
+      },
+      "mixed_quantities": {
+        "total": 1,
+        "passed": 0,
+        "runs": 3,
+        "passedRuns": 0
+      },
+      "ambiguous": {
+        "total": 1,
+        "passed": 0,
+        "runs": 3,
+        "passedRuns": 0
+      },
+      "chat": {
+        "total": 6,
+        "passed": 0,
+        "runs": 18,
+        "passedRuns": 0
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "crm-total-leads",
+      "dataset": "crm",
+      "category": "kpi",
+      "outcome": "error",
+      "result": "failed",
+      "attempts": 1,
+      "checks": [],
+      "runs": 3,
+      "passedRuns": 0,
+      "issueCodes": {},
+      "error": {
+        "code": "provider_http_error",
+        "message": "The model server answered with an error status.",
+        "status": 429,
+        "providerCode": "rate_limit_exceeded"
+      },
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "erroredRuns": 3,
+      "errorCodes": {
+        "provider_http_error 429 rate_limit_exceeded": 3
+      },
+      "durationMs": 60074.713542000005
+    },
+    {
+      "id": "crm-leads-per-month",
+      "dataset": "crm",
+      "category": "trend",
+      "outcome": "error",
+      "result": "failed",
+      "attempts": 1,
+      "checks": [],
+      "runs": 3,
+      "passedRuns": 0,
+      "issueCodes": {},
+      "error": {
+        "code": "provider_http_error",
+        "message": "The model server answered with an error status.",
+        "status": 429,
+        "providerCode": "rate_limit_exceeded"
+      },
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "erroredRuns": 3,
+      "errorCodes": {
+        "provider_http_error 429 rate_limit_exceeded": 3
+      },
+      "durationMs": 89998.105667
+    },
+    {
+      "id": "crm-funnel-by-stage",
+      "dataset": "crm",
+      "category": "comparison",
+      "outcome": "error",
+      "result": "failed",
+      "attempts": 1,
+      "checks": [],
+      "runs": 3,
+      "passedRuns": 0,
+      "issueCodes": {},
+      "error": {
+        "code": "provider_http_error",
+        "message": "The model server answered with an error status.",
+        "status": 429,
+        "providerCode": "rate_limit_exceeded"
+      },
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "erroredRuns": 3,
+      "errorCodes": {
+        "provider_http_error 429 rate_limit_exceeded": 3
+      },
+      "durationMs": 89991.54791699999
+    },
+    {
+      "id": "crm-top-5-deals",
+      "dataset": "crm",
+      "category": "table",
+      "outcome": "failed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "failed",
+          "detail": "0 DataTable widgets, expected at least 1"
+        },
+        {
+          "type": "ordered_by",
+          "status": "passed"
+        },
+        {
+          "type": "limit_at_most",
+          "status": "failed",
+          "detail": "a DataTable is missing or shows more than 5 rows"
+        },
+        {
+          "type": "result_row_count",
+          "status": "failed",
+          "detail": "no DataTable widget"
+        }
+      ],
+      "runs": 3,
+      "passedRuns": 0,
+      "issueCodes": {
+        "check:has_component": 1,
+        "check:limit_at_most": 1,
+        "check:result_row_count": 1
+      },
+      "tokens": {
+        "input": 2937,
+        "output": 971
+      },
+      "erroredRuns": 2,
+      "errorCodes": {
+        "provider_http_error 429 rate_limit_exceeded": 2
+      },
+      "durationMs": 91566.88374999998
+    },
+    {
+      "id": "infra-top-3-cpu-hosts",
+      "dataset": "infra",
+      "category": "table",
+      "outcome": "error",
+      "result": "failed",
+      "attempts": 1,
+      "checks": [],
+      "runs": 3,
+      "passedRuns": 0,
+      "issueCodes": {},
+      "error": {
+        "code": "provider_http_error",
+        "message": "The model server answered with an error status.",
+        "status": 429,
+        "providerCode": "rate_limit_exceeded"
+      },
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "erroredRuns": 3,
+      "errorCodes": {
+        "provider_http_error 429 rate_limit_exceeded": 3
+      },
+      "durationMs": 88447.96983399999
+    },
+    {
+      "id": "crm-created-in-month",
+      "dataset": "crm",
+      "category": "filters",
+      "outcome": "error",
+      "result": "failed",
+      "attempts": 1,
+      "checks": [],
+      "runs": 3,
+      "passedRuns": 0,
+      "issueCodes": {},
+      "error": {
+        "code": "provider_http_error",
+        "message": "The model server answered with an error status.",
+        "status": 429,
+        "providerCode": "rate_limit_exceeded"
+      },
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "erroredRuns": 3,
+      "errorCodes": {
+        "provider_http_error 429 rate_limit_exceeded": 3
+      },
+      "durationMs": 89998.77508400002
+    },
+    {
+      "id": "infra-three-kpis",
+      "dataset": "infra",
+      "category": "mixed_quantities",
+      "outcome": "error",
+      "result": "failed",
+      "attempts": 1,
+      "checks": [],
+      "runs": 3,
+      "passedRuns": 0,
+      "issueCodes": {},
+      "error": {
+        "code": "provider_http_error",
+        "message": "The model server answered with an error status.",
+        "status": 429,
+        "providerCode": "rate_limit_exceeded"
+      },
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "erroredRuns": 3,
+      "errorCodes": {
+        "provider_http_error 429 rate_limit_exceeded": 3
+      },
+      "durationMs": 90013.89970900002
+    },
+    {
+      "id": "crm-ambiguous",
+      "dataset": "crm",
+      "category": "ambiguous",
+      "outcome": "error",
+      "result": "failed",
+      "attempts": 1,
+      "checks": [],
+      "runs": 3,
+      "passedRuns": 0,
+      "issueCodes": {},
+      "error": {
+        "code": "provider_http_error",
+        "message": "The model server answered with an error status.",
+        "status": 429,
+        "providerCode": "rate_limit_exceeded"
+      },
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "erroredRuns": 3,
+      "errorCodes": {
+        "provider_http_error 429 rate_limit_exceeded": 3
+      },
+      "durationMs": 89996.28658399999
+    },
+    {
+      "id": "chat-add-first-message",
+      "dataset": "infra",
+      "category": "chat",
+      "outcome": "error",
+      "result": "failed",
+      "attempts": 1,
+      "checks": [],
+      "runs": 3,
+      "passedRuns": 0,
+      "issueCodes": {},
+      "error": {
+        "code": "provider_http_error",
+        "message": "The model server answered with an error status.",
+        "status": 429,
+        "providerCode": "rate_limit_exceeded"
+      },
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "erroredRuns": 3,
+      "errorCodes": {
+        "provider_http_error 429 rate_limit_exceeded": 3
+      },
+      "durationMs": 90012.67324999999
+    },
+    {
+      "id": "chat-add-to-existing",
+      "dataset": "crm",
+      "category": "chat",
+      "outcome": "error",
+      "result": "failed",
+      "attempts": 1,
+      "checks": [],
+      "runs": 3,
+      "passedRuns": 0,
+      "issueCodes": {},
+      "error": {
+        "code": "provider_http_error",
+        "message": "The model server answered with an error status.",
+        "status": 429,
+        "providerCode": "rate_limit_exceeded"
+      },
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "erroredRuns": 3,
+      "errorCodes": {
+        "provider_http_error 429 rate_limit_exceeded": 3
+      },
+      "durationMs": 89988.17366700002
+    },
+    {
+      "id": "chat-replace-selected",
+      "dataset": "crm",
+      "category": "chat",
+      "outcome": "error",
+      "result": "failed",
+      "attempts": 1,
+      "checks": [],
+      "runs": 3,
+      "passedRuns": 0,
+      "issueCodes": {},
+      "error": {
+        "code": "provider_http_error",
+        "message": "The model server answered with an error status.",
+        "status": 429,
+        "providerCode": "rate_limit_exceeded"
+      },
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "erroredRuns": 3,
+      "errorCodes": {
+        "provider_http_error 429 rate_limit_exceeded": 3
+      },
+      "durationMs": 90037.16608300002
+    },
+    {
+      "id": "chat-answers-a-question",
+      "dataset": "crm",
+      "category": "chat",
+      "outcome": "error",
+      "result": "failed",
+      "attempts": 1,
+      "checks": [],
+      "runs": 3,
+      "passedRuns": 0,
+      "issueCodes": {},
+      "error": {
+        "code": "provider_http_error",
+        "message": "The model server answered with an error status.",
+        "status": 429,
+        "providerCode": "rate_limit_exceeded"
+      },
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "erroredRuns": 3,
+      "errorCodes": {
+        "provider_http_error 429 rate_limit_exceeded": 3
+      },
+      "durationMs": 89985.6890420001
+    },
+    {
+      "id": "chat-refuse-capability",
+      "dataset": "crm",
+      "category": "chat",
+      "outcome": "error",
+      "result": "failed",
+      "attempts": 1,
+      "checks": [],
+      "runs": 3,
+      "passedRuns": 0,
+      "issueCodes": {},
+      "error": {
+        "code": "provider_http_error",
+        "message": "The model server answered with an error status.",
+        "status": 429,
+        "providerCode": "rate_limit_exceeded"
+      },
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "erroredRuns": 3,
+      "errorCodes": {
+        "provider_http_error 429 rate_limit_exceeded": 3
+      },
+      "durationMs": 89989.07416599989
+    },
+    {
+      "id": "shop-customer-order-totals",
+      "dataset": "shop",
+      "category": "table",
+      "outcome": "error",
+      "result": "failed",
+      "attempts": 1,
+      "checks": [],
+      "runs": 3,
+      "passedRuns": 0,
+      "issueCodes": {},
+      "error": {
+        "code": "provider_http_error",
+        "message": "The model server answered with an error status.",
+        "status": 429,
+        "providerCode": "rate_limit_exceeded"
+      },
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "erroredRuns": 3,
+      "errorCodes": {
+        "provider_http_error 429 rate_limit_exceeded": 3
+      },
+      "durationMs": 90012.40899999999
+    },
+    {
+      "id": "chat-join-add-widget",
+      "dataset": "shop",
+      "category": "chat",
+      "outcome": "error",
+      "result": "failed",
+      "attempts": 1,
+      "checks": [],
+      "runs": 3,
+      "passedRuns": 0,
+      "issueCodes": {},
+      "error": {
+        "code": "provider_http_error",
+        "message": "The model server answered with an error status.",
+        "status": 429,
+        "providerCode": "rate_limit_exceeded"
+      },
+      "tokens": {
+        "input": 0,
+        "output": 0
+      },
+      "erroredRuns": 3,
+      "errorCodes": {
+        "provider_http_error 429 rate_limit_exceeded": 3
+      },
+      "durationMs": 89995.95299999998
+    }
+  ],
+  "repeat": 3,
+  "promptVersions": [
+    "chat@95",
+    "chat@96",
+    "generate@97",
+    "generate@98"
+  ],
+  "categoryValues": true,
+  "qualitySignals": true
+}
