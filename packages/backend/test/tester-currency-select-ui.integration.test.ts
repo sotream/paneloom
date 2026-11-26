@@ -29,6 +29,7 @@ const ids: Record<string, string> = {};
 const CSV = { "content-type": "text/csv" };
 const NONE = "None — show plain numbers";
 const HINT = "Formatting only, nothing is converted. Example: ";
+const HINT_NONE = "Money values show as plain numbers: 1,240.5";
 
 const SUM = { agg: "sum", field: "amount", alias: "total" };
 let row = 0;
@@ -308,7 +309,7 @@ describe("currency select in the browser", () => {
         await d.getByRole("combobox", { name: "Show money values in" }).count(),
         "no native select",
       ).toBe(0);
-      expect(await hintOf(trig)).toBe(`${HINT}1,240.5`);
+      expect(await hintOf(trig)).toBe(HINT_NONE);
       await context.close();
     });
 
@@ -412,10 +413,10 @@ describe("currency select in the browser", () => {
       const sug = r.filter((x) => x.g === "Suggested");
       expect(sug.map((x) => x.t).sort()).toEqual(
         [
-          "Ukrainian Hryvnia UAH · ₴",
-          "US Dollar USD · $",
-          "Euro EUR · €",
-          "British Pound GBP · £",
+          "Ukrainian Hryvnia UAH",
+          "US Dollar USD",
+          "Euro EUR",
+          "British Pound GBP",
         ].sort(),
       );
       const uah = sug.find((x) => x.t.startsWith("Ukrainian Hryvnia"))!;
@@ -423,13 +424,13 @@ describe("currency select in the browser", () => {
       expect(await activeText(page)).toBe(uah.t);
       const all = r.filter((x) => x.g === "All currencies");
       expect(all[0]!.t).toBe("United Arab Emirates Dirham AED");
-      expect(all[1]!.t).toMatch(/^Afghan Afghani AFN · /);
-      expect(all[1]!.t).toContain("؋");
+      expect(all[1]!.t).toBe("Afghan Afghani AFN");
       for (const code of ["UAH", "USD", "EUR", "GBP"])
         expect(
           all.some((x) => x.t.includes(` ${code}`)),
           code,
         ).toBe(false);
+      for (const x of r.slice(1)) expect(x.t, "no symbol, no separator").toMatch(/^.+ [A-Z]{3}$/);
       expect(r.length).toBe(1 + sug.length + all.length);
       expect(all.length).toBeGreaterThan(130);
       const codes = all.map((x) => /\s([A-Z]{3})(?: · |$)/.exec(x.t)![1]!);
@@ -474,16 +475,16 @@ describe("currency select in the browser", () => {
       });
     }
 
-    it("labels and trailing: UAH '₴', AED code only, AFN with the Arabic symbol last", async () => {
+    it("labels and trailing: the code alone for UAH, USD, AED and AFN, never a symbol", async () => {
       const { page, context } = await open("#/sources", { locale: "de-DE" });
       const d = await openCurrency(page, PGSRC);
       await openMenu(page, d);
       const all = (await rows(page)).filter((x) => x.g === "All currencies");
       const by = (c: string) => all.find((x) => new RegExp(`\\s${c}(?: · |$)`).test(x.t))!.t;
-      expect(by("UAH")).toBe("Ukrainian Hryvnia UAH · ₴");
+      expect(by("UAH")).toBe("Ukrainian Hryvnia UAH");
       expect(by("AED")).toBe("United Arab Emirates Dirham AED");
-      expect(by("AFN").startsWith("Afghan Afghani AFN · ")).toBe(true);
-      expect(by("AFN").endsWith("؋")).toBe(true);
+      expect(by("AFN")).toBe("Afghan Afghani AFN");
+      for (const x of all) expect(x.t, "code last, no symbol").toMatch(/ [A-Z]{3}$/);
       expect(
         all.some((x) => /^US Dollar/.test(x.t)),
         "USD is in Suggested for de-DE, not repeated",
@@ -654,14 +655,14 @@ describe("currency select in the browser", () => {
       }
       await openMenu(page, d);
       await page.getByRole("option", { name: new RegExp(`^${NONE}`) }).click();
-      expect(await hintOf(trig)).toBe(`${HINT}1,240.5`);
+      expect(await hintOf(trig)).toBe(HINT_NONE);
       await context.close();
     });
     it("follows the choice before Save (None to Euro): no request, and it is not a live region", async () => {
       const { page, context, reqs } = await open("#/sources");
       const d = await openCurrency(page, PGSRC);
       const trig = d.getByRole("button", { name: FIELD });
-      expect(await hintOf(trig)).toBe(`${HINT}1,240.5`);
+      expect(await hintOf(trig)).toBe(HINT_NONE);
       await openMenu(page, d);
       await pickByTyping(page, "euro");
       expect(await hintOf(trig)).toBe(`${HINT}€1,240.50`);
