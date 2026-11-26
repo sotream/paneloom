@@ -485,7 +485,26 @@ Below 640 px, when the attention count (the sum the Alerts item carries) is abov
 
 ### Requirement: Relative time
 
-A time shown as "ago" (a dashboard's update time, a source's "Uploaded" and "Connected", a version and a History entry) SHALL be written by one function, from the person's local time zone: under 1 minute "just now"; under 1 hour "<n> min ago" (n whole minutes, 1 to 59); at least 1 hour and on the same calendar day "<n> h ago" (n whole hours); on the day before "Yesterday" (the boundary is midnight in the person's zone, not 24 hours: 2 hours before can already be "Yesterday"); 2 to 7 calendar days before "<n> days ago"; earlier a date as "Nov 12" (the English month abbreviation and the day, without a leading zero; the year is added, "Nov 12, 2025", when it is not the current year). A time in the future (a clock that differs from the server's) SHALL read "just now". The full date and time SHALL stay in the `title` of the element where it already is.
+A time shown as "ago" SHALL be written by one function, from the person's local time zone. This covers:
+
+- a dashboard's update time;
+- a source's "Uploaded" and "Connected";
+- a version;
+- a History entry;
+- an alert's check time ("checked 4 min ago").
+
+The function SHALL write:
+
+- under 1 minute: "just now";
+- under 1 hour: "<n> min ago" (n whole minutes, 1 to 59);
+- at least 1 hour and on the same calendar day: "<n> h ago" (n whole hours);
+- on the day before: "Yesterday". The boundary is midnight in the person's zone, not 24 hours: 2 hours before can already be "Yesterday";
+- 2 to 7 calendar days before: "<n> days ago";
+- earlier: a date as "Nov 12" (the English month abbreviation and the day, without a leading zero). The year is added, "Nov 12, 2025", when it is not the current year.
+
+A time in the future (a clock that differs from the server's) SHALL read "just now". The full date and time SHALL stay in the `title` of the element where it already is.
+
+The design system's examples of such a time (doc comments, stories and tests) SHALL use these words: "Updated just now" and "2 days ago", never "Updated now" or "2 d ago".
 
 #### Scenario: Minutes and hours
 
@@ -514,6 +533,11 @@ A time shown as "ago" (a dashboard's update time, a source's "Uploaded" and "Con
 
 - **WHEN** a time is 3 minutes after the browser's clock
 - **THEN** it reads "just now"
+
+#### Scenario: Design-system examples
+
+- **WHEN** the `DashboardCard` story and tests show a card updated under a minute ago
+- **THEN** its meta line reads "… · Updated just now"
 
 ### Requirement: One hover language for cards
 
