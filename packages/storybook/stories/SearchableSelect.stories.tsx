@@ -106,18 +106,18 @@ export const InReportDialog: Story = {
   ),
 };
 
-const CUR = (code: string, label: string, symbol?: string): SelectOption => ({ value: code, label, trailing: symbol ? <>{code} · <bdi>{symbol}</bdi></> : code });
+const CUR = (code: string, label: string): SelectOption => ({ value: code, label, trailing: code });
 const CURRENCIES: SelectOption[] = [
   CUR("AED", "United Arab Emirates Dirham"),
-  CUR("AFN", "Afghan Afghani", "؋"),
-  CUR("ARS", "Argentine Peso", "$"),
-  CUR("CLP", "Chilean Peso", "$"),
-  CUR("COP", "Colombian Peso", "$"),
-  CUR("EUR", "Euro", "€"),
-  CUR("GBP", "British Pound", "£"),
-  CUR("MXN", "Mexican Peso", "$"),
-  CUR("UAH", "Ukrainian Hryvnia", "₴"),
-  CUR("USD", "US Dollar", "$"),
+  CUR("AFN", "Afghan Afghani"),
+  CUR("ARS", "Argentine Peso"),
+  CUR("CLP", "Chilean Peso"),
+  CUR("COP", "Colombian Peso"),
+  CUR("EUR", "Euro"),
+  CUR("GBP", "British Pound"),
+  CUR("MXN", "Mexican Peso"),
+  CUR("UAH", "Ukrainian Hryvnia"),
+  CUR("USD", "US Dollar"),
 ];
 const currencyProps = {
   label: "Show money values in",
