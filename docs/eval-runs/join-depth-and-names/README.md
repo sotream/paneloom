@@ -2,7 +2,7 @@
 
 The measurement of `openspec/changes/join-depth-and-names` (tasks 4.2, 4.4, 4.4a and 4.5), run by the orchestrator on Anthropic only: `--provider anthropic`, `GENERATE_ATTEMPTS=1`, `--repeat 5`, `--execute`, `--debug-raw`, the `aw-*` cases through `scripts/adventureworks.mjs`. `h-*` is Haiku 5.5, `s-*` Sonnet 5.5, `o-*` Opus 5.5; `-main` is the SQL-seeded datasets (16 cases), `-aw` AdventureWorks (8 cases). Only `report.json` and `report.md` are committed (`run1/<model>-<set>`, `run2/<model>-<set>`); `debug-raw.jsonl` and keys are not.
 
-**The Groq "before" and "after" (tasks 4.1 and 4.3) are pending.** The "before" taken on 23 November on `openai/gpt-oss-120b` is invalid: 31 of 32 runs ended in `provider_http_error` because the daily quota was spent, so it measures nothing. A rerun waits for the free tier. The change is not archived for this reason.
+**The Groq "before" and "after" (tasks 4.1 and 4.3) are pending.** The "before" taken on 23 November on `openai/gpt-oss-120b` is invalid: 31 of 32 runs ended in `provider_http_error` because the daily quota was spent, so it measures nothing. A rerun waits for the free tier. The change was archived on 26 November (#725) with tasks 4.1 and 4.3 still open; the Groq part stays pending.
 
 ## Runs
 
