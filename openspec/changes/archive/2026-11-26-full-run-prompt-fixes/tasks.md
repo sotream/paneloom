@@ -15,22 +15,22 @@ Rules for every part: no AI attribution in a commit or pull request; no real cre
   - `prompt-room.test.ts`: the bound stays 20 300 / 4 200 and passes with 20 289 / 4 211;
   - the tests that name a moved id (`grep -rn '@95\|@96\|@97\|@98\|chat@93\|chat@94\|chat@95\|chat@96' packages/*/test`) across model, evals and backend.
 - [x] 1.6 `docs/model.md`: the version table, the list of earlier ids, the two phrases, the chat reading. A `CHANGELOG.md` entry under `[Unreleased]`.
-- [ ] 1.7 `pnpm check` and `pnpm build`; evals `test:integration` through `heavy.sh` on a throwaway PostgreSQL bound to 127.0.0.1. Stop every service you started, and check `ps` for an orphan `cli.js serve` under your worktree before you report.
+- [x] 1.7 `pnpm check` and `pnpm build`; evals `test:integration` through `heavy.sh` on a throwaway PostgreSQL bound to 127.0.0.1. Stop every service you started, and check `ps` for an orphan `cli.js serve` under your worktree before you report. (Ticked at archive: run on main at 0ef1a641 with all six changes: `pnpm check`, `pnpm build`, evals `test:integration` 93/93 on a throwaway PostgreSQL bound to 127.0.0.1 (removed); no orphan `cli.js serve`.)
 
 ## 2. Tester (black-box, from the specs only)
 
-- [ ] 2.1 From `specs/` of this change only, without reading the implementation diff: a test for each MODIFIED and ADDED scenario, covering:
+- [x] 2.1 From `specs/` of this change only, without reading the implementation diff: a test for each MODIFIED and ADDED scenario, covering: (Ticked at archive: tester #699.)
   - the two phrases in their messages only;
   - the chat filter-only line unchanged;
   - the eight tables and the old ids in `PromptId`;
   - the lengths, bounds and room;
   - the wrapped chat question (valid, invalid shape, a third key, another outcome, no question allowed, generate not reading it), with fixtures written in the test.
-- [ ] 2.2 Bring the tester files that pin a moved id, a length or the old words line (`tester-prompt-diet-lines.ts`, `tester-prompt-diet.test.ts`, `tester-group-by-identifier-room.test.ts` and the others found by grep) to the new values.
+- [x] 2.2 Bring the tester files that pin a moved id, a length or the old words line (`tester-prompt-diet-lines.ts`, `tester-prompt-diet.test.ts`, `tester-group-by-identifier-room.test.ts` and the others found by grep) to the new values. (Ticked at archive: tester #699.)
 
 ## 3. Measurement (orchestrator)
 
 - [x] 3.1 Anthropic, billed (approved by the owner), after the implementer's pull request is on `main`: design "Measurement", Sonnet set then Haiku set, `--repeat 5`, static, to `docs/eval-runs/full-run-prompt-fixes/{s,h}`. Check the running total before each model: 80.484 USD spent, cap 95, stop at 92. Done: Sonnet 14 / 15, Haiku 29 / 30; the full run 2 at `a63cdccc` is in the record too. Record: `docs/eval-runs/full-run-prompt-fixes/README.md`.
-- [ ] 3.2 Groq, free, later: the nine cases on the three Groq models, to `docs/eval-runs/full-run-prompt-fixes/groq-<model>`. A run stopped by the daily limit resumes the next day, and the record says so. Not run; a free Groq run is queued, so this stays open. Record: `docs/eval-runs/full-run-prompt-fixes/README.md`.
+- [ ] 3.2 Groq, free, later: the nine cases on the three Groq models, to `docs/eval-runs/full-run-prompt-fixes/groq-<model>`. A run stopped by the daily limit resumes the next day, and the record says so. Not run; a free Groq run is queued, so this stays open. Record: `docs/eval-runs/full-run-prompt-fixes/README.md`. (Open at archive: the free Groq run is pending; the change is archived with this task open.)
 - [x] 3.3 Acceptance (design "Measurement"): every failed run gets a root cause; a miss caused by the new text gets a wording fix (new ids) and a targeted rerun within the budget. Done. Record: `docs/eval-runs/full-run-prompt-fixes/README.md`.
 - [x] 3.4 Write `docs/eval-runs/full-run-prompt-fixes/README.md`: covering Done. Record: `docs/eval-runs/full-run-prompt-fixes/README.md`.
   - per case and model;
@@ -43,5 +43,5 @@ Rules for every part: no AI attribution in a commit or pull request; no real cre
 
 ## 4. Closing
 
-- [ ] 4.1 Archive the change (`openspec archive full-run-prompt-fixes`) after `readable-names-model`, whose ADDED "The chat rules are cut for room" this change modifies. Before that, check that no other change has modified the two requirements; if one has, rebuild the MODIFIED text on it.
-- [ ] 4.2 Remove the worktree and the branch of each merged pull request.
+- [x] 4.1 Archive the change (`openspec archive full-run-prompt-fixes`) after `readable-names-model`, whose ADDED "The chat rules are cut for room" this change modifies. Before that, check that no other change has modified the two requirements; if one has, rebuild the MODIFIED text on it. (Ticked at archive: archived in the chore(openspec) archive pull request of the 25–26 November prompt changes; 3.2 (free Groq) stays open.)
+- [x] 4.2 Remove the worktree and the branch of each merged pull request. (Ticked at archive: done at archive.)
