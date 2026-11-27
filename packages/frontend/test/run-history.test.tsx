@@ -53,6 +53,16 @@ describe("run texts", () => {
     expect(dayHeading("2026-11-24T08:00:00.000Z", NOW, KYIV)).toBe("Nov 24");
   });
 
+  it("Yesterday is the calendar day before, also across a 23-hour DST day", () => {
+    // New York, 8 March 2026 had 23 hours: 24 hours before 9 March 00:10 is still 7 March
+    expect(dayHeading("2026-03-08T16:00:00.000Z", Date.parse("2026-03-09T04:10:00.000Z"), "America/New_York")).toBe("Yesterday");
+    expect(dayHeading("2026-03-07T16:00:00.000Z", Date.parse("2026-03-09T04:10:00.000Z"), "America/New_York")).toBe("Mar 7");
+  });
+
+  it("an error run shows Error even when stateAfter is ok", () => {
+    expect(runStatus(run({ status: "error", stateAfter: "ok" }), "alert")).toEqual({ state: "error" });
+  });
+
   it("status: a tag for manual, skipped, no data and partial; else the state; the change in words", () => {
     expect(runStatus(run({ trigger: "manual" }), "alert")).toEqual({ tag: "Run now" });
     expect(runStatus(run({ status: "skipped" }), "report")).toEqual({ tag: "Skipped" });
@@ -241,6 +251,23 @@ describe("the run history panel", () => {
     await user.click(screen.getByRole("button", { name: "Actions for Refund rate high" }));
     await user.click(screen.getByRole("menuitem", { name: "Run history" }));
     await user.click(within(await screen.findByRole("dialog", { name: "Refund rate high" })).getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("two jobs with one name: focus returns to the ⋯ button of the row that was opened, and the panel does not outlive its tab", async () => {
+    const api = setup({ alerts: [alert(), alert({ id: "a2" })] });
+    api.on("GET", "/api/v1/alerts/a2/runs", { body: { runs: [run()], next: null } });
+    const { user } = renderApp(api, { hash: "#/alerts" });
+    const buttons = await screen.findAllByRole("button", { name: "Actions for Refund rate high" });
+    await user.click(buttons[1]!);
+    await user.click(screen.getByRole("menuitem", { name: "Run history" }));
+    await screen.findByRole("dialog", { name: "Refund rate high" });
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getAllByRole("button", { name: "Actions for Refund rate high" })[1]));
+    await user.click(screen.getAllByRole("button", { name: "Actions for Refund rate high" })[0]!);
+    await user.click(screen.getByRole("menuitem", { name: "Run history" }));
+    await screen.findByRole("dialog", { name: "Refund rate high" });
+    await user.click(screen.getByRole("tab", { name: /Reports/ }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 

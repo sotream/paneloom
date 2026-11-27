@@ -180,6 +180,11 @@ describe("the webhook sender", () => {
     expect(await send(port, at("127.0.0.1"))).toEqual({ status: "failed", class: cls, final, httpStatus: code });
   });
 
+  it.each([[600, "5xx"], [999, "5xx"]] as const)("a status of %d is not stored: the class decides and httpStatus is absent (the store checks 100..599)", async (code, cls) => {
+    const port = await listen((_q, res) => res.writeHead(code).end());
+    expect(await send(port, at("127.0.0.1"))).toEqual({ status: "failed", class: cls, final: false });
+  });
+
   it("refuses http, another port, userinfo, a query, an unlisted host and an oversize body before any connection", async () => {
     let conns = 0;
     const port = await listen((_q, res) => (conns++, res.end()));

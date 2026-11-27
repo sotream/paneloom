@@ -493,8 +493,12 @@ export const clock = (iso: string, zone?: string) => fmt(Date.parse(iso), zone, 
 const dayKey = (iso: string, zone?: string) => fmt(Date.parse(iso), zone, { year: "numeric", month: "numeric", day: "numeric" });
 /** "Today", "Yesterday", or "Nov 25": the day of an instant in the viewer's time zone. */
 export function dayHeading(iso: string, nowMs: number, zone?: string): string {
-  if (dayKey(iso, zone) === dayKey(new Date(nowMs).toISOString(), zone)) return "Today";
-  if (dayKey(iso, zone) === dayKey(new Date(nowMs - 86_400_000).toISOString(), zone)) return "Yesterday";
+  const day = dayKey(iso, zone);
+  if (day === dayKey(new Date(nowMs).toISOString(), zone)) return "Today";
+  // the calendar day before today in the viewer's zone (a day is not always 24 hours)
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { ...(zone && { timeZone: zone }), year: "numeric", month: "numeric", day: "numeric" }).formatToParts(nowMs).map((x) => [x.type, Number(x.value)]));
+  const before = new Date(Date.UTC(p["year"]!, p["month"]! - 1, p["day"]! - 1));
+  if (day === new Intl.DateTimeFormat("en-US", { timeZone: "UTC", year: "numeric", month: "numeric", day: "numeric" }).format(before)) return "Yesterday";
   return fmt(Date.parse(iso), zone, { month: "short", day: "numeric" });
 }
 
@@ -591,10 +595,10 @@ export function runChannels(r: RunView): { kind: "mail" | "webhook"; failed: boo
 /** A line of the details: "Ops channel: Failed after 3 tries: the server answered 502". */
 export type DetailLine = { label: string; text: string; error: boolean };
 const reason = (d: RunDelivery, hosts: string) => {
-  const words = channelStatus({ channel: d.channel, status: d.status, class: d.errorClass ?? "5xx" }, undefined, hosts);
-  const failed = d.status === "failed" ? `Failed after ${tries(d.attempts)}` : undefined;
-  if (d.httpStatus !== null && d.status !== "sent") return `${failed ?? (d.status === "pending" ? "Trying again" : words)}: the server answered ${d.httpStatus}`;
-  return failed ? words.replace(/^Failed(?=:)/, failed) : words;
+  const words = channelStatus({ channel: d.channel, status: d.status, class: d.errorClass ?? "" }, undefined, hosts);
+  if (d.status !== "failed") return words;
+  const failed = `Failed after ${tries(d.attempts)}`;
+  return d.httpStatus !== null ? `${failed}: the server answered ${d.httpStatus}` : words.replace(/^Failed(?=:)/, failed);
 };
 /** The channel lines of the details: email once ("Email: Sent to 1 address at 09:12"), each webhook by its destination. */
 export function deliveryLines(ds: readonly RunDelivery[], ctx: RunContext, hosts = ""): DetailLine[] {

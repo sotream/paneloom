@@ -1,6 +1,6 @@
 import { Fragment, useState } from "react";
 import { aliasName } from "@paneloom/catalog/reading";
-import { ChevronRightIcon, JobState, MailIcon, RunDetail, RunDetails, RunGroup, RunHistoryPanel, RunRow } from "@paneloom/design-system";
+import { Button as GhostButton, ChevronRightIcon, JobState, MailIcon, RunDetail, RunDetails, RunGroup, RunHistoryPanel, RunRow } from "@paneloom/design-system";
 import type { AlertView, ReportView, RunView } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
@@ -96,13 +96,13 @@ export function RunHistory({ target, names, hosts, onClose, onPreview }: { targe
             </RunDetails>
             <div className="pl-run-panel__action">
               {alert ? (
-                <Button variant="link" size="s" icon={<ChevronRightIcon />} onClick={() => navigate(`#/dashboards/${encodeURIComponent(alert.dashboardId)}/alerts/${encodeURIComponent(alert.widgetId)}/${encodeURIComponent(alert.id)}`)}>
+                <GhostButton variant="ghost" size="s" icon={<ChevronRightIcon />} onClick={() => navigate(`#/dashboards/${encodeURIComponent(alert.dashboardId)}/alerts/${encodeURIComponent(alert.widgetId)}/${encodeURIComponent(alert.id)}`)}>
                   Open widget
-                </Button>
+                </GhostButton>
               ) : (
-                <Button variant="link" size="s" icon={<MailIcon />} onClick={() => onPreview(report!)}>
+                <GhostButton variant="ghost" size="s" icon={<MailIcon />} onClick={() => onPreview(report!)}>
                   Preview this email
-                </Button>
+                </GhostButton>
               )}
             </div>
           </>

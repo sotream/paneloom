@@ -33,12 +33,16 @@ describe("a store written before migration 0021", () => {
     expect(await q(`SELECT ${cols} FROM dashboard_versions ORDER BY dashboard_id, version`)).toEqual(before);
     expect(await q("SELECT is_nullable, data_type FROM information_schema.columns WHERE table_name = 'deliveries' AND column_name = 'http_status'")).toEqual([{ is_nullable: "YES", data_type: "integer" }]);
     expect(await q("SELECT count(*)::int AS n FROM deliveries WHERE http_status IS NOT NULL")).toEqual([{ n: 0 }]);
-    const run = await q<{ id: string; job_id: string }>("SELECT id, job_id FROM job_runs LIMIT 1");
-    if (run[0]) {
-      const ins = (code: number) => q("INSERT INTO deliveries (run_id, job_id, channel, target, event, http_status) VALUES ($1, $2, 'webhook', gen_random_uuid()::text, 'e', $3)", [run[0]!.id, run[0]!.job_id, code]);
-      await expect(ins(99)).rejects.toThrow();
-      await expect(ins(600)).rejects.toThrow();
-      await ins(502);
-    }
+    // a job and a run of its own: the CHECK refuses 99 and 600, and a delivery written without the column reads null
+    const jobId = (await q<{ id: string }>("SELECT id FROM dashboards LIMIT 1"))[0]?.id;
+    expect(jobId).toBeDefined();
+    await q("INSERT INTO jobs (id, kind, name, dashboard_id, config, schedule, timezone, next_run_at, recipients) VALUES ('00000000-0000-4000-8000-000000000001', 'alert', 'fx', $1, '{}', '{}', 'UTC', now(), '{}')", [jobId]);
+    const runId = (await q<{ id: string }>("INSERT INTO job_runs (job_id, scheduled_for, trigger, status) VALUES ('00000000-0000-4000-8000-000000000001', now(), 'scheduled', 'ok') RETURNING id"))[0]!.id;
+    const ins = (code: number | null) => q("INSERT INTO deliveries (run_id, job_id, channel, target, event, http_status) VALUES ($1, '00000000-0000-4000-8000-000000000001', 'webhook', gen_random_uuid()::text, 'e', $2)", [runId, code]);
+    await expect(ins(99)).rejects.toThrow();
+    await expect(ins(600)).rejects.toThrow();
+    await ins(null);
+    await ins(502);
+    expect((await q<{ http_status: number | null }>("SELECT http_status FROM deliveries ORDER BY http_status NULLS FIRST")).map((r) => r.http_status)).toEqual([null, 502]);
   });
 });

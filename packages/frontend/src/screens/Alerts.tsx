@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { aliasName } from "@paneloom/catalog/reading";
 import { AlertRow, BellIcon, CloseIcon, EmptyState, IconButton, JobTable, PlusIcon, ReportRow, TrashIcon } from "@paneloom/design-system";
 import type { AlertView, ReportView } from "../api.js";
@@ -68,13 +68,19 @@ function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
   const [dialog, setDialog] = useState<{ report?: ReportView; preview?: boolean }>();
   // the job whose run history panel is open (run-history)
   const [history, setHistory] = useState<{ kind: "alert" | "report"; id: string }>();
-  const closeHistory = () => {
-    const h = history;
-    setHistory(undefined);
-    // focus goes back to the row's ⋯ button
-    const name = load.state === "ok" && h ? (h.kind === "alert" ? load.data.alerts : load.data.reports).find((j) => j.id === h.id)?.name : undefined;
-    if (name !== undefined) setTimeout(() => [...document.querySelectorAll<HTMLElement>("button[aria-label]")].find((b) => b.getAttribute("aria-label") === `Actions for ${name}`)?.focus(), 0);
+  // the ⋯ button that opened it: the menu is still open when an item is chosen, so it is the one with aria-expanded; two jobs may share a name
+  const trigger = useRef<HTMLElement | null>(null);
+  const openHistory = (kind: "alert" | "report", id: string, name: string) => {
+    trigger.current = [...document.querySelectorAll<HTMLElement>('button[aria-expanded="true"]')].find((b) => b.getAttribute("aria-label") === `Actions for ${name}`) ?? null;
+    setHistory({ kind, id });
   };
+  const closeHistory = () => {
+    setHistory(undefined);
+    const t = trigger.current;
+    setTimeout(() => t?.isConnected && t.focus(), 0);
+  };
+  // a panel does not outlive its tab
+  useEffect(() => setHistory(undefined), [tab]);
   const runJob = load.state === "ok" && history ? (history.kind === "alert" ? load.data.alerts.find((a) => a.id === history.id) : load.data.reports.find((r) => r.id === history.id)) : undefined;
 
   const names = load.state === "ok" ? load.data.names : new Map<string, string>();
@@ -164,7 +170,7 @@ function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
                       <Menu label={`Actions for ${a.name}`}>
                         <MenuItem onSelect={() => void act(a, "alert", "run")}>Run now</MenuItem>
                         <MenuItem onSelect={() => void act(a, "alert", "test")}>Send test</MenuItem>
-                        <MenuItem onSelect={() => setHistory({ kind: "alert", id: a.id })}>Run history</MenuItem>
+                        <MenuItem onSelect={() => openHistory("alert", a.id, a.name)}>Run history</MenuItem>
                         {toggle(a, "alert")}
                         <MenuDivider />
                         <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => setDeleting({ kind: "alert", id: a.id, name: a.name })}>
@@ -201,7 +207,7 @@ function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
                       <Menu label={`Actions for ${r.name}`}>
                         <MenuItem onSelect={() => setDialog({ report: r, preview: true })}>Preview email</MenuItem>
                         <MenuItem onSelect={() => void act(r, "report", "test")}>Send test</MenuItem>
-                        <MenuItem onSelect={() => setHistory({ kind: "report", id: r.id })}>Run history</MenuItem>
+                        <MenuItem onSelect={() => openHistory("report", r.id, r.name)}>Run history</MenuItem>
                         {toggle(r, "report")}
                         <MenuDivider />
                         <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => setDeleting({ kind: "report", id: r.id, name: r.name })}>
