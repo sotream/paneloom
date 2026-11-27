@@ -13,8 +13,6 @@ let pw: Any;
 let browser: Any;
 let s: Service;
 let ready = false;
-let crmId = "";
-let shopId = "";
 const SHOP = "Shop orders";
 const csv = (() => {
   const cols = Array.from({ length: 15 }, (_, i) => (i === 0 ? "id" : `c${i}`));
@@ -32,10 +30,9 @@ beforeAll(async () => {
   }
   await createFixtures();
   s = await startService({ STATIC_DIR: dist });
-  crmId = (await s.api("POST", "/api/v1/sources", { name: "CRM", key: "crm", type: "postgres", url: SRC_URL, schema: "crm" })).body.id;
+  await s.api("POST", "/api/v1/sources", { name: "CRM", key: "crm", type: "postgres", url: SRC_URL, schema: "crm" });
   const up = await s.api("POST", `/api/v1/sources/csv?name=${encodeURIComponent(SHOP)}&currency=UAH`, undefined, { raw: csv, headers: { "content-type": "text/csv", "x-paneloom-filename": "shop_orders.csv" } });
   expect(up.status, JSON.stringify(up.body).slice(0, 200)).toBe(201);
-  shopId = up.body.id;
   ready = true;
 }, 180_000);
 afterAll(async () => {
