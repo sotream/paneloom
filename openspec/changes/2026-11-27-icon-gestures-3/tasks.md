@@ -2,7 +2,7 @@
 
 - [x] 1.1 `icon-motion.css`: the set 3 keyframes and rules (decision 2), each with its reduced-motion rule and the `:not([data-quiet])` guard; the comment at the top says the toggles have a hover gesture and a press animation
 - [x] 1.2 Icon components: the gesture class on `PlugZapIcon`, `PlayIcon`, `PauseIcon`, `UploadIcon`, `LinkIcon`, `CloseIcon`, `ChevronLeftIcon`, `ChevronRightIcon`, `ArrowUpIcon`, `SortAscIcon`, `SortDescIcon`, `DatabaseIcon`, `FileTextIcon`, `LayoutGridIcon`, `MailIcon`, `WebhookIcon`, `PinFilledIcon`, `CheckIcon` (`gesture`), `MoonIcon`, `SunIcon`, `EyeIcon`; the `table-2`, `chart-column` and `chart-line` icons as exported components (`Table2Icon`, `ChartColumnIcon`, `ChartLineIcon`)
-- [x] 1.3 `IconButton`: `quietAfterPress`, `expanded`, `controls`; `data-quiet` set on click and cleared on pointer enter and leave and on blur
+- [x] 1.3 `IconButton`: `quietAfterPress`; a disclosure button passes `aria-expanded` and `aria-controls` directly (no `expanded`/`controls` props); `data-quiet` set on click and cleared on pointer enter and leave and on blur
 - [x] 1.4 The theme toggle (frontend `topbar.tsx` passes `quietAfterPress`) and the eye: hover gestures; the eye is one `eye` with a drawn slash
 
 ## 2. Design system: the table toggle and the inspector buttons
