@@ -178,7 +178,7 @@ describe("who sees alerts", () => {
     const api = setup({ role: "viewer", alerts: [alert()] });
     renderApp(api, { hash: "#/dashboards/d1" });
     await within(await screen.findByRole("region", { name: "Leads" })).findByText("30");
-    expect(within(screen.getByRole("navigation", { name: "Main" })).queryByRole("link", { name: "Alerts" })).toBeNull();
+    expect(within(screen.getByRole("navigation", { name: "Main" })).queryByRole("link", { name: "Monitoring" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Alerts:/ })).toBeNull();
     window.location.hash = "#/alerts";
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
@@ -188,7 +188,7 @@ describe("who sees alerts", () => {
   it("an editor: Alerts in the bar, current on #/alerts/reports with the Reports tab", async () => {
     renderApp(setup(), { hash: "#/alerts/reports" });
     expect(await screen.findByRole("heading", { name: "No reports yet" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Alerts" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Monitoring" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("tab", { name: "Reports", selected: true })).toBeTruthy();
   });
 });

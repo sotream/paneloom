@@ -22,7 +22,7 @@ describe("the bar (AppNav)", () => {
     expect(bar.closest(".topbar")).not.toBeNull();
     expect(within(bar).getByRole("img", { name: "Paneloom" })).toBeTruthy();
     expect(bar.querySelector(".brand-p")).toBeNull();
-    expect(within(within(bar).getByRole("navigation", { name: "Main" })).getAllByRole("link").map((l) => l.textContent)).toEqual(["Dashboards", "Sources", "Alerts"]);
+    expect(within(within(bar).getByRole("navigation", { name: "Main" })).getAllByRole("link").map((l) => l.textContent)).toEqual(["Dashboards", "Sources", "Monitoring"]);
     const actions = [...bar.querySelectorAll(".pl-appnav__actions a, .pl-appnav__actions button")].map((e) => e.getAttribute("aria-label") ?? e.textContent);
     expect(actions[0]).toBe("New dashboard");
     expect(actions[1]).toMatch(/Switch to (dark|light) theme/);
