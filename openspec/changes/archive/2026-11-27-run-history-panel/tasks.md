@@ -2,7 +2,7 @@ Spec first. The code follows after `list-page-layout` is merged, one commit per 
 
 ## 1. Spec
 
-- [ ] 1.1 This change: proposal, design, tasks, deltas (spec only)
+- [x] 1.1 This change: proposal, design, tasks, deltas (spec only)
 
 ## 1b. Backend (read-only fields, owner decision 27 Nov)
 
@@ -25,8 +25,8 @@ Spec first. The code follows after `list-page-layout` is merged, one commit per 
 
 ## 4. Tests (tester agent, from the specs only)
 
-- [ ] 4.0 Black-box API tests for the scenarios of `jobs-api` "A delivery says what the receiver answered" (a local receiver answering 502, one never answering) and "The report view names the misfire grace" (default and `JOBS_MISFIRE_GRACE=90`), and the upgrade from the fixture
-- [ ] 4.1 Black-box tests for every scenario of `run-history`, with runs written by the real scheduler and Run now on a test server (no billed model call), including a failed webhook to a local receiver
-- [ ] 4.2 Browser: the panel 440 px with `shadow-popover`, focus and Escape, light and dark, axe with the panel open, full width at 375 px
-- [ ] 4.3 Checks that opening the panel sends only `GET` requests and that no address, URL or SQL appears in the panel
-- [ ] 4.4 A bug found is an `it.fails("BUG: ...")` test, reported back; no implementation code is changed by the tester
+- [x] 4.0 Black-box API tests for the scenarios of `jobs-api` "A delivery says what the receiver answered" (a local receiver answering 502, one never answering) and "The report view names the misfire grace" (default and `JOBS_MISFIRE_GRACE=90`), and the upgrade from the fixture
+- [x] 4.1 Black-box tests for every scenario of `run-history`, with runs written by the real scheduler and Run now on a test server (no billed model call), including a failed webhook to a local receiver
+- [x] 4.2 Browser: the panel 440 px with `shadow-popover`, focus and Escape, light and dark, axe with the panel open, full width at 375 px
+- [x] 4.3 Checks that opening the panel sends only `GET` requests and that no address, URL or SQL appears in the panel
+- [x] 4.4 A bug found is an `it.fails("BUG: ...")` test, reported back; no implementation code is changed by the tester
