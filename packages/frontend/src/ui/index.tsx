@@ -23,6 +23,8 @@ import {
   FormField,
   Notice,
   PageHeader,
+  Tabs,
+  type TabsProps,
   PasswordField,
   SearchableSelect,
   TextField,
@@ -76,6 +78,9 @@ export function Screen({
   titleEditor,
   titleRef,
   width,
+  list,
+  tabs,
+  toolbar,
 }: {
   title: string;
   children: ReactNode;
@@ -92,6 +97,12 @@ export function Screen({
   /** The heading ref, for a page whose heading is its own (a draft's visually hidden `h1` beside the title field): the navigation focus goes to it. */
   titleRef?: RefObject<HTMLHeadingElement | null>;
   width?: "page" | "canvas";
+  /** A list page (app-navigation "List page layout"): the `h1` is visually hidden and no header is drawn; the page's action is in `toolbar` or in the empty state. */
+  list?: boolean;
+  /** The tab bar of a list page with sub-pages, directly under the top bar; `children` are the selected tab's panel. */
+  tabs?: Omit<TabsProps, "children">;
+  /** The toolbar row, the first row of the content: drawn only when it has a part. */
+  toolbar?: { left?: ReactNode; right?: ReactNode };
 }) {
   const own = useRef<HTMLHeadingElement>(null);
   const h = titleRef ?? own;
@@ -99,19 +110,38 @@ export function Screen({
   useEffect(() => {
     if (navigated.current) h.current?.focus();
   }, [navigated]);
-  return (
-    <main id="main" tabIndex={-1} className={width ? `screen screen--${width}` : "screen"}>
-      <PageHeader
-        level={back ? "nested" : "top"}
-        title={title}
-        titleRef={h}
-        action={actions}
-        parent={back}
-        menu={menu}
-        meta={meta}
-        titleEditor={titleEditor}
-      />
+  const bar = toolbar && (toolbar.left || toolbar.right) ? (
+    <div className="screen-toolbar">
+      <div>{toolbar.left}</div>
+      <div>{toolbar.right}</div>
+    </div>
+  ) : null;
+  const body = (
+    <>
+      {bar}
       {children}
+    </>
+  );
+  const cls = ["screen", width && `screen--${width}`, list && "screen--list", tabs && "screen--tabbed"].filter(Boolean).join(" ");
+  return (
+    <main id="main" tabIndex={-1} className={cls}>
+      {list ? (
+        <h1 ref={h} tabIndex={-1} className="pl-sr">
+          {title}
+        </h1>
+      ) : (
+        <PageHeader
+          level={back ? "nested" : "top"}
+          title={title}
+          titleRef={h}
+          action={actions}
+          parent={back}
+          menu={menu}
+          meta={meta}
+          titleEditor={titleEditor}
+        />
+      )}
+      {tabs ? <Tabs {...tabs}>{body}</Tabs> : body}
     </main>
   );
 }

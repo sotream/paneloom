@@ -36,7 +36,7 @@ describe("the attention counts (nav-count-badge)", () => {
   it("an editor sees the nav count (alerts plus reports) and the tabs' counts, reads each with enabled=true and limit=100", async () => {
     const api = setup("editor");
     renderApp(api, { hash: "#/alerts" });
-    expect(await screen.findByRole("link", { name: "Alerts, 4 need attention" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Monitoring, 4 need attention" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Alerts, 3 need attention" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Reports, 1 needs attention" })).toBeTruthy();
     const states = api.callsTo("GET", "/api/v1/alerts").map((c) => c.query.get("state")).filter(Boolean);
@@ -48,7 +48,7 @@ describe("the attention counts (nav-count-badge)", () => {
     const api = setup("viewer");
     renderApp(api, { hash: "#/dashboards/d1" });
     await screen.findAllByRole("link", { name: "Dashboards" });
-    expect(screen.queryByRole("link", { name: /^Alerts/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Monitoring/ })).toBeNull();
     expect(api.callsTo("GET", "/api/v1/alerts")).toHaveLength(0);
     expect(api.callsTo("GET", "/api/v1/reports")).toHaveLength(0);
   });
