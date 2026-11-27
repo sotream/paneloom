@@ -2,7 +2,7 @@
    name (a dashed stroke is rasterised a little differently from a solid one, so the dash is used only for the part that is hidden and while it moves); a part that is hidden has a
    dash and a gap of 1.02 (a hair longer than the path) and an offset of 1.02. The morph is two legs: the parts that leave go first, over the gesture duration; the parts that enter
    wait one leg, half of it, and the bars grow one stagger apart. Table to chart: the cap erases and the grid retracts, then the stubs draw and the bars grow (or the line draws).
-   Chart to table: the bars or the line and the stubs go first, then the cap and the grid draw back. `data-morph` is set by the component after the first change, so a page load
+   Chart to table: the bars or the line and the stubs go first, then the cap and the grid draw back. `data-morph` is set by the component after the first change and cleared when the last part ends (so a hover gesture never brings the morph back), so a page load
    shows the icon at rest; under reduced motion nothing animates and the parts swap. */
 .pl-morph { --pl-morph-leg: calc(var(--motion-duration-gesture) / 2); }
 /* the cap of each part in pathLength units: 1 over its length, plus a margin (stub 2, bars 3, 12 and 8, line 16.97, cap 37.4, grid lines 18) */

@@ -190,6 +190,15 @@ describe("the toggle rule: no hover gesture right after a press", () => {
   });
 });
 
+// jsdom has no AnimationEvent, and React listens to the prefixed name there (a browser gets `animationend`): send both, as plain events that bubble and carry the animation's name
+const animationEnd = (el: Element, animationName: string) => {
+  for (const type of ["animationend", "webkitAnimationEnd"]) {
+    const e = new Event(type, { bubbles: true });
+    Object.defineProperty(e, "animationName", { value: animationName });
+    fireEvent(el, e);
+  }
+};
+
 describe("TableChartIcon", () => {
   const parts = (glyph: "table" | "chart", chart: "BarChart" | "LineChart") => {
     const { container, unmount } = render(<TableChartIcon glyph={glyph} chart={chart} />);
@@ -263,6 +272,35 @@ describe("TableChartIcon", () => {
     expect(svg().getAttribute("data-morph")).toBe("to-chart");
     rerender(<TableChartIcon glyph="table" chart="BarChart" />);
     expect(svg().getAttribute("data-morph")).toBe("to-table");
+  });
+
+  it("data-morph is cleared when the last part of the morph ends, so a hover gesture does not restart it", () => {
+    const end = (el: Element, animationName: string) => animationEnd(el, animationName);
+    const { container, rerender } = render(<TableChartIcon glyph="table" chart="BarChart" />);
+    const svg = () => container.querySelector("svg")!;
+    rerender(<TableChartIcon glyph="chart" chart="BarChart" />);
+    expect(svg().getAttribute("data-morph")).toBe("to-chart");
+    // the first parts, and a hover gesture's animation, do not end the morph
+    end(container.querySelector(".pl-morph__bar--1")!, "pl-morph-draw");
+    end(container.querySelector(".pl-morph__bar--3")!, "pl-gesture-draw-1");
+    expect(svg().getAttribute("data-morph")).toBe("to-chart");
+    end(container.querySelector(".pl-morph__bar--3")!, "pl-morph-draw");
+    expect(svg().hasAttribute("data-morph")).toBe(false);
+    // a later hover (or focus) ends its own animation: the morph does not come back
+    end(container.querySelector(".pl-morph__bar--1")!, "pl-gesture-draw-1");
+    expect(svg().hasAttribute("data-morph")).toBe(false);
+    // the next change morphs again, to the table, and ends on the last grid line
+    rerender(<TableChartIcon glyph="table" chart="BarChart" />);
+    expect(svg().getAttribute("data-morph")).toBe("to-table");
+    end(container.querySelector(".pl-morph__grid--v")!, "pl-morph-draw");
+    expect(svg().hasAttribute("data-morph")).toBe(false);
+  });
+
+  it("the line chart's morph ends on its line", () => {
+    const { container, rerender } = render(<TableChartIcon glyph="table" chart="LineChart" />);
+    rerender(<TableChartIcon glyph="chart" chart="LineChart" />);
+    animationEnd(container.querySelector(".pl-morph__line")!, "pl-morph-draw");
+    expect(container.querySelector("svg")!.hasAttribute("data-morph")).toBe(false);
   });
 
   const morph = readFileSync(resolve(__dirname, "../src/styles/table-chart-icon.css"), "utf8");

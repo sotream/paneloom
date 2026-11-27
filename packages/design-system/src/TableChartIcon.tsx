@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type AnimationEvent } from "react";
 import type { IconProps } from "./icons.js";
 
 export type TableChartIconProps = IconProps & {
@@ -23,6 +23,13 @@ export function TableChartIcon({ glyph, chart, size = 16, className = "pl-icon" 
     last.current = glyph;
     setMorph(glyph === "chart" ? "to-chart" : "to-table");
   }, [glyph]);
+  // The morph is over when its last part has finished (grid--v going to the table, the third bar or the line going to the chart): clear `data-morph`, so the hover gestures of
+  // icon-motion.css, which replace `animation` on the same paths, do not leave the morph rules to restart the morph when they end.
+  const onAnimationEnd = (e: AnimationEvent<SVGSVGElement>) => {
+    if (e.animationName !== "pl-morph-draw") return;
+    const part = e.target instanceof Element ? e.target.classList : undefined;
+    if (part?.contains("pl-morph__grid--v") || part?.contains("pl-morph__bar--3") || part?.contains("pl-morph__line")) setMorph(undefined);
+  };
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -37,6 +44,7 @@ export function TableChartIcon({ glyph, chart, size = 16, className = "pl-icon" 
       className={`${className} pl-morph pl-gesture--morph`}
       data-glyph={glyph}
       data-morph={morph}
+      onAnimationEnd={onAnimationEnd}
       data-chart={chart === "LineChart" ? "line" : "bar"}
       aria-hidden="true"
     >
