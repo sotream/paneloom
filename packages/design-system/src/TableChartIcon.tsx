@@ -45,7 +45,7 @@ export function TableChartIcon({ glyph, chart, size = 16, className = "pl-icon" 
       <path className="pl-morph__stub pl-morph__stub--right" d="M19 21h2" pathLength="1" />
       <path className="pl-morph__cap" d="M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2" pathLength="1" />
       <path className="pl-morph__grid pl-morph__grid--h" d="M3 9h18" pathLength="1" />
-      <path className="pl-morph__grid pl-morph__grid--v" d="M9 3v18" pathLength="1" />
+      <path className="pl-morph__grid pl-morph__grid--v" d="M9 21V3" pathLength="1" />
       {chart === "BarChart" ? (
         <>
           <path className="pl-morph__bar pl-morph__bar--1" d="M8 17v-3" pathLength="1" />

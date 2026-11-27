@@ -208,7 +208,7 @@ describe("TableChartIcon", () => {
       ["pl-morph__stub pl-morph__stub--right", "M19 21h2", "1"],
       ["pl-morph__cap", "M3 5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2", "1"],
       ["pl-morph__grid pl-morph__grid--h", "M3 9h18", "1"],
-      ["pl-morph__grid pl-morph__grid--v", "M9 3v18", "1"],
+      ["pl-morph__grid pl-morph__grid--v", "M9 21V3", "1"],
       ["pl-morph__bar pl-morph__bar--1", "M8 17v-3", "1"],
       ["pl-morph__bar pl-morph__bar--2", "M13 17V5", "1"],
       ["pl-morph__bar pl-morph__bar--3", "M18 17V9", "1"],
