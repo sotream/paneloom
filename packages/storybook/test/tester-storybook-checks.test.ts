@@ -460,7 +460,7 @@ describe.skipIf(!built)("Storybook checks", () => {
       await close(p);
     });
   // ---- series-other: the Other bar token, opaque, 3:1 to the row background at rest and on hover
-  const OTHER_RGB: Record<Theme, string> = { light: "rgb(132, 129, 122)", dark: "rgb(118, 116, 112)" };
+  const OTHER_RGB: Record<Theme, string> = { light: "rgb(140, 127, 115)", dark: "rgb(118, 116, 112)" };
   for (const theme of THEMES)
     it(`series-other: the Other bar is data-series-other (${OTHER_RGB[theme]}), at least 3:1 to the row background at rest and on hover (${theme})`, async () => {
       const p = await open("barchart--folded", theme);

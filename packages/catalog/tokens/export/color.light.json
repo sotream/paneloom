@@ -2,7 +2,7 @@
   "color": {
     "surface-canvas": {
       "$type": "color",
-      "$value": "#F2EFE8",
+      "$value": "#f5eee7",
       "$description": "Page background behind the dashboard grid.",
       "$extensions": {
         "com.figma.codeSyntax": {
@@ -12,7 +12,7 @@
     },
     "surface-default": {
       "$type": "color",
-      "$value": "#F8F6F1",
+      "$value": "#faf6ef",
       "$description": "Widget and card surface.",
       "$extensions": {
         "com.figma.codeSyntax": {
@@ -22,7 +22,7 @@
     },
     "surface-sunken": {
       "$type": "color",
-      "$value": "#ECE8DF",
+      "$value": "#f0e7dc",
       "$description": "Inset areas, hover fill, skeletons. shadcn \"accent\" (hover bg) maps here.",
       "$extensions": {
         "com.figma.codeSyntax": {
@@ -32,7 +32,7 @@
     },
     "surface-popover": {
       "$type": "color",
-      "$value": "#FFFFFF",
+      "$value": "#fffdfa",
       "$description": "Tooltips and popovers — the only surface with a shadow.",
       "$extensions": {
         "com.figma.codeSyntax": {
@@ -42,7 +42,7 @@
     },
     "text-default": {
       "$type": "color",
-      "$value": "#17181A",
+      "$value": "#1b1715",
       "$description": "Ink. 16.5:1 light / 13.7:1 dark on surface.",
       "$extensions": {
         "com.figma.codeSyntax": {
@@ -52,7 +52,7 @@
     },
     "text-muted": {
       "$type": "color",
-      "$value": "#4A4943",
+      "$value": "#514741",
       "$description": "Ink 2. 8.4:1 / 8.1:1.",
       "$extensions": {
         "com.figma.codeSyntax": {
@@ -62,7 +62,7 @@
     },
     "text-subtle": {
       "$type": "color",
-      "$value": "#67645C",
+      "$value": "#6e6358",
       "$description": "Ink 3. Labels, axes, meta. On surface-default 5.4:1 light / 5.2:1 dark; on surface-popover ≥4.5:1 in both themes (dark 4.74). Dark value #94918A since 14 Nov 2026 (was #8F8C85, 4.45:1 on popover).",
       "$extensions": {
         "com.figma.codeSyntax": {
@@ -72,7 +72,7 @@
     },
     "text-inverse": {
       "$type": "color",
-      "$value": "#F8F6F1",
+      "$value": "#faf6ef",
       "$description": "Text on primary (ink-filled) buttons.",
       "$extensions": {
         "com.figma.codeSyntax": {
@@ -82,7 +82,7 @@
     },
     "border-default": {
       "$type": "color",
-      "$value": "#DCD7CC",
+      "$value": "#e1d5ca",
       "$description": "Hairline 1px. Elevation is a line, not a shadow.",
       "$extensions": {
         "com.figma.codeSyntax": {
@@ -92,7 +92,7 @@
     },
     "border-strong": {
       "$type": "color",
-      "$value": "#B8B1A3",
+      "$value": "#beb0a2",
       "$description": "Structural lines: popover and tooltip outline, table header rule, chart baseline, low_confidence dashed frame. Below 3:1 on canvas, so not for control borders — those use border-control.",
       "$extensions": {
         "com.figma.codeSyntax": {
@@ -102,7 +102,7 @@
     },
     "accent-fill": {
       "$type": "color",
-      "$value": "#D4401A",
+      "$value": "#d4401a",
       "$description": "Vermilion. Focus ring, selection, active control, progress. Never inside a plot, never a series, never a status.",
       "$extensions": {
         "com.figma.codeSyntax": {
@@ -112,7 +112,7 @@
     },
     "accent-text": {
       "$type": "color",
-      "$value": "#B8360F",
+      "$value": "#b8360f",
       "$description": "Accent as text/link (Show query).",
       "$extensions": {
         "com.figma.codeSyntax": {
@@ -122,7 +122,7 @@
     },
     "accent-wash": {
       "$type": "color",
-      "$value": "#D4401A1A",
+      "$value": "#d4401a1a",
       "$description": "Selected background.",
       "$extensions": {
         "com.figma.codeSyntax": {
@@ -132,7 +132,7 @@
     },
     "surface-skeleton": {
       "$type": "color",
-      "$value": "#E8E3D9",
+      "$value": "#ebe2d9",
       "$description": "Skeleton placeholder while a widget assembles.",
       "$extensions": {
         "com.figma.codeSyntax": {
@@ -142,7 +142,7 @@
     },
     "surface-skeleton-strong": {
       "$type": "color",
-      "$value": "#DFD9CD",
+      "$value": "#e3d7cd",
       "$description": "Skeleton highlight / second tone.",
       "$extensions": {
         "com.figma.codeSyntax": {
@@ -152,7 +152,7 @@
     },
     "status-error": {
       "$type": "color",
-      "$value": "#B42850",
+      "$value": "#b42850",
       "$description": "UI error state (failed query icon). Same value as data/semantic-unfavourable, kept separate: data colours never enter UI chrome.",
       "$extensions": {
         "com.figma.codeSyntax": {
@@ -162,7 +162,7 @@
     },
     "text-on-accent": {
       "$type": "color",
-      "$value": "#FFFFFF",
+      "$value": "#ffffff",
       "$description": "Text and icons on accent-fill (e.g. calendar range ends).",
       "$extensions": {
         "com.figma.codeSyntax": {
@@ -242,7 +242,7 @@
     },
     "border-control": {
       "$type": "color",
-      "$value": "#8A8478",
+      "$value": "#928274",
       "$description": "Borders of controls: input fields, selects, segmented controls, checkboxes, filter triggers and secondary buttons. ≥3:1 against surface-canvas, surface-default, surface-sunken and surface-popover in both themes (WCAG 1.4.11). Structural lines stay on border-strong.",
       "$extensions": {
         "com.figma.codeSyntax": {
@@ -252,7 +252,7 @@
     },
     "surface-scrim": {
       "$type": "color",
-      "$value": "#17181A66",
+      "$value": "#17181a66",
       "$description": "Dims the page behind a modal dialog. Not for panels or popovers: the inspector and menus sit beside or above content without a scrim.",
       "$extensions": {
         "com.figma.codeSyntax": {
@@ -262,7 +262,7 @@
     },
     "status-error-hover": {
       "$type": "color",
-      "$value": "#951E42",
+      "$value": "#951e42",
       "$description": "Danger button hover fill. Light: darker than status-error (white text 8.3:1); dark: lighter (dark text 7.7:1).",
       "$extensions": {
         "com.figma.codeSyntax": {
@@ -287,6 +287,16 @@
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-status-warning)"
+        }
+      }
+    },
+    "accent-illustration": {
+      "$type": "color",
+      "$value": "#fa8347",
+      "$description": "Illustrations only: the thread and large accent fills in empty-state art. Never a button, link, focus, selection or status (2.3:1 on light surfaces). UI accent stays accent-fill. Dark value is a placeholder equal to accent-fill until dark illustrations are drawn. Added 27 Nov 2026.",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--color-accent-illustration)"
         }
       }
     }
