@@ -213,7 +213,7 @@ describe("the header buttons that open the inspector are disclosures (#543)", ()
     expect([toggle.hasAttribute("aria-pressed"), toggle.hasAttribute("aria-expanded")]).toEqual([false, false]);
     expect(toggle.querySelector("svg")!.getAttribute("data-glyph")).toBe("table");
     await user.click(toggle);
-    const after = within(s).getAllByRole("button", { name: "Show as chart" })[0]!;
+    const after = within(s).getByRole("button", { name: "Show as chart" });
     expect(after).toBe(toggle);
     expect(toggle.querySelector("svg")!.getAttribute("data-glyph")).toBe("chart");
     expect(toggle.querySelector("svg")!.getAttribute("data-chart")).toBe("line");

@@ -4,11 +4,20 @@
    wait one leg, half of it, and the bars grow one stagger apart. Table to chart: the cap erases and the grid retracts, then the stubs draw and the bars grow (or the line draws).
    Chart to table: the bars or the line and the stubs go first, then the cap and the grid draw back. `data-morph` is set by the component after the first change, so a page load
    shows the icon at rest; under reduced motion nothing animates and the parts swap. */
-.pl-morph { --pl-dash: 1.02; --pl-morph-leg: calc(var(--motion-duration-gesture) / 2); }
-.pl-morph[data-glyph="table"] :is(.pl-morph__stub, .pl-morph__bar, .pl-morph__line), .pl-morph[data-glyph="chart"] :is(.pl-morph__cap, .pl-morph__grid) { stroke-dasharray: var(--pl-dash) var(--pl-dash); stroke-dashoffset: var(--pl-dash); }
+.pl-morph { --pl-morph-leg: calc(var(--motion-duration-gesture) / 2); }
+/* the cap of each part in pathLength units: 1 over its length, plus a margin (stub 2, bars 3, 12 and 8, line 16.97, cap 37.4, grid lines 18) */
+.pl-morph__stub { --pl-cap: 0.52; }
+.pl-morph__bar--1 { --pl-cap: 0.35; }
+.pl-morph__bar--2 { --pl-cap: 0.11; }
+.pl-morph__bar--3 { --pl-cap: 0.15; }
+.pl-morph__line { --pl-cap: 0.08; }
+.pl-morph__cap { --pl-cap: 0.05; }
+.pl-morph__grid { --pl-cap: 0.08; }
+.pl-morph :is(.pl-morph__stub, .pl-morph__cap, .pl-morph__grid, .pl-morph__bar, .pl-morph__line) { --pl-hide: calc((1.02 + var(--pl-cap)) * 1px); }
+.pl-morph[data-glyph="table"] :is(.pl-morph__stub, .pl-morph__bar, .pl-morph__line), .pl-morph[data-glyph="chart"] :is(.pl-morph__cap, .pl-morph__grid) { stroke-dasharray: 1.02 4; stroke-dashoffset: var(--pl-hide); }
 
-@keyframes pl-morph-draw { from { stroke-dasharray: 1.02 1.02; stroke-dashoffset: 1.02; } to { stroke-dasharray: 1.02 1.02; stroke-dashoffset: 0; } }
-@keyframes pl-morph-erase { from { stroke-dasharray: 1.02 1.02; stroke-dashoffset: 0; } to { stroke-dasharray: 1.02 1.02; stroke-dashoffset: 1.02; } }
+@keyframes pl-morph-draw { from { stroke-dasharray: 1.02 4; stroke-dashoffset: var(--pl-hide); } to { stroke-dasharray: 1.02 4; stroke-dashoffset: 0; } }
+@keyframes pl-morph-erase { from { stroke-dasharray: 1.02 4; stroke-dashoffset: 0; } to { stroke-dasharray: 1.02 4; stroke-dashoffset: var(--pl-hide); } }
 
 .pl-morph[data-morph="to-chart"] :is(.pl-morph__cap, .pl-morph__grid), .pl-morph[data-morph="to-table"] :is(.pl-morph__stub, .pl-morph__bar, .pl-morph__line) { animation: pl-morph-erase var(--motion-duration-gesture) var(--motion-ease-standard); }
 .pl-morph[data-morph="to-chart"] :is(.pl-morph__stub, .pl-morph__line, .pl-morph__bar--1), .pl-morph[data-morph="to-table"] :is(.pl-morph__cap, .pl-morph__grid--h) { animation: pl-morph-draw var(--motion-duration-gesture) var(--motion-ease-standard) var(--pl-morph-leg) backwards; }

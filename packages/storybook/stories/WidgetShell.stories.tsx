@@ -276,3 +276,29 @@ function InspectorDemo() {
 }
 
 export const InspectorTabOpen: Story = { render: () => <InspectorDemo /> };
+
+/** `TableChartIcon` on its own, at 16 px and at 96 px: the table state is Lucide `table-2`, the chart states are `chart-column` and `chart-line`. Press to morph; the glyph is the action's icon. */
+export const TableChartIconStates: Story = {
+  render: () => {
+    const Demo = ({ chart }: { chart: "BarChart" | "LineChart" }) => {
+      const [glyph, setGlyph] = useState<"table" | "chart">("table");
+      return (
+        <Stack>
+          <button type="button" className="pl-button pl-button--secondary pl-button--m" onClick={() => setGlyph(glyph === "table" ? "chart" : "table")}>
+            Morph ({chart})
+          </button>
+          <Row>
+            <TableChartIcon glyph={glyph} chart={chart} />
+            <TableChartIcon glyph={glyph} chart={chart} size={96} />
+          </Row>
+        </Stack>
+      );
+    };
+    return (
+      <Row>
+        <Demo chart="BarChart" />
+        <Demo chart="LineChart" />
+      </Row>
+    );
+  },
+};

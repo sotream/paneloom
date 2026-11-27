@@ -114,7 +114,7 @@ export function allRowsModel(widget: Of<"BarChart"> | Of<"LineChart">, result: R
       }),
     ),
   );
-  return { columns, rows, summary: `All ${grouped(result.rows.length)} rows`, actionLabel: "Show as chart" };
+  return { columns, rows, summary: `All ${grouped(result.rows.length)} rows` };
 }
 
 type Column = Of<"DataTable">["props"]["columns"][number];

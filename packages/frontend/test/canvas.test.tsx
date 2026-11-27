@@ -8,8 +8,8 @@ import { D, fakeApi, never } from "./helpers.js";
 import { answerAll, ok, renderCanvas, RUN, STAGES, viewport } from "./canvas-helpers.js";
 
 const section = (name: string) => screen.getByRole("region", { name });
-/** In the table view "Show as chart" is the header button and the note's action (the same action twice); the note is last in the document. */
-const chartAction = (s: HTMLElement) => within(s).getAllByRole("button", { name: "Show as chart" }).at(-1)!;
+/** In the table view the header toggle, named "Show as chart", is the one way back: the note under the table has no button. */
+const chartAction = (s: HTMLElement) => within(s).getByRole("button", { name: "Show as chart" });
 const run = (id: string) => `/api/v1/dashboards/d1/widgets/${id}/run`;
 const realMedia = window.matchMedia;
 beforeEach(() => viewport(1280));
@@ -370,6 +370,9 @@ describe("components", () => {
     expect(table.closest(".chart-table > .data-table.data-table--all")).not.toBeNull();
     expect(table.querySelector("td.pl-td--number")).not.toBeNull();
     expect(within(s).getByText("All 6 rows")).toBeTruthy();
+    // the header toggle is the only way back: the note under the table has no button
+    expect(within(s).getAllByRole("button", { name: "Show as chart" })).toHaveLength(1);
+    expect(s.querySelector(".pl-note button")).toBeNull();
     await user.click(chartAction(s));
     expect(toggle.getAttribute("aria-label")).toBe("Show as table");
     expect(within(s).getByRole("group", { name: "Leads per month: 6 points" })).toBeTruthy();

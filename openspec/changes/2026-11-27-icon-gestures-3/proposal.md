@@ -21,7 +21,8 @@ The designer's correction of the `table-2` gesture: the icon has one horizontal 
 ### Modified Capabilities
 
 - `controls`: `IconButton`, `ShowQuery`; new requirements for the set 3 gestures, the toggle rule, the `quiet` rule and `TableChartIcon`.
-- `form-components`: a new requirement for the eye's blink and its slash.
+- `form-components`: the `PasswordField` requirement (the eye is one `eye` with a slash, a blink on hover, and `aria-pressed`, which the requirement wrongly said it did not have).
+- `sign-in-page`: the "Field behaviour" requirement (the eye's icon is no longer a cross-fade).
 - `app-navigation`: the theme toggle.
 - `widget-shell`: Selection, Accessible header parts, Table toggle in the header.
 - `canvas`: a new requirement for what the canvas passes to the shell.

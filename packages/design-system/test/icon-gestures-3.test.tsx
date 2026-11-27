@@ -49,22 +49,24 @@ describe("icon gestures, third set (#543)", () => {
   });
 
   it("table-2 redraws its grid: the header line first, the vertical line one stagger later, never rows", () => {
-    expect(hover).toMatch(/\.pl-gesture--table-2 path:nth-child\(1\) \{ animation: pl-gesture-draw-18 var\(--motion-duration-gesture\) var\(--motion-ease-standard\); \}/);
-    expect(hover).toMatch(/\.pl-gesture--table-2 path:nth-child\(2\) \{ animation: pl-gesture-draw-18 var\(--motion-duration-gesture\) var\(--motion-ease-standard\) var\(--motion-stagger\) backwards; \}/);
+    expect(hover).toMatch(/\.pl-gesture--table-2 path:nth-child\(1\) \{ animation: pl-gesture-draw var\(--motion-duration-gesture\) var\(--motion-ease-standard\); --len: 18\.1; \}/);
+    expect(hover).toMatch(/\.pl-gesture--table-2 path:nth-child\(2\) \{ animation: pl-gesture-draw var\(--motion-duration-gesture\) var\(--motion-ease-standard\) var\(--motion-stagger\) backwards; --len: 18\.1; \}/);
     const { container } = render(<Table2Icon />);
     const [h, v] = [...container.querySelectorAll("path")].map((p) => p.getAttribute("d"));
     expect([h, v]).toEqual(["M3 9h18", "M9 3v18"]);
-    expect(css).toMatch(/@keyframes pl-gesture-draw-18 \{ from \{[^}]*stroke-dashoffset: 19;[^}]*\} to \{[^}]*stroke-dashoffset: 0;/);
+    // a hidden part has its whole dash and its round caps (1 unit) outside the path: the offset is the dash plus 1.1
+    expect(css).toMatch(/@keyframes pl-gesture-draw \{ from \{ stroke-dasharray: var\(--len\) 40; stroke-dashoffset: calc\(\(var\(--len\) \+ 1\.1\) \* 1px\); \}/);
   });
 
-  it("the chart icons: bars grow one after another from the baseline, the line draws from the left", () => {
-    for (const [n, delay] of [[4, ""], [3, " var(--motion-stagger) backwards"], [2, " calc(var(--motion-stagger) * 2) backwards"]] as const) {
-      expect(hover).toContain(`.pl-gesture--chart-column path:nth-child(${n}) { animation: pl-gesture-grow var(--motion-duration-gesture) var(--motion-ease-standard)${delay}; }`);
+  it("the chart icons: bars draw one after another from the baseline, the line draws from the left, with no zero-length dash left behind", () => {
+    // the bars of chart-column are 3, 12 and 8 long (their dash is a hair longer), each from its baseline end; no transform squashes them (a squashed round cap leaves a mark)
+    for (const [n, len, delay] of [[4, "3.1", ""], [3, "12.1", " var(--motion-stagger) backwards"], [2, "8.1", " calc(var(--motion-stagger) * 2) backwards"]] as const) {
+      expect(hover).toContain(`.pl-gesture--chart-column path:nth-child(${n}) { animation: pl-gesture-draw var(--motion-duration-gesture) var(--motion-ease-standard)${delay}; --len: ${len}; }`);
     }
-    expect(css).toMatch(/\.pl-gesture--chart-column path[^{]*\{[^}]*transform-origin: 12px 17px/);
-    expect(css).toMatch(/@keyframes pl-gesture-grow \{ from \{ transform: scaleY\(0\); \} to \{ transform: none; \} \}/);
-    // the line is drawn from its end, which is its left end in Lucide's path, so a dash that grows from a negative offset reveals it left to right
-    expect(css).toMatch(/@keyframes pl-gesture-draw-back-17 \{ from \{[^}]*stroke-dashoffset: -18;/);
+    expect(css).not.toContain("pl-gesture-grow");
+    // the line is drawn from its end, which is its left end in Lucide's path, so a dash that comes in from a negative offset reveals it left to right
+    expect(css).toMatch(/@keyframes pl-gesture-draw-back \{ from \{ stroke-dasharray: var\(--len\) 40; stroke-dashoffset: calc\(-1 \* \(var\(--len\) \+ 1\.1\) \* 1px\); \}/);
+    expect(hover).toMatch(/\.pl-gesture--chart-line path:nth-child\(2\) \{ animation: pl-gesture-draw-back [^;]*; --len: 17\.1; \}/);
   });
 
   it("the icons carry their gesture class, and a custom class keeps it", () => {
@@ -96,7 +98,7 @@ describe("icon gestures, third set (#543)", () => {
   it("a check that marks a state stays still; the tick of a button redraws (the Copied state of CopyButton)", () => {
     expect(cls(<CheckIcon />)).not.toContain("pl-gesture--");
     expect(cls(<CheckIcon gesture />)).toContain("pl-gesture--check");
-    expect(hover).toMatch(/\.pl-gesture--check path \{ animation: pl-gesture-draw-back-23 /);
+    expect(hover).toMatch(/\.pl-gesture--check path \{ animation: pl-gesture-draw-back [^;]*; --len: 22\.8; \}/);
   });
 
   it("Copied shows the tick with the gesture class", async () => {
@@ -265,7 +267,7 @@ describe("TableChartIcon", () => {
 
   const morph = readFileSync(resolve(__dirname, "../src/styles/table-chart-icon.css"), "utf8");
   it("a part that is hidden has a dash and an offset; the leaving parts go first and the entering ones wait a leg, bars one stagger apart", () => {
-    expect(morph).toMatch(/data-glyph="table"\] :is\(\.pl-morph__stub, \.pl-morph__bar, \.pl-morph__line\), \.pl-morph\[data-glyph="chart"\] :is\(\.pl-morph__cap, \.pl-morph__grid\) \{ stroke-dasharray: var\(--pl-dash\) var\(--pl-dash\); stroke-dashoffset: var\(--pl-dash\); \}/);
+    expect(morph).toMatch(/data-glyph="table"\] :is\(\.pl-morph__stub, \.pl-morph__bar, \.pl-morph__line\), \.pl-morph\[data-glyph="chart"\] :is\(\.pl-morph__cap, \.pl-morph__grid\) \{ stroke-dasharray: 1\.02 4; stroke-dashoffset: var\(--pl-hide\); \}/);
     expect(morph).toMatch(/data-morph="to-chart"\] :is\(\.pl-morph__cap, \.pl-morph__grid\)[^{]*\{ animation: pl-morph-erase var\(--motion-duration-gesture\) var\(--motion-ease-standard\); \}/);
     expect(morph).toMatch(/\.pl-morph__bar--1\)[^{]*\{ animation: pl-morph-draw [^;]*var\(--pl-morph-leg\) backwards; \}/);
     expect(morph).toMatch(/\.pl-morph__bar--2[^{]*\{ animation: pl-morph-draw [^;]*calc\(var\(--pl-morph-leg\) \+ var\(--motion-stagger\)\) backwards; \}/);
@@ -288,6 +290,24 @@ describe("TableChartIcon", () => {
     expect(hover).toContain('.pl-gesture--morph[data-glyph="chart"] .pl-morph__bar--1 {');
     expect(hover).toContain('.pl-gesture--morph[data-glyph="chart"] .pl-morph__line {');
     expect(hover).not.toMatch(/\.pl-gesture--morph \.pl-morph__(?:grid|bar|line)/);
+  });
+
+  it("a hidden part draws nothing: the gap is longer than the path and the offset puts the whole dash, round caps included, outside it", () => {
+    // length of each animated path in user units; a round cap is 1 unit, which is 1 / length in pathLength units
+    const lengths: Record<string, number> = { stub: 2, "bar--1": 3, "bar--2": 12, "bar--3": 8, line: 16.97, cap: 37.43, grid: 18 };
+    const caps = Object.fromEntries([...morph.matchAll(/\.pl-morph__([a-z0-9-]+) \{ --pl-cap: ([0-9.]+); \}/g)].map((m) => [m[1], Number(m[2])]));
+    expect(Object.keys(caps).sort()).toEqual(Object.keys(lengths).sort());
+    for (const [part, len] of Object.entries(lengths)) {
+      const cap = caps[part]!;
+      expect(cap, part).toBeGreaterThanOrEqual(1 / len);
+      // dash D = 1.02, gap G = 4, offset o = D + cap: the dash ends at s = D - o = -cap (its cap reaches s = 0), the next dash starts at D + G - o, past the path end and its cap
+      const D = 1.02, G = 4, o = D + cap;
+      expect(D - o).toBeLessThanOrEqual(-cap + 1e-9);
+      expect(D + G - o).toBeGreaterThan(1 + cap);
+    }
+    expect(morph).toContain("--pl-hide: calc((1.02 + var(--pl-cap)) * 1px)");
+    // no zero-length or exactly-the-path dash is left in any stylesheet that draws a line
+    for (const sheet of [morph, css, readFileSync(resolve(__dirname, "../src/styles/form.css"), "utf8")]) expect(sheet).not.toMatch(/stroke-dasharray: 1 1;|stroke-dasharray: 1\.02 1\.02;/);
   });
 });
 

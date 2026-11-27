@@ -304,7 +304,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
                   case "LineChart":
                     return (
                       <ViewSwap table={table}>
-                        {(t) => noted(<LineChart widget={w} result={result} table={t} onTable={setTable} drawn={drawn} {...(preview?.widgetId === w.id && selection?.widgetId === w.id && selection.tab === "alerts" && { threshold: preview })} />, true)}
+                        {(t) => noted(<LineChart widget={w} result={result} table={t} drawn={drawn} {...(preview?.widgetId === w.id && selection?.widgetId === w.id && selection.tab === "alerts" && { threshold: preview })} />, true)}
                       </ViewSwap>
                     );
                   case "BarChart":
