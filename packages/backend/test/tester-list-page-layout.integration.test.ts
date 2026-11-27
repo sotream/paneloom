@@ -330,20 +330,16 @@ describe("list-page-layout in the browser", () => {
         await context.close();
       });
 
-      // the table sits 48 px under the tab bar in the build (a 48 px gap at the top of the tab panel), the spec says 32 px
-      it.fails(
-        "BUG: Monitoring, Alerts tab: the table starts 32 px under the tab bar",
-        async () => {
-          const { page, context } = await open("#/alerts", { width });
-          const tb = await tabBar(page);
-          const table = page.getByRole("main").locator("table, [role=table], [role=grid]").first();
-          try {
-            withinOne((await top(table)) - tb.bottom, 32);
-          } finally {
-            await context.close();
-          }
-        },
-      );
+      it("Monitoring, Alerts tab: the table starts 32 px under the tab bar", async () => {
+        const { page, context } = await open("#/alerts", { width });
+        const tb = await tabBar(page);
+        const table = page.getByRole("main").locator("table, [role=table], [role=grid]").first();
+        try {
+          withinOne((await top(table)) - tb.bottom, 32);
+        } finally {
+          await context.close();
+        }
+      });
     });
   }
 
@@ -378,6 +374,17 @@ describe("list-page-layout in the browser", () => {
       await context.close();
     });
   }
+
+  it("320 px: no horizontal scroll on Dashboards, Sources, Alerts and Reports", async () => {
+    for (const hash of ["#/dashboards", "#/sources", "#/alerts", "#/alerts/reports"]) {
+      const { page, context } = await open(hash, { width: 320 });
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        hash,
+      ).toBe(true);
+      await context.close();
+    }
+  });
 
   it("following the Monitoring item (and Sources) gives the hidden h1 the focus; the address is #/alerts", async () => {
     const { page, context } = await open("#/dashboards");
