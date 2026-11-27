@@ -396,15 +396,15 @@ describe("alerts-ui screens", () => {
       await context.close();
     });
 
-    it("pressing the bell opens the Alerts tab with the bell pressed; Closing returns focus: Esc closes, the bell is not pressed and has focus", async () => {
+    it("pressing the bell opens the Alerts tab with the bell expanded; Closing returns focus: Esc closes, the bell is not expanded and has focus", async () => {
       const { page, context } = await openDash("E");
       const bell = page.getByRole("button", { name: "Alerts: 1 triggered" });
       await bell.click();
       await page.getByRole("tab", { name: "Alerts", selected: true }).waitFor();
-      expect(await bell.getAttribute("aria-pressed")).toBe("true");
+      expect(await bell.getAttribute("aria-expanded")).toBe("true");
       await page.keyboard.press("Escape");
       await page.getByRole("complementary", { name: "Refund rate" }).waitFor({ state: "detached" });
-      expect(await bell.getAttribute("aria-pressed")).toBe("false");
+      expect(await bell.getAttribute("aria-expanded")).toBe("false");
       expect(
         await bell.evaluate((b: Element) => b === document.activeElement),
         "the bell has focus",

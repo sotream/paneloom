@@ -106,16 +106,21 @@ describe.skipIf(!built)("alert-components in the stories", () => {
   });
 
   for (const theme of THEMES)
-    it(`AlertBell: not colour only, the triggered bell is named and has the same tooltip; pressed sets aria-pressed (${theme})`, async () => {
+    it(`AlertBell: not colour only, the triggered bell is named and has the same tooltip; expanded sets aria-expanded and the wash, no aria-pressed (${theme})`, async () => {
       const p = await open("alertbell--states", theme);
-      const bell = p.getByRole("button", { name: "Alerts: 1 triggered", pressed: false });
+      const bell = p.getByRole("button", { name: "Alerts: 1 triggered", expanded: false });
       await expect(bell.count()).resolves.toBe(1);
       await bell.hover();
       await bell.focus();
       const tip = p.getByRole("tooltip");
       await tip.waitFor({ timeout: 5_000 });
       expect((await tip.textContent())?.trim()).toBe("Alerts: 1 triggered");
-      expect(await p.getByRole("button", { name: "Alerts: 1 triggered", pressed: true }).count()).toBe(1);
+      const opened = p.getByRole("button", { name: "Alerts: 1 triggered", expanded: true });
+      expect(await opened.count()).toBe(1);
+      expect(await opened.getAttribute("aria-pressed"), "a disclosure has no aria-pressed").toBeNull();
+      expect(await bell.getAttribute("aria-pressed")).toBeNull();
+      const wash = (l: typeof bell) => l.evaluate((e) => getComputedStyle(e).backgroundColor);
+      expect(await wash(opened), "the open bell is washed").not.toBe(await wash(bell));
       for (const n of ["Alerts: all OK", "Alerts: 1 can't be checked"]) expect(await p.getByRole("button", { name: n }).count(), n).toBe(2);
       await close(p);
     });
