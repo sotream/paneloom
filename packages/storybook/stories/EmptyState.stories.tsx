@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Button, DatabaseIcon, EmptyState, LayoutGridIcon } from "@paneloom/design-system";
+import { Button, DatabaseIcon, EmptyState, LayoutGridIcon, Logo } from "@paneloom/design-system";
 import { Stack } from "./frame.js";
 
 const meta = { title: "EmptyState", component: EmptyState, parameters: { design: { figma: "EmptyState" } } } satisfies Meta<typeof EmptyState>;
@@ -23,7 +23,7 @@ export const Pages: Story = {
           </>
         }
       >
-        Upload a CSV or connect a database. Paneloom only reads it: nothing is changed in your database.
+        Connect a database or upload a CSV file. Paneloom only reads it: nothing is changed in your database.
       </EmptyState>
     </Stack>
   ),
@@ -45,6 +45,25 @@ export const DashboardsViewer: Story = {
   render: () => (
     <EmptyState icon={<LayoutGridIcon />} heading="No dashboards yet">
       Dashboards your team creates will appear here.
+    </EmptyState>
+  ),
+};
+
+/** Figma `page=sources`: the admin's first run. `mark` (the animated P in the app) takes the icon's place with no 48 px tile, 16 px above the heading; `icon` and `mark` are never given together. */
+export const SourcesFirstRun: Story = {
+  name: "Sources first run",
+  render: () => (
+    <EmptyState
+      mark={<div style={{ color: "var(--color-text-default)", height: 40 }}><Logo type="mark" height="100%" /></div>}
+      heading="Add your data"
+      actions={
+        <>
+          <Button variant="primary">Connect database</Button>
+          <Button>Upload CSV file</Button>
+        </>
+      }
+    >
+      Connect a database or upload a CSV file. Paneloom only reads it: nothing is changed in your database.
     </EmptyState>
   ),
 };
