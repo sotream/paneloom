@@ -22,6 +22,9 @@ import { fakeSmtp, type FakeSmtp } from "./smtp-server.js";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 const TZ = "Europe/Kyiv";
+// The browser's clock is pinned here, so Today, Yesterday and midnight do not depend on the wall clock. The instant is in the
+// future of the real clock, so the scheduler of the test server never finds a seeded slot due.
+const NOW = new Date("2027-01-13T12:00:00+02:00");
 const dist = resolve(import.meta.dirname, "../../frontend/dist");
 const sb = (p: string) =>
   pathToFileURL(resolve(import.meta.dirname, "../../storybook/node_modules", p)).href;
@@ -65,7 +68,7 @@ const offsetMs = (d: Date) => {
 };
 /** The instant of "HH:mm" local, `dayOffset` days from today. */
 const at = (dayOffset: number, hhmm: string): Date => {
-  const p = parts(new Date());
+  const p = parts(NOW);
   const [h, m] = hhmm.split(":").map(Number);
   const guess = Date.UTC(+p.year!, +p.month! - 1, +p.day! + dayOffset, h!, m!);
   return new Date(guess - offsetMs(new Date(guess - offsetMs(new Date(guess)))));
@@ -127,6 +130,7 @@ async function open(path: string, opts: { width?: number; dark?: boolean; who?: 
     timezoneId: TZ,
     locale: "en-US",
   });
+  await context.clock.setFixedTime(NOW);
   const page = await context.newPage();
   await page.addInitScript(
     (t: string) => sessionStorage.setItem("paneloom.token", t),
@@ -383,7 +387,7 @@ beforeAll(async () => {
   );
   await parkJobs();
   // the first slots, as the panel's "no run yet" text reads them
-  ids.freshNext = at(0, "00:00") && new Date(Date.now() + 90 * 60_000).toISOString();
+  ids.freshNext = new Date(NOW.getTime() + 90 * 60_000).toISOString();
   await q("UPDATE jobs SET next_run_at = $2 WHERE id = $1", [ids.noRun, ids.freshNext]);
   ids.weeklyNext = iso(at(3, "08:30"));
   await q("UPDATE jobs SET next_run_at = $2 WHERE id = $1", [ids.reportNo, ids.weeklyNext]);
@@ -671,7 +675,7 @@ describe("The list of runs", () => {
     const { page, context } = await open("/alerts", { who: "editor" });
     // each run has a delivery, so none is folded; 80 runs, 5 minutes apart, newest first
     const runs = Array.from({ length: 80 }, (_, i) =>
-      run(new Date(Date.now() - i * 300_000), {
+      run(new Date(NOW.getTime() - i * 300_000), {
         status: "ok",
         conditionMet: true,
         value: 0.04,
