@@ -30,7 +30,7 @@
 .pl-job-state--paused .pl-job-state__dot { background: transparent; border: 1px solid var(--color-text-muted); }
 
 /* AlertBell: the IconButton's own states, with the icon in the colour of the state. */
-.pl-alert-bell--ok[aria-pressed="true"] .pl-icon { color: var(--color-icon-default); }
+.pl-alert-bell--ok[aria-expanded="true"] .pl-icon { color: var(--color-icon-default); }
 .pl-alert-bell--triggered .pl-icon { color: var(--data-semantic-threshold); }
 .pl-alert-bell--error .pl-icon { color: var(--color-status-error); }
 

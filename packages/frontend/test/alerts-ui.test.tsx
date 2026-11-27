@@ -194,7 +194,7 @@ describe("who sees alerts", () => {
 });
 
 describe("the dashboard and the Alerts tab", () => {
-  it("the bell has the worst state; it opens the Alerts tab pressed; a new KPI alert posts no measure and no point", async () => {
+  it("the bell has the worst state; it opens the Alerts tab and is expanded; a new KPI alert posts no measure and no point", async () => {
     const api = setup({ alerts: [alert(), alert({ id: "a2", name: "Leads high", state: "triggered", condition: { operator: "gt", threshold: 10 } })] });
     api.on("POST", "/api/v1/alerts", (c) => ({ status: 201, body: alert({ id: "a3", ...(c.body as object) }) }));
     const { user } = renderApp(api, { hash: "#/dashboards/d1" });
@@ -202,8 +202,10 @@ describe("the dashboard and the Alerts tab", () => {
     expect(screen.queryAllByRole("button", { name: /^Alerts:/ })).toHaveLength(1);
     await user.click(bell);
     expect(screen.getByRole("tab", { name: "Alerts", selected: true })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Alerts: 1 triggered" }).getAttribute("aria-pressed")).toBe("true");
     const panel = screen.getByRole("complementary", { name: "Leads" });
+    expect(bell.getAttribute("aria-expanded")).toBe("true");
+    expect(bell.hasAttribute("aria-pressed")).toBe(false);
+    expect(bell.getAttribute("aria-controls")).toBe(panel.id);
     expect(within(panel).getAllByText(/Leads (low|high)/).map((e) => e.textContent)).toEqual(["Leads high", "Leads low"]);
     await user.click(within(panel).getByRole("button", { name: "New alert" }));
     expect(within(panel).queryByRole("button", { name: "Run now" })).toBeNull();

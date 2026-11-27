@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DashboardCard, SourceCard } from "../src/index.js";
-import { allStyles, readStyle } from "./helpers.js";
+import { readStyle } from "./helpers.js";
 
 /*
  * Black-box tests of dashboard-card-tilt, written by the tester from the spec only (app-navigation "One hover language for
@@ -121,8 +121,8 @@ describe("SourceCard does not tilt", () => {
 });
 
 describe("cards.css (the rules of the two requirements)", () => {
-  it("no 2 px lift is left anywhere: no translateY(-2px) in any stylesheet", () => {
-    expect(allStyles()).not.toMatch(/translateY\(\s*-2px\s*\)/);
+  it("no 2 px card lift is left: no translateY(-2px) in the card stylesheets (the icon gestures of icon-motion.css rise by that much, the mirror of Download)", () => {
+    expect(readStyle("cards.css")).not.toMatch(/translateY\(\s*-2px\s*\)/);
   });
 
   it("the source card hover is border-strong and shadow-popover with no transform, in a rule of its own selector", () => {

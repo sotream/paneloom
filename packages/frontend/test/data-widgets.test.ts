@@ -56,7 +56,7 @@ describe("barChartModel", () => {
     expect(m.rows[0]?.["n"]).toBe("50%");
     expect(m.rows[1]?.["n"]).toBeNull();
     expect(m.summary).toBe("All 3 rows");
-    expect(m.actionLabel).toBe("Show as chart");
+    expect(m.actionLabel).toBeUndefined(); // no action in the note: the header toggle is the way back
     expect(allRowsModel(bar(), sixteen).rows).toHaveLength(16);
     expect(barChartModel(bar({ summable: true, top: 7 }), sixteen).note?.summary).not.toMatch(/largest first/);
   });

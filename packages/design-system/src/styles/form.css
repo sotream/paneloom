@@ -34,9 +34,11 @@ textarea.pl-field-native { min-height: calc(var(--size-control-m) * 2); padding:
 .pl-password { position: relative; display: block; width: 100%; }
 .pl-password .pl-textfield { padding-right: calc(var(--size-control-s) + var(--space-2)); }
 /* The eye and the crossed eye are both drawn and cross-fade over fast. */
-.pl-eye { display: inline-grid; }
-.pl-eye > * { grid-area: 1 / 1; animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard); }
-.pl-eye[data-shown="false"] > :last-child, .pl-eye[data-shown="true"] > :first-child { animation: pl-out-fade var(--motion-duration-fast) var(--motion-ease-standard) forwards; }
+/* the eye: one icon and a slash that is drawn when the value is shown and erased when it is hidden (the gap beside it is the mask's copy of the slash, drawn in step); hidden, the whole dash and its round caps are outside the path, so nothing is left (1.12: the dash, plus the 2 unit cap of the gap over the length of the slash) */
+.pl-eye { display: block; overflow: visible; }
+.pl-eye :is(.pl-eye__slash, .pl-eye__gap) { stroke-dasharray: 1.02 4; stroke-dashoffset: 1.12; transition: stroke-dashoffset var(--motion-duration-fast) var(--motion-ease-standard); }
+.pl-eye[data-shown="true"] :is(.pl-eye__slash, .pl-eye__gap) { stroke-dashoffset: 0; }
+@media (prefers-reduced-motion: reduce) { .pl-eye :is(.pl-eye__slash, .pl-eye__gap) { transition: none; } }
 .pl-password__eye { --ring-offset: var(--color-surface-default); position: absolute; top: 0; bottom: 0; right: var(--space-1); display: flex; align-items: center; }
 
 /* FormField: a label, the control and one line, `space-2` apart. */

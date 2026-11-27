@@ -81,7 +81,7 @@ export function DataTable({ widget, result }: { widget: Of<"DataTable">; result:
 
 /**
  * The design-system bar chart. "Show all" and the header's "Show as table" switch the same widget to a table of every fetched row and
- * "Show as chart" goes back. `table` is the frame's view state (lost on reload; never saved or sent); `onTable` sets it.
+ * the header's toggle ("Show as chart") goes back. `table` is the frame's view state (lost on reload; never saved or sent); `onTable` sets it.
  * `drawn` is the frame's flag that the first draw has played: the bars grow only the first time the widget has a chart.
  */
 export function BarChart({ widget, result, table, onTable, drawn }: { widget: Of<"BarChart">; result: RunResult; table: boolean; onTable: (table: boolean) => void; drawn?: MutableRefObject<boolean> }) {
@@ -101,7 +101,7 @@ export function BarChart({ widget, result, table, onTable, drawn }: { widget: Of
     return () => observer.disconnect();
   }, [table]);
   const { rows, note } = barChartModel(widget, result, { height });
-  if (table) return <ChartTableView widget={widget} result={result} onTable={onTable} />;
+  if (table) return <ChartTableView widget={widget} result={result} />;
   return (
     <div className="table-fill" ref={ref}>
       <div className="bar-fill">
@@ -117,14 +117,14 @@ export function BarChart({ widget, result, table, onTable, drawn }: { widget: Of
 
 /**
  * The table view of a chart, the same for every chart: the design-system table of every fetched row, at the width of the widget and inside its
- * height (it scrolls), with the note "All <n> rows" and the action "Show as chart", which calls `onTable(false)`.
+ * height (it scrolls), with the note "All <n> rows" and no action: the way back is the header's toggle ("Show as chart").
  */
-export function ChartTableView({ widget, result, onTable }: { widget: Of<"BarChart"> | Of<"LineChart">; result: RunResult; onTable: (table: boolean) => void }) {
+export function ChartTableView({ widget, result }: { widget: Of<"BarChart"> | Of<"LineChart">; result: RunResult }) {
   const m = allRowsModel(widget, result);
   return (
     <div className="chart-table">
       <div className="data-table data-table--all">
-        <DsDataTable columns={m.columns} rows={m.rows} summary={m.summary} scrollLabel={`${widget.props.title ?? (widget.component === "LineChart" ? "Line chart" : "Bar chart")} table`} {...(m.actionLabel && { action: { label: m.actionLabel, onClick: () => onTable(false) } })} />
+        <DsDataTable columns={m.columns} rows={m.rows} summary={m.summary} scrollLabel={`${widget.props.title ?? (widget.component === "LineChart" ? "Line chart" : "Bar chart")} table`} />
       </div>
     </div>
   );

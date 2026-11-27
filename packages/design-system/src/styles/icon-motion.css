@@ -3,8 +3,14 @@
    never on load, never in a loop. Only the icon's own parts move: shape, stroke and size stay the Lucide icon's. The parts are found by their
    place in the SVG of lucide-react (pinned to an exact version); a Lucide update that reorders them shows in the Motion / Icon gestures story.
    Devices without hover get no gesture: a tap acts at once, so there is nothing to watch. Under reduced motion the icons stay still.
-   The theme toggle has no hover gesture: its gesture is the turn of the incoming icon when the theme changes (`turn` on SunIcon and MoonIcon).
-   Reset turns once the other way (`rotate-ccw`, the reverse of the retry's turn). */
+   A toggle has both: a hover gesture for the icon it shows now, and the change animation on press. The hover gesture never previews the press, and the icon a
+   press has just brought in plays none while the pointer or focus is still on the button (the control sets `data-quiet` on a click and clears it on the next
+   enter, leave or blur; every hover rule below excludes it). The theme toggle: the rays of the sun turn slightly, the moon rocks a little, and the press keeps
+   its turn (`turn` on SunIcon and MoonIcon). The password eye blinks, and the press keeps the slash drawn and erased.
+   Reset turns once the other way (`rotate-ccw`, the reverse of the retry's turn).
+   Third set (#543): every icon inside a control reacts; status icons that are not controls stay still. Gestures that draw a line use `stroke-dasharray` and
+   `stroke-dashoffset` (the length is the path's own: Lucide's paths carry no `pathLength`). The dash is a hair longer than the path and the gap is long, and a hidden
+   part has its whole dash, round caps included, outside the path (a zero-length dash would leave a dot). */
 @keyframes pl-gesture-lid { 0%, 100% { transform: none; } 40% { transform: translateY(-2.5px) rotate(-10deg); } }
 @keyframes pl-gesture-write { 0%, 100% { transform: none; } 50% { transform: rotate(-12deg); } }
 @keyframes pl-gesture-twinkle { 0%, 100% { transform: none; opacity: 1; } 45% { transform: scale(0.3); opacity: 0.2; } }
@@ -22,6 +28,23 @@
 @keyframes pl-gesture-spread-r { 0%, 100% { transform: none; } 40% { transform: translateX(1.5px); } }
 @keyframes pl-gesture-spread-l { 0%, 100% { transform: none; } 40% { transform: translateX(-1.5px); } }
 @keyframes pl-gesture-nudge-l { 0%, 100% { transform: none; } 40% { transform: translateX(-2px); } }
+@keyframes pl-gesture-nudge-r { 0%, 100% { transform: none; } 40% { transform: translateX(2px); } }
+@keyframes pl-gesture-rise { 0%, 100% { transform: none; } 40% { transform: translateY(-2px); } }
+@keyframes pl-gesture-push { 0%, 100% { transform: none; } 40% { transform: translate(1.5px, -1.5px); } }
+@keyframes pl-gesture-push-back { 0%, 100% { transform: none; } 40% { transform: translate(-1.5px, 1.5px); } }
+@keyframes pl-gesture-pull { 0%, 100% { transform: none; } 40% { transform: translateY(-1.5px); } }
+@keyframes pl-gesture-flash { 0%, 100% { opacity: 1; } 45% { opacity: 0.15; } }
+@keyframes pl-gesture-appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pl-gesture-flap { 0%, 100% { transform: none; } 40% { transform: translateY(-1.5px) scaleY(0.85); } }
+@keyframes pl-gesture-slight { 0%, 100% { transform: none; } 40% { transform: rotate(20deg); } }
+@keyframes pl-gesture-rock { 0%, 100% { transform: none; } 25% { transform: rotate(-12deg); } 60% { transform: rotate(6deg); } }
+@keyframes pl-gesture-blink { 0%, 100% { transform: none; } 40% { transform: scaleY(0.1); } }
+/* a line that draws itself: --len is the dash, a hair longer than the path; hidden, the whole dash and its round caps are outside the path (1 for the caps, 0.1 for the margin) */
+@keyframes pl-gesture-draw { from { stroke-dasharray: var(--len) 40; stroke-dashoffset: calc((var(--len) + 1.1) * 1px); } to { stroke-dasharray: var(--len) 40; stroke-dashoffset: 0; } }
+@keyframes pl-gesture-draw-back { from { stroke-dasharray: var(--len) 40; stroke-dashoffset: calc(-1 * (var(--len) + 1.1) * 1px); } to { stroke-dasharray: var(--len) 40; stroke-dashoffset: 0; } }
+/* the same, from the end of the path: the vertical grid line of the glyph is drawn from the baseline up, and its hover keeps drawing it from the top down */
+@keyframes pl-gesture-draw-1-back { from { stroke-dasharray: 1.02 4; stroke-dashoffset: calc(var(--pl-hide, 1.2px) * -1); } to { stroke-dasharray: 1.02 4; stroke-dashoffset: 0; } }
+@keyframes pl-gesture-draw-1 { from { stroke-dasharray: 1.02 4; stroke-dashoffset: var(--pl-hide, 1.2px); } to { stroke-dasharray: 1.02 4; stroke-dashoffset: 0; } }
 @keyframes pl-icon-morph-in { from { opacity: 0; transform: rotate(-30deg) scale(0.6); } to { opacity: 1; transform: none; } }
 @keyframes pl-icon-turn-in { from { opacity: 0; transform: rotate(-90deg) scale(0.6); } to { opacity: 1; transform: none; } }
 
@@ -45,35 +68,91 @@
 .pl-gesture--rotate path, .pl-gesture--rotate-ccw path, .pl-gesture--undo path, .pl-gesture--plus path { transform-origin: 12px 12px; }
 .pl-icon--morph-in { transform-origin: center; }
 
+/* Third set: the parts that move may leave the 24-unit box; transforms are measured on the view box (the cells of layout-grid on their own box) */
+.pl-gesture--plug-zap, .pl-gesture--play, .pl-gesture--pause, .pl-gesture--upload, .pl-gesture--link, .pl-gesture--x, .pl-gesture--chevron-left, .pl-gesture--chevron-right, .pl-gesture--arrow-up, .pl-gesture--sort-asc, .pl-gesture--sort-desc, .pl-gesture--table-2, .pl-gesture--database, .pl-gesture--file-text, .pl-gesture--layout-grid, .pl-gesture--mail, .pl-gesture--webhook, .pl-gesture--check, .pl-gesture--pin-up, .pl-gesture--sun, .pl-gesture--moon, .pl-gesture--eye, .pl-gesture--chart-column, .pl-gesture--chart-line, .pl-gesture--morph { overflow: visible; }
+.pl-gesture--plug-zap :is(path, rect), .pl-gesture--play :is(path, rect), .pl-gesture--pause :is(path, rect), .pl-gesture--upload :is(path, rect), .pl-gesture--link :is(path, rect), .pl-gesture--x :is(path, rect), .pl-gesture--chevron-left :is(path, rect), .pl-gesture--chevron-right :is(path, rect), .pl-gesture--arrow-up :is(path, rect), .pl-gesture--sort-asc :is(path, rect), .pl-gesture--sort-desc :is(path, rect), .pl-gesture--database :is(path, rect), .pl-gesture--mail :is(path, rect), .pl-gesture--pin-up :is(path, rect), .pl-gesture--sun :is(path, rect), .pl-gesture--moon :is(path, rect), .pl-gesture--eye :is(path, circle), .pl-gesture--chart-column :is(path, rect), .pl-gesture--morph :is(path, rect) { transform-box: view-box; }
+.pl-gesture--layout-grid rect { transform-box: fill-box; transform-origin: center; }
+.pl-gesture--x path, .pl-gesture--sun path, .pl-gesture--moon path, .pl-gesture--eye g > * { transform-origin: 12px 12px; }
+.pl-gesture--mail path:nth-child(1) { transform-origin: 12px 7px; }
+
 @media (hover: hover) {
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--trash path:nth-child(n+4) { animation: pl-gesture-lid var(--motion-duration-gesture) var(--motion-ease-standard); }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--pencil path { animation: pl-gesture-write var(--motion-duration-gesture) var(--motion-ease-standard); }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--sparkles path:nth-child(1) { animation: pl-gesture-breathe var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--trash path:nth-child(n+4) { animation: pl-gesture-lid var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--pencil path { animation: pl-gesture-write var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--sparkles path:nth-child(1) { animation: pl-gesture-breathe var(--motion-duration-gesture) var(--motion-ease-standard); }
   /* the plus first, the dot one stagger later */
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--sparkles path:nth-child(n+2) { animation: pl-gesture-twinkle var(--motion-duration-gesture) var(--motion-ease-standard); }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--sparkles circle { animation: pl-gesture-twinkle var(--motion-duration-gesture) var(--motion-ease-standard) var(--motion-stagger) backwards; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--sparkles path:nth-child(n+2) { animation: pl-gesture-twinkle var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--sparkles circle { animation: pl-gesture-twinkle var(--motion-duration-gesture) var(--motion-ease-standard) var(--motion-stagger) backwards; }
   /* the dots wave left to right; in the SVG they are middle, right, left */
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--ellipsis circle:nth-child(3) { animation: pl-gesture-hop var(--motion-duration-gesture) var(--motion-ease-standard); }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--ellipsis circle:nth-child(1) { animation: pl-gesture-hop var(--motion-duration-gesture) var(--motion-ease-standard) var(--motion-stagger) backwards; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--ellipsis circle:nth-child(2) { animation: pl-gesture-hop var(--motion-duration-gesture) var(--motion-ease-standard) calc(var(--motion-stagger) * 2) backwards; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--bell path:nth-child(2) { animation: pl-gesture-swing var(--motion-duration-gesture) var(--motion-ease-standard); }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--bell path:nth-child(1) { animation: pl-gesture-swing var(--motion-duration-gesture) var(--motion-ease-standard) var(--motion-stagger) backwards; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--bell-ring path:nth-child(3) { animation: pl-gesture-swing var(--motion-duration-gesture) var(--motion-ease-standard); }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--bell-ring path:nth-child(1) { animation: pl-gesture-swing var(--motion-duration-gesture) var(--motion-ease-standard) var(--motion-stagger) backwards; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--rotate path { animation: pl-gesture-spin var(--motion-duration-gesture) var(--motion-ease-standard); }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--rotate-ccw path { animation: pl-gesture-spin-back var(--motion-duration-gesture) var(--motion-ease-standard); }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--undo path { animation: pl-gesture-tilt-back var(--motion-duration-gesture) var(--motion-ease-standard); }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--plus path { animation: pl-gesture-quarter var(--motion-duration-gesture) var(--motion-ease-standard); }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--download path:is(:nth-child(1), :nth-child(3)) { animation: pl-gesture-drop var(--motion-duration-gesture) var(--motion-ease-standard); }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--copy rect { animation: pl-gesture-peel var(--motion-duration-gesture) var(--motion-ease-standard); }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--code path:nth-child(1) { animation: pl-gesture-spread-r var(--motion-duration-gesture) var(--motion-ease-standard); }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--code path:nth-child(2) { animation: pl-gesture-spread-l var(--motion-duration-gesture) var(--motion-ease-standard); }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--pin path { animation: pl-gesture-press var(--motion-duration-gesture) var(--motion-ease-standard); }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--send path { animation: pl-gesture-fly var(--motion-duration-gesture) var(--motion-ease-standard); }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--panel-close path:nth-child(n+2) { animation: pl-gesture-nudge-l var(--motion-duration-gesture) var(--motion-ease-standard); }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--chevron path { animation: pl-gesture-drop var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--ellipsis circle:nth-child(3) { animation: pl-gesture-hop var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--ellipsis circle:nth-child(1) { animation: pl-gesture-hop var(--motion-duration-gesture) var(--motion-ease-standard) var(--motion-stagger) backwards; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--ellipsis circle:nth-child(2) { animation: pl-gesture-hop var(--motion-duration-gesture) var(--motion-ease-standard) calc(var(--motion-stagger) * 2) backwards; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--bell path:nth-child(2) { animation: pl-gesture-swing var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--bell path:nth-child(1) { animation: pl-gesture-swing var(--motion-duration-gesture) var(--motion-ease-standard) var(--motion-stagger) backwards; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--bell-ring path:nth-child(3) { animation: pl-gesture-swing var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--bell-ring path:nth-child(1) { animation: pl-gesture-swing var(--motion-duration-gesture) var(--motion-ease-standard) var(--motion-stagger) backwards; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--rotate path { animation: pl-gesture-spin var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--rotate-ccw path { animation: pl-gesture-spin-back var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--undo path { animation: pl-gesture-tilt-back var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--plus path { animation: pl-gesture-quarter var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--download path:is(:nth-child(1), :nth-child(3)) { animation: pl-gesture-drop var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--copy rect { animation: pl-gesture-peel var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--code path:nth-child(1) { animation: pl-gesture-spread-r var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--code path:nth-child(2) { animation: pl-gesture-spread-l var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--pin path { animation: pl-gesture-press var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--send path { animation: pl-gesture-fly var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--panel-close path:nth-child(n+2) { animation: pl-gesture-nudge-l var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--chevron path { animation: pl-gesture-drop var(--motion-duration-gesture) var(--motion-ease-standard); }
   /* a button that opens a menu has one gesture, its chevron's */
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):has(> .pl-gesture--chevron) .pl-gesture--plus path { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]):has(> .pl-gesture--chevron) .pl-gesture--plus path { animation: none; }
+  /* third set */
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--plug-zap path:nth-child(-n+4) { animation: pl-gesture-push var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--plug-zap path:nth-child(5) { animation: pl-gesture-flash var(--motion-duration-gesture) var(--motion-ease-standard) var(--motion-stagger) backwards; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--play path { animation: pl-gesture-nudge-r var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--pause rect:nth-child(1) { animation: pl-gesture-spread-l var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--pause rect:nth-child(2) { animation: pl-gesture-spread-r var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--upload path:nth-child(-n+2) { animation: pl-gesture-rise var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--link path:nth-child(1) { animation: pl-gesture-push var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--link path:nth-child(2) { animation: pl-gesture-push-back var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--x path { animation: pl-gesture-quarter var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--chevron-left path { animation: pl-gesture-nudge-l var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--chevron-right path { animation: pl-gesture-nudge-r var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--arrow-up path { animation: pl-gesture-rise var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--sort-asc path:nth-child(-n+2) { animation: pl-gesture-rise var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--sort-desc path:nth-child(-n+2) { animation: pl-gesture-drop var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--table-2 path:nth-child(1) { animation: pl-gesture-draw var(--motion-duration-gesture) var(--motion-ease-standard); --len: 18.1; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--table-2 path:nth-child(2) { animation: pl-gesture-draw var(--motion-duration-gesture) var(--motion-ease-standard) var(--motion-stagger) backwards; --len: 18.1; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--database path:nth-child(3) { animation: pl-gesture-hop var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--file-text path:nth-child(2) { animation: pl-gesture-appear var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--file-text path:nth-child(3) { animation: pl-gesture-appear var(--motion-duration-gesture) var(--motion-ease-standard) var(--motion-stagger) backwards; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--file-text path:nth-child(4) { animation: pl-gesture-appear var(--motion-duration-gesture) var(--motion-ease-standard) calc(var(--motion-stagger) * 2) backwards; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--layout-grid rect:nth-child(1) { animation: pl-gesture-breathe var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--layout-grid rect:nth-child(2) { animation: pl-gesture-breathe var(--motion-duration-gesture) var(--motion-ease-standard) var(--motion-stagger) backwards; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--layout-grid rect:nth-child(3) { animation: pl-gesture-breathe var(--motion-duration-gesture) var(--motion-ease-standard) calc(var(--motion-stagger) * 2) backwards; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--layout-grid rect:nth-child(4) { animation: pl-gesture-breathe var(--motion-duration-gesture) var(--motion-ease-standard) calc(var(--motion-stagger) * 3) backwards; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--mail path:nth-child(1) { animation: pl-gesture-flap var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--webhook path:nth-child(1) { animation: pl-gesture-flash var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--webhook path:nth-child(2) { animation: pl-gesture-flash var(--motion-duration-gesture) var(--motion-ease-standard) var(--motion-stagger) backwards; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--webhook path:nth-child(3) { animation: pl-gesture-flash var(--motion-duration-gesture) var(--motion-ease-standard) calc(var(--motion-stagger) * 2) backwards; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--check path { animation: pl-gesture-draw-back var(--motion-duration-gesture) var(--motion-ease-standard); --len: 22.8; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--pin-up path { animation: pl-gesture-pull var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--sun path { animation: pl-gesture-slight var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--moon path { animation: pl-gesture-rock var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--eye g > * { animation: pl-gesture-blink var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--chart-column path:nth-child(4) { animation: pl-gesture-draw var(--motion-duration-gesture) var(--motion-ease-standard); --len: 3.1; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--chart-column path:nth-child(3) { animation: pl-gesture-draw var(--motion-duration-gesture) var(--motion-ease-standard) var(--motion-stagger) backwards; --len: 12.1; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--chart-column path:nth-child(2) { animation: pl-gesture-draw var(--motion-duration-gesture) var(--motion-ease-standard) calc(var(--motion-stagger) * 2) backwards; --len: 8.1; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--chart-line path:nth-child(2) { animation: pl-gesture-draw-back var(--motion-duration-gesture) var(--motion-ease-standard); --len: 17.1; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--morph[data-glyph="table"] .pl-morph__grid--h { animation: pl-gesture-draw-1 var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--morph[data-glyph="table"] .pl-morph__grid--v { animation: pl-gesture-draw-1-back var(--motion-duration-gesture) var(--motion-ease-standard) var(--motion-stagger) backwards; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--morph[data-glyph="chart"] .pl-morph__bar--1 { animation: pl-gesture-draw-1 var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--morph[data-glyph="chart"] .pl-morph__bar--2 { animation: pl-gesture-draw-1 var(--motion-duration-gesture) var(--motion-ease-standard) var(--motion-stagger) backwards; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--morph[data-glyph="chart"] .pl-morph__bar--3 { animation: pl-gesture-draw-1 var(--motion-duration-gesture) var(--motion-ease-standard) calc(var(--motion-stagger) * 2) backwards; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--morph[data-glyph="chart"] .pl-morph__line { animation: pl-gesture-draw-1 var(--motion-duration-gesture) var(--motion-ease-standard); }
+  /* the type tile of a source card is the card's: its icon reacts when the card does */
+  .pl-scard:is(:hover, :focus-within) .pl-gesture--database path:nth-child(3) { animation: pl-gesture-hop var(--motion-duration-gesture) var(--motion-ease-standard); }
+  .pl-scard:is(:hover, :focus-within) .pl-gesture--file-text path:nth-child(2) { animation: pl-gesture-appear var(--motion-duration-gesture) var(--motion-ease-standard); }
+  .pl-scard:is(:hover, :focus-within) .pl-gesture--file-text path:nth-child(3) { animation: pl-gesture-appear var(--motion-duration-gesture) var(--motion-ease-standard) var(--motion-stagger) backwards; }
+  .pl-scard:is(:hover, :focus-within) .pl-gesture--file-text path:nth-child(4) { animation: pl-gesture-appear var(--motion-duration-gesture) var(--motion-ease-standard) calc(var(--motion-stagger) * 2) backwards; }
 }
 
 /* The incoming icon of the theme toggle turns in. Only after a real switch: the toggle sets `turn` from its first click, so a page load shows the icon at rest. */
@@ -82,31 +161,79 @@
 .pl-icon--morph-in { animation: pl-icon-morph-in var(--motion-duration-base) var(--motion-ease-enter) backwards; }
 
 @media (prefers-reduced-motion: reduce) {
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--trash path:nth-child(n+4) { animation: none; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--pencil path { animation: none; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--sparkles path:nth-child(1) { animation: none; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--sparkles path:nth-child(n+2) { animation: none; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--sparkles circle { animation: none; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--ellipsis circle:nth-child(3) { animation: none; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--ellipsis circle:nth-child(1) { animation: none; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--ellipsis circle:nth-child(2) { animation: none; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--bell path:nth-child(2) { animation: none; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--bell path:nth-child(1) { animation: none; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--bell-ring path:nth-child(3) { animation: none; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--bell-ring path:nth-child(1) { animation: none; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--rotate path { animation: none; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--rotate-ccw path { animation: none; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--undo path { animation: none; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--plus path { animation: none; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--download path:is(:nth-child(1), :nth-child(3)) { animation: none; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--copy rect { animation: none; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--code path:nth-child(1) { animation: none; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--code path:nth-child(2) { animation: none; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--pin path { animation: none; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--send path { animation: none; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--panel-close path:nth-child(n+2) { animation: none; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--chevron path { animation: none; }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):has(> .pl-gesture--chevron) .pl-gesture--plus path { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--trash path:nth-child(n+4) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--pencil path { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--sparkles path:nth-child(1) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--sparkles path:nth-child(n+2) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--sparkles circle { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--ellipsis circle:nth-child(3) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--ellipsis circle:nth-child(1) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--ellipsis circle:nth-child(2) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--bell path:nth-child(2) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--bell path:nth-child(1) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--bell-ring path:nth-child(3) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--bell-ring path:nth-child(1) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--rotate path { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--rotate-ccw path { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--undo path { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--plus path { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--download path:is(:nth-child(1), :nth-child(3)) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--copy rect { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--code path:nth-child(1) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--code path:nth-child(2) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--pin path { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--send path { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--panel-close path:nth-child(n+2) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--chevron path { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]):has(> .pl-gesture--chevron) .pl-gesture--plus path { animation: none; }
+  /* third set */
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--plug-zap path:nth-child(-n+4) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--plug-zap path:nth-child(5) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--play path { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--pause rect:nth-child(1) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--pause rect:nth-child(2) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--upload path:nth-child(-n+2) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--link path:nth-child(1) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--link path:nth-child(2) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--x path { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--chevron-left path { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--chevron-right path { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--arrow-up path { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--sort-asc path:nth-child(-n+2) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--sort-desc path:nth-child(-n+2) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--table-2 path:nth-child(1) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--table-2 path:nth-child(2) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--database path:nth-child(3) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--file-text path:nth-child(2) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--file-text path:nth-child(3) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--file-text path:nth-child(4) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--layout-grid rect:nth-child(1) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--layout-grid rect:nth-child(2) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--layout-grid rect:nth-child(3) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--layout-grid rect:nth-child(4) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--mail path:nth-child(1) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--webhook path:nth-child(1) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--webhook path:nth-child(2) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--webhook path:nth-child(3) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--check path { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--pin-up path { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--sun path { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--moon path { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--eye g > * { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--chart-column path:nth-child(4) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--chart-column path:nth-child(3) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--chart-column path:nth-child(2) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--chart-line path:nth-child(2) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--morph[data-glyph="table"] .pl-morph__grid--h { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--morph[data-glyph="table"] .pl-morph__grid--v { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--morph[data-glyph="chart"] .pl-morph__bar--1 { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--morph[data-glyph="chart"] .pl-morph__bar--2 { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--morph[data-glyph="chart"] .pl-morph__bar--3 { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--morph[data-glyph="chart"] .pl-morph__line { animation: none; }
+  .pl-scard:is(:hover, :focus-within) .pl-gesture--database path:nth-child(3) { animation: none; }
+  .pl-scard:is(:hover, :focus-within) .pl-gesture--file-text path:nth-child(2) { animation: none; }
+  .pl-scard:is(:hover, :focus-within) .pl-gesture--file-text path:nth-child(3) { animation: none; }
+  .pl-scard:is(:hover, :focus-within) .pl-gesture--file-text path:nth-child(4) { animation: none; }
   .pl-icon--morph-in { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-enter) backwards; }
   .pl-icon--turn-in { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-enter) backwards; }
 }

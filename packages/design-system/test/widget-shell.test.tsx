@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { widgetStates } from "@paneloom/catalog";
@@ -35,32 +33,61 @@ describe("emptyCentred", () => {
 });
 
 describe("tableToggle", () => {
-  it("an icon button before Show query (then a divider), aria-pressed follows the prop; absent without the prop", async () => {
+  const toggle = (table: boolean, chart: "BarChart" | "LineChart" = "LineChart", onClick = vi.fn()) => ({ table, chart, onClick });
+  const glyph = () => document.querySelector(".pl-shell__actions .pl-morph");
+
+  it("an icon button before Show query (then a divider); absent without the prop", async () => {
     const onClick = vi.fn();
-    const { rerender } = render(shell({ tableToggle: { pressed: false, onClick, label: "Show as table" } }));
+    const { rerender } = render(shell({ tableToggle: toggle(false, "LineChart", onClick) }));
     expect(buttons()).toEqual(["Show as table", "Show query", "Edit"]);
-    const b = screen.getByRole("button", { name: "Show as table" });
-    expect(b.getAttribute("aria-pressed")).toBe("false");
-    await userEvent.setup().click(b);
+    await userEvent.setup().click(screen.getByRole("button", { name: "Show as table" }));
     expect(onClick).toHaveBeenCalledTimes(1);
-    rerender(shell({ tableToggle: { pressed: true, onClick, label: "Show as table" } }));
-    expect(screen.getByRole("button", { name: "Show as table" }).getAttribute("aria-pressed")).toBe("true");
     rerender(shell());
     expect(buttons()).toEqual(["Show query", "Edit"]);
   });
-  it("its tooltip reads like its name, and pressed uses the accent wash like a pressed Show query", () => {
+
+  it("shows the action: the table icon and 'Show as table' with the chart, the chart icon and 'Show as chart' with the table, by chart type", () => {
+    const { rerender } = render(shell({ tableToggle: toggle(false, "LineChart") }));
+    expect(screen.getByRole("button", { name: "Show as table" })).toBeTruthy();
+    expect(glyph()?.getAttribute("data-glyph")).toBe("table");
+    rerender(shell({ tableToggle: toggle(true, "LineChart") }));
+    expect(screen.getByRole("button", { name: "Show as chart" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Show as table" })).toBeNull();
+    expect(glyph()?.getAttribute("data-glyph")).toBe("chart");
+    expect(glyph()?.getAttribute("data-chart")).toBe("line");
+    expect(glyph()?.querySelector(".pl-morph__line")).not.toBeNull();
+    expect(glyph()?.querySelector(".pl-morph__bar")).toBeNull();
+    rerender(shell({ tableToggle: toggle(true, "BarChart") }));
+    expect(glyph()?.getAttribute("data-chart")).toBe("bar");
+    expect(glyph()?.querySelectorAll(".pl-morph__bar")).toHaveLength(3);
+    expect(glyph()?.querySelector(".pl-morph__line")).toBeNull();
+  });
+
+  it("is a plain button: no aria-pressed, no aria-expanded, in either state", () => {
+    const { rerender } = render(shell({ tableToggle: toggle(false) }));
+    for (const table of [false, true]) {
+      rerender(shell({ tableToggle: toggle(table) }));
+      const b = screen.getByRole("button", { name: table ? "Show as chart" : "Show as table" });
+      expect(b.hasAttribute("aria-pressed")).toBe(false);
+      expect(b.hasAttribute("aria-expanded")).toBe(false);
+    }
+  });
+
+  it("its tooltip reads like its name, in both states", () => {
     vi.useFakeTimers();
     try {
-      render(shell({ tableToggle: { pressed: false, onClick: vi.fn(), label: "Show as table" } }));
+      const { rerender } = render(shell({ tableToggle: toggle(false) }));
       fireEvent.pointerEnter(screen.getByRole("button", { name: "Show as table" }).parentElement as HTMLElement);
       act(() => void vi.advanceTimersByTime(600));
       expect(screen.getByRole("tooltip").textContent).toBe("Show as table");
+      fireEvent.pointerLeave(screen.getByRole("button", { name: "Show as table" }).parentElement as HTMLElement);
+      rerender(shell({ tableToggle: toggle(true) }));
+      fireEvent.pointerEnter(screen.getByRole("button", { name: "Show as chart" }).parentElement as HTMLElement);
+      act(() => void vi.advanceTimersByTime(600));
+      expect(screen.getByRole("tooltip").textContent).toBe("Show as chart");
     } finally {
       vi.useRealTimers();
     }
-    const controls = readFileSync(join(__dirname, "../src/styles/controls.css"), "utf8");
-    expect(controls).toMatch(/\.pl-icon-button\[aria-pressed="true"\] \{[^}]*background: var\(--color-accent-wash\)/);
-    expect(controls).toMatch(/\.pl-button--ghost\[aria-expanded="true"\] \{[^}]*background: var\(--color-accent-wash\)/);
   });
 });
 
@@ -323,10 +350,10 @@ describe("hover (editors only)", () => {
 });
 
 describe("selected", () => {
-  it("ready: 2 px ink border (1 px border plus an inset shadow, no open ring), Edit pressed, resize handle", () => {
+  it("ready: 2 px ink border (1 px border plus an inset shadow, no open ring), Edit expanded, resize handle", () => {
     render(shell({ selected: true }));
     expect(root().className).toContain("pl-shell--selected");
-    expect(screen.getByRole("button", { name: "Edit" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Edit" }).getAttribute("aria-expanded")).toBe("true");
     expect(root().querySelector(".pl-shell__handle")).not.toBeNull();
     const selected = css.match(/\.pl-shell--selected \{[^}]*\}/)![0];
     expect(selected).toContain("border-color: var(--color-text-default)");
@@ -337,10 +364,10 @@ describe("selected", () => {
     expect(css).toMatch(/\.pl-shell__handle \{[^}]*border: 1px solid var\(--color-text-default\)/);
   });
 
-  it("not selected: none of these, Edit not pressed", () => {
+  it("not selected: none of these, Edit not expanded", () => {
     render(shell());
     expect(root().className).not.toContain("pl-shell--selected");
-    expect(screen.getByRole("button", { name: "Edit" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("button", { name: "Edit" }).getAttribute("aria-expanded")).toBe("false");
     expect(root().querySelector(".pl-shell__handle")).toBeNull();
   });
 
@@ -372,7 +399,7 @@ describe("peek", () => {
   it("sets pl-shell--peek; selected wins over it (both classes, selected later in the sheet); no Edit press, handle or ARIA of its own", () => {
     const { rerender } = render(shell({ peek: true }));
     expect(root().className).toContain("pl-shell--peek");
-    expect(screen.getByRole("button", { name: "Edit" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("button", { name: "Edit" }).getAttribute("aria-expanded")).toBe("false");
     expect(root().querySelector(".pl-shell__handle")).toBeNull();
     expect([...root().attributes].map((a) => a.name).filter((n) => n.startsWith("aria-"))).toEqual(["aria-label"]);
     rerender(shell({ peek: true, selected: true }));
@@ -454,12 +481,13 @@ describe("accessible header parts", () => {
     expect(screen.getByRole("heading", { level: 4 })).toBeTruthy();
   });
 
-  it("editPressed overrides the pressed state of Edit; it follows selected without it", () => {
+  it("editExpanded overrides the expanded state of Edit; it follows selected without it; Edit is never aria-pressed", () => {
     const edit = () => screen.getByRole("button", { name: "Edit" });
     const { rerender } = render(<WidgetShell title="T" canEdit selected />);
-    expect(edit().getAttribute("aria-pressed")).toBe("true");
-    rerender(<WidgetShell title="T" canEdit selected editPressed={false} />);
-    expect(edit().getAttribute("aria-pressed")).toBe("false");
+    expect(edit().getAttribute("aria-expanded")).toBe("true");
+    rerender(<WidgetShell title="T" canEdit selected editExpanded={false} />);
+    expect(edit().getAttribute("aria-expanded")).toBe("false");
+    expect(edit().hasAttribute("aria-pressed")).toBe(false);
   });
 
   it("queryOpen sets aria-expanded; absent without the prop", () => {
@@ -492,7 +520,7 @@ describe("accessible header parts", () => {
 describe("header icon order", () => {
   const props = { title: "Leads", canEdit: true, hasQuery: true } as const;
   const names = () => [...document.querySelectorAll<HTMLElement>(".pl-shell__actions button, .pl-shell__actions [role=separator]")].map((e) => (e.getAttribute("role") === "separator" ? "|" : (e.getAttribute("aria-label") ?? e.textContent)));
-  const toggle = { pressed: false, onClick: () => undefined, label: "Show as table" };
+  const toggle = { table: false, chart: "LineChart", onClick: () => undefined } as const;
 
   it("view icons, a divider, then the inspector icons", () => {
     render(<WidgetShell {...props} tableToggle={toggle} />);

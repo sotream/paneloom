@@ -12,18 +12,20 @@ export type ShowQueryProps = {
   ariaLabel?: string;
   /** Sets aria-expanded. Leave undefined for no attribute. */
   expanded?: boolean;
+  /** The id of the panel it opens (`aria-controls`). */
+  controls?: string;
   /** The native disabled attribute. */
   disabled?: boolean;
 };
 
 /** Opens the widget's query and source. */
-export function ShowQuery({ label = true, size = "s", onClick, ariaLabel, expanded, disabled }: ShowQueryProps) {
+export function ShowQuery({ label = true, size = "s", onClick, ariaLabel, expanded, controls, disabled }: ShowQueryProps) {
   const icon = <Code className="pl-icon pl-gesture--code" size={16} aria-hidden="true" />;
   return label ? (
-    <Button variant="ghost" size={size} icon={icon} onClick={onClick} aria-label={ariaLabel} aria-expanded={expanded} disabled={disabled}>
+    <Button variant="ghost" size={size} icon={icon} onClick={onClick} aria-label={ariaLabel} aria-expanded={expanded} aria-controls={controls} disabled={disabled}>
       Show query
     </Button>
   ) : (
-    <IconButton icon={icon} aria-label={ariaLabel ?? "Show query"} tooltip="Show query" aria-expanded={expanded} disabled={disabled} onClick={onClick} />
+    <IconButton icon={icon} aria-label={ariaLabel ?? "Show query"} tooltip="Show query" aria-expanded={expanded} aria-controls={controls} disabled={disabled} onClick={onClick} />
   );
 }

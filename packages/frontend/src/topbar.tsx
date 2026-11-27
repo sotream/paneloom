@@ -71,7 +71,7 @@ export function ThemeToggle() {
   // the incoming icon turns in only after the first click here, so a page load shows it at rest
   const [turn, setTurn] = useState(false);
   const label = dark ? "Switch to light theme" : "Switch to dark theme";
-  return <IconButton icon={dark ? <SunIcon turn={turn} /> : <MoonIcon turn={turn} />} aria-label={label} onClick={() => { setTurn(true); set(dark ? "light" : "dark"); }} />;
+  return <IconButton icon={dark ? <SunIcon turn={turn} /> : <MoonIcon turn={turn} />} aria-label={label} quietAfterPress onClick={() => { setTurn(true); set(dark ? "light" : "dark"); }} />;
 }
 
 const ROLE_LABEL: Record<Role, string> = { viewer: "Viewer", editor: "Editor", admin: "Admin" };
