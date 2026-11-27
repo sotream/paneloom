@@ -23,7 +23,7 @@ In addition to "Sources list and first run", when `GET /api/v1/sources` has answ
 #### Scenario: Not an admin
 
 - **GIVEN** the person is a viewer and the list is empty
-- **THEN** the logo is shown above the heading "No sources yet" and the line "Ask an admin to connect a database or upload a CSV file.", and there is no `database` tile
+- **THEN** the `database` tile is shown above the heading "No sources yet" and the line "Ask an admin to connect a database or upload a CSV file.", and there is no logo
 
 #### Scenario: The list becomes empty
 

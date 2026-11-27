@@ -43,7 +43,6 @@ a { color: var(--color-accent-text); }
 .screen--canvas { padding: var(--space-6); }
 @media (max-width: 639px) { .screen--page, .screen--canvas { padding-inline: var(--space-4); } }
 .screen h2 { font-size: 1.2rem; }
-.logo-p-box { margin-bottom: var(--space-4); }
 
 .btn-link-anchor { display: inline-flex; align-items: center; text-decoration: none; color: var(--color-text-default); }
 .btn-link-anchor.pl-button--primary { color: var(--color-text-inverse); }
