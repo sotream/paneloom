@@ -42,42 +42,42 @@ The logo SHALL NOT be a loading indicator: it SHALL NOT be drawn while a request
 
 ### Requirement: The logo stylesheet
 
-**Reason**: The stylesheet served the in-page animated P only, which the app no longer draws. This removal waits for the owner's answer on the animated logo (proposal, open question 1).
+**Reason**: The stylesheet served the in-page animated P only, which the app no longer draws. The owner decided on 27 Nov to remove the animated P from the app and keep it only in the README.
 
 **Migration**: None in the app. The README keeps the animated P ("The README picture").
 
 ### Requirement: CSP-safe in the page
 
-**Reason**: There is no in-page animated P left whose styles could break the CSP; the CSP itself does not change. This removal waits for the owner's answer on the animated logo (proposal, open question 1).
+**Reason**: There is no in-page animated P left whose styles could break the CSP; the CSP itself does not change. The owner decided on 27 Nov to remove the animated P from the app and keep it only in the README.
 
 **Migration**: None in the app. The README keeps the animated P ("The README picture").
 
 ### Requirement: Inline once on the first-run screen
 
-**Reason**: The designer replaced the animated P in the first-run state with the illustration `paneloom-04` (#745). This removal waits for the owner's answer on the animated logo (proposal, open question 1).
+**Reason**: The designer replaced the animated P in the first-run state with the illustration `paneloom-04` (#745). The owner decided on 27 Nov to remove the animated P from the app and keep it only in the README.
 
 **Migration**: None in the app. The README keeps the animated P ("The README picture").
 
 ### Requirement: Accessibility of the logo
 
-**Reason**: It described the inline animated P, which is removed; the illustrations are decoration (`illustrations` "The Illustration component"). This removal waits for the owner's answer on the animated logo (proposal, open question 1).
+**Reason**: It described the inline animated P, which is removed; the illustrations are decoration (`illustrations` "The Illustration component"). The owner decided on 27 Nov to remove the animated P from the app and keep it only in the README.
 
 **Migration**: None in the app. The README keeps the animated P ("The README picture").
 
 ### Requirement: Reduced motion
 
-**Reason**: The reduced-motion rule belonged to the in-page stylesheet, which is removed. The README files keep the designer's own rule inside them. This removal waits for the owner's answer on the animated logo (proposal, open question 1).
+**Reason**: The reduced-motion rule belonged to the in-page stylesheet, which is removed. The README files keep the designer's own rule inside them. The owner decided on 27 Nov to remove the animated P from the app and keep it only in the README.
 
 **Migration**: None in the app. The README keeps the animated P ("The README picture").
 
 ### Requirement: The literal-timing exception
 
-**Reason**: With `paneloom-p.css` gone, the frontend has no stylesheet with literal timings; the exception list of the motion test becomes empty. This removal waits for the owner's answer on the animated logo (proposal, open question 1).
+**Reason**: With `paneloom-p.css` gone, the frontend has no stylesheet with literal timings; the exception list of the motion test becomes empty. The owner decided on 27 Nov to remove the animated P from the app and keep it only in the README.
 
 **Migration**: None in the app. The README keeps the animated P ("The README picture").
 
 ### Requirement: A self-contained build
 
-**Reason**: It checked the inline copy of the animated P in the bundle. `app-shell` "No external requests and a self-contained build" still covers the build. This removal waits for the owner's answer on the animated logo (proposal, open question 1).
+**Reason**: It checked the inline copy of the animated P in the bundle. `app-shell` "No external requests and a self-contained build" still covers the build. The owner decided on 27 Nov to remove the animated P from the app and keep it only in the README.
 
 **Migration**: None in the app. The README keeps the animated P ("The README picture").

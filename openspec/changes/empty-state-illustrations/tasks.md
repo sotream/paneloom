@@ -1,4 +1,4 @@
-Spec first. The code follows after `list-page-layout` is merged, one commit per task, with no AI attribution. Group 4 waits for the owner (proposal, open question 1). Archive after `list-page-layout`.
+Spec first. The code follows after `list-page-layout` is merged, one commit per task, with no AI attribution. Archive after `list-page-layout`.
 
 ## 1. Spec
 
@@ -23,7 +23,7 @@ Spec first. The code follows after `list-page-layout` is merged, one commit per 
 - [ ] 3.5 `docs/ui.md` and `docs/design-system.md` (EmptyState, Illustration, the token rule); `CHANGELOG.md`
 - [ ] 3.6 `pnpm check`, then the tester browser suites with `A11Y_BROWSER`; look for orphaned `cli.js serve` processes after the run
 
-## 4. The animated P (waits for the owner, open question 1)
+## 4. The animated P (owner decision 27 Nov: removed from the app, README only)
 
 - [ ] 4.1 Remove `PaneloomLogo` from `ui/index.tsx`, `assets/paneloom-p-animated.svg`, `ui/paneloom-p.css` and its import in `main.tsx`; keep `docs/images/paneloom-p-animated-*.svg` and the README snippet
 - [ ] 4.2 `test/motion.test.tsx`: the exception list becomes `[]`; `test/theme.test.ts`: drop the `--p2m-*` allowance; remove the frontend tests of the in-page logo; keep the README hash tests

@@ -36,6 +36,6 @@ A person who is not an admin (an editor or a viewer) SHALL see the `EmptyState` 
 
 ### Requirement: First-run logo
 
-**Reason**: The designer replaced the animated P in the empty Sources state with the illustration `paneloom-04` (#745 and her comment there: the `mark` prop of #739 goes away). This removal waits for the owner's answer on the animated logo (proposal, open question 1).
+**Reason**: The designer replaced the animated P in the empty Sources state with the illustration `paneloom-04` (#745 and her comment there: the `mark` prop of #739 goes away). The owner decided on 27 Nov to remove the animated P from the app and keep it only in the README.
 
 **Migration**: The first-run state is "The empty Sources page" with its illustration. The README keeps the animated P (`animated-logo` "The README picture").
