@@ -1,7 +1,7 @@
 // The words of the job screens (alerts-ui, alerts-ui-corrections "The words of the job screens"): the designer's texts, and how a value becomes words.
 import { formatReading } from "@paneloom/catalog/display-order";
-import { RECIPIENT_MESSAGES, sendsToWords, type JobStateKind } from "@paneloom/design-system";
-import { ApiError, type AlertView, type DisabledReason, type JobDisplay, type Operator, type ReportSchedule, type ReportView, type TestResult, type WebhookView } from "./api.js";
+import { JOB_STATE_WORDS, RECIPIENT_MESSAGES, sendsToWords, type JobStateKind } from "@paneloom/design-system";
+import { ApiError, type AlertView, type DisabledReason, type JobDisplay, type Operator, type ReportSchedule, type ReportView, type RunDelivery, type RunView, type TestResult, type WebhookView } from "./api.js";
 import { errorText, relativeTime } from "./messages.js";
 
 /** The error classes of a run (`lastErrorClass`, every `RunClass` of the scheduler): the short text of a row and an item, and the sentence of the form's `Notice`. */
@@ -338,10 +338,20 @@ const WEBHOOK_FAILED: Record<string, string> = {
   redirect: "Failed: the receiver tried to redirect. Use the final URL.",
   secret_unreadable: "Failed: the signing secret can't be read. Rotate it.",
 };
-/** The status words of one channel of a test. */
-export function channelStatus(r: Pick<TestResult, "channel" | "status" | "class"> & { reason?: string }, address: string | undefined, hosts: string): string {
+/** Why a delivery was dropped before it went out (a run history only; a test is never dropped). */
+const DROPPED: Record<string, string> = {
+  channel_unavailable: "Not sent: this channel is off on this server",
+  destination_gone: "Not sent: this webhook was deleted",
+  recipient_removed: "Not sent: the address was removed",
+  job_gone: "Not sent: the job was removed",
+  stale: "Not sent: too late to be useful",
+};
+/** The status words of one channel of a test or a delivery. */
+export function channelStatus(r: Pick<TestResult, "channel" | "class"> & { status: TestResult["status"] | "dropped" | "pending"; reason?: string }, address: string | undefined, hosts: string): string {
   const email = r.channel === "email";
   if (r.status === "sent") return "Sent";
+  if (r.status === "pending") return "Sending";
+  if (r.status === "dropped") return DROPPED[r.class] ?? "Not sent";
   if (r.class === "channel_unavailable") return email ? "Not sent: email is off on this server" : "Not sent: webhooks are off on this server";
   if (r.class === "destination_gone") return "Not sent: this webhook was deleted";
   if (r.class === "limit") return email ? "Not sent: too many messages right now" : "Not sent: too many requests right now";
@@ -469,3 +479,200 @@ export const IN_USE_LEAD = "Remove it from these alerts and reports first: ";
 export const ROTATED_TITLE = "New signing secret";
 export const REPORTS_EMPTY_LINE = "A report emails a dashboard's KPI cards on a schedule. Start one here or from a dashboard: ⋯ → Email report.";
 export const ALERTS_EMPTY_WITH_REPORTS = { heading: "No alerts yet", body: "Open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab." };
+
+// ---- run history (run-history-panel)
+
+/** The most runs the server keeps per job: the value of `RUNS_KEPT` in `packages/backend/src/jobs/runs.ts` (a repository test compares the two). */
+export const RUNS_KEPT = 100;
+export const runsCaption = (kind: "alert" | "report") => `Paneloom keeps the last ${RUNS_KEPT} runs of each ${kind}.`;
+export const RUNS_FAILED = "The run history could not be loaded.";
+
+const fmt = (ms: number, zone: string | undefined, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-US", { ...(zone && { timeZone: zone }), ...o }).format(ms);
+/** "09:12" in the viewer's time zone (`zone` is for tests). */
+export const clock = (iso: string, zone?: string) => fmt(Date.parse(iso), zone, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const dayKey = (iso: string, zone?: string) => fmt(Date.parse(iso), zone, { year: "numeric", month: "numeric", day: "numeric" });
+/** "Today", "Yesterday", or "Nov 25": the day of an instant in the viewer's time zone. */
+export function dayHeading(iso: string, nowMs: number, zone?: string): string {
+  if (dayKey(iso, zone) === dayKey(new Date(nowMs).toISOString(), zone)) return "Today";
+  if (dayKey(iso, zone) === dayKey(new Date(nowMs - 86_400_000).toISOString(), zone)) return "Yesterday";
+  return fmt(Date.parse(iso), zone, { month: "short", day: "numeric" });
+}
+
+/** "a, b and c". */
+const joinWords = (l: string[]) => (l.length < 2 ? (l[0] ?? "") : `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}`);
+const addresses = (n: number) => plural(n, "address", "addresses");
+const DELETED = "a deleted webhook";
+/** "1 address and Ops channel": the addresses counted, each webhook by its name. */
+export const channelWords = (emails: number, webhookNames: readonly string[]) => joinWords([...(emails > 0 ? [addresses(emails)] : []), ...webhookNames]);
+const webhookName = (names: ReadonlyMap<string, string>, id: string | null) => (id ? names.get(id) : undefined) ?? DELETED;
+
+type Display = JobDisplay | undefined | null;
+export type RunContext = { names: ReadonlyMap<string, string>; zone?: string };
+
+// not delivered for good
+const failedOf = (d: RunDelivery) => d.status === "failed" || d.status === "blocked" || d.status === "dropped";
+/** The channels of some deliveries in words: the addresses counted, the webhooks by name (once each). */
+const wordsOf = (ds: readonly RunDelivery[], names: ReadonlyMap<string, string>) =>
+  channelWords(ds.filter((d) => d.channel === "email").length, [...new Set(ds.filter((d) => d.channel === "webhook").map((d) => webhookName(names, d.target)))]);
+
+/** The state or the tag of a run (`RunRow` status). */
+export function runStatus(r: RunView, kind: "alert" | "report"): { state: JobStateKind } | { tag: string } {
+  if (r.trigger === "manual") return { tag: "Run now" };
+  if (r.status === "skipped") return { tag: "Skipped" };
+  if (r.status === "no_data") return { tag: "No data" };
+  if (r.status === "partial") return { tag: "Partial" };
+  if (r.status === "error") return { state: "error" };
+  return { state: kind === "alert" ? (r.stateAfter ?? "ok") : "ok" };
+}
+/** "OK → Triggered" when an alert's state changed. */
+export const runChange = (r: RunView): string | undefined => (r.stateBefore && r.stateAfter && r.stateBefore !== r.stateAfter ? `${JOB_STATE_WORDS[r.stateBefore]} → ${JOB_STATE_WORDS[r.stateAfter]}` : undefined);
+
+/** The comparison of the value line: "above 3%", "still under 3%", "back under 3%"; the sign for = and ≠. */
+function comparison(o: Operator, threshold: string, met: boolean, before: string | null | undefined): string | undefined {
+  const sign = op(o).sign;
+  const eq = o === "eq" || o === "neq";
+  const side = o === "lt" || o === "lte" ? "under" : "above";
+  const back = o === "lt" || o === "lte" ? "above" : "under";
+  if (met) return before === "triggered" ? (eq ? `still ${sign} ${threshold}` : `still ${side} ${threshold}`) : eq ? `${sign} ${threshold}` : `${side} ${threshold}`;
+  if (before === "triggered") return eq ? `back to ${o === "eq" ? "≠" : "="} ${threshold}` : `back ${back} ${threshold}`;
+  return undefined;
+}
+/** The value line of a run: an alert's value and what it did to the condition, a report's cards counted. */
+export function runValue(r: RunView, kind: "alert", a: Pick<AlertView, "condition">, d: Display): string;
+export function runValue(r: RunView, kind: "report"): string;
+export function runValue(r: RunView, kind: "alert" | "report", a?: Pick<AlertView, "condition">, d?: Display): string {
+  if (kind === "report") {
+    if (r.status === "error") return "No card could be read";
+    if (r.status === "skipped") return "Not sent";
+    const items = r.items ?? [];
+    return items.length === 0 ? "" : `${items.filter((i) => i.status !== "unavailable").length} of ${items.length} ${items.length === 1 ? "card" : "cards"}`;
+  }
+  if (r.status === "error") return "Couldn't check";
+  const v = formatValue(r.value ?? null, d);
+  const c = r.conditionMet === null || r.conditionMet === undefined || !a ? undefined : comparison(a.condition.operator, formatValue(a.condition.threshold, d), r.conditionMet, r.stateBefore);
+  return c ? `${v} · ${c}` : v;
+}
+
+/** "an hour", "6 hours", "a day": the reminder interval in words. */
+export function intervalWords(minutes: number): string {
+  if (minutes <= 0) return "a while";
+  if (minutes % 1440 === 0) return minutes === 1440 ? "a day" : `${minutes / 1440} days`;
+  if (minutes % 60 === 0) return minutes === 60 ? "an hour" : `${minutes / 60} hours`;
+  return `${minutes} minutes`;
+}
+/** "1 hour", "6 hours", "90 minutes": the misfire grace. */
+export const graceWords = (minutes: number) => (minutes % 60 === 0 ? plural(minutes / 60, "hour", "hours") : plural(minutes, "minute", "minutes"));
+const tries = (n: number) => plural(n, "try", "tries");
+
+/** The note line of a run: what happened to the notice. `undefined` when there is nothing to say. */
+export function runNote(r: RunView, ctx: RunContext & { renotifyMinutes?: number; graceMinutes?: number }): string | undefined {
+  if (r.status === "skipped") {
+    const g = ctx.graceMinutes ?? 0;
+    return `Paneloom was down at ${clock(r.scheduledFor, ctx.zone)} and came back ${g > 0 ? `more than ${graceWords(g)} later` : "later"}, so this one was not sent`;
+  }
+  if (r.status === "error") return `${errorClassText(r.errorClass)} · ${tries(r.attempts)}. Nothing was sent.`;
+  if (r.trigger === "manual") return "Run now: the state was kept, nothing sent";
+  const ds = r.deliveries;
+  if (ds.length === 0) return r.stateAfter === "triggered" && r.suppressed ? "Not sent: quiet time" : undefined;
+  const pending = ds.filter((d) => d.status === "pending");
+  if (pending.length > 0) return `Sending to ${wordsOf(pending, ctx.names)}`;
+  const sent = ds.filter((d) => d.status === "sent");
+  const failed = ds.filter(failedOf);
+  const lead = sent.length === 0 ? undefined : ds.some((d) => d.event === "alert.still_triggered") ? `Reminder sent: triggered for over ${intervalWords(ctx.renotifyMinutes ?? 0)}` : `Sent to ${wordsOf(sent, ctx.names)}`;
+  return [lead, failed.length > 0 ? `${wordsOf(failed, ctx.names)} failed` : undefined].filter(Boolean).join(". ");
+}
+
+/** The channel icons of a run: mail and webhook, each failed when one of its deliveries is. */
+export function runChannels(r: RunView): { kind: "mail" | "webhook"; failed: boolean }[] {
+  const of = (c: "email" | "webhook") => r.deliveries.filter((d) => d.channel === c);
+  return ([["mail", of("email")], ["webhook", of("webhook")]] as const).filter(([, l]) => l.length > 0).map(([kind, l]) => ({ kind, failed: l.some(failedOf) }));
+}
+
+/** A line of the details: "Ops channel: Failed after 3 tries: the server answered 502". */
+export type DetailLine = { label: string; text: string; error: boolean };
+const reason = (d: RunDelivery, hosts: string) => {
+  const words = channelStatus({ channel: d.channel, status: d.status, class: d.errorClass ?? "5xx" }, undefined, hosts);
+  const failed = d.status === "failed" ? `Failed after ${tries(d.attempts)}` : undefined;
+  if (d.httpStatus !== null && d.status !== "sent") return `${failed ?? (d.status === "pending" ? "Trying again" : words)}: the server answered ${d.httpStatus}`;
+  return failed ? words.replace(/^Failed(?=:)/, failed) : words;
+};
+/** The channel lines of the details: email once ("Email: Sent to 1 address at 09:12"), each webhook by its destination. */
+export function deliveryLines(ds: readonly RunDelivery[], ctx: RunContext, hosts = ""): DetailLine[] {
+  const out: DetailLine[] = [];
+  const emails = ds.filter((d) => d.channel === "email");
+  const sent = emails.filter((d) => d.status === "sent");
+  if (sent.length > 0) {
+    const latest = sent.map((d) => d.sentAt).filter((x): x is string => !!x).sort().pop();
+    out.push({ label: "Email", text: `Sent to ${addresses(sent.length)}${latest ? ` at ${clock(latest, ctx.zone)}` : ""}`, error: false });
+  }
+  for (const d of emails.filter((x) => x.status !== "sent")) out.push({ label: "Email", text: reason(d, hosts), error: d.status !== "pending" });
+  for (const d of ds.filter((x) => x.channel === "webhook")) out.push({ label: webhookName(ctx.names, d.target), text: reason(d, hosts), error: d.status !== "sent" && d.status !== "pending" });
+  return out;
+}
+
+/** The "Checked" pair: "09:12 (due 09:12)". */
+export const checkedText = (r: RunView, zone?: string) => `${clock(r.startedAt, zone)} (due ${clock(r.scheduledFor, zone)})`;
+/** A card of a report run: its formatted value, "No data" or "Couldn't read". */
+export const itemText = (i: NonNullable<RunView["items"]>[number]) => (i.status === "no_data" ? "No data" : i.status === "unavailable" ? "Couldn't read" : i.formatted);
+
+/** One row of the list: a run, or quiet checks folded. */
+export type RunEntry = { type: "run"; run: RunView } | { type: "group"; runs: RunView[]; line: string };
+const quiet = (r: RunView) => r.trigger === "scheduled" && r.status === "ok" && !!r.stateBefore && r.stateBefore === r.stateAfter && r.deliveries.length === 0;
+/** Folds consecutive quiet scheduled checks of one day (runs newest first) into groups of two or more; reports are not folded. */
+export function foldRuns(runs: readonly RunView[], kind: "alert" | "report", zone?: string): RunEntry[] {
+  const out: RunEntry[] = [];
+  const same = (a: RunView, b: RunView) => a.stateAfter === b.stateAfter && !!a.suppressed === !!b.suppressed && dayKey(a.scheduledFor, zone) === dayKey(b.scheduledFor, zone);
+  for (let i = 0; i < runs.length; ) {
+    const r = runs[i]!;
+    let j = i + 1;
+    if (kind === "alert" && quiet(r)) while (j < runs.length && quiet(runs[j]!) && same(r, runs[j]!)) j++;
+    const take = runs.slice(i, j);
+    if (take.length < 2) out.push({ type: "run", run: r });
+    else {
+      const tail = r.stateAfter === "triggered" ? (r.suppressed ? "still triggered, quiet time: nothing sent" : "still triggered, nothing sent") : "OK, nothing sent";
+      out.push({ type: "group", runs: take, line: `${take.length} checks until ${clock(r.scheduledFor, zone)} · ${tail}` });
+    }
+    i = j;
+  }
+  return out;
+}
+/** The time of a list entry: a run's, or the earliest check of a group. */
+export const entryTime = (e: RunEntry, zone?: string) => clock((e.type === "run" ? e.run : e.runs[e.runs.length - 1]!).scheduledFor, zone);
+/** The older page appended to the loaded runs; a run already there (the page shifted by a newer run) is dropped by `id`. */
+export const mergeRuns = (have: readonly RunView[], more: readonly RunView[]): RunView[] => {
+  const ids = new Set(have.map((r) => r.id));
+  return [...have, ...more.filter((r) => !ids.has(r.id))];
+};
+
+/** The channels of a job in the header: "1 address and Ops channel". */
+export const jobChannelWords = (j: Pick<AlertView | ReportView, "recipients" | "webhookIds">, names: ReadonlyMap<string, string>) =>
+  channelWords(j.recipients.length, j.webhookIds.map((id) => webhookName(names, id)));
+const sendsTo = (words: string) => (words ? ` · sends to ${words}` : "");
+
+/** An alert's summary: "since 09:12 · last value 4.4%" and "Refund rate > 3% · checked every 15 min · sends to 1 address and Ops channel". */
+export function alertSummary(a: AlertView, label: string, names: ReadonlyMap<string, string>, zone?: string) {
+  const d = a.widget?.display;
+  return {
+    state: jobState(a),
+    since: `since ${clock(a.stateSince, zone)}${a.lastValue === null ? "" : ` · last value ${formatValue(a.lastValue, d)}`}`,
+    rule: `${conditionText(label, a, d)} · checked ${lowerFirst(checksText(a.schedule.everyMinutes))}${sendsTo(jobChannelWords(a, names))}`,
+  };
+}
+/** A report's summary: the words of its Last sent cell ("failed today at 07:00" for a failed run) and "Every day at 07:00, Europe/Kyiv · sends to 2 addresses and Ops channel". */
+export function reportSummary(r: ReportView, names: ReadonlyMap<string, string>, nowMs: number) {
+  const l = r.lastRun;
+  const cell = lastSentCell(r, nowMs);
+  const at = l ? dateTime(l.finishedAt ?? l.scheduledFor, nowMs, r.timezone).replace(/^Today, /, "today at ").replace(/^(.*?), (\d\d:\d\d)$/, "$1 at $2") : "";
+  return {
+    state: jobState(r),
+    last: l?.status === "error" ? `failed ${at}` : l ? [cell.primary, cell.secondary].filter(Boolean).join(" · ") : "Not sent yet",
+    rule: `${scheduleText(r.schedule)}, ${r.timezone}${sendsTo(jobChannelWords(r, names))}`,
+  };
+}
+/** The text of a job with no run: "Not checked yet. The first check is at 10:15." */
+export function noRunsText(kind: "alert" | "report", nextRunAt: string | null, zone?: string): string {
+  const first = kind === "alert" ? "Not checked yet." : "Not sent yet.";
+  if (!nextRunAt) return first;
+  if (kind === "alert") return `${first} The first check is at ${clock(nextRunAt, zone)}.`;
+  return `${first} The first report goes on ${fmt(Date.parse(nextRunAt), zone, { weekday: "short", month: "short", day: "numeric" })} at ${clock(nextRunAt, zone)}.`;
+}

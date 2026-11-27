@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Run history panel (`run-history-panel`, #746)
+
+- **Added:** **Run history** in the row ⋯ menu of Monitoring (alerts and reports): a 440 px side panel with the job's summary and its runs, newest first, grouped by day, with quiet checks folded, "Load older runs", and details per run (what was checked, the value, tries, what each channel answered). It reads only. New design-system components `RunRow`, `RunTag`, `RunGroup`, `RunDetails` and `RunHistoryPanel`; `AlertRow` and `ReportRow` take `selected`.
+- **Added (API, read-only):** `httpStatus` on a delivery in the runs lists (the receiver's answer code of the last attempt, else `null`; one additive migration, `0021_delivery_http_status`) and `misfireGraceMinutes` on the report view (the server's `JOBS_MISFIRE_GRACE`). Nothing is written to a data source.
+- **Changed:** the delivery words of a run history cover `dropped` and `pending`.
+
 ### Icon gestures, third set (`icon-gestures-3`)
 
 - **Added:** a hover gesture for every icon that sits inside a control and had none, with the rules of sets 1 and 2 (once, on hover or keyboard focus, `--motion-duration-gesture`, `@media (hover: hover)`, none when disabled, none under reduced motion, only the icon's own parts move): `plug-zap` (the plug pushes in, the bolt flashes), `play`, `pause`, `upload`, `link`, `x`, `chevron-left`, `chevron-right`, `arrow-up`, `arrow-up-narrow-wide` and `arrow-down-wide-narrow`, `table-2` (the grid lines redraw one after another, the header line first), `database`, `file-text`, `layout-grid`, `mail`, `webhook`, `check` inside a button (the Copied state; `CheckIcon` `gesture`), `pin-filled`, `chart-column` (the bars grow one after another) and `chart-line` (the line draws). The type tile of a `SourceCard` reacts with its card. New exports `Table2Icon`, `ChartColumnIcon`, `ChartLineIcon`.
