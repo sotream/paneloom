@@ -324,31 +324,31 @@ describe("alerts-ui screens", () => {
       await context.close();
     });
 
-    it("An editor: the bar shows Dashboards, Sources and Alerts, Alerts is current on #/alerts/reports, and the Reports tab is selected", async () => {
+    it("An editor: the bar shows Dashboards, Sources and Monitoring, Monitoring is current on #/alerts/reports, and the Reports tab is selected", async () => {
       const { page, context } = await open("/alerts/reports", "E");
       await page.getByRole("tab", { name: "Reports", selected: true }).waitFor();
       const nav = page.getByRole("navigation", { name: "Main" });
-      // nav-count-badge: the Alerts name may be "Alerts, <n> need(s) attention" (the badge digit is aria-hidden), so match the accessible name, in bar order
+      // nav-count-badge: the Monitoring name may be "Monitoring, <n> need(s) attention" (the badge digit is aria-hidden), so match the accessible name, in bar order
       const links = nav.getByRole("link");
       expect(await links.count()).toBe(3);
       expect(
         (await links.allTextContents()).map(
-          (t: string) => /^(Dashboards|Sources|Alerts)/.exec(t.trim())?.[1],
+          (t: string) => /^(Dashboards|Sources|Monitoring)/.exec(t.trim())?.[1],
         ),
-      ).toEqual(["Dashboards", "Sources", "Alerts"]);
+      ).toEqual(["Dashboards", "Sources", "Monitoring"]);
       expect(
-        await nav.getByRole("link", { name: /^Alerts(, (1 needs|\d+ need) attention)?$/ }).count(),
+        await nav.getByRole("link", { name: /^Monitoring(, (1 needs|\d+ need) attention)?$/ }).count(),
       ).toBe(1);
       expect(await nav.getByRole("link", { name: "Dashboards", exact: true }).count()).toBe(1);
       expect(await nav.getByRole("link", { name: "Sources", exact: true }).count()).toBe(1);
-      expect(await nav.getByRole("link", { name: /^Alerts/ }).getAttribute("aria-current")).toBe(
+      expect(await nav.getByRole("link", { name: /^Monitoring/ }).getAttribute("aria-current")).toBe(
         "page",
       );
-      expect(await page.getByRole("heading", { level: 1 }).textContent()).toBe("Alerts");
+      expect(await page.getByRole("heading", { level: 1 }).textContent()).toBe("Monitoring");
       await page.getByRole("tab", { name: "Alerts" }).click();
       await page.waitForURL(/#\/alerts$/);
       expect(
-        await nav.getByRole("link", { name: /^Alerts/ }).getAttribute("aria-current"),
+        await nav.getByRole("link", { name: /^Monitoring/ }).getAttribute("aria-current"),
         "current on #/alerts too",
       ).toBe("page");
       await context.close();

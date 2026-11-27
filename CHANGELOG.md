@@ -10,6 +10,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Added (API, read-only):** `httpStatus` on a delivery in the runs lists (the receiver's answer code of the last attempt, else `null`; one additive migration, `0021_delivery_http_status`) and `misfireGraceMinutes` on the report view (the server's `JOBS_MISFIRE_GRACE`). Nothing is written to a data source.
 - **Changed:** the delivery words of a run history cover `dropped` and `pending`.
 
+### List page layout (`list-page-layout`, #744)
+
+- **Changed:** Dashboards, Sources and Monitoring show no visible page title (a visually hidden `h1` stays and takes focus after a navigation). The action sits in a toolbar row when the list has items ("Add source", "New report") and in the empty state when it has none, so the empty Reports tab shows "New report" once. Monitoring has its tab bar directly under the top bar, its line across the window. Spacing: 32 px above a list, 48 px above an empty state, 16 px from the toolbar row. `Screen` takes `list`, `tabs` and `toolbar`.
+- **Changed:** the top-bar and narrow-menu item "Alerts" is "Monitoring" ("Monitoring, <n> need attention"); `#/alerts` is unchanged. Settings is unchanged (waits for the designer).
+
 ### Icon gestures, third set (`icon-gestures-3`)
 
 - **Added:** a hover gesture for every icon that sits inside a control and had none, with the rules of sets 1 and 2 (once, on hover or keyboard focus, `--motion-duration-gesture`, `@media (hover: hover)`, none when disabled, none under reduced motion, only the icon's own parts move): `plug-zap` (the plug pushes in, the bolt flashes), `play`, `pause`, `upload`, `link`, `x`, `chevron-left`, `chevron-right`, `arrow-up`, `arrow-up-narrow-wide` and `arrow-down-wide-narrow`, `table-2` (the grid lines redraw one after another, the header line first), `database`, `file-text`, `layout-grid`, `mail`, `webhook`, `check` inside a button (the Copied state; `CheckIcon` `gesture`), `pin-filled`, `chart-column` (the bars grow one after another) and `chart-line` (the line draws). The type tile of a `SourceCard` reacts with its card. New exports `Table2Icon`, `ChartColumnIcon`, `ChartLineIcon`.

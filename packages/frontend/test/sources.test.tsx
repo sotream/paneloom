@@ -108,7 +108,7 @@ describe("sources list", () => {
     const { user } = renderApp(setup([SRC]), { hash: "#/sources" });
     const add = await screen.findByRole("button", { name: "Add source" });
     expect(add.className).toContain("pl-button--secondary");
-    expect(add.closest(".pl-page-header")).not.toBeNull();
+    expect(add.closest(".screen-toolbar")).not.toBeNull();
     await user.click(add);
     expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["CSV file", "PostgreSQL", "MySQL or MariaDB"]);
     await user.click(screen.getByRole("menuitem", { name: "CSV file" }));
