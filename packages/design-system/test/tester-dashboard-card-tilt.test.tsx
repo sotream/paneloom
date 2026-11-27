@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DashboardCard, SourceCard } from "../src/index.js";
-import { readStyle } from "./helpers.js";
+import { readStyle, styleFiles } from "./helpers.js";
 
 /*
  * Black-box tests of dashboard-card-tilt, written by the tester from the spec only (app-navigation "One hover language for
@@ -121,8 +121,27 @@ describe("SourceCard does not tilt", () => {
 });
 
 describe("cards.css (the rules of the two requirements)", () => {
-  it("no 2 px card lift is left: no translateY(-2px) in the card stylesheets (the icon gestures of icon-motion.css rise by that much, the mirror of Download)", () => {
-    expect(readStyle("cards.css")).not.toMatch(/translateY\(\s*-2px\s*\)/);
+  it("no 2 px card lift in any stylesheet: translateY(-2px) is allowed only inside an @keyframes of icon-motion.css (the icon gestures rise by that much, the mirror of Download)", () => {
+    const lift = /translateY\(\s*-2px\s*\)/;
+    // Blank out the @keyframes blocks (brace-matched) of icon-motion.css; everything else must be free of the lift.
+    const withoutKeyframes = (css: string) => {
+      let out = "";
+      for (let i = 0; i < css.length; ) {
+        const at = css.indexOf("@keyframes", i);
+        if (at < 0) return out + css.slice(i);
+        out += css.slice(i, at);
+        let depth = 0;
+        let j = css.indexOf("{", at);
+        do depth += css[j] === "{" ? 1 : css[j] === "}" ? -1 : 0;
+        while (depth > 0 && ++j < css.length);
+        i = j + 1;
+      }
+      return out;
+    };
+    for (const f of styleFiles) {
+      const css = f === "icon-motion.css" ? withoutKeyframes(readStyle(f)) : readStyle(f);
+      expect(css, f).not.toMatch(lift);
+    }
   });
 
   it("the source card hover is border-strong and shadow-popover with no transform, in a rule of its own selector", () => {
