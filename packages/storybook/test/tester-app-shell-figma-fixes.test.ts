@@ -1,5 +1,5 @@
 import { createServer, type Server } from "node:http";
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize, resolve } from "node:path";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -7,7 +7,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const root = resolve(import.meta.dirname, "../storybook-static");
 const hasBrowser = Boolean(process.env["A11Y_BROWSER"]) || existsSync(chromium.executablePath());
 const built = existsSync(join(root, "index.json")) && hasBrowser;
-const SHOTS = "/private/tmp/claude-501/-Users-andrii-prisniak-projects-paneloom/b4e9988a-4662-4a78-8ed5-10d202a25680/scratchpad/shots";
 const THEMES = ["light", "dark"] as const;
 type Theme = (typeof THEMES)[number];
 
@@ -47,21 +46,6 @@ async function open(id: string, theme: Theme = "light", reduced = false): Promis
 const close = (p: Page) => p.context().close();
 
 const sleepFor = (p: Page, ms: number) => p.waitForTimeout(ms);
-/** Resolve tokens to computed values: a probe element inside the story's themed wrapper reads the variables. */
-async function tokens(p: Page, wanted: { color?: string[]; len?: string[]; ms?: string[]; ease?: string[] }) {
-  return p.evaluate((w) => {
-    const host = document.querySelector("[data-theme]") ?? document.documentElement;
-    const probe = document.createElement("div");
-    host.appendChild(probe);
-    const out: Record<string, string> = {};
-    for (const n of w.color ?? []) { probe.style.color = `var(--${n})`; out[n] = getComputedStyle(probe).color; }
-    for (const n of w.len ?? []) { probe.style.width = `var(--${n})`; out[n] = getComputedStyle(probe).width; }
-    for (const n of w.ms ?? []) { probe.style.transitionDuration = `var(--${n})`; out[n] = getComputedStyle(probe).transitionDuration; }
-    for (const n of w.ease ?? []) { probe.style.transitionTimingFunction = `var(--${n})`; out[n] = getComputedStyle(probe).transitionTimingFunction; }
-    probe.remove();
-    return out;
-  }, wanted);
-}
 
 const pseudoRim = (p: Page) => p.evaluate(() => {
   const card = document.querySelector(".pl-scard") as HTMLElement;
