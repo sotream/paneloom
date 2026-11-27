@@ -331,6 +331,41 @@ describe("reports", () => {
   });
 });
 
+describe("read-only fields of the run history panel", () => {
+  it("the report view names the misfire grace (default 360, JOBS_MISFIRE_GRACE=90) and refuses it in a body", async () => {
+    const r = await ed("POST", "/api/v1/reports", reportBody());
+    expect(r.body.misfireGraceMinutes).toBe(360);
+    expect((await ed("GET", `/api/v1/reports/${r.body.id}`)).body.misfireGraceMinutes).toBe(360);
+    expect((await ed("GET", "/api/v1/reports")).body.reports.every((x: { misfireGraceMinutes: number }) => x.misfireGraceMinutes === 360)).toBe(true);
+    const bad = await ed("PATCH", `/api/v1/reports/${r.body.id}`, { misfireGraceMinutes: 10 });
+    expect(bad.status).toBe(400);
+    expect(issuePaths(bad)).toEqual(["/misfireGraceMinutes"]);
+    expect((await ed("GET", `/api/v1/reports/${r.body.id}`)).body.misfireGraceMinutes).toBe(360);
+    await ed("DELETE", `/api/v1/reports/${r.body.id}`);
+    const s90 = await startService({ ...SMTP, JOBS_MISFIRE_GRACE: "90" }, { reset: false });
+    try {
+      const t = await mint(s90, "editor");
+      const made = await as(s90, t)("POST", "/api/v1/reports", reportBody());
+      expect(made.body.misfireGraceMinutes).toBe(90);
+      await as(s90, t)("DELETE", `/api/v1/reports/${made.body.id}`);
+    } finally {
+      await s90.stop();
+    }
+  });
+
+  it("a delivery in the runs list holds httpStatus: the stored code, null for older rows", async () => {
+    const a = (await ed("POST", "/api/v1/alerts", alertBody())).body;
+    await ed("POST", `/api/v1/alerts/${a.id}/run`);
+    await withClient(async (c) => {
+      await c.query("INSERT INTO deliveries (run_id, job_id, channel, target, event, status, attempts, error_class, http_status) SELECT id, job_id, 'webhook', gen_random_uuid()::text, 'alert.triggered', 'failed', 3, '5xx', 502 FROM job_runs WHERE job_id = $1 LIMIT 1", [a.id]);
+      await c.query("INSERT INTO deliveries (run_id, job_id, channel, target, event) SELECT id, job_id, 'email', 'h', 'alert.triggered' FROM job_runs WHERE job_id = $1 LIMIT 1", [a.id]);
+    });
+    const ds = (await ed("GET", `/api/v1/alerts/${a.id}/runs`)).body.runs[0].deliveries;
+    expect(ds.map((d: { channel: string; httpStatus: number | null }) => [d.channel, d.httpStatus]).sort()).toEqual([["email", null], ["webhook", 502]]);
+    await ed("DELETE", `/api/v1/alerts/${a.id}`);
+  });
+});
+
 describe("limits", () => {
   it("the third call of an actor in a minute is 429 with retry-after even with a body that is not JSON", async () => {
     const token = await mint(tight, "editor");
