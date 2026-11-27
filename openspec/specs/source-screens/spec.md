@@ -189,7 +189,7 @@ TBD - created by archiving change add-app-frontend. Update Purpose after archive
 
 ### Requirement: First-run logo
 
-In addition to "Sources list and first run", when `GET /api/v1/sources` has answered `{ "sources": [] }` the first-run state SHALL show the animated logo of `animated-logo` once, after the `h1` and above the first-run sentence, for an admin and for anyone else. The logo SHALL be inserted when that state appears (so it plays then), and SHALL NOT be shown while the sources are loading, when the load has failed, or when the list has sources. The logo SHALL be the only picture of the first-run state: it takes the place of the `database` tile of the empty state, and the two are never shown together. The first-run text, the actions and the roles are as "The empty Sources page" says. The logo SHALL NOT take part in the focus order and SHALL NOT change what the heading, the status text or the actions announce.
+In addition to "Sources list and first run", when `GET /api/v1/sources` has answered `{ "sources": [] }` the first-run state SHALL show the animated logo of `animated-logo` once, inside the `EmptyState` of the state, in its icon slot (`mark`), below the `h1` and above the heading, for an admin. Anyone else sees the `database` tile of "The empty Sources page" and no logo. The logo SHALL be inserted when that state appears (so it plays then), and SHALL NOT be shown while the sources are loading, when the load has failed, or when the list has sources. The logo SHALL be the only picture of the first-run state: it takes the place of the `database` tile inside the `EmptyState`, with no tile, and the two are never shown together; it is not a sibling above the `EmptyState`. The first-run text, the actions and the roles are as "The empty Sources page" says. The logo SHALL NOT take part in the focus order and SHALL NOT change what the heading, the status text or the actions announce.
 
 #### Scenario: First run
 
@@ -210,7 +210,7 @@ In addition to "Sources list and first run", when `GET /api/v1/sources` has answ
 #### Scenario: Not an admin
 
 - **GIVEN** the person is a viewer and the list is empty
-- **THEN** the logo is shown above the heading "No sources yet" and the line "Ask an admin to connect a database or upload a CSV file.", and there is no `database` tile
+- **THEN** the `database` tile is shown above the heading "No sources yet" and the line "Ask an admin to connect a database or upload a CSV file.", and there is no logo
 
 #### Scenario: The list becomes empty
 
@@ -529,10 +529,10 @@ For an admin the Sources page SHALL show one page action, a secondary `m` button
 
 ### Requirement: The empty Sources page
 
-With no source, an admin's Sources page SHALL show the animated logo of "First-run logo" and the `EmptyState` of "Empty pages" without its tile. `EmptyState` takes an optional `icon`, and this page passes none, so the animated P is the only picture and the two are never shown together. The state SHALL have:
+With no source, an admin's Sources page SHALL show the `EmptyState` of "Empty pages" with the animated logo of "First-run logo" in its icon slot, through the optional `mark` prop (no 48 px tile; the gap from the mark to the heading is the icon gap, 16 px; Figma `EmptyState page=sources`). This page passes no `icon`, so the animated P is the only picture and the two are never shown together. The logo is one inline copy, mounted once and never hidden or remounted by the `EmptyState`. The state SHALL have:
 
 - the heading "Add your data";
-- the line "Upload a CSV or connect PostgreSQL. Paneloom only reads it: nothing is changed in your database.";
+- the line "Connect a database or upload a CSV file. Paneloom only reads it: nothing is changed in your database.";
 - two visible buttons side by side, not a menu: a primary "Connect database", which opens the Connect dialog with PostgreSQL chosen, and next to it a secondary "Upload CSV file", which opens the Upload CSV form. The dialog titles stay "Connect PostgreSQL" and "Upload CSV".
 
 The page action "Add source" is not shown. The Type control inside the Connect dialog waits for `mysql-adapter` task 3.5.
@@ -542,7 +542,7 @@ A person who is not an admin (an editor or a viewer) SHALL see no animated logo.
 #### Scenario: An admin
 
 - **GIVEN** no source and an admin
-- **THEN** the state shows the animated logo, "Add your data", the line, "Connect database" and "Upload CSV file" side by side, no tile and no "Add source" in the header
+- **THEN** the state shows the animated logo inside the `EmptyState` in the icon's place, "Add your data", the line, "Connect database" and "Upload CSV file" side by side, no tile and no "Add source" in the header
 
 #### Scenario: The two actions
 
@@ -553,6 +553,11 @@ A person who is not an admin (an editor or a viewer) SHALL see no animated logo.
 
 - **GIVEN** no source and an editor
 - **THEN** the state shows the `database` tile, "No sources yet", "Ask an admin to connect a database or upload a CSV file." and no button, and the page has no animated logo
+
+#### Scenario: The mark takes the icon's place
+
+- **GIVEN** no source and an admin
+- **THEN** `#paneloom-p` is inside the `EmptyState`, there is no 48 px tile, the mark's bottom is 16 px above the heading, and `document.querySelectorAll("#paneloom-p").length` is 1
 
 ### Requirement: Replace the file of a CSV source
 
