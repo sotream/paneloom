@@ -6,10 +6,10 @@ Spec first. The code follows after `list-page-layout` is merged, one commit per 
 
 ## 1b. Backend (read-only fields, owner decision 27 Nov)
 
-- [ ] 1b.1 Migration (next free number): nullable `deliveries.http_status integer CHECK (http_status BETWEEN 100 AND 599)`, additive; the fixture of the store before it, its README paragraph and `upgrade-<N-1>.integration.test.ts` by the newest-1 rule of `internal-store`
-- [ ] 1b.2 `jobs/deliver.ts`: keep the receiver's status from the webhook sender's result and store it in the `UPDATE deliveries` that stores the outcome; `null` for email and for attempts with no answer. Unit tests: 502 three times → `httpStatus` 502; a timeout → `null`
-- [ ] 1b.3 `api/jobs.ts` (runs lists): `httpStatus` on each delivery; `api/reports.ts` (view): `misfireGraceMinutes` from the configuration; a body with `misfireGraceMinutes` is `400` at its path. Tests for each scenario of the two `jobs-api` requirements
-- [ ] 1b.4 `api/openapi.ts` summaries, `docs/api.md`; the test that compares OpenAPI with the routes passes
+- [x] 1b.1 Migration (next free number): nullable `deliveries.http_status integer CHECK (http_status BETWEEN 100 AND 599)`, additive; the fixture of the store before it, its README paragraph and `upgrade-<N-1>.integration.test.ts` by the newest-1 rule of `internal-store`
+- [x] 1b.2 `jobs/deliver.ts`: keep the receiver's status from the webhook sender's result and store it in the `UPDATE deliveries` that stores the outcome; `null` for email and for attempts with no answer. Unit tests: 502 three times → `httpStatus` 502; a timeout → `null`
+- [x] 1b.3 `api/jobs.ts` (runs lists): `httpStatus` on each delivery; `api/reports.ts` (view): `misfireGraceMinutes` from the configuration; a body with `misfireGraceMinutes` is `400` at its path. Tests for each scenario of the two `jobs-api` requirements
+- [x] 1b.4 `api/openapi.ts` summaries, `docs/api.md`; the test that compares OpenAPI with the routes passes
 
 ## 2. Components (design-system)
 

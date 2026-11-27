@@ -19,9 +19,9 @@ export type DeliveryRow = { id: string; runId: string; jobId: string; channel: "
 
 /** What one attempt came to, in the fixed words of the spec: never a body, header, address, status text or upstream message. */
 export type Attempt =
-  | { type: "sent" }
+  | { type: "sent"; httpStatus?: number }
   | { type: "dropped"; class: string }
-  | { type: "failed"; class: string; final: boolean; status?: "blocked" };
+  | { type: "failed"; class: string; final: boolean; status?: "blocked"; httpStatus?: number };
 
 export type DeliveryDeps = {
   api: ApiDeps;
@@ -51,7 +51,9 @@ export async function claimDeliveries(api: Pick<ApiDeps, "pool">, owner: string,
 
 const fromEmail = (r: EmailResult): Attempt => (r.status === "sent" ? { type: "sent" } : { type: "failed", class: r.class, final: r.final, ...(r.status === "blocked" ? { status: "blocked" as const } : {}) });
 const fromWebhook = (r: WebhookResult): Attempt =>
-  r.status === "sent" ? { type: "sent" } : { type: "failed", class: r.status === "blocked" ? (r.reason ?? "blocked") : r.class, final: r.final, ...(r.status === "blocked" ? { status: "blocked" as const } : {}) };
+  r.status === "sent"
+    ? { type: "sent", ...(r.httpStatus ? { httpStatus: r.httpStatus } : {}) }
+    : { type: "failed", class: r.status === "blocked" ? (r.reason ?? "blocked") : r.class, final: r.final, ...(r.status === "blocked" ? { status: "blocked" as const } : {}), ...(r.httpStatus ? { httpStatus: r.httpStatus } : {}) };
 
 const limited: Attempt = { type: "failed", class: "limit", final: false, status: "blocked" };
 export type SendDeps = Pick<DeliveryDeps, "api" | "jobs" | "publicUrl" | "senders">;
@@ -160,9 +162,9 @@ async function settle(deps: DeliveryDeps, d: DeliveryRow, a: Attempt): Promise<v
   const { rowCount } = await api.pool.query(
     `UPDATE deliveries SET status = $3, attempts = $4, error_class = $5, lease_owner = NULL, lease_until = NULL,
             next_attempt_at = CASE WHEN $3 = 'pending' THEN now() + ($6::float8 * interval '1 millisecond') ELSE next_attempt_at END,
-            sent_at = CASE WHEN $3 = 'sent' THEN now() ELSE sent_at END
+            sent_at = CASE WHEN $3 = 'sent' THEN now() ELSE sent_at END, http_status = $7
       WHERE id = $1 AND lease_owner = $2`,
-    [d.id, deps.owner, status, n, cls, delayMs],
+    [d.id, deps.owner, status, n, cls, delayMs, a.type === "dropped" ? null : (a.httpStatus ?? null)],
   );
   if (rowCount !== 1) return; // the lease was lost: the claimer that has it settles it
   const retry = status === "pending";
