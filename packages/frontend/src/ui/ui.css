@@ -159,6 +159,8 @@ code { font-family: var(--typography-code-font-family); }
 .webhooks-tab__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .webhooks-tab__head h2:focus { outline: none; }
 .jobs-table { margin-top: var(--space-4); }
+/* in the tab bar layout the panel's own space-7 is the gap above the table (a toolbar row brings its own space-4 below it) */
+.screen--tabbed .jobs-table { margin-top: 0; }
 /* the result of a row's ⋯ action, above the table, with its close button */
 .row-result { display: flex; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-4); }
 .row-result > .pl-notice { flex: 1 1 0; min-width: 0; }
