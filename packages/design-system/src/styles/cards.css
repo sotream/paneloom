@@ -53,6 +53,7 @@
 .pl-dcard__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pl-dcard__row { display: flex; align-items: center; gap: var(--space-2); height: var(--size-control-s); min-width: 0; }
 .pl-dcard__link { display: block; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-default); text-decoration: none; outline: none; }
+.pl-dcard__link:focus-visible { outline: none; }
 .pl-dcard__link::after { content: ""; position: absolute; inset: 0; }
 .pl-dcard__menu { position: relative; z-index: 1; flex: none; }
 .pl-dcard__meta { margin: 0; color: var(--color-text-subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -66,6 +67,7 @@
 .pl-scard__menu { position: relative; z-index: 1; flex: none; margin-left: auto; }
 .pl-scard__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pl-scard__link { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-default); text-decoration: none; outline: none; }
+.pl-scard__link:focus-visible { outline: none; }
 .pl-scard__link::after { content: ""; position: absolute; inset: 0; }
 .pl-scard__meta { margin: 0; color: var(--color-text-subtle); }
 .pl-scard__action { position: relative; z-index: 1; align-self: flex-start; margin-top: auto; }
