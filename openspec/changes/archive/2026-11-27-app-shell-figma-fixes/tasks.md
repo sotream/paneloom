@@ -9,7 +9,7 @@
 
 ## 2. Tests (separate tester, from the spec only)
 
-- [ ] 2.1 Source card hover: rim present, angle follows the pointer, no `transform`, no `--pl-tilt-*`; touch and reduced motion: no rim.
-- [ ] 2.2 Empty Sources (admin): `#paneloom-p` inside `EmptyState`, no tile, 16 px to the heading, exactly one `#paneloom-p`, same node after re-render.
-- [ ] 2.3 Empty Sources and Dashboards (admin, no source): the new line; button order Connect database, Upload CSV file.
-- [ ] 2.4 Non-admin Sources: `database` tile, no logo (unchanged).
+- [x] 2.1 Source card hover: rim present, angle follows the pointer, no `transform`, no `--pl-tilt-*`; touch and reduced motion: no rim.
+- [x] 2.2 Empty Sources (admin): `#paneloom-p` inside `EmptyState`, no tile, 16 px to the heading, exactly one `#paneloom-p`, same node after re-render.
+- [x] 2.3 Empty Sources and Dashboards (admin, no source): the new line; button order Connect database, Upload CSV file.
+- [x] 2.4 Non-admin Sources: `database` tile, no logo (unchanged).
