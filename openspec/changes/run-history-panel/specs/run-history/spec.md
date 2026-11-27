@@ -89,7 +89,7 @@ Each run SHALL be one `RunRow` (`alert-components`) with:
   - a delivery with `event` `alert.still_triggered`: "Reminder sent: triggered for over <the alert's reminder interval in words>" ("Reminder sent: triggered for over an hour");
   - an `error` run: the short text of its `errorClass` (`ERROR_CLASSES`) and the tries, "Source unreachable · 3 tries. Nothing was sent." ("1 try" for one);
   - a `manual` run: "Run now: the state was kept, nothing sent" (the run does not record who ran it, so no name is shown);
-  - a `skipped` report run: "Paneloom was down at <HH:mm of `scheduledFor`> and came back more than 6 hours later, so this one was not sent". An alert has no skipped run, because missed checks fold into one check.
+  - a `skipped` report run: "Paneloom was down at <HH:mm of `scheduledFor`> and came back more than <grace> later, so this one was not sent", where <grace> is the report's `misfireGraceMinutes` (`jobs-api` "The report view names the misfire grace") in words: whole hours as "1 hour" or "<n> hours", otherwise "<n> minutes"; with 0 the words are "came back later". An alert has no skipped run, because missed checks fold into one check.
 - **Icons** at the right: `mail` when the run has an `email` delivery, `webhook` when it has a `webhook` delivery, each in `status-error` when one of its deliveries is `failed`, `blocked` or `dropped`; then a chevron that opens the details.
 
 Channels are named as in "The panel header and summary": email deliveries are counted ("1 address", "2 addresses", one row per recipient), a webhook delivery is named by the destination of its `target`.
@@ -117,8 +117,8 @@ Channels are named as in "The panel header and summary": email deliveries are co
 
 #### Scenario: A skipped report
 
-- **GIVEN** a report run at 07:00 with `status` `skipped`
-- **THEN** its status is "Skipped", its value line "Not sent" and its note "Paneloom was down at 07:00 and came back more than 6 hours later, so this one was not sent"
+- **GIVEN** a report run at 07:00 with `status` `skipped`, on a report whose `misfireGraceMinutes` is 360, and one on a server with 90
+- **THEN** its status is "Skipped", its value line "Not sent" and its note "Paneloom was down at 07:00 and came back more than 6 hours later, so this one was not sent", and the other note says "more than 90 minutes later"
 
 ### Requirement: Quiet checks fold
 
@@ -151,7 +151,7 @@ The chevron of a run SHALL open its details below it on `surface-sunken`, as lab
 - "Checked": `startedAt`, and "due" `scheduledFor`, as local times;
 - "Value" (alert): the formatted `value` and the condition in brackets, "4.2% (Refund rate > 3%)";
 - "Tries": `attempts`;
-- one line per channel: email as "Email: Sent to 1 address at 09:12" (the `sentAt` of the latest sent email delivery); a webhook by its destination's name, "Ops channel: " and the words of `channelStatus` for the delivery's `status` and `errorClass`, with "after <attempts> tries" for a failed one ("Ops channel: Failed after 3 tries: the receiver had an error"), in `status-error` when it is not `sent`;
+- one line per channel: email as "Email: Sent to 1 address at 09:12" (the `sentAt` of the latest sent email delivery); a webhook by its destination's name, "Ops channel: " and the words of `channelStatus` for the delivery's `status` and `errorClass`, with "after <attempts> tries" for a failed one; when the delivery has an `httpStatus` (`jobs-api` "A delivery says what the receiver answered") and is not `sent`, the reason SHALL be "the server answered <httpStatus>" ("Ops channel: Failed after 3 tries: the server answered 502"), otherwise the words of `channelStatus` ("Ops channel: Failed after 3 tries: the receiver didn't answer in time"); in `status-error` when it is not `sent`;
 - "Dashboard version": `dashboardVersion`;
 - for a report, a "Cards" group with each of `items`: its title and its `formatted` value, or "No data" for `no_data`, or "Couldn't read" for `unavailable`;
 - the action, a ghost `s` button: "Open widget" (alert), which goes to `#/dashboards/<dashboardId>/alerts/<widgetId>/<alertId>`, or "Preview this email" (report), which opens the report dialog's preview.

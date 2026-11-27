@@ -12,7 +12,10 @@ The API already serves the runs of each alert and report (`GET /alerts/{id}/runs
 - `RunGroup` folds consecutive quiet scheduled checks into one line ("12 checks until 08:45 · OK, nothing sent"). Folding happens in the browser, never across a day.
 - Details open under a run: Checked/due, Value with condition, Tries, one line per channel (reusing `channelStatus`), Dashboard version, the report's Cards, and "Open widget" or "Preview this email".
 - A job with no runs shows "Not checked yet. The first check is at 10:15." (or the report's text).
-- No API change. Every field used is in the existing runs list: `scheduledFor`, `startedAt`, `trigger`, `status`, `attempts`, `errorClass`, `dashboardVersion`, `value`, `conditionMet`, `stateBefore`, `stateAfter`, `suppressed`, `items`, and `deliveries` (`channel`, `target`, `event`, `status`, `attempts`, `errorClass`, `sentAt`). The panel also reads the job view and `GET /webhooks` (for destination names).
+- Two read-only API fields, approved by the owner on 27 Nov. There is no new route, and nothing is written to a user data source.
+  - `httpStatus` on a delivery in the runs lists, so the details can say "the server answered 502". It needs one additive migration of the internal store (`deliveries.http_status`).
+  - `misfireGraceMinutes` on the report view, the value of `JOBS_MISFIRE_GRACE`, so the skipped note says "more than <N> hours later" correctly on every server.
+- Every other field used is in the existing runs list: `scheduledFor`, `startedAt`, `trigger`, `status`, `attempts`, `errorClass`, `dashboardVersion`, `value`, `conditionMet`, `stateBefore`, `stateAfter`, `suppressed`, `items`, and `deliveries` (`channel`, `target`, `event`, `status`, `attempts`, `errorClass`, `sentAt`). The panel also reads the job view and `GET /webhooks` (for destination names).
 
 ## Capabilities
 
@@ -23,6 +26,7 @@ The API already serves the runs of each alert and report (`GET /alerts/{id}/runs
 ### Modified Capabilities
 
 - `alert-components`: added "RunRow, RunTag and RunGroup".
+- `jobs-api`: added "A delivery says what the receiver answered" and "The report view names the misfire grace". Both extend existing requirements without restating them.
 
 ## Archive order
 
@@ -33,20 +37,21 @@ Nothing is modified, so there is no ordering constraint. The panel sits on the M
 - `packages/design-system`: `RunRow`, `RunTag`, `RunGroup` and `RunHistoryPanel`, with stories (light and dark) and tests.
 - `packages/frontend`: `screens/Alerts.tsx` (the menu item, the panel), `api.ts` (the run types, read only), `job-texts.ts` (the run words, `RUNS_KEPT`).
 - `docs/ui.md`, `CHANGELOG.md`.
-- No backend change.
+- `packages/backend`:
+  - `jobs/deliver.ts` stores the receiver's status;
+  - a new migration adds `deliveries.http_status`, with its upgrade fixture and test;
+  - `api/jobs.ts` and `api/reports.ts` return the two fields;
+  - `api/openapi.ts` and `docs/api.md` document them.
 
 ## Open questions
 
-These are design inputs the runs list does not give us. We ask before any API change.
+Owner decisions of 27 Nov: the delivery's HTTP status and the misfire grace are added as read-only API fields (above). The skip reason and the fold count stay out of the runs list: a skip is always `missed`, and the design shows no count. What remains is for the designer.
 
-1. **Webhook failure text (owner/designer).** Her example "the server answered 502" needs the HTTP status. A delivery has only `errorClass` (for example `5xx`). We show the words `channelStatus` already uses ("Failed after 3 tries: the receiver had an error"). Should the API add the status code to a delivery?
-2. **"More than 6 hours later" (owner).** The 6 hours is `JOBS_MISFIRE_GRACE` (default 360 minutes, configurable), and no view returns it. We use the fixed text, which is wrong on a server with another setting. Expose the value, or reword the note so it has no number (designer)?
-3. **Skip reason and fold count (owner).** `jobs-api` says these "wait with run history". The store holds them in the run's outcome, but the runs list does not return them. We need neither: a skip is always `missed`, and the design does not show a count. Do we leave the API as it is?
-4. **Reminder interval (designer/owner).** "Reminder sent: triggered for over an hour" uses the alert's current `renotifyMinutes`. The run does not record the value at the time, so an interval changed later gives the new value. Is that acceptable?
-5. **"Preview this email" (designer).** The preview reads today's data, not the data of that past run, and past emails are not stored. Should the button open today's preview, as specified here, or be dropped from past runs?
-6. **Value line for other cases (designer).** She gave words only for `>` and the trigger/still/back cases. We use "under" for `<` and `≤`, the sign for `=` and `≠`, and the value alone for an ordinary check that stays OK. Confirm or give words.
-7. **Report summary (designer).** She gave only "failed today at 07:00". For ok, partial, skipped and not-yet-run reports we reuse the Last sent cell words of the Reports page. Confirm.
-8. **Unstated texts (designer).** We had to choose words for these:
+1. **Reminder interval (designer).** "Reminder sent: triggered for over an hour" uses the alert's current `renotifyMinutes`. The run does not record the value at the time, so an interval changed later gives the new value. Is that acceptable?
+2. **"Preview this email" (designer).** The preview reads today's data, not the data of that past run, and past emails are not stored. Should the button open today's preview, as specified here, or be dropped from past runs?
+3. **Value line for other cases (designer).** She gave words only for `>` and the trigger/still/back cases. We use "under" for `<` and `≤`, the sign for `=` and `≠`, and the value alone for an ordinary check that stays OK. Confirm or give words.
+4. **Report summary (designer).** She gave only "failed today at 07:00". For ok, partial, skipped and not-yet-run reports we reuse the Last sent cell words of the Reports page. Confirm.
+5. **Unstated texts (designer).** We had to choose words for these:
    - a delivery still pending: "Sending to …";
    - a deleted webhook destination: "a deleted webhook";
    - quiet runs that stay triggered outside quiet time: "still triggered, nothing sent";
