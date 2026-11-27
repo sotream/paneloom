@@ -14,7 +14,7 @@ Spec first. The code follows in one pull request, one commit per task, with no A
 - [x] 2.6 Top bar and narrow menu: the label "Monitoring" (the `countLabel` name becomes "Monitoring, <n> need attention"); `#/alerts` unchanged
 - [x] 2.7 Settings: no change (open question 1). Check that `#/settings/*` renders as before
 - [x] 2.8 Update the existing frontend and design-system tests that look up the visible titles or "Alerts" as the item name; `docs/ui.md` (page layout); `CHANGELOG.md`
-- [ ] 2.9 `pnpm check`, then the tester browser suites with `A11Y_BROWSER` (they skip silently without it); look for orphaned `cli.js serve` processes after the run
+- [x] 2.9 `pnpm check`, then the tester browser suites with `A11Y_BROWSER` (they skip silently without it); look for orphaned `cli.js serve` processes after the run
 
 ## 3. Tests (tester agent, from the specs only)
 
