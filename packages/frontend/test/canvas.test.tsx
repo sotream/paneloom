@@ -8,6 +8,8 @@ import { D, fakeApi, never } from "./helpers.js";
 import { answerAll, ok, renderCanvas, RUN, STAGES, viewport } from "./canvas-helpers.js";
 
 const section = (name: string) => screen.getByRole("region", { name });
+/** In the table view the header toggle, named "Show as chart", is the one way back: the note under the table has no button. */
+const chartAction = (s: HTMLElement) => within(s).getByRole("button", { name: "Show as chart" });
 const run = (id: string) => `/api/v1/dashboards/d1/widgets/${id}/run`;
 const realMedia = window.matchMedia;
 beforeEach(() => viewport(1280));
@@ -352,11 +354,13 @@ describe("components", () => {
     expect(anchors[0]).toBe("start");
     expect(anchors[anchors.length - 1]).toBe("end");
     const toggle = within(s).getByRole("button", { name: "Show as table" });
-    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(toggle.hasAttribute("aria-pressed")).toBe(false);
     // the header buttons: the one that changes the view in place first, then (after a divider) Show query and Edit
     expect(within(s).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent).slice(0, 2)).toEqual(["Show as table", "Show query for Leads per month"]);
     await user.click(toggle);
-    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    // the button shows the action, so it now says "Show as chart"; it is never pressed
+    expect(toggle.getAttribute("aria-label")).toBe("Show as chart");
+    expect(toggle.hasAttribute("aria-pressed")).toBe(false);
     const table = within(s).getByRole("table");
     expect(within(table).getAllByRole("row")).toHaveLength(7);
     expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Month", "Lead count"]);
@@ -366,12 +370,15 @@ describe("components", () => {
     expect(table.closest(".chart-table > .data-table.data-table--all")).not.toBeNull();
     expect(table.querySelector("td.pl-td--number")).not.toBeNull();
     expect(within(s).getByText("All 6 rows")).toBeTruthy();
-    await user.click(within(s).getByRole("button", { name: "Show as chart" }));
-    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    // the header toggle is the only way back: the note under the table has no button
+    expect(within(s).getAllByRole("button", { name: "Show as chart" })).toHaveLength(1);
+    expect(s.querySelector(".pl-note button")).toBeNull();
+    await user.click(chartAction(s));
+    expect(toggle.getAttribute("aria-label")).toBe("Show as table");
     expect(within(s).getByRole("group", { name: "Leads per month: 6 points" })).toBeTruthy();
     await user.click(toggle);
     await user.click(toggle);
-    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(toggle.getAttribute("aria-label")).toBe("Show as table");
   });
 
   it("the table view of a line chart does not grow the card: it is bounded by the same wrappers and rules as a bar chart's", async () => {
@@ -412,14 +419,15 @@ describe("components", () => {
       return withWidgets(widgets);
     };
 
-    it("rows, largest first, no note, an unpressed table toggle", async () => {
+    it("rows, largest first, no note, a table toggle that shows the action", async () => {
       const api = fakeApi();
       answerAll(api);
       renderCanvas(api);
       const s = section("Leads by stage");
       const items = await within(s).findAllByRole("listitem");
       expect(items.map((i) => i.getAttribute("aria-label"))).toEqual(["lost, 20", "won, 15", "qualified, 10", "new, 5"]);
-      expect(within(s).getByRole("button", { name: "Show as table" }).getAttribute("aria-pressed")).toBe("false");
+      expect(within(s).getByRole("button", { name: "Show as table" }).hasAttribute("aria-pressed")).toBe(false);
+      expect(within(s).getByRole("button", { name: "Show as table" }).querySelector("svg")!.getAttribute("data-chart")).toBe("bar");
       expect(within(s).queryByText(/categories/)).toBeNull();
     });
 
@@ -439,12 +447,12 @@ describe("components", () => {
       expect(within(s).queryByText(/Top 7 of 16/)).toBeNull();
       expect(within(s).queryAllByRole("listitem")).toHaveLength(0);
       expect(within(s).getAllByRole("row")).toHaveLength(17); // the header and 16 rows
-      await user.click(within(s).getByRole("button", { name: "Show as chart" }));
+      await user.click(chartAction(s));
       expect(within(s).getByText("Top 7 of 16 categories; the rest summed as Other")).toBeTruthy();
       expect(within(s).getAllByRole("listitem")).toHaveLength(8);
     });
 
-    it("the header button and Show all share one state, with aria-pressed", async () => {
+    it("the header button and Show all share one state; the button names the action", async () => {
       const api = fakeApi();
       answerAll(api);
       api.on("POST", run("leads-by-stage"), { body: manyStages(16) });
@@ -453,15 +461,15 @@ describe("components", () => {
       await within(s).findByText("Top 7 of 16 categories; the rest summed as Other");
       const toggle = within(s).getByRole("button", { name: "Show as table" });
       await user.click(toggle);
-      expect(toggle.getAttribute("aria-pressed")).toBe("true");
+      expect(toggle.getAttribute("aria-label")).toBe("Show as chart");
       expect(within(s).getByText("All 16 rows")).toBeTruthy();
-      await user.click(within(s).getByRole("button", { name: "Show as chart" }));
-      expect(toggle.getAttribute("aria-pressed")).toBe("false");
+      await user.click(chartAction(s));
+      expect(toggle.getAttribute("aria-label")).toBe("Show as table");
       await user.click(within(s).getByRole("button", { name: "Show all" }));
-      expect(toggle.getAttribute("aria-pressed")).toBe("true");
+      expect(toggle.getAttribute("aria-label")).toBe("Show as chart");
       await user.click(toggle);
       expect(within(s).getAllByRole("listitem")).toHaveLength(8);
-      expect(toggle.getAttribute("aria-pressed")).toBe("false");
+      expect(toggle.getAttribute("aria-label")).toBe("Show as table");
     });
 
     it("a short bar chart has the button too and it lists the same rows", async () => {

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { BarChart, BellIcon, BellRingIcon, Button, ChatPanel, ChevronDownIcon, CopyButton, IconButton, PinIcon, PlusIcon, SendIcon, ShowQuery, RotateCcwIcon, UndoIcon, KpiCard, LineChart, Menu, MenuDivider, MenuItem, MoonIcon, PencilIcon, SparklesIcon, SunIcon, TrashIcon, WidgetShell, barRatios } from "@paneloom/design-system";
+import { ArrowUpIcon, BarChart, BellIcon, BellRingIcon, Button, ChatPanel, ChevronDownIcon, CopyButton, IconButton, PinIcon, PlusIcon, SendIcon, ShowQuery, RotateCcwIcon, UndoIcon, KpiCard, LineChart, Menu, MenuDivider, MenuItem, MoonIcon, PencilIcon, SparklesIcon, SunIcon, TrashIcon, WidgetShell, barRatios, ChartColumnIcon, ChartLineIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, DatabaseIcon, FileTextIcon, LayoutGridIcon, LinkIcon, MailIcon, PasswordField, PauseIcon, PinFilledIcon, PlayIcon, PlugZapIcon, SortAscIcon, SortDescIcon, Table2Icon, UploadIcon, WebhookIcon } from "@paneloom/design-system";
 import { Frame, Row, Sized, Stack } from "./frame.js";
 
 const meta = { title: "Motion", parameters: { design: { figma: "WidgetShell" } } } satisfies Meta;
@@ -188,6 +188,7 @@ function ThemeToggleDemo() {
     <IconButton
       icon={dark ? <SunIcon turn={turn} /> : <MoonIcon turn={turn} />}
       aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
+      quietAfterPress
       onClick={() => { setTurn(true); setDark(!dark); }}
     />
   );
@@ -204,8 +205,10 @@ function Labelled({ label, children }: { label: string; children: ReactNode }) {
 
 /**
  * One gesture per icon, played once when the control is hovered or takes keyboard focus (Tab), never on load and never in a loop: the lid of the bin lifts, the pencil
- * writes, the small stars of Sparkles twinkle. The theme toggle has no hover gesture: click it and the incoming icon turns in. No gesture on a device without hover;
- * none under reduced motion (the theme icon only fades).
+ * writes, the small stars of Sparkles twinkle. Third set (issue 543): every icon inside a control reacts. A toggle has a hover gesture for the icon it shows now and the change
+ * animation on press; the hover never previews the press, and the icon a press has just brought in stays quiet until the pointer leaves and returns (or focus comes back):
+ * the theme toggle (sun: the rays turn slightly; moon: it rocks; the press keeps its turn) and the password eye (it blinks; the press draws and erases the slash).
+ * No gesture on a device without hover; none under reduced motion (the theme icon only fades, the slash changes at once).
  */
 export const IconGestures: Story = {
   render: () => (
@@ -241,6 +244,39 @@ export const IconGestures: Story = {
         <Labelled label="Copy"><CopyButton label="Copy SQL" getText={() => "select 1"} /></Labelled>
         <Labelled label="Show query (code)"><ShowQuery onClick={() => {}} /></Labelled>
         <Labelled label="Ask AI: collapse and open"><ChatToggleDemo /></Labelled>
+      </Row>
+      <Row>
+        <Labelled label="Test connection (plug-zap)"><Button variant="ghost" icon={<PlugZapIcon />}>Test connection</Button></Labelled>
+        <Labelled label="Run now (play)"><Button variant="ghost" icon={<PlayIcon />}>Run now</Button></Labelled>
+        <Labelled label="Pause"><IconButton icon={<PauseIcon />} aria-label="Pause" /></Labelled>
+        <Labelled label="Upload"><Button variant="secondary" icon={<UploadIcon />}>Upload CSV</Button></Labelled>
+        <Labelled label="Copy link (link)"><IconButton icon={<LinkIcon />} aria-label="Copy link" /></Labelled>
+        <Labelled label="Close (x)"><IconButton icon={<CloseIcon />} aria-label="Close" /></Labelled>
+        <Labelled label="Calendar: previous"><IconButton icon={<ChevronLeftIcon />} aria-label="Previous month" /></Labelled>
+        <Labelled label="Calendar: next"><IconButton icon={<ChevronRightIcon />} aria-label="Next month" /></Labelled>
+        <Labelled label="Send (arrow-up)"><IconButton icon={<ArrowUpIcon />} aria-label="Send message" /></Labelled>
+        <Labelled label="Sort ascending"><IconButton icon={<SortAscIcon />} aria-label="Sort ascending" /></Labelled>
+        <Labelled label="Sort descending"><IconButton icon={<SortDescIcon />} aria-label="Sort descending" /></Labelled>
+      </Row>
+      <Row>
+        <Labelled label="Show as table (table-2): the grid redraws"><IconButton icon={<Table2Icon />} aria-label="Show as table" /></Labelled>
+        <Labelled label="Chart icon (chart-column): bars grow"><IconButton icon={<ChartColumnIcon />} aria-label="Show as chart" /></Labelled>
+        <Labelled label="Chart icon (chart-line): the line draws"><IconButton icon={<ChartLineIcon />} aria-label="Show as chart" /></Labelled>
+        <Labelled label="Menu items: database, file-text, mail, webhook">
+          <Menu label="Add source">
+            <MenuItem leadingIcon={<FileTextIcon />} onSelect={() => {}}>CSV file</MenuItem>
+            <MenuItem leadingIcon={<DatabaseIcon />} onSelect={() => {}}>PostgreSQL</MenuItem>
+            <MenuItem icon={<MailIcon />} onSelect={() => {}}>Email report…</MenuItem>
+            <MenuItem icon={<WebhookIcon />} onSelect={() => {}}>Webhook</MenuItem>
+          </Menu>
+        </Labelled>
+        <Labelled label="Layout grid (cells pulse)"><Button variant="secondary" icon={<LayoutGridIcon />}>Dashboards</Button></Labelled>
+        <Labelled label="Unpin (pin-filled): pulls up"><IconButton icon={<PinFilledIcon />} aria-label="Unpin" /></Labelled>
+        <Labelled label="Copied (check): the tick redraws"><IconButton icon={<CheckIcon gesture />} aria-label="Copied" /></Labelled>
+      </Row>
+      <Row>
+        <Labelled label="Password eye: hover blinks, click draws the slash"><div style={{ width: 240 }}><PasswordField aria-label="Token" autoComplete="off" defaultValue="secret" /></div></Labelled>
+        <Labelled label="Theme: hover, then click, then leave and hover again"><ThemeToggleDemo /></Labelled>
       </Row>
     </Stack>
   ),

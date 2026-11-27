@@ -39,7 +39,7 @@ describe("the inspector panel", () => {
     const selected = (name: string) => screen.getByRole("region", { name }).querySelector("[data-selected]")?.getAttribute("data-selected");
     expect(selected("Leads")).toBe("true");
     expect(selected("Leads per month")).toBe("false");
-    expect(screen.getByRole("button", { name: "Edit Leads" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("button", { name: "Edit Leads" }).getAttribute("aria-expanded")).toBe("false");
   });
 
   it("Edit opens the Edit tab: Settings and History, and no field to describe a change in words (the Ask AI panel does that)", async () => {
@@ -49,7 +49,8 @@ describe("the inspector panel", () => {
     expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Settings", "History"]);
     expect(screen.queryByLabelText("What should change?")).toBeNull();
     expect(screen.queryByRole("button", { name: "Refine" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Edit Leads" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Edit Leads" }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("button", { name: "Edit Leads" }).hasAttribute("aria-pressed")).toBe(false);
   });
 
   it("clicking another widget, or its button, switches the panel and keeps the tab", async () => {
@@ -75,10 +76,10 @@ describe("the inspector panel", () => {
     expect(expanded("Leads per month")).toBe("false");
   });
 
-  it("the text Show query button looks pressed while open, like the icon button: the rule is on aria-expanded", () => {
+  it("the text Show query button and the icon buttons (Show query, Edit, the bell) look the same while open: the rule is on aria-expanded", () => {
     const css = readFileSync(resolve(__dirname, "../../design-system/src/styles/controls.css"), "utf8");
     expect(css).toMatch(/\.pl-button--ghost\[aria-expanded="true"\]\s*\{[^}]*background: var\(--color-accent-wash\)/);
-    expect(css).toMatch(/\.pl-icon-button\[aria-pressed="true"\]\s*\{[^}]*background: var\(--color-accent-wash\)/);
+    expect(css).toMatch(/\.pl-icon-button:is\(\[aria-pressed="true"\], \[aria-expanded="true"\]\)\s*\{[^}]*background: var\(--color-accent-wash\)/);
   });
 
   it("the same button again closes it", async () => {
@@ -180,5 +181,42 @@ describe("the inspector panel", () => {
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(showQuery("Leads"));
+  });
+});
+
+describe("the header buttons that open the inspector are disclosures (#543)", () => {
+  const state = (name: string) => {
+    const b = screen.getByRole("button", { name });
+    return [b.getAttribute("aria-expanded"), b.hasAttribute("aria-pressed"), b.getAttribute("aria-controls")];
+  };
+
+  it("Show query and Edit name the panel with aria-controls, never have aria-pressed, and only the open tab's button is expanded", async () => {
+    const { user } = await ready();
+    expect(state("Show query for Leads")).toEqual(["false", false, "pl-inspector"]);
+    expect(state("Edit Leads")).toEqual(["false", false, "pl-inspector"]);
+    await user.click(showQuery("Leads"));
+    const panel = screen.getByRole("complementary", { name: "Leads" });
+    expect(panel.id).toBe("pl-inspector");
+    expect(state("Show query for Leads")).toEqual(["true", false, panel.id]);
+    expect(state("Edit Leads")).toEqual(["false", false, panel.id]);
+    await user.click(screen.getByRole("button", { name: "Edit Leads" }));
+    expect(state("Show query for Leads")).toEqual(["false", false, panel.id]);
+    expect(state("Edit Leads")).toEqual(["true", false, panel.id]);
+  });
+
+  it("the table toggle of a chart is a plain button that shows the icon of its chart: no aria-pressed, no aria-expanded", async () => {
+    const api = fakeApi();
+    answerAll(api);
+    const { user } = renderCanvas(api);
+    const s = screen.getByRole("region", { name: "Leads per month" });
+    const toggle = await within(s).findByRole("button", { name: "Show as table" });
+    expect([toggle.hasAttribute("aria-pressed"), toggle.hasAttribute("aria-expanded")]).toEqual([false, false]);
+    expect(toggle.querySelector("svg")!.getAttribute("data-glyph")).toBe("table");
+    await user.click(toggle);
+    const after = within(s).getByRole("button", { name: "Show as chart" });
+    expect(after).toBe(toggle);
+    expect(toggle.querySelector("svg")!.getAttribute("data-glyph")).toBe("chart");
+    expect(toggle.querySelector("svg")!.getAttribute("data-chart")).toBe("line");
+    expect(toggle.querySelector(".pl-morph__line")).not.toBeNull();
   });
 });

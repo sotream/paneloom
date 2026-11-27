@@ -42,10 +42,10 @@ describe("icon gestures, second set", () => {
     expect(svg!.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("PlugZapIcon has no gesture class", () => {
+  it("PlugZapIcon has its gesture class since the third set", () => {
     const { container } = render(<PlugZapIcon />);
-    expect(container.querySelector("svg")!.getAttribute("class")).not.toContain("pl-gesture--");
-    expect(hover).not.toMatch(/\.pl-gesture--plug-zap/);
+    expect(container.querySelector("svg")!.getAttribute("class")).toContain("pl-gesture--plug-zap");
+    expect(hover).toMatch(/\.pl-gesture--plug-zap /);
   });
 
   it("a button that opens a menu has one gesture: the chevron dips, the plus stays still", () => {

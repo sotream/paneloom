@@ -13,9 +13,9 @@ const DEFAULT_SIZE = { width: 568, height: 252 };
 
 /**
  * The design-system line chart. The body is measured (the chart draws at explicit pixels); the legend, the end labels or neither, and
- * how many series are drawn, follow from the size and the number of series. `table` is the view state of the header's "Show as table" button (the frame owns it); `onTable` sets it ("Show as chart").
+ * how many series are drawn, follow from the size and the number of series. `table` is the view state of the header's toggle (the frame owns it, and the toggle is the way back).
  */
-export function LineChart({ widget, result, table = false, onTable = () => undefined, drawn, threshold }: { widget: Line; result: RunResult; table?: boolean; onTable?: (table: boolean) => void; /** The frame's flag that the first draw has played. */ drawn?: MutableRefObject<boolean>; /** The threshold of the alert form that is open ("Alert: above 24"). */ threshold?: { value: number; label: string; bad: "above" | "below" } | undefined }) {
+export function LineChart({ widget, result, table = false, drawn, threshold }: { widget: Line; result: RunResult; table?: boolean; /** The frame's flag that the first draw has played. */ drawn?: MutableRefObject<boolean>; /** The threshold of the alert form that is open ("Alert: above 24"). */ threshold?: { value: number; label: string; bad: "above" | "below" } | undefined }) {
   const own = useRef(false);
   const draw = useDrawOnce(drawn ?? own, !table);
   const [size, setSize] = useState<{ width: number; height: number } | null>(typeof ResizeObserver === "undefined" ? DEFAULT_SIZE : null);
@@ -36,7 +36,7 @@ export function LineChart({ widget, result, table = false, onTable = () => undef
   return (
     <div className="line-chart">
       {table ? (
-        <ChartTableView widget={widget} result={result} onTable={onTable} />
+        <ChartTableView widget={widget} result={result} />
       ) : (
         <div className="line-chart__box" ref={ref}>
           <div className="line-chart__fill">

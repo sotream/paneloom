@@ -11,7 +11,7 @@ import { isAlertable, type ThresholdPreview } from "./alerts-tab.js";
 import { useMedia, useTopbarHeight, useWidth } from "../hooks.js";
 import { pushFrom } from "../chat/model.js";
 import type { DashboardRecord, RequestFilter, RunResult } from "../types.js";
-import { DataNote, WidgetShell, usePresence, type PanelMode, type ShellState } from "@paneloom/design-system";
+import { DataNote, INSPECTOR_PANEL_ID, WidgetShell, usePresence, type PanelMode, type ShellState } from "@paneloom/design-system";
 import { widgetErrorCode } from "./error-codes.js";
 import { BarChart, DataTable, KpiCard } from "./widgets.js";
 import { CanvasFilters } from "./filter-bar.js";
@@ -304,7 +304,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
                   case "LineChart":
                     return (
                       <ViewSwap table={table}>
-                        {(t) => noted(<LineChart widget={w} result={result} table={t} onTable={setTable} drawn={drawn} {...(preview?.widgetId === w.id && selection?.widgetId === w.id && selection.tab === "alerts" && { threshold: preview })} />, true)}
+                        {(t) => noted(<LineChart widget={w} result={result} table={t} drawn={drawn} {...(preview?.widgetId === w.id && selection?.widgetId === w.id && selection.tab === "alerts" && { threshold: preview })} />, true)}
                       </ViewSwap>
                     );
                   case "BarChart":
@@ -442,18 +442,19 @@ function WidgetFrame({
       <WidgetShell
         state={shell}
         title={title}
-        {...((widget.component === "LineChart" || widget.component === "BarChart") && result && !empty && !cancelled && { tableToggle: { pressed: table, onClick: () => setTable(!table), label: "Show as table" } })}
+        {...((widget.component === "LineChart" || widget.component === "BarChart") && result && !empty && !cancelled && { tableToggle: { table, chart: widget.component, onClick: () => setTable(!table) } })}
         {...(note && { filterNote: note })}
         columns={widget.layout.w}
         hasQuery
         queryOpen={selected && tab === "query"}
+        inspectorId={INSPECTOR_PANEL_ID}
         showQueryLabel={`Show query for ${title}`}
         canEdit={editor}
         editLabel={`Edit ${title}`}
         selected={marked}
         peek={peek}
-        editPressed={selected && tab === "edit"}
-        {...(bell && { showAlert: true, alertBell: { ...bell, pressed: selected && tab === "alerts", onClick: () => onOpen("alerts") } })}
+        editExpanded={selected && tab === "edit"}
+        {...(bell && { showAlert: true, alertBell: { ...bell, expanded: selected && tab === "alerts", onClick: () => onOpen("alerts") } })}
         onShowQuery={() => onOpen("query")}
         onEdit={() => onOpen("edit")}
         onRetry={onRetry}

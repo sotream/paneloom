@@ -54,14 +54,16 @@ describe("JobState", () => {
 });
 
 describe("AlertBell", () => {
-  it("is named by its label, says it in the tooltip on focus, and is pressed only when told", async () => {
+  it("is named by its label, says it in the tooltip on focus, and is expanded only when told, never pressed", async () => {
     const { rerender } = render(<AlertBell state="triggered" label="Alerts: 1 triggered" />);
     const b = screen.getByRole("button", { name: "Alerts: 1 triggered" });
-    expect(b.getAttribute("aria-pressed")).toBe("false");
+    expect(b.getAttribute("aria-expanded")).toBe("false");
     b.focus();
     expect((await screen.findByRole("tooltip")).textContent).toBe("Alerts: 1 triggered");
-    rerender(<AlertBell state="triggered" label="Alerts: 1 triggered" pressed />);
-    expect(b.getAttribute("aria-pressed")).toBe("true");
+    rerender(<AlertBell state="triggered" label="Alerts: 1 triggered" expanded controls="pl-inspector" />);
+    expect(b.getAttribute("aria-expanded")).toBe("true");
+    expect(b.getAttribute("aria-controls")).toBe("pl-inspector");
+    expect(b.hasAttribute("aria-pressed")).toBe(false);
     expect(b.className).toContain("pl-alert-bell--triggered");
   });
 

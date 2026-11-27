@@ -1,4 +1,4 @@
-import { ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, Database, Eye, EyeOff, FileText, KeyRound, LayoutGrid, Link, LoaderCircle, Lock, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Search, Send, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, User, Users, Webhook, X } from "lucide-react";
+import { ArrowDownWideNarrow, ChartColumn, ChartLine, Table2, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, Database, Eye, EyeOff, FileText, KeyRound, LayoutGrid, Link, LoaderCircle, Lock, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Search, Send, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, User, Users, Webhook, X } from "lucide-react";
 
 export type IconProps = { size?: number; className?: string };
 
@@ -10,26 +10,28 @@ export const PinIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Pin
 
 /** A filled pin: a field the AI will not change. Differs from `PinIcon` in shape, not only in colour. */
 export const PinFilledIcon = ({ size = 16, className = "pl-icon" }: IconProps) => (
-  <Pin size={size} className={className} fill="currentColor" aria-hidden="true" />
+  <Pin size={size} className={withGesture(className, "pin-up")} fill="currentColor" aria-hidden="true" />
 );
 
 /** The undo arrow (Lucide `undo-2`). */
 export const UndoIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Undo2 size={size} className={withGesture(className, "undo")} aria-hidden="true" />;
 
-/** Lucide `plug-zap`: Test connection. No gesture: the designer named none for it. */
-export const PlugZapIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <PlugZap size={size} className={className} aria-hidden="true" />;
+/** Lucide `plug-zap`: Test connection. The plug pushes in and the bolt flashes once. */
+export const PlugZapIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <PlugZap size={size} className={withGesture(className, "plug-zap")} aria-hidden="true" />;
 
 /** Lucide `rotate-ccw`: Reset. One turn counter-clockwise, the reverse of the Retry spin (`pl-gesture-spin-back`). */
 export const RotateCcwIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <RotateCcw size={size} className={withGesture(className, "rotate-ccw")} aria-hidden="true" />;
 
 /** Sorted downwards (Lucide `arrow-down-wide-narrow`): highest first, or descending. */
-export const SortDescIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ArrowDownWideNarrow size={size} className={className} aria-hidden="true" />;
+export const SortDescIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ArrowDownWideNarrow size={size} className={withGesture(className, "sort-desc")} aria-hidden="true" />;
 
 /** Sorted upwards (Lucide `arrow-up-narrow-wide`): lowest first, or ascending. */
-export const SortAscIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ArrowUpNarrowWide size={size} className={className} aria-hidden="true" />;
+export const SortAscIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ArrowUpNarrowWide size={size} className={withGesture(className, "sort-asc")} aria-hidden="true" />;
 
 /** A check mark (Lucide `check`): the current item of a menu, a checked box. */
-export const CheckIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Check size={size} className={className} aria-hidden="true" />;
+export type CheckIconProps = IconProps & { gesture?: boolean };
+/** `gesture`: the tick redraws when the button around it is hovered. Only for a check inside a button (the Copied state); a check that marks a state stays still. */
+export const CheckIcon = ({ size = 16, className = "pl-icon", gesture = false }: CheckIconProps) => <Check size={size} className={gesture ? withGesture(className, "check") : className} aria-hidden="true" />;
 
 /** The chevron of a field or a button that opens a list (Lucide `chevron-down`). In a button it dips on hover, the way the menu opens (`chevron` gesture). */
 export const ChevronDownIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChevronDown size={size} className={withGesture(className, "chevron")} aria-hidden="true" />;
@@ -41,27 +43,27 @@ export const MixedIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <M
 export const PencilIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Pencil size={size} className={withGesture(className, "pencil")} aria-hidden="true" />;
 
 /** Lucide `chevron-left` and `chevron-right`: the month navigation of the calendar. */
-export const ChevronLeftIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChevronLeft size={size} className={className} aria-hidden="true" />;
-export const ChevronRightIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChevronRight size={size} className={className} aria-hidden="true" />;
+export const ChevronLeftIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChevronLeft size={size} className={withGesture(className, "chevron-left")} aria-hidden="true" />;
+export const ChevronRightIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChevronRight size={size} className={withGesture(className, "chevron-right")} aria-hidden="true" />;
 
 /** Lucide `trash-2`: delete. Used in the danger tone of a `MenuItem`. */
 export const TrashIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Trash2 size={size} className={withGesture(className, "trash")} aria-hidden="true" />;
 
 /**
- * Lucide `moon` and `sun`: the theme toggle shows the moon in the light theme and the sun in the dark one.
+ * Lucide `moon` and `sun`: the theme toggle shows the moon in the light theme and the sun in the dark one. Hover: the moon rocks, the rays of the sun turn slightly.
  * `turn`: the icon turns in when it mounts (a quarter turn and a fade over the base duration; a fade only under reduced motion). The toggle sets it only after the first
  * switch, so the icon of a page load is at rest.
  */
 export type ThemeIconProps = IconProps & { turn?: boolean };
 const turnIn = (className: string, turn: boolean) => (turn ? `${className} pl-icon--turn-in` : className);
-export const MoonIcon = ({ size = 16, className = "pl-icon", turn = false }: ThemeIconProps) => <Moon size={size} className={turnIn(className, turn)} aria-hidden="true" />;
-export const SunIcon = ({ size = 16, className = "pl-icon", turn = false }: ThemeIconProps) => <Sun size={size} className={turnIn(className, turn)} aria-hidden="true" />;
+export const MoonIcon = ({ size = 16, className = "pl-icon", turn = false }: ThemeIconProps) => <Moon size={size} className={turnIn(withGesture(className, "moon"), turn)} aria-hidden="true" />;
+export const SunIcon = ({ size = 16, className = "pl-icon", turn = false }: ThemeIconProps) => <Sun size={size} className={turnIn(withGesture(className, "sun"), turn)} aria-hidden="true" />;
 
 /** Lucide `link`: copy a link. */
-export const LinkIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Link size={size} className={className} aria-hidden="true" />;
+export const LinkIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Link size={size} className={withGesture(className, "link")} aria-hidden="true" />;
 
 /** Lucide `arrow-up`: the send button of the message box. */
-export const ArrowUpIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ArrowUp size={size} className={className} aria-hidden="true" />;
+export const ArrowUpIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ArrowUp size={size} className={withGesture(className, "arrow-up")} aria-hidden="true" />;
 
 /** Lucide `sparkles`: the Ask AI panel. `panel-left-close`: collapse it to the strip. */
 /**
@@ -74,13 +76,13 @@ export const SparklesIcon = ({ size = 16, className = "pl-icon", morph = false }
 export const PanelCloseIcon = ({ size = 16, className = "pl-icon", morph = false }: MorphIconProps) => <PanelLeftClose size={size} className={morphIn(withGesture(className, "panel-close"), morph)} aria-hidden="true" />;
 
 /** Lucide `x`: clear (the scope chip). */
-export const CloseIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <X size={size} className={className} aria-hidden="true" />;
+export const CloseIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <X size={size} className={withGesture(className, "x")} aria-hidden="true" />;
 
 /** Lucide `eye` and `eye-off`: show and hide a secret value (PasswordField). `upload` and `file-text`: the drop zone. `circle-alert`: the error line of a field. */
-export const EyeIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Eye size={size} className={className} aria-hidden="true" />;
+export const EyeIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Eye size={size} className={withGesture(className, "eye")} aria-hidden="true" />;
 export const EyeOffIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <EyeOff size={size} className={className} aria-hidden="true" />;
-export const UploadIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Upload size={size} className={className} aria-hidden="true" />;
-export const FileTextIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <FileText size={size} className={className} aria-hidden="true" />;
+export const UploadIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Upload size={size} className={withGesture(className, "upload")} aria-hidden="true" />;
+export const FileTextIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <FileText size={size} className={withGesture(className, "file-text")} aria-hidden="true" />;
 export const CircleAlertIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <CircleAlert size={size} className={className} aria-hidden="true" />;
 
 /** Lucide `triangle-alert`: the warning tone of a `Notice`. */
@@ -88,18 +90,18 @@ export const TriangleAlertIcon = ({ size = 16, className = "pl-icon" }: IconProp
 
 /** Lucide `plus` (add, create), `database` (a database source, the Sources empty tile) and `layout-grid` (the Dashboards empty tile, the empty thumbnail's label). */
 export const PlusIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Plus size={size} className={withGesture(className, "plus")} aria-hidden="true" />;
-export const DatabaseIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Database size={size} className={className} aria-hidden="true" />;
-export const LayoutGridIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <LayoutGrid size={size} className={className} aria-hidden="true" />;
+export const DatabaseIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Database size={size} className={withGesture(className, "database")} aria-hidden="true" />;
+export const LayoutGridIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <LayoutGrid size={size} className={withGesture(className, "layout-grid")} aria-hidden="true" />;
 
 /** The jobs (alerts, reports, webhooks): Lucide `bell` (AlertBell, the Alerts empty state at 24 px), `mail` and `webhook` (Sends to), `play` (Run now, Preview email), `send` (Send test), `pause`. */
 export const BellIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Bell size={size} className={withGesture(className, "bell")} aria-hidden="true" />;
 /** Lucide `bell-ring`: AlertBell when an alert has fired. Its gesture rings: the bell and the clapper swing, the waves stay. */
 export const BellRingIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <BellRing size={size} className={withGesture(className, "bell-ring")} aria-hidden="true" />;
-export const MailIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Mail size={size} className={className} aria-hidden="true" />;
-export const WebhookIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Webhook size={size} className={className} aria-hidden="true" />;
-export const PlayIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Play size={size} className={className} aria-hidden="true" />;
+export const MailIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Mail size={size} className={withGesture(className, "mail")} aria-hidden="true" />;
+export const WebhookIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Webhook size={size} className={withGesture(className, "webhook")} aria-hidden="true" />;
+export const PlayIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Play size={size} className={withGesture(className, "play")} aria-hidden="true" />;
 export const SendIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Send size={size} className={withGesture(className, "send")} aria-hidden="true" />;
-export const PauseIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Pause size={size} className={className} aria-hidden="true" />;
+export const PauseIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Pause size={size} className={withGesture(className, "pause")} aria-hidden="true" />;
 
 /** Lucide `loader-circle`: the busy spinner of the sign-in button (one turn per second). */
 export const LoaderCircleIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <LoaderCircle size={size} className={`${className} pl-spinner`} aria-hidden="true" />;
@@ -111,3 +113,8 @@ export const UsersIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <U
 export const KeyRoundIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <KeyRound size={size} className={className} aria-hidden="true" />;
 export const LockIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Lock size={size} className={className} aria-hidden="true" />;
 export const CopyIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Copy size={size} className={className} aria-hidden="true" />;
+
+/** Lucide `table-2`, `chart-column` and `chart-line` as plain icons (the header's table toggle draws them with `TableChartIcon`). Hover: the grid redraws, the bars grow, the line draws. */
+export const Table2Icon = ({ size = 16, className = "pl-icon" }: IconProps) => <Table2 size={size} className={withGesture(className, "table-2")} aria-hidden="true" />;
+export const ChartColumnIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChartColumn size={size} className={withGesture(className, "chart-column")} aria-hidden="true" />;
+export const ChartLineIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChartLine size={size} className={withGesture(className, "chart-line")} aria-hidden="true" />;

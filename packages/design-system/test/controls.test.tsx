@@ -163,7 +163,7 @@ describe("IconButton", () => {
     expect(screen.getByRole("button").getAttribute("aria-pressed")).toBe("true");
     rerender(<IconButton icon={icon} aria-label="Edit" pressed={false} />);
     expect(screen.getByRole("button").getAttribute("aria-pressed")).toBe("false");
-    expect(rule('.pl-icon-button[aria-pressed="true"]')).toContain("var(--color-accent-wash)");
+    expect(rule('.pl-icon-button:is([aria-pressed="true"], [aria-expanded="true"])')).toContain("var(--color-accent-wash)");
   });
 
   it("is 28 px square from the control size and has the same ring as Button", () => {
