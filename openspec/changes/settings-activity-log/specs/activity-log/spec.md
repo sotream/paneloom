@@ -42,7 +42,7 @@ The list SHALL be a table of `ActivityRow`s (`kind=header`, then `kind=row`): th
 - **Event**: see "The event column".
 - **By**: for `actor.kind` `token`, 'Token "<label>"' ('Token "Grafana sync"'); for `actor.kind` `job`, "scheduler"; for any other kind (`user`, `static`), `actor.label`; with `actor` `null` (an entry older than actors), "—".
 - **Dashboard**: the title of `dashboardId` from the dashboards read for the filter, or "—" when the entry has none or the dashboard no longer exists.
-- **Status**: `ok` as "OK"; `error` as "Error" in `status-error`; `rejected` as "Rejected"; any other value as its word with a capital first letter and "_" as a space ("Refused", "Timeout", "Unreachable", "Failed", "Partial", "Clarification").
+- **Status**: `ok` as "OK"; `error` as "Error" in `status-error`; `rejected` as "Rejected: " and the short text of its `reason` (`ERROR_CLASSES`, first letter in lower case: "Rejected: source budget used up", "Rejected: query refused"; `audit-log` "A rejected entry names its reason"), or "Rejected" with no `reason`; any other value as its word with a capital first letter and "_" as a space ("Refused", "Timeout", "Unreachable", "Failed", "Partial", "Clarification").
 - **Took**: `durationMs` under 1000 as "<n> ms" ("340 ms"), else seconds with one decimal ("6.2 s"); 0 or absent as "—".
 
 #### Scenario: Paging
@@ -63,12 +63,17 @@ The list SHALL be a table of `ActivityRow`s (`kind=header`, then `kind=row`): th
 
 ### Requirement: The event column
 
-Line 1 of the Event cell SHALL be the kind in words: `generate` "Generated", `edit` "Edited", `run` "Query", `delete` "Deleted", `chat` "Chat", `replace` "File replaced", `export` "Exported", `alert` "Alert check", `report` "Report", `notify` "Notification", `job` "Alert or report changed", `access` "Access". A kind not in this list SHALL be shown as it is. Line 2, in `label` / `text-subtle`, one line with an ellipsis, SHALL be the entry's `text`, or, when it has none, the dashboard's title, or nothing.
+Line 1 of the Event cell SHALL be the kind in words: `generate` "Generated", `edit` "Edited", `run` "Query", `delete` "Deleted", `chat` "Chat", `replace` "File replaced", `export` "Exported", `alert` "Alert check", `report` "Report", `notify` "Notification", `job` "Alert or report changed", `access` "Access". A kind not in this list SHALL be shown as it is. Line 2, in `label` / `text-subtle`, one line with an ellipsis, SHALL be the entry's `text`, or, when it has none, its `widgetTitle` (`audit-log` "An entry names its widget"), or the dashboard's title, or nothing.
 
 #### Scenario: Words and the second line
 
 - **GIVEN** a `replace` entry with the text "Replaced the file of Shop orders (3 rows, 3 columns; 1 added, 0 removed, 0 retyped, 0 affected widgets)" and a `run` entry with no text on "Shop sales"
-- **THEN** the first reads "File replaced" over its text, and the second "Query" over "Shop sales"
+- **THEN** the first reads "File replaced" over its text, and the second "Query" over its `widgetTitle`, or over "Shop sales" when the entry has no `widgetTitle`
+
+#### Scenario: A rejected run
+
+- **GIVEN** a `run` entry with `status` `rejected` and `reason` `budget_exceeded`, and an older one with no `reason`
+- **THEN** their Status reads "Rejected: source budget used up" and "Rejected"
 
 ### Requirement: Activity details
 
@@ -76,7 +81,7 @@ The chevron of a row SHALL open its details below it on `surface-sunken`, as lab
 
 - "SQL": `displaySql` in a code block (`code` on `surface-popover`, a 1 px `border-default` line, radius 4 px) with a ghost `s` button "Copy SQL" that copies `displaySql`;
 - "Parameters": `params`, one per line;
-- "Widget": `widgetId`;
+- "Widget": `widgetTitle`, or `widgetId` when the widget no longer exists;
 - "Model" and "Prompt ids": `model` and `promptIds` (the `generate` and `chat` entries);
 - "Trace id": `traceId`.
 
@@ -86,7 +91,7 @@ The tab SHALL show only these fields and the cells above. It SHALL NOT show `act
 
 - **GIVEN** a `run` entry with `sql`, `displaySql`, two `params`, `widgetId` `leads-total` and a `traceId`
 - **WHEN** its chevron is activated and "Copy SQL" is pressed
-- **THEN** the details show the SQL as `displaySql`, the two parameters, "leads-total" and the trace id, and the clipboard holds `displaySql`
+- **THEN** the details show the SQL as `displaySql`, the two parameters, the widget's `widgetTitle` and the trace id, and the clipboard holds `displaySql`
 
 #### Scenario: Nothing secret
 
