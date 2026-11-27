@@ -53,7 +53,7 @@ describe("the webhook sender", () => {
       });
     });
     const r = await send(port, at("127.0.0.1"));
-    expect(r).toEqual({ status: "sent", class: "2xx", final: false });
+    expect(r).toEqual({ status: "sent", class: "2xx", final: false, httpStatus: 204 });
     expect(seen).toEqual([{ host: `${NAME}:${port}`, body: '{"a":1}', method: "POST", path: "/in/CANARY-PATH", test: "1" }]);
   });
 
@@ -163,7 +163,7 @@ describe("the webhook sender", () => {
       pump();
     });
     const t0 = Date.now();
-    expect(await send(port, at("127.0.0.1"))).toEqual({ status: "sent", class: "2xx", final: false });
+    expect(await send(port, at("127.0.0.1"))).toEqual({ status: "sent", class: "2xx", final: false, httpStatus: 200 });
     expect(Date.now() - t0).toBeLessThan(2000);
     expect(written).toBeLessThan(10 * 1024 * 1024);
   });
@@ -171,13 +171,13 @@ describe("the webhook sender", () => {
   it("a failed answer shows the class only", async () => {
     const port = await listen((_q, res) => res.writeHead(500, { "X-Canary": "CANARY-HEADER" }).end("CANARY-RESPONSE"));
     const r = await send(port, at("127.0.0.1"));
-    expect(r).toEqual({ status: "failed", class: "5xx", final: false });
+    expect(r).toEqual({ status: "failed", class: "5xx", final: false, httpStatus: 500 });
     expect(JSON.stringify(r)).not.toMatch(/CANARY/);
   });
 
   it.each([[404, "4xx", true], [410, "4xx", true], [408, "4xx", false], [429, "4xx", false], [503, "5xx", false]] as const)("%d is %s, final %s", async (code, cls, final) => {
     const port = await listen((_q, res) => res.writeHead(code).end());
-    expect(await send(port, at("127.0.0.1"))).toEqual({ status: "failed", class: cls, final });
+    expect(await send(port, at("127.0.0.1"))).toEqual({ status: "failed", class: cls, final, httpStatus: code });
   });
 
   it("refuses http, another port, userinfo, a query, an unlisted host and an oversize body before any connection", async () => {

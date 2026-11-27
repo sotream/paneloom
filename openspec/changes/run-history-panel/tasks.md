@@ -21,7 +21,7 @@ Spec first. The code follows after `list-page-layout` is merged, one commit per 
 - [x] 3.2 `job-texts.ts`: `RUNS_KEPT = 100` (with the comment and the repository test of design decision 4), the status/tag choice, the value line, the note line, the fold rule (design decision 3), the day headings in the viewer's zone, the details lines (reusing `channelStatus`, `ERROR_CLASSES`, `sendsToWords`); `channelStatus` handles `dropped` and `pending`. Unit tests for every scenario of "A run row", "Quiet checks fold" and "Run details"
 - [x] 3.3 `screens/Alerts.tsx`: "Run history" in both row menus between Send test and Pause/Resume; the panel (open, switch job, × and Escape, focus return, the row highlight, loading, failure with Try again, "Load older runs" with duplicate drop by `id`, the no-run text)
 - [x] 3.4 `docs/ui.md` (Run history), `CHANGELOG.md`
-- [ ] 3.5 `pnpm check`, then the tester browser suites with `A11Y_BROWSER`; look for orphaned `cli.js serve` processes after the run
+- [x] 3.5 `pnpm check`, then the tester browser suites with `A11Y_BROWSER`; look for orphaned `cli.js serve` processes after the run
 
 ## 4. Tests (tester agent, from the specs only)
 
