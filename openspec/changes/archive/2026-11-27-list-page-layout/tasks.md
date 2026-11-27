@@ -2,7 +2,7 @@ Spec first. The code follows in one pull request, one commit per task, with no A
 
 ## 1. Spec
 
-- [ ] 1.1 This change: proposal, design, tasks, deltas (spec only)
+- [x] 1.1 This change: proposal, design, tasks, deltas (spec only)
 
 ## 2. Implementation
 
@@ -18,7 +18,7 @@ Spec first. The code follows in one pull request, one commit per task, with no A
 
 ## 3. Tests (tester agent, from the specs only)
 
-- [ ] 3.1 Black-box tests for every scenario of `app-navigation` "List page layout", and the changed scenarios of "Page header", "The Alerts section" and "The Alerts item and tabs count what needs attention"
-- [ ] 3.2 `alerts-screens` "The Reports page": "New report" exactly once, empty and with a report; `source-screens` "Sources list and first run" and "Add source": the action in the toolbar row
-- [ ] 3.3 Browser measurements at 1440 and 1920 px: 32, 48 and 16 px gaps, the full-width tab line, the tab aligned with the content edge, no horizontal scroll at 320 px
-- [ ] 3.4 A bug found is an `it.fails("BUG: ...")` test, reported back; no implementation code is changed by the tester
+- [x] 3.1 Black-box tests for every scenario of `app-navigation` "List page layout", and the changed scenarios of "Page header", "The Alerts section" and "The Alerts item and tabs count what needs attention"
+- [x] 3.2 `alerts-screens` "The Reports page": "New report" exactly once, empty and with a report; `source-screens` "Sources list and first run" and "Add source": the action in the toolbar row
+- [x] 3.3 Browser measurements at 1440 and 1920 px: 32, 48 and 16 px gaps, the full-width tab line, the tab aligned with the content edge, no horizontal scroll at 320 px
+- [x] 3.4 A bug found is an `it.fails("BUG: ...")` test, reported back; no implementation code is changed by the tester

@@ -6,7 +6,7 @@ This requirement extends "Lists, state and history" without restating it. A deli
 
 #### Scenario: A failed webhook
 
-- **GIVEN** a receiver that answers `502` to all three attempts of a delivery
+- **GIVEN** a receiver that answers `502` to every attempt of a delivery
 - **WHEN** the runs of its alert are read
 - **THEN** the delivery has `status` `failed`, `attempts` 3, `errorClass` `5xx` and `httpStatus` 502
 

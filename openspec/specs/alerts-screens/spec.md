@@ -118,7 +118,7 @@ The Alerts tab holds the AlertsPanel. It SHALL work as follows.
 
 ### Requirement: The Alerts page
 
-`#/alerts` SHALL show the page title "Alerts", the tabs "Alerts" and "Reports", and, on the Alerts tab, a table of `AlertRow`s of every alert the caller can see (all pages of `GET /alerts`), sorted triggered, error, ok, paused, then by name. A row SHALL show the following columns.
+`#/alerts` SHALL show the Monitoring page of `app-navigation` "List page layout" (no visible title, the visually hidden `h1` "Monitoring", the tabs "Alerts" and "Reports" in the tab bar, and no toolbar row on the Alerts tab) and, on the Alerts tab, a table of `AlertRow`s of every alert the caller can see (all pages of `GET /alerts`), sorted triggered, error, ok, paused, then by name. A row SHALL show the following columns.
 
 - **State**: the `JobState`; "Paused" when disabled.
 - **Alert**: the name, and "<dashboardTitle> · <widget title>".
@@ -177,7 +177,7 @@ The whole row SHALL be a link to `#/dashboards/<dashboardId>/alerts/<widgetId>/<
 
 ### Requirement: The Reports page
 
-`#/alerts/reports` SHALL show the same title and tabs, a page action "New report" (secondary, plus icon), and a table of `ReportRow`s (all pages of `GET /reports`), sorted error, ok, paused, then by name. A row SHALL show the following columns.
+`#/alerts/reports` SHALL show the same page and tabs and, while the caller sees at least one report, the toolbar row of "List page layout" with "New report" (secondary, plus icon) at its right, `space-4` above a table of `ReportRow`s (all pages of `GET /reports`), sorted error, ok, paused, then by name. A row SHALL show the following columns.
 
 - **State.**
 - **Report**: the name, and "<dashboardTitle> · <cards> cards".
@@ -190,7 +190,7 @@ The whole row SHALL be a link to `#/dashboards/<dashboardId>/alerts/<widgetId>/<
 - **Next**: `nextRunAt` in the report's time zone. When paused: "—", and below it, in `text-muted`, the row text of its `disabledReason` ("The words of the job screens"), as the Last value of an alert row; a `manual` pause has nothing below the "—".
 - **Sends to**, and **⋯** with "Preview email", "Send test", "Pause" or "Resume", and "Delete report". "Preview email" opens the report dialog of that report and reads its preview, as pressing Preview email there does. Resume follows "Who may resume a paused job"; Delete report asks first ("Deleting an alert or a report"); the result of Send test follows "The result of a row's action".
 
-A row SHALL open the report dialog for editing. With no report, the tab SHALL show an `EmptyState` with the heading "No reports yet", the body "A report emails a dashboard's KPI cards on a schedule. Start one here or from a dashboard: ⋯ → Email report." and the button "New report", which opens the report dialog as the page action does.
+A row SHALL open the report dialog for editing. With no report, the tab SHALL show an `EmptyState` with the heading "No reports yet", the body "A report emails a dashboard's KPI cards on a schedule. Start one here or from a dashboard: ⋯ → Email report." and the button "New report", which opens the report dialog as the toolbar's button does; there is then no toolbar row, so "New report" is on the page once.
 
 #### Scenario: Partial and failed
 
@@ -214,7 +214,7 @@ A row SHALL open the report dialog for editing. With no report, the tab SHALL sh
 
 - **GIVEN** the caller sees no report
 - **WHEN** the Reports tab is shown
-- **THEN** it shows "No reports yet", "A report emails a dashboard's KPI cards on a schedule. Start one here or from a dashboard: ⋯ → Email report." and the button "New report"
+- **THEN** it shows "No reports yet", "A report emails a dashboard's KPI cards on a schedule. Start one here or from a dashboard: ⋯ → Email report." and the button "New report", and no other "New report" is on the page
 
 #### Scenario: A paused report names its reason
 
