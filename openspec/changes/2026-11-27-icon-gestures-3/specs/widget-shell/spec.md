@@ -75,6 +75,11 @@ Hover and peek SHALL change over `--motion-duration-fast` with `--motion-ease-st
 - **WHEN** `tableToggle` is `{ table: true, chart: "BarChart" }`, and again with `"LineChart"`
 - **THEN** the button is named "Show as chart" and its icon is the bars, and then the line, of `TableChartIcon`
 
+#### Scenario: Between Show query and Edit
+
+- **WHEN** a shell has `tableToggle`, Show query and Edit
+- **THEN** the toggle comes before Show query and Edit in the header actions (the order of "First in the header"), and it exposes no `aria-pressed`
+
 #### Scenario: First in the header
 
 - **WHEN** a shell has `tableToggle`, the bell, Show query and Edit

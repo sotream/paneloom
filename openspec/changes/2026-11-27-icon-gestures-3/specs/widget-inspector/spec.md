@@ -12,4 +12,14 @@
 #### Scenario: Focus returns
 
 - **WHEN** `Esc` is pressed
-- **THEN** focus returns to the opener
+- **THEN** the panel closes and focus returns to the opener
+
+#### Scenario: Viewer
+
+- **WHEN** the role is `viewer`
+- **THEN** there is no Edit tab and no "Edit with AI" button
+
+#### Scenario: Modes
+
+- **WHEN** the viewport is 1280, 800 and 375
+- **THEN** the panel is `push`, `overlay` and a `dialog`
