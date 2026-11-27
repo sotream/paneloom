@@ -92,6 +92,10 @@ describe.skipIf(!built)("app-shell-figma-fixes: SourceCard rim and EmptyState ma
     const a = await pseudoRim(p);
     expect(rimVisible(a), JSON.stringify(a.out)).toBe(true);
     expect(a.angle).not.toBe("");
+    const edge = await card.evaluate((c) => { const cs = getComputedStyle(c, "::after"); const b = c.getBoundingClientRect(); return { pos: cs.position, sides: [cs.top, cs.right, cs.bottom, cs.left], w: parseFloat(cs.width), h: parseFloat(cs.height), bw: b.width, bh: b.height }; });
+    // inset -1px: the rim's outer edge is the card's border box (the card's 1px border sits under it)
+    expect(edge.pos).toBe("absolute");
+    expect(edge.sides).toEqual(["-1px", "-1px", "-1px", "-1px"]);
     expect(a.transform).toBe("none");
     expect(a.kids).toBe(0);
     expect(a.tilt).toBe("");
