@@ -103,7 +103,14 @@ const usedIn = async (sourceId: string) => {
   const list = (await s.api("GET", `/api/v1/dashboards?sourceId=${sourceId}&limit=200`)).body.dashboards as Any[];
   return list.length === 0 ? "Not used yet" : `Used in ${list.length} dashboard${list.length === 1 ? "" : "s"}`;
 };
-const pageTitleStyle = (page: Any) => page.locator("main h1").first().evaluate((el: HTMLElement) => { const c = getComputedStyle(el); return [c.fontSize, `${Math.round(parseFloat(c.lineHeight))}px`, c.fontWeight]; });
+/** list-page-layout: the h1 is in the accessibility tree but not drawn (no visible page title). */
+const hiddenH1 = (page: Any, name: string) =>
+  page.getByRole("heading", { level: 1 }).evaluateAll((els: HTMLElement[], nm: string) => {
+    const h = els[0]!;
+    const r = h.getBoundingClientRect();
+    const c = getComputedStyle(h);
+    return { count: els.length, name: (h.textContent ?? "").trim() === nm, drawn: r.width > 1 && r.height > 1 && c.clip === "auto" && c.visibility === "visible" };
+  }, name);
 
 describe("the app-shell pages in the browser", () => {
   beforeEach((ctx) => {
@@ -111,15 +118,12 @@ describe("the app-shell pages in the browser", () => {
   });
 
   describe("Dashboards", () => {
-    it("the page header: the h1 Dashboards in page-title (24/32, 500) and no page action", async () => {
+    it("no visible title: the h1 Dashboards is visually hidden, and no page action", async () => {
       const { page, context } = await open("#/dashboards");
       expect(await text(page.locator("main h1").first())).toBe("Dashboards");
-      expect(await pageTitleStyle(page)).toEqual(["24px", "32px", "500"]);
-      const headerButtons = await page.locator("main h1").first().evaluate((h: HTMLElement) => {
-        const header = h.closest("header") ?? h.parentElement!.parentElement!;
-        return Array.from(header.querySelectorAll("button, a")).map((b) => (b.textContent ?? "").trim());
-      });
-      expect(headerButtons).toEqual([]);
+      expect(await hiddenH1(page, "Dashboards")).toEqual({ count: 1, name: true, drawn: false });
+      // no toolbar row and no page action
+      expect(await page.getByRole("main").getByRole("button", { name: /New dashboard|Add source/ }).count()).toBe(0);
       await context.close();
     });
 
@@ -209,8 +213,7 @@ describe("the app-shell pages in the browser", () => {
           const ul = li.parentElement!;
           const items = Array.from(ul.children).map((x) => x.getBoundingClientRect());
           const lefts = [...new Set(items.map((r) => Math.round(r.left)))].sort((a, b) => a - b);
-          const h1 = document.querySelector("main h1")!.getBoundingClientRect();
-          return { cols: lefts.length, width: Math.round(items[0]!.width), colGap: getComputedStyle(ul).columnGap, rowGap: getComputedStyle(ul).rowGap, gridLeft: Math.round(ul.getBoundingClientRect().left), gridWidth: Math.round(ul.getBoundingClientRect().width), h1Left: Math.round(h1.left), vw: window.innerWidth, scroll: document.documentElement.scrollWidth > window.innerWidth };
+          return { cols: lefts.length, width: Math.round(items[0]!.width), colGap: getComputedStyle(ul).columnGap, rowGap: getComputedStyle(ul).rowGap, gridLeft: Math.round(ul.getBoundingClientRect().left), gridWidth: Math.round(ul.getBoundingClientRect().width), vw: window.innerWidth, scroll: document.documentElement.scrollWidth > window.innerWidth };
         });
         await context.close();
         return m;
@@ -227,7 +230,6 @@ describe("the app-shell pages in the browser", () => {
       // the cap is 1200 of content; the 48 px sides (space-8) are outside it
       expect(w1920.gridWidth).toBe(1200);
       expect(Math.abs(w1920.gridLeft - (1920 - 1200) / 2)).toBeLessThanOrEqual(1);
-      expect(w1920.h1Left).toBe(w1920.gridLeft);
       for (const m of [w1440, w800, w600, w1920]) expect(m.scroll).toBe(false);
     }, 120_000);
 
@@ -240,11 +242,18 @@ describe("the app-shell pages in the browser", () => {
       const box = await main.getByText("Build your first dashboard", { exact: true }).evaluate((h: HTMLElement) => {
         let el: HTMLElement = h;
         while (el.parentElement && el.parentElement.getBoundingClientRect().width <= 440 + 1) el = el.parentElement;
-        const h1 = document.querySelector("main h1")!.getBoundingClientRect();
-        return { width: el.getBoundingClientRect().width, left: Math.round(el.getBoundingClientRect().left), h1Left: Math.round(h1.left) };
+        return { width: el.getBoundingClientRect().width, left: Math.round(el.getBoundingClientRect().left), top: Math.round(el.getBoundingClientRect().top) };
       });
       expect(box.width).toBeLessThanOrEqual(440);
-      expect(box.left).toBe(box.h1Left);
+      // the content container is 1200 wide, centred in 1440: its left edge is 120
+      expect(Math.abs(box.left - 120)).toBeLessThanOrEqual(1);
+      // list-page-layout: the empty state is space-8 (48 px) under the top bar
+      const bar = await ed.page.getByRole("navigation", { name: "Main" }).evaluate((n: HTMLElement) => {
+        let el: HTMLElement = n;
+        while (el.parentElement && !el.parentElement.querySelector("main") && el.parentElement !== document.body) el = el.parentElement;
+        return Math.round(el.getBoundingClientRect().bottom);
+      });
+      expect(box.top - bar).toBe(48);
       await ed.context.close();
       const vw = await open("#/dashboards", { role: "viewer", empty: ["dashboards"] });
       const vmain = vw.page.getByRole("main");
@@ -438,15 +447,13 @@ describe("the app-shell pages in the browser", () => {
       await context.close();
     });
 
-    it("the header: Sources in page-title with Add source at its right for an admin", async () => {
+    it("no visible title: the h1 Sources is hidden, Add source at the right of the toolbar row for an admin", async () => {
       const { page, context } = await open("#/sources");
-      expect(await pageTitleStyle(page)).toEqual(["24px", "32px", "500"]);
-      const pos = await page.locator("main h1").first().evaluate((h: HTMLElement) => {
-        const b = Array.from(document.querySelectorAll("main button")).find((x) => (x.textContent ?? "").trim() === "Add source")!.getBoundingClientRect();
-        const r = h.getBoundingClientRect();
-        return { right: b.left > r.right, sameLine: Math.abs(b.top + b.height / 2 - (r.top + r.height / 2)) < 12 };
-      });
-      expect(pos).toEqual({ right: true, sameLine: true });
+      expect(await hiddenH1(page, "Sources")).toEqual({ count: 1, name: true, drawn: false });
+      // "Add source" is at the right of the toolbar row: its right edge is the right edge of the 1200 content container (120..1320 at 1440)
+      const b = await page.getByRole("button", { name: "Add source" }).evaluate((x: HTMLElement) => { const r = x.getBoundingClientRect(); return { right: Math.round(r.right), left: Math.round(r.left) }; });
+      expect(Math.abs(b.right - 1320)).toBeLessThanOrEqual(1);
+      expect(b.left).toBeGreaterThan(720);
       await context.close();
     });
 

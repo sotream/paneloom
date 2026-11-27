@@ -119,9 +119,9 @@ describe("nav-count-badge-narrow", () => {
         const { page, context } = await open("editor", w, 100);
         const link = page
           .getByRole("navigation", { name: "Main" })
-          .getByRole("link", { name: /^Alerts, \d+ need attention$/ });
+          .getByRole("link", { name: /^Monitoring, \d+ need attention$/ });
         await link.waitFor();
-        expect(await link.textContent()).toContain("Alerts");
+        expect(await link.textContent()).toContain("Monitoring");
         expect(
           await link.locator('[aria-hidden="true"]', { hasText: /^99\+$/ }).count(),
           "the visible badge 99+, aria-hidden",
@@ -189,7 +189,7 @@ describe("nav-count-badge-narrow", () => {
     for (const w of [720, 900]) {
       it(`${w} px with 99+: shows the text "New dashboard", named "New dashboard", no horizontal scroll`, async () => {
         const { page, context } = await open("editor", w, 100);
-        await page.getByRole("link", { name: /^Alerts, \d+ need attention$/ }).waitFor();
+        await page.getByRole("link", { name: /^Monitoring, \d+ need attention$/ }).waitFor();
         const nd = bar(page)
           .getByRole("link", { name: "New dashboard", exact: true })
           .or(bar(page).getByRole("button", { name: "New dashboard", exact: true }));
@@ -203,7 +203,7 @@ describe("nav-count-badge-narrow", () => {
   describe("The bar at 640 px", () => {
     it("with 99+ the bar is shown (no Menu button) and the page has no horizontal scroll; at 639 px the Menu button replaces it", async () => {
       const { page, context } = await open("editor", 640, 100);
-      await page.getByRole("link", { name: /^Alerts, \d+ need attention$/ }).waitFor();
+      await page.getByRole("link", { name: /^Monitoring, \d+ need attention$/ }).waitFor();
       expect(await page.getByRole("button", { name: /^Menu(,|$)/ }).count()).toBe(0);
       expect(await noScroll(page)).toBe(true);
       await page.setViewportSize({ width: 639, height: 800 });
@@ -211,7 +211,7 @@ describe("nav-count-badge-narrow", () => {
       expect(
         await page
           .getByRole("navigation", { name: "Main" })
-          .getByRole("link", { name: /^Alerts/ })
+          .getByRole("link", { name: /^Monitoring/ })
           .count(),
         "links hidden until the Menu is pressed",
       ).toBe(0);
@@ -221,7 +221,7 @@ describe("nav-count-badge-narrow", () => {
   });
 
   describe("The Menu button below 640 px", () => {
-    it("count 3: dot, name 'Menu, 3 need attention', and the open menu's Alerts item keeps its badge", async () => {
+    it("count 3: dot, name 'Menu, 3 need attention', and the open menu's Monitoring item keeps its badge", async () => {
       const { page, context } = await open("editor", 639, 3);
       const btn = page.getByRole("button", { name: "Menu, 3 need attention", exact: true });
       await btn.waitFor();
@@ -246,9 +246,9 @@ describe("nav-count-badge-narrow", () => {
       expect(pos.dy).toBeLessThanOrEqual(3);
       await btn.click();
       expect(await btn.getAttribute("aria-expanded")).toBe("true");
-      const item = page.getByRole("link", { name: "Alerts, 3 need attention", exact: true });
+      const item = page.getByRole("link", { name: "Monitoring, 3 need attention", exact: true });
       await item.waitFor();
-      expect(await item.textContent()).toContain("Alerts");
+      expect(await item.textContent()).toContain("Monitoring");
       expect(
         await item.locator('[aria-hidden="true"]', { hasText: /^3$/ }).count(),
         "the badge 3",
@@ -278,7 +278,7 @@ describe("nav-count-badge-narrow", () => {
       await context.close();
     });
 
-    it("count 0: named 'Menu', no dot, and the open menu's Alerts item has no badge", async () => {
+    it("count 0: named 'Menu', no dot, and the open menu's Monitoring item has no badge", async () => {
       const { page, context } = await open("editor", 600, 0);
       const btn = page.getByRole("button", { name: "Menu", exact: true });
       await btn.waitFor();
@@ -286,13 +286,13 @@ describe("nav-count-badge-narrow", () => {
       expect(await dots(btn)).toBe(0);
       expect(await page.getByRole("button", { name: /^Menu, / }).count()).toBe(0);
       await btn.click();
-      const item = page.getByRole("link", { name: "Alerts", exact: true });
+      const item = page.getByRole("link", { name: "Monitoring", exact: true });
       await item.waitFor();
-      expect((await item.textContent())!.trim()).toBe("Alerts");
+      expect((await item.textContent())!.trim()).toBe("Monitoring");
       await context.close();
     });
 
-    it("a viewer (even if the API reported attention): named 'Menu', no dot, no Alerts item", async () => {
+    it("a viewer (even if the API reported attention): named 'Menu', no dot, no Monitoring item", async () => {
       const { page, context } = await open("viewer", 600, 3);
       const btn = page.getByRole("button", { name: "Menu", exact: true });
       await btn.waitFor();
@@ -300,7 +300,7 @@ describe("nav-count-badge-narrow", () => {
       expect(await dots(btn)).toBe(0);
       await btn.click();
       await page.getByRole("link", { name: "Dashboards", exact: true }).waitFor();
-      expect(await page.getByRole("link", { name: /^Alerts/ }).count()).toBe(0);
+      expect(await page.getByRole("link", { name: /^Monitoring/ }).count()).toBe(0);
       await context.close();
     });
 

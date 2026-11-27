@@ -170,11 +170,11 @@ const MIX = () => ({
 });
 
 describe("the Alerts item and tabs count what needs attention", () => {
-  it("2 triggered + 1 error + a paused triggered + 1 error report: the item shows 4 ('Alerts, 4 need attention'), the tabs 3 and 1", async () => {
+  it("2 triggered + 1 error + a paused triggered + 1 error report: the item shows 4 ('Monitoring, 4 need attention'), the tabs 3 and 1", async () => {
     const { api, reads } = setup(MIX());
     renderApp(api, { hash: "#/dashboards/d1" });
-    const a = await link("Alerts, 4 need attention");
-    expect(a.textContent).toContain("Alerts");
+    const a = await link("Monitoring, 4 need attention");
+    expect(a.textContent).toContain("Monitoring");
     expect(badge(a as HTMLElement, "4")).toBeTruthy();
     // three requests with the list filters
     const q = reads()
@@ -201,14 +201,14 @@ describe("the Alerts item and tabs count what needs attention", () => {
   it("the badge is not in the accessibility tree: the digit is only inside aria-hidden", async () => {
     const { api } = setup(MIX());
     renderApp(api, { hash: "#/dashboards/d1" });
-    const a = await link("Alerts, 4 need attention");
+    const a = await link("Monitoring, 4 need attention");
     expect(badge(a as HTMLElement, "4")!.closest('[aria-hidden="true"]')).not.toBeNull();
   });
 
-  it("exactly one: 'Alerts, 1 needs attention'; a lone report error counts for the item and the Reports tab only", async () => {
+  it("exactly one: 'Monitoring, 1 needs attention'; a lone report error counts for the item and the Reports tab only", async () => {
     const { api } = setup({ reports: [report({ state: "error" })] });
     renderApp(api, { hash: "#/alerts" });
-    expect(await link("Alerts, 1 needs attention")).toBeTruthy();
+    expect(await link("Monitoring, 1 needs attention")).toBeTruthy();
     expect(await screen.findByRole("tab", { name: "Reports, 1 needs attention" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Alerts" })).toBeTruthy();
   });
@@ -218,10 +218,10 @@ describe("the Alerts item and tabs count what needs attention", () => {
       alerts: [alert({ state: "triggered", enabled: false, disabledReason: "manual" })],
     });
     renderApp(api, { hash: "#/dashboards/d1" });
-    await link("Alerts");
+    await link("Monitoring");
     await vi.waitFor(() => expect(reads().length).toBeGreaterThanOrEqual(3));
     expect(screen.queryByRole("link", { name: /need/ })).toBeNull();
-    expect(nav().getByRole("link", { name: "Alerts" }).textContent).toBe("Alerts");
+    expect(nav().getByRole("link", { name: "Monitoring" }).textContent).toBe("Monitoring");
   });
 
   it("all OK (ok, paused, a partial or skipped report): no badge on the item or on either tab", async () => {
@@ -236,7 +236,7 @@ describe("the Alerts item and tabs count what needs attention", () => {
     renderApp(api, { hash: "#/alerts" });
     await screen.findByRole("tab", { name: "Alerts" });
     await vi.waitFor(() => expect(reads().length).toBeGreaterThanOrEqual(3));
-    expect(nav().getByRole("link", { name: "Alerts" }).textContent).toBe("Alerts");
+    expect(nav().getByRole("link", { name: "Monitoring" }).textContent).toBe("Monitoring");
     expect(screen.getByRole("tab", { name: "Reports" }).textContent).toBe("Reports");
     expect(screen.getByRole("tab", { name: "Alerts" }).textContent).toBe("Alerts");
   });
@@ -244,31 +244,31 @@ describe("the Alerts item and tabs count what needs attention", () => {
   it("99 shows 99 and 100 shows 99+ (one page of 100 is enough)", async () => {
     const a = setup({ alerts: many(99, alert, { state: "triggered" }) });
     const v = renderApp(a.api, { hash: "#/dashboards/d1" });
-    const l99 = await link("Alerts, 99 need attention");
+    const l99 = await link("Monitoring, 99 need attention");
     expect(badge(l99 as HTMLElement, "99")).toBeTruthy();
     v.unmount();
     const b = setup({ alerts: many(100, alert, { state: "triggered" }) });
     renderApp(b.api, { hash: "#/dashboards/d1" });
-    const l100 = await link(/^Alerts, \d+ need attention$/);
+    const l100 = await link(/^Monitoring, \d+ need attention$/);
     expect(badge(l100 as HTMLElement, "99+")).toBeTruthy();
     expect(badge(l100 as HTMLElement, "100")).toBeFalsy();
   });
 
-  it("a viewer: no Alerts item and no request for the counts", async () => {
+  it("a viewer: no Monitoring item and no request for the counts", async () => {
     const { api } = setup({ role: "viewer", ...MIX() });
     renderApp(api, { hash: "#/dashboards/d1" });
     await within(await screen.findByRole("region", { name: "Leads" })).findByText("30");
-    expect(nav().queryByRole("link", { name: /Alerts/ })).toBeNull();
+    expect(nav().queryByRole("link", { name: /Monitoring/ })).toBeNull();
     expect(api.calls.filter((c) => /\/(alerts|reports)/.test(c.path))).toEqual([]);
   });
 
-  it("the narrow menu: the Alerts item carries the count too", async () => {
+  it("the narrow menu: the Monitoring item carries the count too", async () => {
     viewport(600);
     const { api } = setup(MIX());
     const { user } = renderApp(api, { hash: "#/dashboards/d1" });
     // nav-count-badge-narrow: with attention the Menu button is named "Menu, <countLabel>"
     await user.click(await screen.findByRole("button", { name: "Menu, 4 need attention" }));
-    expect(await screen.findByRole("link", { name: "Alerts, 4 need attention" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Monitoring, 4 need attention" })).toBeTruthy();
   });
 });
 
@@ -285,7 +285,7 @@ describe("the counts refresh", () => {
     expect(reads().length).toBe(n0);
     await tick(3000); // past 60 s
     expect(reads().length).toBe(n0 + 3);
-    expect(screen.getByRole("link", { name: "Alerts, 1 needs attention" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Monitoring, 1 needs attention" })).toBeTruthy();
     visibility("hidden");
     const n1 = reads().length;
     await tick(5 * 60_000);
@@ -294,7 +294,7 @@ describe("the counts refresh", () => {
     visibility("visible");
     await tick(1000);
     expect(reads().length).toBeGreaterThanOrEqual(n1 + 3);
-    expect(screen.getByRole("link", { name: "Alerts, 2 need attention" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Monitoring, 2 need attention" })).toBeTruthy();
   });
 
   it("a failed read keeps the last counts", async () => {
@@ -302,17 +302,17 @@ describe("the counts refresh", () => {
     const { api, st, reads } = setup(MIX());
     renderApp(api, { hash: "#/dashboards/d1" });
     await tick(1000);
-    expect(screen.getByRole("link", { name: "Alerts, 4 need attention" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Monitoring, 4 need attention" })).toBeTruthy();
     st.fail = true;
     const n = reads().length;
     await tick(61_000);
     expect(reads().length).toBeGreaterThan(n);
-    expect(screen.getByRole("link", { name: "Alerts, 4 need attention" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Monitoring, 4 need attention" })).toBeTruthy();
     st.fail = false;
     st.alerts = [];
     st.reports = [];
     await tick(61_000);
-    expect(screen.getByRole("link", { name: "Alerts" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Monitoring" })).toBeTruthy();
   });
 
   it("after Run now on the Alerts page the counts are read again", async () => {
