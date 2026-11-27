@@ -7,6 +7,7 @@
 .pl-combobox:has(.pl-combobox__input:focus-visible) { box-shadow: var(--pl-ring); }
 .pl-combobox:has(:disabled) { background: transparent; border-color: var(--color-border-default); cursor: not-allowed; }
 .pl-combobox__input { flex: 1 1 0; min-width: 0; height: 100%; margin: 0; padding: 0; background: transparent; border: 0; outline: none; color: var(--color-text-default); }
+.pl-combobox__input:focus-visible { outline: none; }
 .pl-combobox__input::placeholder { color: var(--color-text-subtle); }
 .pl-combobox__input:disabled { color: var(--color-text-subtle); cursor: not-allowed; }
 
