@@ -21,10 +21,10 @@
   --pl-rim-a: 45; --pl-rim-b: 100; --pl-rim-c: 35; --pl-rim-d: 70; --pl-rim-e: 25; --pl-rim-f: 100; --pl-rim-g: 55; --pl-rim-h: 45;
   --pl-rim-p1: 8%; --pl-rim-p2: 18%; --pl-rim-p3: 35%; --pl-rim-p4: 50%; --pl-rim-p5: 56%; --pl-rim-p6: 70%;
 }
-.pl-dcard { --pl-shine: var(--color-surface-default); --pl-steel: var(--color-text-default); }
+.pl-dcard, .pl-scard { --pl-shine: var(--color-surface-default); --pl-steel: var(--color-text-default); }
 /* in the dark theme the shine is the light end, the steel a mid grey */
-:root[data-theme="dark"] .pl-dcard { --pl-shine: var(--color-text-default); --pl-steel: color-mix(in srgb, var(--color-text-default) 45%, var(--color-surface-default)); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pl-dcard { --pl-shine: var(--color-text-default); --pl-steel: color-mix(in srgb, var(--color-text-default) 45%, var(--color-surface-default)); } }
+:root[data-theme="dark"] .pl-dcard, :root[data-theme="dark"] .pl-scard { --pl-shine: var(--color-text-default); --pl-steel: color-mix(in srgb, var(--color-text-default) 45%, var(--color-surface-default)); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .pl-dcard, :root:not([data-theme="light"]) .pl-scard { --pl-shine: var(--color-text-default); --pl-steel: color-mix(in srgb, var(--color-text-default) 45%, var(--color-surface-default)); } }
 .pl-dcard__thumb { position: relative; border-radius: var(--radius-widget); }
 /* the rim fades in and out through --pl-rim (0 to 1), which scales the share of every stop: the stylesheets use no opacity. Registered so it can transition. */
 @property --pl-rim { syntax: "<number>"; inherits: false; initial-value: 0; }
@@ -33,7 +33,7 @@
   .pl-dcard__thumb { transition: transform var(--motion-duration-slow) var(--motion-ease-standard); will-change: transform; }
   .pl-dcard--tilting .pl-dcard__thumb { --pl-tilt-x: 0deg; --pl-tilt-y: 0deg; --pl-rim-angle: 0deg; /* the first values, until the handler writes its own inline */ transform: rotateX(var(--pl-tilt-x)) rotateY(var(--pl-tilt-y)) scale(var(--pl-tilt-scale)); transition-duration: var(--motion-duration-fast); }
   /* the rim: a ring of a conic metal gradient, the inside masked out (the mask needs only an opaque colour; which one does not matter) */
-  .pl-dcard__thumb::before {
+  .pl-dcard__thumb::before, .pl-scard::after {
     content: ""; position: absolute; inset: 0; z-index: 2; box-sizing: border-box; padding: var(--pl-rim-width); border-radius: inherit; pointer-events: none;
     --pl-rim: 0; transition: --pl-rim var(--motion-duration-base) var(--motion-ease-standard);
     background: conic-gradient(from var(--pl-rim-angle),
@@ -48,7 +48,10 @@
     -webkit-mask: linear-gradient(var(--color-text-default) 0 0) content-box, linear-gradient(var(--color-text-default) 0 0); -webkit-mask-composite: xor;
     mask: linear-gradient(var(--color-text-default) 0 0) content-box exclude, linear-gradient(var(--color-text-default) 0 0);
   }
-  .pl-dcard--tilting .pl-dcard__thumb::before { --pl-rim: 1; }
+  .pl-dcard--tilting .pl-dcard__thumb::before, .pl-scard--rimming::after { --pl-rim: 1; }
+  /* a source card: the same rim round the whole card, no tilt, no scale; only --pl-rim-angle is written */
+  .pl-scard { --pl-rim-angle: 0deg; }
+  .pl-scard::after { inset: -1px; } /* on the card edge, over its 1 px border (the card has a border; the thumbnail has none) */
 }
 .pl-dcard__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pl-dcard__row { display: flex; align-items: center; gap: var(--space-2); height: var(--size-control-s); min-width: 0; }

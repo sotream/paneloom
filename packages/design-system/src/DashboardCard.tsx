@@ -1,5 +1,6 @@
 import { useEffect, useRef, type AnchorHTMLAttributes, type PointerEvent, type ReactNode } from "react";
 import { LockIcon } from "./icons.js";
+import { rimAngle } from "./rim.js";
 import { LayoutThumbnail, type ThumbnailWidget } from "./LayoutThumbnail.js";
 
 /** The meta line: "<source> · <n> widgets · Updated <time>"; a dashboard with no widget says "No widgets yet" in place of the count. */
@@ -62,7 +63,7 @@ export function DashboardCard({ name, href, onClick, widgets, widgetCount, sourc
       const y = clamp01((clientY - r.top) / r.height);
       thumb.style.setProperty("--pl-tilt-x", `${((0.5 - y) * 2 * TILT_MAX).toFixed(2)}deg`);
       thumb.style.setProperty("--pl-tilt-y", `${((x - 0.5) * 2 * TILT_MAX).toFixed(2)}deg`);
-      thumb.style.setProperty("--pl-rim-angle", `${((Math.atan2(y - 0.5, x - 0.5) * 180) / Math.PI + 90).toFixed(1)}deg`);
+      thumb.style.setProperty("--pl-rim-angle", rimAngle(x, y));
       card.classList.add("pl-dcard--tilting");
     });
   };

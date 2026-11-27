@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DashboardCard, DatabaseIcon, EmptyState, LayoutGridIcon, LinkIcon, TrashIcon } from "@paneloom/design-system";
 import { ApiError } from "../api.js";
 import { useCan, useEnv } from "../env.js";
-import { useCopyLink } from "../copy.js";
+import { ADD_DATA_LINE, useCopyLink } from "../copy.js";
 import { useLoad } from "../hooks.js";
 import { NEUTRAL_SOURCE, SETTINGS_CONFLICT, errorText, quoted, relativeTime } from "../messages.js";
 import { atLeast, type DashboardSummary } from "../types.js";
@@ -158,7 +158,7 @@ function EmptyDashboards({ editor, admin, hasSources }: { editor: boolean; admin
   if (!hasSources)
     return (
       <EmptyState icon={<LayoutGridIcon />} heading="Add your data" actions={<LinkButton href="#/sources">Add your data</LinkButton>}>
-        Upload a CSV or connect a database. Paneloom only reads it: nothing is changed in your database.
+        {ADD_DATA_LINE}
       </EmptyState>
     );
   return (
