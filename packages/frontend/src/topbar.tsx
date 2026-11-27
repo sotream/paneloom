@@ -13,7 +13,7 @@ import type { Me, Role } from "./types.js";
 const SECTIONS = [
   ["Dashboards", "#/dashboards", "dashboards"],
   ["Sources", "#/sources", "sources"],
-  ["Alerts", "#/alerts", "alerts"],
+  ["Monitoring", "#/alerts", "alerts"],
 ] as const;
 
 /** Which section a route belongs to; Settings and the not-found screen belong to none. */

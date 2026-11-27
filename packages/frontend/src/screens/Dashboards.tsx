@@ -88,7 +88,7 @@ export function Dashboards() {
   }
 
   return (
-    <Screen title="Dashboards" width="page">
+    <Screen title="Dashboards" width="page" list>
       {actionError && <Notice tone="error">{actionError}</Notice>}
       {load.state === "loading" && <Skeleton />}
       {load.state === "error" && (

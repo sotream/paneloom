@@ -188,13 +188,8 @@ export function Sources() {
     <Screen
       title="Sources"
       width="page"
-      actions={
-        load.state === "ok" &&
-        admin &&
-        sources.length > 0 && (
-          <AddSourceMenu onChoose={setDialog} />
-        )
-      }
+      list
+      toolbar={{ right: load.state === "ok" && admin && sources.length > 0 && <AddSourceMenu onChoose={setDialog} /> }}
     >
       {load.state === "loading" && <p role="status">Loading sources...</p>}
       {load.state === "error" && (

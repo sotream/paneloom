@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { aliasName } from "@paneloom/catalog/reading";
-import { AlertRow, BellIcon, CloseIcon, EmptyState, IconButton, JobTable, PlusIcon, ReportRow, Tabs, TrashIcon } from "@paneloom/design-system";
+import { AlertRow, BellIcon, CloseIcon, EmptyState, IconButton, JobTable, PlusIcon, ReportRow, TrashIcon } from "@paneloom/design-system";
 import type { AlertView, ReportView } from "../api.js";
 import { useCan, useEnv, useJobs } from "../env.js";
 import { useLoad } from "../hooks.js";
@@ -39,7 +39,7 @@ export const named = (name: string, lines: string[]): string[] => [rowResult(nam
 export function Alerts({ tab }: { tab: "alerts" | "reports" }) {
   const { me } = useEnv();
   const jobs = useJobs();
-  if (me === undefined) return <Screen title="Alerts"><Skeleton /></Screen>;
+  if (me === undefined) return <Screen title="Monitoring" width="page" list><Skeleton /></Screen>;
   if (!jobs) return <NotFound />;
   return <AlertsPage tab={tab} />;
 }
@@ -92,22 +92,26 @@ function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
 
   return (
     <Screen
-      title="Alerts"
+      title="Monitoring"
       width="page"
-      {...(tab === "reports" && {
-        actions: (
+      list
+      tabs={{
+        label: "Alerts",
+        items: [
+          { id: "alerts", label: "Alerts", count: alertCount, countLabel: needLabel(alertCount) },
+          { id: "reports", label: "Reports", count: reportCount, countLabel: needLabel(reportCount) },
+        ],
+        value: tab,
+        onChange: (id) => replace(id === "reports" ? "#/alerts/reports" : "#/alerts"),
+      }}
+      toolbar={{
+        right: tab === "reports" && load.state === "ok" && load.data.reports.length > 0 && (
           <Button icon={<PlusIcon />} onClick={() => setDialog({})}>
             New report
           </Button>
         ),
-      })}
+      }}
     >
-      <Tabs
-        label="Alerts"
-        items={[
-          { id: "alerts", label: "Alerts", count: alertCount, countLabel: needLabel(alertCount) },
-          { id: "reports", label: "Reports", count: reportCount, countLabel: needLabel(reportCount) },
-        ]} value={tab} onChange={(id) => replace(id === "reports" ? "#/alerts/reports" : "#/alerts")}>
         {note && <RowResult note={note} onClose={() => setNote(undefined)} />}
         {load.state === "loading" && <Skeleton />}
         {load.state === "error" && (
@@ -190,7 +194,6 @@ function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
               </JobTable>
             </div>
           ))}
-      </Tabs>
       {dialog && (
         <ReportDialog
           {...(dialog.report && { report: dialog.report })}
