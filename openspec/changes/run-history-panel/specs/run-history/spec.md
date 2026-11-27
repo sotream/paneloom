@@ -82,7 +82,7 @@ The panel SHALL list the runs of `GET /api/v1/alerts/{id}/runs` or `GET /api/v1/
 Each run SHALL be one `RunRow` (`alert-components`) with:
 
 - **Time**: `scheduledFor` as `HH:mm` in the viewer's time zone, in tabular figures.
-- **Status**, the first that applies: `trigger` `manual`: the `RunTag` "Run now"; `status` `skipped`: "Skipped"; `status` `no_data`: "No data"; `status` `partial`: "Partial"; otherwise for an alert the `JobState` of `stateAfter` (OK, Triggered, Error), and for a report the `JobState` OK or Error by `status`. For an alert whose `stateBefore` differs from `stateAfter`, the change in words beside it ("OK → Triggered").
+- **Status**, the first that applies: `trigger` `manual`: the `RunTag` "Run now"; `status` `skipped`: "Skipped"; `status` `no_data`: "No data"; `status` `partial`: "Partial"; otherwise for an alert the `JobState` of `stateAfter` (OK, Triggered, Error), and for a report the `JobState` OK or Error by `status`. For an alert whose `stateBefore` differs from `stateAfter`, the change in words beside it ("OK → Triggered"). An alert run with `status` `error` shows the state Error even when its `stateAfter` is `ok` (a failed check is not a healthy one).
 - **Value line**. An alert: `value` formatted like the widget, " · ", and the comparison in words: "above <threshold>" when `conditionMet` and `stateBefore` is not `triggered`, "still above <threshold>" when `conditionMet` and `stateBefore` is `triggered`, "back under <threshold>" when not `conditionMet` and `stateBefore` is `triggered` ("4.2% · above 3%", "4.4% · still above 3%", "2.7% · back under 3%"), with "under" and "above" swapped for `<` and `≤`, and for `=` and `≠` the sign and the threshold in place of "above" ("= 100", "still ≠ 100"); in any other case the formatted value alone; an `error` run: "Couldn't check". A report: "<ok + no data> of <all> cards" counted from `items` ("4 of 5 cards"); an `error` run "No card could be read"; a `skipped` run "Not sent".
 - **Note line**, what happened to the notice:
   - deliveries: "Sent to " and the channels that were sent, and, when some were not, ". " and those channels and " failed" ("Sent to 1 address and Ops channel", "Sent to 1 address. Ops channel failed"); a delivery `failed`, `blocked` or `dropped` counts as failed, and while any delivery is `pending` the note reads "Sending to " and those channels; a webhook whose destination is no longer listed is named "a deleted webhook";
@@ -109,6 +109,11 @@ Channels are named as in "The panel header and summary": email deliveries are co
 
 - **GIVEN** a run with `status` `error`, `errorClass` `source_unreachable`, `attempts` 3 and no delivery
 - **THEN** the value line reads "Couldn't check" and the note "Source unreachable · 3 tries. Nothing was sent."
+
+#### Scenario: A failed check whose state is still OK
+
+- **GIVEN** a scheduled alert run with `status` `error` and `stateAfter` `ok` (the alert has not yet failed enough times in a row to be in Error)
+- **THEN** its status is Error, not OK, with no change shown
 
 #### Scenario: Run now
 

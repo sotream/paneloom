@@ -24,6 +24,7 @@ const view = (deps: ApiDeps, r: JobDb) => {
     recipients: b.recipients, webhookIds: b.webhookIds, state: b.state, stateSince: b.stateSince, lastRunAt: iso(r.last_checked_at), lastStatus: r.last_status,
     lastErrorClass: b.lastErrorClass, nextRunAt: b.nextRunAt, createdBy: b.createdBy, createdAt: b.createdAt, updatedAt: b.updatedAt, warnings: b.warnings,
     dashboardTitle: r.dashboard_title, cards: selectCards(widgetsOf(r), widgetIdsOf(r) ?? undefined).filter((c) => c.card).length, lastRun: lastRunOf(r),
+    misfireGraceMinutes: deps.config.jobs.misfireGraceMinutes,
   };
 };
 

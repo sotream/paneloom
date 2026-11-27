@@ -14,6 +14,8 @@ export type WebhookResult = {
   reason?: string;
   /** Permanent: retrying cannot help (a 4xx but 408/429, any 3xx, TLS, blocked). */
   final: boolean;
+  /** The receiver's answer code of a 2xx, 4xx or 5xx answer; never a redirect's. */
+  httpStatus?: number;
 };
 
 export type Resolver = (host: string) => Promise<{ address: string }[]>;
@@ -106,13 +108,14 @@ function post(
     });
     req.on("response", (res) => {
       const code = res.statusCode ?? 0;
+      const hs = code >= 100 && code <= 599 ? code : undefined; // the store checks 100..599
       const done = (): void => {
         res.destroy();
         req.destroy();
-        if (code >= 200 && code < 300) resolve({ status: "sent", class: "2xx", final: false });
+        if (code >= 200 && code < 300) resolve({ status: "sent", class: "2xx", final: false, ...(hs && { httpStatus: hs }) });
         else if (code >= 300 && code < 400) resolve({ status: "failed", class: "redirect", final: true });
-        else if (code >= 400 && code < 500) resolve({ status: "failed", class: "4xx", final: code !== 408 && code !== 429 });
-        else resolve({ status: "failed", class: "5xx", final: false });
+        else if (code >= 400 && code < 500) resolve({ status: "failed", class: "4xx", final: code !== 408 && code !== 429, ...(hs && { httpStatus: hs }) });
+        else resolve({ status: "failed", class: "5xx", final: false, ...(hs && { httpStatus: hs }) });
       };
       if (code >= 300 && code < 400) return done(); // Location is never read
       let seen = 0;

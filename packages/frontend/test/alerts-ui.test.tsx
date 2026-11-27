@@ -332,7 +332,7 @@ describe("the Alerts page", () => {
     const alerts = [alert({ id: "p", name: "Paused one", enabled: false, disabledReason: "creator_token_revoked" })];
     const ed = renderApp(setup({ alerts }), { hash: "#/alerts" });
     await ed.user.click(await screen.findByRole("button", { name: "Actions for Paused one" }));
-    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Run now", "Send test", "Delete alert"]);
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Run now", "Send test", "Run history", "Delete alert"]);
     expect(screen.getByText("Creator's token revoked")).toBeTruthy();
     ed.unmount();
     const api = setup({ role: "admin", alerts });

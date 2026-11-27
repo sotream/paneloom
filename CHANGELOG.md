@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Run history panel (`run-history-panel`, #746)
+
+- **Added:** **Run history** in the row ⋯ menu of Monitoring (alerts and reports): a 440 px side panel with the job's summary and its runs, newest first, grouped by day, with quiet checks folded, "Load older runs", and details per run (what was checked, the value, tries, what each channel answered). It reads only. New design-system components `RunRow`, `RunTag`, `RunGroup`, `RunDetails` and `RunHistoryPanel`; `AlertRow` and `ReportRow` take `selected`.
+- **Added (API, read-only):** `httpStatus` on a delivery in the runs lists (the receiver's answer code of the last attempt, else `null`; one additive migration, `0021_delivery_http_status`) and `misfireGraceMinutes` on the report view (the server's `JOBS_MISFIRE_GRACE`). Nothing is written to a data source.
+- **Changed:** the delivery words of a run history cover `dropped` and `pending`.
+
 ### List page layout (`list-page-layout`, #744)
 
 - **Changed:** Dashboards, Sources and Monitoring show no visible page title (a visually hidden `h1` stays and takes focus after a navigation). The action sits in a toolbar row when the list has items ("Add source", "New report") and in the empty state when it has none, so the empty Reports tab shows "New report" once. Monitoring has its tab bar directly under the top bar, its line across the window. Spacing: 32 px above a list, 48 px above an empty state, 16 px from the toolbar row. `Screen` takes `list`, `tabs` and `toolbar`.

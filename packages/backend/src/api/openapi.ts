@@ -54,22 +54,22 @@ export const operations: Doc = {
   },
   "/api/v1/alerts/{id}/run": { post: { summary: "Editor: check once, as a scheduled check does, and change nothing; { status, value, formatted, conditionMet, errorClass? }; records a manual run; limited per actor with the test sends", codes: [200, 403, 404, 429, ...err] } },
   "/api/v1/alerts/{id}/test": { post: { summary: "Editor: send a notice marked [Test] to every channel once; { results: [{ channel, target, status, class }] }; changes no state; limited per actor with the run calls", codes: [200, 403, 404, 429, ...err] } },
-  "/api/v1/alerts/{id}/runs": { get: { summary: "Editor: the last 100 runs of an alert, newest first, each with its deliveries (no address, URL or value but the number read)", query: ["limit?", "offset?"], codes: [200, 400, 403, 404, ...err] } },
+  "/api/v1/alerts/{id}/runs": { get: { summary: "Editor: the last 100 runs of an alert, newest first, each with its deliveries (`httpStatus`: the receiver's answer code or null; no address, URL or value but the number read)", query: ["limit?", "offset?"], codes: [200, 400, 403, 404, ...err] } },
   "/api/v1/reports": {
-    get: { summary: "Editor: list reports, newest first, as { reports, next } (limit? 1 to 200, default 50, offset?; dashboardId?, state? ok or error, enabled? true or false); the report view carries no groups and no role of its creator; read-only dashboardTitle, cards (the KPI cards it would send now) and lastRun { status, scheduledFor, finishedAt, cards { ok, noData, unavailable } or null, skipReason missed or null } of the newest scheduled run, or null, read from the store with no source statement", query: ["dashboardId?", "state?", "enabled?", "limit?", "offset?"], codes: [200, 400, 403, ...err] },
+    get: { summary: "Editor: list reports, newest first, as { reports, next } (limit? 1 to 200, default 50, offset?; dashboardId?, state? ok or error, enabled? true or false); the report view carries no groups and no role of its creator; read-only misfireGraceMinutes (JOBS_MISFIRE_GRACE), dashboardTitle, cards (the KPI cards it would send now) and lastRun { status, scheduledFor, finishedAt, cards { ok, noData, unavailable } or null, skipReason missed or null } of the newest scheduled run, or null, read from the store with no source statement", query: ["dashboardId?", "state?", "enabled?", "limit?", "offset?"], codes: [200, 400, 403, ...err] },
     post: {
       summary: "Editor: create a report of KPI cards (widgetIds? up to 12, default all in layout order): schedule { frequency daily, weekly or monthly, time HH:MM, weekdays?, dayOfMonth? } in an IANA timezone, at least one of recipients and webhookIds; 422 not_reportable, channel_unavailable, recipient_not_allowed; 409 jobs_limit",
       body: ["name", "dashboardId", "widgetIds?", "schedule", "timezone", "recipients?", "webhookIds?", "enabled?"], codes: [201, 400, 403, 404, 409, 413, 415, 422, ...err],
     },
   },
   "/api/v1/reports/{id}": {
-    get: { summary: "Editor: get a report (the view of the list, with dashboardTitle, cards and lastRun)", codes: [200, 403, 404, ...err] },
+    get: { summary: "Editor: get a report (the view of the list, with dashboardTitle, cards, lastRun and misfireGraceMinutes)", codes: [200, 403, 404, ...err] },
     patch: { summary: "Editor: change any key of the create body but dashboardId; a changed schedule or timezone, or a resume, schedules the next send from now", body: ["name?", "dashboardId?", "widgetIds?", "schedule?", "timezone?", "recipients?", "webhookIds?", "enabled?"], codes: [200, 400, 403, 404, 413, 415, 422, ...err] },
     delete: { summary: "Editor: delete a report with its runs and pending deliveries", codes: [204, 403, 404, ...err] },
   },
   "/api/v1/reports/{id}/run": { post: { summary: "Editor: run the cards once and answer { status, items, subject, text }; nothing is sent and the state does not change; records a manual run; limited per actor with the test sends", codes: [200, 403, 404, 429, ...err] } },
   "/api/v1/reports/{id}/test": { post: { summary: "Editor: send the report marked [Test] to every channel once; { results: [{ channel, target, status, class }] }; limited per actor with the run calls", codes: [200, 403, 404, 429, ...err] } },
-  "/api/v1/reports/{id}/runs": { get: { summary: "Editor: the last 100 runs of a report, newest first, each with its lines and deliveries", query: ["limit?", "offset?"], codes: [200, 400, 403, 404, ...err] } },
+  "/api/v1/reports/{id}/runs": { get: { summary: "Editor: the last 100 runs of a report, newest first, each with its lines and deliveries (`httpStatus`: the receiver's answer code or null)", query: ["limit?", "offset?"], codes: [200, 400, 403, 404, ...err] } },
   "/api/v1/webhooks": {
     get: { summary: "Editor: list webhook destinations (id, name, host, port; never the URL or the secret), each with usedBy { alerts, reports }: the attached jobs the caller can see at edit (an admin's counts are complete), never a job id or name", codes: [200, 403, ...err] },
     post: { summary: "Admin: create a destination; the URL is checked against WEBHOOK_ALLOWED_HOSTS (422 webhook_blocked with reason, 422 channel_unavailable) and sealed; the answer holds secret once; 409 webhook_name_taken, webhooks_limit", body: ["name", "url"], codes: [201, 400, 403, 409, 413, 415, 422, ...err] },
