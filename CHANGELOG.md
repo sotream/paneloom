@@ -13,6 +13,16 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Changed:** the note under the table view of a chart ("All <n> rows") has no "Show as chart" action any more; the header toggle, named "Show as chart" while the table shows, is the one way back.
 - **Changed:** Show query, Edit and the alert bell are disclosures: `aria-expanded` and `aria-controls` (the id of the inspector panel, `INSPECTOR_PANEL_ID`, which `InspectorPanel` carries), not `aria-pressed`; `accent-wash` marks the one whose tab is open, Show query included (`.pl-icon-button` had the wash for `aria-pressed` only). `WidgetShell` `editPressed` is `editExpanded` and takes `inspectorId`; `AlertBell` `pressed` is `expanded` and takes `controls`. `aria-pressed` stays for real toggles (Pin, the eye, the day toggles).
 
+### App shell Figma fixes (`app-shell-figma-fixes`)
+
+- **Changed (#521):** `SourceCard` hover now draws the same 1.5 px metallic rim as the `DashboardCard` thumbnail, round the whole card, its angle following the mouse (the rim CSS and the angle helper are shared). No tilt, no scale; on touch and with reduced motion only the border and shadow change.
+- **Changed:** the empty Sources page and the admin's no-source Dashboards state read "Connect a database or upload a CSV file. Paneloom only reads it: nothing is changed in your database." (one constant, the order of the buttons).
+- **Added:** `EmptyState` takes an optional `mark` (not together with `icon`), drawn in the icon's place with no 48 px tile and 16 px above the heading. The first-run Sources page passes the animated P as `mark`, so it sits inside the component as drawn in Figma; a person who is not an admin still sees the `database` tile.
+
+### Fixes
+
+- **Fixed (#735):** the search field in an open select menu showed the app's 3px black focus outline: the design-system rule `outline: none` on `.pl-combobox__input` (one class) lost to the global `:focus-visible` rule of the app's `ui.css`. It and the same bare rule on the dashboard and source card links and the line chart plot now also have a `:focus-visible` rule, so the ring stays where the design puts it (the menu's field, the card, the plot). A test checks that no bare `outline: none` is left without one.
+
 ### Currency select (`currency-select`)
 
 - **Changed:** the currency field "Show money values in" (Connect, Upload CSV, and the new Currency dialog of a source's menu item "Currency…") is the searchable select: "None — show plain numbers" first, "Suggested" (the browser's region currency, USD, EUR, GBP) and "All currencies" from a checked-in copy of ISO 4217 List One (about 150 active codes, no funds or metals), names from `Intl.DisplayNames`, search by code, name, symbol and country ignoring accents, and a hint with a live example of how a table cell shows 1240.5. A stored code outside the list stays as a row. Save sends a `PATCH` only when the value changed; the dialog names at most three of the dashboards it touches. No API, storage or formatting change.

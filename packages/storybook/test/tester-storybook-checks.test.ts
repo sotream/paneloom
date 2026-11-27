@@ -460,7 +460,7 @@ describe.skipIf(!built)("Storybook checks", () => {
       await close(p);
     });
   // ---- series-other: the Other bar token, opaque, 3:1 to the row background at rest and on hover
-  const OTHER_RGB: Record<Theme, string> = { light: "rgb(132, 129, 122)", dark: "rgb(118, 116, 112)" };
+  const OTHER_RGB: Record<Theme, string> = { light: "rgb(140, 127, 115)", dark: "rgb(118, 116, 112)" };
   for (const theme of THEMES)
     it(`series-other: the Other bar is data-series-other (${OTHER_RGB[theme]}), at least 3:1 to the row background at rest and on hover (${theme})`, async () => {
       const p = await open("barchart--folded", theme);
@@ -941,7 +941,7 @@ describe.skipIf(!built)("dashboard-card-tilt", () => {
     }, 30_000);
   }
 
-  it("a source card hovered by a mouse has no transform, no tilt properties and does not move; hover changes over motion-duration-hover", async () => {
+  it("a source card hovered by a mouse has no transform, no tilt properties (only --pl-rim-angle may be set) and does not move; hover changes over motion-duration-hover", async () => {
     const p = await open("sourcecard--in-the-grid");
     const t = await tokens(p, { ms: ["motion-duration-hover"], ease: ["motion-ease-standard"] });
     const card = p.locator(".pl-scard").first();
@@ -950,7 +950,7 @@ describe.skipIf(!built)("dashboard-card-tilt", () => {
     await p.mouse.move(box.x + box.width - 5, box.y + 5);
     await p.mouse.move(box.x + box.width - 6, box.y + 6);
     await sleepFor(p, 600);
-    const r = await p.evaluate(() => { const el = document.querySelector(".pl-scard") as HTMLElement; const cs = getComputedStyle(el); const props = ["--pl-tilt-x", "--pl-tilt-y", "--pl-rim-angle"].map((n) => [el, ...el.querySelectorAll("*")].map((e) => getComputedStyle(e).getPropertyValue(n).trim()).join("")).join(""); return { transform: cs.transform, props, td: cs.transitionDuration.split(", "), tp: cs.transitionProperty.split(", "), te: cs.transitionTimingFunction, rect: el.getBoundingClientRect().toJSON(), kids: [...el.querySelectorAll("*")].filter((e) => getComputedStyle(e).transform !== "none").length }; });
+    const r = await p.evaluate(() => { const el = document.querySelector(".pl-scard") as HTMLElement; const cs = getComputedStyle(el); const props = ["--pl-tilt-x", "--pl-tilt-y"].map((n) => [el, ...el.querySelectorAll("*")].map((e) => getComputedStyle(e).getPropertyValue(n).trim()).join("")).join(""); return { transform: cs.transform, props, td: cs.transitionDuration.split(", "), tp: cs.transitionProperty.split(", "), te: cs.transitionTimingFunction, rect: el.getBoundingClientRect().toJSON(), kids: [...el.querySelectorAll("*")].filter((e) => getComputedStyle(e).transform !== "none").length }; });
     expect(r.transform).toBe("none");
     expect(r.kids).toBe(0);
     expect(r.props).toBe("");

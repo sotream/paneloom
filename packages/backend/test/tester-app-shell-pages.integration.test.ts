@@ -454,7 +454,7 @@ describe("the app-shell pages in the browser", () => {
       const ad = await open("#/sources", { empty: ["sources"] });
       const main = ad.page.getByRole("main");
       await main.getByText("Add your data", { exact: true }).waitFor();
-      expect(await text(main)).toContain("Upload a CSV or connect a database. Paneloom only reads it: nothing is changed in your database.");
+      expect(await text(main)).toContain("Connect a database or upload a CSV file. Paneloom only reads it: nothing is changed in your database.");
       expect(await main.getByRole("button", { name: "Upload CSV file", exact: true }).count()).toBe(1);
       expect(await main.getByRole("button", { name: "Connect database", exact: true }).count()).toBe(1);
       expect(await ad.page.getByRole("button", { name: "Add source" }).count()).toBe(0);

@@ -38,3 +38,6 @@ export function useCopy(idle: string, getText: () => Promise<string> | string) {
 export const dashboardLink = (id: string) => `${window.location.origin}${window.location.pathname}#/dashboards/${encodeURIComponent(id)}`;
 
 export const useCopyLink = (id: string) => useCopy("Copy link", () => dashboardLink(id));
+
+/** The line of the empty Sources page and of the Dashboards no-source state of an admin. */
+export const ADD_DATA_LINE = "Connect a database or upload a CSV file. Paneloom only reads it: nothing is changed in your database.";
