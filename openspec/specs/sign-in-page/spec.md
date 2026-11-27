@@ -188,7 +188,7 @@ A person who is signed in and has no role SHALL see the same canvas and card wit
 The `PasswordField` and the button SHALL behave as follows.
 
 - **Focus.** A focused field SHALL have a `border` of `accent-fill` and a ring of `accent-wash`, changing over `fast`.
-- **Show and hide.** An eye button inside the field SHALL switch the token between hidden and shown. It SHALL carry `aria-pressed`, the icon SHALL cross-fade between `eye` and `eye-off` over `fast`, and keyboard focus SHALL stay in the field (the button does not take focus away on a pointer press).
+- **Show and hide.** An eye button inside the field SHALL switch the token between hidden and shown. It SHALL carry `aria-pressed`, the icon SHALL be the eye of `PasswordField` (one `eye` with a slash that is drawn when the token is shown and erased when it is hidden, over `fast`), and keyboard focus SHALL stay in the field (the button does not take focus away on a pointer press).
 - **Caps Lock.** While the field has focus and Caps Lock is on, the line "Caps Lock is on." SHALL show under it. It SHALL go when the field loses focus or Caps Lock turns off.
 - **Busy.** While the request runs the button SHALL show the `loader-circle` spinner (one turn per second) and the label "Signing in…", and the form SHALL carry `aria-busy="true"`. The button SHALL NOT take a second submit.
 - **Error.** On a `401` the field SHALL be in `error`; the error text SHALL appear with a 4 px shift (`base`, `enter`) and carry `role="alert"`. The token SHALL be selected, so typing replaces it. The field SHALL NOT shake.
