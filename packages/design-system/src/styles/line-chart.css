@@ -1,7 +1,7 @@
 /* LineChart, LegendItem, ChartTooltip. Only token variables. Sizes are the design's: plot starts at x 40, legend 20 px, tooltip min 200 px. */
 .pl-lc { position: relative; display: flex; flex-direction: column; box-sizing: border-box; min-width: 0; }
 .pl-lc__plot { position: relative; flex: none; box-sizing: border-box; outline: none; }
-.pl-lc__plot:focus-visible { outline: none;box-shadow: var(--effect-focus-ring-surface); border-radius: var(--radius-control); }
+.pl-lc__plot:focus-visible { outline: none; box-shadow: var(--effect-focus-ring-surface); border-radius: var(--radius-control); }
 .pl-lc__svg { position: absolute; inset: 0; overflow: visible; }
 .pl-lc__grid { stroke: var(--data-chart-grid); stroke-width: 1; shape-rendering: crispEdges; }
 .pl-lc__base { stroke: var(--color-border-strong); stroke-width: 1; shape-rendering: crispEdges; }
