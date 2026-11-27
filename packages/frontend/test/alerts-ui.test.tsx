@@ -185,7 +185,7 @@ describe("who sees alerts", () => {
     expect(api.calls.filter((c) => /\/(alerts|reports|webhooks)/.test(c.path))).toEqual([]);
   });
 
-  it("an editor: Alerts in the bar, current on #/alerts/reports with the Reports tab", async () => {
+  it("an editor: Monitoring in the bar, current on #/alerts/reports with the Reports tab", async () => {
     renderApp(setup(), { hash: "#/alerts/reports" });
     expect(await screen.findByRole("heading", { name: "No reports yet" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Monitoring" }).getAttribute("aria-current")).toBe("page");

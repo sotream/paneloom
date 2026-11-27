@@ -36,7 +36,7 @@ a { color: var(--color-accent-text); }
 /* the page header is the design system's; the content starts space-6 under it (the grid of the list pages, the canvas) */
 .screen > .pl-page-header { margin-bottom: var(--space-6); }
 /* an empty page: the state starts space-8 under the header (the header's space-6 and this one) */
-.screen > .pl-empty { margin-top: var(--space-6); }
+.screen:not(.screen--list) > .pl-empty { margin-top: var(--space-6); }
 /* the list pages: the 1200 px page (--layout-max-page, the designer's), centred, space-8 at the sides and space-7 above; space-4 at the sides under 640 px */
 .screen--page { max-width: calc(var(--layout-max-page) + 2 * var(--space-8)); padding: var(--space-7) var(--space-8) var(--space-6); }
 /* the dashboard page: the canvas has space-6 around it */

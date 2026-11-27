@@ -39,7 +39,12 @@ export const named = (name: string, lines: string[]): string[] => [rowResult(nam
 export function Alerts({ tab }: { tab: "alerts" | "reports" }) {
   const { me } = useEnv();
   const jobs = useJobs();
-  if (me === undefined) return <Screen title="Monitoring" width="page" list><Skeleton /></Screen>;
+  if (me === undefined)
+    return (
+      <Screen title="Monitoring" width="page" list tabs={{ label: "Monitoring", items: [{ id: "alerts", label: "Alerts" }, { id: "reports", label: "Reports" }], value: tab, onChange: () => {} }}>
+        <Skeleton />
+      </Screen>
+    );
   if (!jobs) return <NotFound />;
   return <AlertsPage tab={tab} />;
 }
@@ -96,7 +101,7 @@ function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
       width="page"
       list
       tabs={{
-        label: "Alerts",
+        label: "Monitoring",
         items: [
           { id: "alerts", label: "Alerts", count: alertCount, countLabel: needLabel(alertCount) },
           { id: "reports", label: "Reports", count: reportCount, countLabel: needLabel(reportCount) },
