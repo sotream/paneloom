@@ -42,6 +42,15 @@ a { color: var(--color-accent-text); }
 /* the dashboard page: the canvas has space-6 around it */
 .screen--canvas { padding: var(--space-6); }
 @media (max-width: 639px) { .screen--page, .screen--canvas { padding-inline: var(--space-4); } }
+/* list pages: no header; space-7 above a list (the padding above), space-8 above an empty state, space-4 from the toolbar row to the list */
+.screen--list:has(> .pl-empty) { padding-top: var(--space-8); }
+.screen-toolbar { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4); }
+/* the tab bar: its line runs the window's width, the tabs and the panel sit in the 1200 px content (--layout-max-page, space-8 at the sides, space-4 under 640 px) */
+.screen--tabbed { max-width: none; padding: 0; }
+.screen--tabbed .pl-tabs__list, .screen--tabbed .pl-tabs__panel { padding-inline: max(var(--space-8), calc((100% - var(--layout-max-page)) / 2)); }
+.screen--tabbed .pl-tabs__panel { overflow: visible; margin-inline: 0; padding-top: var(--space-7); padding-bottom: var(--space-6); }
+.screen--tabbed .pl-tabs__panel:has(.pl-empty) { padding-top: var(--space-8); }
+@media (max-width: 639px) { .screen--tabbed .pl-tabs__list, .screen--tabbed .pl-tabs__panel { padding-inline: var(--space-4); } }
 .screen h2 { font-size: 1.2rem; }
 
 .btn-link-anchor { display: inline-flex; align-items: center; text-decoration: none; color: var(--color-text-default); }
