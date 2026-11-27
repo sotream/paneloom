@@ -1,4 +1,5 @@
-import type { AnchorHTMLAttributes, ComponentType, ReactNode } from "react";
+import type { AnchorHTMLAttributes, ComponentType, PointerEvent, ReactNode } from "react";
+import { rimAngle } from "./rim.js";
 import { DatabaseIcon, FileTextIcon, type IconProps } from "./icons.js";
 
 export type SourceTypeEntry = { icon: ComponentType<IconProps>; label: string };
@@ -39,12 +40,23 @@ export type SourceCardProps = {
 /**
  * A source on the Sources page: `surface-default`, a 1 px `border-default`, `radius-widget`, `space-5` padding and `space-4` between the rows, at least 200 px high. The top row is the
  * 32 px type tile and the "⋯" at the right (shown on hover and on focus within the card, always where there is no hover); then the name in `title` and the meta lines; the action at
- * the bottom. A click anywhere on the card that is not a control follows the link. Hover: `border-strong`.
+ * the bottom. A click anywhere on the card that is not a control follows the link. Hover: `border-strong`, `shadow-popover` and, with a mouse (not touch, a pen or reduced motion), the metallic rim round the whole card turning with the pointer (cards.css); the card never tilts or scales.
  */
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+  if (e.pointerType !== "mouse") return;
+  const card = e.currentTarget;
+  const r = card.getBoundingClientRect();
+  if (!r.width || !r.height) return;
+  card.style.setProperty("--pl-rim-angle", rimAngle(clamp01((e.clientX - r.left) / r.width), clamp01((e.clientY - r.top) / r.height)));
+  card.classList.add("pl-scard--rimming");
+};
+const onPointerLeave = (e: PointerEvent<HTMLDivElement>) => e.currentTarget.classList.remove("pl-scard--rimming");
+
 export function SourceCard({ name, type, href, linkLabel, onClick, meta, menu, action, notice, isNew = false }: SourceCardProps) {
   const Icon = SOURCE_TYPES[type]?.icon ?? DatabaseIcon;
   return (
-    <div className={isNew ? "pl-scard pl-scard--new" : "pl-scard"}>
+    <div className={isNew ? "pl-scard pl-scard--new" : "pl-scard"} onPointerMove={onPointerMove} onPointerLeave={onPointerLeave}>
       <div className="pl-scard__top">
         <div className="pl-scard__tile">
           <Icon />
