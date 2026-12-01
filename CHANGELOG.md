@@ -4,6 +4,14 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Icon catalogue (`icon-catalogue`, #734)
+
+- **Added:** `icons.tsx` is the one source of icons. `CopyButton`, `DataTable`, `Delta`, `Menu`, `ShowQuery`, `ThresholdMeter`, `WidgetShell` and the IconButton story no longer import `lucide-react`; they use `CopyIcon`, `EllipsisIcon`, `CodeIcon`, `RotateCwIcon` and the still status icons `TrendUpIcon`, `TrendDownIcon`, `TrendFlatIcon`, `SortedAscIcon`, `SortedDescIcon` and `CircleDashedIcon`. Class names, sizes and DOM of those places are unchanged (a test compares each with the Lucide icon it drew before). The pencil and bin of the IconButton story now have their gesture. `CopyIcon` has the `copy` gesture (it already played in `CopyButton`; it stays still outside a control).
+- **Added:** a test fails, naming the file, on a direct `lucide-react` import outside `icons.tsx` in `packages/design-system/src`, `packages/frontend/src` and `packages/storybook`. Test files may import it to compare an icon with the original.
+- **Added:** `ICON_CATALOGUE` (the Lucide name, the kind and the gesture of each icon) and the `icons` namespace in the design-system package. A test fails for an icon without an entry or without its kind and gesture line.
+- **Added:** the Storybook page `Foundations / Icons`: every icon of `icons.tsx` in a grid, with its component name, Lucide name, kind (action, toggle, status) and gesture, the gesture live on hover and focus, light and dark.
+- **Changed:** `@paneloom/storybook` no longer depends on `lucide-react`.
+
 ### Run history panel (`run-history-panel`, #746)
 
 - **Added:** **Run history** in the row ⋯ menu of Monitoring (alerts and reports): a 440 px side panel with the job's summary and its runs, newest first, grouped by day, with quiet checks folded, "Load older runs", and details per run (what was checked, the value, tries, what each channel answered). It reads only. New design-system components `RunRow`, `RunTag`, `RunGroup`, `RunDetails` and `RunHistoryPanel`; `AlertRow` and `ReportRow` take `selected`.
