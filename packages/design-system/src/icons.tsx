@@ -1,4 +1,4 @@
-import { ArrowDownWideNarrow, ChartColumn, ChartLine, Table2, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, Database, Eye, EyeOff, FileText, KeyRound, LayoutGrid, Link, LoaderCircle, Lock, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Search, Send, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, User, Users, Webhook, X } from "lucide-react";
+import { ArrowDown, ArrowDownWideNarrow, ArrowRight, CircleDashed, Code, Ellipsis, RotateCw, ChartColumn, ChartLine, Table2, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, Database, Eye, EyeOff, FileText, KeyRound, LayoutGrid, Link, LoaderCircle, Lock, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Search, Send, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, User, Users, Webhook, X } from "lucide-react";
 
 export type IconProps = { size?: number; className?: string };
 
@@ -106,15 +106,35 @@ export const PauseIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <P
 /** Lucide `loader-circle`: the busy spinner of the sign-in button (one turn per second). */
 export const LoaderCircleIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <LoaderCircle size={size} className={`${className} pl-spinner`} aria-hidden="true" />;
 
-/** The access icons of the Share dialog (Lucide `search`, `user`, `users`, `key-round`, `lock`, `copy`). No gesture: the designer named none for them. */
+/** The access icons of the Share dialog (Lucide `search`, `user`, `users`, `key-round`, `lock`; `copy` below). No gesture for the first five: the designer named none for them. */
 export const SearchIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Search size={size} className={className} aria-hidden="true" />;
 export const UserIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <User size={size} className={className} aria-hidden="true" />;
 export const UsersIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Users size={size} className={className} aria-hidden="true" />;
 export const KeyRoundIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <KeyRound size={size} className={className} aria-hidden="true" />;
 export const LockIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Lock size={size} className={className} aria-hidden="true" />;
-export const CopyIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Copy size={size} className={className} aria-hidden="true" />;
+/** Lucide `copy`. Inside a button the front sheet peels off on hover (`copy` gesture); outside a control it stays still. */
+export const CopyIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Copy size={size} className={withGesture(className, "copy")} aria-hidden="true" />;
 
 /** Lucide `table-2`, `chart-column` and `chart-line` as plain icons (the header's table toggle draws them with `TableChartIcon`). Hover: the grid redraws, the bars grow, the line draws. */
 export const Table2Icon = ({ size = 16, className = "pl-icon" }: IconProps) => <Table2 size={size} className={withGesture(className, "table-2")} aria-hidden="true" />;
 export const ChartColumnIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChartColumn size={size} className={withGesture(className, "chart-column")} aria-hidden="true" />;
 export const ChartLineIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChartLine size={size} className={withGesture(className, "chart-line")} aria-hidden="true" />;
+
+/** Lucide `ellipsis`: the "⋯" of an icon `Menu`. The dots wave left to right. */
+export const EllipsisIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Ellipsis size={size} className={withGesture(className, "ellipsis")} aria-hidden="true" />;
+/** Lucide `code`: Show query. The brackets spread and return. */
+export const CodeIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Code size={size} className={withGesture(className, "code")} aria-hidden="true" />;
+/** Lucide `rotate-cw`: Retry. One turn clockwise (`rotate-ccw` is Reset, the other way). */
+export const RotateCwIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <RotateCw size={size} className={withGesture(className, "rotate")} aria-hidden="true" />;
+
+/**
+ * Status icons: they mark a state and are not controls, so they have no gesture and never move, in a control or out of it.
+ * The change of a `Delta` (Lucide `arrow-up`, `arrow-down`, `arrow-right`), the arrow of the sorted column header (`arrow-up`, `arrow-down`)
+ * and the hint line of a widget state (`circle-dashed`). They are not `ArrowUpIcon` or `SortAscIcon`, which are controls' icons with a gesture.
+ */
+export const TrendUpIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ArrowUp size={size} className={className} aria-hidden="true" />;
+export const TrendDownIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ArrowDown size={size} className={className} aria-hidden="true" />;
+export const TrendFlatIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ArrowRight size={size} className={className} aria-hidden="true" />;
+export const SortedAscIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ArrowUp size={size} className={className} aria-hidden="true" />;
+export const SortedDescIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ArrowDown size={size} className={className} aria-hidden="true" />;
+export const CircleDashedIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <CircleDashed size={size} className={className} aria-hidden="true" />;
