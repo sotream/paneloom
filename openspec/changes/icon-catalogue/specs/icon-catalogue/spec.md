@@ -6,11 +6,11 @@ Every icon of the design system, the frontend and the stories SHALL be an export
 
 An icon SHALL add its gesture class itself (`pl-gesture--<name>`, through `withGesture`); a caller SHALL NOT spell it. A caller MAY pass `className` and `size`, and the icon SHALL keep the caller's class next to its own.
 
-No file of `packages/design-system/src` other than `icons.tsx` SHALL draw an icon as an inline `<svg>`. A test SHALL fail, naming the file, on one, except for the files it lists with a reason (the logo, the layout thumbnail, the two charts and `TableChartIcon`), and SHALL fail for a listed file that has none.
+No file of `packages/design-system/src` or `packages/frontend/src` other than `icons.tsx` SHALL draw an icon as an inline `<svg>`. A test SHALL fail, naming the file, on one, except for the files it lists with a reason (the logo, the layout thumbnail, the two charts, `TableChartIcon` and the sign-in threads), and SHALL fail for a listed file that has none. The Query tab SHALL use `DownloadIcon` and `ChevronDownIcon` for its Export buttons and its "Show full query" button.
 
 #### Scenario: An icon drawn by hand
 
-- **WHEN** a component of `packages/design-system/src` outside `icons.tsx` and the list has an inline `<svg>`
+- **WHEN** a component of `packages/design-system/src` or `packages/frontend/src` outside `icons.tsx` and the list has an inline `<svg>`
 - **THEN** the inline-SVG test fails and its message names that file
 
 #### Scenario: A direct import
@@ -69,6 +69,11 @@ Storybook SHALL have a page `Foundations / Icons`, built from the exports of `ic
 
 - **WHEN** the page is rendered
 - **THEN** it has one card for each export of `icons.tsx` whose name ends in `Icon`, each with the four texts
+
+#### Scenario: The sort-direction button
+
+- **WHEN** the direction button of the Edit tab's "Sort by" is pressed
+- **THEN** it has `data-quiet` until the pointer leaves or enters again or it loses focus, so its gesture does not replay
 
 #### Scenario: A toggle is pressed
 

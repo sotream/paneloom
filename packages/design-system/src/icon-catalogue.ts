@@ -42,6 +42,7 @@ export const ICON_CATALOGUE: Readonly<Record<string, IconInfo>> = {
   ChartLineIcon: { lucide: "chart-line", kind: "action", gesture: "The line draws itself." },
   CopyIcon: { lucide: "copy", kind: "action", gesture: "The front sheet peels off and returns." },
   CodeIcon: { lucide: "code", kind: "action", gesture: "The two brackets spread and return." },
+  DownloadIcon: { lucide: "download", kind: "action", gesture: "The arrow drops and returns; the tray stays." },
   EllipsisIcon: { lucide: "ellipsis", kind: "action", gesture: "The three dots wave from left to right." },
 
   // toggles

@@ -60,6 +60,7 @@ const INLINE_SVG_EXCEPTIONS: Record<string, string> = {
   "packages/design-system/src/LayoutThumbnail.tsx": "an illustration: the schematic of a dashboard's layout",
   "packages/design-system/src/Sparkline.tsx": "a chart: the trend line of a KPI",
   "packages/design-system/src/LineChart.tsx": "a chart: the plot of a line chart",
+  "packages/frontend/src/screens/sign-in/threads.tsx": "an illustration: the threads behind the sign-in card, drawn from numbers",
   "packages/design-system/src/TableChartIcon.tsx": "one custom SVG that morphs between the table and the chart state (lucide-react icons cannot morph into each other); it is not in the catalogue",
 };
 
@@ -95,8 +96,8 @@ describe("one source for icons (#734)", () => {
     }
   });
 
-  it("no icon is drawn as an inline <svg> in packages/design-system/src outside icons.tsx, except the listed ones", () => {
-    const found = inlineSvgFiles(root, "packages/design-system/src", ["packages/design-system/src/icons.tsx", ...Object.keys(INLINE_SVG_EXCEPTIONS)]);
+  it("no icon is drawn as an inline <svg> in packages/design-system/src or packages/frontend/src outside icons.tsx, except the listed ones", () => {
+    const found = ["packages/design-system/src", "packages/frontend/src"].flatMap((d) => inlineSvgFiles(root, d, ["packages/design-system/src/icons.tsx", ...Object.keys(INLINE_SVG_EXCEPTIONS)]));
     expect(found, `inline <svg> outside icons.tsx in: ${found.join(", ")}. An icon is an export of packages/design-system/src/icons.tsx; an illustration or a chart is listed with its reason in INLINE_SVG_EXCEPTIONS.`).toEqual([]);
     for (const file of Object.keys(INLINE_SVG_EXCEPTIONS)) expect(readFileSync(join(root, file), "utf8"), `${file} is listed but has no inline <svg>: remove it from the list`).toContain("<svg");
   });

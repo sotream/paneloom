@@ -21,6 +21,9 @@
 - [x] 4.2 The inline-SVG guard with its listed exceptions
 - [x] 4.3 Toggle cards on `Foundations / Icons` (Sun/Moon, eye, Pin, Sort), built from the real components
 
+- [x] 4.4 `DownloadIcon`; `query-tab.tsx` uses `DownloadIcon` and `ChevronDownIcon`; the inline-SVG guard covers `packages/frontend/src`
+- [x] 4.5 `quietAfterPress` on the sort-direction button, with a test
+
 ## 5. Docs and checks
 
 - [x] 5.1 `docs/design-system.md`, `CHANGELOG.md`

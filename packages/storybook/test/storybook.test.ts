@@ -123,6 +123,7 @@ const SHOWN_IN: Record<string, string> = {
   Table2Icon: "Motion",
   ChartColumnIcon: "Motion",
   ChartLineIcon: "Motion",
+  DownloadIcon: "Motion",
 };
 
 describe("stories", () => {

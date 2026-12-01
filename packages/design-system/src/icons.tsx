@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { ArrowDown, ArrowDownWideNarrow, ArrowRight, CircleDashed, Code, Ellipsis, RotateCw, ChartColumn, ChartLine, Table2, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, Database, FileText, KeyRound, LayoutGrid, Link, LoaderCircle, Lock, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Search, Send, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, User, Users, Webhook, X } from "lucide-react";
+import { ArrowDown, Download, ArrowDownWideNarrow, ArrowRight, CircleDashed, Code, Ellipsis, RotateCw, ChartColumn, ChartLine, Table2, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, Database, FileText, KeyRound, LayoutGrid, Link, LoaderCircle, Lock, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Search, Send, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, User, Users, Webhook, X } from "lucide-react";
 
 export type IconProps = { size?: number; className?: string };
 
@@ -161,3 +161,6 @@ export const TrendFlatIcon = ({ size = 16, className = "pl-icon" }: IconProps) =
 export const SortedAscIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ArrowUp size={size} className={className} aria-hidden="true" />;
 export const SortedDescIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ArrowDown size={size} className={className} aria-hidden="true" />;
 export const CircleDashedIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <CircleDashed size={size} className={className} aria-hidden="true" />;
+
+/** Lucide `download`: the Query tab's export buttons. The arrow drops and returns; the tray stays. */
+export const DownloadIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Download size={size} className={withGesture(className, "download")} aria-hidden="true" />;

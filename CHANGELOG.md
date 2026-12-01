@@ -14,6 +14,9 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Changed:** the password eye is `EyeIcon` in `icons.tsx` (the Lucide `eye` with its drawn slash, a `shown` prop); `PasswordField` uses it and its markup is unchanged. The eye on the Icons page now blinks like the one in the field.
 - **Removed:** `EyeOffIcon` (unused; Lucide `eye-off` has a broken outline).
 - **Added:** a test fails, naming the file, on an icon drawn as an inline `<svg>` in `packages/design-system/src` outside `icons.tsx` (the logo, the layout thumbnail, the two charts and `TableChartIcon` are listed with a reason).
+- **Added:** `DownloadIcon` (Lucide `download`, the arrow drops on hover). The Query tab's Export buttons and its "Show full query" chevron use `DownloadIcon` and `ChevronDownIcon` instead of two hand-inlined Lucide paths; they look the same at rest, and the chevron now dips on hover like other chevrons in buttons.
+- **Changed:** the inline-`<svg>` test also covers `packages/frontend/src` (the sign-in threads are listed as an illustration).
+- **Fixed:** the sort-direction button of the Edit tab (`quietAfterPress`): its gesture no longer replays after a press while the pointer or focus stays.
 - **Added:** on `Foundations / Icons` a toggle is a card that is the real control and switches on click (Sun and Moon with the turn-in, the eye with its slash drawn and erased, Pin, Sort direction); its hover gesture does not replay after a press.
 
 ### Run history panel (`run-history-panel`, #746)
