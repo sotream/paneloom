@@ -11,6 +11,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Added:** `ICON_CATALOGUE` (the Lucide name, the kind and the gesture of each icon) and the `icons` namespace in the design-system package. A test fails for an icon without an entry or without its kind and gesture line.
 - **Added:** the Storybook page `Foundations / Icons`: every icon of `icons.tsx` in a grid, with its component name, Lucide name, kind (action, toggle, status) and gesture, the gesture live on hover and focus, light and dark.
 - **Changed:** `@paneloom/storybook` no longer depends on `lucide-react`.
+- **Changed:** the password eye is `EyeIcon` in `icons.tsx` (the Lucide `eye` with its drawn slash, a `shown` prop); `PasswordField` uses it and its markup is unchanged. The eye on the Icons page now blinks like the one in the field.
+- **Removed:** `EyeOffIcon` (unused; Lucide `eye-off` has a broken outline).
+- **Added:** a test fails, naming the file, on an icon drawn as an inline `<svg>` in `packages/design-system/src` outside `icons.tsx` (the logo, the layout thumbnail, the two charts and `TableChartIcon` are listed with a reason).
+- **Added:** on `Foundations / Icons` a toggle is a card that is the real control and switches on click (Sun and Moon with the turn-in, the eye with its slash drawn and erased, Pin, Sort direction); its hover gesture does not replay after a press.
 
 ### Run history panel (`run-history-panel`, #746)
 

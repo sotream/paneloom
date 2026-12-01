@@ -15,7 +15,13 @@
 - [x] 3.1 `IconButton.stories.tsx` without `lucide-react`; the `lucide-react` entry of `packages/storybook/package.json` removed
 - [x] 3.2 `Foundations / Icons` (`Icons.stories.tsx`): the grid from the exports, both themes; the story-coverage list of `storybook.test.ts` for the new exports; a test for the page's cards
 
-## 4. Docs and checks
+## 4. Corrections on the PR
 
-- [x] 4.1 `docs/design-system.md`, `CHANGELOG.md`
-- [ ] 4.2 `pnpm lint`, `pnpm typecheck`, `pnpm test`, the Storybook accessibility check, `openspec validate icon-catalogue --strict`
+- [x] 4.1 `EyeIcon` (`shown`) in `icons.tsx`, used by `PasswordField`; `EyeOffIcon` and its entry removed; the stale story comment fixed
+- [x] 4.2 The inline-SVG guard with its listed exceptions
+- [x] 4.3 Toggle cards on `Foundations / Icons` (Sun/Moon, eye, Pin, Sort), built from the real components
+
+## 5. Docs and checks
+
+- [x] 5.1 `docs/design-system.md`, `CHANGELOG.md`
+- [ ] 5.2 `pnpm lint`, `pnpm typecheck`, `pnpm test`, the Storybook accessibility check, `openspec validate icon-catalogue --strict`

@@ -6,6 +6,13 @@ Every icon of the design system, the frontend and the stories SHALL be an export
 
 An icon SHALL add its gesture class itself (`pl-gesture--<name>`, through `withGesture`); a caller SHALL NOT spell it. A caller MAY pass `className` and `size`, and the icon SHALL keep the caller's class next to its own.
 
+No file of `packages/design-system/src` other than `icons.tsx` SHALL draw an icon as an inline `<svg>`. A test SHALL fail, naming the file, on one, except for the files it lists with a reason (the logo, the layout thumbnail, the two charts and `TableChartIcon`), and SHALL fail for a listed file that has none.
+
+#### Scenario: An icon drawn by hand
+
+- **WHEN** a component of `packages/design-system/src` outside `icons.tsx` and the list has an inline `<svg>`
+- **THEN** the inline-SVG test fails and its message names that file
+
 #### Scenario: A direct import
 
 - **WHEN** a component outside `icons.tsx` has `import { Copy } from "lucide-react"`
@@ -23,7 +30,12 @@ An icon SHALL add its gesture class itself (`pl-gesture--<name>`, through `withG
 
 ### Requirement: Kinds of icon
 
-Each icon of `icons.tsx` SHALL be one of three kinds. `action`: the icon of a control; its gesture plays once on hover or keyboard focus of the control around it. `toggle`: the icon of a control with two states (pin, theme, password eye, sort direction); it has a hover gesture like an action. `status`: an icon that marks a state or a kind and is not a control; it stays still and has no `pl-gesture--*` class. An `action` or `toggle` icon SHALL render a `pl-gesture--<name>` class for which `icon-motion.css` has a hover rule and a matching reduced-motion rule. The still status icons for the change of a `Delta`, the sorted column and the hint line of a widget state SHALL be `TrendUpIcon`, `TrendDownIcon`, `TrendFlatIcon`, `SortedAscIcon`, `SortedDescIcon` and `CircleDashedIcon`; they SHALL be drawn from Lucide `arrow-up`, `arrow-down`, `arrow-right`, `arrow-up`, `arrow-down` and `circle-dashed`. `EllipsisIcon` (Lucide `ellipsis`), `CodeIcon` (`code`) and `RotateCwIcon` (`rotate-cw`) SHALL be action icons with the gestures `ellipsis`, `code` and `rotate`.
+Each icon of `icons.tsx` SHALL be one of three kinds. `action`: the icon of a control; its gesture plays once on hover or keyboard focus of the control around it. `toggle`: the icon of a control with two states (pin, theme, password eye, sort direction); it has a hover gesture like an action. `status`: an icon that marks a state or a kind and is not a control; it stays still and has no `pl-gesture--*` class. An `action` or `toggle` icon SHALL render a `pl-gesture--<name>` class for which `icon-motion.css` has a hover rule and a matching reduced-motion rule. The still status icons for the change of a `Delta`, the sorted column and the hint line of a widget state SHALL be `TrendUpIcon`, `TrendDownIcon`, `TrendFlatIcon`, `SortedAscIcon`, `SortedDescIcon` and `CircleDashedIcon`; they SHALL be drawn from Lucide `arrow-up`, `arrow-down`, `arrow-right`, `arrow-up`, `arrow-down` and `circle-dashed`. `EyeIcon` SHALL be the password eye (Lucide `eye` with a separate slash and mask, class `pl-icon pl-eye pl-gesture--eye`, `data-shown`) with a `shown` prop that draws (true) or erases (false, the default) the slash, and `PasswordField` SHALL use it; there SHALL be no `EyeOffIcon`. `EllipsisIcon` (Lucide `ellipsis`), `CodeIcon` (`code`) and `RotateCwIcon` (`rotate-cw`) SHALL be action icons with the gestures `ellipsis`, `code` and `rotate`.
+
+#### Scenario: The eye
+
+- **WHEN** an `EyeIcon` is inside a hovered `IconButton`, and then with `shown`
+- **THEN** the eye blinks once on hover with or without `shown`, and with `shown` the slash is drawn (`data-shown="true"`); `PasswordField`'s button has the same markup as before
 
 #### Scenario: A status icon in a control
 
@@ -51,12 +63,17 @@ The design system SHALL export `ICON_CATALOGUE`, a record from the export name o
 
 ### Requirement: The Foundations / Icons page
 
-Storybook SHALL have a page `Foundations / Icons`, built from the exports of `icons.tsx` and `ICON_CATALOGUE`, not from a list written by hand. It SHALL show every icon in a grid, each with its component name, its Lucide name, its kind and its gesture in one line, and the icon SHALL be inside a real `IconButton` for an `action` and a `toggle` so the gesture plays on hover and on keyboard focus; a `status` icon SHALL be shown still. It SHALL be readable in the light and the dark theme (the theme toolbar, and a story with both side by side), SHALL use only tokens, and SHALL pass the accessibility check in both themes.
+Storybook SHALL have a page `Foundations / Icons`, built from the exports of `icons.tsx` and `ICON_CATALOGUE`, not from a list written by hand. It SHALL show every icon in a grid, each with its component name, its Lucide name, its kind and its gesture in one line, and the icon SHALL be inside a real `IconButton` for an `action` and a `toggle` so the gesture plays on hover and on keyboard focus; a `status` icon SHALL be shown still. A toggle SHALL be shown as a card that is the real control and switches on click: `SunIcon` and `MoonIcon` with the turn-in, `EyeIcon` shown and hidden with the slash drawn and erased, `PinIcon` and `PinFilledIcon`, `SortAscIcon` and `SortDescIcon`, built from the same components and props as the app (`IconButton`, `pressed`, `quietAfterPress`, `turn`, `shown`), with `aria-pressed` or `aria-label` saying the state. Hover and focus SHALL play the hover gesture of the icon shown now, and after a press it SHALL NOT replay while the pointer or focus stays. It SHALL be readable in the light and the dark theme (the theme toolbar, and a story with both side by side), SHALL use only tokens, and SHALL pass the accessibility check in both themes.
 
 #### Scenario: Every icon is there
 
 - **WHEN** the page is rendered
 - **THEN** it has one card for each export of `icons.tsx` whose name ends in `Icon`, each with the four texts
+
+#### Scenario: A toggle is pressed
+
+- **WHEN** the Sun and Moon card is pressed
+- **THEN** its name changes between "Switch to dark theme" and "Switch to light theme", the new icon turns in, and no hover gesture plays until the pointer or focus leaves and returns; the eye card draws and erases its slash and has `aria-pressed`
 
 #### Scenario: A gesture on hover and focus
 
