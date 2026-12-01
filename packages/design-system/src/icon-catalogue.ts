@@ -51,12 +51,11 @@ export const ICON_CATALOGUE: Readonly<Record<string, IconInfo>> = {
   SortAscIcon: { lucide: "arrow-up-narrow-wide", kind: "toggle", gesture: "The arrow steps up and returns; the bars stay." },
   MoonIcon: { lucide: "moon", kind: "toggle", gesture: "The moon rocks a little; a press turns the new icon in." },
   SunIcon: { lucide: "sun", kind: "toggle", gesture: "The rays turn slightly; a press turns the new icon in." },
-  EyeIcon: { lucide: "eye", kind: "toggle", gesture: "The eye blinks; a press draws or erases the slash." },
+  EyeIcon: { lucide: "eye", kind: "toggle", gesture: "The eye blinks; a press draws or erases the slash (`shown`)." },
 
   // status
   CheckIcon: { lucide: "check", kind: "status", gesture: "Still. With `gesture`, in a button (the Copied state), the tick redraws on hover." },
   MixedIcon: { lucide: "minus", kind: "status", gesture: "Still: a box that is partly checked." },
-  EyeOffIcon: { lucide: "eye-off", kind: "status", gesture: "Still: a hidden value." },
   CircleAlertIcon: { lucide: "circle-alert", kind: "status", gesture: "Still: the error line of a field." },
   TriangleAlertIcon: { lucide: "triangle-alert", kind: "status", gesture: "Still: a warning (a Notice, a threshold)." },
   LoaderCircleIcon: { lucide: "loader-circle", kind: "status", gesture: "No hover gesture: it spins once a second while a button is busy." },

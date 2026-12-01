@@ -1,4 +1,5 @@
-import { ArrowDown, ArrowDownWideNarrow, ArrowRight, CircleDashed, Code, Ellipsis, RotateCw, ChartColumn, ChartLine, Table2, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, Database, Eye, EyeOff, FileText, KeyRound, LayoutGrid, Link, LoaderCircle, Lock, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Search, Send, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, User, Users, Webhook, X } from "lucide-react";
+import { useId } from "react";
+import { ArrowDown, ArrowDownWideNarrow, ArrowRight, CircleDashed, Code, Ellipsis, RotateCw, ChartColumn, ChartLine, Table2, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, Database, FileText, KeyRound, LayoutGrid, Link, LoaderCircle, Lock, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Search, Send, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, User, Users, Webhook, X } from "lucide-react";
 
 export type IconProps = { size?: number; className?: string };
 
@@ -78,9 +79,31 @@ export const PanelCloseIcon = ({ size = 16, className = "pl-icon", morph = false
 /** Lucide `x`: clear (the scope chip). */
 export const CloseIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <X size={size} className={withGesture(className, "x")} aria-hidden="true" />;
 
-/** Lucide `eye` and `eye-off`: show and hide a secret value (PasswordField). `upload` and `file-text`: the drop zone. `circle-alert`: the error line of a field. */
-export const EyeIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Eye size={size} className={withGesture(className, "eye")} aria-hidden="true" />;
-export const EyeOffIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <EyeOff size={size} className={className} aria-hidden="true" />;
+/**
+ * The password eye (Lucide `eye`, drawn here because the slash needs its own parts). One `eye` in a `<g>` with a separate slash across it (Lucide's `eye-off` has a broken
+ * outline, so it is not used). `shown`: the slash is drawn (the value is shown); false erases it backwards (`stroke-dashoffset` in `form.css`). The gap beside the slash is a
+ * mask, so it is the button's own colour in every state. Hover: the eye blinks (`.pl-gesture--eye g > *` in `icon-motion.css`).
+ */
+export type EyeIconProps = IconProps & { shown?: boolean };
+export const EyeIcon = ({ size = 16, className = "pl-icon", shown = false }: EyeIconProps) => {
+  const mask = `pl-eye-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={withGesture(`${className} pl-eye`, "eye")} data-shown={shown} aria-hidden="true">
+      <defs>
+        <mask id={mask} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+          <rect x="0" y="0" width="24" height="24" fill="white" stroke="none" />
+          <path className="pl-eye__gap" d="m2 2 20 20" pathLength="1" stroke="black" strokeWidth={4} />
+        </mask>
+      </defs>
+      <g mask={`url(#${mask})`}>
+        <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+        <circle cx="12" cy="12" r="3" />
+      </g>
+      <path className="pl-eye__slash" d="m2 2 20 20" pathLength="1" />
+    </svg>
+  );
+};
+/** `upload` and `file-text`: the drop zone. `circle-alert`: the error line of a field. */
 export const UploadIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Upload size={size} className={withGesture(className, "upload")} aria-hidden="true" />;
 export const FileTextIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <FileText size={size} className={withGesture(className, "file-text")} aria-hidden="true" />;
 export const CircleAlertIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <CircleAlert size={size} className={className} aria-hidden="true" />;

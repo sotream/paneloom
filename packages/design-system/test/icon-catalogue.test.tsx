@@ -40,6 +40,29 @@ function directLucideImports(base: string, dirs: string[], allowed: string[]): s
   return found.sort();
 }
 
+/** The files of `dir` with an inline `<svg`, apart from `allowed`. */
+function inlineSvgFiles(base: string, dir: string, allowed: string[]): string[] {
+  const found: string[] = [];
+  const walk = (d: string) => {
+    for (const entry of readdirSync(d, { withFileTypes: true })) {
+      const full = join(d, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.tsx$/.test(entry.name) && !allowed.includes(relative(base, full).split("\\").join("/")) && /<svg[\s>]/.test(readFileSync(full, "utf8"))) found.push(relative(base, full).split("\\").join("/"));
+    }
+  };
+  walk(join(base, dir));
+  return found.sort();
+}
+
+/** Inline SVGs that are not icons of the set, each with its reason. */
+const INLINE_SVG_EXCEPTIONS: Record<string, string> = {
+  "packages/design-system/src/Logo.tsx": "the Paneloom logo: a brand mark, not an icon",
+  "packages/design-system/src/LayoutThumbnail.tsx": "an illustration: the schematic of a dashboard's layout",
+  "packages/design-system/src/Sparkline.tsx": "a chart: the trend line of a KPI",
+  "packages/design-system/src/LineChart.tsx": "a chart: the plot of a line chart",
+  "packages/design-system/src/TableChartIcon.tsx": "one custom SVG that morphs between the table and the chart state (lucide-react icons cannot morph into each other); it is not in the catalogue",
+};
+
 const GUARDED = ["packages/design-system/src", "packages/frontend/src", "packages/storybook"];
 const ALLOWED = ["packages/design-system/src/icons.tsx"];
 
@@ -72,6 +95,24 @@ describe("one source for icons (#734)", () => {
     }
   });
 
+  it("no icon is drawn as an inline <svg> in packages/design-system/src outside icons.tsx, except the listed ones", () => {
+    const found = inlineSvgFiles(root, "packages/design-system/src", ["packages/design-system/src/icons.tsx", ...Object.keys(INLINE_SVG_EXCEPTIONS)]);
+    expect(found, `inline <svg> outside icons.tsx in: ${found.join(", ")}. An icon is an export of packages/design-system/src/icons.tsx; an illustration or a chart is listed with its reason in INLINE_SVG_EXCEPTIONS.`).toEqual([]);
+    for (const file of Object.keys(INLINE_SVG_EXCEPTIONS)) expect(readFileSync(join(root, file), "utf8"), `${file} is listed but has no inline <svg>: remove it from the list`).toContain("<svg");
+  });
+
+  it("the inline svg guard names a file that draws an icon by hand", () => {
+    const base = mkdtempSync(join(tmpdir(), "pl-svg-"));
+    try {
+      mkdirSync(join(base, "src"), { recursive: true });
+      writeFileSync(join(base, "src/Hand.tsx"), "export const X = () => <svg viewBox=\"0 0 24 24\"><path d=\"m2 2 20 20\" /></svg>;\n");
+      writeFileSync(join(base, "src/Plain.tsx"), "export const Y = () => <span />;\n");
+      expect(inlineSvgFiles(base, "src", [])).toEqual(["src/Hand.tsx"]);
+    } finally {
+      rmSync(base, { recursive: true, force: true });
+    }
+  });
+
   it("scans the three folders: they exist and have sources", () => {
     for (const d of GUARDED) expect(readdirSync(join(root, d)).length, d).toBeGreaterThan(0);
   });
@@ -90,6 +131,8 @@ const rendered = (Icon: (props: Record<string, unknown>) => ReactElement) => {
 };
 /** The classes the design system gives an icon: Lucide's own `lucide`, `lucide-<name>` and alias classes are not ours. */
 const own = (cls: string) => cls.split(/\s+/).filter((c) => c !== "" && !c.startsWith("lucide")).join(" ");
+/** Icons of `icons.tsx` that are Lucide plus parts of their own, with the reason. */
+const CUSTOM_DRAWN: Record<string, string> = { EyeIcon: "the eye in a <g> with a separate slash and mask (Lucide eye-off has a broken outline)" };
 const pascal = (kebab: string) => kebab.split("-").map((p) => p[0]!.toUpperCase() + p.slice(1)).join("");
 const lucideInner = (kebab: string) => {
   const Original = (lucide as unknown as Record<string, (props: Record<string, unknown>) => ReactElement>)[pascal(kebab)];
@@ -118,7 +161,11 @@ describe("the icon catalogue (#734)", () => {
   it.each(names)("%s is drawn from the Lucide icon its entry names", (name) => {
     const Original = lucideInner(ICON_CATALOGUE[name]!.lucide) as unknown as (props: Record<string, unknown>) => ReactElement;
     const { container } = render(<Original />);
-    expect(rendered(icons[name as keyof typeof icons] as never).inner, name).toBe(container.querySelector("svg")!.innerHTML);
+    const drawn = rendered(icons[name as keyof typeof icons] as never).inner;
+    const original = container.querySelector("svg")!.innerHTML;
+    // EyeIcon is the Lucide eye inside a `<g>` with its own slash and mask; every other icon is the Lucide markup as it is
+    if (name in CUSTOM_DRAWN) expect(drawn, `${name}: ${CUSTOM_DRAWN[name]}`).toContain(original);
+    else expect(drawn, name).toBe(original);
   });
 
   it.each(names)("%s: the kind agrees with what it renders", (name) => {

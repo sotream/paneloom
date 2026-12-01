@@ -76,7 +76,6 @@ const SHOWN_IN: Record<string, string> = {
   PanelCloseIcon: "Chat",
   CloseIcon: "Chat",
   EyeIcon: "PasswordField",
-  EyeOffIcon: "PasswordField",
   UploadIcon: "FileDrop",
   FileTextIcon: "FileDrop",
   CircleAlertIcon: "FormField",
