@@ -8,7 +8,7 @@ net="$id-net"
 internal="$id-int"
 pg="$id-pg"
 app="$id-app"
-postgres_image="postgres:18-alpine@sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5"
+postgres_image="postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f"
 db_url="postgres://paneloom:smoke-test-password@$pg:5432/paneloom"
 hardening=(--read-only --cap-drop=ALL --security-opt no-new-privileges --user 65532)
 

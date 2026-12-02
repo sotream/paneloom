@@ -51,9 +51,61 @@ and a read-only role, neither able to connect to the application database. This 
 and CSV upload fails: remove the volume (`docker compose -f deploy/compose.yaml down -v`, which deletes the data)
 or create the roles by hand from the script.
 
+### Upgrading the store from PostgreSQL 18 to 19
+
+The stack runs PostgreSQL 19. The `pgdata` volume keeps each major in its own directory (`18/docker`, `19/docker`), so a
+19 server does not read an 18 cluster and an install that was upgraded without care would have an empty store (no sources,
+dashboards, settings or CSV datasets). The `postgres` service therefore checks the volume first
+(`postgres-start/check-store.sh`). On a volume that holds another major and no 19 cluster it prints a message naming the
+version it found and exits non-zero, writes nothing, and the app does not start. A new install (an empty volume) and a
+19 volume start as before.
+
+Existing Compose installs upgrade once, with `scripts/upgrade-store.sh` (needs Docker Engine 26 or newer; it refuses clearly before changing anything on an older one). It dumps the store with the official 18 image,
+creates the 19 cluster beside the 18 one in the same volume, restores into it and compares row counts. It builds no image
+and uses only the two official ones, pinned by digest: the 19 image of `compose.yaml` and the 18 image that `compose.yaml` ran
+before this change (pulled once, before anything is stopped, if it is not local). It never removes the `18` directory (only the
+18 server writes to it) and prints no password.
+
+1. **Space.** The volume keeps both clusters until you clean up, and the host keeps the dump. Check the size of the volume
+   (the default project is `paneloom`, so the volume is `paneloom_pgdata`):
+   `docker run --rm --network none -v paneloom_pgdata:/v --entrypoint du IMAGE -sh /v`, with `IMAGE` the `image:` of the
+   `postgres` service in `compose.yaml`.
+2. **Variables.** Set `PANELOOM_DB_PASSWORD`, `PANELOOM_SANDBOX_WRITER_PASSWORD` and `PANELOOM_SANDBOX_READER_PASSWORD` in the
+   environment or in `deploy/.env` to the values the store has now (`docs/operations.md`). The new cluster gets its role
+   passwords from them. The script refuses a password that is still a `-dev-only` default of `compose.yaml`; if the store really
+   uses the defaults, pass `--allow-dev-passwords`.
+3. **Run.** The stack is down while the script runs (it stops `app` and `postgres`, never `down`):
+   `scripts/upgrade-store.sh` (options: `-p PROJECT` for another Compose project name, `--out DIR` for the backup
+   directory; the default is `./paneloom-store-backup-<UTC timestamp>`, which must not exist yet).
+   The directory holds `globals.sql`, `paneloom.dump`, `paneloom_sandbox.dump` and the row counts before and after.
+4. **Start and check.** `docker compose -f deploy/compose.yaml up -d --wait`, then open the app: dashboards, sources, the
+   audit log and CSV datasets are there. `docker compose -f deploy/compose.yaml exec postgres psql -U paneloom -d paneloom -c 'SHOW server_version'` says 19.
+5. **Rollback before cleanup.** The `18` directory is still in the volume as it was when the script dumped it:
+   `docker compose -f deploy/compose.yaml down` (without `-v`), check out the `deploy/compose.yaml` of the commit before the
+   upgrade and run `up -d --wait` with it. The 18 server serves its directory; what was written on 19 after the upgrade is not in it.
+6. **Rollback after cleanup**, or with a damaged volume: restore the dump with the restore of `docs/operations.md`
+   ("Restore into a new database") from the backup directory.
+7. **Cleanup**, only after the check of step 4 and when you do not need the rollback of step 5. No script does this.
+   It removes only `/var/lib/postgresql/18`, in a container of the same image (the directory itself is owned by root and
+   the cluster below it by uid 70, hence the one capability):
+   `docker run --rm --user 0 --cap-drop ALL --cap-add DAC_OVERRIDE --security-opt no-new-privileges --network none --read-only -v paneloom_pgdata:/var/lib/postgresql IMAGE rm -rf /var/lib/postgresql/18`.
+   Do not remove the volume for this.
+
+**A store the script refuses.** It stops before it creates anything when the volume has a `19` directory (an earlier attempt:
+look at it, move it aside if it is not wanted, run again), no 18 cluster, an existing output directory, or a role or database
+the quick start does not make (the names are listed, never passwords). In each of these cases the script has already stopped `app` and `postgres`: start
+the old stack again as in step 5 (the `deploy/compose.yaml` of the commit before the upgrade) while you decide. For such a store use the manual path: on the old
+stack `docker compose exec postgres pg_dumpall -U paneloom > paneloom.sql`, then start the 19 stack on a new volume
+(another project name with `-p`), `up -d postgres`, and
+`docker compose -p NAME exec -T postgres psql -U paneloom -d postgres < paneloom.sql`.
+
+The Kubernetes and ECS examples ship no PostgreSQL: their store is yours, and any major from 16 up keeps working.
+
+`scripts/upgrade-store-test.sh` tests all of this on a real volume as the Compose project `paneloom-upgrade-test`.
+
 ### Upgrading from PostgreSQL 17 to 18
 
-The stack runs PostgreSQL 18. Version 18 keeps its data in a versioned directory below `/var/lib/postgresql`, so the
+This section is for a volume of PostgreSQL 17 or older. Version 18 keeps its data in a versioned directory below `/var/lib/postgresql`, so the
 `pgdata` volume is mounted there and an existing PostgreSQL 17 volume is not read: the container would start
 empty (CSV upload fails, the application database is missing). Keep your data with a dump and restore:
 
