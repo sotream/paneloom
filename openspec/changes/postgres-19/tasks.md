@@ -9,7 +9,7 @@ Spec first. One commit per task, with no AI attribution. The implementation pull
 - [x] 2.1 `deploy/compose.yaml`: `postgres:19-alpine@sha256:…` (the digest of #771). `.github/workflows/ci.yaml` (`POSTGRES_IMAGE`, the `integration` service), `scripts/smoke-image.sh`, `scripts/restore-test.sh`, `compose-init.integration.test.ts`: `postgres:19-alpine` by digest
 - [x] 2.2 `docs/support.md` (PostgreSQL 19), `README.md` badge, `docs/release-checklist.md` Dependabot row if its list of hand-bumped pins changes
 - [x] 2.3 `.github/dependabot.yml`: ignore `postgres` majors in `/deploy`, with the comment
-- [ ] 2.4 Run the `integration` and `data` suites on 19 (scoped tiers per the usual rule; the full suite once on `main`); fix anything that fails as a bug, without raising the store minimum of 16
+- [x] 2.4 Run the `integration` and `data` suites on 19 (scoped tiers per the usual rule; the full suite once on `main`); fix anything that fails as a bug, without raising the store minimum of 16
 
 ## 3. Check at start
 
