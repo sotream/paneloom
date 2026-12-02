@@ -9,7 +9,7 @@
 [![Status: early, private](https://img.shields.io/badge/status-early%20%C2%B7%20private-d4401a?style=flat-square&labelColor=17181a)](docs/release-checklist.md)
 [![Node.js 26](https://img.shields.io/badge/node-26-4a4943?style=flat-square&labelColor=17181a)](docs/support.md)
 [![TypeScript, strict](https://img.shields.io/badge/typescript-strict-4a4943?style=flat-square&labelColor=17181a)](docs/support.md)
-[![PostgreSQL 18](https://img.shields.io/badge/postgresql-18-4a4943?style=flat-square&labelColor=17181a)](docs/support.md)
+[![PostgreSQL 19](https://img.shields.io/badge/postgresql-19-4a4943?style=flat-square&labelColor=17181a)](docs/support.md)
 
 Prompt-to-dashboard for your own data. Connect PostgreSQL or upload a CSV, describe the dashboard you want in words, and an AI model assembles it from a fixed catalog of components. The model never draws UI: it answers with a structured description, a validator lets only catalog-conformant output through, and the app renders it. Every number can be traced to the query behind it, and Paneloom only ever reads your data.
 

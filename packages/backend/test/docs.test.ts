@@ -111,6 +111,18 @@ describe("documents", () => {
     expect(md).not.toMatch(/\+?\d[\d\s().-]{8,}\d/);
   });
 
+  it("the store check accepts the major of the Compose image and names the README sections", () => {
+    const pg = /postgres:(\d+)-alpine/.exec(read("deploy/compose.yaml"))?.[1];
+    const check = read("deploy/postgres-start/check-store.sh");
+    expect(/^want=(\d+)$/m.exec(check)?.[1]).toBe(pg);
+    expect(read("deploy/compose.yaml")).toContain("/paneloom/check-store.sh");
+    expect(check).toContain(`Upgrading the store from PostgreSQL 18 to $want`);
+    expect(check).toContain("Upgrading from PostgreSQL 17 to 18");
+    const readme = read("deploy/README.md");
+    expect(readme).toContain(`### Upgrading the store from PostgreSQL 18 to ${pg}`);
+    expect(readme).toContain("### Upgrading from PostgreSQL 17 to 18");
+  });
+
   it("the security guide names the tested OIDC provider and the version that CI pins", () => {
     const ci = read(".github/workflows/ci.yaml");
     const version = /quay\.io\/keycloak\/keycloak:(\d+\.\d+\.\d+)@sha256/.exec(ci)?.[1];

@@ -20,7 +20,7 @@ concurrency:
 
 env:
   NODE_IMAGE: node:26-trixie@sha256:e18c3ccdf7d71619990b0e85639f506e2028a95410999cab24cc373cbd10e0ac
-  POSTGRES_IMAGE: postgres:18-alpine@sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5
+  POSTGRES_IMAGE: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
 
 jobs:
   # Decides which jobs a change needs, so a docs-only or frontend-only change does not pay for the whole pipeline
@@ -35,6 +35,7 @@ jobs:
       compose: ${{ steps.scope.outputs.compose }}
       manifests: ${{ steps.scope.outputs.manifests }}
       restore: ${{ steps.scope.outputs.restore }}
+      storeupgrade: ${{ steps.scope.outputs.storeupgrade }}
       a11y: ${{ steps.scope.outputs.a11y }}
       evalgate: ${{ steps.scope.outputs.evalgate }}
     steps:
@@ -58,7 +59,7 @@ jobs:
           base=""
           [ "${{ github.event_name }}" = "pull_request" ] && base="${{ github.event.pull_request.base.sha }}"
           [ "${{ github.event_name }}" = "push" ] && base="${{ github.event.before }}"
-          set_all() { for g in server image compose manifests restore a11y; do echo "$g=$1" >> "$GITHUB_OUTPUT"; done; }
+          set_all() { for g in server image compose manifests restore storeupgrade a11y; do echo "$g=$1" >> "$GITHUB_OUTPUT"; done; }
           # the eval gate asks for a run record, so it runs for a pull request only, and only for a prompt text change
           [ "${{ github.event_name }}" = "pull_request" ] && gate_default=true || gate_default=false
           if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] || ! git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin "$base" 2>/dev/null; then
@@ -73,8 +74,8 @@ jobs:
           if [ "${{ github.event_name }}" = "push" ]; then set_all "$nondocs"; echo "evalgate=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           if has '^packages/model/src/(prompt|catalog-description)\.ts$'; then echo "evalgate=true" >> "$GITHUB_OUTPUT"; else echo "evalgate=false" >> "$GITHUB_OUTPUT"; fi
           root='^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.nvmrc|\.github/workflows/ci\.yaml)$|^packages/[^/]+/package\.json$'
-          # deploy/postgres-init/ is read by compose-init.integration.test.ts, so it is a server path too
-          server='^packages/(backend|catalog|data|model|evals)/|^scripts/|^deploy/postgres-init/'
+          # deploy/postgres-init/ and postgres-start/ are read by compose-init.integration.test.ts, so it is a server path too
+          server='^packages/(backend|catalog|data|model|evals)/|^scripts/|^deploy/postgres-(init|start)/'
           image='^(Dockerfile|\.dockerignore|\.hadolint\.yaml|\.trivyignore|deploy/|scripts/)'
           r=false; has "$root" && r=true
           o() { if $r || has "$1"; then echo true; else echo false; fi; }
@@ -83,6 +84,7 @@ jobs:
           echo "compose=$(o "$image|$server")" >> "$GITHUB_OUTPUT"
           echo "manifests=$(o '^(deploy/|scripts/|\.kube-linter\.yaml)')" >> "$GITHUB_OUTPUT"
           echo "restore=$(o "$server")" >> "$GITHUB_OUTPUT"
+          echo "storeupgrade=$(o '^(deploy/|scripts/upgrade-store|packages/backend/migrations/)')" >> "$GITHUB_OUTPUT"
           echo "a11y=$(o '^packages/(design-system|storybook|frontend)/|^packages/catalog/tokens/')" >> "$GITHUB_OUTPUT"
 
   check:
@@ -115,7 +117,7 @@ jobs:
     container: node:26-trixie@sha256:e18c3ccdf7d71619990b0e85639f506e2028a95410999cab24cc373cbd10e0ac
     services:
       postgres:
-        image: postgres:18-alpine@sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5
+        image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
         env:
           POSTGRES_USER: paneloom
           POSTGRES_PASSWORD: ci-test-password
@@ -507,3 +509,38 @@ jobs:
         run: bash scripts/restore-test.sh
       - name: Test of the restore test (it must fail on a bad dump and clean up)
         run: bash scripts/test-restore-test.sh
+
+  # The upgrade of the Compose store from PostgreSQL 18 to 19 on a real volume (scripts/upgrade-store-test.sh, project
+  # paneloom-upgrade-test). Gated by `scope`; no third-party action.
+  store-upgrade:
+    needs: scope
+    if: needs.scope.outputs.storeupgrade == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config --global --add safe.directory "$PWD"
+          # The token reaches git as an HTTP header for these commands only: it is in no remote URL and not in .git/config,
+          # so code run later in the job (a pull request's tests) cannot read it from the clone.
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=$auth" clone --no-tags "https://github.com/${{ github.repository }}.git" .
+          git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin "${{ github.sha }}"
+          git checkout --detach FETCH_HEAD
+      - name: Node 26
+        run: |
+          curl -fsSLO https://nodejs.org/dist/v26.13.1/node-v26.13.1-linux-x64.tar.xz
+          echo "5c063e46bab0fbc1c17cc445d7ff129cbdcd0471be6ed83b6ab864f8143bc864  node-v26.13.1-linux-x64.tar.xz" | sha256sum --check
+          tar -xJf node-v26.13.1-linux-x64.tar.xz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/node-v26.13.1-linux-x64/bin" >> "$GITHUB_PATH"
+      - run: npm install --global pnpm@12.15.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      # the test pulls nothing itself: the new image of deploy/compose.yaml and the old one of the script, both by digest
+      - name: Pull the two PostgreSQL images
+        run: |
+          docker pull "$(sed -n 's/^ *image: \(postgres:[^ ]*\)$/\1/p' deploy/compose.yaml | head -n1)"
+          docker pull "$(sed -n 's/^old_image="\(.*\)"$/\1/p' scripts/upgrade-store.sh)"
+      - name: Store upgrade test
+        run: bash scripts/upgrade-store-test.sh
