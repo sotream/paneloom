@@ -147,6 +147,9 @@ jobs:
       # (also the source type) would fail.
       MYSQL_TEST_URL: mysql://root:ci-test-password@127.0.0.1:3306/mysql
       MARIADB_TEST_URL: mysql://root:ci-test-password@mariadb:3306/mysql
+      # The node image sets no locale (POSIX, ASCII). Chromium on Linux converts a download's name to the locale's charset and
+      # falls back to "download" when it cannot, so a non-ASCII file name (the export suites) needs a UTF-8 locale.
+      LANG: C.UTF-8
     steps:
       - name: Checkout
         env:
