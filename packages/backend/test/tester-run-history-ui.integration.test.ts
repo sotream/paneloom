@@ -38,7 +38,20 @@ let hooks: Server;
 let hookPort = 0;
 let ready = false;
 const tok: Record<string, string> = {};
-const ids: Record<string, string> = {};
+const ids = {} as Record<
+  | "freshNext"
+  | "noRun"
+  | "ops"
+  | "paused"
+  | "refund"
+  | "report"
+  | "reportNo"
+  | "reportPaused"
+  | "second"
+  | "shop"
+  | "weeklyNext",
+  string
+>;
 const q = (sql: string, args: unknown[] = []) =>
   withClient(async (c) => (await c.query(sql, args)).rows as Any[]);
 const norm = (t: string) => t.replace(/\s+/g, " ").trim();
