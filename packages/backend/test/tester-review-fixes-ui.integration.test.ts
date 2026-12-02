@@ -418,13 +418,10 @@ describe("review fixes in the browser", () => {
 
   describe("review-fixes-2", () => {
     // two sources here, so a draft opened from the top bar has none chosen: this picks one in the panel's picker
+    // ask-ai-source-select: the picker is the searchable select, a button "Data source ..." whose rows are options titled by the whole name
     const pickSource = async (page: Any, name: string) => {
-      const el = panel(page).getByRole("combobox").first();
-      if (await el.evaluate((e: HTMLElement) => e instanceof HTMLSelectElement)) await el.selectOption({ label: name });
-      else {
-        await el.click();
-        await page.getByRole("option", { name, exact: true }).or(page.getByRole("menuitem", { name, exact: true })).or(page.getByRole("radio", { name, exact: true })).first().click();
-      }
+      await panel(page).getByRole("button", { name: /^Data source/ }).click();
+      await page.getByRole("listbox").locator(`[role=option][title="${name}"]`).click();
     };
 
     it("New dashboard opens one draft on a double click and stores nothing; the first send stores exactly one dashboard", async () => {
@@ -495,9 +492,9 @@ describe("review fixes in the browser", () => {
     it("an empty dashboard offers the source select when opened again; after a widget it shows the source as text", async () => {
       const empty = await newDash(`Empty ${++n}`, []);
       let o = await open(`#/dashboards/${empty.id}`);
-      const select = panel(o.page).getByRole("combobox", { name: /source/i });
+      const select = panel(o.page).getByRole("button", { name: /^Data source/ });
       await select.waitFor();
-      await select.selectOption({ label: "Second" });
+      await pickSource(o.page, "Second");
       await o.page.waitForTimeout(800);
       const put = o.requests.find((r) => r.method === "PUT" && r.url.endsWith(`/dashboards/${empty.id}`));
       expect(put?.body).toMatchObject({ sourceId: source2 });
@@ -506,7 +503,7 @@ describe("review fixes in the browser", () => {
       const full = await newDash();
       o = await open(`#/dashboards/${full.id}`);
       await settle(o.page);
-      expect(await panel(o.page).getByRole("combobox", { name: /source/i }).count()).toBe(0);
+      expect(await panel(o.page).getByRole("button", { name: /^Data source/ }).count()).toBe(0);
       await o.context.close();
     });
 
