@@ -144,6 +144,8 @@ export type AuditEntry = {
   promptIds?: string[];
   traceId?: string;
   actor?: Actor | null;
+  /** The class of the refusal, only with status `rejected`. */
+  reason?: "budget_exceeded" | "query_rejected";
 };
 
 /** Anything that runs a query: the pool, or a client inside a transaction. */
@@ -152,13 +154,13 @@ type Db = { query: (text: string, values: unknown[]) => Promise<unknown> };
 /** Inserts one audit row; throws on failure (inside a transaction that must roll back). */
 export async function insertAudit(db: Db, e: AuditEntry): Promise<void> {
   await db.query(
-    `INSERT INTO audit (id, kind, status, duration_ms, source_id, dashboard_id, widget_id, text, sql, params, model, prompt_ids, trace_id, actor_id, actor_kind, actor_label)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
+    `INSERT INTO audit (id, kind, status, duration_ms, source_id, dashboard_id, widget_id, text, sql, params, model, prompt_ids, trace_id, actor_id, actor_kind, actor_label, reason)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)`,
     [
       randomUUID(), e.kind, e.status, Math.round(e.durationMs), e.sourceId, e.dashboardId, e.widgetId ?? null, e.text ?? null,
       e.sql ?? null, e.params === undefined ? null : JSON.stringify(e.params), e.model ?? null,
       e.promptIds ? JSON.stringify(e.promptIds) : null, e.traceId ?? null,
-      e.actor?.id ?? null, e.actor?.kind ?? null, e.actor?.label ?? null,
+      e.actor?.id ?? null, e.actor?.kind ?? null, e.actor?.label ?? null, e.status === "rejected" ? e.reason ?? null : null,
     ],
   );
 }

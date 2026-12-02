@@ -101,6 +101,9 @@ describe("source query budget", () => {
     const rejected = runs.filter((e) => e.status === "rejected");
     expect(rejected).toHaveLength(1);
     expect(rejected[0]!.sql).toBeUndefined();
+    // audit-log "A rejected entry names its reason": the class is on the rejected entry only
+    expect(rejected[0]).toMatchObject({ reason: "budget_exceeded" });
+    expect(runs.filter((e) => e.status === "ok").every((e) => !("reason" in e))).toBe(true);
     // a second source has its own count
     const other = await svc.api("POST", "/api/v1/sources", { ...crmBody, key: "crm2", name: "CRM 2" });
     const d2 = await svc.api("POST", "/api/v1/dashboards", { sourceId: other.body.id, dashboard: JSON.parse(JSON.stringify(D).replaceAll('"source":"crm"', '"source":"crm2"')) });

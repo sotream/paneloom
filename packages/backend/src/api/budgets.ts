@@ -18,7 +18,7 @@ function refused(deps: ApiDeps, budget: "source_queries" | "model_tokens", retry
 export async function takeSourceQuery(deps: ApiDeps, entry: Pick<AuditEntry, "kind" | "dashboardId" | "widgetId" | "traceId" | "actor"> & { sourceId: string }): Promise<void> {
   const v = await deps.limits.budgets.consume("source_queries", entry.sourceId, deps.limits.sourceQueryBudget, HOUR_MS);
   if (v.ok) return;
-  await audit(deps, { ...entry, status: "rejected", durationMs: 0 });
+  await audit(deps, { ...entry, status: "rejected", durationMs: 0, reason: "budget_exceeded" });
   throw refused(deps, "source_queries", v.retryAfter);
 }
 
@@ -43,7 +43,7 @@ export async function reserveModelTokens(deps: ApiDeps, entry: Pick<AuditEntry, 
     deps.metrics.budgetRejected("model_tokens");
     throw new ApiError(503, "budget_unavailable", "The usage count is not available. Try again in a moment.", undefined, { "retry-after": String(v.retryAfter) });
   }
-  await audit(deps, { ...entry, status: "rejected", durationMs: 0 });
+  await audit(deps, { ...entry, status: "rejected", durationMs: 0, reason: "budget_exceeded" });
   throw refused(deps, "model_tokens", v.retryAfter);
 }
 

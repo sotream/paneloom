@@ -6,10 +6,10 @@ Spec first. The code follows after `settings-page-layout` is built, one commit p
 
 ## 1b. Backend (read-only fields, owner decision 27 Nov)
 
-- [ ] 1b.1 Migration (next free number): nullable `audit.reason text CHECK (reason IN ('budget_exceeded', 'query_rejected'))`, additive; the fixture of the store before it, its README paragraph and `upgrade-<N-1>.integration.test.ts` by the newest-1 rule of `internal-store`
-- [ ] 1b.2 The run and export paths (`insertAudit` callers that write `rejected`): pass the class as `reason`. Unit tests: a spent budget → `budget_exceeded`; a compiler refusal → `query_rejected`; other statuses have none
-- [ ] 1b.3 `api/runs.ts`: return `reason` when set; resolve `widgetTitle` in the page's query from the dashboard's current version (a join, not a read per entry), leaving the key out when the dashboard or widget is gone. Tests for each scenario of the two `audit-log` requirements
-- [ ] 1b.4 `api/openapi.ts`, `docs/api.md`
+- [x] 1b.1 Migration (next free number): nullable `audit.reason text CHECK (reason IN ('budget_exceeded', 'query_rejected'))`, additive; the fixture of the store before it, its README paragraph and `upgrade-<N-1>.integration.test.ts` by the newest-1 rule of `internal-store`
+- [x] 1b.2 The run and export paths (`insertAudit` callers that write `rejected`): pass the class as `reason`. Unit tests: a spent budget → `budget_exceeded`; a compiler refusal → `query_rejected`; other statuses have none
+- [x] 1b.3 `api/runs.ts`: return `reason` when set; resolve `widgetTitle` in the page's query from the dashboard's current version (a join, not a read per entry), leaving the key out when the dashboard or widget is gone. Tests for each scenario of the two `audit-log` requirements
+- [x] 1b.4 `api/openapi.ts`, `docs/api.md`
 
 ## 2. Component (design-system)
 
