@@ -64,6 +64,9 @@ services:
 
   postgres:
     image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    # Refuses to start on a volume of another major instead of starting empty (deploy/README.md, "Upgrading the store").
+    entrypoint: ["/paneloom/check-store.sh"]
+    command: ["postgres"]
     environment:
       POSTGRES_USER: paneloom
       POSTGRES_DB: paneloom
@@ -74,6 +77,7 @@ services:
       - pgdata:/var/lib/postgresql
       # runs only on a fresh volume: an existing pgdata keeps its roles (see deploy/README.md)
       - ./postgres-init:/docker-entrypoint-initdb.d:ro
+      - ./postgres-start:/paneloom:ro
     security_opt:
       - no-new-privileges:true
     cap_drop: [ALL]
