@@ -222,5 +222,5 @@ describe("check-store.sh in a container (local images only)", () => {
     expect(r.stderr).toContain("scripts/upgrade-store.sh");
     expect(sh("ls /var/lib/postgresql").stdout.trim()).toBe("18");
     expect(sh("ls -A /var/lib/postgresql/18/docker").stdout.trim()).toBe("PG_VERSION");
-  });
+  }, 60_000);
 });
