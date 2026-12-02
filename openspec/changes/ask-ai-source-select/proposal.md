@@ -13,16 +13,16 @@ The Ask AI composer picks the source of a draft with a native `select` that show
 - Design system: a row of the `SelectMenu` (Figma MenuItem) gets an optional second line (`description`) and a name that wraps to two lines. Time zone and currency keep their one-line rows with `trailing` at the right. The `SelectMenu` gets the optional action block and the trigger an optional middle cut and a placeholder.
 - Unchanged: with no source an admin still gets the "Add source" button with the menu of Sources and anyone else the line "Ask an admin to connect a database or upload a CSV file."; a menu that holds only the actions is never shown. The "Add source" menu of Sources (CSV file, PostgreSQL, MySQL or MariaDB) does not change.
 
-## Open item for the owner: the table count of a database source
+## The table count of a database source (approved by the owner, 2 Dec)
 
 The meta numbers come from the source view of `GET /api/v1/sources`:
 
 - A CSV source already carries `dataset.rowCount`, so "CSV · 30,534 rows" needs no API change.
 - A database source (`postgres`, `mysql`) carries no table count. The service counts tables only when it introspects (the connect check, `POST /sources/test` answers `tables`, the schema route, a chat turn) and stores nothing.
 
-Proposed minimal, read-only addition, to be approved by the owner: a nullable `sources.table_count` column (one additive migration of the internal store, with the fixture of the store before it), written by the connect check and by every later successful introspection of the source in the service, and returned as `tableCount` on the view of a `postgres` or `mysql` source while it is not null. No route is added, no body accepts it, and nothing is written to a user data source. The count is "tables, views and materialized views the role can read", as `POST /sources/test` counts them, so it can lag behind the database until the next introspection.
+Minimal, read-only addition, approved by the owner on 2 Dec: a nullable `sources.table_count` column (one additive migration of the internal store, with the fixture of the store before it), written by the connect check and by every later successful introspection of the source in the service, and returned as `tableCount` on the view of a `postgres` or `mysql` source while it is not null. No route is added, no body accepts it, and nothing is written to a user data source. The count is "tables, views and materialized views the role can read", as `POST /sources/test` counts them, so it can lag behind the database until the next introspection.
 
-Until this is approved, the row of a database source shows the engine only ("PostgreSQL", "MySQL" or "MariaDB"), and the `chat-panel` requirement says so; the count joins the meta when `tableCount` is present. The backend group of `tasks.md` waits for the approval.
+While `tableCount` is null (a source not introspected since the migration), the row of a database source shows the engine only ("PostgreSQL", "MySQL" or "MariaDB"), and the `chat-panel` requirement says so; the count joins the meta when `tableCount` is present.
 
 ## Capabilities
 
@@ -45,5 +45,5 @@ None.
 
 - `packages/design-system`: `SearchableSelect.tsx`, `Combobox.tsx` (`ComboboxOption`), their CSS and stories (light and dark: open, search, no match, no actions, long names) and tests.
 - `packages/frontend`: `chat/panel.tsx` (the picker), `screens/Dashboard.tsx` (natural order; no remembered source), `chat/model.ts` (`LAST_SOURCE_KEY` removed), `screens/Sources.tsx` (`AddSourceDialog` reused), `messages.ts` (the texts).
-- `packages/backend`, only after the owner approves the open item: one migration, `api/store.ts` (`tableCount`), the introspection call sites, `api/openapi.ts`, `docs/api.md`.
+- `packages/backend`: one migration, `api/store.ts` (`tableCount`), the introspection call sites, `api/openapi.ts`, `docs/api.md`.
 - `docs/ui.md`, `CHANGELOG.md`.

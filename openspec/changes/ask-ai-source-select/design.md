@@ -24,7 +24,7 @@ The designer's decisions in #759 are final. This document records how they map o
 
 8. **Who sees the actions.** Only an admin: the panel shows them when it may add a source, which today is `onAdded`, given only to an admin. The empty stored dashboard gets the same for an admin, as the designer drew one picker and named no exception.
 
-9. **Database meta waits for a count.** A CSV row reads "CSV · <rowCount> rows" from `dataset.rowCount`, already in `GET /sources` (en-US grouping, "1 row" for one). A database row reads the engine ("PostgreSQL", "MySQL", "MariaDB", the words of the Sources list) and, once the source view carries `tableCount`, "· <n> tables" ("1 table"). `tableCount` is the open item of the proposal.
+9. **Database meta with a count.** A CSV row reads "CSV · <rowCount> rows" from `dataset.rowCount`, already in `GET /sources` (en-US grouping, "1 row" for one). A database row reads the engine ("PostgreSQL", "MySQL", "MariaDB", the words of the Sources list) and, once the source view carries `tableCount`, "· <n> tables" ("1 table"). `tableCount` was approved by the owner on 2 Dec.
 
 10. **The placeholder.** "Choose a source" is the trigger text while there are sources and none is chosen. It is not an option and cannot be chosen again. It uses `text-subtle`, as the placeholder of the search field; the designer checks this in the built app.
 
