@@ -137,10 +137,22 @@ describe("review fixes in the browser", () => {
       expect(await chip(page, KPI_TITLE).count()).toBe(0);
       expect(await inspector(page, KPI_TITLE).count()).toBe(0);
       await select();
-      const canvas = await page.locator(".canvas").boundingBox();
-      await page.mouse.click(canvas.x + canvas.width - 5, canvas.y + canvas.height - 5); // the empty corner below the last card
+      await settle(page); // the canvas narrows while the inspector opens
+      // a visible point of the empty canvas (a gap between the cards); the grid ends with the last card, so its corner is not empty
+      const spot = await page.evaluate(() => {
+        const g = document.querySelector(".canvas")!.getBoundingClientRect();
+        for (let y = g.top + 1; y < Math.min(g.bottom, innerHeight); y += 4)
+          for (let x = g.left + 1; x < Math.min(g.right, innerWidth); x += 4) {
+            const e = document.elementFromPoint(x, y);
+            if (e?.classList.contains("canvas") || e?.classList.contains("canvas-grid")) return { x, y };
+          }
+        return null;
+      });
+      expect(spot).not.toBeNull();
+      await page.mouse.click(spot!.x, spot!.y);
       await settle(page);
-      expect(await chip(page, KPI_TITLE).count()).toBe(0);
+      expect(await panel(page).getByRole("button", { name: /^Clear selected widget / }).count()).toBe(0);
+      expect(await inspector(page, KPI_TITLE).count()).toBe(0);
       await context.close();
     });
 
