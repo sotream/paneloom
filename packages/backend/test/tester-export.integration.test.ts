@@ -492,8 +492,10 @@ describe("the audit and the log", () => {
     const e = list.find((x: Any) => x.text?.startsWith("Exported as csv"))!;
     expect(e).toMatchObject({ status: "ok", text: "Exported as csv: 3 rows, 1 columns" });
     expect(e.sql).toBeTruthy();
-    const all = JSON.stringify(list);
+    // audit-log "An entry names its widget": a widget title may appear, only as widgetTitle; never a data cell
+    const all = JSON.stringify(list.map((x: Any) => ({ ...x, widgetTitle: undefined })));
     for (const c of ["CANARY-ROW", "CANARY-TITLE"]) expect(all, c).not.toContain(c);
+    for (const x of list) if ("widgetTitle" in x) expect(typeof x.widgetTitle).toBe("string");
     for (const x of list) expect(String(x.text), "text").not.toContain("CANARY-FILTER");
     const log = (svc().proc.stdout() + svc().proc.stderr()).slice(start);
     for (const c of ["CANARY-ROW", "CANARY-TITLE", "CANARY-FILTER", ".csv", ".xlsx"]) expect(log, c).not.toContain(c);
