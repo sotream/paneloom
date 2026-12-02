@@ -22,7 +22,7 @@ Spec first. The code follows after `settings-page-layout` is built, one commit p
 - [x] 3.3 `screens/Activity.tsx`: the toolbar row with the two `Select`s, the list with paging by `before`, the details with "Copy SQL", "No events match these filters" and "Clear filters", "No events yet.", the failure `Notice` "The activity could not be loaded." with "Try again"
 - [x] 3.4 `screens/Settings.tsx` and the router: the tab "Activity" last in the tab bar, admin only; `#/settings/activity` is not found for other roles and sends no request
 - [x] 3.5 `docs/ui.md` (Activity), `CHANGELOG.md`
-- [ ] 3.6 `pnpm check`, then the tester browser suites with `A11Y_BROWSER`; look for orphaned `cli.js serve` processes after the run
+- [x] 3.6 `pnpm check`, then the tester browser suites with `A11Y_BROWSER`; look for orphaned `cli.js serve` processes after the run
 
 ## 4. Tests (tester agent, from the specs only)
 
