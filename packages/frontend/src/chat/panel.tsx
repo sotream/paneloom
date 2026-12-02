@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Button, ChatLog, ChatMessage, ChatOptions, ChatPanel, ChatSteps, ChatSummary, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
+import { Button, ChatLog, ChatMessage, ChatOptions, ChatPanel, ChatSteps, ChatSummary, Illustration, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
 import { ApiError, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
@@ -357,6 +357,7 @@ export function AskAi(p: AskAiProps) {
       >
         {p.editor && (isNew || !id) && (
           <div className="chat-intro">
+            {isNew && <Illustration name="paneloom-08" />}
             <div className="chat-intro__text">
               {isNew && <h3 className="chat-intro__prompt pl-t-heading">{CHAT_NEW_PROMPT}</h3>}
               {isNew && <p className="chat-intro__line pl-t-body">{CHAT_NEW_LINE}</p>}

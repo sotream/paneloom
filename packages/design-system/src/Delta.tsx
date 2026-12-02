@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowRight, ArrowUp } from "lucide-react";
+import { TrendDownIcon, TrendFlatIcon, TrendUpIcon } from "./icons.js";
 import { computeDelta, type Polarity } from "./kpi.js";
 
 export type DeltaProps = {
@@ -17,7 +17,7 @@ export type DeltaProps = {
 /** The change against the previous period. The component decides direction, colour and text. */
 export function Delta({ current, previous, polarity = "neutral", unit, comparison, showComparison = true }: DeltaProps) {
   const d = computeDelta(current, previous, polarity, unit);
-  const Arrow = d.direction === "up" ? ArrowUp : d.direction === "down" ? ArrowDown : ArrowRight;
+  const Arrow = d.direction === "up" ? TrendUpIcon : d.direction === "down" ? TrendDownIcon : TrendFlatIcon;
   return (
     <div className={`pl-delta pl-delta--${d.change}`} data-change={d.change} data-direction={d.direction}>
       {d.change === "none" ? (
@@ -25,7 +25,7 @@ export function Delta({ current, previous, polarity = "neutral", unit, compariso
       ) : (
         <>
           <span className="pl-delta__value">
-            <Arrow className="pl-icon" aria-hidden="true" />
+            <Arrow size={24} />
             <span className="pl-t-data">{d.text}</span>
           </span>
           {showComparison && comparison !== undefined && <span className="pl-delta__comparison pl-t-label">{comparison}</span>}

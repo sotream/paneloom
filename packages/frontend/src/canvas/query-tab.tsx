@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { humanField } from "@paneloom/catalog/describe-query";
 import { choiceRows, readableQueryDetails } from "@paneloom/catalog/reading";
-import { Button, ChoiceSource, CloseIcon, CopyButton, Notice, PencilIcon } from "@paneloom/design-system";
+import { Button, ChevronDownIcon, ChoiceSource, CloseIcon, CopyButton, DownloadIcon, Notice, PencilIcon } from "@paneloom/design-system";
 import { isAbort, type ExportedFile } from "../api.js";
 import { useCanEdit, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
@@ -202,15 +202,6 @@ function CheaperSection({ hints, tables }: { hints: Hints; tables: string[] }) {
 type Format = "csv" | "xlsx";
 type Export = { kind: "idle" } | { kind: "busy"; format: Format } | { kind: "done"; name: string; rows: number | undefined; truncated: boolean } | { kind: "failed"; text: string };
 
-/** The Lucide `download` path (ISC licence), inlined like the chevron. */
-const DownloadIcon = () => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="pl-icon pl-gesture--download">
-    <path d="M12 15V3" />
-    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-    <path d="m7 10 5 5 5-5" />
-  </svg>
-);
-
 /** Saves a Blob through a detached link; the object URL is revoked after 10 s. */
 function save({ blob, filename }: ExportedFile) {
   const url = URL.createObjectURL(blob);
@@ -295,13 +286,6 @@ const Row = ({ k, v }: { k: string; v: string }) => (
   </div>
 );
 
-/** The Lucide `chevron-down` path (ISC licence), inlined: the frontend has no icon package. */
-const ChevronDown = ({ open }: { open: boolean }) => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className={open ? "pl-icon query-tab__flip" : "pl-icon"}>
-    <path d="m6 9 6 6 6-6" />
-  </svg>
-);
-
 function Sql({ sql }: { sql: string }) {
   const [open, setOpen] = useState(false);
   const lines = sql.split("\n");
@@ -313,7 +297,7 @@ function Sql({ sql }: { sql: string }) {
         <Button
           variant="ghost"
           size="s"
-          icon={<ChevronDown open={open} />}
+          icon={<ChevronDownIcon className={open ? "pl-icon query-tab__flip" : "pl-icon"} />}
           onClick={() => setOpen(!open)}
         >
           {open ? "Show less" : `Show full query · ${lines.length} lines`}

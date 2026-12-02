@@ -938,16 +938,16 @@ describe("alerts-ui screens", () => {
         }),
       );
       await page.reload();
-      await page.getByRole("heading", { name: "No alerts or reports yet" }).waitFor();
+      await page.getByRole("heading", { name: "No alerts yet" }).waitFor();
       expect(await text(page.locator("main"))).toContain(
-        "Open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab. A report starts from the dashboard menu: ⋯ → Email report.",
+        "Alerts start from a widget: open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab.",
       );
       await page.getByRole("button", { name: "Open dashboards" }).click();
       await page.waitForURL(/#\/dashboards$/);
       await context.close();
     });
 
-    it("Reports but no alerts: No alerts yet, its body, and no button", async () => {
+    it("Reports but no alerts: the same single state, with Open dashboards to #/dashboards", async () => {
       const { page, context } = await open("/alerts", "E");
       await page.route(/\/api\/v1\/alerts(\?|$)/, (route: Any) =>
         route.fulfill({
@@ -960,9 +960,11 @@ describe("alerts-ui screens", () => {
       const tab = page.getByRole("tabpanel", { name: "Alerts" });
       await tab.getByRole("heading", { name: "No alerts yet" }).waitFor();
       expect(await text(tab)).toBe(
-        "No alerts yet Open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab.",
+        "No alerts yet Alerts start from a widget: open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab. Open dashboards",
       );
-      expect(await tab.getByRole("button").count(), "no button").toBe(0);
+      expect(await tab.getByRole("button").allTextContents(), "one secondary button").toEqual(["Open dashboards"]);
+      await tab.getByRole("button", { name: "Open dashboards" }).click();
+      await page.waitForURL(/#\/dashboards$/);
       await context.close();
     });
 

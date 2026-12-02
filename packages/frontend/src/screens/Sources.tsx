@@ -64,7 +64,7 @@ import { ReplaceFile } from "./ReplaceFile.js";
 import { ShareDialog } from "./share-dialog.js";
 import { DatabaseIcon, EmptyState, FileTextIcon, PlugZapIcon, PlusIcon, SegmentedControl, SourceCard, TrashIcon } from "@paneloom/design-system";
 import { sourceMeta } from "../source-meta.js";
-import { Button, ConfirmDelete, Dialog, DialogBody, DialogFooter, FileInput, Menu, MenuDivider, MenuItem, Name, Notice, PaneloomLogo, PasswordInput, Screen, SelectInput, TextArea, TextInput } from "../ui/index.js";
+import { Button, ConfirmDelete, Dialog, DialogBody, DialogFooter, FileInput, Menu, MenuDivider, MenuItem, Name, Notice, PasswordInput, Screen, SelectInput, TextArea, TextInput } from "../ui/index.js";
 
 const NAME_RULE: Rule = { empty: NAME_EMPTY };
 const UPLOAD_RULES = { name: NAME_RULE };
@@ -203,21 +203,21 @@ export function Sources() {
         <>
           {admin ? (
             <EmptyState
-              mark={<PaneloomLogo />}
+              illustration="paneloom-04"
               heading="Add your data"
               actions={
                 <>
                   <Button variant="primary" onClick={() => setDialog("postgres")}>
-                    Connect database
+                    Connect Postgres
                   </Button>
-                  <Button onClick={() => setDialog("csv")}>Upload CSV file</Button>
+                  <Button onClick={() => setDialog("csv")}>Upload CSV</Button>
                 </>
               }
             >
               {ADD_DATA_LINE}
             </EmptyState>
           ) : (
-            <EmptyState icon={<DatabaseIcon />} heading="No sources yet">
+            <EmptyState illustration="paneloom-02" heading="No sources yet">
               Ask an admin to connect a database or upload a CSV file.
             </EmptyState>
           )}

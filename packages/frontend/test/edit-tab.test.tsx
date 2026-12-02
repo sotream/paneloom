@@ -201,6 +201,20 @@ describe("the Edit tab", () => {
     expect(b.change).toEqual({ widgetId: "leads-by-stage", action: "edit", field: "sort", value: "Natural order" });
   });
 
+  it("the direction button is quiet after a press: no hover gesture replays while the pointer stays, and the next pointer enter clears it (#734)", async () => {
+    const stored = clone(D);
+    (stored.widgets[2] as unknown as W).query.orderBy = [{ by: "lead_count", dir: "desc" }];
+    const { user, api } = setup({ dashboard: stored, answer: (a) => a.on("PUT", put, { body: saved(stored) }) });
+    const panel = await openEdit(user, "Leads by stage");
+    const button = within(panel).getByRole("button", { name: "Sort direction: Highest first" });
+    expect(button.hasAttribute("data-quiet")).toBe(false);
+    await user.click(button);
+    await waitFor(() => expect(api.callsTo("PUT", put)).toHaveLength(1));
+    expect(within(panel).getByRole("button", { name: /^Sort direction/ }).hasAttribute("data-quiet")).toBe(true);
+    await user.unhover(within(panel).getByRole("button", { name: /^Sort direction/ }));
+    expect(within(panel).getByRole("button", { name: /^Sort direction/ }).hasAttribute("data-quiet")).toBe(false);
+  });
+
   it("the direction toggle flips only the direction: a measure ascending is natural with the measure first; its tooltip says Lowest first", async () => {
     const stored = clone(D);
     (stored.widgets[2] as unknown as W).query.orderBy = [{ by: "lead_count", dir: "desc" }];

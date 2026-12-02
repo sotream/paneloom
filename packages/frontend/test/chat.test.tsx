@@ -75,6 +75,11 @@ describe("a new dashboard is a draft until its first request", () => {
     expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
     expect(window.location.hash).toBe("#/dashboards/new");
     expect(within(panel()).getByText("Describe the dashboard you want")).toBeTruthy();
+    // the empty panel and the empty canvas each draw their illustration, with no duplicate id on the page
+    expect(panel().querySelector(".chat-intro > .pl-illustration svg")?.getAttribute("width")).toBe("240");
+    expect(document.querySelector(".dash-empty-box > .pl-illustration svg")?.getAttribute("width")).toBe("720");
+    const ids = [...document.querySelectorAll("[id]")].map((e) => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
     expect(within(panel()).getByText("This dashboard is saved with your first request.")).toBeTruthy();
     expect(sourceTrigger().textContent).toBe("CRM");
     expect(panel().querySelector(".pl-chip__title")?.textContent).toBe("CRM");

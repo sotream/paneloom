@@ -40,26 +40,13 @@ describe("built output", () => {
   });
 
   // reads dist/ from the build above (same file, run in order)
-  it("keeps the logo CSP-safe and its motion intact", () => {
+  it("keeps the page CSP-safe and has no animated P", () => {
     const names = readdirSync(join(dist, "assets"));
     const js = names.filter((n) => n.endsWith(".js")).map((n) => readFileSync(join(dist, "assets", n), "utf8"));
-    const css = names.filter((n) => n.endsWith(".css")).map((n) => readFileSync(join(dist, "assets", n), "utf8")).join("\n");
     const html = readFileSync(join(dist, "index.html"), "utf8");
-    // no inline style anywhere the logo could have put one
+    // no inline style anywhere
     expect(html).not.toMatch(/<style|\sstyle=/);
     for (const text of js) expect(text.match(/<style/g) ?? []).toEqual([]);
-    const logo = js.flatMap((t) => t.match(/<svg id="paneloom-p"[\s\S]*?<\/svg>/g) ?? []);
-    expect(logo).toHaveLength(1);
-    expect(logo[0]).not.toMatch(/style=|<style/);
-    expect(js.join("").match(/id="paneloom-p"/g)).toHaveLength(1);
-    // the seven keyframes survive; the four that move have a translate, a rotate and a scale in every frame that has a transform
-    for (const k of ["pl-arm", "pl-bar", "pl-leg", "pl-stem", "pl-bowl-top", "pl-bowl-bottom", "pl-base"]) expect(css, k).toContain(`@keyframes ${k}{`);
-    for (const k of ["pl-arm", "pl-bar", "pl-leg", "pl-stem"]) {
-      const body = new RegExp(`@keyframes ${k}\\{(.*?)\\}\\}`).exec(css)![1]!;
-      const transforms = [...body.matchAll(/transform:([^;}]+)/g)].map((m) => m[1]!);
-      expect(transforms.length, k).toBeGreaterThanOrEqual(6);
-      for (const t of transforms) expect(t.replace(/\([^)]*\)/g, "()").replace(/(translate|scale)[XY]?\(/g, "$1("), `${k}: ${t}`).toBe("translate()rotate()translate()scale()translate()");
-    }
-    expect(css).toMatch(/@media \(prefers-reduced-motion:reduce\)\{#paneloom-p \*\{animation:none!important\}#paneloom-p #pl-baseline\{opacity:0\}\}/);
+    expect(js.join("")).not.toContain("id=\"paneloom-p\"");
   });
 });

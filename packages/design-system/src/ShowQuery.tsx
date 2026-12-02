@@ -1,4 +1,4 @@
-import { Code } from "lucide-react";
+import { CodeIcon } from "./icons.js";
 import { Button } from "./Button.js";
 import { IconButton } from "./IconButton.js";
 
@@ -20,7 +20,7 @@ export type ShowQueryProps = {
 
 /** Opens the widget's query and source. */
 export function ShowQuery({ label = true, size = "s", onClick, ariaLabel, expanded, controls, disabled }: ShowQueryProps) {
-  const icon = <Code className="pl-icon pl-gesture--code" size={16} aria-hidden="true" />;
+  const icon = <CodeIcon />;
   return label ? (
     <Button variant="ghost" size={size} icon={icon} onClick={onClick} aria-label={ariaLabel} aria-expanded={expanded} aria-controls={controls} disabled={disabled}>
       Show query

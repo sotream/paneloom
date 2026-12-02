@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import {
-  AccountButton, AppNav, Button, DashboardCard, DatabaseIcon, EmptyState, LayoutGridIcon, Menu, MenuItem, NavItem, PageHeader, PlusIcon, SOURCE_TYPES, SourceCard,
+  AccountButton, AppNav, Button, DashboardCard, DatabaseIcon, EmptyState, Menu, MenuItem, NavItem, PageHeader, PlusIcon, SOURCE_TYPES, SourceCard,
   dashboardMeta, initialOf, sourceTypeLabel,
 } from "../src/index.js";
 import { readStyle } from "./helpers.js";
@@ -145,18 +145,19 @@ describe("PageHeader", () => {
 });
 
 describe("EmptyState", () => {
-  it("is the tile, an h2, one line and the actions; no actions, no row", () => {
+  it("is the illustration, an h2, one line and the actions; no actions, no row", () => {
     const { container, rerender } = render(
-      <EmptyState icon={<LayoutGridIcon />} heading="Build your first dashboard" actions={<Button variant="primary">New dashboard</Button>}>
+      <EmptyState illustration="paneloom-01" heading="Build your first dashboard" actions={<Button variant="primary">New dashboard</Button>}>
         Describe what you want to see.
       </EmptyState>,
     );
     expect(screen.getByRole("heading", { level: 2, name: "Build your first dashboard" })).toBeTruthy();
     expect(screen.getByText("Describe what you want to see.")).toBeTruthy();
     expect(screen.getByRole("button", { name: "New dashboard" })).toBeTruthy();
-    expect(container.querySelector(".pl-empty__tile svg")).toBeTruthy();
+    expect(container.querySelector(".pl-empty > .pl-illustration > svg")).toBeTruthy();
+    expect(container.querySelector(".pl-empty__tile")).toBeNull();
     rerender(
-      <EmptyState icon={<DatabaseIcon />} heading="No data source yet">
+      <EmptyState illustration="paneloom-02" heading="No data source yet">
         Ask an admin to connect one.
       </EmptyState>,
     );
@@ -164,16 +165,20 @@ describe("EmptyState", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
-  it("the icon is optional: without it there is no tile", () => {
-    const { container } = render(<EmptyState heading="Add your data">One line.</EmptyState>);
-    expect(container.querySelector(".pl-empty__tile")).toBeNull();
+  it("the illustration is optional, and showIllustration={false} hides it", () => {
+    const { container, rerender } = render(<EmptyState heading="Add your data">One line.</EmptyState>);
+    expect(container.querySelector(".pl-illustration")).toBeNull();
+    rerender(<EmptyState illustration="paneloom-04" showIllustration={false} heading="Add your data">One line.</EmptyState>);
+    expect(container.querySelector(".pl-illustration")).toBeNull();
     expect(screen.getByRole("heading", { level: 2, name: "Add your data" })).toBeTruthy();
+    rerender(<EmptyState illustration="paneloom-04" heading="Add your data">One line.</EmptyState>);
+    expect(container.querySelector(".pl-illustration")).toBeTruthy();
   });
 
-  it("is at most 440 wide and 48 / 24 in the tile, from the named measures", () => {
+  it("is centred and at most 440 wide, from the named measure", () => {
     const css = readStyle("empty-state.css");
-    expect(css).toMatch(/\.pl-empty \{[^}]*max-width: var\(--pl-empty-max\)/);
-    expect(css).toMatch(/\.pl-empty__tile \{[^}]*width: var\(--pl-empty-tile\)/);
+    expect(css).toMatch(/\.pl-empty \{[^}]*align-items: center[^}]*max-width: var\(--pl-empty-max\)/);
+    expect(css).not.toContain("pl-empty-tile");
   });
 });
 

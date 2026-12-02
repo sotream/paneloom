@@ -14,7 +14,7 @@ function Revealed({ children }: { children: React.ReactNode }) {
   return <div ref={ref}>{children}</div>;
 }
 
-/** The button swaps `EyeIcon` and `EyeOffIcon`. Masked, shown, error and disabled. The value is a plain sentence: it is shown, so it must not look like a secret. */
+/** The button's `EyeIcon` draws and erases its slash (`shown`). Masked, shown, error and disabled. The value is a plain sentence: it is shown, so it must not look like a secret. */
 export const States: Story = {
   render: () => (
     <Row>
