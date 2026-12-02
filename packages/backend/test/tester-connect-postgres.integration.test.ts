@@ -117,7 +117,9 @@ describe("POST /sources: the two forms", () => {
   it("registers with a URL: 201, exact keys, listed", async () => {
     const r = await s.api("POST", "/api/v1/sources", { name: "CRM url", type: "postgres", key: "crm_url", url: SRC_URL, schema: "crm" });
     expect(r.status).toBe(201);
-    expect(Object.keys(r.body).sort()).toEqual(["createdAt", "currency", "hasCaCertificate", "id", "key", "name", "type"]);
+    // ask-ai-source-select: a postgres view carries tableCount (the connect check wrote it) while it is not null
+    expect(Object.keys(r.body).sort()).toEqual(["createdAt", "currency", "hasCaCertificate", "id", "key", "name", "tableCount", "type"]);
+    expect(Number.isInteger(r.body.tableCount) && r.body.tableCount >= 0).toBe(true);
     expect(r.body).toMatchObject({ key: "crm_url", type: "postgres", hasCaCertificate: false });
     const list = await s.api("GET", "/api/v1/sources");
     expect(list.body.sources.map((x: Any) => x.id)).toContain(r.body.id);
@@ -128,7 +130,9 @@ describe("POST /sources: the two forms", () => {
     const r = await s.api("POST", "/api/v1/sources", { name: "CRM", type: "postgres", ...fields({ user: "user-canary", password: "pw-canary-ok" }) });
     expect(r.status).toBe(201);
     expect(r.body.key).toBe("crm");
-    expect(Object.keys(r.body).sort()).toEqual(["createdAt", "currency", "hasCaCertificate", "id", "key", "name", "type"]);
+    // ask-ai-source-select: a postgres view carries tableCount (the connect check wrote it) while it is not null
+    expect(Object.keys(r.body).sort()).toEqual(["createdAt", "currency", "hasCaCertificate", "id", "key", "name", "tableCount", "type"]);
+    expect(Number.isInteger(r.body.tableCount) && r.body.tableCount >= 0).toBe(true);
     const schema = await s.api("GET", `/api/v1/sources/${r.body.id}/schema`);
     expect(schema.status).toBe(200);
     expect(JSON.stringify(schema.body)).toContain("leads");
