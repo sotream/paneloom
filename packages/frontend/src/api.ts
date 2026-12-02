@@ -117,6 +117,25 @@ export type RunView = {
   items?: { title: string; status: "ok" | "no_data" | "unavailable"; formatted: string; bucket?: string }[] | null;
   deliveries: RunDelivery[];
 };
+/** One entry of the audit log (`GET /runs`, admin only): only the fields the Activity tab reads; `actor.id` is not typed, so it cannot be shown. */
+export type ActivityEntry = {
+  id: string;
+  at: string;
+  kind: string;
+  status: string;
+  reason?: string;
+  durationMs: number;
+  dashboardId: string | null;
+  widgetId?: string;
+  widgetTitle?: string;
+  text?: string;
+  displaySql?: string;
+  params?: unknown[];
+  model?: string;
+  promptIds?: string[];
+  traceId?: string | null;
+  actor: { kind: string; label: string } | null;
+};
 export interface WebhookView {
   id: string;
   name: string;
@@ -471,6 +490,11 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     /** Read only: 50 runs from `offset`, newest first. */
     listRuns: (kind: "alert" | "report", id: string, offset: number, signal?: AbortSignal) =>
       request<{ runs: RunView[]; next: number | null }>("GET", `/${kind === "alert" ? "alerts" : "reports"}/${enc(id)}/runs`, { query: { limit: 50, ...(offset > 0 && { offset }) }, signal }),
+    /** Read only (admin): 50 entries, newest first; `before` is the `next` of the page before. */
+    listActivity: (f: { before?: string; kind?: string; dashboardId?: string }, signal?: AbortSignal) =>
+      request<{ runs: ActivityEntry[]; next: string | null }>("GET", "/runs", { query: { limit: 50, before: f.before, kind: f.kind, dashboardId: f.dashboardId }, signal }),
+    /** The id and title of every dashboard of the admin, all pages. */
+    listAllDashboards: (signal?: AbortSignal) => all<{ id: string; title: string }>("/dashboards", "dashboards", signal),
     listWebhooks: (signal?: AbortSignal) => request<{ webhooks: WebhookView[] }>("GET", "/webhooks", { signal }),
     /** The answer holds the signing secret, once. */
     createWebhook: (body: { name: string; url: string }) => request<WebhookView & { secret: string }>("POST", "/webhooks", { body }),

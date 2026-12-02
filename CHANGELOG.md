@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Settings activity log (`settings-activity-log`, #747)
+
+- **Added:** an admin-only **Activity** tab in Settings (`#/settings/activity`): the audit log as a list grouped by day with the filters "Event" and "Dashboard", "Load older events", and per-entry details (SQL with "Copy SQL", parameters, widget, model, prompt ids, trace id). Nothing secret is shown.
+- **Added (API, read-only):** `reason` (`budget_exceeded` or `query_rejected`) on a rejected entry of `GET /api/v1/runs` (one additive migration, `0022_audit_reason`; older entries have none) and `widgetTitle`, the title of the entry's widget in the dashboard's current version, resolved when the log is read (no column). Nothing is written to a data source.
+
 ### Settings page layout (`settings-page-layout`)
 
 - **Changed:** Settings shows no visible title (a visually hidden `h1` "Settings" stays and takes focus after a navigation). Its tabs are in the tab bar under the top bar, as on Monitoring, and the first tab is "General settings" (`#/settings/general` is unchanged). The content of each tab is unchanged and starts 32 px under the tab bar.

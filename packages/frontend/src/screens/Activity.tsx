@@ -1,0 +1,153 @@
+import { Fragment, useMemo, useState } from "react";
+import { ActivityCode, ActivityDay, ActivityRow, ActivityTable, CloseIcon, RunDetail, RunDetails } from "@paneloom/design-system";
+import type { ActivityEntry } from "../api.js";
+import { ACTIVITY_FAILED, ACTIVITY_NONE, ACTIVITY_NO_MATCH, KIND_WORDS, byText, dashboardCell, eventLines, kindText, statusView, tookText } from "../activity-texts.js";
+import { useEnv } from "../env.js";
+import { useLoad } from "../hooks.js";
+import { clock, dayHeading } from "../job-texts.js";
+import { Button, CopyButton, NativeSelect, Notice, Skeleton } from "../ui/index.js";
+
+/** Settings · Activity (activity-log): the audit log for an admin, read only. It sends only `GET` requests and shows a fixed set of fields, never `actor.id`. */
+export function Activity() {
+  const { api } = useEnv();
+  const [kind, setKind] = useState("");
+  const [dashboardId, setDashboardId] = useState("");
+  const [dash, reloadDash] = useLoad(async (s) => (await api.listAllDashboards(s)).sort((a, b) => a.title.localeCompare(b.title)), []);
+  const titles = useMemo(() => new Map(dash.state === "ok" ? dash.data.map((d) => [d.id, d.title]) : []), [dash]);
+  const filtered = kind !== "" || dashboardId !== "";
+  const clear = () => {
+    setKind("");
+    setDashboardId("");
+  };
+  return (
+    <section aria-label="Activity" className="activity-tab">
+      <div className="screen-toolbar">
+        <div className="activity-filters">
+          <NativeSelect aria-label="Event" value={kind} onChange={(e) => setKind(e.target.value)}>
+            <option value="">All events</option>
+            {KIND_WORDS.map(([k, word]) => (
+              <option key={k} value={k}>{word}</option>
+            ))}
+          </NativeSelect>
+          <NativeSelect aria-label="Dashboard" value={dashboardId} onChange={(e) => setDashboardId(e.target.value)}>
+            <option value="">All dashboards</option>
+            {dash.state === "ok" && dash.data.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
+          </NativeSelect>
+        </div>
+      </div>
+      {dash.state === "loading" && <Skeleton />}
+      {dash.state === "error" && <Failed onRetry={reloadDash} />}
+      {dash.state === "ok" && <ActivityList key={`${kind}|${dashboardId}`} kind={kind} dashboardId={dashboardId} titles={titles} filtered={filtered} onClear={clear} />}
+    </section>
+  );
+}
+
+function Failed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <>
+      <Notice tone="error">{ACTIVITY_FAILED}</Notice>
+      <Button onClick={onRetry}>Try again</Button>
+    </>
+  );
+}
+
+/** The list for one choice of filters: it is keyed by them, so a change starts again from the first page. */
+function ActivityList({ kind, dashboardId, titles, filtered, onClear }: { kind: string; dashboardId: string; titles: ReadonlyMap<string, string>; filtered: boolean; onClear: () => void }) {
+  const { api, now } = useEnv();
+  const filter = { ...(kind && { kind }), ...(dashboardId && { dashboardId }) };
+  const [load, reload] = useLoad((s) => api.listActivity(filter, s), []);
+  const [older, setOlder] = useState<{ runs: ActivityEntry[]; next: string | null }>();
+  const [more, setMore] = useState<"idle" | "loading" | "error">("idle");
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const flip = (id: string) => setOpen((s) => new Set(s.has(id) ? [...s].filter((x) => x !== id) : [...s, id]));
+
+  if (load.state === "loading") return <Skeleton />;
+  if (load.state === "error") return <Failed onRetry={reload} />;
+  const entries = [...load.data.runs, ...(older?.runs ?? [])];
+  const next = older ? older.next : load.data.next;
+  if (entries.length === 0)
+    return filtered ? (
+      <div className="activity-empty">
+        <p>{ACTIVITY_NO_MATCH}</p>
+        <Button variant="link" icon={<CloseIcon />} onClick={onClear}>Clear filters</Button>
+      </div>
+    ) : (
+      <p className="activity-empty">{ACTIVITY_NONE}</p>
+    );
+
+  async function loadOlder(before: string) {
+    setMore("loading");
+    try {
+      const page = await api.listActivity({ ...filter, before });
+      setOlder((o) => ({ runs: [...(o?.runs ?? []), ...page.runs], next: page.next }));
+      setMore("idle");
+    } catch {
+      setMore("error");
+    }
+  }
+
+  const nowMs = now();
+  let day = "";
+  const rows = entries.map((e) => {
+    const heading = dayHeading(e.at, nowMs);
+    const head = heading === day ? null : <ActivityDay>{heading}</ActivityDay>;
+    day = heading;
+    const status = statusView(e);
+    const time = clock(e.at);
+    return (
+      <Fragment key={e.id}>
+        {head}
+        <ActivityRow
+          time={time}
+          event={eventLines(e, titles)}
+          by={byText(e.actor)}
+          dashboard={dashboardCell(e, titles)}
+          status={{ text: status.text, error: status.error }}
+          took={tookText(e.durationMs)}
+          open={open.has(e.id)}
+          onToggle={() => flip(e.id)}
+          toggleLabel={`Details of the ${time} ${kindText(e.kind)}`}
+          details={<Details e={e} />}
+        />
+      </Fragment>
+    );
+  });
+  return (
+    <>
+      <ActivityTable label="Activity" header={<ActivityRow header />}>{rows}</ActivityTable>
+      {next !== null && (
+        <div className="activity-more">
+          {more === "error" && <Notice tone="error">{ACTIVITY_FAILED}</Notice>}
+          <Button size="s" disabled={more === "loading"} onClick={() => void loadOlder(next)}>Load older events</Button>
+        </div>
+      )}
+    </>
+  );
+}
+
+/** The details of an entry: only these fields, each when the entry has it. Never `actor.id`, never anything from outside the entry. */
+function Details({ e }: { e: ActivityEntry }) {
+  const params = e.params?.map((p) => (typeof p === "string" ? p : JSON.stringify(p)));
+  const sql = e.displaySql;
+  const widget = e.widgetTitle ?? e.widgetId;
+  return (
+    <RunDetails>
+      {sql && (
+        <RunDetail label="SQL">
+          <ActivityCode action={<CopyButton label="Copy SQL" variant="ghost" size="sm" getText={() => sql} />}>{sql}</ActivityCode>
+        </RunDetail>
+      )}
+      {params && params.length > 0 && (
+        <RunDetail label="Parameters">
+          {params.map((p, i) => (
+            <div key={i}>{p}</div>
+          ))}
+        </RunDetail>
+      )}
+      {widget && <RunDetail label="Widget">{widget}</RunDetail>}
+      {e.model && <RunDetail label="Model">{e.model}</RunDetail>}
+      {e.promptIds && e.promptIds.length > 0 && <RunDetail label="Prompt ids">{e.promptIds.join(", ")}</RunDetail>}
+      {e.traceId && <RunDetail label="Trace id">{e.traceId}</RunDetail>}
+    </RunDetails>
+  );
+}
