@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState } from "react";
-import { ActivityCode, ActivityDay, ActivityRow, ActivityTable, CloseIcon, RunDetail, RunDetails } from "@paneloom/design-system";
+import { ActivityCode, ActivityDay, ActivityRow, ActivityTable, Button as DsButton, RunDetail, RunDetails } from "@paneloom/design-system";
 import type { ActivityEntry } from "../api.js";
 import { ACTIVITY_FAILED, ACTIVITY_NONE, ACTIVITY_NO_MATCH, KIND_WORDS, byText, dashboardCell, eventLines, kindText, statusView, tookText } from "../activity-texts.js";
 import { useEnv } from "../env.js";
@@ -69,7 +69,7 @@ function ActivityList({ kind, dashboardId, titles, filtered, onClear }: { kind: 
     return filtered ? (
       <div className="activity-empty">
         <p>{ACTIVITY_NO_MATCH}</p>
-        <Button variant="link" icon={<CloseIcon />} onClick={onClear}>Clear filters</Button>
+        <DsButton variant="ghost" icon={null} onClick={onClear}>Clear filters</DsButton>
       </div>
     ) : (
       <p className="activity-empty">{ACTIVITY_NONE}</p>

@@ -132,6 +132,8 @@ describe("model token budget", () => {
     expect(chats()).toBe(2);
     const entries = await audit();
     expect(entries.filter((e) => e.status === "rejected").map((e) => e.kind).sort()).toEqual(["edit", "generate"]);
+    // the code `budget_exceeded` is tied to the source budget only: a model-token refusal has no reason
+    expect(entries.every((e) => !("reason" in e))).toBe(true);
     const used = await withClient((c) => c.query("SELECT sum(amount)::int AS n FROM usage WHERE kind = 'model_tokens'"));
     expect(used.rows[0].n).toBe(1200);
   });
