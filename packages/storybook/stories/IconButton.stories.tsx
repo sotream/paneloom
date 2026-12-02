@@ -1,21 +1,20 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { IconButton, MoonIcon, PinFilledIcon, PinIcon, SortAscIcon, SortDescIcon, SunIcon, UndoIcon } from "@paneloom/design-system";
+import { IconButton, MoonIcon, PencilIcon, PinFilledIcon, PinIcon, SortAscIcon, SortDescIcon, SunIcon, TrashIcon, UndoIcon } from "@paneloom/design-system";
 import { Row } from "./frame.js";
 
 const meta = { title: "IconButton", component: IconButton, parameters: { design: { figma: "IconButton" } } } satisfies Meta<typeof IconButton>;
 export default meta;
 type Story = StoryObj;
 
-export const Default: Story = { args: { icon: <Pencil size={16} aria-hidden="true" />, "aria-label": "Edit" } };
+export const Default: Story = { args: { icon: <PencilIcon />, "aria-label": "Edit" } };
 
 export const States: Story = {
   render: () => (
     <Row>
-      <IconButton icon={<Pencil size={16} aria-hidden="true" />} aria-label="Edit" />
-      <IconButton icon={<Pencil size={16} aria-hidden="true" />} aria-label="Edit (pressed)" pressed />
-      <IconButton icon={<Trash2 size={16} aria-hidden="true" />} aria-label="Delete (disabled)" disabled />
+      <IconButton icon={<PencilIcon />} aria-label="Edit" />
+      <IconButton icon={<PencilIcon />} aria-label="Edit (pressed)" pressed />
+      <IconButton icon={<TrashIcon />} aria-label="Delete (disabled)" disabled />
     </Row>
   ),
 };
