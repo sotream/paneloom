@@ -89,6 +89,11 @@ export async function introspect(deps: ApiDeps, source: SourceRow, opts: Introsp
     if (snap) signalCache.apply(snap, schema);
     else signalCache.store(source.id, key, schema, stamp);
   }
+  // a hint for the source picker: the count of the last successful introspection; a row not stored yet (a connect) is a no-op here and the insert carries it
+  if (source.type !== "csv") {
+    const n = schema.tables.length;
+    await deps.pool.query("UPDATE sources SET table_count = $2 WHERE id = $1 AND table_count IS DISTINCT FROM $2", [source.id, n]).catch((err) => deps.log.warn({ err }, "table count not stored"));
+  }
   return schema;
 }
 

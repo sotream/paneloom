@@ -2,13 +2,13 @@ Spec first. The code follows after this change is approved, one commit per task,
 
 ## 1. Spec
 
-- [ ] 1.1 This change: proposal, design, tasks, deltas (spec only)
+- [x] 1.1 This change: proposal, design, tasks, deltas (spec only)
 
 ## 1b. Backend (`tableCount`)
 
-- [ ] 1b.1 Migration (next free number): nullable `sources.table_count integer CHECK (table_count >= 0)`, additive; the fixture of the store before it, its README paragraph and the upgrade test by the newest-1 rule of `internal-store`
-- [ ] 1b.2 Write the count (tables, views and materialized views the role can read, as `POST /sources/test` counts them) at the connect check of `postgres` and `mysql` sources and after every later successful introspection of the source in the service; `api/store.ts` `sourceView`: `tableCount` for a `postgres` or `mysql` source while not null. Tests: a new source has its count; a later introspection updates it; a CSV view has no `tableCount`; a body with `tableCount` is `400`
-- [ ] 1b.3 `api/openapi.ts` summaries, `docs/api.md`; the OpenAPI-routes test passes
+- [x] 1b.1 Migration (next free number): nullable `sources.table_count integer CHECK (table_count >= 0)`, additive; the fixture of the store before it, its README paragraph and the upgrade test by the newest-1 rule of `internal-store`
+- [x] 1b.2 Write the count (tables, views and materialized views the role can read, as `POST /sources/test` counts them) at the connect check of `postgres` and `mysql` sources and after every later successful introspection of the source in the service; `api/store.ts` `sourceView`: `tableCount` for a `postgres` or `mysql` source while not null. Tests: a new source has its count; a later introspection updates it; a CSV view has no `tableCount`; a body with `tableCount` is `400`
+- [x] 1b.3 `api/openapi.ts` summaries, `docs/api.md`; the OpenAPI-routes test passes
 
 ## 2. Design system
 
