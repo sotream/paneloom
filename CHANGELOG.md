@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Empty-state illustrations (`empty-state-illustrations`, #745)
+
+- **Added:** the designer's eight illustrations (`paneloom-01` to `paneloom-08`) and the design-system `Illustration` component; they follow the theme through the colour tokens. They show on the empty Dashboards, Sources, Alerts and Reports pages, on the empty dashboard canvas (720 × 320) and in the empty Ask AI panel (240 × 160). `accent-illustration` has the dark placeholder `#FF6A3D`.
+- **Changed:** `EmptyState` is centred (illustration, 24 px, heading, line, actions); the 48 px icon tile and the `icon` and `mark` props are gone, `showIllustration` is new. Sources buttons read "Connect Postgres" and "Upload CSV", 24 px apart. Monitoring → Alerts has one empty state, "No alerts yet", with "Open dashboards".
+- **Removed:** the animated P in the app (the first-run Sources state): the asset, its stylesheet and their tests. The README picture stays.
+
 ### Run history panel (`run-history-panel`, #746)
 
 - **Added:** **Run history** in the row ⋯ menu of Monitoring (alerts and reports): a 440 px side panel with the job's summary and its runs, newest first, grouped by day, with quiet checks folded, "Load older runs", and details per run (what was checked, the value, tries, what each channel answered). It reads only. New design-system components `RunRow`, `RunTag`, `RunGroup`, `RunDetails` and `RunHistoryPanel`; `AlertRow` and `ReportRow` take `selected`.

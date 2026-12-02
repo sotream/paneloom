@@ -155,7 +155,8 @@ describe("dashboards page", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "Build your first dashboard" })).toBeTruthy();
     expect(screen.getByText("Describe what you want to see. Paneloom picks the widgets and shows the query behind every number.")).toBeTruthy();
     const state = document.querySelector<HTMLElement>(".pl-empty")!;
-    expect(state.querySelector(".pl-empty__tile svg")).toBeTruthy();
+    expect(state.querySelector(".pl-illustration svg")).toBeTruthy();
+    expect(state.querySelector(".pl-empty__tile")).toBeNull();
     const b = within(state).getByRole("link", { name: "New dashboard" });
     expect(b.getAttribute("href")).toBe("#/dashboards/new");
     expect(b.className).toContain("pl-button--primary");
@@ -179,8 +180,8 @@ describe("dashboards page", () => {
     api.on("GET", "/api/v1/session", { body: { version: "1", actor: { kind: "user", role: "editor", label: "Ed" } } });
     renderApp(api, { hash: "#/dashboards" });
     expect(await screen.findByRole("heading", { level: 2, name: "No data yet" })).toBeTruthy();
-    // the database tile, not layout-grid (lucide marks its icons by name)
-    expect(document.querySelector(".pl-empty__tile svg.lucide-database")).not.toBeNull();
+    expect(document.querySelector(".pl-empty > .pl-illustration svg")).not.toBeNull();
+    expect(document.querySelector(".pl-empty__tile")).toBeNull();
     expect(screen.getByText("Ask an admin to connect a database or upload a CSV file. Then you can create dashboards here.")).toBeTruthy();
     expect(document.querySelector(".pl-empty__actions")).toBeNull();
     expect(screen.queryByRole("link", { name: "Add your data" })).toBeNull();
