@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DatabaseIcon, FileTextIcon, type SelectOption } from "@paneloom/design-system";
 import { AddSourceDialog, type AddChoice } from "../screens/Sources.js";
 import { SOURCE_ACTION_CONNECT, SOURCE_ACTION_UPLOAD, SOURCE_CHOOSE, SOURCE_SEARCH, sourceNoMatch } from "../messages.js";
@@ -42,7 +42,12 @@ export function SourcePicker({ sources, sourceId, disabled, onSource, onAdded }:
     { key: "csv", label: SOURCE_ACTION_UPLOAD, icon: <FileTextIcon />, onSelect: () => setAdding("csv") },
     { key: "postgres", label: SOURCE_ACTION_CONNECT, icon: <DatabaseIcon />, onSelect: () => setAdding("postgres") },
   ];
-  const refocus = () => setTimeout(() => document.getElementById(SOURCE_TRIGGER_ID)?.focus(), 0);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const refocus = () => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => document.getElementById(SOURCE_TRIGGER_ID)?.focus(), 0);
+  };
   return (
     <>
       <SelectInput

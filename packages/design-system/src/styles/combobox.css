@@ -63,6 +63,7 @@
 .pl-searchable__text:has(> .pl-cut) { flex: 1 1 0; }
 .pl-searchable__text > .pl-cut { white-space: nowrap; overflow-wrap: normal; }
 .pl-searchable__text[data-placeholder] { color: var(--color-text-subtle); }
-/* A trigger cut in the middle keeps its whole text in the DOM, pushed out of the box; the cut text is drawn over it (`data-shown`), with an empty alternative so it is not read twice. */
-.pl-cut[data-shown] { position: relative; text-indent: -100%; }
-.pl-cut[data-shown]::before { content: attr(data-shown) / ""; position: absolute; top: 0; left: 0; text-indent: 0; white-space: nowrap; }
+/* A trigger cut in the middle keeps its whole text in the DOM, drawn transparent; the cut text is drawn over it (`data-shown`), with an empty alternative so it is not read twice. */
+.pl-cut[data-shown] { position: relative; color: transparent; }
+.pl-cut[data-shown]::before { content: attr(data-shown); content: attr(data-shown) / ""; position: absolute; top: 0; left: 0; white-space: nowrap; color: var(--pl-cut-color, var(--color-text-default)); }
+.pl-searchable__text[data-placeholder] { --pl-cut-color: var(--color-text-subtle); }

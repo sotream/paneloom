@@ -272,7 +272,7 @@ describe.skipIf(!built)("the source select (ask-ai-source-select)", () => {
         const name = row.querySelector(".pl-option__name") as HTMLElement;
         const menu = document.querySelector(".pl-select-menu")!.getBoundingClientRect();
         return {
-          trigger: { text: trigger.dataset["shown"], whole: trigger.textContent, lines: lines(trigger), fits: parseFloat(getComputedStyle(trigger, "::before").width) <= trigger.clientWidth },
+          trigger: { color: getComputedStyle(trigger).color, before: getComputedStyle(trigger, "::before").color, content: getComputedStyle(trigger, "::before").content, text: trigger.dataset["shown"], whole: trigger.textContent, lines: lines(trigger), fits: parseFloat(getComputedStyle(trigger, "::before").width) <= trigger.clientWidth },
           row: { text: name.textContent, lines: lines(name), fits: name.scrollHeight <= name.clientHeight, title: row.title },
           inside: menu.top >= 0 && menu.bottom <= window.innerHeight,
         };
@@ -280,6 +280,10 @@ describe.skipIf(!built)("the source select (ask-ai-source-select)", () => {
       expect(r.trigger.text?.startsWith("quarterly")).toBe(true);
       expect(r.trigger.text?.endsWith("v12.csv")).toBe(true);
       expect(r.trigger.text).toContain("…");
+      // only the cut text is seen: the whole text in the DOM is transparent and the ::before text is drawn in a visible colour
+      expect(r.trigger.color).toBe("rgba(0, 0, 0, 0)");
+      expect(r.trigger.before).not.toBe("rgba(0, 0, 0, 0)");
+      expect(r.trigger.content.startsWith(`"${r.trigger.text}"`)).toBe(true);
       expect(r.trigger.whole?.endsWith("v12.csv")).toBe(true); // the DOM keeps the whole text
       expect([r.trigger.lines, r.trigger.fits]).toEqual([1, true]);
       expect(r.row.text?.endsWith("v12.csv")).toBe(true);
