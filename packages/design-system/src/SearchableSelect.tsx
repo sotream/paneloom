@@ -4,6 +4,7 @@ import { ChevronDownIcon, SearchIcon } from "./icons.js";
 import { MenuDivider } from "./Menu.js";
 import { MenuMessage, MenuSection } from "./MenuParts.js";
 import { hasPopover, useTopLayer } from "./popover.js";
+import { MiddleText } from "./MiddleText.js";
 import { usePresence } from "./presence.js";
 
 export type SelectOption = {
@@ -14,7 +15,14 @@ export type SelectOption = {
   trailing?: ReactNode;
   /** Other words that find the row (an old name). */
   terms?: string[];
+  /** A second line under the label (`caption`, `text-subtle`); the label then wraps to two lines and is cut in the middle past them. Not with `trailing`. */
+  description?: string;
+  /** The whole text: the `title` of the row and of the trigger. */
+  title?: string;
 };
+
+/** A row under the list that does something instead of choosing a value (it never changes the value and `onChange` is not called). */
+export type SelectAction = { key: string; label: string; icon: ReactNode; onSelect: () => void };
 
 export type SearchableSelectProps<O extends SelectOption = SelectOption> = {
   /** The accessible name: the trigger is named "<label> <value text>", the list by the label. */
@@ -44,6 +52,12 @@ export type SearchableSelectProps<O extends SelectOption = SelectOption> = {
   className?: string | undefined;
   /** Present on the trigger: a `Dialog` starts focus on it. */
   "data-autofocus"?: boolean;
+  /** Rows under a divider at the end of the menu, kept while searching and when nothing matches. */
+  actions?: SelectAction[];
+  /** The trigger text, in `text-subtle`, while no option is chosen; not an option. */
+  placeholder?: string;
+  /** `"middle"`: the trigger text is cut in the middle (default `"end"`). */
+  truncate?: "end" | "middle";
   /** Start open (for a story or a test). */
   defaultOpen?: boolean;
   /** With `defaultOpen`: the text the search field starts with (a story of the results). */
@@ -55,7 +69,7 @@ const defaultMatch = (o: SelectOption, q: string) => {
   return [o.label, o.value, ...(o.terms ?? [])].some((t) => t.toLowerCase().includes(n));
 };
 
-export type SelectMenuProps<O extends SelectOption = SelectOption> = Pick<SearchableSelectProps<O>, "label" | "options" | "value" | "leading" | "suggested" | "sectionLabels" | "searchLabel" | "noMatch" | "defaultQuery"> & {
+export type SelectMenuProps<O extends SelectOption = SelectOption> = Pick<SearchableSelectProps<O>, "label" | "options" | "value" | "leading" | "suggested" | "sectionLabels" | "searchLabel" | "noMatch" | "defaultQuery" | "actions"> & {
   match: (option: O, query: string) => boolean;
   /** The id of the list (the trigger's `aria-controls`). */
   listId: string;
@@ -63,7 +77,7 @@ export type SelectMenuProps<O extends SelectOption = SelectOption> = Pick<Search
   anchor: RefObject<HTMLElement | null>;
   /** False while the exit animation plays. */
   open: boolean;
-  onChoose: (value: string) => void;
+  onChoose: (value: string | null, action?: SelectAction) => void;
   /** Escape (`refocus`) and Tab ask for it. */
   onClose: (refocus: boolean) => void;
   menuRef: RefObject<HTMLDivElement | null>;
@@ -75,7 +89,7 @@ export type SelectMenuProps<O extends SelectOption = SelectOption> = Pick<Search
  * The popup of a `SearchableSelect`: in the top layer under the trigger, a search row (the ARIA `combobox`, focus stays in it), a divider and a list of at most 8 rows.
  * The query is local, so each opening starts empty.
  */
-export function SelectMenu<O extends SelectOption = SelectOption>({ listId, label, options, value, leading, suggested, sectionLabels, searchLabel, noMatch, defaultQuery = "", match, anchor, open, onChoose, onClose, menuRef, state, onAnimationEnd }: SelectMenuProps<O>) {
+export function SelectMenu<O extends SelectOption = SelectOption>({ listId, label, options, value, leading, suggested, sectionLabels, searchLabel, noMatch, defaultQuery = "", actions, match, anchor, open, onChoose, onClose, menuRef, state, onAnimationEnd }: SelectMenuProps<O>) {
   const [query, setQuery] = useState(defaultQuery);
   const input = useRef<HTMLInputElement>(null);
   const q = query.trim();
@@ -91,11 +105,15 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
     open,
     resetOn: query,
     // the chosen row when nothing is typed (if it is there), else the first match
-    initial: (rows) => (q ? rows[0] : (rows.find((r) => r.getAttribute("aria-selected") === "true") ?? rows[0]))?.id,
+    // an action is never the first active row: with no option left no row is active until an arrow key
+    initial: (all) => {
+      const rows = all.filter((r) => !r.hasAttribute("data-action"));
+      return (q ? rows[0] : (rows.find((r) => r.getAttribute("aria-selected") === "true") ?? rows[0]))?.id;
+    },
     onOpenChange: (o) => !o && onClose(true),
   });
   const row = (o: O) => (
-    <ComboboxOption key={o.value} selected={o.value === value} trailing={o.trailing} onSelect={() => onChoose(o.value)}>
+    <ComboboxOption key={o.value} selected={o.value === value} trailing={o.trailing} description={o.description} title={o.title} onSelect={() => onChoose(o.value)}>
       {o.label}
     </ComboboxOption>
   );
@@ -144,7 +162,7 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
       <MenuDivider />
       <Combo.Provider value={{ menuId: listId, activeId: keys.active, setActive: keys.setActive, anchor: anchor as RefObject<HTMLDivElement | null> }}>
         {/* a listbox must hold an option: while there is only the message it is a plain region */}
-        <div id={listId} role={none ? undefined : "listbox"} aria-label={none ? undefined : label} className="pl-select-menu__list">
+        <div id={listId} role={none && !actions?.length ? undefined : "listbox"} aria-label={none && !actions?.length ? undefined : label} className="pl-select-menu__list">
           {none ? (
             <MenuMessage kind="empty">{typeof noMatch === "function" ? noMatch(q) : noMatch}</MenuMessage>
           ) : sections ? (
@@ -159,6 +177,18 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
               {found.map(row)}
             </>
           )}
+          {actions && actions.length > 0 && (
+            <>
+              <div role="presentation" className="pl-menu-divider" />
+              <div role="group" className="pl-select-menu__actions">
+                {actions.map((a) => (
+                  <ComboboxOption key={a.key} action icon={a.icon} onSelect={() => onChoose(null, a)}>
+                    {a.label}
+                  </ComboboxOption>
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </Combo.Provider>
     </div>
@@ -169,7 +199,7 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
  * A select for one value from a long list (a time zone): the trigger looks like the closed native select; it opens a `SelectMenu` with a search field. ARIA: the trigger is a
  * `button` (`aria-haspopup="listbox"`), the search field is the one `combobox`. Typing filters and never changes the value; Enter or a click chooses.
  */
-export function SearchableSelect<O extends SelectOption = SelectOption>({ label, options, value, onChange, valueText, leading, suggested, sectionLabels, searchLabel, noMatch, match = defaultMatch as (option: O, query: string) => boolean, id, disabled = false, className, defaultOpen = false, defaultQuery, ...aria }: SearchableSelectProps<O>) {
+export function SearchableSelect<O extends SelectOption = SelectOption>({ label, options, value, onChange, valueText, leading, suggested, sectionLabels, searchLabel, noMatch, actions, placeholder, truncate = "end", match = defaultMatch as (option: O, query: string) => boolean, id, disabled = false, className, defaultOpen = false, defaultQuery, ...aria }: SearchableSelectProps<O>) {
   const uid = useId();
   const [open, setOpen] = useState(defaultOpen);
   const root = useRef<HTMLDivElement>(null);
@@ -189,12 +219,14 @@ export function SearchableSelect<O extends SelectOption = SelectOption>({ label,
     setOpen(false);
     if (refocus) trigger.current?.focus();
   };
-  const choose = (v: string) => {
+  const choose = (v: string | null, action?: SelectAction) => {
     close(true);
-    if (v !== value) onChange(v);
+    if (action) action.onSelect();
+    else if (v !== null && v !== value) onChange(v);
   };
   const current = leading && leading.value === value ? (leading as O) : options.find((o) => o.value === value);
-  const text = current ? (valueText ?? ((o: O) => o.label))(current) : "";
+  const text = current ? (valueText ?? ((o: O) => o.label))(current) : (placeholder ?? "");
+  const middle = truncate === "middle" && text !== "";
   return (
     <div ref={root} className="pl-searchable">
       <span id={`${uid}-name`} hidden>
@@ -206,6 +238,7 @@ export function SearchableSelect<O extends SelectOption = SelectOption>({ label,
         id={id}
         disabled={disabled}
         aria-labelledby={`${uid}-name ${uid}-value`}
+        title={current?.title}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={open ? `${uid}-list` : undefined}
@@ -221,8 +254,8 @@ export function SearchableSelect<O extends SelectOption = SelectOption>({ label,
           }
         }}
       >
-        <span id={`${uid}-value`} className="pl-searchable__text">
-          {text}
+        <span id={`${uid}-value`} className="pl-searchable__text" data-placeholder={!current && placeholder ? "" : undefined}>
+          {middle ? <MiddleText text={text} oneLine overlay /> : text}
         </span>
         <ChevronDownIcon className="pl-icon pl-searchable__chevron" />
       </button>
@@ -237,6 +270,7 @@ export function SearchableSelect<O extends SelectOption = SelectOption>({ label,
           sectionLabels={sectionLabels}
           searchLabel={searchLabel}
           noMatch={noMatch}
+          actions={actions}
           defaultQuery={defaultQuery}
           match={match}
           anchor={trigger}

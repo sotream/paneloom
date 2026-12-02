@@ -52,3 +52,18 @@
 .pl-select-menu__search > .pl-icon { flex: none; color: var(--color-icon-subtle); }
 .pl-select-menu > .pl-menu-divider { flex: none; }
 .pl-select-menu__list { flex: 1 1 auto; min-height: 0; max-height: var(--pl-select-menu-list); overflow-y: auto; }
+
+/* A row with a description (the source picker): the label in `body` wraps to two lines at `_`, `-`, `.` and spaces and is cut in the middle past them (MiddleText), the description is one line of `caption` under it. */
+.pl-cut { display: block; min-width: 0; overflow: hidden; overflow-wrap: anywhere; }
+.pl-option--two { padding-block: var(--space-2); }
+.pl-option__body { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; }
+.pl-option__name { max-height: 2lh; color: var(--color-text-default); }
+.pl-option__desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-subtle); }
+/* A trigger cut in the middle is one line; a placeholder reads as `text-subtle`. */
+.pl-searchable__text:has(> .pl-cut) { flex: 1 1 0; }
+.pl-searchable__text > .pl-cut { white-space: nowrap; overflow-wrap: normal; }
+.pl-searchable__text[data-placeholder] { color: var(--color-text-subtle); }
+/* A trigger cut in the middle keeps its whole text in the DOM, drawn transparent; the cut text is drawn over it (`data-shown`), with an empty alternative so it is not read twice. */
+.pl-cut[data-shown] { position: relative; color: transparent; }
+.pl-cut[data-shown]::before { content: attr(data-shown); content: attr(data-shown) / ""; position: absolute; top: 0; left: 0; white-space: nowrap; color: var(--pl-cut-color, var(--color-text-default)); }
+.pl-searchable__text[data-placeholder] { --pl-cut-color: var(--color-text-subtle); }

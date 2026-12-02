@@ -31,7 +31,7 @@ RUN pnpm --filter "@paneloom/backend..." build \
  && rm -rf /out/node_modules/.pnpm/@types+* && find /out/node_modules -type d -name '@types' -prune -exec rm -rf {} + \
  && chmod -R a+rX /out
 
-FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:ffa8a7545403036c94ec76674b5dbac2d425af2d679147cdf3e30180071487b7 AS runtime
+FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:077050cf9333a4f9e51239fa2d51edb4cb1d31047eb23bfc428a2b33218ddb98 AS runtime
 ARG VERSION=0.0.0-dev
 ARG REVISION=unknown
 ARG CREATED=1970-01-01T00:00:00Z

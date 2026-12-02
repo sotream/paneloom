@@ -116,7 +116,7 @@ describe("sources", () => {
   it("registers, lists and fetches a postgres source without leaking the credential", async () => {
     const r = await api("POST", "/api/v1/sources", crmBody);
     expect(r.status).toBe(201);
-    expect(Object.keys(r.body).sort()).toEqual(["createdAt", "currency", "hasCaCertificate", "id", "key", "name", "type"]);
+    expect(Object.keys(r.body).sort()).toEqual(["createdAt", "currency", "hasCaCertificate", "id", "key", "name", "tableCount", "type"]);
     srcId = r.body.id;
     const list = await api("GET", "/api/v1/sources");
     expect(list.body.sources.map((s: { id: string }) => s.id)).toEqual([srcId]);

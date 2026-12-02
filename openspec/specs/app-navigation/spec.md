@@ -114,12 +114,22 @@ The app SHALL serve `#/dashboards`, `#/dashboards/new`, `#/dashboards/<id>`, `#/
 
 ### Requirement: Settings tabs
 
-Settings SHALL be one screen with the tabs General, Data & privacy and Access tokens, using the design-system tabs pattern (arrow keys between tabs, one tab stop). The Access tokens tab SHALL be present for `admin` only and hold what the Access screen holds. The active tab SHALL be in the hash.
+Settings SHALL be one screen with the tabs "General settings", "Data & privacy" and "Access tokens", using the design-system tabs pattern (arrow keys between tabs, one tab stop). The Access tokens tab SHALL be present for `admin` only and hold what the Access screen holds. The active tab SHALL be in the hash; the first tab's route stays `#/settings/general`. The tabs SHALL be in the tab bar of "List page layout": directly under the top bar, its bottom line across the full width of the window, its first tab on the left edge of the 1200 px page content. There SHALL be no visible page title: the label "General settings" names the section, and it stays visible in the tab bar whichever tab is open. The content of the open tab SHALL start `space-7` (32 px) under the tab bar.
 
 #### Scenario: Switching tabs
 
 - **WHEN** an admin selects Access tokens
 - **THEN** the address is `#/settings/access-tokens` and a reload shows the same tab
+
+#### Scenario: The Settings tab bar
+
+- **WHEN** an admin opens `#/settings/webhooks` in a 1920 px window
+- **THEN** the tab bar is directly under the top bar, its bottom line is 1920 px wide, the left edge of the "General settings" tab is the left edge of the 1200 px page content, and the Webhooks tab's content starts 32 px under the tab bar
+
+#### Scenario: The first tab's name
+
+- **WHEN** a person opens `#/settings/general`
+- **THEN** the selected tab reads "General settings", and no tab reads "General" alone
 
 ### Requirement: Dashboards page
 
@@ -403,12 +413,12 @@ For an `editor` or an `admin`, the app SHALL read three counts of the jobs the p
 
 ### Requirement: Page header
 
-Every page SHALL have a page header whose title is the page's `h1`. On the list pages of "List page layout" (Dashboards, Sources, Monitoring) the header SHALL NOT be drawn: the `h1` is visually hidden, and the page's action is in the toolbar row or in the empty state as that requirement says. Settings SHALL keep its visible top-level header: the title "Settings" and no action. A visible title SHALL be set in the `page-title` style (24/32 px, weight 500, letter spacing -1%; the token is pending the token export, see `theme-tokens`). A nested page (the dashboard page and View data) SHALL show a link to its parent above the title (the `chevron-left` icon and the parent's name, 2 px apart, `control` and `text-muted`), the title row with the ⋯ menu button (28 px) at its right, and under the title a meta row in `label` and `text-subtle`, 4 px between the rows. The ⋯ button SHALL be drawn only when the page has actions. After a navigation the `h1` SHALL still take focus and the link to the parent SHALL go to the parent's route.
+Every page SHALL have a page header whose title is the page's `h1`. On the list pages of "List page layout" (Dashboards, Sources, Monitoring) and on Settings the header SHALL NOT be drawn: the `h1` is visually hidden, and the page's action is in the toolbar row or in the empty state as that requirement says. Settings has no page action; its `h1` is "Settings" and its tabs are in the tab bar ("Settings tabs"). A visible title SHALL be set in the `page-title` style (24/32 px, weight 500, letter spacing -1%; the token is pending the token export, see `theme-tokens`). A nested page (the dashboard page and View data) SHALL show a link to its parent above the title (the `chevron-left` icon and the parent's name, 2 px apart, `control` and `text-muted`), the title row with the ⋯ menu button (28 px) at its right, and under the title a meta row in `label` and `text-subtle`, 4 px between the rows. The ⋯ button SHALL be drawn only when the page has actions. After a navigation the `h1` SHALL still take focus and the link to the parent SHALL go to the parent's route.
 
 #### Scenario: A top-level page
 
 - **WHEN** an admin opens Sources with at least one source
-- **THEN** no title is drawn, the `h1` "Sources" is visually hidden, and "Add source" is at the right of the toolbar row; on `#/settings/general` the title "Settings" is drawn in `page-title`
+- **THEN** no title is drawn, the `h1` "Sources" is visually hidden, and "Add source" is at the right of the toolbar row; on `#/settings/general` no title is drawn either, and the `h1` "Settings" is visually hidden
 
 #### Scenario: A nested page
 
@@ -446,48 +456,53 @@ The `LayoutThumbnail` SHALL be a 16:10 frame (384 × 240 at three columns in a 1
 
 ### Requirement: Empty pages
 
-An empty Dashboards or Sources page SHALL show an `EmptyState` as its first row, with no toolbar row and no action anywhere else on the page ("List page layout"). It SHALL have:
+An empty Dashboards or Sources page SHALL show an `EmptyState` as its first row, with no toolbar row and no action anywhere else on the page ("List page layout"). It SHALL have, centred and at most 440 px wide:
 
-- a 48 px tile (`surface-sunken`, `radius-widget`) holding a 24 px `icon-muted` icon: `layout-grid` for Dashboards, and `database` for the Dashboards page of an editor with no source. The admin's first-run Sources page has no tile: the animated P takes the icon's place, see "The empty Sources page";
-- 16 px below the tile, the heading in `heading` (16/24, weight 500; pending the token export);
-- 4 px under the heading, one line in `body` and `text-muted`;
-- 16 px below those, the action buttons.
+- the illustration of `illustrations` "Where each illustration goes" (440 × 240, smaller in a narrower container), shown while `showIllustration` is true (the default);
+- 24 px (`space-6`) below the illustration, the heading in `heading` (16/24, weight 500; pending the token export);
+- 4 px under the heading, the body in `body` and `text-muted`, one or two lines;
+- 16 px below those, the action buttons, centred.
 
-The state SHALL be at most 440 px wide, at the left of the page, `space-8` under the top bar.
+There is no 48 px icon tile and no other mark. The state SHALL be centred in the page content, `space-8` under the top bar (or the tab bar).
 
-For Dashboards it SHALL read "Build your first dashboard" and "Describe what you want to see. Paneloom picks the widgets and shows the query behind every number." with a primary "New dashboard" button for an editor and an admin. With no source:
+For Dashboards it SHALL read "Build your first dashboard" and "Describe what you want to see. Paneloom picks the widgets and shows the query behind every number." with a primary "New dashboard" button for an editor and an admin, and the illustration `paneloom-01`. With no source, both with `paneloom-02`:
 
 - an admin SHALL read "Add your data", with the Sources text of "The empty Sources page" ("Connect a database or upload a CSV file. Paneloom only reads it: nothing is changed in your database.") and a primary "Add your data" button to `#/sources`;
-- an editor who is not an admin SHALL see the `database` tile, "No data yet" and "Ask an admin to connect a database or upload a CSV file. Then you can create dashboards here." with no button, because only an admin can add a source.
+- an editor who is not an admin SHALL see "No data yet" and "Ask an admin to connect a database or upload a CSV file. Then you can create dashboards here." with no button, because only an admin can add a source.
 
-A person who cannot act SHALL see the heading and a line and no button. On Dashboards a viewer sees the `layout-grid` tile, "No dashboards yet" and "Dashboards your team creates will appear here.". On Sources a person who is not an admin sees the `database` tile, "No sources yet" and only the first sentence, "Ask an admin to connect a database or upload a CSV file." ("The empty Sources page").
+A person who cannot act SHALL see the illustration, the heading and a line and no button. On Dashboards a viewer sees `paneloom-03`, "No dashboards yet" and "Dashboards your team creates will appear here.". On Sources a person who is not an admin sees `paneloom-02`, "No sources yet" and only the first sentence, "Ask an admin to connect a database or upload a CSV file." ("The empty Sources page").
 
-The design-system `EmptyState` SHALL keep one shape (an optional `icon` or an optional `mark`, `heading`, the line, optional `actions`), with no `page` prop. `mark` is a node drawn in the icon's place with no 48 px tile, with the same 16 px gap to the heading; `icon` and `mark` are never given together. Each drawn variant SHALL be a story in light and dark: `Dashboards no data`, `Dashboards viewer`, `Sources no access`.
+The design-system `EmptyState` SHALL have one shape: an optional `illustration` (an `Illustration` `name`), `showIllustration` (boolean, default true; false hides the illustration, kept for a later empty state inside a panel or a widget: no screen sets it to false, and in a narrow container the illustration scales down instead), `heading`, the body, and optional `actions`; and the `page=alerts` variant of `alert-components` "EmptyState for alerts". The props `icon` and `mark` SHALL be removed. Each drawn variant SHALL be a story in light and dark: `Dashboards first`, `Dashboards no data`, `Dashboards viewer`, `Sources`, `Sources no access`, `Alerts`, `Reports`.
 
 #### Scenario: Dashboards
 
 - **WHEN** an editor opens Dashboards with a source and no dashboard
-- **THEN** the page shows the `layout-grid` tile, "Build your first dashboard", the line and a primary "New dashboard" button
+- **THEN** the page shows `paneloom-01`, "Build your first dashboard" 24 px under it, the line and a primary "New dashboard" button, and no tile
 
 #### Scenario: No button without the role
 
 - **WHEN** a viewer opens an empty Dashboards page
-- **THEN** the `layout-grid` tile, the heading "No dashboards yet", the line "Dashboards your team creates will appear here." and no button show
+- **THEN** `paneloom-03`, the heading "No dashboards yet", the line "Dashboards your team creates will appear here." and no button show
 
 #### Scenario: An admin with no source
 
 - **WHEN** an admin opens an empty Dashboards page and there is no source
-- **THEN** the heading "Add your data", the line "Connect a database or upload a CSV file. Paneloom only reads it: nothing is changed in your database." and a primary "Add your data" button to `#/sources` show
+- **THEN** `paneloom-02`, the heading "Add your data", the line "Connect a database or upload a CSV file. Paneloom only reads it: nothing is changed in your database." and a primary "Add your data" button to `#/sources` show
 
 #### Scenario: An editor with no source
 
 - **WHEN** an editor who is not an admin opens an empty Dashboards page and there is no source
-- **THEN** the `database` tile, the heading "No data yet", the line "Ask an admin to connect a database or upload a CSV file. Then you can create dashboards here." and no button show
+- **THEN** `paneloom-02`, the heading "No data yet", the line "Ask an admin to connect a database or upload a CSV file. Then you can create dashboards here." and no button show, and no tile
 
 #### Scenario: Left-aligned
 
 - **WHEN** the empty page is shown in a 1440 px window
-- **THEN** the state starts at the page's left edge and is at most 440 px wide
+- **THEN** the state is no longer left-aligned: it is centred in the page content, at most 440 px wide, its illustration, heading, body and buttons each centred
+
+#### Scenario: Without the illustration
+
+- **WHEN** an `EmptyState` is rendered with `showIllustration={false}`
+- **THEN** it shows the heading, the body and the actions, centred, and no illustration and no space for one
 
 ### Requirement: The Menu button shows the attention count
 
@@ -719,7 +734,7 @@ None of these pages SHALL show a visible page title, empty or not. Each SHALL ke
 
 From the top bar, or from the tab bar where there is one, to the first row SHALL be `space-7` (32 px) when the page or tab shows a list and `space-8` (48 px) when it shows an empty state. From the toolbar row to the list SHALL be `space-4` (16 px).
 
-Settings is not changed by this requirement: it keeps its visible page header "Settings" and its tabs where they are today, until the designer decides how Settings is named without a title. The dashboard page and View data keep their header (the link to the parent, the name, the meta row and the actions): it is content, not a page title.
+Settings SHALL use the top bar and the tab bar of these rows in the same way, with no visible page title and the visually hidden `h1` "Settings" ("Settings tabs"). The content of each Settings tab is as its own requirement says; this requirement gives it no toolbar row. The dashboard page and View data keep their header (the link to the parent, the name, the meta row and the actions): it is content, not a page title.
 
 #### Scenario: Sources with sources, for an admin
 
@@ -769,4 +784,4 @@ Settings is not changed by this requirement: it keeps its visible page header "S
 #### Scenario: Settings is unchanged
 
 - **WHEN** an admin opens `#/settings/general`
-- **THEN** the page header with the visible title "Settings" and the tabs under it are shown as before this change
+- **THEN** the content of the tab is as before; no title "Settings" is drawn, `getByRole("heading", { level: 1 })` is "Settings" and is visually hidden, and the tabs are in the tab bar under the top bar

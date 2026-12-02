@@ -306,7 +306,7 @@ describe("the Ask AI panel", () => {
     await box(page).waitFor();
     await settle(page);
     expect(await isFocused(box(page))).toBe(true);
-    expect(await panel(page).getByRole("combobox").count()).toBeGreaterThan(0);
+    expect(await panel(page).getByRole("button", { name: /^Data source/ }).count()).toBe(1); // the searchable source picker
     expect(requests.filter((r) => r.method === "POST" && r.url.endsWith("/api/v1/dashboards"))).toHaveLength(0);
     const sugg = panel(page).getByRole("group", { name: "Suggestions" }).getByRole("button");
     await sugg.first().waitFor({ timeout: 10_000 });

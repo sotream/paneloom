@@ -103,6 +103,14 @@ docker rm -f paneloom-fixture-pg
 
 `store-0020-v2.sql` is the store written by the code before migration `0021` (`deliveries.http_status`): migrations up to `0020_quality_signals`, the same rows as `0019-v2`, dashboards at version 2. It was made from the code of commit `e6506693` (migration `0020` unchanged): restoring `store-0019-v2.sql` into a throwaway PostgreSQL 16.16 database, applying `0020_quality_signals.sql` in one transaction and recording it in `schema_migrations` with the file's SHA-256, the checksum `migrate` writes, then dumping it with the same `pg_dump` options (`pg_dump` 16.16) and clean-up (the psql-only `\restrict` lines and `SET transaction_timeout` removed; no row was written through the API). Test values only. It is restored by `packages/backend/test/upgrade-0020.integration.test.ts`.
 
+## Generation `0021-v2`
+
+`store-0021-v2.sql` is the store written by the code before migration `0022` (`sources.table_count`): migrations up to `0021_delivery_http_status`, the same rows as `0020-v2`, dashboards at version 2. It was made from the code at `d8ef9281` (migration `0021` unchanged): restoring `store-0020-v2.sql` into a throwaway PostgreSQL 16.16 database, applying `0021_delivery_http_status.sql` in one transaction and recording it in `schema_migrations` with the file's SHA-256, the checksum `migrate` writes, then dumping it with the same `pg_dump` options (`pg_dump` 16.16) and clean-up (the psql-only `\restrict` lines and `SET transaction_timeout` removed; no row was written through the API). Test values only. It is restored by `packages/backend/test/upgrade-0021.integration.test.ts`.
+
+## Generation `0022-v2`
+
+`store-0022-v2.sql` is the store written by the code before migration `0023` (`audit.reason`): migrations up to `0022_source_table_count`, the same rows as `0021-v2`, dashboards at version 2. It was made from the code at `596f8d5b` (migration `0022` unchanged): restoring `store-0021-v2.sql` into a throwaway PostgreSQL 16.16 database, applying `0022_source_table_count.sql` in one transaction and recording it in `schema_migrations` with the file's SHA-256, the checksum `migrate` writes, then dumping it with the same `pg_dump` options (`pg_dump` 16.16) and clean-up (the psql-only `\restrict` lines and `SET transaction_timeout` removed; no row was written through the API). Test values only. It is restored by `packages/backend/test/upgrade-0022.integration.test.ts`.
+
 ## Next generation
 
 A new file in `packages/backend/migrations` or a new `DASHBOARD_VERSION` needs a new generation made by the code before that change (named `store-<last migration>-v<dashboard version>.sql`, with its own row above). `packages/backend/test/upgrade-fixture.test.ts` fails until it exists. Keep the older generations: each one is a store that a real installation may still have.
