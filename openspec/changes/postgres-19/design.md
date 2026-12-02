@@ -29,7 +29,7 @@ Three options were compared.
 
 **Choice: B.** It uses no image we do not already pin, follows the restore path the project already tests, keeps the 18 directory as it was, and fits the size of the store. A's only advantage is speed, which this store does not need, and it costs an image to own at every major. C postpones the same work and doubles the matrix.
 
-The script pins the old image (`postgres:18-alpine@sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5`, a constant that it alone uses) and reads the new image from `deploy/compose.yaml`, so the target can never differ from what the stack runs.
+The script pins the old image (`postgres:18-alpine@sha256:123b17998ccaf47e53b502e8c6a1e79afd8f579c6f3eec83c563da026f957395`, the 18 image that `deploy/compose.yaml` ran before this change, inspected or pulled before the stack is stopped, a constant that it alone uses) and reads the new image from `deploy/compose.yaml`, so the target can never differ from what the stack runs.
 
 ### 2. The dump
 

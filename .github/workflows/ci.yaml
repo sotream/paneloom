@@ -84,7 +84,7 @@ jobs:
           echo "compose=$(o "$image|$server")" >> "$GITHUB_OUTPUT"
           echo "manifests=$(o '^(deploy/|scripts/|\.kube-linter\.yaml)')" >> "$GITHUB_OUTPUT"
           echo "restore=$(o "$server")" >> "$GITHUB_OUTPUT"
-          echo "storeupgrade=$(o '^(deploy/|scripts/upgrade-store)')" >> "$GITHUB_OUTPUT"
+          echo "storeupgrade=$(o '^(deploy/|scripts/upgrade-store|packages/backend/migrations/)')" >> "$GITHUB_OUTPUT"
           echo "a11y=$(o '^packages/(design-system|storybook|frontend)/|^packages/catalog/tokens/')" >> "$GITHUB_OUTPUT"
 
   check:
@@ -537,5 +537,10 @@ jobs:
       - run: npm install --global pnpm@12.15.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      # the test pulls nothing itself: the new image of deploy/compose.yaml and the old one of the script, both by digest
+      - name: Pull the two PostgreSQL images
+        run: |
+          docker pull "$(sed -n 's/^ *image: \(postgres:[^ ]*\)$/\1/p' deploy/compose.yaml | head -n1)"
+          docker pull "$(sed -n 's/^old_image="\(.*\)"$/\1/p' scripts/upgrade-store.sh)"
       - name: Store upgrade test
         run: bash scripts/upgrade-store-test.sh

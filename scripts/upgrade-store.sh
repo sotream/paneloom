@@ -7,7 +7,8 @@
 # Stops the app and postgres containers of the Compose project (stop, never down), dumps the store with the 18 server
 # into DIR on the host (default ./paneloom-store-backup-<UTC timestamp>), creates the 19 cluster beside the 18 one in the
 # same volume as a new install does, restores both databases into it and compares row counts. It never changes or removes
-# the 18 directory and prints no password. Needs: docker, jq.
+# the 18 directory (only the 18 server writes to it) and prints no password. Needs: docker (Engine 26+), jq.
+# Option --allow-dev-passwords accepts the dev-only default passwords of deploy/compose.yaml (refused otherwise).
 set -euo pipefail
 umask 077
 
@@ -15,14 +16,18 @@ here="$(cd "$(dirname "$0")" && pwd)"
 compose_file="$here/../deploy/compose.yaml"
 project="paneloom"
 out=""
-# ponytail: the old image is a constant of this script; the next major changes it (and the new one comes from compose.yaml)
-old_image="postgres:18-alpine@sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5"
+# ponytail: the old image is a constant of this script, the 18 image that deploy/compose.yaml ran before this change;
+# the next major changes it (and the new one comes from compose.yaml)
+old_image="postgres:18-alpine@sha256:123b17998ccaf47e53b502e8c6a1e79afd8f579c6f3eec83c563da026f957395"
+new_major=19
+allow_dev=false
 
 while [ $# -gt 0 ]; do
   case "$1" in
     -p) project="${2:?-p needs a project name}"; shift 2 ;;
     --out) out="${2:?--out needs a directory}"; shift 2 ;;
-    -h | --help) sed -n 2,9p "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --allow-dev-passwords) allow_dev=true; shift ;;
+    -h | --help) sed -n 2,10p "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
 done
@@ -34,11 +39,15 @@ readme='deploy/README.md "Upgrading the store from PostgreSQL 18 to 19"'
 created19=false
 started=""
 done_ok=false
+stopped=false
 
 say() { echo "upgrade-store: $1"; }
 fail() {
   echo "upgrade-store FAILED: $1" >&2
   echo "See $readme." >&2
+  if [ "$stopped" = true ]; then
+    echo "The app and postgres containers of project $project are stopped. To run the old 18 stack meanwhile, see step 5 (rollback) in the README section." >&2
+  fi
   exit 1
 }
 
@@ -52,9 +61,12 @@ cleanup() {
   for c in $started; do docker rm -f -v "$c" >/dev/null 2>&1 || true; done
   if [ "$done_ok" != true ] && [ "$rc" -ne 0 ]; then
     if [ "$created19" = true ] && [ -n "${new_image:-}" ]; then
-      # only the directory this run created; the 18 directory is never touched
-      docker run --rm "${hardened[@]}" --entrypoint rm "$new_image" -rf /var/lib/postgresql/19 >/dev/null 2>&1 || true
-      echo "upgrade-store: removed the 19 directory this run created. The 18 directory is untouched." >&2
+      # only the directory this run created; the 18 directory is never removed
+      if docker run --rm "${hardened[@]}" --entrypoint rm "$new_image" -rf /var/lib/postgresql/19 >/dev/null 2>&1; then
+        echo "upgrade-store: removed the 19 directory this run created. The 18 directory is untouched." >&2
+      else
+        echo "upgrade-store: could not remove the 19 directory this run created. Move it aside before a new run: docker run --rm --user 70:70 --network none -v $volume:/var/lib/postgresql --entrypoint mv <the postgres image> /var/lib/postgresql/19 /var/lib/postgresql/19.failed" >&2
+      fi
     fi
     [ -d "$out" ] && echo "upgrade-store: the backup is in $out (kept)." >&2
   fi
@@ -81,6 +93,7 @@ cfg="$(PANELOOM_AUTH_TOKEN="${PANELOOM_AUTH_TOKEN:-unused}" PANELOOM_SECRET_KEY=
 new_image="$(jq -r '.services.postgres.image' <<<"$cfg")"
 [ -n "$new_image" ] && [ "$new_image" != null ] || fail "no postgres image in deploy/compose.yaml"
 case "$new_image" in *@sha256:*) ;; *) fail "the postgres image in deploy/compose.yaml is not pinned by digest" ;; esac
+case "$new_image" in postgres:"$new_major"-* | postgres:"$new_major"@* | postgres:"$new_major".*) ;; *) fail "the postgres image in deploy/compose.yaml is not PostgreSQL $new_major ($new_image): this script upgrades 18 to $new_major" ;; esac
 pg_user="$(jq -r '.services.postgres.environment.POSTGRES_USER' <<<"$cfg")"
 pg_db="$(jq -r '.services.postgres.environment.POSTGRES_DB' <<<"$cfg")"
 export POSTGRES_USER="$pg_user" POSTGRES_DB="$pg_db"
@@ -89,6 +102,11 @@ SANDBOX_WRITER_PASSWORD="$(jq -r '.services.postgres.environment.SANDBOX_WRITER_
 SANDBOX_READER_PASSWORD="$(jq -r '.services.postgres.environment.SANDBOX_READER_PASSWORD' <<<"$cfg")"
 export POSTGRES_PASSWORD SANDBOX_WRITER_PASSWORD SANDBOX_READER_PASSWORD
 unset cfg
+if [ "$allow_dev" != true ]; then
+  for pw in "$POSTGRES_PASSWORD" "$SANDBOX_WRITER_PASSWORD" "$SANDBOX_READER_PASSWORD"; do
+    case "$pw" in *-dev-only) fail "a database password is still a dev-only default of deploy/compose.yaml. Set PANELOOM_DB_PASSWORD, PANELOOM_SANDBOX_WRITER_PASSWORD and PANELOOM_SANDBOX_READER_PASSWORD to the values the store has, or pass --allow-dev-passwords if it really uses the defaults. Nothing was changed" ;; esac
+  done
+fi
 
 # what the volume holds
 layout="$(docker run --rm "${hardened[@]}" --entrypoint sh "$new_image" -c \
@@ -97,9 +115,14 @@ layout="$(docker run --rm "${hardened[@]}" --entrypoint sh "$new_image" -c \
 case "$layout" in *dir19*) fail "the volume already has a 19 directory (an earlier attempt, or an empty start). Nothing was changed" ;; esac
 case "$layout" in *has18*) ;; *) fail "the volume $volume holds no PostgreSQL 18 store" ;; esac
 
+# the old image: local, or pulled once (pinned by digest); refused before the stack is touched
+docker image inspect "$old_image" >/dev/null 2>&1 || docker pull "$old_image" >/dev/null 2>&1 ||
+  fail "the 18 image $old_image is not local and cannot be pulled. Nothing was changed"
+
 say "stopping app and postgres of project $project (stop, not down)"
 PANELOOM_AUTH_TOKEN="${PANELOOM_AUTH_TOKEN:-unused}" PANELOOM_SECRET_KEY="${PANELOOM_SECRET_KEY:-unused}" \
   docker compose -p "$project" -f "$compose_file" stop app postgres >/dev/null 2>&1 || fail "docker compose stop failed"
+stopped=true
 
 mkdir -p "$out"
 cr="$(cd "$out" && pwd)"
@@ -146,15 +169,22 @@ counts "$c_old" >"$cr/row-counts-18.txt" || fail "counting the rows failed"
 say "backup written to $cr"
 
 say "2/5 shape of the store"
-extra_roles="$(psql_in "$c_old" -d postgres -c "SELECT rolname FROM pg_roles WHERE rolname NOT LIKE 'pg\\_%' AND rolname NOT IN ('$pg_user','paneloom','paneloom_sandbox_writer','paneloom_sandbox_reader') ORDER BY 1")"
-extra_dbs="$(psql_in "$c_old" -d postgres -c "SELECT datname FROM pg_database WHERE NOT datistemplate AND datname NOT IN ('$pg_db','paneloom_sandbox','postgres') ORDER BY 1")"
+# the names go in as psql variables, not into the SQL text
+extra_roles="$(psql_in "$c_old" -d postgres -v u="$pg_user" <<'SQL'
+SELECT rolname FROM pg_roles WHERE rolname NOT LIKE 'pg\_%' AND rolname NOT IN (:'u','paneloom','paneloom_sandbox_writer','paneloom_sandbox_reader') ORDER BY 1
+SQL
+)"
+extra_dbs="$(psql_in "$c_old" -d postgres -v d="$pg_db" <<'SQL'
+SELECT datname FROM pg_database WHERE NOT datistemplate AND datname NOT IN (:'d','paneloom_sandbox','postgres') ORDER BY 1
+SQL
+)"
 docker stop -t 120 "$c_old" >/dev/null
 if [ -n "$extra_roles$extra_dbs" ]; then
   {
     echo "upgrade-store: this store was changed by hand. Roles and databases the script does not know:"
-    for r in $extra_roles; do echo "  role $r"; done
-    for d in $extra_dbs; do echo "  database $d"; done
-    echo "Nothing was created. The backup in $cr is kept. Use the manual path in $readme."
+    while IFS= read -r x; do [ -z "$x" ] || echo "  role $x"; done <<<"$extra_roles"
+    while IFS= read -r x; do [ -z "$x" ] || echo "  database $x"; done <<<"$extra_dbs"
+    echo "Nothing was created. The backup in $cr is kept. The app and postgres containers of project $project are stopped; to run the old 18 stack meanwhile see step 5 (rollback). Use the manual path in $readme."
   } >&2
   exit 1
 fi
@@ -174,12 +204,15 @@ until [[ "$(docker logs "$c_new" 2>&1)" == *"PostgreSQL init process complete"* 
   n=$((n + 1))
   [ "$n" -le 180 ] || fail "the 19 cluster was not created in time"
   if [ "$(docker inspect -f '{{.State.Running}}' "$c_new" 2>/dev/null)" != true ]; then
-    docker logs --tail 15 "$c_new" >&2 2>&1 || true
+    # init SQL may log a role password: show nothing that mentions one
+    docker logs --tail 30 "$c_new" 2>&1 | grep -vi password | tail -n 10 >&2 || true
     fail "the 19 container stopped while creating the cluster"
   fi
   sleep 1
 done
 wait_ready "$c_new"
+ver="$(psql_in "$c_new" -d postgres -c "SHOW server_version_num")"
+[ "${ver:-0}" -ge "${new_major}0000" ] && [ "${ver:-0}" -lt "$((new_major + 1))0000" ] || fail "the new server reports version $ver, not PostgreSQL $new_major"
 
 say "4/5 restore"
 docker exec -i "$c_new" pg_restore -U "$pg_user" --exit-on-error -d "$pg_db" <"$cr/$pg_db.dump" >/dev/null || fail "restore of $pg_db failed"

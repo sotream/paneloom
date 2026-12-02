@@ -7,7 +7,8 @@
 # the service), then checks: the refusal of the 19 stack, the refusals of the script, the upgrade and the data after it,
 # the rollback to 18 and the cleanup of the 18 directory. It starts no model and builds no image: the service is the
 # local build (`pnpm build`, packages/backend/dist/cli.js) and the Compose services started are `postgres` only.
-# Pulls nothing: both PostgreSQL images must be local already.
+# Pulls nothing: both PostgreSQL images (the new one of deploy/compose.yaml, the old one of upgrade-store.sh) must be local
+# already; the CI job pulls them first.
 # Removes only what it made: `docker compose -p paneloom-upgrade-test down -v`, the containers and volumes whose names
 # start with the project, its temporary directory. It never runs `docker volume prune`.
 # Needs: docker, node 26, jq, curl.
@@ -106,11 +107,12 @@ wait_pg() {
   done
 }
 # the 18 server on the volume, published on the loopback port; `with18 stop` ends it
-start18() { # volume
+start18() { # volume; the passwords go in by name, so they are not on any command line
+  local POSTGRES_PASSWORD="$PANELOOM_DB_PASSWORD" SANDBOX_WRITER_PASSWORD="$PANELOOM_SANDBOX_WRITER_PASSWORD" SANDBOX_READER_PASSWORD="$PANELOOM_SANDBOX_READER_PASSWORD"
+  export POSTGRES_PASSWORD SANDBOX_WRITER_PASSWORD SANDBOX_READER_PASSWORD
   docker run -d --rm --name "$seed" "${svc[@]}" -p "127.0.0.1:$pgport:5432" -v "$1:/var/lib/postgresql" \
     -v "$root/deploy/postgres-init:/docker-entrypoint-initdb.d:ro" \
-    -e POSTGRES_USER=paneloom -e POSTGRES_DB=paneloom -e POSTGRES_PASSWORD="$PANELOOM_DB_PASSWORD" \
-    -e SANDBOX_WRITER_PASSWORD="$PANELOOM_SANDBOX_WRITER_PASSWORD" -e SANDBOX_READER_PASSWORD="$PANELOOM_SANDBOX_READER_PASSWORD" \
+    -e POSTGRES_USER=paneloom -e POSTGRES_DB=paneloom -e POSTGRES_PASSWORD -e SANDBOX_WRITER_PASSWORD -e SANDBOX_READER_PASSWORD \
     "$old_image" postgres >/dev/null || fail "start the 18 server"
   wait_pg "$seed"
   sleep 1
@@ -121,7 +123,7 @@ stop18() { docker stop -t 60 "$seed" >/dev/null; }
 csv_rows() { # container
   local t
   for t in $(docker exec "$1" psql -U paneloom -d paneloom_sandbox -Atc "SELECT quote_ident(table_schema)||'.'||quote_ident(table_name) FROM information_schema.tables WHERE table_schema NOT IN ('pg_catalog','information_schema') ORDER BY 1"); do
-    docker exec -e PGPASSWORD="$PANELOOM_SANDBOX_READER_PASSWORD" "$1" psql -h 127.0.0.1 -U paneloom_sandbox_reader -d paneloom_sandbox -Atc "SELECT '$t', * FROM $t ORDER BY 2, 3" || return 1
+    PGPASSWORD="$PANELOOM_SANDBOX_READER_PASSWORD" docker exec -e PGPASSWORD "$1" psql -h 127.0.0.1 -U paneloom_sandbox_reader -d paneloom_sandbox -Atc "SELECT '$t', * FROM $t ORDER BY 2, 3" || return 1
   done
 }
 
@@ -165,7 +167,7 @@ compose up --no-start postgres >/dev/null 2>&1 || fail "create the volume throug
 compose rm -sf postgres >/dev/null 2>&1 || true
 docker volume inspect "$vol" >/dev/null 2>&1 || fail "the volume $vol was not created"
 
-docker run -d --rm --name "$src" -p 127.0.0.1::5432 -e POSTGRES_USER=paneloom -e POSTGRES_PASSWORD="$src_pw" -e POSTGRES_DB=paneloom \
+POSTGRES_PASSWORD="$src_pw" docker run -d --rm --name "$src" -p 127.0.0.1::5432 -e POSTGRES_USER=paneloom -e POSTGRES_PASSWORD -e POSTGRES_DB=paneloom \
   "$new_image" >/dev/null || fail "start the fixture source server"
 wait_init "$src"
 srcport="$(docker port "$src" 5432/tcp | head -n1 | sed 's/.*://')"
@@ -241,6 +243,10 @@ mkdir "$tmp/existing-out"
 upgrade -p "$project" --out "$tmp/existing-out"
 refused "an existing output directory" "exists already"
 
+PANELOOM_DB_PASSWORD="x-dev-only" upgrade -p "$project" --out "$tmp/out-dev"
+refused "a dev-only password" "dev-only"
+[ ! -e "$tmp/out-dev" ] || fail "an output directory was made for a dev-only password"
+
 docker volume create "$vol_empty" >/dev/null
 upgrade -p "${project}-empty" --out "$tmp/out-empty"
 refused "an empty volume" "no PostgreSQL 18 store"
@@ -248,7 +254,7 @@ refused "an empty volume" "no PostgreSQL 18 store"
 
 docker volume create "$vol_has19" >/dev/null
 look "$vol_has19" 'true' >/dev/null
-docker run --rm --user 70:70 --network none -v "$vol_has19:/var/lib/postgresql" --entrypoint sh "$new_image" -c \
+docker run --rm --user 70:70 --network none --read-only --cap-drop ALL -v "$vol_has19:/var/lib/postgresql" --entrypoint sh "$new_image" -c \
   'mkdir -p /var/lib/postgresql/18/docker /var/lib/postgresql/19 && echo 18 > /var/lib/postgresql/18/docker/PG_VERSION' || fail "prepare the has19 volume"
 upgrade -p "${project}-has19" --out "$tmp/out-has19"
 refused "a volume with a 19 directory" "19 directory"

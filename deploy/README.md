@@ -61,8 +61,10 @@ version it found and exits non-zero, writes nothing, and the app does not start.
 19 volume start as before.
 
 Existing Compose installs upgrade once, with `scripts/upgrade-store.sh` (needs Docker Engine 26 or newer; it refuses clearly before changing anything on an older one). It dumps the store with the official 18 image,
-creates the 19 cluster beside the 18 one in the same volume, restores into it and compares row counts. It builds and pulls
-no image of its own, never changes or removes the `18` directory, and prints no password.
+creates the 19 cluster beside the 18 one in the same volume, restores into it and compares row counts. It builds no image
+and uses only the two official ones, pinned by digest: the 19 image of `compose.yaml` and the 18 image that `compose.yaml` ran
+before this change (pulled once, before anything is stopped, if it is not local). It never removes the `18` directory (only the
+18 server writes to it) and prints no password.
 
 1. **Space.** The volume keeps both clusters until you clean up, and the host keeps the dump. Check the size of the volume
    (the default project is `paneloom`, so the volume is `paneloom_pgdata`):
@@ -70,7 +72,8 @@ no image of its own, never changes or removes the `18` directory, and prints no 
    `postgres` service in `compose.yaml`.
 2. **Variables.** Set `PANELOOM_DB_PASSWORD`, `PANELOOM_SANDBOX_WRITER_PASSWORD` and `PANELOOM_SANDBOX_READER_PASSWORD` in the
    environment or in `deploy/.env` to the values the store has now (`docs/operations.md`). The new cluster gets its role
-   passwords from them.
+   passwords from them. The script refuses a password that is still a `-dev-only` default of `compose.yaml`; if the store really
+   uses the defaults, pass `--allow-dev-passwords`.
 3. **Run.** The stack is down while the script runs (it stops `app` and `postgres`, never `down`):
    `scripts/upgrade-store.sh` (options: `-p PROJECT` for another Compose project name, `--out DIR` for the backup
    directory; the default is `./paneloom-store-backup-<UTC timestamp>`, which must not exist yet).
@@ -90,7 +93,8 @@ no image of its own, never changes or removes the `18` directory, and prints no 
 
 **A store the script refuses.** It stops before it creates anything when the volume has a `19` directory (an earlier attempt:
 look at it, move it aside if it is not wanted, run again), no 18 cluster, an existing output directory, or a role or database
-the quick start does not make (the names are listed, never passwords). For such a store use the manual path: on the old
+the quick start does not make (the names are listed, never passwords). In each of these cases the script has already stopped `app` and `postgres`: start
+the old stack again as in step 5 (the `deploy/compose.yaml` of the commit before the upgrade) while you decide. For such a store use the manual path: on the old
 stack `docker compose exec postgres pg_dumpall -U paneloom > paneloom.sql`, then start the 19 stack on a new volume
 (another project name with `-p`), `up -d postgres`, and
 `docker compose -p NAME exec -T postgres psql -U paneloom -d postgres < paneloom.sql`.
