@@ -8,8 +8,8 @@ import { createFixtures, json, SRC_URL, startService, TOKEN, type Service } from
  * Black-box browser tests of the change new-dashboard-draft (task group 3.1), written by the tester from its specs only
  * (app-navigation, chat-panel, source-screens) and the roles spec. The real backend serves the built app; the model is
  * the harness's scripted fake. Skipped without a build of the app or a browser. Exact copy left to #523 (the empty-state
- * note, the no-source tooltip, the picker/chip look) is not asserted. The picker is located as a combobox in the panel
- * (a native select or an ARIA combobox); options as option/menuitem/radio. The send button is the panel button that has
+ * note, the no-source tooltip, the picker/chip look) is not asserted. Since ask-ai-source-select the picker is the searchable
+ * select: a button named "Data source ..." in the panel, its rows role=option with the whole name as title. The send button is the panel button that has
  * aria-disabled="true" while it cannot send, and a button named "Send" while it can.
  */
 
@@ -88,7 +88,7 @@ async function open(hash: string, opts: { role?: string } = {}) {
 const panel = (page: Any) => page.getByRole("complementary", { name: "Ask AI" });
 const box = (page: Any) => page.getByRole("textbox", { name: "Message to Ask AI" });
 const titleField = (page: Any) => page.getByPlaceholder("Untitled dashboard");
-const picker = (page: Any) => panel(page).getByRole("combobox").first();
+const picker = (page: Any) => panel(page).getByRole("button", { name: /^Data source/ });
 const stores = (reqs: Req[]) => reqs.filter((r) => r.method === "POST" && /\/api\/v1\/dashboards$/.test(r.url));
 const puts = (reqs: Req[]) => reqs.filter((r) => r.method === "PUT");
 const chatPosts = (reqs: Req[]) => reqs.filter((r) => r.method === "POST" && r.url.endsWith("/chat"));
@@ -114,30 +114,23 @@ const sendBtn = (page: Any) => panel(page).getByRole("button", { name: /^Send/ }
 const disabledSend = (page: Any) => panel(page).locator('button[aria-disabled="true"]');
 const boxDisabled = (page: Any) => box(page).evaluate((el: HTMLTextAreaElement) => el.disabled || el.readOnly || el.getAttribute("aria-disabled") === "true");
 
-/** The name shown as chosen in the picker; "" when none is chosen. */
-const chosen = (page: Any): Promise<string> =>
-  picker(page).evaluate((el: HTMLElement) => (el instanceof HTMLSelectElement ? (el.value ? (el.selectedOptions[0]?.text ?? "") : "") : (el.textContent ?? "")).trim());
-const OPT = (page: Any, name?: string) => {
-  const by = (role: string) => (name ? page.getByRole(role, { name, exact: true }) : page.getByRole(role));
-  return by("option").or(by("menuitem")).or(by("radio"));
+/** The name shown as chosen in the picker (the trigger's text); "" when none is chosen ("Choose a source"). */
+const chosen = async (page: Any): Promise<string> => {
+  const text = ((await picker(page).textContent()) ?? "").trim();
+  return text === "Choose a source" ? "" : text;
 };
+/** The source rows of the open menu (not the actions): the row's title is the whole name. */
+const rows = (page: Any) => page.getByRole("listbox").locator("[role=option][title]");
 async function pickerOptions(page: Any): Promise<string[]> {
-  const el = picker(page);
-  if (await el.evaluate((e: HTMLElement) => e instanceof HTMLSelectElement)) return el.evaluate((e: HTMLSelectElement) => [...e.options].filter((o) => o.value).map((o) => o.text.trim()));
-  await el.click();
-  const o = OPT(page);
-  await o.first().waitFor();
-  const names = (await o.allTextContents()).map((t: string) => t.trim());
+  await picker(page).click();
+  await rows(page).first().waitFor();
+  const names = await rows(page).evaluateAll((els: HTMLElement[]) => els.map((e) => e.getAttribute("title") ?? ""));
   await page.keyboard.press("Escape");
   return names;
 }
 async function choose(page: Any, name: string) {
-  const el = picker(page);
-  if (await el.evaluate((e: HTMLElement) => e instanceof HTMLSelectElement)) await el.selectOption({ label: name });
-  else {
-    await el.click();
-    await OPT(page, name).first().click();
-  }
+  await picker(page).click();
+  await page.getByRole("listbox").locator(`[role=option][title="${name}"]`).click();
   await settle(page, 300);
 }
 const storageDump = (page: Any) => page.evaluate(() => JSON.stringify({ l: { ...localStorage }, s: { ...sessionStorage }, u: location.href }));
@@ -415,7 +408,7 @@ describe("the source of a draft (several sources)", () => {
     await goNew(page);
     expect(await chosen(page)).toBe("");
     expect(await boxDisabled(page)).toBe(true);
-    expect((await pickerOptions(page)).sort()).toEqual(["CRM", "ERP", "Shop"]);
+    expect(await pickerOptions(page)).toEqual(["CRM", "ERP", "Shop"]);
     expect(await panel(page).getByRole("group", { name: "Suggestions" }).count()).toBe(0);
     expect(requests).toEqual([]);
     await context.close();
@@ -464,7 +457,7 @@ describe("the source of a draft (several sources)", () => {
     await context.close();
   });
 
-  it("the last used source is listed first, not chosen; a source opened from a card does not change it", async () => {
+  it("the last used source is not listed first and nothing is remembered: natural order, none chosen, no paneloom.chat.source", async () => {
     svc().script([say("ok")]);
     const { page, context } = await open("#/sources");
     await page.getByRole("button", { name: "Create dashboard on Shop" }).or(page.getByRole("link", { name: "Create dashboard on Shop" })).first().click();
@@ -484,7 +477,8 @@ describe("the source of a draft (several sources)", () => {
     await goNew(page);
     expect(await chosen(page)).toBe("");
     expect(await boxDisabled(page)).toBe(true);
-    expect((await pickerOptions(page))[0]).toBe("Shop");
+    expect(await pickerOptions(page)).toEqual(["CRM", "ERP", "Shop"]);
+    expect(await page.evaluate(() => localStorage.getItem("paneloom.chat.source"))).toBeNull();
     await context.close();
   });
 
@@ -500,7 +494,7 @@ describe("the source of a draft (several sources)", () => {
     await panel(page).waitFor();
     await settle(page);
     expect(await chosen(page)).toBe("");
-    expect((await pickerOptions(page)).sort()).toEqual(["CRM", "ERP", "Shop"]);
+    expect(await pickerOptions(page)).toEqual(["CRM", "ERP", "Shop"]);
     // a source deleted after being remembered
     await page.evaluate((id: string) => localStorage.setItem("paneloom.chat.source", id), ids.Shop!);
     expect((await svc().api("DELETE", `/api/v1/sources/${ids.Shop}`)).status).toBe(204);
@@ -508,7 +502,7 @@ describe("the source of a draft (several sources)", () => {
     await panel(page).waitFor();
     await settle(page);
     expect(await chosen(page)).toBe("");
-    expect((await pickerOptions(page)).sort()).toEqual(["CRM", "ERP"]);
+    expect(await pickerOptions(page)).toEqual(["CRM", "ERP"]);
     await context.close();
   });
 
@@ -572,7 +566,6 @@ describe("a draft with no source", () => {
   it("an admin adds a CSV from the picker: stored in Sources, chosen with its chip, box enabled; it outlives the draft", async () => {
     const { page, context, requests } = await open("#/dashboards/new");
     expect(await boxDisabled(page)).toBe(true);
-    await picker(page).click().catch(() => undefined);
     const add = page.getByRole("button", { name: "Add source", exact: true }).or(page.getByRole("menuitem", { name: "Add source", exact: true })).or(page.getByRole("option", { name: "Add source", exact: true })).first();
     await add.click();
     const csvItem = page.getByRole("menuitem", { name: /csv/i }).or(page.getByRole("button", { name: /^(upload )?csv( file)?$/i })).first();
