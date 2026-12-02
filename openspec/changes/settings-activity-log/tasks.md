@@ -13,7 +13,7 @@ Spec first. The code follows after `settings-page-layout` is built, one commit p
 
 ## 2. Component (design-system)
 
-- [ ] 2.1 `ActivityRow` (`kind=header | row`): the columns and widths of "The Activity list", a two-line Event cell, the chevron as an `IconButton` with `aria-expanded`, and the details slot on `surface-sunken`; table semantics as the job rows have; stories in light and dark; axe test
+- [x] 2.1 `ActivityRow` (`kind=header | row`): the columns and widths of "The Activity list", a two-line Event cell, the chevron as an `IconButton` with `aria-expanded`, and the details slot on `surface-sunken`; table semantics as the job rows have; stories in light and dark; axe test
 
 ## 3. Frontend
 

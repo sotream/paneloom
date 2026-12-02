@@ -31,6 +31,7 @@
 @import "./styles/chat.css";
 @import "./styles/alerts.css";
 @import "./styles/run-history.css";
+@import "./styles/activity.css";
 @import "./styles/motion.css";
 @import "./styles/icon-motion.css";
 @import "./styles/table-chart-icon.css";

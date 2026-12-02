@@ -72,4 +72,5 @@ export { DayPicker, DayToggle, WEEKDAYS, toggleDay, type DayPickerProps, type Da
 export { RecipientsField, RecipientChip, MAX_RECIPIENTS, RECIPIENT_MESSAGES, addRecipients, isPlainAddress, recipientProblem, type RecipientsFieldProps, type RecipientChipProps } from "./RecipientsField.js";
 export { AlertItem, AlertsPanel, type AlertItemProps, type AlertsPanelProps, type AlertsPanelView } from "./AlertsPanel.js";
 export { AlertRow, ReportRow, WebhookRow, JobTable, sendsToWords, type AlertRowProps, type ReportRowProps, type WebhookRowProps, type JobTableProps, type JobCellLines, type SendsTo } from "./JobRows.js";
+export { ActivityRow, ActivityDay, ActivityTable, ActivityCode, type ActivityRowProps, type ActivityTableProps } from "./ActivityRow.js";
 export { RunTag, RunRow, RunDetails, RunDetail, RunGroup, RunHistoryPanel, type RunChannel, type RunRowProps, type RunGroupProps, type RunHistoryPanelProps } from "./RunHistory.js";
