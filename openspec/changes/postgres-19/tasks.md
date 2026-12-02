@@ -2,7 +2,7 @@ Spec first. One commit per task, with no AI attribution. The implementation pull
 
 ## 1. Spec
 
-- [ ] 1.1 This change: proposal, design, tasks, delta (spec only)
+- [x] 1.1 This change: proposal, design, tasks, delta (spec only)
 
 ## 2. Pins and docs of the version
 
@@ -13,14 +13,14 @@ Spec first. One commit per task, with no AI attribution. The implementation pull
 
 ## 3. Check at start
 
-- [ ] 3.1 `deploy/postgres-start/check-store.sh` and the `postgres` service's `entrypoint`, `command` and read-only mount; the accepted major in one place
-- [ ] 3.2 `docs.test.ts`: the accepted major equals the Compose tag; the message names the README section
+- [x] 3.1 `deploy/postgres-start/check-store.sh` and the `postgres` service's `entrypoint`, `command` and read-only mount; the accepted major in one place
+- [x] 3.2 `docs.test.ts`: the accepted major equals the Compose tag; the message names the README section
 - [ ] 3.3 `scripts/smoke-compose.sh` passes on a fresh volume
 
 ## 4. Upgrade script
 
-- [ ] 4.1 `scripts/upgrade-store.sh`: preconditions, backup, shape check, new cluster, restore, counts, finish, failure path; hardening of every container it starts; no password in output
-- [ ] 4.2 `deploy/README.md` section "Upgrading the store from PostgreSQL 18 to 19" (backup, space, run, check, both rollbacks, cleanup, manual path), the 17 to 18 section kept; `docs/upgrade.md` section; `CHANGELOG.md` breaking entry
+- [x] 4.1 `scripts/upgrade-store.sh`: preconditions, backup, shape check, new cluster, restore, counts, finish, failure path; hardening of every container it starts; no password in output
+- [x] 4.2 `deploy/README.md` section "Upgrading the store from PostgreSQL 18 to 19" (backup, space, run, check, both rollbacks, cleanup, manual path), the 17 to 18 section kept; `docs/upgrade.md` section; `CHANGELOG.md` breaking entry
 
 ## 5. Upgrade test
 
