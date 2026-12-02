@@ -249,3 +249,46 @@ describe.skipIf(!built)("dark pane", () => {
     }
   }, 60_000);
 });
+
+describe.skipIf(!built)("the source select (ask-ai-source-select)", () => {
+  it("draws a long name in two lines in its row and one line in its trigger, cut in the middle, with the end kept", async () => {
+    const dir = join(pkgDir, "storybook-static");
+    const server = createServer((req, res) => {
+      const file = join(dir, new URL(req.url ?? "/", "http://x").pathname.replace(/\.\.+/g, ""));
+      if (!existsSync(file) || !statSync(file).isFile()) return void res.writeHead(404).end();
+      res.writeHead(200, { "content-type": { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" }[extname(file)] ?? "application/octet-stream" }).end(readFileSync(file));
+    });
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    const browser = await chromium.launch({ headless: true, ...(process.env["A11Y_BROWSER"] && { executablePath: process.env["A11Y_BROWSER"] }) });
+    try {
+      const page = await browser.newPage({ viewport: { width: 400, height: 700 } });
+      await page.goto(`http://127.0.0.1:${(server.address() as { port: number }).port}/iframe.html?id=searchableselect--source-long-chosen&viewMode=story`);
+      await page.waitForSelector(".pl-select-menu .pl-option--two");
+      const r = await page.evaluate(() => {
+        const lines = (el: Element) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+        const trigger = document.querySelector(".pl-searchable__text .pl-cut") as HTMLElement;
+        const row = [...document.querySelectorAll<HTMLElement>(".pl-option--two")].find((o) => o.title.startsWith("quarterly"))!;
+        const name = row.querySelector(".pl-option__name") as HTMLElement;
+        const menu = document.querySelector(".pl-select-menu")!.getBoundingClientRect();
+        return {
+          trigger: { text: trigger.dataset["shown"], whole: trigger.textContent, lines: lines(trigger), fits: parseFloat(getComputedStyle(trigger, "::before").width) <= trigger.clientWidth },
+          row: { text: name.textContent, lines: lines(name), fits: name.scrollHeight <= name.clientHeight, title: row.title },
+          inside: menu.top >= 0 && menu.bottom <= window.innerHeight,
+        };
+      });
+      expect(r.trigger.text?.startsWith("quarterly")).toBe(true);
+      expect(r.trigger.text?.endsWith("v12.csv")).toBe(true);
+      expect(r.trigger.text).toContain("…");
+      expect(r.trigger.whole?.endsWith("v12.csv")).toBe(true); // the DOM keeps the whole text
+      expect([r.trigger.lines, r.trigger.fits]).toEqual([1, true]);
+      expect(r.row.text?.endsWith("v12.csv")).toBe(true);
+      expect(r.row.lines).toBeLessThanOrEqual(2);
+      expect(r.row.fits).toBe(true);
+      expect(r.row.title.endsWith("v12.csv")).toBe(true);
+      expect(r.inside).toBe(true);
+    } finally {
+      await browser.close();
+      server.close();
+    }
+  }, 60_000);
+});

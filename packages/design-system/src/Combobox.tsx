@@ -1,5 +1,6 @@
 import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { CheckIcon, SearchIcon } from "./icons.js";
+import { MiddleText } from "./MiddleText.js";
 import { hasPopover, useTopLayer } from "./popover.js";
 
 type Ctx = { menuId: string; activeId: string | undefined; setActive: (id: string) => void; anchor: React.RefObject<HTMLDivElement | null> };
@@ -146,23 +147,50 @@ export type ComboboxOptionProps = {
   trailing?: ReactNode;
   /** In a list with a chosen value: the row keeps a 16 px check slot at its right end (the check drawn only when true) and `aria-selected` follows it, not the active row. */
   selected?: boolean;
+  /** A second line in `caption` / `text-subtle`, cut at the end. With it (and a string label) the label wraps to two lines (breaks after `_`, `-`, `.`, a space) and is cut in the middle past that. */
+  description?: string;
+  /** The whole text, the row's `title` (for a label that is cut). */
+  title?: string;
+  /** An action under the list: `aria-selected="false"`, and not a row the list starts on. */
+  action?: boolean;
   onSelect: () => void;
   children: ReactNode;
 };
 
 /** One row of a `ComboboxMenu`: `surface-sunken` while active (by the arrow keys or the pointer). */
-export function ComboboxOption({ icon, trailing, selected, onSelect, children }: ComboboxOptionProps) {
+export function ComboboxOption({ icon, trailing, selected, description, title, action, onSelect, children }: ComboboxOptionProps) {
   const id = useId();
   const { activeId, setActive } = useContext(Combo);
   const active = activeId === id;
+  const two = description !== undefined && typeof children === "string";
   return (
-    <div id={id} role="option" aria-selected={selected ?? active} className="pl-option pl-t-control" data-active={active || undefined} onClick={onSelect} onMouseMove={() => !active && setActive(id)}>
+    <div
+      id={id}
+      role="option"
+      aria-selected={action ? false : (selected ?? active)}
+      aria-label={two ? `${children} ${description}` : undefined}
+      title={title}
+      className={two ? "pl-option pl-option--two pl-t-control" : "pl-option pl-t-control"}
+      data-active={active || undefined}
+      data-action={action || undefined}
+      onClick={onSelect}
+      onMouseMove={() => !active && setActive(id)}
+    >
       {icon && (
         <span className="pl-option__icon" aria-hidden="true">
           {icon}
         </span>
       )}
-      <span className="pl-option__label">{children}</span>
+      {two ? (
+        <span className="pl-option__body">
+          <MiddleText text={children} className="pl-option__name pl-t-body" />
+          {/* the space keeps the visible text ("CRM PostgreSQL") inside the accessible name; a flex column draws none */}
+          {" "}
+          <span className="pl-option__desc pl-t-caption">{description}</span>
+        </span>
+      ) : (
+        <span className="pl-option__label">{children}</span>
+      )}
       {trailing !== undefined && <span className="pl-option__trailing">{trailing}</span>}
       {selected !== undefined && <span className="pl-option__check">{selected && <CheckIcon />}</span>}
     </div>
