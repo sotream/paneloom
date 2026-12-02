@@ -35,3 +35,7 @@ None. `deploy-examples` "Compose quick start" asks for "PostgreSQL 16 or newer, 
 - `packages/backend/test/compose-init.integration.test.ts`, `packages/backend/test/docs.test.ts` (one more check)
 - `docs/upgrade.md`, `docs/support.md`, `README.md` (badge), `CHANGELOG.md`
 - No change to the application code, its SQL or its migrations, and no new image. PR #771 is replaced by the implementation pull request.
+
+## Owner decisions (2 Dec 2026)
+
+Approved with the defaults of design.md: #771 is closed once the implementation is merged (no agent comment); CI and script images match Compose by major only; the one step that creates `19/` may run as root with the capabilities the `postgres` service already has; CI keeps no PostgreSQL 18 test data source.
