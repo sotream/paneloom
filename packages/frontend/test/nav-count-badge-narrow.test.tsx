@@ -33,7 +33,7 @@ describe("the Menu button below 640 px (nav-count-badge-narrow)", () => {
     const menu = await screen.findByRole("button", { name: "Menu, 3 need attention" });
     expect(menu.querySelector(".pl-appnav__dot")?.getAttribute("aria-hidden")).toBe("true");
     await user.click(menu);
-    expect(await screen.findByRole("link", { name: "Alerts, 3 need attention" })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Monitoring, 3 need attention" })).toBeTruthy();
   });
 
   it("with one attention item the name is 'Menu, 1 needs attention'", async () => {

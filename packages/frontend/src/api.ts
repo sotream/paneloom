@@ -82,8 +82,41 @@ export interface ReportView extends JobBase {
   /** alerts-ui: the KPI cards it would send now. */
   cards?: number;
   /** alerts-ui: the newest scheduled run. */
+  /** run-history-panel: the `JOBS_MISFIRE_GRACE` of the server, in minutes. */
+  misfireGraceMinutes?: number;
   lastRun?: { status: "ok" | "partial" | "error" | "skipped"; scheduledFor: string; finishedAt: string | null; cards: { ok: number; noData: number; unavailable: number } | null; skipReason: "missed" | null } | null;
 }
+/** A delivery in a run history (jobs-api): read-only; no address, URL or message. `target` is a destination id, `null` for email. */
+export type RunDelivery = {
+  id: string;
+  channel: "email" | "webhook";
+  target: string | null;
+  event: string;
+  status: "pending" | "sent" | "failed" | "blocked" | "dropped";
+  attempts: number;
+  errorClass: string | null;
+  httpStatus: number | null;
+  sentAt: string | null;
+};
+/** One run of an alert or a report (`GET /alerts/{id}/runs`, `/reports/{id}/runs`); the value fields are an alert's, `items` a report's. */
+export type RunView = {
+  id: string;
+  scheduledFor: string;
+  startedAt: string;
+  finishedAt: string | null;
+  trigger: "scheduled" | "manual";
+  status: "ok" | "no_data" | "error" | "partial" | "skipped";
+  attempts: number;
+  errorClass: string | null;
+  dashboardVersion: number | null;
+  value?: number | null;
+  conditionMet?: boolean | null;
+  stateBefore?: "ok" | "triggered" | "error" | null;
+  stateAfter?: "ok" | "triggered" | "error" | null;
+  suppressed?: boolean | null;
+  items?: { title: string; status: "ok" | "no_data" | "unavailable"; formatted: string; bucket?: string }[] | null;
+  deliveries: RunDelivery[];
+};
 export interface WebhookView {
   id: string;
   name: string;
@@ -435,6 +468,9 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     /** The preview: it records a manual run and takes a run slot, so it is called on "Preview email" only. */
     runReport: (id: string) => request<ReportRun>("POST", `/reports/${enc(id)}/run`),
     testReport: (id: string) => request<{ results: TestResult[] }>("POST", `/reports/${enc(id)}/test`),
+    /** Read only: 50 runs from `offset`, newest first. */
+    listRuns: (kind: "alert" | "report", id: string, offset: number, signal?: AbortSignal) =>
+      request<{ runs: RunView[]; next: number | null }>("GET", `/${kind === "alert" ? "alerts" : "reports"}/${enc(id)}/runs`, { query: { limit: 50, ...(offset > 0 && { offset }) }, signal }),
     listWebhooks: (signal?: AbortSignal) => request<{ webhooks: WebhookView[] }>("GET", "/webhooks", { signal }),
     /** The answer holds the signing secret, once. */
     createWebhook: (body: { name: string; url: string }) => request<WebhookView & { secret: string }>("POST", "/webhooks", { body }),

@@ -88,8 +88,8 @@ function HeaderRow({ cols }: { cols: [string, Col][] }) {
   );
 }
 
-function Row({ paused, children }: { paused?: boolean; children: ReactNode }) {
-  return <tr className="pl-jobs__row pl-t-label" data-paused={paused || undefined}>{children}</tr>;
+function Row({ paused, selected, children }: { paused?: boolean; selected?: boolean | undefined; children: ReactNode }) {
+  return <tr className="pl-jobs__row pl-t-label" data-paused={paused || undefined} data-selected={selected || undefined}>{children}</tr>;
 }
 
 export type JobTableProps = {
@@ -129,13 +129,15 @@ export type AlertRowProps =
       checks: string;
       sendsTo: SendsTo;
       menu?: ReactNode;
+      /** The run history panel of this job is open: the row stays highlighted. */
+      selected?: boolean;
     };
 
 /** A row of the Alerts page: State, Alert, Condition, Last value, Checks, Sends to and ⋯. */
 export function AlertRow(p: AlertRowProps) {
   if (p.header) return <HeaderRow cols={[["State", "state"], ["Alert", "fill"], ["Condition", "condition"], ["Last value", "last-value"], ["Checks", "checks"], ["Sends to", "sends"]]} />;
   return (
-    <Row paused={p.state === "paused"}>
+    <Row paused={p.state === "paused"} selected={p.selected}>
       <Td col="state"><JobState state={p.state} /></Td>
       <NameCell name={p.name} context={p.context} href={p.href} />
       <Td col="condition"><Lines lines={{ primary: p.condition }} /></Td>
@@ -166,13 +168,15 @@ export type ReportRowProps =
       next: string | JobCellLines;
       sendsTo: SendsTo;
       menu?: ReactNode;
+      /** The run history panel of this job is open: the row stays highlighted. */
+      selected?: boolean;
     };
 
 /** A row of the Reports page: State, Report, Schedule, Last sent, Next, Sends to and ⋯. */
 export function ReportRow(p: ReportRowProps) {
   if (p.header) return <HeaderRow cols={[["State", "state"], ["Report", "fill"], ["Schedule", "schedule"], ["Last sent", "last-sent"], ["Next", "next"], ["Sends to", "sends"]]} />;
   return (
-    <Row paused={p.state === "paused"}>
+    <Row paused={p.state === "paused"} selected={p.selected}>
       <Td col="state"><JobState state={p.state} /></Td>
       <NameCell name={p.name} context={p.context} {...(p.onOpen && { onOpen: p.onOpen })} />
       <Td col="schedule"><Lines lines={p.schedule} /></Td>

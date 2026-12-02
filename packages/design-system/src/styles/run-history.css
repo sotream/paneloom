@@ -1,0 +1,64 @@
+/* RunRow, RunTag, RunGroup, RunHistoryPanel (Figma "Run history & Activity — screens"). Only token variables.
+   The 440 px panel and the 52 px time column are the designer's measures; no token carries them. */
+:root { --pl-run-panel: 440px; --pl-run-time: 52px; }
+
+.pl-run-tag { color: var(--color-text-default); }
+
+.pl-run-panel {
+  --ring-offset: var(--color-surface-default);
+  position: fixed; z-index: 20; top: var(--pl-topbar); right: 0; bottom: 0; display: flex; flex-direction: column; box-sizing: border-box;
+  width: var(--pl-run-panel); max-width: 100%; background: var(--color-surface-default); border-left: 1px solid var(--color-border-default);
+  box-shadow: var(--effect-shadow-popover); color: var(--color-text-default);
+}
+.pl-run-panel:focus { outline: none; }
+@media (max-width: 479px) { .pl-run-panel { width: 100%; border-left: 0; } }
+.pl-run-panel__header { flex: none; display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-4) var(--space-4) var(--space-3); }
+.pl-run-panel__heading { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.pl-run-panel__title { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-run-panel__subtitle { margin: 0; color: var(--color-text-muted); }
+.pl-run-panel__summary { flex: none; display: flex; flex-direction: column; gap: var(--space-2); padding: 0 var(--space-4) var(--space-4); border-bottom: 1px solid var(--color-border-default); }
+.pl-run-panel__body { flex: 1; min-height: 0; overflow: auto; padding: 0 var(--space-4) var(--space-4); }
+
+.pl-run { border-bottom: 1px solid var(--color-border-default); }
+.pl-run__row { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) 0; min-width: 0; }
+.pl-run__time { flex: none; width: var(--pl-run-time); color: var(--color-text-subtle); padding-top: var(--space-1); }
+.pl-run__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.pl-run__status { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+.pl-run__change { color: var(--color-text-subtle); }
+.pl-run__value { color: var(--color-text-default); overflow-wrap: anywhere; }
+.pl-run__note { color: var(--color-text-subtle); overflow-wrap: anywhere; }
+.pl-run__channels { flex: none; display: flex; align-items: center; gap: var(--space-2); min-height: var(--size-control-s); }
+.pl-run__channel { display: inline-flex; color: var(--color-icon-muted); }
+.pl-run__channel[data-failed] { color: var(--color-status-error); }
+
+.pl-run__toggle[aria-expanded="true"] .pl-icon { transform: rotate(180deg); }
+.pl-run__details { margin: 0 0 var(--space-3) calc(var(--pl-run-time) + var(--space-3)); }
+
+.pl-run-details { margin: 0; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); background: var(--color-surface-sunken); border-radius: var(--radius-control); }
+.pl-run-detail { display: flex; gap: var(--space-3); min-width: 0; }
+.pl-run-detail dt { flex: none; width: 112px; color: var(--color-text-subtle); }
+.pl-run-detail dd { flex: 1; min-width: 0; margin: 0; color: var(--color-text-default); overflow-wrap: anywhere; }
+.pl-run-detail[data-error] dd { color: var(--color-status-error); }
+.pl-run-detail dd ul { margin: 0; padding: 0; list-style: none; }
+
+.pl-run-group { border-bottom: 1px solid var(--color-border-default); }
+.pl-run-group__button {
+  display: flex; align-items: center; gap: var(--space-3); width: 100%; box-sizing: border-box; margin: 0; padding: var(--space-3) 0; background: none; border: 0;
+  color: var(--color-text-subtle); text-align: start; cursor: pointer; border-radius: var(--radius-control);
+}
+.pl-run-group__button:focus-visible { outline: none; box-shadow: var(--effect-focus-ring-surface); }
+.pl-run-group__line { flex: 1; min-width: 0; }
+.pl-run-group__button .pl-icon { flex: none; color: var(--color-icon-muted); }
+.pl-run-group[data-open] .pl-run-group__button .pl-icon { transform: rotate(180deg); }
+.pl-run-group .pl-run:last-child { border-bottom: 0; }
+.pl-run-day { margin: 0; padding: var(--space-4) 0 var(--space-1); color: var(--color-text-subtle); }
+
+/* The row of the job whose panel is open (AlertRow, ReportRow `selected`). */
+.pl-jobs__row[data-selected] { background: var(--color-surface-sunken); }
+
+/* The panel's own pieces in the app: the state line, the action under details, "Load older runs", the caption, the empty text. */
+.pl-run-panel__state { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; color: var(--color-text-subtle); }
+.pl-run-panel__action { margin: var(--space-2) 0 0; display: flex; }
+.pl-run-panel__more { display: flex; flex-direction: column; gap: var(--space-2); align-items: flex-start; padding: var(--space-4) 0; }
+.pl-run-panel__caption { margin: var(--space-4) 0 0; color: var(--color-text-muted); }
+.pl-run-panel__empty { margin: var(--space-4) 0; color: var(--color-text-subtle); }

@@ -178,17 +178,17 @@ describe("who sees alerts", () => {
     const api = setup({ role: "viewer", alerts: [alert()] });
     renderApp(api, { hash: "#/dashboards/d1" });
     await within(await screen.findByRole("region", { name: "Leads" })).findByText("30");
-    expect(within(screen.getByRole("navigation", { name: "Main" })).queryByRole("link", { name: "Alerts" })).toBeNull();
+    expect(within(screen.getByRole("navigation", { name: "Main" })).queryByRole("link", { name: "Monitoring" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Alerts:/ })).toBeNull();
     window.location.hash = "#/alerts";
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
     expect(api.calls.filter((c) => /\/(alerts|reports|webhooks)/.test(c.path))).toEqual([]);
   });
 
-  it("an editor: Alerts in the bar, current on #/alerts/reports with the Reports tab", async () => {
+  it("an editor: Monitoring in the bar, current on #/alerts/reports with the Reports tab", async () => {
     renderApp(setup(), { hash: "#/alerts/reports" });
     expect(await screen.findByRole("heading", { name: "No reports yet" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Alerts" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link", { name: "Monitoring" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("tab", { name: "Reports", selected: true })).toBeTruthy();
   });
 });
@@ -332,7 +332,7 @@ describe("the Alerts page", () => {
     const alerts = [alert({ id: "p", name: "Paused one", enabled: false, disabledReason: "creator_token_revoked" })];
     const ed = renderApp(setup({ alerts }), { hash: "#/alerts" });
     await ed.user.click(await screen.findByRole("button", { name: "Actions for Paused one" }));
-    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Run now", "Send test", "Delete alert"]);
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Run now", "Send test", "Run history", "Delete alert"]);
     expect(screen.getByText("Creator's token revoked")).toBeTruthy();
     ed.unmount();
     const api = setup({ role: "admin", alerts });

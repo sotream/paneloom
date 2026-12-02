@@ -340,7 +340,7 @@ export async function listRuns(deps: ApiDeps, req: FastifyRequest, kind: JobKind
   const page = pageOf(query, 50);
   const { rows: all } = await deps.pool.query<RunDb>("SELECT * FROM job_runs WHERE job_id = $1 ORDER BY scheduled_for DESC, started_at DESC, id LIMIT $2 OFFSET $3", [id, page.limit + 1, page.offset]);
   const { rows, next } = pageRows(all, page);
-  const { rows: ds } = await deps.pool.query<{ run_id: string; id: string; channel: string; target: string; event: string; status: string; attempts: number; error_class: string | null; sent_at: Date | null }>(
+  const { rows: ds } = await deps.pool.query<{ run_id: string; id: string; channel: string; target: string; event: string; status: string; attempts: number; error_class: string | null; http_status: number | null; sent_at: Date | null }>(
     "SELECT * FROM deliveries WHERE run_id = ANY($1::uuid[]) ORDER BY created_at, id", [rows.map((r) => r.id)],
   );
   return {
@@ -349,7 +349,7 @@ export async function listRuns(deps: ApiDeps, req: FastifyRequest, kind: JobKind
       id: r.id, scheduledFor: r.scheduled_for.toISOString(), startedAt: r.started_at.toISOString(), finishedAt: iso(r.finished_at), trigger: r.trigger, status: r.status,
       attempts: r.attempts, errorClass: r.error_class, dashboardVersion: r.dashboard_version, traceId: r.trace_id, ...extra(r.outcome ?? {}),
       // a webhook delivery names its destination; an email delivery names nothing (no address, no hash)
-      deliveries: ds.filter((d) => d.run_id === r.id).map((d) => ({ id: d.id, channel: d.channel, target: d.channel === "webhook" ? d.target : null, event: d.event, status: d.status, attempts: d.attempts, errorClass: d.error_class, sentAt: iso(d.sent_at) })),
+      deliveries: ds.filter((d) => d.run_id === r.id).map((d) => ({ id: d.id, channel: d.channel, target: d.channel === "webhook" ? d.target : null, event: d.event, status: d.status, attempts: d.attempts, errorClass: d.error_class, httpStatus: d.http_status, sentAt: iso(d.sent_at) })),
     })),
   };
 }

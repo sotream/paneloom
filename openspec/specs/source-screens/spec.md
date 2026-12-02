@@ -7,7 +7,7 @@ TBD - created by archiving change add-app-frontend. Update Purpose after archive
 
 ### Requirement: Sources list and first run
 
-`#/sources` SHALL show the page header "Sources" (see "Page header" of `app-navigation`) and, while loading `GET /api/v1/sources`, an element `role="status"` with "Loading sources...". With sources it SHALL show a grid of source cards ("A source card"; the grid of "Page frame and grid") and, for an admin, the page action "Add source" at the right of the header. With no source it SHALL show the empty state of "The empty Sources page" and no page action. A failed load SHALL show `role="alert"` "The sources could not be loaded." with the button "Try again".
+`#/sources` SHALL follow `app-navigation` "List page layout" (no visible title, the visually hidden `h1` "Sources") and, while loading `GET /api/v1/sources`, an element `role="status"` with "Loading sources...". With sources it SHALL show a grid of source cards ("A source card"; the grid of "Page frame and grid") and, for an admin, the toolbar row with "Add source" at its right. With no source it SHALL show the empty state of "The empty Sources page" and no toolbar row. A failed load SHALL show `role="alert"` "The sources could not be loaded." with the button "Try again".
 
 #### Scenario: First run
 
@@ -505,7 +505,7 @@ Each source SHALL be a card with `surface-default`, a 1 px `border-default`, `ra
 
 ### Requirement: Add source
 
-For an admin the Sources page SHALL show one page action, a secondary `m` button "Add source" with the `plus` icon before the label and the `chevron-down` icon after it, while there is at least one source. It SHALL open a menu of three items in this order, each with a 16 px leading icon in `icon-muted`: "CSV file" (`file-text`), "PostgreSQL" (`database`) and "MySQL or MariaDB" (`database`). "CSV file" SHALL open the Upload CSV form (title "Upload CSV"); "PostgreSQL" and "MySQL or MariaDB" SHALL open the Connect form with that type already chosen ("The Connect dialog offers a database type"). The buttons of the first-run state are unchanged. Neither an editor nor a viewer SHALL see the action.
+For an admin the Sources page SHALL show one action at the right of the toolbar row (`app-navigation` "List page layout"), a secondary `m` button "Add source" with the `plus` icon before the label and the `chevron-down` icon after it, while there is at least one source. It SHALL open a menu of three items in this order, each with a 16 px leading icon in `icon-muted`: "CSV file" (`file-text`), "PostgreSQL" (`database`) and "MySQL or MariaDB" (`database`). "CSV file" SHALL open the Upload CSV form (title "Upload CSV"); "PostgreSQL" and "MySQL or MariaDB" SHALL open the Connect form with that type already chosen ("The Connect dialog offers a database type"). The buttons of the first-run state are unchanged. Neither an editor nor a viewer SHALL see the action.
 
 #### Scenario: Add a CSV
 

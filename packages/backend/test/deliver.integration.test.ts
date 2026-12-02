@@ -143,6 +143,22 @@ describe("a webhook delivery", () => {
     expect(await row(id)).toMatchObject({ status: "failed", attempts: 1, error_class: "4xx" });
   });
 
+  it("stores the receiver's status with the outcome: 502 three times reads 502, a later timeout reads null, an email null", async () => {
+    const wh = webhookSender([{ ...fail("5xx"), httpStatus: 502 }, { ...fail("5xx"), httpStatus: 502 }, { ...fail("5xx"), httpStatus: 502 }, fail("timeout")]);
+    const { deps } = setup({}, { webhook: wh.fn, email: (async () => ({ status: "sent" })) as never });
+    const s = await seed();
+    const id = await s.hook();
+    const mail = await s.mail();
+    for (let i = 1; i <= 3; i++) {
+      await work(deps);
+      await due(id);
+    }
+    expect(await row(id)).toMatchObject({ attempts: 3, error_class: "5xx", http_status: 502 });
+    expect((await row(mail)).http_status).toBeNull();
+    await work(deps);
+    expect(await row(id)).toMatchObject({ attempts: 4, error_class: "timeout", http_status: null });
+  });
+
   it("a blocked address or host is final and `blocked`", async () => {
     const wh = webhookSender([{ status: "blocked", class: "blocked", reason: "address_blocked", final: true }]);
     const { deps } = setup({}, { webhook: wh.fn });
