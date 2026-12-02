@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Store on PostgreSQL 19 (`postgres-19`)
+
+- **Breaking (Compose quick start only):** the internal PostgreSQL of `deploy/compose.yaml` moves from 18 to 19. An existing Compose volume is refused (the `postgres` service exits with a message, the app does not start) until `scripts/upgrade-store.sh` has run; it backs up the store to a host directory, creates the 19 cluster beside the 18 one, restores and compares row counts, and keeps the `18` directory for a rollback. See `deploy/README.md`, "Upgrading the store from PostgreSQL 18 to 19", and `docs/upgrade.md`. Kubernetes, ECS, external stores (the minimum stays PostgreSQL 16) and user data sources are not affected. New installs start on 19.
+- **Added:** `scripts/upgrade-store-test.sh` and the CI job `store-upgrade` (a real 18 volume upgraded to 19, the refusals, the data, the rollback, the cleanup). CI, `scripts/smoke-image.sh`, `scripts/restore-test.sh` and the Compose init test run PostgreSQL 19. Dependabot no longer proposes major updates of `postgres` in `/deploy`.
+
 ### Empty-state illustrations (`empty-state-illustrations`, #745)
 
 - **Added:** the designer's eight illustrations (`paneloom-01` to `paneloom-08`) and the design-system `Illustration` component; they follow the theme through the colour tokens. They show on the empty Dashboards, Sources, Alerts and Reports pages, on the empty dashboard canvas (720 × 320) and in the empty Ask AI panel (240 × 160). `accent-illustration` has the dark placeholder `#FF6A3D`.

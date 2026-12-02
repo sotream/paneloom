@@ -12,6 +12,15 @@ There is no release yet, so no version is promised: until the first release, `ma
 
 Migrations only go forward. Do not edit one that has been released; a fix is a new migration.
 
+## The PostgreSQL major of the Compose store
+
+The Compose quick start runs its own PostgreSQL, now 19 (it was 18). The volume holds one directory per major, so a 19 server
+cannot read an 18 cluster, and the stack refuses to start on such a volume instead of starting empty. Existing Compose
+installs run `scripts/upgrade-store.sh` once (backup, new cluster, restore, row counts); the steps, both rollbacks and
+the cleanup are in [../deploy/README.md](../deploy/README.md), "Upgrading the store from PostgreSQL 18 to 19".
+Kubernetes, ECS and any external store are not affected (any PostgreSQL from 16 up keeps working), and neither are the user
+data sources. A new store major always comes through its own change and upgrade path.
+
 ## Rolling back
 
 The way back that is tested is the restore of the backup taken before the upgrade (step 2): the restore test (`scripts/restore-test.sh`, CI job `restore`, see [operations.md](operations.md)) proves that a dump comes back into a new database and is served. Restore into a new database and point `DATABASE_URL` at it; do not restore over the live one.
