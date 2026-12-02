@@ -150,13 +150,14 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
       // proves the connection and the schema before anything is stored; the answer names the reason and nothing of the connection
       let warnings: { code: string; schema: string }[];
       let flavor: SourceRow["flavor"];
+      let tableCount: number;
       try {
-        await introspect(deps, row, {}, unreachable422);
+        tableCount = (await introspect(deps, row, {}, unreachable422)).tables.length;
         ({ warnings, flavor } = await assertReadOnlyRole(deps, row, unreachable422));
         await insertWithKey(deps, key, name, async (k) => {
           await deps.pool.query(
-            "INSERT INTO sources (id, key, name, type, flavor, config_ciphertext, ca_ciphertext, role_warnings, pg_schema, currency, access) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
-            [id, k, name, type, flavor, row.config_ciphertext, row.ca_ciphertext, warnings.length > 0 ? JSON.stringify(warnings) : null, connection.schema, currency, deps.config.resourceAccessDefault],
+            "INSERT INTO sources (id, key, name, type, flavor, config_ciphertext, ca_ciphertext, role_warnings, pg_schema, currency, access, table_count) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+            [id, k, name, type, flavor, row.config_ciphertext, row.ca_ciphertext, warnings.length > 0 ? JSON.stringify(warnings) : null, connection.schema, currency, deps.config.resourceAccessDefault, tableCount],
           );
         });
       } catch (err) {

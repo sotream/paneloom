@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Ask AI source select (`ask-ai-source-select`, #759)
+
+- **Changed:** the source picker of Ask AI is the searchable select of the time zone and the currency, with the search field "Search sources". A source is a row of two lines: the name (wrapping to two lines at `_`, `-`, `.` and spaces, cut in the middle when longer, so "v12.csv" stays) and under it the meta ("CSV · 30,534 rows", "PostgreSQL · 12 tables"). The trigger is one line, cut in the middle, and reads "Choose a source" while none is chosen. The menu opens upward when there is no room below. The search also finds the type ("csv", "postgres"). The sources are in natural order by name ("v2" before "v10"); the last used source no longer orders the list and `paneloom.chat.source` is no longer read or written.
+- **Added:** for an admin, "Upload CSV…" and "Connect Postgres…" under the list (also while searching and when nothing matches); they open the dialogs of Sources and the new source is chosen.
+- **Added (design system):** `description` and `title` on a `SelectOption` and `ComboboxOption` (the two-line row), `actions`, `placeholder` and `truncate="middle"` on `SearchableSelect`, and `cutMiddle`. Time zone and currency are unchanged.
+- **Added (API, read-only):** `tableCount` on the view of a `postgres` or `mysql` source (the tables, views and materialized views the role could read at the last introspection; absent until one; one additive migration, `0022_source_table_count`). It is written by the service when it introspects and never accepted in a body; nothing is written to a user data source.
+
 ### Empty-state illustrations (`empty-state-illustrations`, #745)
 
 - **Added:** the designer's eight illustrations (`paneloom-01` to `paneloom-08`) and the design-system `Illustration` component; they follow the theme through the colour tokens. They show on the empty Dashboards, Sources, Alerts and Reports pages, on the empty dashboard canvas (720 × 320) and in the empty Ask AI panel (240 × 160). `accent-illustration` has the dark placeholder `#FF6A3D`.

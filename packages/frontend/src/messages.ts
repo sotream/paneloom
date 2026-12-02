@@ -448,3 +448,10 @@ export const suggestedSqlLabel = (line: string) => `Suggested SQL: ${line}`;
 
 /** The source label of a dashboard whose source the caller may not see: it names nothing. */
 export const NEUTRAL_SOURCE = "Another source";
+
+// ---- the source picker of Ask AI (ask-ai-source-select, the designer's texts in #759)
+export const SOURCE_SEARCH = "Search sources";
+export const SOURCE_CHOOSE = "Choose a source";
+export const SOURCE_ACTION_UPLOAD = "Upload CSV…";
+export const SOURCE_ACTION_CONNECT = "Connect Postgres…";
+export const sourceNoMatch = (query: string) => `No sources match “${query}”.`;

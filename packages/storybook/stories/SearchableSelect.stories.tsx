@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { Dialog, DialogBody, DialogFooter, FormField, SearchableSelect, SegmentedControl, TextField, type SelectOption } from "@paneloom/design-system";
+import { DatabaseIcon, Dialog, DialogBody, DialogFooter, FileTextIcon, FormField, SearchableSelect, SegmentedControl, TextField, type SelectOption } from "@paneloom/design-system";
 import { ForcedStates } from "./forced.js";
 import { Box, Column } from "./frame.js";
 
@@ -145,3 +145,48 @@ export const CurrencyResults: Story = { render: () => <div style={{ width: 360, 
 
 /** No currency matches. */
 export const CurrencyEmpty: Story = { render: () => <div style={{ width: 360, minHeight: 200 }}><CurrencyField defaultOpen defaultQuery="none" /></div> };
+
+const LONG_NAME = "quarterly_revenue_export_all_regions_final_reviewed_by_finance_2024-Q3_v12.csv";
+const SOURCE_OPTIONS: SelectOption[] = [
+  { value: "crm", label: "CRM", description: "PostgreSQL · 12 tables", terms: ["postgres", "PostgreSQL"] },
+  { value: "m", label: "monthly_sales_by_region-2024.final.csv", description: "CSV · 8,410 rows", terms: ["csv", "CSV"], title: "monthly_sales_by_region-2024.final.csv" },
+  { value: "q", label: LONG_NAME, description: "CSV · 1 row", terms: ["csv", "CSV"], title: LONG_NAME },
+  { value: "s2", label: "Sales 2024 v2.csv", description: "CSV · 1,204 rows", terms: ["csv", "CSV"], title: "Sales 2024 v2.csv" },
+  { value: "s10", label: "Sales 2024 v10.csv", description: "CSV · 30,534 rows", terms: ["csv", "CSV"], title: "Sales 2024 v10.csv" },
+  { value: "orders", label: "orders_2024-11.csv", description: "CSV · 912 rows", terms: ["csv", "CSV"], title: "orders_2024-11.csv" },
+];
+const SOURCE_ACTIONS = [
+  { key: "csv", label: "Upload CSV…", icon: <FileTextIcon />, onSelect: () => undefined },
+  { key: "pg", label: "Connect Postgres…", icon: <DatabaseIcon />, onSelect: () => undefined },
+];
+function SourceField({ initial = "", admin = true, ...p }: { initial?: string; admin?: boolean; defaultOpen?: boolean; defaultQuery?: string }) {
+  const [v, setV] = useState(initial);
+  return (
+    <SearchableSelect
+      label="Data source"
+      options={SOURCE_OPTIONS}
+      value={v}
+      onChange={setV}
+      searchLabel="Search sources"
+      noMatch={(q) => `No sources match “${q}”.`}
+      placeholder="Choose a source"
+      truncate="middle"
+      {...(admin ? { actions: SOURCE_ACTIONS } : {})}
+      {...p}
+    />
+  );
+}
+
+/** The Ask AI source select (variant 7 of the design issue): none chosen, the trigger reads "Choose a source". */
+export const SourcePlaceholder: Story = { render: () => <div style={{ width: 340 }}><SourceField /></div> };
+/** Two-line rows (the name wraps to two lines, the meta under it) and the actions of an admin under a divider. */
+export const SourceOpen: Story = { render: () => <div style={{ width: 340, minHeight: 460 }}><SourceField defaultOpen /></div> };
+/** A long name chosen: the trigger is one line cut in the middle so "v12.csv" stays; the row has the check. */
+export const SourceLongChosen: Story = { render: () => <div style={{ width: 340, minHeight: 460 }}><SourceField defaultOpen initial="q" /></div> };
+/** A search by type keeps the actions. */
+export const SourceResults: Story = { render: () => <div style={{ width: 340, minHeight: 360 }}><SourceField defaultOpen defaultQuery="csv" /></div> };
+/** No match: the message and the actions of an admin. */
+export const SourceNoMatch: Story = { render: () => <div style={{ width: 340, minHeight: 240 }}><SourceField defaultOpen defaultQuery="invoices" /></div> };
+/** Someone who is not an admin: no divider and no actions. */
+export const SourceNoActions: Story = { render: () => <div style={{ width: 340, minHeight: 460 }}><SourceField defaultOpen admin={false} /></div> };
+export const SourceNoActionsNoMatch: Story = { render: () => <div style={{ width: 340, minHeight: 200 }}><SourceField defaultOpen admin={false} defaultQuery="invoices" /></div> };

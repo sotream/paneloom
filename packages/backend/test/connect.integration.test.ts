@@ -66,7 +66,7 @@ describe("registering with the fields and with the URL", () => {
     const a = await register({ name: "Fields" });
     const b = await api("POST", "/api/v1/sources", { name: "URL", type: "postgres", schema: "crm", url: `postgres://pa_reader:reader-test-only@127.0.0.1:${plain.port}/pa_src` });
     expect([a.status, b.status]).toEqual([201, 201]);
-    for (const r of [a, b]) expect(Object.keys(r.body).sort()).toEqual(["createdAt", "currency", "hasCaCertificate", "id", "key", "name", "type"]);
+    for (const r of [a, b]) expect(Object.keys(r.body).sort()).toEqual(["createdAt", "currency", "hasCaCertificate", "id", "key", "name", "tableCount", "type"]);
     expect([a.body.key, b.body.key, a.body.hasCaCertificate]).toEqual(["fields", "url", false]);
     expect(await storedUrl(a.body.id)).toBe(`postgresql://pa_reader:reader-test-only@127.0.0.1:${plain.port}/pa_src?sslmode=disable`);
     expect(await storedUrl(b.body.id)).toBe(`postgres://pa_reader:reader-test-only@127.0.0.1:${plain.port}/pa_src?sslmode=disable`);
