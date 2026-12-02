@@ -233,7 +233,7 @@ describe("the app-shell pages in the browser", () => {
       for (const m of [w1440, w800, w600, w1920]) expect(m.scroll).toBe(false);
     }, 120_000);
 
-    it("empty pages: Build your first dashboard with New dashboard; a viewer gets no button; no source shows Add your data to Sources; left-aligned, at most 440 px", async () => {
+    it("empty pages: Build your first dashboard with New dashboard; a viewer gets no button; no source shows Add your data to Sources; centred, at most 440 px, with its illustration", async () => {
       const ed = await open("#/dashboards", { role: "editor", empty: ["dashboards"] });
       const main = ed.page.getByRole("main");
       await main.getByText("Build your first dashboard", { exact: true }).waitFor();
@@ -245,8 +245,9 @@ describe("the app-shell pages in the browser", () => {
         return { width: el.getBoundingClientRect().width, left: Math.round(el.getBoundingClientRect().left), top: Math.round(el.getBoundingClientRect().top) };
       });
       expect(box.width).toBeLessThanOrEqual(440);
-      // the content container is 1200 wide, centred in 1440: its left edge is 120
-      expect(Math.abs(box.left - 120)).toBeLessThanOrEqual(1);
+      // empty-state-illustrations: no longer left-aligned; the state is centred in the 1440 px window
+      expect(Math.abs(box.left + box.width / 2 - 720)).toBeLessThanOrEqual(1);
+      expect(await main.locator("svg[aria-hidden='true']").evaluateAll((l: Element[]) => l.filter((v) => Math.round(v.getBoundingClientRect().width) === 440 && Math.round(v.getBoundingClientRect().height) === 240).length)).toBe(1);
       // list-page-layout: the empty state is space-8 (48 px) under the top bar
       const bar = await ed.page.getByRole("navigation", { name: "Main" }).evaluate((n: HTMLElement) => {
         let el: HTMLElement = n;
@@ -457,13 +458,13 @@ describe("the app-shell pages in the browser", () => {
       await context.close();
     });
 
-    it("the empty page: an admin gets Add your data with Upload CSV file and Connect database and no Add source; an editor gets No sources yet and no button", async () => {
+    it("the empty page: an admin gets Add your data with Connect Postgres and Upload CSV and no Add source; an editor gets No sources yet and no button", async () => {
       const ad = await open("#/sources", { empty: ["sources"] });
       const main = ad.page.getByRole("main");
       await main.getByText("Add your data", { exact: true }).waitFor();
       expect(await text(main)).toContain("Connect a database or upload a CSV file. Paneloom only reads it: nothing is changed in your database.");
-      expect(await main.getByRole("button", { name: "Upload CSV file", exact: true }).count()).toBe(1);
-      expect(await main.getByRole("button", { name: "Connect database", exact: true }).count()).toBe(1);
+      expect(await main.getByRole("button", { name: "Upload CSV", exact: true }).count()).toBe(1);
+      expect(await main.getByRole("button", { name: "Connect Postgres", exact: true }).count()).toBe(1);
       expect(await ad.page.getByRole("button", { name: "Add source" }).count()).toBe(0);
       await ad.context.close();
       const ed = await open("#/sources", { role: "editor", empty: ["sources"] });
@@ -471,9 +472,10 @@ describe("the app-shell pages in the browser", () => {
       await emain.getByText("No sources yet", { exact: true }).waitFor();
       expect(await text(emain)).toContain("Ask an admin to connect a database or upload a CSV file.");
       expect(await emain.getByRole("button").count()).toBe(0);
-      // designer-review-5: the database tile and no animated P for a person who is not an admin
+      // empty-state-illustrations: an illustration, no database tile and no animated P for a person who is not an admin
       expect(await emain.locator("#paneloom-p").count()).toBe(0);
-      expect(await emain.locator("svg[class*=lucide-database]").count()).toBe(1);
+      expect(await emain.locator("svg[class*=lucide-database]").count()).toBe(0);
+      expect(await emain.locator("svg[aria-hidden='true']").count()).toBe(1);
       await ed.context.close();
     });
 

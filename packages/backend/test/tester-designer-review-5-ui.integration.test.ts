@@ -202,66 +202,64 @@ describe("designer-review-5 group 4", () => {
       await h.waitFor();
       return h;
     };
-    // the state is the nearest ancestor of the heading that holds an svg (the tile's icon)
+    // empty-state-illustrations: the state is the nearest ancestor of the heading that holds an illustration (an aria-hidden svg); no tile any more
     const tile = (h: Any) =>
       h.evaluate((el: HTMLElement) => {
         let st: HTMLElement | null = el;
-        while (st && !st.querySelector("svg")) st = st.parentElement;
+        while (st && !st.querySelector("svg[aria-hidden='true']")) st = st.parentElement;
         const svgs = Array.from(st?.querySelectorAll("svg") ?? []);
-        const t = svgs.find((v) => /lucide-(database|layout-grid)/.test(v.getAttribute("class") ?? ""));
-        const p = t?.parentElement?.getBoundingClientRect();
-        return { text: (st?.textContent ?? "").replace(/\s+/g, " ").trim(), icon: /lucide-(database|layout-grid)/.exec(t?.getAttribute("class") ?? "")?.[0] ?? null, tile: p ? [Math.round(p.width), Math.round(p.height)] : null, svgs: svgs.length, buttons: st?.querySelectorAll("button, a").length ?? 0 };
+        const ill = svgs.find((v) => v.getAttribute("aria-hidden") === "true" && v.getBoundingClientRect().width >= 200)?.getBoundingClientRect();
+        const lucide = svgs.filter((v) => /lucide-(database|layout-grid)/.test(v.getAttribute("class") ?? "")).length;
+        return { text: (st?.textContent ?? "").replace(/\s+/g, " ").trim(), lucide, ill: ill ? [Math.round(ill.width), Math.round(ill.height)] : null, buttons: st?.querySelectorAll("button, a").length ?? 0 };
       });
     const animated = (page: Any) =>
       page.getByRole("main").evaluate((m: HTMLElement) => ({ p: m.querySelectorAll("#paneloom-p").length, anim: Array.from(m.querySelectorAll("*")).filter((e) => getComputedStyle(e).animationName !== "none").length }));
 
-    it("Dashboards: an editor with no source gets the database tile, No data yet and no button", async () => {
+    it("Dashboards: an editor with no source gets the illustration, No data yet and no button, no tile", async () => {
       const { page, context } = await open("#/dashboards", { role: "editor", empty: ["sources", "dashboards"] });
       const st = await state(page, "No data yet");
       const t = await tile(st);
       expect(t.text).toContain("Ask an admin to connect a database or upload a CSV file. Then you can create dashboards here.");
-      expect(t).toMatchObject({ icon: "lucide-database", tile: [48, 48], buttons: 0 });
+      expect(t).toMatchObject({ lucide: 0, ill: [440, 240], buttons: 0 });
       await context.close();
     });
 
-    it("Dashboards: a viewer gets the layout-grid tile, No dashboards yet and no button", async () => {
+    it("Dashboards: a viewer gets the illustration, No dashboards yet and no button, no tile", async () => {
       const { page, context } = await open("#/dashboards", { role: "viewer", empty: ["dashboards"] });
       const st = await state(page, "No dashboards yet");
       const t = await tile(st);
       expect(t.text).toContain("Dashboards your team creates will appear here.");
-      expect(t).toMatchObject({ icon: "lucide-layout-grid", tile: [48, 48], buttons: 0 });
+      expect(t).toMatchObject({ lucide: 0, ill: [440, 240], buttons: 0 });
       await context.close();
     });
 
-    it("Sources: a non-admin gets the database tile, No sources yet, no button and no animated P; an editor and a viewer alike", async () => {
+    it("Sources: a non-admin gets the illustration, No sources yet, no button and no animated P; an editor and a viewer alike", async () => {
       for (const role of ["editor", "viewer"]) {
         const { page, context } = await open("#/sources", { role, empty: ["sources"] });
         const st = await state(page, "No sources yet");
         const t = await tile(st);
         expect(t.text).toContain("Ask an admin to connect a database or upload a CSV file.");
         expect(t.text).not.toContain("Then you can");
-        expect(t, role).toMatchObject({ icon: "lucide-database", tile: [48, 48], buttons: 0 });
+        expect(t, role).toMatchObject({ lucide: 0, ill: [440, 240], buttons: 0 });
         expect(await page.getByRole("main").getByRole("button").count()).toBe(0);
         expect(await animated(page), role).toEqual({ p: 0, anim: 0 });
-        expect(await page.getByRole("main").locator("svg").count(), "only the tile icon").toBe(1);
+        expect(await page.getByRole("main").locator("svg").count(), "only the illustration").toBe(1);
         await context.close();
       }
     });
 
-    it("the admin's pages are unchanged: Add your data with two buttons, no tile and the animated P; Build your first dashboard with the layout-grid tile", async () => {
+    it("the admin's pages: Add your data with Connect Postgres and Upload CSV, the illustration and no tile or animated P; Build your first dashboard with its illustration", async () => {
       const a = await open("#/sources", { empty: ["sources"] });
       await state(a.page, "Add your data");
       const main = a.page.getByRole("main");
-      expect(await main.getByRole("button", { name: "Connect database", exact: true }).count()).toBe(1);
-      expect(await main.getByRole("button", { name: "Upload CSV file", exact: true }).count()).toBe(1);
+      expect(await main.getByRole("button", { name: "Connect Postgres", exact: true }).count()).toBe(1);
+      expect(await main.getByRole("button", { name: "Upload CSV", exact: true }).count()).toBe(1);
       expect(await main.locator("svg[class*=lucide-database]").count(), "no tile for the admin").toBe(0);
-      const big = await main.locator("svg").evaluateAll((l: Element[]) => l.filter((v) => v.getBoundingClientRect().width > 48).length);
-      const an = await animated(a.page);
-      expect(big + an.p + an.anim, "the animated P").toBeGreaterThan(0);
+      expect(await animated(a.page)).toEqual({ p: 0, anim: 0 });
       await a.context.close();
       const d = await open("#/dashboards", { empty: ["dashboards"] });
       const st2 = await state(d.page, "Build your first dashboard");
-      expect(await tile(st2)).toMatchObject({ icon: "lucide-layout-grid", tile: [48, 48] });
+      expect(await tile(st2)).toMatchObject({ lucide: 0, ill: [440, 240] });
       expect(await d.page.getByRole("main").getByRole("button", { name: "New dashboard" }).or(d.page.getByRole("main").getByRole("link", { name: "New dashboard" })).count()).toBeGreaterThan(0);
       await d.context.close();
       const n0 = await open("#/dashboards", { empty: ["sources", "dashboards"] });

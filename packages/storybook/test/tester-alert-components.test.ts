@@ -339,8 +339,8 @@ describe.skipIf(!built)("alert-components in the stories", () => {
   for (const theme of THEMES)
     it(`EmptyState page=alerts: The texts, exactly (${theme})`, async () => {
       const p = await open("emptystate--alerts", theme);
-      expect(await p.getByRole("heading").allTextContents()).toEqual(["No alerts or reports yet"]);
-      expect(await p.getByText(/^Open a dashboard/).textContent()).toBe("Open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab. A report starts from the dashboard menu: ⋯ → Email report.");
+      expect(await p.getByRole("heading").allTextContents()).toEqual(["No alerts yet"]);
+      expect(await p.getByText(/^Alerts start from a widget/).textContent()).toBe("Alerts start from a widget: open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab.");
       expect(await p.getByRole("button").allTextContents()).toEqual(["Open dashboards"]);
       await close(p);
     });
