@@ -1,0 +1,106 @@
+import { useId, type ReactNode } from "react";
+import { ChevronDownIcon } from "./icons.js";
+import { IconButton } from "./IconButton.js";
+
+export type ActivityRowProps =
+  | { header: true }
+  | {
+      header?: false;
+      /** "09:12", in tabular figures. */
+      time: string;
+      /** Line 1: the kind in words. Line 2 (`label` / `text-subtle`, one line, ellipsis): the entry's text, widget or dashboard. */
+      event: { title: string; subtitle?: string };
+      by: string;
+      /** The dashboard's title; `muted` draws it in `text-muted` ("Deleted dashboard"). */
+      dashboard: { text: string; muted?: boolean };
+      /** The status word; `error` draws it in `status-error`. */
+      status: { text: string; error?: boolean };
+      /** "340 ms", "6.2 s" or "—". */
+      took: string;
+      open: boolean;
+      onToggle: () => void;
+      /** The chevron's accessible name, for example "Details of the 09:12 Query". */
+      toggleLabel: string;
+      details?: ReactNode;
+    };
+
+const COLUMNS = [["Time", "time"], ["Event", "event"], ["By", "by"], ["Dashboard", "dashboard"], ["Status", "status"], ["Took", "took"]] as const;
+
+/** A row of the Activity table (`kind=header` or `kind=row`): Time, Event, By, Dashboard, Status, Took and a chevron whose `aria-expanded` follows the details row below it. */
+export function ActivityRow(p: ActivityRowProps) {
+  const id = useId();
+  if (p.header)
+    return (
+      <tr className="pl-activity__head">
+        {COLUMNS.map(([label, col]) => (
+          <th key={col} scope="col" className={`pl-activity__th pl-activity__col--${col} pl-t-label`}>{label}</th>
+        ))}
+        <td className="pl-activity__th pl-activity__col--toggle" />
+      </tr>
+    );
+  return (
+    <>
+      <tr className="pl-activity__row pl-t-label" data-open={p.open || undefined}>
+        <td className="pl-activity__cell pl-activity__col--time pl-t-data">{p.time}</td>
+        <td className="pl-activity__cell pl-activity__col--event">
+          <div className="pl-activity__inner">
+            <span className="pl-activity__primary">{p.event.title}</span>
+            {p.event.subtitle !== undefined && <span className="pl-activity__secondary">{p.event.subtitle}</span>}
+          </div>
+        </td>
+        <td className="pl-activity__cell pl-activity__col--by"><span className="pl-activity__text">{p.by}</span></td>
+        <td className="pl-activity__cell pl-activity__col--dashboard">
+          <span className="pl-activity__text" data-muted={p.dashboard.muted || undefined}>{p.dashboard.text}</span>
+        </td>
+        <td className="pl-activity__cell pl-activity__col--status">
+          <span className="pl-activity__text" data-error={p.status.error || undefined}>{p.status.text}</span>
+        </td>
+        <td className="pl-activity__cell pl-activity__col--took pl-t-data">{p.took}</td>
+        <td className="pl-activity__cell pl-activity__col--toggle">
+          <IconButton className="pl-activity__toggle" aria-label={p.toggleLabel} aria-expanded={p.open} aria-controls={id} icon={<ChevronDownIcon />} onClick={p.onToggle} />
+        </td>
+      </tr>
+      <tr id={id} className="pl-activity__details" hidden={!p.open}>
+        <td colSpan={7}>{p.open && <div className="pl-activity__panel">{p.details}</div>}</td>
+      </tr>
+    </>
+  );
+}
+
+/** The heading row of a day group ("Today", "Yesterday", "Nov 25"). */
+export function ActivityDay({ children }: { children: ReactNode }) {
+  return (
+    <tr className="pl-activity__day">
+      <th scope="rowgroup" colSpan={7} className="pl-t-label">{children}</th>
+    </tr>
+  );
+}
+
+export type ActivityTableProps = {
+  /** The table's accessible name ("Activity"). */
+  label: string;
+  /** `<ActivityRow header />`. */
+  header: ReactNode;
+  /** The day headings and rows. */
+  children: ReactNode;
+};
+
+/** The table of the Activity tab. */
+export function ActivityTable({ label, header, children }: ActivityTableProps) {
+  return (
+    <table className="pl-activity" aria-label={label}>
+      <thead>{header}</thead>
+      <tbody>{children}</tbody>
+    </table>
+  );
+}
+
+/** A code block of the details (`code` on `surface-popover`, a 1 px `border-default` line, radius 4 px) with an optional action at its top right. */
+export function ActivityCode({ children, action }: { children: string; action?: ReactNode }) {
+  return (
+    <div className="pl-activity-code">
+      <pre className="pl-activity-code__text pl-t-code"><code>{children}</code></pre>
+      {action && <div className="pl-activity-code__action">{action}</div>}
+    </div>
+  );
+}

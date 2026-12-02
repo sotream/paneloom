@@ -1,4 +1,4 @@
-export const SETTINGS_TABS = ["general", "data-privacy", "access-tokens", "webhooks"] as const;
+export const SETTINGS_TABS = ["general", "data-privacy", "access-tokens", "webhooks", "activity"] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 export type Route =
