@@ -142,7 +142,10 @@ jobs:
           --health-interval 3s --health-timeout 5s --health-retries 40
     env:
       TEST_DATABASE_URL: postgres://paneloom:ci-test-password@postgres:5432/paneloom
-      MYSQL_TEST_URL: mysql://root:ci-test-password@mysql:3306/mysql
+      # MySQL is read through 127.0.0.1:3306, a TCP forward to the mysql service (the step below): the API tests register
+      # host localhost (the SSL-mode default) and check that no answer contains the host, which the service name mysql
+      # (also the source type) would fail.
+      MYSQL_TEST_URL: mysql://root:ci-test-password@127.0.0.1:3306/mysql
       MARIADB_TEST_URL: mysql://root:ci-test-password@mariadb:3306/mysql
     steps:
       - name: Checkout
@@ -164,7 +167,11 @@ jobs:
       # system libraries), then fail the job here if it still cannot start rather than let every suite skip.
       - run: pnpm --filter @paneloom/storybook exec playwright-core install --with-deps chromium-headless-shell
       - run: pnpm --filter @paneloom/storybook exec node -e "import('playwright-core').then(async ({chromium}) => { const b = await chromium.launch(); await b.close(); })"
-      - run: pnpm test:integration
+      - name: Integration tests
+        run: |
+          # localhost:3306 of the job container forwards to the mysql service (see MYSQL_TEST_URL); it ends with the job
+          node -e 'const n=require("node:net");n.createServer((c)=>{const s=n.connect(3306,"mysql");c.pipe(s).pipe(c);c.on("error",()=>s.destroy());s.on("error",()=>c.destroy())}).listen(3306)' &
+          pnpm test:integration
 
   data:
     needs: scope
