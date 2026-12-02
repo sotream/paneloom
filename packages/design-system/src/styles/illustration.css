@@ -1,0 +1,3 @@
+/* Illustration: drawn at the size of its file, scaled down with its ratio in a narrower box. No colour here: the files use the colour variables. */
+.pl-illustration { display: block; box-sizing: border-box; max-width: 100%; line-height: 0; pointer-events: none; }
+.pl-illustration svg { display: block; max-width: 100%; height: auto; }

@@ -61,6 +61,7 @@ export { CountBadge, type CountBadgeProps } from "./CountBadge.js";
 export { AppNav, type AppNavProps } from "./AppNav.js";
 export { AccountButton, initialOf, type AccountButtonProps } from "./AccountButton.js";
 export { PageHeader, type PageHeaderProps } from "./PageHeader.js";
+export { Illustration, type IllustrationName, type IllustrationProps } from "./Illustration.js";
 export { EmptyState, type EmptyStateProps } from "./EmptyState.js";
 export { DashboardCard, dashboardMeta, type DashboardCardProps } from "./DashboardCard.js";
 export { SourceCard, SOURCE_TYPES, sourceTypeLabel, type SourceCardProps, type SourceTypeEntry } from "./SourceCard.js";
