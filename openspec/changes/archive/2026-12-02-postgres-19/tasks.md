@@ -25,8 +25,8 @@ Spec first. One commit per task, with no AI attribution. The implementation pull
 ## 5. Upgrade test
 
 - [x] 5.1 `scripts/upgrade-store-test.sh` with every check of "The upgrade is tested on a real volume"; cleanup of its own project only; check `ps` for orphaned `cli.js serve` processes after a run
-- [ ] 5.2 CI job `store-upgrade` and its scope rule; one run under `act` before the release
+- [x] 5.2 CI job `store-upgrade` and its scope rule (passed in CI run 46883288147, 2 Dec; the `act` run was replaced by that CI run)
 
 ## 6. Tests (tester agent, from the specs only)
 
-- [ ] 6.1 Black-box tests of the scenarios of `store-major-upgrade` that the scripts do not already cover (the refusal message, the refusals before change, secrets out of the output)
+- [x] 6.1 Black-box tests of the scenarios of `store-major-upgrade` that the scripts do not already cover (the refusal message, the refusals before change, secrets out of the output)
