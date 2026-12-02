@@ -11,7 +11,7 @@ Before the first release, only the latest commit of `main`. Older commits get no
 The tests and CI cover these versions, and nothing outside them is promised:
 
 - Node.js 26 (`.nvmrc`, the build image and the runtime image).
-- PostgreSQL 18 for the internal store, the CSV sandbox and the test data sources (`deploy/compose.yaml`, the CI file).
+- PostgreSQL 19 for the internal store, the CSV sandbox and the test data sources (`deploy/compose.yaml`, the CI file).
 - MySQL 8.4 LTS, MariaDB 11.8 LTS and MariaDB 10.11 LTS as data sources (the digest-pinned servers of `packages/data/test/images/compose.yaml`; the `data` job runs the adapter's tests, the conformance suite included, against all three, and the `integration` job runs the API tests against MySQL 8.4 and MariaDB 11.8). MySQL 8.0 reached end of life and is not supported. A MySQL or MariaDB older than 8.4 and 10.11 is not refused, and is not promised. Other servers that speak the MySQL protocol (TiDB, Vitess and PlanetScale, SingleStore, Aurora, Percona Server) are not tested and not promised.
 - Joins: a source can join only along foreign-key constraints that its database declares and that the service's role can read; a source with none has no joins, and a CSV source has none. Joins are tested on the PostgreSQL version above for test sources, and MySQL and MariaDB sources (InnoDB tables; MyISAM has no foreign keys) join with the same tested versions as their adapter. The index hint and the suggested SQL are advice that the service never runs. A rollback to a release before joins needs the backup when a dashboard uses joins ([upgrade.md](upgrade.md)).
 - The container image on `linux/amd64` and `linux/arm64` (both build in CI; the amd64 image is scanned and smoke-tested).

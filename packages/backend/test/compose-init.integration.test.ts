@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 // The init script of the Compose quick start (deploy/postgres-init), run by a real PostgreSQL container of its own.
 // Needs Docker; without it the test is skipped (CI covers the same roles in scripts/smoke-compose.sh).
-const POSTGRES_IMAGE = "postgres:18-alpine@sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5";
+const POSTGRES_IMAGE = "postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f";
 const docker = (...args: string[]) => spawnSync("docker", args, { encoding: "utf8" });
 const hasDocker = docker("info").status === 0;
 const name = `pa-hard-${randomBytes(3).toString("hex")}`;
