@@ -413,15 +413,88 @@ describe("list-page-layout in the browser", () => {
     await context.close();
   });
 
-  it("Settings is unchanged: the visible page header Settings in page-title (24/32, 500) and the tabs", async () => {
+  it("Settings: no title drawn, the h1 Settings visually hidden, the tabs in the tab bar under the top bar", async () => {
     const { page, context } = await open("#/settings/general");
-    expect(await hiddenH1(page)).toMatchObject({ count: 1, text: "Settings", drawn: true });
-    const style = await page.getByRole("heading", { level: 1 }).evaluate((el: HTMLElement) => {
-      const c = getComputedStyle(el);
-      return [c.fontSize, `${Math.round(parseFloat(c.lineHeight))}px`, c.fontWeight];
-    });
-    expect(style).toEqual(["24px", "32px", "500"]);
+    expect(await hiddenH1(page)).toEqual({ count: 1, text: "Settings", drawn: false });
     expect(await page.getByRole("tab").count()).toBeGreaterThan(1);
+    const bar = await tabBar(page);
+    withinOne(bar.top, await barBottom(page));
+    await context.close();
+  });
+
+  it("Settings: the tab bar at 1920 px, line full width, first tab on the content edge; Webhooks content 32 px under it", async () => {
+    const { page, context } = await open("#/settings/webhooks", { width: 1920 });
+    const bar = await tabBar(page);
+    withinOne(bar.top, await barBottom(page));
+    withinOne(bar.width, 1920);
+    withinOne(bar.tabLeft, 360);
+    expect(await page.getByRole("tab", { name: "General settings" }).count()).toBe(1);
+    const first = await page
+      .getByRole("tabpanel")
+      .first()
+      .evaluate((p: HTMLElement) => {
+        const el = [...p.querySelectorAll<HTMLElement>("*")].find(
+          (e) => e.getBoundingClientRect().height > 0,
+        )!;
+        return Math.round(el.getBoundingClientRect().top);
+      });
+    withinOne(first - bar.bottom, 32);
+    await context.close();
+  });
+
+  it("Settings: the first tab reads General settings, no tab reads General, route stays #/settings/general", async () => {
+    const { page, context } = await open("#/settings/general");
+    const tab = page.getByRole("tab", { name: "General settings", exact: true });
+    expect(await tab.getAttribute("aria-selected")).toBe("true");
+    expect(await tab.isVisible()).toBe(true);
+    expect(await page.getByRole("tab", { name: "General", exact: true }).count()).toBe(0);
+    expect(new URL(page.url()).hash).toBe("#/settings/general");
+    await page.getByRole("tab", { name: "Data & privacy" }).click();
+    expect(await tab.isVisible(), "the label stays in the tab bar").toBe(true);
+    await context.close();
+  });
+
+  for (const [role, tokens, webhooks] of [
+    ["admin", true, true],
+    ["editor", false, true],
+    ["viewer", false, false],
+  ] as const)
+    it(`Settings tabs for ${role}: Access tokens ${tokens ? "shown" : "absent"}, Webhooks ${webhooks ? "shown" : "absent"}`, async () => {
+      const { page, context } = await open("#/settings/general", { role });
+      expect(await page.getByRole("tab", { name: "Access tokens" }).count()).toBe(tokens ? 1 : 0);
+      expect(await page.getByRole("tab", { name: "Webhooks" }).count()).toBe(webhooks ? 1 : 0);
+      await context.close();
+    });
+
+  it("Settings: arrow keys move between tabs, one tab stop", async () => {
+    const { page, context } = await open("#/settings/general");
+    await page.getByRole("tab", { name: "General settings" }).focus();
+    await page.keyboard.press("ArrowRight");
+    await page.waitForFunction(
+      () =>
+        document.activeElement?.getAttribute("role") === "tab" &&
+        document.activeElement.textContent?.trim() === "Data & privacy",
+    );
+    await page.keyboard.press("ArrowLeft");
+    await page.waitForFunction(
+      () => document.activeElement?.textContent?.trim() === "General settings",
+    );
+    const stops = await page
+      .getByRole("tab")
+      .evaluateAll((els: HTMLElement[]) => els.filter((e) => e.tabIndex >= 0).length);
+    expect(stops).toBe(1);
+    await context.close();
+  });
+
+  it("Settings: switching to Access tokens puts #/settings/access-tokens in the hash and a reload keeps it", async () => {
+    const { page, context } = await open("#/settings/general");
+    await page.getByRole("tab", { name: "Access tokens" }).click();
+    await page.waitForURL(/#\/settings\/access-tokens$/);
+    await page.reload();
+    await page.getByRole("tab", { selected: true }).waitFor();
+    expect(await page.getByRole("tab", { selected: true }).textContent()).toContain(
+      "Access tokens",
+    );
     await context.close();
   });
 });
