@@ -2,11 +2,12 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError, isAbort } from "../api.js";
 import { DashboardCanvas, titleOf } from "../canvas/index.js";
 import { AskAi } from "../chat/panel.js";
-import { COLLAPSED_KEY, carried, emptyDashboard, LAST_SOURCE_KEY, PANEL_WIDTH, SHEET_BELOW, STRIP_WIDTH, readStored, writeStored } from "../chat/model.js";
+import { COLLAPSED_KEY, carried, emptyDashboard, PANEL_WIDTH, SHEET_BELOW, STRIP_WIDTH, readStored, writeStored } from "../chat/model.js";
 import { IconButton, PencilIcon } from "@paneloom/design-system";
 import { AccessContext, useCan, useEnv } from "../env.js";
 import { useLoad, useMedia, useTopbarHeight } from "../hooks.js";
 import { NEUTRAL_SOURCE, errorText, sourceErrors } from "../messages.js";
+import { byNameNatural } from "../chat/source-picker.js";
 import { clearDraftSource, draftSourceFromCard } from "../new-dashboard.js";
 import { atLeast, type DashboardRecord, type RequestFilter, type SourceView } from "../types.js";
 import { Button, Notice, Screen, Skeleton } from "../ui/index.js";
@@ -66,9 +67,8 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
   // a chosen source counts only while the list has it (a source that was removed or is not visible is not chosen)
   const chosen = draftSource && list.some((s) => s.id === draftSource) ? draftSource : undefined;
   const draftPick = chosen ?? (list.length === 1 ? list[0]!.id : "");
-  // the picker lists the source last used first, not chosen
-  const remembered = readStored(LAST_SOURCE_KEY);
-  const ordered = [...list].sort((a, b) => Number(b.id === remembered) - Number(a.id === remembered));
+  // the picker lists the sources by name in natural order; none is put first
+  const ordered = [...list].sort(byNameNatural);
   // the list holds the sources the caller may use: a dashboard whose source is not in it cannot be generated or edited with AI by this caller (unknown until the list is loaded)
   const sourceKnown = !shown?.sourceId || list.some((s) => s.id === shown.sourceId);
   const hasUse = sources.state !== "ok" || sourceKnown;
@@ -114,7 +114,6 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
     const sid = draftPick;
     if (!sid) throw new Error("no source chosen");
     const r = await api.createDashboard(sid, emptyDashboard(draftTitle.trim() || UNTITLED));
-    writeStored(LAST_SOURCE_KEY, sid);
     clearDraftSource();
     carried.title = "";
     if (mounted.current) {
@@ -130,6 +129,11 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
     if (sources.state === "ok") setSourceList({ ...sources.data, sources: [...sources.data.sources, { dashboardCount: 0, ...s }] });
     setDraftSource(s.id);
   };
+  // the same on a stored dashboard that has no widget yet: the new source is chosen as if it were picked from the list
+  const addedToStored = (s: SourceView) => {
+    if (sources.state === "ok") setSourceList({ ...sources.data, sources: [...sources.data.sources, { dashboardCount: 0, ...s }] });
+    void changeSource(s.id);
+  };
 
   const typedTitle = (t: string) => {
     setDraftTitle(t);
@@ -143,7 +147,6 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
     setCreateError(undefined);
     try {
       const r = await api.moveDashboard(shown.id, shown.version, shown.dashboard, sid);
-      writeStored(LAST_SOURCE_KEY, sid);
       setSourceId(sid);
       setShown((s) => (s ? { ...s, id: r.id, version: r.version, dashboard: r.dashboard, title: r.title, sourceId: r.sourceId, updatedAt: new Date(now()).toISOString() } : s));
     } catch (e) {
@@ -209,7 +212,7 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
           sourcesLoaded={sources.state === "ok"}
           {...(!id
             ? { onSource: (sid: string) => setDraftSource(sid), onStore: store, ...(admin && { onAdded: addedSource }) }
-            : editor && shown && shown.dashboard.widgets.length === 0 && !shown.sourceLocked && list.length > 0 && { onSource: (sid: string) => void changeSource(sid) })}
+            : editor && shown && shown.dashboard.widgets.length === 0 && !shown.sourceLocked && list.length > 0 && { onSource: (sid: string) => void changeSource(sid), ...(admin && { onAdded: addedToStored }) })}
           editor={editor && (!id || (atLeast(shown?.access, "edit") && hasUse))}
           scope={scopeWidget && { id: scopeWidget.id, title: titleOf(scopeWidget) }}
           onClearScope={() => setScopeId(undefined)}

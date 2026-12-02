@@ -175,7 +175,7 @@ describe("sources list", () => {
     await user.click(screen.getByRole("link", { name: "Create dashboard on Sales" }));
     expect(window.location.hash).toBe("#/dashboards/new");
     expect(await screen.findByLabelText("Dashboard title")).toBeTruthy();
-    expect(((await screen.findByLabelText("Data source")) as HTMLSelectElement).value).toBe("s2");
+    expect((await screen.findByLabelText("Data source")).textContent).toBe("Sales");
     expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
     expect(window.localStorage.getItem("paneloom.chat.source")).toBeNull();
     window.localStorage.clear();
@@ -188,7 +188,7 @@ describe("sources list", () => {
     const { user } = renderApp(api, { hash: "#/sources", strict: true });
     await screen.findByText("CRM");
     await user.click(screen.getByRole("link", { name: "Create dashboard on Sales" }));
-    await waitFor(() => expect(((screen.getByLabelText("Data source")) as HTMLSelectElement).value).toBe("s2"));
+    await waitFor(() => expect(screen.getByLabelText("Data source").textContent).toBe("Sales"));
     window.localStorage.clear();
   });
 
