@@ -1,6 +1,6 @@
 ## Context
 
-- `deploy/compose.yaml` runs `postgres:18-alpine@sha256:123b…` with the named volume `pgdata` at `/var/lib/postgresql`. From 18 on, the official image sets `PGDATA=/var/lib/postgresql/<major>/docker`, a layout made so that two majors can sit side by side in one volume. `deploy/postgres-init/01-sandbox.sh` creates the CSV sandbox database and its two roles, and only on an empty cluster.
+- `deploy/compose.yaml` runs `postgres:18-alpine@sha256:123b…` (before this change) with the named volume `pgdata` at `/var/lib/postgresql`. From 18 on, the official image sets `PGDATA=/var/lib/postgresql/<major>/docker`, a layout made so that two majors can sit side by side in one volume. `deploy/postgres-init/01-sandbox.sh` creates the CSV sandbox database and its two roles, and only on an empty cluster.
 - The store holds the application database `paneloom` (sources with encrypted credentials, dashboards and their versions, settings, audit, jobs, people, grants, `schema_migrations`), the sandbox database `paneloom_sandbox` (CSV datasets, owned by `paneloom_sandbox_writer`, read by `paneloom_sandbox_reader`), and the three roles. `SECRET_KEY` is outside the store and does not change.
 - The Kubernetes and ECS examples use an external store (`DATABASE_URL`), so they are not affected.
 - The application SQL and the 21 migrations use plain DDL and DML, `hashtextextended` advisory locks and no extension. Nothing in them depends on the major, and the store minimum stays 16. The upgrade fixtures are plain SQL dumps made by `pg_dump` 16.9 (`postgres:16.9` only appears in the fixture README, as the tool that made them), and `upgrade*.integration.test.ts` loads them into whatever server CI runs. Loading them into 19 is how the change shows that the migrations still apply.
@@ -8,7 +8,7 @@
 
 ## Goals / Non-Goals
 
-**Goals:** an existing Compose install never starts empty on a newer major; one tested way from 18 to 19 that keeps every row, credential, role and CSV dataset; a backup made before anything changes; a way back; images non-root where we control the user, read-only root filesystem, pinned by digest, and no new image to build or maintain.
+**Goals:** an existing Compose install never starts empty on a newer major (the official 19 entrypoint refuses an 18 volume by itself; the check gives the clear message and does not rely on it); one tested way from 18 to 19 that keeps every row, credential, role and CSV dataset; a backup made before anything changes; a way back; images non-root where we control the user, read-only root filesystem, pinned by digest, and no new image to build or maintain.
 
 **Non-Goals:** upgrading external stores (the operator's PostgreSQL); a general `N to N+1` tool (each major gets its own change); changing supported or minimum versions of user data sources; changing application SQL or migrations; upgrading volumes older than 18 (the existing 17 to 18 section stays as it is).
 
@@ -29,7 +29,7 @@ Three options were compared.
 
 **Choice: B.** It uses no image we do not already pin, follows the restore path the project already tests, keeps the 18 directory as it was, and fits the size of the store. A's only advantage is speed, which this store does not need, and it costs an image to own at every major. C postpones the same work and doubles the matrix.
 
-The script pins the old image (`postgres:18-alpine@sha256:…`, a constant that it alone uses) and reads the new image from `deploy/compose.yaml`, so the target can never differ from what the stack runs.
+The script pins the old image (`postgres:18-alpine@sha256:10a5c69a83035ab5239f5620d708520e8b28f5aa1f2b20143e6024532edadfb5`, a constant that it alone uses) and reads the new image from `deploy/compose.yaml`, so the target can never differ from what the stack runs.
 
 ### 2. The dump
 
@@ -52,7 +52,9 @@ The script then compares the row counts with those of step 2 and stops the conta
 
 **On failure after the 19 directory was created**, the script removes `/var/lib/postgresql/19`, only when it created that directory in this run, so a second run can start clean. It never touches `18`. Every message names the backup directory.
 
-Preconditions, all checked before step 2: Docker is available; the Compose project (default `paneloom`, option `-p`) has the volume `<project>_pgdata`; the volume holds `18/docker` and no `19` directory (a `19` directory means an earlier attempt or a silent empty start: the script refuses and the doc says how to look at it and move it aside); the output directory does not exist yet. The script stops the `app` and `postgres` containers of that project with `docker compose stop`, never `down`, and removes only the containers it started itself (fixed names with the project as prefix). It pulls nothing that is not pinned and prints no password.
+**The 19 container sees only `19/`.** The official 19 entrypoint (`docker_error_old_databases`) exits when it finds another major's cluster below `/var/lib/postgresql`, so the whole volume cannot be mounted for the init. The script creates `19` as uid 70 (the volume root is owned by uid 70) and starts the container with `--mount type=volume,src=<project>_pgdata,dst=/var/lib/postgresql/19,volume-subpath=19`; `initdb` then writes `19/docker`. This needs Docker Engine 26 or newer, a documented requirement (`docs/support.md`) that the script checks first and refuses clearly below it.
+
+Preconditions, all checked before step 2: Docker Engine 26 or newer is available; the Compose project (default `paneloom`, option `-p`) has the volume `<project>_pgdata`; the volume holds `18/docker` and no `19` directory (a `19` directory means an earlier attempt or a silent empty start: the script refuses and the doc says how to look at it and move it aside); the output directory does not exist yet. The script stops the `app` and `postgres` containers of that project with `docker compose stop`, never `down`, and removes only the containers it started itself (fixed names with the project as prefix). It pulls nothing that is not pinned and prints no password.
 
 ### 4. Detection at start: a check before the server, in the `postgres` service
 
@@ -61,6 +63,8 @@ The `postgres` service gets `entrypoint: ["/paneloom/check-store.sh"]` and `comm
 1. if `/var/lib/postgresql/19/docker/PG_VERSION` exists, `exec docker-entrypoint.sh "$@"` (the image's own entrypoint, unchanged);
 2. otherwise, if `/var/lib/postgresql/*/docker/PG_VERSION` exists for another major, or `/var/lib/postgresql/PG_VERSION` exists (the layout before 18), prints to stderr `paneloom: the pgdata volume holds a PostgreSQL <N> store and this stack runs PostgreSQL 19. Nothing was changed. To upgrade, see deploy/README.md "Upgrading the store from PostgreSQL 18 to 19" (scripts/upgrade-store.sh).` (for N below 18 the 17 to 18 section is named) and exits `1`;
 3. otherwise (an empty volume) runs the entrypoint as in 1.
+
+The image's own entrypoint also refuses another major's data; the check runs first so that the message is Paneloom's, and it keeps its value if an image does not check.
 
 The major it accepts is written once in the script, and a test compares it with the tag in `deploy/compose.yaml`. The check reads the volume and writes nothing. It runs before the image's entrypoint, so no `initdb` happens. Because `postgres` never becomes healthy, `app` (which depends on `service_healthy`) never starts and `up --wait` fails.
 
@@ -72,7 +76,7 @@ The app itself does not try to detect this. An empty store looks the same as a n
 
 - **Before cleanup** (the 18 directory is still in the volume): `docker compose down` (without `-v`), then `up` with the `deploy/compose.yaml` of the commit before this change. The 18 server serves its directory as it was when the upgrade dumped it, with no store-check in the way. Anything written on 19 after the upgrade is not in it. Pointing an older 18 server at a 19 dump is not offered.
 - **After cleanup** or with a damaged volume: the restore of `docs/operations.md` from the dump directory into a new database.
-- **Cleanup** is the operator's step, documented and never run by a script: after the 19 stack has been checked, `docker run --rm --user 70:70 --network none -v <project>_pgdata:/var/lib/postgresql <the 19 image of deploy/compose.yaml> rm -rf /var/lib/postgresql/18`. The docs say that until then the volume needs room for both clusters, and the host needs room for the dump.
+- **Cleanup** is the operator's step, documented and never run by a script: after the 19 stack has been checked, `docker run --rm --user 0 --cap-drop ALL --cap-add DAC_OVERRIDE --security-opt no-new-privileges --network none --read-only -v <project>_pgdata:/var/lib/postgresql <the 19 image of deploy/compose.yaml> rm -rf /var/lib/postgresql/18` (the `18` directory is owned by root, made by the image's entrypoint, and the cluster below it by uid 70, so uid 70 cannot remove it). The docs say that until then the volume needs room for both clusters, and the host needs room for the dump.
 
 ### 6. Pins, Dependabot and CI
 

@@ -64,6 +64,10 @@ trap cleanup EXIT
 command -v docker >/dev/null 2>&1 || fail "docker is not available"
 command -v jq >/dev/null 2>&1 || fail "jq is not available"
 docker info >/dev/null 2>&1 || fail "the Docker daemon does not answer"
+# the 19 container gets one subdirectory of the volume (volume-subpath), which needs Docker Engine 26 or newer
+dv="$(docker version --format '{{.Server.Version}}' 2>/dev/null || true)"
+case "${dv%%.*}" in '' | *[!0-9]*) fail "cannot read the Docker Engine version (needs 26 or newer)" ;; esac
+[ "${dv%%.*}" -ge 26 ] || fail "Docker Engine $dv is too old: the upgrade needs 26 or newer (volume subpath). Nothing was changed"
 [ -e "$out" ] && fail "the output directory $out exists already"
 docker volume inspect "$volume" >/dev/null 2>&1 || fail "the volume $volume does not exist (project $project; use -p)"
 for c in "$c_old" "$c_new"; do

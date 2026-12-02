@@ -16,7 +16,7 @@ Migrations only go forward. Do not edit one that has been released; a fix is a n
 
 The Compose quick start runs its own PostgreSQL, now 19 (it was 18). The volume holds one directory per major, so a 19 server
 cannot read an 18 cluster, and the stack refuses to start on such a volume instead of starting empty. Existing Compose
-installs run `scripts/upgrade-store.sh` once (backup, new cluster, restore, row counts); the steps, both rollbacks and
+installs run `scripts/upgrade-store.sh` once (it needs Docker Engine 26 or newer; backup, new cluster, restore, row counts); the steps, both rollbacks and
 the cleanup are in [../deploy/README.md](../deploy/README.md), "Upgrading the store from PostgreSQL 18 to 19".
 Kubernetes, ECS and any external store are not affected (any PostgreSQL from 16 up keeps working), and neither are the user
 data sources. A new store major always comes through its own change and upgrade path.

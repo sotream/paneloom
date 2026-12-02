@@ -60,7 +60,7 @@ dashboards, settings or CSV datasets). The `postgres` service therefore checks t
 version it found and exits non-zero, writes nothing, and the app does not start. A new install (an empty volume) and a
 19 volume start as before.
 
-Existing Compose installs upgrade once, with `scripts/upgrade-store.sh`. It dumps the store with the official 18 image,
+Existing Compose installs upgrade once, with `scripts/upgrade-store.sh` (needs Docker Engine 26 or newer; it refuses clearly before changing anything on an older one). It dumps the store with the official 18 image,
 creates the 19 cluster beside the 18 one in the same volume, restores into it and compares row counts. It builds and pulls
 no image of its own, never changes or removes the `18` directory, and prints no password.
 
