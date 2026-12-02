@@ -130,10 +130,7 @@ The Alerts tab holds the AlertsPanel. It SHALL work as follows.
 - **Checks**, from `schedule.everyMinutes` (`checksText` in `job-texts.ts`): "Every hour" for 60; "Every <n> hours" for another whole number of hours below a day ("Every 6 hours"); "Every day" for 1440; "Every <n> min" for anything else ("Every 5 min", "Every 15 min", "Every 90 min"). The form's presets and the `AlertItem` rule line ("every 15 min") are not changed.
 - **Sends to**, and **⋯** with Run now, Send test, Pause or Resume, and Delete alert. Resume follows "Who may resume a paused job"; Delete alert asks first ("Deleting an alert or a report"); the results of Run now and Send test follow "The result of a row's action".
 
-The whole row SHALL be a link to `#/dashboards/<dashboardId>/alerts/<widgetId>/<alertId>`. There SHALL be no "New alert" on this page. The Alerts tab SHALL show, when it has no row:
-
-- with no alert and no report: `EmptyState` `page=alerts`, whose "Open dashboards" goes to `#/dashboards`;
-- with no alert but at least one report: an `EmptyState` with the bell, the heading "No alerts yet", the body "Open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab." and no button.
+The whole row SHALL be a link to `#/dashboards/<dashboardId>/alerts/<widgetId>/<alertId>`. There SHALL be no "New alert" on this page. The Alerts tab SHALL show, when it has no row, with or without reports, `EmptyState` `page=alerts` (`alert-components` "EmptyState for alerts"), whose "Open dashboards" goes to `#/dashboards`.
 
 #### Scenario: The rows of the mockup
 
@@ -156,7 +153,7 @@ The whole row SHALL be a link to `#/dashboards/<dashboardId>/alerts/<widgetId>/<
 
 - **GIVEN** the caller sees one report and no alert
 - **WHEN** `#/alerts` opens
-- **THEN** the tab shows the heading "No alerts yet" and "Open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab.", and no button
+- **THEN** the tab shows `paneloom-05`, the heading "No alerts yet", "Alerts start from a widget: open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab." and the secondary button "Open dashboards", which goes to `#/dashboards`
 
 #### Scenario: A trigger held back by the quiet time
 

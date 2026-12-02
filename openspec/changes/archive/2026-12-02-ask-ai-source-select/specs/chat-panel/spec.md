@@ -110,7 +110,7 @@ The "Add source" menu of the Sources page (CSV file, PostgreSQL, MySQL or MariaD
 
 - **GIVEN** an admin's draft with "CRM" chosen
 - **WHEN** the admin chooses "Upload CSV…" and uploads "orders_2024-11.csv"
-- **THEN** the menu closed before the dialog "Upload CSV" opened, the source is listed on Sources, the picker's trigger shows "orders_2024-11.csv", its row has the check, its chip shows, and the message box is enabled
+- **THEN** the menu closed before the dialog "Upload CSV" opened, the source is listed on Sources, the picker's trigger shows the new source's name ("Orders 2024 11", named by the Upload dialog), its row has the check, its chip shows, and the message box is enabled
 
 #### Scenario: Cancel keeps the value
 
