@@ -124,7 +124,9 @@ code { font-family: var(--typography-code-font-family); }
 .dash-page > .screen { flex: 1 1 0; min-width: 0; }
 .dash-chat { position: sticky; flex: none; }
 .dash-empty { margin: 0 0 var(--space-4); color: var(--color-text-muted); }
+.dash-empty-box > .pl-illustration { margin: 0 auto var(--space-6); }
 .chat-intro { flex: none; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-4) 0; }
+.chat-intro > .pl-illustration { align-self: center; margin-bottom: calc(var(--space-6) - var(--space-3)); }
 .chat-intro__text { display: flex; flex-direction: column; gap: var(--space-2); }
 .chat-intro__prompt { margin: 0; color: var(--color-text-default); }
 .chat-intro__line { margin: 0; color: var(--color-text-muted); }

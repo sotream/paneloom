@@ -188,6 +188,7 @@ describe("who sees alerts", () => {
   it("an editor: Monitoring in the bar, current on #/alerts/reports with the Reports tab", async () => {
     renderApp(setup(), { hash: "#/alerts/reports" });
     expect(await screen.findByRole("heading", { name: "No reports yet" })).toBeTruthy();
+    expect(document.querySelector(".pl-empty > .pl-illustration svg")).not.toBeNull();
     expect(screen.getByRole("link", { name: "Monitoring" }).getAttribute("aria-current")).toBe("page");
     expect(screen.getByRole("tab", { name: "Reports", selected: true })).toBeTruthy();
   });
@@ -317,15 +318,16 @@ describe("the Alerts page", () => {
 
   it("with nothing: EmptyState page=alerts", async () => {
     renderApp(setup(), { hash: "#/alerts" });
-    expect(await screen.findByRole("heading", { name: "No alerts or reports yet" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "No alerts yet" })).toBeTruthy();
   });
 
-  it("reports but no alerts: No alerts yet with its body and no button", async () => {
+  it("reports but no alerts: the same state, with its body and Open dashboards", async () => {
     renderApp(setup({ reports: [{ id: "r1", name: "R", enabled: true, disabledReason: null, dashboardId: "d1", widgetIds: null, schedule: { frequency: "daily", time: "08:00" }, timezone: "UTC", recipients: ["a@x.test"], webhookIds: [], state: "ok", stateSince: "", lastErrorClass: null, nextRunAt: null, warnings: [] }] }), { hash: "#/alerts" });
     const h = await screen.findByRole("heading", { name: "No alerts yet" });
     const empty = h.closest(".pl-empty")!;
-    expect(empty.textContent).toContain("Open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab.");
-    expect(within(empty as HTMLElement).queryByRole("button")).toBeNull();
+    expect(empty.textContent).toContain("Alerts start from a widget: open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab.");
+    expect(within(empty as HTMLElement).getByRole("button", { name: "Open dashboards" })).toBeTruthy();
+    expect(empty.querySelector(".pl-illustration svg")).not.toBeNull();
   });
 
   it("Resume is not offered to an editor on a revoked token; an admin's Resume is a takeover", async () => {

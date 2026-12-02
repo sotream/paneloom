@@ -5,7 +5,6 @@
   --pl-source-card-min: 200px; /* a source card is at least this high */
   --pl-thumb-ratio: 16 / 10; /* the layout thumbnail's frame (384 x 240 at three columns) */
   --pl-empty-max: 440px; /* the widest an empty state grows */
-  --pl-empty-tile: 48px; /* the empty state's icon tile; its icon is 24 */
   --pl-type-tile: 32px; /* a source card's type tile; its icon is 16 */
   --pl-avatar: 24px; /* the account control's circle */
 }

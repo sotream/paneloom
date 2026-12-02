@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Empty-state illustrations (`empty-state-illustrations`, #745)
+
+- **Added:** the designer's eight illustrations (`paneloom-01` to `paneloom-08`) and the design-system `Illustration` component; they follow the theme through the colour tokens. They show on the empty Dashboards, Sources, Alerts and Reports pages, on the empty dashboard canvas (720 × 320) and in the empty Ask AI panel (240 × 160). `accent-illustration` has the dark placeholder `#FF6A3D`.
+- **Changed:** `EmptyState` is centred (illustration, 24 px, heading, line, actions); the 48 px icon tile and the `icon` and `mark` props are gone, `showIllustration` is new. Sources buttons read "Connect Postgres" and "Upload CSV", 24 px apart. Monitoring → Alerts has one empty state, "No alerts yet", with "Open dashboards".
+- **Removed:** the animated P in the app (the first-run Sources state): the asset, its stylesheet and their tests. The README picture stays.
+
 ### Settings page layout (`settings-page-layout`)
 
 - **Changed:** Settings shows no visible title (a visually hidden `h1` "Settings" stays and takes focus after a navigation). Its tabs are in the tab bar under the top bar, as on Monitoring, and the first tab is "General settings" (`#/settings/general` is unchanged). The content of each tab is unchanged and starts 32 px under the tab bar.

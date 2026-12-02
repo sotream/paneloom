@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { aliasName } from "@paneloom/catalog/reading";
-import { AlertRow, BellIcon, CloseIcon, EmptyState, IconButton, JobTable, PlusIcon, ReportRow, TrashIcon } from "@paneloom/design-system";
+import { AlertRow, CloseIcon, EmptyState, IconButton, JobTable, PlusIcon, ReportRow, TrashIcon } from "@paneloom/design-system";
 import type { AlertView, ReportView } from "../api.js";
 import { useCan, useEnv, useJobs } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { needLabel, useAttention } from "../attention.js";
 import {
-  ALERTS_EMPTY_WITH_REPORTS, DELETE_ALERT, DELETE_REPORT, REPORTS_EMPTY_LINE, byAlertOrder, byReportOrder, canResume, checksText, conditionText, errorClassText, jobState, lastSentCell,
+  DELETE_ALERT, DELETE_REPORT, REPORTS_EMPTY_LINE, byAlertOrder, byReportOrder, canResume, checksText, conditionText, errorClassText, jobState, lastSentCell,
   lastValueCell, measureText, nextCell, refusalText, rowResult, runNowText, scheduleText, testResultLines,
 } from "../job-texts.js";
 import { Button, ConfirmDelete, Menu, MenuDivider, MenuItem, Notice, Screen, Skeleton } from "../ui/index.js";
@@ -144,13 +144,7 @@ function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
         )}
         {load.state === "ok" && tab === "alerts" &&
           (load.data.alerts.length === 0 ? (
-            load.data.reports.length === 0 ? (
-              <EmptyState page="alerts" onAction={() => navigate("#/dashboards")} />
-            ) : (
-              <EmptyState icon={<BellIcon size={24} />} heading={ALERTS_EMPTY_WITH_REPORTS.heading}>
-                {ALERTS_EMPTY_WITH_REPORTS.body}
-              </EmptyState>
-            )
+            <EmptyState page="alerts" onAction={() => navigate("#/dashboards")} />
           ) : (
             <div className="jobs-table">
               <JobTable label="Alerts" header={<AlertRow header />}>
@@ -185,7 +179,7 @@ function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
           ))}
         {load.state === "ok" && tab === "reports" &&
           (load.data.reports.length === 0 ? (
-            <EmptyState heading="No reports yet" actions={<Button icon={<PlusIcon />} onClick={() => setDialog({})}>New report</Button>}>
+            <EmptyState illustration="paneloom-06" heading="No reports yet" actions={<Button icon={<PlusIcon />} onClick={() => setDialog({})}>New report</Button>}>
               {REPORTS_EMPTY_LINE}
             </EmptyState>
           ) : (

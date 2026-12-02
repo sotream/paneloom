@@ -239,10 +239,9 @@ describe("the canvas animates", () => {
 describe("no literal duration or curve in the frontend stylesheets either", () => {
   const dir = join(import.meta.dirname, "../src");
   const sheets = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? sheets(join(d, e.name)) : e.name.endsWith(".css") ? [join(d, e.name)] : []));
-  // The designer's logo carries its own durations and curves (no motion token expresses a logo's choreography): one file, by path.
-  const EXCEPTIONS = ["ui/paneloom-p.css"];
-  it("the exception list is exactly the logo's stylesheet", () => {
-    expect(EXCEPTIONS).toEqual(["ui/paneloom-p.css"]);
+  const EXCEPTIONS: string[] = [];
+  it("the exception list is empty", () => {
+    expect(EXCEPTIONS).toEqual([]);
   });
   it("every transition and animation takes its time from a token (a loop that never ends is ambient)", () => {
     for (const f of sheets(dir)) {
