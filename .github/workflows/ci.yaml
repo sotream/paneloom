@@ -159,6 +159,11 @@ jobs:
       - run: npm install --global pnpm@12.15.0
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      # The browser suites (packages/backend/test/tester-*-ui) launch playwright-core's own Chromium and skip with a warning when it
+      # is missing; the node image has none, so they never ran. Install the build that matches the locked playwright-core (with its
+      # system libraries), then fail the job here if it still cannot start rather than let every suite skip.
+      - run: pnpm --filter @paneloom/storybook exec playwright-core install --with-deps chromium-headless-shell
+      - run: pnpm --filter @paneloom/storybook exec node -e "import('playwright-core').then(async ({chromium}) => { const b = await chromium.launch(); await b.close(); })"
       - run: pnpm test:integration
 
   data:
