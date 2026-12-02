@@ -38,7 +38,17 @@ export function runRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): v
       }
       params.push(limit + 1);
       const { rows } = await deps.pool.query(
-        `SELECT * FROM audit ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY at DESC, id DESC LIMIT $${params.length}`,
+        // the widget's title: one lateral join for the page (not a read per entry), from the dashboard's current version; no row when either is gone
+        `SELECT p.*, t.title AS widget_title
+           FROM (SELECT * FROM audit ${where.length ? `WHERE ${where.join(" AND ")}` : ""} ORDER BY at DESC, id DESC LIMIT $${params.length}) p
+           LEFT JOIN LATERAL (
+             SELECT w #>> '{props,title}' AS title
+               FROM dashboards d
+               JOIN dashboard_versions v ON v.dashboard_id = d.id AND v.version = d.current_version
+               CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(v.document -> 'widgets') = 'array' THEN v.document -> 'widgets' ELSE '[]'::jsonb END) w
+              WHERE d.id = p.dashboard_id AND p.widget_id IS NOT NULL AND w ->> 'id' = p.widget_id LIMIT 1
+           ) t ON true
+          ORDER BY p.at DESC, p.id DESC`,
         params,
       );
       const page = rows.slice(0, limit);
@@ -48,10 +58,12 @@ export function runRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): v
           at: (r.at as Date).toISOString(),
           kind: r.kind,
           status: r.status,
+          ...(r.reason !== null ? { reason: r.reason } : {}),
           durationMs: r.duration_ms,
           sourceId: r.source_id,
           dashboardId: r.dashboard_id,
           ...(r.widget_id !== null ? { widgetId: r.widget_id } : {}),
+          ...(r.widget_title ? { widgetTitle: r.widget_title } : {}),
           ...(r.text !== null ? { text: r.text } : {}),
           ...(r.sql !== null ? { sql: r.sql, displaySql: displaySql(r.sql) } : {}),
           ...(r.params !== null ? { params: r.params } : {}),

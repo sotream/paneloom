@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Settings activity log (`settings-activity-log`, #747)
+
+- **Added:** an admin-only **Activity** tab in Settings (`#/settings/activity`): the audit log as a list grouped by day with the filters "Event" and "Dashboard", "Load older events", and per-entry details (SQL with "Copy SQL", parameters, widget, model, prompt ids, trace id). Nothing secret is shown.
+- **Added (API, read-only):** `reason` (`budget_exceeded` or `query_rejected`) on a rejected entry of `GET /api/v1/runs` (one additive migration, `0023_audit_reason`; older entries have none) and `widgetTitle`, the title of the entry's widget in the dashboard's current version, resolved when the log is read (no column). Nothing is written to a data source.
+
 ### Ask AI source select (`ask-ai-source-select`, #759)
 
 - **Changed:** the source picker of Ask AI is the searchable select of the time zone and the currency, with the search field "Search sources". A source is a row of two lines: the name (wrapping to two lines at `_`, `-`, `.` and spaces, cut in the middle when longer, so "v12.csv" stays) and under it the meta ("CSV · 30,534 rows", "PostgreSQL · 12 tables"). The trigger is one line, cut in the middle, and reads "Choose a source" while none is chosen. The menu opens upward when there is no room below. The search also finds the type ("csv", "postgres"). The sources are in natural order by name ("v2" before "v10"); the last used source no longer orders the list and `paneloom.chat.source` is no longer read or written.

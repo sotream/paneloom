@@ -110,7 +110,7 @@ export async function executeWidget(
   let keep = false;
   try {
     await takeSourceQuery(deps, entry);
-    const done = (status: string, extra: { sql?: string; params?: unknown; text?: string } = {}) =>
+    const done = (status: string, extra: { sql?: string; params?: unknown; text?: string; reason?: "query_rejected" } = {}) =>
       audit(deps, { ...entry, status, durationMs: performance.now() - started, ...extra });
     let compiled: { sql: string; params: readonly unknown[] } | undefined;
     // hints: only a run of a joined widget, with hints on; the guard reads the nodes of its one estimate (no second EXPLAIN), the extras ask for none
@@ -175,7 +175,7 @@ export async function executeWidget(
           await done("unreachable", extra);
           throw new ApiError(502, "source_unreachable", "The data source could not be reached.");
         }
-        await done("rejected", extra);
+        await done("rejected", { ...extra, reason: "query_rejected" });
         throw new ApiError(422, "query_rejected", `The query was rejected (${err.code}).`);
       }
       throw err;
