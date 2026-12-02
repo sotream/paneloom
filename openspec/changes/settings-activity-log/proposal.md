@@ -4,15 +4,16 @@
 
 ## What Changes
 
-- Settings gets a last tab, **Activity** (`#/settings/activity`), for admins only. Other roles do not see the tab, and the route shows the not-found screen.
-- A toolbar row holds two 200 px `Select`s: "All events" plus the kinds in words (→ `kind`), and "All dashboards" plus the dashboards (→ `dashboardId`). There is no action.
+- Settings gets a last tab in its tab bar (`settings-page-layout`), **Activity** (`#/settings/activity`), for admins only. Other roles do not see the tab, and the route shows the not-found screen.
+- A toolbar row holds two 200 px `Select`s, labelled for assistive technology "Event" and "Dashboard": "All events" plus the kinds in words (→ `kind`), and "All dashboards" plus the dashboards (→ `dashboardId`). There is no action.
 - `ActivityRow` table:
   - Columns: Time (104), Event (grows), By (200), Dashboard (180), Status (140), Took (72), and a chevron.
   - Rows are grouped by day (Today, Yesterday, "Nov 25"), newest first, 50 a page, with "Load older events" (`before`).
   - Event: line 1 is the kind in words (Generated, Edited, Query, …). Line 2 is `text`, or the dashboard title.
-  - By: `actor.label`, 'Token "…"', or "scheduler". Dashboard: its title, or "—". Status: OK, Error (`status-error`), Rejected, or another word. Took: "340 ms" or "6.2 s", with "—" for 0.
+  - By: `actor.label`, 'Token "…"', or "scheduler". Dashboard: its title, "Deleted dashboard" (`text-muted`) when it was deleted, or "—" when the event has none. Status: OK, Rejected (neutral, "Rejected: <reason>"), or another word; Error, Failed, Timeout, Unreachable and Refused in `status-error`. Took: "340 ms" or "6.2 s", with "—" for 0.
+  - Time: `HH:mm` within the day groups.
 - Details: `displaySql` in a code block with "Copy SQL", Parameters, Widget, Model and prompt ids, and Trace id.
-- With no matching entry: "No events match these filters." and "Clear filters".
+- With no matching entry: "No events match these filters" and "Clear filters". With no entry at all: "No events yet.". A failed read: "The activity could not be loaded." with "Try again".
 - No secret, token value, address or `actor.id` is shown (only labels).
 - Two read-only API fields, approved by the owner on 27 Nov. There is no new route, and nothing is written to a user data source.
   - `reason` on a rejected audit entry (`budget_exceeded` or `query_rejected`), so Status can say "Rejected: source budget used up". It needs one additive migration of the internal store (`audit.reason`).
@@ -31,7 +32,7 @@
 
 ## Archive order
 
-Nothing is modified, so there is no ordering constraint. The tab uses the toolbar row of `list-page-layout`, so archive after that change.
+`audit-log` gets added requirements only. The tab sits in the Settings tab bar of `settings-page-layout`, so archive **after `settings-page-layout`**.
 
 ## Impact
 
@@ -44,12 +45,11 @@ Nothing is modified, so there is no ordering constraint. The tab uses the toolba
   - `api/runs.ts` returns `reason` and `widgetTitle`;
   - `api/openapi.ts` and `docs/api.md` document them.
 
+## Decisions
+
+- Owner, 27 Nov: the rejection reason and the widget title are added as read-only API fields (above).
+- Designer, 1 Dec (#747, #744): "Deleted dashboard" in `text-muted`; the five failure statuses in `status-error`, "Rejected" neutral; the texts "No events yet.", "The activity could not be loaded." with "Try again", the hidden labels "Event" and "Dashboard", `HH:mm` within the day groups, and "No events match these filters" with "Clear filters"; Activity is the last tab of the Settings tab bar.
+
 ## Open questions
 
-Owner decisions of 27 Nov: the rejection reason and the widget title are added as read-only API fields (above).
-
-1. **Settings layout (designer).** She wants the #744 layout here: tab bar, toolbar row, list. `list-page-layout` leaves Settings as it is until she decides how Settings is named without a title. So Activity uses today's Settings header and tabs, with the toolbar row inside the tab.
-2. **Deleted dashboards (designer).** An entry keeps its `dashboardId` after the dashboard is deleted, but its title is gone. We show "—". Would "Deleted dashboard" be better?
-3. **Which statuses are red (designer).** She marks only "Error". `failed`, `timeout`, `unreachable` and `refused` are also failures. Should they be in `status-error` too?
-4. **Unstated texts (designer).** We had to choose words for these: an empty log with no filter ("No events yet."), the load failure ("The activity could not be loaded." with "Try again"), the hidden labels of the two Selects ("Event", "Dashboard") and the Time format (`HH:mm`). Confirm or replace them.
-5. **API message (owner, small fix).** The `400` text of `GET /runs` for an unknown kind does not list `access` ("Must be generate, … notify or job."). The route accepts `access`. Fix it as a bug against the existing spec?
+1. **API message (owner, small fix).** The `400` text of `GET /runs` for an unknown kind does not list `access` ("Must be generate, … notify or job."). The route accepts `access`. Fix it as a bug against the existing spec?

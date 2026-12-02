@@ -4,15 +4,16 @@ In issue #745 the designer gave every empty state an illustration and a centred 
 
 ## What Changes
 
-- `EmptyState` is centred and at most 440 px wide: the illustration (440×240), then 24 px, then the heading, the body (one or two lines, `text-muted`) and the actions. The 48 px icon tile is removed, and so are the `icon` and `mark` props. A new prop, `showIllustration` (default true), hides the illustration in narrow places.
-- Eight illustrations from the designer (`paneloom-01` to `paneloom-08`) go into `packages/design-system/src/illustrations/`. They are drawn inline by a new `Illustration` component. Every colour becomes `var(--color-<token>)`, taken from the element's `data-token`. Opacities are kept, each drawing is `aria-hidden`, and nothing loads from another origin.
+- `EmptyState` is centred and at most 440 px wide: the illustration (440×240), then 24 px, then the heading, the body (one or two lines, `text-muted`) and the actions. The 48 px icon tile is removed, and so are the `icon` and `mark` props. A new prop, `showIllustration` (default true), is kept for a later empty state inside a panel or a widget. No screen of the MVP sets it to false: the illustration is always shown, scaled down in a narrow container.
+- Eight illustrations from the designer (`paneloom-01` to `paneloom-08`, the current zip on #745, which matches Figma) go into `packages/design-system/src/illustrations/`. They are drawn inline by a new `Illustration` component. Every colour becomes `var(--color-<token>)`, taken from the element's `data-token`. Opacities are kept, each drawing is `aria-hidden`, and nothing loads from another origin. Sizes: 01 to 06 are 440×240, 07 (empty canvas) 720×320, 08 (Ask AI) 240×160.
 - The illustrations go here: Dashboards (01 can create, 02 no source, 03 viewer), Sources (04 admin, 02 no access), Monitoring → Alerts (05), Monitoring → Reports (06), the empty dashboard canvas (07, 720×320) and the empty Ask AI panel (08, 240×160).
 - New copy:
   - Sources buttons: "Connect Postgres" (primary) and "Upload CSV" (secondary), 24 px apart.
   - Monitoring → Alerts: "No alerts yet", the body "Alerts start from a widget: …", and "Open dashboards" (secondary). This one state replaces the two variants we have today.
   - Monitoring → Reports: "No reports yet" and "New report", with the body as today.
   - The Sources line from #521 stays.
-- `accent-illustration` gets the dark placeholder `#FF6A3D` in `color.dark.json`. The illustration files may now reference it, and nothing else may.
+  - The "Add source" menu on Sources keeps its items and labels (CSV file, PostgreSQL, MySQL or MariaDB).
+- `accent-illustration` gets the dark placeholder `#FF6A3D` in `color.dark.json`. The dark theme uses the token values only; the designer tunes it later. The illustration files may now reference it, and nothing else may.
 - **The animated P leaves the app.** The first-run Sources state was the only place it was drawn (`animated-logo`, `source-screens` "First-run logo"). The designer's decision removes it there. The owner decided on 27 Nov: remove it from the app and keep only the README picture. This delta removes the in-page asset, its stylesheet and the requirements about it.
 
 ## Capabilities
@@ -32,7 +33,7 @@ In issue #745 the designer gave every empty state an illustration and a centred 
 
 ## Archive order
 
-`app-navigation` "Empty pages" and `alerts-screens` "The Alerts page" are also modified by `list-page-layout`. This change's text starts from that change's text, so archive it **after `list-page-layout`**.
+`list-page-layout` is archived, and this change's text of "Empty pages" and "The Alerts page" starts from the current specs. There is no ordering constraint with `settings-page-layout` or `settings-activity-log`: `settings-page-layout` modifies other requirements of `app-navigation`.
 
 ## Impact
 
@@ -42,11 +43,15 @@ In issue #745 the designer gave every empty state an illustration and a centred 
 - `docs/ui.md`, `docs/design-system.md`, `CHANGELOG.md`.
 - No API change.
 
-## Open questions
+## Decisions
 
-Decided by the owner on 27 Nov: the animated P is removed from the app and kept only in the README (task group 4).
+- Owner, 27 Nov: the animated P is removed from the app and kept only in the README (task group 4).
+- Designer, 1 Dec (#745):
+  - `showIllustration` hides nothing in the MVP; the prop stays for later.
+  - One Alerts empty state, the same whether or not reports exist.
+  - The "Add source" menu items on Sources keep their labels.
+  - The zip on #745 is the current version and matches Figma. Every colour has a `data-token`; dark theme by token values only.
 
-1. **Source picker labels (designer).** She asks for "Connect Postgres" and "Upload CSV" on the actions of the source SelectMenu ("Connect database…", "Upload CSV…" today). The app has no such menu: the Ask AI source picker is a plain select with no add actions, and with no source an admin gets the "Add source" menu (CSV file, PostgreSQL, MySQL or MariaDB). Is that SelectMenu a planned #523 screen, and should the "Add source" menu items keep their labels?
-2. **`showIllustration` (designer).** Which places or window widths hide the illustration? Until she says, the app always shows it and only scales it down in narrow containers.
-3. **The Alerts empty state (designer, to confirm).** Her one Alerts empty state replaces today's two: "No alerts or reports yet" with a button, and "No alerts yet" with no button when reports exist. We assume the new state shows the same text and button whether or not reports exist.
-4. **SVG files (owner).** The zip on #745 is not downloaded yet. Task 2.1 needs it fetched with your `gh` session and checked in.
+## Out of scope
+
+- The source select of Ask AI with "Upload CSV…" and "Connect Postgres…" actions is #759, a change of its own.

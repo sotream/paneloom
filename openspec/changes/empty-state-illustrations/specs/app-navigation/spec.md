@@ -18,7 +18,7 @@ For Dashboards it SHALL read "Build your first dashboard" and "Describe what you
 
 A person who cannot act SHALL see the illustration, the heading and a line and no button. On Dashboards a viewer sees `paneloom-03`, "No dashboards yet" and "Dashboards your team creates will appear here.". On Sources a person who is not an admin sees `paneloom-02`, "No sources yet" and only the first sentence, "Ask an admin to connect a database or upload a CSV file." ("The empty Sources page").
 
-The design-system `EmptyState` SHALL have one shape: an optional `illustration` (an `Illustration` `name`), `showIllustration` (boolean, default true; false hides the illustration in narrow places), `heading`, the body, and optional `actions`; and the `page=alerts` variant of `alert-components` "EmptyState for alerts". The props `icon` and `mark` SHALL be removed. Each drawn variant SHALL be a story in light and dark: `Dashboards first`, `Dashboards no data`, `Dashboards viewer`, `Sources`, `Sources no access`, `Alerts`, `Reports`.
+The design-system `EmptyState` SHALL have one shape: an optional `illustration` (an `Illustration` `name`), `showIllustration` (boolean, default true; false hides the illustration, kept for a later empty state inside a panel or a widget: no screen sets it to false, and in a narrow container the illustration scales down instead), `heading`, the body, and optional `actions`; and the `page=alerts` variant of `alert-components` "EmptyState for alerts". The props `icon` and `mark` SHALL be removed. Each drawn variant SHALL be a story in light and dark: `Dashboards first`, `Dashboards no data`, `Dashboards viewer`, `Sources`, `Sources no access`, `Alerts`, `Reports`.
 
 #### Scenario: Dashboards
 

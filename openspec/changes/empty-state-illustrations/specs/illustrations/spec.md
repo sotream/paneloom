@@ -2,7 +2,7 @@
 
 ### Requirement: The illustration files
 
-The repository SHALL hold the designer's eight empty-state illustrations (Figma "Illustration / 1 · First dashboard" to "8 · Ask AI", light theme) as SVG files in `packages/design-system/src/illustrations/`: `paneloom-01.svg` (First dashboard), `paneloom-02.svg` (No data yet), `paneloom-03.svg` (Viewer, no dashboards), `paneloom-04.svg` (Sources), `paneloom-05.svg` (Alerts), `paneloom-06.svg` (Reports), `paneloom-07.svg` (Empty canvas) and `paneloom-08.svg` (Ask AI). Each file SHALL be her file with only these edits: every colour value is replaced by the token its element names (the next requirement); the `id`s are prefixed with the file name (`paneloom-04-…`) and every reference to them follows, so two illustrations on one page cannot share an id; a `<title>` or `<desc>` is removed; the root `svg` carries `aria-hidden="true"` and `focusable="false"`. Her shapes, sizes, `viewBox` and opacities (`opacity`, `fill-opacity`, `stroke-opacity`, 0.08 to 0.6) SHALL NOT change. The files are checked in and served from the app's own build; nothing is loaded from another origin.
+The repository SHALL hold the designer's eight empty-state illustrations (Figma "Illustration / 1 · First dashboard" to "8 · Ask AI", light theme, delivered on #745 as `paneloom-01-light.svg` to `paneloom-08-light.svg`) as SVG files in `packages/design-system/src/illustrations/`: `paneloom-01.svg` (First dashboard), `paneloom-02.svg` (No data yet), `paneloom-03.svg` (Viewer, no dashboards), `paneloom-04.svg` (Sources), `paneloom-05.svg` (Alerts), `paneloom-06.svg` (Reports), `paneloom-07.svg` (Empty canvas) and `paneloom-08.svg` (Ask AI). Each file SHALL be her file with only these edits: every colour value is replaced by the token its element names (the next requirement); the `id`s are prefixed with the file name (`paneloom-04-…`) and every reference to them follows, so two illustrations on one page cannot share an id; a `<title>`, `<desc>` or `<metadata>` is removed; the root `svg` loses `role` and `aria-label` and carries `aria-hidden="true"` and `focusable="false"`. Her shapes, sizes, `viewBox` and opacities (`opacity`, `fill-opacity`, `stroke-opacity`, 0.08 to 0.6) SHALL NOT change. The files are checked in and served from the app's own build; nothing is loaded from another origin.
 
 #### Scenario: Eight files
 
@@ -17,7 +17,7 @@ The repository SHALL hold the designer's eight empty-state illustrations (Figma 
 #### Scenario: Opacities are kept
 
 - **WHEN** a file is compared with the designer's file of the same name
-- **THEN** every `opacity`, `fill-opacity` and `stroke-opacity` value is the same, and the only other differences are the colour values, the id prefix, the removed `<title>` or `<desc>`, and the two root attributes
+- **THEN** every `opacity`, `fill-opacity` and `stroke-opacity` value is the same, and the only other differences are the colour values, the id prefix, the removed `<title>`, `<desc>` or `<metadata>`, the removed root `role` and `aria-label`, and the two added root attributes
 
 ### Requirement: Illustration colours are tokens
 
@@ -54,7 +54,7 @@ An illustration file SHALL contain no `<script>`, no event handler attribute, no
 
 ### Requirement: The Illustration component
 
-`@paneloom/design-system` SHALL export `Illustration` with the prop `name` (`"paneloom-01"` to `"paneloom-08"`). It SHALL draw the file inline as SVG markup (not as an `<img>`, which cannot read the page's CSS variables), at its drawn size (440 × 240 for 01 to 06, 720 × 320 for 07, 240 × 160 for 08) and never wider than its container: in a narrower container it scales down and keeps its ratio, so no page scrolls sideways at 320 px. It is decoration next to a heading: `aria-hidden`, not focusable, no accessible name, and it takes no pointer events. `accent-illustration` is used by illustrations only, never by a control, a link, a focus ring, a selection or a status.
+`@paneloom/design-system` SHALL export `Illustration` with the prop `name` (`"paneloom-01"` to `"paneloom-08"`). It SHALL draw the file inline as SVG markup (not as an `<img>`, which cannot read the page's CSS variables), at its drawn size (440 × 240 for 01 to 06, 720 × 320 for 07, 240 × 160 for 08) and never wider than its container: in a narrower container it scales down and keeps its ratio, so no page scrolls sideways at 320 px. No screen hides an illustration because the window or the container is narrow. It is decoration next to a heading: `aria-hidden`, not focusable, no accessible name, and it takes no pointer events. `accent-illustration` is used by illustrations only, never by a control, a link, a focus ring, a selection or a status.
 
 #### Scenario: Decoration
 

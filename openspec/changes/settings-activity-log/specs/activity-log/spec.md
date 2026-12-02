@@ -2,7 +2,7 @@
 
 ### Requirement: The Activity tab
 
-This requirement extends `app-navigation` "Settings tabs" and "Routes and old links" and `settings-screen` "The Webhooks tab" without restating them. Settings SHALL have a last tab, "Activity" (`#/settings/activity`), after Webhooks, for `admin` only. Another role SHALL NOT see the tab, and for them `#/settings/activity` SHALL show the not-found screen and send no `GET /api/v1/runs` (the route is `admin` only, `roles`). The tab SHALL show, top to bottom, the toolbar row of `app-navigation` "List page layout" with the filters at its left and no action at its right, then, `space-4` below it, the list of events. Settings keeps its header and tab placement as `list-page-layout` leaves them.
+This requirement extends `app-navigation` "Settings tabs" and "Routes and old links" and `settings-screen` "The Webhooks tab" without restating them. Settings SHALL have a last tab in its tab bar (`app-navigation` "Settings tabs"), "Activity" (`#/settings/activity`), after Webhooks, for `admin` only. Another role SHALL NOT see the tab, and for them `#/settings/activity` SHALL show the not-found screen and send no `GET /api/v1/runs` (the route is `admin` only, `roles`). The tab SHALL show, top to bottom, the toolbar row of `app-navigation` "List page layout" with the filters at its left and no action at its right, then, `space-4` below it, the list of events.
 
 #### Scenario: An admin
 
@@ -16,7 +16,7 @@ This requirement extends `app-navigation` "Settings tabs" and "Routes and old li
 
 ### Requirement: The Activity filters
 
-The toolbar row SHALL hold two `Select`s, each 200 px wide, labelled for assistive technology "Event" and "Dashboard". The first SHALL offer "All events" and then the kinds in the words of "The event column", in this order: generate, edit, run, delete, chat, replace, export, alert, report, notify, job, access. The second SHALL offer "All dashboards" and then the dashboards by title, from all pages of `GET /api/v1/dashboards`. A choice SHALL be sent as the query parameter `kind` or `dashboardId` of `GET /api/v1/runs` (none for "All …"), and SHALL read the list again from its first page. When no entry matches the filters, the list SHALL be replaced by "No events match these filters." and a ghost button "Clear filters", which sets both to "All …". With no filter and no entry at all, the list SHALL read "No events yet.".
+The toolbar row SHALL hold two `Select`s, each 200 px wide, labelled for assistive technology "Event" and "Dashboard". The first SHALL offer "All events" and then the kinds in the words of "The event column", in this order: generate, edit, run, delete, chat, replace, export, alert, report, notify, job, access. The second SHALL offer "All dashboards" and then the dashboards by title, from all pages of `GET /api/v1/dashboards`. A choice SHALL be sent as the query parameter `kind` or `dashboardId` of `GET /api/v1/runs` (none for "All …"), and SHALL read the list again from its first page. When no entry matches the filters, the list SHALL be replaced by "No events match these filters" and a ghost button "Clear filters", which sets both to "All …". With no filter and no entry at all, the list SHALL read "No events yet.".
 
 #### Scenario: Filter by kind
 
@@ -32,17 +32,23 @@ The toolbar row SHALL hold two `Select`s, each 200 px wide, labelled for assisti
 
 - **GIVEN** no `export` entry exists
 - **WHEN** the admin chooses "Exported"
-- **THEN** the list reads "No events match these filters." with "Clear filters", and pressing it reads the list with no filter
+- **THEN** the list reads "No events match these filters" with "Clear filters", and pressing it reads the list with no filter
+
+#### Scenario: No events at all
+
+- **GIVEN** the log has no entry
+- **WHEN** the admin opens the tab with no filter
+- **THEN** the list reads "No events yet." and there is no "Clear filters"
 
 ### Requirement: The Activity list
 
 The list SHALL be a table of `ActivityRow`s (`kind=header`, then `kind=row`): the columns Time (104 px), Event (fills the rest), By (200 px), Dashboard (180 px), Status (140 px), Took (72 px) and the chevron. The header labels SHALL be "Time", "Event", "By", "Dashboard", "Status" and "Took". The entries of `GET /api/v1/runs` SHALL be listed newest first and grouped by the day of `at` in the viewer's time zone under "Today", "Yesterday", then the short date ("Nov 25"). The list SHALL read 50 entries a page. While `next` is not `null`, a secondary `s` button "Load older events" SHALL be under the list and read the next page with `before=<next>` and the same filters. A failed read SHALL show a `Notice` error "The activity could not be loaded." with "Try again". The cells:
 
-- **Time**: `at` as `HH:mm` in the viewer's time zone, in tabular figures.
+- **Time**: `at` as `HH:mm` (within its day group) in the viewer's time zone, in tabular figures.
 - **Event**: see "The event column".
 - **By**: for `actor.kind` `token`, 'Token "<label>"' ('Token "Grafana sync"'); for `actor.kind` `job`, "scheduler"; for any other kind (`user`, `static`), `actor.label`; with `actor` `null` (an entry older than actors), "—".
-- **Dashboard**: the title of `dashboardId` from the dashboards read for the filter, or "—" when the entry has none or the dashboard no longer exists.
-- **Status**: `ok` as "OK"; `error` as "Error" in `status-error`; `rejected` as "Rejected: " and the short text of its `reason` (`ERROR_CLASSES`, first letter in lower case: "Rejected: source budget used up", "Rejected: query refused"; `audit-log` "A rejected entry names its reason"), or "Rejected" with no `reason`; any other value as its word with a capital first letter and "_" as a space ("Refused", "Timeout", "Unreachable", "Failed", "Partial", "Clarification").
+- **Dashboard**: the title of `dashboardId` from the dashboards read for the filter; "Deleted dashboard" in `text-muted` when the entry has a `dashboardId` that is not among them (the dashboard was deleted); "—" when the entry has no `dashboardId`.
+- **Status**: `ok` as "OK"; `rejected` as "Rejected: " and the short text of its `reason` (`ERROR_CLASSES`, first letter in lower case: "Rejected: source budget used up", "Rejected: query refused"; `audit-log` "A rejected entry names its reason"), or "Rejected" with no `reason`; any other value as its word with a capital first letter and "_" as a space ("Error", "Failed", "Timeout", "Unreachable", "Refused", "Partial", "Clarification"). The failures `error`, `failed`, `timeout`, `unreachable` and `refused` SHALL be in `status-error`; every other status, "Rejected" included, in the cell's default colour (a rejection is a rule that worked, not a failure).
 - **Took**: `durationMs` under 1000 as "<n> ms" ("340 ms"), else seconds with one decimal ("6.2 s"); 0 or absent as "—".
 
 #### Scenario: Paging
@@ -59,7 +65,17 @@ The list SHALL be a table of `ActivityRow`s (`kind=header`, then `kind=row`): th
 #### Scenario: A job's entry
 
 - **GIVEN** an `alert` entry written by the scheduler with `status` `timeout`
-- **THEN** its By reads "scheduler" and its Status "Timeout"
+- **THEN** its By reads "scheduler" and its Status "Timeout" in `status-error`
+
+#### Scenario: A deleted dashboard
+
+- **GIVEN** a `run` entry whose dashboard was deleted, and an `access` entry with `dashboardId` `null`
+- **THEN** the first row's Dashboard reads "Deleted dashboard" in `text-muted`, and the second's "—"
+
+#### Scenario: Which statuses are red
+
+- **GIVEN** entries with the statuses `ok`, `error`, `failed`, `timeout`, `unreachable`, `refused`, `rejected` and `partial`
+- **THEN** "Error", "Failed", "Timeout", "Unreachable" and "Refused" are in `status-error`, and "OK", "Rejected" and "Partial" are not
 
 ### Requirement: The event column
 
@@ -73,7 +89,7 @@ Line 1 of the Event cell SHALL be the kind in words: `generate` "Generated", `ed
 #### Scenario: A rejected run
 
 - **GIVEN** a `run` entry with `status` `rejected` and `reason` `budget_exceeded`, and an older one with no `reason`
-- **THEN** their Status reads "Rejected: source budget used up" and "Rejected"
+- **THEN** their Status reads "Rejected: source budget used up" and "Rejected", neither in `status-error`
 
 ### Requirement: Activity details
 
