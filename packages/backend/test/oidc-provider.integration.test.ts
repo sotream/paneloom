@@ -126,11 +126,14 @@ describe.skipIf(!ISSUER)("OIDC against Keycloak", () => {
     expect(r.callback.status).toBe(302);
     expect(r.app.has("paneloom_session")).toBe(true);
     const me = await sessionOf(base(strict), r.app);
-    const body = (await me.json()) as { error: string; actor: { label: string } };
+    const body = (await me.json()) as { error: string; actor: { label: string }; csrf: string };
     expect(me.status).toBe(403);
-    // the answer names the person for the No access screen: the public label only (no email address), and nothing else about the actor
-    expect(Object.keys(body).sort()).toEqual(["actor", "error"]);
+    // the answer names the person for the No access screen: the public label only (no email address), and nothing else about the actor;
+    // a cookie session also gets its CSRF value, so that the person can sign out (roles: "csrf" on the no_access answer)
+    expect(Object.keys(body).sort()).toEqual(["actor", "csrf", "error"]);
     expect(body.error).toBe("no_access");
+    expect(typeof body.csrf).toBe("string");
+    expect(body.csrf).not.toBe("");
     expect(Object.keys(body.actor)).toEqual(["label"]);
     expect(typeof body.actor.label).toBe("string");
     expect(body.actor.label).not.toBe("");
