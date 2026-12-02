@@ -16,18 +16,18 @@ Spec first. `list-page-layout` is merged and archived, so the code can follow, o
 
 ## 3. Screens
 
-- [ ] 3.1 `screens/Dashboards.tsx`: 01, 02 and 03 as the table says; no tile
-- [ ] 3.2 `screens/Sources.tsx`: admin `paneloom-04` with "Connect Postgres" (primary) and "Upload CSV" (secondary), 24 px apart; non-admin `paneloom-02`; no `mark`, no tile; the "Add source" menu items and labels unchanged
-- [ ] 3.3 `screens/Alerts.tsx`: one Alerts empty state (`page=alerts`), with or without reports; Reports `paneloom-06`
-- [ ] 3.4 `screens/Dashboard.tsx`: `paneloom-07` centred 24 px above the canvas line of a dashboard with no widget; `chat/panel.tsx`: `paneloom-08` 24 px above "Describe the dashboard you want"; no duplicate ids on the page
-- [ ] 3.5 `docs/ui.md` and `docs/design-system.md` (EmptyState, Illustration, the token rule); `CHANGELOG.md`
-- [ ] 3.6 `pnpm check`, then the tester browser suites with `A11Y_BROWSER`; look for orphaned `cli.js serve` processes after the run
+- [x] 3.1 `screens/Dashboards.tsx`: 01, 02 and 03 as the table says; no tile
+- [x] 3.2 `screens/Sources.tsx`: admin `paneloom-04` with "Connect Postgres" (primary) and "Upload CSV" (secondary), 24 px apart; non-admin `paneloom-02`; no `mark`, no tile; the "Add source" menu items and labels unchanged
+- [x] 3.3 `screens/Alerts.tsx`: one Alerts empty state (`page=alerts`), with or without reports; Reports `paneloom-06`
+- [x] 3.4 `screens/Dashboard.tsx`: `paneloom-07` centred 24 px above the canvas line of a dashboard with no widget; `chat/panel.tsx`: `paneloom-08` 24 px above "Describe the dashboard you want"; no duplicate ids on the page
+- [x] 3.5 `docs/ui.md` and `docs/design-system.md` (EmptyState, Illustration, the token rule); `CHANGELOG.md`
+- [x] 3.6 `pnpm check`, then the tester browser suites with `A11Y_BROWSER`; look for orphaned `cli.js serve` processes after the run
 
 ## 4. The animated P (owner decision 27 Nov: removed from the app, README only)
 
-- [ ] 4.1 Remove `PaneloomLogo` from `ui/index.tsx`, `assets/paneloom-p-animated.svg`, `ui/paneloom-p.css` and its import in `main.tsx`; keep `docs/images/paneloom-p-animated-*.svg` and the README snippet
-- [ ] 4.2 `test/motion.test.tsx`: the exception list becomes `[]`; `test/theme.test.ts`: drop the `--p2m-*` allowance; remove the frontend tests of the in-page logo; keep the README hash tests
-- [ ] 4.3 `docs/ui.md` "The logo": the animated P is README-only
+- [x] 4.1 Remove `PaneloomLogo` from `ui/index.tsx`, `assets/paneloom-p-animated.svg`, `ui/paneloom-p.css` and its import in `main.tsx`; keep `docs/images/paneloom-p-animated-*.svg` and the README snippet
+- [x] 4.2 `test/motion.test.tsx`: the exception list becomes `[]`; `test/theme.test.ts`: drop the `--p2m-*` allowance; remove the frontend tests of the in-page logo; keep the README hash tests
+- [x] 4.3 `docs/ui.md` "The logo": the animated P is README-only
 
 ## 5. Tests (tester agent, from the specs only)
 

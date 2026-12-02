@@ -206,8 +206,8 @@ try {
     if (widths.length !== 3 || Math.max(...widths) - Math.min(...widths) > 0.5) problems.push(`[${theme}] a nav item is ${widths.map((w) => w.toFixed(1)).join(", ")} px wide in its three states, the width must not change`);
     for (const id of ["emptystate--dashboards-no-data", "emptystate--dashboards-viewer", "emptystate--sources-no-access"]) {
       await open(sp, id, theme);
-      const e = await sp.locator(".pl-empty").evaluate((el) => ({ tile: el.querySelector(".pl-empty__tile")?.getBoundingClientRect().width ?? 0, actions: !!el.querySelector(".pl-empty__actions"), w: el.getBoundingClientRect().width }));
-      if (Math.abs(e.tile - 48) > 0.5 || e.actions || e.w > 440.5) problems.push(`[${theme}] ${id}: ${JSON.stringify(e)}; a 48 px tile, no actions, at most 440 wide`);
+      const e = await sp.locator(".pl-empty").evaluate((el) => ({ tile: !!el.querySelector(".pl-empty__tile"), ill: !!el.querySelector(".pl-illustration svg"), actions: !!el.querySelector(".pl-empty__actions"), w: el.getBoundingClientRect().width }));
+      if (e.tile || !e.ill || e.actions || e.w > 440.5) problems.push(`[${theme}] ${id}: ${JSON.stringify(e)}; an illustration, no tile, no actions, at most 440 wide`);
     }
     // the summary row's action word ("Added") is text-muted
     await open(sp, "chat--expanded", theme);
@@ -220,9 +220,9 @@ try {
       return { got: getComputedStyle(el).color, want, text: el.textContent };
     });
     if (action.got !== action.want) problems.push(`[${theme}] the summary action word "${action.text}" is ${action.got}, it should be --color-text-muted (${action.want})`);
-    await open(sp, "emptystate--pages", theme);
-    const empties = await sp.locator(".pl-empty").evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); const tile = el.querySelector(".pl-empty__tile")!.getBoundingClientRect(); return { w: r.width, tile: tile.width, x: tile.x - r.x }; }));
-    if (empties.some((e) => e.w > 440.5 || Math.abs(e.tile - 48) > 0.5 || Math.abs(e.x) > 0.5)) problems.push(`[${theme}] an empty state: ${JSON.stringify(empties)}; at most 440 wide, a 48 px tile at the left`);
+    await open(sp, "emptystate--sources", theme);
+    const empties = await sp.locator(".pl-empty").evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); const i = el.querySelector(".pl-illustration")!.getBoundingClientRect(); const h = el.querySelector(".pl-empty__heading")!.getBoundingClientRect(); return { w: r.width, gap: h.top - i.bottom, off: Math.abs(i.x + i.width / 2 - (r.x + r.width / 2)) }; }));
+    if (empties.some((e) => e.w > 440.5 || Math.abs(e.gap - 24) > 0.5 || e.off > 0.5)) problems.push(`[${theme}] an empty state: ${JSON.stringify(empties)}; at most 440 wide, centred, 24 px from the illustration to the heading`);
     await shell.close();
     // the account control: 28 px high (size-control-s) with a 24 px circle, at 1440 and 320 px
     for (const width of [1440, 320]) {
@@ -247,4 +247,4 @@ if (problems.length > 0) {
   for (const p of problems) console.error(`  ${p}`);
   process.exit(1);
 }
-console.log(`layout (dialog, notice and the shell's components): the five dialogs are 440 or 480 px wide, a tall one scrolls inside the box, at 375 px the dialog is 343 px wide with 16 px margins and nothing scrolls sideways, and a notice fits at ${NOTICE_WIDTHS.length} widths in ${THEMES.length} themes; the card grid gives three, two and one columns (three of 384 px at 1200 on Sources, 379 on Dashboards), the thumbnail is 384 x 240, a source card 200 px high, the bar 56 px high with one 2 px line, a nav item keeps its width, an empty state is at most 440 px wide (the three role pages with a 48 px tile and no button), the summary action word is text-muted and the account control is 28 px high with a 24 px circle at 1440 and 320 px; the report, webhook and secret dialogs are 480, 440 and 440 px, the report dialog scrolls only its body in a short window, the alerts panel, the recipients field, the day picker and the disclosure fit at every notice width and the job tables at 1024 and 1280 px, the job table rows are 32 and 56 px with the drawn column widths, a JobState is 20 px, a chip 24 in a 32 px field, a day toggle 30; the searchable select menu is 280 px wide 4 px under its trigger with a list of at most 256 px that scrolls, its trailing texts line up whole, and at 375 px it keeps 16 px at each side with no sideways scroll`);
+console.log(`layout (dialog, notice and the shell's components): the five dialogs are 440 or 480 px wide, a tall one scrolls inside the box, at 375 px the dialog is 343 px wide with 16 px margins and nothing scrolls sideways, and a notice fits at ${NOTICE_WIDTHS.length} widths in ${THEMES.length} themes; the card grid gives three, two and one columns (three of 384 px at 1200 on Sources, 379 on Dashboards), the thumbnail is 384 x 240, a source card 200 px high, the bar 56 px high with one 2 px line, a nav item keeps its width, an empty state is at most 440 px wide (the three role pages with an illustration, no tile and no button; centred, 24 px from the illustration to the heading), the summary action word is text-muted and the account control is 28 px high with a 24 px circle at 1440 and 320 px; the report, webhook and secret dialogs are 480, 440 and 440 px, the report dialog scrolls only its body in a short window, the alerts panel, the recipients field, the day picker and the disclosure fit at every notice width and the job tables at 1024 and 1280 px, the job table rows are 32 and 56 px with the drawn column widths, a JobState is 20 px, a chip 24 in a 32 px field, a day toggle 30; the searchable select menu is 280 px wide 4 px under its trigger with a list of at most 256 px that scrolls, its trailing texts line up whole, and at 375 px it keeps 16 px at each side with no sideways scroll`);
