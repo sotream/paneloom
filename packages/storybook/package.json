@@ -15,7 +15,7 @@
     "@axe-core/playwright": "4.14.0",
     "@paneloom/catalog": "workspace:*",
     "@paneloom/design-system": "workspace:*",
-    "@storybook/react-vite": "10.6.7",
+    "@storybook/react-vite": "10.6.9",
     "@types/node": "26.6.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
