@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Button, ChatLog, ChatMessage, ChatOptions, ChatPanel, ChatSteps, ChatSummary, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
+import { Button, ChatLog, ChatMessage, ChatOptions, ChatPanel, ChatSteps, ChatSummary, Illustration, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
 import { ApiError, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { CHAT_CHANGED, CHAT_CHANGED_DETAIL, CHAT_DRAFT_SAVED, CHAT_FAILED, CHAT_LOAD_FAILED, CHAT_NEW_LINE, CHAT_NEW_PROMPT, CHAT_REMOVE_FAILED, CHAT_UNDO_FAILED, REQUEST_VISIBLE, errorText, modelFailure, sourceErrors } from "../messages.js";
 import type { ChatMessageView, Dashboard, SourceView } from "../types.js";
-import { Notice, SelectInput } from "../ui/index.js";
+import { Notice } from "../ui/index.js";
 import { AddSource } from "../screens/Sources.js";
+import { SourcePicker } from "./source-picker.js";
 import { VIEWS_HINT, VIEWS_HINT_FROM, carried, removalApplied, restoredLines, selectionLine, stepsOf, summaryRows, withoutWidgets } from "./model.js";
 
 type Item = { key: string; m: ChatMessageView; fresh: boolean };
@@ -16,7 +17,7 @@ type Turn = { userKey: string; asKey: string; text: string; widgetId?: string; s
 export interface AskAiProps {
   /** The stored dashboard; null on a draft (`#/dashboards/new`), which is stored by its first request (`onStore`). */
   record: { id: string; version: number; dashboard: Dashboard } | null;
-  /** The sources the picker lists, the remembered one first. */
+  /** The sources the picker lists, in the order it shows them (by name, natural order). */
   sources: SourceView[];
   /** The chosen source; "" while none is chosen (a draft): the box is then disabled. */
   sourceId: string;
@@ -24,7 +25,7 @@ export interface AskAiProps {
   onSource?: (id: string) => void;
   /** A draft's first request: stores the dashboard (the draft's title, its source) and resolves with it. */
   onStore?: () => Promise<{ id: string; version: number }>;
-  /** With no source at all, an admin's Add source: the source it adds is chosen by the draft. */
+  /** An admin's way to add a source ("Add source" with no source, the picker's actions with some): the source it adds is chosen. */
   onAdded?: (s: SourceView) => void;
   /** The sources are loaded (an empty list means none, not "not yet"): only then does a draft say there is none. */
   sourcesLoaded: boolean;
@@ -339,15 +340,7 @@ export function AskAi(p: AskAiProps) {
                     <p className="help">Ask an admin to connect a database or upload a CSV file.</p>
                   )
                 ) : (
-                  <SelectInput label="Data source" value={p.sourceId} disabled={!p.onSource || working} onChange={(e) => p.onSource?.(e.target.value)}>
-                    {/* copy pending #523 (the picker's placeholder while none is chosen) */}
-                    {!p.sourceId && <option value="" disabled>Choose a source</option>}
-                    {p.sources.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.name}
-                      </option>
-                    ))}
-                  </SelectInput>
+                  <SourcePicker sources={p.sources} sourceId={p.sourceId} disabled={!p.onSource || working} onSource={(sid) => p.onSource?.(sid)} {...(p.onAdded && { onAdded: p.onAdded })} />
                 ))}
               {source && (
                 <div className="pl-chip pl-t-label">
@@ -364,6 +357,7 @@ export function AskAi(p: AskAiProps) {
       >
         {p.editor && (isNew || !id) && (
           <div className="chat-intro">
+            {isNew && <Illustration name="paneloom-08" />}
             <div className="chat-intro__text">
               {isNew && <h3 className="chat-intro__prompt pl-t-heading">{CHAT_NEW_PROMPT}</h3>}
               {isNew && <p className="chat-intro__line pl-t-body">{CHAT_NEW_LINE}</p>}

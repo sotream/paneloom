@@ -3,8 +3,8 @@
 --
 
 
--- Dumped from database version 16.16
--- Dumped by pg_dump version 16.16
+-- Dumped from database version 16.16 (Debian 16.16-1.pgdg13+1)
+-- Dumped by pg_dump version 16.16 (Debian 16.16-1.pgdg13+1)
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -488,7 +488,7 @@ INSERT INTO public.schema_migrations (version, name, checksum, applied_at) VALUE
 INSERT INTO public.schema_migrations (version, name, checksum, applied_at) VALUES (18, 'people_role', '3f38450e77895ea06a058be1ee9712b996d8f8bacf1fcf1ef05cda64e54fcd23', '2026-11-21 18:28:09.206193+00');
 INSERT INTO public.schema_migrations (version, name, checksum, applied_at) VALUES (19, 'version_restored', 'c893c910614c507886cbe7821bd9954ed105e01083a45c1f479bb303979b2e8e', '2026-11-21 22:44:13.538884+00');
 INSERT INTO public.schema_migrations (version, name, checksum, applied_at) VALUES (20, 'quality_signals', '4ec86758d6ea900b3dc7f326f4f29ab6246834f49a0b4ab5acdf5b97759d34cf', '2026-11-27 20:34:22.868475+00');
-INSERT INTO public.schema_migrations (version, name, checksum, applied_at) VALUES (21, 'delivery_http_status', '459cc430cb21456dd69b8a082122bcaa8a319c4c7bd906c9fd0a47f4eb967e96', '2026-12-02 08:31:26.440988+00');
+INSERT INTO public.schema_migrations (version, name, checksum, applied_at) VALUES (21, 'delivery_http_status', '459cc430cb21456dd69b8a082122bcaa8a319c4c7bd906c9fd0a47f4eb967e96', '2026-12-02 08:06:05.004612+00');
 
 
 --

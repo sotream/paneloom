@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
-import { Ellipsis } from "lucide-react";
-import { ChevronDownIcon } from "./icons.js";
+import { ChevronDownIcon, EllipsisIcon } from "./icons.js";
 import { usePresence } from "./presence.js";
 import { Tooltip } from "./Tooltip.js";
 
@@ -166,7 +165,7 @@ export function Menu({ label, trigger = "icon", text, icon, tooltip, align = "en
       {trigger === "icon" ? (
         <Tooltip text={label}>
           <button {...common} aria-label={label} className="pl-icon-button pl-menu__button">
-            <Ellipsis className="pl-icon pl-gesture--ellipsis" size={16} aria-hidden="true" />
+            <EllipsisIcon />
           </button>
         </Tooltip>
       ) : trigger === "button" ? (

@@ -16,6 +16,8 @@ export interface SourceView {
   dashboardCount?: number;
   /** Only in the answer that connected the source: `role_can_create`, the role can create tables in `schema`. */
   warnings?: { code: string; schema: string }[];
+  /** A `postgres` or `mysql` source: the tables, views and materialized views the role could read at the last introspection; absent until one. */
+  tableCount?: number;
   dataset?: { table: string; rowCount: number; columns: unknown[] };
   /** `{ estimate: false }` when the query cost guard is on and this source cannot be estimated; absent otherwise. */
   capabilities?: { estimate: false };

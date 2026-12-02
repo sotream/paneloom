@@ -1,8 +1,7 @@
-import { CircleDashed, RotateCw } from "lucide-react";
 import { TableChartIcon } from "./TableChartIcon.js";
 import { PencilIcon } from "./icons.js";
 import { useId, type CSSProperties, type ReactNode } from "react";
-import { CircleAlertIcon } from "./icons.js";
+import { CircleAlertIcon, CircleDashedIcon, RotateCwIcon } from "./icons.js";
 import { usePresence } from "./presence.js";
 import { Button } from "./Button.js";
 import { IconButton } from "./IconButton.js";
@@ -105,7 +104,7 @@ export function ProgressBar() {
 export function Hint({ children }: { children: ReactNode }) {
   return (
     <div className="pl-hint">
-      <CircleDashed className="pl-icon" size={16} aria-hidden="true" />
+      <CircleDashedIcon />
       <p className="pl-hint__text pl-t-label">{children}</p>
     </div>
   );
@@ -220,7 +219,7 @@ export function WidgetShell(p: WidgetShellProps) {
               {p.errorAction.label}
             </Button>
           ) : (
-            <Button variant="secondary" size="m" icon={<RotateCw className="pl-icon pl-gesture--rotate" size={16} aria-hidden="true" />} onClick={p.onRetry}>
+            <Button variant="secondary" size="m" icon={<RotateCwIcon />} onClick={p.onRetry}>
               Retry
             </Button>
           )}

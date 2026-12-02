@@ -45,6 +45,8 @@ export type SourceRow = {
   dataset_id: string | null;
   dataset: { table: string; rowCount: number; columns: { name: string; type: string }[] } | null;
   currency: string | null;
+  /** Tables the role can read, from the last introspection (a hint for the picker); null before one and for CSV. */
+  table_count?: number | null;
   created_at: Date;
   /** Set by every `SELECT *`; optional so a row built in code before it is stored (as a connect does) need not name it. */
   access?: "open" | "restricted";

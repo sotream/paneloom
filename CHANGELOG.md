@@ -7,11 +7,39 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 ### Settings activity log (`settings-activity-log`, #747)
 
 - **Added:** an admin-only **Activity** tab in Settings (`#/settings/activity`): the audit log as a list grouped by day with the filters "Event" and "Dashboard", "Load older events", and per-entry details (SQL with "Copy SQL", parameters, widget, model, prompt ids, trace id). Nothing secret is shown.
-- **Added (API, read-only):** `reason` (`budget_exceeded` or `query_rejected`) on a rejected entry of `GET /api/v1/runs` (one additive migration, `0022_audit_reason`; older entries have none) and `widgetTitle`, the title of the entry's widget in the dashboard's current version, resolved when the log is read (no column). Nothing is written to a data source.
+- **Added (API, read-only):** `reason` (`budget_exceeded` or `query_rejected`) on a rejected entry of `GET /api/v1/runs` (one additive migration, `0023_audit_reason`; older entries have none) and `widgetTitle`, the title of the entry's widget in the dashboard's current version, resolved when the log is read (no column). Nothing is written to a data source.
+
+### Ask AI source select (`ask-ai-source-select`, #759)
+
+- **Changed:** the source picker of Ask AI is the searchable select of the time zone and the currency, with the search field "Search sources". A source is a row of two lines: the name (wrapping to two lines at `_`, `-`, `.` and spaces, cut in the middle when longer, so "v12.csv" stays) and under it the meta ("CSV · 30,534 rows", "PostgreSQL · 12 tables"). The trigger is one line, cut in the middle, and reads "Choose a source" while none is chosen. The menu opens upward when there is no room below. The search also finds the type ("csv", "postgres"). The sources are in natural order by name ("v2" before "v10"); the last used source no longer orders the list and `paneloom.chat.source` is no longer read or written.
+- **Added:** for an admin, "Upload CSV…" and "Connect Postgres…" under the list (also while searching and when nothing matches); they open the dialogs of Sources and the new source is chosen.
+- **Added (design system):** `description` and `title` on a `SelectOption` and `ComboboxOption` (the two-line row), `actions`, `placeholder` and `truncate="middle"` on `SearchableSelect`, and `cutMiddle`. Time zone and currency are unchanged.
+- **Added (API, read-only):** `tableCount` on the view of a `postgres` or `mysql` source (the tables, views and materialized views the role could read at the last introspection; absent until one; one additive migration, `0022_source_table_count`). It is written by the service when it introspects and never accepted in a body; nothing is written to a user data source.
+
+### Empty-state illustrations (`empty-state-illustrations`, #745)
+
+- **Added:** the designer's eight illustrations (`paneloom-01` to `paneloom-08`) and the design-system `Illustration` component; they follow the theme through the colour tokens. They show on the empty Dashboards, Sources, Alerts and Reports pages, on the empty dashboard canvas (720 × 320) and in the empty Ask AI panel (240 × 160). `accent-illustration` has the dark placeholder `#FF6A3D`.
+- **Changed:** `EmptyState` is centred (illustration, 24 px, heading, line, actions); the 48 px icon tile and the `icon` and `mark` props are gone, `showIllustration` is new. Sources buttons read "Connect Postgres" and "Upload CSV", 24 px apart. Monitoring → Alerts has one empty state, "No alerts yet", with "Open dashboards".
+- **Removed:** the animated P in the app (the first-run Sources state): the asset, its stylesheet and their tests. The README picture stays.
 
 ### Settings page layout (`settings-page-layout`)
 
 - **Changed:** Settings shows no visible title (a visually hidden `h1` "Settings" stays and takes focus after a navigation). Its tabs are in the tab bar under the top bar, as on Monitoring, and the first tab is "General settings" (`#/settings/general` is unchanged). The content of each tab is unchanged and starts 32 px under the tab bar.
+
+### Icon catalogue (`icon-catalogue`, #734)
+
+- **Added:** `icons.tsx` is the one source of icons. `CopyButton`, `DataTable`, `Delta`, `Menu`, `ShowQuery`, `ThresholdMeter`, `WidgetShell` and the IconButton story no longer import `lucide-react`; they use `CopyIcon`, `EllipsisIcon`, `CodeIcon`, `RotateCwIcon` and the still status icons `TrendUpIcon`, `TrendDownIcon`, `TrendFlatIcon`, `SortedAscIcon`, `SortedDescIcon` and `CircleDashedIcon`. Class names, sizes and DOM of those places are unchanged (a test compares each with the Lucide icon it drew before). The pencil and bin of the IconButton story now have their gesture. `CopyIcon` has the `copy` gesture (it already played in `CopyButton`; it stays still outside a control).
+- **Added:** a test fails, naming the file, on a direct `lucide-react` import outside `icons.tsx` in `packages/design-system/src`, `packages/frontend/src` and `packages/storybook`. Test files may import it to compare an icon with the original.
+- **Added:** `ICON_CATALOGUE` (the Lucide name, the kind and the gesture of each icon) and the `icons` namespace in the design-system package. A test fails for an icon without an entry or without its kind and gesture line.
+- **Added:** the Storybook page `Foundations / Icons`: every icon of `icons.tsx` in a grid, with its component name, Lucide name, kind (action, toggle, status) and gesture, the gesture live on hover and focus, light and dark.
+- **Changed:** `@paneloom/storybook` no longer depends on `lucide-react`.
+- **Changed:** the password eye is `EyeIcon` in `icons.tsx` (the Lucide `eye` with its drawn slash, a `shown` prop); `PasswordField` uses it and its markup is unchanged. The eye on the Icons page now blinks like the one in the field.
+- **Removed:** `EyeOffIcon` (unused; Lucide `eye-off` has a broken outline).
+- **Added:** a test fails, naming the file, on an icon drawn as an inline `<svg>` in `packages/design-system/src` outside `icons.tsx` (the logo, the layout thumbnail, the two charts and `TableChartIcon` are listed with a reason).
+- **Added:** `DownloadIcon` (Lucide `download`, the arrow drops on hover). The Query tab's Export buttons and its "Show full query" chevron use `DownloadIcon` and `ChevronDownIcon` instead of two hand-inlined Lucide paths; they look the same at rest, and the chevron now dips on hover like other chevrons in buttons.
+- **Changed:** the inline-`<svg>` test also covers `packages/frontend/src` (the sign-in threads are listed as an illustration).
+- **Fixed:** the sort-direction button of the Edit tab (`quietAfterPress`): its gesture no longer replays after a press while the pointer or focus stays.
+- **Added:** on `Foundations / Icons` a toggle is a card that is the real control and switches on click (Sun and Moon with the turn-in, the eye with its slash drawn and erased, Pin, Sort direction); its hover gesture does not replay after a press.
 
 ### Run history panel (`run-history-panel`, #746)
 

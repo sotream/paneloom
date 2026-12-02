@@ -1,9 +1,8 @@
 import type { Dashboard, ChatMessageView, Selection } from "../types.js";
 import type { ChatChangeRow, ChatStep } from "@paneloom/design-system";
 
-// ---- what the browser remembers: the panel's collapse and the last source. Storage can be blocked or full: every access is guarded, and the page works without it.
+// ---- what the browser remembers: the panel's collapse. Storage can be blocked or full: every access is guarded, and the page works without it.
 export const COLLAPSED_KEY = "paneloom.chat.collapsed";
-export const LAST_SOURCE_KEY = "paneloom.chat.source";
 
 export function readStored(key: string): string | null {
   try {

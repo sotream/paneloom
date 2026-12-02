@@ -43,6 +43,6 @@ describe("the Logo in the top bar", () => {
     expect(logo.querySelector("svg")!.getAttribute("aria-label")).toBe("Paneloom");
     expect(logo.textContent).toBe("");
     expect([...logo.querySelectorAll("[fill]")].map((e) => e.getAttribute("fill"))).toContain("#D4401A");
-    expect(document.querySelectorAll("#paneloom-p")).toHaveLength(1); // the animated one of the empty state
+    expect(document.querySelector("#paneloom-p")).toBeNull();
   });
 });

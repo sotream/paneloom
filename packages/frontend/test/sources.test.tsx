@@ -24,35 +24,37 @@ describe("sources list", () => {
     expect(screen.getByRole("status").textContent).toBe("Loading sources...");
     expect(await screen.findByRole("heading", { level: 2, name: "Add your data" })).toBeTruthy();
     expect(screen.getByText("Connect a database or upload a CSV file. Paneloom only reads it: nothing is changed in your database.")).toBeTruthy();
-    // two buttons, not a menu: Connect database (primary, opens the PostgreSQL form) next to Upload CSV file
-    expect(screen.getByRole("button", { name: "Connect database" }).className).toContain("pl-button--primary");
-    expect(screen.getByRole("button", { name: "Upload CSV file" }).className).toContain("pl-button--secondary");
+    // two buttons, not a menu: Connect Postgres (primary, opens the PostgreSQL form) next to Upload CSV
+    expect(screen.getByRole("button", { name: "Connect Postgres" }).className).toContain("pl-button--primary");
+    expect(screen.getByRole("button", { name: "Upload CSV" }).className).toContain("pl-button--secondary");
     expect(screen.queryByRole("menu")).toBeNull();
     expect(screen.queryByRole("button", { name: "Connect PostgreSQL" })).toBeNull();
     // the page action is not drawn while the page is empty
     expect(screen.queryByRole("button", { name: "Add source" })).toBeNull();
-    // the animated P stands alone: no tile
+    // the illustration, no tile and no animated P
+    expect(document.querySelector(".pl-empty > .pl-illustration svg")).not.toBeNull();
     expect(document.querySelector(".pl-empty__tile")).toBeNull();
-    expect(document.querySelectorAll("#paneloom-p")).toHaveLength(1);
+    expect(document.querySelector("#paneloom-p")).toBeNull();
   });
 
-  it("first run: Connect database opens the Connect dialog with PostgreSQL, Upload CSV file opens the upload", async () => {
+  it("first run: Connect Postgres opens the Connect dialog with PostgreSQL, Upload CSV opens the upload", async () => {
     const { user } = renderApp(setup(), { hash: "#/sources" });
-    await user.click(await screen.findByRole("button", { name: "Connect database" }));
+    await user.click(await screen.findByRole("button", { name: "Connect Postgres" }));
     expect(await screen.findByRole("dialog", { name: "Connect PostgreSQL" })).toBeTruthy();
     await user.keyboard("{Escape}");
-    await user.click(await screen.findByRole("button", { name: "Upload CSV file" }));
+    await user.click(await screen.findByRole("button", { name: "Upload CSV" }));
     expect(await screen.findByRole("dialog", { name: "Upload CSV" })).toBeTruthy();
   });
 
-  it("not an admin: the database tile, the empty page says to ask an admin, no button and no animated P", async () => {
+  it("not an admin: the illustration, the empty page says to ask an admin, no button and no animated P", async () => {
     const api = setup();
     api.on("GET", "/api/v1/session", { body: { actor: { kind: "token", role: "editor", label: "Ed" } } });
     renderApp(api, { hash: "#/sources" });
     expect(await screen.findByRole("heading", { level: 2, name: "No sources yet" })).toBeTruthy();
     expect(screen.getByText("Ask an admin to connect a database or upload a CSV file.")).toBeTruthy();
     expect(document.querySelector(".pl-empty__actions")).toBeNull();
-    expect(document.querySelector(".pl-empty__tile svg.lucide-database")).not.toBeNull();
+    expect(document.querySelector(".pl-empty > .pl-illustration svg")).not.toBeNull();
+    expect(document.querySelector(".pl-empty__tile")).toBeNull();
     expect(document.querySelector("#paneloom-p")).toBeNull();
   });
 
@@ -175,7 +177,7 @@ describe("sources list", () => {
     await user.click(screen.getByRole("link", { name: "Create dashboard on Sales" }));
     expect(window.location.hash).toBe("#/dashboards/new");
     expect(await screen.findByLabelText("Dashboard title")).toBeTruthy();
-    expect(((await screen.findByLabelText("Data source")) as HTMLSelectElement).value).toBe("s2");
+    expect((await screen.findByLabelText("Data source")).textContent).toBe("Sales");
     expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
     expect(window.localStorage.getItem("paneloom.chat.source")).toBeNull();
     window.localStorage.clear();
@@ -188,7 +190,7 @@ describe("sources list", () => {
     const { user } = renderApp(api, { hash: "#/sources", strict: true });
     await screen.findByText("CRM");
     await user.click(screen.getByRole("link", { name: "Create dashboard on Sales" }));
-    await waitFor(() => expect(((screen.getByLabelText("Data source")) as HTMLSelectElement).value).toBe("s2"));
+    await waitFor(() => expect(screen.getByLabelText("Data source").textContent).toBe("Sales"));
     window.localStorage.clear();
   });
 
@@ -788,7 +790,7 @@ const fileInput = (root: HTMLElement | Document = document) => within(root as HT
 
 /** Opens a form: from the empty page's button, or from the Add source menu when there is a source. */
 async function openForm(user: ReturnType<typeof renderApp>["user"], name: "Upload CSV" | "Connect PostgreSQL") {
-  const empty = name === "Upload CSV" ? "Upload CSV file" : "Connect database";
+  const empty = name === "Upload CSV" ? "Upload CSV" : "Connect Postgres";
   // the menu item of the form: "CSV file" or "PostgreSQL"
   const item = name === "Upload CSV" ? "CSV file" : "PostgreSQL";
   const first = await screen.findByRole("button", { name: new RegExp(`^(${empty}|Add source)$`) });

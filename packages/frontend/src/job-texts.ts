@@ -478,7 +478,6 @@ export const IN_USE_TITLE = (name: string) => `“${name}” is in use`;
 export const IN_USE_LEAD = "Remove it from these alerts and reports first: ";
 export const ROTATED_TITLE = "New signing secret";
 export const REPORTS_EMPTY_LINE = "A report emails a dashboard's KPI cards on a schedule. Start one here or from a dashboard: ⋯ → Email report.";
-export const ALERTS_EMPTY_WITH_REPORTS = { heading: "No alerts yet", body: "Open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab." };
 
 // ---- run history (run-history-panel)
 
