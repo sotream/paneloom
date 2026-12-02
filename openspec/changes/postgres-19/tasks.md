@@ -24,7 +24,7 @@ Spec first. One commit per task, with no AI attribution. The implementation pull
 
 ## 5. Upgrade test
 
-- [ ] 5.1 `scripts/upgrade-store-test.sh` with every check of "The upgrade is tested on a real volume"; cleanup of its own project only; check `ps` for orphaned `cli.js serve` processes after a run
+- [x] 5.1 `scripts/upgrade-store-test.sh` with every check of "The upgrade is tested on a real volume"; cleanup of its own project only; check `ps` for orphaned `cli.js serve` processes after a run
 - [ ] 5.2 CI job `store-upgrade` and its scope rule; one run under `act` before the release
 
 ## 6. Tests (tester agent, from the specs only)

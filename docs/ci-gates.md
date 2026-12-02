@@ -22,9 +22,10 @@ The workflow has no checkout action. Each job clones with plain git and gives `G
 | `manifests` | Compose, Kubernetes and ECS manifests, and the alert rules (`promtool check rules`). |
 | `compose` | The Compose quick start end to end. |
 | `restore` | `scripts/restore-test.sh`: a dump of the store is restored into a new database and served. |
+| `store-upgrade` | `scripts/upgrade-store-test.sh`: a real PostgreSQL 18 Compose volume is upgraded to 19 (refusals, data, rollback, cleanup). Runs when `deploy/`, `scripts/upgrade-store*.sh` or the CI file change. |
 | `a11y` | axe-core (WCAG 2.2 AA) over every Storybook story of the design system, light and dark, in the digest-pinned Playwright image; fails on a violation that is not in `packages/storybook/a11y/allowlist.json` and on an entry that no longer matches. Then the layout check (`packages/storybook/layout/run.ts`): the built canvas with a fake API, seven widths (1800, 1440, 1280, 1024, 800, 640, 320) in both themes, fails when a widget in the 12-column grid is not exactly `h` row units high (a long table, a note or a wide card note must not stretch it) or when anything inside a widget sticks out past its edges. Runs for a change under `packages/design-system/`, `packages/storybook/`, `packages/frontend/` or `packages/catalog/tokens/`. |
 
-The `server` paths of `scope` (`packages/backend|catalog|data|model|evals`, `scripts/`, `deploy/postgres-init/`) decide `integration`, `data`, `oidc-provider`, `evals` and `restore`. `deploy/postgres-init/` is in the list because `compose-init.integration.test.ts` reads the init script.
+The `server` paths of `scope` (`packages/backend|catalog|data|model|evals`, `scripts/`, `deploy/postgres-init/`, `deploy/postgres-start/`) decide `integration`, `data`, `oidc-provider`, `evals` and `restore`. `deploy/postgres-init/` and `deploy/postgres-start/` are in the list because `compose-init.integration.test.ts` and `docs.test.ts` read their scripts.
 
 A run on `main` is looked at too: after a merge the run for that commit is the proof, because branch protection cannot guard a push that already happened. The go-live gate "CI green on main" ([go-live.md](go-live.md)) is that look.
 
@@ -36,7 +37,7 @@ Owner decisions (2026-11-09): 0 required approvals, "Require branches to be up t
 
 1. Repository, Settings, Branches (or Rules, Rulesets): add a rule for the branch `main`.
 2. Turn on "Require a pull request before merging". Required approvals: **0** (one maintainer; this is a choice, written down here).
-3. Turn on "Require status checks to pass before merging" and add every check of the table above: `scope`, `check`, `audit`, `integration`, `data`, `oidc-provider`, `evals`, `eval-gate`, `image`, `manifests`, `compose`, `restore`, `a11y`. Skipped jobs pass, so all of them can be listed.
+3. Turn on "Require status checks to pass before merging" and add every check of the table above: `scope`, `check`, `audit`, `integration`, `data`, `oidc-provider`, `evals`, `eval-gate`, `image`, `manifests`, `compose`, `restore`, `store-upgrade`, `a11y`. Skipped jobs pass, so all of them can be listed.
 4. Turn on "Require branches to be up to date before merging" (**on**). It costs a rerun after each merge and stops two changes that pass alone from failing together.
 5. Turn on "Do not allow bypassing the above settings", so the owner's own account is held to the list, and block force pushes and deletion of `main`.
 6. Settings, General, Pull Requests: allow squash merging only (the project rule).
