@@ -438,9 +438,6 @@ importers:
       axe-core:
         specifier: 4.14.1
         version: 4.14.1
-      lucide-react:
-        specifier: 1.72.0
-        version: 1.72.0(@types/react@19.3.0)(react@19.3.1)
       playwright-core:
         specifier: 1.65.1
         version: 1.65.1

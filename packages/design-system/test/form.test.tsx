@@ -1,9 +1,11 @@
+// Test files may import lucide-react: the original is what the icons are compared with (#734).
+import { Eye as LucideEye } from "lucide-react";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { createRef, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import {
-  CircleAlertIcon, EyeIcon, EyeOffIcon, FileDrop, FileTextIcon, FormField, MoonIcon, PasswordField, SunIcon, Switch, TextField, TrashIcon, UploadIcon, formatFileSize,
+  CircleAlertIcon, EyeIcon, FileDrop, FileTextIcon, FormField, MoonIcon, PasswordField, SunIcon, Switch, TextField, TrashIcon, UploadIcon, formatFileSize,
 } from "../src/index.js";
 import { declarations, readStyle } from "./helpers.js";
 
@@ -11,8 +13,6 @@ const form = (selector: string, reduced = false) => declarations("form.css", sel
 
 describe("icons", () => {
   it.each([
-    ["eye", EyeIcon],
-    ["eye-off", EyeOffIcon],
     ["upload", UploadIcon],
     ["file-text", FileTextIcon],
     ["circle-alert", CircleAlertIcon],
@@ -26,6 +26,25 @@ describe("icons", () => {
     expect(svg.getAttribute("aria-hidden")).toBe("true");
     expect(svg.classList.contains("pl-icon")).toBe(true);
     expect(svg.classList.contains(`lucide-${name}`)).toBe(true);
+  });
+});
+
+describe("EyeIcon", () => {
+  it("is the Lucide eye with a separate slash: 16 px, decorative, class pl-icon pl-eye, the slash erased until `shown`", () => {
+    const { container } = render(<EyeIcon />);
+    const svg = container.querySelector("svg") as SVGElement;
+    expect(svg.getAttribute("width")).toBe("16");
+    expect(svg.getAttribute("aria-hidden")).toBe("true");
+    expect(svg.getAttribute("class")).toBe("pl-icon pl-eye pl-gesture--eye");
+    expect(svg.getAttribute("data-shown")).toBe("false");
+    const { container: lucide } = render(<LucideEye />);
+    expect(svg.querySelector("g")!.innerHTML).toBe(lucide.querySelector("svg")!.innerHTML);
+    expect(container.querySelector(".pl-eye__slash")).not.toBeNull();
+  });
+
+  it("`shown` sets data-shown", () => {
+    const { container } = render(<EyeIcon shown />);
+    expect(container.querySelector("svg")!.getAttribute("data-shown")).toBe("true");
   });
 });
 
@@ -204,7 +223,7 @@ describe("PasswordField", () => {
     expect(input().getAttribute("autocorrect")).toBe("off");
     const button = screen.getByRole("button", { name: "Show password" });
     expect(button.getAttribute("aria-pressed")).toBe("false");
-    // one eye with a slash that is drawn when the value is shown (the eye-off icon is not used: its outline is broken)
+    // one eye with a slash that is drawn when the value is shown (Lucide eye-off is not used: its outline is broken)
     expect(button.querySelector("svg.pl-eye")?.getAttribute("data-shown")).toBe("false");
     expect(button.querySelector("svg.pl-eye .pl-eye__slash")).not.toBeNull();
   });

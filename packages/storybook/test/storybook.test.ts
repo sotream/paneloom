@@ -76,7 +76,6 @@ const SHOWN_IN: Record<string, string> = {
   PanelCloseIcon: "Chat",
   CloseIcon: "Chat",
   EyeIcon: "PasswordField",
-  EyeOffIcon: "PasswordField",
   UploadIcon: "FileDrop",
   FileTextIcon: "FileDrop",
   CircleAlertIcon: "FormField",
@@ -124,6 +123,7 @@ const SHOWN_IN: Record<string, string> = {
   Table2Icon: "Motion",
   ChartColumnIcon: "Motion",
   ChartLineIcon: "Motion",
+  DownloadIcon: "Motion",
 };
 
 describe("stories", () => {
