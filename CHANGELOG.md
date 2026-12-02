@@ -10,6 +10,25 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Changed:** `EmptyState` is centred (illustration, 24 px, heading, line, actions); the 48 px icon tile and the `icon` and `mark` props are gone, `showIllustration` is new. Sources buttons read "Connect Postgres" and "Upload CSV", 24 px apart. Monitoring → Alerts has one empty state, "No alerts yet", with "Open dashboards".
 - **Removed:** the animated P in the app (the first-run Sources state): the asset, its stylesheet and their tests. The README picture stays.
 
+### Settings page layout (`settings-page-layout`)
+
+- **Changed:** Settings shows no visible title (a visually hidden `h1` "Settings" stays and takes focus after a navigation). Its tabs are in the tab bar under the top bar, as on Monitoring, and the first tab is "General settings" (`#/settings/general` is unchanged). The content of each tab is unchanged and starts 32 px under the tab bar.
+
+### Icon catalogue (`icon-catalogue`, #734)
+
+- **Added:** `icons.tsx` is the one source of icons. `CopyButton`, `DataTable`, `Delta`, `Menu`, `ShowQuery`, `ThresholdMeter`, `WidgetShell` and the IconButton story no longer import `lucide-react`; they use `CopyIcon`, `EllipsisIcon`, `CodeIcon`, `RotateCwIcon` and the still status icons `TrendUpIcon`, `TrendDownIcon`, `TrendFlatIcon`, `SortedAscIcon`, `SortedDescIcon` and `CircleDashedIcon`. Class names, sizes and DOM of those places are unchanged (a test compares each with the Lucide icon it drew before). The pencil and bin of the IconButton story now have their gesture. `CopyIcon` has the `copy` gesture (it already played in `CopyButton`; it stays still outside a control).
+- **Added:** a test fails, naming the file, on a direct `lucide-react` import outside `icons.tsx` in `packages/design-system/src`, `packages/frontend/src` and `packages/storybook`. Test files may import it to compare an icon with the original.
+- **Added:** `ICON_CATALOGUE` (the Lucide name, the kind and the gesture of each icon) and the `icons` namespace in the design-system package. A test fails for an icon without an entry or without its kind and gesture line.
+- **Added:** the Storybook page `Foundations / Icons`: every icon of `icons.tsx` in a grid, with its component name, Lucide name, kind (action, toggle, status) and gesture, the gesture live on hover and focus, light and dark.
+- **Changed:** `@paneloom/storybook` no longer depends on `lucide-react`.
+- **Changed:** the password eye is `EyeIcon` in `icons.tsx` (the Lucide `eye` with its drawn slash, a `shown` prop); `PasswordField` uses it and its markup is unchanged. The eye on the Icons page now blinks like the one in the field.
+- **Removed:** `EyeOffIcon` (unused; Lucide `eye-off` has a broken outline).
+- **Added:** a test fails, naming the file, on an icon drawn as an inline `<svg>` in `packages/design-system/src` outside `icons.tsx` (the logo, the layout thumbnail, the two charts and `TableChartIcon` are listed with a reason).
+- **Added:** `DownloadIcon` (Lucide `download`, the arrow drops on hover). The Query tab's Export buttons and its "Show full query" chevron use `DownloadIcon` and `ChevronDownIcon` instead of two hand-inlined Lucide paths; they look the same at rest, and the chevron now dips on hover like other chevrons in buttons.
+- **Changed:** the inline-`<svg>` test also covers `packages/frontend/src` (the sign-in threads are listed as an illustration).
+- **Fixed:** the sort-direction button of the Edit tab (`quietAfterPress`): its gesture no longer replays after a press while the pointer or focus stays.
+- **Added:** on `Foundations / Icons` a toggle is a card that is the real control and switches on click (Sun and Moon with the turn-in, the eye with its slash drawn and erased, Pin, Sort direction); its hover gesture does not replay after a press.
+
 ### Run history panel (`run-history-panel`, #746)
 
 - **Added:** **Run history** in the row ⋯ menu of Monitoring (alerts and reports): a 440 px side panel with the job's summary and its runs, newest first, grouped by day, with quiet checks folded, "Load older runs", and details per run (what was checked, the value, tries, what each channel answered). It reads only. New design-system components `RunRow`, `RunTag`, `RunGroup`, `RunDetails` and `RunHistoryPanel`; `AlertRow` and `ReportRow` take `selected`.

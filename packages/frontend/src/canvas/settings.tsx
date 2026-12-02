@@ -265,7 +265,7 @@ function SortField({ field, widget, busy, pin, onPick, onFlip }: { field: Field;
           ))}
         </select>
         {word !== undefined && (
-          <IconButton icon={dir === "desc" ? <SortDescIcon /> : <SortAscIcon />} aria-label={sortDirectionName(word)} tooltip={word} disabled={busy} onClick={onFlip} />
+          <IconButton icon={dir === "desc" ? <SortDescIcon /> : <SortAscIcon />} aria-label={sortDirectionName(word)} tooltip={word} disabled={busy} quietAfterPress onClick={onFlip} />
         )}
       </div>
     </div>

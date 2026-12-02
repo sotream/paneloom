@@ -1,4 +1,4 @@
-import { TriangleAlert } from "lucide-react";
+import { TriangleAlertIcon } from "./icons.js";
 import { computeMeter } from "./kpi.js";
 
 type MeterBase = {
@@ -24,7 +24,7 @@ export function ThresholdMeter({ current, limit, max = 100, unit = "%", limitTex
       </div>
       <div className="pl-meter__row">
         <span className="pl-meter__status pl-t-label">
-          {above && <TriangleAlert className="pl-icon" aria-hidden="true" />}
+          {above && <TriangleAlertIcon size={24} />}
           {above ? "Above threshold" : "Below threshold"}
         </span>
         <span className="pl-meter__limit pl-t-data">{limitText ?? `limit ${limit}${unit}`}</span>

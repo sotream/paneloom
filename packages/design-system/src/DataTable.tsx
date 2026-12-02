@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, TriangleAlert } from "lucide-react";
+import { SortedAscIcon, SortedDescIcon, TriangleAlertIcon } from "./icons.js";
 import { DataNote, type DataNoteProps } from "./DataNote.js";
 import { Delta } from "./Delta.js";
 import { Tooltip } from "./Tooltip.js";
@@ -15,14 +15,14 @@ export type TableHeaderCellProps = {
 
 /** A column header: a button inside `<th scope="col">`; the sorted one carries `aria-sort` and an arrow. */
 export function TableHeaderCell({ label, align = "start", sorted, onSort }: TableHeaderCellProps) {
-  const Arrow = sorted === "asc" ? ArrowUp : ArrowDown;
+  const Arrow = sorted === "asc" ? SortedAscIcon : SortedDescIcon;
   return (
     <th scope="col" className={`pl-th pl-th--${align}`} {...(sorted && { "aria-sort": sorted === "asc" ? ("ascending" as const) : ("descending" as const) })}>
       <button type="button" className="pl-th__button pl-t-label" onClick={onSort}>
         <Tooltip text={label}>
           <span className="pl-th__label">{label}</span>
         </Tooltip>
-        {sorted && <Arrow className="pl-icon pl-th__sort" aria-hidden="true" />}
+        {sorted && <Arrow size={24} className="pl-icon pl-th__sort" />}
       </button>
     </th>
   );
@@ -76,7 +76,7 @@ export function TableCell({ type, children = "", delta, muted = false }: TableCe
       return (
         <td className="pl-td pl-td--threshold">
           <div className="pl-td__inner">
-            <TriangleAlert className="pl-icon pl-td__icon" aria-hidden="true" />
+            <TriangleAlertIcon size={24} className="pl-icon pl-td__icon" />
             <Tooltip text={children}>
               <span className="pl-td__text pl-t-data">{children}</span>
             </Tooltip>
