@@ -115,3 +115,13 @@ describe("M3: configuration defaults", () => {
     expect(loadConfig({ ...oidc, OIDC_DEFAULT_ROLE: "viewer" }, "serve").oidc?.defaultRole).toBe("viewer");
   });
 });
+
+describe("GET /api/v1/runs kind validation", () => {
+  it("names access among the accepted kinds in the 400 message", async () => {
+    const { app, stop } = await appWith();
+    const res = await app.inject({ method: "GET", url: "/api/v1/runs?kind=nope", headers: { authorization: `Bearer ${TOKEN}` } });
+    expect(res.statusCode).toBe(400);
+    expect(JSON.stringify(res.json())).toContain("notify, job or access.");
+    await stop();
+  });
+});
