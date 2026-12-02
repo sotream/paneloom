@@ -44,7 +44,9 @@ describe("the MySQL and MariaDB servers agree across the repository", () => {
     const integration = job("integration");
     expect(images(integration)).toContain(compose.services["mysql84"]!.image);
     expect(images(integration)).toContain(compose.services["mariadb118"]!.image);
-    expect(integration).toMatch(/MYSQL_TEST_URL: mysql:\/\/root:\S+@mysql:3306\/mysql/);
+    // MySQL through a forward on 127.0.0.1:3306 to the mysql service, so that host localhost reaches it
+    expect(integration).toMatch(/MYSQL_TEST_URL: mysql:\/\/root:\S+@127\.0\.0\.1:3306\/mysql/);
+    expect(integration).toMatch(/n\.connect\(3306,"mysql"\)/);
     expect(integration).toMatch(/MARIADB_TEST_URL: mysql:\/\/root:\S+@mariadb:3306\/mysql/);
     expect(integration.match(/--health-cmd/g)).toHaveLength(3); // postgres, mysql, mariadb
   });
