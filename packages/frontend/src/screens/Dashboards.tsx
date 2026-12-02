@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { DashboardCard, DatabaseIcon, EmptyState, LayoutGridIcon, LinkIcon, TrashIcon } from "@paneloom/design-system";
+import { DashboardCard, EmptyState, LinkIcon, TrashIcon } from "@paneloom/design-system";
 import { ApiError } from "../api.js";
 import { useCan, useEnv } from "../env.js";
 import { ADD_DATA_LINE, useCopyLink } from "../copy.js";
@@ -144,25 +144,25 @@ export function Dashboards() {
 function EmptyDashboards({ editor, admin, hasSources }: { editor: boolean; admin: boolean; hasSources: boolean }) {
   if (!editor)
     return (
-      <EmptyState icon={<LayoutGridIcon />} heading="No dashboards yet">
+      <EmptyState illustration="paneloom-03" heading="No dashboards yet">
         Dashboards your team creates will appear here.
       </EmptyState>
     );
   // only an admin can add a source: an editor is told to ask, with no button
   if (!hasSources && !admin)
     return (
-      <EmptyState icon={<DatabaseIcon />} heading="No data yet">
+      <EmptyState illustration="paneloom-02" heading="No data yet">
         Ask an admin to connect a database or upload a CSV file. Then you can create dashboards here.
       </EmptyState>
     );
   if (!hasSources)
     return (
-      <EmptyState icon={<LayoutGridIcon />} heading="Add your data" actions={<LinkButton href="#/sources">Add your data</LinkButton>}>
+      <EmptyState illustration="paneloom-02" heading="Add your data" actions={<LinkButton href="#/sources">Add your data</LinkButton>}>
         {ADD_DATA_LINE}
       </EmptyState>
     );
   return (
-    <EmptyState icon={<LayoutGridIcon />} heading="Build your first dashboard" actions={<NewDashboardButton>New dashboard</NewDashboardButton>}>
+    <EmptyState illustration="paneloom-01" heading="Build your first dashboard" actions={<NewDashboardButton>New dashboard</NewDashboardButton>}>
       Describe what you want to see. Paneloom picks the widgets and shows the query behind every number.
     </EmptyState>
   );

@@ -1,9 +1,0 @@
-<svg id="paneloom-p" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37.583 44" width="95" height="111" role="img" aria-label="Paneloom" class="logo-p"><title>Paneloom</title>
-<line id="pl-baseline" x1="-1" y1="44.2" x2="39" y2="44.2" stroke="currentColor" stroke-opacity="0.18" stroke-width="0.4" opacity="0"/>
-<path id="pl-bowl-top" d="M17 8H27A11 11 0 0 1 37.583 22H27A3 3 0 0 0 30 19A3 3 0 0 0 27 16H17Z" fill="currentColor"/>
-<path id="pl-bowl-bottom" d="M17 22H37.583A11 11 0 0 1 27 30H17Z" fill="#D4401A"/>
-<rect id="pl-arm" x="0" y="8" width="9" height="8" fill="currentColor"/>
-<rect id="pl-stem" x="9" y="0" width="8" height="44" fill="#D4401A"/>
-<rect id="pl-bar" x="0" y="22" width="17" height="8" fill="currentColor"/>
-<rect id="pl-leg" x="0" y="22" width="8" height="22" fill="currentColor"/>
-</svg>

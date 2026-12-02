@@ -3,7 +3,7 @@ import { ApiError, isAbort } from "../api.js";
 import { DashboardCanvas, titleOf } from "../canvas/index.js";
 import { AskAi } from "../chat/panel.js";
 import { COLLAPSED_KEY, carried, emptyDashboard, LAST_SOURCE_KEY, PANEL_WIDTH, SHEET_BELOW, STRIP_WIDTH, readStored, writeStored } from "../chat/model.js";
-import { IconButton, PencilIcon } from "@paneloom/design-system";
+import { IconButton, Illustration, PencilIcon } from "@paneloom/design-system";
 import { AccessContext, useCan, useEnv } from "../env.js";
 import { useLoad, useMedia, useTopbarHeight } from "../hooks.js";
 import { NEUTRAL_SOURCE, errorText, sourceErrors } from "../messages.js";
@@ -22,6 +22,16 @@ const UNTITLED = "Untitled dashboard";
  * request, which stores it on the chosen source with the typed title, puts the address of the stored one in place and sends the request to it. While a stored dashboard
  * has no widget its source may be changed (the same dashboard moves; the server fixes the source once a widget has been).
  */
+/** The line of an empty canvas with `paneloom-07` centred 24 px above it. */
+function CanvasEmpty({ children }: { children: ReactNode }) {
+  return (
+    <div className="dash-empty-box">
+      <Illustration name="paneloom-07" />
+      <p className="dash-empty">{children}</p>
+    </div>
+  );
+}
+
 export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a widget's alerts. */ alerts?: { widgetId: string; alertId?: string } | undefined }) {
   const { api, replace, now } = useEnv();
   const editor = useCan("editor");
@@ -271,7 +281,7 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
         )}
         {shown ? (
           <>
-            {shown.dashboard.widgets.length === 0 && <p className="dash-empty">This dashboard is empty. Describe the dashboard you want in the Ask AI panel.</p>}
+            {shown.dashboard.widgets.length === 0 && <CanvasEmpty>This dashboard is empty. Describe the dashboard you want in the Ask AI panel.</CanvasEmpty>}
             <DashboardCanvas
               key={shown.id}
               record={shown}
@@ -292,7 +302,7 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
         ) : (
           // copy pending #523 (a draft's canvas line; the words for "no source" are the panel's, shown while the list is loaded)
           !id && editor && sources.state === "ok" && (
-            <p className="dash-empty">
+            <CanvasEmpty>
               {draftPick
                 ? "This dashboard is empty. Describe the dashboard you want in the Ask AI panel."
                 : list.length === 0
@@ -300,7 +310,7 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
                     ? "Add a source in the Ask AI panel to start."
                     : "Ask an admin to connect a database or upload a CSV file."
                   : "Choose a source in the Ask AI panel to start."}
-            </p>
+            </CanvasEmpty>
           )
         )}
       </Screen>

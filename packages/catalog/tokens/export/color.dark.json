@@ -289,6 +289,16 @@
           "WEB": "var(--color-status-warning)"
         }
       }
+    },
+    "accent-illustration": {
+      "$type": "color",
+      "$value": "#FF6A3D",
+      "$description": "Illustrations only. Placeholder equal to accent-fill until the designer sends dark values for the illustrations.",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--color-accent-illustration)"
+        }
+      }
     }
   }
 }

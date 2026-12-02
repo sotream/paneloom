@@ -30,9 +30,13 @@ describe("warm neutrals in the light theme", () => {
     }
   });
 
-  it("accent-illustration exists and is used by nothing outside tokens, tests and docs", () => {
+  it("accent-illustration exists and is used by nothing outside tokens, tests, docs, the illustrations and their import script", () => {
     expect(value("color.light.json", "color", "accent-illustration")).toMatch(/^#[0-9a-fA-F]{6}$/);
-    const hits = spawnSync("git", ["grep", "-l", "accent-illustration", "--", "packages", ":!packages/*/tokens/**", ":!packages/*/test/**", ":!packages/*/dist/**"], { cwd: root, encoding: "utf8" }).stdout.trim(); // exit 1 = no match
+    const hits = spawnSync("git", ["grep", "-l", "accent-illustration", "--", "packages", ":!packages/*/tokens/**", ":!packages/*/test/**", ":!packages/*/dist/**", ":!packages/design-system/src/illustrations/**", ":!packages/design-system/src/illustrations.generated.tsx", ":!packages/design-system/scripts/illustrations.mjs"], { cwd: root, encoding: "utf8" }).stdout.trim(); // exit 1 = no match
     expect(hits).toBe("");
+  });
+
+  it("accent-illustration has the dark placeholder #FF6A3D", () => {
+    expect(value("color.dark.json", "color", "accent-illustration")).toBe("#FF6A3D");
   });
 });

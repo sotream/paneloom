@@ -383,7 +383,7 @@ try {
       const where = `[connect mysql, ${theme}, ${width} px]`;
       await page.addInitScript((t) => { document.documentElement.setAttribute("data-theme", t); }, theme);
       await page.goto(`${origin}/#/sources`, { waitUntil: "load" });
-      await page.getByRole("button", { name: "Connect database" }).click();
+      await page.getByRole("button", { name: "Connect Postgres" }).click();
       await page.getByRole("radio", { name: "MySQL or MariaDB" }).click();
       const dialog = page.getByRole("dialog", { name: "Connect MySQL or MariaDB" });
       await dialog.waitFor();

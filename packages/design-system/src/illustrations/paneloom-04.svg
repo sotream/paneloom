@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="240" viewBox="0 0 440 240" fill="none" aria-hidden="true" focusable="false">
+<defs><linearGradient id="paneloom-04-g-roll" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--color-surface-popover)" data-token="surface-popover"/><stop offset="1" stop-color="var(--color-surface-skeleton-strong)" data-token="surface-skeleton-strong"/></linearGradient><linearGradient id="paneloom-04-g-panel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--color-surface-popover)" data-token="surface-popover"/><stop offset="1" stop-color="var(--color-surface-default)" data-token="surface-default"/></linearGradient><linearGradient id="paneloom-04-g-boat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--color-surface-popover)" data-token="surface-popover"/><stop offset="1" stop-color="var(--color-surface-skeleton-strong)" data-token="surface-skeleton-strong"/></linearGradient><linearGradient id="paneloom-04-g-deep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--color-surface-default)" data-token="surface-default"/><stop offset="1" stop-color="var(--color-surface-skeleton-strong)" data-token="surface-skeleton-strong"/></linearGradient></defs>
+<g id="paneloom-04-optical-centre" transform="translate(32 0)">
+<ellipse id="paneloom-04-shadow" cx="170" cy="222" rx="120" ry="7" fill="var(--color-surface-skeleton-strong)" data-token="surface-skeleton-strong"/>
+<g transform="rotate(-4 170 150)">
+<g id="paneloom-04-shelf">
+<rect x="64" y="188" width="212" height="12" rx="6.0" fill="url(#paneloom-04-g-roll)"/>
+<line x1="72" y1="192" x2="268" y2="192" fill="none" stroke="var(--color-surface-popover)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" data-token="surface-popover"/>
+<rect x="64" y="188" width="212" height="12" rx="6.0" fill="none" stroke="var(--color-border-strong)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" data-token="border-strong"/>
+<rect x="54" y="185" width="10" height="18" rx="4" fill="url(#paneloom-04-g-roll)"/>
+<rect x="54" y="185" width="10" height="18" rx="4" fill="none" stroke="var(--color-border-strong)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" data-token="border-strong"/>
+<rect x="276" y="185" width="10" height="18" rx="4" fill="url(#paneloom-04-g-roll)"/>
+<rect x="276" y="185" width="10" height="18" rx="4" fill="none" stroke="var(--color-border-strong)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" data-token="border-strong"/>
+</g>
+<g id="paneloom-04-spool-database">
+<rect x="92" y="98" width="60" height="80" rx="4" fill="url(#paneloom-04-g-deep)"/>
+<rect x="92" y="112" width="60" height="52" rx="3" fill="var(--color-accent-illustration)" data-token="accent-illustration"/>
+<path d="M97 120 H147" fill="none" stroke="var(--color-surface-popover)" stroke-opacity="0.5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-token="surface-popover"/>
+<path d="M97 128 H147" fill="none" stroke="var(--color-surface-popover)" stroke-opacity="0.5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-token="surface-popover"/>
+<path d="M97 136 H147" fill="none" stroke="var(--color-surface-popover)" stroke-opacity="0.5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-token="surface-popover"/>
+<path d="M97 144 H147" fill="none" stroke="var(--color-surface-popover)" stroke-opacity="0.5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-token="surface-popover"/>
+<path d="M97 152 H147" fill="none" stroke="var(--color-surface-popover)" stroke-opacity="0.5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-token="surface-popover"/>
+<path d="M97 160 H147" fill="none" stroke="var(--color-surface-popover)" stroke-opacity="0.5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" data-token="surface-popover"/>
+<rect x="92" y="98" width="60" height="80" rx="4" fill="none" stroke="var(--color-border-strong)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" data-token="border-strong"/>
+<rect x="84" y="90" width="76" height="12" rx="6" fill="url(#paneloom-04-g-roll)"/>
+<rect x="84" y="90" width="76" height="12" rx="6" fill="none" stroke="var(--color-border-control)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" data-token="border-control"/>
+<rect x="84" y="174" width="76" height="12" rx="6" fill="url(#paneloom-04-g-roll)"/>
+<rect x="84" y="174" width="76" height="12" rx="6" fill="none" stroke="var(--color-border-control)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" data-token="border-control"/>
+<g id="paneloom-04-spool-database-mark">
+<ellipse cx="122.0" cy="68" rx="11" ry="4" fill="var(--color-surface-popover)" data-token="surface-popover"/>
+<path d="M111.0 68 V80 C111.0 85 133.0 85 133.0 80 V68" fill="var(--color-surface-popover)" data-token="surface-popover"/>
+<path d="M111.0 68 V80 C111.0 85 133.0 85 133.0 80 V68" fill="none" stroke="var(--color-border-strong)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" data-token="border-strong"/>
+<path d="M111.0 74 C111.0 79 133.0 79 133.0 74" fill="none" stroke="var(--color-border-strong)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" data-token="border-strong"/>
+<ellipse cx="122.0" cy="68" rx="11" ry="4" fill="none" stroke="var(--color-border-strong)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" data-token="border-strong"/>
+</g>
+</g>
+<g id="paneloom-04-spool-file">
+<rect x="192" y="128" width="48" height="50" rx="4" fill="url(#paneloom-04-g-deep)"/>
+<rect x="192" y="128" width="48" height="50" rx="4" fill="none" stroke="var(--color-border-strong)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" data-token="border-strong"/>
+<rect x="184" y="120" width="64" height="12" rx="6" fill="url(#paneloom-04-g-roll)"/>
+<rect x="184" y="120" width="64" height="12" rx="6" fill="none" stroke="var(--color-border-control)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" data-token="border-control"/>
+<rect x="184" y="174" width="64" height="12" rx="6" fill="url(#paneloom-04-g-roll)"/>
+<rect x="184" y="174" width="64" height="12" rx="6" fill="none" stroke="var(--color-border-control)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" data-token="border-control"/>
+<g id="paneloom-04-spool-file-mark">
+<path d="M206.0 92 H220.0 L226.0 98 V114 H206.0 Z" fill="var(--color-surface-popover)" data-token="surface-popover"/>
+<path d="M206.0 92 H220.0 L226.0 98 V114 H206.0 Z" fill="none" stroke="var(--color-border-strong)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" data-token="border-strong"/>
+<path d="M220.0 92 V98 H226.0" fill="none" stroke="var(--color-border-strong)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" data-token="border-strong"/>
+<rect x="210.0" y="103" width="12" height="3" rx="1.5" fill="var(--color-surface-skeleton-strong)" data-token="surface-skeleton-strong"/>
+<rect x="210.0" y="108" width="9" height="3" rx="1.5" fill="var(--color-surface-skeleton-strong)" data-token="surface-skeleton-strong"/>
+</g>
+</g>
+</g>
+<path id="paneloom-04-thread" d="M154 126 C180 118 196 94 230 82 C262 70 296 76 312 100 C326 122 306 140 290 128 C276 116 296 98 320 108 C350 120 368 150 396 166" fill="none" stroke="var(--color-accent-illustration)" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" data-token="accent-illustration"/>
+<circle id="paneloom-04-thread-end" cx="396" cy="166" r="4.5" fill="var(--color-accent-illustration)" data-token="accent-illustration"/>
+</g>
+</svg>
