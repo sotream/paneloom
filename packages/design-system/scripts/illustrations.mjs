@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 
-const root = fileURLToPath(new URL("..", import.meta.url));
+const root = join(import.meta.dirname, "..");
 const outDir = join(root, "src/illustrations");
 const genFile = join(root, "src/illustrations.generated.tsx");
 export const TOKENS = ["surface-default", "surface-popover", "surface-sunken", "surface-skeleton-strong", "border-default", "border-strong", "border-control", "accent-illustration"];
