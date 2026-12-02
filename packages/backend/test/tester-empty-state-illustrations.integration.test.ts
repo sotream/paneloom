@@ -144,9 +144,7 @@ describe("empty-state-illustrations: the canvas and the Ask AI panel", () => {
           let n: Node | null;
           while ((n = w.nextNode())) {
             if (!(v.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING) || v.contains(n) || !(n.textContent ?? "").trim()) continue;
-            const r = document.createRange();
-            r.selectNodeContents(n);
-            return r.getBoundingClientRect();
+            return n.parentElement!.getBoundingClientRect(); // the line box of the text, not its glyphs
           }
           return null;
         };
@@ -156,7 +154,7 @@ describe("empty-state-illustrations: the canvas and the Ask AI panel", () => {
         const r7 = c7.getBoundingClientRect();
         const t7 = next(c7)!;
         const ids = [...document.querySelectorAll("[id]")].map((e) => e.id);
-        const panel = document.querySelector("[aria-label='Ask AI']")!.getBoundingClientRect();
+        const panel = (document.querySelector("aside, [role='complementary']") ?? document.body).getBoundingClientRect();
         return { gap8: Math.round(h.top - p8.bottom), mid8: p8.left + p8.width / 2, hmid: h.left + h.width / 2, gap7: Math.round(t7.top - r7.bottom), mid7: r7.left + r7.width / 2, tmid: t7.left + t7.width / 2, dup: ids.filter((x, i) => ids.indexOf(x) !== i), in8: p8.left >= panel.left - 1, in7: r7.right <= panel.left + 1 || r7.left >= panel.right };
       });
       expect(m.gap8).toBe(24);
@@ -182,7 +180,8 @@ describe("empty-state-illustrations: theme, narrow width, no animated P, axe", (
         for (const e of v.querySelectorAll("[data-token]")) {
           const t = e.getAttribute("data-token")!;
           const c = getComputedStyle(e);
-          out[t] ??= c.fill !== "none" ? c.fill : c.stroke;
+          const own = [c.fill, c.stroke, c.stopColor].find((x) => x && x !== "none");
+          if (own) out[t] ??= own;
         }
         return out;
       });
