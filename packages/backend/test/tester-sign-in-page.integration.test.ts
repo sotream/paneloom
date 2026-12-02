@@ -936,7 +936,7 @@ describe("motion", () => {
     const info = await p.evaluate(async () => {
       const raf0 = (window as Any).__raf;
       await new Promise((r) => setTimeout(r, 600));
-      return { orphan: document.getAnimations().filter((a) => !((a.effect as Any)?.target as Element)?.isConnected).length, ints: (window as Any).__ints.size, raf: (window as Any).__raf - raf0, threads: Array.from(document.querySelectorAll("svg")).filter((s) => s.querySelectorAll("path").length > 10 && s.getAttribute("aria-hidden") === "true").length };
+      return { orphan: document.getAnimations().filter((a) => !((a.effect as Any)?.target as Element)?.isConnected).length, ints: (window as Any).__ints.size, raf: (window as Any).__raf - raf0, threads: Array.from(document.querySelectorAll("svg")).filter((s) => s.querySelectorAll("path").length > 10 && s.getAttribute("aria-hidden") === "true" && !["0 0 440 240", "0 0 720 320", "0 0 240 160"].includes((s.getAttribute("viewBox") ?? "").trim().replace(/\s+/g, " "))).length /* empty-state-illustrations: the eight illustrations (viewBox 440x240, 720x320, 240x160) are not the sign-in threads */ };
     });
     expect(info.orphan).toBe(0);
     expect(info.ints).toBe(0);

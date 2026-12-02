@@ -87,56 +87,63 @@ const COPY = "Connect a database or upload a CSV file. Paneloom only reads it: n
 const nodes = (loc: Any) => loc.evaluate((el: HTMLElement) => ({ tiles: [el, ...el.querySelectorAll("*")].filter((e) => { const r = e.getBoundingClientRect(); return Math.round(r.width) === 48 && Math.round(r.height) === 48; }).length }));
 
 describe.skipIf(false)("app-shell-figma-fixes", () => {
-  it("admin first run: the P is inside the EmptyState, once, no 48 px tile, 16 px above the heading, new copy, button order", async () => {
+  it("admin first run (empty-state-illustrations): illustration 24 px above the heading, no P, no 48 px tile, new copy, button order and 24 px gap", async () => {
     if (!ready) return;
     const o = await open("#/sources", { empty: ["sources"] });
     const heading = o.page.getByRole("main").getByText("Add your data", { exact: true });
     await heading.waitFor();
-    expect(await o.page.locator("#paneloom-p").count()).toBe(1);
+    expect(await o.page.locator("#paneloom-p").count()).toBe(0);
     const r = await heading.evaluate((h: HTMLElement) => {
       const box = h.parentElement!.parentElement!;
-      const p = document.querySelector("#paneloom-p")!;
       const tiles = [...box.querySelectorAll("*")].filter((e) => { const b = e.getBoundingClientRect(); return Math.round(b.width) === 48 && Math.round(b.height) === 48; }).length;
-      const prev = h.parentElement!.previousElementSibling!.getBoundingClientRect();
-      return { inside: box.contains(p), tiles, gap: Math.round(h.getBoundingClientRect().top - prev.bottom), pBottomGap: Math.round(h.getBoundingClientRect().top - p.getBoundingClientRect().bottom), db: box.querySelectorAll("svg[class*=lucide-database]").length };
+      const ill = [...box.querySelectorAll("svg")].find((v) => v.getAttribute("aria-hidden") === "true" && v.getBoundingClientRect().width >= 200)!.getBoundingClientRect();
+      return { tiles, gap: Math.round(h.getBoundingClientRect().top - ill.bottom), w: Math.round(ill.width), db: box.querySelectorAll("svg[class*=lucide-database]").length };
     });
-    expect(r.inside).toBe(true);
     expect(r.tiles).toBe(0);
     expect(r.db).toBe(0);
-    expect(r.gap).toBe(16);
-    expect(r.pBottomGap).toBeGreaterThanOrEqual(16);
+    expect(r.gap).toBe(24);
+    expect(r.w).toBe(440);
     const main = o.page.getByRole("main");
     expect(await text(main)).toContain(COPY);
-    const names = await main.getByRole("button").evaluateAll((b: Element[]) => b.map((x) => (x.textContent ?? "").trim()).filter((t) => t === "Connect database" || t === "Upload CSV file"));
-    expect(names).toEqual(["Connect database", "Upload CSV file"]);
+    const names = await main.getByRole("button").evaluateAll((b: Element[]) => b.map((x) => (x.textContent ?? "").trim()).filter((t) => t === "Connect Postgres" || t === "Upload CSV"));
+    expect(names).toEqual(["Connect Postgres", "Upload CSV"]);
+    const gap = await main.evaluate((m: HTMLElement) => {
+      const [a, b] = [...m.querySelectorAll("button")].filter((x) => ["Connect Postgres", "Upload CSV"].includes((x.textContent ?? "").trim())).map((x) => x.getBoundingClientRect());
+      return Math.round(b!.left - a!.right);
+    });
+    expect(gap).toBe(24);
     await o.context.close();
   });
 
-  it("the P keeps its node and stays one when dialogs open and close", async () => {
+  it("the two buttons open the dialogs Connect PostgreSQL and Upload CSV, no menu, and the illustration stays one", async () => {
     if (!ready) return;
     const o = await open("#/sources", { empty: ["sources"] });
-    await o.page.locator("#paneloom-p").waitFor();
-    await o.page.evaluate(() => { (document.querySelector("#paneloom-p") as Any).__same = true; });
-    const same = () => o.page.evaluate(() => ({ same: (document.querySelector("#paneloom-p") as Any)?.__same === true, n: document.querySelectorAll("#paneloom-p").length }));
-    await o.page.getByRole("button", { name: "Connect database", exact: true }).click();
-    await o.page.getByRole("dialog").waitFor();
-    expect(await same()).toEqual({ same: true, n: 1 });
+    await o.page.getByRole("main").getByText("Add your data", { exact: true }).waitFor();
+    const count = () => o.page.locator("main svg[aria-hidden='true']").evaluateAll((l: Element[]) => l.filter((v) => v.getBoundingClientRect().width >= 200).length);
+    expect(await count()).toBe(1);
+    await o.page.getByRole("button", { name: "Connect Postgres", exact: true }).click();
+    expect(await o.page.getByRole("menu").count()).toBe(0);
+    await o.page.getByRole("dialog", { name: "Connect PostgreSQL" }).waitFor();
     await o.page.keyboard.press("Escape");
     await o.page.getByRole("dialog").waitFor({ state: "detached" });
-    await o.page.getByRole("button", { name: "Upload CSV file", exact: true }).click();
-    await o.page.getByRole("dialog").waitFor();
-    expect(await same()).toEqual({ same: true, n: 1 });
+    await o.page.getByRole("button", { name: "Upload CSV", exact: true }).click();
+    await o.page.getByRole("dialog", { name: "Upload CSV" }).waitFor();
     await o.context.close();
   });
 
-  it("non-admin: the database tile (48 px), no P", async () => {
+  it("non-admin: the illustration (24 px above the heading), no database tile, no P", async () => {
     if (!ready) return;
     const o = await open("#/sources", { role: "editor", empty: ["sources"] });
     const h = o.page.getByRole("main").getByText("No sources yet", { exact: true });
     await h.waitFor();
     expect(await o.page.locator("#paneloom-p").count()).toBe(0);
-    expect((await nodes(h.locator("../.."))).tiles).toBeGreaterThanOrEqual(1);
-    expect(await h.locator("../..").locator("svg[class*=lucide-database]").count()).toBe(1);
+    expect((await nodes(h.locator("../.."))).tiles).toBe(0);
+    expect(await h.locator("../..").locator("svg[class*=lucide-database]").count()).toBe(0);
+    const gap = await h.evaluate((e: HTMLElement) => {
+      const ill = [...e.parentElement!.parentElement!.querySelectorAll("svg")].find((v) => v.getAttribute("aria-hidden") === "true" && v.getBoundingClientRect().width >= 200)!.getBoundingClientRect();
+      return Math.round(e.getBoundingClientRect().top - ill.bottom);
+    });
+    expect(gap).toBe(24);
     await o.context.close();
   });
 

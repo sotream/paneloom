@@ -125,32 +125,35 @@ describe.skipIf(!built)("app-shell-figma-fixes: SourceCard rim and EmptyState ma
     await browserCtx.close();
   });
 
+  // empty-state-illustrations: the mark and the icon tile are gone; an illustration sits 24 px above the heading.
   for (const theme of THEMES)
-    it(`EmptyState mark story (${theme}): no 48 px tile, 16 px from the mark to the heading, mark above the heading`, async () => {
-      const p = await open("emptystate--sources-first-run", theme);
+    it(`EmptyState Sources story (${theme}): no 48 px tile, no mark, illustration 24 px above the heading`, async () => {
+      const p = await open("emptystate--sources", theme);
       const r = await p.evaluate(() => {
         const h = [...document.querySelectorAll("#storybook-root *")].find((e) => e.children.length === 0 && e.textContent?.trim() === "Add your data") as HTMLElement;
-        const box = h.parentElement!.parentElement!;
-        const mark = h.parentElement!.previousElementSibling as HTMLElement;
-        const hb = h.getBoundingClientRect();
+        const box = document.querySelector("#storybook-root")!;
+        const svg = [...box.querySelectorAll("svg")].find((v) => v.getAttribute("aria-hidden") === "true" && v.getBoundingClientRect().width >= 200)!;
         const tiles = [...box.querySelectorAll("*")].filter((e) => { const b = e.getBoundingClientRect(); return Math.round(b.width) === 48 && Math.round(b.height) === 48; }).length;
-        return { tiles, gap: Math.round(hb.top - mark.getBoundingClientRect().bottom), hasSvg: mark.querySelector("svg") !== null || mark.tagName === "svg", bg: getComputedStyle(mark).backgroundColor, db: box.querySelectorAll("svg[class*=lucide-database]").length };
+        return { tiles, gap: Math.round(h.getBoundingClientRect().top - svg.getBoundingClientRect().bottom), above: svg.getBoundingClientRect().bottom <= h.getBoundingClientRect().top, mark: box.querySelectorAll("#paneloom-p").length, db: box.querySelectorAll("svg[class*=lucide-database]").length };
       });
       expect(r.tiles).toBe(0);
-      expect(r.hasSvg).toBe(true);
-      expect(r.gap).toBe(16);
+      expect(r.above).toBe(true);
+      expect(r.gap).toBe(24);
+      expect(r.mark).toBe(0);
       expect(r.db).toBe(0);
       await close(p);
     });
 
-  it("EmptyState with an icon keeps its 48 px tile and 16 px gap (Sources no access)", async () => {
+  it("EmptyState Sources no access: illustration 24 px above the heading, no 48 px tile", async () => {
     const p = await open("emptystate--sources-no-access");
     const r = await p.evaluate(() => {
       const h = [...document.querySelectorAll("#storybook-root *")].find((e) => e.children.length === 0 && e.textContent?.trim() === "No sources yet") as HTMLElement;
-      const tile = h.parentElement!.previousElementSibling!.getBoundingClientRect();
-      return { w: Math.round(tile.width), h: Math.round(tile.height), gap: Math.round(h.getBoundingClientRect().top - tile.bottom) };
+      const box = document.querySelector("#storybook-root")!;
+      const svg = [...box.querySelectorAll("svg")].find((v) => v.getAttribute("aria-hidden") === "true" && v.getBoundingClientRect().width >= 200)!;
+      const tiles = [...box.querySelectorAll("*")].filter((e) => { const b = e.getBoundingClientRect(); return Math.round(b.width) === 48 && Math.round(b.height) === 48; }).length;
+      return { tiles, gap: Math.round(h.getBoundingClientRect().top - svg.getBoundingClientRect().bottom) };
     });
-    expect(r).toEqual({ w: 48, h: 48, gap: 16 });
+    expect(r).toEqual({ tiles: 0, gap: 24 });
     await close(p);
   });
 });

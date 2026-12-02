@@ -77,10 +77,10 @@ async function openPage(hash = "#/sources", opts: { dark?: boolean; width?: numb
   return { page, context, requests };
 }
 /**
- * The two forms open from the empty page's buttons ("Upload CSV file", "Connect database": review-fixes-3-corrections),
+ * The two forms open from the empty page's buttons ("Upload CSV", "Connect Postgres": source-screens "The empty Sources page"),
  * or from the Add source menu ("CSV file", "PostgreSQL") once there is a source (app-shell, group 7).
  */
-const FIRST_RUN = { "Upload CSV": "Upload CSV file", "Connect PostgreSQL": "Connect database" } as const;
+const FIRST_RUN = { "Upload CSV": "Upload CSV", "Connect PostgreSQL": "Connect Postgres" } as const;
 const MENU = { "Upload CSV": "CSV file", "Connect PostgreSQL": "PostgreSQL" } as const;
 const openAdd = async (page: Any, item: "Upload CSV" | "Connect PostgreSQL") => {
   const direct = page.getByRole("button", { name: FIRST_RUN[item], exact: true });
