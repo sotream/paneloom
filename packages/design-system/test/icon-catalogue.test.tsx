@@ -58,6 +58,7 @@ function inlineSvgFiles(base: string, dir: string, allowed: string[]): string[] 
 const INLINE_SVG_EXCEPTIONS: Record<string, string> = {
   "packages/design-system/src/Logo.tsx": "the Paneloom logo: a brand mark, not an icon",
   "packages/design-system/src/LayoutThumbnail.tsx": "an illustration: the schematic of a dashboard's layout",
+  "packages/design-system/src/illustrations.generated.tsx": "the designer's eight empty-state illustrations, generated from src/illustrations/*.svg",
   "packages/design-system/src/Sparkline.tsx": "a chart: the trend line of a KPI",
   "packages/design-system/src/LineChart.tsx": "a chart: the plot of a line chart",
   "packages/frontend/src/screens/sign-in/threads.tsx": "an illustration: the threads behind the sign-in card, drawn from numbers",
