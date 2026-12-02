@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Settings page layout (`settings-page-layout`)
+
+- **Changed:** Settings shows no visible title (a visually hidden `h1` "Settings" stays and takes focus after a navigation). Its tabs are in the tab bar under the top bar, as on Monitoring, and the first tab is "General settings" (`#/settings/general` is unchanged). The content of each tab is unchanged and starts 32 px under the tab bar.
+
 ### Run history panel (`run-history-panel`, #746)
 
 - **Added:** **Run history** in the row ⋯ menu of Monitoring (alerts and reports): a 440 px side panel with the job's summary and its runs, newest first, grouped by day, with quiet checks folded, "Load older runs", and details per run (what was checked, the value, tries, what each channel answered). It reads only. New design-system components `RunRow`, `RunTag`, `RunGroup`, `RunDetails` and `RunHistoryPanel`; `AlertRow` and `ReportRow` take `selected`.
