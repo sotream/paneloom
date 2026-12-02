@@ -1,4 +1,4 @@
-import { SegmentedControl, Tabs } from "@paneloom/design-system";
+import { SegmentedControl } from "@paneloom/design-system";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useCan, useEnv, useJobs } from "../env.js";
 import { useLoad } from "../hooks.js";
@@ -16,7 +16,7 @@ import { Button, Dialog, DialogBody, DialogFooter, Notice, Screen, Skeleton, Swi
 const LINES = "Use up to 100 lines of 1 to 128 characters.";
 
 const TABS: { id: SettingsTab; label: string }[] = [
-  { id: "general", label: "General" },
+  { id: "general", label: "General settings" },
   { id: "data-privacy", label: "Data & privacy" },
   { id: "access-tokens", label: "Access tokens" },
   { id: "webhooks", label: "Webhooks" },
@@ -33,26 +33,24 @@ export function Settings({ tab }: { tab: SettingsTab }) {
   if (tab === "webhooks" && me !== undefined && !jobs) return <NotFound />;
   const items = TABS.filter((t) => (t.id !== "access-tokens" || admin) && (t.id !== "webhooks" || jobs));
   return (
-    <Screen title="Settings">
-      <Tabs label="Settings" items={items} value={tab} onChange={(id) => replace(`#/settings/${id}`)}>
-        {tab === "access-tokens" ? (
-          <AccessTokens />
-        ) : tab === "webhooks" ? (
-          me === undefined || load.state === "loading" ? <Skeleton /> : <Webhooks jobs={load.state === "ok" ? load.data.jobs : undefined} />
-        ) : (
-          <>
-            {tab === "general" && <General model={load.state === "ok" ? load.data.model : undefined} />}
-            {load.state === "loading" && tab === "data-privacy" && <Skeleton />}
-            {load.state === "error" && (
-              <>
-                <Notice tone="error">The settings could not be loaded.</Notice>
-                <Button onClick={reload}>Try again</Button>
-              </>
-            )}
-            {load.state === "ok" && tab === "data-privacy" && <SettingsBody initial={load.data} />}
-          </>
-        )}
-      </Tabs>
+    <Screen title="Settings" width="page" list tabs={{ label: "Settings", items, value: tab, onChange: (id) => replace(`#/settings/${id}`) }}>
+      {tab === "access-tokens" ? (
+        <AccessTokens />
+      ) : tab === "webhooks" ? (
+        me === undefined || load.state === "loading" ? <Skeleton /> : <Webhooks jobs={load.state === "ok" ? load.data.jobs : undefined} />
+      ) : (
+        <>
+          {tab === "general" && <General model={load.state === "ok" ? load.data.model : undefined} />}
+          {load.state === "loading" && tab === "data-privacy" && <Skeleton />}
+          {load.state === "error" && (
+            <>
+              <Notice tone="error">The settings could not be loaded.</Notice>
+              <Button onClick={reload}>Try again</Button>
+            </>
+          )}
+          {load.state === "ok" && tab === "data-privacy" && <SettingsBody initial={load.data} />}
+        </>
+      )}
     </Screen>
   );
 }

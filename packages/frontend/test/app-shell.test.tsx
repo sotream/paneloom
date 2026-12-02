@@ -63,15 +63,12 @@ describe("the bar (AppNav)", () => {
 });
 
 describe("the page header on the screens", () => {
-  it("Settings: a top header with the title only, in the page's old width, no frame and no back link", async () => {
+  it("Settings: a list page with a hidden h1, no header and no back link", async () => {
     renderApp(setup("admin"), { hash: "#/settings/general" });
     const h1 = await screen.findByRole("heading", { level: 1, name: "Settings" });
-    const header = h1.closest(".pl-page-header")!;
-    expect(header.classList.contains("pl-page-header--top")).toBe(true);
-    expect(header.querySelector(".pl-page-header__back")).toBeNull();
-    const main = screen.getByRole("main");
-    expect(main.className).toBe("screen");
-    expect(h1.className).toContain("pl-t-page-title");
+    expect(h1.closest(".pl-page-header")).toBeNull();
+    expect(h1.className).toContain("pl-sr");
+    expect(screen.getByRole("main").className).toContain("screen--page");
   });
 
   it("the two list pages are the 1200 page; the dashboard page is a nested header over the canvas frame", async () => {

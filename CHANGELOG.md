@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Settings page layout (`settings-page-layout`)
+
+- **Changed:** Settings shows no visible title (a visually hidden `h1` "Settings" stays and takes focus after a navigation). Its tabs are in the tab bar under the top bar, as on Monitoring, and the first tab is "General settings" (`#/settings/general` is unchanged). The content of each tab is unchanged and starts 32 px under the tab bar.
+
 ### Icon catalogue (`icon-catalogue`, #734)
 
 - **Added:** `icons.tsx` is the one source of icons. `CopyButton`, `DataTable`, `Delta`, `Menu`, `ShowQuery`, `ThresholdMeter`, `WidgetShell` and the IconButton story no longer import `lucide-react`; they use `CopyIcon`, `EllipsisIcon`, `CodeIcon`, `RotateCwIcon` and the still status icons `TrendUpIcon`, `TrendDownIcon`, `TrendFlatIcon`, `SortedAscIcon`, `SortedDescIcon` and `CircleDashedIcon`. Class names, sizes and DOM of those places are unchanged (a test compares each with the Lucide icon it drew before). The pencil and bin of the IconButton story now have their gesture. `CopyIcon` has the `copy` gesture (it already played in `CopyButton`; it stays still outside a control).

@@ -5,6 +5,7 @@ import type { Route } from "./sources.js";
 import { invalid, isUuid } from "./util.js";
 
 const KINDS = ["generate", "edit", "run", "delete", "chat", "replace", "export", "alert", "report", "notify", "job", "access"];
+const KIND_LIST = `${KINDS.slice(0, -1).join(", ")} or ${KINDS[KINDS.length - 1]}`;
 
 export function runRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): void {
   route("/api/v1/runs", {
@@ -31,7 +32,7 @@ export function runRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): v
         where.push(`dashboard_id = $${params.length}`);
       }
       if (q["kind"] !== undefined) {
-        if (typeof q["kind"] !== "string" || !KINDS.includes(q["kind"])) throw invalid([{ path: "/kind", message: "Must be generate, edit, run, delete, chat, replace, export, alert, report, notify or job." }]);
+        if (typeof q["kind"] !== "string" || !KINDS.includes(q["kind"])) throw invalid([{ path: "/kind", message: `Must be ${KIND_LIST}.` }]);
         params.push(q["kind"]);
         where.push(`kind = $${params.length}`);
       }
