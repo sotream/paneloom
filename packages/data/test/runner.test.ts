@@ -48,7 +48,9 @@ function runner(dir: string, log: string, env: Record<string, string> = {}, path
 }
 
 
-describe("scripts/run-integration.mjs", () => {
+// Each test spawns node processes and waits for them; on a loaded 2-core CI runner (pnpm -r runs every package's tests at once)
+// that passes the 5 s default. Docker itself is a stub here, so nothing else can be slow.
+describe("scripts/run-integration.mjs", { timeout: 30_000 }, () => {
   it("removes exactly its container before it exits when its process group gets SIGTERM", async () => {
     const { dir, log } = stubs();
     const { child, exit } = runner(dir, log);
