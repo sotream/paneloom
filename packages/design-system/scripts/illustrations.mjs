@@ -29,6 +29,7 @@ export function convert(name, src) {
     }
     const token = /\sdata-token="([^"]+)"/.exec(body)?.[1];
     if (token !== undefined && !TOKENS.includes(token)) throw new Error(`${name}: unknown data-token ${token}`);
+    if (/\s(flood-color|lighting-color|color)="/.test(body)) throw new Error(`${name}: colour in an attribute other than fill, stroke or stop-color`);
     return tag.replace(/\s(fill|stroke|stop-color)="([^"]*)"/g, (m, attr, v) => {
       if (v === "none" || v === "transparent" || v === "currentColor" || v.startsWith("url(#")) return m;
       if (token === undefined) throw new Error(`${name}: colour ${v} without data-token`);
