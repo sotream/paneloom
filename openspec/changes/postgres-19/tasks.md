@@ -15,7 +15,7 @@ Spec first. One commit per task, with no AI attribution. The implementation pull
 
 - [x] 3.1 `deploy/postgres-start/check-store.sh` and the `postgres` service's `entrypoint`, `command` and read-only mount; the accepted major in one place
 - [x] 3.2 `docs.test.ts`: the accepted major equals the Compose tag; the message names the README section
-- [ ] 3.3 `scripts/smoke-compose.sh` passes on a fresh volume
+- [x] 3.3 `scripts/smoke-compose.sh` passes on a fresh volume
 
 ## 4. Upgrade script
 
