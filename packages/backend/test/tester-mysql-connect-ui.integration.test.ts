@@ -266,6 +266,7 @@ describe("the Connect dialog offers a database type", () => {
     await d.getByRole("textbox", { name: "Password" }).fill(decodeURIComponent(u.password));
     await openAdvanced(d);
     await d.getByRole("textbox", { name: /^Schema/ }).fill("crm");
+    await d.getByRole("combobox", { name: "SSL mode" }).selectOption({ label: "Disable" });
     await d.getByRole("button", { name: "Test connection" }).click();
     const status = d.getByRole("status").filter({ hasText: "Connected" });
     await status.waitFor({ timeout: 20_000 });
