@@ -6,4 +6,7 @@ allowBuilds:
   esbuild: false
 overrides:
   glob: 14.0.3
-  minimatch: 11.0.5
+  minimatch: 11.0.10
+  # GHSA-ghv9-86vm-4v8m (critical, <7.1.0) and GHSA-37g9-w4hg-h9qr (ws <8.23.0): transitive via eslint and storybook, pinned to patched versions.
+  cross-spawn: 7.1.2
+  ws: 8.23.1
