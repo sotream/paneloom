@@ -29,7 +29,8 @@ describe("the illustration files", () => {
 
   it("have colours only as the token of their data-token, none, or a gradient of the same file", () => {
     for (const [n, svg] of files) {
-      expect(svg, n).not.toMatch(/#[0-9a-fA-F]{3,8}\b(?!["')])|rgba?\(|hsla?\(/);
+      expect(svg.replace(/url\(#[^)]*\)/g, ""), n).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
+      for (const c of svg.matchAll(/\s(?:fill|stroke|stop-color|flood-color|lighting-color|color)="([^"]*)"/g)) expect(c[1]!, n).toMatch(/^(none|transparent|currentColor|url\(#[^)]*\)|var\(--color-[a-z-]+\))$/);
       for (const m of svg.matchAll(/<[a-zA-Z][^>]*>/g)) {
         const tag = m[0];
         const token = /\sdata-token="([^"]+)"/.exec(tag)?.[1];

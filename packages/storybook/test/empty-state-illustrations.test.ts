@@ -82,4 +82,21 @@ describe.skipIf(!built)("empty-state-illustrations in a browser", () => {
       await p.context().close();
     }
   }, 30_000);
+
+  it("an illustration is centred in a box wider than itself (07 in a 1000 px canvas)", async () => {
+    const p = await open("emptystate--illustrations", "light", 1400);
+    const m = await p.evaluate(() => {
+      const box = document.createElement("div");
+      box.style.width = "1000px";
+      const ill = document.querySelectorAll(".pl-illustration")[6]!.cloneNode(true) as HTMLElement;
+      box.append(ill);
+      document.body.append(box);
+      const b = box.getBoundingClientRect();
+      const r = ill.getBoundingClientRect();
+      return { off: Math.abs(r.x + r.width / 2 - (b.x + b.width / 2)), w: r.width };
+    });
+    expect(m.w).toBe(720);
+    expect(m.off).toBeLessThan(1);
+    await p.context().close();
+  }, 30_000);
 });
