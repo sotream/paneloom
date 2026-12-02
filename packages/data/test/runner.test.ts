@@ -38,8 +38,10 @@ const until = async (fn: () => boolean, ms = 15_000) => {
 };
 
 function runner(dir: string, log: string, env: Record<string, string> = {}, pathOverride?: string) {
+  // Without CI: with CI set the runner also starts the MySQL servers and waits up to 120 s for them on the stub's port.
+  const { CI: _ci, ...base } = process.env;
   const child = spawn(process.execPath, [script], {
-    env: { ...process.env, PATH: pathOverride ?? `${dir}:${process.env["PATH"]}`, STUB_LOG: log, ...env },
+    env: { ...base, PATH: pathOverride ?? `${dir}:${process.env["PATH"]}`, STUB_LOG: log, ...env },
     detached: true, // own process group: a signal to the group reaches the runner and its children
     stdio: "ignore",
   });
