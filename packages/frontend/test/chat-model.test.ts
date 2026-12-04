@@ -20,6 +20,7 @@ describe("the conversation helpers", () => {
     expect(summaryRows(stored("LineChart"), D)[0]!.type).toBe("LineChart");
     expect(summaryRows(stored(), D)[0]!.type).toBe(D.widgets[0]!.component);
     expect(summaryRows(stored("Nope"), D)[0]!.type).toBe(D.widgets[0]!.component);
+    for (const t of ["constructor", "__proto__", "toString"]) expect(summaryRows(stored(t), { ...D, widgets: [] })[0]).not.toHaveProperty("type");
     expect(summaryRows(stored(), { ...D, widgets: [] })[0]).not.toHaveProperty("type");
     expect(summaryRows(stored())[0]).not.toHaveProperty("type");
   });

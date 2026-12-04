@@ -70,6 +70,19 @@ describe("an answer fixed by the repair", () => {
   });
 });
 
+describe("a repaired question and removal proposal", () => {
+  it("keep their detail and add repaired: true", async () => {
+    const id = await full();
+    svc.script([json({ outcome: "nope" }), json({ clarification: { question: "Which one?", options: ["stage", "name"] } })]);
+    const q = await chat(id, { message: "Split it by region", baseVersion: 1 });
+    expect([q.body.outcome, q.body.assistant.detail]).toEqual(["clarify", { options: ["stage", "name"], repaired: true }]);
+    svc.script([json({ outcome: "nope" }), json({ outcome: "propose_remove", widgetIds: [dash.widgets[2].id], text: "Remove it?" })]);
+    const p = await chat(id, { message: "Remove the lower one", baseVersion: 1 });
+    expect(p.body.assistant.detail).toMatchObject({ widgets: [{ id: dash.widgets[2].id }], repaired: true });
+    expect((await thread(id)).messages.at(-1).detail).toEqual(p.body.assistant.detail);
+  });
+});
+
 describe("a turn that changes the dashboard", () => {
   it("builds an empty dashboard from the first message and keeps both messages with the version", async () => {
     const id = await empty();
