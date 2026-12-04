@@ -17,7 +17,7 @@
 .pl-button--s { height: var(--size-control-s); padding: 0 var(--space-2); }
 
 .pl-button--secondary { background: var(--color-surface-default); border-color: var(--color-border-control); color: var(--color-text-default); }
-.pl-button--secondary:hover:not(:disabled) { background: var(--color-surface-sunken); }
+.pl-button--secondary:hover:not(:disabled) { background: var(--color-surface-hover); }
 .pl-button--secondary:focus-visible { box-shadow: var(--pl-ring); }
 .pl-button--secondary:disabled { background: transparent; border-color: var(--color-border-default); color: var(--color-text-subtle); }
 
@@ -32,14 +32,14 @@
 .pl-button--danger:disabled { background: var(--color-surface-inverse-disabled); color: var(--color-text-muted); }
 
 .pl-button--ghost { background: transparent; color: var(--color-text-muted); }
-.pl-button--ghost:hover:not(:disabled) { background: var(--color-surface-sunken); color: var(--color-text-default); }
-.pl-button--ghost:focus-visible { background: var(--color-surface-sunken); color: var(--color-text-default); box-shadow: var(--pl-ring); }
+.pl-button--ghost:hover:not(:disabled) { background: var(--color-surface-hover); color: var(--color-text-default); }
+.pl-button--ghost:focus-visible { background: var(--color-surface-hover); color: var(--color-text-default); box-shadow: var(--pl-ring); }
 .pl-button--ghost[aria-expanded="true"] { background: var(--color-accent-wash); color: var(--color-text-default); }
 .pl-button--ghost:disabled { color: var(--color-text-subtle); }
 
 .pl-icon-button { width: var(--size-control-s); height: var(--size-control-s); padding: 0; color: var(--color-icon-muted); }
-.pl-icon-button:hover:not(:disabled) { background: var(--color-surface-sunken); color: var(--color-icon-default); }
-.pl-icon-button:focus-visible { background: var(--color-surface-sunken); color: var(--color-icon-default); box-shadow: var(--pl-ring); }
+.pl-icon-button:hover:not(:disabled) { background: var(--color-surface-hover); color: var(--color-icon-default); }
+.pl-icon-button:focus-visible { background: var(--color-surface-hover); color: var(--color-icon-default); box-shadow: var(--pl-ring); }
 /* a toggle that is on (aria-pressed) and a disclosure that is open (aria-expanded: Show query, Edit, the bell) look the same */
 .pl-icon-button:is([aria-pressed="true"], [aria-expanded="true"]) { background: var(--color-accent-wash); color: var(--color-icon-default); }
 .pl-icon-button:disabled { color: var(--color-icon-subtle); }

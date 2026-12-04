@@ -178,17 +178,17 @@ describe("TableHeaderCell", () => {
     expect(screen.getByRole("columnheader").hasAttribute("aria-sort")).toBe(false);
     expect(container.querySelector("svg")).toBeNull();
   });
-  it("is 32 px, subtle, the whole cell turns sunken and default on hover and focus, the label colour does not change when sorted", () => {
+  it("is 32 px, subtle, the whole cell turns surface-hover and default on hover and focus, the label colour does not change when sorted", () => {
     expect(rule(".pl-th")).toMatch(/height: 32px/);
     expect(rule(".pl-th")).toContain("var(--color-text-subtle)");
     expect(rule(".pl-th")).toContain("var(--color-border-strong)");
-    expect(rule(".pl-th:hover, .pl-th:focus-within")).toMatch(/background: var\(--color-surface-sunken\); color: var\(--color-text-default\)/);
+    expect(rule(".pl-th:hover, .pl-th:focus-within")).toMatch(/background: var\(--color-surface-hover\); color: var\(--color-text-default\)/);
     expect(css).not.toMatch(/aria-sort/);
   });
   it("hovers a body row as one rounded band, inside a hover media query", () => {
     const m = /@media \(hover: hover\) \{([^@]*)\}\n/.exec(css);
     expect(m).not.toBeNull();
-    expect(m?.[1]).toContain(".pl-table__table tbody tr:hover > .pl-td { background: var(--color-surface-sunken); }");
+    expect(m?.[1]).toContain(".pl-table__table tbody tr:hover > .pl-td { background: var(--color-surface-hover); }");
     expect(m?.[1]).toMatch(/tr:hover > \.pl-td:first-child \{ border-top-left-radius: var\(--radius-control\); border-bottom-left-radius: var\(--radius-control\); \}/);
     expect(m?.[1]).toMatch(/tr:hover > \.pl-td:last-child \{ border-top-right-radius: var\(--radius-control\); border-bottom-right-radius: var\(--radius-control\); \}/);
     expect(rule(".pl-td")).toMatch(/transition: background-color var\(--motion-duration-hover\) var\(--motion-ease-standard\)/);
