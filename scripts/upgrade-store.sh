@@ -142,11 +142,12 @@ psql_in() { docker exec -i "$1" psql -U "$pg_user" -v ON_ERROR_STOP=1 -Atq "${@:
 counts() {
   local c="$1" db t n
   for db in "$pg_db" paneloom_sandbox; do
-    while IFS= read -r t; do
+    # the tables come in on fd 3: psql_in runs `docker exec -i`, which would swallow the loop's stdin (issue 811)
+    while IFS= read -r t <&3; do
       [ -n "$t" ] || continue
       n="$(psql_in "$c" -d "$db" -c "SELECT count(*) FROM $t")"
       echo "$db $t $n"
-    done < <(psql_in "$c" -d "$db" -c "SELECT quote_ident(schemaname)||'.'||quote_ident(tablename) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog','information_schema') ORDER BY 1")
+    done 3< <(psql_in "$c" -d "$db" -c "SELECT quote_ident(schemaname)||'.'||quote_ident(tablename) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog','information_schema') ORDER BY 1")
   done
 }
 
