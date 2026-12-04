@@ -165,6 +165,8 @@ describe("the other outcomes change nothing", () => {
     expect(p.body.outcome).toBe("propose_remove");
     expect(p.body.assistant.detail.widgets.map((w: { id: string }) => w.id)).toEqual([dash.widgets[2].id, dash.widgets[3].id]);
     expect(p.body.assistant.detail.widgets[0].title).toBe(dash.widgets[2].props.title);
+    const types = [dash.widgets[2].component, dash.widgets[3].component];
+    expect(p.body.assistant.detail.widgets.map((w: { type: string }) => w.type)).toEqual(types);
     expect(p.body.dashboard).toBeUndefined();
     const t = await thread(id);
     expect(t.version).toBe(1);
@@ -174,6 +176,9 @@ describe("the other outcomes change nothing", () => {
     applied.widgets = dash.widgets.filter((w: any) => !p.body.assistant.detail.widgets.some((x: any) => x.id === w.id));
     const put = await svc.api("PUT", `/api/v1/dashboards/${id}`, { baseVersion: 1, dashboard: applied });
     expect([put.status, put.body.dashboard.widgets.length]).toEqual([200, 2]);
+    // the type is stored with the message: it stays once the widgets are gone
+    const after = (await thread(id)).messages.at(-1);
+    expect(after.detail.widgets.map((w: { type: string }) => w.type)).toEqual(types);
   });
 
   it("two questions in a row are the last allowed: the model is told not to ask a third", async () => {
