@@ -1,0 +1,32 @@
+Spec first. The code follows in one pull request, one commit per task, with no AI attribution. No prompt text change and no billed run.
+
+## 1. Spec
+
+- [ ] 1.1 This change: proposal, design, tasks, deltas (spec only)
+
+## 2. Model and API
+
+- [ ] 2.1 `packages/model/src/suggestions.ts`: main table, one idea per type with `type`, readable names, rows word, no duplicates; tests for every scenario of "Suggestions come from numeric columns"
+- [ ] 2.2 `packages/backend/src/api/chat.ts`, `api/openapi.ts`: the `{ suggestions: [{ text, type }] }` answer; `docs/api.md`, `docs/model.md`
+
+## 3. Design system
+
+- [ ] 3.1 `HashIcon`, `ChartBarIcon` (status) in `icons.tsx` and `ICON_CATALOGUE`
+- [ ] 3.2 `IdeaCard` and `SourceChoiceCard` with styles, stories (light, dark) and tests
+- [ ] 3.3 `MessageBox`: `leading` slot; remove `source` and `noSource`
+- [ ] 3.4 Searchable select: `trigger="ghost"` with `leadingIcon`, stories and tests
+- [ ] 3.5 `PageHeader`: title takes its text width, pencil 8 px after it, menu at the far right
+
+## 4. Frontend
+
+- [ ] 4.1 `screens/Dashboard.tsx`: the three layouts, the start screen (data step, describe step), idea cards, the instant switch on send, restore on a failed store; remove "copy pending #523"
+- [ ] 4.2 `chat/panel.tsx`: no intro, illustration, picker, suggestions or source chip; step label "Working on your request" (`chat/model.ts`)
+- [ ] 4.3 Source chosen up front and `paneloom.newDashboard.source` (`new-dashboard.tsx`, `chat/model.ts`)
+- [ ] 4.4 `screens/dashboard-header.tsx`: title click edits; the draft title as text in `text-subtle`
+- [ ] 4.5 `messages.ts`, `api.ts`, `types.ts`; `docs/ui.md`, `CHANGELOG.md`
+- [ ] 4.6 `pnpm check`, tester browser suites with `A11Y_BROWSER`; look for orphaned `cli.js serve` processes after the run
+
+## 5. Tests (tester agent, from the specs only)
+
+- [ ] 5.1 Black-box API tests for the suggestions answer
+- [ ] 5.2 Browser tests for the start screen, the switch on send, the header and the source default
