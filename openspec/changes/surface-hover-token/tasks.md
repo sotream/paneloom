@@ -1,13 +1,13 @@
 ## 1. Token
 
-- [ ] 1.1 Create `packages/design-system/src/styles/pending-tokens.css` (copied by `scripts/copy-styles.mjs`, imported last in `styles.css`) with the interim comment, `--color-surface-hover` in `:root` (`var(--color-surface-sunken)`), and in both dark blocks `--color-surface-hover: #2D2E32`, `--color-text-subtle: #99968F`, `--data-series-other: #7B7975`. Do not touch `packages/catalog/tokens/export`. Check the token CSS loads before it in the frontend and Storybook; the drift tests accept `--color-surface-hover`.
-- [ ] 1.2 Test next to `packages/design-system/test/contrast.test.ts` for "Contrast on the hover fill" (both themes, effective values: export plus the two dark overrides; also `text-subtle` and `data-series-other` on `surface-default`, `surface-popover`, `surface-sunken`), and the test "The export arrives" that fails and names `pending-tokens.css` when the export defines `surface-hover` or its dark `text-subtle` / `data-series-other` stop being `#94918A` / `#767470`. Check the override wins in both dark blocks.
+- [x] 1.1 Create `packages/design-system/src/styles/pending-tokens.css` (copied by `scripts/copy-styles.mjs`, imported last in `styles.css`) with the interim comment, `--color-surface-hover` in `:root` (`var(--color-surface-sunken)`), and in both dark blocks `--color-surface-hover: #2D2E32`, `--color-text-subtle: #99968F`, `--data-series-other: #7B7975`. Do not touch `packages/catalog/tokens/export`. Check the token CSS loads before it in the frontend and Storybook; the drift tests accept `--color-surface-hover`.
+- [x] 1.2 Test next to `packages/design-system/test/contrast.test.ts` for "Contrast on the hover fill" (both themes, effective values: export plus the two dark overrides; also `text-subtle` and `data-series-other` on `surface-default`, `surface-popover`, `surface-sunken`), and the test "The export arrives" that fails and names `pending-tokens.css` when the export defines `surface-hover` or its dark `text-subtle` / `data-series-other` stop being `#94918A` / `#767470`. Check the override wins in both dark blocks.
 
 ## 2. Selectors
 
-- [ ] 2.1 Move every selector listed in `theme-tokens` to `var(--color-surface-hover)`: `controls.css`, `menu.css`, `filter.css`, `combobox.css`, `form.css` (option rule only), `inspector.css`, `date-filter.css`, `alerts.css`, `run-history.css`, `data-table.css`, `bar-chart.css`, `activity.css`, `chat.css`. Leave every recessed use.
-- [ ] 2.2 Update the comments that say `surface-sunken` for a hover or focus fill (`Combobox.tsx`, `alerts.css`).
-- [ ] 2.3 Add the CSS-parsing test "No state selector uses surface-sunken" and update the tests that assert `surface-sunken` on a hover or focus rule (`controls`, `menu`, `form` option rule, `data-table`, `bar-chart`).
+- [x] 2.1 Move every selector listed in `theme-tokens` to `var(--color-surface-hover)`: `controls.css`, `menu.css`, `filter.css`, `combobox.css`, `form.css` (option rule only), `inspector.css`, `date-filter.css`, `alerts.css`, `run-history.css`, `data-table.css`, `bar-chart.css`, `activity.css`, `chat.css`. Leave every recessed use.
+- [x] 2.2 Update the comments that say `surface-sunken` for a hover or focus fill (`Combobox.tsx`, `alerts.css`).
+- [x] 2.3 Add the CSS-parsing test "No state selector uses surface-sunken" and update the tests that assert `surface-sunken` on a hover or focus rule (`controls`, `menu`, `form` option rule, `data-table`, `bar-chart`).
 
 ## 3. Stories and docs
 
