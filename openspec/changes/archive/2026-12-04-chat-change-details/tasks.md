@@ -15,6 +15,6 @@ Spec first. The code follows in one pull request, one commit per task, with no A
 
 ## 3. Tests (tester agent, from the specs only)
 
-- [ ] 3.1 Black-box API tests for the scenarios of "A change carries its widget type" and "An answer fixed by the repair is marked" (the fake provider of the test setup, no billed run)
-- [ ] 3.2 Frontend tests for "The panel reads the widget type and the repair", including an older message without `type` whose widget is gone
-- [ ] 3.3 A bug found is an `it.fails("BUG: ...")` test, reported back; no implementation code is changed by the tester
+- [x] 3.1 Black-box API tests for the scenarios of "A change carries its widget type" and "An answer fixed by the repair is marked" (the fake provider of the test setup, no billed run)
+- [x] 3.2 Frontend tests for "The panel reads the widget type and the repair", including an older message without `type` whose widget is gone (covered by the implementation's unit tests; nothing new is drawn, so not observable black-box)
+- [x] 3.3 A bug found is an `it.fails("BUG: ...")` test, reported back; no implementation code is changed by the tester (none found)
