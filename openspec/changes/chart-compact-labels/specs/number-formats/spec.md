@@ -1,0 +1,133 @@
+## MODIFIED Requirements
+
+### Requirement: Currency values use the source's currency
+
+A value whose format is `currency` (a KPI card `format`, a chart `yFormat`, a table column of type `currency`) SHALL be formatted by precedence: the widget's `unit`, when it has one, as `<unit> <number>` as today; otherwise the run result's `currency` through `Intl.NumberFormat("en-US", { style: "currency", currency })` with that currency's own number of fraction digits, or exactly `decimals` digits when the widget sets it; otherwise the plain number as today. A line chart's value axis and a bar chart's value labels SHALL use the compact format ("Compact format of chart labels") instead; the tooltip and the table view keep this one. A `number` or `percent` format and a `delta` cell SHALL be unchanged, and a currency code `Intl` does not know SHALL fall back to the plain number.
+
+#### Scenario: A currency and no unit
+
+- **WHEN** the format is `currency`, the value 1344500 and the source currency `USD`
+- **THEN** a KPI reads "$1,344,500.00"; with `EUR` "€1,344,500.00"; with `JPY` "¥1,344,500"
+
+#### Scenario: The unit wins
+
+- **WHEN** the widget has the unit "UAH" and the source currency is `USD`
+- **THEN** the value reads "UAH 1,344,500", as before
+
+#### Scenario: Neither
+
+- **WHEN** there is no unit and no currency
+- **THEN** the value reads "1,344,500", as before
+
+#### Scenario: Decimals
+
+- **WHEN** the widget sets `decimals` 0 and the currency is `USD`
+- **THEN** the value reads "$1,344,500"
+
+#### Scenario: A chart axis
+
+- **WHEN** a line chart's values are in the millions and the currency is `USD`
+- **THEN** its axis labels read "1M" with "USD" once above the axis, while its tooltip and table view keep "$1,000,000.00"
+
+### Requirement: Fraction digits of money by size, and one format per table column
+
+A value in the source's currency (no widget `unit`, no explicit `decimals`) on a KPI card SHALL show fraction digits only when its absolute value is under 1,000, and otherwise be rounded to a whole number, with no K or M abbreviation ("€12.50", "€999.99", "€1,000", "€1,344,500"). An explicit `decimals` SHALL win, a `unit` SHALL keep its own format, and with neither currency nor unit the plain number SHALL be unchanged. A table column of type `currency` SHALL use one format for all its values: the currency's fraction digits when any value of the column has a non-zero fraction in them, otherwise none. The value axis of a line chart and the value labels of a bar chart follow the compact format instead. The exact value SHALL be the currency format with the currency's own fraction digits.
+
+#### Scenario: A KPI
+
+- **WHEN** the value is 1344500 in EUR, and then 12.5
+- **THEN** it reads "€1,344,500" and "€12.50"
+
+#### Scenario: Rounding, not truncating
+
+- **WHEN** the value is 1000.6 in EUR
+- **THEN** it reads "€1,001"
+
+#### Scenario: decimals wins
+
+- **WHEN** the widget sets `decimals` 2 and the value is 1344500
+- **THEN** it reads "€1,344,500.00"
+
+#### Scenario: A table column
+
+- **WHEN** a currency column holds 1200, 890.4 and 5
+- **THEN** it reads "€1,200.00", "€890.40" and "€5.00"; when it holds 1200, 890 and 5 it reads "€1,200", "€890" and "€5"
+
+#### Scenario: Bar labels
+
+- **WHEN** a bar chart holds 1344500 and 890.4
+- **THEN** its labels read "€1.34M" and "€890", and its "Show all" table "€1,344,500" and "€890"
+
+### Requirement: A bar chart's labels share one format
+
+The value labels of a bar chart in the source's currency (no `unit`, no explicit `decimals`) SHALL be written by the compact format of "Compact format of chart labels", each label by its own value (the format has at most 3 significant digits, so no shared fraction rule is needed). The measure column of the chart's "Show all" table SHALL keep full numbers by one decision over every fetched row: no fraction digits when the largest absolute value among them is 1,000 or more, otherwise the currency's own fraction digits. An explicit `decimals` SHALL still win, and a value with no currency, a `unit` or a `number` or `percent` format SHALL be unchanged. This replaces the per-label rule and the shared fraction rule for the labels of a bar chart; the KPI card, the table column and the line axis rules are unchanged.
+
+#### Scenario: A large value decides
+
+- **WHEN** a chart in EUR has the values 1344500 and 890.4
+- **THEN** its labels read "€1.34M" and "€890", and the "Show all" table reads "€1,344,500" and "€890"
+
+#### Scenario: Only small values
+
+- **WHEN** the values are 890.4 and 12
+- **THEN** the labels read "€890" and "€12"; the "Show all" table reads "€890.40" and "€12.00"
+
+#### Scenario: The boundary and the sign
+
+- **WHEN** the largest absolute value is exactly 1000, or -1500
+- **THEN** the labels read "€1,000" and "-€1,500", and the "Show all" table shows no fraction digits
+
+#### Scenario: Other decides
+
+- **WHEN** the rows folded into "Other" sum to 2400 and each shown row is under 1000
+- **THEN** the "Other (n)" label reads "€2,400", each shown label by its own value, and the "Show all" table shows no fraction digits
+
+#### Scenario: Show all
+
+- **WHEN** a person opens "Show all" of that chart
+- **THEN** the measure column is formatted by one decision over every fetched row, with full numbers
+
+## ADDED Requirements
+
+### Requirement: Compact format of chart labels
+
+One formatter SHALL write the Y tick labels of `LineChart` and the value labels of `BarChart`, so the axis and the bars round alike. It SHALL live beside `formatValue` in `packages/frontend/src/charts/format.ts` (an option of it or a sibling that reuses its currency handling): the frontend already knows `unit`, `currency` and `decimals` and hands the design system finished strings; no second set of number helpers SHALL be added, and the KPI card's own short form (`kpiShort`) SHALL stay as it is. It is a pure function, locale `en-US` always, for the `number` and `currency` formats (a `percent` is not compacted and keeps `formatValue`); no value or a non-finite one reads "–" as in `formatValue`; `decimals` is ignored. Rules, on the absolute value `a`, rounded half away from zero to at most 3 significant digits:
+
+- Under 1,000: as is with only its significant fraction digits, trailing zeros dropped ("0.125", "1.25", "12.5", "123", "12").
+- 1,000 to 9,999: a whole number with a grouping comma ("1,634"), not abbreviated.
+- 10,000 to 999,499: thousands with "K" at 3 significant digits ("10K", "11.5K", "90.2K", "147K").
+- 999,500 to 999,499,999: millions with "M" ("1M", "1.53M", "147M"); from 999,500,000: billions with "B" ("2.5B", "147B"; above 999B the B stays, "1,230B"; there is no T).
+- A value that rounds up into the next unit is written in that unit: 9,999.6 reads "10K", 999,600 reads "1M", never "1,000K".
+- Zero reads "0". A non-zero magnitude below 0.001 keeps its 3 significant digits ("0.000123"); it is never shown as "0".
+- A negative value takes a leading hyphen-minus: "-25K", "-1,634". With a currency the sign goes where `formatValue` puts it: before a symbol ("-$147K"), after a leading unit ("UAH -147K").
+- Currency: with the widget's `unit`, `<unit> <magnitude>` ("UAH 147K", "UAH 1,634"); else with the run result's currency, the symbol or code `Intl.NumberFormat("en-US", { style: "currency", currency })` writes for it followed by the magnitude ("$147K", "UAH 1,634"); else the magnitude alone; an unknown code falls back to the magnitude alone. For the axis the formatter returns the magnitude without the currency, and the caption text is the unit or the currency code.
+
+#### Scenario: The numbers of the report
+
+- **WHEN** the values 147520, 90240, 11510 and 1634 are written in UAH for bars
+- **THEN** they read "UAH 147K", "UAH 90.2K", "UAH 11.5K" and "UAH 1,634"
+
+#### Scenario: Axis ticks
+
+- **WHEN** the ticks 0, 25000, 50000, 75000 and 100000 are written for an axis
+- **THEN** they read "0", "25K", "50K", "75K" and "100K", with no currency
+
+#### Scenario: Millions and billions
+
+- **WHEN** 1000000, 1534000, 147000000, 999600 and 2500000000 are written
+- **THEN** they read "1M", "1.53M", "147M", "1M" and "2.5B"
+
+#### Scenario: Below 10,000
+
+- **WHEN** 9999, 1000, 999.4, 12.5, 0.125 and 0 are written
+- **THEN** they read "9,999", "1,000", "999", "12.5", "0.125" and "0"
+
+#### Scenario: Negatives
+
+- **WHEN** -25000 and -1634 are written, and -147520 in USD
+- **THEN** they read "-25K", "-1,634" and "-$147K"
+
+#### Scenario: Exact values stay
+
+- **WHEN** a person hovers a bar labelled "UAH 147K", opens the line chart's tooltip, or opens the table view
+- **THEN** the exact value ("UAH 147,520") is there, and a KPI card still shows its full number
