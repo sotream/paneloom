@@ -123,7 +123,7 @@ describe("the four outcomes", () => {
     svc().script([json({ outcome: "propose_remove", widgetIds: [a.id, b.id], text: "These two." })]);
     const r = await chat(d.id, { message: "Remove the first two", baseVersion: d.version });
     expect(r.body).toMatchObject({ status: "ok", outcome: "propose_remove", version: d.version });
-    expect(r.body.assistant.detail.widgets).toEqual([{ id: a.id, title: a.props.title }, { id: b.id, title: b.props.title }]);
+    expect(r.body.assistant.detail.widgets).toEqual([{ id: a.id, title: a.props.title, type: a.component }, { id: b.id, title: b.props.title, type: b.component }]);
     const cur = await dashOf(d.id);
     expect(cur.dashboard.widgets).toHaveLength(D.widgets.length);
     const put = await svc().api("PUT", `/api/v1/dashboards/${d.id}`, { baseVersion: cur.version, dashboard: { ...cur.dashboard, widgets: cur.dashboard.widgets.filter((w: Any) => ![a.id, b.id].includes(w.id)) } });
@@ -394,7 +394,7 @@ describe("chat-change-details: type and repaired", () => {
     svc().script([BAD, json({ outcome: "propose_remove", widgetIds: [kpiW.id], text: "This one." })]);
     const r = await chat(d.id, { message: "remove the first", baseVersion: d.version });
     expect(r.body).toMatchObject({ status: "ok", outcome: "propose_remove" });
-    const want = { repaired: true, widgets: [{ id: kpiW.id, title: kpiW.props.title }] };
+    const want = { repaired: true, widgets: [{ id: kpiW.id, title: kpiW.props.title, type: "KpiCard" }] };
     expect(r.body.assistant.detail).toEqual(want);
     expect(await lastDetail(d.id)).toEqual(want);
   });
@@ -418,6 +418,71 @@ describe("chat-change-details: type and repaired", () => {
     expect(req).toContain("Add hist");
     expect(req).not.toMatch(/\\?"repaired\\?"/);
     expect(req).not.toMatch(/\\?"type\\?":\\?"KpiCard/);
+  });
+});
+
+describe("chat-removal-type: a removal proposal carries its widget types", () => {
+  const [kpiW, , barW] = D.widgets as Any[];
+  const lastDetail = async (id: string) => (await thread(id)).messages.at(-1)!.detail;
+  const propose = async (d: { id: string; version: number }, ids: string[]) => {
+    svc().script([json({ outcome: "propose_remove", widgetIds: ids, text: "These." })]);
+    const r = await chat(d.id, { message: "Remove them", baseVersion: d.version });
+    expect(r.body.status, JSON.stringify(r.body).slice(0, 400)).toBe("ok");
+    return r;
+  };
+
+  it("a proposed BarChart removal: type in POST and in GET", async () => {
+    const d = await newDash();
+    expect(barW.component).toBe("BarChart");
+    const want = [{ id: barW.id, title: barW.props.title, type: "BarChart" }];
+    const r = await propose(d, [barW.id]);
+    expect(r.body.assistant.detail.widgets).toEqual(want);
+    expect((await lastDetail(d.id)).widgets).toEqual(want);
+  });
+
+  it("each widget carries its own component (two kinds in one proposal)", async () => {
+    const d = await newDash();
+    const r = await propose(d, [kpiW.id, barW.id]);
+    expect(r.body.assistant.detail.widgets.map((w: Any) => [w.id, w.type])).toEqual([[kpiW.id, "KpiCard"], [barW.id, "BarChart"]]);
+  });
+
+  it("kept after the removal is applied and after a reload", async () => {
+    const d = await newDash();
+    await propose(d, [barW.id]);
+    const cur = await dashOf(d.id);
+    const put = await svc().api("PUT", `/api/v1/dashboards/${d.id}`, { baseVersion: cur.version, dashboard: { ...cur.dashboard, widgets: cur.dashboard.widgets.filter((w: Any) => w.id !== barW.id) } });
+    expect(put.status).toBe(200);
+    expect((await dashOf(d.id)).dashboard.widgets.map((w: Any) => w.id)).not.toContain(barW.id);
+    expect((await lastDetail(d.id)).widgets).toEqual([{ id: barW.id, title: barW.props.title, type: "BarChart" }]);
+  });
+
+  it("an older proposal seeded in the store comes back as stored, no type", async () => {
+    const d = await newDash();
+    const stored = { widgets: [{ id: "gone", title: "Old widget" }], extra: "kept" };
+    await withClient((c) => c.query("INSERT INTO dashboard_messages (dashboard_id, role, text, outcome, version, detail) VALUES ($1, 'assistant', 'Old.', 'propose_remove', $2, $3)", [d.id, d.version, JSON.stringify(stored)]));
+    const m = (await thread(d.id)).messages.at(-1)!;
+    expect(m.detail).toEqual(stored);
+    expect(m.detail.widgets[0]).not.toHaveProperty("type");
+  });
+
+  it("repaired stays stored with the typed widgets", async () => {
+    const d = await newDash();
+    svc().script([{ content: "not json at all" }, json({ outcome: "propose_remove", widgetIds: [barW.id], text: "This." })]);
+    const r = await chat(d.id, { message: "Remove the chart", baseVersion: d.version });
+    const want = { repaired: true, widgets: [{ id: barW.id, title: barW.props.title, type: "BarChart" }] };
+    expect(r.body.assistant.detail).toEqual(want);
+    expect(await lastDetail(d.id)).toEqual(want);
+  });
+
+  it("the model's history has no type of a removal proposal", async () => {
+    const d = await newDash();
+    await propose(d, [barW.id]);
+    const n0 = calls();
+    svc().script([json({ outcome: "message", text: "ok" })]);
+    await chat(d.id, { message: "and now", baseVersion: (await dashOf(d.id)).version });
+    const req = JSON.stringify(svc().fake.requests.slice(n0));
+    expect(req).toContain("Remove them");
+    expect(req).not.toMatch(/\\?"type\\?":\\?"BarChart/);
   });
 });
 
