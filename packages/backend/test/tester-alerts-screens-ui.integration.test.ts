@@ -940,7 +940,7 @@ describe("alerts-ui screens", () => {
       await page.reload();
       await page.getByRole("heading", { name: "No alerts yet" }).waitFor();
       expect(await text(page.locator("main"))).toContain(
-        "Alerts start from a widget: open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab.",
+        "Alerts work on KPI cards and line charts. Open a dashboard, select one, and add an alert in its Alerts tab.",
       );
       await page.getByRole("button", { name: "Open dashboards" }).click();
       await page.waitForURL(/#\/dashboards$/);
@@ -960,7 +960,7 @@ describe("alerts-ui screens", () => {
       const tab = page.getByRole("tabpanel", { name: "Alerts" });
       await tab.getByRole("heading", { name: "No alerts yet" }).waitFor();
       expect(await text(tab)).toBe(
-        "No alerts yet Alerts start from a widget: open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab. Open dashboards",
+        "No alerts yet Alerts work on KPI cards and line charts. Open a dashboard, select one, and add an alert in its Alerts tab. Open dashboards",
       );
       expect(await tab.getByRole("button").allTextContents(), "one secondary button").toEqual(["Open dashboards"]);
       await tab.getByRole("button", { name: "Open dashboards" }).click();
