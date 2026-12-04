@@ -207,6 +207,12 @@ jq -S . "$tmp/b" >"$tmp/want-csv-schema.json"
 csv_rows "$seed" >"$tmp/want-csv.txt"
 [ "$(wc -l <"$tmp/want-csv.txt" | tr -d ' ')" -ge 3 ] || fail "18: the CSV rows are not readable by the reader role"
 stop "$pid1"
+# the tables of both databases as the catalog lists them, to hold the row-count files against
+ntables() { # container, database
+  docker exec "$1" psql -U paneloom -d "$2" -Atc "SELECT count(*) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog','information_schema')"
+}
+want18_main="$(ntables "$seed" paneloom)"; want18_sbx="$(ntables "$seed" paneloom_sandbox)"
+[ "$want18_main" -ge 2 ] && [ "$want18_sbx" -ge 2 ] || fail "18: fewer than two tables in a database ($want18_main, $want18_sbx)"
 stop18
 listing "$vol" 18 >"$tmp/listing-18.txt"
 [ -s "$tmp/listing-18.txt" ] || fail "no files below 18/"
@@ -279,6 +285,9 @@ upgrade -p "$project" --out "$tmp/backup"
 [ "$rc" -eq 0 ] || { cat "$tmp/up.out" >&2; fail "the upgrade script failed"; }
 pass "the upgrade script ran"
 no_secrets "$tmp/up.out" "the script output"
+rows_listed() { # file, database: how many tables it counts (issue 811: the loop once stopped after the first table)
+  grep -c "^$2 " "$1" || true
+}
 ls "$tmp/backup" >"$tmp/backup-names.txt"
 no_secrets "$tmp/backup-names.txt" "the names in the backup directory"
 [ -s "$tmp/backup/paneloom.dump" ] && [ -s "$tmp/backup/paneloom_sandbox.dump" ] && [ -s "$tmp/backup/globals.sql" ] || fail "the backup files are missing"
@@ -308,6 +317,12 @@ check_data() { # port, what, container of the server
 compose up -d --wait postgres >"$tmp/up19.log" 2>&1 || { cat "$tmp/up19.log" >&2; fail "the 19 stack did not start after the upgrade"; }
 pass "the 19 stack starts on the upgraded volume"
 cid="$(compose ps -q postgres)"
+for v in 18 19; do
+  if [ "$v" = 18 ]; then wm="$want18_main"; ws="$want18_sbx"; else wm="$(ntables "$cid" paneloom)"; ws="$(ntables "$cid" paneloom_sandbox)"; fi
+  [ "$(rows_listed "$tmp/backup/row-counts-$v.txt" paneloom)" = "$wm" ] || fail "row-counts-$v.txt does not list every table of paneloom ($wm)"
+  [ "$(rows_listed "$tmp/backup/row-counts-$v.txt" paneloom_sandbox)" = "$ws" ] || fail "row-counts-$v.txt does not list every table of paneloom_sandbox ($ws)"
+done
+pass "the row-count files list every table of both databases, before and after"
 ver="$(docker exec "$cid" psql -U paneloom -d paneloom -Atc 'SHOW server_version_num')"
 [ "$ver" -ge 190000 ] || fail "server_version_num is $ver"
 pass "server_version_num $ver"
