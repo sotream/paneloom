@@ -15,6 +15,16 @@ describe("the conversation helpers", () => {
     expect(summaryRows({ ...changes, detail: undefined })).toEqual([]);
   });
 
+  it("a row has the stored type, else the widget's on the shown dashboard, else none; a stored non-catalog name is ignored", () => {
+    const stored = (type?: string): ChatMessageView => ({ ...changes, detail: { changes: [{ id: D.widgets[0]!.id, action: "added", title: "T", ...(type && { type }) }] } });
+    expect(summaryRows(stored("LineChart"), D)[0]!.type).toBe("LineChart");
+    expect(summaryRows(stored(), D)[0]!.type).toBe(D.widgets[0]!.component);
+    expect(summaryRows(stored("Nope"), D)[0]!.type).toBe(D.widgets[0]!.component);
+    for (const t of ["constructor", "__proto__", "toString"]) expect(summaryRows(stored(t), { ...D, widgets: [] })[0]).not.toHaveProperty("type");
+    expect(summaryRows(stored(), { ...D, widgets: [] })[0]).not.toHaveProperty("type");
+    expect(summaryRows(stored())[0]).not.toHaveProperty("type");
+  });
+
   it("steps are what happened: a pending turn is one working step, a change reads, builds and stores", () => {
     expect(stepsOf(undefined)).toEqual([{ label: "Reading your request", done: false }]);
     expect(stepsOf({ ...changes, outcome: "message" })).toEqual([{ label: "Read your request", done: true }]);

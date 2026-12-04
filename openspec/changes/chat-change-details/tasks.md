@@ -2,16 +2,16 @@ Spec first. The code follows in one pull request, one commit per task, with no A
 
 ## 1. Spec
 
-- [ ] 1.1 This change: proposal, design, tasks, delta (spec only)
+- [x] 1.1 This change: proposal, design, tasks, delta (spec only)
 
 ## 2. Implementation
 
-- [ ] 2.1 `packages/model/src/chat.ts`: `ChatChange` gains `type` (the catalog component name, typed from `componentNames`), set from the validated widget's `component` where the change is pushed; model tests for an added and a replaced widget (a `BarChart` replaced by a `LineChart` gives `LineChart`)
-- [ ] 2.2 `packages/backend/src/api/chat.ts`: `detailOf` adds `repaired: true` when the result's last trace attempt has a `chat-repair@` prompt id, for every outcome (a `message` gets `{ repaired: true }`); `type` is stored with `changes` as they come; backend tests with a fake provider: a first answer valid (no `repaired`), a first answer invalid and the repair valid (`repaired: true` in `GET` and in `POST` `assistant.detail`), a failed repair (nothing stored)
-- [ ] 2.3 `packages/design-system/src/Chat.tsx`: `ChatChangeRow` gains `type?`; `ChatSummary` draws as before
-- [ ] 2.4 `packages/frontend`: `types.ts` (`detail.changes[].type?`, `detail.repaired?`); `chat/model.ts` `summaryRows(m, dashboard)` takes the stored `type`, else the `component` of the widget with that id on the shown dashboard, else none, and ignores a stored value that is not a catalog name; `chat/panel.tsx` passes the dashboard and keeps `repaired` with the answer; unit tests for the three cases
-- [ ] 2.5 `docs/api.md` (the `GET`/`POST` chat rows: `type` and `repaired`), `CHANGELOG.md`
-- [ ] 2.6 `pnpm check`; look for orphaned `cli.js serve` processes after the run
+- [x] 2.1 `packages/model/src/chat.ts`: `ChatChange` gains `type` (the catalog component name, typed from `componentNames`), set from the validated widget's `component` where the change is pushed; model tests for an added and a replaced widget (a `BarChart` replaced by a `LineChart` gives `LineChart`)
+- [x] 2.2 `packages/backend/src/api/chat.ts`: `detailOf` adds `repaired: true` when the result's last trace attempt has a `chat-repair@` prompt id, for every outcome (a `message` gets `{ repaired: true }`); `type` is stored with `changes` as they come; backend tests with a fake provider: a first answer valid (no `repaired`), a first answer invalid and the repair valid (`repaired: true` in `GET` and in `POST` `assistant.detail`), a failed repair (nothing stored)
+- [x] 2.3 `packages/design-system/src/Chat.tsx`: `ChatChangeRow` gains `type?`; `ChatSummary` draws as before
+- [x] 2.4 `packages/frontend`: `types.ts` (`detail.changes[].type?`, `detail.repaired?`); `chat/model.ts` `summaryRows(m, dashboard)` takes the stored `type`, else the `component` of the widget with that id on the shown dashboard, else none, and ignores a stored value that is not a catalog name; `chat/panel.tsx` passes the dashboard and keeps `repaired` with the answer; unit tests for the three cases
+- [x] 2.5 `docs/api.md` (the `GET`/`POST` chat rows: `type` and `repaired`), `CHANGELOG.md`
+- [x] 2.6 `pnpm check`; look for orphaned `cli.js serve` processes after the run
 
 ## 3. Tests (tester agent, from the specs only)
 

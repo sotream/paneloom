@@ -1,4 +1,4 @@
-import { validateDashboard, validateWidget, type Dashboard, type ValidationIssue, type Widget } from "@paneloom/catalog";
+import { componentNames, validateDashboard, validateWidget, type Dashboard, type ValidationIssue, type Widget } from "@paneloom/catalog";
 import { ModelError } from "./errors.js";
 import { afterSelection, checkProvider, emptyTrace, fitStepTwo, makeEmit, normalizeOptions, runEngine, runSelection, settleSelection, withSelection, type FlowOptions, type SelectionRun } from "./flow.js";
 import { nullsOut } from "./nulls.js";
@@ -22,7 +22,7 @@ export type ChatInput = {
   options?: Partial<Omit<FlowOptions, "capabilities">> & { capabilities?: Capabilities };
 };
 
-export type ChatChange = { id: string; action: "added" | "replaced"; title: string };
+export type ChatChange = { id: string; action: "added" | "replaced"; title: string; type: (typeof componentNames)[number] };
 export type ChatRestored = { widgetId: string; paths: string[] };
 
 /** One outcome per turn. `text` is what the panel shows as the answer. */
@@ -191,7 +191,7 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
       const index = next.findIndex((x) => x.id === id);
       if (index >= 0) next[index] = w.value;
       else next.push(w.value);
-      changes.push({ id, action: old ? "replaced" : "added", title: titleOf(w.value) });
+      changes.push({ id, action: old ? "replaced" : "added", title: titleOf(w.value), type: w.value.component });
       if (put.restored.length > 0) restored.push({ widgetId: id, paths: put.restored });
     });
     let title = dashboard.title;

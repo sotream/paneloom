@@ -55,8 +55,15 @@ export function pushFrom(panelWidth: number): number {
 // ---- the conversation
 const ACTION = { added: "Added", replaced: "Replaced" } as const;
 
-export function summaryRows(m: ChatMessageView): ChatChangeRow[] {
-  return (m.detail?.changes ?? []).map((c) => ({ id: c.id, title: c.title, action: ACTION[c.action] }));
+// the catalog component names; the Record type makes the compiler refuse a missing or extra one (the build keeps the catalog out of the browser bundle)
+const COMPONENTS: Record<Dashboard["widgets"][number]["component"], true> = { KpiCard: true, LineChart: true, BarChart: true, DataTable: true, Filter: true };
+
+export function summaryRows(m: ChatMessageView, dashboard?: Dashboard | null): ChatChangeRow[] {
+  const isName = (t: unknown): t is string => typeof t === "string" && Object.hasOwn(COMPONENTS, t);
+  return (m.detail?.changes ?? []).map((c) => {
+    const type = isName(c.type) ? c.type : dashboard?.widgets.find((w) => w.id === c.id)?.component;
+    return { id: c.id, title: c.title, action: ACTION[c.action], ...(type && { type }) };
+  });
 }
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
