@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Chat row titles and copy (`chat-row-titles-and-copy`, #819, #822)
+
+- **Fixed:** a change or removal row names its widget: `title`, else a Filter's `label`, else the type name ("KPI", "Line chart", "Bar chart", "Data table", "Filter"), never the widget id. Rows stored earlier show the live widget's name or the type name instead of an id.
+- **Changed:** the Alerts empty state reads "Alerts work on KPI cards and line charts. Open a dashboard, select one, and add an alert in its Alerts tab."; the Webhooks tab's heading is visually hidden (still its region name and focus target), its description line stays visible.
+
 ### Chat removal type (`chat-removal-type`, #803)
 
 - **Added:** each widget of a removal proposal carries `type` (the catalog component name, stored with the message so it stays after the removal is applied), in `GET` and `POST` of `/api/v1/dashboards/{id}/chat`. Optional: older proposals have none and the panel falls back to the dashboard's widget. `repaired` stays stored on every outcome; the repair line is for answers with changes only. Nothing new is drawn yet.
