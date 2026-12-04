@@ -171,7 +171,7 @@ code { font-family: var(--typography-code-font-family); }
 /* the result of a row's ⋯ action, above the table, with its close button */
 .row-result { display: flex; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-4); }
 .row-result > .pl-notice { flex: 1 1 0; min-width: 0; }
-/* interim: waiting for the designer (6.7). The narrow layouts are a proposal (design decision 10): below 900 px Checks and Sends to go; below 640 px a row keeps the state, the name, the Last value and the ⋯. */
+/* Narrow jobs table (accepted in #529): below 900 px Checks and Sends go; below 640 px a row keeps the state, the name, the Last value and the ⋯. */
 @media (max-width: 899px) {
   .jobs-table .pl-jobs__col--checks, .jobs-table .pl-jobs__col--sends { display: none; }
 }
