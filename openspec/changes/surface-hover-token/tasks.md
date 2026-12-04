@@ -1,7 +1,7 @@
 ## 1. Token
 
-- [ ] 1.1 Take the designer's export with `color-surface-hover` into `packages/catalog/tokens/export/color.light.json` and `color.dark.json` whole; check the token build emits `--color-surface-hover` (light alias of `surface-sunken`, dark `#2D2E32` in both dark blocks); the drift tests know the token.
-- [ ] 1.2 Add the contrast test of "Contrast on the hover fill" next to `packages/design-system/test/contrast.test.ts` (both themes, from the export).
+- [ ] 1.1 Create `packages/design-system/src/styles/pending-tokens.css` (copied by `scripts/copy-styles.mjs`, imported last in `styles.css`) with the interim comment, `--color-surface-hover` in `:root` (`var(--color-surface-sunken)`), and in both dark blocks `--color-surface-hover: #2D2E32`, `--color-text-subtle: #99968F`, `--data-series-other: #7B7975`. Do not touch `packages/catalog/tokens/export`. Check the token CSS loads before it in the frontend and Storybook; the drift tests accept `--color-surface-hover`.
+- [ ] 1.2 Test next to `packages/design-system/test/contrast.test.ts` for "Contrast on the hover fill" (both themes, effective values: export plus the two dark overrides; also `text-subtle` and `data-series-other` on `surface-default`, `surface-popover`, `surface-sunken`), and the test "The export arrives" that fails and names `pending-tokens.css` when the export defines `surface-hover` or its dark `text-subtle` / `data-series-other` stop being `#94918A` / `#767470`. Check the override wins in both dark blocks.
 
 ## 2. Selectors
 
@@ -12,7 +12,7 @@
 ## 3. Stories and docs
 
 - [ ] 3.1 `AlertRow` and `DayPicker` stories: description and forced-hover style use `surface-hover`.
-- [ ] 3.2 `docs/design-system.md`: one line in "Interaction"; `CHANGELOG.md`.
+- [ ] 3.2 `docs/design-system.md`: one line in "Interaction" and the note that the token and the two dark values are interim in `pending-tokens.css`; `CHANGELOG.md`.
 - [ ] 3.3 Tester: update `packages/storybook/test/tester-storybook-checks.test.ts` to the "Hover and focus are shown and documented as surface-hover" requirement.
 
 ## 4. Check
