@@ -45,6 +45,31 @@ describe("an empty dashboard", () => {
   });
 });
 
+describe("an answer fixed by the repair", () => {
+  const wrong = () => changes([{ ...clone(total()), query: { ...clone(dash.widgets[0].query), table: "nope" } }]);
+  it("is marked repaired in POST and GET; a valid first answer is not; a failed repair stores nothing", async () => {
+    const id = await empty();
+    svc.script([wrong(), changes([total()])]);
+    const r = await chat(id, { message: "Total", baseVersion: 1 });
+    expect(r.body.outcome).toBe("changes");
+    expect(r.body.assistant.detail).toEqual({ changes: r.body.changes, repaired: true });
+    expect((await thread(id)).messages.at(-1).detail).toEqual({ changes: r.body.changes, repaired: true });
+    svc.script([changes([{ ...total(), id: "again", layout: { ...total().layout, row: 20 } }])]);
+    const ok = await chat(id, { message: "Again", baseVersion: 2 });
+    expect(ok.body.assistant.detail).not.toHaveProperty("repaired");
+    const n = await count();
+    svc.script([wrong(), wrong()]);
+    expect((await chat(id, { message: "Bad", baseVersion: 3 })).body.status).toBe("failed");
+    expect(await count()).toBe(n);
+  });
+  it("a repaired message outcome has detail { repaired: true }", async () => {
+    const id = await empty();
+    svc.script([wrong(), json({ outcome: "message", text: "Nothing to change." })]);
+    const r = await chat(id, { message: "Hm", baseVersion: 1 });
+    expect([r.body.outcome, r.body.assistant.detail]).toEqual(["message", { repaired: true }]);
+  });
+});
+
 describe("a turn that changes the dashboard", () => {
   it("builds an empty dashboard from the first message and keeps both messages with the version", async () => {
     const id = await empty();
@@ -54,7 +79,9 @@ describe("a turn that changes the dashboard", () => {
     expect([r.status, r.body.status, r.body.outcome, r.body.version]).toEqual([200, "ok", "changes", 2]);
     expect(r.body.dashboard.title).toBe("Leads");
     expect(r.body.dashboard.widgets.map((w: { id: string }) => w.id)).toEqual(["total"]);
-    expect(r.body.changes).toEqual([{ id: "total", action: "added", title: "Total" }]);
+    expect(r.body.changes).toEqual([{ id: "total", action: "added", title: "Total", type: "KpiCard" }]);
+    expect(r.body.assistant.detail).toEqual({ changes: r.body.changes });
+    expect((await thread(id)).messages.at(-1).detail).toEqual({ changes: r.body.changes });
     expect(r.body.user).toMatchObject({ role: "user", text: "How many leads?", actor: { you: true } });
     expect(r.body.assistant).toMatchObject({ role: "assistant", outcome: "changes", text: "Done.", version: 2, detail: { changes: r.body.changes } });
     // the stored dashboard is the new version; the version carries the request

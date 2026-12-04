@@ -71,8 +71,10 @@ async function append(c: pg.PoolClient, dashboardId: string, messages: Pending[]
 /** What the panel draws from an answer, besides its text. */
 function detailOf(r: Extract<ChatResult, { status: "ok" }>, titles: Map<string, string>): unknown {
   const d = detailBase(r, titles);
-  if (!r.selection) return d;
-  return { ...(d as object | undefined), selection: r.selection };
+  // the answer came from the repair when its last attempt used the chat-repair prompt (never stored as false)
+  const repaired = r.trace.attempts.at(-1)?.promptId.startsWith("chat-repair@") === true;
+  if (!r.selection && !repaired) return d;
+  return { ...(d as object | undefined), ...(repaired && { repaired: true }), ...(r.selection && { selection: r.selection }) };
 }
 
 function detailBase(r: Extract<ChatResult, { status: "ok" }>, titles: Map<string, string>): unknown {
