@@ -13,5 +13,5 @@ Spec first. The code follows in one pull request, one commit per task, with no A
 
 ## 3. Tests (tester agent, from the specs only)
 
-- [ ] 3.1 Black-box API tests for "A removal proposal carries its widget types"
-- [ ] 3.2 Frontend tests for the modified panel requirement
+- [x] 3.1 Black-box API tests for "A removal proposal carries its widget types" (#815)
+- [x] 3.2 Frontend tests for the modified panel requirement (the implementation's unit tests in #814; nothing new is drawn, so not observable black-box)
