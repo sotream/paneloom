@@ -69,20 +69,22 @@ async function append(c: pg.PoolClient, dashboardId: string, messages: Pending[]
 }
 
 /** What the panel draws from an answer, besides its text. */
-function detailOf(r: Extract<ChatResult, { status: "ok" }>, titles: Map<string, string>): unknown {
-  const d = detailBase(r, titles);
-  if (!r.selection) return d;
-  return { ...(d as object | undefined), selection: r.selection };
+function detailOf(r: Extract<ChatResult, { status: "ok" }>, titles: Map<string, string>, types: Map<string, string>): unknown {
+  const d = detailBase(r, titles, types);
+  // the answer came from the repair when its last attempt used the chat-repair prompt (never stored as false)
+  const repaired = r.trace.attempts.at(-1)?.promptId.startsWith("chat-repair@") === true;
+  if (!r.selection && !repaired) return d;
+  return { ...(d as object | undefined), ...(repaired && { repaired: true }), ...(r.selection && { selection: r.selection }) };
 }
 
-function detailBase(r: Extract<ChatResult, { status: "ok" }>, titles: Map<string, string>): unknown {
+function detailBase(r: Extract<ChatResult, { status: "ok" }>, titles: Map<string, string>, types: Map<string, string>): unknown {
   switch (r.outcome) {
     case "changes":
       return { changes: r.changes, ...(r.restored.length > 0 && { restored: r.restored }) };
     case "clarify":
       return { options: r.clarification.options };
     case "propose_remove":
-      return { widgets: r.widgetIds.map((id) => ({ id, title: titles.get(id) ?? id })) };
+      return { widgets: r.widgetIds.map((id) => ({ id, title: titles.get(id) ?? id, ...(types.has(id) && { type: types.get(id) }) })) };
     default:
       return undefined;
   }
@@ -168,8 +170,9 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       const actor = actorOf(req);
       const user: Pending = { role: "user", text: message, ...(scope !== undefined && { widgetId: scope as string }), ...(actor && { actor }) };
       const titles = new Map(d.document.widgets.map((w) => [w.id, String((w.props as { title?: unknown }).title ?? w.id)]));
+      const types = new Map(d.document.widgets.map((w) => [w.id, w.component as string]));
       const answer = (version?: number): Pending => ({
-        role: "assistant", text: result.text, outcome: result.outcome, ...(version !== undefined && { version }), detail: detailOf(result, titles),
+        role: "assistant", text: result.text, outcome: result.outcome, ...(version !== undefined && { version }), detail: detailOf(result, titles, types),
       });
 
       let stored: Row[];

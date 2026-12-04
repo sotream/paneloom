@@ -4,6 +4,14 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Chat removal type (`chat-removal-type`, #803)
+
+- **Added:** each widget of a removal proposal carries `type` (the catalog component name, stored with the message so it stays after the removal is applied), in `GET` and `POST` of `/api/v1/dashboards/{id}/chat`. Optional: older proposals have none and the panel falls back to the dashboard's widget. `repaired` stays stored on every outcome; the repair line is for answers with changes only. Nothing new is drawn yet.
+
+### Chat change details (`chat-change-details`, #803)
+
+- **Added:** each change of a chat answer carries `type` (the catalog component name) and an answer fixed by the repair has `detail.repaired: true`, in `GET` and `POST` of `/api/v1/dashboards/{id}/chat`. Both are optional (older messages have neither); the panel falls back to the dashboard's widget for a missing type. Nothing new is drawn yet; the icon and the repair line come with the chat redesign.
+
 ### Store on PostgreSQL 19 (`postgres-19`)
 
 - **Breaking (Compose quick start only):** the internal PostgreSQL of `deploy/compose.yaml` moves from 18 to 19. An existing Compose volume is refused (the `postgres` service exits with a message, the app does not start) until `scripts/upgrade-store.sh` has run; it backs up the store to a host directory, creates the 19 cluster beside the 18 one, restores and compares row counts, and never removes the `18` directory (only the 18 server writes to it) and keeps it for a rollback. See `deploy/README.md`, "Upgrading the store from PostgreSQL 18 to 19", and `docs/upgrade.md`. Kubernetes, ECS, external stores (the minimum stays PostgreSQL 16) and user data sources are not affected. New installs start on 19.

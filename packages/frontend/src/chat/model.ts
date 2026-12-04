@@ -55,8 +55,27 @@ export function pushFrom(panelWidth: number): number {
 // ---- the conversation
 const ACTION = { added: "Added", replaced: "Replaced" } as const;
 
-export function summaryRows(m: ChatMessageView): ChatChangeRow[] {
-  return (m.detail?.changes ?? []).map((c) => ({ id: c.id, title: c.title, action: ACTION[c.action] }));
+// the catalog component names; the Record type makes the compiler refuse a missing or extra one (the build keeps the catalog out of the browser bundle)
+const COMPONENTS: Record<Dashboard["widgets"][number]["component"], true> = { KpiCard: true, LineChart: true, BarChart: true, DataTable: true, Filter: true };
+
+/** The type of a row: the stored one, else the widget on the shown dashboard, else none. */
+function typeOf(stored: unknown, id: string, dashboard?: Dashboard | null): string | undefined {
+  return typeof stored === "string" && Object.hasOwn(COMPONENTS, stored) ? stored : dashboard?.widgets.find((w) => w.id === id)?.component;
+}
+
+export function summaryRows(m: ChatMessageView, dashboard?: Dashboard | null): ChatChangeRow[] {
+  return (m.detail?.changes ?? []).map((c) => {
+    const type = typeOf(c.type, c.id, dashboard);
+    return { id: c.id, title: c.title, action: ACTION[c.action], ...(type && { type }) };
+  });
+}
+
+/** The rows of a removal proposal, with the type filled as for the change rows. */
+export function removalRows(m: ChatMessageView, dashboard?: Dashboard | null): ChatChangeRow[] {
+  return (m.detail?.widgets ?? []).map((w) => {
+    const type = typeOf(w.type, w.id, dashboard);
+    return { id: w.id, title: w.title, action: "Remove", ...(type && { type }) };
+  });
 }
 
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;

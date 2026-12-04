@@ -20,7 +20,7 @@ describe("the four outcomes", () => {
     if (r.status !== "ok" || r.outcome !== "changes") throw new Error(code(r));
     expect(r.dashboard.title).toBe("Leads");
     expect(r.dashboard.widgets.map((w) => w.id)).toEqual([W0.id]);
-    expect(r.changes).toEqual([{ id: W0.id, action: "added", title: "Leads" }]);
+    expect(r.changes).toEqual([{ id: W0.id, action: "added", title: "Leads", type: "KpiCard" }]);
     expect(r.restored).toEqual([]);
     expect(r.text).toBe("Done.");
     expect(r.trace.flow).toBe("chat");
@@ -152,6 +152,15 @@ describe("pins without a scope", () => {
     expect(r.dashboard.widgets[1]!.props).toMatchObject({ title: "Leads per month" });
     expect(r.restored).toEqual([{ widgetId: W1.id, paths: ["/props/title"] }]);
     expect(r.dashboard.widgets[4]!.pinned).toBeUndefined();
+  });
+});
+
+describe("a change carries its widget type", () => {
+  it("a BarChart replaced by a LineChart under the same id has the new type", async () => {
+    const r = await turn(scripted(changes([{ ...clone(W1), id: W2.id, layout: W2.layout }])));
+    if (r.status !== "ok" || r.outcome !== "changes") throw new Error(code(r));
+    expect(W2.component).toBe("BarChart");
+    expect(r.changes).toEqual([{ id: W2.id, action: "replaced", title: "Leads per month", type: "LineChart" }]);
   });
 });
 
@@ -302,7 +311,7 @@ describe("a model that forgets the wrapper", () => {
   it("with a selection the widget alone (the answer of an edit) is its replacement", async () => {
     const r = await scoped(json(edited(W1, { props: { title: "X", yFormat: "number" } })));
     if (r.status !== "ok" || r.outcome !== "changes") throw new Error(code(r));
-    expect(r.changes).toEqual([{ id: W1.id, action: "replaced", title: "X" }]);
+    expect(r.changes).toEqual([{ id: W1.id, action: "replaced", title: "X", type: "LineChart" }]);
     expect(r.text).toBe("Changed 1 widget.");
   });
 
@@ -409,7 +418,7 @@ describe("the scoped answer as \"widget\"", () => {
   it("one widget under \"widget\" replaces the selected one, with or without the outcome and its id", async () => {
     const r = await scoped(json({ outcome: "changes", text: "Done.", widget: w() }));
     if (r.status !== "ok" || r.outcome !== "changes") throw new Error(code(r));
-    expect(r.changes).toEqual([{ id: W1.id, action: "replaced", title: "X" }]);
+    expect(r.changes).toEqual([{ id: W1.id, action: "replaced", title: "X", type: "LineChart" }]);
     const { id: _id, ...noId } = w();
     void _id;
     const r2 = await scoped(json({ widget: noId }));

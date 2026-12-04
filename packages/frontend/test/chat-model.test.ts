@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DASHBOARD_VERSION } from "@paneloom/catalog";
 import { D } from "./helpers.js";
-import { COLLAPSED_KEY, emptyDashboard, pushFrom, readStored, removalApplied, restoredLines, stepsOf, summaryRows, withoutWidgets, writeStored } from "../src/chat/model.js";
+import { COLLAPSED_KEY, emptyDashboard, pushFrom, readStored, removalApplied, restoredLines, stepsOf, summaryRows, removalRows, withoutWidgets, writeStored } from "../src/chat/model.js";
 import type { ChatMessageView } from "../src/types.js";
 
 const changes: ChatMessageView = {
@@ -13,6 +13,25 @@ describe("the conversation helpers", () => {
   it("the summary is one row per widget by title", () => {
     expect(summaryRows(changes)).toEqual([{ id: "a", title: "Revenue", action: "Added" }, { id: "b", title: "Leads", action: "Replaced" }]);
     expect(summaryRows({ ...changes, detail: undefined })).toEqual([]);
+  });
+
+  it("a row has the stored type, else the widget's on the shown dashboard, else none; a stored non-catalog name is ignored", () => {
+    const stored = (type?: string): ChatMessageView => ({ ...changes, detail: { changes: [{ id: D.widgets[0]!.id, action: "added", title: "T", ...(type && { type }) }] } });
+    expect(summaryRows(stored("LineChart"), D)[0]!.type).toBe("LineChart");
+    expect(summaryRows(stored(), D)[0]!.type).toBe(D.widgets[0]!.component);
+    expect(summaryRows(stored("Nope"), D)[0]!.type).toBe(D.widgets[0]!.component);
+    for (const t of ["constructor", "__proto__", "toString"]) expect(summaryRows(stored(t), { ...D, widgets: [] })[0]).not.toHaveProperty("type");
+    expect(summaryRows(stored(), { ...D, widgets: [] })[0]).not.toHaveProperty("type");
+    expect(summaryRows(stored())[0]).not.toHaveProperty("type");
+  });
+
+  it("a removal row takes the stored type, else the widget's on the shown dashboard, else none", () => {
+    const id = D.widgets[0]!.id;
+    const rm = (type?: string): ChatMessageView => ({ ...changes, outcome: "propose_remove", detail: { widgets: [{ id, title: "T", ...(type && { type }) }] } });
+    expect(removalRows(rm("KpiCard"), { ...D, widgets: [] })[0]).toEqual({ id, title: "T", action: "Remove", type: "KpiCard" });
+    expect(removalRows(rm(), D)[0]!.type).toBe(D.widgets[0]!.component);
+    expect(removalRows(rm(), { ...D, widgets: [] })[0]).not.toHaveProperty("type");
+    expect(removalRows(rm("constructor"))[0]).not.toHaveProperty("type");
   });
 
   it("steps are what happened: a pending turn is one working step, a change reads, builds and stores", () => {

@@ -231,10 +231,12 @@ export interface ChatMessageView {
   /** `changes`: the version the turn stored. */
   version?: number;
   detail?: {
-    changes?: { id: string; action: "added" | "replaced"; title: string }[];
+    changes?: { id: string; action: "added" | "replaced"; title: string; type?: string }[];
+    /** The stored answer came from the repair attempt. */
+    repaired?: boolean;
     restored?: { widgetId: string; paths: string[] }[];
     options?: string[];
-    widgets?: { id: string; title: string }[];
+    widgets?: { id: string; title: string; type?: string }[];
     /** The tables the model looked at on a large source (`table-selection`). */
     selection?: Selection;
   };

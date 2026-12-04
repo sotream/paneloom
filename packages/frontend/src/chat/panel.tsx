@@ -8,7 +8,7 @@ import type { ChatMessageView, Dashboard, SourceView } from "../types.js";
 import { Notice } from "../ui/index.js";
 import { AddSource } from "../screens/Sources.js";
 import { SourcePicker } from "./source-picker.js";
-import { VIEWS_HINT, VIEWS_HINT_FROM, carried, removalApplied, restoredLines, selectionLine, stepsOf, summaryRows, withoutWidgets } from "./model.js";
+import { VIEWS_HINT, VIEWS_HINT_FROM, carried, removalApplied, removalRows, restoredLines, selectionLine, stepsOf, summaryRows, withoutWidgets } from "./model.js";
 
 type Item = { key: string; m: ChatMessageView; fresh: boolean };
 /** The turn in flight or failed: the person's message and the assistant's slot, which become stored messages (same keys) when the answer arrives. */
@@ -246,7 +246,7 @@ export function AskAi(p: AskAiProps) {
         {m.outcome === "changes" && (
           <>
             <ChatSteps steps={stepsOf(m)} />
-            <ChatSummary rows={summaryRows(m)} onHover={p.onHover} />
+            <ChatSummary rows={summaryRows(m, p.record?.dashboard)} onHover={p.onHover} />
             {lines.length > 0 && (
               <p className="help chat-restored">
                 Pinned fields were put back:
@@ -262,7 +262,7 @@ export function AskAi(p: AskAiProps) {
         {m.outcome === "clarify" && last?.m.id === m.id && !turn && p.editor && <ChatOptions options={m.detail?.options ?? []} onPick={(o) => void send(o, version)} />}
         {m.outcome === "propose_remove" && (
           <>
-            <ChatSummary rows={(m.detail?.widgets ?? []).map((w) => ({ id: w.id, title: w.title, action: "Remove" }))} onHover={p.onHover} />
+            <ChatSummary rows={removalRows(m, p.record?.dashboard)} onHover={p.onHover} />
             {p.record && removalApplied(ids, p.record.dashboard) ? (
               <span className="help">Removed</span>
             ) : (
