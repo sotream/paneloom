@@ -78,7 +78,7 @@ async function tokens(p: Page, wanted: { color?: string[]; len?: string[]; ms?: 
 }
 const toMs = (s: string) => (s.endsWith("ms") ? parseFloat(s) : parseFloat(s) * 1000);
 const T = {
-  color: ["color-surface-sunken", "color-surface-default", "color-text-default", "color-text-muted", "color-text-subtle", "data-series-1", "data-series-other"],
+  color: ["color-surface-hover", "color-surface-sunken", "color-surface-default", "color-surface-popover", "color-border-control", "color-text-default", "color-text-muted", "color-text-subtle", "data-series-1", "data-series-other"],
   len: ["radius-control", "layout-row-unit", "layout-gutter"],
   ms: ["motion-duration-hover", "motion-duration-fast", "motion-duration-base"],
   ease: ["motion-ease-standard", "motion-ease-enter", "motion-ease-exit"],
@@ -114,7 +114,7 @@ describe.skipIf(!built)("Storybook checks", () => {
 
   // ---- 7.4: row hover
   for (const theme of THEMES) {
-    it(`BarRow hover: the whole row is surface-sunken with radius-control, the label text-default, other rows unchanged (${theme})`, async () => {
+    it(`BarRow hover: the whole row is surface-hover with radius-control, the label text-default, other rows unchanged (${theme})`, async () => {
       const p = await open("barchart--rows", theme);
       const t = await tokens(p, T);
       const rows = p.locator("li.pl-bar-row, li[data-kind]");
@@ -128,7 +128,7 @@ describe.skipIf(!built)("Storybook checks", () => {
         await rows.nth(i).hover();
         await p.waitForTimeout(400);
         const now = await snap();
-        expect(now[i]!.bg, `row ${i} fill`).toBe(t["color-surface-sunken"]);
+        expect(now[i]!.bg, `row ${i} fill`).toBe(t["color-surface-hover"]);
         expect(now[i]!.radius, `row ${i} radius`).toBe(`${t["radius-control"]}|${t["radius-control"]}`);
         expect(now[i]!.label, `row ${i} label`).toBe(t["color-text-default"]);
         for (const j of [0, 1, 2, 3].filter((k) => k !== i)) expect(now[j], `row ${j} while ${i} hovered`).toEqual(before[j]);
@@ -151,7 +151,7 @@ describe.skipIf(!built)("Storybook checks", () => {
       await close(p);
     });
 
-    it(`DataTable hover: every cell of the row is surface-sunken, first cell left radius-control, last cell right; other rows no fill (${theme})`, async () => {
+    it(`DataTable hover: every cell of the row is surface-hover, first cell left radius-control, last cell right; other rows no fill (${theme})`, async () => {
       const p = await open("datatable--sizes", theme);
       const t = await tokens(p, T);
       const body = p.locator("table:visible").first().locator("tbody tr");
@@ -159,13 +159,13 @@ describe.skipIf(!built)("Storybook checks", () => {
       expect(n).toBeGreaterThanOrEqual(3);
       const snap = () => body.evaluateAll((trs) => trs.map((tr) => [...tr.children].map((c, i, a) => { const s = getComputedStyle(c); return { bg: s.backgroundColor, tl: s.borderTopLeftRadius, bl: s.borderBottomLeftRadius, tr: s.borderTopRightRadius, br: s.borderBottomRightRadius, first: i === 0, last: i === a.length - 1 }; })));
       const before = await snap();
-      for (const row of before) for (const c of row) expect(c.bg, "no sunken fill before hover").not.toBe(t["color-surface-sunken"]);
+      for (const row of before) for (const c of row) expect(c.bg, "no hover fill before hover").not.toBe(t["color-surface-hover"]);
       await body.nth(1).hover();
       await p.waitForTimeout(400);
       const now = await snap();
       const r = t["radius-control"]!;
       for (const c of now[1]!) {
-        expect(c.bg).toBe(t["color-surface-sunken"]);
+        expect(c.bg).toBe(t["color-surface-hover"]);
         if (c.first) { expect(c.tl).toBe(r); expect(c.bl).toBe(r); }
         if (c.last) { expect(c.tr).toBe(r); expect(c.br).toBe(r); }
         if (!c.first) { expect(c.tl).toBe("0px"); expect(c.bl).toBe("0px"); }
@@ -174,7 +174,7 @@ describe.skipIf(!built)("Storybook checks", () => {
       for (const i of [0, 2]) for (const [k, c] of now[i]!.entries()) expect(c.bg, `row ${i} cell ${k} keeps its fill`).toBe(before[i]![k]!.bg);
       // the header row is not touched by a body-row hover
       const thead = await p.locator("table:visible").first().locator("thead th").evaluateAll((ths) => ths.map((e) => getComputedStyle(e).backgroundColor));
-      for (const bg of thead) expect(bg, "header has no fill").not.toBe(t["color-surface-sunken"]);
+      for (const bg of thead) expect(bg, "header has no fill").not.toBe(t["color-surface-hover"]);
       await close(p);
     });
 
@@ -185,6 +185,33 @@ describe.skipIf(!built)("Storybook checks", () => {
       expect(x).toBeTruthy();
       expect(toMs(x!.d)).toBe(toMs(t["motion-duration-hover"]!));
       expect(x!.e).toBe(t["motion-ease-standard"]);
+      await close(p);
+    });
+  }
+
+
+  // ---- surface-hover-token: the role of the token
+  const lumOf = (c: string) => { const [r, g, b] = (c.match(/[\d.]+/g) ?? []).map(Number); const f = (v: number) => { const x = v! / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r!) + 0.7152 * f(g!) + 0.0722 * f(b!); };
+  const ratioOf = (a: string, b: string) => { const [x, y] = [lumOf(a), lumOf(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  for (const theme of THEMES)
+    it(`surface-hover equals surface-sunken in light, and in dark differs from it and is lighter than surface-default and surface-popover (${theme})`, async () => {
+      const p = await open("barchart--rows", theme);
+      const t = await tokens(p, T);
+      if (theme === "light") expect(t["color-surface-hover"]).toBe(t["color-surface-sunken"]);
+      else {
+        expect(t["color-surface-hover"]).not.toBe(t["color-surface-sunken"]);
+        expect(lumOf(t["color-surface-hover"]!), "vs default").toBeGreaterThan(lumOf(t["color-surface-default"]!));
+        expect(lumOf(t["color-surface-hover"]!), "vs popover").toBeGreaterThan(lumOf(t["color-surface-popover"]!));
+      }
+      await close(p);
+    });
+  // theme-tokens "Border of a control on the hover fill": dark is 2.79:1 and waits on the designer (issue #804)
+  for (const theme of THEMES) {
+    const run = theme === "light" ? it : it.skip;
+    run(`border-control is at least 3:1 on surface-hover (${theme})${theme === "dark" ? " (TODO issue #804: designer decision, 2.79:1 today)" : ""}`, async () => {
+      const p = await open("barchart--rows", theme);
+      const t = await tokens(p, T);
+      expect(ratioOf(t["color-border-control"]!, t["color-surface-hover"]!)).toBeGreaterThanOrEqual(3);
       await close(p);
     });
   }
@@ -433,7 +460,7 @@ describe.skipIf(!built)("Storybook checks", () => {
 
   // ---- 8.1: evidence only, no assertion
   for (const theme of THEMES)
-    it(`8.1 evidence: the Other row on its surface-sunken hover (${theme}), screenshot and contrast`, async () => {
+    it(`8.1 evidence: the Other row on its surface-hover hover (${theme}), screenshot and contrast`, async () => {
       mkdirSync(SHOTS, { recursive: true });
       const p = await open("barchart--folded", theme);
       const row = p.locator("li[data-kind='other']").first();
@@ -460,11 +487,11 @@ describe.skipIf(!built)("Storybook checks", () => {
       await close(p);
     });
   // ---- series-other: the Other bar token, opaque, 3:1 to the row background at rest and on hover
-  const OTHER_RGB: Record<Theme, string> = { light: "rgb(140, 127, 115)", dark: "rgb(118, 116, 112)" };
+  const OTHER_RGB: Record<Theme, string> = { light: "rgb(140, 127, 115)", dark: "rgb(123, 121, 117)" };
   for (const theme of THEMES)
     it(`series-other: the Other bar is data-series-other (${OTHER_RGB[theme]}), at least 3:1 to the row background at rest and on hover (${theme})`, async () => {
       const p = await open("barchart--folded", theme);
-      const t = await tokens(p, { color: ["data-series-other", "color-surface-default", "color-surface-sunken"] });
+      const t = await tokens(p, { color: ["data-series-other", "color-surface-default", "color-surface-hover"] });
       expect(t["data-series-other"]).toBe(OTHER_RGB[theme]);
       const row = p.locator("li[data-kind='other']").first();
       const read = () => row.evaluate((li) => {
@@ -480,9 +507,9 @@ describe.skipIf(!built)("Storybook checks", () => {
       await row.hover();
       await p.waitForTimeout(500);
       const hover = await read();
-      expect(await row.evaluate((li) => getComputedStyle(li).backgroundColor)).toBe(t["color-surface-sunken"]);
+      expect(await row.evaluate((li) => getComputedStyle(li).backgroundColor)).toBe(t["color-surface-hover"]);
       expect(hover.bar, "bar on hover").toBe(t["data-series-other"]);
-      expect(ratio(hover.bar, t["color-surface-sunken"]!), "vs surface-sunken on hover").toBeGreaterThanOrEqual(3);
+      expect(ratio(hover.bar, t["color-surface-hover"]!), "vs surface-hover on hover").toBeGreaterThanOrEqual(3);
       await close(p);
     });
 });
