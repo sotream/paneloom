@@ -17,4 +17,4 @@
 
 ## 4. Check
 
-- [ ] 4.1 Run the design-system, catalog and storybook suites and the browser suites with `A11Y_BROWSER`; look at the light theme (no change) and the dark theme (rows lift, also inside a menu).
+- [x] 4.1 Run the design-system, catalog and storybook suites and the browser suites with `A11Y_BROWSER`; look at the light theme (no change) and the dark theme (rows lift, also inside a menu).
