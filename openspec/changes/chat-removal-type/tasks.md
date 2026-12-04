@@ -2,14 +2,14 @@ Spec first. The code follows in one pull request, one commit per task, with no A
 
 ## 1. Spec
 
-- [ ] 1.1 This change: proposal, design, tasks, delta (spec only)
+- [x] 1.1 This change: proposal, design, tasks, delta (spec only)
 
 ## 2. Implementation
 
-- [ ] 2.1 `packages/backend/src/api/chat.ts`: the `propose_remove` detail stores `{ id, title, type }` per widget, `type` from the dashboard document; backend tests with a fake provider (stored, returned by `GET` and `POST`)
-- [ ] 2.2 `packages/frontend`: `types.ts` (`detail.widgets[].type?`); `chat/model.ts` fills the removal rows' type like the change rows (stored, else dashboard, else none); unit tests incl. an older proposal whose widget is gone
-- [ ] 2.3 `docs/api.md`, `CHANGELOG.md`
-- [ ] 2.4 `pnpm check`; look for orphaned `cli.js serve` processes after the run
+- [x] 2.1 `packages/backend/src/api/chat.ts`: the `propose_remove` detail stores `{ id, title, type }` per widget, `type` from the dashboard document; backend tests with a fake provider (stored, returned by `GET` and `POST`)
+- [x] 2.2 `packages/frontend`: `types.ts` (`detail.widgets[].type?`); `chat/model.ts` fills the removal rows' type like the change rows (stored, else dashboard, else none); unit tests incl. an older proposal whose widget is gone
+- [x] 2.3 `docs/api.md`, `CHANGELOG.md`
+- [x] 2.4 `pnpm check`; look for orphaned `cli.js serve` processes after the run
 
 ## 3. Tests (tester agent, from the specs only)
 
