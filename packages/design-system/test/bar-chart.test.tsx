@@ -130,7 +130,7 @@ describe("BarRow", () => {
   it("hovers as one rounded band inside a hover media query, with the label at text-default", () => {
     const m = /@media \(hover: hover\) \{([^@]*)\}\n/.exec(css);
     expect(m).not.toBeNull();
-    expect(m?.[1]).toMatch(/\.pl-bar-row:hover \{ background: var\(--color-surface-sunken\); border-radius: var\(--radius-control\); \}/);
+    expect(m?.[1]).toMatch(/\.pl-bar-row:hover \{ background: var\(--color-surface-hover\); border-radius: var\(--radius-control\); \}/);
     expect(m?.[1]).toMatch(/\.pl-bar-row:hover \.pl-bar-row__label \{ color: var\(--color-text-default\); \}/);
     expect(rule(".pl-bar-row")).toMatch(/transition: background-color var\(--motion-duration-hover\) var\(--motion-ease-standard\)/);
     expect(rule(".pl-bar-row__label")).toMatch(/transition: color var\(--motion-duration-hover\)/);

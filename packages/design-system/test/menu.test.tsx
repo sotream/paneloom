@@ -152,8 +152,8 @@ describe("the icon of an item (dialog-notice)", () => {
     expect(order(screen.getByRole("menuitem", { name: "Remove" }))).toEqual(["pl-menu-item__label", "svg"]);
   });
 
-  it("a highlighted or focused danger item keeps the sunken fill: there is no selected state", () => {
-    expect(declarations("menu.css", ".pl-menu-item:hover")).toMatch(/background: var\(--color-surface-sunken\)/);
+  it("a highlighted or focused danger item keeps the surface-hover fill: there is no selected state", () => {
+    expect(declarations("menu.css", ".pl-menu-item:hover")).toMatch(/background: var\(--color-surface-hover\)/);
     expect(readStyle("menu.css")).not.toMatch(/aria-selected|--selected/);
   });
 });

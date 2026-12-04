@@ -16,7 +16,7 @@ const alertMenu = (paused = false) => menu("Alert actions", ["Run now", "Send te
 const reportMenu = (paused = false) => menu("Report actions", ["Preview email", "Send test", paused ? "Resume" : "Pause"], "Delete report");
 const page = { maxWidth: "var(--layout-max-page)" } as const;
 
-/** The Alerts page's table: the header variant (32 px, labels in `label` / `text-subtle`) and one body row per state, in the page's order. A row is 56 px; its name is the link, stretched over the row; the ⋯ is outside the link. The text of a paused row is `text-muted`. Hover the rows for `surface-sunken`. */
+/** The Alerts page's table: the header variant (32 px, labels in `label` / `text-subtle`) and one body row per state, in the page's order. A row is 56 px; its name is the link, stretched over the row; the ⋯ is outside the link. The text of a paused row is `text-muted`. Hover the rows for `surface-hover`. */
 export const Alerts: Story = {
   render: () => (
     <div style={page}>
@@ -31,11 +31,11 @@ export const Alerts: Story = {
   ),
 };
 
-/** Hover, forced for the picture: `surface-sunken` over the row. */
+/** Hover, forced for the picture: `surface-hover` over the row. */
 export const AlertHover: Story = {
   render: () => (
     <div style={page}>
-      <style>{`.force-hover .pl-jobs__row { background: var(--color-surface-sunken); }`}</style>
+      <style>{`.force-hover .pl-jobs__row { background: var(--color-surface-hover); }`}</style>
       <div className="force-hover">
         <JobTable label="Alerts, hovered row" header={<AlertRow header />}>
           <AlertRow state="ok" name="Orders below 100" context="Shop sales · Orders today" href="#alert-3" condition="Orders today < 100" lastValue={{ primary: "1,240", secondary: "checked 4 min ago" }} checks="Every 15 min" sendsTo={{ emails: 2, webhooks: 0 }} menu={alertMenu()} />

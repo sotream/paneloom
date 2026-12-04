@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Surface hover token (`surface-hover-token`, #804)
+
+- **Changed:** hover, focus, highlight and open-row fills use the new `--color-surface-hover` (light: the `surface-sunken` value, no change; dark: `#2D2E32`, so a hovered row lifts, also inside a menu). `surface-sunken` stays for recessed surfaces. The chat change row (`.pl-summary__row`) hovers on `surface-hover` instead of `accent-wash`. Dark `text-subtle` is `#99968F` (was `#94918A`) and dark `data-series-other` is `#7B7975` (was `#767470`) to keep their contrast on the new fill. The token and both values are interim in `packages/design-system/src/styles/pending-tokens.css` until the designer's export.
+
 ### Chat removal type (`chat-removal-type`, #803)
 
 - **Added:** each widget of a removal proposal carries `type` (the catalog component name, stored with the message so it stays after the removal is applied), in `GET` and `POST` of `/api/v1/dashboards/{id}/chat`. Optional: older proposals have none and the panel falls back to the dashboard's widget. `repaired` stays stored on every outcome; the repair line is for answers with changes only. Nothing new is drawn yet.

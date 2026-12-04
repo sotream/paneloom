@@ -25,9 +25,12 @@ const tokens: Plugin = {
     // Aliases (`--x: var(--y)`) are only in the base block, so under a dark container they would keep the value resolved
     // on `:root`. Declared again first in the dark block, they re-resolve there (later dark values still win).
     const aliases = (/^:root \{\n([\s\S]*?)\n\}/m.exec(css)?.[1] ?? "").split("\n").filter((l) => /^\s*--[\w-]+: var\([^;]+\);$/.test(l)).join("\n");
+    // The interim token file of the design system (surface-hover and two dark overrides) gets the same widening, so a dark container takes them too.
+    const widen = (text: string) => text.replace(/^:root \{/m, ':root, [data-theme="light"] {').replace(':root[data-theme="dark"] {', ':root[data-theme="dark"], [data-theme="dark"] {');
+    const pending = widen(readFileSync(path("../../design-system/src/styles/pending-tokens.css"), "utf8"));
     return css
       .replace(/^:root \{/m, ':root, [data-theme="light"] {')
-      .replace(':root[data-theme="dark"] {', `:root[data-theme="dark"], [data-theme="dark"] {\n${aliases}`);
+      .replace(':root[data-theme="dark"] {', `:root[data-theme="dark"], [data-theme="dark"] {\n${aliases}`) + pending;
   },
 };
 
