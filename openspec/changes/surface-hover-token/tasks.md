@@ -11,8 +11,8 @@
 
 ## 3. Stories and docs
 
-- [ ] 3.1 `AlertRow` and `DayPicker` stories: description and forced-hover style use `surface-hover`.
-- [ ] 3.2 `docs/design-system.md`: one line in "Interaction" and the note that the token and the two dark values are interim in `pending-tokens.css`; `CHANGELOG.md`.
+- [x] 3.1 `AlertRow` and `DayPicker` stories: description and forced-hover style use `surface-hover`.
+- [x] 3.2 `docs/design-system.md`: one line in "Interaction" and the note that the token and the two dark values are interim in `pending-tokens.css`; `CHANGELOG.md`.
 - [ ] 3.3 Tester: update `packages/storybook/test/tester-storybook-checks.test.ts` to the "Hover and focus are shown and documented as surface-hover" requirement.
 
 ## 4. Check
