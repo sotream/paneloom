@@ -11,7 +11,7 @@ Spec first. The code follows in one pull request, one commit per task, with no A
 - [x] 2.3 `packages/design-system/src/Chat.tsx`: `ChatChangeRow` gains `type?`; `ChatSummary` draws as before
 - [x] 2.4 `packages/frontend`: `types.ts` (`detail.changes[].type?`, `detail.repaired?`); `chat/model.ts` `summaryRows(m, dashboard)` takes the stored `type`, else the `component` of the widget with that id on the shown dashboard, else none, and ignores a stored value that is not a catalog name; `chat/panel.tsx` passes the dashboard and keeps `repaired` with the answer; unit tests for the three cases
 - [x] 2.5 `docs/api.md` (the `GET`/`POST` chat rows: `type` and `repaired`), `CHANGELOG.md`
-- [ ] 2.6 `pnpm check`; look for orphaned `cli.js serve` processes after the run
+- [x] 2.6 `pnpm check`; look for orphaned `cli.js serve` processes after the run
 
 ## 3. Tests (tester agent, from the specs only)
 

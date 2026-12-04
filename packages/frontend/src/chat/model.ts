@@ -59,7 +59,7 @@ const ACTION = { added: "Added", replaced: "Replaced" } as const;
 const COMPONENTS: Record<Dashboard["widgets"][number]["component"], true> = { KpiCard: true, LineChart: true, BarChart: true, DataTable: true, Filter: true };
 
 export function summaryRows(m: ChatMessageView, dashboard?: Dashboard | null): ChatChangeRow[] {
-  const isName = (t: unknown): t is string => typeof t === "string" && t in COMPONENTS;
+  const isName = (t: unknown): t is string => typeof t === "string" && Object.hasOwn(COMPONENTS, t);
   return (m.detail?.changes ?? []).map((c) => {
     const type = isName(c.type) ? c.type : dashboard?.widgets.find((w) => w.id === c.id)?.component;
     return { id: c.id, title: c.title, action: ACTION[c.action], ...(type && { type }) };
