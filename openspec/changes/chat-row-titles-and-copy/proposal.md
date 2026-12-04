@@ -5,7 +5,8 @@ The designer reported two things. A Filter added or removed through the chat sho
 ## What Changes
 
 - A row title is `title`, else (Filter) `label`, else the component type name, never the id. This covers `ChatChange.title`, the removal proposal's `detail.widgets[].title` and the panel's restored lines (`chat/panel.tsx`, which also falls back to the id).
-- Rows already stored keep their title as stored. No migration, no frontend rewrite.
+- Rows already stored are not migrated. The panel shows no id as a title: a stored title equal to its widget id is replaced by the live widget's title/label, else the type name from the stored `type`, else shown as stored.
+- The type names are those of the canvas `titleOf`: KPI, Line chart, Bar chart, Data table, Filter.
 - Alerts empty state body: "Alerts work on KPI cards and line charts. Open a dashboard, select one, and add an alert in its Alerts tab." Heading and button unchanged. Both specs that quote the text are modified, as are `docs/design-system.md` and `packages/design-system/src/EmptyState.tsx` at implementation.
 - Settings, Webhooks: the heading "Webhooks" is visually hidden (`pl-sr`), stays in the DOM with `tabIndex={-1}` as the focus target and region name; the description line stays visible.
 
