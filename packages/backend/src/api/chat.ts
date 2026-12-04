@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type pg from "pg";
+import { widgetTitle } from "@paneloom/catalog";
 import { chatTurn, ModelError, promptLimits, suggestPrompts, type ChatResult } from "@paneloom/model";
 import { audit, introspect, wantsRelations } from "./access.js";
 import { modelTraceparent, reserveModelTokens, settleTokens } from "./budgets.js";
@@ -169,7 +170,7 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
 
       const actor = actorOf(req);
       const user: Pending = { role: "user", text: message, ...(scope !== undefined && { widgetId: scope as string }), ...(actor && { actor }) };
-      const titles = new Map(d.document.widgets.map((w) => [w.id, String((w.props as { title?: unknown }).title ?? w.id)]));
+      const titles = new Map(d.document.widgets.map((w) => [w.id, widgetTitle(w)]));
       const types = new Map(d.document.widgets.map((w) => [w.id, w.component as string]));
       const answer = (version?: number): Pending => ({
         role: "assistant", text: result.text, outcome: result.outcome, ...(version !== undefined && { version }), detail: detailOf(result, titles, types),

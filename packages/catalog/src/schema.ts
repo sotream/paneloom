@@ -126,3 +126,12 @@ export type SourceSchema = {
     }
   >;
 };
+
+const TYPE_NAMES: Record<ComponentName, string> = { KpiCard: "KPI", LineChart: "Line chart", BarChart: "Bar chart", DataTable: "Data table", Filter: "Filter" };
+
+/** A widget's name: its `title`, else (a Filter) its `label`, else the type name; never the id. The frontend's canvas `titleOf` is the same rule (the browser bundle has no catalog runtime). */
+export const widgetTitle = (w: Widget): string => {
+  const p = w.props as { title?: unknown; label?: unknown };
+  for (const t of [p.title, p.label]) if (typeof t === "string" && t !== "") return t;
+  return TYPE_NAMES[w.component];
+};
