@@ -246,7 +246,7 @@ export function AskAi(p: AskAiProps) {
         {m.outcome === "changes" && (
           <>
             <ChatSteps steps={stepsOf(m)} />
-            <ChatSummary rows={summaryRows(m)} onHover={p.onHover} />
+            <ChatSummary rows={summaryRows(m, p.record?.dashboard)} onHover={p.onHover} />
             {lines.length > 0 && (
               <p className="help chat-restored">
                 Pinned fields were put back:
