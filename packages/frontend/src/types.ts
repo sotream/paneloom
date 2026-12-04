@@ -236,7 +236,7 @@ export interface ChatMessageView {
     repaired?: boolean;
     restored?: { widgetId: string; paths: string[] }[];
     options?: string[];
-    widgets?: { id: string; title: string }[];
+    widgets?: { id: string; title: string; type?: string }[];
     /** The tables the model looked at on a large source (`table-selection`). */
     selection?: Selection;
   };
