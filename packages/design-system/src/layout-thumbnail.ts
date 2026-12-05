@@ -95,7 +95,7 @@ export function thumbnailCells(widgets: readonly ThumbnailWidget[]): ThumbnailCe
   // rows no drawn widget covers close up: each widget moves up by the number of covered rows above it, and the scale counts the rows left
   const covered = new Set<number>();
   for (const w of drawn) for (let r = Math.floor(w.y); r < w.y + w.h; r++) covered.add(r);
-  const up = (y: number) => [...covered].filter((r) => r < y).length + (y - Math.floor(y));
+  const up = (y: number) => [...covered].filter((r) => r < Math.floor(y)).length + (y - Math.floor(y));
   const rows = Math.max(MIN_ROWS, covered.size);
   const col = (INNER_W - (COLUMNS - 1) * GAP) / COLUMNS;
   const row = (INNER_H - (rows - 1) * GAP) / rows;
