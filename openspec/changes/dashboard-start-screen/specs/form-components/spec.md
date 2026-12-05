@@ -1,3 +1,25 @@
+## MODIFIED Requirements
+
+### Requirement: Actions under the list of a SelectMenu
+
+When `SearchableSelect` has `actions`, its `SelectMenu` SHALL end with them: a `MenuDivider`, then one row per action in the given order, with its 16 px icon before the label in `icon-muted` (the `icon` of `ComboboxOption`), the label in the row's text style, no check slot and no trailing text. The block SHALL be inside the scrolling list after the option rows, and SHALL be shown with no query, with a query and when nothing matches; it is never filtered by the query. In the `listbox` the actions SHALL be `role="option"` rows in one `role="group"` of their own, with `aria-selected="false"`, reached by ArrowDown from the last option and ArrowUp from the first action. Enter on an active action, or a click on it, SHALL close the menu with no change of the value, not call `onChange`, and then call the action's `onSelect`; focus is then the caller's (a dialog it opens takes it). When the menu holds the actions and no option there SHALL still be a search field, the message and the actions; a select with no options at all is the caller's to avoid. Without `actions` the menu SHALL be unchanged.
+
+#### Scenario: The block
+
+- **WHEN** a searchable select with the options "A", "B" and the actions "Upload CSV…" (`file-text`) and "Connect database…" (`database`) is opened
+- **THEN** after "B" there is a divider and the two actions with their icons and no check slot, in one `role="group"`, and the last action is the last row of the list
+
+#### Scenario: Keys
+
+- **GIVEN** the menu is open on "B" with no query
+- **WHEN** the person presses ArrowDown, and then Enter
+- **THEN** "Upload CSV…" was active, the menu closes, the value is still "B", `onChange` was not called, and the action's `onSelect` was called once
+
+#### Scenario: Kept during a search
+
+- **WHEN** the person types "a", and then "zz"
+- **THEN** with "a" the list holds "A" and the two actions, with "zz" the message and the two actions
+
 ## ADDED Requirements
 
 ### Requirement: A ghost trigger for the searchable select

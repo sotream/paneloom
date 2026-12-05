@@ -102,7 +102,7 @@ The ideas SHALL come from one table, the main table: the first table, in schema 
 - `KpiCard`: "Total <measure>" with the first measure; with no measure, "Number of <rows>";
 - `LineChart`, when there is a time: "<Measure> per month" with the first measure; with no measure, "Number of <rows> per month";
 - `BarChart`, when there is a category: "<Measure> by <category>" with the second measure, or the first when there is one; with no measure, "Number of <rows> by <category>";
-- `DataTable`: "Latest <rows>".
+- `DataTable`: "Latest <rows>" when there is a time column (a `date` or `timestamp`); else, when there is a measure, "Top 10 <rows> by <measure>" with the first measure (a table, highest first); with no time and no measure, no `DataTable` idea. Without a date column "latest" would only mean insertion order.
 
 Names SHALL be readable names (`humanField` of `@paneloom/catalog`), written inside the sentence with `inSentence` and with a capital first letter only at the start of the idea. "<rows>" SHALL be the last word of the readable name of the main table, in lower case, when it is a word of letters only, at least three letters long and not one of `data`, `dataset`, `table`, `sheet`, `export`, `file`, `csv`, `raw`, `temp`, `tmp`, `view`; otherwise it SHALL be "rows". No idea SHALL hold the table's full or raw name. Two ideas SHALL never have the same text (compared case-insensitively); a second one is dropped. At most four ideas are returned.
 
@@ -111,12 +111,22 @@ Names SHALL be readable names (`humanField` of `@paneloom/catalog`), written ins
 #### Scenario: A table with measures
 
 - **GIVEN** a table `metrics` with the columns `date`, `plan`, `mrr` and `churned_accounts`
-- **THEN** the suggestions are, in order, "Total mrr" (`KpiCard`), "Mrr per month" (`LineChart`), "Churned accounts by plan" (`BarChart`) and "Latest metrics" (`DataTable`), and none counts rows
+- **THEN** the suggestions are, in order, "Total mrr" (`KpiCard`), "Mrr per month" (`LineChart`), "Churned accounts by plan" (`BarChart`) and "Latest metrics" (`DataTable`, there is a `date` column), and none counts rows
 
 #### Scenario: A table with no measure
 
 - **GIVEN** a table `tickets` with a `status` category and a `created_at` timestamp only
-- **THEN** the suggestions are "Number of tickets" (`KpiCard`), "Number of tickets per month" (`LineChart`), "Number of tickets by status" (`BarChart`) and "Latest tickets" (`DataTable`)
+- **THEN** the suggestions are "Number of tickets" (`KpiCard`), "Number of tickets per month" (`LineChart`), "Number of tickets by status" (`BarChart`) and "Latest tickets" (`DataTable`; there is a time column)
+
+#### Scenario: No date column, a measure
+
+- **GIVEN** a table `orders` with a `status` category (5 values) and a number column `amount`, and no `date` or `timestamp` column
+- **THEN** the suggestions are "Total amount" (`KpiCard`), "Amount by status" (`BarChart`) and "Top 10 orders by amount" (`DataTable`), and none holds "Latest"
+
+#### Scenario: No date column, no measure
+
+- **GIVEN** a table `tickets` with a `status` category only
+- **THEN** the suggestions are "Number of tickets" (`KpiCard`) and "Number of tickets by status" (`BarChart`), and there is no `DataTable` idea
 
 #### Scenario: A raw table name
 
@@ -126,7 +136,7 @@ Names SHALL be readable names (`humanField` of `@paneloom/catalog`), written ins
 #### Scenario: No human name for the rows
 
 - **GIVEN** a CSV whose only table is `data` with a number column `amount` and no time or category
-- **THEN** the suggestions are "Total amount" (`KpiCard`) and "Latest rows" (`DataTable`)
+- **THEN** the suggestions are "Total amount" (`KpiCard`) and "Top 10 rows by amount" (`DataTable`)
 
 #### Scenario: One of each type
 
@@ -163,7 +173,7 @@ The Ask AI panel SHALL NOT be shown on the start screen (`dashboard-start-screen
 
 ### Requirement: The source of a draft
 
-A draft SHALL always start with a source chosen while the picker lists at least one: the source of the "Create dashboard" button it was opened from (`source-screens`, "Create dashboard from a source"); else the only source when the picker lists exactly one; else the source most recently used in this browser; else the first source of the picker's list (natural order by name). A source counts only while the picker lists it. The picker SHALL list the sources the panel's select lists today (those the caller may build on), by name in natural order ("The source picker in Ask AI"), with no source put first. There SHALL be no "Choose a source" state on a draft that has a source to choose.
+A draft SHALL always start with a source chosen while the picker lists at least one: the source of the "Create dashboard" button it was opened from (`source-screens`, "Create dashboard from a source"); else the only source when the picker lists exactly one; else the source most recently used in this browser; else the source most recently added (the latest `createdAt` among the picker's sources, ties by id). The picker's own list stays in natural order by name. A source counts only while the picker lists it. The picker SHALL list the sources the panel's select lists today (those the caller may build on), by name in natural order ("The source picker in Ask AI"), with no source put first. There SHALL be no "Choose a source" state on a draft that has a source to choose.
 
 The source most recently used SHALL be kept in `localStorage` under `paneloom.newDashboard.source` as the id of the source alone: written when the first request of a draft stores a dashboard (the draft's source), and read when a draft opens. It is not written by opening a draft, by the "Create dashboard" button or by choosing a source in a draft that is not sent. A stored id that the picker does not list (deleted, or no longer visible to the caller) SHALL be ignored, and a blocked or failing storage SHALL be treated as no stored id. The value stored under `paneloom.chat.source` by earlier versions SHALL still be neither read nor written. Nothing of this SHALL be sent to the server.
 
@@ -185,9 +195,9 @@ The chosen source SHALL be named by the trigger in the start screen's field and,
 
 #### Scenario: Several sources, none chosen
 
-- **GIVEN** three sources "Shop", "CRM" and "Billing", and no source stored as most recently used in this browser (or storage blocked)
+- **GIVEN** three sources "Shop", "CRM" and "Billing", added in the order "Shop", "Billing", "CRM", and no source stored as most recently used in this browser (or storage blocked)
 - **WHEN** an editor opens `#/dashboards/new` from the top bar
-- **THEN** "Billing", the first by name, is chosen, the field is enabled, there is no "Choose a source", and the picker lists "Billing", "CRM", "Shop" in that order
+- **THEN** "CRM", the most recently added (not the first by name), is chosen, the field is enabled, there is no "Choose a source", and the picker lists "Billing", "CRM", "Shop" in that order
 
 #### Scenario: The most recently used source
 
@@ -199,7 +209,7 @@ The chosen source SHALL be named by the trigger in the start screen's field and,
 
 - **GIVEN** `paneloom.newDashboard.source` holds the id of a source that was deleted or that the caller lost access to, and `paneloom.chat.source` holds another id
 - **WHEN** an editor opens a draft with two sources
-- **THEN** the first source by name is chosen, neither stored id is offered, and `paneloom.chat.source` is not read or written
+- **THEN** the most recently added source is chosen, neither stored id is offered, and `paneloom.chat.source` is not read or written
 
 #### Scenario: No source, an admin
 
@@ -229,7 +239,7 @@ Each source SHALL be one row with two lines of text and the check at the right:
 
 The rows SHALL be sorted by name in natural order, case-insensitively, numbers compared by value ("Sales v2" before "Sales v10"), ties by id; there SHALL be no sections and no suggested rows. The search SHALL match, case-insensitively, the name, the `type` (`csv`, `postgres`, `mysql`) and the engine of the meta ("CSV", "PostgreSQL", "MySQL", "MariaDB"); it SHALL NOT match the count. While there is a query the first match is the active row. When nothing matches the menu SHALL show `MenuMessage` `empty` "No sources match “<query>”." (the trimmed query).
 
-For an admin, the menu SHALL end with an action block under a `MenuDivider` (`form-components`, "Actions under the list of a SelectMenu"), in this order: "Upload CSV…" with the `file-text` icon and "Connect Postgres…" with the `database` icon. The block SHALL be shown with no query, during a search and when nothing matches. Anyone who is not an admin SHALL see no action block and no divider for it. Choosing an action SHALL close the menu and open the same dialog as on the Sources page: "Upload CSV…" the dialog "Upload CSV", "Connect Postgres…" the dialog "Connect PostgreSQL" with PostgreSQL chosen. A source stored there SHALL be stored in Sources by the same calls as on the Sources page, added to the picker's list and chosen (on a draft as "The source of a draft" says; on an empty stored dashboard as if it were chosen from the list). Cancel, the close button or Escape in the dialog SHALL close it, leave the chosen value as it was and put focus on the trigger. The label "Connect database…" SHALL NOT be used for this action.
+For an admin, the menu SHALL end with an action block under a `MenuDivider` (`form-components`, "Actions under the list of a SelectMenu"), in this order: "Upload CSV…" with the `file-text` icon and "Connect database…" with the `database` icon. The block SHALL be shown with no query, during a search and when nothing matches. Anyone who is not an admin SHALL see no action block and no divider for it. Choosing an action SHALL close the menu and open the same dialog as on the Sources page: "Upload CSV…" the dialog "Upload CSV", "Connect database…" the dialog "Connect PostgreSQL" with PostgreSQL chosen (its Type control offers MySQL or MariaDB as on the Sources page). A source stored there SHALL be stored in Sources by the same calls as on the Sources page, added to the picker's list and chosen (on a draft as "The source of a draft" says; on an empty stored dashboard as if it were chosen from the list). Cancel, the close button or Escape in the dialog SHALL close it, leave the chosen value as it was and put focus on the trigger. The label "Connect database…" replaces "Connect Postgres…" of #759, because the dialog covers MySQL or MariaDB too; the label "Connect Postgres…" SHALL NOT be used for this action.
 
 The "Add source" menu of the Sources page (CSV file, PostgreSQL, MySQL or MariaDB) SHALL NOT change. The texts of this requirement are the designer's (#759).
 
@@ -237,7 +247,7 @@ The "Add source" menu of the Sources page (CSV file, PostgreSQL, MySQL or MariaD
 
 - **GIVEN** an admin's draft with the sources "Sales 2024 v10.csv" (CSV, 30,534 rows), "Sales 2024 v2.csv" (CSV, 1,204 rows) and "CRM" (PostgreSQL), "CRM" chosen
 - **WHEN** the admin opens the picker
-- **THEN** focus is in the search field "Search sources", the rows are "CRM", "Sales 2024 v2.csv", "Sales 2024 v10.csv" in that order with the meta "PostgreSQL", "CSV · 1,204 rows" and "CSV · 30,534 rows" under the names, "CRM" has the check, and under a divider the list ends with "Upload CSV…" and "Connect Postgres…", each with its icon
+- **THEN** focus is in the search field "Search sources", the rows are "CRM", "Sales 2024 v2.csv", "Sales 2024 v10.csv" in that order with the meta "PostgreSQL", "CSV · 1,204 rows" and "CSV · 30,534 rows" under the names, "CRM" has the check, and under a divider the list ends with "Upload CSV…" and "Connect database…", each with its icon
 
 #### Scenario: The table count once the API has it
 
@@ -264,12 +274,12 @@ The "Add source" menu of the Sources page (CSV file, PostgreSQL, MySQL or MariaD
 #### Scenario: No match, an admin
 
 - **WHEN** the admin types "invoices"
-- **THEN** the menu shows "No sources match “invoices”." and under the divider "Upload CSV…" and "Connect Postgres…"; Enter does nothing, ArrowDown makes "Upload CSV…" active, and the value is unchanged
+- **THEN** the menu shows "No sources match “invoices”." and under the divider "Upload CSV…" and "Connect database…"; Enter does nothing, ArrowDown makes "Upload CSV…" active, and the value is unchanged
 
 #### Scenario: An editor sees no actions
 
 - **WHEN** an editor who is not an admin opens the picker, and then types "invoices"
-- **THEN** the menu has no "Upload CSV…", no "Connect Postgres…" and no divider for them, and with the query it shows only "No sources match “invoices”."
+- **THEN** the menu has no "Upload CSV…", no "Connect database…" and no divider for them, and with the query it shows only "No sources match “invoices”."
 
 #### Scenario: Adding from the menu
 
@@ -280,7 +290,7 @@ The "Add source" menu of the Sources page (CSV file, PostgreSQL, MySQL or MariaD
 #### Scenario: Cancel keeps the value
 
 - **GIVEN** an admin's draft with "CRM" chosen
-- **WHEN** the admin chooses "Connect Postgres…" and the dialog "Connect PostgreSQL" opens, then presses Cancel
+- **WHEN** the admin chooses "Connect database…" and the dialog "Connect PostgreSQL" opens, then presses Cancel
 - **THEN** the dialog is closed, nothing is stored, the trigger still shows "CRM" and has focus
 
 #### Scenario: Sources menu unchanged

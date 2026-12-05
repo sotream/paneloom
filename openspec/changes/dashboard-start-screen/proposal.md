@@ -4,14 +4,15 @@ Issue #523 began as "the empty canvas". The designer's decision of 4 Dec makes i
 
 ## What Changes
 
-- Three layouts of an empty dashboard: the start screen (no widget, no conversation, can send; no panel, no meta line), "Start from an idea" (no widget, a conversation; panel plus idea cards on the canvas), and "This dashboard is empty." for anyone who cannot send.
+- Three layouts of an empty dashboard: the start screen (no widget, no conversation, can send; no panel, no meta line), "Start from an idea" (no widget, a conversation; panel plus idea cards on the canvas), and "This dashboard is empty." for anyone who cannot send (a viewer of a dashboard with no conversation sees only the canvas: no panel, no toggle).
 - Data step with no source: `SourceChoiceCard`s for an admin open the Sources dialogs over the screen; others get the admin line.
 - Describe step: heading, line, field with the source trigger inside it, up to four `IdeaCard`s 2 × 2; no caption and no "Start with" label.
-- Source chosen up front: Create-dashboard source, else the only one, else the most recently used (new `localStorage` key `paneloom.newDashboard.source`), else the first by name. "Choose a source" goes.
-- On send: instant switch to the panel layout with the first bubble and "Working on your request"; the field clears; a failed store returns the text.
+- Source chosen up front: Create-dashboard source, else the only one, else the most recently used (new `localStorage` key `paneloom.newDashboard.source`), else the most recently added. "Choose a source" goes.
+- On send: instant switch to the panel layout with the first bubble and "Working on your request"; the canvas stays empty (no skeletons) and the meta line reads "<source> · building the first widgets"; the field clears; a failed store returns the text.
 - Header: pencil 8 px after the title, a click on the title edits; draft title "Untitled dashboard" in `text-subtle`.
 - No "Source: …" under the composer; no illustration in the panel; "copy pending #523" removed.
-- Suggestions (`model/src/suggestions.ts`, deterministic code, no model call): one per type, typed, readable names, no duplicates. **BREAKING** API shape: `{ suggestions: [{ text, type }] }`.
+- Suggestions (`model/src/suggestions.ts`, deterministic code, no model call): one per type, typed, readable names, no duplicates; no "Latest <rows>" without a date column ("Top 10 <rows> by <measure>" with a measure, else no table idea). **BREAKING** API shape: `{ suggestions: [{ text, type }] }`.
+- Picker action "Connect database…" replaces "Connect Postgres…" (#759); the Sources "Add source" menu is unchanged.
 - Design system: `IdeaCard`, `SourceChoiceCard`, `HashIcon`, `ChartBarIcon`, `MessageBox` `leading` slot, ghost select trigger.
 
 No model prompt text changes; no billed run.

@@ -6,7 +6,7 @@ A dashboard page SHALL be in one of three layouts, decided by whether the dashbo
 
 - **The start screen**: no widget and no conversation, and the person can send. This is a draft (`#/dashboards/new`) and a stored dashboard that never had a turn. The page SHALL show no Ask AI panel (no panel, no collapsed strip, no sheet button) and no meta line under the title; the canvas area holds the start screen of "The data step" or "The describe step".
 - **Start from an idea**: no widget, a conversation, and the person can send (every widget was removed, or the turns never added one). The page SHALL show the Ask AI panel as on any dashboard, and its canvas SHALL show `paneloom-07`, the heading "Start from an idea", the line "Pick one to put it in the Ask AI field, then change it as you like." and the idea cards of "Idea cards", 2 × 2.
-- **The empty dashboard of a viewer**: no widget, and the person cannot send (a `viewer`, or an editor with `view` on it, or one who cannot use its source). The canvas SHALL show `paneloom-07` and the line "This dashboard is empty.", with no card, no button and no other call to action. The Ask AI panel follows "Message box" of `chat-panel` for a person who cannot send, as today.
+- **The empty dashboard of a viewer**: no widget, and the person cannot send (a `viewer`, or an editor with `view` on it, or one who cannot use its source). The canvas SHALL show `paneloom-07` and the line "This dashboard is empty.", with no card, no button and no other call to action. When the dashboard has no conversation, the page SHALL show only the canvas: no Ask AI panel, no collapsed strip and no panel toggle (no "Open Ask AI" button, no sheet button). When it has a conversation, the Ask AI panel follows "Message box" of `chat-panel` for a person who cannot send, as today.
 
 A dashboard with a widget SHALL show the dashboard layout as today. On a stored dashboard the layout SHALL NOT be decided before the dashboard and its conversation are loaded; until then the canvas shows the loading state of the page and no panel.
 
@@ -29,12 +29,17 @@ A dashboard with a widget SHALL show the dashboard layout as today. On a stored 
 
 #### Scenario: A viewer
 
-- **WHEN** a viewer opens a dashboard with no widget, with or without a conversation
-- **THEN** the canvas shows `paneloom-07` and "This dashboard is empty.", and no idea card, no field and no button
+- **WHEN** a viewer opens a dashboard with no widget and a conversation
+- **THEN** the canvas shows `paneloom-07` and "This dashboard is empty.", and no idea card, no field and no button; the panel shows the conversation and the line "You can view this conversation but can’t send messages."
+
+#### Scenario: A viewer, no conversation
+
+- **WHEN** a viewer opens a dashboard with no widget and no stored chat message
+- **THEN** the page shows only the canvas with `paneloom-07` and "This dashboard is empty.": no region named "Ask AI", no button "Open Ask AI", no sheet button, no field, no card
 
 ### Requirement: The start screen column
 
-The start screen SHALL be one column centred in the canvas area, at most `layout-max-readable` (720 px) wide and the full width of a narrower canvas with no horizontal scroll at 320 px. Top to bottom it SHALL hold `paneloom-07`, drawn smaller than its 720 × 320 (its width as in Figma frame "Empty canvas — screens (#523)", 747:27074; the ratio kept), the heading in `heading` (16/24, weight 500) as an `h2`, the line in `body` and `text-muted`, then the content of its step. The spacing between these rows SHALL be as in the Figma frame; where the frame is not measured, `space-6` under the illustration, `space-1` under the heading and `space-6` under the line, the values of `EmptyState`. The start screen SHALL have one illustration only.
+The start screen SHALL be one column centred in the canvas area, at most `layout-max-readable` (720 px) wide and the full width of a narrower canvas with no horizontal scroll at 320 px. Top to bottom it SHALL hold `paneloom-07` drawn at 324 × 144 (its 432 × 192 artwork at 75%, the ratio kept; it scales down with the column when narrower), the heading in `heading` (16/24, weight 500) as an `h2`, the line in `body` and `text-muted`, then the content of its step. The spacing (Figma frame "Empty canvas — screens (#523)", 747:27074) SHALL be: illustration to heading `space-6` (24 px), heading to line `space-2` (8 px), line to the field `space-6` (24 px) and field to the idea cards `space-6` (24 px); on the data step, line to the cards `space-6` (24 px). The start screen SHALL have one illustration only.
 
 #### Scenario: A narrow window
 
@@ -50,7 +55,7 @@ The start screen SHALL be one column centred in the canvas area, at most `layout
 
 While the person's source list is loaded and empty, the start screen SHALL show the heading "Start with your data" and the line "A dashboard is built on one source. Add one, then describe what you want to see." and no message field.
 
-For an admin, under the line, two `SourceChoiceCard`s side by side (one column under 480 px): "Upload a CSV file" with the `file-text` icon and the line "Comma, semicolon or tab separated, up to 50 MB.", and "Connect a database" with the `database` icon and the line "PostgreSQL or MySQL, read-only. Paneloom never writes to it.". "Upload a CSV file" SHALL open the dialog "Upload CSV" of the Sources page, and "Connect a database" the Connect dialog of the Sources page with "PostgreSQL" chosen in its Type control (`source-screens`, "The Connect dialog offers a database type"), so that MySQL or MariaDB is one choice away. Both are the dialogs of the Sources page (`AddSourceDialog`), opened over the start screen: the person does not leave the page. A source stored there SHALL be stored in Sources by the same calls as on the Sources page and SHALL stay there when the draft is left. When the dialog closes on success, the same screen SHALL become "The describe step" with that source chosen, with no navigation, and focus SHALL go to the message field. Cancel, the close button or Escape SHALL close the dialog, store nothing and return focus to the card that opened it.
+For an admin, under the line, two `SourceChoiceCard`s side by side (`space-3` apart; one column under 480 px; the two share the height of the taller): "Upload a CSV file" with the `file-text` icon and the line "Comma, semicolon or tab separated, up to 50 MB.", and "Connect a database" with the `database` icon and the line "PostgreSQL or MySQL, read-only. Paneloom never writes to it.". "Upload a CSV file" SHALL open the dialog "Upload CSV" of the Sources page, and "Connect a database" the Connect dialog of the Sources page with "PostgreSQL" chosen in its Type control (`source-screens`, "The Connect dialog offers a database type"), so that MySQL or MariaDB is one choice away. Both are the dialogs of the Sources page (`AddSourceDialog`), opened over the start screen: the person does not leave the page. A source stored there SHALL be stored in Sources by the same calls as on the Sources page and SHALL stay there when the draft is left. When the dialog closes on success, the same screen SHALL become "The describe step" with that source chosen, with no navigation, and focus SHALL go to the message field. Cancel, the close button or Escape SHALL close the dialog, store nothing and return focus to the card that opened it.
 
 For anyone who is not an admin there SHALL be no card, and the line SHALL read "A dashboard is built on one source. Ask an admin to connect a database or upload a CSV file."
 
@@ -83,7 +88,7 @@ While the source list is loading, or failed to load, the step SHALL NOT be shown
 
 ### Requirement: The describe step
 
-While the person has at least one source, the start screen SHALL show the heading "Describe the dashboard you want", the line "Paneloom picks the widgets and shows the query behind every number.", the message field, and under it up to four idea cards ("Idea cards") in two columns (2 × 2; one column under 480 px). There SHALL be no "Visible to everyone with access to this dashboard." caption on this screen (nothing is stored before the first request), no "Start with" label and no "This dashboard is saved with your first request." line.
+While the person has at least one source, the start screen SHALL show the heading "Describe the dashboard you want", the line "Paneloom picks the widgets and shows the query behind every number.", the message field, and under it up to four idea cards ("Idea cards") in two columns (2 × 2, `space-3` (12 px) between them both ways, each card filling its column, so (720 − 12) / 2 wide at full width; one column under 480 px). There SHALL be no "Visible to everyone with access to this dashboard." caption on this screen (nothing is stored before the first request), no "Start with" label and no "This dashboard is saved with your first request." line.
 
 The field SHALL be the `MessageBox` of the design system with the placeholder "e.g. revenue by month and the latest orders", the accessible name of the heading (`aria-labelledby` the heading), the 2000 character limit, Enter to send and Shift+Enter for a new line, and the send button and its reasons of `chat-panel` "Message box". Inside the field, at the bottom left, SHALL be the source trigger of "The source trigger in the field". The field SHALL have focus when the step is shown (on opening the page, and after a source was added from the data step).
 
@@ -139,7 +144,7 @@ Activating a card (a click, or Enter or Space while it has focus) SHALL put its 
 
 ### Requirement: On send the page switches to the dashboard layout
 
-Sending the first request from the start screen SHALL switch the page to the dashboard layout at once, before any answer: the Ask AI panel appears (expanded; on a narrow window the sheet opens) with the request as the first message of the person and, under it, the answer in progress with the step "Working on your request" (a pulsing dot, as every running turn); the start screen goes, the canvas shows no illustration and no line and waits for the first widgets; and the meta line appears under the title. The field SHALL be cleared on send, as for any later request. Focus SHALL move to the message box of the panel.
+Sending the first request from the start screen SHALL switch the page to the dashboard layout at once, before any answer: the Ask AI panel appears (expanded; on a narrow window the sheet opens) with the request as the first message of the person and, under it, the answer in progress with the step "Working on your request" (a pulsing dot, as every running turn); the start screen goes, the canvas shows no illustration and no line and waits for the first widgets; and the meta line appears under the title. While the first request runs the canvas SHALL stay empty, with no skeleton and no placeholder widget, and the meta line SHALL read "<source name> · building the first widgets" (the source named as in the meta line of a stored dashboard); when the first widgets arrive the meta line is the usual one (source, widget count, update time). The field SHALL be cleared on send, as for any later request. Focus SHALL move to the message box of the panel.
 
 For now the switch SHALL be instant, with no animation, which is also its reduced-motion behaviour. The motion of the field moving into the panel's composer is a later change, once designed.
 
@@ -152,6 +157,11 @@ The step label "Working on your request" SHALL be the label of the running step 
 - **GIVEN** a draft on "Shop"
 - **WHEN** the person types "Revenue per month" and presses Enter
 - **THEN** before any response arrives the page has the region "Ask AI" with the message "Revenue per month" and the step "Working on your request", the start screen is gone, the meta line is under the title, and focus is in the panel's message box, which is empty
+
+#### Scenario: The canvas while the first request runs
+
+- **GIVEN** a draft on "Shop" whose first request is running
+- **THEN** the canvas shows no illustration, no skeleton and no widget, and the meta line under the title reads "Shop · building the first widgets"
 
 #### Scenario: The store fails
 
@@ -171,12 +181,22 @@ The step label "Working on your request" SHALL be the label of the running step 
 
 ### Requirement: The IdeaCard component
 
-`@paneloom/design-system` SHALL export `IdeaCard` (Figma 747:27090) with the props `text` (the request), `type` (`KpiCard`, `LineChart`, `BarChart` or `DataTable`) and `onSelect`. It SHALL be one `button` (`type="button"`) whose accessible name is its text. It SHALL hold a glyph tile, the 32 px tile of `SourceCard`, with the icon of its type: `hash` for `KpiCard`, `chart-line` for `LineChart`, `chart-bar` for `BarChart` and `table-2` for `DataTable` (new still icons `HashIcon` and `ChartBarIcon` of kind `status` in `icons.tsx` and `ICON_CATALOGUE`, the others the existing exports), then the text in `body` and `text-default`, wrapping and never cut. The glyph is decoration (`aria-hidden`). Its frame SHALL be `surface-default`, a 1 px `border-default` and `radius-widget`; on hover `border-strong`, changing over `--motion-duration-hover`; on keyboard focus `focus-ring-canvas`; it has no tilt, no rim and no press scale. Its padding, gap and height SHALL be those of the Figma component (its description holds the rules); until measured, `space-3` padding and `space-3` between the tile and the text. It SHALL have stories in light and dark: one card of each type, a long text, and the 2 × 2 group.
+`@paneloom/design-system` SHALL export `IdeaCard` (Figma 747:27090) with the props `text` (the request), `type` (`KpiCard`, `LineChart`, `BarChart` or `DataTable`) and `onSelect`. It SHALL be one `button` (`type="button"`) whose accessible name is its text. It SHALL hold a glyph tile 28 × 28, `surface-sunken`, `radius-control`, with a 16 px icon of its type: `hash` for `KpiCard`, `chart-line` for `LineChart`, `chart-bar` for `BarChart` and `table-2` for `DataTable` (new still icons `HashIcon` and `ChartBarIcon` of kind `status` in `icons.tsx` and `ICON_CATALOGUE`, the others the existing exports), then the text in `body` and `text-default`, on one line, cut with an ellipsis when it does not fit (the whole text is the button's `title`). The glyph is decoration (`aria-hidden`). Its frame SHALL be `surface-default`, a 1 px `border-default` and `radius-control`; on hover `border-strong`, changing over `--motion-duration-hover`; on keyboard focus `focus-ring-canvas`; it has no tilt, no rim and no press scale. Its padding SHALL be `space-3` (12 px) vertically and `space-4` (16 px) horizontally, and the gap between the tile and the text `space-3` (12 px). It SHALL have stories in light and dark: one card of each type, a long text, and the 2 × 2 group.
 
 #### Scenario: Name and role
 
 - **WHEN** `IdeaCard` `text="Total revenue"` `type="KpiCard"` is rendered
-- **THEN** it is a `button` named "Total revenue" with the `hash` icon in its tile, the icon is `aria-hidden`, and the axe check passes
+- **THEN** it is a `button` named "Total revenue" with the `hash` icon in a 28 × 28 tile, the icon is `aria-hidden`, and the axe check passes
+
+#### Scenario: A long text
+
+- **WHEN** the text is longer than the card
+- **THEN** it stays on one line, ends with an ellipsis, and the card is the same height as one with a short text
+
+#### Scenario: The bar glyph
+
+- **WHEN** `IdeaCard` `type="BarChart"` is rendered
+- **THEN** its tile shows the `chart-bar` icon
 
 #### Scenario: Keyboard
 
@@ -185,7 +205,12 @@ The step label "Working on your request" SHALL be the label of the running step 
 
 ### Requirement: The SourceChoiceCard component
 
-`@paneloom/design-system` SHALL export `SourceChoiceCard` (Figma 751:28120) with the props `icon`, `title`, `description` and `onSelect`. It SHALL be one `button` (`type="button"`) whose accessible name is its title and whose description (`aria-describedby`) is its line. It SHALL hold the 32 px glyph tile of `SourceCard` with the icon, the title in `title` and `text-default`, and under it the line in `label` and `text-muted`. Its frame and states SHALL be those of `IdeaCard` (`surface-default`, 1 px `border-default`, `radius-widget`, `border-strong` on hover, `focus-ring-canvas` on keyboard focus, no tilt, no rim, no scale); its padding and gaps those of the Figma component, until measured `space-5` padding and `space-3` between the rows. It SHALL have stories in light and dark: the two cards of the data step side by side, and one in a 320 px container.
+`@paneloom/design-system` SHALL export `SourceChoiceCard` (Figma 751:28120) with the props `icon`, `title`, `description` and `onSelect`. It SHALL be one `button` (`type="button"`) whose accessible name is its title and whose description (`aria-describedby`) is its line. It SHALL hold a 32 × 32 icon tile (`surface-sunken`, `radius-control`) with the icon, and beside it the title in `title` and `text-default` with `space-1` (4 px) under it the line in `label` and `text-muted`. Its frame and states SHALL be those of `IdeaCard` (`surface-default`, 1 px `border-default`, `radius-control`, `border-strong` on hover, `focus-ring-canvas` on keyboard focus, no tilt, no rim, no scale); its padding SHALL be `space-4` (16 px) and the gap between the tile and the text `space-3` (12 px). Two cards in a row SHALL be as high as the taller one. It SHALL have stories in light and dark: the two cards of the data step side by side, and one in a 320 px container.
+
+#### Scenario: Equal height
+
+- **WHEN** the two cards of the data step are side by side and one description wraps to two lines
+- **THEN** both cards have the height of the taller one
 
 #### Scenario: Name and description
 
