@@ -115,9 +115,10 @@ TBD - created by archiving change alerts-ui. Update Purpose after archive.
 ### Requirement: The list rows
 
 `AlertRow`, `ReportRow` and `WebhookRow` SHALL be the table rows of the three list pages. Each has a `header` variant 32 px high whose labels are in `label` / `text-subtle`. A body row is 56 px high, with `space-3` and `space-2` padding, a `space-4` gap, a 1 px `border-default` line below, `surface-hover` on hover, and a 28 px ⋯ at the right (the header keeps its space).
-- `AlertRow` columns: State (`JobState`, 104), Alert (fills), Condition (200), Last value (168), Checks (112), Sends to (80).
-- `ReportRow` columns: State (104), Report (fills), Schedule (200), Last sent (200), Next (152), Sends to (80).
-- `WebhookRow` columns: Destination (fills), Used by (200), Secret (200); its `editor` variant has no ⋯ and keeps the space.
+- `AlertRow` columns: State (`JobState`), Alert, Condition, Last value, Checks, Sends to.
+- `ReportRow` columns: State, Report, Schedule, Last sent, Next, Sends to.
+- `WebhookRow` columns: Destination, Used by, Secret; its `editor` variant has no ⋯ and keeps the space.
+- Column widths SHALL follow `page-table-widths`: no column fills. The name column (Alert, Report, Destination) and the Schedule column size to their content up to 280 px, every other column to its content; the table is as wide as its columns and sits at the start of the content. The fixed widths above (104, 200, 168, 112, 152, 80) are no longer stated. A body row is 56 px high at least and grows when a cell wraps.
 - Sends to SHALL be the mail icon with the number of addresses and the webhook icon with the number of destinations; a channel with none is left out. Its accessible name SHALL be the "Sends to in words" text.
 - A cell of two lines has its first line in `label` / `text-default` and its second in `label` / `text-subtle`; the app MAY mark the second line `muted`, which draws it in `text-muted` (`JobCellLines` `{ primary, secondary?, muted? }`).
 - The text of a paused row is `text-muted`.
@@ -137,6 +138,11 @@ TBD - created by archiving change alerts-ui. Update Purpose after archive.
 
 - **WHEN** an `AlertRow` is rendered with the Last value `{ primary: "4.2%", secondary: "Not sent: quiet time", muted: true }`
 - **THEN** "4.2%" is in `text-default` and "Not sent: quiet time" below it in `text-muted`
+
+#### Scenario: Widths follow the content
+
+- **GIVEN** an Alerts table whose longest alert name is "Daily ops" and a Reports table whose longest schedule is "Mon, Tue, Wed, Thu, Fri, Sat at 08:30"
+- **THEN** each column is as wide as its longest value (header included) plus its padding, the Report column is not stretched to the page, the Schedule column fits that text on one line, and the table ends at its last column
 
 ### Requirement: Dialog types report, webhook and webhook-secret
 
