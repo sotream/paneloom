@@ -1,4 +1,4 @@
-import { componentNames, validateDashboard, validateWidget, type Dashboard, type ValidationIssue, type Widget } from "@paneloom/catalog";
+import { componentNames, validateDashboard, validateWidget, widgetTitle, type Dashboard, type ValidationIssue } from "@paneloom/catalog";
 import { ModelError } from "./errors.js";
 import { afterSelection, checkProvider, emptyTrace, fitStepTwo, makeEmit, normalizeOptions, runEngine, runSelection, settleSelection, withSelection, type FlowOptions, type SelectionRun } from "./flow.js";
 import { nullsOut } from "./nulls.js";
@@ -44,10 +44,6 @@ const bad = (code: ValidationIssue["code"], path: string, message: string): Vali
 // eslint-disable-next-line no-control-regex
 const CONTROL = new RegExp("[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F\\u200B-\\u200D\\u202A-\\u202E\\u2066-\\u2069\\uFEFF]", "g");
 const clean = (v: unknown, max: number): string => (typeof v === "string" ? v.replace(CONTROL, " ").trim().slice(0, max) : "");
-const titleOf = (w: Widget): string => {
-  const t = (w.props as { title?: unknown }).title;
-  return typeof t === "string" && t !== "" ? t : w.id;
-};
 const key = (i: ValidationIssue) => `${i.widgetId ?? ""}|${i.code}|${i.path}`;
 
 /**
@@ -191,7 +187,7 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
       const index = next.findIndex((x) => x.id === id);
       if (index >= 0) next[index] = w.value;
       else next.push(w.value);
-      changes.push({ id, action: old ? "replaced" : "added", title: titleOf(w.value), type: w.value.component });
+      changes.push({ id, action: old ? "replaced" : "added", title: widgetTitle(w.value), type: w.value.component });
       if (put.restored.length > 0) restored.push({ widgetId: id, paths: put.restored });
     });
     let title = dashboard.title;
