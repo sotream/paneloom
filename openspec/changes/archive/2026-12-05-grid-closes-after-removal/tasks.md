@@ -13,4 +13,4 @@ Spec first. The code follows in one pull request, one commit per task, with no A
 
 ## 3. Tests (tester agent, from the specs only)
 
-- [ ] 3.1 Browser test: the #820 steps (table and only Filter removed, Apply): KPI cards at the top, stored `row` values closed in the new version, Undo restores the old layout; an earlier gap is closed too
+- [x] 3.1 Browser test: the #820 steps (table and only Filter removed, Apply): KPI cards at the top, stored `row` values closed in the new version, Undo restores the old layout; an earlier gap is closed too
