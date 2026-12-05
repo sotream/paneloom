@@ -8,12 +8,7 @@
   --pl-rchip-remove: 20px; /* its remove button's hit box; the x is 12 */
   --pl-jobs-head: 32px; /* the header row of a list page */
   --pl-jobs-row: 56px; /* a body row */
-  --pl-jobs-state: 104px; /* the column widths of the three tables */
-  --pl-jobs-wide: 200px; /* Condition, Schedule, Last sent, Used by, Secret */
-  --pl-jobs-last-value: 168px;
-  --pl-jobs-next: 152px;
-  --pl-jobs-checks: 112px;
-  --pl-jobs-sends: 80px;
+  --pl-column-max: 280px; /* the widest a page-table column grows before its text wraps (page-table-widths) */
   --pl-recipients-inset: 3px;
   --pl-recipients-input-min: 120px; /* the input wraps to its own row below this, so the placeholder stays readable */ /* the field's padding: a 24 px chip in a 32 px row */
 }
@@ -133,22 +128,18 @@
 
 /* AlertRow, ReportRow, WebhookRow and JobTable. The header row is 32 px with labels in label / text-subtle; a body row is 56 px, space-3 at the left, space-2 at the right
    (the ⋯), a space-4 gap between the cells, a 1 px border-default line below, surface-hover on hover. The name cell's link is stretched over the row; the ⋯ sits above it. */
-.pl-jobs { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; color: var(--color-text-default); }
-.pl-jobs__th { box-sizing: border-box; height: var(--pl-jobs-head); padding: 0 0 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); font-weight: inherit; text-align: start; vertical-align: middle; color: var(--color-text-subtle); }
-.pl-jobs__cell { box-sizing: border-box; height: var(--pl-jobs-row); padding: 0 0 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); vertical-align: middle; }
+.pl-jobs-wrap { max-width: 100%; overflow-x: auto; }
+/* No column fills (page-table-widths): the table is as wide as its columns and sits at the start; a column is as wide as its longest value, at most 280 px, then it wraps. */
+.pl-jobs { width: auto; table-layout: auto; border-collapse: separate; border-spacing: 0; color: var(--color-text-default); }
+.pl-jobs__th { box-sizing: border-box; height: var(--pl-jobs-head); padding: 0 0 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); font-weight: inherit; text-align: start; vertical-align: middle; white-space: nowrap; color: var(--color-text-subtle); }
+.pl-jobs__cell { box-sizing: border-box; height: var(--pl-jobs-row); padding: var(--space-2) 0 var(--space-2) var(--space-4); border-bottom: 1px solid var(--color-border-default); vertical-align: middle; }
 .pl-jobs tr > :first-child { padding-left: var(--space-3); }
 /* The cells are border-box (the 32 and 56 px heights include the line), so a column's width is the drawn width plus its left padding. */
 .pl-jobs__menu { width: calc(var(--size-control-s) + var(--space-4) + var(--space-2)); padding: 0 var(--space-2) 0 var(--space-4); }
-.pl-jobs__col--state { width: calc(var(--pl-jobs-state) + var(--space-3)); }
-.pl-jobs__col--condition, .pl-jobs__col--schedule, .pl-jobs__col--last-sent, .pl-jobs__col--used-by, .pl-jobs__col--secret { width: calc(var(--pl-jobs-wide) + var(--space-4)); }
-.pl-jobs__col--last-value { width: calc(var(--pl-jobs-last-value) + var(--space-4)); }
-.pl-jobs__col--next { width: calc(var(--pl-jobs-next) + var(--space-4)); }
-.pl-jobs__col--checks { width: calc(var(--pl-jobs-checks) + var(--space-4)); }
-.pl-jobs__col--sends { width: calc(var(--pl-jobs-sends) + var(--space-4)); }
 .pl-jobs__row { position: relative; }
 .pl-jobs__row:hover { background: var(--color-surface-hover); }
-.pl-jobs__inner { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
-.pl-jobs__primary, .pl-jobs__secondary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-jobs__inner { display: flex; flex-direction: column; justify-content: center; width: max-content; max-width: var(--pl-column-max); }
+.pl-jobs__primary, .pl-jobs__secondary { min-width: 0; overflow-wrap: normal; }
 .pl-jobs__secondary { color: var(--color-text-subtle); }
 .pl-jobs__secondary--muted { color: var(--color-text-muted); }
 .pl-jobs__row[data-paused] .pl-jobs__primary { color: var(--color-text-muted); }

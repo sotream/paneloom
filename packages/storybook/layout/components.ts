@@ -123,9 +123,11 @@ try {
     await open(j, "alertrow--alerts", theme);
     const rows = await j.locator(".pl-jobs tr").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
     if (rows[0] !== 32 || rows.slice(1).some((h) => h !== 56)) problems.push(`[${theme}] the alert table's rows are ${rows.join(", ")} px high; the header should be 32 and a row 56`);
+    // page-table-widths: no column fills; the table ends at its last column and a name column is at most 280 px
     const cols = await j.locator(".pl-jobs thead th").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width - parseFloat(getComputedStyle(el).paddingLeft))));
-    const want = [104, -1, 200, 168, 112, 80];
-    if (cols.some((w, i) => want[i] !== -1 && Math.abs(w - want[i]!) > 1)) problems.push(`[${theme}] the alert columns are ${cols.join(", ")} px; they should be ${want.join(", ")} (-1 fills)`);
+    const table = await j.locator(".pl-jobs").evaluate((el) => ({ table: Math.round(el.getBoundingClientRect().width), wrap: Math.round(el.parentElement!.getBoundingClientRect().width) }));
+    if (cols.some((w) => w > 280 + 1)) problems.push(`[${theme}] the alert columns are ${cols.join(", ")} px; none should pass 280`);
+    if (table.table >= table.wrap) problems.push(`[${theme}] the alert table is ${table.table} px in a ${table.wrap} px page; with no fill column it should end at its last column`);
     await open(j, "jobstate--variants", theme);
     const chipH = await j.locator(".pl-job-state").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
     if (chipH.some((h) => Math.abs(h - 20) > 0.5)) problems.push(`[${theme}] a JobState is ${chipH.join(", ")} px high, it should be 20`);

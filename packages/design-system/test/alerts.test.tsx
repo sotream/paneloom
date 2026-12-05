@@ -485,3 +485,12 @@ describe("alerts.css", () => {
     expect(literals).toEqual([]);
   });
 });
+
+describe("jobs table widths (page-table-widths)", () => {
+  it("has no fixed column widths and does not stretch", () => {
+    const css = readStyle("alerts.css");
+    expect(css).toMatch(/\.pl-jobs \{ width: auto; table-layout: auto;/);
+    expect(css).not.toMatch(/--pl-jobs-(state|wide|next|checks|sends|last-value)/);
+    expect(css).toMatch(/\.pl-jobs__inner \{[^}]*max-width: var\(--pl-column-max\)/);
+  });
+});

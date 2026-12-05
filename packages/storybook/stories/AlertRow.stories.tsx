@@ -31,6 +31,17 @@ export const Alerts: Story = {
   ),
 };
 
+/** A name of 80 characters: its column stops at 280 px and the name wraps inside it; the row grows. */
+export const LongName: Story = {
+  render: () => (
+    <div style={page}>
+      <JobTable label="Alerts, long name" header={<AlertRow header />}>
+        <AlertRow state="ok" name="Refund rate on the wholesale orders of the European warehouses above the agreed limit" context="Shop sales · Refund rate" href="#alert-6" condition="Refund rate > 3%" lastValue={{ primary: "2.1%", secondary: "checked 9 min ago" }} checks="Every 15 min" sendsTo={{ emails: 1, webhooks: 0 }} menu={alertMenu()} />
+      </JobTable>
+    </div>
+  ),
+};
+
 /** Hover, forced for the picture: `surface-hover` over the row. */
 export const AlertHover: Story = {
   render: () => (

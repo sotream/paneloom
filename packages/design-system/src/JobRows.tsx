@@ -101,13 +101,15 @@ export type JobTableProps = {
   children: ReactNode;
 };
 
-/** The table of a list page: the header row, then the body rows. */
+/** The table of a list page: the header row, then the body rows. It is as wide as its columns and scrolls sideways when the page is narrower. */
 export function JobTable({ label, header, children }: JobTableProps) {
   return (
-    <table className="pl-jobs" aria-label={label}>
-      <thead>{header}</thead>
-      <tbody>{children}</tbody>
-    </table>
+    <div className="pl-jobs-wrap">
+      <table className="pl-jobs" aria-label={label}>
+        <thead>{header}</thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
   );
 }
 
