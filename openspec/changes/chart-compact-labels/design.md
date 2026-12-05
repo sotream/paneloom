@@ -1,5 +1,13 @@
 ## Decisions
 
+Designer decisions, issue https://github.com/sotream/paneloom/issues/818 (all three confirmed):
+
+- **Decision:** the axis caption uses the ISO code ("USD") for every currency, also for symbol currencies. **Why:** it matches the bar values ("UAH 147K") and stays one rule. **Rejected:** the "$" symbol for symbol currencies.
+- **Decision:** the currency caption sits on its own 16 px row under the legend, and the plot is 16 px shorter. **Why:** her answer is "Yes" to the offered layout. **Rejected:** the caption inline with the legend or the axis with the plot unchanged.
+- **Decision:** on bars the exact value shows in a tooltip on the value only when it was shortened, as on KPI cards; one folded category reads "Other (1)". **Why:** as on KPI cards. **Rejected:** an always-on tooltip; "Other" without the count for a single folded category.
+
+Engineering decisions:
+
 - One formatter, in the frontend next to `formatValue` (it already holds unit, currency and decimals). The design system gets finished strings; `LineChart` gets the caption text as a separate prop. `kpiShort` keeps its own one-decimal short form for narrow KPI cards (a different rule: 1 decimal, from 1,000).
 - Whole numbers from 1,000 to 9,999 ("UAH 1,634") as the designer wrote; compact from 10,000. 3 significant digits everywhere, rounding half away from zero, a value that rounds up into the next unit moves to it (never "1,000K").
 - The axis shows the magnitude without currency; the caption is the widget's `unit`, else the source's ISO code (also for symbol currencies: "USD", not "$", since the ticks carry no symbol). Bars keep the symbol or code in front of each value as the full format does.
