@@ -24,7 +24,7 @@
 .pl-option {
   display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box; width: 100%; min-height: var(--size-control-m); padding: 0 var(--space-3); cursor: pointer; color: var(--color-text-default);
 }
-.pl-option:hover, .pl-option[data-active], .pl-option:focus-visible { background: var(--color-surface-sunken); outline: none; }
+.pl-option:hover, .pl-option[data-active], .pl-option:focus-visible { background: var(--color-surface-hover); outline: none; }
 .pl-option:focus-visible { box-shadow: inset 0 0 0 var(--border-width-emphasis) var(--color-text-default); }
 .pl-option__icon { display: flex; flex: none; color: var(--color-icon-muted); }
 .pl-option__label { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

@@ -34,6 +34,16 @@ describe("the conversation helpers", () => {
     expect(removalRows(rm("constructor"))[0]).not.toHaveProperty("type");
   });
 
+  it("an older row whose title is its id shows the live widget's name, else the type name, else the stored text", () => {
+    const f = { id: "filter_channel", component: "Filter", props: { label: "Channel", column: "channel" }, layout: { col: 0, row: 0, w: 3, h: 1 } };
+    const row = (type?: string): ChatMessageView => ({ ...changes, detail: { changes: [{ id: "filter_channel", action: "added", title: "filter_channel", ...(type && { type }) }] } });
+    expect(summaryRows(row(), { ...D, widgets: [f] } as never)[0]!.title).toBe("Channel");
+    expect(summaryRows(row("Filter"), { ...D, widgets: [] })[0]!.title).toBe("Filter");
+    expect(summaryRows(row(), { ...D, widgets: [] })[0]!.title).toBe("filter_channel");
+    const rm: ChatMessageView = { ...changes, outcome: "propose_remove", detail: { widgets: [{ id: "filter_category", title: "filter_category", type: "Filter" }] } };
+    expect(removalRows(rm, { ...D, widgets: [] })[0]!.title).toBe("Filter");
+  });
+
   it("steps are what happened: a pending turn is one working step, a change reads, builds and stores", () => {
     expect(stepsOf(undefined)).toEqual([{ label: "Reading your request", done: false }]);
     expect(stepsOf({ ...changes, outcome: "message" })).toEqual([{ label: "Read your request", done: true }]);

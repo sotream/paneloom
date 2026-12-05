@@ -154,7 +154,7 @@ Their fields and texts are the ones `alerts-screens` and `settings-screen` requi
 
 ### Requirement: EmptyState for alerts
 
-`EmptyState` SHALL get `page=alerts`: the illustration `paneloom-05` (no tile), the heading "No alerts yet", the body "Alerts start from a widget: open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab.", and the action "Open dashboards" (secondary). It follows the anatomy of `app-navigation` "Empty pages" (centred, 24 px from the illustration to the heading).
+`EmptyState` SHALL get `page=alerts`: the illustration `paneloom-05` (no tile), the heading "No alerts yet", the body "Alerts work on KPI cards and line charts. Open a dashboard, select one, and add an alert in its Alerts tab.", and the action "Open dashboards" (secondary). It follows the anatomy of `app-navigation` "Empty pages" (centred, 24 px from the illustration to the heading).
 
 #### Scenario: The texts
 

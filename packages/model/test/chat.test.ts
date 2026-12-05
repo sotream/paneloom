@@ -14,6 +14,14 @@ const blockOf = (text: string, tag: string) => text.slice(text.indexOf(`<${tag}>
 const pinned = (w: typeof W0, paths: string[]) => ({ ...clone(w), pinned: paths });
 
 describe("the four outcomes", () => {
+  it("a filter added by chat is named by its label, never its id", async () => {
+    const f = { id: "filter_channel", component: "Filter", props: { label: "Channel", control: "select", targets: [W0.id] }, query: { source: "crm", table: "leads", measures: [], dimensions: [{ field: "stage", alias: "stage" }], filters: [], orderBy: [], limit: 50 }, layout: { col: 0, row: 0, w: 3, h: 1 }, confidence: 0.8 };
+    const d = clone(D);
+    for (const w of d.widgets) w.layout = { ...w.layout, row: w.layout.row + 1 };
+    const r = await turn(scripted(changes([f])), { dashboard: d });
+    expect(r.status === "ok" && r.outcome === "changes" && r.changes[0]).toEqual({ id: "filter_channel", action: "added", title: "Channel", type: "Filter" });
+  });
+
   it("changes on an empty dashboard: widgets are added and the title may be set", async () => {
     const r = await turn(scripted(changes([clone(W0)], { title: "Leads" })), { dashboard: EMPTY, message: "Total leads" });
     expect(r.status).toBe("ok");

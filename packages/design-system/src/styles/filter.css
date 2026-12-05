@@ -11,7 +11,7 @@
 .pl-filter-trigger__value { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-subtle); }
 .pl-filter-trigger--applied .pl-filter-trigger__value { color: var(--color-text-default); }
 .pl-filter-trigger .pl-icon { color: var(--color-icon-default); }
-.pl-filter-trigger:hover:not(:disabled) { background: var(--color-surface-sunken); }
+.pl-filter-trigger:hover:not(:disabled) { background: var(--color-surface-hover); }
 .pl-filter-trigger:focus-visible { outline: none; box-shadow: var(--pl-ring); }
 .pl-filter-trigger--open, .pl-filter-trigger--open:hover { border-color: var(--color-accent-fill); box-shadow: var(--effect-open-ring); background: var(--color-surface-default); }
 .pl-filter-trigger:disabled { cursor: not-allowed; border-color: var(--color-border-default); background: transparent; }
@@ -25,7 +25,7 @@
 .pl-filter-menu__list { padding: var(--space-1) 0; overflow-y: auto; }
 .pl-filter-note { padding: var(--space-2) var(--space-3); border-top: 1px solid var(--color-border-default); color: var(--color-text-subtle); cursor: default; }
 .pl-filter-menu-item { display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box; height: var(--size-control-m); padding: 0 var(--space-3); cursor: pointer; color: var(--color-text-default); }
-.pl-filter-menu-item--highlighted { background: var(--color-surface-sunken); }
+.pl-filter-menu-item--highlighted { background: var(--color-surface-hover); }
 .pl-filter-menu-item__label { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-filter-menu-item .pl-icon { flex: none; color: var(--color-icon-default); }
 
@@ -39,8 +39,8 @@
   display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box; width: 100%; height: var(--size-control-m); margin: 0; padding: 0 var(--space-3);
   background: transparent; border: 0; border-radius: 0; cursor: pointer; text-align: left; color: var(--color-text-default);
 }
-.pl-filter-option:hover { background: var(--color-surface-sunken); }
-.pl-filter-option:focus-visible { outline: none; background: var(--color-surface-sunken); box-shadow: inset 0 0 0 2px var(--color-text-default); }
+.pl-filter-option:hover { background: var(--color-surface-hover); }
+.pl-filter-option:focus-visible { outline: none; background: var(--color-surface-hover); box-shadow: inset 0 0 0 2px var(--color-text-default); }
 .pl-filter-option__label { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-filter-option__count { flex: none; color: var(--color-text-subtle); }
 .pl-filter-box {
