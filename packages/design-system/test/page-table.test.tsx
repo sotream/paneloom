@@ -17,7 +17,7 @@ describe("pageColumnWidths", () => {
   });
   it("gives the fill column its 120 px minimum", () => {
     const w = pageColumnWidths([{ header: "Column", lines: ["id"] }, { header: "Samples", lines: ["x".repeat(200)], fill: true }]);
-    expect(w).toEqual([7 * 6 + 16 > 72 ? 7 * 6 + 16 : 72, 120]);
+    expect(w).toEqual([72, 120]);
   });
   it("lines up tables that share their lines", () => {
     const cols = (lines: string[]) => [{ header: "Column", lines }];
