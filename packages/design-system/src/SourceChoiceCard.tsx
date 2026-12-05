@@ -19,6 +19,7 @@ export function SourceChoiceCard({ icon, title, description, onSelect }: SourceC
       </span>
       <span className="pl-choice-card__text">
         <span className="pl-choice-card__title pl-t-title">{title}</span>
+        {" "}
         <span className="pl-choice-card__line pl-t-label">{description}</span>
       </span>
     </button>
