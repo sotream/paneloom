@@ -185,7 +185,7 @@ describe("alerts-review-448 browser", () => {
       const rows = rowsOf(page, "pt bars 12");
       await rows.first().waitFor();
       expect(await rows.count(), "6 rows and Other").toBe(7);
-      expect(await text(rows.last())).toContain("Other · 6 categories");
+      expect(await text(rows.last())).toContain("Other (6)");
       expect(await text(widget(page, "pt bars 12"))).toContain("Top 6 of 12 categories; the rest summed as Other");
       const frame = await box(widget(page, "pt bars 12"));
       const last = await box(rows.last());
@@ -201,7 +201,7 @@ describe("alerts-review-448 browser", () => {
       const rows = rowsOf(page, "pt bars 8");
       await rows.first().waitFor();
       expect(await rows.count()).toBe(8);
-      expect(await text(widget(page, "pt bars 8"))).not.toMatch(/Top \d+ of|Other ·/);
+      expect(await text(widget(page, "pt bars 8"))).not.toMatch(/Top \d+ of|Other \(/);
       const frame = await box(widget(page, "pt bars 8"));
       const last = await box(rows.last());
       expect(last.y + last.height).toBeLessThanOrEqual(frame.y + frame.height - 20);
@@ -213,7 +213,7 @@ describe("alerts-review-448 browser", () => {
       const rows = rowsOf(page, "pt bars 6");
       await rows.first().waitFor();
       expect(await rows.count(), "3 rows and Other").toBe(4);
-      expect(await text(rows.last())).toContain("Other · 3 categories");
+      expect(await text(rows.last())).toContain("Other (3)");
       expect(await text(widget(page, "pt bars 6"))).toContain("Top 3 of 6 categories; the rest summed as Other");
       const frame = await box(widget(page, "pt bars 6"));
       const last = await box(rows.last());
