@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Thumbnail fits cells (`thumbnail-fits-cells`, #847)
+
+- **Fixed:** the dashboard card's thumbnail closes rows that no drawn widget covers, so a Filter no longer leaves an empty band at the top or pushes the other rows down. Every glyph lies inside its cell and none ends within 4 px of its bottom edge: a `KpiCard` is full (40 px and higher), tight (28 to 40 px, paddings shrink) or value-only (lower, the value bar centred); the line, bars and table shrink their paddings (to 4 px, nothing drawn in a cell lower than 16 px). New story `LayoutThumbnail` `Tall`.
+
 ### Dashboard start screen (`dashboard-start-screen`, #523)
 
 - **Added:** the start screen of a new dashboard: no Ask AI panel and no meta row until the first request; a data step with two choice cards for an admin with no source ("Upload a CSV file", "Connect a database", the dialogs of Sources opened over the screen); a describe step with the message field, the source trigger inside it and up to four idea cards (2 x 2). Sending the first request switches to the panel layout at once. An emptied dashboard with a conversation shows "Start from an idea" with the idea cards on its canvas; a viewer of an empty dashboard sees only the canvas ("This dashboard is empty.").

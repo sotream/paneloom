@@ -14,7 +14,7 @@ const bar = (r: Rect, k: string | number) => <rect key={k} className="pl-thumb__
 function glyph(g: Glyph) {
   switch (g.kind) {
     case "kpi":
-      return [bar(g.label, "l"), bar(g.value, "v")];
+      return [g.label && bar(g.label, "l"), bar(g.value, "v")];
     case "bars":
       return g.bars.map(bar);
     case "table":
