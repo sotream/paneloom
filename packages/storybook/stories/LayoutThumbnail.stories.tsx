@@ -59,3 +59,19 @@ export const Scaling: Story = {
     </Row>
   ),
 };
+
+/** A tall layout: a `Filter` row (not drawn, its row closes) and KPI cells of one, two and three rows among 11 drawn rows, each 16 px high. The three KPI states by cell height: value-only (16 px, the value bar centred), tight (36 px, paddings shrunk, label and value kept) and full (56 px, 10 px paddings). Every glyph lies inside its cell and no bar ends within 4 px of the cell's bottom edge. */
+export const Tall: Story = {
+  render: () => (
+    <div style={card}>
+      <LayoutThumbnail
+        widgets={[
+          w(0, 0, 12, 1, "Filter"),
+          w(0, 1, 4, 1, "KpiCard"), w(4, 1, 4, 2, "KpiCard"), w(8, 1, 4, 3, "KpiCard"),
+          w(0, 4, 8, 4, "LineChart"), w(8, 4, 4, 4, "BarChart"),
+          w(0, 8, 12, 4, "DataTable"),
+        ]}
+      />
+    </div>
+  ),
+};
