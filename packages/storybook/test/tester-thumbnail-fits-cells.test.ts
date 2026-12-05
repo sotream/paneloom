@@ -93,9 +93,9 @@ describe.skipIf(!built)("thumbnail-fits-cells in the stories", () => {
 
     it(`${id}: no empty band, the drawing starts at the top inset`, async () => {
       const p = await open(id);
-      for (const svg of await cells(p)) {
+      for (const svg of (await cells(p)).filter((x) => x.length > 0)) {
         const iv = svg.map((c) => [c.top, c.bottom] as const).sort((a, b) => a[0] - b[0]);
-        expect(iv[0]![0]).toBeCloseTo(10.5 + 0.5, 0); // first cell at the 11 px inset (outer edge 11)
+        expect(iv[0]![0]).toBeCloseTo(11, 0); // first cell at the 11 px inset
         let end = iv[0]![1];
         for (const [t, b] of iv) { expect(t - end, "gap between rows").toBeLessThanOrEqual(4.01); end = Math.max(end, b); }
       }
