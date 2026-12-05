@@ -67,13 +67,13 @@ export function Webhooks({ jobs }: { jobs: JobsSettings | undefined }) {
     <section aria-labelledby="webhooks-heading" className="webhooks-tab">
       <div className="webhooks-tab__head">
         <h2 id="webhooks-heading" tabIndex={-1} className="pl-sr">Webhooks</h2>
+        <p>{`Alerts and reports can post to these addresses. Each request is signed with the destination's secret.${off ? "" : ` Only these hosts are allowed on this server: ${hosts}.`}`}</p>
         {admin && (
           <Button icon={<PlusIcon />} onClick={() => setForm({ mode: "add" })}>
             Add webhook
           </Button>
         )}
       </div>
-      <p>{`Alerts and reports can post to these addresses. Each request is signed with the destination's secret.${off ? "" : ` Only these hosts are allowed on this server: ${hosts}.`}`}</p>
       {off && (
         <Notice tone="info" role="none">
           {webhooksOff(admin)}
