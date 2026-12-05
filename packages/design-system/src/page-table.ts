@@ -13,6 +13,8 @@ export type PageColumn = {
 };
 
 /**
+ * ponytail: 7 px a character is the estimate for Geist 12 px; a larger root font or a wider script underestimates. Measure the rendered text if that matters.
+ *
  * A width in px for each column: the longest line (header included) at 7 px a character plus 16 px of padding,
  * from 72 to 280 px; the fill column gets its 120 px minimum.
  */

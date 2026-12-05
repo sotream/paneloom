@@ -138,7 +138,8 @@
 .pl-jobs__menu { width: calc(var(--size-control-s) + var(--space-4) + var(--space-2)); padding: 0 var(--space-2) 0 var(--space-4); }
 .pl-jobs__row { position: relative; }
 .pl-jobs__row:hover { background: var(--color-surface-hover); }
-.pl-jobs__inner { display: flex; flex-direction: column; justify-content: center; width: max-content; max-width: var(--pl-column-max); }
+.pl-jobs__inner { display: flex; flex-direction: column; justify-content: center; width: max-content; min-width: min-content; max-width: var(--pl-column-max); }
+/* a single unbroken word longer than the cap (a 72-character name, a URL) widens its column instead of running into the next */
 .pl-jobs__primary, .pl-jobs__secondary { min-width: 0; overflow-wrap: normal; }
 .pl-jobs__secondary { color: var(--color-text-subtle); }
 .pl-jobs__secondary--muted { color: var(--color-text-muted); }

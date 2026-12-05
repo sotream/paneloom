@@ -58,7 +58,7 @@ describe("data overview", () => {
     expect(widths(sec)).toEqual(["247px", "72px", "72px"]);
     expect(widths(tables[1]!.parentElement!)).toEqual(widths(sec));
     expect((tables[0] as HTMLElement).style.width).toBe("391px");
-    expect(screen.getByRole("region", { name: "customer_events (table)" }).querySelectorAll("wbr").length).toBe(1);
+    expect(screen.getByRole("region", { name: "customer_events (table)" }).querySelectorAll("wbr").length).toBe(5);
     // Samples fills: it has no width of its own and the table keeps a minimum
     await user.click(screen.getByRole("switch", { name: "Show sample values" }));
     await screen.findAllByRole("columnheader", { name: "Samples" });

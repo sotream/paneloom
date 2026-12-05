@@ -14,7 +14,7 @@
 .pl-activity__row:hover, .pl-activity__row[data-open] { background: var(--color-surface-hover); }
 .pl-activity__inner { display: flex; flex-direction: column; justify-content: center; }
 .pl-activity__primary, .pl-activity__secondary, .pl-activity__text { display: block; overflow-wrap: normal; }
-.pl-activity__col--by > .pl-activity__text, .pl-activity__col--dashboard > .pl-activity__text, .pl-activity__col--status > .pl-activity__text { width: max-content; max-width: var(--pl-column-max); }
+.pl-activity__col--by > .pl-activity__text, .pl-activity__col--dashboard > .pl-activity__text, .pl-activity__col--status > .pl-activity__text { width: max-content; min-width: min-content; max-width: var(--pl-column-max); }
 .pl-activity__secondary { color: var(--color-text-subtle); }
 .pl-activity__text[data-muted] { color: var(--color-text-muted); }
 .pl-activity__text[data-error] { color: var(--color-status-error); }

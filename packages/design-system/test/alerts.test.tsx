@@ -323,7 +323,7 @@ describe("the list rows", () => {
     expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["State", "Alert", "Condition", "Last value", "Checks", "Sends to"]);
     const link = within(table).getByRole("link", { name: "One" });
     expect(link.getAttribute("href")).toBe("#/a/One");
-    expect(link.closest("td")!.className).toContain("pl-jobs__col--fill");
+    expect(link.closest("td")!.className).toContain("pl-jobs__col--name");
     expect(link.contains(screen.getByRole("button", { name: "Actions for One" }))).toBe(false);
     expect(within(table).getAllByRole("row")).toHaveLength(3);
   });
@@ -492,5 +492,6 @@ describe("jobs table widths (page-table-widths)", () => {
     expect(css).toMatch(/\.pl-jobs \{ width: auto; table-layout: auto;/);
     expect(css).not.toMatch(/--pl-jobs-(state|wide|next|checks|sends|last-value)/);
     expect(css).toMatch(/\.pl-jobs__inner \{[^}]*max-width: var\(--pl-column-max\)/);
+    expect(css).toMatch(/\.pl-jobs__inner \{[^}]*min-width: min-content/);
   });
 });

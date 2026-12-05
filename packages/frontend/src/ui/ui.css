@@ -94,6 +94,8 @@ th { background: var(--color-surface-sunken); }
 /* A page table with column widths (page-table-widths): fixed layout; with no fill column it is as wide as its columns and starts at the left edge, never stretched. Text wraps, never cut. */
 table.page-table { table-layout: fixed; }
 .page-table th, .page-table td { overflow-wrap: normal; }
+/* a single identifier longer than the column (no underscore to break at) breaks anywhere; it is never cut. A fixed-layout cell cannot widen. */
+.page-table .ident { overflow-wrap: anywhere; }
 
 /* The list of what goes with a deletion: six rows show, the rest scrolls (the list takes focus to be scrollable by keyboard). */
 /* The paragraphs, the list and the sentences that a danger dialog's description is made of: the space between them. */
@@ -192,7 +194,6 @@ code { font-family: var(--typography-code-font-family); }
 }
 @media (max-width: 639px) {
   .jobs-table .pl-jobs__col--condition, .jobs-table .pl-jobs__col--schedule, .jobs-table .pl-jobs__col--next, .jobs-table .pl-jobs__col--used-by { display: none; }
-  .jobs-table .pl-jobs__col--last-value, .jobs-table .pl-jobs__col--last-sent, .jobs-table .pl-jobs__col--secret { width: 40%; }
 }
 
 /* The share dialog (access-screens): the mode fieldset, the add row and the list under their headings. Only token variables. */

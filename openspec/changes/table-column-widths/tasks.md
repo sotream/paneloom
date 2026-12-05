@@ -2,7 +2,7 @@ Spec first. The code follows in one pull request, one commit per task, with no A
 
 ## 1. Spec
 
-- [ ] 1.1 This change: proposal, design, tasks, deltas (spec only)
+- [x] 1.1 This change: proposal, design, tasks, deltas (spec only)
 
 ## 2. Implementation
 

@@ -33,7 +33,7 @@ export function SourceOverview({ id }: { id?: string }) {
   const widths = pageColumnWidths(
     head.map((header, i) => ({
       header,
-      lines: i === 0 ? columns.map((c) => c.name + (c.redacted ? " hidden" : "")) : i === 1 ? columns.map((c) => c.type) : i === 2 ? ["yes", "no"] : [],
+      lines: i === 0 ? columns.map((c) => c.name + (c.redacted ? " hidden  " : "")) : i === 1 ? columns.map((c) => c.type) : i === 2 ? ["yes", "no"] : [],
       ...(i === 3 && { fill: true }),
     })),
   );
@@ -74,7 +74,11 @@ export function SourceOverview({ id }: { id?: string }) {
                 {...(samples && { fill: 3 })}
                 rows={t.columns.map((c) => {
                   const row = [
-                    c.redacted ? <>{c.name} <Badge>hidden</Badge></> : c.name,
+                    c.redacted ? (
+                      <span className="ident"><Identifier>{c.name}</Identifier> <Badge>hidden</Badge></span>
+                    ) : (
+                      <span className="ident"><Identifier>{c.name}</Identifier></span>
+                    ),
                     c.type,
                     c.nullable ? "yes" : "no",
                   ];

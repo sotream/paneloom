@@ -12,7 +12,7 @@ export type JobCellLines = {
 /** The number of email addresses and webhook destinations; a channel with none is left out. */
 export type SendsTo = { emails: number; webhooks: number };
 
-type Col = "state" | "fill" | "condition" | "last-value" | "checks" | "sends" | "schedule" | "last-sent" | "next" | "used-by" | "secret";
+type Col = "state" | "name" | "condition" | "last-value" | "checks" | "sends" | "schedule" | "last-sent" | "next" | "used-by" | "secret";
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -47,7 +47,7 @@ function NameCell({ name, context, href, onOpen }: { name: string; context?: Rea
   ) : (
     name
   );
-  return <Td col="fill"><Lines lines={{ primary: link, secondary: context }} /></Td>;
+  return <Td col="name"><Lines lines={{ primary: link, secondary: context }} /></Td>;
 }
 
 function SendsToCell({ sendsTo }: { sendsTo: SendsTo }) {
@@ -137,7 +137,7 @@ export type AlertRowProps =
 
 /** A row of the Alerts page: State, Alert, Condition, Last value, Checks, Sends to and ⋯. */
 export function AlertRow(p: AlertRowProps) {
-  if (p.header) return <HeaderRow cols={[["State", "state"], ["Alert", "fill"], ["Condition", "condition"], ["Last value", "last-value"], ["Checks", "checks"], ["Sends to", "sends"]]} />;
+  if (p.header) return <HeaderRow cols={[["State", "state"], ["Alert", "name"], ["Condition", "condition"], ["Last value", "last-value"], ["Checks", "checks"], ["Sends to", "sends"]]} />;
   return (
     <Row paused={p.state === "paused"} selected={p.selected}>
       <Td col="state"><JobState state={p.state} /></Td>
@@ -176,7 +176,7 @@ export type ReportRowProps =
 
 /** A row of the Reports page: State, Report, Schedule, Last sent, Next, Sends to and ⋯. */
 export function ReportRow(p: ReportRowProps) {
-  if (p.header) return <HeaderRow cols={[["State", "state"], ["Report", "fill"], ["Schedule", "schedule"], ["Last sent", "last-sent"], ["Next", "next"], ["Sends to", "sends"]]} />;
+  if (p.header) return <HeaderRow cols={[["State", "state"], ["Report", "name"], ["Schedule", "schedule"], ["Last sent", "last-sent"], ["Next", "next"], ["Sends to", "sends"]]} />;
   return (
     <Row paused={p.state === "paused"} selected={p.selected}>
       <Td col="state"><JobState state={p.state} /></Td>
@@ -207,7 +207,7 @@ export type WebhookRowProps =
 
 /** A row of Settings · Webhooks: Destination, Used by, Secret and ⋯. */
 export function WebhookRow(p: WebhookRowProps) {
-  if (p.header) return <HeaderRow cols={[["Destination", "fill"], ["Used by", "used-by"], ["Secret", "secret"]]} />;
+  if (p.header) return <HeaderRow cols={[["Destination", "name"], ["Used by", "used-by"], ["Secret", "secret"]]} />;
   return (
     <Row>
       <NameCell name={p.name} context={p.host} />
