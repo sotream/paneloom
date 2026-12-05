@@ -14,4 +14,4 @@ Spec first. The code follows in one pull request, one commit per task, with no A
 
 ## 3. Tests (tester agent, from the specs only)
 
-- [ ] 3.1 Browser test: the #847 steps (Sales overview card): no band at the top, every bar inside its cell; the `Tall` story shows full, tight and value-only KPI cells; run the browser suites with A11Y_BROWSER set
+- [x] 3.1 Browser test: the #847 steps (Sales overview card): no band at the top, every bar inside its cell; the `Tall` story shows full, tight and value-only KPI cells; run the browser suites with A11Y_BROWSER set
