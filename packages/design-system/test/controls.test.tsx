@@ -114,7 +114,7 @@ describe("Button", () => {
   it("focus is :focus-visible with the one ring, so a click shows none", () => {
     expect(rule(".pl-button--secondary:focus-visible")).toContain("box-shadow: var(--pl-ring)");
     expect(rule(".pl-button--primary:focus-visible")).toContain("box-shadow: var(--pl-ring)");
-    expect(rule(".pl-button--ghost:focus-visible")).toContain("var(--color-surface-sunken)");
+    expect(rule(".pl-button--ghost:focus-visible")).toContain("var(--color-surface-hover)");
     expect(controls).not.toMatch(/(^|[^-])\.pl-button:focus\s*\{/m);
   });
 
@@ -169,7 +169,7 @@ describe("IconButton", () => {
   it("is 28 px square from the control size and has the same ring as Button", () => {
     expect(rule(".pl-icon-button")).toContain("var(--size-control-s)");
     expect(rule(".pl-icon-button:focus-visible")).toContain("box-shadow: var(--pl-ring)");
-    expect(rule(".pl-icon-button:focus-visible")).toContain("var(--color-surface-sunken)");
+    expect(rule(".pl-icon-button:focus-visible")).toContain("var(--color-surface-hover)");
   });
 
   it("disabled is native and uses the subtle icon colour", () => {
