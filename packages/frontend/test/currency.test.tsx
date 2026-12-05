@@ -58,9 +58,10 @@ describe("the widgets use the source's currency", () => {
   it("a bar chart's values", () => {
     const widget = { id: "b", component: "BarChart", props: { yFormat: "currency" }, query: { source: "s", table: "t", measures: [{ agg: "sum", field: "amount", alias: "total" }], dimensions: [{ field: "stage", alias: "stage" }], filters: [], orderBy: [], limit: 10 }, layout: { col: 0, row: 0, w: 6, h: 3 }, confidence: 0.9 } as never;
     const r = run({ columns: [{ alias: "stage", kind: "dimension", type: "text" }, { alias: "total", kind: "measure", type: "number" }], rows: [{ stage: "won", total: 1200.5 }, { stage: "new", total: 890.4 }], rowCount: 2, currency: "EUR" });
-    // one format for the chart: the largest value is 1,000 or more, so no label has digits
+    // compact labels, each by its own value; the exact value rides along when shortened
     expect(barChartModel(widget, r).rows.map((x) => x.value)).toEqual(["€1,201", "€890"]);
-    expect(barChartModel(widget, { ...r, currency: null }).rows.map((x) => x.value)).toEqual(["1,200.5", "890.4"]);
+    expect(barChartModel(widget, r).rows.map((x) => x.exact)).toEqual(["€1,200.50", "€890.40"]);
+    expect(barChartModel(widget, { ...r, currency: null }).rows.map((x) => x.value)).toEqual(["1,201", "890"]);
   });
 
   it("a table's currency columns, not its number columns", () => {
@@ -70,13 +71,14 @@ describe("the widgets use the source's currency", () => {
     expect(m.rows[0]).toEqual({ stage: "won", total: "£1,200.50", n: "1,200.5" });
   });
 
-  it("a line chart's axis has no fraction digits from 1,000 up", () => {
+  it("a line chart's axis is compact with the currency code once above it", () => {
     const widget = { id: "l", component: "LineChart", props: { yFormat: "currency" }, query: { source: "s", table: "t", measures: [{ agg: "sum", field: "amount", alias: "total" }], dimensions: [{ field: "created", alias: "month", bucket: "month" }], filters: [], orderBy: [], limit: 12 }, layout: { col: 0, row: 0, w: 6, h: 4 }, confidence: 0.9 } as never;
     const r = run({ columns: [{ alias: "month", kind: "dimension", type: "timestamp" }, { alias: "total", kind: "measure", type: "number" }], rows: [{ month: "2026-01-01T00:00:00.000Z", total: 1000000 }, { month: "2026-02-01T00:00:00.000Z", total: 2000000 }], rowCount: 2, currency: "USD" });
     const { container } = render(<LineChart widget={widget} result={r} />);
     const axis = [...container.querySelectorAll("text.pl-lc__tick")].map((t) => t.textContent).join(" ");
-    expect(axis).toContain("$1,000,000");
-    expect(axis).not.toContain(".00");
+    expect(axis).toContain("1M");
+    expect(axis).not.toContain("$");
+    expect(container.querySelector(".pl-lc__caption")?.textContent).toBe("USD");
   });
 });
 
