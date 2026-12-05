@@ -71,12 +71,12 @@ describe("Tabs row and indicator (tabs-row-indicator)", () => {
     expect(rule(".pl-tabs__indicator")).toMatch(/z-index:\s*2\b/);
   });
 
-  it("uses text-muted for the label and text-default when selected or hovered; hover fills surface-sunken", () => {
+  it("uses text-muted for the label and text-default when selected or hovered; hover fills surface-hover", () => {
     expect(rule(".pl-tabs__tab")).toContain("color: var(--color-text-muted)");
     expect(rule('.pl-tabs__tab[aria-selected="true"]')).toContain("color: var(--color-text-default)");
     const hover = rule(".pl-tabs__tab:hover");
     expect(hover).toContain("color: var(--color-text-default)");
-    expect(hover).toContain("background-color: var(--color-surface-sunken)");
+    expect(hover).toContain("background-color: var(--color-surface-hover)");
   });
 
   it("keeps the tab square; only :focus-visible rounds it to radius-control with the ring on top", () => {

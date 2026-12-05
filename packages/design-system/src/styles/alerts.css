@@ -55,7 +55,7 @@
 }
 /* the rest of the day's name: in the inline flow (a hidden box out of the flow would add a space to the name: "Mon day"), drawn at no size */
 .pl-day__rest { font-size: 0; }
-.pl-day:hover { background: var(--color-surface-sunken); color: var(--color-text-default); }
+.pl-day:hover { background: var(--color-surface-hover); color: var(--color-text-default); }
 .pl-day[aria-pressed="true"] { background: var(--color-accent-wash); color: var(--color-text-default); }
 .pl-day:focus-visible { outline: none; position: relative; box-shadow: var(--effect-focus-ring-surface); }
 
@@ -96,7 +96,7 @@
   padding: var(--space-3) var(--space-1) var(--space-3) var(--space-3); background: none; border: 0; border-radius: var(--radius-control); color: var(--color-text-default); text-align: start; cursor: pointer;
 }
 .pl-alert-item:has(.pl-alert-item__menu) .pl-alert-item__open { padding-right: calc(var(--size-control-s) + var(--space-2)); }
-.pl-alert-item__open:hover { background: var(--color-surface-sunken); }
+.pl-alert-item__open:hover { background: var(--color-surface-hover); }
 .pl-alert-item__open:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-text-default); }
 .pl-alert-item__head { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .pl-alert-item__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -132,7 +132,7 @@
 .pl-check-row__meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-subtle); }
 
 /* AlertRow, ReportRow, WebhookRow and JobTable. The header row is 32 px with labels in label / text-subtle; a body row is 56 px, space-3 at the left, space-2 at the right
-   (the ⋯), a space-4 gap between the cells, a 1 px border-default line below, surface-sunken on hover. The name cell's link is stretched over the row; the ⋯ sits above it. */
+   (the ⋯), a space-4 gap between the cells, a 1 px border-default line below, surface-hover on hover. The name cell's link is stretched over the row; the ⋯ sits above it. */
 .pl-jobs { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; color: var(--color-text-default); }
 .pl-jobs__th { box-sizing: border-box; height: var(--pl-jobs-head); padding: 0 0 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); font-weight: inherit; text-align: start; vertical-align: middle; color: var(--color-text-subtle); }
 .pl-jobs__cell { box-sizing: border-box; height: var(--pl-jobs-row); padding: 0 0 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); vertical-align: middle; }
@@ -146,7 +146,7 @@
 .pl-jobs__col--checks { width: calc(var(--pl-jobs-checks) + var(--space-4)); }
 .pl-jobs__col--sends { width: calc(var(--pl-jobs-sends) + var(--space-4)); }
 .pl-jobs__row { position: relative; }
-.pl-jobs__row:hover { background: var(--color-surface-sunken); }
+.pl-jobs__row:hover { background: var(--color-surface-hover); }
 .pl-jobs__inner { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
 .pl-jobs__primary, .pl-jobs__secondary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-jobs__secondary { color: var(--color-text-subtle); }

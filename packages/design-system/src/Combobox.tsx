@@ -157,7 +157,7 @@ export type ComboboxOptionProps = {
   children: ReactNode;
 };
 
-/** One row of a `ComboboxMenu`: `surface-sunken` while active (by the arrow keys or the pointer). */
+/** One row of a `ComboboxMenu`: `surface-hover` while active (by the arrow keys or the pointer). */
 export function ComboboxOption({ icon, trailing, selected, description, title, action, onSelect, children }: ComboboxOptionProps) {
   const id = useId();
   const { activeId, setActive } = useContext(Combo);

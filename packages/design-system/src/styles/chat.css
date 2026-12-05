@@ -41,9 +41,9 @@
 @keyframes pl-dot-fade { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
 
 .pl-summary__row { display: flex; align-items: baseline; gap: var(--space-2); padding: 6px 10px; border: 1px solid var(--color-border-default); border-radius: var(--radius-control); background: var(--color-surface-default); }
-.pl-summary__row:hover, .pl-summary__row:focus-visible { background: var(--color-accent-wash); }
+.pl-summary__row:hover, .pl-summary__row:focus-visible { background: var(--color-surface-hover); }
 .pl-summary__row:focus-visible { outline: none; box-shadow: var(--pl-ring); }
-/* interim: waiting for the designer ("Changed" is text-subtle in Figma; every action word stays text-muted until she answers) */
+/* Action words are text-muted (decided 19 Nov; Figma matches). The chat redesign restyles these rows later; the colour stays. */
 .pl-summary__action { flex: none; color: var(--color-text-muted); }
 .pl-summary__title { min-width: 0; overflow-wrap: anywhere; }
 .pl-options { display: flex; flex-wrap: wrap; gap: var(--space-2); }

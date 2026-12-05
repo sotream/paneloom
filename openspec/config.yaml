@@ -4,3 +4,4 @@ context: |
   Language: en
   All artifacts must be written in en.
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
+  When a change implements a designer issue, design.md carries each of her decision blocks (Decision, Why, Rejected) under Decisions, with the issue link. Wording can be shortened, never dropped. Engineering decisions keep their usual form.

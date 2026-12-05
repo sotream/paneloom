@@ -7,6 +7,7 @@ import { CHAT_CHANGED, CHAT_CHANGED_DETAIL, CHAT_DRAFT_SAVED, CHAT_FAILED, CHAT_
 import type { ChatMessageView, Dashboard, SourceView } from "../types.js";
 import { Notice } from "../ui/index.js";
 import { AddSource } from "../screens/Sources.js";
+import { titleOf as canvasTitle } from "../canvas/index.js";
 import { SourcePicker } from "./source-picker.js";
 import { VIEWS_HINT, VIEWS_HINT_FROM, carried, removalApplied, removalRows, restoredLines, selectionLine, stepsOf, summaryRows, withoutWidgets } from "./model.js";
 
@@ -105,7 +106,7 @@ export function AskAi(p: AskAiProps) {
   hiddenNow.current = hidden;
   const titleOf = (wid: string) => {
     const w = widgets.find((x) => x.id === wid);
-    return w && "title" in w.props && typeof w.props.title === "string" ? w.props.title : wid;
+    return w ? canvasTitle(w) : wid;
   };
   const source = p.sources.find((s) => s.id === p.sourceId);
 

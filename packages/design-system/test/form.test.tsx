@@ -646,7 +646,7 @@ describe("the native select (.pl-select)", () => {
     expect(block).toContain("::picker(select)");
     expect(block).toMatch(/background: var\(--color-surface-popover\); border: 1px solid var\(--color-border-strong\); border-radius: var\(--radius-widget\); box-shadow: var\(--effect-shadow-popover\)/);
     expect(block).toMatch(/option \{[^}]*height: var\(--size-control-m\); padding: 0 var\(--space-3\);[^}]*color: var\(--color-text-default\)/);
-    expect(block).toMatch(/option:hover, [^{]*option:focus-visible \{ background: var\(--color-surface-sunken\)/);
+    expect(block).toMatch(/option:hover, [^{]*option:focus-visible \{ background: var\(--color-surface-hover\)/);
     expect(block).toMatch(/option:checked \{ background: var\(--color-accent-wash\); \}/);
     expect(block).toContain("::picker-icon { display: none; }");
     expect(block).toContain("option::checkmark { display: none; }");

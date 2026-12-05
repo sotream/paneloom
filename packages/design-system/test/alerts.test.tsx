@@ -468,7 +468,7 @@ describe("EmptyState page=alerts", () => {
     const onAction = vi.fn();
     const { container } = render(<EmptyState page="alerts" onAction={onAction} />);
     expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("No alerts yet");
-    expect(container.querySelector(".pl-empty__line")!.textContent).toBe("Alerts start from a widget: open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab.");
+    expect(container.querySelector(".pl-empty__line")!.textContent).toBe("Alerts work on KPI cards and line charts. Open a dashboard, select one, and add an alert in its Alerts tab.");
     expect(container.querySelector(".pl-empty > .pl-illustration svg")).not.toBeNull();
     expect(container.querySelector(".pl-empty__tile")).toBeNull();
     const button = screen.getByRole("button", { name: "Open dashboards" });
