@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DASHBOARD_VERSION } from "@paneloom/catalog";
 import { D } from "./helpers.js";
-import { COLLAPSED_KEY, emptyDashboard, pushFrom, readStored, removalApplied, restoredLines, stepsOf, summaryRows, removalRows, withoutWidgets, writeStored } from "../src/chat/model.js";
+import { COLLAPSED_KEY, defaultSource, emptyDashboard, pushFrom, readStored, removalApplied, restoredLines, stepsOf, summaryRows, removalRows, withoutWidgets, writeStored } from "../src/chat/model.js";
 import type { ChatMessageView } from "../src/types.js";
 
 const changes: ChatMessageView = {
@@ -34,6 +34,16 @@ describe("the conversation helpers", () => {
     expect(removalRows(rm("constructor"))[0]).not.toHaveProperty("type");
   });
 
+  it("a draft's default source: the remembered one while listed, else the most recently added (ties by id), else none", () => {
+    const list = [{ id: "a", createdAt: "2026-01-01T00:00:00Z" }, { id: "b", createdAt: "2026-03-01T00:00:00Z" }, { id: "c", createdAt: "2026-02-01T00:00:00Z" }];
+    expect(defaultSource(list, "c")).toBe("c");
+    expect(defaultSource(list, "gone")).toBe("b");
+    expect(defaultSource(list, null)).toBe("b");
+    expect(defaultSource([{ id: "y", createdAt: "x" }, { id: "x", createdAt: "x" }], null)).toBe("x");
+    expect(defaultSource([{ id: "only", createdAt: "x" }], null)).toBe("only");
+    expect(defaultSource([], "a")).toBe("");
+  });
+
   it("an older row whose title is its id shows the live widget's name, else the type name, else the stored text", () => {
     const f = { id: "filter_channel", component: "Filter", props: { label: "Channel", column: "channel" }, layout: { col: 0, row: 0, w: 3, h: 1 } };
     const row = (type?: string): ChatMessageView => ({ ...changes, detail: { changes: [{ id: "filter_channel", action: "added", title: "filter_channel", ...(type && { type }) }] } });
@@ -45,7 +55,7 @@ describe("the conversation helpers", () => {
   });
 
   it("steps are what happened: a pending turn is one working step, a change reads, builds and stores", () => {
-    expect(stepsOf(undefined)).toEqual([{ label: "Reading your request", done: false }]);
+    expect(stepsOf(undefined)).toEqual([{ label: "Working on your request", done: false }]);
     expect(stepsOf({ ...changes, outcome: "message" })).toEqual([{ label: "Read your request", done: true }]);
     expect(stepsOf(changes).map((s) => s.label)).toEqual(["Read your request", "Built and checked 2 widgets", "Saved version 5"]);
     expect(stepsOf(changes).every((s) => s.done)).toBe(true);

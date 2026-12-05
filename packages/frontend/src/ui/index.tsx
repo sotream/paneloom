@@ -75,6 +75,10 @@ export function Screen({
   meta,
   menu,
   titleEditor,
+  titleAction,
+  onTitleClick,
+  titleSubtle,
+  nested,
   titleRef,
   width,
   list,
@@ -93,6 +97,14 @@ export function Screen({
   menu?: ReactNode;
   /** Takes the place of the heading while the title is being edited. */
   titleEditor?: ReactNode;
+  /** The pencil button, `space-2` after the title (nested header). */
+  titleAction?: ReactNode;
+  /** A click on the title (nested header): opens the same field as the pencil. */
+  onTitleClick?: () => void;
+  /** The title is a placeholder: `text-subtle`. */
+  titleSubtle?: boolean;
+  /** The nested header with no link back (a draft). */
+  nested?: boolean;
   /** The heading ref, for a page whose heading is its own (a draft's visually hidden `h1` beside the title field): the navigation focus goes to it. */
   titleRef?: RefObject<HTMLHeadingElement | null>;
   width?: "page" | "canvas";
@@ -130,7 +142,7 @@ export function Screen({
         </h1>
       ) : (
         <PageHeader
-          level={back ? "nested" : "top"}
+          level={back || nested ? "nested" : "top"}
           title={title}
           titleRef={h}
           action={actions}
@@ -138,6 +150,9 @@ export function Screen({
           menu={menu}
           meta={meta}
           titleEditor={titleEditor}
+          titleAction={titleAction}
+          onTitleClick={onTitleClick}
+          titleSubtle={titleSubtle}
         />
       )}
       {tabs ? <Tabs {...tabs}>{body}</Tabs> : body}

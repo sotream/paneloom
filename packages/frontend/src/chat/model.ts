@@ -4,6 +4,8 @@ import type { ChatChangeRow, ChatStep } from "@paneloom/design-system";
 
 // ---- what the browser remembers: the panel's collapse. Storage can be blocked or full: every access is guarded, and the page works without it.
 export const COLLAPSED_KEY = "paneloom.chat.collapsed";
+/** The id of the source a draft's first request last stored a dashboard on: the default source of the next draft (a default only, the list stays in natural order). */
+export const NEW_DASHBOARD_SOURCE_KEY = "paneloom.newDashboard.source";
 
 export function readStored(key: string): string | null {
   try {
@@ -30,6 +32,16 @@ export const carried = { title: "", text: "" };
 
 /** A dashboard with no widget: what `#/dashboards/new` stores. The catalog's version, which the frontend may not import as a value (a test keeps them equal). */
 export const emptyDashboard = (title: string): Dashboard => ({ version: 2, title, widgets: [] });
+
+/**
+ * The source a draft starts on when none was named: the one remembered in this browser (while the list has it), else the most recently added (latest `createdAt`, ties
+ * by id). "" when the list is empty.
+ */
+export function defaultSource(list: readonly { id: string; createdAt: string }[], remembered: string | null): string {
+  if (remembered && list.some((s) => s.id === remembered)) return remembered;
+  const latest = [...list].sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0];
+  return latest?.id ?? "";
+}
 
 // ---- the sheet under 1024 px and the inspector rule
 /** The panel is a sheet (opened by a button) below this window width. */
@@ -95,7 +107,7 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
  * the widgets were built and checked, and a version was stored. While the turn runs, the one step is still working.
  */
 export function stepsOf(m: ChatMessageView | undefined): ChatStep[] {
-  if (!m) return [{ label: "Reading your request", done: false }];
+  if (!m) return [{ label: "Working on your request", done: false }];
   const steps: ChatStep[] = [{ label: "Read your request", done: true }];
   if (m.outcome === "changes") {
     steps.push({ label: `Built and checked ${plural(m.detail?.changes?.length ?? 0, "widget")}`, done: true });

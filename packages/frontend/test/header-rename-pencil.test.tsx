@@ -36,12 +36,15 @@ describe("the header's pencil button", () => {
     renderApp(setup(), { hash: "#/dashboards/d1" });
     const pencil = await screen.findByRole("button", { name: "Rename dashboard" });
     expect(pencil.querySelector(".pl-gesture--pencil")).toBeTruthy();
-    expect(pencil.closest(".pl-page-header__side")).toBeTruthy();
-    const side = pencil.closest(".pl-page-header__side")!;
-    // the pencil (inside its tooltip anchor) first, then the menu
-    const [first, second] = [...side.children];
-    expect(first!.contains(pencil)).toBe(true);
-    expect(second!.className).toContain("pl-menu");
+    // the pencil is the header's titleAction: right after the title, before the side row with the menu
+    const h1 = screen.getByRole("heading", { level: 1, name: "CRM overview" });
+    const kids = [...h1.parentElement!.children];
+    const at = (el: Element) => kids.findIndex((k) => k.contains(el));
+    expect(at(pencil)).toBe(at(h1) + 1);
+    expect(pencil.closest(".pl-page-header__side")).toBeNull();
+    const menu = screen.getByRole("button", { name: "Dashboard actions" });
+    expect(at(menu)).toBeGreaterThan(at(pencil));
+    expect(menu.closest(".pl-page-header__side")).toBeTruthy();
   });
 
   it("is shown for an editor, and not for a viewer or a view-level dashboard", async () => {
@@ -136,24 +139,46 @@ describe("the header on a narrow width", () => {
     const h1 = await screen.findByRole("heading", { level: 1, name: "CRM overview" });
     expect(h1.closest(".pl-page-header--nested")).toBeTruthy();
     expect(h1.className).toContain("pl-page-header__title");
-    expect(screen.getByRole("button", { name: "Rename dashboard" }).closest(".pl-page-header__side")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Rename dashboard" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Dashboard actions" }).closest(".pl-page-header__side")).toBeTruthy();
   });
 });
 
 describe("the pencil on a draft", () => {
-  it("focuses the draft's title field with its text selected, and sends nothing", async () => {
+  it("shows the title as text, the pencil opens the field empty with the placeholder, and sends nothing", async () => {
     const api = setup();
     api.on("POST", "/api/v1/dashboards", { body: { id: "x", version: 1, title: "x", dashboard: D } });
     const { user } = renderApp(api, { hash: "#/dashboards/new" });
-    await user.type(await screen.findByLabelText("Dashboard title"), "Sales");
+    const h1 = await screen.findByRole("heading", { level: 1, name: "Untitled dashboard" });
+    expect(screen.queryByLabelText("Dashboard title")).toBeNull();
+    expect(h1.className).toContain("pl-page-header__title--subtle");
     await user.click(screen.getByRole("button", { name: "Rename dashboard" }));
+    expect(titleInput().placeholder).toBe("Untitled dashboard");
+    expect(titleInput().value).toBe("");
+    await user.type(titleInput(), "Sales{Enter}");
+    // a typed title: a click on the title reopens the field with the text selected
+    await user.click(await screen.findByRole("heading", { level: 1, name: "Sales" }));
     const input = titleInput();
     expect(document.activeElement).toBe(input);
     expect([input.selectionStart, input.selectionEnd]).toEqual([0, "Sales".length]);
     expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
     expect(api.callsTo("PUT", "/api/v1/dashboards/d1")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: "Dashboard actions" })).toBeNull();
+  });
+});
+
+describe("a click on the title", () => {
+  it("opens the rename field with all the text selected for an editor", async () => {
+    const { user } = renderApp(setup(), { hash: "#/dashboards/d1" });
+    await user.click(await screen.findByRole("heading", { level: 1, name: "CRM overview" }));
+    const input = titleInput();
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, "CRM overview".length]);
+  });
+
+  it("opens nothing for a viewer", async () => {
+    const { user } = renderApp(setup({ role: "viewer" }), { hash: "#/dashboards/d1" });
+    await user.click(await screen.findByRole("heading", { level: 1, name: "CRM overview" }));
+    expect(screen.queryByLabelText("Dashboard title")).toBeNull();
   });
 });
 

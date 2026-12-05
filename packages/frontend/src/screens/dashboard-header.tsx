@@ -4,7 +4,7 @@ import { ApiError } from "../api.js";
 import { useCopy, useCopyLink } from "../copy.js";
 import { useCan, useEnv, useJobs } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { RESTORE_FAILED, RESTORE_FAILED_TITLE, SETTINGS_CONFLICT, clock, dateLabel, dayLabel, errorText, quoted, relativeTime } from "../messages.js";
+import { BUILDING_FIRST, RESTORE_FAILED, RESTORE_FAILED_TITLE, SETTINGS_CONFLICT, clock, dateLabel, dayLabel, errorText, quoted, relativeTime } from "../messages.js";
 import { entryText } from "../canvas/history.js";
 import { titleOf } from "../canvas/index.js";
 import { atLeast, type Dashboard, type DashboardAccess, type RequestFilter, type VersionEntry } from "../types.js";
@@ -46,6 +46,10 @@ export function useDashboardHeader(p: {
   onAccess?: (access: DashboardAccess) => void;
   /** The Share dialog got `404 dashboard_not_found`: show the page's not-found screen. */
   onGone?: () => void;
+  /** The first request is running and the dashboard has no widget yet: the meta row reads "<source> · building the first widgets". */
+  building?: boolean;
+  /** The start screen is shown for this stored dashboard: no meta row (it appears with the first request). */
+  hideMeta?: boolean;
   /** The dashboard filters the person has chosen, as the canvas keeps them (what the inspector's Copy for AI sends too). */
   filters?: { current: RequestFilter[] };
 }) {
@@ -131,7 +135,12 @@ export function useDashboardHeader(p: {
   // a grant limits someone whose role could edit: the page says so (a viewer is view-only everywhere, the chat caption says it)
   const limited = record?.access?.level === "view" && (me?.role === "editor" || me?.role === "admin");
 
-  const meta: ReactNode = record && (
+  const meta: ReactNode = record && !p.hideMeta && (p.building ? (
+    <>
+      {p.sourceName && `${p.sourceName} · `}
+      {BUILDING_FIRST}
+    </>
+  ) : (
     <>
       {p.sourceName && `${p.sourceName} · `}
       {plural(record.dashboard.widgets.length, "widget")}
@@ -145,12 +154,11 @@ export function useDashboardHeader(p: {
       )}
       {limited && " · You can view this dashboard but not edit it"}
     </>
-  );
+  ));
 
   // three groups (app-navigation "Dashboard page header"): copy and email; rename, duplicate and history; delete
   const actions = record && (
     <>
-      {editor && !renaming && <IconButton icon={<PencilIcon />} aria-label="Rename dashboard" onClick={() => setRenaming(true)} />}
       <Menu label="Dashboard actions">
         <MenuItem keepOpen onSelect={link.copy}>
           {link.text}
@@ -176,6 +184,10 @@ export function useDashboardHeader(p: {
     </>
   );
 
+  // the pencil sits after the title (the header's `titleAction`); a click on the title opens the same field
+  const titleAction = record && editor && !renaming && <IconButton icon={<PencilIcon />} aria-label="Rename dashboard" onClick={() => setRenaming(true)} />;
+  const onTitleClick = record && editor && !renaming ? () => setRenaming(true) : undefined;
+
   const titleEditor = renaming && record && <RenameField title={record.title} busy={busy} onSave={(t) => void rename(t)} onCancel={() => { setRenaming(false); setError(undefined); }} />;
 
   const overlays = (
@@ -199,11 +211,11 @@ export function useDashboardHeader(p: {
       )}
     </>
   );
-  return { meta, actions, titleEditor: titleEditor || undefined, overlays };
+  return { meta, actions, titleAction: titleAction || undefined, onTitleClick, titleEditor: titleEditor || undefined, overlays };
 }
 
 /** The title as an input: Enter or leaving the field saves (an empty or unchanged value cancels), Escape cancels. */
-function RenameField({ title, busy, onSave, onCancel }: { title: string; busy: boolean; onSave: (t: string) => void; onCancel: () => void }) {
+export function RenameField({ title, busy, onSave, onCancel, placeholder }: { title: string; busy: boolean; onSave: (t: string) => void; onCancel: () => void; placeholder?: string }) {
   const [draft, setDraft] = useState(title);
   const input = useRef<HTMLInputElement>(null);
   // one save or cancel per opening: Enter, then the blur it causes, must not save twice; a failed save re-arms the field
@@ -247,6 +259,7 @@ function RenameField({ title, busy, onSave, onCancel }: { title: string; busy: b
       ref={input}
       className="title-input"
       aria-label="Dashboard title"
+      {...(placeholder && { placeholder })}
       value={draft}
       maxLength={TITLE_MAX}
       disabled={busy}
