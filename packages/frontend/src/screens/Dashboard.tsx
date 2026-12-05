@@ -364,5 +364,10 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
 
 /** Beside the page the panel sticks under the app header and is as tall as what is left of the window; as a sheet it is fixed and takes no room. `hidden`: the panel is not shown (it stays mounted, so its conversation is known). */
 function Side({ sheet, top, hidden, children }: { sheet: boolean; top: number; hidden: boolean; children: ReactNode }) {
-  return sheet ? <>{children}</> : <div className="dash-chat" hidden={hidden} style={{ top, height: `calc(100vh - ${top}px)` }}>{children}</div>;
+  // one element in both modes, so crossing the sheet width does not remount the panel (and lose a running turn); as a sheet it takes no box of its own (`display: contents`)
+  return (
+    <div className="dash-chat" hidden={hidden} data-sheet={sheet ? "true" : undefined} style={sheet ? { display: "contents" } : { top, height: `calc(100vh - ${top}px)` }}>
+      {children}
+    </div>
+  );
 }
