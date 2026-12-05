@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type MutableRefObject } from "react";
 import type { Widget } from "@paneloom/catalog";
+import { closeEmptyRows } from "@paneloom/catalog/close-empty-rows";
 import { LOW_CONFIDENCE } from "@paneloom/catalog/reading";
 import { dataCoversText, dataSpanText, emptyTitle, periodOf, periodOutsideData } from "@paneloom/catalog/describe-query";
 import { LineChart } from "./line-chart.js";
@@ -221,12 +222,9 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
       // the next action will show the failure
     }
   }
-  // The grid does not draw the Filters (the bar does). A row that only a Filter covered is closed: later widgets move up by that many rows.
+  // The grid does not draw the Filters (the bar does). Every row no drawn widget covers closes, when drawing only (`closeEmptyRows`).
   const cards = widgets.filter((w) => w.component !== "Filter");
-  const covered = (ws: Widget[]) => new Set(ws.flatMap((w) => Array.from({ length: w.layout.h }, (_, i) => w.layout.row + i)));
-  const cardRows = covered(cards);
-  const closed = [...covered(filterWidgets)].filter((r) => !cardRows.has(r));
-  const shift = (row: number) => closed.filter((r) => r < row).length;
+  const drawnRow = new Map(closeEmptyRows(cards).map((w) => [w.id, w.layout.row]));
 
   const gridStyle: CSSProperties = {
     display: "grid",
@@ -240,7 +238,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
     // the height of h rows with their gutters, at every column count (the spec of canvas "Grid placement")
     const min = `calc(var(--layout-row-unit) * ${h} + var(--layout-gutter) * ${h - 1})`;
     return columns === 12
-      ? { gridColumn: `${col + 1} / span ${cw}`, gridRow: `${row - shift(row) + 1} / span ${h}` }
+      ? { gridColumn: `${col + 1} / span ${cw}`, gridRow: `${(drawnRow.get(w.id) ?? row) + 1} / span ${h}` }
       : { gridColumn: columns === 6 ? `span ${Math.min(6, Math.ceil(cw / 2))}` : "span 1", minHeight: min };
   };
 
