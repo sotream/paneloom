@@ -15,4 +15,4 @@ Spec first. The code follows in one pull request, one commit per task, with no A
 
 ## 3. Tests (tester agent, from the specs only)
 
-- [ ] 3.1 Browser test, from the issue steps: View data with sample values on and off (widths, 424 px mockup case, left edge, shared widths across two tables, `<wbr>` wrapping of a long snake_case name), Reports ("Daily ops" next to Schedule, longest schedule on one line), Alerts and Webhooks (no fill, name column at most 280 px and wrapping), Activity (Event fills); narrow window keeps the horizontal scroll; a table widget still fills its card; run the browser suites with A11Y_BROWSER set
+- [x] 3.1 Browser test, from the issue steps: View data with sample values on and off (widths, 424 px mockup case, left edge, shared widths across two tables, `<wbr>` wrapping of a long snake_case name), Reports ("Daily ops" next to Schedule, longest schedule on one line), Alerts and Webhooks (no fill, name column at most 280 px and wrapping), Activity (Event fills); narrow window keeps the horizontal scroll; a table widget still fills its card; run the browser suites with A11Y_BROWSER set
