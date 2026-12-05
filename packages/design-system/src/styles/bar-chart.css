@@ -1,6 +1,6 @@
-/* BarChart and BarRow. The bar length is --pl-bar-ratio times the track minus the gap (4 px) and the value (64 px). */
+/* BarChart and BarRow. The bar length is --pl-bar-ratio times the track minus the gap (4 px) and the value reserve (--pl-bar-reserve, 64 px at least). */
 .pl-bar-chart { display: flex; flex-direction: column; box-sizing: border-box; width: 100%; height: 100%; min-width: 0; }
-.pl-bar-chart__rows { flex: none; margin: 0; padding: 0; list-style: none; }
+.pl-bar-chart__rows { --pl-bar-reserve: 64px; flex: none; margin: 0; padding: 0; list-style: none; }
 .pl-bar-chart__note { flex: none; margin-top: auto; padding-top: var(--space-2); }
 
 .pl-bar-row { --pl-bar-ratio: 0; display: flex; align-items: center; box-sizing: border-box; height: var(--size-control-s); min-width: 0; transition: background-color var(--motion-duration-hover) var(--motion-ease-standard); }
@@ -12,8 +12,9 @@
 .pl-bar-row__label .pl-tooltip-anchor { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .pl-bar-row__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-bar-row__track { flex: 1; min-width: 0; align-self: stretch; box-sizing: border-box; display: flex; align-items: center; border-left: 1px solid var(--color-border-strong); }
-.pl-bar-row__bar { flex: none; box-sizing: border-box; height: 16px; width: calc(var(--pl-bar-ratio) * (100% - 68px)); background: var(--data-series-1); border-radius: 0 var(--radius-mark) var(--radius-mark) 0; }
-.pl-bar-row__value { flex: none; box-sizing: border-box; max-width: 64px; margin-left: var(--space-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-default); }
+.pl-bar-row__bar { flex: none; box-sizing: border-box; height: 16px; width: calc(var(--pl-bar-ratio) * (100% - 4px - var(--pl-bar-reserve, 64px))); background: var(--data-series-1); border-radius: 0 var(--radius-mark) var(--radius-mark) 0; }
+.pl-bar-row__value { flex: none; box-sizing: border-box; max-width: var(--pl-bar-reserve, 64px); margin-left: var(--space-1); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-default); }
+.pl-bar-row__value[tabindex]:focus-visible { outline: none; border-radius: var(--radius-control); box-shadow: 0 0 0 2px var(--ring-offset, var(--color-surface-default)), 0 0 0 4px var(--color-text-default); }
 .pl-bar-row--other .pl-bar-row__label { color: var(--color-text-subtle); }
 .pl-bar-row--other .pl-bar-row__bar { background: var(--data-series-other); }
 .pl-bar-row--empty .pl-bar-row__label { color: var(--color-text-subtle); }

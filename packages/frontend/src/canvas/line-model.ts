@@ -3,7 +3,7 @@ import type { Widget } from "@paneloom/catalog";
 import { aliasName } from "@paneloom/catalog/reading";
 import { MAX_SERIES, type LineSeriesData, type LineSize } from "@paneloom/design-system";
 import type { RunResult } from "../types.js";
-import { categoryText, formatValue, type NumberFormat } from "../charts/format.js";
+import { categoryText, formatCompact, formatValue, type NumberFormat } from "../charts/format.js";
 
 type Line = Extract<Widget, { component: "LineChart" }>;
 
@@ -81,6 +81,8 @@ export type LineModel = {
   xYears?: number[];
   titles: string[];
   formatY: (n: number) => string;
+  /** The currency code above the value axis; absent when the values are not currency or the source has no currency. */
+  yCaption?: string;
   partial: { first: boolean; last: boolean; firstNote?: string; lastNote?: string };
   /** How many measure columns the result has (the chart draws at most four, one at the small size). */
   total: number;
@@ -99,7 +101,6 @@ export function lineModel(widget: Line, result: RunResult): LineModel {
   const years = raw.every((v) => typeof v === "string" && parts(v)) ? raw.map((v) => parts(v as string)!.y) : undefined;
   const fmt = widget.props.yFormat as NumberFormat | undefined;
   const numbers = measures.map((m) => result.rows.map((r) => (r[m.alias] === null || r[m.alias] === undefined || !Number.isFinite(Number(r[m.alias])) ? null : Number(r[m.alias]))));
-  const top = Math.max(0, ...numbers.flat().map((v) => (v === null ? 0 : Math.abs(v))));
   const series = measures.map((m, k) => ({
     name: aliasName(widget, m.alias),
     values: numbers[k]!,
@@ -114,15 +115,15 @@ export function lineModel(widget: Line, result: RunResult): LineModel {
     ...(pb?.first && { firstNote: `Partial ${word}${pb.from ? ` · data from ${date(pb.from)}` : ""}` }),
     ...(pb?.last && { lastNote: `Partial ${word}${pb.until ? ` · data until ${date(pb.until)}` : ""}` }),
   };
-  // a crowded axis drops the fraction digits of a currency once its values reach 1,000
-  const whole = top >= 1000;
+  const yCaption = fmt === "currency" && result.currency ? result.currency : undefined;
   return {
     series,
     // the year is not in the labels: the chart writes it on the first label and where it changes
     xLabels: raw.map((v) => (typeof v === "string" && parts(v) ? xLabel(v, bucket, false) : label(v, xLabel))),
     ...(withYear && bucket !== "year" && years && { xYears: years }),
     titles: raw.map((v) => label(v, titleOf)),
-    formatY: (n) => formatValue(n, fmt, { currency: result.currency, whole }),
+    formatY: (n) => formatCompact(n, fmt, { currency: result.currency, axis: true }),
+    ...(yCaption && { yCaption }),
     partial,
     total: measures.length,
     bucket,

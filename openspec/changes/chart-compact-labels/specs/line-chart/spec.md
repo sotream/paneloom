@@ -48,7 +48,7 @@
 
 ### Requirement: Compact Y ticks and the currency caption
 
-`LineChart` SHALL take the currency text of the value axis (`yCaption`, for example "UAH": the widget's `unit`, else the source's currency code) apart from its tick formatter. The Y tick labels SHALL be the compact form WITHOUT the currency (a currency tick reads "25K", never "UAH 25K" or "$25K"). When `yCaption` is set, the chart SHALL draw it once above the axis as a caption in `axis` / `text-muted`, left-aligned with the left edge of the widest Y tick label (never left of x = 0), in a row 16 px high that sits between the legend row (when there is one) and the plot and narrows the plot's height by 16 px (the legend's 28 px and the caption's 16 px add up); with no `yCaption` there SHALL be no row. The plot's left edge SHALL be `max(40, 8 + the width of the widest Y tick label)` px, the width estimated from the `axis` font as the X labels' boxes are, so a longer label ("1.25M", "-100K") pushes the plot to the right instead of being cut; with the usual compact labels (at most 5 characters) it stays at 40. The X labels' first-label rule (left-aligned at the plot's left edge), the end labels and the threshold label SHALL follow that left edge. The tooltip rows, the live region and the visually hidden table SHALL keep the full formatted values with the currency ("UAH 147,520"). The Y tick labels stay `aria-hidden` as today.
+`LineChart` SHALL take the currency text of the value axis (`yCaption`, for example "UAH": the widget's `unit`, else the source's currency code) apart from its tick formatter. The Y tick labels SHALL be the compact form WITHOUT the currency (a currency tick reads "25K", never "UAH 25K" or "$25K"). When `yCaption` is set, the chart SHALL draw it once above the axis as a caption in `axis` / `text-muted`, left-aligned with the left edge of the widest Y tick label (never left of x = 0), in a row 16 px high that sits between the legend row (when there is one) and the plot and narrows the plot's height by 16 px (the legend's 28 px and the caption's 16 px add up); with no `yCaption` there SHALL be no row. The plot's left edge SHALL be `max(40, 8 + the width of the widest Y tick label)` px, the width estimated from the `axis` font as the X labels' boxes are, so a longer label ("1.25M", "-100K") pushes the plot to the right instead of being cut; with the usual compact labels (at most 5 characters) it stays at 40. The X labels' first-label rule (left-aligned at the plot's left edge), the end labels and the threshold label SHALL follow that left edge. The tooltip rows, the live region and the visually hidden table SHALL keep the full formatted values with the currency ("UAH 147,320"). The Y tick labels stay `aria-hidden` as today.
 
 #### Scenario: Ticks without currency
 
@@ -72,5 +72,5 @@
 
 #### Scenario: The tooltip keeps exact values
 
-- **WHEN** the tooltip is on a point of 147520 in UAH
-- **THEN** its row reads "UAH 147,520" and the visually hidden table has the same text
+- **WHEN** the tooltip is on a point of 147320 in UAH
+- **THEN** its row reads "UAH 147,320" and the visually hidden table has the same text

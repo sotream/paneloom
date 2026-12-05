@@ -72,9 +72,10 @@ describe("lineModel", () => {
   it("no time value is (No d)", () => {
     expect(lineModel(widget("week"), run([{ d: null, n: 1 }])).xLabels).toEqual(["(No d)"]);
   });
-  it("yFormat and the currency format the ticks and the values; a big axis drops the fraction digits", () => {
+  it("yFormat and the currency format the ticks and the values; the axis is compact, the caption is the code", () => {
     const m = lineModel(widget("month", { yFormat: "currency" }), run([{ d: "2026-01-01", n: 1000000 }, { d: "2026-02-01", n: 2000000 }], { currency: "USD" }));
-    expect(m.formatY(1000000)).toBe("$1,000,000");
+    expect(m.formatY(1000000)).toBe("1M");
+    expect(m.yCaption).toBe("USD");
     expect(m.series[0]!.texts[0]).toBe("$1,000,000.00");
   });
   it("partial ends with the data's dates in the tooltip notes", () => {

@@ -440,7 +440,7 @@ describe("components", () => {
       expect(await within(s).findByText("Top 7 of 16 categories; the rest summed as Other")).toBeTruthy();
       const items = within(s).getAllByRole("listitem");
       expect(items).toHaveLength(8);
-      expect(items[7]?.getAttribute("aria-label")).toBe("Other · 9 categories, 45");
+      expect(items[7]?.getAttribute("aria-label")).toBe("Other (9), 45");
       await user.click(within(s).getByRole("button", { name: "Show all" }));
       // the same widget is now a table of every fetched row; the bars and their note are gone
       expect(within(s).getByText("All 16 rows")).toBeTruthy();

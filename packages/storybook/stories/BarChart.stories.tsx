@@ -58,9 +58,20 @@ export const Rows: Story = {
       <ul style={{ width: "calc(var(--layout-row-unit) * 1.5 * 4)", maxWidth: "100%", margin: 0, padding: 0, listStyle: "none" }}>
         <BarRow category="United States" value="$58,420" ratio={1} />
         <BarRow category="A category name that is far too long for its label" value="$26,910" ratio={0.46} />
-        <BarRow category="Other · 9 countries" value="$34,260" ratio={0.59} kind="other" />
+        <BarRow category="Other (9)" value="$34,260" ratio={0.59} kind="other" />
         <BarRow category="(No country)" value="$1,200" ratio={0.02} empty />
       </ul>
     </Stack>
   ),
+};
+
+/** Compact values with the currency; the exact value is in a tooltip on a shortened value (hover or Tab to it). */
+export const CompactValues: Story = {
+  render: () => {
+    const items = [["Kyiv", 147320], ["Lviv", 90240], ["Odesa", 11510], ["Dnipro", 1634]] as const;
+    const ratios = barRatios(items.map(([, v]) => v));
+    const short = (v: number) => (v >= 10000 ? `UAH ${Number((v / 1000).toPrecision(3))}K` : `UAH ${v.toLocaleString("en-US")}`);
+    const rows = items.map(([category, v], n) => ({ category, value: short(v), exact: `UAH ${v.toLocaleString("en-US")}`, amount: ratios[n] ?? 0 }));
+    return <Row>{shell("Revenue by city", <BarChart rows={rows} />, 6, 3)}</Row>;
+  },
 };

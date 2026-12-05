@@ -5,7 +5,7 @@
 import type { Widget } from "@paneloom/catalog";
 import { foldOther, sortRows, visibleBarCount, visibleRowCount, type BarChartRow, type CellValue, type Priority, type Sort, type TableColumn } from "@paneloom/design-system";
 import { naturalSort } from "./value-order.js";
-import { categoryText, formatCell, formatValue, hasFraction, isBlank, type NumberFormat } from "../charts/format.js";
+import { categoryText, formatCell, formatCompact, formatValue, hasFraction, isBlank, type NumberFormat } from "../charts/format.js";
 import { noCategory } from "../messages.js";
 import { chartColumnLabel, chartDimensionText } from "./line-model.js";
 import type { RunResult } from "../types.js";
@@ -30,7 +30,7 @@ const chartFraction = (values: readonly number[]): "full" | "none" => (values.so
 
 /**
  * Rows and note of a bar chart. The note's action ("Show all") switches the widget to a table of every row (`allRowsModel`).
- * The labels share one money format: the largest absolute value among the labels shown (the "Other" row included) decides.
+ * The labels are compact ("UAH 147K"), each by its own value; the exact value rides along when the label is shortened.
  * `options.height` is the measured height of the widget's body: only the rows that fit are shown ("Bars that fit"). `null` (not measured yet)
  * cuts a value-ordered chart at `top` (`DEFAULT_TOP`) and shows every row of a natural-ordered one.
  */
@@ -51,7 +51,12 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult, options
   // a height that is not measured, or has no room for even one row (a body that is 0 px or hidden), is as good as unknown: no "Top 0 of N"
   const height = options.height !== null && visibleBarCount(options.height, Math.max(n, 1)) >= 1 ? options.height : null;
   const format = (p.yFormat as NumberFormat | undefined) ?? "number";
-  const fmt = (v: unknown, fraction: "full" | "none") => formatValue(v, format, { currency: result.currency, fraction });
+  // the compact label, and the exact value when the label is shortened (the tooltip on the bar's value)
+  const fmt = (v: unknown) => {
+    const value = formatCompact(v, format, { currency: result.currency });
+    const exact = format === "currency" && result.currency ? formatValue(v, format, { currency: result.currency, fraction: "full" }) : formatValue(v, format);
+    return { value, ...(exact.replace(/\s/g, "") !== value.replace(/\s/g, "") && v !== null && v !== undefined && v !== "" && { exact }) };
+  };
   if (p.categoryOrder === "natural") {
     // "Natural order" is the natural order of the category (an enum column in its enum order), in the direction of an orderBy on the category;
     // a chart sorted by its measure keeps the order of the rows
@@ -60,9 +65,8 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult, options
     const ordered = !dim || byMeasure ? items : naturalSort(items, (i) => i.key, { type: dim.type, enumOrder: dim.enumOrder }, first?.by === dim.alias ? first.dir : "asc");
     const fit = height === null ? n : visibleBarCount(height, n);
     const shown = ordered.slice(0, fit);
-    const fraction = chartFraction(shown.map((i) => i.value));
     return {
-      rows: shown.map((i) => ({ category: i.category, value: fmt(i.raw, fraction), amount: i.value, ...(i.empty && { empty: true }) })),
+      rows: shown.map((i) => ({ category: i.category, ...fmt(i.raw), amount: i.value, ...(i.empty && { empty: true }) })),
       ...(fit < n && { note: { summary: `${fit} of ${n} categories`, actionLabel: "Show all" } }),
     };
   }
@@ -77,11 +81,10 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult, options
   const keyed = items.map((i) => ({ category: `${i.index}`, value: i.value }));
   const byKey = new Map(items.map((i) => [`${i.index}`, i]));
   const folded = foldOther(keyed, { top, summable: p.summable === true });
-  const fraction = chartFraction(folded.map((f) => f.value));
   const rows: BarChartRow[] = folded.map((f) => {
     const item = byKey.get(f.category);
-    if (f.kind === "other") return { category: f.category, value: fmt(f.value, fraction), amount: f.value, kind: "other" };
-    return { category: item?.category ?? "", value: item ? fmt(item.raw, fraction) : "–", amount: f.value, ...(item?.empty && { empty: true }) };
+    if (f.kind === "other") return { category: f.category, ...fmt(f.value), amount: f.value, kind: "other" };
+    return { category: item?.category ?? "", ...(item ? fmt(item.raw) : { value: "–" }), amount: f.value, ...(item?.empty && { empty: true }) };
   });
   if (n <= top) return { rows };
   return {

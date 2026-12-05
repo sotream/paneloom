@@ -21,10 +21,9 @@ describe("formatValue with a source currency", () => {
     expect(formatValue(1344500, "currency")).toBe("1,344,500");
     expect(formatValue(1344500, "currency", { currency: null })).toBe("1,344,500");
   });
-  it("decimals set exactly that many digits; whole drops them for an axis", () => {
+  it("decimals set exactly that many digits", () => {
     expect(formatValue(1344500, "currency", { currency: "USD", decimals: 0 })).toBe("$1,344,500");
     expect(formatValue(12.5, "currency", { currency: "USD", decimals: 1 })).toBe("$12.5");
-    expect(formatValue(1000000, "currency", { currency: "USD", whole: true })).toBe("$1,000,000");
   });
   it("an unknown code falls back to the plain number; a missing value is the dash; number and percent are untouched", () => {
     expect(formatValue(1500, "currency", { currency: "ZZZZ" })).toBe("1,500");
@@ -58,9 +57,10 @@ describe("the widgets use the source's currency", () => {
   it("a bar chart's values", () => {
     const widget = { id: "b", component: "BarChart", props: { yFormat: "currency" }, query: { source: "s", table: "t", measures: [{ agg: "sum", field: "amount", alias: "total" }], dimensions: [{ field: "stage", alias: "stage" }], filters: [], orderBy: [], limit: 10 }, layout: { col: 0, row: 0, w: 6, h: 3 }, confidence: 0.9 } as never;
     const r = run({ columns: [{ alias: "stage", kind: "dimension", type: "text" }, { alias: "total", kind: "measure", type: "number" }], rows: [{ stage: "won", total: 1200.5 }, { stage: "new", total: 890.4 }], rowCount: 2, currency: "EUR" });
-    // one format for the chart: the largest value is 1,000 or more, so no label has digits
+    // compact labels, each by its own value; the exact value rides along when shortened
     expect(barChartModel(widget, r).rows.map((x) => x.value)).toEqual(["€1,201", "€890"]);
-    expect(barChartModel(widget, { ...r, currency: null }).rows.map((x) => x.value)).toEqual(["1,200.5", "890.4"]);
+    expect(barChartModel(widget, r).rows.map((x) => x.exact)).toEqual(["€1,200.50", "€890.40"]);
+    expect(barChartModel(widget, { ...r, currency: null }).rows.map((x) => x.value)).toEqual(["1,201", "890"]);
   });
 
   it("a table's currency columns, not its number columns", () => {
@@ -70,13 +70,14 @@ describe("the widgets use the source's currency", () => {
     expect(m.rows[0]).toEqual({ stage: "won", total: "£1,200.50", n: "1,200.5" });
   });
 
-  it("a line chart's axis has no fraction digits from 1,000 up", () => {
+  it("a line chart's axis is compact with the currency code once above it", () => {
     const widget = { id: "l", component: "LineChart", props: { yFormat: "currency" }, query: { source: "s", table: "t", measures: [{ agg: "sum", field: "amount", alias: "total" }], dimensions: [{ field: "created", alias: "month", bucket: "month" }], filters: [], orderBy: [], limit: 12 }, layout: { col: 0, row: 0, w: 6, h: 4 }, confidence: 0.9 } as never;
     const r = run({ columns: [{ alias: "month", kind: "dimension", type: "timestamp" }, { alias: "total", kind: "measure", type: "number" }], rows: [{ month: "2026-01-01T00:00:00.000Z", total: 1000000 }, { month: "2026-02-01T00:00:00.000Z", total: 2000000 }], rowCount: 2, currency: "USD" });
     const { container } = render(<LineChart widget={widget} result={r} />);
     const axis = [...container.querySelectorAll("text.pl-lc__tick")].map((t) => t.textContent).join(" ");
-    expect(axis).toContain("$1,000,000");
-    expect(axis).not.toContain(".00");
+    expect(axis).toContain("1M");
+    expect(axis).not.toContain("$");
+    expect(container.querySelector(".pl-lc__caption")?.textContent).toBe("USD");
   });
 });
 
@@ -258,5 +259,13 @@ describe("the Sources screen", () => {
     await user.click(within(dialog).getByRole("button", { name: "Upload" }));
     await waitFor(() => expect(api.callsTo("POST", `${S}/csv`)).toHaveLength(1));
     expect((await api.waitForCalls("POST", `${S}/csv`, 1))[0]!.query.get("currency")).toBe("PLN");
+  });
+});
+
+describe("the exact value of a bar", () => {
+  it("is not given when the compact text is the full one, whatever the space", () => {
+    const widget = { id: "b", component: "BarChart", props: { yFormat: "currency" }, query: { source: "s", table: "t", measures: [{ agg: "sum", field: "amount", alias: "total" }], dimensions: [{ field: "stage", alias: "stage" }], filters: [], orderBy: [], limit: 10 }, layout: { col: 0, row: 0, w: 6, h: 3 }, confidence: 0.9 } as never;
+    const r = run({ columns: [{ alias: "stage", kind: "dimension", type: "text" }, { alias: "total", kind: "measure", type: "number" }], rows: [{ stage: "a", total: 890 }], rowCount: 1, currency: "ISK" });
+    expect(barChartModel(widget, r).rows[0]?.exact).toBeUndefined();
   });
 });
