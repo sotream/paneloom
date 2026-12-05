@@ -28,7 +28,7 @@ export function EmptyState(props: EmptyStateProps) {
       ? {
           illustration: "paneloom-05" as const,
           heading: "No alerts yet",
-          children: "Alerts start from a widget: open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab.",
+          children: "Alerts work on KPI cards and line charts. Open a dashboard, select one, and add an alert in its Alerts tab.",
           actions: <Button onClick={props.onAction}>Open dashboards</Button>,
         }
       : props;

@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Chat row titles and copy (`chat-row-titles-and-copy`, #819, #822)
+
+- **Fixed:** a change or removal row names its widget: `title`, else a Filter's `label`, else the type name ("KPI", "Line chart", "Bar chart", "Data table", "Filter"), never the widget id. Rows stored earlier show the live widget's name or the type name instead of an id.
+- **Changed:** the Alerts empty state reads "Alerts work on KPI cards and line charts. Open a dashboard, select one, and add an alert in its Alerts tab."; the Webhooks tab's heading is visually hidden (still its region name, focusable), its description line comes first, on one row with "Add webhook".
+
 ### Surface hover token (`surface-hover-token`, #804)
 
 - **Changed:** hover, focus, highlight and open-row fills use the new `--color-surface-hover` (light: the `surface-sunken` value, no change; dark: `#2D2E32`, so a hovered row lifts, also inside a menu). `surface-sunken` stays for recessed surfaces. The chat change row (`.pl-summary__row`) hovers on `surface-hover` instead of `accent-wash`. Dark `text-subtle` is `#99968F` (was `#94918A`) and dark `data-series-other` is `#7B7975` (was `#767470`) to keep their contrast on the new fill. The token and both values are interim in `packages/design-system/src/styles/pending-tokens.css` until the designer's export.

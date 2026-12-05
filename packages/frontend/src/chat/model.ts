@@ -1,4 +1,5 @@
 import type { Dashboard, ChatMessageView, Selection } from "../types.js";
+import { titleOf } from "../canvas/index.js";
 import type { ChatChangeRow, ChatStep } from "@paneloom/design-system";
 
 // ---- what the browser remembers: the panel's collapse. Storage can be blocked or full: every access is guarded, and the page works without it.
@@ -63,10 +64,19 @@ function typeOf(stored: unknown, id: string, dashboard?: Dashboard | null): stri
   return typeof stored === "string" && Object.hasOwn(COMPONENTS, stored) ? stored : dashboard?.widgets.find((w) => w.id === id)?.component;
 }
 
+const TYPE_NAME: Record<string, string> = { KpiCard: "KPI", LineChart: "Line chart", BarChart: "Bar chart", DataTable: "Data table", Filter: "Filter" };
+
+/** A row stored before titles were names may carry the widget id: show the live widget's name, else the type name, else the text as stored. */
+function rowTitle(stored: string, id: string, type: string | undefined, dashboard?: Dashboard | null): string {
+  if (stored !== id) return stored;
+  const w = dashboard?.widgets.find((x) => x.id === id);
+  return w ? titleOf(w) : ((type && TYPE_NAME[type]) ?? stored);
+}
+
 export function summaryRows(m: ChatMessageView, dashboard?: Dashboard | null): ChatChangeRow[] {
   return (m.detail?.changes ?? []).map((c) => {
     const type = typeOf(c.type, c.id, dashboard);
-    return { id: c.id, title: c.title, action: ACTION[c.action], ...(type && { type }) };
+    return { id: c.id, title: rowTitle(c.title, c.id, type, dashboard), action: ACTION[c.action], ...(type && { type }) };
   });
 }
 
@@ -74,7 +84,7 @@ export function summaryRows(m: ChatMessageView, dashboard?: Dashboard | null): C
 export function removalRows(m: ChatMessageView, dashboard?: Dashboard | null): ChatChangeRow[] {
   return (m.detail?.widgets ?? []).map((w) => {
     const type = typeOf(w.type, w.id, dashboard);
-    return { id: w.id, title: w.title, action: "Remove", ...(type && { type }) };
+    return { id: w.id, title: rowTitle(w.title, w.id, type, dashboard), action: "Remove", ...(type && { type }) };
   });
 }
 
