@@ -20,6 +20,8 @@ export { MAX_COLUMNS, columnAlign, columnWidths, nextSort, sortRows, visibleRowC
 export { computeDelta, computeMeter, sparklineGeometry, type Polarity, type DeltaResult, type MeterResult } from "./kpi.js";
 export { Tabs, type TabItem, type TabsProps } from "./Tabs.js";
 export { INSPECTOR_PANEL_ID, InspectorPanel, type InspectorPanelProps, type PanelMode } from "./InspectorPanel.js";
+export { MAX_PAGE_COLUMN_WIDTH, identifierParts, pageColumnWidths, type PageColumn } from "./page-table.js";
+export { Identifier } from "./Identifier.js";
 export { TableChartIcon, type TableChartIconProps } from "./TableChartIcon.js";
 export { CopyButton, COPIED_MS, COPY_FAILED, type CopyButtonProps } from "./CopyButton.js";
 export { PinIcon, PinFilledIcon, LoaderCircleIcon, UndoIcon, SortDescIcon, SortAscIcon, type IconProps, type ThemeIconProps, type MorphIconProps } from "./icons.js";

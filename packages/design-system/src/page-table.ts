@@ -1,0 +1,28 @@
+/** Column widths of a page table (`page-table-widths`). Pure; the widget table keeps `columnWidths`. */
+import { CELL_PADDING, CHAR_WIDTH, MIN_CONTENT_WIDTH, MIN_TEXT_WIDTH } from "./table.js";
+
+/** The widest a name-like column grows; the text past it wraps. */
+export const MAX_PAGE_COLUMN_WIDTH = 280;
+
+export type PageColumn = {
+  header: string;
+  /** Every line of every cell of the column, across all the tables that share it (a two-line cell gives two lines). */
+  lines: readonly string[];
+  /** The one column that takes the spare width: its entry is its minimum (120 px). */
+  fill?: boolean;
+};
+
+/**
+ * A width in px for each column: the longest line (header included) at 7 px a character plus 16 px of padding,
+ * from 72 to 280 px; the fill column gets its 120 px minimum.
+ */
+export function pageColumnWidths(columns: readonly PageColumn[]): number[] {
+  return columns.map((c) => {
+    if (c.fill) return MIN_TEXT_WIDTH;
+    const chars = Math.max(c.header.length, ...c.lines.map((l) => l.length));
+    return Math.min(MAX_PAGE_COLUMN_WIDTH, Math.max(MIN_CONTENT_WIDTH, CHAR_WIDTH * chars + CELL_PADDING));
+  });
+}
+
+/** An identifier cut after each underscore, the underscore staying with its part: "a_b_c" gives "a_", "b_", "c". */
+export const identifierParts = (name: string): string[] => name.split(/(?<=_)/);
