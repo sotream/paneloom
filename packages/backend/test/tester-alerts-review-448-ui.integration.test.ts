@@ -224,11 +224,11 @@ describe("alerts-review-448 browser", () => {
 
   describe("7.4 row hover (the dashboard's own bar chart and table)", () => {
     for (const dark of [false, true]) {
-      it(`BarRow hover is surface-sunken with radius-control and a text-default label, other rows unchanged (${dark ? "dark" : "light"})`, async () => {
+      it(`BarRow hover is surface-hover with radius-control and a text-default label, other rows unchanged (${dark ? "dark" : "light"})`, async () => {
         const { page, context } = await openDash({ dark });
         const rows = rowsOf(page, "pt bars 12");
         await rows.first().waitFor();
-        const sunken = await probe(page, "background: var(--color-surface-sunken); border-radius: var(--radius-control); color: var(--color-text-default)");
+        const sunken = await probe(page, "background: var(--color-surface-hover); border-radius: var(--radius-control); color: var(--color-text-default)");
         const style = (loc: Any) => loc.evaluate((e: HTMLElement) => ({ bg: getComputedStyle(e).backgroundColor, radius: getComputedStyle(e).borderTopLeftRadius, label: getComputedStyle(e.querySelector(".pl-bar-row__label")!).color }));
         const before = await style(rows.nth(2));
         await rows.nth(1).hover();
@@ -247,11 +247,11 @@ describe("alerts-review-448 browser", () => {
         await context.close();
       });
 
-      it(`DataTable row hover fills every cell with surface-sunken, rounds the first cell left and the last right (${dark ? "dark" : "light"})`, async () => {
+      it(`DataTable row hover fills every cell with surface-hover, rounds the first cell left and the last right (${dark ? "dark" : "light"})`, async () => {
         const { page, context } = await openDash({ dark });
         const trs = widget(page, "Recent leads").locator("tbody tr");
         await trs.first().waitFor();
-        const sunken = await probe(page, "background: var(--color-surface-sunken); border-radius: var(--radius-control)");
+        const sunken = await probe(page, "background: var(--color-surface-hover); border-radius: var(--radius-control)");
         await trs.nth(1).hover();
         await page.waitForTimeout(500);
         const cells = await trs.nth(1).locator("td").evaluateAll((els: HTMLElement[]) => els.map((e) => { const c = getComputedStyle(e); return { bg: c.backgroundColor, tl: c.borderTopLeftRadius, bl: c.borderBottomLeftRadius, tr: c.borderTopRightRadius, br: c.borderBottomRightRadius }; }));
