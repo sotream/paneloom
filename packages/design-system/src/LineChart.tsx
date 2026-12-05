@@ -2,8 +2,8 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type AnimationEven
 import { DataNote, type DataNoteProps } from "./DataNote.js";
 import { animates } from "./presence.js";
 import {
-  BASELINE_GAP, END_LABEL_GAP, END_NARROW, LEGEND_BLOCK, MAX_SERIES, NOTE_BLOCK, PLOT_LEFT, PLOT_TOP, TOOLTIP_MIN_WIDTH,
-  axisTexts, breachNote, breaches, endLabelYs, nearestIndex, niceScale, placeTooltip, segmentsOf, xAxisPlan, xOf, seriesSlot, type LineSize, type Pt,
+  BASELINE_GAP, CAPTION_BLOCK, END_LABEL_GAP, END_NARROW, LEGEND_BLOCK, MAX_SERIES, NOTE_BLOCK, PLOT_TOP, TOOLTIP_MIN_WIDTH,
+  axisTexts, breachNote, breaches, endLabelYs, nearestIndex, niceScale, plotLeftFor, textWidth, placeTooltip, segmentsOf, xAxisPlan, xOf, seriesSlot, type LineSize, type Pt,
 } from "./line-chart.js";
 
 const seriesVar = (n: number): CSSProperties => ({ "--pl-series": `var(--data-series-${n})` }) as CSSProperties;
@@ -75,8 +75,10 @@ export type LineChartProps = {
   xYears?: readonly number[];
   /** The tooltip header of each point ("Week of 23 Mar"). */
   titles: readonly string[];
-  /** A value-axis tick as text. */
+  /** A value-axis tick as text (the compact form, without the currency). */
   formatY: (n: number) => string;
+  /** The currency text of the value axis ("UAH"): drawn once above the axis on its own 16 px row; no row without it. */
+  yCaption?: string;
   /** Which ends are partial, and the tooltip note for each. */
   partial?: { first: boolean; last: boolean; firstNote?: string; lastNote?: string };
   /** The limit, what it is called, and which side is bad. */
@@ -110,12 +112,14 @@ export function LineChart(props: LineChartProps) {
   const showThreshold = threshold !== undefined;
   const slot = (k: number) => seriesSlot(k, showThreshold);
 
-  const plotH = height - (legend ? LEGEND_BLOCK : 0) - (note ? NOTE_BLOCK : 0);
-  const left = PLOT_LEFT;
+  const caption = props.yCaption ? props.yCaption : undefined;
+  const plotH = height - (legend ? LEGEND_BLOCK : 0) - (caption ? CAPTION_BLOCK : 0) - (note ? NOTE_BLOCK : 0);
   const right = width - (ends ? END_NARROW : 0);
   const base = plotH - BASELINE_GAP;
   const all = series.flatMap((s) => s.values.filter((v): v is number => v !== null && Number.isFinite(v)));
   const scale = niceScale(Math.min(0, ...all), Math.max(0, ...all), compact ? 1 : 4);
+  const tickTexts = scale.ticks.map((t) => formatY(t));
+  const left = plotLeftFor(tickTexts);
   const yOf = (v: number) => PLOT_TOP + ((scale.max - v) / (scale.max - scale.min || 1)) * (base - PLOT_TOP);
   const xs = Array.from({ length: n }, (_, i) => xOf(i, n, left, right));
   const labelPlan = compact
@@ -227,6 +231,9 @@ export function LineChart(props: LineChartProps) {
             <LegendItem key={k} name={s.name} series={slot(k)} />
           ))}
         </ul>
+      )}
+      {caption && (
+        <div className="pl-lc__caption pl-t-axis" style={{ height: CAPTION_BLOCK, paddingLeft: Math.max(0, left - 8 - Math.max(0, ...tickTexts.map(textWidth))) }}>{caption}</div>
       )}
       <div
         ref={plotRef}

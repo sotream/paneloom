@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BAR_NOTE_HEIGHT, BAR_ROW_HEIGHT, BarChart, BarRow, TOOLTIP_DELAY_MS, barRatios, foldOther, visibleBarCount } from "../src/index.js";
+import { BAR_NOTE_HEIGHT, BAR_ROW_HEIGHT, BarChart, BarRow, TOOLTIP_DELAY_MS, barRatios, barReserve, foldOther, visibleBarCount } from "../src/index.js";
 import { readStyle } from "./helpers.js";
 
 const css = readStyle("bar-chart.css");
@@ -39,11 +39,11 @@ describe("foldOther", () => {
     expect(out).toHaveLength(8);
     expect(out.slice(0, 7).map((r) => r.category)).toEqual(["C16", "C15", "C14", "C13", "C12", "C11", "C10"]);
     expect(out.slice(0, 7).every((r) => r.kind === "default")).toBe(true);
-    expect(out[7]).toEqual({ category: "Other · 9 categories", value: 450, kind: "other" });
+    expect(out[7]).toEqual({ category: "Other (9)", value: 450, kind: "other" });
   });
   it("Other is last even when it is the largest", () => {
     const out = foldOther([{ category: "a", value: 5 }, { category: "b", value: 4 }, { category: "c", value: 3 }, { category: "d", value: 3 }], { top: 1, summable: true });
-    expect(out.map((r) => r.category)).toEqual(["a", "Other · 3 categories"]);
+    expect(out.map((r) => r.category)).toEqual(["a", "Other (3)"]);
     expect(out[1]?.value).toBe(10);
   });
   it("not summable: the top N and no other row", () => {
@@ -57,8 +57,8 @@ describe("foldOther", () => {
     expect(out.some((r) => r.kind === "other")).toBe(false);
     expect(foldOther([], { top: 7, summable: true })).toEqual([]);
   });
-  it("one folded category reads 'category'", () => {
-    expect(foldOther([{ category: "a", value: 2 }, { category: "b", value: 1 }], { top: 1, summable: true })[1]?.category).toBe("Other · 1 category");
+  it("one folded category reads Other (1)", () => {
+    expect(foldOther([{ category: "a", value: 2 }, { category: "b", value: 1 }], { top: 1, summable: true })[1]?.category).toBe("Other (1)");
   });
   it("does not change the input", () => {
     const input = [{ category: "a", value: 1 }, { category: "b", value: 2 }, { category: "c", value: 3 }];
@@ -68,7 +68,7 @@ describe("foldOther", () => {
   });
   it("a value that is not finite sorts last and adds nothing to the sum", () => {
     const out = foldOther([{ category: "a", value: Number.NaN }, { category: "b", value: 3 }, { category: "c", value: 2 }, { category: "d", value: 1 }], { top: 1, summable: true });
-    expect(out.map((r) => r.category)).toEqual(["b", "Other · 3 categories"]);
+    expect(out.map((r) => r.category)).toEqual(["b", "Other (3)"]);
     expect(out[1]?.value).toBe(3);
   });
   it("negative values sort below positive ones and are summed as they are", () => {
@@ -96,7 +96,7 @@ describe("BarRow", () => {
   it("exposes 'category, value' and hides the bar", () => {
     render(<ul><BarRow category="United States" value="$58,420" ratio={1} /></ul>);
     expect(screen.getByRole("listitem", { name: "United States, $58,420" })).toBeTruthy();
-    expect(document.querySelector(".pl-bar-row__track")?.getAttribute("aria-hidden")).toBe("true");
+    expect(document.querySelector(".pl-bar-row__bar")?.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("sets the bar length through the --pl-bar-ratio custom property, clamped to 0..1", () => {
@@ -113,7 +113,7 @@ describe("BarRow", () => {
   });
 
   it("the other kind is marked and styled with the other colour and the subtle label", () => {
-    const { container } = render(<ul><BarRow category="Other · 9 categories" value="1" ratio={0.2} kind="other" /></ul>);
+    const { container } = render(<ul><BarRow category="Other (9)" value="1" ratio={0.2} kind="other" /></ul>);
     expect((container.querySelector("li") as HTMLElement).dataset.kind).toBe("other");
     expect(rule(".pl-bar-row--other .pl-bar-row__bar")).toContain("var(--data-series-other)");
     expect(rule(".pl-bar-row--other .pl-bar-row__label")).toContain("var(--color-text-subtle)");
@@ -143,7 +143,7 @@ describe("BarRow", () => {
     expect(rule(".pl-bar-row__label")).toMatch(/justify-content: flex-end/);
     expect(rule(".pl-bar-row__track")).toMatch(/border-left: 1px solid var\(--color-border-strong\)/);
     expect(rule(".pl-bar-row__bar")).toMatch(/border-radius: 0 var\(--radius-mark\) var\(--radius-mark\) 0/);
-    expect(rule(".pl-bar-row__bar")).toContain("calc(var(--pl-bar-ratio) * (100% - 68px))");
+    expect(rule(".pl-bar-row__bar")).toContain("calc(var(--pl-bar-ratio) * (100% - 4px - var(--pl-bar-reserve, 64px)))");
     expect(rule(".pl-bar-row__bar")).toContain("var(--data-series-1)");
   });
 });
@@ -151,14 +151,14 @@ describe("BarRow", () => {
 describe("BarChart", () => {
   const rows = [
     ...Array.from({ length: 7 }, (_, i) => ({ category: `Country ${i + 1}`, value: `${700 - i * 100}`, amount: 700 - i * 100 })),
-    { category: "Other · 9 categories", value: "450", amount: 450, kind: "other" as const },
+    { category: "Other (9)", value: "450", amount: 450, kind: "other" as const },
   ];
 
   it("renders one row per category in the order given, Other last, with the note below", () => {
     const { container } = render(<BarChart rows={rows} note={{ summary: "Top 7 of 16 countries; the rest summed as Other", action: { label: "Show all", onClick: () => {} } }} />);
     const items = within(container.querySelector("ul") as HTMLElement).getAllByRole("listitem");
     expect(items).toHaveLength(8);
-    expect(items[7]?.getAttribute("aria-label")).toBe("Other · 9 categories, 450");
+    expect(items[7]?.getAttribute("aria-label")).toBe("Other (9), 450");
     expect(items[7]?.className).toContain("pl-bar-row--other");
     const note = container.querySelector(".pl-bar-chart__note") as HTMLElement;
     expect(note.textContent).toContain("Top 7 of 16 countries");
@@ -210,5 +210,19 @@ describe("visibleBarCount", () => {
     expect(visibleBarCount(30, 5)).toBe(0);
     expect(visibleBarCount(-10, 5)).toBe(0);
     expect(visibleBarCount(Number.NaN, 5)).toBe(0);
+  });
+});
+
+describe("value reserve and the exact value", () => {
+  it("barReserve is 64 px or the widest label", () => {
+    expect(barReserve(["UAH 1K"])).toBe(64);
+    expect(barReserve(["UAH 147K", "a very long value label"])).toBeGreaterThan(64);
+  });
+  it("a shortened value is focusable with the exact text in the accessible name; an exact one is not", () => {
+    const { container } = render(<ul><BarRow category="a" value="UAH 147K" exact="UAH 147,320" ratio={1} /><BarRow category="b" value="UAH 1,634" exact="UAH 1,634" ratio={0.1} /></ul>);
+    const rows = container.querySelectorAll("li");
+    expect(rows[0]?.getAttribute("aria-label")).toBe("a, UAH 147,320");
+    expect(rows[0]?.querySelector(".pl-bar-row__value")?.getAttribute("tabindex")).toBe("0");
+    expect(rows[1]?.querySelector(".pl-bar-row__value")?.hasAttribute("tabindex")).toBe(false);
   });
 });

@@ -33,6 +33,7 @@
   .pl-lc__crosshair { transition: none; }
 }
 
+.pl-lc__caption { flex: none; box-sizing: border-box; display: flex; align-items: center; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; }
 .pl-lc-legend { display: flex; align-items: center; flex: none; box-sizing: border-box; height: 20px; margin: 0 0 var(--space-2); padding: 0; gap: var(--space-4); list-style: none; overflow: hidden; }
 .pl-lc-legend__item { --pl-series: var(--data-series-1); display: flex; align-items: center; gap: var(--space-1); flex: none; }
 .pl-lc-legend__swatch { flex: none; width: 12px; height: 2px; border-radius: 1px; background: var(--pl-series); }
