@@ -86,7 +86,7 @@ async function open(hash: string, opts: { role?: string; width?: number; height?
   return { page, context, requests };
 }
 const panel = (page: Any) => page.getByRole("complementary", { name: "Ask AI" });
-const heading = (page: Any, name: string) => page.getByRole("heading", { level: 2, name });
+const heading = (page: Any, name: string | RegExp) => page.getByRole("heading", { level: 2, name });
 const field = (page: Any) => page.getByRole("textbox", { name: "Describe the dashboard you want" });
 const trigger = (page: Any) => page.getByRole("button", { name: /^Data source/ });
 const ideas = (page: Any) => page.getByRole("group", { name: "Ideas" });
