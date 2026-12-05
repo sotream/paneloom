@@ -8,7 +8,7 @@ export type ActivityRowProps =
       header?: false;
       /** "09:12", in tabular figures. */
       time: string;
-      /** Line 1: the kind in words. Line 2 (`label` / `text-subtle`, one line, ellipsis): the entry's text, widget or dashboard. */
+      /** Line 1: the kind in words. Line 2 (`label` / `text-subtle`, wraps): the entry's text, widget or dashboard. */
       event: { title: string; subtitle?: string };
       by: string;
       /** The dashboard's title; `muted` draws it in `text-muted` ("Deleted dashboard"). */
@@ -88,10 +88,12 @@ export type ActivityTableProps = {
 /** The table of the Activity tab. */
 export function ActivityTable({ label, header, children }: ActivityTableProps) {
   return (
-    <table className="pl-activity" aria-label={label}>
-      <thead>{header}</thead>
-      <tbody>{children}</tbody>
-    </table>
+    <div className="pl-activity-wrap">
+      <table className="pl-activity" aria-label={label}>
+        <thead>{header}</thead>
+        <tbody>{children}</tbody>
+      </table>
+    </div>
   );
 }
 

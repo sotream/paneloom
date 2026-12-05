@@ -45,9 +45,10 @@ describe("ActivityRow", () => {
 });
 
 describe("activity.css", () => {
-  it("has the designer's column widths, status-error and text-muted, and no colour of its own", () => {
+  it("has no fixed column widths (Event fills), status-error and text-muted, and no colour of its own", () => {
     const css = readStyle("activity.css");
-    for (const w of ["104px", "200px", "180px", "140px", "72px"]) expect(css).toContain(w);
+    for (const w of ["104px", "200px", "180px", "140px"]) expect(css).not.toContain(w);
+    expect(css).toMatch(/\.pl-activity \{ width: 100%; table-layout: auto;/);
     expect(css).toContain("var(--color-status-error)");
     expect(css).toContain("var(--color-text-muted)");
     expect(css).toContain("var(--color-surface-sunken)");
