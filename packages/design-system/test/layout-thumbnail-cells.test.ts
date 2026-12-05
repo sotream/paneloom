@@ -16,7 +16,7 @@ describe("thumbnailCells: the designer's examples", () => {
     near(box(cells[3]!), [223.333, 84.333, 147.667, 142.667]);
     const kpi = cells[0]!.glyph;
     if (kpi.kind !== "kpi") throw new Error("kpi");
-    near(box(kpi.label), [10, 10, 53.4, 4]);
+    near(box(kpi.label!), [10, 10, 53.4, 4]);
     near(box(kpi.value), [10, 32.67, 80.1, 12]);
     const bars = cells[3]!.glyph;
     if (bars.kind !== "bars") throw new Error("bars");
