@@ -456,3 +456,22 @@ describe("tooltip motion", () => {
     expect(screen.queryByTestId("chart-tooltip")).toBeNull();
   });
 });
+
+describe("compact ticks and the currency caption", () => {
+  const fmt = (n: number) => (n >= 1000 ? `${n / 1000}K` : String(n));
+  it("draws the caption once on a 16 px row and shrinks the plot", () => {
+    const { container, rerender } = render(<LineChart {...props({ formatY: fmt })} />);
+    const plain = parseFloat((container.querySelector(".pl-lc__plot") as HTMLElement).style.height);
+    expect(container.querySelector(".pl-lc__caption")).toBeNull();
+    rerender(<LineChart {...props({ formatY: fmt, yCaption: "UAH" })} />);
+    const cap = container.querySelector(".pl-lc__caption") as HTMLElement;
+    expect(cap.textContent).toBe("UAH");
+    expect(cap.style.height).toBe("16px");
+    expect(parseFloat((container.querySelector(".pl-lc__plot") as HTMLElement).style.height)).toBe(plain - 16);
+  });
+  it("the plot follows the widest tick label", () => {
+    const { container } = render(<LineChart {...props({ formatY: (n) => (n === 0 ? "0" : "-1.25M") })} />);
+    const base = container.querySelector("line.pl-lc__base") as SVGLineElement;
+    expect(Number(base.getAttribute("x1"))).toBeGreaterThan(40);
+  });
+});

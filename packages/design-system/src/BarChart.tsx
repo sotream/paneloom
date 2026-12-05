@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { animates, useReducedMotion } from "./presence.js";
-import { barRatios, type BarKind } from "./bars.js";
+import { barRatios, barReserve, type BarKind } from "./bars.js";
 import { DataNote, type DataNoteProps } from "./DataNote.js";
 import { Tooltip } from "./Tooltip.js";
 
@@ -13,27 +13,35 @@ export type BarRowProps = {
   kind?: BarKind;
   /** The category has no value: its label is drawn in the subtle text colour; the bar is as any other. */
   empty?: boolean;
+  /** The exact value, given when `value` is shortened: shown in a Tooltip on the value and kept in the accessible text. */
+  exact?: string;
 };
 
 /** One category: label, axis, bar, value. 28 px high; the bar is decorative. */
-export function BarRow({ category, value, ratio, kind = "default", empty = false }: BarRowProps) {
+export function BarRow({ category, value, ratio, kind = "default", empty = false, exact }: BarRowProps) {
   const style = { "--pl-bar-ratio": String(Math.min(1, Math.max(0, ratio))) } as CSSProperties;
   return (
-    <li className={`pl-bar-row pl-bar-row--${kind}${empty ? " pl-bar-row--empty" : ""}`} style={style} data-kind={kind} aria-label={`${category}, ${value}`}>
+    <li className={`pl-bar-row pl-bar-row--${kind}${empty ? " pl-bar-row--empty" : ""}`} style={style} data-kind={kind} aria-label={`${category}, ${exact ?? value}`}>
       <span className="pl-bar-row__label pl-t-label">
         <Tooltip text={category}>
           <span className="pl-bar-row__text">{category}</span>
         </Tooltip>
       </span>
-      <span className="pl-bar-row__track" aria-hidden="true">
-        <span className="pl-bar-row__bar" />
-        <span className="pl-bar-row__value pl-t-data">{value}</span>
+      <span className="pl-bar-row__track">
+        <span className="pl-bar-row__bar" aria-hidden="true" />
+        {exact !== undefined && exact !== value ? (
+          <Tooltip text={exact}>
+            <span className="pl-bar-row__value pl-t-data" tabIndex={0}>{value}</span>
+          </Tooltip>
+        ) : (
+          <span className="pl-bar-row__value pl-t-data" aria-hidden="true">{value}</span>
+        )}
       </span>
     </li>
   );
 }
 
-export type BarChartRow = { category: string; value: string; amount: number; kind?: BarKind; empty?: boolean };
+export type BarChartRow = { category: string; value: string; amount: number; kind?: BarKind; empty?: boolean; exact?: string };
 
 export type BarChartProps = {
   /** Already sorted largest first with the `other` row last (see `foldOther`). */
@@ -109,13 +117,14 @@ export function BarChart({ rows, note, draw = false }: BarChartProps) {
       <ul
         className="pl-bar-chart__rows"
         ref={list}
+        style={{ "--pl-bar-reserve": `${barReserve(shown.map((r) => r.value))}px` } as CSSProperties}
         {...(phase && { "data-phase": phase })}
         onAnimationEnd={(e) => {
           if (e.target === e.currentTarget && phase) setPhase(phase === "out" ? "in" : undefined);
         }}
       >
         {shown.map((r, i) => (
-          <BarRow key={keys[i]} category={r.category} value={r.value} ratio={ratios[i] ?? 0} {...(r.kind !== undefined && { kind: r.kind })} {...(r.empty && { empty: true })} />
+          <BarRow key={keys[i]} category={r.category} value={r.value} ratio={ratios[i] ?? 0} {...(r.kind !== undefined && { kind: r.kind })} {...(r.empty && { empty: true })} {...(r.exact !== undefined && { exact: r.exact })} />
         ))}
       </ul>
       {note && (

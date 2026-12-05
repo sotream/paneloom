@@ -6,6 +6,7 @@ export const BASELINE_GAP = 19;
 export const LABEL_BOX = 64;
 export const END_NARROW = 84;
 export const LEGEND_BLOCK = 28; // a 20 px row and 8 px to the plot
+export const CAPTION_BLOCK = 16; // the currency caption row
 export const NOTE_BLOCK = 36; // 8 px and a 28 px DataNote
 export const MAX_SERIES = 4;
 export const END_LABEL_GAP = 16;
@@ -56,6 +57,10 @@ export function nearestIndex(x: number, n: number, left: number, right: number):
 
 /** About 6.5 px a character of the `axis` text (11 px, tabular figures): "12 Jan" is about 39 px, "29 Dec 2025" about 72 px. */
 const CHAR_WIDTH = 6.5;
+/** The estimated width of a label of the `axis` or `data` font. */
+export const textWidth = (text: string): number => Math.ceil(text.length * CHAR_WIDTH);
+/** The plot's left edge: 40 px, or 8 px plus the widest Y tick label. */
+export const plotLeftFor = (ticks: readonly string[]): number => Math.max(PLOT_LEFT, 8 + Math.max(0, ...ticks.map(textWidth)));
 /** The room a label needs: its estimated text width plus an 8 px gap, never less than the design's 64 px box. */
 export const labelWidth = (text: string): number => Math.max(LABEL_BOX, Math.ceil(text.length * CHAR_WIDTH) + 8);
 

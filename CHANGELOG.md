@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Chart compact labels (`chart-compact-labels`, #818)
+
+- **Changed:** a line chart's Y ticks and a bar chart's values are compact (K, M, B, at most 3 significant digits; "UAH 147K", "UAH 1,634"). The line axis has no currency: its ISO code is drawn once above the axis, and the plot's left edge follows the widest tick, so labels are no longer cut. Bar values grow their reserve to the widest value, and a shortened value shows the exact one in a tooltip. The folded row reads "Other (n)". The tooltip, the table view, "Show all" and KPI cards keep full numbers.
+
 ### Grid closes after removal (`grid-closes-after-removal`, #820)
 
 - **Fixed:** applying a removal in the chat closes every empty row in the stored version, including rows that were empty before: the widgets below move up, with `col`, `w`, `h` and order unchanged. Removing a table and the only Filter no longer leaves a band above the KPI cards; Undo restores the old layout. New `closeEmptyRows` in `@paneloom/catalog`. The canvas draw-time Filter rule is unchanged.
