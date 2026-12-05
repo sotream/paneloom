@@ -1,4 +1,5 @@
 import type { Dashboard, ChatMessageView, Selection } from "../types.js";
+import { closeEmptyRows } from "@paneloom/catalog/close-empty-rows";
 import { titleOf } from "../canvas/index.js";
 import type { ChatChangeRow, ChatStep } from "@paneloom/design-system";
 
@@ -114,7 +115,7 @@ export const removalApplied = (ids: readonly string[], dashboard: Dashboard): bo
 
 /**
  * The dashboard without the widgets `ids`. A Filter that targeted only removed widgets goes with them (it would have nothing to filter and the catalog refuses a
- * target that is not there); one that targeted some keeps the others.
+ * target that is not there); one that targeted some keeps the others. Every empty row then closes (`closeEmptyRows`), so the stored layout has none.
  */
 export function withoutWidgets(dashboard: Dashboard, ids: readonly string[]): Dashboard {
   const gone = new Set(ids);
@@ -126,7 +127,7 @@ export function withoutWidgets(dashboard: Dashboard, ids: readonly string[]): Da
       if (targets.length === w.props.targets.length) return [w];
       return targets.length === 0 ? [] : [{ ...w, props: { ...w.props, targets } }];
     });
-  return { ...dashboard, widgets };
+  return { ...dashboard, widgets: closeEmptyRows(widgets) };
 }
 
 // ---- the tables looked at (chat-panel "The panel says which tables were looked at")
