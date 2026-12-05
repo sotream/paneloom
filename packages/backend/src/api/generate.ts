@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { editWidget, generateDashboard, ModelError } from "@paneloom/model";
+import { closed } from "./close.js";
 import { audit, introspect, wantsRelations } from "./access.js";
 import { modelTraceparent, reserveModelTokens, settleTokens } from "./budgets.js";
 import type { ApiDeps } from "./context.js";
@@ -66,6 +67,7 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
       } finally {
         await settleTokens(deps, reservation, result?.trace);
       }
+      if (result.status === "ok" || result.status === "partial") result.dashboard = closed(result.dashboard);
       let stored: { dashboardId: string; version: number } | undefined;
       if (result.status === "ok" || result.status === "partial") {
         const row = await insertDashboard(pool, source.id, result.dashboard, "generate", { request: body["request"] as string }, actorOf(req), deps.config.resourceAccessDefault);
@@ -108,6 +110,7 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
         await settleTokens(deps, reservation, result?.trace);
       }
       let version: number | undefined;
+      if (result.status === "ok") result.dashboard = closed(result.dashboard);
       if (result.status === "ok") {
         if (!(await addVersion(pool, d.id, d.current_version, result.dashboard, "edit", result.dashboard.title, { request: body["instruction"], widgetId: p.widgetId }, undefined, actorOf(req))))
           throw new ApiError(409, "version_conflict", "The dashboard changed during the edit.", { currentVersion: (await findDashboard(pool, d.id, { actor: req.actor, need: "view" })).current_version });
