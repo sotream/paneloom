@@ -72,6 +72,14 @@ describe("the conversation helpers", () => {
     expect(withoutWidgets(D, ["leads-total", "leads-by-stage"]).widgets.map((w) => w.id)).toEqual(D.widgets.map((w) => w.id).filter((id) => id !== "leads-total" && id !== "leads-by-stage"));
   });
 
+  it("an applied removal closes every empty row, old gaps too, and keeps order and columns", () => {
+    const w = (id: string, col: number, row: number, h = 1) => ({ ...D.widgets[0]!, id, layout: { col, row, w: 3, h } });
+    const doc = { ...D, widgets: [w("k1", 0, 1), w("k2", 3, 1), w("c", 0, 2, 2), w("gone", 0, 4, 2), w("late", 0, 9)] };
+    const out = withoutWidgets(doc, ["gone"]);
+    expect(out.widgets.map((x) => [x.id, x.layout.col, x.layout.row])).toEqual([["k1", 0, 0], ["k2", 3, 0], ["c", 0, 1], ["late", 0, 3]]);
+    expect(withoutWidgets(doc, []).widgets.map((x) => x.layout.row)).toEqual([0, 0, 1, 3, 5]);
+  });
+
   it("a Filter loses a removed target, and goes with its last one", () => {
     const filter = { id: "f", component: "Filter", props: { label: "Stage", field: "stage", targets: ["a", "b"] }, layout: { col: 0, row: 0, w: 3, h: 1 } };
     const base = { ...D, widgets: [filter, ...D.widgets] } as never as typeof D;

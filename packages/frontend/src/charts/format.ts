@@ -8,15 +8,14 @@ const nf = (n: number, decimals?: number) =>
 /**
  * English formats of the catalog: a percent is a fraction shown times 100; `unit` follows number and percent, leads currency.
  * A currency value goes by precedence: the widget's `unit` (as `<unit> <number>`), else the source's `currency` code through
- * `Intl.NumberFormat` (the currency's own number of fraction digits, or exactly `decimals`; `whole` drops them for a
- * crowded axis), else the plain number. A code `Intl` does not know falls back to the plain number.
+ * `Intl.NumberFormat` (the currency's own number of fraction digits, or exactly `decimals`), else the plain number. A code `Intl` does not know falls back to the plain number.
  * `fraction` decides the digits of a currency value that has no `decimals`: "full" (the default) the currency's own digits,
  * "none" a whole number, "auto" the digits only when |value| < 1000 (a big amount is rounded, not shown with cents).
  */
 export function formatValue(
   v: unknown,
   format: NumberFormat = "number",
-  o: { decimals?: number; unit?: string; currency?: string | null; whole?: boolean; fraction?: "full" | "none" | "auto" } = {},
+  o: { decimals?: number; unit?: string; currency?: string | null; fraction?: "full" | "none" | "auto" } = {},
 ): string {
   if (v === null || v === undefined || v === "") return "–";
   const n = Number(v);
@@ -25,7 +24,7 @@ export function formatValue(
     if (o.unit) return `${o.unit} ${nf(n, o.decimals)}`;
     if (o.currency) {
       try {
-        const none = o.whole || o.fraction === "none" || (o.fraction === "auto" && Math.abs(n) >= 1000);
+        const none = o.fraction === "none" || (o.fraction === "auto" && Math.abs(n) >= 1000);
         const digits = o.decimals !== undefined ? { minimumFractionDigits: o.decimals, maximumFractionDigits: o.decimals } : none ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {};
         return new Intl.NumberFormat("en-US", { style: "currency", currency: o.currency, ...digits }).format(n);
       } catch {
@@ -36,6 +35,56 @@ export function formatValue(
   }
   const s = format === "percent" ? `${nf(n * 100, o.decimals)}%` : nf(n, o.decimals);
   return o.unit ? `${s} ${o.unit}` : s;
+}
+
+/** At most 3 significant digits, half away from zero. */
+const sig3 = (x: number) => Number(x.toPrecision(3));
+const plain = (x: number) => x.toLocaleString("en-US", { maximumFractionDigits: 20 });
+
+/** The unsigned compact magnitude of `a >= 0`: "0.125", "1,634", "11.5K", "1.53M", "2.5B". */
+function compactMagnitude(a: number): string {
+  if (a < 1000) return plain(sig3(a)); // 999.6 gives 1000, written "1,000"
+  if (a < 9999.5) return plain(Math.round(a));
+  // round the unscaled value first (exact for integers, half away from zero), then pick the unit and scale
+  const r = sig3(a);
+  const unit = r < 1e6 ? 0 : r < 1e9 ? 1 : 2; // 0 K, 1 M, 2 B
+  return `${plain(sig3(r / 1000 ** (unit + 1)))}${"KMB"[unit]}`;
+}
+
+/** The symbol or code `Intl` writes before an amount in `currency` ("$", "UAH "), or undefined for a code it does not know. */
+function currencyPrefix(currency: string): string | undefined {
+  try {
+    const parts = new Intl.NumberFormat("en-US", { style: "currency", currency }).formatToParts(1);
+    const i = parts.findIndex((p) => p.type === "currency");
+    const code = parts[i]?.value;
+    if (code === undefined || i > parts.findIndex((p) => p.type === "integer")) return undefined;
+    return `${code}${parts[i + 1]?.type === "literal" ? "\u00a0" : ""}`;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The compact label of a chart ("Compact format of chart labels"): K, M, B, at most 3 significant digits, whole numbers from 1,000 to 9,999,
+ * en-US; `decimals` is ignored and a `percent` is not compacted. `axis` writes the magnitude alone (the currency is the axis caption).
+ */
+export function formatCompact(
+  v: unknown,
+  format: NumberFormat = "number",
+  o: { unit?: string; currency?: string | null; axis?: boolean } = {},
+): string {
+  if (format === "percent") return formatValue(v, format, o.unit ? { unit: o.unit } : {});
+  if (v === null || v === undefined || v === "") return "–";
+  const n = Number(v);
+  if (!Number.isFinite(n)) return "–";
+  const mag = compactMagnitude(Math.abs(n));
+  const sign = n < 0 && mag !== "0" ? "-" : "";
+  if (o.axis) return `${sign}${mag}`;
+  if (format === "currency") {
+    if (o.unit) return `${o.unit} ${sign}${mag}`;
+    return `${sign}${(o.currency ? currencyPrefix(o.currency) : undefined) ?? ""}${mag}`;
+  }
+  return o.unit ? `${sign}${mag} ${o.unit}` : `${sign}${mag}`;
 }
 
 /** Day, week, month, quarter and year buckets show `YYYY-MM-DD`; hour buckets `YYYY-MM-DD HH:00`. */

@@ -7,7 +7,7 @@ TBD - created by archiving change add-bar-chart-data-table-note. Update Purpose 
 
 ### Requirement: BarRow
 
-`BarRow` SHALL show a category label 112 px wide and right-aligned on one line, a 1 px category axis (`border-strong`) on the left of the track, the bar, and the value after the bar end. A row SHALL be 28 px high (`size-control-s`), with the 16 px bar centred in it, so 12 px are free between two bars, and rows SHALL stack without a gap so the axis is continuous. A `default` row SHALL use `data-series-1` and a `text-muted` label; an `other` row SHALL use `data-series-context` and a `text-subtle` label. The bar SHALL have rounded corners (`radius-mark`) on the right only. The value SHALL use tabular figures and the label SHALL NOT. On hover, on a device that has hover (`@media (hover: hover)`), the whole row SHALL be `surface-sunken` with `radius-control` and its label SHALL be `text-default` (in every kind: `default`, `other` and empty); the other rows SHALL NOT be dimmed. The fill and the label colour SHALL change over `motion-duration-hover` with `motion-ease-standard`. A touch device SHALL show no hover.
+`BarRow` SHALL show a category label 112 px wide and right-aligned on one line, a 1 px category axis (`border-strong`) on the left of the track, the bar, and the value after the bar end, written in the compact format of `number-formats` ("UAH 147K") in a reserve of at least 64 px that grows to the widest value label ("Bar length from the values"). When the shown value is shorter than the exact one, hovering or focusing the value SHALL show the exact value ("UAH 147,320") in a `Tooltip`; a value that is not shortened has no tooltip and no extra tab stop. The row's accessible text SHALL keep the exact value. A row SHALL be 28 px high (`size-control-s`), with the 16 px bar centred in it, so 12 px are free between two bars, and rows SHALL stack without a gap so the axis is continuous. A `default` row SHALL use `data-series-1` and a `text-muted` label; an `other` row SHALL use `data-series-other` (the token the code and `docs/design-system.md` name; `data-series-context` in this spec was a drift) and a `text-subtle` label. The bar SHALL have rounded corners (`radius-mark`) on the right only. The value SHALL use tabular figures and the label SHALL NOT. On hover, on a device that has hover (`@media (hover: hover)`), the whole row SHALL be `surface-sunken` with `radius-control` and its label SHALL be `text-default` (in every kind: `default`, `other` and empty); the other rows SHALL NOT be dimmed. The fill and the label colour SHALL change over `motion-duration-hover` with `motion-ease-standard`. A touch device SHALL show no hover.
 
 #### Scenario: A default row
 
@@ -31,7 +31,7 @@ TBD - created by archiving change add-bar-chart-data-table-note. Update Purpose 
 
 ### Requirement: Bar length from the values
 
-`barRatios` SHALL return, for each value, `value / max` of the shown values, with 0 for a value that is not finite or is not above 0. The drawn length SHALL be that ratio times the track width minus 1 px for the axis, 4 px for the gap and 64 px reserved for the value. The scale SHALL start at 0 and SHALL have no ticks or gridlines.
+`barRatios` SHALL return, for each value, `value / max` of the shown values, with 0 for a value that is not finite or is not above 0. The drawn length SHALL be that ratio times the track width minus 1 px for the axis, 4 px for the gap and the value reserve: 64 px, or the width of the widest value label of the chart (estimated from the `data` font, rounded up) when that is more, the same reserve for every row. The reserve SHALL never be narrower than 64 px. The scale SHALL start at 0 and SHALL have no ticks or gridlines.
 
 #### Scenario: The longest bar
 
@@ -42,6 +42,11 @@ TBD - created by archiving change add-bar-chart-data-table-note. Update Purpose 
 
 - **WHEN** every value is 0 or less
 - **THEN** every ratio is 0 and no bar is drawn, the labels still show
+
+#### Scenario: A value wider than 64 px
+
+- **WHEN** the widest value label is 80 px wide
+- **THEN** every row reserves 80 px, the longest bar leaves 80 px for its value and no value is cut
 
 ### Requirement: BarChart
 
@@ -59,12 +64,12 @@ TBD - created by archiving change add-bar-chart-data-table-note. Update Purpose 
 
 ### Requirement: Folding into Other
 
-`foldOther` SHALL, for a measure the caller marks as summable, keep the top N categories by value and sum the rest into one `other` row labelled "Other · M categories"; for a measure that is not summable it SHALL keep the top N and fold nothing. The input SHALL NOT be changed.
+`foldOther` SHALL, for a measure the caller marks as summable, keep the top N categories by value and sum the rest into one `other` row labelled "Other (M)" (M the number of categories summed, 1 included; no word "categories"); for a measure that is not summable it SHALL keep the top N and fold nothing. The note under the chart ("Top 7 of 16 categories; the rest summed as Other") explains the row and is unchanged. The `other` row's accessible text SHALL be "Other (9), <exact value>". The input SHALL NOT be changed.
 
 #### Scenario: Summable
 
 - **WHEN** 16 categories are folded to the top 7 and the measure is summable
-- **THEN** 7 default rows and one `other` row with the sum of the other 9 are returned
+- **THEN** 7 default rows and one `other` row labelled "Other (9)" with the sum of the other 9 are returned
 
 #### Scenario: Not summable
 

@@ -55,6 +55,7 @@ export function LineChart({ widget, result, table = false, drawn, threshold }: {
                 {...(m.xYears && { xYears: m.xYears })}
                 titles={m.titles}
                 formatY={m.formatY}
+                {...(m.yCaption && { yCaption: m.yCaption })}
                 partial={m.partial}
                 {...(threshold && { threshold: { value: threshold.value, label: threshold.label, bad: threshold.bad } })}
                 ariaLabel={`${title}: ${m.xLabels.length} points`}
