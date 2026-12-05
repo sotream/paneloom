@@ -1,0 +1,18 @@
+/* Interim: surface-hover is interim until the designer's export has it (with surface-action-soft and surface-action-soft-hover).
+   The two dark overrides below replace exported values (text-subtle #94918A, data-series-other #767470) so nothing drops under its
+   contrast rule on the hover fill (#804). The designer owns these values. The export files are never edited.
+   Imported last by styles.css; the token CSS loads first, so at equal specificity this file wins. A test (test/surface-hover.test.ts, "The export arrives")
+   fails and names this file when the export has caught up: delete the matching declarations then. */
+:root { --color-surface-hover: var(--color-surface-sunken); }
+:root[data-theme="dark"] {
+  --color-surface-hover: #2D2E32;
+  --color-text-subtle: #99968F;
+  --data-series-other: #7B7975;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-surface-hover: #2D2E32;
+    --color-text-subtle: #99968F;
+    --data-series-other: #7B7975;
+  }
+}

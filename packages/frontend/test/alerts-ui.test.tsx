@@ -325,7 +325,7 @@ describe("the Alerts page", () => {
     renderApp(setup({ reports: [{ id: "r1", name: "R", enabled: true, disabledReason: null, dashboardId: "d1", widgetIds: null, schedule: { frequency: "daily", time: "08:00" }, timezone: "UTC", recipients: ["a@x.test"], webhookIds: [], state: "ok", stateSince: "", lastErrorClass: null, nextRunAt: null, warnings: [] }] }), { hash: "#/alerts" });
     const h = await screen.findByRole("heading", { name: "No alerts yet" });
     const empty = h.closest(".pl-empty")!;
-    expect(empty.textContent).toContain("Alerts start from a widget: open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab.");
+    expect(empty.textContent).toContain("Alerts work on KPI cards and line charts. Open a dashboard, select one, and add an alert in its Alerts tab.");
     expect(within(empty as HTMLElement).getByRole("button", { name: "Open dashboards" })).toBeTruthy();
     expect(empty.querySelector(".pl-illustration svg")).not.toBeNull();
   });

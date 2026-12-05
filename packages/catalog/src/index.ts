@@ -13,6 +13,7 @@ export {
   PINNED_PATH,
   type Dashboard,
   type Widget,
+  widgetTitle,
   type QuerySpec,
   type ComponentName,
   MAX_JOINS,

@@ -5,7 +5,7 @@
 
 .pl-bar-row { --pl-bar-ratio: 0; display: flex; align-items: center; box-sizing: border-box; height: var(--size-control-s); min-width: 0; transition: background-color var(--motion-duration-hover) var(--motion-ease-standard); }
 @media (hover: hover) {
-  .pl-bar-row:hover { background: var(--color-surface-sunken); border-radius: var(--radius-control); }
+  .pl-bar-row:hover { background: var(--color-surface-hover); border-radius: var(--radius-control); }
   .pl-bar-row:hover .pl-bar-row__label { color: var(--color-text-default); }
 }
 .pl-bar-row__label { flex: none; box-sizing: border-box; width: 112px; padding-right: var(--space-2); display: flex; justify-content: flex-end; color: var(--color-text-muted); transition: color var(--motion-duration-hover) var(--motion-ease-standard); }

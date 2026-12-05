@@ -12,7 +12,7 @@
 .pl-activity__col--status { width: calc(var(--pl-activity-status) + var(--space-4)); }
 .pl-activity__col--took { width: calc(var(--pl-activity-took) + var(--space-4)); }
 .pl-activity__col--toggle { width: calc(var(--size-control-s) + var(--space-4) + var(--space-2)); padding: 0 var(--space-2) 0 var(--space-4); }
-.pl-activity__row:hover, .pl-activity__row[data-open] { background: var(--color-surface-sunken); }
+.pl-activity__row:hover, .pl-activity__row[data-open] { background: var(--color-surface-hover); }
 .pl-activity__inner { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
 .pl-activity__primary, .pl-activity__secondary, .pl-activity__text { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-activity__secondary { color: var(--color-text-subtle); }

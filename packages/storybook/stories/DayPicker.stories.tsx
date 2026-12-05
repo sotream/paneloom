@@ -25,12 +25,12 @@ export const States: Story = {
   ),
 };
 
-/** A DayToggle's states: unselected, hover (forced), selected, focus (forced). 30 px high, the label in `control`. */
+/** A DayToggle's states: unselected, hover (forced, `surface-hover`), selected, focus (forced). 30 px high, the label in `control`. */
 export const Toggle: Story = {
   render: () => (
     <>
       <style>{`
-        .force-hover .pl-day { background: var(--color-surface-sunken); color: var(--color-text-default); }
+        .force-hover .pl-day { background: var(--color-surface-hover); color: var(--color-text-default); }
         .force-focus .pl-day { box-shadow: var(--effect-focus-ring-surface); }
       `}</style>
       <Row>
