@@ -3,8 +3,8 @@
 Designer decisions, issue https://github.com/sotream/paneloom/issues/818 (all three confirmed):
 
 - **Decision:** the axis caption uses the ISO code ("USD") for every currency, also for symbol currencies. **Why:** it matches the bar values ("UAH 147K") and stays one rule. **Rejected:** the "$" symbol for symbol currencies.
-- **Decision:** the currency caption sits on its own 16 px row under the legend, and the plot is 16 px shorter. **Why:** her answer is "Yes" to the offered layout. **Rejected:** the caption inline with the legend or the axis with the plot unchanged.
-- **Decision:** on bars the exact value shows in a tooltip on the value only when it was shortened, as on KPI cards; one folded category reads "Other (1)". **Why:** as on KPI cards. **Rejected:** an always-on tooltip; "Other" without the count for a single folded category.
+- **Decision:** the currency caption sits on its own 16 px row under the legend, and the plot is 16 px shorter. **Why:** confirmed as offered; no further reason given. **Rejected:** none stated.
+- **Decision:** on bars the exact value shows in a tooltip on the value only when it was shortened, as on KPI cards; one folded category reads "Other (1)". **Why:** as on KPI cards. **Rejected:** none stated.
 
 Engineering decisions:
 
