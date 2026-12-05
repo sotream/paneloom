@@ -11,7 +11,7 @@ Spec first. The code follows in one pull request, one commit per task, with no A
 - [x] 2.3 `.pl-activity` / `ActivityRow`: Event fills, the other columns to content; wrapping; stories updated
 - [x] 2.4 App `Table` in `packages/frontend/src/ui` and `SourceOverview.tsx`: Samples as the fill column (none when sample values are off), no-fill table at the start and not stretched, identifiers wrap after `_`, widths shared across the source's tables
 - [x] 2.5 Overflow unchanged: `.table-wrap` scroll and the `jobs-table` media queries kept; `columnWidths` and the widget `DataTable` untouched
-- [ ] 2.6 `CHANGELOG.md`; `pnpm check`; look for orphaned `cli.js serve` processes after the run
+- [x] 2.6 `CHANGELOG.md`; `pnpm check`; look for orphaned `cli.js serve` processes after the run
 
 ## 3. Tests (tester agent, from the specs only)
 
