@@ -105,3 +105,92 @@ describe("thumbnailCells: the rules read from them", () => {
     expect(c!.glyph.bars.length).toBeLessThan(6);
   });
 });
+
+describe("thumbnailCells: closing rows (#847)", () => {
+  const top = (c: { y: number }) => c.y;
+  it("a Filter alone in a row leaves no band", () => {
+    const cells = thumbnailCells([w(0, 0, 12, 1, "Filter"), w(0, 1, 6, 2, "KpiCard"), w(6, 1, 6, 2, "KpiCard"), w(0, 3, 12, 3, "LineChart")]);
+    expect(top(cells[0]!)).toBe(11);
+    expect(cells[2]!.y).toBeCloseTo(cells[0]!.y + cells[0]!.h + 4, 5);
+  });
+  it("a Filter beside a KPI keeps the row", () => {
+    const [d, e] = thumbnailCells([w(0, 0, 6, 1, "Filter"), w(6, 0, 6, 1, "KpiCard"), w(0, 1, 12, 2, "BarChart")]);
+    expect(d!.y).toBe(11);
+    expect(e!.y).toBeCloseTo(d!.y + d!.h + 4, 5);
+  });
+  it("any empty row closes, an older gap included", () => {
+    const [a, b] = thumbnailCells([w(0, 0, 12, 1, "KpiCard"), w(0, 3, 12, 1, "KpiCard")]);
+    expect(b!.y).toBeCloseTo(a!.y + a!.h + 4, 5);
+  });
+  it("no gap leaves the cells unchanged", () => {
+    const [a, b] = thumbnailCells([w(0, 0, 12, 1, "KpiCard"), w(0, 1, 12, 2, "LineChart")]);
+    near(box(a!), [11, 11, 360, 69.333]);
+    near(box(b!), [11, 84.333, 360, 142.667]);
+  });
+});
+
+describe("thumbnailCells: every glyph fits its cell (#847)", () => {
+  // a one-row KPI in a layout of n rows is (216 - 4 (n - 1)) / n high
+  const kpiIn = (n: number) => thumbnailCells([w(0, 0, 12, 1, "KpiCard"), w(0, 1, 12, n - 1, "Mystery")])[0]!;
+  it("full at 40 and above: paddings 10, the value ends 10 from the bottom", () => {
+    const c = kpiIn(5); // 40.8
+    expect(c.h).toBeGreaterThanOrEqual(40);
+    if (c.glyph.kind !== "kpi" || !c.glyph.label) throw new Error("kpi");
+    expect(c.glyph.label.y).toBe(10);
+    expect(c.h - (c.glyph.value.y + c.glyph.value.h)).toBeGreaterThanOrEqual(10 - 1e-9);
+  });
+  it("tight from 28 to 40: label and value, value ends p >= 4 from the bottom", () => {
+    for (const n of [6]) {
+      const c = kpiIn(n); // 32
+      expect(c.h).toBeGreaterThanOrEqual(28);
+      expect(c.h).toBeLessThan(40);
+      if (c.glyph.kind !== "kpi" || !c.glyph.label) throw new Error("kpi");
+      const p = (c.h - 20) / 2;
+      expect(c.glyph.label.y).toBeCloseTo(p, 5);
+      expect(c.h - (c.glyph.value.y + c.glyph.value.h)).toBeCloseTo(p, 5);
+      expect(p).toBeGreaterThanOrEqual(4);
+    }
+  });
+  it("value-only below 28: the value bar centred, at least 4 from top and bottom", () => {
+    for (const n of [7, 12, 15]) {
+      const c = kpiIn(n);
+      expect(c.h).toBeLessThan(28);
+      if (c.glyph.kind !== "kpi") throw new Error("kpi");
+      expect(c.glyph.label).toBeUndefined();
+      const v = c.glyph.value;
+      expect(v.y).toBeGreaterThanOrEqual(4 - 1e-9);
+      expect(c.h - (v.y + v.h)).toBeGreaterThanOrEqual(4 - 1e-9);
+      expect(v.y).toBeCloseTo(c.h - (v.y + v.h), 5);
+    }
+  });
+  it("a KPI cell lower than 10 draws no bar", () => {
+    expect(kpiIn(40).glyph).toEqual({ kind: "plain" });
+  });
+
+  it("a Filter row and many rows: every glyph inside its cell, 4 px from the bottom, no empty band", () => {
+    const layout = [
+      w(0, 0, 12, 1, "Filter"),
+      w(0, 1, 6, 1, "KpiCard"), w(6, 1, 6, 1, "KpiCard"),
+      w(0, 2, 12, 3, "LineChart"), w(0, 5, 6, 3, "BarChart"), w(6, 5, 6, 3, "DataTable"),
+      w(0, 8, 4, 1, "KpiCard"), w(4, 8, 4, 1, "KpiCard"), w(8, 8, 4, 1, "KpiCard"),
+      w(0, 9, 12, 6, "DataTable"), w(0, 15, 12, 2, "LineChart"), w(0, 17, 12, 1, "KpiCard"), w(0, 18, 12, 6, "BarChart"),
+    ];
+    const cells = thumbnailCells(layout);
+    expect(cells[0]!.y).toBe(11);
+    const inside = (c: { h: number; w: number }, r: { x: number; y: number; w: number; h: number }) => {
+      expect(r.x).toBeGreaterThanOrEqual(0);
+      expect(r.y).toBeGreaterThanOrEqual(0);
+      expect(r.x + r.w).toBeLessThanOrEqual(c.w + 1e-9);
+      expect(c.h - (r.y + r.h)).toBeGreaterThanOrEqual(4 - 1e-9);
+    };
+    for (const c of cells) {
+      const g = c.glyph;
+      if (g.kind === "kpi") [g.label, g.value].forEach((r) => r && inside(c, r));
+      if (g.kind === "bars") g.bars.forEach((r) => inside(c, r));
+      if (g.kind === "table") [g.head, ...g.rows].forEach((r) => inside(c, r));
+      if (g.kind === "line") g.points.forEach(([x, y]) => inside(c, { x, y, w: 0, h: 0 }));
+    }
+    const last = cells[cells.length - 1]!;
+    expect(last.y + last.h).toBeCloseTo(227, 5);
+  });
+});
