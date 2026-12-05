@@ -104,7 +104,7 @@ One formatter SHALL write the Y tick labels of `LineChart` and the value labels 
 
 #### Scenario: The numbers of the report
 
-- **WHEN** the values 147520, 90240, 11510 and 1634 are written in UAH for bars
+- **WHEN** the values 147320, 90240, 11510 and 1634 are written in UAH for bars
 - **THEN** they read "UAH 147K", "UAH 90.2K", "UAH 11.5K" and "UAH 1,634"
 
 #### Scenario: Axis ticks
@@ -124,10 +124,10 @@ One formatter SHALL write the Y tick labels of `LineChart` and the value labels 
 
 #### Scenario: Negatives
 
-- **WHEN** -25000 and -1634 are written, and -147520 in USD
+- **WHEN** -25000 and -1634 are written, and -147320 in USD
 - **THEN** they read "-25K", "-1,634" and "-$147K"
 
 #### Scenario: Exact values stay
 
 - **WHEN** a person hovers a bar labelled "UAH 147K", opens the line chart's tooltip, or opens the table view
-- **THEN** the exact value ("UAH 147,520") is there, and a KPI card still shows its full number
+- **THEN** the exact value ("UAH 147,320") is there, and a KPI card still shows its full number
