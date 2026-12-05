@@ -14,4 +14,4 @@ Spec first. The code follows in one pull request, one commit per task, with no A
 
 ## 3. Tests (tester agent, from the specs only)
 
-- [ ] 3.1 Black-box tests for the formatter, the line caption and plot left edge, the bar reserve, the "Other (n)" row and the exact-value tooltip
+- [x] 3.1 Black-box tests for the formatter, the line caption and plot left edge, the bar reserve, the "Other (n)" row and the exact-value tooltip
