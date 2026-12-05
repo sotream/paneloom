@@ -12,7 +12,7 @@ Whenever a version is saved from a model answer, the server SHALL close every em
 #### Scenario: A chat change with a gap
 
 - **WHEN** a chat turn with outcome `changes` returns a document whose rows 4 and 5 are empty
-- **THEN** the new version stores the widgets below them four rows up, with `col`, `w`, `h` and order unchanged
+- **THEN** the new version stores the widgets below them two rows up, with `col`, `w`, `h` and order unchanged
 
 #### Scenario: A point edit closes a gap elsewhere
 

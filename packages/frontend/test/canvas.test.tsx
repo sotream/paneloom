@@ -985,6 +985,18 @@ describe("filters", () => {
     expect([row("A"), row("B"), row("C")]).toEqual(["1 / span 1", "2 / span 1", "3 / span 1"]); // row 1 is closed; row 2 (a filter beside B) is not a hole of its own
   });
 
+  it("the grid closes an old gap that no Filter made, and the stored row stays", async () => {
+    const api = fakeApi();
+    serve(api);
+    api.on("POST", run("stage-filter"), optionsResult("stage", ["won"]));
+    const card = (id: string, row: number) => ({ ...clone(D.widgets[0]!), id, props: { title: id }, layout: { col: 0, row, w: 3, h: 1 } });
+    const dashboard = withWidgets([card("A", 0), card("B", 4), stageFilter()] as Dashboard["widgets"]);
+    renderCanvas(api, { dashboard });
+    await screen.findByRole("group", { name: "Filters" });
+    expect([section("A").style.gridRow, section("B").style.gridRow]).toEqual(["1 / span 1", "2 / span 1"]);
+    expect(dashboard.widgets.find((w) => w.id === "B")!.layout.row).toBe(4);
+  });
+
   it("a filter re-run that the person cancels shows Query cancelled, never the old rows", async () => {
     const api = fakeApi();
     serve(api);
