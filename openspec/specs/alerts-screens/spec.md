@@ -153,7 +153,7 @@ The whole row SHALL be a link to `#/dashboards/<dashboardId>/alerts/<widgetId>/<
 
 - **GIVEN** the caller sees one report and no alert
 - **WHEN** `#/alerts` opens
-- **THEN** the tab shows `paneloom-05`, the heading "No alerts yet", "Alerts start from a widget: open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab." and the secondary button "Open dashboards", which goes to `#/dashboards`
+- **THEN** the tab shows `paneloom-05`, the heading "No alerts yet", "Alerts work on KPI cards and line charts. Open a dashboard, select one, and add an alert in its Alerts tab." and the secondary button "Open dashboards", which goes to `#/dashboards`
 
 #### Scenario: A trigger held back by the quiet time
 

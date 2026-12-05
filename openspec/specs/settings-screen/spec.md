@@ -126,7 +126,7 @@ Settings -> Data & privacy SHALL show an `editor` or a `viewer` only the section
 
 ### Requirement: The Webhooks tab
 
-This requirement extends `app-navigation` "Settings tabs". Settings SHALL have a fourth tab, "Webhooks" (`#/settings/webhooks`), after Access tokens, for `editor` and `admin`. The tab SHALL hold the section heading "Webhooks" and the line "Alerts and reports can post to these addresses. Each request is signed with the destination's secret. Only these hosts are allowed on this server: <hosts>." (`jobs.webhooks.allowedHosts` joined by ", "). Below it is a table of `WebhookRow`s from `GET /webhooks`, sorted by name, with these columns:
+This requirement extends `app-navigation` "Settings tabs". Settings SHALL have a fourth tab, "Webhooks" (`#/settings/webhooks`), after Access tokens, for `editor` and `admin`. The tab SHALL hold the section heading "Webhooks", visually hidden (`pl-sr`) but kept in the DOM with `tabIndex={-1}` so it can take focus, which names the region for screen readers (after a tab switch focus stays on the tab, as on the other Settings tabs), and the line "Alerts and reports can post to these addresses. Each request is signed with the destination's secret. Only these hosts are allowed on this server: <hosts>." (`jobs.webhooks.allowedHosts` joined by ", "), which stays visible as the first thing on the tab, on one row with "Add webhook" at its right for an `admin`. Below it is a table of `WebhookRow`s from `GET /webhooks`, sorted by name, with these columns:
 
 - **Destination**: the name, and the host, with the port when it is not 443. Never the path or the URL.
 - **Used by**: "<n> alerts, <m> reports", with "alert" and "report" in the singular for 1 and a zero part left out ("2 alerts, 1 report", "1 alert"), or "Not used". The counts come from `usedBy`.
@@ -225,3 +225,8 @@ An `editor` SHALL see the list without "Add webhook" and without ⋯. A `viewer`
 
 - **WHEN** a Send test result has `blocked` · `body_too_large` for "Ops channel"
 - **THEN** its line reads "Ops channel — Blocked: The message is too large to send to this webhook."
+
+#### Scenario: The heading is not drawn twice
+
+- **WHEN** the Webhooks tab opens
+- **THEN** the heading "Webhooks" is in the DOM and can take focus (focus stays on the tab after the switch), it is visually hidden, the region is named "Webhooks" for a screen reader, and the description line under it is visible
