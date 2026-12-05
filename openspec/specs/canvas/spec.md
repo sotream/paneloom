@@ -272,7 +272,7 @@ The canvas SHALL draw every `Filter` widget of a dashboard as a `FilterTrigger` 
 
 ### Requirement: The grid closes the rows a filter leaves
 
-When the canvas draws the grid without the `Filter` widgets, it SHALL close the rows that those widgets alone occupied: a row index that a removed `Filter` covered (`row` to `row + h - 1`) and that no remaining widget covers SHALL be dropped, and every remaining widget below it SHALL move up by the number of such rows above its own `row`. A row index that was already empty before, and a space beside a remaining widget (a `Filter` next to a KPI), SHALL stay as it is. This SHALL be done when drawing only: the stored `layout` of every widget SHALL NOT change, and neither SHALL the validator, the pairing rule or what the inspector and "Undo" see.
+When the canvas draws the grid without the `Filter` widgets, it SHALL close the rows that those widgets alone occupied: a row index that a removed `Filter` covered (`row` to `row + h - 1`) and that no remaining widget covers SHALL be dropped, and every remaining widget below it SHALL move up by the number of such rows above its own `row`. A row index that was already empty before, and a space beside a remaining widget (a `Filter` next to a KPI), SHALL stay as it is. This SHALL be done when drawing only: drawing SHALL NOT change the stored `layout` of any widget, and neither SHALL it change the validator, the pairing rule or what the inspector and "Undo" see. It applies to the `Filter` widgets that are still on the dashboard. When a `Filter` is removed by a version that is stored (chat Apply, see `chat-panel` "One conversation builds and edits"), the stored `layout` SHALL be closed by that removal, with every empty row closed as `chat-panel` "One conversation builds and edits" says, so the last `Filter` going leaves no band in the stored version either, and the canvas SHALL draw the stored result as it is. The draw-time pass above keeps its own rule and is unchanged.
 
 #### Scenario: A Filter alone in the first row
 
@@ -298,6 +298,11 @@ When the canvas draws the grid without the `Filter` widgets, it SHALL close the 
 
 - **WHEN** the dashboard is saved after any edit
 - **THEN** every widget, the Filters included, is saved with the `layout` it had
+
+#### Scenario: The last Filter removed by Apply
+
+- **WHEN** a removal that includes the only `Filter` is applied
+- **THEN** the filter bar is gone, the rows only the `Filter` occupied are closed in the stored version, and the canvas draws no empty band
 
 ### Requirement: Single choice, value order and a cancelled filtered re-run
 
