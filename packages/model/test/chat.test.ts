@@ -284,27 +284,46 @@ describe("a turn that cannot start", () => {
 });
 
 describe("suggestions from the columns", () => {
-  const cols = (...c: [string, string, number?][]) => ({ tables: [{ name: "deals", columns: c.map(([name, type, distinct]) => ({ name, type: type as never, ...(distinct ? { distinct } : {}) })) }] });
-  it("a measure, a time and a category give requests built from their names", () => {
-    const s = suggestPrompts(cols(["id", "number"], ["amount", "number"], ["created_at", "timestamp"], ["stage", "text", 6], ["customer_name", "text", 51]));
-    // one measure: no row count while there is a number to show
-    expect(s).toEqual(["Amount per month", "Amount by stage", "Total amount", "The latest deals"]);
-    expect(suggestPrompts(cols(["amount", "number"], ["created_at", "date"], ["stage", "text"]), 2)).toEqual(["Amount per month", "Amount by stage"]);
+  const table = (name: string, ...c: [string, string, number?][]) => ({ name, columns: c.map(([n, type, distinct]) => ({ name: n, type: type as never, ...(distinct ? { distinct } : {}) })) });
+  const one = (name: string, ...c: [string, string, number?][]) => ({ tables: [table(name, ...c)] });
+  it("a table with measures", () => {
+    expect(suggestPrompts(one("metrics", ["date", "date"], ["plan", "text", 3], ["mrr", "number"], ["churned_accounts", "number"]))).toEqual([
+      { text: "Total mrr", type: "KpiCard" },
+      { text: "Mrr per month", type: "LineChart" },
+      { text: "Churned accounts by plan", type: "BarChart" },
+      { text: "Latest metrics", type: "DataTable" },
+    ]);
   });
-  it("numeric columns lead and a row count only comes for a table with none (review item 11)", () => {
-    const metrics = { tables: [{ name: "ariel_product_metrics", columns: [{ name: "date", type: "date" as const }, { name: "region", type: "text" as const, distinct: 5 }, { name: "plan", type: "text" as const, distinct: 3 }, { name: "mrr", type: "number" as const }, { name: "churned_accounts", type: "number" as const }] }] };
-    expect(suggestPrompts(metrics)).toEqual(["Mrr per month", "Churned accounts by region", "Mrr by region", "Churned accounts per month"]);
-    expect(suggestPrompts(metrics).join(" ")).not.toContain("Number of");
-    expect(suggestPrompts(cols(["status", "text", 4], ["created_at", "timestamp"]))).toEqual(["Number of deals by status", "Number of deals per month", "The latest deals"]);
+  it("a table with no measure counts rows", () => {
+    expect(suggestPrompts(one("tickets", ["status", "text", 4], ["created_at", "timestamp"])).map((s) => s.text)).toEqual(["Number of tickets", "Number of tickets per month", "Number of tickets by status", "Latest tickets"]);
   });
-  it("a redacted column and an id never appear; a table with nothing else gets the plain one", () => {
+  it("no date column: Top 10 by the measure, never Latest", () => {
+    const s = suggestPrompts(one("orders", ["status", "text", 5], ["amount", "number"]));
+    expect(s).toEqual([{ text: "Total amount", type: "KpiCard" }, { text: "Amount by status", type: "BarChart" }, { text: "Top 10 orders by amount", type: "DataTable" }]);
+  });
+  it("no date column and no measure: no table idea", () => {
+    expect(suggestPrompts(one("tickets", ["status", "text", 5])).map((s) => s.type)).toEqual(["KpiCard", "BarChart"]);
+  });
+  it("a raw table name never shows whole", () => {
+    const s = suggestPrompts(one("paneloom_shop_orders", ["id", "number"], ["ordered_at", "timestamp"], ["status", "text", 5], ["quantity", "number"], ["total_amount", "number"])).map((x) => x.text);
+    expect(s).toEqual(["Total quantity", "Quantity per month", "Total amount by status", "Latest orders"]);
+  });
+  it("a generic table name reads rows", () => {
+    expect(suggestPrompts(one("data", ["amount", "number"])).map((s) => s.text)).toEqual(["Total amount", "Top 10 rows by amount"]);
+  });
+  it("the main table is the first with a measure and a time or category", () => {
+    const s = suggestPrompts({ tables: [table("notes", ["body", "text", 99]), table("sales", ["amount", "number"], ["day", "date"])] });
+    expect(s.map((x) => x.text)).toEqual(["Total amount", "Amount per month", "Latest sales"]);
+  });
+  it("a redacted column and an id never appear", () => {
     const s = suggestPrompts({ tables: [{ name: "deals", columns: [{ name: "salary", type: "number", redacted: true }, { name: "deal_id", type: "number" }] }] });
-    expect(s).toEqual(["A table of deals"]);
-    expect(s.join(" ")).not.toContain("salary");
+    expect(s).toEqual([{ text: "Number of deals", type: "KpiCard" }]);
   });
-  it("no table and a zero limit give nothing", () => {
+  it("at most one of each type; no table and a zero limit give nothing", () => {
     expect(suggestPrompts({ tables: [] })).toEqual([]);
-    expect(suggestPrompts(cols(["a", "number"]), 0)).toEqual([]);
+    expect(suggestPrompts(one("a_table", ["a", "number"]), 0)).toEqual([]);
+    const s = suggestPrompts(one("deals", ["amount", "number"], ["created_at", "date"], ["stage", "text", 6]));
+    expect(new Set(s.map((x) => x.type)).size).toBe(s.length);
   });
 });
 
