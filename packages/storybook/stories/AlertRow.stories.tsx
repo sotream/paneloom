@@ -31,6 +31,28 @@ export const Alerts: Story = {
   ),
 };
 
+/** A name of 80 characters: its column stops at 280 px and the name wraps inside it; the row grows. */
+export const LongName: Story = {
+  render: () => (
+    <div style={page}>
+      <JobTable label="Alerts, long name" header={<AlertRow header />}>
+        <AlertRow state="ok" name="Refund rate on the wholesale orders of the European warehouses above the agreed limit" context="Shop sales · Refund rate" href="#alert-6" condition="Refund rate > 3%" lastValue={{ primary: "2.1%", secondary: "checked 9 min ago" }} checks="Every 15 min" sendsTo={{ emails: 1, webhooks: 0 }} menu={alertMenu()} />
+      </JobTable>
+    </div>
+  ),
+};
+
+/** A name that is one 72-character word: it cannot wrap, so its column widens past 280 px and the next column starts after it. */
+export const LongWord: Story = {
+  render: () => (
+    <div style={page}>
+      <JobTable label="Alerts, long word" header={<AlertRow header />}>
+        <AlertRow state="ok" name={"refund_rate_on_wholesale_orders_of_the_european_warehouses_above_limit".replace(/_/g, "x")} context="Shop sales · Refund rate" href="#alert-7" condition="Refund rate > 3%" lastValue={{ primary: "2.1%", secondary: "checked 9 min ago" }} checks="Every 15 min" sendsTo={{ emails: 1, webhooks: 0 }} menu={alertMenu()} />
+      </JobTable>
+    </div>
+  ),
+};
+
 /** Hover, forced for the picture: `surface-hover` over the row. */
 export const AlertHover: Story = {
   render: () => (
