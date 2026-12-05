@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Grid closes after removal (`grid-closes-after-removal`, #820)
+
+- **Fixed:** applying a removal in the chat closes every empty row in the stored version, including rows that were empty before: the widgets below move up, with `col`, `w`, `h` and order unchanged. Removing a table and the only Filter no longer leaves a band above the KPI cards; Undo restores the old layout. New `closeEmptyRows` in `@paneloom/catalog`. The canvas draw-time Filter rule is unchanged.
+
 ### Chat row titles and copy (`chat-row-titles-and-copy`, #819, #822)
 
 - **Fixed:** a change or removal row names its widget: `title`, else a Filter's `label`, else the type name ("KPI", "Line chart", "Bar chart", "Data table", "Filter"), never the widget id. Rows stored earlier show the live widget's name or the type name instead of an id.

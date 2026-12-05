@@ -45,6 +45,7 @@ export default defineConfig({
   resolve: {
     alias: [
       { find: /^@paneloom\/catalog\/describe-query$/, replacement: fileURLToPath(new URL("../catalog/src/describe-query.ts", import.meta.url)) },
+      { find: /^@paneloom\/catalog\/close-empty-rows$/, replacement: fileURLToPath(new URL("../catalog/src/close-empty-rows.ts", import.meta.url)) },
       { find: /^@paneloom\/catalog\/source-key$/, replacement: fileURLToPath(new URL("../catalog/src/source-key.ts", import.meta.url)) },
       { find: /^@paneloom\/catalog\/display-order$/, replacement: fileURLToPath(new URL("../catalog/src/display-order.ts", import.meta.url)) },
       { find: /^@paneloom\/catalog\/reading$/, replacement: fileURLToPath(new URL("../catalog/src/reading.ts", import.meta.url)) },
