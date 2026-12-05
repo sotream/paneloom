@@ -280,10 +280,10 @@ export function LineChart(props: LineChartProps) {
               </pattern>
             </defs>
           )}
-          {scale.ticks.map((t) => (
+          {scale.ticks.map((t, i) => (
             <g key={t}>
               {t !== 0 && <line x1={left} x2={right} y1={yOf(t)} y2={yOf(t)} className="pl-lc__grid" />}
-              <text x={left - 8} y={yOf(t)} textAnchor="end" dominantBaseline="central" className="pl-lc__tick pl-t-axis">{formatY(t)}</text>
+              <text x={left - 8} y={yOf(t)} textAnchor="end" dominantBaseline="central" className="pl-lc__tick pl-t-axis">{tickTexts[i]}</text>
             </g>
           ))}
           <line x1={left} x2={right} y1={yOf(0)} y2={yOf(0)} className="pl-lc__base" />

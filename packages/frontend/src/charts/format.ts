@@ -8,15 +8,14 @@ const nf = (n: number, decimals?: number) =>
 /**
  * English formats of the catalog: a percent is a fraction shown times 100; `unit` follows number and percent, leads currency.
  * A currency value goes by precedence: the widget's `unit` (as `<unit> <number>`), else the source's `currency` code through
- * `Intl.NumberFormat` (the currency's own number of fraction digits, or exactly `decimals`; `whole` drops them for a
- * crowded axis), else the plain number. A code `Intl` does not know falls back to the plain number.
+ * `Intl.NumberFormat` (the currency's own number of fraction digits, or exactly `decimals`), else the plain number. A code `Intl` does not know falls back to the plain number.
  * `fraction` decides the digits of a currency value that has no `decimals`: "full" (the default) the currency's own digits,
  * "none" a whole number, "auto" the digits only when |value| < 1000 (a big amount is rounded, not shown with cents).
  */
 export function formatValue(
   v: unknown,
   format: NumberFormat = "number",
-  o: { decimals?: number; unit?: string; currency?: string | null; whole?: boolean; fraction?: "full" | "none" | "auto" } = {},
+  o: { decimals?: number; unit?: string; currency?: string | null; fraction?: "full" | "none" | "auto" } = {},
 ): string {
   if (v === null || v === undefined || v === "") return "–";
   const n = Number(v);
@@ -25,7 +24,7 @@ export function formatValue(
     if (o.unit) return `${o.unit} ${nf(n, o.decimals)}`;
     if (o.currency) {
       try {
-        const none = o.whole || o.fraction === "none" || (o.fraction === "auto" && Math.abs(n) >= 1000);
+        const none = o.fraction === "none" || (o.fraction === "auto" && Math.abs(n) >= 1000);
         const digits = o.decimals !== undefined ? { minimumFractionDigits: o.decimals, maximumFractionDigits: o.decimals } : none ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {};
         return new Intl.NumberFormat("en-US", { style: "currency", currency: o.currency, ...digits }).format(n);
       } catch {
@@ -46,15 +45,10 @@ const plain = (x: number) => x.toLocaleString("en-US", { maximumFractionDigits: 
 function compactMagnitude(a: number): string {
   if (a < 1000) return plain(sig3(a)); // 999.6 gives 1000, written "1,000"
   if (a < 9999.5) return plain(Math.round(a));
-  let unit = 0; // 0 K, 1 M, 2 B
-  let v = a / 1000;
-  let r = sig3(v);
-  while (r >= 1000 && unit < 2) {
-    v /= 1000;
-    unit += 1;
-    r = sig3(v);
-  }
-  return `${plain(r)}${"KMB"[unit]}`;
+  // round the unscaled value first (exact for integers, half away from zero), then pick the unit and scale
+  const r = sig3(a);
+  const unit = r < 1e6 ? 0 : r < 1e9 ? 1 : 2; // 0 K, 1 M, 2 B
+  return `${plain(sig3(r / 1000 ** (unit + 1)))}${"KMB"[unit]}`;
 }
 
 /** The symbol or code `Intl` writes before an amount in `currency` ("$", "UAH "), or undefined for a code it does not know. */
@@ -64,7 +58,7 @@ function currencyPrefix(currency: string): string | undefined {
     const i = parts.findIndex((p) => p.type === "currency");
     const code = parts[i]?.value;
     if (code === undefined || i > parts.findIndex((p) => p.type === "integer")) return undefined;
-    return `${code}${parts[i + 1]?.type === "literal" ? " " : ""}`;
+    return `${code}${parts[i + 1]?.type === "literal" ? "\u00a0" : ""}`;
   } catch {
     return undefined;
   }

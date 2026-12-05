@@ -55,7 +55,7 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult, options
   const fmt = (v: unknown) => {
     const value = formatCompact(v, format, { currency: result.currency });
     const exact = format === "currency" && result.currency ? formatValue(v, format, { currency: result.currency, fraction: "full" }) : formatValue(v, format);
-    return { value, ...(exact !== value && v !== null && v !== undefined && v !== "" && { exact }) };
+    return { value, ...(exact.replace(/\s/g, "") !== value.replace(/\s/g, "") && v !== null && v !== undefined && v !== "" && { exact }) };
   };
   if (p.categoryOrder === "natural") {
     // "Natural order" is the natural order of the category (an enum column in its enum order), in the direction of an orderBy on the category;
