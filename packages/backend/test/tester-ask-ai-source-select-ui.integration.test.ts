@@ -6,12 +6,14 @@ import { createFixtures, SRC_URL, startService, TOKEN, type Service } from "./ap
 import { withClient } from "./helpers.js";
 
 /*
- * Black-box browser tests of ask-ai-source-select (the source picker of Ask AI), written by the tester from its specs only
- * (chat-panel "The source picker in Ask AI" and "The source of a draft", form-components "Actions under the list of a
- * SelectMenu"). The real backend serves the built app. Skipped without a build or a browser (set A11Y_BROWSER). Located by
- * what the specs name: the trigger is a button named "Data source ...", the search field the combobox "Search sources", the
- * list a listbox "Data source" of option rows (the row's `title` is the whole name, its accessible name the name and the
- * meta), the actions options "Upload CSV…" and "Connect Postgres…" in their own group, a no-match message by its text.
+ * Black-box browser tests of the source picker, updated to dashboard-start-screen (chat-panel "The source picker in Ask AI" and
+ * "The source of a draft", dashboard-start-screen "The source trigger in the field", form-components "Actions under the list of
+ * a SelectMenu"). The real backend serves the built app. Skipped without a build or a browser (set A11Y_BROWSER). Located by
+ * what the specs name: the trigger is a button named "Data source ..." inside the start screen's field (the panel layout has no
+ * picker), the search field the combobox "Search sources", the list a listbox "Data source" of option rows (the row's `title`
+ * is the whole name, its accessible name the name and the meta), the actions options "Upload CSV…" and "Connect database…" in
+ * their own group, a no-match message by its text. A draft always has a source: here the most recently added one ("CRM", added
+ * last), so there is no "Choose a source" state and the chosen row carries the check from the start.
  */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -65,8 +67,8 @@ afterAll(async () => {
   await s?.stop();
 });
 
-async function open(hash: string, opts: { role?: string; height?: number } = {}) {
-  const context = await browser.newContext({ viewport: { width: 1440, height: opts.height ?? 900 }, reducedMotion: "reduce" });
+async function open(hash: string, opts: { role?: string; height?: number; width?: number } = {}) {
+  const context = await browser.newContext({ viewport: { width: opts.width ?? 1440, height: opts.height ?? 900 }, reducedMotion: "reduce" });
   const page = await context.newPage();
   await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
   if (opts.role)
@@ -77,13 +79,16 @@ async function open(hash: string, opts: { role?: string; height?: number } = {})
       await route.fulfill({ response: res, json: body });
     });
   await page.goto(`http://127.0.0.1:${s!.port}/${hash}`);
-  await page.getByRole("navigation").first().waitFor();
+  if ((opts.width ?? 1440) < 700) await page.getByRole("heading", { level: 1 }).waitFor(); // the narrow window has no side navigation
+  else await page.getByRole("navigation").first().waitFor();
   await page.waitForTimeout(800);
   page.setDefaultTimeout(8000);
   return { page, context };
 }
 const panel = (page: Any) => page.getByRole("complementary", { name: "Ask AI" });
-const trigger = (page: Any) => panel(page).getByRole("button", { name: /^Data source/ });
+/** The field of the start screen, and the box of the panel layout. */
+const field = (page: Any) => page.getByRole("textbox", { name: "Describe the dashboard you want" });
+const trigger = (page: Any) => page.getByRole("button", { name: /^Data source/ });
 const search = (page: Any) => page.getByRole("combobox", { name: "Search sources" });
 const list = (page: Any) => page.getByRole("listbox", { name: "Data source" });
 const sourceRows = (page: Any) => list(page).locator("[role=option][title]");
@@ -118,10 +123,11 @@ describe("the source picker of an admin's draft", () => {
     ok = await fresh();
   }, 240_000);
 
-  it("the open menu: trigger 'Choose a source', focus in the search, natural order, two-line rows with meta, no check, the actions under a divider with their icons", async (ctx) => {
+  it("the open menu: the trigger names the default source (most recently added), focus in the search, natural order, two-line rows with meta, the check on the chosen row, the actions under a divider with their icons", async (ctx) => {
     if (!ok) ctx.skip();
     const { page, context } = await open("#/dashboards/new");
-    expect(await triggerText(page)).toBe("Choose a source");
+    expect(await triggerText(page)).toBe("CRM");
+    expect(await page.getByText("Choose a source").count()).toBe(0);
     expect(await trigger(page).getAttribute("aria-haspopup")).toBe("listbox");
     await openMenu(page);
     expect(await search(page).evaluate((e: HTMLElement) => e === document.activeElement)).toBe(true);
@@ -130,17 +136,17 @@ describe("the source picker of an admin's draft", () => {
     // the accessible name is the whole name and the meta; the active row is the first
     expect(await page.getByRole("option", { name: "Sales 2024 v10.csv CSV · 30,534 rows", exact: true }).count()).toBe(1);
     expect(await active(page)).toBe("CRM");
-    expect(await list(page).locator('[role=option][aria-selected="true"]').count()).toBe(0);
-    expect(await list(page).locator(".pl-option__check svg").count()).toBe(0);
+    expect(await list(page).locator('[role=option][aria-selected="true"]').getAttribute("title")).toBe("CRM");
+    expect(await list(page).locator(".pl-option__check svg").count()).toBe(1);
     // the action block: a divider, then the two actions in order with their icons, in one group, after the last row
     const acts = actions(page);
-    expect((await acts.allTextContents()).map((t: string) => t.trim())).toEqual(["Upload CSV…", "Connect Postgres…"]);
+    expect((await acts.allTextContents()).map((t: string) => t.trim())).toEqual(["Upload CSV…", "Connect database…"]);
     expect(await acts.nth(0).locator("svg.lucide-file-text").count()).toBe(1);
     expect(await acts.nth(1).locator("svg.lucide-database").count()).toBe(1);
     expect(await page.locator("[role=group]").count()).toBe(1);
     expect(await page.locator('[role=group][class*="actions"]').evaluate((g: HTMLElement) => g.previousElementSibling?.className ?? "")).toContain("divider");
     expect(await acts.nth(0).getAttribute("aria-selected")).toBe("false");
-    expect(await page.getByText("Connect database…").count()).toBe(0);
+    expect(await page.getByText("Connect Postgres…").count()).toBe(0);
     await context.close();
   });
 
@@ -165,13 +171,14 @@ describe("the source picker of an admin's draft", () => {
 
   it("opens upward: with little room below, the menu is 4 px above the trigger and inside the viewport", async (ctx) => {
     if (!ok) ctx.skip();
-    const { page, context } = await open("#/dashboards/new", { height: 640 });
+    const { page, context } = await open("#/dashboards/new", { height: 600 });
     await openMenu(page);
+    const tb = await trigger(page).boundingBox();
     const g = await page.evaluate(() => {
-      const t = document.querySelector("#ask-ai-source")!.getBoundingClientRect();
       const m = document.querySelector(".pl-select-menu")!.getBoundingClientRect();
-      return { tTop: t.top, tBottom: t.bottom, mTop: m.top, mBottom: m.bottom, vh: innerHeight };
+      return { mTop: m.top, mBottom: m.bottom, vh: innerHeight };
     });
+    Object.assign(g, { tTop: tb.y });
     expect(g.mBottom).toBeLessThanOrEqual(g.tTop - 3);
     expect(Math.abs(g.tTop - 4 - g.mBottom)).toBeLessThanOrEqual(1.5);
     expect(g.mTop).toBeGreaterThanOrEqual(0);
@@ -200,7 +207,7 @@ describe("the source picker of an admin's draft", () => {
     await type(page, "30,534");
     expect(await rowNames(page)).toEqual([]);
     // typing changes nothing chosen
-    expect(await triggerText(page)).toBe("Choose a source");
+    expect(await triggerText(page)).toBe("CRM");
     await context.close();
   });
 
@@ -211,16 +218,16 @@ describe("the source picker of an admin's draft", () => {
     await type(page, "  invoices ");
     expect(await page.getByText("No sources match “invoices”.", { exact: true }).count()).toBe(1);
     expect(await rowNames(page)).toEqual([]);
-    expect((await actions(page).allTextContents()).map((t: string) => t.trim())).toEqual(["Upload CSV…", "Connect Postgres…"]);
-    expect(await page.locator('[role=option][aria-selected="true"]').count()).toBe(0);
+    expect((await actions(page).allTextContents()).map((t: string) => t.trim())).toEqual(["Upload CSV…", "Connect database…"]);
+    expect(await page.locator('[role=option][aria-selected="true"]').count()).toBe(0); // the chosen row is not listed while nothing matches
     await page.keyboard.press("Enter");
     expect(await page.getByRole("dialog").count()).toBe(0);
     expect(await search(page).count()).toBe(1); // still open
-    expect(await triggerText(page)).toBe("Choose a source");
+    expect(await triggerText(page)).toBe("CRM");
     await page.keyboard.press("ArrowDown");
     expect(await active(page)).toBe("Upload CSV…");
     await page.keyboard.press("ArrowDown");
-    expect(await active(page)).toBe("Connect Postgres…");
+    expect(await active(page)).toBe("Connect database…");
     await context.close();
   });
 
@@ -228,6 +235,7 @@ describe("the source picker of an admin's draft", () => {
     if (!ok) ctx.skip();
     const { page, context } = await open("#/dashboards/new");
     await openMenu(page);
+    expect(await active(page)).toBe("CRM"); // the chosen source is the active row on opening
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
@@ -235,7 +243,7 @@ describe("the source picker of an admin's draft", () => {
     await page.keyboard.press("ArrowDown");
     expect(await active(page)).toBe("Upload CSV…");
     await page.keyboard.press("ArrowDown");
-    expect(await active(page)).toBe("Connect Postgres…");
+    expect(await active(page)).toBe("Connect database…");
     await page.keyboard.press("ArrowUp");
     await page.keyboard.press("ArrowUp");
     expect(await active(page)).toBe("Sales 2024 v10.csv");
@@ -254,16 +262,17 @@ describe("the source picker of an admin's draft", () => {
     await context.close();
   });
 
-  it("Cancel keeps the value and returns focus to the trigger: the Connect Postgres dialog by Cancel, Escape and the close button; nothing is stored", async (ctx) => {
+  it("Cancel keeps the value and returns focus to the trigger: the Connect database dialog by Cancel, Escape and the close button; nothing is stored", async (ctx) => {
     if (!ok) ctx.skip();
     const { page, context } = await open("#/dashboards/new");
     await openMenu(page);
     await sourceRows(page).filter({ hasText: "CRM" }).click();
     expect(await triggerText(page)).toBe("CRM");
+    expect(await page.getByRole("dialog").count()).toBe(0);
     const before = (await sourcesList()).length;
     for (const how of ["Cancel", "Escape", "Close"]) {
       await openMenu(page);
-      await actions(page).filter({ hasText: "Connect Postgres…" }).click();
+      await actions(page).filter({ hasText: "Connect database…" }).click();
       const dlg = page.getByRole("dialog", { name: "Connect PostgreSQL" });
       await dlg.waitFor();
       expect(await page.locator(".pl-select-menu[data-state=open]").count(), "the menu closed before the dialog").toBe(0);
@@ -278,7 +287,7 @@ describe("the source picker of an admin's draft", () => {
     await context.close();
   });
 
-  it("Upload CSV… opens the dialog 'Upload CSV'; Cancel with no choice leaves none chosen and focuses the trigger", async (ctx) => {
+  it("Upload CSV… opens the dialog 'Upload CSV'; Cancel leaves the chosen source as it was and focuses the trigger", async (ctx) => {
     if (!ok) ctx.skip();
     const { page, context } = await open("#/dashboards/new");
     await openMenu(page);
@@ -288,7 +297,7 @@ describe("the source picker of an admin's draft", () => {
     await dlg.waitFor();
     await dlg.getByRole("button", { name: "Cancel", exact: true }).click();
     await page.waitForFunction(() => !document.querySelector("[role=dialog]"));
-    expect(await triggerText(page)).toBe("Choose a source");
+    expect(await triggerText(page)).toBe("CRM");
     expect(await trigger(page).evaluate((e: HTMLElement) => e === document.activeElement)).toBe(true);
     await context.close();
   });
@@ -299,6 +308,7 @@ describe("the source picker of an admin's draft", () => {
     await openMenu(page);
     expect(await rowNames(page)).toHaveLength(4);
     expect(await page.getByText("Upload CSV…").count()).toBe(0);
+    expect(await page.getByText("Connect database…").count()).toBe(0);
     expect(await page.getByText("Connect Postgres…").count()).toBe(0);
     expect(await page.locator("[role=group]").count()).toBe(0);
     expect(await list(page).locator('[role=presentation][class*="divider"], [role=separator]').count()).toBe(0);
@@ -328,7 +338,7 @@ describe("the source picker of an admin's draft", () => {
     const { page, context } = await open(`#/dashboards/${d.body.id}`);
     await openMenu(page);
     expect(await rowNames(page)).toEqual(["CRM", "one.csv", "Sales 2024 v2.csv", "Sales 2024 v10.csv"]);
-    expect((await actions(page).allTextContents()).map((t: string) => t.trim())).toEqual(["Upload CSV…", "Connect Postgres…"]);
+    expect((await actions(page).allTextContents()).map((t: string) => t.trim())).toEqual(["Upload CSV…", "Connect database…"]);
     await sourceRows(page).filter({ hasText: "one.csv" }).click();
     await page.waitForTimeout(800);
     expect((await s!.api("GET", `/api/v1/dashboards/${d.body.id}`)).body.sourceId).toBe(ids["one.csv"]);
@@ -344,7 +354,7 @@ describe("long names", () => {
 
   it("the row wraps in two lines and is cut in the middle (the end stays, the title is the whole name); the chosen trigger is one line cut in the middle with the whole name as title", async (ctx) => {
     if (!ok) ctx.skip();
-    const { page, context } = await open("#/dashboards/new");
+    const { page, context } = await open("#/dashboards/new", { width: 320 });
     await openMenu(page);
     const row = list(page).locator(`[role=option][title="${LONG}"]`);
     expect(await row.getAttribute("title")).toBe(LONG);
@@ -377,7 +387,7 @@ describe("long names", () => {
     expect(one.h, JSON.stringify(one)).toBeLessThan(one.lh * 1.9);
     expect(await trigger(page).evaluate((e: HTMLElement) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
     // a narrower window cuts again, still one line that ends with the version
-    await page.setViewportSize({ width: 1100, height: 900 });
+    await page.setViewportSize({ width: 380, height: 900 });
     await page.waitForTimeout(300);
     const text2 = await shownText(trigger(page));
     expect(text2).toContain("…");
@@ -393,9 +403,10 @@ describe("adding a source from the menu", () => {
     ok = await fresh();
   }, 240_000);
 
-  it("Upload CSV…: the menu closes before the dialog opens; the new source is stored, listed, chosen with the check, its chip shows and the box is enabled; it outlives the draft", async (ctx) => {
+  it("Upload CSV…: the menu closes before the dialog opens; the new source is stored, listed, chosen with the check, the field keeps its text and is enabled; it outlives the draft", async (ctx) => {
     if (!ok) ctx.skip();
     const { page, context } = await open("#/dashboards/new");
+    await field(page).fill("Revenue per month");
     await openMenu(page);
     await sourceRows(page).filter({ hasText: "CRM" }).click();
     const beforeIds = new Set((await sourcesList()).map((x) => x.id));
@@ -418,13 +429,38 @@ describe("adding a source from the menu", () => {
     expect(await list(page).locator('[role=option][aria-selected="true"]').getAttribute("title")).toBe(name);
     expect(await list(page).locator(".pl-option__check svg").count()).toBe(1);
     await page.keyboard.press("Escape");
-    expect(((await panel(page).innerText()) ?? "").includes(name)).toBe(true); // the chip
-    expect(await panel(page).getByRole("textbox", { name: "Message to Ask AI" }).evaluate((e: HTMLTextAreaElement) => e.disabled || e.readOnly || e.getAttribute("aria-disabled") === "true")).toBe(false);
+    expect(await panel(page).count()).toBe(0);
+    expect(await field(page).inputValue()).toBe("Revenue per month"); // the field keeps its text
+    expect(await field(page).evaluate((e: HTMLTextAreaElement) => e.disabled || e.readOnly || e.getAttribute("aria-disabled") === "true")).toBe(false);
     // it outlives the draft
     await page.getByRole("navigation").first().getByRole("link", { name: "Dashboards", exact: true }).click();
     await page.waitForTimeout(600);
     expect((await sourcesList()).map((x) => x.name)).toContain(name);
     expect(((await s!.api("GET", "/api/v1/dashboards")).body.dashboards ?? []).length).toBe(0);
+    await context.close();
+  });
+});
+
+describe("no picker in the panel layout", () => {
+  let ok = false;
+  beforeAll(async () => {
+    ok = await fresh();
+  }, 240_000);
+
+  it("after the first request the panel and the page offer no source picker, chip or 'Source:' line; the source is only in the meta line", async (ctx) => {
+    if (!ok) ctx.skip();
+    s!.script([{ content: JSON.stringify({ outcome: "message", text: "Done." }) }]);
+    const { page, context } = await open("#/dashboards/new");
+    expect(await trigger(page).count()).toBe(1);
+    await field(page).fill("Revenue per month");
+    await field(page).press("Enter");
+    await panel(page).getByText("Done.").waitFor();
+    expect(await trigger(page).count()).toBe(0);
+    expect(await page.locator("#ask-ai-source").count()).toBe(0);
+    expect(await page.getByRole("combobox", { name: "Search sources" }).count()).toBe(0);
+    expect(await panel(page).getByText(/Source:/).count()).toBe(0);
+    expect(await panel(page).getByText("CRM", { exact: true }).count()).toBe(0);
+    await page.getByText(/^CRM · /).first().waitFor();
     await context.close();
   });
 });

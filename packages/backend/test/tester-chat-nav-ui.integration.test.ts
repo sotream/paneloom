@@ -91,6 +91,7 @@ async function open(hash: string, opts: { width?: number; dark?: boolean; role?:
 }
 const panel = (page: Any) => page.getByRole("complementary", { name: "Ask AI" });
 const box = (page: Any) => page.getByRole("textbox", { name: "Message to Ask AI" });
+const startBox = (page: Any) => page.getByRole("textbox", { name: "Describe the dashboard you want" });
 const chatPosts = (reqs: Req[]) => reqs.filter((r) => r.method === "POST" && r.url.endsWith("/chat"));
 const isFocused = (loc: Any) => loc.evaluate((el: HTMLElement) => el === document.activeElement);
 const settle = (page: Any, ms = 450) => page.waitForTimeout(ms);
@@ -134,7 +135,7 @@ describe("the Ask AI panel", () => {
     expect(post.body).not.toHaveProperty("widgetId");
     expect(await isFocused(box(page))).toBe(true);
     const ptext = ((await panel(page).textContent()) ?? "").replace(/\s+/g, " ");
-    expect(ptext).toContain("Read your request");
+    expect(ptext).toContain("Read your request") // the finished step; the running one is "Working on your request" (checked on the first send)
     expect(ptext).toMatch(/Saved version \d+/);
     expect(ptext).toContain("UI count");
     await page.getByRole("group", { name: "UI count" }).first().waitFor();
@@ -298,32 +299,173 @@ describe("the Ask AI panel", () => {
     await context.close();
   });
 
-  it("New dashboard: a draft is opened (nothing stored), with one source it is chosen and the box focused, the source picker and up to four suggestions; a suggestion fills the box only", async () => {
+  // dashboard-start-screen: "When the start screen shows", "The describe step", "The source trigger in the field", "Idea cards"
+  it("New dashboard: a draft shows the start screen (no Ask AI panel), the field named by its heading and focused, the source trigger, up to four idea cards; a card fills the field only", async () => {
     const { page, context, requests } = await open("#/dashboards");
     const before = (await s.api("GET", "/api/v1/dashboards")).body;
     await page.getByRole("link", { name: "New dashboard" }).or(page.getByRole("button", { name: "New dashboard" })).first().click();
     await page.waitForURL(/#\/dashboards\/new$/);
-    await box(page).waitFor();
+    await startBox(page).waitFor();
     await settle(page);
-    expect(await isFocused(box(page))).toBe(true);
-    expect(await panel(page).getByRole("button", { name: /^Data source/ }).count()).toBe(1); // the searchable source picker
+    expect(await page.getByRole("heading", { name: "Describe the dashboard you want", level: 2 }).count()).toBe(1);
+    expect(await startBox(page).getAttribute("placeholder")).toBe("e.g. revenue by month and the latest orders");
+    expect(await isFocused(startBox(page))).toBe(true);
+    expect(await page.getByRole("region", { name: "Ask AI" }).count()).toBe(0);
+    expect(await panel(page).count()).toBe(0);
+    expect(await page.getByRole("button", { name: /Open Ask AI/ }).count()).toBe(0);
+    expect(await box(page).count()).toBe(0);
+    for (const gone of ["Choose a source", "Visible to everyone with access to this dashboard.", "This dashboard is saved with your first request."]) expect(await page.getByText(gone).count(), gone).toBe(0);
+    expect(await page.getByRole("group", { name: "Suggestions" }).count()).toBe(0);
+    const trigger = page.getByRole("button", { name: /^Data source/ });
+    expect(await trigger.count()).toBe(1);
+    expect(await trigger.getAttribute("aria-haspopup")).toBe("listbox");
+    expect(await trigger.textContent()).toContain("CRM");
     expect(requests.filter((r) => r.method === "POST" && r.url.endsWith("/api/v1/dashboards"))).toHaveLength(0);
-    const sugg = panel(page).getByRole("group", { name: "Suggestions" }).getByRole("button");
-    await sugg.first().waitFor({ timeout: 10_000 });
-    const count = await sugg.count();
+    const ideas = page.getByRole("group", { name: "Ideas" }).getByRole("button");
+    await ideas.first().waitFor({ timeout: 10_000 });
+    const count = await ideas.count();
     expect(count).toBeGreaterThan(0);
     expect(count).toBeLessThanOrEqual(4);
-    const first = sugg.first();
-    const label = ((await first.textContent()) ?? "").trim();
+    const first = ideas.first();
+    const label = ((await first.getAttribute("title")) ?? (await first.textContent()) ?? "").trim();
     await first.click();
-    expect(await box(page).inputValue()).toBe(label);
+    expect(await startBox(page).inputValue()).toBe(label);
+    expect(await isFocused(startBox(page))).toBe(true);
     expect(chatPosts(requests)).toHaveLength(0);
+    expect(requests.filter((r) => r.method === "POST")).toHaveLength(0); // nothing sent, nothing stored
     // left unsent, it is not listed
     await page.goto(`http://127.0.0.1:${s.port}/#/dashboards`);
     await page.getByRole("heading", { name: "Dashboards" }).first().waitFor();
     await settle(page);
     expect((await s.api("GET", "/api/v1/dashboards")).body).toEqual(before);
     await context.close();
+  });
+
+  it("the start screen is also shown for a stored dashboard that never had a turn, with the title and the ⋯ button and no panel", async () => {
+    const d = await newDash("Never asked", []);
+    const { page, context } = await open(`#/dashboards/${d.id}`);
+    await startBox(page).waitFor();
+    expect(await page.getByRole("heading", { name: "Never asked", level: 1 }).count()).toBe(1);
+    expect(await page.getByRole("button", { name: "Dashboard actions" }).count()).toBe(1);
+    expect(await panel(page).count()).toBe(0);
+    expect(await page.getByRole("button", { name: /Open Ask AI/ }).count()).toBe(0);
+    await context.close();
+  });
+
+  it("start screen keyboard order: field, source trigger, send button, then the idea cards", async () => {
+    const { page, context } = await open("#/dashboards/new");
+    await startBox(page).waitFor();
+    await page.getByRole("group", { name: "Ideas" }).getByRole("button").first().waitFor({ timeout: 10_000 });
+    await startBox(page).focus();
+    await page.keyboard.press("Tab");
+    expect(await isFocused(page.getByRole("button", { name: /^Data source/ }))).toBe(true);
+    await page.keyboard.press("Tab");
+    expect(await isFocused(page.getByRole("button", { name: "Send" }))).toBe(true);
+    await page.keyboard.press("Tab");
+    expect(await isFocused(page.getByRole("group", { name: "Ideas" }).getByRole("button").first())).toBe(true);
+    await context.close();
+  });
+
+  it("On send the page switches at once: the panel with the message and the step Working on your request, the start screen gone, the meta line, an empty focused box, an empty canvas; the thread is then kept", async () => {
+    s.script([{ content: JSON.stringify({ outcome: "message", text: "Here you go." }), delayMs: 2500 }]);
+    const { page, context, requests } = await open("#/dashboards/new");
+    await startBox(page).waitFor();
+    await settle(page, 300);
+    await startBox(page).fill("Revenue per month");
+    await startBox(page).press("Enter");
+    await panel(page).waitFor({ timeout: 3000 });
+    expect(await page.getByRole("region", { name: "Ask AI" }).or(panel(page)).count()).toBeGreaterThan(0);
+    await panel(page).getByText("Revenue per month").first().waitFor({ timeout: 1500 }); // appears with the panel, before any answer (the model answers after 2.5 s)
+    expect(await panel(page).getByText("Revenue per month").count()).toBeGreaterThan(0);
+    expect(await panel(page).getByText("Working on your request").count()).toBeGreaterThan(0);
+    expect(await panel(page).getByText("Reading your request").count()).toBe(0);
+    expect(await startBox(page).count()).toBe(0);
+    expect(await page.getByRole("heading", { name: "Describe the dashboard you want" }).count()).toBe(0);
+    expect(await box(page).inputValue()).toBe("");
+    expect(await isFocused(box(page))).toBe(true);
+    expect(((await page.locator("main").textContent()) ?? "").replace(/\s+/g, " ")).toContain("CRM · building the first widgets");
+    expect(await page.locator("main svg[role='img'], main img").count()).toBe(0); // no illustration while the first request runs
+    await panel(page).getByText("Here you go.").waitFor({ timeout: 10_000 });
+    expect(chatPosts(requests)).toHaveLength(1);
+    expect(((await page.locator("main").textContent()) ?? "")).not.toContain("building the first widgets");
+    await context.close();
+  });
+
+  it("On send, reduced motion: the same instant switch", async () => {
+    s.script([{ content: JSON.stringify({ outcome: "message", text: "Calm answer." }), delayMs: 1500 }]);
+    const { page, context } = await open("#/dashboards/new");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await startBox(page).waitFor();
+    await settle(page, 300);
+    await startBox(page).fill("Orders per day");
+    await startBox(page).press("Enter");
+    await panel(page).waitFor({ timeout: 3000 });
+    expect(await startBox(page).count()).toBe(0);
+    await panel(page).getByText("Calm answer.").waitFor({ timeout: 10_000 });
+    await context.close();
+  });
+
+  it("the store of the first request is refused: the panel stays with the error and Retry, the text returns to its box, the address is still the draft", async () => {
+    const { page, context } = await open("#/dashboards/new");
+    await page.route("**/api/v1/dashboards", async (route: Any) => (route.request().method() === "POST" ? route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: { code: "internal", message: "boom" } }) }) : route.continue()));
+    await startBox(page).waitFor();
+    await settle(page, 300);
+    await startBox(page).fill("Revenue per month");
+    await startBox(page).press("Enter");
+    await panel(page).getByRole("button", { name: "Retry" }).waitFor({ timeout: 10_000 });
+    expect(await box(page).inputValue()).toBe("Revenue per month");
+    expect(new URL(page.url()).hash).toBe("#/dashboards/new");
+    await context.close();
+  });
+
+  it("the store is refused after the person typed meanwhile: what they typed stays", async () => {
+    const { page, context } = await open("#/dashboards/new");
+    await page.route("**/api/v1/dashboards", async (route: Any) => {
+      if (route.request().method() !== "POST") return route.continue();
+      await new Promise((r) => setTimeout(r, 1200));
+      return route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: { code: "internal", message: "boom" } }) });
+    });
+    await startBox(page).waitFor();
+    await settle(page, 300);
+    await startBox(page).fill("Revenue per month");
+    await startBox(page).press("Enter");
+    await box(page).waitFor();
+    await box(page).fill("Orders by status");
+    await panel(page).getByRole("button", { name: "Retry" }).waitFor({ timeout: 10_000 });
+    expect(await box(page).inputValue()).toBe("Orders by status");
+    await context.close();
+  });
+
+  it("changing the source in the trigger keeps the text and sends nothing", async () => {
+    const other = await s.api("POST", "/api/v1/sources", { name: "Other CRM", key: "othercrm", type: "postgres", url: SRC_URL, schema: "crm" });
+    expect(other.status).toBe(201);
+    try {
+      const { page, context, requests } = await open("#/dashboards/new");
+      await startBox(page).waitFor();
+      await startBox(page).fill("Revenue per month");
+      await page.getByRole("button", { name: /^Data source/ }).click();
+      const pick = (await page.getByRole("button", { name: /^Data source/ }).textContent())?.includes("Other CRM") ? "CRM" : "Other CRM";
+      await page.getByRole("option", { name: new RegExp(`^${pick}`) }).first().click();
+      expect(await page.getByRole("button", { name: /^Data source/ }).textContent()).toContain(pick);
+      expect(await startBox(page).inputValue()).toBe("Revenue per month");
+      expect(await isFocused(page.getByRole("button", { name: /^Data source/ }))).toBe(true);
+      expect(requests.filter((r) => r.method === "POST")).toHaveLength(0);
+      await context.close();
+    } finally {
+      await s.api("DELETE", `/api/v1/sources/${other.body.id}`);
+    }
+  });
+
+  it("axe: the describe step (light and dark)", async () => {
+    for (const dark of [false, true]) {
+      const { page, context } = await open("#/dashboards/new", { dark });
+      await startBox(page).waitFor();
+      await page.getByRole("group", { name: "Ideas" }).getByRole("button").first().waitFor({ timeout: 10_000 });
+      await settle(page, 800);
+      const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+      expect(r.violations.map((v: Any) => `${v.id}: ${v.nodes.map((x: Any) => x.target.join(" ")).join(", ")}`), dark ? "dark" : "light").toEqual([]);
+      await context.close();
+    }
   });
 });
 
@@ -436,9 +578,10 @@ describe("navigation", () => {
     const { page, context } = await open("#/sources");
     await page.evaluate(() => (location.hash = "#/build"));
     await page.waitForFunction(() => location.hash === "#/dashboards/new");
-    await box(page).waitFor();
+    await startBox(page).waitFor();
     await settle(page);
-    await send(page, "hello");
+    await startBox(page).fill("hello");
+    await startBox(page).press("Enter");
     await page.waitForFunction(() => /^#\/dashboards\/[0-9a-f-]{36}$/.test(location.hash));
     await page.goBack();
     await page.waitForFunction(() => location.hash === "#/sources", undefined, { timeout: 5000 }).catch(() => undefined);
