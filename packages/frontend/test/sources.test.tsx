@@ -176,8 +176,8 @@ describe("sources list", () => {
     expect(screen.getAllByRole("link", { name: /^Create dashboard on / }).map((a) => a.textContent)).toEqual(["Create dashboard", "Create dashboard"]);
     await user.click(screen.getByRole("link", { name: "Create dashboard on Sales" }));
     expect(window.location.hash).toBe("#/dashboards/new");
-    expect(await screen.findByLabelText("Dashboard title")).toBeTruthy();
-    expect((await screen.findByLabelText("Data source")).textContent).toBe("Sales");
+    expect(await screen.findByRole("heading", { level: 1, name: "Untitled dashboard" })).toBeTruthy();
+    expect((await screen.findByLabelText(/^Data source /)).textContent).toContain("Sales");
     expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
     expect(window.localStorage.getItem("paneloom.chat.source")).toBeNull();
     window.localStorage.clear();

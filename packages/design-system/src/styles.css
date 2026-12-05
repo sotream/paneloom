@@ -30,6 +30,7 @@
 @import "./styles/empty-state.css";
 @import "./styles/cards.css";
 @import "./styles/chat.css";
+@import "./styles/start-cards.css";
 @import "./styles/alerts.css";
 @import "./styles/run-history.css";
 @import "./styles/activity.css";

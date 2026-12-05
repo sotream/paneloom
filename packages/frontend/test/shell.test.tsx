@@ -120,7 +120,7 @@ describe("layout and routing", () => {
     expect(b.className).toContain("pl-button--primary");
     expect(b.closest(".pl-appnav__actions")).not.toBeNull();
     await user.click(b);
-    expect(await screen.findByLabelText("Dashboard title")).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Untitled dashboard" })).toBeTruthy();
     expect(window.location.hash).toBe("#/dashboards/new");
     // a draft sends nothing, so the button is a link still
     expect(await screen.findByRole("link", { name: "New dashboard" })).toBeTruthy();

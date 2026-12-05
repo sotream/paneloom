@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { DatabaseIcon, FileTextIcon, type SelectOption } from "@paneloom/design-system";
+import { DatabaseIcon, FileTextIcon, SearchableSelect, SOURCE_TYPES, type SelectOption } from "@paneloom/design-system";
 import { AddSourceDialog, type AddChoice } from "../screens/Sources.js";
-import { SOURCE_ACTION_CONNECT, SOURCE_ACTION_UPLOAD, SOURCE_CHOOSE, SOURCE_SEARCH, sourceNoMatch } from "../messages.js";
+import { SOURCE_ACTION_CONNECT, SOURCE_ACTION_UPLOAD, SOURCE_SEARCH, sourceNoMatch } from "../messages.js";
 import type { SourceView } from "../types.js";
-import { SelectInput } from "../ui/index.js";
 
 const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 /** Sources by name in natural order ("Sales v2" before "Sales v10"), case-insensitively, ties by id. */
@@ -30,13 +29,20 @@ const matches = (o: SelectOption, q: string) => {
   return [o.label, ...(o.terms ?? [])].some((t) => t.toLowerCase().includes(n));
 };
 
-export const SOURCE_TRIGGER_ID = "ask-ai-source";
+export const SOURCE_TRIGGER_ID = "start-source";
+
+/** The icon of a source type (`file-text` for CSV, `database` for the databases): the one `SOURCE_TYPES` of the design system holds. */
+export const SourceIcon = ({ type }: { type: SourceView["type"] }) => {
+  const Icon = SOURCE_TYPES[type]?.icon ?? DatabaseIcon;
+  return <Icon />;
+};
 
 /**
- * The source picker of Ask AI while there is at least one source: the searchable select of the design system with two-line rows, and for an admin (`onAdded`)
- * the actions that open the dialogs of the Sources page. A source stored there is handed to `onAdded`; Cancel puts focus back on the trigger.
+ * The source trigger inside the field of the start screen (the ghost trigger of the searchable select): the source type's icon, the name cut in the middle, a chevron.
+ * Its menu holds the rows of "The source picker in Ask AI" and, for an admin (`onAdded`), the actions that open the dialogs of the Sources page. A source stored there is
+ * handed to `onAdded`; Cancel puts focus back on the trigger.
  */
-export function SourcePicker({ sources, sourceId, disabled, onSource, onAdded }: { sources: readonly SourceView[]; sourceId: string; disabled: boolean; onSource: (id: string) => void; onAdded?: (s: SourceView) => void }) {
+export function SourceTrigger({ sources, sourceId, onSource, onAdded }: { sources: readonly SourceView[]; sourceId: string; onSource: (id: string) => void; onAdded?: (s: SourceView) => void }) {
   const [adding, setAdding] = useState<AddChoice | null>(null);
   const actions = onAdded && [
     { key: "csv", label: SOURCE_ACTION_UPLOAD, icon: <FileTextIcon />, onSelect: () => setAdding("csv") },
@@ -48,18 +54,18 @@ export function SourcePicker({ sources, sourceId, disabled, onSource, onAdded }:
     clearTimeout(timer.current);
     timer.current = setTimeout(() => document.getElementById(SOURCE_TRIGGER_ID)?.focus(), 0);
   };
+  const chosen = sources.find((s) => s.id === sourceId);
   return (
     <>
-      <SelectInput
-        searchable
+      <SearchableSelect
         id={SOURCE_TRIGGER_ID}
+        trigger="ghost"
+        leadingIcon={chosen && <SourceIcon type={chosen.type} />}
         label="Data source"
         searchLabel={SOURCE_SEARCH}
-        placeholder={SOURCE_CHOOSE}
         truncate="middle"
         options={sourceOptions(sources)}
         value={sourceId}
-        disabled={disabled}
         match={matches}
         noMatch={sourceNoMatch}
         onChange={onSource}
@@ -81,5 +87,16 @@ export function SourcePicker({ sources, sourceId, disabled, onSource, onAdded }:
         />
       )}
     </>
+  );
+}
+
+/** The source of a dashboard whose source can no longer change: the same icon and name as the trigger, as text. */
+export function SourceText({ source }: { source: SourceView }) {
+  return (
+    <span className="start-source-text pl-t-control" title={source.name}>
+      <SourceIcon type={source.type} />
+      <span className="pl-sr">Data source </span>
+      <span className="start-source-text__name">{source.name}</span>
+    </span>
   );
 }

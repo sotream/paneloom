@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Button, ChatLog, ChatMessage, ChatOptions, ChatPanel, ChatSteps, ChatSummary, Illustration, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
+import { Button, ChatLog, ChatMessage, ChatOptions, ChatPanel, ChatSteps, ChatSummary, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
 import { ApiError, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { CHAT_CHANGED, CHAT_CHANGED_DETAIL, CHAT_DRAFT_SAVED, CHAT_FAILED, CHAT_LOAD_FAILED, CHAT_NEW_LINE, CHAT_NEW_PROMPT, CHAT_REMOVE_FAILED, CHAT_UNDO_FAILED, REQUEST_VISIBLE, errorText, modelFailure, sourceErrors } from "../messages.js";
-import type { ChatMessageView, Dashboard, SourceView } from "../types.js";
+import { CHAT_CHANGED, CHAT_CHANGED_DETAIL, CHAT_FAILED, CHAT_LOAD_FAILED, CHAT_NEW_PROMPT, CHAT_REMOVE_FAILED, CHAT_UNDO_FAILED, REQUEST_VISIBLE, errorText, modelFailure, sourceErrors } from "../messages.js";
+import type { ChatMessageView, Dashboard } from "../types.js";
 import { Notice } from "../ui/index.js";
-import { AddSource } from "../screens/Sources.js";
 import { titleOf as canvasTitle } from "../canvas/index.js";
-import { SourcePicker } from "./source-picker.js";
 import { VIEWS_HINT, VIEWS_HINT_FROM, carried, removalApplied, removalRows, restoredLines, selectionLine, stepsOf, summaryRows, withoutWidgets } from "./model.js";
 
 type Item = { key: string; m: ChatMessageView; fresh: boolean };
@@ -18,18 +16,10 @@ type Turn = { userKey: string; asKey: string; text: string; widgetId?: string; s
 export interface AskAiProps {
   /** The stored dashboard; null on a draft (`#/dashboards/new`), which is stored by its first request (`onStore`). */
   record: { id: string; version: number; dashboard: Dashboard } | null;
-  /** The sources the picker lists, in the order it shows them (by name, natural order). */
-  sources: SourceView[];
-  /** The chosen source; "" while none is chosen (a draft): the box is then disabled. */
-  sourceId: string;
-  /** Present while the source may still be chosen (a draft, or an empty dashboard): the picker changes it. */
-  onSource?: (id: string) => void;
   /** A draft's first request: stores the dashboard (the draft's title, its source) and resolves with it. */
   onStore?: () => Promise<{ id: string; version: number }>;
-  /** An admin's way to add a source ("Add source" with no source, the picker's actions with some): the source it adds is chosen. */
-  onAdded?: (s: SourceView) => void;
-  /** The sources are loaded (an empty list means none, not "not yet"): only then does a draft say there is none. */
-  sourcesLoaded: boolean;
+  /** The chosen source of a draft: a message needs one. */
+  sourceId: string;
   editor: boolean;
   /** The selected widget, which limits a message to it. */
   scope?: { id: string; title: string } | undefined;
@@ -46,6 +36,16 @@ export interface AskAiProps {
   onReload: () => Promise<number | undefined>;
   /** The widget a hovered summary row stands for. */
   onHover: (id: string | undefined) => void;
+  /** The panel is shown (the layouts of `dashboard-start-screen`); while it is not, the component stays mounted (it loads the conversation) and draws nothing. */
+  visible: boolean;
+  /** The conversation as the page needs it to choose a layout: whether it is loaded, how many messages it has, whether a turn is on screen (running or failed). */
+  onConversation: (c: { id: string | undefined; settled: boolean; count: number; turn: boolean }) => void;
+  /** The first request, sent from the start screen: a new `n` sends `text` at once (the panel opens, expanded or as a sheet, with the message and the running answer). */
+  first?: { text: string; n: number } | undefined;
+  /** The panel has taken `first`: the page forgets it. */
+  onFirstTaken: () => void;
+  /** The first request has an answer or failed. */
+  onFirstDone: () => void;
 }
 
 export function AskAi(p: AskAiProps) {
@@ -92,15 +92,11 @@ export function AskAi(p: AskAiProps) {
     setMessages([]);
     setTurn(undefined);
     setNote(undefined);
-    if (!id) setText(carried.text);
+    setText("");
   }, [id]);
 
   const loaded = chat.state === "ok";
   const widgets = p.record?.dashboard.widgets ?? [];
-  // a draft is always new (until its first request is on screen as a turn)
-  const isNew = !turn && (!id || (loaded && messages.length === 0 && widgets.length === 0));
-  // the picker stays on a draft whatever the last turn did (a failed store leaves the page a draft)
-  const pickSource = (!id || isNew) && p.editor && !!p.onSource;
   const hidden = p.sheet ? !open : p.collapsed;
   const hiddenNow = useRef(hidden);
   hiddenNow.current = hidden;
@@ -108,20 +104,27 @@ export function AskAi(p: AskAiProps) {
     const w = widgets.find((x) => x.id === wid);
     return w ? canvasTitle(w) : wid;
   };
-  const source = p.sources.find((s) => s.id === p.sourceId);
 
-  // a new dashboard puts the person in the box; a sheet opens for it
+  // what the page needs to choose its layout
+  const settled = chat.state !== "loading";
+  // the stored messages count from the load itself: `messages` is filled by an effect a render later, and a layout must not flash between the two
+  const count = Math.max(chat.state === "ok" && chat.data ? chat.data.messages.length : 0, messages.length);
   useEffect(() => {
-    if (!isNew || !p.editor) return;
+    p.onConversation({ id, settled, count, turn: turn !== undefined });
+    // the callback is the page's setter
+  }, [id, settled, count, turn !== undefined]);
+  // the first request, from the start screen: the panel opens at once with the message and the running answer, and the box takes focus
+  useEffect(() => {
+    if (!p.first) return;
     if (p.sheet) setOpen(true);
     else if (p.collapsed) p.onCollapsedChange(false);
-    box.current?.focus();
-    // once per new dashboard
-  }, [isNew]);
-  // a source chosen on a draft: the box is enabled now, and takes the caret
-  useEffect(() => {
-    if (!id && p.sourceId && p.editor) box.current?.focus();
-  }, [p.sourceId]);
+    const text = p.first.text;
+    // taken exactly once: a remount of the panel (the sheet width is crossed) must not send it again
+    p.onFirstTaken();
+    void send(text, version, undefined, true);
+    window.setTimeout(() => box.current?.focus(), 0);
+    // only a new first request
+  }, [p.first?.n]);
   // "Change" on an assumption: the sentence goes in the box, with the caret at its end
   useEffect(() => {
     if (!p.draft) return;
@@ -140,30 +143,34 @@ export function AskAi(p: AskAiProps) {
     if (p.sheet && open) box.current?.focus();
   }, [p.sheet, open]);
 
-  const suggestionsOn = isNew && p.editor && !!p.sourceId;
-  const [suggestions] = useLoad((s) => (suggestionsOn ? api.suggestions(p.sourceId, s).catch((e: unknown) => (isAbort(e) ? Promise.reject(e) : { suggestions: [] as string[] })) : Promise.resolve({ suggestions: [] as string[] })), [p.sourceId, suggestionsOn]);
-
-  async function send(message: string, base: number, again?: Turn) {
+  async function send(message: string, base: number, again?: Turn, first?: boolean) {
     if (turn?.status === "thinking" || (!id && !p.onStore)) return;
     const n = seq.current++;
     const t: Turn = { userKey: again?.userKey ?? `u${n}`, asKey: again?.asKey ?? `a${n}`, text: message, ...(again ? (again.widgetId ? { widgetId: again.widgetId } : {}) : p.scope ? { widgetId: p.scope.id } : {}), status: "thinking" };
     setTurn(t);
     setNote(undefined);
-    if (p.sheet) setOpen(false);
+    // a sheet closes to show the canvas; the first request from the start screen keeps it open (the answer is in it)
+    if (p.sheet && !first) setOpen(false);
     try {
       // a draft's first request stores the dashboard first; the message goes to the stored one
       let target = id ? { id, version: base } : undefined;
       if (!target) {
         // stored even if the person has left the draft meanwhile: the message still goes to it
-        target = await p.onStore!();
+        try {
+          target = await p.onStore!();
+        } catch (e) {
+          // nothing was stored: the message returns to the box (unless something else was typed there meanwhile) and to the tab's memory
+          if (live.current) setText((cur) => (cur.trim() === "" ? message : cur));
+          if (carried.text.trim() === "") carried.text = message;
+          throw e;
+        }
         stored.current = target.id;
-        // the first send leaves the tab's memory at once: the message is stored with its dashboard (the answer follows; a failure shows in the chat with Retry)
-        if (carried.text.trim() === message) carried.text = "";
       }
       const r = await api.sendChat(target.id, { message, baseVersion: target.version, ...(t.widgetId ? { widgetId: t.widgetId } : {}) });
       // the first request is posted: the box drops the message, unless the person has typed something else since
       if (!id) setText((cur) => (cur.trim() === message ? "" : cur));
       if (!live.current) return;
+      if (first) p.onFirstDone();
       if (r.status === "failed") {
         setTurn({ ...t, status: "error", kind: "failed", message: modelFailure[r.error.code] ?? CHAT_FAILED });
         return;
@@ -174,6 +181,7 @@ export function AskAi(p: AskAiProps) {
       if (hiddenNow.current) setUnread(true);
     } catch (e) {
       if (!live.current || isAbort(e)) return;
+      if (first) p.onFirstDone();
       if (e instanceof ApiError && e.code === "version_changed") setTurn({ ...t, status: "error", kind: "stale", message: CHAT_CHANGED_DETAIL });
       else if (e instanceof ApiError && e.code === "widget_not_found") setTurn({ ...t, status: "error", kind: "failed", message: "That widget no longer exists." });
       else setTurn({ ...t, status: "error", kind: "failed", message: errorText(e, id ? {} : sourceErrors) });
@@ -184,7 +192,9 @@ export function AskAi(p: AskAiProps) {
     const message = text.trim();
     // no send without a source (`sourceId` is required); a draft keeps its text until the store has answered
     if (!message || !p.editor || (!id && !p.sourceId)) return;
-    if (id) setText("");
+    // the box is cleared on send, as for any request; a failed store brings the text back
+    setText("");
+    if (!id) carried.text = "";
     void send(message, version);
   };
 
@@ -306,9 +316,10 @@ export function AskAi(p: AskAiProps) {
     );
   }
 
-  const state = turn ? turn.status : isNew ? "new" : "idle";
-  const placeholder = p.scope ? "Describe a change to this widget" : isNew ? CHAT_NEW_PROMPT : "Ask for a change";
+  const state = turn ? turn.status : "idle";
+  const placeholder = p.scope ? "Describe a change to this widget" : widgets.length === 0 ? CHAT_NEW_PROMPT : "Ask for a change";
 
+  if (!p.visible) return null;
   return (
     <>
       {p.sheet && !open && (
@@ -332,56 +343,13 @@ export function AskAi(p: AskAiProps) {
             <>
               {note && <Notice tone="error">{note}</Notice>}
               {p.scope && <ScopeChip title={p.scope.title} onClear={p.onClearScope} />}
-              {pickSource &&
-                (p.sources.length === 0 ? (
-                  // nothing is said while the list is loading or failed (the page shows that)
-                  !p.sourcesLoaded ? null : p.onAdded ? (
-                    <AddSource keys={p.sources.map((s) => s.key)} onAdded={p.onAdded} />
-                  ) : (
-                    <p className="help">Ask an admin to connect a database or upload a CSV file.</p>
-                  )
-                ) : (
-                  <SourcePicker sources={p.sources} sourceId={p.sourceId} disabled={!p.onSource || working} onSource={(sid) => p.onSource?.(sid)} {...(p.onAdded && { onAdded: p.onAdded })} />
-                ))}
-              {source && (
-                <div className="pl-chip pl-t-label">
-                  <span className="pl-sr">Data source: </span>
-                  <span className="pl-chip__title" title={source.name}>{source.name}</span>
-                </div>
-              )}
-              <MessageBox label="Message to Ask AI" placeholder={placeholder} value={text} onChange={typed} onSend={submit} busy={busy} noSource={!p.sourceId} caption={REQUEST_VISIBLE} textareaRef={box} maxLength={2000} />
+              <MessageBox label="Message to Ask AI" placeholder={placeholder} value={text} onChange={typed} onSend={submit} busy={busy} caption={REQUEST_VISIBLE} textareaRef={box} maxLength={2000} />
             </>
           ) : (
             <p className="help">You can view this conversation but can’t send messages.</p>
           )
         }
       >
-        {p.editor && (isNew || !id) && (
-          <div className="chat-intro">
-            {isNew && <Illustration name="paneloom-08" />}
-            <div className="chat-intro__text">
-              {isNew && <h3 className="chat-intro__prompt pl-t-heading">{CHAT_NEW_PROMPT}</h3>}
-              {isNew && <p className="chat-intro__line pl-t-body">{CHAT_NEW_LINE}</p>}
-              {!id && <p className="chat-intro__line pl-t-body">{CHAT_DRAFT_SAVED}</p>}
-            </div>
-            {isNew && suggestions.state === "ok" && suggestions.data.suggestions.length > 0 && (
-              <div className="chat-intro__suggestions" role="group" aria-label="Suggestions">
-                {suggestions.data.suggestions.map((s) => (
-                  <Button
-                    key={s}
-                    size="s"
-                    onClick={() => {
-                      typed(s);
-                      box.current?.focus();
-                    }}
-                  >
-                    {s}
-                  </Button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
         {chat.state === "error" && (
           <div className="chat-intro">
             <Notice tone="error">{CHAT_LOAD_FAILED}</Notice>

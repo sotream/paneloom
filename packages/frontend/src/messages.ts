@@ -327,10 +327,18 @@ export const cancelledDetail = (elapsedMs: number | undefined): string =>
 
 // ---- the Ask AI panel
 export const CHAT_NEW_PROMPT = "Describe the dashboard you want";
-/** The line under the heading of the empty panel; the designer's "Ideas are on the canvas." is left out while the ideas are in the panel (app-shell, open question 6). */
-/** Copy pending #523 (the Designer's words for the draft's empty-state note). */
-export const CHAT_DRAFT_SAVED = "This dashboard is saved with your first request.";
-export const CHAT_NEW_LINE = "Say what you want to see, in your own words. Paneloom picks the widgets and shows the query behind every number.";
+// ---- the start screen (dashboard-start-screen)
+export const START_DATA_HEADING = "Start with your data";
+export const START_DATA_LINE_ADMIN = "A dashboard is built on one source. Add one, then describe what you want to see.";
+export const START_DATA_LINE_OTHER = "A dashboard is built on one source. Ask an admin to connect a database or upload a CSV file.";
+export const START_CARD_UPLOAD = { title: "Upload a CSV file", description: "Comma, semicolon or tab separated, up to 50 MB." };
+export const START_CARD_CONNECT = { title: "Connect a database", description: "PostgreSQL or MySQL, read-only. Paneloom never writes to it." };
+export const START_DESCRIBE_LINE = "Paneloom picks the widgets and shows the query behind every number.";
+export const START_PLACEHOLDER = "e.g. revenue by month and the latest orders";
+export const START_IDEA_HEADING = "Start from an idea";
+export const START_IDEA_LINE = "Pick one to put it in the Ask AI field, then change it as you like.";
+export const DASHBOARD_EMPTY = "This dashboard is empty.";
+export const BUILDING_FIRST = "building the first widgets";
 export const CHAT_CHANGED = "The dashboard changed";
 export const CHAT_CHANGED_DETAIL = "Someone changed it after you opened it. Your message was not sent.";
 export const CHAT_FAILED = "The model could not give a valid answer. Nothing was changed. Try again, or say it another way.";
@@ -451,7 +459,6 @@ export const NEUTRAL_SOURCE = "Another source";
 
 // ---- the source picker of Ask AI (ask-ai-source-select, the designer's texts in #759)
 export const SOURCE_SEARCH = "Search sources";
-export const SOURCE_CHOOSE = "Choose a source";
 export const SOURCE_ACTION_UPLOAD = "Upload CSV…";
-export const SOURCE_ACTION_CONNECT = "Connect Postgres…";
+export const SOURCE_ACTION_CONNECT = "Connect database…";
 export const sourceNoMatch = (query: string) => `No sources match “${query}”.`;

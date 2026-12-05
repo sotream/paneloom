@@ -2,6 +2,12 @@ import type { Dashboard } from "@paneloom/catalog";
 
 export type { Dashboard };
 
+/** One idea of `GET /sources/{id}/suggestions`: the request and the kind of widget it would build. */
+export interface Suggestion {
+  text: string;
+  type: "KpiCard" | "LineChart" | "BarChart" | "DataTable";
+}
+
 export interface SourceView {
   id: string;
   key: string;

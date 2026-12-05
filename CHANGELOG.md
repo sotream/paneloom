@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Dashboard start screen (`dashboard-start-screen`, #523)
+
+- **Added:** the start screen of a new dashboard: no Ask AI panel and no meta row until the first request; a data step with two choice cards for an admin with no source ("Upload a CSV file", "Connect a database", the dialogs of Sources opened over the screen); a describe step with the message field, the source trigger inside it and up to four idea cards (2 x 2). Sending the first request switches to the panel layout at once. An emptied dashboard with a conversation shows "Start from an idea" with the idea cards on its canvas; a viewer of an empty dashboard sees only the canvas ("This dashboard is empty.").
+- **Added:** the default source of a draft is the one the last first request stored a dashboard on (`localStorage` `paneloom.newDashboard.source`), else the most recently added; "Choose a source" is gone. Design system: `IdeaCard`, `SourceChoiceCard`, `HashIcon`, `ChartBarIcon`, `MessageBox` `leading` and `labelledBy`, the ghost trigger of the searchable select, `PageHeader` `titleAction`.
+- **Changed (breaking):** `GET /api/v1/sources/{id}/suggestions` answers `{ suggestions: [{ text, type }] }` (`type` is `KpiCard`, `LineChart`, `BarChart` or `DataTable`), built from one main table with one idea per type, readable names, "Latest <rows>" only with a date column and else "Top 10 <rows> by <measure>". The picker action "Connect Postgres..." reads "Connect database..."; the running step reads "Working on your request"; a click on the title renames, the pencil sits 8 px after it; the draft title is text, "Untitled dashboard" in `text-subtle`.
+- **Removed:** the panel's empty state (illustration, intro, source picker, source chip, suggestion buttons), the "Source: ..." line under the composer, the "copy pending #523" lines, `MessageBox` `source` and `noSource`.
+
 ### Chart compact labels (`chart-compact-labels`, #818)
 
 - **Changed:** a line chart's Y ticks and a bar chart's values are compact (K, M, B, at most 3 significant digits; "UAH 147K", "UAH 1,634"). The line axis has no currency: its ISO code is drawn once above the axis, and the plot's left edge follows the widest tick, so labels are no longer cut. Bar values grow their reserve to the widest value, and a shortened value shows the exact one in a tooltip. The folded row reads "Other (n)". The tooltip, the table view, "Show all" and KPI cards keep full numbers.

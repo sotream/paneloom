@@ -58,6 +58,10 @@ export type SearchableSelectProps<O extends SelectOption = SelectOption> = {
   placeholder?: string;
   /** `"middle"`: the trigger text is cut in the middle (default `"end"`). */
   truncate?: "end" | "middle";
+  /** `"ghost"`: the trigger looks like a ghost `Button` of size `s` (no border, no fill at rest, `surface-hover` on hover, no visible label) with the `leadingIcon`, the value and a chevron; the menu and the keys are unchanged. */
+  trigger?: "ghost";
+  /** A 16 px icon before the value of a ghost trigger. */
+  leadingIcon?: ReactNode;
   /** Start open (for a story or a test). */
   defaultOpen?: boolean;
   /** With `defaultOpen`: the text the search field starts with (a story of the results). */
@@ -199,7 +203,7 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
  * A select for one value from a long list (a time zone): the trigger looks like the closed native select; it opens a `SelectMenu` with a search field. ARIA: the trigger is a
  * `button` (`aria-haspopup="listbox"`), the search field is the one `combobox`. Typing filters and never changes the value; Enter or a click chooses.
  */
-export function SearchableSelect<O extends SelectOption = SelectOption>({ label, options, value, onChange, valueText, leading, suggested, sectionLabels, searchLabel, noMatch, actions, placeholder, truncate = "end", match = defaultMatch as (option: O, query: string) => boolean, id, disabled = false, className, defaultOpen = false, defaultQuery, ...aria }: SearchableSelectProps<O>) {
+export function SearchableSelect<O extends SelectOption = SelectOption>({ label, options, value, onChange, valueText, leading, suggested, sectionLabels, searchLabel, noMatch, actions, placeholder, truncate = "end", trigger: triggerKind, leadingIcon, match = defaultMatch as (option: O, query: string) => boolean, id, disabled = false, className, defaultOpen = false, defaultQuery, ...aria }: SearchableSelectProps<O>) {
   const uid = useId();
   const [open, setOpen] = useState(defaultOpen);
   const root = useRef<HTMLDivElement>(null);
@@ -227,8 +231,9 @@ export function SearchableSelect<O extends SelectOption = SelectOption>({ label,
   const current = leading && leading.value === value ? (leading as O) : options.find((o) => o.value === value);
   const text = current ? (valueText ?? ((o: O) => o.label))(current) : (placeholder ?? "");
   const middle = truncate === "middle" && text !== "";
+  const ghost = triggerKind === "ghost";
   return (
-    <div ref={root} className="pl-searchable">
+    <div ref={root} className={`pl-searchable${ghost ? " pl-searchable--ghost" : ""}`}>
       <span id={`${uid}-name`} hidden>
         {label}
       </span>
@@ -245,7 +250,7 @@ export function SearchableSelect<O extends SelectOption = SelectOption>({ label,
         aria-describedby={aria["aria-describedby"]}
         aria-invalid={aria["aria-invalid"]}
         data-autofocus={aria["data-autofocus"] ? "" : undefined}
-        className={["pl-field-native", "pl-searchable__trigger", "pl-t-control", className].filter(Boolean).join(" ")}
+        className={(ghost ? ["pl-button", "pl-button--ghost", "pl-button--s", "pl-searchable__trigger", "pl-t-control", className] : ["pl-field-native", "pl-searchable__trigger", "pl-t-control", className]).filter(Boolean).join(" ")}
         onClick={() => setOpen((o) => !o)}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -254,6 +259,7 @@ export function SearchableSelect<O extends SelectOption = SelectOption>({ label,
           }
         }}
       >
+        {ghost && leadingIcon}
         <span id={`${uid}-value`} className="pl-searchable__text" data-placeholder={!current && placeholder ? "" : undefined}>
           {middle ? <MiddleText text={text} oneLine overlay /> : text}
         </span>

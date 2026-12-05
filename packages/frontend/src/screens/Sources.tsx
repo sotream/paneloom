@@ -385,27 +385,6 @@ export function AddSourceDialog({ choice, keys, onDone, onCancel }: { choice: Ad
   return choice === "csv" ? <UploadForm keys={keys} onDone={onDone} onCancel={onCancel} /> : <ConnectForm engine={choice} keys={keys} onDone={onDone} onCancel={onCancel} />;
 }
 
-/** "Add source" of a draft with no source: the menu and its dialog, the source it adds is handed to `onAdded`. */
-export function AddSource({ keys, onAdded }: { keys: readonly string[]; onAdded: (s: SourceView) => void }) {
-  const [choice, setChoice] = useState<AddChoice | null>(null);
-  return (
-    <>
-      <AddSourceMenu onChoose={setChoice} />
-      {choice && (
-        <AddSourceDialog
-          choice={choice}
-          keys={keys}
-          onDone={(s) => {
-            setChoice(null);
-            onAdded(s);
-          }}
-          onCancel={() => setChoice(null)}
-        />
-      )}
-    </>
-  );
-}
-
 type Result = { tone: "success" | "warning" | "error"; title: string; text: string; extra?: string };
 
 function ConnectForm({ engine, keys, onDone, onCancel }: { engine: Engine; keys: readonly string[]; onDone: (s: SourceView) => void; onCancel: () => void }) {
