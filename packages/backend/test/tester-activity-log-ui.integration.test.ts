@@ -165,20 +165,58 @@ describe("The Activity list", () => {
     else await seed(MIXED);
   });
 
-  it("the header labels, the column widths at 1440 px, and the filters 200 px wide", async () => {
+  it("the header labels, Event fills and the other columns fit their content at 1440 px, and the filters 200 px wide", async () => {
     const { page, context } = await open("admin");
     await waitList(page);
     const heads = page.getByRole("columnheader");
     expect((await heads.allTextContents()).map(norm).filter(Boolean)).toEqual(["Time", "Event", "By", "Dashboard", "Status", "Took"]);
-    // the width of the column's content box (the padding of a cell is the design system's)
-    const w = await heads.evaluateAll((els: HTMLElement[]) =>
-      els.map((e) => {
-        const c = getComputedStyle(e);
-        return Math.round(e.getBoundingClientRect().width - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - parseFloat(c.borderLeftWidth) - parseFloat(c.borderRightWidth));
-      }),
-    );
+    // per column: the width of its content box, and the widest natural (unwrapped) text of the header and the body cells
+    const measure = (page: Any) =>
+      page.evaluate(() => {
+        const table = document.querySelector("table") as HTMLElement;
+        const hdr = (Array.from(table.querySelectorAll("th")) as HTMLElement[]).filter((h) => h.colSpan === 1).slice(0, 6);
+        const rowsEls = (Array.from(table.querySelectorAll("tr")) as HTMLElement[]).filter((r) => r.children.length >= 6);
+        return hdr.map((h, i) => {
+          const cs = getComputedStyle(h);
+          const pad = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+          let natural = 0;
+          let ellipsis = false;
+          for (const r of rowsEls) {
+            const c = r.children[i] as HTMLElement;
+            if (getComputedStyle(c).textOverflow === "ellipsis") ellipsis = true;
+            const prev = c.style.whiteSpace;
+            c.style.whiteSpace = "nowrap";
+            const rg = document.createRange();
+            rg.selectNodeContents(c);
+            natural = Math.max(natural, rg.getBoundingClientRect().width);
+            c.style.whiteSpace = prev;
+          }
+          return { w: h.getBoundingClientRect().width - pad, natural, ellipsis };
+        });
+      });
+    const cols: { w: number; natural: number; ellipsis: boolean }[] = await measure(page);
     // Time, Event (fills), By, Dashboard, Status, Took, [chevron]
-    expect([w[0], w[2], w[3], w[4], w[5]]).toEqual([104, 200, 180, 140, 72]);
+    const [time, event, by, dash, status, took] = cols;
+    const fit = [time, by, dash, status, took];
+    for (const c of fit) {
+      expect(c!.w, "no more than 280 px").toBeLessThanOrEqual(280 + 1);
+      expect(c!.w, "not narrower than its text").toBeGreaterThanOrEqual(Math.min(c!.natural, 280) - 2);
+      // fits the content: not a fixed 200 px share (the estimate is a few px off, never a wide slack)
+      expect(c!.w, `fits its content (${c!.natural})`).toBeLessThanOrEqual(c!.natural * 1.3 + 24);
+    }
+    // a narrower window takes the width from Event only (the one fill column); the others keep their content width
+    await page.setViewportSize({ width: 1100, height: 900 });
+    await page.waitForTimeout(300);
+    const wide: { w: number }[] = await measure(page);
+    expect(wide[1]!.w, "Event gives the width").toBeLessThan(event!.w - 50);
+    for (const k of [0, 2, 3, 4, 5]) expect(Math.abs(wide[k]!.w - cols[k]!.w), `column ${k} does not take spare width`).toBeLessThanOrEqual(1);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForTimeout(300);
+    expect(cols.some((c) => c.ellipsis), "wraps, no ellipsis").toBe(false);
+    // the table fills the content width: the last column ends where the table ends
+    const t = await page.locator("table").first().boundingBox();
+    const wrap = await page.locator("table").first().evaluate((e: HTMLElement) => (e.parentElement as HTMLElement).getBoundingClientRect().width);
+    expect(Math.abs(t.width - wrap), "the table is as wide as the content area").toBeLessThanOrEqual(2);
     for (const label of ["Event", "Dashboard"]) {
       const b = await page.getByLabel(label, { exact: true }).first().boundingBox();
       expect(Math.round(b.width), label).toBe(200);
