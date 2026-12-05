@@ -6,10 +6,10 @@ Spec first. The code follows in one pull request, one commit per task, with no A
 
 ## 2. Implementation
 
-- [ ] 2.1 `packages/catalog`: `closeEmptyRows(widgets)` in `layout-rules.ts`, exported; unit tests (table removed, Filter only, Filter beside KPI, old gap closed, gap plus removal, no empty row leaves layouts equal, order and columns kept, result passes `validateDashboard`)
-- [ ] 2.2 `packages/frontend` `chat/model.ts`: `withoutWidgets` returns the dashboard with `closeEmptyRows` applied; the canvas Filter pass keeps its own draw-time rule; unit tests
-- [ ] 2.3 `docs/catalog.md`, `CHANGELOG.md`
-- [ ] 2.4 `pnpm check`; look for orphaned `cli.js serve` processes after the run
+- [x] 2.1 `packages/catalog`: `closeEmptyRows(widgets)` in `layout-rules.ts`, exported; unit tests (table removed, Filter only, Filter beside KPI, old gap closed, gap plus removal, no empty row leaves layouts equal, order and columns kept, result passes `validateDashboard`)
+- [x] 2.2 `packages/frontend` `chat/model.ts`: `withoutWidgets` returns the dashboard with `closeEmptyRows` applied; the canvas Filter pass keeps its own draw-time rule; unit tests
+- [x] 2.3 `docs/catalog.md`, `CHANGELOG.md`
+- [x] 2.4 `pnpm check`; look for orphaned `cli.js serve` processes after the run
 
 ## 3. Tests (tester agent, from the specs only)
 
