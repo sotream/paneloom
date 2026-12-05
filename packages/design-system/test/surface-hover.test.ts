@@ -35,9 +35,10 @@ describe("surface-hover is interim in pending-tokens.css", () => {
   it("defines the token in :root as an alias of surface-sunken", () => {
     expect(declared(rootBlock, "--color-surface-hover")).toBe("var(--color-surface-sunken)");
     expect(declared(rootBlock, "--color-text-subtle")).toBeUndefined();
+    expect(declared(rootBlock, "--color-border-control")).toBeUndefined();
   });
 
-  it("defines the token and the two overrides in both dark blocks, with the selectors of the generated token CSS", () => {
+  it("defines the token and the three overrides in both dark blocks, with the selectors of the generated token CSS", () => {
     const generated = exportCss();
     expect(darkBlocks.map((r) => r.selector)).toEqual([':root[data-theme="dark"]', ':root:not([data-theme="light"])']);
     for (const b of darkBlocks) {
@@ -45,6 +46,7 @@ describe("surface-hover is interim in pending-tokens.css", () => {
       expect(declared(b.body, "--color-surface-hover")).toBe("#2D2E32");
       expect(declared(b.body, "--color-text-subtle")).toBe("#99968F");
       expect(declared(b.body, "--data-series-other")).toBe("#7B7975");
+      expect(declared(b.body, "--color-border-control")).toBe("#77787E");
     }
   });
 
@@ -64,6 +66,7 @@ describe("surface-hover is interim in pending-tokens.css", () => {
     expect(exported("dark", "color", "surface-hover"), todo("the export defines surface-hover (dark)")).toBeUndefined();
     expect(exported("dark", "color", "text-subtle"), todo("the export's dark text-subtle is no longer #94918A")).toBe("#94918A");
     expect(exported("dark", "data", "series-other"), todo("the export's dark data-series-other is no longer #767470")).toBe("#767470");
+    expect(exported("dark", "color", "border-control"), todo("the export's dark border-control is no longer #707177")).toBe("#707177");
   });
 });
 
@@ -90,11 +93,8 @@ describe("Contrast on the hover fill", () => {
         expect(ratio(seriesOther(theme), color(theme, s)), s).toBeGreaterThanOrEqual(3);
       }
     });
-    // The spec also asks for 3:1 in the dark theme, but the exported dark border-control on #2D2E32 is 2.79:1 (higher on surface-sunken). Reported to the owner: a designer decision.
-    if (theme === "light") {
-      it("border-control on surface-hover is at least 3:1 in the light theme", () => {
-        expect(ratio(color(theme, "border-control"), hover())).toBeGreaterThanOrEqual(3);
-      });
-    }
+    it(`border-control on surface-hover is at least 3:1 in the ${theme} theme`, () => {
+      expect(ratio(color(theme, "border-control"), hover())).toBeGreaterThanOrEqual(3);
+    });
   }
 });

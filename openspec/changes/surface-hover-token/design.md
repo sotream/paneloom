@@ -10,6 +10,16 @@
 
 The designer chose option (b) of #804: keep `#2D2E32` and lighten two dark values. A darker hover (`#292A2E`) would be only 1.04:1 to `surface-popover`, so the hover would all but disappear inside menus, which is the problem this token solves (`#2D2E32` gives 1.10:1). The ratios are in `theme-tokens` ("Contrast on the hover fill"), computed with WCAG relative luminance on `surface-hover`, `surface-default`, `surface-popover` and `surface-sunken`: every pair meets its rule (`text-subtle` 4.59 / 5.58 / 5.05 / 5.96 against 4.5; `data-series-other` 3.12 / 3.79 / 3.43 / 4.05 against 3). Nothing drops below a rule, and the old values were lower everywhere, so the change only raises contrast. The Other bar and `text-subtle` are still darker than `text-muted` (6.69 on hover), so the text hierarchy holds. The comment of the exported `data-series-other` ("at least 3:1 on surface-default and surface-sunken") stays true.
 
+## Decision: dark `border-control` `#77787E` (designer, [#804](https://github.com/sotream/paneloom/issues/804), 2026-12-04)
+
+**Decision:** dark `border-control` becomes `#77787E` (was `#707177`). Light stays `#928274`. Figma variable updated. In the dark theme (WCAG 1.4.11, 3:1) it is 3.08 on `surface-hover` `#2D2E32` (was 2.79), 3.39 on `surface-popover`, 3.75 on `surface-default`, 4.00 on `surface-sunken`, 4.15 on `surface-canvas`. It is a third dark override in `pending-tokens.css`, `--color-border-control: #77787E` in both dark blocks; the export files stay untouched and "The export arrives" also fails when the export's dark `border-control` is no longer `#707177`.
+
+**Why:** the hover fill is exactly when someone is about to use the control, so that is the state where the boundary must pass, not only at rest. The smallest step that clears 3:1 with a margin keeps the control borders quiet at rest and still below `text-subtle` (`#99968F`), so text stays above borders in the hierarchy. `#75767C` lands on 3.00 exactly and would fail on rounding.
+
+**Rejected:**
+- Accept 2.79:1 on hover only: fails 1.4.11 in the state where the control is in use.
+- A different dark `surface-hover`: changes every hover in the product to fix two controls, and a darker hover fill reads less as "highlighted".
+
 ## Out of scope
 
 No hover on `.pl-field-native--readonly` (it stays recessed and has no hover change), no new states, no motion changes, no change of `surface-sunken` itself, `data-series-other` or any text token.
