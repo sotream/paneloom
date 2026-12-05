@@ -174,7 +174,7 @@ describe("The Activity list", () => {
     const measure = (page: Any) =>
       page.evaluate(() => {
         const table = document.querySelector("table") as HTMLElement;
-        const hdr = (Array.from(table.querySelectorAll("th")) as HTMLElement[]).filter((h) => h.colSpan === 1).slice(0, 6);
+        const hdr = (Array.from(table.querySelectorAll("th")) as HTMLElement[]).filter((h) => (h as HTMLTableCellElement).colSpan === 1).slice(0, 6);
         const rowsEls = (Array.from(table.querySelectorAll("tr")) as HTMLElement[]).filter((r) => r.children.length >= 6);
         return hdr.map((h, i) => {
           const cs = getComputedStyle(h);

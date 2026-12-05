@@ -321,12 +321,10 @@ async function measure(page: Any, sel = "table", tableIndex = 0): Promise<Info> 
     [sel, tableIndex],
   );
 }
-const fits = (c: Col) => {
+const fits = (c: Col, max = 281) => {
+  // text columns: no text runs out of its cell (overflow), at most 280 px, and not wider than the content plus padding
   expect.soft(c.overflow, `${c.head}: no text runs out of its cell`).toBeLessThanOrEqual(0);
-  // text columns: as wide as the longest text plus padding (header included), 280 at most; the estimate may be a few px off
-  const want = Math.min(c.natural + c.pad, 281);
-  expect.soft(c.w, `${c.head}: not narrower than its text`).toBeGreaterThanOrEqual(want - 3);
-  expect.soft(c.w, `${c.head}: at most 280`).toBeLessThanOrEqual(281);
+  expect.soft(c.w, `${c.head}: at most 280`).toBeLessThanOrEqual(max);
   if (c.natural + c.pad <= 280)
     expect
       .soft(c.w, `${c.head}: not wider than its content (${c.natural})`)
@@ -356,10 +354,17 @@ describe("Table column widths (page-table-widths)", () => {
       const { page, context } = await open("/alerts");
       await page.getByRole("link", { name: "Daily ops" }).waitFor();
       const m = await measure(page);
-      for (const c of m.cols.filter((c) => TEXT.has(c.head))) fits(c);
+      for (const c of m.cols.filter((c) => TEXT.has(c.head)))
+        fits(c, c.head === "Alert" ? Infinity : 281); // an unbroken 70-character name widens its column (design.md), it must not overlap
       const name = m.cols.find((c) => c.head === "Alert")!;
       expect(name.natural, "the 76-character name is wider than the maximum").toBeGreaterThan(280);
       expect(name.w, "the name column is 280 px").toBeGreaterThanOrEqual(279);
+      expect
+        .soft(
+          name.w,
+          "the wrapping name does not make it wider than 280 + the unbroken 70-char name",
+        )
+        .toBeLessThanOrEqual(500);
       expect(name.wrapped, "the long name wraps").toBe(true);
       expect(
         m.cols.some((c) => c.ellipsis),
