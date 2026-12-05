@@ -240,7 +240,7 @@ describe("browser: the canvas closes empty rows at draw time", () => {
     });
     expect(th.cells.length, JSON.stringify(th)).toBeGreaterThanOrEqual(3);
     expect(th.cells.length).toBe(3);
-    const ys = th.cells.map((c) => c.y).sort((x, y) => x - y);
+    const ys = (th.cells as { y: number; h: number }[]).map((c: { y: number }) => c.y).sort((x: number, y: number) => x - y);
     // b (row 6) and c (row 9) close up under a: each cell starts one gap (about 4 px) below the one above
     for (const i of [1, 2]) expect(ys[i]! - ys[i - 1]! - th.cells[0]!.h, `thumbnail band: ${JSON.stringify(th.cells)}`).toBeLessThan(8);
     await context.close();
