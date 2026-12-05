@@ -1,0 +1,683 @@
+import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { createServer, type Server } from "node:https";
+import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import pg from "pg";
+import {
+  createFixtures,
+  D,
+  SRC_URL,
+  SUPER_SRC_URL,
+  startService,
+  type Service,
+} from "./api-harness.js";
+import { makeCert } from "./certs.js";
+import { withClient } from "./helpers.js";
+import { fakeSmtp, type FakeSmtp } from "./smtp-server.js";
+
+/*
+ * Black-box browser tests of openspec/changes/table-column-widths (issue #854), written by the tester from the delta specs
+ * and the issue only: page-table-widths, activity-log and alert-components. The real backend serves the built app; the
+ * jobs, the webhook and the sources are real. The Activity table has its checks in tester-activity-log-ui. Widths are read from
+ * the layout of the page (getBoundingClientRect); text is measured as nowrap in the page itself. Skipped without a build or a browser.
+ */
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Any = any;
+const dist = resolve(import.meta.dirname, "../../frontend/dist");
+const sb = (p: string) =>
+  pathToFileURL(resolve(import.meta.dirname, "../../storybook/node_modules", p)).href;
+let pw: Any;
+let browser: Any;
+let s: Service;
+let smtp: FakeSmtp;
+let hooks: Server;
+let hookPort = 0;
+let ready = false;
+let tok = "";
+let srcId = "";
+let src2Id = "";
+let wdash = "";
+const LONGCOL = "customer_lifetime_value_in_us_dollars_for_all_orders_total";
+const q = (sql: string, args: unknown[] = []) =>
+  withClient(async (c) => (await c.query(sql, args)).rows as Any[]);
+const api = async (method: string, path: string, body?: unknown) => {
+  const r = await s.api(method, `/api/v1${path}`, body, { token: tok });
+  expect(r.status, `${method} ${path}: ${JSON.stringify(r.body).slice(0, 300)}`).toBeLessThan(300);
+  return r.body;
+};
+const LONG = "Refund rate over the last quarter against the one before, EU shops only wide";
+const SCHED = "Mon, Tue, Wed, Thu, Fri, Sat at 08:30";
+const ZONE = "America/Argentina/Buenos_Aires";
+
+beforeAll(async () => {
+  if (!existsSync(resolve(dist, "index.html")))
+    return console.warn(
+      "tester-table-column-widths-ui: skipped, packages/frontend/dist is not built",
+    );
+  try {
+    pw = await import(sb("playwright-core/index.mjs"));
+    browser = await pw.chromium.launch(
+      process.env.A11Y_BROWSER ? { executablePath: process.env.A11Y_BROWSER } : {},
+    );
+  } catch (e) {
+    return console.warn(
+      `tester-table-column-widths-ui: skipped, no browser (${String(e).split("\n")[0]})`,
+    );
+  }
+  await createFixtures();
+  const cert = makeCert("localhost", "DNS:localhost");
+  const caFile = join(mkdtempSync(join(tmpdir(), "pt-ca-")), "ca.pem");
+  writeFileSync(caFile, cert.cert);
+  hooks = createServer({ key: cert.key, cert: cert.cert }, (req, res) => {
+    req.resume();
+    req.on("end", () => res.writeHead(204).end());
+  });
+  await new Promise<void>((r) => hooks.listen(0, "127.0.0.1", r));
+  hookPort = (hooks.address() as AddressInfo).port;
+  smtp = await fakeSmtp({ mode: "none" });
+  s = await startService({
+    STATIC_DIR: dist,
+    SMTP_HOST: "localhost",
+    SMTP_PORT: String(smtp.port),
+    SMTP_TLS: "none",
+    SMTP_FROM: "alerts@example.test",
+    SMTP_ALLOWED_DOMAINS: "example.test",
+    WEBHOOK_ALLOWED_HOSTS: `localhost:${hookPort}`,
+    WEBHOOK_ALLOWED_NETWORKS: "127.0.0.0/8,::1",
+    NODE_EXTRA_CA_CERTS: caFile,
+    JOBS_MIN_PERIOD: "5",
+    SCHEDULER_ENABLED: "false",
+    RATE_LIMIT_JOB_ACTIONS: "0",
+    SOURCE_QUERY_BUDGET: "100000",
+  });
+  const src = await s.api("POST", "/api/v1/sources", {
+    name: "CRM",
+    key: "crm",
+    type: "postgres",
+    url: SRC_URL,
+    schema: "crm",
+  });
+  expect(src.status).toBe(201);
+  srcId = src.body.id;
+  // a source of two tables whose longest column names differ: 12 and 58 characters (snake_case, no space to wrap at)
+  const su = new pg.Client({ connectionString: SUPER_SRC_URL });
+  await su.connect();
+  await su.query(`DROP SCHEMA IF EXISTS tw860 CASCADE; CREATE SCHEMA tw860;
+    CREATE TABLE tw860.orders (id int NOT NULL, order_total_x numeric, status text);
+    CREATE TABLE tw860.customer_events (id int NOT NULL, ${LONGCOL} text, ok boolean);
+    INSERT INTO tw860.orders VALUES (1, 5, 'paid'); INSERT INTO tw860.customer_events VALUES (1, 'a long sample value that runs on and on and on and on and on and on and on and on and on', true);
+    GRANT USAGE ON SCHEMA tw860 TO pa_reader; GRANT SELECT ON ALL TABLES IN SCHEMA tw860 TO pa_reader;`);
+  await su.end();
+  const src2 = await s.api("POST", "/api/v1/sources", {
+    name: "Events",
+    key: "events",
+    type: "postgres",
+    url: SRC_URL,
+    schema: "tw860",
+  });
+  expect(src2.status, JSON.stringify(src2.body)).toBe(201);
+  src2Id = src2.body.id;
+  const t = await s.api("POST", "/api/v1/tokens", {
+    name: "pt-admin",
+    role: "admin",
+    expiresInDays: 1,
+  });
+  expect(t.status).toBe(201);
+  tok = t.body.token;
+  const dash = (
+    await api("POST", "/dashboards", { sourceId: srcId, dashboard: { ...D, title: "Shop sales" } })
+  ).id as string;
+  const widget = (D.widgets as Any[])[0].id as string;
+  for (const name of ["Daily ops", LONG, "x".repeat(70)])
+    await api("POST", "/alerts", {
+      name,
+      dashboardId: dash,
+      widgetId: widget,
+      condition: { operator: "lt", threshold: 100 },
+      schedule: { everyMinutes: 15 },
+      recipients: ["ops@example.test"],
+    });
+  await api("POST", "/reports", {
+    name: "Daily ops",
+    dashboardId: dash,
+    schedule: { frequency: "weekly", weekdays: [1, 2, 3, 4, 5, 6], time: "08:30" },
+    timezone: ZONE,
+    recipients: ["ops@example.test"],
+  });
+  await api("POST", "/webhooks", {
+    name: "Ops",
+    url: `https://localhost:${hookPort}/hooks.example.test`,
+  });
+  const Q = {
+    source: "crm",
+    table: "leads",
+    measures: [],
+    dimensions: [
+      { field: "id", alias: "id" },
+      { field: "name", alias: "name" },
+    ],
+    filters: [],
+    orderBy: [{ by: "id", dir: "asc" }],
+    limit: 20,
+  };
+  wdash = (
+    await api("POST", "/dashboards", {
+      sourceId: srcId,
+      dashboard: {
+        version: 2,
+        title: "Widget table",
+        widgets: [
+          {
+            id: "table",
+            component: "DataTable",
+            confidence: 0.9,
+            layout: { col: 0, row: 0, w: 12, h: 5 },
+            query: Q,
+            props: {
+              title: "Leads",
+              columns: [
+                { field: "id", label: "Id", type: "number", priority: 1 },
+                { field: "name", label: "Name", type: "text", priority: 1 },
+              ],
+            },
+          },
+        ],
+      },
+    })
+  ).id as string;
+  await q("UPDATE jobs SET next_run_at = now() + interval '30 days' WHERE enabled");
+  ready = true;
+}, 180_000);
+afterAll(async () => {
+  await browser?.close();
+  await s?.stop();
+  smtp?.close();
+  hooks?.close();
+});
+
+async function open(path: string, width = 1440) {
+  const context = await browser.newContext({
+    viewport: { width, height: 900 },
+    reducedMotion: "reduce",
+    locale: "en-US",
+    timezoneId: "UTC",
+  });
+  const page = await context.newPage();
+  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), tok);
+  await page.goto(`http://127.0.0.1:${s.port}/#${path}`);
+  return { page, context };
+}
+
+type Col = {
+  overflow: number;
+  head: string;
+  w: number;
+  pad: number;
+  natural: number;
+  wrapped: boolean;
+  ellipsis: boolean;
+  h: number;
+};
+type Info = {
+  table: { x: number; w: number; right: number };
+  wrap: { x: number; w: number; right: number };
+  cols: Col[];
+  pageScrolls: boolean;
+  wrapScrolls: boolean;
+};
+/** Per column of every table matching `sel` (the first `tableIndex`): the width of its header cell, its padding, the widest nowrap text of its cells, and whether a cell wraps. */
+async function measure(page: Any, sel = "table", tableIndex = 0): Promise<Info> {
+  await page.locator(sel).nth(tableIndex).waitFor();
+  return page.evaluate(
+    ([sel, idx]: [string, number]) => {
+      const table = document.querySelectorAll(sel)[idx] as HTMLElement;
+      const box = (e: Element) => {
+        const r = e.getBoundingClientRect();
+        return { x: r.left, w: r.width, right: r.right };
+      };
+      const ths = (
+        Array.from(table.querySelectorAll("thead th, thead td")) as HTMLElement[]
+      ).filter((h) => h.innerText.trim() !== "" || h.tagName === "TH");
+      const trs = Array.from(table.querySelectorAll("tr")) as HTMLElement[];
+      const textWidth = (cell: HTMLElement) => {
+        let l = Infinity;
+        let r = -Infinity;
+        const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          if (!n.textContent?.trim()) continue;
+          const rg = document.createRange();
+          rg.selectNodeContents(n);
+          for (const rc of Array.from(rg.getClientRects())) {
+            l = Math.min(l, rc.left);
+            r = Math.max(r, rc.right);
+          }
+        }
+        return r > l ? r - l : 0;
+      };
+      const all = [table, ...Array.from(table.querySelectorAll("*"))] as HTMLElement[];
+      const saved = all.map((e) => [
+        e.style.getPropertyValue("white-space"),
+        e.style.getPropertyPriority("white-space"),
+      ]);
+      const cols = ths.map((h, i) => {
+        const cs = getComputedStyle(h);
+        const cells = trs.map((tr) => tr.children[i] as HTMLElement).filter(Boolean);
+        // wrapped: a cell whose text spans more than one line (its client rects have two tops)
+        let wrapped = false;
+        let ellipsis = false;
+        let hh = 0;
+        let overflow = 0;
+        for (const c of cells) {
+          const tops = new Set<number>();
+          const walker = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
+          for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            const rg = document.createRange();
+            rg.selectNodeContents(n);
+            for (const rc of Array.from(rg.getClientRects())) tops.add(Math.round(rc.top));
+          }
+          const secondary = c.querySelectorAll(".pl-jobs__primary, .pl-jobs__secondary").length;
+          if (tops.size > Math.max(1, secondary)) wrapped = true;
+          for (const e of [c, ...Array.from(c.querySelectorAll("*"))] as HTMLElement[])
+            if (getComputedStyle(e).textOverflow === "ellipsis") ellipsis = true;
+          overflow = Math.max(overflow, c.scrollWidth - c.clientWidth);
+          if (c.tagName === "TD") hh = Math.max(hh, c.getBoundingClientRect().height);
+        }
+        return {
+          overflow,
+          head: h.innerText.trim(),
+          w: h.getBoundingClientRect().width,
+          pad: parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight),
+          natural: 0,
+          wrapped,
+          ellipsis,
+          h: hh,
+        };
+      });
+      for (const e of all) e.style.setProperty("white-space", "nowrap", "important");
+      cols.forEach((c, i) => {
+        c.natural = Math.max(
+          ...trs.map((tr) => (tr.children[i] ? textWidth(tr.children[i] as HTMLElement) : 0)),
+        );
+      });
+      all.forEach((e, i) =>
+        saved[i]![0]
+          ? e.style.setProperty("white-space", saved[i]![0]!, saved[i]![1]!)
+          : e.style.removeProperty("white-space"),
+      );
+      const wrapEl = (table.closest(".table-wrap, .pl-jobs-wrap") ??
+        table.parentElement) as HTMLElement;
+      return {
+        table: box(table),
+        wrap: box(wrapEl),
+        cols,
+        pageScrolls: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+        wrapScrolls: wrapEl.scrollWidth > wrapEl.clientWidth,
+      };
+    },
+    [sel, tableIndex],
+  );
+}
+const fits = (c: Col) => {
+  expect.soft(c.overflow, `${c.head}: no text runs out of its cell`).toBeLessThanOrEqual(0);
+  // text columns: as wide as the longest text plus padding (header included), 280 at most; the estimate may be a few px off
+  const want = Math.min(c.natural + c.pad, 281);
+  expect.soft(c.w, `${c.head}: not narrower than its text`).toBeGreaterThanOrEqual(want - 3);
+  expect.soft(c.w, `${c.head}: at most 280`).toBeLessThanOrEqual(281);
+  if (c.natural + c.pad <= 280)
+    expect
+      .soft(c.w, `${c.head}: not wider than its content (${c.natural})`)
+      .toBeLessThanOrEqual(Math.max(72, (c.natural + c.pad) * 1.25 + 8));
+};
+const TEXT = new Set([
+  "Alert",
+  "Report",
+  "Condition",
+  "Last value",
+  "Checks",
+  "Schedule",
+  "Last sent",
+  "Next",
+  "Destination",
+  "Used by",
+  "Secret",
+]);
+
+describe("Table column widths (page-table-widths)", () => {
+  beforeEach((ctx) => {
+    if (!ready) ctx.skip();
+  });
+
+  describe("Alerts, Reports and Webhooks", () => {
+    it("Alerts: columns fit their content, the name is at most 280 px and wraps whole, the table does not stretch and starts at the left edge", async () => {
+      const { page, context } = await open("/alerts");
+      await page.getByRole("link", { name: "Daily ops" }).waitFor();
+      const m = await measure(page);
+      for (const c of m.cols.filter((c) => TEXT.has(c.head))) fits(c);
+      const name = m.cols.find((c) => c.head === "Alert")!;
+      expect(name.natural, "the 76-character name is wider than the maximum").toBeGreaterThan(280);
+      expect(name.w, "the name column is 280 px").toBeGreaterThanOrEqual(279);
+      expect(name.wrapped, "the long name wraps").toBe(true);
+      expect(
+        m.cols.some((c) => c.ellipsis),
+        "no ellipsis",
+      ).toBe(false);
+      expect(m.table.w, "does not stretch to the content area").toBeLessThan(m.wrap.w - 40);
+      expect(Math.abs(m.table.x - m.wrap.x), "starts at the left edge").toBeLessThanOrEqual(1);
+      expect(
+        Math.abs(
+          m.table.right -
+            (m.table.x +
+              m.cols.reduce((a, c) => a + c.w, 0) +
+              (m.table.w - m.cols.reduce((a, c) => a + c.w, 0))),
+        ),
+        "ends at its last column",
+      ).toBeLessThanOrEqual(1);
+      // the whole name is in the page, wrapped, and its row grew
+      const link = page.getByRole("link", { name: LONG });
+      expect(await link.count()).toBe(1);
+      const rowH = await link.evaluate(
+        (e: HTMLElement) => (e.closest("tr") as HTMLElement).getBoundingClientRect().height,
+      );
+      expect(rowH, "the row grows with its wrapped lines").toBeGreaterThan(56);
+      const short = await page
+        .getByRole("link", { name: "Daily ops" })
+        .evaluate(
+          (e: HTMLElement) => (e.closest("tr") as HTMLElement).getBoundingClientRect().height,
+        );
+      expect(short, "a row of short text is 56 px").toBeGreaterThanOrEqual(56);
+      expect(short).toBeLessThan(rowH);
+      await context.close();
+    }, 60_000);
+
+    it("Alerts: the header counts: Last value is as wide as its label", async () => {
+      const { page, context } = await open("/alerts");
+      await page.getByRole("link", { name: "Daily ops" }).waitFor();
+      const m = await measure(page);
+      const lv = m.cols.find((c) => c.head === "Last value")!;
+      const label = await page
+        .getByRole("columnheader", { name: "Last value" })
+        .evaluate((e: HTMLElement) => {
+          const r = document.createRange();
+          r.selectNodeContents(e);
+          return r.getBoundingClientRect().width;
+        });
+      expect(lv.w).toBeGreaterThanOrEqual(label + lv.pad - 2);
+      await context.close();
+    }, 60_000);
+
+    it("Reports: Daily ops sits next to its Schedule, the Schedule fits on one line with the time zone under it, and the table ends at its last column", async () => {
+      const { page, context } = await open("/alerts/reports");
+      await page.getByRole("button", { name: "Daily ops", exact: true }).waitFor();
+      const m = await measure(page);
+      for (const c of m.cols.filter((c) => TEXT.has(c.head))) fits(c);
+      const sch = m.cols.find((c) => c.head === "Schedule")!;
+      expect(sch.natural, "the time zone and the schedule fit in 280 px").toBeLessThan(280);
+      expect(sch.w).toBeGreaterThanOrEqual(sch.natural + sch.pad - 3);
+      const gap = await page.evaluate(() => {
+        const n = (Array.from(document.querySelectorAll("button, a")) as HTMLElement[]).find(
+          (e) => e.textContent?.trim() === "Daily ops",
+        )!;
+        const cell = n.closest("td") as HTMLElement;
+        const next = cell.nextElementSibling as HTMLElement;
+        const rg = document.createRange();
+        rg.selectNodeContents(n);
+        const text = rg.getBoundingClientRect();
+        return {
+          toSchedule: next.getBoundingClientRect().left - text.right,
+          lines: new Set(
+            Array.from(next.querySelectorAll(".pl-jobs__primary")).map((e) =>
+              Math.round(e.getBoundingClientRect().height),
+            ),
+          ).size,
+        };
+      });
+      expect(gap.toSchedule, "Daily ops is next to its Schedule, not 500 px from it").toBeLessThan(
+        120,
+      );
+      const first = await page
+        .getByText(SCHED, { exact: true })
+        .evaluate((e: HTMLElement) => e.getClientRects().length);
+      expect(first, "the schedule is on one line").toBe(1);
+      expect(m.table.w, "not stretched").toBeLessThan(m.wrap.w - 40);
+      expect(Math.abs(m.table.x - m.wrap.x)).toBeLessThanOrEqual(1);
+      expect(m.cols.some((c) => c.ellipsis)).toBe(false);
+      await context.close();
+    }, 60_000);
+
+    it("Webhooks: the Destination column is as wide as the longer of the name and the host line, and the table does not stretch", async () => {
+      const { page, context } = await open("/settings/webhooks");
+      await page.getByRole("table", { name: "Webhooks" }).waitFor();
+      const m = await measure(page);
+      const d = m.cols.find((c) => c.head === "Destination")!;
+      expect(
+        d.natural,
+        "the host line (localhost:port) is longer than the name Ops",
+      ).toBeGreaterThan(60);
+      fits(d);
+      for (const c of m.cols.filter((c) => TEXT.has(c.head))) fits(c);
+      expect(m.table.w).toBeLessThan(m.wrap.w - 40);
+      expect(Math.abs(m.table.x - m.wrap.x)).toBeLessThanOrEqual(1);
+      await context.close();
+    }, 60_000);
+
+    it("a wide window gives no column the spare width: Alerts, Reports and Webhooks are the same width at 1440 and 1900 px", async () => {
+      for (const p of ["/alerts", "/alerts/reports", "/settings/webhooks"]) {
+        const a = await open(p, 1440);
+        await a.page.getByRole("table").first().waitFor();
+        const w1 = await measure(a.page);
+        await a.page.setViewportSize({ width: 1900, height: 900 });
+        await a.page.waitForTimeout(300);
+        const w2 = await measure(a.page);
+        expect(Math.abs(w2.table.w - w1.table.w), p).toBeLessThanOrEqual(1);
+        expect(
+          w2.cols.map((c) => Math.round(c.w)),
+          p,
+        ).toEqual(w1.cols.map((c) => Math.round(c.w)));
+        await a.context.close();
+      }
+    }, 90_000);
+
+    it("a narrow jobs table: at 800 px Checks and Sends to are hidden, and the page does not scroll", async () => {
+      const { page, context } = await open("/alerts", 800);
+      await page.getByRole("link", { name: "Daily ops" }).waitFor();
+      const heads = (await page.getByRole("columnheader").allTextContents()).map((t: string) =>
+        t.trim(),
+      );
+      expect(heads).not.toContain("Checks");
+      expect(heads).not.toContain("Sends to");
+      expect((await measure(page)).pageScrolls).toBe(false);
+      await context.close();
+    }, 60_000);
+  });
+
+  describe("View data", () => {
+    const view = async (id: string, width = 1440, samples = false) => {
+      const o = await open(`/sources/${id}`, width);
+      await o.page.getByRole("heading", { level: 2 }).first().waitFor();
+      if (samples) {
+        await o.page.getByRole("switch", { name: "Show sample values" }).click();
+        await o.page.getByRole("columnheader", { name: "Samples" }).first().waitFor();
+      }
+      return o;
+    };
+    it("samples off: three columns, as wide as their content, the table is not stretched and sits at the content's left edge", async () => {
+      const { page, context } = await view(srcId);
+      const m = await measure(page);
+      expect(m.cols.map((c) => c.head)).toEqual(["Column", "Type", "Nullable"]);
+      for (const c of m.cols) fits(c);
+      expect(m.table.w, "not 1200 px").toBeLessThan(m.wrap.w / 2);
+      expect(Math.abs(m.table.x - m.wrap.x), "at the left edge").toBeLessThanOrEqual(1);
+      const h2 = await page
+        .getByRole("heading", { level: 2 })
+        .first()
+        .evaluate((e: HTMLElement) => e.getBoundingClientRect().left);
+      expect(Math.abs(m.table.x - h2), "left edge of the heading").toBeLessThanOrEqual(1);
+      await context.close();
+    }, 60_000);
+
+    it("samples on: Column, Type and Nullable fit, Samples is the one fill column and takes the rest of the width", async () => {
+      await api("PUT", "/settings", {
+        includeSamples: true,
+        redactColumns: [],
+        categoryValues: true,
+      });
+      const { page, context } = await view(srcId, 1440, true);
+      const m = await measure(page);
+      expect(m.cols.map((c) => c.head)).toEqual(["Column", "Type", "Nullable", "Samples"]);
+      for (const c of m.cols.slice(0, 3)) fits(c);
+      const sum = m.cols.reduce((a, c) => a + c.w, 0);
+      expect(
+        Math.abs(m.table.w - m.wrap.w),
+        "the table fills the content width",
+      ).toBeLessThanOrEqual(2);
+      expect(m.cols[3]!.w, "Samples takes the rest").toBeGreaterThan(
+        m.wrap.w - m.cols.slice(0, 3).reduce((a, c) => a + c.w, 0) - 4,
+      );
+      expect(Math.abs(sum - m.table.w)).toBeLessThanOrEqual(2);
+      // a wider window: only Samples grows
+      await page.setViewportSize({ width: 1900, height: 900 });
+      await page.waitForTimeout(300);
+      const w = await measure(page);
+      for (const k of [0, 1, 2])
+        expect(Math.abs(w.cols[k]!.w - m.cols[k]!.w), m.cols[k]!.head).toBeLessThanOrEqual(1);
+      await context.close();
+      // turned off again: three columns, the table shrinks back
+      const off = await view(srcId, 1440, false);
+      expect((await measure(off.page)).cols).toHaveLength(3);
+      await off.context.close();
+      await api("PUT", "/settings", {
+        includeSamples: false,
+        redactColumns: [],
+        categoryValues: true,
+      });
+    }, 90_000);
+
+    it("the tables of one source share column widths, from the longest value over all of them, with samples off and on", async () => {
+      for (const samples of [false, true]) {
+        if (samples)
+          await api("PUT", "/settings", {
+            includeSamples: true,
+            redactColumns: [],
+            categoryValues: true,
+          });
+        const { page, context } = await view(src2Id, 1900, samples);
+        const a = await measure(page, "table", 0);
+        const b = await measure(page, "table", 1);
+        const label = `samples ${samples}`;
+        expect(
+          a.cols.map((c) => Math.round(c.w)),
+          `${label}: same widths`,
+        ).toEqual(b.cols.map((c) => Math.round(c.w)));
+        // the Column column is the one for the longer name (58 characters, past 280 px so 280)
+        expect(
+          a.cols[0]!.w,
+          `${label}: Column is as wide as the longer table needs`,
+        ).toBeGreaterThanOrEqual(279);
+        expect(Math.abs(a.cols[1]!.w - b.cols[1]!.w)).toBeLessThanOrEqual(1);
+        expect(Math.abs(a.table.x - b.table.x)).toBeLessThanOrEqual(1);
+        await context.close();
+        if (samples)
+          await api("PUT", "/settings", {
+            includeSamples: false,
+            redactColumns: [],
+            categoryValues: true,
+          });
+      }
+    }, 90_000);
+
+    it("a snake_case name wraps only after an underscore: no mid-word break, no ellipsis, the text whole; a name that fits is on one line", async () => {
+      const { page, context } = await view(src2Id, 1440);
+      const lines = await page.evaluate((name: string) => {
+        const cell = (Array.from(document.querySelectorAll("td")) as HTMLElement[]).find(
+          (c) => c.textContent?.replace(/\u200b/g, "") === name,
+        )!;
+        const out: string[] = [];
+        let cur = "";
+        let top = -1;
+        const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+          const t = n.textContent!;
+          for (let i = 0; i < t.length; i++) {
+            const rg = document.createRange();
+            rg.setStart(n, i);
+            rg.setEnd(n, i + 1);
+            const rc = rg.getClientRects()[0];
+            if (!rc) continue;
+            if (top >= 0 && Math.abs(rc.top - top) > 4) {
+              out.push(cur);
+              cur = "";
+            }
+            top = rc.top;
+            cur += t[i];
+          }
+        }
+        out.push(cur);
+        const cs = getComputedStyle(cell);
+        return { out, ellipsis: cs.textOverflow === "ellipsis" };
+      }, LONGCOL);
+      expect.soft(lines.out.length, "wrapped").toBeGreaterThan(1);
+      expect(lines.out.join("").replace(/\u200b/g, ""), "whole").toBe(LONGCOL);
+      for (const l of lines.out.slice(0, -1))
+        expect(l.replace(/\u200b/g, "").endsWith("_"), `a line ends after _: ${l}`).toBe(true);
+      expect(lines.ellipsis).toBe(false);
+      const overflow = await page.evaluate((name: string) => {
+        const c = (Array.from(document.querySelectorAll("td")) as HTMLElement[]).find(
+          (c) => c.textContent === name,
+        )!;
+        return c.scrollWidth - c.clientWidth;
+      }, LONGCOL);
+      expect.soft(overflow, "the name stays inside its cell").toBeLessThanOrEqual(0);
+      const id = await page.evaluate(() => {
+        const c = (Array.from(document.querySelectorAll("td")) as HTMLElement[]).find(
+          (c) => c.textContent === "id",
+        )!;
+        return new Set(
+          Array.from(
+            (() => {
+              const r = document.createRange();
+              r.selectNodeContents(c);
+              return r.getClientRects();
+            })(),
+          ).map((x) => Math.round(x.top)),
+        ).size;
+      });
+      expect(id, "id is on one line").toBe(1);
+      await context.close();
+    }, 60_000);
+
+    it("a narrow window keeps the horizontal scroll inside the table's container and the page does not scroll", async () => {
+      const { page, context } = await view(src2Id, 375);
+      const m = await measure(page);
+      expect(m.wrapScrolls, "the container scrolls").toBe(true);
+      expect(m.pageScrolls, "the page does not").toBe(false);
+      await context.close();
+    }, 60_000);
+  });
+
+  describe("The widget DataTable is unchanged", () => {
+    it("a wide card: the table fills it and the text column takes the spare width, as data-table 'Column widths' says", async () => {
+      const { page, context } = await open(`/dashboards/${wdash}`);
+      await page.getByRole("cell").first().waitFor({ timeout: 20_000 });
+      await page.waitForTimeout(600);
+      const r = await page.evaluate(() => {
+        const t = document.querySelector("table") as HTMLElement;
+        const ths = Array.from(t.querySelectorAll("th")) as HTMLElement[];
+        const card = t.parentElement as HTMLElement;
+        return {
+          table: t.getBoundingClientRect().width,
+          card: card.getBoundingClientRect().width,
+          id: ths[0]!.getBoundingClientRect().width,
+          name: ths[1]!.getBoundingClientRect().width,
+        };
+      });
+      expect(r.id, "the number column is 72 to 120 px").toBeLessThanOrEqual(120);
+      expect(r.table, "fills the card").toBeGreaterThan(r.card - 3);
+      expect(r.name, "the text column takes the spare width").toBeGreaterThan(r.table - r.id - 2);
+      await context.close();
+    }, 60_000);
+  });
+});
