@@ -235,7 +235,7 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
     onAccess: (access) => setShown((s) => (s ? { ...s, access } : s)),
     filters: chosenFilters,
     building: building && widgetCount === 0,
-    hideMeta: layout === "start",
+    hideMeta: layout === "start" || layout === "loading",
   });
 
   if (gone) return <NotFound />;
@@ -273,6 +273,7 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
           visible={panelShown}
           onConversation={setConv}
           first={first}
+          onFirstTaken={() => setFirst(undefined)}
           onFirstDone={() => setBuilding(false)}
           onRecord={onRecord}
           onReload={reload}

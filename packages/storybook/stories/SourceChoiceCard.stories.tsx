@@ -6,8 +6,8 @@ export default meta;
 type Story = StoryObj;
 
 const none = () => undefined;
-const csv = <SourceChoiceCard icon={<FileTextIcon />} title="Upload a CSV" description="A file from your computer, up to 50 MB, read once and kept on this server." onSelect={none} />;
-const pg = <SourceChoiceCard icon={<DatabaseIcon />} title="Connect Postgres" description="Read-only access to a database." onSelect={none} />;
+const csv = <SourceChoiceCard icon={<FileTextIcon />} title="Upload a CSV file" description="Comma, semicolon or tab separated, up to 50 MB." onSelect={none} />;
+const pg = <SourceChoiceCard icon={<DatabaseIcon />} title="Connect a database" description="PostgreSQL or MySQL, read-only. Paneloom never writes to it." onSelect={none} />;
 
 /** The two cards of the data step side by side: one description wraps, and the cards have the same height. The toolbar's theme switches light and dark. */
 export const DataStep: Story = {

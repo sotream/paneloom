@@ -63,11 +63,7 @@ export function IdeaCanvas({ sourceId, onPick }: { sourceId: string; onPick: (te
 
 /** The canvas of an empty dashboard for a person who cannot send. */
 export function EmptyForViewer() {
-  return (
-    <Column line={DASHBOARD_EMPTY}>
-      {null}
-    </Column>
-  );
+  return <Column line={DASHBOARD_EMPTY} />;
 }
 
 /** The data step: no source. An admin gets two cards that open the dialogs of the Sources page over the screen; anyone else is told to ask one. */

@@ -42,6 +42,8 @@ export interface AskAiProps {
   onConversation: (c: { id: string | undefined; settled: boolean; count: number; turn: boolean }) => void;
   /** The first request, sent from the start screen: a new `n` sends `text` at once (the panel opens, expanded or as a sheet, with the message and the running answer). */
   first?: { text: string; n: number } | undefined;
+  /** The panel has taken `first`: the page forgets it. */
+  onFirstTaken: () => void;
   /** The first request has an answer or failed. */
   onFirstDone: () => void;
 }
@@ -116,9 +118,11 @@ export function AskAi(p: AskAiProps) {
     if (!p.first) return;
     if (p.sheet) setOpen(true);
     else if (p.collapsed) p.onCollapsedChange(false);
-    void send(p.first.text, version, undefined, true);
-    const t = window.setTimeout(() => box.current?.focus(), 0);
-    return () => window.clearTimeout(t);
+    const text = p.first.text;
+    // taken exactly once: a remount of the panel (the sheet width is crossed) must not send it again
+    p.onFirstTaken();
+    void send(text, version, undefined, true);
+    window.setTimeout(() => box.current?.focus(), 0);
     // only a new first request
   }, [p.first?.n]);
   // "Change" on an assumption: the sentence goes in the box, with the caret at its end
@@ -168,7 +172,6 @@ export function AskAi(p: AskAiProps) {
       if (!live.current) return;
       if (first) p.onFirstDone();
       if (r.status === "failed") {
-        if (first) p.onFirstDone();
         setTurn({ ...t, status: "error", kind: "failed", message: modelFailure[r.error.code] ?? CHAT_FAILED });
         return;
       }

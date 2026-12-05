@@ -43,8 +43,8 @@ describe("IdeaCard", () => {
 describe("SourceChoiceCard", () => {
   it("is a button named by its title and then its line", async () => {
     const onSelect = vi.fn();
-    render(<SourceChoiceCard icon={<DatabaseIcon />} title="Connect Postgres" description="Read-only access to a database." onSelect={onSelect} />);
-    const b = screen.getByRole("button", { name: "Connect Postgres Read-only access to a database." });
+    render(<SourceChoiceCard icon={<DatabaseIcon />} title="Connect a database" description="PostgreSQL or MySQL, read-only. Paneloom never writes to it." onSelect={onSelect} />);
+    const b = screen.getByRole("button", { name: "Connect a database PostgreSQL or MySQL, read-only. Paneloom never writes to it." });
     expect(b.querySelector(".pl-choice-card__tile")?.getAttribute("aria-hidden")).toBe("true");
     await userEvent.click(b);
     expect(onSelect).toHaveBeenCalledTimes(1);
