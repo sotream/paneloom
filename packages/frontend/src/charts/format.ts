@@ -38,6 +38,61 @@ export function formatValue(
   return o.unit ? `${s} ${o.unit}` : s;
 }
 
+/** At most 3 significant digits, half away from zero. */
+const sig3 = (x: number) => Number(x.toPrecision(3));
+const plain = (x: number) => x.toLocaleString("en-US", { maximumFractionDigits: 20 });
+
+/** The unsigned compact magnitude of `a >= 0`: "0.125", "1,634", "11.5K", "1.53M", "2.5B". */
+function compactMagnitude(a: number): string {
+  if (a < 1000) return plain(sig3(a)); // 999.6 gives 1000, written "1,000"
+  if (a < 9999.5) return plain(Math.round(a));
+  let unit = 0; // 0 K, 1 M, 2 B
+  let v = a / 1000;
+  let r = sig3(v);
+  while (r >= 1000 && unit < 2) {
+    v /= 1000;
+    unit += 1;
+    r = sig3(v);
+  }
+  return `${plain(r)}${"KMB"[unit]}`;
+}
+
+/** The symbol or code `Intl` writes before an amount in `currency` ("$", "UAH "), or undefined for a code it does not know. */
+function currencyPrefix(currency: string): string | undefined {
+  try {
+    const parts = new Intl.NumberFormat("en-US", { style: "currency", currency }).formatToParts(1);
+    const i = parts.findIndex((p) => p.type === "currency");
+    const code = parts[i]?.value;
+    if (code === undefined || i > parts.findIndex((p) => p.type === "integer")) return undefined;
+    return `${code}${parts[i + 1]?.type === "literal" ? " " : ""}`;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The compact label of a chart ("Compact format of chart labels"): K, M, B, at most 3 significant digits, whole numbers from 1,000 to 9,999,
+ * en-US; `decimals` is ignored and a `percent` is not compacted. `axis` writes the magnitude alone (the currency is the axis caption).
+ */
+export function formatCompact(
+  v: unknown,
+  format: NumberFormat = "number",
+  o: { unit?: string; currency?: string | null; axis?: boolean } = {},
+): string {
+  if (format === "percent") return formatValue(v, format, o.unit ? { unit: o.unit } : {});
+  if (v === null || v === undefined || v === "") return "–";
+  const n = Number(v);
+  if (!Number.isFinite(n)) return "–";
+  const mag = compactMagnitude(Math.abs(n));
+  const sign = n < 0 && mag !== "0" ? "-" : "";
+  if (o.axis) return `${sign}${mag}`;
+  if (format === "currency") {
+    if (o.unit) return `${o.unit} ${sign}${mag}`;
+    return `${sign}${(o.currency ? currencyPrefix(o.currency) : undefined) ?? ""}${mag}`;
+  }
+  return o.unit ? `${sign}${mag} ${o.unit}` : `${sign}${mag}`;
+}
+
 /** Day, week, month, quarter and year buckets show `YYYY-MM-DD`; hour buckets `YYYY-MM-DD HH:00`. */
 export function formatBucket(v: unknown, bucket: string): string {
   const s = String(v ?? "");
