@@ -1,0 +1,123 @@
+# page-table-widths Specification
+
+## Purpose
+TBD - created by archiving change table-column-widths. Update Purpose after archive.
+
+## Requirements
+
+### Requirement: A column is as wide as its content
+
+A column of a page table (View data, Activity, Alerts, Reports, Webhooks, and Access tokens once it is a table) SHALL be as wide as its longest value, header included, plus its cell padding, within a minimum and a maximum (design.md). A name-like column SHALL be at most 280 px wide and the text past that SHALL wrap, never cut with an ellipsis.
+
+#### Scenario: Width of the content
+
+- **GIVEN** a Webhooks table whose longest Destination is "Ops channel" over "hooks.example.test"
+- **THEN** the Destination column is as wide as the longer of the two lines, its header and that text plus padding, and not wider
+
+#### Scenario: A long name wraps
+
+- **GIVEN** an alert named with 80 characters
+- **THEN** its column is 280 px wide, the name wraps onto a second line inside it, nothing is cut with an ellipsis, and the row grows to hold the lines
+
+#### Scenario: The header counts
+
+- **GIVEN** a column whose header "Last value" is longer than every value in it
+- **THEN** the column is as wide as the header
+
+### Requirement: A two-line cell is measured by its longer line
+
+A cell with two lines (a name and a secondary line under it) SHALL be measured by the longer of the two lines, and each line SHALL wrap on its own at the column's maximum.
+
+#### Scenario: The secondary line is longer
+
+- **GIVEN** a Destination cell "Ops" over "hooks.example.test"
+- **THEN** the column is as wide as "hooks.example.test" plus padding
+
+#### Scenario: The time zone under a schedule
+
+- **GIVEN** a Reports row with the schedule "Mon, Tue, Wed, Thu, Fri, Sat at 08:30" over "America/Argentina/Buenos_Aires"
+- **THEN** the Schedule column is as wide as the longer line, the first line is on one line, and the second wraps after `_` or `/` only if it is wider than 280 px
+
+### Requirement: At most one fill column
+
+A table SHALL have at most one fill column, and only where the content is long running text. The fill column SHALL take the width that the other columns leave, and SHALL NOT be narrower than the minimum of a text column. The fill columns are: Samples in View data (none when sample values are off), and Event in Activity. Alerts, Reports, Webhooks and Access tokens have none.
+
+#### Scenario: View data with samples
+
+- **GIVEN** View data with sample values on
+- **THEN** Column, Type and Nullable are as wide as their content, Samples is the fill column and takes the rest of the content width
+
+#### Scenario: Activity
+
+- **WHEN** Activity is open on a wide window
+- **THEN** Event takes the spare width and no other column does
+
+#### Scenario: A list page has no fill
+
+- **WHEN** Alerts, Reports or Webhooks is open on a wide window
+- **THEN** no column takes spare width
+
+### Requirement: A table without a fill column does not stretch
+
+A table without a fill column SHALL be as wide as its columns and SHALL sit at the start of the content, at its left edge, and SHALL NOT stretch to the container.
+
+#### Scenario: View data without samples
+
+- **GIVEN** View data with sample values off, in a 1200 px content area
+- **THEN** the table has three columns, is as wide as they are (not 1200 px), and its left edge is the content's left edge; with the data of the design mockup it is 424 px
+
+#### Scenario: Reports
+
+- **WHEN** Reports is open in a 1200 px content area
+- **THEN** "Daily ops" is next to its Schedule column, not 500 px from it, and the table ends at its last column
+
+### Requirement: Identifiers wrap after an underscore
+
+A snake_case table or column name SHALL wrap after `_`: the design system SHALL set `<wbr>` after each underscore of an identifier. It SHALL NOT break inside a word and SHALL NOT truncate.
+
+#### Scenario: A long column name
+
+- **GIVEN** the column "customer_lifetime_value_usd_total" in a column narrower than its text
+- **THEN** it breaks only after an underscore (customer_ / lifetime_ / value_usd_total as the width allows), and its text is whole
+
+#### Scenario: A name that fits
+
+- **GIVEN** the column "id"
+- **THEN** it is on one line with no break
+
+### Requirement: Tables of one kind on a page share widths
+
+Tables of the same kind stacked on one page SHALL share column widths, computed from the longest value in each column across all of them, so that columns line up between the sections. This applies to View data, one table per source table. The shared width of a column SHALL be the width the first requirement gives for the longest value over all the tables.
+
+#### Scenario: Two tables line up
+
+- **GIVEN** a source with a table "orders" whose longest column name is 12 characters and a table "customer_events" whose longest is 30
+- **THEN** the Column column of both tables has the same width, the one for the longer, and the Type and Nullable columns line up as well
+
+#### Scenario: Sample values switch
+
+- **WHEN** sample values are turned off
+- **THEN** the widths are computed again from the three columns that remain and the tables still share them
+
+### Requirement: Overflow keeps today's behaviour
+
+When the content is wider than its container the table SHALL behave as it does today: a page table scrolls horizontally inside its container with the page not scrolling, the narrow jobs table keeps hiding Checks and Sends below 900 px and more columns below 640 px (`app-navigation` / `alert-components`), and a widget `DataTable` keeps dropping columns by priority.
+
+#### Scenario: A narrow window
+
+- **WHEN** View data is open at 375 px and its columns are wider than the window
+- **THEN** the table scrolls horizontally inside its container and the page itself has no horizontal scroll
+
+#### Scenario: The narrow jobs table
+
+- **WHEN** Alerts is open at 800 px
+- **THEN** Checks and Sends to are hidden as before
+
+### Requirement: Widget tables are out of scope
+
+The table inside a widget SHALL keep its rules (`data-table`: `columnWidths`, the shares of the text columns). A widget has a fixed size and its table fills it. This change SHALL NOT change `columnWidths` or the widget `DataTable`.
+
+#### Scenario: A table widget
+
+- **GIVEN** a `DataTable` widget with three columns in a wide card
+- **THEN** its text columns still take the spare width and the table fills the card, as in `data-table` "Column widths"
