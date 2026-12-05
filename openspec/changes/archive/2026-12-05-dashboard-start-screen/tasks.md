@@ -28,5 +28,5 @@ Spec first. The code follows in one pull request, one commit per task, with no A
 
 ## 5. Tests (tester agent, from the specs only)
 
-- [ ] 5.1 Black-box API tests for the suggestions answer
-- [ ] 5.2 Browser tests for the start screen, the switch on send, the header and the source default
+- [x] 5.1 Black-box API tests for the suggestions answer
+- [x] 5.2 Browser tests for the start screen, the switch on send, the header and the source default
