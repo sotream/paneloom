@@ -205,10 +205,9 @@ describe.skipIf(!built)("Storybook checks", () => {
       }
       await close(p);
     });
-  // theme-tokens "Border of a control on the hover fill": dark is 2.79:1 and waits on the designer (issue #804)
+  // theme-tokens "Border of a control on the hover fill" (issue #804)
   for (const theme of THEMES) {
-    const run = theme === "light" ? it : it.skip;
-    run(`border-control is at least 3:1 on surface-hover (${theme})${theme === "dark" ? " (TODO issue #804: designer decision, 2.79:1 today)" : ""}`, async () => {
+    it(`border-control is at least 3:1 on surface-hover (${theme})`, async () => {
       const p = await open("barchart--rows", theme);
       const t = await tokens(p, T);
       expect(ratioOf(t["color-border-control"]!, t["color-surface-hover"]!)).toBeGreaterThanOrEqual(3);
