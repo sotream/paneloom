@@ -429,10 +429,10 @@ describe("review fixes in the browser", () => {
   });
 
   describe("review-fixes-2", () => {
-    // two sources here, so a draft opened from the top bar has none chosen: this picks one in the panel's picker
-    // ask-ai-source-select: the picker is the searchable select, a button "Data source ..." whose rows are options titled by the whole name
+    // two sources here, so a draft opens on the remembered or most recently added one: this picks one in the trigger inside the start screen's field
+    // dashboard-start-screen: the trigger is the searchable select, a button "Data source ..." whose rows are options titled by the whole name
     const pickSource = async (page: Any, name: string) => {
-      await panel(page).getByRole("button", { name: /^Data source/ }).click();
+      await page.getByRole("button", { name: /^Data source/ }).click();
       await page.getByRole("listbox").locator(`[role=option][title="${name}"]`).click();
     };
 
@@ -445,10 +445,10 @@ describe("review fixes in the browser", () => {
       await settle(page, 800);
       expect(requests.filter((r) => r.method === "POST" && r.url.endsWith("/api/v1/dashboards"))).toHaveLength(0);
       await pickSource(page, "CRM");
-      const box = panel(page).getByRole("textbox", { name: "Message to Ask AI" });
+      const box = page.getByRole("textbox", { name: "Describe the dashboard you want" });
       await box.fill("first");
       await box.press("Enter");
-      await box.press("Enter");
+      await box.press("Enter").catch(() => undefined); // the field is gone after the instant switch; a second Enter must not store a second dashboard
       await page.waitForURL(/#\/dashboards\/[0-9a-f-]{36}$/);
       await settle(page, 800);
       expect(requests.filter((r) => r.method === "POST" && r.url.endsWith("/api/v1/dashboards"))).toHaveLength(1);
@@ -459,7 +459,7 @@ describe("review fixes in the browser", () => {
       const { page, context } = await open("#/dashboards");
       await page.getByRole("link", { name: "New dashboard" }).or(page.getByRole("button", { name: "New dashboard" })).first().click();
       await pickSource(page, "CRM");
-      const sug = panel(page).getByRole("group", { name: "Suggestions" }).getByRole("button");
+      const sug = page.getByRole("group", { name: "Ideas" }).getByRole("button");
       await sug.first().waitFor();
       const texts = await sug.allTextContents();
       expect(texts.length).toBeGreaterThan(0);
@@ -501,10 +501,10 @@ describe("review fixes in the browser", () => {
       }
     }, 90_000);
 
-    it("an empty dashboard offers the source select when opened again; after a widget it shows the source as text", async () => {
+    it("a never-turned dashboard offers the source trigger in the start screen field when opened again; after a widget the page has no source select", async () => {
       const empty = await newDash(`Empty ${++n}`, []);
       let o = await open(`#/dashboards/${empty.id}`);
-      const select = panel(o.page).getByRole("button", { name: /^Data source/ });
+      const select = o.page.getByRole("button", { name: /^Data source/ }); // the trigger in the start screen field (no panel on a never-turned dashboard)
       await select.waitFor();
       await pickSource(o.page, "Second");
       await o.page.waitForTimeout(800);

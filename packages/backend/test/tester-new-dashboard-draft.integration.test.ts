@@ -5,11 +5,12 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, json, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
 
 /*
- * Black-box browser tests of the change new-dashboard-draft (task group 3.1), written by the tester from its specs only
- * (app-navigation, chat-panel, source-screens) and the roles spec. The real backend serves the built app; the model is
- * the harness's scripted fake. Skipped without a build of the app or a browser. Exact copy left to #523 (the empty-state
- * note, the no-source tooltip, the picker/chip look) is not asserted. Since ask-ai-source-select the picker is the searchable
- * select: a button named "Data source ..." in the panel, its rows role=option with the whole name as title. The send button is the panel button that has
+ * Black-box browser tests of the drafts of new-dashboard-draft, updated to the change dashboard-start-screen (specs
+ * dashboard-start-screen, app-navigation, chat-panel, source-screens, roles). The real backend serves the built app; the model
+ * is the harness's scripted fake. Skipped without a build of the app or a browser. A draft shows the start screen: no Ask AI
+ * panel, the field named by its heading "Describe the dashboard you want", the source trigger (button "Data source <name>")
+ * inside it. On send the page switches to the panel layout (region "Ask AI", box "Message to Ask AI"). The draft title is
+ * subtle text in the header, edited by the pencil "Rename dashboard" or a click on it. The send button is the button with
  * aria-disabled="true" while it cannot send, and a button named "Send" while it can.
  */
 
@@ -86,9 +87,21 @@ async function open(hash: string, opts: { role?: string } = {}) {
   return { page, context, requests };
 }
 const panel = (page: Any) => page.getByRole("complementary", { name: "Ask AI" });
-const box = (page: Any) => page.getByRole("textbox", { name: "Message to Ask AI" });
+/** The message box of the panel layout (after the first send). */
+const pbox = (page: Any) => page.getByRole("textbox", { name: "Message to Ask AI" });
+/** The field of the start screen, named by its heading. */
+const box = (page: Any) => page.getByRole("textbox", { name: "Describe the dashboard you want" });
 const titleField = (page: Any) => page.getByPlaceholder("Untitled dashboard");
-const picker = (page: Any) => panel(page).getByRole("button", { name: /^Data source/ });
+const titleHeading = (page: Any) => page.getByRole("heading", { level: 1 });
+const titleText = async (page: Any): Promise<string> => (((await titleHeading(page).innerText()) ?? "").trim());
+/** Edit the header title: the pencil, type, Enter (on a draft nothing is stored). */
+async function setTitle(page: Any, text: string) {
+  await page.getByRole("button", { name: "Rename dashboard" }).click();
+  await titleField(page).fill(text);
+  await titleField(page).press("Enter");
+}
+const ideas = (page: Any) => page.getByRole("group", { name: "Ideas" });
+const picker = (page: Any) => page.getByRole("button", { name: /^Data source/ });
 const stores = (reqs: Req[]) => reqs.filter((r) => r.method === "POST" && /\/api\/v1\/dashboards$/.test(r.url));
 const puts = (reqs: Req[]) => reqs.filter((r) => r.method === "PUT");
 const chatPosts = (reqs: Req[]) => reqs.filter((r) => r.method === "POST" && r.url.endsWith("/chat"));
@@ -107,18 +120,26 @@ const say = (text: string) => json({ outcome: "message", text });
 const goNew = async (page: Any) => {
   await topNew(page).click();
   await page.waitForURL(/#\/dashboards\/new$/);
-  await panel(page).waitFor();
+  await page.getByRole("heading", { name: /^(Describe the dashboard you want|Start with your data)$/ }).waitFor();
   await settle(page);
 };
-const sendBtn = (page: Any) => panel(page).getByRole("button", { name: /^Send/ });
-const disabledSend = (page: Any) => panel(page).locator('button[aria-disabled="true"]');
+const sendBtn = (page: Any) => page.getByRole("button", { name: /^Send/ });
+const disabledSend = (page: Any) => page.locator('button[aria-disabled="true"]');
 const boxDisabled = (page: Any) => box(page).evaluate((el: HTMLTextAreaElement) => el.disabled || el.readOnly || el.getAttribute("aria-disabled") === "true");
+const focused = (loc: Any): Promise<boolean> => loc.evaluate((e: HTMLElement) => e === document.activeElement);
+/** A POST /dashboards held until released, so the instant switch can be observed before any answer. */
+async function holdStore(page: Any) {
+  let release!: () => void;
+  const gate = new Promise<void>((r) => (release = r));
+  await page.route(new RegExp("/api/v1/dashboards$"), async (route: Any) => {
+    if (route.request().method() === "POST") await gate;
+    await route.continue();
+  });
+  return release;
+}
 
-/** The name shown as chosen in the picker (the trigger's text); "" when none is chosen ("Choose a source"). */
-const chosen = async (page: Any): Promise<string> => {
-  const text = ((await picker(page).textContent()) ?? "").trim();
-  return text === "Choose a source" ? "" : text;
-};
+/** The name shown as chosen in the source trigger of the start screen (its text); never "Choose a source". */
+const chosen = async (page: Any): Promise<string> => (((await picker(page).textContent()) ?? "").trim());
 /** The source rows of the open menu (not the actions): the row's title is the whole name. */
 const rows = (page: Any) => page.getByRole("listbox").locator("[role=option][title]");
 async function pickerOptions(page: Any): Promise<string[]> {
@@ -136,11 +157,61 @@ async function choose(page: Any, name: string) {
 const storageDump = (page: Any) => page.evaluate(() => JSON.stringify({ l: { ...localStorage }, s: { ...sessionStorage }, u: location.href }));
 const historyLen = (page: Any): Promise<number> => page.evaluate(() => history.length);
 
+const PANEL_STEP = "Working on your request";
+
 describe("a new dashboard is a draft (one source)", () => {
   let shop = "";
   beforeEach(async (ctx) => {
     shop = (await fresh(["Shop"])).Shop ?? "";
     if (!ready) ctx.skip();
+  });
+
+  it("a new dashboard shows the start screen: no Ask AI panel or button, no meta row, heading, line, field, source trigger, ideas, no old copy", async () => {
+    const { page, context, requests } = await open("#/dashboards/new");
+    expect(await panel(page).count()).toBe(0);
+    expect(await page.getByRole("region", { name: "Ask AI" }).count()).toBe(0);
+    expect(await page.getByRole("button", { name: "Open Ask AI" }).count()).toBe(0);
+    expect(await page.getByRole("heading", { level: 2, name: "Describe the dashboard you want" }).count()).toBe(1);
+    await page.getByText("Paneloom picks the widgets and shows the query behind every number.").waitFor();
+    expect(await box(page).getAttribute("placeholder")).toBe("e.g. revenue by month and the latest orders");
+    expect(await focused(box(page))).toBe(true);
+    expect(await chosen(page)).toBe("Shop");
+    expect(await picker(page).getAttribute("title")).toBe("Shop");
+    await ideas(page).getByRole("button").first().waitFor({ timeout: 10_000 });
+    expect(await ideas(page).getByRole("button").count()).toBeLessThanOrEqual(4);
+    const text = (await page.locator("body").innerText()) ?? "";
+    for (const gone of ["Choose a source", "Visible to everyone with access to this dashboard.", "This dashboard is saved with your first request.", "Start with\n", "Connect Postgres"]) expect(text, gone).not.toContain(gone);
+    expect(text).not.toMatch(/building the first widgets|\bwidgets? · /);
+    expect(await page.locator("#ask-ai-source").count()).toBe(0);
+    expect(requests).toEqual([]);
+    await context.close();
+  });
+
+  it("an idea card puts its text into the field, caret at the end, focus in the field, and sends nothing", async () => {
+    const { page, context, requests } = await open("#/dashboards/new");
+    const card = ideas(page).getByRole("button").first();
+    await card.waitFor({ timeout: 10_000 });
+    const text = ((await card.getAttribute("title")) ?? (await card.innerText())).trim();
+    await box(page).fill("something else");
+    await card.click();
+    expect(await box(page).inputValue()).toBe(text);
+    expect(await focused(box(page))).toBe(true);
+    expect(await box(page).evaluate((e: HTMLTextAreaElement) => e.selectionStart === e.value.length && e.selectionEnd === e.value.length)).toBe(true);
+    await settle(page, 600);
+    expect(requests).toEqual([]);
+    await context.close();
+  });
+
+  it("a stored dashboard that never had a turn shows the start screen with the stored header and no Ask AI panel", async () => {
+    const r = await svc().api("POST", "/api/v1/dashboards", { sourceId: shop, dashboard: { version: 2, title: "Never asked", widgets: [] } });
+    expect(r.status).toBe(201);
+    const { page, context } = await open(`#/dashboards/${r.body.id}`);
+    await page.getByRole("heading", { name: "Describe the dashboard you want" }).waitFor();
+    expect(await panel(page).count()).toBe(0);
+    expect(await page.getByRole("button", { name: "Open Ask AI" }).count()).toBe(0);
+    expect(await titleText(page)).toBe("Never asked");
+    expect(await page.getByRole("button", { name: "Dashboard actions" }).count()).toBe(1);
+    await context.close();
   });
 
   it("opening New dashboard sends no POST or PUT and lists nothing new; repeated presses keep one draft", async () => {
@@ -154,39 +225,83 @@ describe("a new dashboard is a draft (one source)", () => {
     await settle(page, 800);
     expect(page.url()).toMatch(/#\/dashboards\/new$/);
     expect(requests.filter((r) => r.url.includes("/dashboards") && r.method !== "GET")).toEqual([]);
-    expect(await titleField(page).count()).toBe(1);
-    expect(await panel(page).count()).toBe(1);
+    expect(await page.getByRole("button", { name: "Rename dashboard" }).count()).toBe(1);
+    expect(await box(page).count()).toBe(1);
+    expect(await panel(page).count()).toBe(0);
     expect((await dashboards()).length).toBe(before);
     await context.close();
   });
 
   it("New dashboard on a draft keeps its title and message and sends nothing", async () => {
     const { page, context, requests } = await open("#/dashboards/new");
-    await titleField(page).fill("Sales");
+    await setTitle(page, "Sales");
     await box(page).fill("Deals by stage");
     await topNew(page).click();
     await settle(page);
-    expect(await titleField(page).inputValue()).toBe("Sales");
+    expect(await titleText(page)).toBe("Sales");
     expect(await box(page).inputValue()).toBe("Deals by stage");
     expect(requests).toEqual([]);
     await context.close();
   });
 
-  it("a draft header: no Dashboard actions button, an empty title field with the placeholder, no Draft/Unsaved mark", async () => {
+  it("a draft header: title 'Untitled dashboard' as text, pencil after it, no Dashboard actions button, no back link, no meta row, no Draft/Unsaved mark", async () => {
     const { page, context } = await open("#/dashboards/new");
     expect(await page.getByRole("button", { name: "Dashboard actions" }).count()).toBe(0);
-    expect(await titleField(page).count()).toBe(1);
-    expect(await titleField(page).inputValue()).toBe("");
+    expect(await titleText(page)).toBe("Untitled dashboard");
+    expect(await titleField(page).count()).toBe(0);
+    expect(await page.getByRole("button", { name: "Rename dashboard" }).count()).toBe(1);
+    expect(await page.getByRole("link", { name: /^Dashboards$/ }).filter({ hasNot: page.locator("nav") }).count()).toBeLessThanOrEqual(1);
     expect(((await page.locator("body").innerText()) ?? "")).not.toMatch(/\bdraft\b|\bunsaved\b/i);
     await context.close();
   });
 
-  it("the first request: one POST /dashboards on the source with the typed title, then the chat POST, the address replaced, ⋯ appears", async () => {
+  it("a click on the draft title, like the pencil, opens the title field (empty, placeholder), nothing is sent", async () => {
+    const { page, context, requests } = await open("#/dashboards/new");
+    await titleHeading(page).click();
+    await titleField(page).waitFor();
+    expect(await titleField(page).inputValue()).toBe("");
+    expect(await focused(titleField(page))).toBe(true);
+    await titleField(page).fill("Typed");
+    await titleField(page).press("Enter");
+    expect(await titleText(page)).toBe("Typed");
+    await page.getByRole("button", { name: "Rename dashboard" }).click();
+    await titleField(page).waitFor();
+    expect(await titleField(page).inputValue()).toBe("Typed");
+    expect(requests).toEqual([]);
+    await context.close();
+  });
+
+  it("the first request switches at once to the panel layout (before any answer): region Ask AI with the message and 'Working on your request', start screen gone, meta line, focus in the empty panel box", async () => {
+    svc().script([say("Here you go.")]);
+    const { page, context } = await open("#/dashboards/new");
+    const release = await holdStore(page);
+    await box(page).fill("Revenue per month");
+    await box(page).press("Enter");
+    await panel(page).waitFor();
+    expect(page.url()).toMatch(/#\/dashboards\/new$/); // nothing answered yet
+    await panel(page).getByText("Revenue per month").waitFor();
+    await panel(page).getByText(PANEL_STEP).waitFor();
+    expect(await page.getByRole("heading", { name: "Describe the dashboard you want" }).count()).toBe(0);
+    expect(await page.getByText("Reading your request").count()).toBe(0);
+    await page.getByText("Shop · building the first widgets").waitFor();
+    expect(await pbox(page).inputValue()).toBe("");
+    expect(await focused(pbox(page))).toBe(true);
+    // the canvas stays empty: no illustration, no skeleton, no widget, no start-screen cards
+    expect(await ideas(page).count()).toBe(0);
+    expect(await page.locator("main img, main svg[role=img]").count()).toBe(0);
+    expect(await panel(page).getByRole("button", { name: /^Data source/ }).count()).toBe(0);
+    release();
+    await page.waitForURL(new RegExp(`#/dashboards/${UUID}$`));
+    await panel(page).getByText("Here you go.").waitFor();
+    await context.close();
+  });
+
+  it("the first request: one POST /dashboards on the source with the typed title, then the chat POST, the address replaced, ⋯ appears, the source is remembered", async () => {
     svc().script([say("Here you go.")]);
     const { page, context, requests } = await open("#/dashboards");
     await goNew(page);
     const h0 = await historyLen(page);
-    await titleField(page).fill("  Pipeline  ");
+    await setTitle(page, "  Pipeline  ");
     await box(page).fill("Deals by stage");
     await box(page).press("Enter");
     await page.waitForURL(new RegExp(`#/dashboards/${UUID}$`));
@@ -201,6 +316,7 @@ describe("a new dashboard is a draft (one source)", () => {
     expect(cp[0]!.body).toMatchObject({ message: "Deals by stage" });
     expect(requests.indexOf(st[0]!)).toBeLessThan(requests.indexOf(cp[0]!));
     expect(puts(requests)).toEqual([]);
+    expect(await page.evaluate(() => localStorage.getItem("paneloom.newDashboard.source"))).toBe(shop);
     // the history entry was replaced, not added: Back leaves the app's draft/dashboard pair for Dashboards
     expect(await historyLen(page)).toBe(h0);
     await page.goBack();
@@ -215,7 +331,7 @@ describe("a new dashboard is a draft (one source)", () => {
     const a = await open("#/dashboards/new");
     await box(a.page).fill("first");
     await box(a.page).press("Enter");
-    await box(a.page).press("Enter");
+    await a.page.keyboard.press("Enter"); // focus is now in the cleared panel box
     await a.page.waitForURL(new RegExp(`#/dashboards/${UUID}$`));
     await settle(a.page, 800);
     expect(stores(a.requests)).toHaveLength(1);
@@ -235,7 +351,7 @@ describe("a new dashboard is a draft (one source)", () => {
     for (const typed of ["", "    "]) {
       svc().script([say("ok")]);
       const { page, context, requests } = await open("#/dashboards/new");
-      if (typed) await titleField(page).fill(typed);
+      if (typed) await setTitle(page, typed);
       await box(page).fill("anything");
       await box(page).press("Enter");
       await page.waitForURL(new RegExp(`#/dashboards/${UUID}$`));
@@ -248,6 +364,7 @@ describe("a new dashboard is a draft (one source)", () => {
 
   it("a title field accepts no more than the dashboard's title limit", async () => {
     const { page, context } = await open("#/dashboards/new");
+    await page.getByRole("button", { name: "Rename dashboard" }).click();
     await titleField(page).fill("x".repeat(500));
     const len = (await titleField(page).inputValue()).length;
     expect(len).toBeGreaterThan(0);
@@ -258,7 +375,7 @@ describe("a new dashboard is a draft (one source)", () => {
   it("leaving a draft stores nothing and adds nothing to the list", async () => {
     const before = (await dashboards()).length;
     const { page, context, requests } = await open("#/dashboards/new");
-    await titleField(page).fill("Never stored");
+    await setTitle(page, "Never stored");
     await box(page).fill("typed, not sent");
     await navLink(page, "Dashboards").click();
     await page.waitForURL(/#\/dashboards$/);
@@ -269,7 +386,7 @@ describe("a new dashboard is a draft (one source)", () => {
     await context.close();
   });
 
-  it("the store is refused: still the draft, the message and title stay, the error shows in the chat; sending again works", async () => {
+  it("the store is refused: the panel stays with the error and Retry, the text returns to the panel box, title stays, address still new; sending again works", async () => {
     svc().script([say("fine")]);
     const { page, context, requests } = await open("#/dashboards/new");
     let refuse = true;
@@ -277,32 +394,52 @@ describe("a new dashboard is a draft (one source)", () => {
       if (refuse && route.request().method() === "POST") await route.fulfill({ status: 500, json: { error: "boom" } });
       else await route.continue();
     });
-    await titleField(page).fill("Keep me");
+    await setTitle(page, "Keep me");
     await box(page).fill("Keep this message");
-    const before = (await panel(page).innerText()) ?? "";
     await box(page).press("Enter");
-    await settle(page, 1200);
+    await panel(page).waitFor();
+    await panel(page).getByRole("button", { name: /^Retry/ }).waitFor();
     expect(page.url()).toMatch(/#\/dashboards\/new$/);
-    expect(await box(page).inputValue()).toBe("Keep this message");
-    expect(await titleField(page).inputValue()).toBe("Keep me");
+    expect(await pbox(page).inputValue()).toBe("Keep this message");
+    expect(await titleText(page)).toBe("Keep me");
     expect(await page.getByRole("button", { name: "Dashboard actions" }).count()).toBe(0);
-    expect((await panel(page).innerText()) ?? "").not.toBe(before);
     expect(chatPosts(requests)).toHaveLength(0);
     expect(await dashboards()).toHaveLength(0);
     refuse = false;
-    await box(page).press("Enter");
+    await pbox(page).press("Enter");
     await page.waitForURL(new RegExp(`#/dashboards/${UUID}$`));
     expect((await dashboards())[0].title).toBe("Keep me");
     await context.close();
   });
 
-  it("the store succeeds and the chat answer fails: the dashboard stays stored and listed, the address is its id", async () => {
+  it("the store is refused after the person typed in the panel box: what was typed stays, the request text does not overwrite it", async () => {
+    const { page, context } = await open("#/dashboards/new");
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    await page.route(new RegExp("/api/v1/dashboards$"), async (route: Any) => {
+      if (route.request().method() === "POST") {
+        await gate;
+        await route.fulfill({ status: 500, json: { error: "boom" } });
+      } else await route.continue();
+    });
+    await box(page).fill("Revenue per month");
+    await box(page).press("Enter");
+    await pbox(page).waitFor();
+    await pbox(page).fill("Orders by status");
+    release();
+    await panel(page).getByRole("button", { name: /^Retry/ }).waitFor();
+    expect(await pbox(page).inputValue()).toBe("Orders by status");
+    expect(page.url()).toMatch(/#\/dashboards\/new$/);
+    await context.close();
+  });
+
+  it("the store succeeds and the chat answer fails: the dashboard stays stored and listed, the address is its id, the error shows", async () => {
     const { page, context } = await open("#/dashboards/new");
     await page.route("**/chat", (route: Any) => route.fulfill({ status: 500, json: { error: "boom" } }));
     await box(page).fill("will fail");
     await box(page).press("Enter");
     await page.waitForURL(new RegExp(`#/dashboards/${UUID}$`));
-    await settle(page, 1000);
+    await panel(page).getByRole("button", { name: /^Retry/ }).waitFor();
     expect(await dashboards()).toHaveLength(1);
     expect(await page.getByRole("button", { name: "Dashboard actions" }).count()).toBe(1);
     await context.close();
@@ -337,14 +474,14 @@ describe("the tab's memory of the draft", () => {
 
   it("an unsent message and title go into the next draft; nothing is written to storage or the URL", async () => {
     const { page, context, requests } = await open("#/dashboards/new");
-    await titleField(page).fill("Churn");
+    await setTitle(page, "Churn");
     await box(page).fill("Churn per month");
     await navLink(page, "Sources").click();
     await page.waitForURL(/#\/sources$/);
     const dump = await storageDump(page);
     expect(dump).not.toContain("Churn");
     await goNew(page);
-    expect(await titleField(page).inputValue()).toBe("Churn");
+    expect(await titleText(page)).toBe("Churn");
     expect(await box(page).inputValue()).toBe("Churn per month");
     const dump2 = await storageDump(page);
     expect(dump2).not.toContain("Churn");
@@ -355,7 +492,7 @@ describe("the tab's memory of the draft", () => {
   it("cleared after the first send: the next draft is empty", async () => {
     svc().script([say("ok")]);
     const { page, context } = await open("#/dashboards/new");
-    await titleField(page).fill("Sent title");
+    await setTitle(page, "Sent title");
     await box(page).fill("Sent message");
     await box(page).press("Enter");
     await page.waitForURL(new RegExp(`#/dashboards/${UUID}$`));
@@ -363,20 +500,20 @@ describe("the tab's memory of the draft", () => {
     await navLink(page, "Dashboards").click();
     await page.waitForURL(/#\/dashboards$/);
     await goNew(page);
-    expect(await titleField(page).inputValue()).toBe("");
+    expect(await titleText(page)).toBe("Untitled dashboard");
     expect(await box(page).inputValue()).toBe("");
     await context.close();
   });
 
   it("cleared on reload, and storage holds neither text", async () => {
     const { page, context } = await open("#/dashboards/new");
-    await titleField(page).fill("Reload title");
+    await setTitle(page, "Reload title");
     await box(page).fill("Reload message");
     expect(await storageDump(page)).not.toMatch(/Reload (title|message)/);
     await page.reload();
-    await panel(page).waitFor();
+    await box(page).waitFor();
     await settle(page);
-    expect(await titleField(page).inputValue()).toBe("");
+    expect(await titleText(page)).toBe("Untitled dashboard");
     expect(await box(page).inputValue()).toBe("");
     expect(await storageDump(page)).not.toMatch(/Reload (title|message)/);
     await context.close();
@@ -386,123 +523,113 @@ describe("the tab's memory of the draft", () => {
 describe("the source of a draft (several sources)", () => {
   let ids: Record<string, string> = {};
   beforeEach(async (ctx) => {
-    ids = await fresh(["CRM", "Shop", "ERP"]);
+    ids = await fresh(["CRM", "Shop", "ERP"]); // added in this order: ERP is the most recently added
     if (!ready) ctx.skip();
   });
-
-  it("opened from a source card, that source is chosen, its chip shows, nothing is sent", async () => {
-    const { page, context, requests } = await open("#/sources");
-    await page.getByRole("button", { name: "Create dashboard on CRM" }).or(page.getByRole("link", { name: "Create dashboard on CRM" })).first().click();
+  const fromCard = async (page: Any, name: string) => {
+    await page.getByRole("button", { name: `Create dashboard on ${name}` }).or(page.getByRole("link", { name: `Create dashboard on ${name}` })).first().click();
     await page.waitForURL(/#\/dashboards\/new$/);
-    await panel(page).waitFor();
+    await box(page).waitFor();
     await settle(page);
+  };
+
+  it("opened from a source card, that source is chosen whatever is remembered, the trigger names it, nothing is sent", async () => {
+    const { page, context, requests } = await open("#/sources");
+    await page.evaluate((id: string) => localStorage.setItem("paneloom.newDashboard.source", id), ids.Shop!);
+    await fromCard(page, "CRM");
     expect(await chosen(page)).toBe("CRM");
-    expect(((await panel(page).innerText()) ?? "")).toContain("CRM");
     expect(await boxDisabled(page)).toBe(false);
+    expect(await panel(page).count()).toBe(0);
     expect(stores(requests)).toEqual([]);
     await context.close();
   });
 
-  it("from the top bar none is chosen: box disabled, picker lists the sources, nothing sent, no suggestions", async () => {
+  it("from the top bar with nothing remembered the most recently added source is chosen (not the first by name); no 'Choose a source'; the picker lists by name", async () => {
     const { page, context, requests } = await open("#/dashboards");
     await goNew(page);
-    expect(await chosen(page)).toBe("");
-    expect(await boxDisabled(page)).toBe(true);
-    expect(await pickerOptions(page)).toEqual(["CRM", "ERP", "Shop"]);
-    expect(await panel(page).getByRole("group", { name: "Suggestions" }).count()).toBe(0);
-    expect(requests).toEqual([]);
-    await context.close();
-  });
-
-  it("choosing a source enables the box, shows suggestions and sends nothing; the draft is then sendable", async () => {
-    svc().script([say("ok")]);
-    const { page, context, requests } = await open("#/dashboards/new");
-    await choose(page, "ERP");
     expect(await chosen(page)).toBe("ERP");
     expect(await boxDisabled(page)).toBe(false);
-    await panel(page).getByRole("group", { name: "Suggestions" }).getByRole("button").first().waitFor({ timeout: 10_000 });
+    expect(await page.getByText("Choose a source").count()).toBe(0);
+    expect(await pickerOptions(page)).toEqual(["CRM", "ERP", "Shop"]);
     expect(requests).toEqual([]);
-    await box(page).fill("hello");
+    await context.close();
+  });
+
+  it("choosing a source with the trigger keeps the text in the field, sends and stores nothing, writes nothing to storage; the draft is then sendable on it", async () => {
+    svc().script([say("ok")]);
+    const { page, context, requests } = await open("#/dashboards/new");
+    await box(page).fill("Revenue per month");
+    await choose(page, "Shop");
+    expect(await chosen(page)).toBe("Shop");
+    expect(await box(page).inputValue()).toBe("Revenue per month");
+    expect(await focused(picker(page))).toBe(true);
+    await ideas(page).getByRole("button").first().waitFor({ timeout: 10_000 });
+    expect(requests).toEqual([]);
+    expect(await page.evaluate(() => localStorage.getItem("paneloom.newDashboard.source"))).toBeNull();
     await box(page).press("Enter");
     await page.waitForURL(new RegExp(`#/dashboards/${UUID}$`));
-    expect(stores(requests)[0]!.body.sourceId).toBe(ids.ERP);
+    expect(stores(requests)[0]!.body.sourceId).toBe(ids.Shop);
     await context.close();
   });
 
-  it("no source chosen: typing, clicking send and Enter send nothing; a carried message stays shown; send is aria-disabled", async () => {
-    const { page, context, requests } = await open("#/dashboards/new");
-    await choose(page, "CRM");
-    await box(page).fill("carried message");
-    await navLink(page, "Sources").click();
-    await page.waitForURL(/#\/sources$/);
-    await goNew(page);
-    expect(await chosen(page)).toBe("");
-    expect(await box(page).inputValue()).toBe("carried message");
-    expect(await boxDisabled(page)).toBe(true);
-    await box(page).click({ force: true }).catch(() => undefined);
-    await page.keyboard.type("more text");
-    await page.keyboard.press("Enter");
-    expect(await box(page).inputValue()).toBe("carried message");
-    expect(await disabledSend(page).count()).toBe(1);
-    await disabledSend(page).focus();
-    const tooltip = page.getByRole("tooltip").first();
-    await tooltip.waitFor();
-    const tip = ((await tooltip.textContent()) ?? "").trim();
-    expect(tip).not.toBe("");
-    expect(tip).not.toMatch(/^(Send|Type a request)$/);
-    await disabledSend(page).click({ force: true }).catch(() => undefined);
-    await settle(page, 800);
-    expect(requests).toEqual([]);
-    expect(page.url()).toMatch(/#\/dashboards\/new$/);
-    await context.close();
-  });
-
-  it("the last used source is not listed first and nothing is remembered: natural order, none chosen, no paneloom.chat.source", async () => {
+  it("the most recently used source (written when a first request stores a dashboard) is the default; opening a draft or a card does not move it; the picker stays in name order", async () => {
     svc().script([say("ok")]);
     const { page, context } = await open("#/sources");
-    await page.getByRole("button", { name: "Create dashboard on Shop" }).or(page.getByRole("link", { name: "Create dashboard on Shop" })).first().click();
-    await page.waitForURL(/#\/dashboards\/new$/);
-    await panel(page).waitFor();
+    await fromCard(page, "Shop");
+    expect(await page.evaluate(() => localStorage.getItem("paneloom.newDashboard.source"))).toBeNull();
     await box(page).fill("make Shop");
     await box(page).press("Enter");
     await page.waitForURL(new RegExp(`#/dashboards/${UUID}$`));
     await settle(page, 800);
-    // a draft from another card does not move the memory
+    expect(await page.evaluate(() => localStorage.getItem("paneloom.newDashboard.source"))).toBe(ids.Shop);
+    // a draft from another card, and a changed source in a draft that is not sent, do not move the memory
     await navLink(page, "Sources").click();
-    await page.getByRole("button", { name: "Create dashboard on ERP" }).or(page.getByRole("link", { name: "Create dashboard on ERP" })).first().click();
-    await page.waitForURL(/#\/dashboards\/new$/);
-    await settle(page);
+    await fromCard(page, "ERP");
+    await choose(page, "CRM");
+    expect(await page.evaluate(() => localStorage.getItem("paneloom.newDashboard.source"))).toBe(ids.Shop);
     await navLink(page, "Dashboards").click();
     await page.waitForURL(/#\/dashboards$/);
     await goNew(page);
-    expect(await chosen(page)).toBe("");
-    expect(await boxDisabled(page)).toBe(true);
+    expect(await chosen(page)).toBe("Shop");
     expect(await pickerOptions(page)).toEqual(["CRM", "ERP", "Shop"]);
     expect(await page.evaluate(() => localStorage.getItem("paneloom.chat.source"))).toBeNull();
     await context.close();
   });
 
-  it("a remembered id in localStorage is not a default; one that no longer exists is not offered", async () => {
+  it("a remembered id that is gone is ignored (the most recently added is chosen); paneloom.chat.source is neither read nor written", async () => {
     const { page, context } = await open("#/dashboards");
-    await page.evaluate((id: string) => localStorage.setItem("paneloom.chat.source", id), ids.CRM!);
+    await page.evaluate(([a, b]: string[]) => (localStorage.setItem("paneloom.newDashboard.source", a!), localStorage.setItem("paneloom.chat.source", b!)), ["00000000-0000-4000-8000-000000000000", ids.CRM!]);
     await page.reload();
-    await panel(page).waitFor().catch(() => undefined);
-    await goNew(page);
-    expect(await chosen(page)).toBe("");
-    await page.evaluate(() => localStorage.setItem("paneloom.chat.source", "00000000-0000-4000-8000-000000000000"));
-    await page.reload();
-    await panel(page).waitFor();
     await settle(page);
-    expect(await chosen(page)).toBe("");
+    await goNew(page);
+    expect(await chosen(page)).toBe("ERP");
     expect(await pickerOptions(page)).toEqual(["CRM", "ERP", "Shop"]);
+    expect(await page.evaluate(() => localStorage.getItem("paneloom.chat.source"))).toBe(ids.CRM);
     // a source deleted after being remembered
-    await page.evaluate((id: string) => localStorage.setItem("paneloom.chat.source", id), ids.Shop!);
+    await page.evaluate((id: string) => localStorage.setItem("paneloom.newDashboard.source", id), ids.Shop!);
     expect((await svc().api("DELETE", `/api/v1/sources/${ids.Shop}`)).status).toBe(204);
     await page.reload();
-    await panel(page).waitFor();
+    await box(page).waitFor();
     await settle(page);
-    expect(await chosen(page)).toBe("");
+    expect(await chosen(page)).toBe("ERP");
     expect(await pickerOptions(page)).toEqual(["CRM", "ERP"]);
+    await context.close();
+  });
+
+  it("blocked storage counts as nothing remembered: the most recently added source is chosen", async () => {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+    const page = await context.newPage();
+    await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+    await page.addInitScript(() => {
+      const boom = () => {
+        throw new Error("blocked");
+      };
+      Object.defineProperty(window, "localStorage", { get: boom });
+    });
+    await page.goto(`http://127.0.0.1:${svc().port}/#/dashboards/new`);
+    await box(page).waitFor();
+    await settle(page);
+    expect(await chosen(page)).toBe("ERP");
     await context.close();
   });
 
@@ -518,16 +645,20 @@ describe("the source of a draft (several sources)", () => {
     await context.close();
   });
 
-  it("the source chip is shown on the draft and on the stored dashboard", async () => {
+  it("the source is named by the trigger on the draft, then only by the meta line on the stored dashboard: no picker, no chip, no Source: line in the panel", async () => {
     svc().script([say("ok")]);
     const { page, context } = await open("#/dashboards/new");
     await choose(page, "Shop");
-    expect(((await panel(page).innerText()) ?? "")).toContain("Shop");
+    expect(await chosen(page)).toBe("Shop");
     await box(page).fill("go");
     await box(page).press("Enter");
     await page.waitForURL(new RegExp(`#/dashboards/${UUID}$`));
     await panel(page).getByText("ok").waitFor();
-    expect(((await panel(page).innerText()) ?? "")).toContain("Shop");
+    expect(await picker(page).count()).toBe(0);
+    expect(await page.locator("#ask-ai-source").count()).toBe(0);
+    expect(await panel(page).getByText(/Source:/).count()).toBe(0);
+    expect(await panel(page).getByText("Shop", { exact: true }).count()).toBe(0);
+    await page.getByText(/^Shop · /).first().waitFor();
     await context.close();
   });
 });
@@ -537,11 +668,11 @@ describe("a draft with exactly one source", () => {
     await fresh(["Shop"]);
     if (!ready) ctx.skip();
   });
-  it("the only source is chosen, its chip shows, the box is enabled and no request is sent", async () => {
+  it("the only source is chosen, the trigger names it, the field is enabled and focused and no request is sent", async () => {
     const { page, context, requests } = await open("#/dashboards/new");
     expect(await chosen(page)).toBe("Shop");
-    expect(((await panel(page).innerText()) ?? "")).toContain("Shop");
     expect(await boxDisabled(page)).toBe(false);
+    expect(await focused(box(page))).toBe(true);
     expect(requests).toEqual([]);
     await context.close();
   });
@@ -552,41 +683,73 @@ describe("a draft with no source", () => {
     await fresh([]);
     if (!ready) ctx.skip();
   });
+  const card = (page: Any, name: string) => page.getByRole("button", { name: new RegExp(`^${name}`) });
 
-  it("an editor: no Add source, the Ask an admin line, the box disabled, nothing can be sent", async () => {
+  it("an editor: the data step, the Ask an admin line, no card, no field, nothing can be sent", async () => {
     const { page, context, requests } = await open("#/dashboards/new", { role: "editor" });
-    expect(await panel(page).getByRole("button", { name: "Add source" }).or(panel(page).getByRole("menuitem", { name: "Add source" })).count()).toBe(0);
-    expect(((await panel(page).innerText()) ?? "")).toContain("Ask an admin to connect a database or upload a CSV file.");
-    expect(await boxDisabled(page)).toBe(true);
+    await page.getByRole("heading", { level: 2, name: "Start with your data" }).waitFor();
+    await page.getByText("A dashboard is built on one source. Ask an admin to connect a database or upload a CSV file.").waitFor();
+    expect(await card(page, "Upload a CSV file").count()).toBe(0);
+    expect(await card(page, "Connect a database").count()).toBe(0);
+    expect(await page.getByRole("button", { name: "Add source" }).count()).toBe(0);
+    expect(await box(page).count()).toBe(0);
+    expect(await panel(page).count()).toBe(0);
     await page.keyboard.press("Enter");
     expect(requests).toEqual([]);
     await context.close();
   });
 
-  it("an admin adds a CSV from the picker: stored in Sources, chosen with its chip, box enabled; it outlives the draft", async () => {
+  it("an admin: the data step with the two cards, their lines, no field and no panel", async () => {
+    const { page, context } = await open("#/dashboards/new");
+    await page.getByRole("heading", { level: 2, name: "Start with your data" }).waitFor();
+    await page.getByText("A dashboard is built on one source. Add one, then describe what you want to see.").waitFor();
+    expect(await card(page, "Upload a CSV file").getAttribute("type")).toBe("button");
+    expect(await page.getByRole("button", { name: "Upload a CSV file Comma, semicolon or tab separated, up to 50 MB." }).count()).toBe(1);
+    expect(await page.getByRole("button", { name: "Connect a database PostgreSQL or MySQL, read-only. Paneloom never writes to it." }).count()).toBe(1);
+    expect(await box(page).count()).toBe(0);
+    expect(await panel(page).count()).toBe(0);
+    await context.close();
+  });
+
+  it("an admin uploads a CSV from the card: the dialog Upload CSV over the page, the address unchanged, the source stored, the describe step with it chosen and the field focused; it outlives the draft", async () => {
     const { page, context, requests } = await open("#/dashboards/new");
-    expect(await boxDisabled(page)).toBe(true);
-    const add = page.getByRole("button", { name: "Add source", exact: true }).or(page.getByRole("menuitem", { name: "Add source", exact: true })).or(page.getByRole("option", { name: "Add source", exact: true })).first();
-    await add.click();
-    const csvItem = page.getByRole("menuitem", { name: /csv/i }).or(page.getByRole("button", { name: /^(upload )?csv( file)?$/i })).first();
-    if (await csvItem.isVisible().catch(() => false)) await csvItem.click();
-    const dlg = page.getByRole("dialog").first();
+    await card(page, "Upload a CSV file").click();
+    const dlg = page.getByRole("dialog", { name: "Upload CSV" });
     await dlg.waitFor();
+    expect(page.url()).toMatch(/#\/dashboards\/new$/);
     await dlg.locator("input[type=file]").setInputFiles({ name: "orders.csv", mimeType: "text/csv", buffer: Buffer.from("id,amount,city\n1,2,a\n2,3,b\n") });
     await dlg.getByRole("button", { name: "Upload", exact: true }).click();
     await page.waitForFunction(() => !document.querySelector("[role=dialog]"));
+    await page.getByRole("heading", { name: "Describe the dashboard you want" }).waitFor();
     await settle(page, 800);
     expect((await sources()).map((x: Any) => String(x.name).toLowerCase())).toContain("orders");
     expect(page.url()).toMatch(/#\/dashboards\/new$/);
     expect((await chosen(page)).toLowerCase()).toBe("orders");
-    expect(((await panel(page).innerText()) ?? "").toLowerCase()).toContain("orders");
     expect(await boxDisabled(page)).toBe(false);
+    expect(await focused(box(page))).toBe(true);
     expect(stores(requests)).toEqual([]);
     await navLink(page, "Dashboards").click();
     await page.waitForURL(/#\/dashboards$/);
     await settle(page, 600);
     expect(await dashboards()).toHaveLength(0);
     expect((await sources()).map((x: Any) => String(x.name).toLowerCase())).toContain("orders");
+    await context.close();
+  });
+
+  it("an admin's Connect a database: the dialog Connect PostgreSQL with PostgreSQL in Type, MySQL or MariaDB one choice away; Cancel stores nothing and returns focus to the card", async () => {
+    const { page, context } = await open("#/dashboards/new");
+    await card(page, "Connect a database").click();
+    const dlg = page.getByRole("dialog", { name: "Connect PostgreSQL" });
+    await dlg.waitFor();
+    expect(page.url()).toMatch(/#\/dashboards\/new$/);
+    expect(await dlg.getByRole("radio", { name: "PostgreSQL" }).getAttribute("aria-checked")).toBe("true");
+    await dlg.getByRole("radio", { name: "MySQL or MariaDB" }).click();
+    await page.getByRole("dialog", { name: "Connect MySQL or MariaDB" }).waitFor();
+    await page.getByRole("dialog").getByRole("button", { name: "Cancel", exact: true }).click();
+    await page.waitForFunction(() => !document.querySelector("[role=dialog]"));
+    expect((await sources()).length).toBe(0);
+    await page.getByRole("heading", { name: "Start with your data" }).waitFor();
+    expect(await focused(card(page, "Connect a database"))).toBe(true);
     await context.close();
   });
 });

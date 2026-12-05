@@ -53,7 +53,9 @@ async function turn(id: string, token: string, message: string, replies: unknown
   const page = await context.newPage();
   await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), token);
   await page.goto(`http://127.0.0.1:${s.port}/#/dashboards/${id}`);
-  const box = page.getByLabel("Message to Ask AI");
+  // a stored dashboard with no turn shows the start screen (dashboard-start-screen): the field is named by its heading
+  // (once an earlier test stored a conversation the panel box is there instead)
+  const box = page.getByRole("textbox", { name: "Describe the dashboard you want" }).or(page.getByLabel("Message to Ask AI")).first();
   await box.waitFor();
   await box.fill(message);
   await box.press("Enter");
