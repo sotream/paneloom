@@ -14,7 +14,13 @@ export type PageHeaderProps = {
   menu?: ReactNode;
   /** `nested` only: the row under the title in `label` and `text-subtle`. */
   meta?: ReactNode;
-  /** Takes the place of the `h1` while the title is edited (the input of Rename in place). */
+  /** `nested` only: a click on the title (the title is not a button or a tab stop; the pencil button is the way to it by keyboard and on touch). */
+  onTitleClick?: () => void;
+  /** The title is a placeholder ("Untitled dashboard"): `text-subtle`. */
+  titleSubtle?: boolean;
+  /** `nested` only: the pencil button, 8 px after the end of the title (the title takes only the width of its text). */
+  titleAction?: ReactNode;
+  /** Takes the place of the `h1` while the title is edited (the input of Rename in place; with it the `titleAction` is hidden). */
   titleEditor?: ReactNode;
   /** The `h1`, so the app can move focus to it after a navigation (it has `tabIndex` -1). */
   titleRef?: Ref<HTMLHeadingElement>;
@@ -25,7 +31,7 @@ export type PageHeaderProps = {
  * (the `chevron-left` icon and the parent's name in `control` and `text-muted`, 2 px apart), the title row with the "⋯" menu, and the meta row, 4 px between the rows (72 px high
  * with all three).
  */
-export function PageHeader({ level = "top", title, action, parent, menu, meta, titleEditor, titleRef }: PageHeaderProps) {
+export function PageHeader({ level = "top", title, action, parent, menu, meta, titleAction, onTitleClick, titleSubtle, titleEditor, titleRef }: PageHeaderProps) {
   const nested = level === "nested";
   const side = nested ? menu : action;
   return (
@@ -38,9 +44,18 @@ export function PageHeader({ level = "top", title, action, parent, menu, meta, t
       )}
       <div className="pl-page-header__row">
         {titleEditor ?? (
-          <h1 ref={titleRef} tabIndex={-1} className="pl-page-header__title pl-t-page-title" title={nested && typeof title === "string" ? title : undefined}>
-            {title}
-          </h1>
+          <>
+            <h1
+              ref={titleRef}
+              tabIndex={-1}
+              className={["pl-page-header__title", "pl-t-page-title", titleSubtle && "pl-page-header__title--subtle", nested && onTitleClick && "pl-page-header__title--click"].filter(Boolean).join(" ")}
+              title={nested && typeof title === "string" ? title : undefined}
+              {...(nested && onTitleClick && { onClick: onTitleClick })}
+            >
+              {title}
+            </h1>
+            {nested && titleAction}
+          </>
         )}
         {side && <div className="pl-page-header__side">{side}</div>}
       </div>

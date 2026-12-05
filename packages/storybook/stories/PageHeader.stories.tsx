@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Button, Menu, MenuDivider, MenuItem, PageHeader, PlusIcon, TrashIcon } from "@paneloom/design-system";
+import { Button, IconButton, Menu, MenuDivider, MenuItem, PageHeader, PencilIcon, PlusIcon, TrashIcon } from "@paneloom/design-system";
 import { Stack } from "./frame.js";
 
 const meta = { title: "PageHeader", component: PageHeader, parameters: { design: { figma: "PageHeader" } } } satisfies Meta<typeof PageHeader>;
@@ -37,6 +37,20 @@ export const Nested: Story = {
         meta="Sales CRM · 7 widgets · Updated now"
       />
     </div>
+  ),
+};
+
+const rename = <IconButton aria-label="Rename dashboard" icon={<PencilIcon />} />;
+
+/** `titleAction`: the pencil "Rename dashboard" button 8 px after the end of the title, on the dashboard page. A long title wraps and the button stays beside it. */
+export const NestedWithTitleAction: Story = {
+  render: () => (
+    <Stack>
+      <div style={wide}><PageHeader level="nested" title="Sales overview" titleAction={rename} parent={{ label: "Dashboards", href: "#/dashboards" }} meta="Sales CRM · 7 widgets · Updated now" /></div>
+      <div style={{ width: "calc(var(--layout-row-unit) * 4)", maxWidth: "100%" }}>
+        <PageHeader level="nested" title="Quarterly revenue and the biggest open deals by country and region" titleAction={rename} parent={{ label: "Dashboards", href: "#/dashboards" }} meta="Sales CRM · 7 widgets · Updated now" />
+      </div>
+    </Stack>
   ),
 };
 

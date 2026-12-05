@@ -14,6 +14,7 @@ import type {
   SchemaView,
   SettingsView,
   SourceView,
+  Suggestion,
   Me,
   TokenView,
   AccessMode,
@@ -503,7 +504,7 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     testWebhook: (id: string) => request<{ status: "sent" | "failed" | "blocked"; class: string; reason?: string }>("POST", `/webhooks/${enc(id)}/test`),
     deleteWebhook: (id: string) => request<void>("DELETE", `/webhooks/${enc(id)}`),
     /** What to try on an empty dashboard, built from the source's column names (no model call). */
-    suggestions: (sourceId: string, signal?: AbortSignal) => request<{ suggestions: string[] }>("GET", `/sources/${enc(sourceId)}/suggestions`, { signal }),
+    suggestions: (sourceId: string, signal?: AbortSignal) => request<{ suggestions: Suggestion[] }>("GET", `/sources/${enc(sourceId)}/suggestions`, { signal }),
   };
 }
 

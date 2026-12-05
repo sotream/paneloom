@@ -316,6 +316,7 @@ describe("suggestions", () => {
     expect(r.status).toBe(200);
     expect(r.body.suggestions.length).toBeGreaterThan(0);
     expect(r.body.suggestions.length).toBeLessThanOrEqual(4);
+    for (const s of r.body.suggestions) expect([typeof s.text, ["KpiCard", "LineChart", "BarChart", "DataTable"].includes(s.type)]).toEqual(["string", true]);
     expect(JSON.stringify(r.body)).not.toContain("CANARY");
     expect(modelCalls()).toBe(before);
     expect((await svc.api("GET", "/api/v1/sources/00000000-0000-4000-8000-000000000000/suggestions")).status).toBe(404);

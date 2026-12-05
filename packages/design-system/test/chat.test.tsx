@@ -57,16 +57,15 @@ describe("ChatPanel", () => {
 describe("MessageBox", () => {
   function Box({ onSend, busy }: { onSend: () => void; busy?: boolean }) {
     const [v, setV] = useState("");
-    return <MessageBox label="Message to Ask AI" value={v} onChange={setV} onSend={onSend} busy={busy} placeholder="Ask for a change" source="CRM" caption="Visible to everyone with access to this dashboard." />;
+    return <MessageBox label="Message to Ask AI" value={v} onChange={setV} onSend={onSend} busy={busy} placeholder="Ask for a change" caption="Visible to everyone with access to this dashboard." />;
   }
 
-  it("has a labelled textarea, the source under it, and the arrow button inside the field", () => {
+  it("has a labelled textarea, the caption under it, and the arrow button inside the field", () => {
     const { container } = render(<Box onSend={() => {}} />);
     const ta = screen.getByLabelText("Message to Ask AI");
     expect(ta.tagName).toBe("TEXTAREA");
     const lines = container.querySelectorAll(".pl-msgbox__lines > p");
-    expect([...lines].map((l) => l.textContent)).toEqual(["Source: CRM", "Visible to everyone with access to this dashboard."]);
-    expect(container.querySelector(".pl-msgbox__source-name")?.textContent).toBe("CRM");
+    expect([...lines].map((l) => l.textContent)).toEqual(["Visible to everyone with access to this dashboard."]);
     expect(ta.className).toContain("pl-t-body");
     expect(container.querySelector(".pl-msgbox__lines")?.className).toContain("pl-t-label");
     const send = screen.getByRole("button", { name: "Send" });
@@ -111,19 +110,15 @@ describe("MessageBox", () => {
     expect(sendDisabledReason({ empty: false })).toBeUndefined();
   });
 
-  it("sendDisabledReason: no source chosen comes first, then the empty message", () => {
-    expect(sendDisabledReason({ empty: false, noSource: true })).toBe("Choose a source first");
-    expect(sendDisabledReason({ empty: true, noSource: true, busy: true })).toBe("Choose a source first");
-  });
-
-  it("no source chosen: the box is read-only with aria-disabled, keeps its text, and the send button is aria-disabled", () => {
-    render(<MessageBox label="Message to Ask AI" value="carried" onChange={() => {}} onSend={() => {}} noSource />);
+  it("a leading node sits inside the field, before the arrow, and the box has no read-only state", () => {
+    const { container } = render(<MessageBox label="Message to Ask AI" value="carried" onChange={() => {}} onSend={() => {}} leading={<button type="button">Data source Shop</button>} />);
+    const field = container.querySelector(".pl-msgbox__field")!;
+    expect(field.className).toContain("pl-msgbox__field--leading");
+    expect(field.contains(screen.getByRole("button", { name: "Data source Shop" }))).toBe(true);
     const ta = screen.getByLabelText("Message to Ask AI") as HTMLTextAreaElement;
-    expect(ta.readOnly).toBe(true);
-    expect(ta.getAttribute("aria-disabled")).toBe("true");
-    expect(ta.disabled).toBe(false);
+    expect(ta.readOnly).toBe(false);
     expect(ta.value).toBe("carried");
-    expect(screen.getByRole("button", { name: "Send" }).getAttribute("aria-disabled")).toBe("true");
+    expect(container.querySelector(".pl-msgbox__lines")).toBeNull();
   });
 
   it("an empty or whitespace-only box: the button is aria-disabled, focusable, sends nothing, and its tooltip gives the reason, not Send", async () => {

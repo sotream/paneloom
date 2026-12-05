@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { forgetDraftMemory } from "../src/new-dashboard.js";
 import { EMPTY_ID, fakeApi, renderApp, SRC } from "./helpers.js";
@@ -21,7 +21,7 @@ describe("New dashboard opens a draft and sends nothing (review item 2)", () => 
     await user.click(await screen.findByRole("link", { name: "New dashboard" }));
     await user.click(screen.getAllByRole("link", { name: "New dashboard" })[0]!);
     expect(window.location.hash).toBe("#/dashboards/new");
-    expect(await screen.findByLabelText("Dashboard title")).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Untitled dashboard" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "New dashboard" }).getAttribute("aria-busy")).toBeNull();
     expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
   });
@@ -30,9 +30,11 @@ describe("New dashboard opens a draft and sends nothing (review item 2)", () => 
     const api = fakeApi();
     api.on("GET", "/api/v1/sources", { body: { sources: [SRC] } });
     const { user } = renderApp(api, { hash: "#/dashboards/new" });
-    await user.type(await screen.findByLabelText("Dashboard title"), "Sales");
+    await user.click(await screen.findByRole("button", { name: "Rename dashboard" }));
+    await user.type(screen.getByLabelText("Dashboard title"), "Sales{Enter}");
+    await screen.findByRole("heading", { level: 1, name: "Sales" });
     await user.click(screen.getAllByRole("link", { name: "New dashboard" })[0]!);
-    expect((screen.getByLabelText("Dashboard title") as HTMLInputElement).value).toBe("Sales");
+    expect(screen.getByRole("heading", { level: 1, name: "Sales" })).toBeTruthy();
     expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
   });
 
@@ -43,7 +45,7 @@ describe("New dashboard opens a draft and sends nothing (review item 2)", () => 
     const { user } = renderApp(api, { hash: "#/dashboards" });
     await screen.findByRole("heading", { name: "Build your first dashboard" });
     await user.click(screen.getAllByRole("link", { name: "New dashboard" })[1]!);
-    expect(await screen.findByLabelText("Dashboard title")).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Untitled dashboard" })).toBeTruthy();
     expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
     expect(api.callsTo("GET", `/api/v1/dashboards/${EMPTY_ID}`)).toHaveLength(0);
   });
@@ -54,8 +56,11 @@ describe("New dashboard opens a draft and sends nothing (review item 2)", () => 
     api.on("GET", "/api/v1/sources", { body: { sources: [] } });
     const { user } = renderApp(api, { hash: "#/sources" });
     await user.click(await screen.findByRole("link", { name: "New dashboard" }));
-    // the panel and the canvas both say it
-    await waitFor(() => expect(screen.getAllByText("Ask an admin to connect a database or upload a CSV file.")).toHaveLength(2));
+    // the data step says it once, without cards, and there is no panel
+    expect(await screen.findByRole("heading", { name: "Start with your data" })).toBeTruthy();
+    expect(screen.getAllByText(/Ask an admin to connect a database or upload a CSV file\./)).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: /Upload a CSV file|Connect a database/ })).toBeNull();
+    expect(screen.queryByRole("complementary", { name: "Ask AI" })).toBeNull();
     expect(screen.getByRole("link", { name: "New dashboard" })).toBeTruthy();
     expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
   });

@@ -128,17 +128,28 @@ code { font-family: var(--typography-code-font-family); }
 .dash-page { display: flex; align-items: flex-start; width: 100%; }
 .dash-page > .screen { flex: 1 1 0; min-width: 0; }
 .dash-chat { position: sticky; flex: none; }
-.dash-empty { margin: 0 0 var(--space-4); color: var(--color-text-muted); }
-.dash-empty-box > .pl-illustration { margin: 0 auto var(--space-6); }
+.dash-chat[hidden] { display: none; }
 .chat-intro { flex: none; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-4) 0; }
-.chat-intro > .pl-illustration { align-self: center; margin-bottom: calc(var(--space-6) - var(--space-3)); }
-.chat-intro__text { display: flex; flex-direction: column; gap: var(--space-2); }
-.chat-intro__prompt { margin: 0; color: var(--color-text-default); }
-.chat-intro__line { margin: 0; color: var(--color-text-muted); }
-/* "Data source" and its select sit in the composer, 8 apart from the box like its other rows */
-.pl-chat__footer .pl-field { margin-bottom: 0; }
-.chat-intro__suggestions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
-.chat-intro__suggestions .pl-button { height: auto; min-height: var(--size-control-s); padding-block: var(--space-1); white-space: normal; text-align: left; }
+/* The start screen and the two canvases that share its column (dashboard-start-screen): one column at most --layout-max-readable wide, centred, `paneloom-07` at 324 x 144 (its own ratio,
+   the 432 x 192 artwork at 75 %; it scales down with the column), then the heading (space-6 under the art, space-2 above the line), the line, and the content (space-6 below the line).
+   Measured in the Figma frame "Empty canvas - screens (#523)". */
+.start { container: start / inline-size; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; max-width: var(--layout-max-readable); margin-inline: auto; }
+.start__art { margin-bottom: var(--space-6); }
+.start__art > .pl-illustration { width: 324px; max-width: 100%; }
+.start__art > .pl-illustration svg { width: 100%; height: auto; }
+.start__heading { margin: 0 0 var(--space-2); color: var(--color-text-default); }
+.start__line { margin: 0 0 var(--space-6); color: var(--color-text-muted); }
+.start__heading + .start__line { margin-top: 0; }
+.start__field, .start__ideas, .start__cards { margin-top: 0; }
+.start__field { margin-bottom: var(--space-6); }
+.start__field:last-child, .start__ideas:last-child, .start__cards:last-child { margin-bottom: 0; }
+/* the ideas, 2 x 2 with space-3 both ways; one column under 480 px; the two cards of the data step side by side as high as the taller */
+.start__ideas, .start__cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.start__slot { display: flex; min-width: 0; }
+.start__slot > * { flex: 1 1 auto; }
+@container start (max-width: 479px) { .start__ideas, .start__cards { grid-template-columns: minmax(0, 1fr); } }
+.start-source-text { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; color: var(--color-text-muted); }
+.start-source-text__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-open { position: fixed; z-index: var(--z-chat-open); left: var(--space-4); bottom: var(--space-4); box-shadow: var(--effect-shadow-popover); }
 .chat-open .chat-open__dot { position: static; display: inline-block; box-shadow: none; background: var(--color-text-on-accent); }
 .chat-restored { margin: 0; }

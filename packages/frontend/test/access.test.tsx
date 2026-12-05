@@ -156,7 +156,7 @@ describe("the role decides what is shown", () => {
     a.on("GET", "/api/v1/settings", SETTINGS);
     emptyDashboardApi(a);
     const { user } = renderApp(a, { hash: "#/dashboards/new" });
-    expect(await screen.findByLabelText("Message to Ask AI")).toBeTruthy();
+    expect(await screen.findByLabelText("Describe the dashboard you want")).toBeTruthy();
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(screen.getByRole("link", { name: "New dashboard" }).getAttribute("href")).toBe("#/dashboards/new");
     await user.click(within(nav).getByRole("link", { name: "Sources" }));
