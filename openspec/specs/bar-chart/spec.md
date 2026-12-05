@@ -7,7 +7,7 @@ TBD - created by archiving change add-bar-chart-data-table-note. Update Purpose 
 
 ### Requirement: BarRow
 
-`BarRow` SHALL show a category label 112 px wide and right-aligned on one line, a 1 px category axis (`border-strong`) on the left of the track, the bar, and the value after the bar end. A row SHALL be 28 px high (`size-control-s`), with the 16 px bar centred in it, so 12 px are free between two bars, and rows SHALL stack without a gap so the axis is continuous. A `default` row SHALL use `data-series-1` and a `text-muted` label; an `other` row SHALL use `data-series-context` and a `text-subtle` label. The bar SHALL have rounded corners (`radius-mark`) on the right only. The value SHALL use tabular figures and the label SHALL NOT. On hover, on a device that has hover (`@media (hover: hover)`), the whole row SHALL be `surface-sunken` with `radius-control` and its label SHALL be `text-default` (in every kind: `default`, `other` and empty); the other rows SHALL NOT be dimmed. The fill and the label colour SHALL change over `motion-duration-hover` with `motion-ease-standard`. A touch device SHALL show no hover.
+`BarRow` SHALL show a category label 112 px wide and right-aligned on one line, a 1 px category axis (`border-strong`) on the left of the track, the bar, and the value after the bar end. A row SHALL be 28 px high (`size-control-s`), with the 16 px bar centred in it, so 12 px are free between two bars, and rows SHALL stack without a gap so the axis is continuous. A `default` row SHALL use `data-series-1` and a `text-muted` label; an `other` row SHALL use `data-series-context` and a `text-subtle` label. The bar SHALL have rounded corners (`radius-mark`) on the right only. The value SHALL use tabular figures and the label SHALL NOT. On hover, on a device that has hover (`@media (hover: hover)`), the whole row SHALL be `surface-hover` with `radius-control` and its label SHALL be `text-default` (in every kind: `default`, `other` and empty); the other rows SHALL NOT be dimmed. The fill and the label colour SHALL change over `motion-duration-hover` with `motion-ease-standard`. A touch device SHALL show no hover.
 
 #### Scenario: A default row
 
@@ -27,7 +27,7 @@ TBD - created by archiving change add-bar-chart-data-table-note. Update Purpose 
 #### Scenario: Hover on a row
 
 - **WHEN** the pointer is over the second of three rows, the second an `other` row
-- **THEN** that whole row is `surface-sunken` with `radius-control` and its label `text-default`; the first and third rows keep their fill and label colours
+- **THEN** that whole row is `surface-hover` with `radius-control` and its label `text-default`; the first and third rows keep their fill and label colours
 
 ### Requirement: Bar length from the values
 

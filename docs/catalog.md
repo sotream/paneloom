@@ -63,6 +63,8 @@ The usage note of each component, meant for the model, is `catalog[name].usage`.
 
 12 columns, row unit 72 px, gutter 16 px, widget padding 20 px (the `layout.*` tokens), at most 200 rows and 24 widgets. Widgets must stay inside the grid, respect the size limits of their component and must not overlap. One pairing rule: a `Filter` sits on a row that is not below the row of any widget it targets.
 
+`closeEmptyRows(widgets)` (pure, exported; the frontend imports it from `@paneloom/catalog/close-empty-rows`) drops every row index that no widget covers and moves each widget up by the number of dropped rows above it; order, `col`, `w` and `h` stay. A removal that is applied (`chat-panel` "One conversation builds and edits") stores the result.
+
 ## Validating
 
 ```ts

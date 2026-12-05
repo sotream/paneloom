@@ -25,7 +25,7 @@ None.
 
 ## Impact
 
-- `packages/catalog`: `src/layout-rules.ts` adds `closeEmptyRows`; export in `index.ts`; unit tests; `docs/catalog.md` mention.
+- `packages/catalog`: `src/close-empty-rows.ts` adds `closeEmptyRows` (own subpath `@paneloom/catalog/close-empty-rows`, the frontend does not import the catalog index); export in `index.ts`; unit tests; `docs/catalog.md` mention.
 - `packages/frontend`: `src/chat/model.ts` `withoutWidgets` calls it; `src/canvas/index.tsx` MAY use it for the draw-time pass (behaviour unchanged); tests.
 - `CHANGELOG.md`.
 - No prompt text change, no billed run, no migration (stored versions are not rewritten). Read-only toward user data sources.

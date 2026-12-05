@@ -53,7 +53,7 @@ These uses SHALL stay on `surface-sunken` because they are recessed surfaces: th
 
 The design system SHALL keep its contrast rules on every hovered or focused row, in both themes: `text-default` and `text-muted` on `surface-hover` at least 4.5:1, `text-subtle` on `surface-hover` at least 4.5:1 where a subtle text sits on a hovered row (an option's trailing text and description, a count, a secondary line of a row), and the `data-series-other` bar on the hovered `BarRow` at least 3:1 (WCAG 1.4.11). A test SHALL compute these ratios from the effective token values of both themes: the export, with the two dark values of `pending-tokens.css` in place of the exported ones.
 
-Dark `surface-hover` stays `#2D2E32` (the designer, #804). To meet the rules on it, two dark values change (the light theme is unchanged): `text-subtle` `#94918A` becomes `#99968F` and `data-series-other` `#767470` becomes `#7B7975`. Computed ratios (WCAG relative luminance):
+Dark `surface-hover` stays `#2D2E32` (the designer, #804). To meet the rules on it, three dark values change (`border-control` `#707177` becomes `#77787E`, see the decision in design.md) (the light theme is unchanged): `text-subtle` `#94918A` becomes `#99968F` and `data-series-other` `#767470` becomes `#7B7975`. Computed ratios (WCAG relative luminance):
 
 | Dark pair | on surface-hover `#2D2E32` | on surface-default `#1E1F22` | on surface-popover `#26272B` | on surface-sunken `#18191B` | Rule |
 | --- | --- | --- | --- | --- | --- |
@@ -82,21 +82,21 @@ Every cell meets its rule; none drops below it. Light theme (unchanged, `surface
 #### Scenario: Border of a control on the hover fill
 
 - **WHEN** `border-control` is measured on `surface-hover` in both themes
-- **THEN** every ratio is at least 3:1, as it already is on `surface-sunken`
+- **THEN** every ratio is at least 3:1, as it already is on `surface-sunken`: light `#928274` on `#f0e7dc`, dark `#77787E` (the interim override, was the exported `#707177` at 2.79:1) on `#2D2E32` 3.08:1; on `surface-popover` 3.39, `surface-default` 3.75, `surface-sunken` 4.00
 
 ### Requirement: surface-hover is interim until the export has it
 
 `packages/design-system/src/styles/pending-tokens.css` (the interim file of "A drawn token that is not exported yet is interim") SHALL define, with a comment that it is interim and that the designer owns the values:
 
 - `--color-surface-hover: var(--color-surface-sunken)` in `:root`;
-- in the dark theme, in both blocks the token build uses (`:root[data-theme="dark"]` and `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) }`, the same selectors and specificity as the generated `tokens.css`): `--color-surface-hover: #2D2E32`, and the two overrides of exported dark values, `--color-text-subtle: #99968F` and `--data-series-other: #7B7975`.
+- in the dark theme, in both blocks the token build uses (`:root[data-theme="dark"]` and `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) }`, the same selectors and specificity as the generated `tokens.css`): `--color-surface-hover: #2D2E32`, and the three overrides of exported dark values, `--color-text-subtle: #99968F`, `--data-series-other: #7B7975` and `--color-border-control: #77787E`.
 
-The file is imported by `packages/design-system/src/styles.css` after the other styles and SHALL load after `tokens.css`, so that at equal specificity the later declaration wins (the frontend and Storybook import the token CSS first). This is the repository's only way to override an exported value: the export is never edited, and `tokens.css` is generated. The export files SHALL NOT be edited. A test SHALL fail, naming the file and the block to delete, when the export defines `surface-hover`, and when the export's dark `text-subtle` or `data-series-other` is no longer `#94918A` or `#767470` (the designer's export has taken the new values, or other ones, and the override must go). The drift tests SHALL accept `--color-surface-hover` while the file defines it. `docs/design-system.md` and the story documents SHALL name the file as the interim home. The designer updates both values in Figma; the proper export follows in one pull request with `surface-action-soft` and `surface-action-soft-hover`.
+The file is imported by `packages/design-system/src/styles.css` after the other styles and SHALL load after `tokens.css`, so that at equal specificity the later declaration wins (the frontend and Storybook import the token CSS first). This is the repository's only way to override an exported value: the export is never edited, and `tokens.css` is generated. The export files SHALL NOT be edited. A test SHALL fail, naming the file and the block to delete, when the export defines `surface-hover`, and when the export's dark `text-subtle`, `data-series-other` or `border-control` is no longer `#94918A`, `#767470` or `#707177` (the designer's export has taken the new values, or other ones, and the override must go). The drift tests SHALL accept `--color-surface-hover` while the file defines it. `docs/design-system.md` and the story documents SHALL name the file as the interim home. The designer updates both values in Figma; the proper export follows in one pull request with `surface-action-soft` and `surface-action-soft-hover`.
 
 #### Scenario: The interim definitions
 
 - **WHEN** `pending-tokens.css` is read
-- **THEN** it defines `--color-surface-hover` in `:root` and in both dark blocks, and `--color-text-subtle` and `--data-series-other` in both dark blocks only, with the values above and the comment
+- **THEN** it defines `--color-surface-hover` in `:root` and in both dark blocks, and `--color-text-subtle`, `--data-series-other` and `--color-border-control` in both dark blocks only, with the values above and the comment
 
 #### Scenario: The overrides win in the dark theme
 
@@ -105,5 +105,5 @@ The file is imported by `packages/design-system/src/styles.css` after the other 
 
 #### Scenario: The export arrives
 
-- **WHEN** a new export defines `surface-hover`, or its dark `text-subtle` or `data-series-other` differs from `#94918A` or `#767470`
+- **WHEN** a new export defines `surface-hover`, or its dark `text-subtle`, `data-series-other` or `border-control` differs from `#94918A`, `#767470` or `#707177`
 - **THEN** the test fails and names `pending-tokens.css` and the block to delete

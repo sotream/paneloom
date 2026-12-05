@@ -409,7 +409,7 @@ A text field filled by the browser's autofill SHALL keep the field's own tokens 
 This requirement refines `select.pl-field-native` of "The connection and token forms use the form components": the select stays a native `<select>`, and besides the class it gets a wrapper that draws its chevron, so it is no longer CSS only. Every `select.pl-field-native` of the app (the `SelectInput` of `src/ui` and the operator select of the alert form) SHALL be rendered inside a `span.pl-select` that holds the select and, after it, the design-system `ChevronDownIcon` (Lucide `chevron-down`, 16 px, `aria-hidden`, `pointer-events: none`).
 
 - **Closed field**: the browser's arrow SHALL be off (`appearance: none`). The chevron SHALL be in `icon-subtle`, vertically centred, `space-3` from the field's right edge, and the select SHALL keep `space-2` between its value and the chevron: its right padding is `space-3` + 16 px + `space-2`. Height, border, radius, fill, focus ring, hover, error and disabled stay those of `pl-field-native`. A disabled select's chevron is `text-subtle`.
-- **Open list**, only inside `@supports (appearance: base-select)`: the select and its `::picker(select)` SHALL use `appearance: base-select`, and the list SHALL look like the design-system Menu: `surface-popover`, a 1 px `border-strong` border, `radius-widget`, `shadow-popover`, `space-1` padding top and bottom, at least the width of the field and 4 px (`space-1`) below it. Each `option` SHALL look like a `MenuItem`: `size-control-m` high, `0 space-3` padding, the `control` text style in `text-default`, `surface-sunken` on hover and on keyboard focus. The chosen option SHALL be `accent-wash`. The browser's own marks (`::picker-icon` and `option::checkmark`) SHALL be hidden, since the chevron is drawn by the wrapper.
+- **Open list**, only inside `@supports (appearance: base-select)`: the select and its `::picker(select)` SHALL use `appearance: base-select`, and the list SHALL look like the design-system Menu: `surface-popover`, a 1 px `border-strong` border, `radius-widget`, `shadow-popover`, `space-1` padding top and bottom, at least the width of the field and 4 px (`space-1`) below it. Each `option` SHALL look like a `MenuItem`: `size-control-m` high, `0 space-3` padding, the `control` text style in `text-default`, `surface-hover` on hover and on keyboard focus. The chosen option SHALL be `accent-wash`. The browser's own marks (`::picker-icon` and `option::checkmark`) SHALL be hidden, since the chevron is drawn by the wrapper.
 - **Where `appearance: base-select` is not supported** (Firefox, some Safari versions) the open list SHALL be the browser's own, unstyled; the closed field looks the same as above.
 
 The value, the events, the keyboard and the form submission stay those of the native select. The select of the inspector's sort setting (`setting__sort`, not a `pl-field-native`) is not changed here.
@@ -573,7 +573,7 @@ The search field SHALL be the `combobox` (named by `searchLabel`, `aria-expanded
 
 ### Requirement: Options with trailing text and a check
 
-`ComboboxOption` SHALL take `trailing` and `selected` (Figma MenuItem `trailing`, 253:1829). The label truncates; `trailing` follows in `text-subtle`, tabular figures, never truncated; with `selected` defined a 16 px check slot ends the row, `CheckIcon` drawn only when true. `aria-selected` then follows `selected`; the active row is the one `aria-activedescendant` names, in `surface-sunken`, and hover makes a row active. Options without the props are unchanged. The check slot and `trailing` SHALL be used only in lists where a row can be selected; action menus, where no row is ever checked, have neither (decided by the designer on #713).
+`ComboboxOption` SHALL take `trailing` and `selected` (Figma MenuItem `trailing`, 253:1829). The label truncates; `trailing` follows in `text-subtle`, tabular figures, never truncated; with `selected` defined a 16 px check slot ends the row, `CheckIcon` drawn only when true. `aria-selected` then follows `selected`; the active row is the one `aria-activedescendant` names, in `surface-hover`, and hover makes a row active. Options without the props are unchanged. The check slot and `trailing` SHALL be used only in lists where a row can be selected; action menus, where no row is ever checked, have neither (decided by the designer on #713).
 
 #### Scenario: Trailing text and the check slot
 
@@ -584,7 +584,7 @@ The search field SHALL be the `combobox` (named by `searchLabel`, `aria-expanded
 
 - **GIVEN** the menu is open with "Kyiv" active
 - **WHEN** the pointer hovers "Lisbon"
-- **THEN** "Lisbon" is the active option named by `aria-activedescendant` and is the only row in `surface-sunken`
+- **THEN** "Lisbon" is the active option named by `aria-activedescendant` and is the only row in `surface-hover`
 
 #### Scenario: Share is unchanged
 
@@ -594,7 +594,7 @@ The search field SHALL be the `combobox` (named by `searchLabel`, `aria-expanded
 #### Scenario: Contrast and checks
 
 - **WHEN** the Storybook stories of the searchable select (closed, open on the default content, results, empty, a long label) are checked in the light and the dark theme
-- **THEN** `text-subtle` on `surface-popover` and on `surface-sunken` is at least 4.5:1, the a11y check (axe) passes with no new allowlist entry, and the layout check passes
+- **THEN** `text-subtle` on `surface-popover` and on `surface-hover` is at least 4.5:1, the a11y check (axe) passes with no new allowlist entry, and the layout check passes
 
 ### Requirement: Keys and pointer of the searchable select
 
@@ -697,7 +697,7 @@ Every colour, size and text style SHALL be a token; the 16 px and the 6 px have 
 The design system SHALL provide `Combobox` `{ label, placeholder, value, onValueChange, open, activeId?, onKeyDown?, children }`, a text field that filters a list shown under it, and `ComboboxMenu`, that list. They follow the ARIA combobox pattern with a listbox popup.
 
 - `Combobox`: a field 32 px high with the look of `TextField` (`border-control`, `radius-control`, `surface-default`, the `control` text style, `text-subtle` placeholder, the same hover, focus and disabled states), the `search` icon (16 px, `icon-muted`, `aria-hidden`) at its left with `space-2` between it and the text. The `input` SHALL have `role="combobox"`, `aria-expanded` (the `open` prop), `aria-controls` naming the `ComboboxMenu`, `aria-autocomplete="list"`, `aria-activedescendant` naming the active option while one is active, and an accessible name (`label`; the visible heading above the field may be that name).
-- `ComboboxMenu`: a `role="listbox"` popup under the field, 4 px (`space-1`) below it and as wide as it, with the look of the design-system `Menu` (`surface-popover`, 1 px `border-strong`, `radius-widget`, `shadow-popover`, `space-1` padding top and bottom), in the top layer like an open menu ("An open menu is in the top layer"), at most 320 px high and scrolling past that. Its options SHALL be `role="option"` rows with the look of a `MenuItem` (`size-control-m` high, `0 space-3` padding, the `control` text style, an optional 16 px leading icon in `icon-muted`), `surface-sunken` when active; it can hold `MenuSection`s and a `MenuMessage` (`dialog-notice`, "Menu sections and messages").
+- `ComboboxMenu`: a `role="listbox"` popup under the field, 4 px (`space-1`) below it and as wide as it, with the look of the design-system `Menu` (`surface-popover`, 1 px `border-strong`, `radius-widget`, `shadow-popover`, `space-1` padding top and bottom), in the top layer like an open menu ("An open menu is in the top layer"), at most 320 px high and scrolling past that. Its options SHALL be `role="option"` rows with the look of a `MenuItem` (`size-control-m` high, `0 space-3` padding, the `control` text style, an optional 16 px leading icon in `icon-muted`), `surface-hover` when active; it can hold `MenuSection`s and a `MenuMessage` (`dialog-notice`, "Menu sections and messages").
 - Keys, with focus staying in the field: ArrowDown and ArrowUp move the active option (and open the menu when it is closed and has options), skipping section labels and messages; Enter chooses the active option; Escape closes an open menu and, only when it is closed, is left to the dialog; typing changes the value and keeps the menu open. A pointer click on an option chooses it. Choosing SHALL NOT move focus out of the field.
 
 #### Scenario: The field (Figma 509:13853)
@@ -775,7 +775,7 @@ A row of a `SelectMenu` (`ComboboxOption`, Figma MenuItem) SHALL take an optiona
 #### Scenario: Contrast and checks
 
 - **WHEN** the Storybook stories of a menu with description rows (closed, open, a long label, chosen) are checked in the light and the dark theme
-- **THEN** `text-subtle` on `surface-popover` and on `surface-sunken` is at least 4.5:1, the a11y check (axe) passes with no new allowlist entry, and the layout check passes
+- **THEN** `text-subtle` on `surface-popover` and on `surface-hover` is at least 4.5:1, the a11y check (axe) passes with no new allowlist entry, and the layout check passes
 
 ### Requirement: Actions under the list of a SelectMenu
 

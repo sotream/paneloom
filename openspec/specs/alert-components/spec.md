@@ -81,7 +81,7 @@ TBD - created by archiving change alerts-ui. Update Purpose after archive.
 
 ### Requirement: DayPicker and DayToggle
 
-`DayPicker` SHALL be seven `DayToggle`s (Mon to Sun) in one frame with a 1 px `border-control` and `radius-control`, with no gap and no divider, labelled "Days". `DayToggle` SHALL be 30 px high and take an equal share of the row, with its label in `control`. Unselected: no fill and `text-muted`; on hover `surface-sunken` and `text-default`. Selected: `accent-wash` and `text-default`. Focus: `focus-ring-surface` with `radius-control`. Each toggle SHALL be a button with `aria-pressed` whose accessible name is the full day name ("Monday"). The last selected day SHALL ignore a press that would turn it off. "Pick at least one day" SHALL be shown only when the data arrives with no day.
+`DayPicker` SHALL be seven `DayToggle`s (Mon to Sun) in one frame with a 1 px `border-control` and `radius-control`, with no gap and no divider, labelled "Days". `DayToggle` SHALL be 30 px high and take an equal share of the row, with its label in `control`. Unselected: no fill and `text-muted`; on hover `surface-hover` and `text-default`. Selected: `accent-wash` and `text-default`. Focus: `focus-ring-surface` with `radius-control`. Each toggle SHALL be a button with `aria-pressed` whose accessible name is the full day name ("Monday"). The last selected day SHALL ignore a press that would turn it off. "Pick at least one day" SHALL be shown only when the data arrives with no day.
 
 #### Scenario: The last day stays
 
@@ -114,7 +114,7 @@ TBD - created by archiving change alerts-ui. Update Purpose after archive.
 
 ### Requirement: The list rows
 
-`AlertRow`, `ReportRow` and `WebhookRow` SHALL be the table rows of the three list pages. Each has a `header` variant 32 px high whose labels are in `label` / `text-subtle`. A body row is 56 px high, with `space-3` and `space-2` padding, a `space-4` gap, a 1 px `border-default` line below, `surface-sunken` on hover, and a 28 px ⋯ at the right (the header keeps its space).
+`AlertRow`, `ReportRow` and `WebhookRow` SHALL be the table rows of the three list pages. Each has a `header` variant 32 px high whose labels are in `label` / `text-subtle`. A body row is 56 px high, with `space-3` and `space-2` padding, a `space-4` gap, a 1 px `border-default` line below, `surface-hover` on hover, and a 28 px ⋯ at the right (the header keeps its space).
 - `AlertRow` columns: State (`JobState`, 104), Alert (fills), Condition (200), Last value (168), Checks (112), Sends to (80).
 - `ReportRow` columns: State (104), Report (fills), Schedule (200), Last sent (200), Next (152), Sends to (80).
 - `WebhookRow` columns: Destination (fills), Used by (200), Secret (200); its `editor` variant has no ⋯ and keeps the space.
