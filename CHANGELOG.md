@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Chart compact labels (`chart-compact-labels`, #818)
+
+- **Changed:** a line chart's Y ticks and a bar chart's values are compact (K, M, B, at most 3 significant digits; "UAH 147K", "UAH 1,634"). The line axis has no currency: its ISO code is drawn once above the axis, and the plot's left edge follows the widest tick, so labels are no longer cut. Bar values grow their reserve to the widest value, and a shortened value shows the exact one in a tooltip. The folded row reads "Other (n)". The tooltip, the table view, "Show all" and KPI cards keep full numbers.
+
 ### Chat row titles and copy (`chat-row-titles-and-copy`, #819, #822)
 
 - **Fixed:** a change or removal row names its widget: `title`, else a Filter's `label`, else the type name ("KPI", "Line chart", "Bar chart", "Data table", "Filter"), never the widget id. Rows stored earlier show the live widget's name or the type name instead of an id.
