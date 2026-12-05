@@ -128,6 +128,8 @@ const SHOWN_IN: Record<string, string> = {
   ChartColumnIcon: "Motion",
   ChartLineIcon: "Motion",
   DownloadIcon: "Motion",
+  HashIcon: "IdeaCard",
+  ChartBarIcon: "IdeaCard",
 };
 
 describe("stories", () => {

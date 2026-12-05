@@ -6,14 +6,14 @@ import { MessageBox } from "../src/index.js";
 
 /*
  * Black-box tests of chat-send-disabled, written by the tester from the spec only (chat-panel "Message box" and its
- * scenarios). The send button is found inside `.pl-msgbox__field` (the spec fixes its place, not its name, which is the
+ * scenarios). The send button is found inside `.pl-msgbox__field` (the spec fixes its place; it is named "Send", the reason is the
  * tooltip). Computed styles are checked in packages/storybook/test/tester-storybook-checks.test.ts.
  */
 function Box({ onSend, busy, initial = "" }: { onSend: () => void; busy?: boolean; initial?: string }) {
   const [v, setV] = useState(initial);
-  return <MessageBox label="Message to Ask AI" value={v} onChange={setV} onSend={onSend} busy={busy} placeholder="Ask for a change" source="CRM" caption="note" />;
+  return <MessageBox label="Message to Ask AI" value={v} onChange={setV} onSend={onSend} busy={busy} placeholder="Ask for a change" caption="note" leading={<button type="button">Data source CRM</button>} />;
 }
-const sendBtn = (c: HTMLElement) => c.querySelector(".pl-msgbox__field button") as HTMLButtonElement;
+const sendBtn = (c: HTMLElement) => c.querySelector(".pl-msgbox__field button[aria-label=\"Send\"]") as HTMLButtonElement;
 const ta = () => screen.getByLabelText("Message to Ask AI") as HTMLTextAreaElement;
 
 // the tooltip is the public Tooltip: role="tooltip", shown at once on keyboard focus, linked by aria-describedby; the name stays "Send"
@@ -103,5 +103,17 @@ describe("send button, enabled", () => {
     render(<Box onSend={onSend} />);
     await userEvent.setup().type(ta(), "x{Enter}");
     expect(onSend).toHaveBeenCalledTimes(1);
+  });
+});
+
+// chat-panel "Message box": no `source` / `noSource` prop; an optional `leading` node inside the field and an optional caption
+describe("leading and caption", () => {
+  it("the leading node is drawn inside the field; the caption is optional", () => {
+    const { container, rerender } = render(<MessageBox label="Message" value="" onChange={() => {}} onSend={() => {}} leading={<button type="button">Data source CRM</button>} />);
+    expect(container.querySelector(".pl-msgbox__field")?.contains(screen.getByRole("button", { name: "Data source CRM" }))).toBe(true);
+    expect(container.textContent).not.toContain("note");
+    rerender(<MessageBox label="Message" value="" onChange={() => {}} onSend={() => {}} caption="note" />);
+    expect(screen.getByText("note")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Data source CRM" })).toBeNull();
   });
 });

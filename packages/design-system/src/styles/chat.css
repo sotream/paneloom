@@ -71,7 +71,11 @@
 .pl-icon-button.pl-msgbox__send:hover:not([aria-disabled="true"]), .pl-icon-button.pl-msgbox__send:focus-visible:not([aria-disabled="true"]) { background: var(--color-surface-inverse); color: var(--color-icon-inverse); }
 .pl-icon-button.pl-msgbox__send:hover:not([aria-disabled="true"]) { background: var(--color-surface-inverse-hover); }
 .pl-icon-button.pl-msgbox__send[aria-disabled="true"], .pl-icon-button.pl-msgbox__send[aria-disabled="true"]:hover, .pl-icon-button.pl-msgbox__send[aria-disabled="true"]:focus-visible { background: var(--color-surface-inverse-disabled); color: var(--color-text-muted); cursor: not-allowed; }
-.pl-msgbox__source-name { color: var(--color-text-muted); }
+/* with a leading node (the source trigger) the text takes a row of its own and the trigger sits under it at the left, the arrow at the right */
+.pl-msgbox__field--leading { flex-wrap: wrap; align-items: center; }
+.pl-msgbox__field--leading .pl-msgbox__input { flex: 1 0 100%; }
+.pl-msgbox__leading { flex: 1 1 0; min-width: 0; display: flex; align-items: center; }
+.pl-msgbox__field--leading .pl-msgbox__send { margin-left: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   .pl-chat { transition: none; } /* the width does not animate */

@@ -127,43 +127,27 @@ describe("empty-state-illustrations: where each illustration goes", () => {
 
 describe("empty-state-illustrations: the canvas and the Ask AI panel", () => {
   for (const dark of [false, true])
-    it(`a draft with no widget (${dark ? "dark" : "light"}): paneloom-07 at 720 by 320 on the canvas, paneloom-08 at 240 by 160 above the panel heading, 24 px, no duplicate id`, async () => {
+    it(`a draft with no widget (${dark ? "dark" : "light"}): the start screen has one illustration, paneloom-07 at 324 by 144, 24 px above the heading, no panel, no duplicate id`, async () => {
       if (!ready) return;
       const { page, context } = await open("#/dashboards/new", { dark, width: 1600 });
       await page.getByRole("heading", { name: "Describe the dashboard you want" }).waitFor();
       const all = await illustrations(page);
       const f = (x: string) => all.filter((i: Any) => i.file === x);
       expect(f("paneloom-07")).toHaveLength(1);
-      expect(f("paneloom-08")).toHaveLength(1);
-      expect(f("paneloom-07")[0]).toMatchObject({ w: 720, h: 320 });
-      expect(f("paneloom-08")[0]).toMatchObject({ w: 240, h: 160 });
+      expect(f("paneloom-08")).toHaveLength(0);
+      expect(all).toHaveLength(1);
+      expect(f("paneloom-07")[0]).toMatchObject({ w: 324, h: 144 });
       const m = await page.evaluate(() => {
         const svgOf = (p: string) => [...document.querySelectorAll("svg")].find((v) => [...v.querySelectorAll("[id]")].some((e) => e.id.startsWith(p)))!;
-        const next = (v: Element) => {
-          const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-          let n: Node | null;
-          while ((n = w.nextNode())) {
-            if (!(v.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING) || v.contains(n) || !(n.textContent ?? "").trim()) continue;
-            return n.parentElement!.getBoundingClientRect(); // the line box of the text, not its glyphs
-          }
-          return null;
-        };
         const h = [...document.querySelectorAll("h1,h2,h3")].find((e) => e.textContent?.trim() === "Describe the dashboard you want")!.getBoundingClientRect();
-        const p8 = svgOf("paneloom-08").getBoundingClientRect();
-        const c7 = svgOf("paneloom-07");
-        const r7 = c7.getBoundingClientRect();
-        const t7 = next(c7)!;
+        const r7 = svgOf("paneloom-07").getBoundingClientRect();
         const ids = [...document.querySelectorAll("[id]")].map((e) => e.id);
-        const panel = (document.querySelector("aside, [role='complementary']") ?? document.body).getBoundingClientRect();
-        return { gap8: Math.round(h.top - p8.bottom), mid8: p8.left + p8.width / 2, hmid: h.left + h.width / 2, gap7: Math.round(t7.top - r7.bottom), mid7: r7.left + r7.width / 2, tmid: t7.left + t7.width / 2, dup: ids.filter((x, i) => ids.indexOf(x) !== i), in8: p8.left >= panel.left - 1, in7: r7.right <= panel.left + 1 || r7.left >= panel.right };
+        return { gap7: Math.round(h.top - r7.bottom), mid7: r7.left + r7.width / 2, hmid: h.left + h.width / 2, dup: ids.filter((x, i) => ids.indexOf(x) !== i), panel: document.querySelectorAll("aside, [role='complementary']").length };
       });
-      expect(m.gap8).toBe(24);
-      expect(Math.abs(m.mid8 - m.hmid)).toBeLessThan(2);
       expect(m.gap7).toBe(24);
-      expect(Math.abs(m.mid7 - m.tmid)).toBeLessThan(2);
+      expect(Math.abs(m.mid7 - m.hmid)).toBeLessThan(2);
       expect(m.dup).toEqual([]);
-      expect(m.in8).toBe(true);
-      expect(m.in7).toBe(true);
+      expect(m.panel).toBe(0);
       await context.close();
     });
 });

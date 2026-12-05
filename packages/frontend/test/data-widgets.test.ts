@@ -27,7 +27,7 @@ describe("barChartModel", () => {
     const m = barChartModel(bar({ summable: true, top: 7 }), sixteen);
     expect(m.rows).toHaveLength(8);
     expect(m.rows[0]).toMatchObject({ category: "c16", value: "16", amount: 16 });
-    expect(m.rows[7]).toEqual({ category: "Other · 9 categories", value: "45", amount: 45, kind: "other" });
+    expect(m.rows[7]).toEqual({ category: "Other (9)", value: "45", amount: 45, kind: "other" });
     expect(m.note).toEqual({ summary: "Top 7 of 16 categories; the rest summed as Other", actionLabel: "Show all" });
   });
   it("not summable: cut, nothing summed", () => {
@@ -67,7 +67,7 @@ describe("barChartModel", () => {
   });
   it("one other category is singular", () => {
     const m = barChartModel(bar({ summable: true, top: 3 }), barRun([1, 2, 3, 4]));
-    expect(m.rows[3]?.category).toBe("Other · 1 category");
+    expect(m.rows[3]?.category).toBe("Other (1)");
   });
 });
 
@@ -86,7 +86,7 @@ describe("barChartModel, bars that fit", () => {
   it("a 6x4 summable body (250): 6 rows and Other, with the note", () => {
     const m = at({ summable: true }, twelve, 250);
     expect(m.rows).toHaveLength(7);
-    expect(m.rows[6]).toMatchObject({ category: "Other · 6 categories", kind: "other" });
+    expect(m.rows[6]).toMatchObject({ category: "Other (6)", kind: "other" });
     expect(m.note).toEqual({ summary: "Top 6 of 12 categories; the rest summed as Other", actionLabel: "Show all" });
   });
   it("everything fits: 8 categories, no note", () => {
@@ -103,13 +103,13 @@ describe("barChartModel, bars that fit", () => {
   it("top is a maximum", () => {
     const m = at({ summable: true, top: 3 }, twelve, 250);
     expect(m.rows).toHaveLength(4);
-    expect(m.rows[3]).toMatchObject({ category: "Other · 9 categories" });
+    expect(m.rows[3]).toMatchObject({ category: "Other (9)" });
     expect(m.note?.summary).toBe("Top 3 of 12 categories; the rest summed as Other");
   });
   it("a 6x3 body (162): 3 rows and Other", () => {
     const m = at({ summable: true }, six, 162);
     expect(m.rows).toHaveLength(4);
-    expect(m.rows[3]).toMatchObject({ category: "Other · 3 categories" });
+    expect(m.rows[3]).toMatchObject({ category: "Other (3)" });
     expect(m.note?.summary).toBe("Top 3 of 6 categories; the rest summed as Other");
   });
   it("natural order: the first rows that fit, in order, with 'n of m categories'", () => {

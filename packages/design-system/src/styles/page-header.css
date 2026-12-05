@@ -4,8 +4,14 @@
 .pl-page-header__back:hover { color: var(--color-text-default); }
 .pl-page-header__back:focus-visible { outline: none; box-shadow: var(--effect-focus-ring-canvas); }
 .pl-page-header__row { display: flex; align-items: center; gap: var(--space-4); }
+/* nested: the title takes only the width of its text (cut with an ellipsis when it is wider than the row), the pencil sits `space-2` after it, the menu goes to the far right */
+.pl-page-header--nested .pl-page-header__row { gap: var(--space-2); }
+.pl-page-header--nested .pl-page-header__title { flex: 0 1 auto; }
+.pl-page-header--nested .pl-page-header__side { margin-left: auto; padding-left: var(--space-2); }
 .pl-page-header__title { flex: 1 1 0; min-width: 0; margin: 0; overflow-wrap: anywhere; color: var(--color-text-default); }
 .pl-page-header--nested .pl-page-header__title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-page-header__title:focus { outline: none; }
+.pl-page-header__title--subtle { color: var(--color-text-subtle); }
+.pl-page-header__title--click { cursor: text; }
 .pl-page-header__side { display: flex; flex: none; align-items: center; }
 .pl-page-header__meta { margin: 0; color: var(--color-text-subtle); }

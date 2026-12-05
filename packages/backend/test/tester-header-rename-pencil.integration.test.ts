@@ -401,10 +401,17 @@ describe("the pencil on a draft", () => {
 
   it("is shown to an editor, focuses the draft's title field with its text selected and sends nothing; the title is kept for the first request", async () => {
     const { page, context, requests } = await open("#/dashboards/new", { role: "editor" });
+    const start = page.getByRole("textbox", { name: "Describe the dashboard you want" });
     expect(await pencil(page).isVisible()).toBe(true);
     expect(await actions(page).count()).toBe(0);
+    // the draft title is text "Untitled dashboard" until the pencil (or a click on it) opens the field: empty with the placeholder
+    expect(((await page.getByRole("heading", { level: 1 }).textContent()) ?? "").trim()).toBe("Untitled dashboard");
+    await pencil(page).click();
+    await draftField(page).waitFor();
+    expect(await draftField(page).inputValue()).toBe("");
+    expect(await draftField(page).evaluate((e: Element) => e === document.activeElement)).toBe(true);
     await draftField(page).fill("Pipeline");
-    await page.getByRole("textbox", { name: "Message to Ask AI" }).click();
+    await start.click();
     await pencil(page).click();
     await settle(page, 400);
     expect(await allSelected(draftField(page))).toBe(true);
@@ -412,8 +419,8 @@ describe("the pencil on a draft", () => {
     expect(page.url()).toMatch(/#\/dashboards\/new$/);
     svc().script([json({ outcome: "message", text: "ok" })]);
     await page.keyboard.type("Sales");
-    await page.getByRole("textbox", { name: "Message to Ask AI" }).fill("Deals");
-    await page.getByRole("textbox", { name: "Message to Ask AI" }).press("Enter");
+    await start.fill("Deals");
+    await start.press("Enter");
     await page.waitForURL(new RegExp(`#/dashboards/${UUID}$`));
     const st = requests.filter((r) => r.method === "POST" && /\/api\/v1\/dashboards$/.test(r.url));
     expect(st).toHaveLength(1);

@@ -84,10 +84,11 @@ The app SHALL show these illustrations:
 | Sources, empty, no access (editor, viewer) | `paneloom-02` |
 | Monitoring → Alerts, empty | `paneloom-05` |
 | Monitoring → Reports, empty | `paneloom-06` |
-| The canvas of a dashboard with no widget (the line of #523 under it) | `paneloom-07`, 720 × 320 |
-| The empty Ask AI panel (`chat-panel` "The empty panel"), above its heading | `paneloom-08`, 240 × 160 |
+| The start screen of a dashboard, the data step and the describe step (`dashboard-start-screen`) | `paneloom-07`, smaller than 720 × 320, as in Figma 747:27074 |
+| The canvas of "Start from an idea" (no widget, a conversation) | `paneloom-07` |
+| The canvas of an empty dashboard for a person who cannot send ("This dashboard is empty.") | `paneloom-07` |
 
-On the canvas and in the panel the illustration SHALL be centred above the text that is there today, `space-6` (24 px) above it, with no change to that text.
+A screen SHALL show one illustration at most. The Ask AI panel SHALL show none: `paneloom-08` is not shown anywhere in the app (the file and the `Illustration` name stay, for a later place). On a canvas the illustration SHALL be centred above its text, `space-6` (24 px) above it.
 
 #### Scenario: Each place
 
@@ -96,6 +97,6 @@ On the canvas and in the panel the illustration SHALL be centred above the text 
 
 #### Scenario: The canvas and the panel together
 
-- **GIVEN** an editor on a draft dashboard with no widget
+- **GIVEN** an editor on a dashboard with no widget and a conversation, the Ask AI panel open
 - **WHEN** the page is shown
-- **THEN** the canvas shows `paneloom-07` and the Ask AI panel `paneloom-08`, and the document has no duplicate `id`
+- **THEN** the canvas shows `paneloom-07`, the panel shows no illustration, and the document holds one illustration and no duplicate `id`

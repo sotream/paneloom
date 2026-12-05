@@ -35,7 +35,7 @@ function Conversation() {
 
 function Box({ value: initial = "" }: { value?: string }) {
   const [value, setValue] = useState(initial);
-  return <MessageBox label="Message to Ask AI" placeholder="Describe the dashboard you want" value={value} onChange={setValue} onSend={() => setValue("")} source="CRM" caption="Visible to everyone with access to this dashboard." />;
+  return <MessageBox label="Message to Ask AI" placeholder="Describe the dashboard you want" value={value} onChange={setValue} onSend={() => setValue("")} caption="Visible to everyone with access to this dashboard." />;
 }
 
 /** Expanded: 340 px, the log (user messages on the right on `surface-sunken`, answers with steps, summary and Undo), the scope chip and the box. */
@@ -79,6 +79,15 @@ export const Icons: Story = {
       <PanelCloseIcon />
       <ArrowUpIcon />
       <CloseIcon />
+    </div>
+  ),
+};
+
+/** The `leading` slot: the source trigger of the start screen sits inside the field at the bottom left, beside the arrow; no caption line under the box. */
+export const WithLeading: Story = {
+  render: () => (
+    <div style={{ width: 640, maxWidth: "100%" }}>
+      <MessageBox label="Message to Ask AI" placeholder="Describe the dashboard you want" value="" onChange={() => {}} onSend={() => {}} leading={<Button size="s" variant="ghost" icon={<SparklesIcon />}>Data source CRM</Button>} />
     </div>
   ),
 };

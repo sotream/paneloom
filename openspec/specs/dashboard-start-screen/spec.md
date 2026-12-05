@@ -1,4 +1,9 @@
-## ADDED Requirements
+# dashboard-start-screen Specification
+
+## Purpose
+TBD - created by archiving change dashboard-start-screen. Update Purpose after archive.
+
+## Requirements
 
 ### Requirement: When the start screen shows
 
@@ -205,7 +210,7 @@ The step label "Working on your request" SHALL be the label of the running step 
 
 ### Requirement: The SourceChoiceCard component
 
-`@paneloom/design-system` SHALL export `SourceChoiceCard` (Figma 751:28120) with the props `icon`, `title`, `description` and `onSelect`. It SHALL be one `button` (`type="button"`) whose accessible name is its title and whose description (`aria-describedby`) is its line. It SHALL hold a 32 × 32 icon tile (`surface-sunken`, `radius-control`) with the icon, and beside it the title in `title` and `text-default` with `space-1` (4 px) under it the line in `label` and `text-muted`. Its frame and states SHALL be those of `IdeaCard` (`surface-default`, 1 px `border-default`, `radius-control`, `border-strong` on hover, `focus-ring-canvas` on keyboard focus, no tilt, no rim, no scale); its padding SHALL be `space-4` (16 px) and the gap between the tile and the text `space-3` (12 px). Two cards in a row SHALL be as high as the taller one. It SHALL have stories in light and dark: the two cards of the data step side by side, and one in a 320 px container.
+`@paneloom/design-system` SHALL export `SourceChoiceCard` (Figma 751:28120) with the props `icon`, `title`, `description` and `onSelect`. It SHALL be one `button` (`type="button"`) whose accessible name is its title followed by its line (the name comes from its content, so the visible text is part of the name, WCAG 2.5.3). It SHALL hold a 32 × 32 icon tile (`surface-sunken`, `radius-control`) with the icon, and beside it the title in `title` and `text-default` with `space-1` (4 px) under it the line in `label` and `text-muted`. Its frame and states SHALL be those of `IdeaCard` (`surface-default`, 1 px `border-default`, `radius-control`, `border-strong` on hover, `focus-ring-canvas` on keyboard focus, no tilt, no rim, no scale); its padding SHALL be `space-4` (16 px) and the gap between the tile and the text `space-3` (12 px). Two cards in a row SHALL be as high as the taller one. It SHALL have stories in light and dark: the two cards of the data step side by side, and one in a 320 px container.
 
 #### Scenario: Equal height
 
@@ -215,7 +220,7 @@ The step label "Working on your request" SHALL be the label of the running step 
 #### Scenario: Name and description
 
 - **WHEN** the card "Connect a database" with its line is rendered
-- **THEN** it is a `button` named "Connect a database", described by "PostgreSQL or MySQL, read-only. Paneloom never writes to it.", and the axe check passes
+- **THEN** it is a `button` named "Connect a database PostgreSQL or MySQL, read-only. Paneloom never writes to it." (its title, then its line), and the axe check passes
 
 ### Requirement: Accessibility of the start screen
 

@@ -1,4 +1,5 @@
 /** Pure rules of the bar chart. No React, no DOM. */
+import { textWidth } from "./line-chart.js";
 
 export type BarKind = "default" | "other";
 export type BarItem = { category: string; value: number; kind: BarKind };
@@ -18,7 +19,7 @@ const largestFirst = (a: number, b: number) => {
 
 /**
  * Largest first, the top `top` kept. For a summable measure the rest is summed into one `other` row
- * "Other · M categories", placed last whatever its value; otherwise nothing is folded. A value that is
+ * "Other (M)", placed last whatever its value; otherwise nothing is folded. A value that is
  * not finite sorts last and adds nothing to the sum. The input is not changed.
  */
 export function foldOther(items: readonly { category: string; value: number }[], options: { top: number; summable: boolean }): BarItem[] {
@@ -29,8 +30,11 @@ export function foldOther(items: readonly { category: string; value: number }[],
   if (!options.summable) return kept;
   const rest = sorted.slice(top);
   const sum = rest.reduce((s, i) => (Number.isFinite(i.value) ? s + i.value : s), 0);
-  return [...kept, { category: `Other · ${rest.length} ${rest.length === 1 ? "category" : "categories"}`, value: sum, kind: "other" }];
+  return [...kept, { category: `Other (${rest.length})`, value: sum, kind: "other" }];
 }
+
+/** The room after a bar for its value: 64 px, or the widest value label when that is more. */
+export const barReserve = (values: readonly string[]): number => Math.max(64, ...values.map(textWidth));
 
 /** A bar row is 28 px high (`size-control-s`). */
 export const BAR_ROW_HEIGHT = 28;

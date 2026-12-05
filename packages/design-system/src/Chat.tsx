@@ -143,13 +143,8 @@ export function ScopeChip({ title, onClear }: { title: string; onClear(): void }
 const LINE_PX = 20;
 export const MAX_LINES = 8;
 
-/**
- * Why the send button cannot send now, as the tooltip's text, or `undefined` when it can. One place for every reason: no source chosen comes first, then an empty
- * message, then a running turn.
- */
-export function sendDisabledReason({ empty, busy, noSource }: { empty: boolean; busy?: boolean; noSource?: boolean }): string | undefined {
-  // copy pending #523 (the Designer's words for the no-source reason)
-  if (noSource) return "Choose a source first";
+/** Why the send button cannot send now, as the tooltip's text, or `undefined` when it can. One place for every reason: an empty message comes first, then a running turn. */
+export function sendDisabledReason({ empty, busy }: { empty: boolean; busy?: boolean }): string | undefined {
   if (empty) return "Type a request";
   if (busy) return "Waiting for the answer";
   return undefined;
@@ -162,14 +157,14 @@ export type MessageBoxProps = {
   onSend(): void;
   /** The accessible name of the box. */
   label: string;
+  /** The id of an element that names the box (a heading); it takes the place of `label` as the accessible name. */
+  labelledBy?: string;
   placeholder?: string;
   /** A turn is running: the arrow is off (`aria-disabled`, tooltip "Waiting for the answer"), the text stays editable. */
   busy?: boolean;
-  /** No source is chosen: the box is read-only (a text already in it stays and stays reachable), `aria-disabled`, and the arrow is off with the reason. */
-  noSource?: boolean;
-  /** The first line under the field: "Source: <name>" (the name in `text-muted`). Not given while a source select is above the field. */
-  source?: string;
-  /** The second line under the field: who can read the messages. */
+  /** Drawn inside the field at its bottom left, beside the arrow (the source trigger of the start screen). */
+  leading?: ReactNode;
+  /** The line under the field: who can read the messages. Absent on the start screen. */
   caption?: ReactNode;
   textareaRef?: RefObject<HTMLTextAreaElement | null>;
   maxLength?: number;
@@ -177,11 +172,11 @@ export type MessageBoxProps = {
 };
 
 /** A labelled textarea, 72 px high when empty, that grows to 8 lines (160 px), then scrolls. Enter sends, Shift+Enter adds a line; an arrow button sits inside the field. */
-export function MessageBox({ value, onChange, onSend, label, placeholder, busy, noSource, source, caption, textareaRef, maxLength, describedBy }: MessageBoxProps) {
+export function MessageBox({ value, onChange, onSend, label, labelledBy, placeholder, busy, leading, caption, textareaRef, maxLength, describedBy }: MessageBoxProps) {
   const own = useRef<HTMLTextAreaElement>(null);
   const ref = textareaRef ?? own;
   const empty = value.trim() === "";
-  const reason = sendDisabledReason({ empty, busy, noSource });
+  const reason = sendDisabledReason({ empty, busy });
   // grow with the text up to MAX_LINES; the box is its own scroll beyond that
   useLayoutEffect(() => {
     const el = ref.current;
@@ -197,31 +192,26 @@ export function MessageBox({ value, onChange, onSend, label, placeholder, busy, 
   };
   return (
     <div className="pl-msgbox">
-      <div className="pl-msgbox__field">
+      <div className={`pl-msgbox__field${leading ? " pl-msgbox__field--leading" : ""}`}>
         <textarea
           ref={ref}
           className="pl-msgbox__input pl-t-body"
-          aria-label={label}
+          aria-label={labelledBy ? undefined : label}
+          aria-labelledby={labelledBy}
           aria-describedby={describedBy}
           placeholder={placeholder}
           rows={1}
-          readOnly={noSource}
-          aria-disabled={noSource ? true : undefined}
           maxLength={maxLength}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={keyDown}
         />
+        {leading && <div className="pl-msgbox__leading">{leading}</div>}
         <IconButton className="pl-msgbox__send" icon={<ArrowUpIcon />} aria-label="Send" aria-disabled={reason ? true : undefined} tooltip={reason} onClick={() => { if (!reason) onSend(); }} />
       </div>
-      {(source || caption) && (
+      {caption && (
         <div className="pl-msgbox__lines pl-t-label">
-          {source && (
-            <p className="pl-msgbox__source">
-              Source: <span className="pl-msgbox__source-name">{source}</span>
-            </p>
-          )}
-          {caption && <p className="pl-msgbox__caption">{caption}</p>}
+          <p className="pl-msgbox__caption">{caption}</p>
         </div>
       )}
     </div>

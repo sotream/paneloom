@@ -188,7 +188,7 @@ The Dashboards page SHALL follow "List page layout": no visible title, the visua
 
 ### Requirement: Dashboard page header
 
-The dashboard page SHALL have the nested page header of "Page header": a link back above the title (the `chevron-left` icon and "Dashboards", `control` and `text-muted`), the title, at the right of the title a pencil button named "Rename dashboard" and a ⋯ menu button named "Dashboard actions", and under it the meta row (source name, widget count, update time) in `label` and `text-subtle`. When the caller's `level` on the dashboard is `view` (`access.level` of the dashboard view) and their role is `editor` or `admin` (a grant limits a role that could edit), the meta row SHALL end with " · You can view this dashboard but not edit it" (see "A view-only dashboard" of `access-screens`). On a draft (see "A new dashboard is a draft until its first request") the header SHALL show no ⋯ button, and the title SHALL be the draft's editable title field; the ⋯ button SHALL appear once the dashboard is stored. The pencil button SHALL be an `IconButton` with the `pencil` icon (`PencilIcon`, with its hover gesture), the accessible name and tooltip "Rename dashboard", always visible (not only on hover or focus, so that it works on touch), and present only where Rename is present (below). It SHALL turn the title into a text field, the same field that Rename opens: the whole text selected and focused, the title's limit, the accessible name "Dashboard title". Enter SHALL save, and so SHALL leaving the field (blur); Escape SHALL cancel and restore the previous title; an empty or whitespace-only value, and a value equal to the title, SHALL save nothing and keep the previous title. Saving SHALL be Rename's save, below. While the field is open the pencil button SHALL be hidden and, when the field closes, focus SHALL return to the title. When the title is wider than the space it has, it SHALL be cut with an ellipsis on one line and the pencil button and the ⋯ button SHALL stay visible at its right. The menu SHALL hold three groups, in order, with a divider between two groups that both have an item (the Designer's order of 2026-11-24, issue #586): Copy link, Copy for AI, Share… and Email report…; then Rename, Duplicate and Version history; then Delete dashboard (danger tone, last). Rename, Duplicate, Email report… and Delete dashboard SHALL be present for `editor` and `admin` only; an action the role may not use SHALL be absent. Rename, the pencil button, Email report… and Delete dashboard SHALL also be absent when the dashboard's `level` for the caller is below `edit` (a view-only dashboard: each of them needs `edit` on the server); a dashboard with no `level` follows the role alone. Share… SHALL be present only for a person's session (`GET /session` `actor.kind` is `user`) whose `level` on the dashboard is `manage` (the owner, a `manage` grantee, an admin); it is absent in `token` mode, for an API token, and for a dashboard with no `level`. Share… SHALL open the Share dialog of `access-screens`. On a draft the pencil button SHALL follow the role alone (the caller creates the dashboard). Rename SHALL open the title field of the header, the one the pencil button opens (it is a second route to the same field, not a second field), and SHALL save the new title as a new version of the same dashboard. Duplicate SHALL create a new dashboard with the same source and content, titled "<title> (copy)", and open it. Copy link SHALL copy the dashboard's address. Email report… SHALL open the report dialog of `alerts-screens` for a new report with this dashboard chosen. Delete SHALL ask for confirmation as the Dashboards page does today.
+The dashboard page SHALL have the nested page header of "Page header": a link back above the title (the `chevron-left` icon and "Dashboards", `control` and `text-muted`), the title, 8 px (`space-2`) after the end of the title a pencil button named "Rename dashboard", at the far right of the title row a ⋯ menu button named "Dashboard actions", and under it the meta row (source name, widget count, update time) in `label` and `text-subtle`. The meta row is the only place that names the dashboard's source (the Ask AI composer does not, `chat-panel` "Message box"). On the start screen (`dashboard-start-screen`, "When the start screen shows") the header SHALL show no meta row; it appears with the first request. When the caller's `level` on the dashboard is `view` (`access.level` of the dashboard view) and their role is `editor` or `admin` (a grant limits a role that could edit), the meta row SHALL end with " · You can view this dashboard but not edit it" (see "A view-only dashboard" of `access-screens`). On a draft (see "A new dashboard is a draft until its first request") the header SHALL show no ⋯ button and no back link, and the title SHALL be text like any title: the typed title, or "Untitled dashboard" in `text-subtle` while none is typed; the ⋯ button SHALL appear once the dashboard is stored. The pencil button SHALL be an `IconButton` with the `pencil` icon (`PencilIcon`, with its hover gesture), the accessible name and tooltip "Rename dashboard", always visible (not only on hover or focus, so that it works on touch), and present only where Rename is present (below). It SHALL turn the title into a text field, the same field that Rename opens; a click on the title itself SHALL open the same field wherever the pencil button is present (the pencil stays the way to it by keyboard and on touch, and the title is not a button or a tab stop): the whole text selected and focused, the title's limit, the accessible name "Dashboard title". Enter SHALL save, and so SHALL leaving the field (blur); Escape SHALL cancel and restore the previous title; an empty or whitespace-only value, and a value equal to the title, SHALL save nothing and keep the previous title. Saving SHALL be Rename's save, below. While the field is open the pencil button SHALL be hidden and, when the field closes, focus SHALL return to the title. The title SHALL take only the width of its text, so the pencil button sits 8 px after the last character; when the title is wider than the space it has, it SHALL be cut with an ellipsis on one line and the pencil button (right after the cut title) and the ⋯ button (at the far right) SHALL stay visible. The menu SHALL hold three groups, in order, with a divider between two groups that both have an item (the Designer's order of 2026-11-24, issue #586): Copy link, Copy for AI, Share… and Email report…; then Rename, Duplicate and Version history; then Delete dashboard (danger tone, last). Rename, Duplicate, Email report… and Delete dashboard SHALL be present for `editor` and `admin` only; an action the role may not use SHALL be absent. Rename, the pencil button, Email report… and Delete dashboard SHALL also be absent when the dashboard's `level` for the caller is below `edit` (a view-only dashboard: each of them needs `edit` on the server); a dashboard with no `level` follows the role alone. Share… SHALL be present only for a person's session (`GET /session` `actor.kind` is `user`) whose `level` on the dashboard is `manage` (the owner, a `manage` grantee, an admin); it is absent in `token` mode, for an API token, and for a dashboard with no `level`. Share… SHALL open the Share dialog of `access-screens`. On a draft the pencil button SHALL follow the role alone (the caller creates the dashboard); on a draft the field opens with the typed title, or empty with the placeholder "Untitled dashboard", and Enter, leaving the field or Escape close it and save nothing (the title is kept in the tab's memory until the first request stores it). Rename SHALL open the title field of the header, the one the pencil button opens (it is a second route to the same field, not a second field), and SHALL save the new title as a new version of the same dashboard. Duplicate SHALL create a new dashboard with the same source and content, titled "<title> (copy)", and open it. Copy link SHALL copy the dashboard's address. Email report… SHALL open the report dialog of `alerts-screens` for a new report with this dashboard chosen. Delete SHALL ask for confirmation as the Dashboards page does today.
 
 #### Scenario: A viewer
 
@@ -228,17 +228,17 @@ The dashboard page SHALL have the nested page header of "Page header": a link ba
 #### Scenario: The header's rows
 
 - **WHEN** the dashboard "Sales overview" is open
-- **THEN** the header shows, top to bottom, the link "Dashboards" with a chevron, the title with the pencil button and the ⋯ button at its right, and "Sales CRM · 7 widgets · Updated now"
+- **THEN** the header shows, top to bottom, the link "Dashboards" with a chevron, the title with the pencil button 8 px after its last character and the ⋯ button at the far right of the row, and "Sales CRM · 7 widgets · Updated now"
 
 #### Scenario: A draft's header
 
 - **WHEN** an editor opens `#/dashboards/new`
-- **THEN** the header has no button named "Dashboard actions", and the title is an empty text field with the placeholder "Untitled dashboard"
+- **THEN** the header has no button named "Dashboard actions" and no meta row, and the title reads "Untitled dashboard" in `text-subtle`, with the pencil button 8 px after it
 
 #### Scenario: The pencil is always visible
 
 - **WHEN** an editor opens the dashboard "Shop sales" and the pointer is not over the title
-- **THEN** the button "Rename dashboard" with the pencil icon is visible at the right of the title, and it is visible on a device with no hover
+- **THEN** the button "Rename dashboard" with the pencil icon is visible 8 px after the title, and it is visible on a device with no hover
 
 #### Scenario: Rename from the pencil
 
@@ -259,6 +259,11 @@ The dashboard page SHALL have the nested page header of "Page header": a link ba
 
 - **WHEN** the editor opens the field, deletes all the text and presses Enter or leaves the field
 - **THEN** nothing is saved and the title is again "Shop sales"
+
+#### Scenario: A click on the title
+
+- **WHEN** an editor clicks the title "Shop sales"
+- **THEN** the same title field opens with all the text selected, as with the pencil button; a viewer's click on the title opens nothing
 
 #### Scenario: Rename in the menu is the same field
 
@@ -284,7 +289,7 @@ The dashboard page SHALL have the nested page header of "Page header": a link ba
 #### Scenario: The pencil on a draft
 
 - **WHEN** an editor presses the pencil button on a draft
-- **THEN** the draft's title field takes focus with its text selected, nothing is saved or sent, and the title typed there is stored with the first request as for a draft
+- **THEN** the title becomes a field with focus, empty with the placeholder "Untitled dashboard" (or the typed title, selected), nothing is saved or sent, and the title typed there is shown in the header and stored with the first request as for a draft
 
 #### Scenario: The menu after the first request
 
@@ -350,7 +355,7 @@ The ⋯ menu of a card on the Dashboards page SHALL hold, in order, Rename and D
 
 ### Requirement: New dashboard is created once
 
-Pressing a New dashboard button (the top bar's, the one of an empty Dashboards page, or a source card's "Create dashboard") SHALL open a draft (see "A new dashboard is a draft until its first request") and SHALL send no request that stores a dashboard. Pressing New dashboard while a draft is on screen SHALL keep that draft, with its title, message and source, and SHALL NOT open a second draft. The first request of a draft SHALL send exactly one `POST /api/v1/dashboards`; from that request until its answer the send button SHALL be disabled as while a turn is running (`chat-panel`, "Message box"), so that a second press or Enter cannot store a second dashboard. Since opening a draft sends nothing, the New dashboard buttons SHALL have no busy state or spinner of their own.
+Pressing a New dashboard button (the top bar's, the one of an empty Dashboards page, or a source card's "Create dashboard") SHALL open a draft (see "A new dashboard is a draft until its first request") and SHALL send no request that stores a dashboard. Pressing New dashboard while a draft is on screen SHALL keep that draft, with its title, message and source, and SHALL NOT open a second draft. The first request of a draft SHALL send exactly one `POST /api/v1/dashboards`; from that request until its answer the send button SHALL be disabled as while a turn is running (`chat-panel`, "Message box"), so that a second press or Enter cannot store a second dashboard; the page has switched to the panel layout at once (`dashboard-start-screen`, "On send the page switches to the dashboard layout") and the field is cleared, so a second Enter has nothing to send. Since opening a draft sends nothing, the New dashboard buttons SHALL have no busy state or spinner of their own.
 
 #### Scenario: A double click
 
@@ -371,7 +376,7 @@ Pressing a New dashboard button (the top bar's, the one of an empty Dashboards p
 #### Scenario: The create fails
 
 - **WHEN** the `POST /api/v1/dashboards` of the first request is refused
-- **THEN** the chat shows the error, the page is still the draft at `#/dashboards/new`, and the message stays in the box so it can be sent again
+- **THEN** the page stays in the panel layout, the chat shows the error with Retry, the page is still the draft at `#/dashboards/new`, and the message is back in the panel's box (unless something else was typed there meanwhile) so it can be sent again
 
 ### Requirement: The MySQL source type tile
 
@@ -432,7 +437,7 @@ Every page SHALL have a page header whose title is the page's `h1`. On the list 
 
 ### Requirement: Layout thumbnail
 
-The `LayoutThumbnail` SHALL be a 16:10 frame (384 × 240 at three columns in a 1200 page) on `surface-sunken` with a 1 px `border-default` and `radius-widget`, hidden from assistive technology, with no text and no data. It SHALL draw the dashboard's layout as a schematic: each widget as a cell at its place on the 12-column grid with a 4 px gap, in the glyph of its component: `KpiCard` a label bar and a value bar, `LineChart` a polyline, `BarChart` horizontal bars that shorten downwards, `DataTable` a header bar and row bars; cells SHALL be `surface-default` with `border-default` and `radius-control`, bars and lines `border-strong`. A `Filter` widget SHALL NOT be drawn. The drawing SHALL fill the frame's inner area: its rows are scaled to the height, with a floor of three rows' worth, and a layout taller than that is scaled down to fit. The `empty` variant, for a dashboard with no widget, SHALL draw dashed `border-strong` outlines of a typical layout at 70% opacity and, centred, a label on `surface-default` with a 1 px `border-default` showing the `layout-grid` icon and "No widgets yet" in `label` and `text-subtle`. The thumbnail SHALL use token variables only.
+The `LayoutThumbnail` SHALL be a 16:10 frame (384 × 240 at three columns in a 1200 page) on `surface-sunken` with a 1 px `border-default` and `radius-widget`, hidden from assistive technology, with no text and no data. It SHALL draw the dashboard's layout as a schematic: each widget as a cell at its place on the 12-column grid with a 4 px gap, in the glyph of its component: `KpiCard` a label bar and a value bar, `LineChart` a polyline, `BarChart` horizontal bars that shorten downwards, `DataTable` a header bar and row bars; cells SHALL be `surface-default` with `border-default` and `radius-control`, bars and lines `border-strong`. A `Filter` widget SHALL NOT be drawn. Rows that no drawn widget covers SHALL close up: a row index that no drawn widget covers is dropped and every cell below it moves up by the number of dropped rows above it, so the drawing has no empty band (this is stated here on its own, with the same effect as the canvas rule); the scaling counts the rows left after closing. The drawing SHALL fill the frame's inner area: its rows are scaled to the height, with a floor of three rows' worth, and a layout taller than that is scaled down to fit. The `empty` variant, for a dashboard with no widget, SHALL draw dashed `border-strong` outlines of a typical layout at 70% opacity and, centred, a label on `surface-default` with a 1 px `border-default` showing the `layout-grid` icon and "No widgets yet" in `label` and `text-subtle`. Every glyph SHALL lie inside its cell, and no bar, line point or row ends closer than 4 px to the cell's bottom edge. A `KpiCard` glyph has three states by the cell's height: full (the drawn paddings, 10 px), tight (the paddings shrink first, never below 4 px, label and value kept), and value-only (the label bar is dropped and the value bar is drawn centred vertically); the thresholds are in design.md. The thumbnail SHALL use token variables only.
 
 #### Scenario: A mixed layout
 
@@ -453,6 +458,41 @@ The `LayoutThumbnail` SHALL be a 16:10 frame (384 × 240 at three columns in a 1
 
 - **WHEN** a layout holds a `Filter` widget
 - **THEN** no cell is drawn for it
+
+#### Scenario: A Filter row leaves no band
+
+- **WHEN** a layout has a `Filter` alone in row 0, two KPI cards in row 1 and a line chart, a bar chart and a table below
+- **THEN** the first drawn cell starts at the top inset, the rows below it are not lower because of the Filter's row, and no empty band is left
+
+#### Scenario: Any empty row closes
+
+- **WHEN** no drawn widget covers row 3 of a layout with widgets above and below it
+- **THEN** row 3 is dropped, the cells below it move up and the drawing has no gap there
+
+#### Scenario: A Filter beside a KPI
+
+- **WHEN** a `Filter` and a KPI card are both in row 0
+- **THEN** the KPI cell is drawn in row 0 and the row is not dropped
+
+#### Scenario: A KPI in a roomy cell
+
+- **WHEN** a `KpiCard` cell is 40 px high or more
+- **THEN** its label bar and value bar are drawn with 10 px paddings and the value bar ends at least 10 px above the cell's bottom edge
+
+#### Scenario: A KPI in a low cell
+
+- **WHEN** a `KpiCard` cell is at least 28 px and less than 40 px high
+- **THEN** the paddings shrink (never below 4 px), label and value are both drawn, and the value bar ends at least 4 px above the cell's bottom edge
+
+#### Scenario: A KPI in a very low cell
+
+- **WHEN** a `KpiCard` cell is less than 28 px high
+- **THEN** only the value bar is drawn, centred vertically, and it ends at least 4 px above the cell's bottom edge
+
+#### Scenario: Every glyph inside its cell
+
+- **WHEN** a layout has a Filter row, one-row KPI cells and many rows
+- **THEN** every bar, line point and row of every glyph lies inside its cell and none ends closer than 4 px to the cell's bottom edge
 
 ### Requirement: Empty pages
 
@@ -634,13 +674,13 @@ With a mouse (a `pointerType` of `mouse`, on a device with `hover: hover`) and w
 
 ### Requirement: A new dashboard is a draft until its first request
 
-`#/dashboards/new` SHALL show a draft: a dashboard page held only in the page's memory, with nothing stored. A draft SHALL NOT be listed on the Dashboards page, and leaving it before its first request SHALL store nothing. The first request sent from the draft's chat SHALL store the dashboard with `POST /api/v1/dashboards` (`sourceId` the draft's chosen source, `dashboard` the empty document with the draft's title), then send that request to the stored dashboard's chat as any later message is sent, and replace the address with `#/dashboards/<id>` (replacing the history entry). When the store fails, the draft SHALL stay a draft and keep the typed message and title. When the store succeeds and the request then fails, the dashboard SHALL stay stored and the error SHALL show as for any message. Widgets are added only through the chat, so nothing on a draft needs a stored id before the first request. A dashboard that was stored empty before this change SHALL stay listed and can be deleted.
+`#/dashboards/new` SHALL show a draft: a dashboard page held only in the page's memory, with nothing stored. A draft SHALL NOT be listed on the Dashboards page, and leaving it before its first request SHALL store nothing. The first request sent from the draft's chat SHALL store the dashboard with `POST /api/v1/dashboards` (`sourceId` the draft's chosen source, `dashboard` the empty document with the draft's title), then send that request to the stored dashboard's chat as any later message is sent, and replace the address with `#/dashboards/<id>` (replacing the history entry). When the store fails, the draft SHALL stay a draft in the panel layout, keep its title, and the request's text SHALL return to the panel's message box (unless something else was typed there meanwhile) and to the tab's memory. When the store succeeds and the request then fails, the dashboard SHALL stay stored and the error SHALL show as for any message. Widgets are added only through the chat, so nothing on a draft needs a stored id before the first request. A dashboard that was stored empty before this change SHALL stay listed and can be deleted.
 
-The draft's title SHALL be an editable text field in the header, empty at first, with the placeholder "Untitled dashboard", accepting no more characters than the title limit of a dashboard. The first request SHALL store the typed title, trimmed; an empty or whitespace-only title SHALL be stored as "Untitled dashboard". After the store, the title is changed with Rename, as for any dashboard.
+The draft's title SHALL be shown as text in the header, "Untitled dashboard" in `text-subtle` at first, and edited in the header's title field (opened by the pencil button or a click on the title, "Dashboard page header"), which accepts no more characters than the title limit of a dashboard. The first request SHALL store the typed title, trimmed; an empty or whitespace-only title SHALL be stored as "Untitled dashboard". After the store, the title is changed with Rename, as for any dashboard.
 
-The page SHALL show no "Draft" or "unsaved" badge or other mark that the dashboard is not stored; the chat's empty state says that it is saved with the first request (`chat-panel`, "The empty panel").
+The page SHALL show no "Draft" or "unsaved" badge, no "This dashboard is saved with your first request." line and no other mark that the dashboard is not stored; the draft shows the start screen (`dashboard-start-screen`).
 
-A typed but unsent chat message and a typed title SHALL be kept in the tab's memory when the person leaves the draft, and SHALL be put into the next draft opened in that tab. Both SHALL be cleared when the first request is sent and on a reload of the page. They SHALL NOT be written to `localStorage`, `sessionStorage`, the URL or the server.
+A typed but unsent chat message and a typed title SHALL be kept in the tab's memory when the person leaves the draft, and SHALL be put into the next draft opened in that tab. Both SHALL be cleared when the first request is sent (the message comes back if the store fails) and on a reload of the page. They SHALL NOT be written to `localStorage`, `sessionStorage`, the URL or the server.
 
 #### Scenario: Opening a draft
 
@@ -677,13 +717,13 @@ A typed but unsent chat message and a typed title SHALL be kept in the tab's mem
 #### Scenario: Cleared on send
 
 - **WHEN** the first request of a draft is sent and the person later presses New dashboard
-- **THEN** the new draft's title field and message box are empty
+- **THEN** the new draft's title reads "Untitled dashboard" and its message field is empty
 
 #### Scenario: Cleared on reload
 
 - **GIVEN** a draft with a typed title and message
 - **WHEN** the page is reloaded
-- **THEN** the draft's title field and message box are empty, and `localStorage` and `sessionStorage` hold neither text
+- **THEN** the draft's title reads "Untitled dashboard" and its message field is empty, and `localStorage` and `sessionStorage` hold neither text
 
 #### Scenario: No badge
 

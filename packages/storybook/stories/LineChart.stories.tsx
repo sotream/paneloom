@@ -91,3 +91,10 @@ export const Parts: Story = {
     </Stack>
   ),
 };
+
+/** A currency axis: compact ticks without the currency, "UAH" once above the axis on its own row; the tooltip keeps the exact value. */
+const uah = series("Revenue", [42000, 51500, 47200, 63000, 71800, 69000, 88000, 92500, 100000, 96400, 81000], (n) => `UAH ${n.toLocaleString("en-US")}`);
+const compact = (n: number) => (n >= 1000 ? `${n / 1000}K` : String(n));
+export const CurrencyCaption: Story = {
+  render: () => shell("Revenue per week", 6, 4, chart({ series: [uah], formatY: compact, yCaption: "UAH", initialActive: 8, ariaLabel: "Revenue per week" })),
+};

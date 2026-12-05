@@ -185,7 +185,7 @@ describe("alerts-review-448 browser", () => {
       const rows = rowsOf(page, "pt bars 12");
       await rows.first().waitFor();
       expect(await rows.count(), "6 rows and Other").toBe(7);
-      expect(await text(rows.last())).toContain("Other · 6 categories");
+      expect(await text(rows.last())).toContain("Other (6)");
       expect(await text(widget(page, "pt bars 12"))).toContain("Top 6 of 12 categories; the rest summed as Other");
       const frame = await box(widget(page, "pt bars 12"));
       const last = await box(rows.last());
@@ -201,7 +201,7 @@ describe("alerts-review-448 browser", () => {
       const rows = rowsOf(page, "pt bars 8");
       await rows.first().waitFor();
       expect(await rows.count()).toBe(8);
-      expect(await text(widget(page, "pt bars 8"))).not.toMatch(/Top \d+ of|Other ·/);
+      expect(await text(widget(page, "pt bars 8"))).not.toMatch(/Top \d+ of|Other \(/);
       const frame = await box(widget(page, "pt bars 8"));
       const last = await box(rows.last());
       expect(last.y + last.height).toBeLessThanOrEqual(frame.y + frame.height - 20);
@@ -213,7 +213,7 @@ describe("alerts-review-448 browser", () => {
       const rows = rowsOf(page, "pt bars 6");
       await rows.first().waitFor();
       expect(await rows.count(), "3 rows and Other").toBe(4);
-      expect(await text(rows.last())).toContain("Other · 3 categories");
+      expect(await text(rows.last())).toContain("Other (3)");
       expect(await text(widget(page, "pt bars 6"))).toContain("Top 3 of 6 categories; the rest summed as Other");
       const frame = await box(widget(page, "pt bars 6"));
       const last = await box(rows.last());
@@ -224,11 +224,11 @@ describe("alerts-review-448 browser", () => {
 
   describe("7.4 row hover (the dashboard's own bar chart and table)", () => {
     for (const dark of [false, true]) {
-      it(`BarRow hover is surface-sunken with radius-control and a text-default label, other rows unchanged (${dark ? "dark" : "light"})`, async () => {
+      it(`BarRow hover is surface-hover with radius-control and a text-default label, other rows unchanged (${dark ? "dark" : "light"})`, async () => {
         const { page, context } = await openDash({ dark });
         const rows = rowsOf(page, "pt bars 12");
         await rows.first().waitFor();
-        const sunken = await probe(page, "background: var(--color-surface-sunken); border-radius: var(--radius-control); color: var(--color-text-default)");
+        const sunken = await probe(page, "background: var(--color-surface-hover); border-radius: var(--radius-control); color: var(--color-text-default)");
         const style = (loc: Any) => loc.evaluate((e: HTMLElement) => ({ bg: getComputedStyle(e).backgroundColor, radius: getComputedStyle(e).borderTopLeftRadius, label: getComputedStyle(e.querySelector(".pl-bar-row__label")!).color }));
         const before = await style(rows.nth(2));
         await rows.nth(1).hover();
@@ -247,11 +247,11 @@ describe("alerts-review-448 browser", () => {
         await context.close();
       });
 
-      it(`DataTable row hover fills every cell with surface-sunken, rounds the first cell left and the last right (${dark ? "dark" : "light"})`, async () => {
+      it(`DataTable row hover fills every cell with surface-hover, rounds the first cell left and the last right (${dark ? "dark" : "light"})`, async () => {
         const { page, context } = await openDash({ dark });
         const trs = widget(page, "Recent leads").locator("tbody tr");
         await trs.first().waitFor();
-        const sunken = await probe(page, "background: var(--color-surface-sunken); border-radius: var(--radius-control)");
+        const sunken = await probe(page, "background: var(--color-surface-hover); border-radius: var(--radius-control)");
         await trs.nth(1).hover();
         await page.waitForTimeout(500);
         const cells = await trs.nth(1).locator("td").evaluateAll((els: HTMLElement[]) => els.map((e) => { const c = getComputedStyle(e); return { bg: c.backgroundColor, tl: c.borderTopLeftRadius, bl: c.borderBottomLeftRadius, tr: c.borderTopRightRadius, br: c.borderBottomRightRadius }; }));

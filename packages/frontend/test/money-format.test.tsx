@@ -118,7 +118,7 @@ describe("the Result row", () => {
   });
 });
 
-describe("a bar chart's labels share one format", () => {
+describe("a bar chart's labels are compact, each by its own value", () => {
   const bar = (props: object = {}): never =>
     ({ id: "b", component: "BarChart", props: { yFormat: "currency", ...props }, query: { source: "s", table: "t", measures: [{ agg: "sum", field: "amount", alias: "total" }], dimensions: [{ field: "stage", alias: "stage" }], filters: [], orderBy: [], limit: 50 }, layout: { col: 0, row: 0, w: 6, h: 3 }, confidence: 0.9 }) as never;
   const result = (totals: number[], currency: string | null = "EUR"): RunResult => ({
@@ -127,32 +127,31 @@ describe("a bar chart's labels share one format", () => {
   });
   const labels = (w: never, r: RunResult) => barChartModel(w, r).rows.map((x) => x.value);
 
-  it("a large value decides: no label has digits", () => {
-    expect(labels(bar(), result([1344500, 890.4]))).toEqual(["€1,344,500", "€890"]);
+  it("a large value does not decide for the others", () => {
+    expect(labels(bar(), result([1344500, 890.4]))).toEqual(["€1.34M", "€890"]);
   });
-  it("only small values: every label has the currency's digits", () => {
-    expect(labels(bar(), result([890.4, 12]))).toEqual(["€890.40", "€12.00"]);
+  it("only small values", () => {
+    expect(labels(bar(), result([890.4, 12]))).toEqual(["€890", "€12"]);
   });
   it("exactly 1,000 decides none, and the sign does not matter", () => {
-    expect(labels(bar(), result([1000, 5.5]))).toEqual(["€1,000", "€6"]);
-    expect(labels(bar(), result([-1500, 5.5]))).toEqual(["€6", "-€1,500"]); // sorted largest first; the sign does not decide, the size does
+    expect(labels(bar(), result([1000, 5.5]))).toEqual(["€1,000", "€5.5"]);
+    expect(labels(bar(), result([-1500, 5.5]))).toEqual(["€5.5", "-€1,500"]);
   });
-  it("the Other row's sum decides when it is the largest, and the rows folded into it do not decide alone", () => {
+  it("the Other row reads its own sum", () => {
     const totals = [900, 800, 700, 600, 500, 400, 300, 200.5, 100.5, 50.5];
     const model = barChartModel(bar({ summable: true, top: 3 }), result(totals));
     const other = model.rows.find((r) => r.kind === "other")!;
-    expect(other.value).toBe("€2,152"); // 600 + 500 + 400 + 300 + 200.5 + 100.5 + 50.5, so no label has digits
-    expect(model.rows.every((r) => !r.value.includes("."))).toBe(true);
-    // the same shown rows with a small Other: every label has the digits
+    expect(other.value).toBe("€2,152"); // 600 + 500 + 400 + 300 + 200.5 + 100.5 + 50.5
+    expect(other.exact).toBe("€2,151.50");
     const small = barChartModel(bar({ summable: true, top: 3 }), result([9.5, 8.5, 7.5, 1.25, 1.25, 1.25]));
-    expect(small.rows.map((r) => r.value)).toEqual(["€9.50", "€8.50", "€7.50", "€3.75"]);
+    expect(small.rows.map((r) => r.value)).toEqual(["€9.5", "€8.5", "€7.5", "€3.75"]);
   });
-  it("natural order decides over every row", () => {
-    expect(labels(bar({ categoryOrder: "natural" }), result([5.5, 1200, 7]))).toEqual(["€6", "€1,200", "€7"]);
+  it("natural order", () => {
+    expect(labels(bar({ categoryOrder: "natural" }), result([5.5, 1200, 7]))).toEqual(["€5.5", "€1,200", "€7"]);
   });
   it("no currency is the plain number, and another format is untouched", () => {
-    expect(labels(bar(), result([1344500, 890.4], null))).toEqual(["1,344,500", "890.4"]);
-    expect(labels(bar({ yFormat: "number" }), result([1344500, 890.4]))).toEqual(["1,344,500", "890.4"]);
+    expect(labels(bar(), result([1344500, 890.4], null))).toEqual(["1.34M", "890"]);
+    expect(labels(bar({ yFormat: "number" }), result([1344500, 890.4]))).toEqual(["1.34M", "890"]);
   });
   it("Show all decides once over every fetched row of the measure column", () => {
     expect(allRowsModel(bar(), result([1344500, 890.4])).rows.map((r) => r["total"])).toEqual(["€1,344,500", "€890"]);

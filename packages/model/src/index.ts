@@ -14,7 +14,7 @@ export { parseModelOutput, type ParseResult } from "./parse.js";
 export { generateDashboard, type GenerateInput } from "./generate.js";
 export { editWidget, type EditInput } from "./edit.js";
 export { chatTurn, type ChatInput, type ChatResult, type ChatChange, type ChatRestored } from "./chat.js";
-export { suggestPrompts } from "./suggestions.js";
+export { suggestPrompts, type Suggestion, type SuggestionType } from "./suggestions.js";
 export type {
   ChatMessage, ChatRequest, ChatResponse, StreamEvent, CallOptions, ProviderCapabilities, Egress, ModelProvider, SchemaInput, Clarification,
   PromptId, Selection, TraceSelection, GenerationResult, EditResult, WidgetOutcome, Trace, TraceAttempt, GenerationEvent, Capabilities,

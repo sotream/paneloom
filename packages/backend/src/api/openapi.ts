@@ -120,7 +120,7 @@ export const operations: Doc = {
       body: ["message", "baseVersion", "widgetId?"], codes: [200, 400, 404, 409, 413, 415, 502, ...err],
     },
   },
-  "/api/v1/sources/{id}/suggestions": { get: { summary: "What to ask for on an empty dashboard, built from the column names of the source (no model call)", codes: [200, 404, 502, ...err] } },
+  "/api/v1/sources/{id}/suggestions": { get: { summary: "What to ask for on an empty dashboard, `{ suggestions: [{ text, type }] }` built from the column names of the source (no model call)", codes: [200, 404, 502, ...err] } },
   "/api/v1/generate": {
     post: { summary: "Generate a dashboard from a request", body: ["sourceId", "request", "priorClarifications?"], codes: [200, 400, 404, 413, 415, 502, ...err] },
   },
