@@ -11,4 +11,4 @@
 
 ## 3. Tests (tester agent, from the specs only)
 
-- [ ] 3.1 Scenarios of the delta
+- [x] 3.1 Scenarios of the delta
