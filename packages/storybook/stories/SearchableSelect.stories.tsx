@@ -187,6 +187,32 @@ export const SourceLongChosen: Story = { render: () => <div style={{ width: 340,
 export const SourceResults: Story = { render: () => <div style={{ width: 340, minHeight: 360 }}><SourceField defaultOpen defaultQuery="csv" /></div> };
 /** No match: the message and the actions of an admin. */
 export const SourceNoMatch: Story = { render: () => <div style={{ width: 340, minHeight: 240 }}><SourceField defaultOpen defaultQuery="invoices" /></div> };
+function GhostField({ initial = "crm", ...p }: { initial?: string; defaultOpen?: boolean }) {
+  const [v, setV] = useState(initial);
+  // the menu of a ghost trigger is only as wide as its minimum, so the open story leaves out the very long name
+  return <SearchableSelect label="Data source" options={p.defaultOpen ? SOURCE_OPTIONS.filter((o) => o.value !== "q") : SOURCE_OPTIONS} value={v} onChange={setV} searchLabel="Search sources" noMatch={(q) => `No sources match “${q}”.`} truncate="middle" trigger="ghost" leadingIcon={<DatabaseIcon />} {...p} />;
+}
+
+/** The ghost trigger (start screen): a ghost `s` button with a leading icon, the value and a chevron; at rest, hovered and keyboard-focused (forced with classes). */
+export const GhostStates: Story = {
+  render: () => (
+    <Box>
+      <ForcedStates />
+      <Column>
+        <div style={{ width: 240 }}><GhostField /></div>
+        <div style={{ width: 240 }} className="force-hover"><GhostField /></div>
+        <div style={{ width: 240 }} className="force-focus"><GhostField /></div>
+      </Column>
+    </Box>
+  ),
+};
+
+/** The ghost trigger open: the same `SelectMenu` as the framed trigger. */
+export const GhostOpen: Story = { render: () => <div style={{ width: 340, minHeight: 460 }}><GhostField defaultOpen /></div> };
+
+/** A long name in the ghost trigger is cut in the middle, so "v12.csv" stays. */
+export const GhostLongName: Story = { render: () => <div style={{ width: 240 }}><GhostField initial="q" /></div> };
+
 /** Someone who is not an admin: no divider and no actions. */
 export const SourceNoActions: Story = { render: () => <div style={{ width: 340, minHeight: 460 }}><SourceField defaultOpen admin={false} /></div> };
 export const SourceNoActionsNoMatch: Story = { render: () => <div style={{ width: 340, minHeight: 200 }}><SourceField defaultOpen admin={false} defaultQuery="invoices" /></div> };

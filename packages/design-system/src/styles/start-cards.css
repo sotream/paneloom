@@ -1,0 +1,19 @@
+/* IdeaCard and SourceChoiceCard: the cards of the start screen. Only token variables. One frame for both (surface-default, 1 px border-default, radius-control): the border takes
+   border-strong on hover over --motion-duration-hover, keyboard focus takes focus-ring-canvas; no tilt, no rim, no scale. The tile is 28 px (idea) or 32 px (choice), the designer's sizes. */
+.pl-idea, .pl-choice-card {
+  display: flex; align-items: center; gap: var(--space-3); box-sizing: border-box; min-width: 0; margin: 0; text-align: left; cursor: pointer;
+  border: 1px solid var(--color-border-default); border-radius: var(--radius-control); background: var(--color-surface-default); color: var(--color-text-default);
+  transition: border-color var(--motion-duration-hover) var(--motion-ease-standard);
+}
+.pl-idea:hover, .pl-choice-card:hover { border-color: var(--color-border-strong); }
+.pl-idea:focus-visible, .pl-choice-card:focus-visible { outline: none; box-shadow: var(--effect-focus-ring-canvas); }
+.pl-idea { width: 100%; padding: var(--space-3) var(--space-4); }
+.pl-choice-card { width: 100%; height: 100%; padding: var(--space-4); }
+.pl-idea__glyph, .pl-choice-card__tile { display: inline-flex; flex: none; align-items: center; justify-content: center; border-radius: var(--radius-control); background: var(--color-surface-sunken); color: var(--color-icon-muted); }
+.pl-idea__glyph { width: 28px; height: 28px; }
+.pl-choice-card__tile { width: 32px; height: 32px; }
+.pl-idea__text { min-width: 0; flex: 1 1 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-choice-card__text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.pl-choice-card__title { color: var(--color-text-default); }
+.pl-choice-card__line { color: var(--color-text-muted); }
+@media (prefers-reduced-motion: reduce) { .pl-idea, .pl-choice-card { transition: none; } }

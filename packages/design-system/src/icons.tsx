@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { ArrowDown, Download, ArrowDownWideNarrow, ArrowRight, CircleDashed, Code, Ellipsis, RotateCw, ChartColumn, ChartLine, Table2, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, Database, FileText, KeyRound, LayoutGrid, Link, LoaderCircle, Lock, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Search, Send, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, User, Users, Webhook, X } from "lucide-react";
+import { ArrowDown, Download, ArrowDownWideNarrow, ArrowRight, CircleDashed, Code, Ellipsis, RotateCw, ChartBar, ChartColumn, ChartLine, Hash, Table2, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, Database, FileText, KeyRound, LayoutGrid, Link, LoaderCircle, Lock, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Search, Send, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, User, Users, Webhook, X } from "lucide-react";
 
 export type IconProps = { size?: number; className?: string };
 
@@ -164,3 +164,7 @@ export const CircleDashedIcon = ({ size = 16, className = "pl-icon" }: IconProps
 
 /** Lucide `download`: the Query tab's export buttons. The arrow drops and returns; the tray stays. */
 export const DownloadIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Download size={size} className={withGesture(className, "download")} aria-hidden="true" />;
+
+/** Lucide `hash` and `chart-bar`: the glyphs of the idea cards (a number, a bar chart; `BarChart` draws horizontal bars). They mark a kind, so they are still. */
+export const HashIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Hash size={size} className={className} aria-hidden="true" />;
+export const ChartBarIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChartBar size={size} className={className} aria-hidden="true" />;
