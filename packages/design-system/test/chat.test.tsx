@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { useState } from "react";
-import { ChatEnded, ChatLog, ChatMessage, ChatOptions, ChatWorking, formatElapsed, ChatPanel, ChatSteps, ChatSummary, MessageBox, ScopeChip, sendDisabledReason } from "../src/index.js";
+import { ChatActions, ChatNote, ChatTurn, FunnelIcon, ChatEnded, ChatLog, ChatMessage, ChatOptions, ChatWorking, formatElapsed, ChatPanel, ChatSteps, ChatSummary, MessageBox, ScopeChip, sendDisabledReason } from "../src/index.js";
 
 function Panel({ initial = false, unread = false, sheet = false }: { initial?: boolean; unread?: boolean; sheet?: boolean }) {
   const [collapsed, setCollapsed] = useState(initial);
@@ -315,6 +315,51 @@ describe("the conversation parts", () => {
     expect(on).toHaveBeenLastCalledWith(undefined);
   });
 
+  it("a row draws its type icon, the action word and the assumption; Enter and click activate it; an inert row does nothing", async () => {
+    const hover = vi.fn();
+    const go = vi.fn();
+    const user = userEvent.setup();
+    render(<ChatSummary rows={[{ id: "f", title: "Channel", action: "added", type: "Filter", assumption: "Unsure." }, { id: "g", title: "Gone", action: "removed", type: "KpiCard", inert: true }]} onHover={hover} onActivate={go} />);
+    const row = screen.getByText("Channel").closest("li")!;
+    expect(row.querySelector("svg.lucide-funnel")).toBeTruthy();
+    expect(row.querySelector(".pl-summary__action")?.textContent).toBe("added");
+    expect(row.querySelector(".pl-summary__assumption")?.textContent).toBe("Unsure.");
+    await user.click(row);
+    expect(go).toHaveBeenLastCalledWith("f");
+    row.focus();
+    await user.keyboard("{Enter}");
+    expect(go).toHaveBeenCalledTimes(2);
+    const gone = screen.getByText("Gone").closest("li")!;
+    expect(gone.getAttribute("tabindex")).toBeNull();
+    await user.click(gone);
+    await user.hover(gone);
+    expect(go).toHaveBeenCalledTimes(2);
+    expect(hover).not.toHaveBeenCalledWith("g");
+  });
+
+  it("the actions line: Version N opens History, Undo is an icon button, Undone takes its place", async () => {
+    const version = vi.fn();
+    const undo = vi.fn();
+    const user = userEvent.setup();
+    const { rerender, container } = render(<ChatActions version={7} onVersion={version} onUndo={undo} />);
+    await user.click(screen.getByRole("button", { name: "Version 7" }));
+    expect(version).toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(undo).toHaveBeenCalledTimes(1);
+    rerender(<ChatActions version={7} onVersion={version} onUndo={undo} undoDisabled />);
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(undo).toHaveBeenCalledTimes(1);
+    rerender(<ChatActions version={7} onVersion={version} undone />);
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    expect(container.textContent).toBe("Version 7 · Undone");
+  });
+
+  it("a note and a turn are plain wrappers", () => {
+    const { container } = render(<ChatTurn><ChatNote>Fixed an invalid answer before saving.</ChatNote></ChatTurn>);
+    expect(container.querySelector(".pl-turn .pl-note.pl-t-caption")?.textContent).toBe("Fixed an invalid answer before saving.");
+    expect(FunnelIcon).toBeTypeOf("function");
+  });
+
   it("clarify options are buttons that report the chosen one", async () => {
     const pick = vi.fn();
     render(<ChatOptions options={["city", "channel"]} onPick={pick} />);
@@ -350,7 +395,8 @@ describe("the panel as drawn (app-shell, group 8)", () => {
 
   it("sizes the log, the steps, the summary row and the message text (review-fixes-3)", () => {
     expect(rule(".pl-chat__log")).toContain("padding: var(--space-4);");
-    expect(rule(".pl-summary__row")).toContain("padding: 6px 10px;");
+    expect(rule(".pl-summary__row")).toContain("min-height: 24px;");
+    expect(rule(".pl-summary__row")).toContain("margin: 0 -6px; padding: 0 6px;");
     expect(rule(".pl-summary__action")).toContain("color: var(--color-text-muted)");
     const { container } = render(<><ChatMessage from="user">Hi</ChatMessage><ChatSteps steps={[{ label: "Query", done: true }]} /></>);
     expect(container.querySelector(".pl-msg__text")?.className).toContain("pl-t-body");

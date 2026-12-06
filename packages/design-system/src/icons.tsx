@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { ArrowDown, Download, ArrowDownWideNarrow, ArrowRight, CircleDashed, Code, Ellipsis, RotateCw, ChartBar, ChartColumn, ChartLine, Hash, Table2, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, Database, FileText, KeyRound, LayoutGrid, Link, LoaderCircle, Lock, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Search, Send, Sparkles, Square, Sun, Trash2, TriangleAlert, Undo2, Upload, User, Users, Webhook, X } from "lucide-react";
+import { Funnel, ArrowDown, Download, ArrowDownWideNarrow, ArrowRight, CircleDashed, Code, Ellipsis, RotateCw, ChartBar, ChartColumn, ChartLine, Hash, Table2, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, Database, FileText, KeyRound, LayoutGrid, Link, LoaderCircle, Lock, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Search, Send, Sparkles, Square, Sun, Trash2, TriangleAlert, Undo2, Upload, User, Users, Webhook, X } from "lucide-react";
 
 export type IconProps = { size?: number; className?: string };
 
@@ -169,4 +169,7 @@ export const DownloadIcon = ({ size = 16, className = "pl-icon" }: IconProps) =>
 
 /** Lucide `hash` and `chart-bar`: the glyphs of the idea cards (a number, a bar chart; `BarChart` draws horizontal bars). They mark a kind, so they are still. */
 export const HashIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Hash size={size} className={className} aria-hidden="true" />;
+/** Lucide `funnel`: the mark of a Filter (a change row). Status: it marks a kind and stays still. */
+export const FunnelIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Funnel size={size} className={className} aria-hidden="true" />;
+
 export const ChartBarIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChartBar size={size} className={className} aria-hidden="true" />;

@@ -73,5 +73,6 @@ export const ICON_CATALOGUE: Readonly<Record<string, IconInfo>> = {
   SortedDescIcon: { lucide: "arrow-down", kind: "status", gesture: "Still: the column is sorted descending." },
   CircleDashedIcon: { lucide: "circle-dashed", kind: "status", gesture: "Still: the hint line of a widget state." },
   HashIcon: { lucide: "hash", kind: "status", gesture: "Still: the glyph of a number idea (an IdeaCard)." },
+  FunnelIcon: { lucide: "funnel", kind: "status", gesture: "Still: the mark of a Filter (a change row)." },
   ChartBarIcon: { lucide: "chart-bar", kind: "status", gesture: "Still: the glyph of a bar chart idea (an IdeaCard)." },
 };
