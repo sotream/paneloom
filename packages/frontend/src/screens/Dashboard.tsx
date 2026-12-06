@@ -238,6 +238,10 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
     hideMeta: layout === "start" || layout === "loading",
   });
 
+  // one panel per dashboard, so a late answer of dashboard A cannot touch B's field; a draft's own first request moves the address to the dashboard it stored and keeps its panel
+  const panelKey = useRef({ id, key: id ?? "new" });
+  if (panelKey.current.id !== id) panelKey.current = { id, key: panelKey.current.id === undefined && shown?.id === id ? panelKey.current.key : (id ?? "new") };
+
   if (gone) return <NotFound />;
   if (notFound) {
     return (
@@ -260,6 +264,7 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
       {(shown || (!id && editor)) && (
         <Side sheet={sheet} top={topbar} hidden={!panelShown}>
         <AskAi
+          key={panelKey.current.key}
           record={shown ? { id: shown.id, version: shown.version, dashboard: shown.dashboard } : null}
           sourceId={id ? sourceId : draftPick}
           {...(!id && { onStore: store })}

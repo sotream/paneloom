@@ -29,6 +29,8 @@
 @keyframes pl-gesture-spread-l { 0%, 100% { transform: none; } 40% { transform: translateX(-1.5px); } }
 @keyframes pl-gesture-nudge-l { 0%, 100% { transform: none; } 40% { transform: translateX(-2px); } }
 @keyframes pl-gesture-nudge-r { 0%, 100% { transform: none; } 40% { transform: translateX(2px); } }
+/* the square of the Stop button shrinks to 0.8 and returns, around its centre */
+@keyframes pl-gesture-shrink { 0%, 100% { transform: none; } 40% { transform: scale(0.8); } }
 @keyframes pl-gesture-rise { 0%, 100% { transform: none; } 40% { transform: translateY(-2px); } }
 @keyframes pl-gesture-push { 0%, 100% { transform: none; } 40% { transform: translate(1.5px, -1.5px); } }
 @keyframes pl-gesture-push-back { 0%, 100% { transform: none; } 40% { transform: translate(-1.5px, 1.5px); } }
@@ -117,6 +119,7 @@
   :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--chevron-left path { animation: pl-gesture-nudge-l var(--motion-duration-gesture) var(--motion-ease-standard); }
   :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--chevron-right path { animation: pl-gesture-nudge-r var(--motion-duration-gesture) var(--motion-ease-standard); }
   :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--arrow-up path { animation: pl-gesture-rise var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--square rect, :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-stop-square { animation: pl-gesture-shrink var(--motion-duration-gesture) var(--motion-ease-standard); }
   :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--sort-asc path:nth-child(-n+2) { animation: pl-gesture-rise var(--motion-duration-gesture) var(--motion-ease-standard); }
   :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--sort-desc path:nth-child(-n+2) { animation: pl-gesture-drop var(--motion-duration-gesture) var(--motion-ease-standard); }
   :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--table-2 path:nth-child(1) { animation: pl-gesture-draw var(--motion-duration-gesture) var(--motion-ease-standard); --len: 18.1; }
@@ -199,6 +202,7 @@
   :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--chevron-left path { animation: none; }
   :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--chevron-right path { animation: none; }
   :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--arrow-up path { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--square rect, :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-stop-square { animation: none; }
   :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--sort-asc path:nth-child(-n+2) { animation: none; }
   :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--sort-desc path:nth-child(-n+2) { animation: none; }
   :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):not([data-quiet]) .pl-gesture--table-2 path:nth-child(1) { animation: none; }

@@ -21,6 +21,7 @@ export const ICON_CATALOGUE: Readonly<Record<string, IconInfo>> = {
   PencilIcon: { lucide: "pencil", kind: "action", gesture: "The pencil writes: it tips about its point and returns." },
   TrashIcon: { lucide: "trash-2", kind: "action", gesture: "The lid of the bin lifts and falls back." },
   LinkIcon: { lucide: "link", kind: "action", gesture: "The two links pull apart and snap back." },
+  SquareIcon: { lucide: "square", kind: "action", gesture: "The square shrinks to 0.8 and returns (the Stop button)." },
   ArrowUpIcon: { lucide: "arrow-up", kind: "action", gesture: "The arrow lifts 2 px and returns." },
   SparklesIcon: { lucide: "sparkles", kind: "action", gesture: "The large star breathes and the small ones twinkle." },
   PanelCloseIcon: { lucide: "panel-left-close", kind: "action", gesture: "The arrow nudges left, the way the panel goes." },
