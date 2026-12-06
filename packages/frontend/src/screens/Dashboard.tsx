@@ -294,7 +294,7 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
           sourceId={id ? sourceId : draftPick}
           {...(!id && { onStore: store })}
           editor={canSend}
-          scope={scopeWidget && { id: scopeWidget.id, title: titleOf(scopeWidget) }}
+          scope={scopeWidget && { id: scopeWidget.id, title: titleOf(scopeWidget), type: scopeWidget.component as string }}
           onClearScope={() => setScopeId(undefined)}
           draft={draft}
           collapsed={collapsed}

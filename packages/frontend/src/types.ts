@@ -237,6 +237,8 @@ export interface ChatMessageView {
   at: string;
   /** The widget that was selected when the person wrote it. */
   widgetId?: string;
+  /** A user message with `widgetId`: the widget's title and catalog type, read by the server (none when it cannot be found). */
+  widget?: { title: string; type: string };
   outcome?: ChatOutcome;
   /** `changes`: the version the turn stored; `propose_remove`: the version of the save that applied it (none until it is applied). */
   version?: number;
