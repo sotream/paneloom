@@ -119,7 +119,7 @@ describe("the Ask AI panel", () => {
     await context.close();
   });
 
-  it("Enter sends, Shift+Enter adds a line; the answer arrives without moving focus; steps, summary and Undo; a reload keeps the thread", async () => {
+  it("Enter sends, Shift+Enter adds a line; the answer arrives without moving focus; change rows, Version line and Undo (no steps); a reload keeps the thread", async () => {
     const d = await newDash();
     s.script([json({ outcome: "changes", text: "Added a lead count.", widgets: [KPI("ui-count", "UI count")] })]);
     const { page, context, requests } = await open(`#/dashboards/${d.id}`);
@@ -135,8 +135,11 @@ describe("the Ask AI panel", () => {
     expect(post.body).not.toHaveProperty("widgetId");
     expect(await isFocused(box(page))).toBe(true);
     const ptext = ((await panel(page).textContent()) ?? "").replace(/\s+/g, " ");
-    expect(ptext).toContain("Read your request") // the finished step; the running one is "Working on your request" (checked on the first send)
-    expect(ptext).toMatch(/Saved version \d+/);
+    // ask-ai-panel-answers: no steps after the answer; the actions line is "Version N" and an Undo icon button
+    expect(ptext).not.toContain("Read your request");
+    expect(ptext).not.toContain("Built and checked");
+    expect(ptext).not.toMatch(/Saved version \d+/);
+    expect(ptext).toMatch(/Version \d+/);
     expect(ptext).toContain("UI count");
     await page.getByRole("group", { name: "UI count" }).first().waitFor();
     await page.reload();
@@ -239,7 +242,7 @@ describe("the Ask AI panel", () => {
     await context.close();
   });
 
-  it("a removal: listed with Apply, nothing removed until Apply, then a PUT without them and Removed", async () => {
+  it("a removal: rows without an action word, Remove N widgets, nothing removed until pressed, then a PUT without them carrying appliesMessageId, rows removed", async () => {
     const d = await newDash();
     const [a, b] = D.widgets as Any[];
     s.script([json({ outcome: "propose_remove", widgetIds: [a.id, b.id], text: "These two can go." })]);
@@ -248,12 +251,20 @@ describe("the Ask AI panel", () => {
     await panel(page).getByText("These two can go.").waitFor();
     expect(await page.getByRole("group", { name: a.props.title }).count()).toBeGreaterThan(0);
     expect(requests.filter((r) => r.method === "PUT")).toHaveLength(0);
-    await panel(page).getByRole("button", { name: /Apply/ }).click();
-    await panel(page).getByText(/Removed/).first().waitFor();
+    const rows = panel(page).getByRole("list", { name: "Changes" }).getByRole("listitem");
+    expect(await rows.count()).toBe(2);
+    expect(((await rows.allTextContents()).join(" ")).toLowerCase()).not.toMatch(/added|changed|removed/);
+    expect(await panel(page).getByRole("button", { name: "Apply" }).count()).toBe(0);
+    expect(await panel(page).getByRole("button", { name: /Dismiss/ }).count()).toBe(0);
+    await panel(page).getByRole("button", { name: "Remove 2 widgets" }).click();
+    await panel(page).getByText("removed", { exact: true }).first().waitFor();
     const put = requests.find((r) => r.method === "PUT")!;
     expect(put.body.baseVersion).toBe(d.version);
     expect(put.body.dashboard.widgets.map((w: Any) => w.id)).not.toEqual(expect.arrayContaining([a.id]));
+    const proposalId = (await s.api("GET", `/api/v1/dashboards/${d.id}/chat`)).body.messages.find((m: Any) => m.outcome === "propose_remove").id;
+    expect(put.body.appliesMessageId).toBe(proposalId);
     expect(await page.getByRole("group", { name: a.props.title, exact: true }).count()).toBe(0);
+    expect(((await panel(page).textContent()) ?? "")).toContain(`Version ${d.version + 1}`);
     await context.close();
   });
 
