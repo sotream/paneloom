@@ -91,6 +91,7 @@ export function SourceOverview({ id }: { id?: string }) {
     head.map((header, i) => ({
       header,
       lines: i === 0 ? columns.map((c) => c.name) : i === 1 ? (admin ? [] : ["Always hidden"]) : i === 2 ? columns.map((c) => c.type) : [],
+      ...(i === 2 && { mono: true }),
       ...(i === 3 && { fill: true }),
     })),
   );

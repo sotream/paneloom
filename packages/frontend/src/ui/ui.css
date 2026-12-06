@@ -112,7 +112,7 @@ th { background: var(--color-surface-sunken); }
 table.page-table { table-layout: fixed; }
 .page-table th, .page-table td { overflow-wrap: normal; }
 /* a single identifier longer than the column (no underscore to break at) breaks anywhere; it is never cut. A fixed-layout cell cannot widen. */
-.page-table .ident { overflow-wrap: anywhere; }
+.page-table .ident, .page-table .pl-colrow__name { overflow-wrap: anywhere; }
 
 /* The list of what goes with a deletion: six rows show, the rest scrolls (the list takes focus to be scrollable by keyboard). */
 /* The paragraphs, the list and the sentences that a danger dialog's description is made of: the space between them. */

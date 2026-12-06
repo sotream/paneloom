@@ -1,5 +1,6 @@
 import { useId, useRef, type ReactNode } from "react";
 import { Button } from "./Button.js";
+import { Identifier } from "./Identifier.js";
 import { BanIcon, CircleAlertIcon } from "./icons.js";
 import { Tooltip } from "./Tooltip.js";
 
@@ -126,7 +127,7 @@ export function ColumnRow({ name, type, admin = false, hidden = false, hiddenBy 
   return (
     <>
       <tr className="pl-colrow pl-t-label" data-hidden={hidden || undefined} data-error={(error !== undefined && error !== "") || undefined}>
-        <td className="pl-jobs__cell pl-colrow__name">{name}</td>
+        <td className="pl-jobs__cell pl-colrow__name"><Identifier>{name}</Identifier></td>
         <td className="pl-jobs__cell">{hide}{admin && reason && <span id={reasonId} className="pl-colrow__reason">{reason}</span>}</td>
         <td className="pl-jobs__cell pl-colrow__type pl-t-code">{type}</td>
         {showSamples && <td className="pl-jobs__cell pl-colrow__samples">{hidden ? (pattern ? hiddenReason : "Hidden") : samples}</td>}
