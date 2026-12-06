@@ -17,6 +17,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Added:** `SelectOption` `disabled` (a row that cannot be chosen: dimmed, `aria-disabled`, skipped by the arrow keys; its `description` says why). Stories `SearchableSelect` `Trailing` and `DisabledOptions`.
 - **Fixed:** the Activity table header has one background across the whole row, the chevron column included.
 
+### Ask AI panel states (`ask-ai-panel-states`, #867, part 1 of 3)
+
+- **Added:** while the AI works one status line: three working dots (`ChatWorkingDots`) and "Working on your request", a counter from 5 s ("· 12 s", "· 1 min 5 s", hidden from screen readers) and, for the provider `ollama`, a second line from 10 s. The send button is the Stop button while a turn runs (`SquareIcon`, `MessageBox` `running` and `onStop`); Stop aborts the request and shows "Stopped. Nothing changed." with a Retry icon button; the field stays one draft and Enter does nothing; Undo says "Wait for the answer".
+- **Added:** a request that did not reach a result (Stop, a failure, `version_changed`, a first request whose dashboard was not created) goes back into the field with the cursor at its end, unless something was typed there. A failure shows a red `circle-alert` and its text; Retry only for an invalid answer, `provider_unreachable`, `provider_timeout`, a network failure, a 5xx and `source_unreachable`; `remote_not_allowed` links Settings for an admin. After Stop the conversation is read once, so a version the server stored shows as an ordinary answer. Design system `ChatWorking`, `ChatEnded`; tokens `surface-action-soft` and `surface-action-soft-hover` (interim in `pending-tokens.css`).
+- **Changed:** the send button is a `surface-action-soft` plate with an `icon-default` arrow, no plate when empty (`border-strong` arrow); the filled `surface-inverse` button of #548 is gone. `version_changed` loads the new version at once, puts the request back and offers "Send again", which sends the request of the bubble (no longer reload-and-send); Retry and "Send again" never take the field's text. `MessageBox` `busy` now means a conversation that is still loading.
+
 ### Page layout inset (`page-layout-inset`, #855)
 
 - **Added:** token `layout-page-inset` (40 px from 1024 px, 24 px from 640, 16 px below), interim in `pending-tokens.css` until the designer's export has it (a test fails and names the file when it does). The top bar uses it on every screen, the canvas included; the canvas itself keeps `space-6`.

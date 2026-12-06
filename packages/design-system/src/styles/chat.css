@@ -38,6 +38,23 @@
 .pl-step__dot { flex: none; width: 8px; height: 8px; margin: 0 3px; border-radius: 50%; background: var(--color-accent-fill); animation: pl-dot-pulse 1.2s ease-in-out infinite; }
 .pl-step__check { color: var(--color-icon-muted); }
 @keyframes pl-dot-pulse { 0%, 100% { opacity: 0.4; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1); } }
+/* The working dots: three 4 px dots, 2 px apart, that fade in turn; still under reduced motion. The working line is one row, the local-model line under it. */
+.pl-dots { flex: none; display: inline-flex; align-items: center; gap: 2px; }
+.pl-dots > i { display: block; width: 4px; height: 4px; border-radius: 50%; background: var(--color-accent-fill); animation: pl-dots-fade 1.2s ease-in-out infinite; }
+.pl-dots > i:nth-child(2) { animation: pl-dots-fade 1.2s ease-in-out 0.2s infinite; }
+.pl-dots > i:nth-child(3) { animation: pl-dots-fade 1.2s ease-in-out 0.4s infinite; }
+@keyframes pl-dots-fade { 0%, 70%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
+.pl-working { display: flex; flex-direction: column; gap: var(--space-1); align-self: stretch; }
+.pl-working__line { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); }
+.pl-working__count { color: var(--color-text-subtle); font-variant-numeric: tabular-nums; }
+.pl-working__local { margin: 0; color: var(--color-text-subtle); }
+/* Stopped and failures: the text, then Retry (and the Send again button) under it */
+.pl-ended { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+.pl-ended__text { display: flex; align-items: flex-start; gap: var(--space-2); margin: 0; color: var(--color-text-default); }
+.pl-ended--stopped .pl-ended__text { color: var(--color-text-muted); }
+.pl-ended__icon { flex: none; margin-top: 2px; color: var(--color-status-error); }
+.pl-ended__text a { color: inherit; text-decoration: underline; }
+.pl-ended__actions { display: flex; align-items: center; gap: var(--space-2); }
 @keyframes pl-dot-fade { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
 
 .pl-summary__row { display: flex; align-items: baseline; gap: var(--space-2); padding: 6px 10px; border: 1px solid var(--color-border-default); border-radius: var(--radius-control); background: var(--color-surface-default); }
@@ -64,13 +81,16 @@
 /* the two lines under the box, 8 apart: the source (its name in text-muted) and the note */
 .pl-msgbox__lines { display: flex; flex-direction: column; gap: var(--space-2); color: var(--color-text-subtle); }
 .pl-msgbox__lines p { margin: 0; }
-/* The send button: filled like a primary Button while it can send; `aria-disabled` (not `disabled`, so it stays focusable and its tooltip can be read) when it cannot.
-   Disabled has the colours of .pl-button--primary:disabled, a not-allowed cursor, no hover change, no press scale (controls.css and the gesture rules skip aria-disabled).
+/* The send button has three looks. Something to send: a `surface-action-soft` plate and an `icon-default` arrow; hover and focus fill `surface-action-soft-hover`.
+   Empty (or a conversation that is still loading): `aria-disabled` (not `disabled`, so it stays focusable and its tooltip can be read), no plate, the arrow in `border-strong`,
+   a not-allowed cursor, no hover change, no press scale (controls.css and the gesture rules skip aria-disabled). A running turn: Stop, the plate of "something to send",
+   with the `SquareIcon` drawn 8 by 8 px (the whole 24-unit box) with a 1.5 px radius, filled.
    The selectors are as specific as the IconButton's own hover and focus rules in controls.css, so the order of the files does not matter. */
-.pl-icon-button.pl-msgbox__send { background: var(--color-surface-inverse); color: var(--color-icon-inverse); }
-.pl-icon-button.pl-msgbox__send:hover:not([aria-disabled="true"]), .pl-icon-button.pl-msgbox__send:focus-visible:not([aria-disabled="true"]) { background: var(--color-surface-inverse); color: var(--color-icon-inverse); }
-.pl-icon-button.pl-msgbox__send:hover:not([aria-disabled="true"]) { background: var(--color-surface-inverse-hover); }
-.pl-icon-button.pl-msgbox__send[aria-disabled="true"], .pl-icon-button.pl-msgbox__send[aria-disabled="true"]:hover, .pl-icon-button.pl-msgbox__send[aria-disabled="true"]:focus-visible { background: var(--color-surface-inverse-disabled); color: var(--color-text-muted); cursor: not-allowed; }
+.pl-icon-button.pl-msgbox__send { background: var(--color-surface-action-soft); color: var(--color-icon-default); }
+.pl-icon-button.pl-msgbox__send:hover:not([aria-disabled="true"]), .pl-icon-button.pl-msgbox__send:focus-visible:not([aria-disabled="true"]) { background: var(--color-surface-action-soft-hover); color: var(--color-icon-default); }
+.pl-icon-button.pl-msgbox__send[aria-disabled="true"], .pl-icon-button.pl-msgbox__send[aria-disabled="true"]:hover, .pl-icon-button.pl-msgbox__send[aria-disabled="true"]:focus-visible { background: transparent; color: var(--color-border-strong); cursor: not-allowed; }
+/* the Stop square is a plain box (8 by 8 px, radius 1.5), so it draws the same in every browser; its shrink is in icon-motion.css */
+.pl-stop-square { display: block; width: 8px; height: 8px; border-radius: 1.5px; background: currentColor; }
 /* with a leading node (the source trigger) the text takes a row of its own and the trigger sits under it at the left, the arrow at the right */
 .pl-msgbox__field--leading { flex-wrap: wrap; align-items: center; }
 .pl-msgbox__field--leading .pl-msgbox__input { flex: 1 0 100%; }
@@ -83,4 +103,6 @@
   .pl-msg--enter { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-enter) backwards; }
   /* the dot does not grow and shrink: its opacity pulses */
   .pl-step__dot { animation: pl-dot-fade 2s ease-in-out infinite; }
+  /* the three working dots stay still */
+  .pl-dots > i, .pl-dots > i:nth-child(2), .pl-dots > i:nth-child(3) { animation: none; }
 }

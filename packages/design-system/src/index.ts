@@ -41,7 +41,7 @@ export { FileDrop, formatFileSize, type FileDropProps } from "./FileDrop.js";
 export { Table2Icon, ChartColumnIcon, ChartLineIcon, ChartBarIcon, HashIcon, DownloadIcon, type CheckIconProps, type EyeIconProps } from "./icons.js";
 export * as icons from "./icons.js";
 export { ICON_CATALOGUE, type IconInfo, type IconKind } from "./icon-catalogue.js";
-export { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, MixedIcon, PencilIcon, TrashIcon, MoonIcon, SunIcon, LinkIcon, ArrowUpIcon, SparklesIcon, PanelCloseIcon, CloseIcon, EyeIcon, UploadIcon, FileTextIcon, CircleAlertIcon, TriangleAlertIcon, PlusIcon, DatabaseIcon, LayoutGridIcon, BellIcon, BellRingIcon, MailIcon, WebhookIcon, PlayIcon, SendIcon, PauseIcon, PlugZapIcon, RotateCcwIcon, SearchIcon, UserIcon, UsersIcon, KeyRoundIcon, LockIcon, CopyIcon, BanIcon } from "./icons.js";
+export { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, MixedIcon, PencilIcon, TrashIcon, MoonIcon, SunIcon, LinkIcon, ArrowUpIcon, SquareIcon, SparklesIcon, PanelCloseIcon, CloseIcon, EyeIcon, UploadIcon, FileTextIcon, CircleAlertIcon, TriangleAlertIcon, PlusIcon, DatabaseIcon, LayoutGridIcon, BellIcon, BellRingIcon, MailIcon, WebhookIcon, PlayIcon, SendIcon, PauseIcon, PlugZapIcon, RotateCcwIcon, SearchIcon, UserIcon, UsersIcon, KeyRoundIcon, LockIcon, CopyIcon, BanIcon } from "./icons.js";
 export { CalendarDay, type CalendarDayKind, type CalendarDayProps } from "./CalendarDay.js";
 export { Calendar, openingMonth, type CalendarProps } from "./Calendar.js";
 export { DateFilterPopover, type DateFilterPopoverProps } from "./DateFilterPopover.js";
@@ -72,7 +72,7 @@ export { SourceChoiceCard, type SourceChoiceCardProps } from "./SourceChoiceCard
 export { EmptyState, type EmptyStateProps } from "./EmptyState.js";
 export { DashboardCard, dashboardMeta, type DashboardCardProps } from "./DashboardCard.js";
 export { SourceCard, SOURCE_TYPES, sourceTypeLabel, type SourceCardProps, type SourceTypeEntry } from "./SourceCard.js";
-export { ChatPanel, ChatLog, ChatMessage, ChatSteps, ChatSummary, ChatOptions, ScopeChip, MessageBox, sendDisabledReason, MAX_LINES, type ChatPanelProps, type ChatStep, type ChatChangeRow, type MessageBoxProps } from "./Chat.js";
+export { ChatPanel, ChatLog, ChatMessage, ChatSteps, ChatSummary, ChatOptions, ScopeChip, MessageBox, sendDisabledReason, MAX_LINES, ChatWorkingDots, ChatWorking, ChatEnded, formatElapsed, WORKING_COUNTER_FROM, WORKING_LOCAL_FROM, type ChatWorkingProps, type ChatEndedProps, type ChatPanelProps, type ChatStep, type ChatChangeRow, type MessageBoxProps } from "./Chat.js";
 export { JobState, JOB_STATE_WORDS, type JobStateKind, type JobStateProps } from "./JobState.js";
 export { AlertBell, type AlertBellProps } from "./AlertBell.js";
 export { Disclosure, type DisclosureProps } from "./Disclosure.js";
