@@ -1,9 +1,10 @@
 import type { Dashboard, ChatMessageView, Selection } from "../types.js";
 import { closeEmptyRows } from "@paneloom/catalog/close-empty-rows";
+import { storedAssumptions } from "@paneloom/catalog/reading";
 import { titleOf } from "../canvas/index.js";
 import { ApiError } from "../api.js";
 import { CHAT_FAILED, CHAT_WIDGET_GONE, REMOTE_NOT_ALLOWED, errorText, modelFailure } from "../messages.js";
-import type { ChatChangeRow, ChatStep } from "@paneloom/design-system";
+import type { ChatChangeRow } from "@paneloom/design-system";
 
 // ---- what the browser remembers: the panel's collapse. Storage can be blocked or full: every access is guarded, and the page works without it.
 export const COLLAPSED_KEY = "paneloom.chat.collapsed";
@@ -86,7 +87,7 @@ export function requestFailureOf(e: unknown, sources: Record<string, string>): F
 }
 
 // ---- the conversation
-const ACTION = { added: "Added", replaced: "Replaced" } as const;
+const ACTION = { added: "added", replaced: "changed" } as const;
 
 // the catalog component names; the Record type makes the compiler refuse a missing or extra one (the build keeps the catalog out of the browser bundle)
 const COMPONENTS: Record<Dashboard["widgets"][number]["component"], true> = { KpiCard: true, LineChart: true, BarChart: true, DataTable: true, Filter: true };
@@ -105,36 +106,35 @@ function rowTitle(stored: string, id: string, type: string | undefined, dashboar
   return w ? titleOf(w) : ((type && TYPE_NAME[type]) ?? stored);
 }
 
-export function summaryRows(m: ChatMessageView, dashboard?: Dashboard | null): ChatChangeRow[] {
+/**
+ * What a row says about its widget on the shown dashboard: gone (the row is inert), and, while the canvas shows it as low confidence (`low`: it has a result), the model's
+ * stored assumptions.
+ */
+function liveOf(id: string, dashboard?: Dashboard | null, low?: ReadonlySet<string>): Pick<ChatChangeRow, "inert" | "assumption"> {
+  const w = dashboard?.widgets.find((x) => x.id === id);
+  if (!w) return dashboard ? { inert: true } : {};
+  const text = low?.has(id) ? storedAssumptions(w).join(" ") : "";
+  return text ? { assumption: text } : {};
+}
+
+export function summaryRows(m: ChatMessageView, dashboard?: Dashboard | null, low?: ReadonlySet<string>): ChatChangeRow[] {
   return (m.detail?.changes ?? []).map((c) => {
     const type = typeOf(c.type, c.id, dashboard);
-    return { id: c.id, title: rowTitle(c.title, c.id, type, dashboard), action: ACTION[c.action], ...(type && { type }) };
+    return { id: c.id, title: rowTitle(c.title, c.id, type, dashboard), action: ACTION[c.action], ...(type && { type }), ...liveOf(c.id, dashboard, low) };
   });
 }
 
-/** The rows of a removal proposal, with the type filled as for the change rows. */
-export function removalRows(m: ChatMessageView, dashboard?: Dashboard | null): ChatChangeRow[] {
+/** The rows of a removal proposal, with the type filled as for the change rows. They have no action word until the removal is applied ("removed"). */
+export function removalRows(m: ChatMessageView, dashboard: Dashboard | null | undefined, applied: boolean): ChatChangeRow[] {
   return (m.detail?.widgets ?? []).map((w) => {
     const type = typeOf(w.type, w.id, dashboard);
-    return { id: w.id, title: rowTitle(w.title, w.id, type, dashboard), action: "Remove", ...(type && { type }) };
+    return { id: w.id, title: rowTitle(w.title, w.id, type, dashboard), ...(applied && { action: "removed" }), ...(type && { type }), ...liveOf(w.id, dashboard) };
   });
 }
 
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
-
-/**
- * What an answer did, as steps. The server answers once the turn is done, so these are the things that did happen: the request was read; for a change,
- * the widgets were built and checked, and a version was stored. While the turn runs, the one step is still working.
- */
-export function stepsOf(m: ChatMessageView | undefined): ChatStep[] {
-  if (!m) return [{ label: "Working on your request", done: false }];
-  const steps: ChatStep[] = [{ label: "Read your request", done: true }];
-  if (m.outcome === "changes") {
-    steps.push({ label: `Built and checked ${plural(m.detail?.changes?.length ?? 0, "widget")}`, done: true });
-    if (m.version !== undefined) steps.push({ label: `Saved version ${m.version}`, done: true });
-  }
-  return steps;
-}
+/** A removal is applied once the server kept the version it stored, or (one applied before that was kept) none of its widgets is on the dashboard any more. */
+export const removalDone = (m: ChatMessageView, dashboard: Dashboard | null | undefined): boolean =>
+  m.version !== undefined || (!!dashboard && removalApplied((m.detail?.widgets ?? []).map((w) => w.id), dashboard));
 
 /** `Revenue: /props/title, /query/limit` for each widget whose pinned fields were put back. */
 export function restoredLines(m: ChatMessageView, titleOf: (id: string) => string): string[] {

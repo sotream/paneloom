@@ -256,19 +256,19 @@ A click or Enter on a change row SHALL scroll the canvas so that the widget is i
 
 A change row or removal row whose widget is no longer on the dashboard the panel shows SHALL keep its icon and text and SHALL NOT react: no hover fill, no focus stop, no click, no peek.
 
-#### Scenario: An older change
+#### Scenario: After Undo
 
-- **WHEN** the panel shows an answer of version 5 while the dashboard is at version 7
-- **THEN** its actions line shows "Version 5" and no Undo
+- **WHEN** a turn is undone and its added widget leaves the dashboard
+- **THEN** the row keeps its icon and text, has no hover fill, cannot be focused and does nothing on click
 
 ### Requirement: Undone takes the place of Undo
 
 After Undo the actions line SHALL read "Version N · Undone" in `label` and `text-muted`: "Undone" takes the place of the Undo button, and it is text, not a control.
 
-#### Scenario: After Undo
+#### Scenario: An older change
 
-- **WHEN** a turn is undone and its added widget leaves the dashboard
-- **THEN** the row keeps its icon and text, has no hover fill, cannot be focused and does nothing on click
+- **WHEN** the panel shows an answer of version 5 while the dashboard is at version 7
+- **THEN** its actions line shows "Version 5" and no Undo
 
 ### Requirement: The actions line
 

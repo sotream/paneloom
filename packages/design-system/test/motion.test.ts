@@ -67,7 +67,7 @@ describe("reduced motion", () => {
       for (const [selector, value] of animated(block(css))) {
         const name = value.split(/\s+/)[0]!;
         if (name === "none") continue;
-        if (name === "pl-progress-pulse" || name === "pl-dot-fade") continue; // a loop of its own: opacity only, 2 s (the progress bar, the dot of a step)
+        if (name === "pl-progress-pulse") continue; // a loop of its own: opacity only, 2 s (the progress bar)
         expect(["pl-in-fade", "pl-out-fade"], `${f}: ${selector}`).toContain(name);
       }
     }

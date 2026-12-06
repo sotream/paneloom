@@ -4,6 +4,14 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Ask AI panel answers (`ask-ai-panel-answers`, #867, part 2 of 3)
+
+- **Changed:** an answer with changes is the text, borderless 24 px change rows (type icon, title, "added" / "changed" / "removed"), the repair line only when repaired, the notes "Looked at N of M tables" and the pinned-fields line, then "Version N" (opens the Version history) and Undo as a ghost icon button; "Version N · Undone" after Undo. No steps after an answer; `ChatSteps` is removed. The rhythm is 10 / 6 / 24 px (`ChatTurn`).
+- **Added:** `FunnelIcon`; `ChatNote`, `ChatActions`, `ChatTurn`; `ChatChangeRow` `type` icons, `assumption` (a low-confidence widget's Hint text, second line) and `inert` (the widget is gone); `onActivate` on `ChatSummary`; `peek` on `FilterTrigger` and the filter components.
+- **Changed:** hovering or focusing a row peeks its widget in any state (a Filter its trigger in `border-control`); a click or Enter scrolls to the widget and holds the peek about 1 s without selecting it. Clarify options wrap and the box says "Or type your answer" while a question is open.
+- **Changed:** a removal proposal has rows with no action word and, under the latest answer only, the secondary button "Remove N widgets" (no Apply, no Dismiss); after it the rows say "removed" and go inert, then "Version N" and Undo.
+- **Added:** `PUT /api/v1/dashboards/{id}` takes `appliesMessageId`: the server stores the new version on that `propose_remove` message in the same transaction (`400 invalid_request` for a message that is not an unapplied proposal of the dashboard), and `GET .../chat` returns it.
+
 ### Settings and View data (`settings-and-view-data`, #528, #527)
 
 - **Changed:** Settings shows one list "What goes to the model" with the intro, the helps in their rows and "Sent" / "Not sent" for non-admins; no "Settings saved." Notice (a failed switch goes back and its row shows the error line); the General tab has only the Theme row. Access tokens: the create dialog (roles with descriptions, Expires as a Select with the exact date, options longer than your own token disabled), a table with "Revoke" (`ban` icon), end states sorted last, "access tokens" copy. Webhooks: the off Notice without a button, an empty state. Activity: the dashboard filter is the design-system Select with the creation date on duplicate titles.
