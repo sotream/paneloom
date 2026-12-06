@@ -138,6 +138,9 @@ const SHOWN_IN: Record<string, string> = {
   HashIcon: "IdeaCard",
   ChartBarIcon: "IdeaCard",
   TabAction: "Tabs",
+  ColumnRow: "SettingsRow",
+  TokenRow: "SettingsRow",
+  BanIcon: "SettingsRow",
 };
 
 describe("stories", () => {

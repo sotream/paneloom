@@ -62,7 +62,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const man = req.actor === null ? none : visibleDashboards(req.actor, "manage", "d", first + vis.params.length);
       const edt = req.actor === null ? none : visibleDashboards(req.actor, "edit", "d", first + vis.params.length + man.params.length);
       const { rows: all } = await pool.query(
-        `SELECT d.id, d.source_id, d.title, d.current_version, d.updated_at, d.access, v.document,
+        `SELECT d.id, d.source_id, d.title, d.current_version, (SELECT MIN(created_at) FROM dashboard_versions WHERE dashboard_id = d.id) AS created_at, d.updated_at, d.access, v.document,
                 CASE WHEN ${man.sql} THEN 'manage' WHEN ${edt.sql} THEN 'edit' ELSE 'view' END AS level
            FROM dashboards d JOIN dashboard_versions v ON v.dashboard_id = d.id AND v.version = d.current_version
           WHERE ${sourceId === undefined ? "" : "d.source_id = $3 AND "}${vis.sql} ORDER BY d.updated_at DESC, d.id LIMIT $1 OFFSET $2`,
@@ -79,7 +79,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
           } catch {
             // see above
           }
-          return { id: r.id, sourceId: r.source_id, title: r.title, version: r.current_version, updatedAt: (r.updated_at as Date).toISOString(), restricted: r.access === "restricted", level: r.level, ...summary };
+          return { id: r.id, sourceId: r.source_id, title: r.title, version: r.current_version, createdAt: (r.created_at as Date).toISOString(), updatedAt: (r.updated_at as Date).toISOString(), restricted: r.access === "restricted", level: r.level, ...summary };
         }),
       };
     },

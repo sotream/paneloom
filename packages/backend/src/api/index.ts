@@ -122,7 +122,7 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): string[] {
     route("/api/v1/session", {
       GET: async (req) => {
         const a = req.actor!;
-        return { ok: true, version, actor: { kind: a.kind, role: a.role, label: a.label }, ...(a.session ? { csrf: a.session.csrf } : {}) };
+        return { ok: true, version, actor: { kind: a.kind, role: a.role, label: a.label }, expiresAt: a.expiresAt ?? null, ...(a.session ? { csrf: a.session.csrf } : {}) };
       },
     });
     tokenRoutes(api, deps, route);

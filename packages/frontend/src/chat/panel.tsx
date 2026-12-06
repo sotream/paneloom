@@ -402,7 +402,7 @@ export function AskAi(p: AskAiProps) {
           >
             {turn.failure.settingsLink ? (
               <>
-                {turn.failure.message} {admin ? <>See <a href="#/settings/general">Settings</a>.</> : REMOTE_ASK_ADMIN}
+                {turn.failure.message} {admin ? <>See <a href="#/settings/data-privacy">Settings</a>.</> : REMOTE_ASK_ADMIN}
               </>
             ) : (
               turn.failure.message
