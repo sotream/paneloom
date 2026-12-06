@@ -312,7 +312,7 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
   route("/api/v1/settings", {
     GET: async (req) => settingsBody(deps, req.actor),
     PUT: async (req) => {
-      const body = bodyObject(req.body, ["includeSamples", "redactColumns", "categoryValues", "qualitySignals"], ["includeSamples", "redactColumns"]);
+      const body = bodyObject(req.body, ["includeSamples", "redactColumns", "categoryValues", "qualitySignals"], ["includeSamples"]);
       const issues: Issue[] = [];
       if (typeof body["includeSamples"] !== "boolean") issues.push({ path: "/includeSamples", message: "Must be a boolean." });
       if (body["categoryValues"] !== undefined && typeof body["categoryValues"] !== "boolean") issues.push({ path: "/categoryValues", message: "Must be a boolean." });
@@ -320,11 +320,12 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
       const cols = body["redactColumns"];
       // eslint-disable-next-line no-control-regex
       const bad = new RegExp("[\\u0000-\\u001F\\u007F]");
-      if (!Array.isArray(cols) || cols.length > 100 || cols.some((c) => typeof c !== "string" || c.length < 1 || c.length > 128 || bad.test(c)))
+      // omitted: the stored list stays (a privacy switch of a Settings tab opened before the list changed must not bring an old one back)
+      if (cols !== undefined && (!Array.isArray(cols) || cols.length > 100 || cols.some((c) => typeof c !== "string" || c.length < 1 || c.length > 128 || bad.test(c))))
         issues.push({ path: "/redactColumns", message: "Must be at most 100 strings of 1 to 128 characters without control characters." });
       if (issues.length > 0) throw invalid(issues);
       const before = await getSettings(deps.pool);
-      await deps.pool.query("UPDATE settings SET include_samples = $1, redact_columns = $2, category_values = COALESCE($3, category_values), quality_signals = COALESCE($4, quality_signals) WHERE id = 1", [body["includeSamples"], JSON.stringify(cols), body["categoryValues"] ?? null, body["qualitySignals"] ?? null]);
+      await deps.pool.query("UPDATE settings SET include_samples = $1, redact_columns = COALESCE($2, redact_columns), category_values = COALESCE($3, category_values), quality_signals = COALESCE($4, quality_signals) WHERE id = 1", [body["includeSamples"], cols === undefined ? null : JSON.stringify(cols), body["categoryValues"] ?? null, body["qualitySignals"] ?? null]);
       // the cached data checks hold for the settings they were computed with
       const after = await getSettings(deps.pool);
       if (after.qualitySignals !== before.qualitySignals || after.categoryValues !== before.categoryValues || JSON.stringify(after.redactColumns) !== JSON.stringify(before.redactColumns)) signalCache.clear();

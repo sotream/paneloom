@@ -173,20 +173,21 @@ function NewToken({ onCreated, onClose }: { onCreated: (t: { token: string; role
   const limit = me?.expiresAt;
   const f = useFormPolicy(TOKEN_RULES, { name: "" });
   const [role, setRole] = useState<Role>("viewer");
-  // 90 days, or the longest choice that is still allowed
-  const [expiry, setExpiry] = useState(() => (allowed(90, nowMs, limit) ? "90" : ([...EXPIRIES].reverse().find((e) => allowed(e.days, nowMs, limit))?.value ?? "30")));
+  // 90 days, or the longest choice that is still allowed; none when the credential expires before the shortest one (then nothing is selected and Create is off)
+  const [expiry, setExpiry] = useState(() => (allowed(90, nowMs, limit) ? "90" : ([...EXPIRIES].reverse().find((e) => allowed(e.days, nowMs, limit))?.value ?? "")));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  const chosen = EXPIRIES.find((e) => e.value === expiry)!;
+  const chosen = EXPIRIES.find((e) => e.value === expiry);
+  const tooShort = `Longer than your own token, which expires on ${limit ? day(limit) : ""}.`;
   const options = EXPIRIES.map((e) => ({
     value: e.value,
     label: e.label,
-    ...(!allowed(e.days, nowMs, limit) && { disabled: true, description: `Longer than your own token, which expires on ${day(limit!)}.` }),
+    ...(!allowed(e.days, nowMs, limit) && { disabled: true, description: tooShort }),
   }));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (busy || !f.submit()) return;
+    if (busy || !chosen || !f.submit()) return;
     setBusy(true);
     setError(undefined);
     try {
@@ -217,14 +218,16 @@ function NewToken({ onCreated, onClose }: { onCreated: (t: { token: string; role
             options={options}
             value={expiry}
             onChange={setExpiry}
-            searchLabel="Search expiry"
+            search={false}
+            placeholder="No choice is allowed"
+            searchLabel="Expires"
             noMatch="No match"
-            help={chosen.days === null ? "Never expires. Revoke it when it's no longer needed." : `Expires on ${day(new Date(nowMs + chosen.days * DAY_MS).toISOString())}.`}
+            help={!chosen ? tooShort : chosen.days === null ? "Never expires. Revoke it when it's no longer needed." : `Expires on ${day(new Date(nowMs + chosen.days * DAY_MS).toISOString())}.`}
           />
         </DialogBody>
         <DialogFooter>
           <Button onClick={onClose}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={busy}>
+          <Button variant="primary" type="submit" disabled={busy || !chosen}>
             Create token
           </Button>
         </DialogFooter>

@@ -351,11 +351,11 @@ export const CHAT_UNDO_FAILED = "The change could not be undone.";
 export const CHAT_REMOVE_FAILED = "The widgets could not be removed.";
 export const CHAT_LOAD_FAILED = "The conversation could not be loaded.";
 
-// ---- the Settings switches (they apply at once)
-/** The error line of a settings row or a View data row: the switch is the only retry. */
 /** The help under "Token name" in the create-token dialog. */
 export const TOKEN_NAME_HELP = "So you can tell tokens apart later, e.g. \"Nightly export\".";
 
+// ---- the Settings switches (they apply at once)
+/** The error line of a settings row or a View data row: the switch is the only retry. */
 export const SETTING_NOT_SAVED = "The setting was not saved and is unchanged. Use the switch to try again.";
 /** A 400: trying again would not help. */
 export const SETTINGS_INVALID = "The setting was not saved and is unchanged.";

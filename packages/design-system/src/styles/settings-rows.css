@@ -16,13 +16,16 @@
 .pl-settings-row__segmented { padding-top: var(--space-1); }
 
 /* View data and access tokens rows reuse the cells of the list tables (`pl-jobs__cell`); a column row is lower than a job row. */
-.pl-colrow > .pl-jobs__cell { height: auto; min-height: calc(var(--size-control-m) + var(--space-2)); padding-top: var(--space-1); padding-bottom: var(--space-1); }
+.pl-colrow > .pl-jobs__cell { height: auto; padding-top: var(--space-1); padding-bottom: var(--space-1); }
 .pl-colrow[data-hidden] .pl-colrow__name { color: var(--color-text-muted); }
 .pl-colrow__type { color: var(--color-text-muted); }
 .pl-colrow__samples { color: var(--color-text-subtle); }
 .pl-colrow__tip { display: inline-flex; border-radius: var(--radius-control); }
 .pl-colrow__tip:focus-visible { outline: none; box-shadow: var(--pl-ring, 0 0 0 2px var(--color-text-default)); }
 .pl-colrow--error > .pl-jobs__cell { padding-top: 0; }
+/* the error row belongs to the row above it: no rule between them */
+.pl-colrow[data-error] > .pl-jobs__cell { border-bottom: 0; }
+.pl-colrow__reason { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .pl-tokenrow__name { display: flex; flex-direction: column; }
 .pl-tokenrow__secondary { color: var(--color-text-subtle); }

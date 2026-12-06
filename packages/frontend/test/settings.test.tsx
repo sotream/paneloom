@@ -96,7 +96,7 @@ describe("the privacy switches apply at once", () => {
     api.on("PUT", P, { body: { ...on({}), redactColumns: ["email"], redactColumnsCount: 1 } });
     const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
     await user.click(await screen.findByRole("switch", { name: SAMPLES }));
-    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: true, redactColumns: ["email"], categoryValues: true, qualitySignals: true });
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: true, categoryValues: true, qualitySignals: true });
     await waitFor(() => expect(sw(SAMPLES).checked).toBe(true));
     expect(screen.queryByText("Settings saved.")).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
@@ -118,7 +118,7 @@ describe("the privacy switches apply at once", () => {
     api.on("PUT", P, { body: { ...withModel({ categories: { schema: true, request: true, samples: false, categoryValues: false, qualitySignals: true } }), categoryValues: false } });
     const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
     await user.click(await screen.findByRole("switch", { name: CATEGORY }));
-    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: false, qualitySignals: true });
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, categoryValues: false, qualitySignals: true });
     await waitFor(() => expect(sw(CATEGORY).checked).toBe(false));
   });
 
@@ -130,16 +130,16 @@ describe("the privacy switches apply at once", () => {
     expect(screen.getAllByText(/^How many rows each table has, whether an id column repeats/).length).toBeGreaterThan(0);
     await user.click(sw(QUALITY));
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: true, qualitySignals: false });
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, categoryValues: true, qualitySignals: false });
     await waitFor(() => expect(sw(QUALITY).checked).toBe(false));
   });
 
-  it("every PUT carries qualitySignals and the saved list", async () => {
+  it("every PUT carries qualitySignals and never the list (the server keeps it)", async () => {
     const api = setup({ ...SET, qualitySignals: false, redactColumns: ["a"], redactColumnsCount: 1 });
     api.on("PUT", P, { body: { ...SET, qualitySignals: false, redactColumns: ["a"], redactColumnsCount: 1, includeSamples: true } });
     const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
     await user.click(await screen.findByRole("switch", { name: SAMPLES }));
-    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: true, redactColumns: ["a"], categoryValues: true, qualitySignals: false });
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: true, categoryValues: true, qualitySignals: false });
   });
 
   it("goes back on a failure, the row says so in place of its help, and focus stays on the switch", async () => {
@@ -217,7 +217,7 @@ describe("turning a switch on with a remote model asks first", () => {
     await user.click(await screen.findByRole("switch", { name: SAMPLES }));
     await waitFor(() => expect(api.callsTo("PUT", P)).toHaveLength(1));
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: true, qualitySignals: true });
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, categoryValues: true, qualitySignals: true });
   });
 
   it("on with a local model applies at once, with no dialog", async () => {
@@ -251,7 +251,7 @@ describe("turning a switch on with a remote model asks first", () => {
     expect(sw(SAMPLES).checked).toBe(true);
     await waitFor(() => expect(api.callsTo("PUT", P)).toHaveLength(1));
     await waitFor(() => expect(api.callsTo("PUT", P)).toHaveLength(1));
-    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: true, redactColumns: [], categoryValues: true, qualitySignals: true });
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: true, categoryValues: true, qualitySignals: true });
     expect(document.activeElement).toBe(sw(SAMPLES));
   });
 
@@ -294,7 +294,7 @@ describe("turning a switch on with a remote model asks first", () => {
     expect(within(dialog).getByText("Category values will be sent to api.example.test.")).toBeTruthy();
     await user.click(within(dialog).getByRole("button", { name: "Turn on" }));
     await waitFor(() => expect(api.callsTo("PUT", P)).toHaveLength(1));
-    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: true, qualitySignals: true });
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, categoryValues: true, qualitySignals: true });
   });
 
   it("asks before sending row counts and data checks to a remote model", async () => {
@@ -307,7 +307,7 @@ describe("turning a switch on with a remote model asks first", () => {
     expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(api.callsTo("PUT", P)).toHaveLength(0);
     await user.click(within(dialog).getByRole("button", { name: "Turn on" }));
-    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: true, qualitySignals: true });
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, categoryValues: true, qualitySignals: true });
   });
 
   it("a failed save after confirming puts the switch back and shows the alert", async () => {

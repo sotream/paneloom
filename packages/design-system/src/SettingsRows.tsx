@@ -102,16 +102,19 @@ export type ColumnRowProps = {
   error?: string;
   /** The admin pressed the switch: `true` to hide the column. */
   onToggle?: (hide: boolean) => void;
+  /** The switch cannot be used now (the settings are not loaded). */
+  disabled?: boolean;
 };
 
 /** A row of the View data table (Figma 773:8905): the name, "Hide from model", the type and, with `showSamples`, the samples; and with `error` a second row under it. No hover, and a click on the row toggles nothing. */
-export function ColumnRow({ name, type, admin = false, hidden = false, hiddenBy = "setting", showSamples = false, samples, hiddenReason, error, onToggle }: ColumnRowProps) {
+export function ColumnRow({ name, type, admin = false, hidden = false, hiddenBy = "setting", showSamples = false, samples, hiddenReason, error, onToggle, disabled = false }: ColumnRowProps) {
+  const reasonId = useId();
   const pattern = hidden && hiddenBy === "pattern";
   const reason = !showSamples && pattern && hiddenReason ? hiddenReason : "";
   let hide: ReactNode = null;
   if (admin) {
     const sw = (
-      <input type="checkbox" role="switch" className="pl-switch" aria-label={`Hide ${name} from model`} checked={hidden} disabled={pattern} onChange={(e) => onToggle?.(e.target.checked)} />
+      <input type="checkbox" role="switch" className="pl-switch" aria-label={`Hide ${name} from model`} aria-describedby={reason ? reasonId : undefined} checked={hidden} disabled={pattern || disabled} onChange={(e) => onToggle?.(e.target.checked)} />
     );
     hide = reason ? (
       <Tooltip text={reason}><span tabIndex={0} className="pl-colrow__tip">{sw}</span></Tooltip>
@@ -122,9 +125,9 @@ export function ColumnRow({ name, type, admin = false, hidden = false, hiddenBy 
   }
   return (
     <>
-      <tr className="pl-colrow pl-t-label" data-hidden={hidden || undefined}>
+      <tr className="pl-colrow pl-t-label" data-hidden={hidden || undefined} data-error={(error !== undefined && error !== "") || undefined}>
         <td className="pl-jobs__cell pl-colrow__name">{name}</td>
-        <td className="pl-jobs__cell">{hide}</td>
+        <td className="pl-jobs__cell">{hide}{admin && reason && <span id={reasonId} className="pl-colrow__reason">{reason}</span>}</td>
         <td className="pl-jobs__cell pl-colrow__type pl-t-code">{type}</td>
         {showSamples && <td className="pl-jobs__cell pl-colrow__samples">{hidden ? (pattern ? hiddenReason : "Hidden") : samples}</td>}
       </tr>

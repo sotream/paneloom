@@ -142,6 +142,28 @@ describe("data overview", () => {
     expect(api.calls.filter((c) => c.method !== "GET").map((c) => `${c.method} ${c.path}`)).toEqual([`PUT ${SETTINGS}`]);
   });
 
+  it("a toggle during a save is ignored; switches are off until the settings are loaded", async () => {
+    const api = setup();
+    let answer: (a: { body: unknown }) => void = () => {};
+    api.on("PUT", SETTINGS, () => new Promise((r) => (answer = r)));
+    const { user } = renderApp(api, { hash: "#/sources/s1" });
+    await user.click(await screen.findByRole("switch", { name: "Hide id from model" }));
+    await user.click(screen.getByRole("switch", { name: "Hide stage from model" }));
+    await waitFor(() => expect(api.callsTo("PUT", SETTINGS)).toHaveLength(1));
+    expect((screen.getByRole("switch", { name: "Hide stage from model" }) as HTMLInputElement).checked).toBe(false);
+    answer({ body: { ...SET, redactColumns: ["leads.id"], redactColumnsCount: 1 } });
+    await waitFor(() => expect(api.callsTo("GET", `${P}/schema`)).toHaveLength(2));
+    expect(api.callsTo("PUT", SETTINGS)).toHaveLength(1);
+  });
+
+  it("switches are disabled while the settings failed to load", async () => {
+    const api = setup();
+    api.on("GET", SETTINGS, { status: 500, body: {} });
+    renderApp(api, { hash: "#/sources/s1" });
+    const sw = (await screen.findByRole("switch", { name: "Hide id from model" })) as HTMLInputElement;
+    await waitFor(() => expect(sw.disabled).toBe(true));
+  });
+
   it("showing it again removes the bare, the table and the star entry", async () => {
     const schema = { ...SCHEMA, tables: [{ name: "leads", kind: "table", columns: [col("email", "text", { redacted: true, hiddenBy: "setting" })] }] };
     const api = setup(schema, { settings: { redactColumns: ["email", "leads.email", "*.email", "leads.phone"], redactColumnsCount: 4 } });

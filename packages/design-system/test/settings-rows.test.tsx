@@ -32,6 +32,15 @@ describe("SettingsRow", () => {
 
 describe("ColumnRow", () => {
   const table = (ui: React.ReactNode) => render(<table><tbody>{ui}</tbody></table>);
+  it("a pattern-hidden switch without samples is described by the reason; a disabled row cannot be toggled", () => {
+    table(<><ColumnRow admin name="token" type="text" hidden hiddenBy="pattern" hiddenReason="Pattern reason." /><ColumnRow admin name="a" type="text" disabled error="Failed." /></>);
+    const sw = screen.getByRole("switch", { name: "Hide token from model" });
+    expect(sw.getAttribute("aria-describedby")).toBeTruthy();
+    expect(document.getElementById(sw.getAttribute("aria-describedby")!)?.textContent).toBe("Pattern reason.");
+    expect((screen.getByRole("switch", { name: "Hide a from model" }) as HTMLInputElement).disabled).toBe(true);
+    expect(document.querySelector("tr[data-error]")).not.toBeNull();
+  });
+
   it("admin: the switch is on when hidden, named, and calls onToggle; pattern is disabled", async () => {
     const u = userEvent.setup();
     const onToggle = vi.fn();

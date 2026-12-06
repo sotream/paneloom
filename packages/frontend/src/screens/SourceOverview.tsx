@@ -108,6 +108,7 @@ export function SourceOverview({ id }: { id?: string }) {
         hidden={hidden}
         {...(hidden && { hiddenBy })}
         showSamples={samples}
+        disabled={settings.state !== "ok"}
         samples={(c.samples ?? []).map(cut).join(", ")}
         hiddenReason={PATTERN_REASON}
         {...(failed?.key === key && { error: failed.text })}

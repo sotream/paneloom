@@ -51,6 +51,19 @@ describe("redactColumns by role", () => {
     expect((await s.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: ["name"] })).status).toBe(200);
   });
 
+  it("a PUT without redactColumns keeps the stored list", async () => {
+    expect((await s.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: ["name", "leads.stage"] })).status).toBe(200);
+    const r = await s.api("PUT", "/api/v1/settings", { includeSamples: true });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ includeSamples: true, redactColumns: ["name", "leads.stage"], redactColumnsCount: 2 });
+    expect((await s.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: ["name"] })).body.redactColumns).toEqual(["name"]);
+  });
+
+  it("the dashboard list carries createdAt", async () => {
+    const r = await s.api("GET", "/api/v1/dashboards");
+    for (const d of r.body.dashboards) expect(Number.isNaN(Date.parse(d.createdAt))).toBe(false);
+  });
+
   it("the session answer carries expiresAt: null for the static token, the date for a token with an expiry", async () => {
     expect((await s.api("GET", "/api/v1/session")).body.expiresAt).toBeNull();
     const t = await s.api("POST", "/api/v1/tokens", { name: "short", role: "admin", expiresInDays: 30 });

@@ -68,6 +68,8 @@ export type SearchableSelectProps<O extends SelectOption = SelectOption> = {
   defaultOpen?: boolean;
   /** With `defaultOpen`: the text the search field starts with (a story of the results). */
   defaultQuery?: string;
+  /** `false`: a plain select for a short list. The menu shows no search row (the field stays, visually hidden, for the keys and the screen reader). */
+  search?: boolean;
 };
 
 const defaultMatch = (o: SelectOption, q: string) => {
@@ -75,7 +77,7 @@ const defaultMatch = (o: SelectOption, q: string) => {
   return [o.label, o.value, ...(o.terms ?? [])].some((t) => t.toLowerCase().includes(n));
 };
 
-export type SelectMenuProps<O extends SelectOption = SelectOption> = Pick<SearchableSelectProps<O>, "label" | "options" | "value" | "leading" | "suggested" | "sectionLabels" | "searchLabel" | "noMatch" | "defaultQuery" | "actions"> & {
+export type SelectMenuProps<O extends SelectOption = SelectOption> = Pick<SearchableSelectProps<O>, "label" | "options" | "value" | "leading" | "suggested" | "sectionLabels" | "searchLabel" | "noMatch" | "defaultQuery" | "actions" | "search"> & {
   match: (option: O, query: string) => boolean;
   /** The id of the list (the trigger's `aria-controls`). */
   listId: string;
@@ -95,7 +97,7 @@ export type SelectMenuProps<O extends SelectOption = SelectOption> = Pick<Search
  * The popup of a `SearchableSelect`: in the top layer under the trigger, a search row (the ARIA `combobox`, focus stays in it), a divider and a list of at most 8 rows.
  * The query is local, so each opening starts empty.
  */
-export function SelectMenu<O extends SelectOption = SelectOption>({ listId, label, options, value, leading, suggested, sectionLabels, searchLabel, noMatch, defaultQuery = "", actions, match, anchor, open, onChoose, onClose, menuRef, state, onAnimationEnd }: SelectMenuProps<O>) {
+export function SelectMenu<O extends SelectOption = SelectOption>({ listId, label, options, value, leading, suggested, sectionLabels, searchLabel, noMatch, defaultQuery = "", actions, search = true, match, anchor, open, onChoose, onClose, menuRef, state, onAnimationEnd }: SelectMenuProps<O>) {
   const [query, setQuery] = useState(defaultQuery);
   const input = useRef<HTMLInputElement>(null);
   const q = query.trim();
@@ -145,7 +147,7 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
       // a press on the menu must not take focus from the search field
       onMouseDown={(e) => e.preventDefault()}
     >
-      <div className="pl-select-menu__search">
+      <div className={search ? "pl-select-menu__search" : "pl-select-menu__search pl-sr"}>
         <SearchIcon />
         <input
           ref={input}
@@ -165,7 +167,7 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
           onKeyDown={onKeyDown}
         />
       </div>
-      <MenuDivider />
+      {search && <MenuDivider />}
       <Combo.Provider value={{ menuId: listId, activeId: keys.active, setActive: keys.setActive, anchor: anchor as RefObject<HTMLDivElement | null> }}>
         {/* a listbox must hold an option: while there is only the message it is a plain region */}
         <div id={listId} role={none && !actions?.length ? undefined : "listbox"} aria-label={none && !actions?.length ? undefined : label} className="pl-select-menu__list">
@@ -205,7 +207,7 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
  * A select for one value from a long list (a time zone): the trigger looks like the closed native select; it opens a `SelectMenu` with a search field. ARIA: the trigger is a
  * `button` (`aria-haspopup="listbox"`), the search field is the one `combobox`. Typing filters and never changes the value; Enter or a click chooses.
  */
-export function SearchableSelect<O extends SelectOption = SelectOption>({ label, options, value, onChange, valueText, leading, suggested, sectionLabels, searchLabel, noMatch, actions, placeholder, truncate = "end", trigger: triggerKind, leadingIcon, match = defaultMatch as (option: O, query: string) => boolean, id, disabled = false, className, defaultOpen = false, defaultQuery, ...aria }: SearchableSelectProps<O>) {
+export function SearchableSelect<O extends SelectOption = SelectOption>({ label, options, value, onChange, valueText, leading, suggested, sectionLabels, searchLabel, noMatch, actions, placeholder, truncate = "end", trigger: triggerKind, leadingIcon, match = defaultMatch as (option: O, query: string) => boolean, id, disabled = false, className, defaultOpen = false, defaultQuery, search = true, ...aria }: SearchableSelectProps<O>) {
   const uid = useId();
   const [open, setOpen] = useState(defaultOpen);
   const root = useRef<HTMLDivElement>(null);
@@ -277,6 +279,7 @@ export function SearchableSelect<O extends SelectOption = SelectOption>({ label,
           suggested={suggested}
           sectionLabels={sectionLabels}
           searchLabel={searchLabel}
+          search={search}
           noMatch={noMatch}
           actions={actions}
           defaultQuery={defaultQuery}

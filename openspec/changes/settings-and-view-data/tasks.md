@@ -15,7 +15,7 @@ Spec first. The code follows in pull requests after approval, one commit per tas
 
 - [x] 3.1 `packages/data`: `hiddenBy` (`setting` / `pattern`) next to `redacted` in introspection (Postgres, MySQL, CSV); conformance and unit tests; make sure it never reaches the model prompt
 - [x] 3.2 `GET /sources/:id/schema` returns `hiddenBy`; OpenAPI document updated
-- [x] 3.3 `GET /session` returns `expiresAt` (token, JWT, cookie session; `null` for static); OpenAPI; tests
+- [x] 3.3 `GET /session` returns `expiresAt` (token, JWT; `null` for static, a token without expiry and a cookie session); OpenAPI; tests
 - [x] 3.4 `GET /settings` and the `PUT` answer return `redactColumnsCount` to every role (names only for admin); OpenAPI; tests
 
 ## 4. Frontend

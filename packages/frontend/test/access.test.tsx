@@ -341,6 +341,16 @@ describe("Access tokens screen", () => {
       expect(within(options[3]!).getByText("Longer than your own token, which expires on 18 Mar 2027.")).toBeTruthy();
     });
 
+    it("a credential that expires in 10 days: nothing is selected, every option says why and Create is off", async () => {
+      vi.useFakeTimers({ toFake: ["Date"], now: NOW });
+      const { user } = renderApp(limited(new Date(NOW + 10 * 86_400_000).toISOString()), { hash: "#/access" });
+      const form = await openCreate(user);
+      expect(within(form).getByText("Longer than your own token, which expires on 11 Feb 2027.")).toBeTruthy();
+      expect((within(form).getByRole("button", { name: "Create token" }) as HTMLButtonElement).disabled).toBe(true);
+      await user.click(expires(form));
+      expect(screen.getAllByRole("option").every((o) => o.getAttribute("aria-disabled") === "true")).toBe(true);
+    });
+
     it("a credential that does not expire: all four options are enabled", async () => {
       const { user } = renderApp(limited(null), { hash: "#/access" });
       const form = await openCreate(user);

@@ -153,13 +153,13 @@ function SettingsBody({ initial }: { initial: SettingsView }) {
     else if (asked.current) list.current?.querySelector<HTMLElement>(`[data-setting="${asked.current}"] input`)?.focus();
   }, [asking]);
 
-  /** A switch applies at once: the new value and the saved other values go in one PUT; the switch shows the new state meanwhile and goes back on failure. Success shows nothing. */
+  /** A switch applies at once (it sends no `redactColumns`: the server keeps its stored list, so a tab opened before View data hid a column cannot bring the old list back): the new value and the saved other values go in one PUT; the switch shows the new state meanwhile and goes back on failure. Success shows nothing. */
   async function apply(key: SwitchKey, value: boolean) {
     saving.current = true;
     setFailed(undefined);
     setPending({ key, value });
     try {
-      setShown(await api.putSettings({ includeSamples: shown.includeSamples, redactColumns: shown.redactColumns ?? [], categoryValues: shown.categoryValues, qualitySignals: shown.qualitySignals, [key]: value }));
+      setShown(await api.putSettings({ includeSamples: shown.includeSamples, categoryValues: shown.categoryValues, qualitySignals: shown.qualitySignals, [key]: value }));
     } catch (err) {
       setFailed({ key, text: err instanceof ApiError && err.status === 400 ? SETTINGS_INVALID : SETTING_NOT_SAVED });
     }
