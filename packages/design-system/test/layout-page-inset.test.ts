@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parseRules, readStyle } from "./helpers.js";
@@ -22,7 +22,13 @@ describe("layout-page-inset is interim in pending-tokens.css", () => {
     expect(dim.includes("layout-page-inset"), "the export defines layout-page-inset: delete its declarations from packages/design-system/src/styles/pending-tokens.css").toBe(false);
   });
 
-  it("is declared in no other stylesheet", () => {
-    for (const f of ["app-nav.css", "app-shell.css", "inspector.css"]) expect(readStyle(f)).not.toMatch(/--layout-page-inset\s*:/);
+  it("is declared in no other file of the packages", () => {
+    const own = resolve(import.meta.dirname, "../src/styles/pending-tokens.css");
+    const walk = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+        ["node_modules", "dist", "storybook-static", "test"].includes(e.name) ? [] : e.isDirectory() ? walk(resolve(dir, e.name)) : /\.(css|tsx?|json)$/.test(e.name) ? [resolve(dir, e.name)] : [],
+      );
+    const hits = walk(resolve(import.meta.dirname, "../..")).filter((f) => f !== own && /--layout-page-inset\s*:/.test(readFileSync(f, "utf8")));
+    expect(hits).toEqual([]);
   });
 });

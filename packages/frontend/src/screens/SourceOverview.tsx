@@ -22,7 +22,7 @@ export function SourceOverview({ id }: { id?: string }) {
 
   if (gone)
     return (
-      <Screen title="Source not found">
+      <Screen title="Source not found" width="page">
         <a href="#/sources">Back to sources</a>
       </Screen>
     );
@@ -39,6 +39,7 @@ export function SourceOverview({ id }: { id?: string }) {
   );
   return (
     <Screen
+      width="page"
       title={source.state === "ok" ? source.data.name : "Source"}
       back={{ label: "Sources", href: "#/sources" }}
       {...(source.state === "ok" && { meta: sourceMeta(source.data) })}

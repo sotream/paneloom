@@ -16,6 +16,8 @@ export type TabsProps = {
   onChange(id: string): void;
   /** The main action of the open tab, drawn after the `tablist` at the right of the bar, outside it (the arrow keys and the one tab stop are the tabs'). Usually a `TabAction`. */
   action?: ReactNode;
+  /** The tab bar of a page (48 px, 16 px vertical padding on the tabs); the default is the 40 px bar of the inspector. */
+  page?: boolean;
   children: ReactNode;
 };
 
@@ -34,7 +36,7 @@ export function TabAction({ label, onClick }: { label: string; onClick(): void }
 }
 
 /** WAI-ARIA tabs: roving tabindex, ArrowLeft/Right wrap, Home/End, activation on focus. The children are the panel of the selected tab. */
-export function Tabs({ label, items, value: chosen, onChange, action, children }: TabsProps) {
+export function Tabs({ label, items, value: chosen, onChange, action, page, children }: TabsProps) {
   // an unknown value falls back to the first tab, so there is always one tab stop and a labelled panel
   const value = items.some((t) => t.id === chosen) ? chosen : (items[0]?.id ?? chosen);
   const uid = useId();
@@ -92,7 +94,7 @@ export function Tabs({ label, items, value: chosen, onChange, action, children }
   }
 
   return (
-    <div className="pl-tabs">
+    <div className={page ? "pl-tabs pl-tabs--page" : "pl-tabs"}>
       <div className="pl-tabs__bar">
       <div ref={list} role="tablist" aria-label={label} className="pl-tabs__list" onKeyDown={onKeyDown}>
         {/* always one element; without a measure it is hidden with no geometry, and it moves only with a line (data-moving) */}

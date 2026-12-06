@@ -36,7 +36,10 @@ export function Settings({ tab }: { tab: SettingsTab }) {
   const wantTokens = tab === "access-tokens" && me?.role === "admin";
   const [read, reloadTokens] = useLoad(async (s) => (wantTokens ? await api.listTokens(s) : undefined), [wantTokens]);
   // nothing is read for another tab or until the role is known: that is "loading", never an empty list
-  const tokens: Load<{ tokens: TokenView[] }> = read.state === "ok" ? (read.data ? { state: "ok", data: read.data } : { state: "loading" }) : read;
+  // while it is read again (after a create or a revoke) the last list stays, so the tab keeps its action and its focus, with no skeleton
+  const last = useRef<{ tokens: TokenView[] }>(undefined);
+  if (!wantTokens || (read.state === "ok" && read.data)) last.current = read.state === "ok" ? read.data : undefined;
+  const tokens: Load<{ tokens: TokenView[] }> = last.current && read.state !== "error" ? { state: "ok", data: last.current } : read.state === "ok" ? { state: "loading" } : read;
   useEffect(() => setAdding(undefined), [tab]);
   if (tab === "access-tokens" && !admin) return <NotFound />;
   if (tab === "webhooks" && me !== undefined && !jobs) return <NotFound />;

@@ -1,5 +1,5 @@
 /* Tabs, InspectorPanel, CopyButton. Colours, sizes and rings come only from the token variables.
-   The 48 px tab height (16 px vertical padding) and the 400 px panel width are the designer's measures; no token carries them. */
+   The 40 px tab height and the 400 px panel width are the designer's measures; no token carries them. */
 .pl-tabs { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 /* The bar: the tabs and the tab's action in one row 48 px high, the 1 px line under both (the list's border, continued by the action's). The 48 px is the designer's measure (the tab's 16 px vertical padding and the 16 px line); no token carries it. */
 .pl-tabs__bar { flex: none; display: flex; align-items: stretch; }
@@ -12,16 +12,19 @@
   .pl-tabs__list::-webkit-scrollbar { display: none; }
   .pl-tabs__tab { flex: none; white-space: nowrap; }
   .pl-tabs__indicator { bottom: 0; }
+  .pl-tabs__tab:focus-visible { box-shadow: inset 0 0 0 2px var(--color-text-default); }
   .pl-tabs__action-label { display: none; }
   .pl-tabs__action-button { width: var(--size-control-m); padding: 0; justify-content: center; }
 }
 .pl-tabs__tab {
   --pl-ring: 0 0 0 2px var(--ring-offset, var(--color-surface-default)), 0 0 0 4px var(--color-text-default);
-  position: relative; box-sizing: border-box; height: 48px; padding: var(--space-4) var(--space-3); margin: 0; background: transparent; cursor: pointer;
+  position: relative; box-sizing: border-box; height: 40px; padding: var(--space-3); margin: 0; background: transparent; cursor: pointer;
   border: 0; border-radius: 0; color: var(--color-text-muted);
 }
 /* The one selected indicator of the row: 2 px over the row's line, as wide as the selected tab. Tabs.tsx sets its transform and width; motion.css moves it. */
 /* z-index 2: above the focused tab (z-index 1), so a hovered selected tab keeps it and the focus ring is drawn outside it. */
+/* The page tab bar (`page`): 48 px, 16 px vertical padding on the tabs; the inspector keeps 40 px. */
+.pl-tabs--page .pl-tabs__tab { height: 48px; padding: var(--space-4) var(--space-3); }
 .pl-tabs__indicator { position: absolute; left: 0; bottom: -1px; z-index: 2; height: 2px; width: 0; background-color: var(--color-accent-fill); pointer-events: none; }
 .pl-tabs__tab:hover { background-color: var(--color-surface-hover); color: var(--color-text-default); }
 .pl-tabs__tab[aria-selected="true"] { color: var(--color-text-default); }

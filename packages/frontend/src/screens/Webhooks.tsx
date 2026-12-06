@@ -5,7 +5,7 @@ import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { DELETE_WEBHOOK, IN_USE_LEAD, IN_USE_TITLE, ROTATED_TITLE, hostText, oldSecretLine, refusalText, rowResult, secretText, serverErrors, testResultLines, usedByText, webhooksOff } from "../job-texts.js";
 import type { JobsSettings } from "../types.js";
-import { Button, ConfirmDelete, Dialog, DialogBody, DialogFooter, Menu, MenuDivider, MenuItem, Notice, Skeleton, TokenValue } from "../ui/index.js";
+import { Button, ConfirmDelete, focusTabAction, Dialog, DialogBody, DialogFooter, Menu, MenuDivider, MenuItem, Notice, Skeleton, TokenValue } from "../ui/index.js";
 import { RowResult, named, type RowNote } from "./Alerts.js";
 
 type Secret = { title: string; secret: string; name: string; host: string; until?: string | null };
@@ -74,7 +74,7 @@ export function Webhooks({ jobs, adding, onAddClose }: { jobs: JobsSettings | un
     <section aria-labelledby="webhooks-heading" className="webhooks-tab">
       <div className="webhooks-tab__head">
         <h2 id="webhooks-heading" tabIndex={-1} className="pl-sr">Webhooks</h2>
-        <p>{`Alerts and reports can post to these addresses. Each request is signed with the destination's secret.${off ? "" : ` Only these hosts are allowed on this server: ${hosts}.`}`}</p>
+        <p className="tab-intro">{`Alerts and reports can post to these addresses. Each request is signed with the destination's secret.${off ? "" : ` Only these hosts are allowed on this server: ${hosts}.`}`}</p>
       </div>
       {off && (
         <Notice tone="info" role="none">
@@ -130,7 +130,15 @@ export function Webhooks({ jobs, adding, onAddClose }: { jobs: JobsSettings | un
           }}
         />
       )}
-      {secret && <SecretDialog s={secret} onDone={() => setSecret(undefined)} />}
+      {secret && (
+        <SecretDialog
+          s={secret}
+          onDone={() => {
+            setSecret(undefined);
+            focusTabAction();
+          }}
+        />
+      )}
       {inUse && (
         <Dialog type="danger" title={IN_USE_TITLE(inUse.hook.name)} describedBy="webhook-in-use" onClose={() => setInUse(undefined)}>
           <DialogBody>

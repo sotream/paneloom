@@ -1,11 +1,11 @@
 import { useId, useState, type FormEvent } from "react";
-import { EmptyState, PlusIcon } from "@paneloom/design-system";
+import { EmptyState } from "@paneloom/design-system";
 import { useEnv } from "../env.js";
 import type { Load } from "../hooks.js";
 import { useFormPolicy } from "../forms.js";
 import { errorText, quoted, TOKEN_NAME_EMPTY } from "../messages.js";
 import type { Role, TokenView } from "../types.js";
-import { Button, ConfirmDelete, Dialog, DialogBody, DialogFooter, Name, Notice, SelectInput, Skeleton, TextInput, TokenValue } from "../ui/index.js";
+import { Button, ConfirmDelete, focusTabAction, Dialog, DialogBody, DialogFooter, Name, Notice, SelectInput, Skeleton, TextInput, TokenValue } from "../ui/index.js";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** "17 Nov 2027": day without a leading zero, English short month (fixed names: ICU spells September "Sept" in some locales), 4-digit year. */
@@ -32,7 +32,7 @@ function Tokens({ load, reload, creating, onCreate, onCreateClose }: TokensProps
 
   return (
     <>
-      <p>API tokens let a script or another service use this server. Each has a role and can expire.</p>
+      <p className="tab-intro">Access tokens let a script or another service use this server. Each has a role and can expire.</p>
       {creating && (
         <NewToken
           onClose={onCreateClose}
@@ -53,8 +53,8 @@ function Tokens({ load, reload, creating, onCreate, onCreateClose }: TokensProps
       )}
       {load.state === "ok" &&
         (load.data.tokens.length === 0 ? (
-          <EmptyState illustration="paneloom-04" heading="No API tokens yet" actions={<Button icon={<PlusIcon />} onClick={onCreate}>Create token</Button>}>
-            A token lets a script or another service use this server, with the role you give it.
+          <EmptyState heading="No access tokens yet" actions={<Button variant="primary" onClick={onCreate}>Create token</Button>}>
+            Access tokens let a script or another service use this server, with a role you choose.
           </EmptyState>
         ) : (
           <ul className="list">
@@ -83,7 +83,13 @@ function Tokens({ load, reload, creating, onCreate, onCreateClose }: TokensProps
           </ul>
         ))}
       {created && (
-        <TokenCreated {...created} onDone={() => setCreated(undefined)} />
+        <TokenCreated
+          {...created}
+          onDone={() => {
+            setCreated(undefined);
+            focusTabAction();
+          }}
+        />
       )}
       {revoking && (
         <ConfirmDelete

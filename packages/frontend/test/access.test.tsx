@@ -184,7 +184,7 @@ describe("the role decides what is shown", () => {
     expect(await screen.findByRole("button", { name: "Add source" })).toBeTruthy();
     await toSettings(user);
     await user.click(screen.getByRole("tab", { name: "Access tokens" }));
-    expect(await screen.findByText("No API tokens yet")).toBeTruthy();
+    expect(await screen.findByText("No access tokens yet")).toBeTruthy();
     expect(window.location.hash).toBe("#/settings/access-tokens");
   });
 
@@ -382,9 +382,50 @@ describe("API tokens screen", () => {
   it("with no token the empty state holds the one Create token and the tab bar holds none", async () => {
     const a = api("admin", (x) => x.on("GET", "/api/v1/tokens", { body: { tokens: [] } }));
     renderApp(a, { hash: "#/settings/access-tokens" });
-    await screen.findByText("No API tokens yet");
+    await screen.findByText("No access tokens yet");
     expect(screen.getAllByRole("button", { name: "Create token" })).toHaveLength(1);
     expect(document.querySelector(".pl-tabs__action")).toBeNull();
+  });
+
+  const NEW_ROW = { id: "t3", name: "ci", role: "viewer", createdBy: "u", createdAt: "2026-10-03T10:00:00.000Z", expiresAt: null, lastUsedAt: null, revokedAt: null };
+  const creating = (start: unknown[]) => {
+    let list = start;
+    return api("admin", (x) => {
+      x.on("GET", "/api/v1/tokens", () => ({ body: { tokens: list } }));
+      x.on("POST", "/api/v1/tokens", () => {
+        list = [NEW_ROW, ...list];
+        return { status: 201, body: { ...NEW_ROW, token: "pnl_X" } };
+      });
+    });
+  };
+
+  it("after Create token and Done the list stays (no skeleton) and focus is on the tab bar's action", async () => {
+    const { user } = renderApp(creating(TOKENS.slice(0, 1)), { hash: "#/settings/access-tokens" });
+    await screen.findByText("nightly");
+    const form = await openCreate(user);
+    await user.type(within(form).getByLabelText("Token name"), "ci");
+    await user.click(within(form).getByRole("button", { name: "Create token" }));
+    const dialog = await screen.findByRole("dialog", { name: "Access token created" });
+    await user.click(within(dialog).getByRole("button", { name: "Done" }));
+    expect(await screen.findByText("ci")).toBeTruthy();
+    expect(screen.getByText("nightly")).toBeTruthy();
+    expect(document.querySelector(".skeleton")).toBeNull();
+    const action = screen.getByRole("button", { name: "Create token" });
+    expect(action.closest(".pl-tabs__action")).not.toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(action));
+  });
+
+  it("from the empty state: the first token appears, the tab bar gets the action and takes focus", async () => {
+    const { user } = renderApp(creating([]), { hash: "#/settings/access-tokens" });
+    const form = await openCreate(user);
+    await user.type(within(form).getByLabelText("Token name"), "ci");
+    await user.click(within(form).getByRole("button", { name: "Create token" }));
+    const dialog = await screen.findByRole("dialog", { name: "Access token created" });
+    await user.click(within(dialog).getByRole("button", { name: "Done" }));
+    await screen.findByText("ci");
+    const action = await screen.findByRole("button", { name: "Create token" });
+    expect(action.closest(".pl-tabs__action")).not.toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(action));
   });
 
   it("is not found for a person who is not an admin, and asks for nothing", async () => {
