@@ -1,15 +1,42 @@
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { CountBadge } from "./CountBadge.js";
+import { Button } from "./Button.js";
+import { PlusIcon } from "./icons.js";
 import { useReducedMotion } from "./presence.js";
+import { Tooltip } from "./Tooltip.js";
 
 type Line = { left: number; width: number };
 
 /** `count` and `countLabel` as on `NavItem`: a badge after the label when above 0, and ", <countLabel>" in the tab's name. */
 export type TabItem = { id: string; label: string; count?: number; countLabel?: string };
-export type TabsProps = { label: string; items: TabItem[]; value: string; onChange(id: string): void; children: ReactNode };
+export type TabsProps = {
+  label: string;
+  items: TabItem[];
+  value: string;
+  onChange(id: string): void;
+  /** The main action of the open tab, drawn after the `tablist` at the right of the bar, outside it (the arrow keys and the one tab stop are the tabs'). Usually a `TabAction`. */
+  action?: ReactNode;
+  /** The tab bar of a page (48 px, 16 px vertical padding on the tabs); the default is the 40 px bar of the inspector. */
+  page?: boolean;
+  children: ReactNode;
+};
+
+/**
+ * The tab bar's action: a secondary `m` button with the `plus` icon. Below 640 px the label is hidden and the button is a 32 px square (tabs.css); the label is always its
+ * accessible name and its Tooltip.
+ */
+export function TabAction({ label, onClick }: { label: string; onClick(): void }) {
+  return (
+    <Tooltip text={label}>
+      <Button variant="secondary" icon={<PlusIcon />} aria-label={label} className="pl-tabs__action-button" onClick={onClick}>
+        <span className="pl-tabs__action-label">{label}</span>
+      </Button>
+    </Tooltip>
+  );
+}
 
 /** WAI-ARIA tabs: roving tabindex, ArrowLeft/Right wrap, Home/End, activation on focus. The children are the panel of the selected tab. */
-export function Tabs({ label, items, value: chosen, onChange, children }: TabsProps) {
+export function Tabs({ label, items, value: chosen, onChange, action, page, children }: TabsProps) {
   // an unknown value falls back to the first tab, so there is always one tab stop and a labelled panel
   const value = items.some((t) => t.id === chosen) ? chosen : (items[0]?.id ?? chosen);
   const uid = useId();
@@ -67,7 +94,8 @@ export function Tabs({ label, items, value: chosen, onChange, children }: TabsPr
   }
 
   return (
-    <div className="pl-tabs">
+    <div className={page ? "pl-tabs pl-tabs--page" : "pl-tabs"}>
+      <div className="pl-tabs__bar">
       <div ref={list} role="tablist" aria-label={label} className="pl-tabs__list" onKeyDown={onKeyDown}>
         {/* always one element; without a measure it is hidden with no geometry, and it moves only with a line (data-moving) */}
         {/* under reduced motion the indicator is re-keyed per tab: it does not slide, it mounts under the new tab and its colour fades in (motion.css) */}
@@ -102,6 +130,8 @@ export function Tabs({ label, items, value: chosen, onChange, children }: TabsPr
             {(t.count ?? 0) > 0 && <CountBadge count={t.count ?? 0} className="pl-tabs__count" />}
           </button>
         ))}
+      </div>
+      {action && <div className="pl-tabs__action">{action}</div>}
       </div>
       <div role="tabpanel" id={`${uid}-panel`} aria-labelledby={tabId(value)} className="pl-tabs__panel">
         {children}

@@ -155,10 +155,13 @@ export function Screen({
           titleSubtle={titleSubtle}
         />
       )}
-      {tabs ? <Tabs {...tabs}>{body}</Tabs> : body}
+      {tabs ? <Tabs page {...tabs}>{body}</Tabs> : body}
     </main>
   );
 }
+
+/** After a dialog that the tab bar's action opened is done: focus goes back to that action (the button that opened it may be gone, as the empty state's is once the list has a token). */
+export const focusTabAction = () => setTimeout(() => document.querySelector<HTMLElement>(".pl-tabs__action button")?.focus());
 
 /** Frontend variant -> design-system variant. `danger` is the confirm button of a destructive dialog only; an inline control that opens a dialog is a menu item or a plain button. */
 const VARIANT = { primary: "primary", secondary: "secondary", danger: "danger", link: "ghost" } as const;

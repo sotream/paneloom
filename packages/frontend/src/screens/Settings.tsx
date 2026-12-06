@@ -1,10 +1,10 @@
-import { SegmentedControl } from "@paneloom/design-system";
+import { SegmentedControl, TabAction } from "@paneloom/design-system";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useCan, useEnv, useJobs } from "../env.js";
-import { useLoad } from "../hooks.js";
+import { useLoad, type Load } from "../hooks.js";
 import { ApiError } from "../api.js";
 import { CATEGORY_VALUES_HELP, QUALITY_SIGNALS_HELP, errorText, SETTING_NOT_SAVED, SETTINGS_INVALID } from "../messages.js";
-import type { SettingsView } from "../types.js";
+import type { SettingsView, TokenView } from "../types.js";
 import type { SettingsTab } from "../router.js";
 import { modelLabel } from "../model-name.js";
 import { useTheme, type ThemeChoice } from "../theme.js";
@@ -31,19 +31,36 @@ export function Settings({ tab }: { tab: SettingsTab }) {
   const admin = me === undefined || me.role === "admin";
   // Webhooks is for an editor and an admin (the role must be known: a viewer makes no call to /webhooks)
   const jobs = useJobs();
+  // the tab bar's actions open the dialogs of their tabs ("Add webhook", "Create token"); the token list is read here because the action shows only while it has a token
+  const [adding, setAdding] = useState<"webhook" | "token">();
+  const wantTokens = tab === "access-tokens" && me?.role === "admin";
+  const [read, reloadTokens] = useLoad(async (s) => (wantTokens ? await api.listTokens(s) : undefined), [wantTokens]);
+  // nothing is read for another tab or until the role is known: that is "loading", never an empty list
+  // while it is read again (after a create or a revoke) the last list stays, so the tab keeps its action and its focus, with no skeleton
+  const last = useRef<{ tokens: TokenView[] }>(undefined);
+  if (!wantTokens || (read.state === "ok" && read.data)) last.current = read.state === "ok" ? read.data : undefined;
+  const tokens: Load<{ tokens: TokenView[] }> = last.current && read.state !== "error" ? { state: "ok", data: last.current } : read.state === "ok" ? { state: "loading" } : read;
+  useEffect(() => setAdding(undefined), [tab]);
   if (tab === "access-tokens" && !admin) return <NotFound />;
   if (tab === "webhooks" && me !== undefined && !jobs) return <NotFound />;
   // Activity is for an admin whose role is known: anyone else gets the not-found screen and no request to /runs (activity-log "The Activity tab")
   if (tab === "activity" && me !== undefined && me.role !== "admin") return <NotFound />;
   const items = TABS.filter((t) => (t.id !== "access-tokens" || admin) && (t.id !== "webhooks" || jobs) && (t.id !== "activity" || me?.role === "admin"));
+  // the tab's main action, at the right of the tab bar: none on General, Data & privacy and Activity, on Webhooks for an editor or with webhooks off, on Access tokens with no token (the empty state has it)
+  const action =
+    tab === "webhooks" && me?.role === "admin" && load.state === "ok" && load.data.jobs?.webhooks.available ? (
+      <TabAction label="Add webhook" onClick={() => setAdding("webhook")} />
+    ) : tab === "access-tokens" && wantTokens && tokens.state === "ok" && tokens.data.tokens.length > 0 ? (
+      <TabAction label="Create token" onClick={() => setAdding("token")} />
+    ) : undefined;
   return (
-    <Screen title="Settings" width="page" list tabs={{ label: "Settings", items, value: tab, onChange: (id) => replace(`#/settings/${id}`) }}>
+    <Screen title="Settings" width="page" list tabs={{ label: "Settings", items, value: tab, onChange: (id) => replace(`#/settings/${id}`), ...(action && { action }) }}>
       {tab === "activity" ? (
         me === undefined ? <Skeleton /> : <Activity />
       ) : tab === "access-tokens" ? (
-        <AccessTokens />
+        <AccessTokens load={tokens} reload={reloadTokens} creating={adding === "token"} onCreate={() => setAdding("token")} onCreateClose={() => setAdding(undefined)} />
       ) : tab === "webhooks" ? (
-        me === undefined || load.state === "loading" ? <Skeleton /> : <Webhooks jobs={load.state === "ok" ? load.data.jobs : undefined} />
+        me === undefined || load.state === "loading" ? <Skeleton /> : <Webhooks jobs={load.state === "ok" ? load.data.jobs : undefined} adding={adding === "webhook"} onAddClose={() => setAdding(undefined)} />
       ) : (
         <>
           {tab === "general" && <General model={load.state === "ok" ? load.data.model : undefined} />}

@@ -134,6 +134,7 @@ const SHOWN_IN: Record<string, string> = {
   DownloadIcon: "Motion",
   HashIcon: "IdeaCard",
   ChartBarIcon: "IdeaCard",
+  TabAction: "Tabs",
 };
 
 describe("stories", () => {
