@@ -32,7 +32,7 @@ The list pages Dashboards, Sources and Monitoring SHALL start `layout-page-inset
 #### Scenario: The cap
 
 - **WHEN** the window is 1920 px wide
-- **THEN** the content is 1200 px wide, between 48 px of padding on each side, and centred
+- **THEN** the content is 1200 px wide, starts 40 px from the left edge, is not centred, and the right inset stays empty
 
 #### Scenario: One measure
 

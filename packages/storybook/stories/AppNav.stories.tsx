@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { AccountButton, AppNav, Button, IconButton, MenuItem, MoonIcon, NavItem, SunIcon } from "@paneloom/design-system";
+import { AccountButton, AppNav, Button, IconButton, MenuItem, MoonIcon, NavItem, PlusIcon, SunIcon } from "@paneloom/design-system";
 import { Stack } from "./frame.js";
 
 const meta = { title: "AppNav", component: AppNav, parameters: { design: { figma: "AppNav" } } } satisfies Meta<typeof AppNav>;
@@ -27,9 +27,9 @@ function Bar({ section, dark, onPick }: { section: Section; dark?: boolean; onPi
           </NavItem>
         </>
       }
+      primary={<Button variant="primary" icon={<PlusIcon />}>New dashboard</Button>}
       actions={
         <>
-          <Button variant="primary">New dashboard</Button>
           <IconButton aria-label={dark ? "Switch to light theme" : "Switch to dark theme"} icon={dark ? <SunIcon /> : <MoonIcon />} />
           <AccountButton name="Admin" header={<><div><strong>Admin</strong></div><div>Signed in with an access token</div></>}>
             <MenuItem href="#/settings/general">Settings</MenuItem>
@@ -41,7 +41,7 @@ function Bar({ section, dark, onPick }: { section: Section; dark?: boolean; onPi
   );
 }
 
-/** The three bars the designer drew: Dashboards current, Sources current, and none (Settings: no line). The bar is a `banner` 56 px high on `surface-default` with a 1 px `border-default` bottom line and `space-6` at its sides; the logo, a 32 px gap, the links, then at the right the primary New dashboard, the theme toggle (moon in light, sun in dark) and the account control. The logo here is plain text: the static P is the app's. */
+/** The three bars the designer drew: Dashboards current, Sources current, and none (Settings: no line). The bar is a `banner` 56 px high on `surface-default` with a 1 px `border-default` bottom line and `layout-page-inset` at its sides; the logo, a 32 px gap, the links, a 32 px gap, the primary New dashboard (`primary`), then at the right the theme toggle (moon in light, sun in dark) and the account control. The logo here is plain text: the static P is the app's. */
 export const Sections: Story = {
   render: () => (
     <Stack>

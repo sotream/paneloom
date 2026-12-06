@@ -29,21 +29,25 @@ describe("one primary button per layer", () => {
     expect(pagePrimaries()).toHaveLength(0);
   });
 
-  it("Access: the page has none, the token-created dialog has one", async () => {
+  it("Access: the empty state has the one primary, Create token; each dialog has one", async () => {
     const a = fakeApi();
     a.on("GET", "/api/v1/session", ME);
     a.on("GET", "/api/v1/sources", { body: { sources: [SRC] } });
     a.on("GET", "/api/v1/tokens", { body: { tokens: [] } });
     a.on("POST", "/api/v1/tokens", { status: 201, body: { id: "t", name: "ci", role: "viewer", createdBy: "u", createdAt: "2026-10-03T10:00:00.000Z", expiresAt: null, lastUsedAt: null, revokedAt: null, token: "pnl_X" } });
     const { user } = renderApp(a, { hash: "#/settings/access-tokens" });
-    await screen.findByText("No API tokens yet.");
-    expect(pagePrimaries()).toHaveLength(0);
-    await user.type(screen.getByLabelText("Token name"), "ci");
+    await screen.findByText("No access tokens yet");
+    expect(pagePrimaries()).toHaveLength(1);
+    expect(pagePrimaries()[0]!.textContent).toBe("Create token");
     await user.click(screen.getByRole("button", { name: "Create token" }));
+    const form = await screen.findByRole("dialog", { name: "Create token" });
+    expect(primaries(form)).toHaveLength(1);
+    await user.type(within(form).getByLabelText("Token name"), "ci");
+    await user.click(within(form).getByRole("button", { name: "Create token" }));
     const dialog = await screen.findByRole("dialog", { name: "Access token created" });
     expect(primaries(dialog)).toHaveLength(1);
     expect(within(dialog).getByRole("button", { name: "Done" }).matches(PRIMARY)).toBe(true);
-    expect(pagePrimaries()).toHaveLength(0);
+    expect(pagePrimaries()).toHaveLength(1);
   });
 
   it("the top bar has one, New dashboard, for an editor, and none for a viewer", async () => {

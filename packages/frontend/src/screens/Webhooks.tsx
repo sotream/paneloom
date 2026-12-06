@@ -1,21 +1,28 @@
 import { useId, useState } from "react";
-import { FormField, JobTable, PlusIcon, TextField, TrashIcon, WebhookRow } from "@paneloom/design-system";
+import { FormField, JobTable, TextField, TrashIcon, WebhookRow } from "@paneloom/design-system";
 import { ApiError, type WebhookView } from "../api.js";
 import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { DELETE_WEBHOOK, IN_USE_LEAD, IN_USE_TITLE, ROTATED_TITLE, hostText, oldSecretLine, refusalText, rowResult, secretText, serverErrors, testResultLines, usedByText, webhooksOff } from "../job-texts.js";
 import type { JobsSettings } from "../types.js";
-import { Button, ConfirmDelete, Dialog, DialogBody, DialogFooter, Menu, MenuDivider, MenuItem, Notice, Skeleton, TokenValue } from "../ui/index.js";
+import { Button, ConfirmDelete, focusTabAction, Dialog, DialogBody, DialogFooter, Menu, MenuDivider, MenuItem, Notice, Skeleton, TokenValue } from "../ui/index.js";
 import { RowResult, named, type RowNote } from "./Alerts.js";
 
 type Secret = { title: string; secret: string; name: string; host: string; until?: string | null };
 
 /** Settings · Webhooks (settings-screen "The Webhooks tab"): the list for an editor and an admin; only an admin adds and changes destinations. Never a URL. */
-export function Webhooks({ jobs }: { jobs: JobsSettings | undefined }) {
+export function Webhooks({ jobs, adding, onAddClose }: { jobs: JobsSettings | undefined; adding: boolean; onAddClose: () => void }) {
   const { api, now } = useEnv();
   const admin = useCan("admin");
   const [load, reload] = useLoad((s) => api.listWebhooks(s), []);
-  const [form, setForm] = useState<{ mode: "add" } | { mode: "rename" | "url"; hook: WebhookView }>();
+  const [own, setOwn] = useState<{ mode: "rename" | "url"; hook: WebhookView }>();
+  // "Add webhook" is the action of the tab bar (Settings holds the button), so its request comes in as `adding`
+  const form: { mode: "add" } | { mode: "rename" | "url"; hook: WebhookView } | undefined = own ?? (adding ? { mode: "add" } : undefined);
+  const setForm = (f: typeof own) => setOwn(f);
+  const closeForm = () => {
+    setOwn(undefined);
+    onAddClose();
+  };
   const [secret, setSecret] = useState<Secret>();
   const [deleting, setDeleting] = useState<WebhookView>();
   const [deleteError, setDeleteError] = useState<string>();
@@ -67,12 +74,7 @@ export function Webhooks({ jobs }: { jobs: JobsSettings | undefined }) {
     <section aria-labelledby="webhooks-heading" className="webhooks-tab">
       <div className="webhooks-tab__head">
         <h2 id="webhooks-heading" tabIndex={-1} className="pl-sr">Webhooks</h2>
-        <p>{`Alerts and reports can post to these addresses. Each request is signed with the destination's secret.${off ? "" : ` Only these hosts are allowed on this server: ${hosts}.`}`}</p>
-        {admin && (
-          <Button icon={<PlusIcon />} onClick={() => setForm({ mode: "add" })}>
-            Add webhook
-          </Button>
-        )}
+        <p className="tab-intro">{`Alerts and reports can post to these addresses. Each request is signed with the destination's secret.${off ? "" : ` Only these hosts are allowed on this server: ${hosts}.`}`}</p>
       </div>
       {off && (
         <Notice tone="info" role="none">
@@ -120,15 +122,23 @@ export function Webhooks({ jobs }: { jobs: JobsSettings | undefined }) {
         <WebhookForm
           {...form}
           hosts={hosts}
-          onClose={() => setForm(undefined)}
+          onClose={closeForm}
           onSaved={(r) => {
-            setForm(undefined);
+            closeForm();
             if ("secret" in r && typeof r.secret === "string") setSecret({ title: "Webhook added", secret: r.secret, name: r.name, host: hostText(r) });
             reload();
           }}
         />
       )}
-      {secret && <SecretDialog s={secret} onDone={() => setSecret(undefined)} />}
+      {secret && (
+        <SecretDialog
+          s={secret}
+          onDone={() => {
+            setSecret(undefined);
+            focusTabAction();
+          }}
+        />
+      )}
       {inUse && (
         <Dialog type="danger" title={IN_USE_TITLE(inUse.hook.name)} describedBy="webhook-in-use" onClose={() => setInUse(undefined)}>
           <DialogBody>

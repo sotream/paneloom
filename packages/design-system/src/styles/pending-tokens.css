@@ -18,3 +18,10 @@
     --color-border-control: #77787E;
   }
 }
+
+/* Interim: layout-page-inset (designer's decision, #855) is the space from the window edge to the page's text line: 16px (space-4) below 640px, 24px (space-6) from 640px, 40px from 1024px.
+   The export has no responsive modes, so the three values are media queries here. The designer owns the value. A test (test/layout-page-inset.test.ts, "The export arrives") fails and names this file
+   when dimension.json has the token: delete these declarations then. */
+:root { --layout-page-inset: var(--space-4); }
+@media (min-width: 640px) { :root { --layout-page-inset: var(--space-6); } }
+@media (min-width: 1024px) { :root { --layout-page-inset: 40px; } }

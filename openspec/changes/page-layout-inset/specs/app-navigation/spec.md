@@ -267,7 +267,7 @@ The tab bar SHALL show no action on the Alerts tab, General settings, Data & pri
 
 ### Requirement: The tab bar action and narrow screens
 
-`Tabs` SHALL take an optional `action` node drawn after the `tablist`, outside it, so that the arrow keys and the one tab stop are unchanged. Below 640 px the tabs SHALL scroll sideways and the action SHALL become an icon button (the `plus` icon only) with its label as a Tooltip and as its accessible name. The narrow-screen frame is not drawn yet; this rule stands in its place.
+`Tabs` SHALL take an optional `action` node drawn after the `tablist`, outside it, so that the arrow keys and the one tab stop are unchanged. Below 640 px the tabs SHALL scroll sideways and the action SHALL become an icon button (the `plus` icon only) with its label as a Tooltip and as its accessible name. The narrow-screen frame is drawn ("Settings · Access tokens · narrow · Light · 390", the designer, #855): the action below 640 px is a 32 px square secondary button (the same weight as the wide one, not ghost) with the plus icon.
 
 #### Scenario: The action is not a tab
 
