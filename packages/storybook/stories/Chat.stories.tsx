@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { ForcedStates } from "./forced.js";
 import { Stack } from "./frame.js";
-import { ArrowUpIcon, Button, ChatLog, ChatMessage, ChatOptions, ChatPanel, ChatSteps, ChatSummary, CloseIcon, MessageBox, PanelCloseIcon, ScopeChip, SparklesIcon } from "@paneloom/design-system";
+import { ArrowUpIcon, Button, ChatEnded, ChatLog, ChatMessage, ChatOptions, ChatPanel, ChatSteps, ChatSummary, ChatWorking, ChatWorkingDots, CloseIcon, MessageBox, PanelCloseIcon, ScopeChip, SparklesIcon, SquareIcon } from "@paneloom/design-system";
 
 const meta = { title: "Chat", component: ChatPanel, parameters: { design: { figma: "ChatPanel" } } } satisfies Meta<typeof ChatPanel>;
 export default meta;
@@ -27,7 +27,7 @@ function Conversation() {
       </ChatMessage>
       <ChatMessage from="user">city</ChatMessage>
       <ChatMessage from="assistant">
-        <ChatSteps steps={[{ label: "Reading your request", done: false }]} />
+        <ChatWorking />
       </ChatMessage>
     </>
   );
@@ -71,13 +71,14 @@ export const LongMessage: Story = {
   ),
 };
 
-/** The icons of the panel (Lucide `sparkles`, `panel-left-close`, `arrow-up`, `x`). */
+/** The icons of the panel (Lucide `sparkles`, `panel-left-close`, `arrow-up`, `square`, `x`). */
 export const Icons: Story = {
   render: () => (
     <div style={{ display: "flex", gap: "var(--layout-gutter)", color: "var(--color-icon-default)" }}>
       <SparklesIcon />
       <PanelCloseIcon />
       <ArrowUpIcon />
+      <SquareIcon />
       <CloseIcon />
     </div>
   ),
@@ -92,14 +93,15 @@ export const WithLeading: Story = {
   ),
 };
 
-function SendBox({ value, busy }: { value: string; busy?: boolean }) {
-  return <MessageBox label="Message to Ask AI" placeholder="Describe the dashboard you want" value={value} onChange={() => {}} onSend={() => {}} busy={busy} />;
+function SendBox({ value, busy, running }: { value: string; busy?: boolean; running?: boolean }) {
+  return <MessageBox label="Message to Ask AI" placeholder="Describe the dashboard you want" value={value} onChange={() => {}} onSend={() => {}} busy={busy} running={running} onStop={() => {}} />;
 }
 
 /**
- * The send button of the message box in its states (shown in both themes). Enabled: filled like a primary Button. Disabled (an empty message, or a turn is running): `aria-disabled`,
- * the pale `surface-inverse-disabled` fill and a muted arrow, a not-allowed cursor, no hover change, no press scale, no icon gesture; it stays focusable and its tooltip gives the reason
- * ("Type a request", "Waiting for the answer"). Hover and focus are forced here with a class; the real rules are in `chat.css`.
+ * The send button of the message box in its looks (shown in both themes). Something to send: a `surface-action-soft` plate and an `icon-default` arrow; hover and focus fill
+ * `surface-action-soft-hover` and the arrow lifts 2 px. Empty (or a conversation still loading): `aria-disabled`, no plate, the arrow in `border-strong`, a not-allowed cursor, no hover
+ * change, no press scale, no icon gesture; it stays focusable and its tooltip gives the reason ("Type a request", "Waiting for the answer"). A running turn: Stop, the same plate with the
+ * 8 by 8 square (radius 1.5) in `icon-default`, which shrinks to 0.8 on hover and focus. Hover and focus are forced here with a class; the real rules are in `chat.css`.
  */
 export const SendButton: Story = {
   render: () => (
@@ -113,6 +115,36 @@ export const SendButton: Story = {
         <div style={{ width: "100%" }} className="force-hover"><SendBox value="" /></div>
         <div style={{ width: "100%" }} className="force-focus"><SendBox value="" /></div>
         <div style={{ width: "100%" }}><SendBox value="Monthly revenue by plan" busy /></div>
+        <div style={{ width: "100%" }}><SendBox value="Monthly revenue by plan" running /></div>
+        <div style={{ width: "100%" }} className="force-hover"><SendBox value="" running /></div>
+        <div style={{ width: "100%" }} className="force-focus"><SendBox value="" running /></div>
+      </Stack>
+    </div>
+  ),
+};
+
+/** While the AI works: the three working dots and "Working on your request" (`label`, `text-muted`); from 5 s the counter (`text-subtle`); a local model adds the second line from 10 s. */
+export const Working: Story = {
+  render: () => (
+    <Stack>
+      <ChatWorkingDots />
+      <ChatMessage from="user">Monthly revenue by plan</ChatMessage>
+      <ChatMessage from="assistant"><ChatWorking /></ChatMessage>
+      <ChatMessage from="assistant"><ChatWorking local /></ChatMessage>
+    </Stack>
+  ),
+};
+
+/** After Stop and after a failure: "Stopped. Nothing changed." in `text-muted`; a failure with the red `circle-alert` and the text in `text-default`; Retry only where trying again can help; `version_changed` offers "Send again". */
+export const Ended: Story = {
+  render: () => (
+    <div style={{ width: 340 }}>
+      <Stack>
+        <ChatEnded tone="stopped" onRetry={() => {}}>Stopped. Nothing changed.</ChatEnded>
+        <ChatEnded tone="error" onRetry={() => {}}>The model did not answer in time. Try again.</ChatEnded>
+        <ChatEnded tone="error">The answer was too long for the model and was cut off. Ask for less, or one thing at a time.</ChatEnded>
+        <ChatEnded tone="error">Remote models are not allowed. Allow them in <a href="#/settings">Settings</a>.</ChatEnded>
+        <ChatEnded tone="error" action={<Button size="s" variant="secondary">Send again</Button>}>The dashboard changed meanwhile, so your message was not sent. It’s back in the field.</ChatEnded>
       </Stack>
     </div>
   ),
