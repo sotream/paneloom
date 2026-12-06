@@ -527,27 +527,39 @@ describe.skipIf(!built)("chat-send-disabled: send button styles", () => {
   };
   const sendOf = (p: Page, which: "enabled" | "disabled") => p.locator(which === "enabled" ? ".pl-msgbox__send:not([aria-disabled='true'])" : ".pl-msgbox__send[aria-disabled='true']").first();
   const css = (l: ReturnType<typeof sendOf>) => l.evaluate((e) => { const c = getComputedStyle(e); return { bg: c.backgroundColor, color: c.color, cursor: c.cursor, outlineStyle: c.outlineStyle, outlineWidth: c.outlineWidth, boxShadow: c.boxShadow, transform: c.transform }; });
-  const NAMES = ["color-surface-inverse", "color-surface-inverse-hover", "color-surface-inverse-disabled", "color-icon-inverse", "color-text-muted"];
+  const NAMES = ["color-surface-action-soft", "color-surface-action-soft-hover", "color-icon-default", "color-border-strong", "color-text-muted"];
+  const HEX = { light: { soft: "rgb(230, 218, 207)", hover: "rgb(217, 203, 190)" }, dark: { soft: "rgb(52, 53, 58)", hover: "rgb(63, 64, 69)" } } as const;
+  const NOPLATE = /^(transparent|rgba\(0, 0, 0, 0\))$/;
   for (const theme of THEMES) {
-    it(`enabled: fill surface-inverse, arrow icon-inverse; hover surface-inverse-hover (${theme})`, async () => {
+    it(`something to send: plate surface-action-soft (${theme === "light" ? "#E6DACF" : "#34353A"}), arrow icon-default; hover and focus surface-action-soft-hover (${theme})`, async () => {
       const p = await open(idOf(/enabled|default/i), theme);
       const t = await tokens(p, { color: NAMES });
+      expect(t["color-surface-action-soft"]).toBe(HEX[theme].soft);
+      expect(t["color-surface-action-soft-hover"]).toBe(HEX[theme].hover);
       const b = sendOf(p, "enabled");
       const rest = await css(b);
-      expect(rest.bg).toBe(t["color-surface-inverse"]);
-      expect(rest.color).toBe(t["color-icon-inverse"]);
+      expect(rest.bg).toBe(t["color-surface-action-soft"]);
+      expect(rest.color).toBe(t["color-icon-default"]);
       await b.hover();
       await p.waitForTimeout(400);
-      expect((await css(b)).bg).toBe(t["color-surface-inverse-hover"]);
+      expect((await css(b)).bg, "hover").toBe(t["color-surface-action-soft-hover"]);
+      await p.mouse.move(0, 0);
+      await p.waitForTimeout(400);
+      await b.focus();
+      await p.keyboard.press("Shift+Tab");
+      await p.keyboard.press("Tab");
+      expect(await b.evaluate((e) => e === document.activeElement), "focused by keyboard").toBe(true);
+      await p.waitForTimeout(400);
+      expect((await css(b)).bg, "focus").toBe(t["color-surface-action-soft-hover"]);
       await close(p);
     });
-    it(`disabled: fill surface-inverse-disabled, arrow text-muted, not-allowed, no change on hover or press, focus ring visible (${theme})`, async () => {
+    it(`empty: no plate, arrow border-strong, not-allowed, no change on hover or press, focus ring visible (${theme})`, async () => {
       const p = await open(idOf(/disabled/i), theme);
       const t = await tokens(p, { color: NAMES });
       const b = sendOf(p, "disabled");
       const rest = await css(b);
-      expect(rest.bg).toBe(t["color-surface-inverse-disabled"]);
-      expect(rest.color).toBe(t["color-text-muted"]);
+      expect(rest.bg, "no plate").toMatch(NOPLATE);
+      expect(rest.color).toBe(t["color-border-strong"]);
       expect(rest.cursor).toBe("not-allowed");
       await b.hover();
       await p.waitForTimeout(400);
