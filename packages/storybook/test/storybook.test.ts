@@ -73,6 +73,7 @@ const SHOWN_IN: Record<string, string> = {
   ScopeChip: "Chat",
   MessageBox: "Chat",
   ArrowUpIcon: "Chat",
+  SquareIcon: "Chat",
   SparklesIcon: "Chat",
   PanelCloseIcon: "Chat",
   CloseIcon: "Chat",
