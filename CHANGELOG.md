@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Page layout inset (`page-layout-inset`, #855)
+
+- **Added:** token `layout-page-inset` (40 px from 1024 px, 24 px from 640, 16 px below), interim in `pending-tokens.css` until the designer's export has it (a test fails and names the file when it does). The top bar uses it on every screen, the canvas included; the canvas itself keeps `space-6`.
+- **Changed:** the list pages (Dashboards, Sources, Monitoring, Settings) start at the inset from the left, at most 1200 px wide, not centred. Monitoring and Settings are one block (as wide as the table, 720 to 1200 px, Activity 1200) and the line under the tabs spans the block. The first tab and the table rows take a -12 px margin so all text sits on one line; the empty state is centred in its block.
+- **Changed:** the tab bar is 48 px and holds the tab's main action at its right (`Tabs` `action`, `TabAction`): Reports "New report", Webhooks "Add webhook", Access tokens "Create token"; none on Alerts, General settings, Data & privacy, Activity, an empty list or with webhooks off. The toolbar rows of these actions are gone. Below 640 px the tabs scroll and the action is a 32 px square secondary button with the plus icon (label as tooltip and `aria-label`).
+- **Changed:** "Create token" opens a dialog; the inline form is gone, and an empty list shows an empty state with the one action. "+ New dashboard" now follows the section links (32 px after the last one) and always shows the plus icon; the theme toggle and the account stay at the right (`AppNav` `primary`).
+
 ### Table column widths (`table-column-widths`, #854)
 
 - **Changed:** page tables no longer stretch. A column is as wide as its longest value, header included (7 px a character plus 16 px, 72 to 280 px; a two-line cell by its longer line); past 280 px the text wraps instead of ending in an ellipsis, and a row grows with it. Alerts, Reports and Webhooks have no fill column: the table is as wide as its columns and sits at the start of the content. Activity keeps Event as its one fill column; View data has Samples as its fill column (none when sample values are off) and its tables share column widths. Wide content scrolls sideways inside the table's container as before; the widget `DataTable` and `columnWidths` are unchanged.

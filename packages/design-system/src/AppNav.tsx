@@ -6,7 +6,9 @@ export type AppNavProps = {
   logo: ReactNode;
   /** The `NavItem`s. The one with `selected` gets the moving line. Leave it out and no navigation is drawn (the app shows the links elsewhere, for example in a menu on a narrow window). */
   links?: ReactNode;
-  /** At the right: the primary New dashboard button, the theme toggle, the account control. */
+  /** Right after the links, `space-7` from the last one: the primary New dashboard button. */
+  primary?: ReactNode;
+  /** At the right: the theme toggle, the account control. */
   actions?: ReactNode;
   /** The accessible name of the links' navigation. Default "Main". */
   linksLabel?: string;
@@ -15,11 +17,11 @@ export type AppNavProps = {
 type Line = { left: number; width: number };
 
 /**
- * The top bar: a `banner` 56 px high on `surface-default` with a 1 px `border-default` bottom line and `space-6` at its sides; the logo, a 32 px gap, the links, a spacer,
- * the actions. One 2 px `accent-fill` line on the bar's bottom edge, as wide as the selected link, moves between the links over the fast duration; with reduced motion it does
+ * The top bar: a `banner` 56 px high on `surface-default` with a 1 px `border-default` bottom line and `layout-page-inset` at its sides; the logo, a 32 px gap, the links, a 32 px gap,
+ * the primary action, a spacer, the actions. One 2 px `accent-fill` line on the bar's bottom edge, as wide as the selected link, moves between the links over the fast duration; with reduced motion it does
  * not slide: it fades out and in again at its new place. With no selected link (Settings) it is not shown.
  */
-export function AppNav({ logo, links, actions, linksLabel = "Main" }: AppNavProps) {
+export function AppNav({ logo, links, primary, actions, linksLabel = "Main" }: AppNavProps) {
   const nav = useRef<HTMLElement>(null);
   const [target, setTarget] = useState<Line>();
   // with reduced motion the line shown stays at the old place while it fades out, then takes the target and fades in
@@ -73,6 +75,7 @@ export function AppNav({ logo, links, actions, linksLabel = "Main" }: AppNavProp
           />
         </nav>
       )}
+      {primary}
       <div className="pl-appnav__actions">{actions}</div>
     </header>
   );

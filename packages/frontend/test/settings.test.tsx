@@ -359,7 +359,7 @@ describe("tabs and the General tab", () => {
     // arrows move between tabs
     await user.keyboard("{ArrowRight}");
     expect(window.location.hash).toBe("#/settings/access-tokens");
-    expect(await screen.findByText("No API tokens yet.")).toBeTruthy();
+    expect(await screen.findByText("No access tokens yet")).toBeTruthy();
   });
 
   it("an unknown tab is not found", async () => {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { aliasName } from "@paneloom/catalog/reading";
-import { AlertRow, CloseIcon, EmptyState, IconButton, JobTable, PlusIcon, ReportRow, TrashIcon } from "@paneloom/design-system";
+import { AlertRow, CloseIcon, EmptyState, IconButton, JobTable, PlusIcon, ReportRow, TabAction, TrashIcon } from "@paneloom/design-system";
 import type { AlertView, ReportView } from "../api.js";
 import { useCan, useEnv, useJobs } from "../env.js";
 import { useLoad } from "../hooks.js";
@@ -125,13 +125,8 @@ function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
         ],
         value: tab,
         onChange: (id) => replace(id === "reports" ? "#/alerts/reports" : "#/alerts"),
-      }}
-      toolbar={{
-        right: tab === "reports" && load.state === "ok" && load.data.reports.length > 0 && (
-          <Button icon={<PlusIcon />} onClick={() => setDialog({})}>
-            New report
-          </Button>
-        ),
+        // the tab's action is in the tab bar while the list has a report; the Alerts tab has none (alerts start from a widget)
+        ...(tab === "reports" && load.state === "ok" && load.data.reports.length > 0 && { action: <TabAction label="New report" onClick={() => setDialog({})} /> }),
       }}
     >
         {note && <RowResult note={note} onClose={() => setNote(undefined)} />}
