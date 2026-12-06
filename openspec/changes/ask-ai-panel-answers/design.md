@@ -42,6 +42,20 @@ Rejected: a red button; Dismiss; a mark on an older proposal.
 Why: none stated.
 Rejected: none stated.
 
+### The designer's answers on #867 (6 Dec, 18:09)
+
+Defaults confirmed as settled: 8 (a row that stands for several widgets: `layout-grid`, title "N widgets"), 9 ("Version N" opens the dashboard's Version history), 11 (after Undo of an applied removal the rows react again and the button does not come back; the actions line is changed by answer 10 below), 12 (the row shows the same text as the widget's Hint), 13 ("Remove 1 widget" for one), 14 ("Or type your answer" wins over the selected-widget placeholder while a question is open).
+
+**Decision (answer 10): "Looked at tables…", "Put back pinned fields", "Undone".** "Looked at tables…" and "Put back pinned fields" go with the repair line: after the change rows, before the actions line, `caption`, `text-subtle`, no icon, in that order. "Undone" takes the place of Undo in the actions line: "Version N · Undone" (`label`, `text-muted`).
+Why: they are notes about how the answer was made, like the repair line, not part of the answer text; "Undone" is the state of the action, so it stands where the action was.
+Rejected: under the answer text, above the change rows.
+
+**Decision (answer 15): vertical padding of a change row.** 2 px top and bottom, the row 24 high, as ChatChangeRow in Figma; rows stack with no gap. If there is no 2 px token, use `min-height: 24px` and no padding.
+Why: the hover fill must not touch the next row's fill, and the list stays compact on 340.
+Rejected: `space-1` (4 px: a 28 px row, the list grows by a third).
+
+Source: [#867](https://github.com/sotream/paneloom/issues/867), her comment of 6 Dec 2026. Placement of the repair line among the notes: it stays first (change 2's own decision 11); she says the two notes go "with" it.
+
 ### Engineering decisions
 
 - **How the server learns the version of an applied removal.** Apply is today an ordinary `PUT` of the dashboard without the removed widgets. The panel adds `appliesMessageId` (the proposal message id) to that `PUT`; the server sets `version` on the message in the same transaction. One write, no new route, no race with a reload. A `PUT` without it is unchanged.
@@ -53,13 +67,7 @@ Rejected: none stated.
 
 ## Open questions
 
-1. **A row of several widgets.** She names the `layout-grid` icon "several widgets in one row" but not when a row stands for several widgets. Today a change is one widget. Default: the icon is available (`ChatChangeRow` accepts an array of types) and nothing groups rows yet.
-2. **What "History" is.** "Version N opens History." Default: the dashboard's Version history (page header menu), opened without a preselected version.
-3. **Existing lines.** The line "Looked at N of M tables" (`selection`), the "Pinned fields were put back" lines and "Undone"/"Removed" words are not in her list. Default: they stay where they are in the answer, in `caption` and `text-subtle`, after the rows, and "Undone" replaces the Undo button in `label` and `text-muted`.
-4. **After Undo of an applied removal.** The widgets are back, so the rows are live again. Default: the rows react again, the button "Remove N widgets" does not come back (a proposal is applied once), and the actions line shows "Undone".
-5. **Which assumption.** A widget may have several assumptions; the Hint on the canvas shows one. Default: the same text the Hint shows. A widget that stops being low-confidence stops showing it in the row (live state).
-6. **"Remove 1 widget".** She gives "Remove N widgets". Default: "Remove 1 widget" for one.
-7. **Clarify and scope.** If a widget is selected and a question is open, two placeholders compete ("Describe a change to this widget" and "Or type your answer"). Default: "Or type your answer" wins while the question is open.
-8. **Row padding.** She gives the 6 px beside the text, not the vertical padding. Default: 6 px above and below (the old measure), no border.
-9. **Peek after click when the pointer stays.** Default: the peek stays while the pointer or focus is on the row, and for about 1 s after it leaves or after a click, whichever is later.
-10. **Order with change 1.** Until change 1 is built, the running turn still shows the one step from `ChatSteps`; this change removes steps from settled answers only.
+Not asked in #867; the defaults stand until she says otherwise.
+
+1. **Peek after click when the pointer stays.** Default: the peek stays while the pointer or focus is on the row, and for about 1 s after it leaves or after a click, whichever is later.
+2. **Order with change 1.** Until change 1 is built, the running turn still shows the one step from `ChatSteps`; this change removes steps from settled answers only.

@@ -6,7 +6,7 @@ Part 1 of 3 of [#867](https://github.com/sotream/paneloom/issues/867) (see `prop
 
 ### Designer decisions ([#867](https://github.com/sotream/paneloom/issues/867), items 1 to 10)
 
-**Decision (1): one status line while the AI works.** A pulsing dot (`accent-fill`, 8 px) and "Working on your request"; from 5 s a counter "· 12 s" in `text-subtle`, after a minute "1 min 5 s".
+**Decision (1): one status line while the AI works.** The working dots (three dots, see the answer to 18 below) and "Working on your request" in `label` (12/16), `text-muted`; from 5 s a counter "· 12 s" in `text-subtle`, after a minute "1 min 5 s".
 Why: no made-up stages.
 Rejected: made-up stages (the step list).
 
@@ -42,26 +42,43 @@ Rejected: none stated.
 Why: none stated beyond "only where trying again can help".
 Rejected: none stated.
 
-**Decision (10): `version_changed` loads the new version first.** Load the new version at once (the canvas shows what changed), put the request back into the field, text "The dashboard changed meanwhile, so your message was not sent. It's back in the field.", and a Button s secondary "Send again".
+**Decision (10): `version_changed` loads the new version first.** Load the new version at once (the canvas shows what changed), put the request back into the field, text "The dashboard changed meanwhile, so your message was not sent. It’s back in the field.", and a Button s secondary "Send again".
 Why: today "Send again" reloads and sends at once, before the person sees the change.
 Rejected: reload and send in one step.
+
+### The designer's answers on #867 (6 Dec, 18:09)
+
+Defaults confirmed as settled: 2 (after Stop, when the server already stored the version, the panel reloads the conversation once and shows the stored change as an ordinary answer), 5 (for `remote_not_allowed` a non-admin sees the text with no link: "Ask an admin to allow remote models"), 6 (a typographic apostrophe in "It’s back in the field."), 7 (the Stop square is filled `icon-default`). Items 8, 9, 11 to 14, 16, 17 and 19 belong to changes 2 and 3.
+
+**Decision (answer 1): the size of "Working on your request".** `label` (12/16), `text-muted`, as in Figma; the counter "· 12 s" in `text-subtle`.
+Why: it is a status line, not part of the conversation; at `body` it competes with the bubble above it.
+Rejected: `body`.
+
+**Decision (answer 3): Retry and "Send again" when the field was edited.** Retry and "Send again" send the original request, the one in the bubble. The edited text in the field goes with the send arrow.
+Why: two controls, two meanings: Retry repeats what the person sees in the bubble; the field is where they correct it. Taking the field's text would send something the bubble does not show.
+Rejected: taking the text from the field.
+
+**Decision (answer 4): errors not in the first list.** Retry also for a network failure, a 5xx and `source_unreachable`: they pass. No Retry for the other source errors (a hidden column, a rejected or too expensive query): the message says what to change.
+Why: the rule is "Retry where trying again can help"; a dropped connection or a busy server is exactly that.
+Rejected: no Retry for any of them.
+
+**Decision (answer 18, the status line part): the working dots.** "Working" is three dots (4 px each, 2 px apart, `accent-fill`), as in a messenger's typing indicator: they fade in turn while the AI works; under reduced motion all three stay still. The same three dots replace the single pulsing dot in the status line "Working on your request", so "working" looks the same in the panel and on the rail, and one dot always means "unread" (the rest is in `ask-ai-panel-scope`).
+Why: with the pulse as the only difference the working and unread dots are the same dot in a screenshot, under reduced motion and at a glance. Three dots are read as "in progress" without explanation.
+Rejected: only the pulse; a ring for "working" (reads as a state of the button, not as activity).
+
+Source: [#867](https://github.com/sotream/paneloom/issues/867), her comment of 6 Dec 2026.
 
 ### Engineering decisions
 
 - **Stop is an abort of the fetch.** `sendChat` takes an `AbortSignal`; the panel keeps one `AbortController` per turn. The server already stops on a closed request, so no endpoint is added. Stop is not an `ApiError` and not a failure: `isAbort` already returns early, and the panel sets the stopped turn state itself.
 - **The counter is not announced.** The log is a polite live region; a per-second text would be read out. The counter is `aria-hidden`; the words "Working on your request" are announced once.
-- **Dot size for the working line, not the steps' 8 px dot.** Same `accent-fill` pulse as the step dot of `ChatSteps` and the same reduced-motion rule; `ChatSteps` stays for settled answers until change 2 removes it.
+- **The working dots are one small component** (three 4 px dots, `accent-fill`, a fade in turn, still under reduced motion), used by the status line here and by the collapsed panel's button in `ask-ai-panel-scope`; whichever change is built first adds it. The steps' dot of `ChatSteps` stays for settled answers until change 2 removes it.
 - **Provider for the local line** is `model.provider` of the settings the page loads (`SettingsView`). The line is a function of that value only.
 - **Failure kinds are one function**: a code (or none for an invalid answer) to `{ message, retry, settingsLink }`, so a further code is one row.
 
 ## Open questions
 
-1. **Text size of the working line.** She gives the dot, the words and the counter colour, not the type style. Default: `label` (12/16) like the steps it replaces; `body` if she says so.
-2. **Stop after the server stored the version.** If the abort arrives after the answer was stored, "Nothing changed" is false and the answer shows on the next load. Default: after Stop the panel reloads the conversation once; a stored answer then appears as an ordinary answer. She has not said.
-3. **Retry vs the field.** After Stop or a failure the request is in the field and Retry also sends it. Default: Retry sends the stopped request at once and clears the field if it still holds exactly that text. If she wants Retry to only refill the field, say so.
-4. **Send again vs an edited field.** After `version_changed` the request is in the field. Default: "Send again" sends the original request on the new version (the field is cleared if it still holds exactly that text). If the person edited the field first, should it send the field's text?
-5. **Failures that are not on her list.** A network error, a server error, a source error on a first request: Default: no Retry (the request is back in the field, so the person can send again). Today these show Retry.
-6. **Settings link for a non-admin.** For `remote_not_allowed` the text says "See Settings." Default: the link only for an admin; the same text without a link for others. No new copy was given for an editor.
-7. **Square fill and the quote.** The Stop square: filled or outlined? Default: filled `icon-default`. "It's" in the `version_changed` text is written with a straight apostrophe in the issue; the spec copies it (the viewer line elsewhere uses U+2019). Which one?
-8. **Conversation still loading.** Today the button is also disabled while the history loads. Default: it looks as for an empty box with the tooltip "Waiting for the answer"; not the Stop button, because nothing can be stopped.
-9. **Empty field while the AI works.** Stop shows whether or not the field holds text. Default: yes.
+Not asked in #867; the defaults stand until she says otherwise.
+
+1. **Conversation still loading.** Today the button is also disabled while the history loads. Default: it looks as for an empty box with the tooltip "Waiting for the answer"; not the Stop button, because nothing can be stopped.
+2. **Empty field while the AI works.** Stop shows whether or not the field holds text. Default: yes.

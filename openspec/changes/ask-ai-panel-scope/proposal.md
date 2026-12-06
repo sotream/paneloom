@@ -9,7 +9,7 @@ Read on `main` (8f7e12ca): `ScopeChip` is the title and a ×; the panel's collap
 1. `ScopeChip`: type glyph 16, title, ×; a click on the glyph or title scrolls to the widget; hover border `text-muted`; the placeholder is as now. `ChatPanel` gets `showScope`.
 2. A scoped message shows its widget in the bubble (glyph 12 and title, `caption`, `text-subtle`). Backend: the route returns `widget` `{ title, type }` with a person's message that has `widgetId`.
 3. The three scope rules of today are written down: a chip leaves with no message when its widget goes; a sent request keeps its widget; an add-widget request with a selection gets the text answer.
-4. Collapsed panel: a pulsing `accent-fill` dot on the Ask AI button while the AI works, the still unread dot for an answer or an error.
+4. Collapsed panel: three working dots (on a small plate) on the Ask AI button while the AI works, one still unread dot for an answer or an error.
 5. View only: the line stays; rows scroll and peek, "Version N" opens History; no Undo, Apply, options or Retry.
 6. Author and widget share one caption line: "Olena · ▤ Revenue by country"; no name on your own messages; a token's name for a message sent with a token.
 

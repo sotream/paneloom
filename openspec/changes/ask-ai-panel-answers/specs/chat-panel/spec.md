@@ -4,7 +4,7 @@
 
 Each turn (the person's request and the answer to it) SHALL be one group. The person's message SHALL sit on the right in a bubble on `surface-sunken`. The AI's answer SHALL be plain text with no frame, no avatar and no mark. The rhythm SHALL be: 10 px between the request and its answer, 6 px between the parts inside an answer, 24 px between turns (the designer's measures, with no token).
 
-An answer with changes SHALL show, top to bottom: its text, the change rows ("A change row"), the line "Fixed an invalid answer before saving." only when the message has `repaired` and its outcome is `changes` (its own line, `caption`, `text-subtle`, no icon), then the actions line ("The actions line"). An answer SHALL NOT show steps: no pulsing dot and no check after the answer, and no "Read your request", "Built and checked" or "Saved version" line.
+An answer with changes SHALL show, top to bottom: its text, the change rows ("A change row"), the line "Fixed an invalid answer before saving." only when the message has `repaired` and its outcome is `changes` (its own line, `caption`, `text-subtle`, no icon), then the notes on how the answer was made ("Notes on how the answer was made"), then the actions line ("The actions line"). An answer SHALL NOT show steps: no pulsing dot and no check after the answer, and no "Read your request", "Built and checked" or "Saved version" line.
 
 Type and measures:
 
@@ -186,9 +186,18 @@ Each change of an answer, and each widget of a removal proposal, SHALL be one ro
 - **WHEN** an answer added "Revenue", replaced "Sales by category" and a later turn removed "Orders"
 - **THEN** the rows end with "added", "changed" and "removed" in `label` and `text-muted`
 
+### Requirement: Change row height
+
+A change row SHALL be 24 px high with 2 px of padding above and below, and stacked rows SHALL have no gap between them. Where the design system has no 2 px token the row has `min-height: 24px` and no vertical padding.
+
+#### Scenario: Row height
+
+- **WHEN** the panel shows three change rows one under another
+- **THEN** each is 24 px high with 2 px above and below its content, and there is no gap between them
+
 ### Requirement: Change row icons
 
-The icon of a row SHALL be by its `type`: `KpiCard` `HashIcon` (`hash`), `LineChart` `ChartLineIcon` (`chart-line`), `BarChart` `ChartBarIcon` (`chart-bar`), `DataTable` `Table2Icon` (`table-2`), `Filter` `FunnelIcon` (`funnel`), a row of several widgets `LayoutGridIcon` (`layout-grid`). A row with no type keeps an empty 16 px slot.
+The icon of a row SHALL be by its `type`: `KpiCard` `HashIcon` (`hash`), `LineChart` `ChartLineIcon` (`chart-line`), `BarChart` `ChartBarIcon` (`chart-bar`), `DataTable` `Table2Icon` (`table-2`), `Filter` `FunnelIcon` (`funnel`), a row of several widgets `LayoutGridIcon` (`layout-grid`), whose title is "N widgets". A row with no type keeps an empty 16 px slot.
 
 #### Scenario: The icons
 
@@ -247,6 +256,15 @@ A click or Enter on a change row SHALL scroll the canvas so that the widget is i
 
 A change row or removal row whose widget is no longer on the dashboard the panel shows SHALL keep its icon and text and SHALL NOT react: no hover fill, no focus stop, no click, no peek.
 
+#### Scenario: An older change
+
+- **WHEN** the panel shows an answer of version 5 while the dashboard is at version 7
+- **THEN** its actions line shows "Version 5" and no Undo
+
+### Requirement: Undone takes the place of Undo
+
+After Undo the actions line SHALL read "Version N · Undone" in `label` and `text-muted`: "Undone" takes the place of the Undo button, and it is text, not a control.
+
 #### Scenario: After Undo
 
 - **WHEN** a turn is undone and its added widget leaves the dashboard
@@ -254,17 +272,18 @@ A change row or removal row whose widget is no longer on the dashboard the panel
 
 ### Requirement: The actions line
 
-Under the rows of an answer with changes (and the repair line, when shown) the panel SHALL show one actions line: "Version N" in `label` and `text-muted` (N is the version the turn stored), which opens the dashboard's Version history. An applied removal SHALL have the same line.
+Under the rows of an answer with changes (and the repair line, when shown) the panel SHALL show one actions line: "Version N" in `label` and `text-muted` (N is the version the turn stored), which opens the dashboard's Version history (Version history of the dashboard, opened with no version preselected). An applied removal SHALL have the same line.
 
 #### Scenario: Version opens History
 
 - **WHEN** the person presses "Version 7"
 - **THEN** the Version history of the dashboard opens
 
-#### Scenario: An older change
+#### Scenario: After Undo
 
-- **WHEN** the panel shows an answer of version 5 while the dashboard is at version 7
-- **THEN** its actions line shows "Version 5" and no Undo
+- **GIVEN** the latest answer of version 7 had Undo
+- **WHEN** the person presses Undo
+- **THEN** the actions line of that answer reads "Version 7 · Undone" in `label` and `text-muted` with no Undo button, and its rows whose widgets are back on the dashboard react again
 
 ### Requirement: Undo is an icon button on the latest change
 
@@ -317,6 +336,16 @@ After the person applies a removal proposal, its rows SHALL get the action word 
 - **GIVEN** a removal applied as version 8
 - **WHEN** the page is reloaded
 - **THEN** the same rows, "removed", "Version 8" and Undo (while it is the latest change) show
+
+### Requirement: Notes on how the answer was made
+
+An answer SHALL show the existing lines about how it was made after its change rows and the repair line and before the actions line, each on its own line in `caption` and `text-subtle`, with no icon, in this order: "Looked at N of M tables" (when the table selection ran), then "Put back pinned fields" (the existing line that says pinned fields were put back, when any were; its wording is the panel's today). Their texts do not change and are not part of the answer text.
+
+#### Scenario: The order
+
+- **GIVEN** an answer with changes that was repaired, looked at 4 of 9 tables and had a pinned field put back
+- **WHEN** the panel shows it
+- **THEN** below the rows it shows, in this order, "Fixed an invalid answer before saving.", "Looked at 4 of 9 tables" and the pinned-fields line, each in `caption` and `text-subtle`, and then the actions line
 
 ### Requirement: A removal applied before the version was kept
 

@@ -54,7 +54,7 @@ A widget SHALL become the scope by a click on its body, Show query or Edit. The 
 
 ### Requirement: Collapse
 
-The panel SHALL collapse to a 48 px strip with an icon button named "Open Ask AI" that has `aria-expanded="false"`, and show a dot on its button in two cases. While the AI works, the dot SHALL be an 8 px `accent-fill` dot that pulses. When an answer, or an error, arrived while it was collapsed, the dot SHALL be the same dot, 8 px, `accent-fill`, still (the unread dot). The two read apart by the pulse only. Under reduced motion the working dot SHALL fade slowly instead of pulsing (`pl-dot-fade`), and the unread dot SHALL stay still. The unread dot goes when the panel is opened. Under 1024 px the same two dots show on the "Ask AI" button that opens the sheet. The choice SHALL be remembered in the browser and the page SHALL work when storage is blocked.
+The panel SHALL collapse to a 48 px strip with an icon button named "Open Ask AI" that has `aria-expanded="false"`, and show a mark on its button in two cases. While the AI works, the mark SHALL be the working dots (`ask-ai-panel-states`, "The working dots": three 4 px `accent-fill` dots, 2 px apart, fading in turn, still under reduced motion), in the button's top right corner on a small plate of `surface-default` with radius 5 and padding 3. When an answer, or an error, arrived while it was collapsed (not after Stop), the mark SHALL be one filled 8 px `accent-fill` dot in the same corner, still (the unread dot). The two differ by shape, not only by motion: three small dots mean "working", one dot always means "unread". The unread dot goes when the panel is opened. Under 1024 px the same two marks show on the "Ask AI" button that opens the sheet. The choice SHALL be remembered in the browser and the page SHALL work when storage is blocked.
 
 #### Scenario: Collapsed
 
@@ -64,7 +64,7 @@ The panel SHALL collapse to a 48 px strip with an icon button named "Open Ask AI
 #### Scenario: Collapsed and working
 
 - **WHEN** the panel is collapsed and the AI works on a request
-- **THEN** the "Open Ask AI" button has an 8 px `accent-fill` dot at its top right corner that pulses
+- **THEN** the "Open Ask AI" button has the three working dots (4 px, `accent-fill`, 2 px apart, fading in turn) at its top right corner on a `surface-default` plate of radius 5 and padding 3
 
 #### Scenario: Collapsed and an error
 
@@ -73,12 +73,23 @@ The panel SHALL collapse to a 48 px strip with an icon button named "Open Ask AI
 
 #### Scenario: Working and unread read apart
 
-- **WHEN** the working dot and the unread dot are compared in a build
-- **THEN** they have the same size, colour and place, and only the pulse differs
+- **WHEN** the working dots and the unread dot are compared in a build
+- **THEN** the working mark is three 4 px dots on a plate and the unread mark is one 8 px dot, in the same corner of the button
+
+#### Scenario: Reduced motion
+
+- **GIVEN** the person prefers reduced motion
+- **WHEN** the panel is collapsed and the AI works
+- **THEN** the three dots are drawn and do not animate, and they still differ from the unread dot by shape
+
+#### Scenario: Collapsed and stopped
+
+- **WHEN** the panel is collapsed and a request is stopped (by Stop, before the panel was collapsed, or by the person in the sheet)
+- **THEN** no unread dot shows
 
 ### Requirement: The panel as drawn
 
-The expanded panel SHALL have a header 48 px high with "Ask AI" in `title` at the left and the collapse button at the right (`space-4` before the title, `space-3` after the button), under a 1 px `border-default` line. The composer SHALL have `space-4` around it and `space-3` above, a 1 px `border-default` line above it, the message box 72 px high when empty (it grows to 8 lines as before), the placeholder in `text-subtle` and the typed text in `body` (13/20). The composer SHALL show no source (no chip and no "Source:" line, see "Message box") and, under the box, the visibility note "Visible to everyone with access to this dashboard." in `label` and `text-subtle`. The collapsed panel SHALL be a 48 px strip with one button (the `sparkles` icon, "Open Ask AI") at its top and an 8 px `accent-fill` dot at that button's top right corner while the AI works (pulsing) or when an answer or an error arrived while it was collapsed (still), as "Collapse" says. The measures 340 and 48 stay the designer's measures with no token.
+The expanded panel SHALL have a header 48 px high with "Ask AI" in `title` at the left and the collapse button at the right (`space-4` before the title, `space-3` after the button), under a 1 px `border-default` line. The composer SHALL have `space-4` around it and `space-3` above, a 1 px `border-default` line above it, the message box 72 px high when empty (it grows to 8 lines as before), the placeholder in `text-subtle` and the typed text in `body` (13/20). The composer SHALL show no source (no chip and no "Source:" line, see "Message box") and, under the box, the visibility note "Visible to everyone with access to this dashboard." in `label` and `text-subtle`. The collapsed panel SHALL be a 48 px strip with one button (the `sparkles` icon, "Open Ask AI") at its top and the working dots (on a plate) at that button's top right corner while the AI works, or one 8 px `accent-fill` dot when an answer or an error arrived while it was collapsed, as "Collapse" says. The measures 340 and 48 stay the designer's measures with no token.
 
 #### Scenario: The composer
 

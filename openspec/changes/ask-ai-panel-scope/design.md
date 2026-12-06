@@ -18,7 +18,7 @@ Rejected: none stated.
 Why: "as now".
 Rejected: none stated.
 
-**Decision (23): the collapsed panel.** While the AI works, the pulsing `accent-fill` dot on the Ask AI button; an answer or an error that came while collapsed shows the unread dot. Please check in the build that the two read apart (same dot, only the pulse differs).
+**Decision (23): the collapsed panel.** While the AI works, a mark on the Ask AI button; an answer or an error that came while collapsed shows the unread dot. Replaced by her answer 18 below (the mark is three dots, not one pulsing dot).
 Why: none stated.
 Rejected: none stated.
 
@@ -30,21 +30,29 @@ Rejected: none stated.
 Why: none stated.
 Rejected: none stated.
 
+### The designer's answers on #867 (6 Dec, 18:09)
+
+Defaults confirmed as settled: 16 (the selected widget wins over peek, so a click on the chip only scrolls; no new shell rule), 17 (`showScope` is an optional boolean that shows the scope slot above the message box; absent or false shows none), 19 (an error that arrives while collapsed sets the unread dot; Stop does not).
+
+**Decision (answer 18): the "working" mark and the "unread" mark.** They differ by shape, not only by motion. "Working" is three dots (4 px each, 2 px apart, `accent-fill`), as in a messenger's typing indicator: they fade in turn while the AI works; under reduced motion all three stay still. "Unread" stays one filled dot, as now. On the collapsed rail the three dots sit in the same corner of the Ask AI button as the unread dot, on a small `surface-default` plate (radius 5, padding 3). The same three dots replace the single pulsing dot in the status line "Working on your request" (`ask-ai-panel-states`), so "working" looks the same in the panel and on the rail, and one dot always means "unread". This also replaces item 23 of the issue ("check in the build that the two read apart").
+Why: with the pulse as the only difference the two are the same dot in a screenshot, under reduced motion and at a glance. Three dots are read as "in progress" without explanation.
+Rejected: only the pulse; a ring for "working" (reads as a state of the button, not as activity).
+
+Source: [#867](https://github.com/sotream/paneloom/issues/867), her comment of 6 Dec 2026.
+
 ### Engineering decisions
 
 - **`widget` is derived on read, not stored.** The route looks the widget up in the current version, else in the version the message was sent on. To know that version, a user message stores its base version in a new nullable column; messages from before fall back to the newest version created at or before the message's time. No backfill. The model's history does not include it, so no prompt text changes.
-- **Peek on a selected widget.** The shell lets `selected` win over `peek`, so a chip click is visibly a scroll (see Open question 1).
+- **Peek on a selected widget.** The shell lets `selected` win over `peek`, so a chip click is visibly a scroll only (settled, answer 16).
 - **The chip reuses the type-to-icon map of the change row** (`ChatChangeRow`, part 2) when it is built; if part 2 is not merged yet, the same map is added in `Chat.tsx` and part 2 reuses it. One map, one place.
-- **The dots are the same element** (`.pl-chat__unread`) with a `data-working` attribute for the pulse, so "same dot, only the pulse differs" holds by construction.
+- **Two marks, one corner.** The working mark is the `ChatWorkingDots` component of `ask-ai-panel-states` on a `surface-default` plate (radius 5, padding 3) at the button's top right corner; the unread dot stays `.pl-chat__unread`. Whichever change is built first adds `ChatWorkingDots`.
 
 ## Open questions
 
-1. **Chip peek on a selected widget.** The widget the chip names is selected, and `selected` wins over `peek` in "Peek" of `widget-shell`, so a peek is not visible. Default: the click scrolls only (the peek is set and invisible). If she wants a visible cue, it is a new rule for the shell.
-2. **`showScope` on `ChatPanel`.** She lists it as new and says no more. Default: an optional boolean that shows the scope slot above the message box; absent or false shows none (the start screen and view only).
-3. **Reduced motion.** The working dot and the unread dot must read apart without the pulse. Default: the working dot fades slowly (`pl-dot-fade`, as the step dot does), the unread dot is still.
-4. **An error while collapsed.** She says "an answer or an error". A request that failed (any failure) while collapsed shows the unread dot; a Stop does not (the person pressed it). Default as stated.
-5. **Own message with the same author on another device.** `actor.you` is by the signed-in identity. A token's own messages are "you" for that token only. Default: the name shows for everyone except the sender.
-6. **Chip and a gone widget.** The chip goes when the widget leaves, as now; the `widget` line of old messages follows "A person's message carries its widget".
-7. **Base version for older messages.** The fallback by time can name the wrong version if two saves fall in the same instant. Default: accept it, a message with no found widget has no line.
-8. **The Version history from view only.** Default: it opens read-only as for any viewer (the page already allows it).
-9. **Collapsed, a request that was Stopped.** No dot (nothing arrived). Default: none.
+Not asked in #867; the defaults stand until she says otherwise.
+
+1. **Own message with the same author on another device.** `actor.you` is by the signed-in identity. A token's own messages are "you" for that token only. Default: the name shows for everyone except the sender.
+2. **Chip and a gone widget.** The chip goes when the widget leaves, as now; the `widget` line of old messages follows "A person's message carries its widget".
+3. **Base version for older messages.** The fallback by time can name the wrong version if two saves fall in the same instant. Default: accept it, a message with no found widget has no line.
+4. **The Version history from view only.** Default: it opens read-only as for any viewer (the page already allows it).
+5. **Collapsed, a request that was Stopped.** No dot (nothing arrived). Default: none (now also in the spec).

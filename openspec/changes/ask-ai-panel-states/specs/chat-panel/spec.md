@@ -67,12 +67,12 @@ A person who can read the conversation but not send to it (a viewer, or an edito
 
 ### Requirement: A stale conversation
 
-A message sent from an older version of the dashboard SHALL answer `409` `version_changed` and change nothing. The panel SHALL then load the new version of the dashboard at once, so that the canvas shows what changed, and SHALL NOT send the message again by itself. It SHALL put the request back into the field (as "A request that did not reach a result comes back" says) and show, under the person's bubble, the text "The dashboard changed meanwhile, so your message was not sent. It's back in the field." and a `Button` of size `s`, variant secondary, "Send again". "Send again" SHALL send the request on the version the panel now holds. It SHALL NOT reload and send in one step.
+A message sent from an older version of the dashboard SHALL answer `409` `version_changed` and change nothing. The panel SHALL then load the new version of the dashboard at once, so that the canvas shows what changed, and SHALL NOT send the message again by itself. It SHALL put the request back into the field (as "A request that did not reach a result comes back" says) and show, under the person's bubble, the text "The dashboard changed meanwhile, so your message was not sent. It’s back in the field." and a `Button` of size `s`, variant secondary, "Send again". "Send again" SHALL send the request of the bubble on the version the panel now holds ("Retry and Send again send the request of the bubble"). It SHALL NOT reload and send in one step.
 
 #### Scenario: Two people
 
 - **WHEN** a second person's change was stored after the panel loaded and the first sends a message
-- **THEN** the canvas shows the new version, the panel says "The dashboard changed meanwhile, so your message was not sent. It's back in the field.", the message is in the field, the person's bubble stays, and "Send again" is offered; nothing is sent until it is pressed
+- **THEN** the canvas shows the new version, the panel says "The dashboard changed meanwhile, so your message was not sent. It’s back in the field.", the message is in the field, the person's bubble stays, and "Send again" is offered; nothing is sent until it is pressed
 
 #### Scenario: Send again
 
@@ -84,16 +84,16 @@ A message sent from an older version of the dashboard SHALL answer `409` `versio
 
 ### Requirement: The working line
 
-While a turn is running (from the send until the answer or the failure, the first request's store included) the panel SHALL show, in the AI's place under the person's bubble, one status line: a pulsing 8 px dot in `accent-fill` (it only fades under reduced motion, as the steps' dot does) and the words "Working on your request". It SHALL NOT show made-up stages or a list of steps.
+While a turn is running (from the send until the answer or the failure, the first request's store included) the panel SHALL show, in the AI's place under the person's bubble, one status line: the working dots ("The working dots") and the words "Working on your request" in `label` (12/16) and `text-muted`. It SHALL NOT show made-up stages or a list of steps, and no single pulsing dot.
 
 #### Scenario: The first seconds
 
 - **WHEN** a turn starts
-- **THEN** one line shows a pulsing `accent-fill` dot of 8 px and "Working on your request", with no counter and no list of steps
+- **THEN** one line shows the three working dots and "Working on your request" in `label` and `text-muted`, with no counter and no list of steps
 
 ### Requirement: The working counter
 
-From 5 s after the send the working line SHALL end with a counter in `text-subtle`: "· 12 s", and from one minute "· 1 min 5 s" (minutes and seconds, no hours, no leading zero), updated every second. The counter SHALL be hidden from assistive technology, so that the polite live log does not read it on every tick.
+From 5 s after the send the working line SHALL end with a counter, in `label` and `text-subtle` (the words stay `text-muted`),: "· 12 s", and from one minute "· 1 min 5 s" (minutes and seconds, no hours, no leading zero), updated every second. The counter SHALL be hidden from assistive technology, so that the polite live log does not read it on every tick.
 
 #### Scenario: The counter
 
@@ -142,7 +142,7 @@ While a turn runs the send button SHALL be a Stop button, shown whether or not t
 
 ### Requirement: Stop ends the turn
 
-Pressing Stop SHALL abort the request in flight (an `AbortController` on the `POST` of the turn; closing the request already stops the model on the server, so no endpoint is added). The turn SHALL end as stopped, not as a failure: under the person's bubble the panel shows "Stopped. Nothing changed." in `body` and `text-muted` with no icon, and a Retry `IconButton` with the `rotate-ccw` icon, the tooltip "Retry" and `aria-label` "Retry". Retry SHALL send the stopped request again.
+Pressing Stop SHALL abort the request in flight (an `AbortController` on the `POST`; no endpoint is added, as closing the request already stops the model). The turn SHALL end as stopped, not as a failure: under the person's bubble the panel shows "Stopped. Nothing changed." in `body` and `text-muted` with no icon, and a Retry `IconButton` (`rotate-ccw`, tooltip and `aria-label` "Retry"). The panel then reloads the conversation once ("Stop after the version was stored").
 
 #### Scenario: Stop
 
@@ -189,12 +189,22 @@ A failed turn SHALL keep the person's bubble and show under it the `CircleAlertI
 
 ### Requirement: Retry only where trying again can help
 
-A failed turn SHALL show the Retry `IconButton` (as in "Stop ends the turn") for an invalid answer, `provider_unreachable` and `provider_timeout`, and SHALL NOT show it for `answer_cut_off`, `widget_not_found` and `remote_not_allowed`. For `remote_not_allowed` an admin SHALL see "Settings" in the message as a link to Settings; a person who is not an admin sees the text with no link.
+A failed turn SHALL show the Retry `IconButton` (as in "Stop ends the turn") for an invalid answer, `provider_unreachable`, `provider_timeout`, a network failure (the request did not reach the server or the connection dropped), a server error (5xx) and `source_unreachable`. It SHALL NOT show it for `answer_cut_off`, `widget_not_found`, `remote_not_allowed` and the other source errors (a hidden column, a rejected query, a query that is too expensive): their message says what to change.
 
 #### Scenario: Provider errors that can be retried
 
 - **WHEN** a turn fails with `provider_unreachable`, and another with `provider_timeout`
 - **THEN** each shows its text with the red icon and a Retry icon button
+
+#### Scenario: A network failure or a server error
+
+- **WHEN** a turn fails because the connection dropped, and another because the server answered 500
+- **THEN** each shows its message with the red icon and a Retry icon button, and the request is back in the field
+
+#### Scenario: Source errors
+
+- **WHEN** a turn fails with `source_unreachable`, and another with a hidden column, a rejected query or a query that is too expensive
+- **THEN** the first shows a Retry icon button; the others show their message with the red icon and no Retry
 
 #### Scenario: Answer cut off
 
@@ -206,7 +216,52 @@ A failed turn SHALL show the Retry `IconButton` (as in "Stop ends the turn") for
 - **WHEN** the server answers `widget_not_found`
 - **THEN** "That widget no longer exists." shows with the red icon and no Retry
 
+### Requirement: The Settings link for a remote model
+
+For `remote_not_allowed` an admin SHALL see "Settings" in the message as a link to Settings; a person who is not an admin sees the text with no link ("Ask an admin to allow remote models").
+
 #### Scenario: A remote model that is not allowed
 
 - **WHEN** the turn fails with `remote_not_allowed`
 - **THEN** no Retry is shown; an admin sees "Settings" in the text as a link to Settings, and an editor sees the same text with no link
+
+### Requirement: Stop after the version was stored
+
+When the server had stored the version before the abort arrived, the panel's one reload of the conversation after Stop SHALL show the stored change as an ordinary answer (its text, rows and actions line) in place of "Stopped. Nothing changed.", and the request SHALL NOT come back into the field.
+
+#### Scenario: Reload after Stop
+
+- **GIVEN** the server stored the version just before the abort arrived
+- **WHEN** the panel reloads the conversation after Stop
+- **THEN** the answer shows as for any answer with changes, and the field is not refilled
+
+### Requirement: The working dots
+
+The working indicator SHALL be three dots of 4 px in `accent-fill`, 2 px apart, that fade in turn while the AI works (the way a messenger shows typing). Under reduced motion the three dots SHALL stay still. The same indicator is used by the working line and by the collapsed panel's button (`ask-ai-panel-scope`); one dot always means unread (`ask-ai-panel-scope`, "Collapse").
+
+#### Scenario: The dots move
+
+- **WHEN** the working line is shown
+- **THEN** it has three 4 px `accent-fill` dots 2 px apart whose fade runs in turn, and no 8 px pulsing dot
+
+#### Scenario: Reduced motion
+
+- **GIVEN** the person prefers reduced motion
+- **WHEN** the working line is shown
+- **THEN** the three dots are drawn and do not animate
+
+### Requirement: Retry and Send again send the request of the bubble
+
+Retry (after Stop or a failure) and "Send again" (after `version_changed`) SHALL send the original request, the text of the person's bubble above them, and SHALL NOT take the text of the field. The field keeps what it holds: when it still holds exactly the request that came back, it is cleared as for any send; otherwise it is left as it is. What the person edited in the field goes with the send arrow only.
+
+#### Scenario: Retry with an edited field
+
+- **GIVEN** a turn "revenue by plan" was stopped, and the person changed the field to "revenue by month"
+- **WHEN** the person presses Retry
+- **THEN** "revenue by plan" is sent, and the field still holds "revenue by month"
+
+#### Scenario: Send again with an edited field
+
+- **GIVEN** `version_changed` brought the request back, and the person edited the field
+- **WHEN** the person presses "Send again"
+- **THEN** the request of the bubble is sent on the new version, and the edited field text stays in the field
