@@ -104,7 +104,7 @@ describe("the Activity tab", () => {
     const api = setup("admin", (q) => (q.get("kind") === "export" ? { runs: [], next: null } : { runs: ENTRIES, next: null }));
     const { user } = renderApp(api, { hash: "#/settings/activity", now: NOW });
     await screen.findByRole("table", { name: "Activity" });
-    await screen.findByRole("option", { name: "Shop sales" });
+    const dash = () => screen.getByRole("button", { name: /^Dashboard/ });
     await user.selectOptions(screen.getByLabelText("Event"), "export");
     expect(await screen.findByText("No events match these filters")).toBeTruthy();
     expect(api.callsTo("GET", "/api/v1/runs").at(-1)!.query.get("kind")).toBe("export");
@@ -112,7 +112,8 @@ describe("the Activity tab", () => {
     await screen.findByRole("table", { name: "Activity" });
     expect((screen.getByLabelText("Event") as HTMLSelectElement).value).toBe("");
     await user.selectOptions(screen.getByLabelText("Event"), "alert");
-    await user.selectOptions(screen.getByLabelText("Dashboard"), "d1");
+    await user.click(dash());
+    await user.click(screen.getByRole("option", { name: /Shop sales/ }));
     await waitFor(() => {
       const q = api.callsTo("GET", "/api/v1/runs").at(-1)!.query;
       expect([q.get("kind"), q.get("dashboardId"), q.get("limit"), q.get("before")]).toEqual(["alert", "d1", "50", null]);
@@ -120,6 +121,20 @@ describe("the Activity tab", () => {
     expect(within(screen.getByLabelText("Event")).getAllByRole("option").map((o) => o.textContent)).toEqual([
       "All events", "Generated", "Edited", "Query", "Deleted", "Chat", "File replaced", "Exported", "Alert check", "Report", "Notification", "Alert or report changed", "Access",
     ]);
+  });
+
+  it("duplicate dashboard titles show their creation date as secondary text; a unique title shows none", async () => {
+    const api = setup();
+    api.on("GET", "/api/v1/dashboards", {
+      body: { dashboards: [{ id: "a", title: "Sales overview", createdAt: "2026-03-04T10:00:00.000Z" }, { id: "b", title: "Sales overview", createdAt: "2026-04-09T10:00:00.000Z" }, { id: "c", title: "Shop sales", createdAt: "2026-05-01T10:00:00.000Z" }], next: null },
+    });
+    const { user } = renderApp(api, { hash: "#/settings/activity", now: NOW });
+    await screen.findByRole("table", { name: "Activity" });
+    await user.click(screen.getByRole("button", { name: /^Dashboard/ }));
+    const menu = within(screen.getByRole("listbox", { name: "Dashboard" }));
+    const text = (name: RegExp) => menu.getByRole("option", { name }).textContent?.replace(/\s+/g, " ").trim();
+    expect(menu.getAllByRole("option").map((o) => o.textContent?.replace(/\s+/g, " ").trim())).toEqual(["All dashboards", "Sales overview4 Mar 2026", "Sales overview9 Apr 2026", "Shop sales"]);
+    expect(text(/Shop sales/)).toBe("Shop sales");
   });
 
   it("pages with before, keeps the filters, and drops the button on the last page", async () => {

@@ -4,6 +4,19 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Settings and View data (`settings-and-view-data`, #528, #527)
+
+- **Changed:** Settings shows one list "What goes to the model" with the intro, the helps in their rows and "Sent" / "Not sent" for non-admins; no "Settings saved." Notice (a failed switch goes back and its row shows the error line); the General tab has only the Theme row. Access tokens: the create dialog (roles with descriptions, Expires as a Select with the exact date, options longer than your own token disabled), a table with "Revoke" (`ban` icon), end states sorted last, "access tokens" copy. Webhooks: the off Notice without a button, an empty state. Activity: the dashboard filter is the design-system Select with the creation date on duplicate titles.
+- **Changed:** View data has no Nullable column, headings per table (`view` marked) except for a CSV, a "Hide from model" switch per column for an admin (writes `table.column` with the existing `PUT /settings`, never the source), "Hidden" and "Always hidden" for others, and hints on "Show sample values".
+- **Removed:** the "Columns to hide" textarea; Data & privacy shows the read-only row "Hidden columns" (a count) to every role.
+- **Added:** `hiddenBy` (`setting` or `pattern`) on hidden columns of `GET /sources/:id/schema`, `expiresAt` in `GET /session`, `redactColumnsCount` in `GET /settings` for every role.
+
+### Settings and View data components (`settings-and-view-data`, design system)
+
+- **Added:** `SettingsRow` (control `switch`, `status`, `value` or `segmented` in a fixed 88 px column, label and help beside it, an error line with `role="alert"`; a switch row has a hover and toggles on a click anywhere), `ColumnRow` (a row of the View data table with the hide switch, "Hidden" and "Always hidden", the samples cell and an error row) and `TokenRow` (a row of the access tokens table with the ghost "Revoke" button; an ended token is `text-subtle` with no button). New icon `BanIcon` (Lucide `ban`). Stories `SettingsRow`.
+- **Added:** `SelectOption` `disabled` (a row that cannot be chosen: dimmed, `aria-disabled`, skipped by the arrow keys; its `description` says why). Stories `SearchableSelect` `Trailing` and `DisabledOptions`.
+- **Fixed:** the Activity table header has one background across the whole row, the chevron column included.
+
 ### Page layout inset (`page-layout-inset`, #855)
 
 - **Added:** token `layout-page-inset` (40 px from 1024 px, 24 px from 640, 16 px below), interim in `pending-tokens.css` until the designer's export has it (a test fails and names the file when it does). The top bar uses it on every screen, the canvas included; the canvas itself keeps `space-6`.

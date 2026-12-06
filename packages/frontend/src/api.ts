@@ -327,16 +327,16 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     },
     /** Checks the credential (a token, or the cookie when none is given) and returns who it is. */
     session: async (token?: string): Promise<{ version?: string; me?: Me }> => {
-      let r: { version?: string; actor?: Me; csrf?: string };
+      let r: { version?: string; actor?: Me; expiresAt?: string | null; csrf?: string };
       try {
-        r = await request<{ version?: string; actor?: Me; csrf?: string }>("GET", "/session", token === undefined ? {} : { token });
+        r = await request<{ version?: string; actor?: Me; expiresAt?: string | null; csrf?: string }>("GET", "/session", token === undefined ? {} : { token });
       } catch (e) {
         // a cookie session with no role gets its CSRF value with the `no_access` answer, so it can still sign out
         if (token === undefined && e instanceof ApiError && e.code === "no_access") csrf = typeof e.body?.["csrf"] === "string" ? (e.body["csrf"] as string) : undefined;
         throw e;
       }
       csrf = token === undefined ? r.csrf : undefined;
-      return { ...(r.version !== undefined ? { version: r.version } : {}), ...(r.actor ? { me: r.actor } : {}) };
+      return { ...(r.version !== undefined ? { version: r.version } : {}), ...(r.actor ? { me: { ...r.actor, ...(r.expiresAt !== undefined && { expiresAt: r.expiresAt }) } } : {}) };
     },
     /** Signs a cookie session out: `POST /auth/logout` with the CSRF value. A failure is swallowed; the caller then loads `/`, which shows the state the server has. */
     signOut: async (): Promise<void> => {
@@ -495,7 +495,7 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     listActivity: (f: { before?: string; kind?: string; dashboardId?: string }, signal?: AbortSignal) =>
       request<{ runs: ActivityEntry[]; next: string | null }>("GET", "/runs", { query: { limit: 50, before: f.before, kind: f.kind, dashboardId: f.dashboardId }, signal }),
     /** The id and title of every dashboard of the admin, all pages. */
-    listAllDashboards: (signal?: AbortSignal) => all<{ id: string; title: string }>("/dashboards", "dashboards", signal),
+    listAllDashboards: (signal?: AbortSignal) => all<{ id: string; title: string; createdAt?: string }>("/dashboards", "dashboards", signal),
     listWebhooks: (signal?: AbortSignal) => request<{ webhooks: WebhookView[] }>("GET", "/webhooks", { signal }),
     /** The answer holds the signing secret, once. */
     createWebhook: (body: { name: string; url: string }) => request<WebhookView & { secret: string }>("POST", "/webhooks", { body }),

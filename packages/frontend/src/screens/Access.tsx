@@ -1,19 +1,15 @@
 import { useId, useState, type FormEvent } from "react";
-import { EmptyState } from "@paneloom/design-system";
+import { EmptyState, TokenRow, pageColumnWidths } from "@paneloom/design-system";
 import { useEnv } from "../env.js";
 import type { Load } from "../hooks.js";
 import { useFormPolicy } from "../forms.js";
-import { errorText, quoted, TOKEN_NAME_EMPTY } from "../messages.js";
+import { dayText, errorText, quoted, relativeTime, TOKEN_NAME_EMPTY, TOKEN_NAME_HELP } from "../messages.js";
 import type { Role, TokenView } from "../types.js";
-import { Button, ConfirmDelete, focusTabAction, Dialog, DialogBody, DialogFooter, Name, Notice, SelectInput, Skeleton, TextInput, TokenValue } from "../ui/index.js";
+import { Button, ConfirmDelete, focusTabAction, Dialog, DialogBody, DialogFooter, Name, Notice, RadioOption, SelectInput, Skeleton, Table, TextInput, TokenValue } from "../ui/index.js";
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** "17 Nov 2027": day without a leading zero, English short month (fixed names: ICU spells September "Sept" in some locales), 4-digit year. */
-const day = (iso: string) => {
-  const d = new Date(iso);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-};
-const when = (iso: string | null, none: string) => (iso === null ? none : day(iso));
+const DAY_MS = 86_400_000;
+
+const day = dayText;
 
 /** The Access tokens tab of Settings (Settings shows it to an admin only): asks for nothing until the role is known. */
 export function AccessTokens(p: TokensProps) {
@@ -57,30 +53,7 @@ function Tokens({ load, reload, creating, onCreate, onCreateClose }: TokensProps
             Access tokens let a script or another service use this server, with a role you choose.
           </EmptyState>
         ) : (
-          <ul className="list">
-            {load.data.tokens.map((t) => (
-              <li key={t.id} className="list-item">
-                <span className="grow">
-                  <strong>{t.name}</strong>
-                  <span className="help">
-                    {t.revokedAt
-                      ? `Role: ${t.role}`
-                      : t.expiresAt !== null && Date.parse(t.expiresAt) <= Date.now()
-                        ? `Role: ${t.role} · Expired ${day(t.expiresAt)}`
-                        : `Role: ${t.role}`}
-                  </span>
-                  {!t.revokedAt && (t.expiresAt === null ? <span className="help">Never expires</span> : Date.parse(t.expiresAt) > Date.now() && <span className="help">{`Expires ${day(t.expiresAt)}`}</span>)}
-                  <span className="help">{`Created ${when(t.createdAt, "")}. Last used ${when(t.lastUsedAt, "never")}.`}</span>
-                  {t.revokedAt && <span className="help">{`Revoked ${when(t.revokedAt, "")}`}</span>}
-                </span>
-                {!t.revokedAt && (
-                  <Button aria-label={`Revoke ${t.name}`} onClick={() => setRevoking(t)}>
-                    Revoke
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
+          <TokenTable tokens={load.data.tokens} onRevoke={setRevoking} />
         ))}
       {created && (
         <TokenCreated
@@ -113,6 +86,51 @@ function Tokens({ load, reload, creating, onCreate, onCreateClose }: TokensProps
   );
 }
 
+/** Live tokens first, then the ended ones (revoked or expired), each group in the order of the API. */
+const isEnded = (t: TokenView, nowMs: number) => t.revokedAt !== null || (t.expiresAt !== null && Date.parse(t.expiresAt) <= nowMs);
+
+/** The Expires cell: the date, "Never", or the end state with its date (a revoked token is not "Expired"). */
+function expiresText(t: TokenView, nowMs: number): string {
+  if (t.revokedAt !== null) return `Revoked ${day(t.revokedAt)}`;
+  if (t.expiresAt === null) return "Never";
+  return Date.parse(t.expiresAt) <= nowMs ? `Expired ${day(t.expiresAt)}` : day(t.expiresAt);
+}
+
+function TokenTable({ tokens, onRevoke }: { tokens: TokenView[]; onRevoke: (t: TokenView) => void }) {
+  const { now } = useEnv();
+  const nowMs = now();
+  const sorted = [...tokens.filter((t) => !isEnded(t, nowMs)), ...tokens.filter((t) => isEnded(t, nowMs))];
+  const cells = sorted.map((t) => ({ t, created: `Created ${day(t.createdAt)}`, expires: expiresText(t, nowMs), lastUsed: t.lastUsedAt === null ? "Not used yet" : relativeTime(Date.parse(t.lastUsedAt), nowMs) }));
+  const head = ["Name", "Role", "Expires", "Last used", <span key="a" className="sr-only">Actions</span>];
+  const widths = pageColumnWidths([
+    { header: "Name", lines: cells.flatMap((c) => [c.t.name, c.created]) },
+    { header: "Role", lines: cells.map((c) => c.t.role) },
+    { header: "Expires", lines: cells.map((c) => c.expires) },
+    { header: "Last used", lines: cells.map((c) => c.lastUsed) },
+    { header: "Revoke", lines: ["Revoke"] },
+  ]);
+  return (
+    <Table
+      caption="Access tokens"
+      head={head}
+      widths={widths}
+      body={cells.map(({ t, created, expires, lastUsed }) => (
+        <TokenRow
+          key={t.id}
+          name={t.name}
+          created={created}
+          role={t.role}
+          expires={expires}
+          lastUsed={lastUsed}
+          ended={isEnded(t, nowMs)}
+          revokeLabel={`Revoke ${t.name}`}
+          onRevoke={() => onRevoke(t)}
+        />
+      ))}
+    />
+  );
+}
+
 /** The token, shown once: only "Done" closes it (a stray Escape or click on the scrim must not lose the value). `Copy` has the focus. */
 function TokenCreated({ token, role, expiresAt, onDone }: { token: string; role: Role; expiresAt: string | null; onDone: () => void }) {
   const body = useId();
@@ -133,13 +151,38 @@ function TokenCreated({ token, role, expiresAt, onDone }: { token: string; role:
 
 const TOKEN_RULES = { name: { empty: TOKEN_NAME_EMPTY } };
 
+const ROLES: { value: Role; label: string; description: string }[] = [
+  { value: "viewer", label: "Viewer", description: "Opens dashboards and runs their widgets, exports included. Changes nothing." },
+  { value: "editor", label: "Editor", description: "Also creates, changes and shares dashboards, and manages alerts and reports." },
+  { value: "admin", label: "Admin", description: "Everything, including sources, settings, Activity and access tokens." },
+];
+
+const EXPIRIES: { value: string; label: string; days: number | null }[] = [
+  { value: "30", label: "30 days", days: 30 },
+  { value: "90", label: "90 days", days: 90 },
+  { value: "365", label: "1 year", days: 365 },
+  { value: "none", label: "No expiration", days: null },
+];
+
+/** The choices a token minted with the signed-in credential may have: none dated after the credential's own expiry, and never "No expiration" when it expires. */
+const allowed = (days: number | null, nowMs: number, limit: string | null | undefined) => limit === null || limit === undefined || (days !== null && nowMs + days * DAY_MS <= Date.parse(limit));
+
 function NewToken({ onCreated, onClose }: { onCreated: (t: { token: string; role: Role; expiresAt: string | null }) => void; onClose: () => void }) {
-  const { api } = useEnv();
+  const { api, me, now } = useEnv();
+  const nowMs = now();
+  const limit = me?.expiresAt;
   const f = useFormPolicy(TOKEN_RULES, { name: "" });
   const [role, setRole] = useState<Role>("viewer");
-  const [days, setDays] = useState("90");
+  // 90 days, or the longest choice that is still allowed
+  const [expiry, setExpiry] = useState(() => (allowed(90, nowMs, limit) ? "90" : ([...EXPIRIES].reverse().find((e) => allowed(e.days, nowMs, limit))?.value ?? "30")));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const chosen = EXPIRIES.find((e) => e.value === expiry)!;
+  const options = EXPIRIES.map((e) => ({
+    value: e.value,
+    label: e.label,
+    ...(!allowed(e.days, nowMs, limit) && { disabled: true, description: `Longer than your own token, which expires on ${day(limit!)}.` }),
+  }));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -147,9 +190,7 @@ function NewToken({ onCreated, onClose }: { onCreated: (t: { token: string; role
     setBusy(true);
     setError(undefined);
     try {
-      const r = await api.createToken({ name: f.values.name.trim(), role, ...(days === "" ? {} : { expiresInDays: Number(days) }) });
-      f.clear("name");
-      setDays("90");
+      const r = await api.createToken({ name: f.values.name.trim(), role, ...(chosen.days === null ? {} : { expiresInDays: chosen.days }) });
       onCreated({ token: r.token, role: r.role, expiresAt: r.expiresAt });
     } catch (err) {
       setError(errorText(err, { "400": "The name or the expiry is not valid.", expires_after_parent: "The token you are signed in with expires before that date. Choose a shorter expiry." }));
@@ -163,18 +204,23 @@ function NewToken({ onCreated, onClose }: { onCreated: (t: { token: string; role
       <form ref={f.form} noValidate onSubmit={(e) => void submit(e)}>
         <DialogBody>
           {error && <Notice tone="error">{error}</Notice>}
-          <TextInput label="Token name" required maxLength={80} {...f.field("name")} />
-          <SelectInput label="Role" value={role} onChange={(e) => setRole(e.target.value as Role)}>
-            <option value="viewer">Viewer: read dashboards</option>
-            <option value="editor">Editor: also build and edit dashboards</option>
-            <option value="admin">Admin: everything</option>
-          </SelectInput>
-          <SelectInput label="Expires" value={days} onChange={(e) => setDays(e.target.value)}>
-            <option value="30">30 days</option>
-            <option value="90">90 days</option>
-            <option value="365">1 year</option>
-            <option value="">No expiration</option>
-          </SelectInput>
+          <TextInput label="Token name" required maxLength={80} help={TOKEN_NAME_HELP} {...f.field("name")} />
+          <fieldset className="share-mode">
+            <legend className="share-heading pl-t-label">Role</legend>
+            {ROLES.map((r) => (
+              <RadioOption key={r.value} name="token-role" value={r.value} checked={role === r.value} onChange={() => setRole(r.value)} label={r.label} description={r.description} />
+            ))}
+          </fieldset>
+          <SelectInput
+            searchable
+            label="Expires"
+            options={options}
+            value={expiry}
+            onChange={setExpiry}
+            searchLabel="Search expiry"
+            noMatch="No match"
+            help={chosen.days === null ? "Never expires. Revoke it when it's no longer needed." : `Expires on ${day(new Date(nowMs + chosen.days * DAY_MS).toISOString())}.`}
+          />
         </DialogBody>
         <DialogFooter>
           <Button onClick={onClose}>Cancel</Button>
