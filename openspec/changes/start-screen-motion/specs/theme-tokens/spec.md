@@ -2,7 +2,7 @@
 
 ### Requirement: Motion tokens of a change of mode
 
-The design system SHALL have four motion tokens: `--motion-duration-transition` 800 ms (a change of mode on one screen), `--motion-ease-emphasized` `cubic-bezier(0.22, 1, 0.36, 1)` (the one thing that travels), `--motion-duration-reveal` 620 ms and `--motion-ease-reveal` `cubic-bezier(0.4, 0, 0.2, 1)` (small text drawn in at the end). The switch of `dashboard-start-screen` SHALL use them with the existing `--motion-duration-base`, `--motion-ease-exit` and `--motion-duration-fast`, and no literal duration or curve.
+The design system SHALL have four motion tokens: `--motion-duration-transition` 800 ms, `--motion-ease-emphasized` `cubic-bezier(0.22, 1, 0.36, 1)`, `--motion-duration-reveal` 620 ms and `--motion-ease-reveal` `cubic-bezier(0.4, 0, 0.2, 1)`. The switch of `dashboard-start-screen` SHALL use them, with `--motion-duration-base`, `--motion-ease-exit` and `--motion-duration-fast`, and no literal value.
 
 #### Scenario: The values
 
