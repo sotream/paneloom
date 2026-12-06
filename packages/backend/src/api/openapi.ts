@@ -87,7 +87,7 @@ export const operations: Doc = {
   },
   "/api/v1/dashboards/{id}": {
     get: { summary: "Get a dashboard, with access { mode open or restricted, level view, edit or manage }, the caller's own level and never the list of grants; a hidden dashboard is the 404 of an unknown id, a visible one below the need is 403 forbidden; sourceLocked is true once any version has held a widget (its source can no longer change)", codes: [200, 404, ...err] },
-    put: { summary: "Save a new version; sourceId (optional) moves a dashboard that has never had a widget to another source, 409 source_locked otherwise", body: ["baseVersion", "dashboard", "change?", "sourceId?"], codes: [200, 400, 404, 409, 413, 415, 422, 502, ...err] },
+    put: { summary: "Save a new version; sourceId (optional) moves a dashboard that has never had a widget to another source, 409 source_locked otherwise", body: ["baseVersion", "dashboard", "change?", "sourceId?", "appliesMessageId?"], codes: [200, 400, 404, 409, 413, 415, 422, 502, ...err] },
     delete: { summary: "Delete a dashboard", codes: [204, 404, ...err] },
   },
   "/api/v1/dashboards/{id}/versions": { get: { summary: "List versions, each with the widget it changed, what a person changed, its actor ({ you, label } or null) and, for a revert, the version it restored (restoredFrom); widgetId limits the list to one widget", query: ["widgetId?", "limit?", "offset?"], codes: [200, 400, 404, ...err] } },
