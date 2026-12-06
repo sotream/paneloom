@@ -149,11 +149,11 @@ describe("designer-review-5 group 4", () => {
       await page.waitForTimeout(3500);
       const w = widget(page, "UI count");
       const row = summaryRow(page, "UI count");
-      await row.focus();
+      await row.getByRole("button").focus(); // ask-ai-panel-answers: an active row holds a button
       await settle(page);
       const on = await edge(w);
       expect([on.width, on.color]).toEqual([2, await tok(page, "--color-border-strong")]);
-      expect(await row.evaluate((e: HTMLElement) => e === document.activeElement)).toBe(true);
+      expect(await row.getByRole("button").evaluate((e: HTMLElement) => e === document.activeElement)).toBe(true);
       expect(await w.locator(".pl-shell__wash").count()).toBe(0);
       await box(page).focus();
       await settle(page);

@@ -324,7 +324,7 @@ describe("ask-ai-panel-states", () => {
     const { page, context } = await open(`#/dashboards/${d.id}`);
     await send(page, "add a count");
     await panel(page).getByText("Added a count.").waitFor();
-    const undo = panel(page).getByRole("button", { name: /Undo/ }).first();
+    const undo = panel(page).getByRole("button", { name: "Undo", exact: true }); // exact: the row "Undo KPI" is a button too
     await undo.waitFor();
     expect(await undo.isDisabled(), "enabled when idle").toBe(false);
     await send(page, "something slow");

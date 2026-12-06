@@ -68,12 +68,14 @@ async function open(hash: string, o: { width?: number; dark?: boolean; role?: st
   const requests: { method: string; url: string; body: Any }[] = [];
   page.on("request", (r: Any) => {
     if (r.url().includes("/api/v1/") && r.method() !== "GET") {
-      let body: Any = null;
-      try {
-        body = JSON.parse(r.postData() ?? "null");
-      } catch {
-        body = r.postData();
-      }
+      const raw = r.postData();
+      const body: Any = (() => {
+        try {
+          return JSON.parse(raw ?? "null");
+        } catch {
+          return raw;
+        }
+      })();
       requests.push({ method: r.method(), url: r.url(), body });
     }
   });
@@ -86,6 +88,7 @@ const box = (page: Any) => page.getByRole("textbox", { name: "Message to Ask AI"
 const widget = (page: Any, title: string) => page.getByRole("group", { name: title, exact: true });
 const rowsOf = (page: Any) => panel(page).locator("ul[aria-label='Changes'] > li");
 const row = (page: Any, title: string) => rowsOf(page).filter({ hasText: title }).first();
+const rowBtn = (page: Any, title: string) => row(page, title).getByRole("button");
 const settle = (page: Any, ms = 450) => page.waitForTimeout(ms);
 const ptext = async (page: Any) => ((await panel(page).textContent()) ?? "").replace(/\s+/g, " ");
 async function send(page: Any, text: string) {
@@ -170,9 +173,7 @@ describe("ask-ai-panel-answers: the answer with changes", () => {
     const r = row(page, "Shaky bars");
     const second = r.locator(".pl-summary__assumption");
     expect(await second.count()).toBe(1);
-    const hint = ((await widget(page, "Shaky bars").locator(".pl-hint__text").textContent()) ?? "").trim();
-    expect(hint.length).toBeGreaterThan(5);
-    expect(((await second.textContent()) ?? "").trim()).toBe(hint);
+    expect(((await second.textContent()) ?? "").trim()).toBe("Revenue is counted by order date."); // the stored assumption of the widget
     expect(await cs(second, "color")).toBe(await resolveVar(page, "--color-text-muted"));
     expect(await cs(second, "fontSize")).toBe(await tokenFont(page, "pl-t-caption"));
     expect(await second.locator("svg").count()).toBe(0);
@@ -229,8 +230,7 @@ describe("ask-ai-panel-answers: the answer with changes", () => {
     expect(await cs(undone, "color")).toBe(await resolveVar(page, "--color-text-muted"));
     // the added widget left the dashboard: its row is inert; a changed widget that is back (its old title) is not "gone"
     await settle(page, 600);
-    const gone = row(page, "UI count");
-    expect(await gone.getAttribute("tabindex")).toBeNull();
+    expect(await rowBtn(page, "UI count").count()).toBe(0);
     await context.close();
   });
 
@@ -305,10 +305,10 @@ describe("ask-ai-panel-answers: the answer with changes", () => {
     near(hov.row.x + hov.row.width - (list.x + list.width), 6, 1); // and 6 px beyond the text column on the right
     // keyboard focus: the same fill and the focus ring, focus stays on the row
     await page.mouse.move(700, 5);
-    await r.focus();
+    await rowBtn(page, "UI count").focus();
     await settle(page);
     expect(await cs(r, "backgroundColor")).toBe(await resolveVar(page, "--color-surface-hover", "backgroundColor"));
-    expect(await r.evaluate((e: HTMLElement) => e === document.activeElement)).toBe(true);
+    expect(await rowBtn(page, "UI count").evaluate((e: HTMLElement) => e === document.activeElement)).toBe(true);
     const ring = await r.evaluate((e: HTMLElement) => { const c = getComputedStyle(e); return `${c.outlineStyle}|${c.outlineWidth}|${c.boxShadow}`; });
     expect(ring).not.toBe("none|0px|none");
     await context.close();
@@ -332,7 +332,7 @@ describe("ask-ai-panel-answers: the answer with changes", () => {
       await page.mouse.move(700, 5);
       await settle(page);
       expect((await edge(w)).width).toBe(1);
-      await row(page, rt!).focus();
+      await rowBtn(page, rt!).focus();
       await settle(page);
       expect((await edge(w)).width, `${wt} focus`).toBe(2);
       await box(page).focus();
@@ -379,9 +379,10 @@ describe("ask-ai-panel-answers: the answer with changes", () => {
         // a tall viewport would show everything: the widget is below the fold only on this 900 px window
         expect(await inView(), "the widget starts below the visible canvas").toBe(false);
         await row(page, "Shaky bars").click();
-        await page.mouse.move(700, 5); // the pointer leaves, so only the hold is left
+        await page.mouse.move(700, 5); // the pointer and the focus leave (design.md open question 1: the peek stays while either is on the row)
+        await box(page).focus();
       } else {
-        await row(page, "Shaky bars").focus();
+        await rowBtn(page, "Shaky bars").focus();
         await page.keyboard.press("Enter");
         await box(page).focus();
       }
@@ -416,7 +417,7 @@ describe("ask-ai-panel-answers: rhythm, clarify, removal proposals, inert rows",
   const gone = (page: Any, title: string) => row(page, title);
   const inert = async (page: Any, title: string) => {
     const r = gone(page, title);
-    expect(await r.getAttribute("tabindex"), `${title} has no focus stop`).toBeNull();
+    expect(await r.getByRole("button").count(), `${title} has no focus stop`).toBe(0);
     await page.mouse.move(700, 5);
     await r.hover();
     await settle(page, 300);
@@ -534,7 +535,7 @@ describe("ask-ai-panel-answers: rhythm, clarify, removal proposals, inert rows",
     expect(await panel(page).getByRole("button", { name: "Remove 2 widgets" }).count()).toBe(0);
     const first = panel(page).locator(".pl-turn").nth(0);
     expect(await first.locator("li").count()).toBe(2);
-    expect(await first.getByRole("button").count()).toBe(0);
+    expect(await first.getByRole("button", { name: /Remove|Dismiss|Apply/ }).count()).toBe(0);
     expect((await first.locator("ul").textContent()) ?? "").toBe("LeadsLeads by stage");
     expect(await first.locator(".pl-actions").count()).toBe(0);
     await context.close();
@@ -573,8 +574,8 @@ describe("ask-ai-panel-answers: rhythm, clarify, removal proposals, inert rows",
     await settle(page, 700);
     expect(((await panel(page).locator(".pl-actions").textContent()) ?? "").replace(/\s+/g, " ").trim()).toBe(`Version ${d.version + 1} · Undone`);
     expect(await panel(page).getByRole("button", { name: /Remove \d+ widget/ }).count()).toBe(0); // the button does not come back
-    expect(await rowsOf(page).nth(0).getAttribute("tabindex")).toBe("0"); // the widgets are back, the rows react again
-    expect(await rowsOf(page).nth(1).getAttribute("tabindex")).toBe("0");
+    expect(await rowsOf(page).nth(0).getByRole("button").count()).toBe(1); // the widgets are back, the rows react again
+    expect(await rowsOf(page).nth(1).getByRole("button").count()).toBe(1);
     await context.close();
   });
 
