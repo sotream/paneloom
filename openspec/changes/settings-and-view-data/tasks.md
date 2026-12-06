@@ -34,8 +34,8 @@ Spec first. The code follows in pull requests after approval, one commit per tas
 
 ## 5. Tests (tester agent, from the specs only)
 
-- [ ] 5.1 Settings: no "Settings saved."; a failed switch shows the row error line and retry; 400 line; remote confirm still works; General has no Model section
-- [ ] 5.2 Data & privacy as admin, editor, viewer: rows and helps, Sent / Not sent, note, no textarea, "N columns" for every role without names
-- [ ] 5.3 Access tokens: dialog fields and default, expiry hints with a limited token, table, revoked and expired rows sorted last, empty state, no "API tokens"
-- [ ] 5.4 Webhooks off and empty; Activity duplicate titles and header; View data for CSV (admin) and PostgreSQL (editor), samples on and off, hide and unhide, pattern column, failed save, viewer
-- [ ] 5.5 Check read-only: no call other than `PUT /settings` when hiding; run browser suites with A11Y_BROWSER set
+- [x] 5.1 Settings: no "Settings saved."; a failed switch shows the row error line and retry; 400 line; remote confirm still works; General has no Model section
+- [x] 5.2 Data & privacy as admin, editor, viewer: rows and helps, Sent / Not sent, note, no textarea, "N columns" for every role without names
+- [x] 5.3 Access tokens: dialog fields and default, expiry hints with a limited token, table, revoked and expired rows sorted last, empty state, no "API tokens"
+- [x] 5.4 Webhooks off and empty; Activity duplicate titles and header; View data for CSV (admin) and PostgreSQL (editor), samples on and off, hide and unhide, pattern column, failed save, viewer
+- [x] 5.5 Check read-only: no call other than `PUT /settings` when hiding; run browser suites with A11Y_BROWSER set
