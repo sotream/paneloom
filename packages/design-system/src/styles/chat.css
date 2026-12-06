@@ -89,8 +89,8 @@
 .pl-icon-button.pl-msgbox__send { background: var(--color-surface-action-soft); color: var(--color-icon-default); }
 .pl-icon-button.pl-msgbox__send:hover:not([aria-disabled="true"]), .pl-icon-button.pl-msgbox__send:focus-visible:not([aria-disabled="true"]) { background: var(--color-surface-action-soft-hover); color: var(--color-icon-default); }
 .pl-icon-button.pl-msgbox__send[aria-disabled="true"], .pl-icon-button.pl-msgbox__send[aria-disabled="true"]:hover, .pl-icon-button.pl-msgbox__send[aria-disabled="true"]:focus-visible { background: transparent; color: var(--color-border-strong); cursor: not-allowed; }
-.pl-msgbox__send--stop .pl-gesture--square { width: 8px; height: 8px; }
-.pl-msgbox__send--stop .pl-gesture--square rect { x: 0; y: 0; width: 24px; height: 24px; rx: 4.5px; ry: 4.5px; fill: currentColor; stroke: none; }
+/* the Stop square is a plain box (8 by 8 px, radius 1.5), so it draws the same in every browser; its shrink is in icon-motion.css */
+.pl-stop-square { display: block; width: 8px; height: 8px; border-radius: 1.5px; background: currentColor; }
 /* with a leading node (the source trigger) the text takes a row of its own and the trigger sits under it at the left, the arrow at the right */
 .pl-msgbox__field--leading { flex-wrap: wrap; align-items: center; }
 .pl-msgbox__field--leading .pl-msgbox__input { flex: 1 0 100%; }

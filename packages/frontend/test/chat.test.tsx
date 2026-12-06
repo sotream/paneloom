@@ -789,6 +789,45 @@ describe("a stale or failed turn", () => {
     }
   });
 
+  it("a late reload after Stop does not clear the turn that Retry started meanwhile", async () => {
+    const api = setup();
+    api.on("POST", chat, () => new Promise<Answer>(() => {}));
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await send(user, "Leads by stage");
+    await api.waitForCalls("POST", chat, 1);
+    let release!: (a: Answer) => void;
+    api.on("GET", chat, () => new Promise<Answer>((r) => (release = r)));
+    await user.click(await screen.findByRole("button", { name: "Stop" }));
+    await user.click(await within(panel()).findByRole("button", { name: "Retry" }));
+    await api.waitForCalls("POST", chat, 2);
+    await act(async () => release({ body: { version: 2, messages: [userMsg("m1", "Leads by stage"), { id: "m2", role: "assistant", text: "Stored.", at, outcome: "message" }] } }));
+    expect(panel().getAttribute("data-state")).toBe("thinking");
+    expect(screen.getByRole("button", { name: "Stop" })).toBeTruthy();
+  });
+
+  it("Stop while the first dashboard is being stored does nothing: the turn goes on and sends the message", async () => {
+    const api = setup();
+    let store!: (a: Answer) => void;
+    api.on("POST", "/api/v1/dashboards", () => new Promise<Answer>((r) => (store = r)));
+    api.on("POST", chat, () => new Promise<Answer>(() => {}));
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await user.type(await startBox(), "Revenue per month{Enter}");
+    await user.click(await screen.findByRole("button", { name: "Stop" }));
+    expect(within(panel()).queryByText("Stopped. Nothing changed.")).toBeNull();
+    await act(async () => store({ body: { id: EMPTY_ID, sourceId: "s1", title: "Untitled dashboard", version: 1, updatedAt: at, dashboard: { version: 2, title: "Untitled dashboard", widgets: [] } } }));
+    const sent = (await api.waitForCalls("POST", chat, 1))[0]!;
+    expect(sent.signal?.aborted).toBe(false);
+    expect(panel().getAttribute("data-state")).toBe("thinking");
+  });
+
+  it("a 200 with an unreadable body is treated like a network failure: Retry", async () => {
+    const api = setup();
+    api.on("POST", chat, { file: "not json" });
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await send(user, "Leads by stage");
+    expect(await within(panel()).findByRole("button", { name: "Retry" })).toBeTruthy();
+  });
+
   it("Undo is unavailable while a turn runs, with the tooltip Wait for the answer", async () => {
     const api = setup();
     let calls = 0;

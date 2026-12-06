@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { Button } from "./Button.js";
 import { IconButton } from "./IconButton.js";
-import { ArrowUpIcon, CheckIcon, CircleAlertIcon, CloseIcon, PanelCloseIcon, RotateCcwIcon, SparklesIcon, SquareIcon } from "./icons.js";
+import { ArrowUpIcon, CheckIcon, CircleAlertIcon, CloseIcon, PanelCloseIcon, RotateCcwIcon, SparklesIcon } from "./icons.js";
 
 export type ChatPanelProps = {
   /** The 48 px strip with one icon button; false is the 340 px panel. */
@@ -294,7 +294,7 @@ export function MessageBox({ value, onChange, onSend, label, labelledBy, placeho
         />
         {leading && <div className="pl-msgbox__leading">{leading}</div>}
         {running ? (
-          <IconButton className="pl-msgbox__send pl-msgbox__send--stop" icon={<SquareIcon size={8} />} aria-label="Stop" onClick={() => onStop?.()} />
+          <IconButton className="pl-msgbox__send pl-msgbox__send--stop" icon={<span className="pl-stop-square" aria-hidden="true" />} aria-label="Stop" onClick={() => onStop?.()} />
         ) : (
           <IconButton className="pl-msgbox__send" icon={<ArrowUpIcon />} aria-label="Send" aria-disabled={reason ? true : undefined} tooltip={reason} onClick={() => { if (!reason) onSend(); }} />
         )}

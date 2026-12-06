@@ -183,8 +183,7 @@ describe("MessageBox while a turn runs (ask-ai-panel-states)", () => {
     const stop = screen.getByRole("button", { name: "Stop" });
     expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
     expect(stop.hasAttribute("aria-disabled")).toBe(false);
-    expect(stop.querySelector("svg")?.getAttribute("width")).toBe("8");
-    expect(stop.querySelector("svg")?.getAttribute("class")).toContain("pl-gesture--square");
+    expect(stop.querySelector("span.pl-stop-square")).not.toBeNull();
     stop.focus();
     expect((await screen.findByRole("tooltip")).textContent).toBe("Stop");
     await user.click(stop);

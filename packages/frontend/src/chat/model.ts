@@ -81,7 +81,7 @@ export function modelFailureOf(code: string | undefined): Failure {
 /** The send itself failed (an `ApiError`, or something unexpected). Retry helps for a dropped connection, a server error and an unreachable source; not for a widget that is gone or the other source errors (a hidden column, a rejected or too expensive query). `sources`: the source sentences of a draft's first request. */
 export function requestFailureOf(e: unknown, sources: Record<string, string>): Failure {
   if (e instanceof ApiError && e.code === "widget_not_found") return { message: CHAT_WIDGET_GONE, retry: false };
-  const retry = !(e instanceof ApiError) || e.status === 0 || e.status >= 500 || e.code === "source_unreachable";
+  const retry = !(e instanceof ApiError) || e.status === 0 || e.code === "bad_response" || e.status >= 500 || e.code === "source_unreachable";
   return { message: errorText(e, sources), retry };
 }
 

@@ -75,6 +75,7 @@ export function AskAi(p: AskAiProps) {
   const [provider, setProvider] = useState<string>();
   const asked = useRef(false);
   const abort = useRef<AbortController | undefined>(undefined);
+  const storing = useRef(false);
   // the props as of the latest render: a turn outlives the render that started it (a draft has no dashboard to reload until its first request stored one)
   const latest = useRef(p);
   latest.current = p;
@@ -191,11 +192,14 @@ export function AskAi(p: AskAiProps) {
       if (!target) {
         // stored even if the person has left the draft meanwhile: the message still goes to it
         try {
+          storing.current = true;
           target = await p.onStore!();
         } catch (e) {
           // nothing was stored: the tab's memory keeps the message too (the field gets it back below, with the failure)
           if (live.current && carried.text.trim() === "") carried.text = message;
           throw e;
+        } finally {
+          storing.current = false;
         }
         stored.current = target.id;
       }
@@ -244,12 +248,15 @@ export function AskAi(p: AskAiProps) {
     const storedNow = h.messages.some((m) => !before.has(m.id) && m.role === "user" && m.text === message);
     setMessages(h.messages.map((m) => ({ key: m.id, m, fresh: storedNow && !before.has(m.id) })));
     if (!storedNow) return;
-    setTurn((cur) => (cur?.userKey === t.userKey ? undefined : cur));
+    setTurn((cur) => (cur?.userKey === t.userKey && cur.status === "stopped" ? undefined : cur));
     setText((cur) => (cur === message ? "" : cur));
     void latest.current.onReload().catch(() => undefined);
   }
 
-  const stop = () => abort.current?.abort();
+  // Stop does nothing while a draft's dashboard is being stored: the dashboard will exist, so the turn then runs on and shows its real outcome
+  const stop = () => {
+    if (!storing.current) abort.current?.abort();
+  };
 
   const submit = () => {
     const message = text.trim();
