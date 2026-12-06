@@ -218,9 +218,21 @@ describe("ask-ai-panel-states", () => {
     expect(await stopBtn(page).getAttribute("aria-label")).toBe("Stop"); // shown with an empty field
     await stopBtn(page).hover();
     await page.getByRole("tooltip").filter({ hasText: "Stop" }).waitFor({ timeout: 3000 }).catch(async () => page.getByText("Stop", { exact: true }).first().waitFor({ timeout: 3000 }));
-    const sq = await stopBtn(page).locator("svg").evaluate((e: Element) => { const r = e.getBoundingClientRect(); return { w: r.width, h: r.height, color: getComputedStyle(e).color }; });
-    expect([sq.w, sq.h]).toEqual([8, 8]);
-    expect(sq.color).toBe(await token(page, "color-icon-default"));
+    // the square is the one visible 8 x 8 box inside the button, whatever element draws it (svg, span, i)
+    const sq = await stopBtn(page).evaluate((btn: Element) => {
+      const hits = [btn, ...btn.querySelectorAll("*")].map((e) => ({ e, r: e.getBoundingClientRect() })).filter((x) => x.e !== btn && Math.abs(x.r.width - 8) < 0.6 && Math.abs(x.r.height - 8) < 0.6 || false);
+      const el = hits.at(-1)?.e;
+      if (!el) return null;
+      const c = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      const paint = el.tagName.toLowerCase() === "svg" ? c.color : c.backgroundColor !== "rgba(0, 0, 0, 0)" ? c.backgroundColor : c.color;
+      const rx = el.querySelector("rect")?.getAttribute("rx") ?? null;
+      return { w: r.width, h: r.height, color: paint, radius: parseFloat(c.borderTopLeftRadius) || 0, rx, count: hits.length };
+    });
+    expect(sq, "an 8 x 8 square inside the Stop button").not.toBeNull();
+    expect(sq!.radius > 0 ? sq!.radius : Number(sq!.rx ?? 0) / 3, "radius about 1.5").toBeGreaterThan(1);
+    expect([Math.round(sq!.w), Math.round(sq!.h)]).toEqual([8, 8]);
+    expect(sq!.color).toBe(await token(page, "color-icon-default"));
     expect((await style(stopBtn(page))).bg).toBe(await token(page, "color-surface-action-soft-hover"));
     await page.mouse.move(0, 0);
     await page.waitForTimeout(500);
