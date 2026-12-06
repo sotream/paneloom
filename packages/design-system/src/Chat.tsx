@@ -226,7 +226,7 @@ function RowBody({ r }: { r: ChatChangeRow }) {
 
 /** One of the notes under an answer ("Fixed an invalid answer before saving.", "Looked at 4 of 9 tables"): its own line, `caption`, `text-subtle`, no icon. */
 export function ChatNote({ children }: { children: ReactNode }) {
-  return <p className="pl-note pl-t-caption">{children}</p>;
+  return <p className="pl-chat-note pl-t-caption">{children}</p>;
 }
 
 /**

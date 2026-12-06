@@ -78,6 +78,18 @@ export const Answer: Story = {
   ),
 };
 
+/** Clarify options in the 340 px panel: a long one wraps inside the panel (a multi-line secondary `s` button, left-aligned), short ones share rows. */
+export const ClarifyLongOption: Story = {
+  render: () => (
+    <div style={{ width: 340, padding: "var(--space-4)", boxSizing: "border-box" }}>
+      <ChatMessage from="assistant">
+        <span>Which one did you mean?</span>
+        <ChatOptions options={["Count the leads that reached the qualified stage this quarter", "city", "channel"]} onPick={() => {}} />
+      </ChatMessage>
+    </div>
+  ),
+};
+
 /** A removal proposal: rows with no action word and the secondary button; an older one keeps its rows and has no button. */
 export const Removal: Story = {
   render: () => (

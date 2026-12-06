@@ -347,8 +347,19 @@ describe("the conversation parts", () => {
 
   it("a note and a turn are plain wrappers", () => {
     const { container } = render(<ChatTurn><ChatNote>Fixed an invalid answer before saving.</ChatNote></ChatTurn>);
-    expect(container.querySelector(".pl-turn .pl-note.pl-t-caption")?.textContent).toBe("Fixed an invalid answer before saving.");
+    expect(container.querySelector(".pl-turn .pl-chat-note.pl-t-caption")?.textContent).toBe("Fixed an invalid answer before saving.");
     expect(FunnelIcon).toBeTypeOf("function");
+  });
+
+  it("a long clarify option wraps inside its container instead of running past it", () => {
+    const long = "Count the leads that reached the qualified stage this quarter";
+    const { container } = render(<div style={{ width: 308 }}><ChatOptions options={[long, "city"]} onPick={() => {}} /></div>);
+    const r = readFileSync(resolve(import.meta.dirname, "../src/styles/chat.css"), "utf8").split("\n").find((l) => l.startsWith(".pl-options .pl-button {")) ?? "";
+    expect(r).toContain("white-space: normal");
+    expect(r).toContain("max-width: 100%");
+    expect(r).toContain("height: auto");
+    expect(r).toContain("text-align: left");
+    expect(container.querySelectorAll(".pl-options .pl-button")).toHaveLength(2);
   });
 
   it("clarify options are buttons that report the chosen one", async () => {
