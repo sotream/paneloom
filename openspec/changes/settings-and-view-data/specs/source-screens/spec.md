@@ -4,7 +4,7 @@
 
 `#/sources/<id>` SHALL load `GET /api/v1/sources/<id>`, `GET /api/v1/sources/<id>/schema` and `GET /api/v1/settings` and show the heading with the source name, a "Back to sources" link, and the tables of the source. Page layout and table column widths follow #855 and #854 (`app-navigation`, `data-table`); this requirement does not set them.
 
-- **Table headings.** A CSV source has one table and SHALL show no heading above it (the table keeps a visually hidden name for assistive technology). A PostgreSQL source SHALL show one heading per table with the table's name, and SHALL mark a `view` (a muted "view" next to the name); a `table` has no mark.
+- **Table headings.** A CSV source has one table and SHALL show no heading above it (the table keeps a visually hidden name for assistive technology). Every other source (PostgreSQL and MySQL alike) SHALL show one heading per table with the table's name, and SHALL mark a `view` with the plain word "view" after the name, in `text-subtle` at the heading's size (not a `Badge`: it is a fact about the table, not a state); a `table` has no mark.
 - **Columns.** Each table SHALL have the columns "Column", "Hide from model", "Type" and, only while sample values are shown, "Sample values", in this order, with one `ColumnRow` (`settings-components`) per column. The "Nullable" column and any "not null" marker SHALL NOT exist (the model still gets `nullable`; CSV tables have no `NOT NULL` and Postgres views are always nullable, so the schema says nothing there). "Type" is the logical type (`number`, `text`, `boolean`, `date`, `timestamp`, `other`) in the mono style, `text-muted`.
 - **Hide from model, admin.** For an `admin` the second column is headed "Hide from model" and each row has a `Switch` (accessible name "Hide <column> from model"): on means the column is hidden from the model. Toggling it SHALL call `PUT /api/v1/settings` as "Hiding a column from View data" below says. A click on the row outside the switch toggles nothing, and a `ColumnRow` has no hover.
 - **Hide from model, editor and viewer.** The column is headed "Hidden from model", there is no switch, and only a hidden row shows a label, "Hidden".
@@ -69,7 +69,12 @@
 #### Scenario: PostgreSQL headings
 
 - **GIVEN** a PostgreSQL source with the table `orders` and the view `orders_daily`
-- **THEN** a heading "orders" and a heading "orders_daily" with the mark "view" show, and the `orders` heading has no mark
+- **THEN** a heading "orders" and a heading "orders_daily" followed by "view" in `text-subtle` show, and the `orders` heading has no mark
+
+#### Scenario: MySQL headings
+
+- **GIVEN** a MySQL source with the table `orders`
+- **THEN** it shows the heading "orders" as a PostgreSQL source does
 
 #### Scenario: Unreachable
 

@@ -2,24 +2,24 @@
 
 ### Requirement: Where data goes
 
-`#/settings` (the Data & privacy tab) SHALL load `GET /api/v1/settings` and show a section whose visible `h2` is "What goes to the model" (text style `heading`; it replaces the heading "Where your data goes", the separate Model row, the "Location:" line, the bullet list of categories, the sentence "Query results are never sent to the model." and the warning Notice of an allowed remote model). Under the heading is one intro line: for a remote model "<model name> by <provider>, a remote service at <target>. Everything marked Sent goes there." ("Claude Sonnet 5.5 by Anthropic, a remote service at api.anthropic.com. Everything marked Sent goes there."), for a local model "<model name> by <provider>, on this machine at <target>. Everything marked Sent goes there.". `<model name>` and `<provider>` are written as before: a model id of the form `claude-<family>-<major>-<minor>` is "Claude <Family> <major>.<minor>", any other id as the server gives it, and a provider id with its usual name (`anthropic` is "Anthropic", `ollama` "Ollama"); `<target>` is `model.target`. Below the intro is one list of `SettingsRow`s (`settings-components`), in this order, each with its help inside the row:
+`#/settings` (the Data & privacy tab) SHALL load `GET /api/v1/settings` and show a section whose visible `h2` is "What goes to the model" (text style `heading`; it replaces the heading "Where your data goes", the separate Model row, the "Location:" line, the bullet list of categories, the sentence "Query results are never sent to the model." and the warning Notice of an allowed remote model). Under the heading is one intro line: for a remote model "<model name> by <provider>, a remote service at <target>. Everything marked Sent goes there." ("Claude Sonnet 5.5 by Anthropic, a remote service at api.anthropic.com. Everything marked Sent goes there."), for a local model "<model name> through <provider>, on this machine at <target>. Everything marked Sent stays on this machine." (not "by": the provider of a local model does not make it). `<model name>` and `<provider>` are written as before: a model id of the form `claude-<family>-<major>-<minor>` is "Claude <Family> <major>.<minor>", any other id as the server gives it, and a provider id with its usual name (`anthropic` is "Anthropic", `ollama` "Ollama"); `<target>` is `model.target`. Below the intro is one list of `SettingsRow`s (`settings-components`), in this order, each with its help inside the row:
 
 | Label | Control | Help |
 | --- | --- | --- |
-| Request text | `control=status` "Always sent" | none |
-| Table and column names | `control=status` "Always sent" | none |
+| Request text | `control=status` "Always sent" | "What you type in Ask AI." |
+| Table and column names | `control=status` "Always sent" | "With column types, so the model can write queries." |
 | Sample values | `control=switch` (for an admin, on from `includeSamples`) | "Up to 5 example values per column help the model, and they leave this machine if the model is remote." |
 | Category values | `control=switch` (`categoryValues`) | "The distinct values of columns that hold at most 20 short values, such as a status. Never from hidden columns or columns that look personal." |
 | Row counts and data checks | `control=switch` (`qualitySignals`) | "How many rows each table has, whether an id column repeats, and whether a number column has negative or zero values. Counts and yes or no only, never a value. Never from hidden columns or columns that look personal." |
-| Query results | `control=status` "Never sent" | none |
-| Hidden columns | `control=value` "<N> columns" ("1 column"), an admin only | "Their values are never sent. Hide a column in View data of its source." |
+| Query results | `control=status` "Never sent" | "The model never sees the rows a query returns." |
+| Hidden columns | `control=value` "<N> columns" ("1 column"), for every role | "Their values are never sent. Hide a column in View data of its source. Columns whose names look like passwords, tokens or card numbers are always hidden too." |
 
-`<N>` is the number of entries of `redactColumns`; the names hidden by the built-in pattern are not counted. When `location` is `remote` and `allowRemote` is false it SHALL show `role="alert"` "This server is set to use a remote model, which is not allowed. Set MODEL_ALLOW_REMOTE on the server to allow it." (an error Notice; unchanged). A remote model that is allowed shows no warning colour and no Notice: the intro line says it. A failed load shows `role="alert"` "The settings could not be loaded." and "Try again".
+`<N>` is `redactColumnsCount` of `GET /api/v1/settings` (`sources-api`): the number of entries of the hidden-columns list (`*.email` is one), not the columns they hide; the names hidden by the built-in pattern are not counted. When `location` is `remote` and `allowRemote` is false it SHALL show `role="alert"` "This server is set to use a remote model, which is not allowed. Set MODEL_ALLOW_REMOTE on the server to allow it." (an error Notice; unchanged). A remote model that is allowed shows no warning colour and no Notice: the intro line says it. A failed load shows `role="alert"` "The settings could not be loaded." and "Try again".
 
 #### Scenario: Local
 
 - **GIVEN** `SET`
-- **THEN** the heading "What goes to the model", the intro "llama3.1:8b by Ollama, on this machine at 127.0.0.1:11434. Everything marked Sent goes there.", the rows "Request text" and "Table and column names" with "Always sent", "Sample values" with its switch off, and "Query results" with "Never sent" are shown, with no alert
+- **THEN** the heading "What goes to the model", the intro "llama3.1:8b through Ollama, on this machine at 127.0.0.1:11434. Everything marked Sent stays on this machine.", the rows "Request text" and "Table and column names" with "Always sent", "Sample values" with its switch off, and "Query results" with "Never sent" are shown, with no alert
 
 #### Scenario: Remote, not allowed
 
@@ -119,13 +119,13 @@ Settings -> General SHALL show the theme as a `SettingsRow` with `control=segmen
 
 ### Requirement: Data & privacy for a non-admin
 
-Settings -> Data & privacy SHALL show an `editor` or a `viewer` the same section "What goes to the model" and the same list of rows as an admin (`GET /api/v1/settings` gives them everything but `redactColumns`), with "Sent" or "Not sent" as the `control=status` text of the rows "Sample values", "Category values" and "Row counts and data checks" in place of their switches, the rows "Request text", "Table and column names" and "Query results" unchanged, and the note "Only an admin can change what is sent." under the list. It SHALL NOT show the row "Hidden columns" (the list is not given to them) or any other section. The admin's screen is unchanged by this requirement.
+Settings -> Data & privacy SHALL show an `editor` or a `viewer` the same section "What goes to the model" and the same list of rows as an admin (`GET /api/v1/settings` gives them everything but the names in `redactColumns`, and the count `redactColumnsCount`), with "Sent" or "Not sent" as the `control=status` text of the rows "Sample values", "Category values" and "Row counts and data checks" in place of their switches, the rows "Request text", "Table and column names" and "Query results" unchanged, and the note "Only an admin can change what is sent." under the list. The row "Hidden columns" ("<N> columns") SHALL be shown to them too, with the count only and no names. It SHALL NOT show any other section. The admin's screen is unchanged by this requirement.
 
 #### Scenario: A viewer
 
-- **GIVEN** a `viewer` session and a settings answer without `redactColumns`, with `includeSamples` false and `categoryValues` true
+- **GIVEN** a `viewer` session and a settings answer without `redactColumns`, with `redactColumnsCount` 1, `includeSamples` false and `categoryValues` true
 - **WHEN** `go("#/settings/data-privacy")`
-- **THEN** the only section heading is "What goes to the model", "Sample values" reads "Not sent" and "Category values" reads "Sent", the note "Only an admin can change what is sent." shows under the list, and there is no row "Hidden columns", no switch and no textarea
+- **THEN** the only section heading is "What goes to the model", "Sample values" reads "Not sent" and "Category values" reads "Sent", the note "Only an admin can change what is sent." shows under the list, the row "Hidden columns" reads "1 column" with no name, and there is no switch and no textarea
 
 #### Scenario: An editor
 
@@ -135,11 +135,11 @@ Settings -> Data & privacy SHALL show an `editor` or a `viewer` the same section
 #### Scenario: An admin
 
 - **GIVEN** an `admin` session and `redactColumns` `["email", "leads.name"]`
-- **THEN** the three switches show, the row "Hidden columns" reads "2 columns", there is no note "Only an admin can change what is sent." and no textarea
+- **THEN** the three switches show, the row "Hidden columns" reads "2 columns" (the same row as for the others), there is no note "Only an admin can change what is sent." and no textarea
 
 ### Requirement: The Webhooks tab
 
-This requirement extends `app-navigation` "Settings tabs". Settings SHALL have a fourth tab, "Webhooks" (`#/settings/webhooks`), after Access tokens, for `editor` and `admin`. The tab SHALL hold the section heading "Webhooks", visually hidden (`pl-sr`) but kept in the DOM with `tabIndex={-1}` so it can take focus, which names the region for screen readers (after a tab switch focus stays on the tab, as on the other Settings tabs), and the line "Alerts and reports can post to these addresses. Each request is signed with the destination's secret. Only these hosts are allowed on this server: <hosts>." (`jobs.webhooks.allowedHosts` joined by ", "), which stays visible as the first thing on the tab, (where the tab's main action "Add webhook" goes follows #855: the tab bar action of `app-navigation`, not this line). Below it is a table of `WebhookRow`s from `GET /webhooks`, sorted by name, with these columns:
+This requirement extends `app-navigation` "Settings tabs". Settings SHALL have a fourth tab, "Webhooks" (`#/settings/webhooks`), after Access tokens, for `editor` and `admin`. The tab SHALL hold the section heading "Webhooks", visually hidden (`pl-sr`) but kept in the DOM with `tabIndex={-1}` so it can take focus, which names the region for screen readers (after a tab switch focus stays on the tab, as on the other Settings tabs), and the line "Alerts and reports can post to these addresses. Each request is signed with the destination's secret. Only these hosts are allowed on this server: <hosts>." (`jobs.webhooks.allowedHosts` joined by ", "), which stays visible as the first thing on the tab, as a block above the table, with no button on its row. Below it is a table of `WebhookRow`s from `GET /webhooks`, sorted by name, with these columns:
 
 - **Destination**: the name, and the host, with the port when it is not 443. Never the path or the URL.
 - **Used by**: "<n> alerts, <m> reports", with "alert" and "report" in the singular for 1 and a zero part left out ("2 alerts, 1 report", "1 alert"), or "Not used". The counts come from `usedBy`.
@@ -147,7 +147,7 @@ This requirement extends `app-navigation` "Settings tabs". Settings SHALL have a
 
 For an `admin` only:
 
-- **The tab action "Add webhook"** (secondary, plus icon; its place is #855's), shown only while `jobs.webhooks.available` is true: with no allowed host on the server there is no button.
+- **The tab's action "Add webhook"** (secondary `m`, `plus` icon), at the right of the tab bar (`app-navigation` "The tab bar"), not on the intro's row. It is not shown when `jobs.webhooks.available` is false.
 - **The ⋯** with "Send test", "Rename", "Change URL", "Rotate secret" and "Delete". The result of Send test follows `alerts-screens` "The result of a row's action", with the per-channel words of `alerts-screens` "The words of the job screens".
 - **Add webhook** opens `Dialog` `type=webhook`, titled "Add webhook". Its fields:
   - Name, with the hint "Editors see this name when they pick where an alert goes."
@@ -183,7 +183,12 @@ For an `admin` only:
   - `409` `webhook_name_taken` goes under Name, in Add webhook and in Rename: "A webhook with this name already exists."
   - `409` `webhooks_limit` is a `Notice` error: "This server already has 20 webhooks, the most it allows. Delete one to add another."
 
-An `editor` SHALL see the list without "Add webhook" and without ⋯. A `viewer` SHALL NOT see the tab. When `jobs.webhooks.available` is false, the line SHALL end after "Each request is signed with the destination's secret." and an info `Notice` SHALL follow it with the title "Webhooks are off on this server" and the body "To turn them on, set WEBHOOK_ALLOWED_HOSTS on the server and restart it." for an `admin`, and "Ask an admin to turn them on." for an `editor`; the tab then has no "Add webhook" button, and the Add webhook dialog is never opened with an empty host list (its URL hint never reads "on an allowed host: ."). When `jobs.webhooks.available` is true and the list is empty, the table SHALL be replaced by an `EmptyState` with no illustration, the heading "No webhooks yet", a description that names the allowed hosts ("Only these hosts are allowed on this server: <hosts>.") and, for an `admin`, the primary button "+ Add webhook" (an `editor` sees no button). With the empty state shown, the action is in it only (the list page rule of `app-navigation`).
+An `editor` SHALL see the list with no action in the tab bar and without ⋯. A `viewer` SHALL NOT see the tab. When `jobs.webhooks.available` is false, the line SHALL end after "Each request is signed with the destination's secret." and an info `Notice` SHALL follow it with the title "Webhooks are off on this server" and the body "To turn them on, set WEBHOOK_ALLOWED_HOSTS on the server and restart it." for an `admin`, and "Ask an admin to turn them on." for an `editor`; the tab bar then has no "Add webhook" (`app-navigation` "When the tab bar has no action"), and the Add webhook dialog is never opened with an empty host list (its URL hint never reads "on an allowed host: ."). When `jobs.webhooks.available` is true and the list is empty, the table SHALL be replaced by an `EmptyState` with no illustration, the heading "No webhooks yet", the description "Alerts and reports can post to a webhook. Only these hosts are allowed on this server: <hosts>." and, for an `admin`, the primary button "+ Add webhook" (an `editor` sees no button). With the empty state shown the action is in it only (`app-navigation` "When the tab bar has no action").
+
+#### Scenario: The action is in the tab bar
+
+- **WHEN** an admin opens `#/settings/webhooks` with webhooks on
+- **THEN** "Add webhook" is at the right edge of the tab bar, the intro line is above the table with no button on its row, and there is no toolbar row
 
 #### Scenario: An admin adds a destination
 
@@ -193,7 +198,7 @@ An `editor` SHALL see the list without "Add webhook" and without ⋯. A `viewer`
 #### Scenario: An editor
 
 - **WHEN** an editor opens `#/settings/webhooks`
-- **THEN** the rows are listed with Used by and Secret, there is no Add webhook and no ⋯, and no URL is anywhere on the page
+- **THEN** the rows are listed with Used by and Secret, the tab bar has no action, there is no Add webhook and no ⋯, and no URL is anywhere on the page
 
 #### Scenario: A refused URL
 
@@ -226,7 +231,7 @@ An `editor` SHALL see the list without "Add webhook" and without ⋯. A `viewer`
 
 - **GIVEN** `WEBHOOK_ALLOWED_HOSTS` is empty
 - **WHEN** an admin and then an editor open `#/settings/webhooks`
-- **THEN** the admin sees the info Notice "Webhooks are off on this server" with "To turn them on, set WEBHOOK_ALLOWED_HOSTS on the server and restart it." and the editor the same title with "Ask an admin to turn them on.", neither names allowed hosts, and there is no "Add webhook" button
+- **THEN** the admin sees the info Notice "Webhooks are off on this server" with "To turn them on, set WEBHOOK_ALLOWED_HOSTS on the server and restart it." and the editor the same title with "Ask an admin to turn them on.", neither names allowed hosts, and the tab bar shows no "Add webhook" for the admin
 
 #### Scenario: A test to a blocked address
 
@@ -239,13 +244,13 @@ An `editor` SHALL see the list without "Add webhook" and without ⋯. A `viewer`
 - **WHEN** a Send test result has `blocked` · `body_too_large` for "Ops channel"
 - **THEN** its line reads "Ops channel — Blocked: The message is too large to send to this webhook."
 
-#### Scenario: No webhooks yet
-
-- **GIVEN** `WEBHOOK_ALLOWED_HOSTS=hooks.example.test` and no destination
-- **WHEN** an admin opens `#/settings/webhooks`
-- **THEN** an `EmptyState` without illustration shows "No webhooks yet", the allowed host `hooks.example.test` in its description and the primary "+ Add webhook"; an editor sees the same without the button
-
 #### Scenario: The heading is not drawn twice
 
 - **WHEN** the Webhooks tab opens
 - **THEN** the heading "Webhooks" is in the DOM and can take focus (focus stays on the tab after the switch), it is visually hidden, the region is named "Webhooks" for a screen reader, and the description line under it is visible
+
+#### Scenario: No webhooks yet
+
+- **GIVEN** `WEBHOOK_ALLOWED_HOSTS=hooks.example.test` and no destination
+- **WHEN** an admin opens `#/settings/webhooks`
+- **THEN** an `EmptyState` without illustration shows "No webhooks yet" with "Alerts and reports can post to a webhook. Only these hosts are allowed on this server: hooks.example.test.", the primary "+ Add webhook" is in it once, and the tab bar holds the tabs only; an editor sees the same without the button

@@ -66,7 +66,7 @@ With `error` a second row with `colspan` over all columns SHALL follow the `Colu
 
 ### Requirement: TokenRow
 
-The design system SHALL export `TokenRow` (Figma 773:8505) for a row of the access tokens table: the cells Name (with "Created <date>" under it), Role, Expires, Last used and the ghost size `s` button "Revoke" (column widths from #854). A revoked or expired token (`ended`) has every cell in `text-subtle` and no button.
+The design system SHALL export `TokenRow` (Figma 773:8505) for a row of the access tokens table: the cells Name (with "Created <date>" under it), Role, Expires, Last used and the ghost size `s` button "Revoke" with the Lucide `ban` icon (added to the icon set like the others if it is not there; it says "access closed", where `trash-2` would say deleted: a revoked token stays in the list) (column widths from #854). A revoked or expired token (`ended`) has every cell in `text-subtle` and no button.
 
 #### Scenario: Live and ended
 

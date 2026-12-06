@@ -18,7 +18,7 @@ Rejected: none stated.
 Why: none stated.
 Rejected: none stated.
 
-**Decision: Data & privacy heading and intro (#528 item 6).** Heading "What goes to the model" (style `heading`) with the intro "Claude Sonnet 5.5 by Anthropic, a remote service at api.anthropic.com. Everything marked Sent goes there." It replaces the visible `h2` "Where your data goes", the separate Model row and the remote warning Notice. No warning colour for a remote model; the error Notice when a remote model is not allowed (`MODEL_ALLOW_REMOTE`) stays.
+**Decision: Data & privacy heading and intro (#528 item 6).** Heading "What goes to the model" (style `heading`) with the intro "Claude Sonnet 5.5 by Anthropic, a remote service at api.anthropic.com. Everything marked Sent goes there." (local model: see the copy decision below) It replaces the visible `h2` "Where your data goes", the separate Model row and the remote warning Notice. No warning colour for a remote model; the error Notice when a remote model is not allowed (`MODEL_ALLOW_REMOTE`) stays.
 Why: none stated.
 Rejected: the warning Notice and warning colour for an allowed remote model.
 
@@ -30,7 +30,7 @@ Rejected: the bullet list plus a separate block of switches.
 Why: none stated.
 Rejected: none stated.
 
-**Decision: hidden-columns textarea (#528 item 9, #527 item 6).** The "Columns to hide" textarea stays only until #527; then the read-only row "Hidden columns · N columns" with the help "Their values are never sent. Hide a column in View data of its source."
+**Decision: hidden-columns textarea (#528 item 9, #527 item 6).** The "Columns to hide" textarea stays only until #527; then the read-only row "Hidden columns · N columns" (help as in the decision on N below).
 Why: the column is hidden where it is seen.
 Rejected: the textarea (after #527).
 
@@ -82,7 +82,41 @@ Rejected: none stated.
 Why: none stated.
 Rejected: none stated.
 
-**Related: widths and layout.** Table column widths follow #854; page layout, the tab bar and where the tab's main action goes ("Create token", "Add webhook") follow #855. Neither is respecified here.
+**Decision: one hidden-columns list per server (#528 item 26, #527 item 7, the owner's answer via the designer).** One list for the server, as now, matching `column`, `table.column` or `*.column` with no source. The switch in View data writes `table.column`, so hiding `orders.email` hides it in every source that has an `orders` table.
+Why: fine for the MVP: it hides more, not less.
+Rejected: a list that knows the source.
+
+**Decision: what "N columns" counts (#528 question 2).** N counts the entries of the list; columns hidden by the pattern are not counted. The help reads "Their values are never sent. Hide a column in View data of its source. Columns whose names look like passwords, tokens or card numbers are always hidden too."
+Why: after #527 the switch writes `table.column`, so an entry is almost always one column. Counting the real columns would mean reading the schema of every source.
+Rejected: a real count across all sources.
+
+**Decision: non-admins and Hidden columns (#528 question 3).** The API returns non-admins the count only, without names. Everyone sees the row "Hidden columns · N columns".
+Why: editors are the ones who will ask why the model does not see a column, and item 8 says non-admins see the same list. A count says nothing about the data.
+Rejected: not showing the row to non-admins.
+
+**Decision: copy (#528 question 4).**
+- Intro for a local model, built like the remote one: "{model} through {provider}, on this machine at {target}. Everything marked Sent stays on this machine." Example: "llama3.1:8b through Ollama, on this machine at localhost:11434. …". Not "by Ollama": Ollama does not make the model.
+- Help: Request text "What you type in Ask AI."; Table and column names "With column types, so the model can write queries."; Query results "The model never sees the rows a query returns."
+- A 400 under a row: "The setting was not saved and is unchanged." Trying again would not help, so no "try again".
+- Token name help: "So you can tell tokens apart later, e.g. "Nightly export"."
+- Roles in the create dialog (from `roles.ts`; the Share dialog has no role descriptions): Viewer "Opens dashboards and runs their widgets, exports included. Changes nothing."; Editor "Also creates, changes and shares dashboards, and manages alerts and reports."; Admin "Everything, including sources, settings, Activity and access tokens."
+- Hint on a disabled expiry option: "Longer than your own token, which expires on 4 Mar 2027." The reason shows in the menu, before Create.
+- Under Expires with "No expiration": "Never expires. Revoke it when it's no longer needed."
+- Last used for a token never used: "Not used yet".
+- "No access tokens yet": "Access tokens let a script or another service use this server, with a role you choose."
+- "No webhooks yet": "Alerts and reports can post to a webhook. Only these hosts are allowed on this server: {hosts}."
+Why: "Not used yet" and not "Never": the same row can have "Never" in Expires, and two "Never"s with different meanings side by side read badly.
+Rejected: "by Ollama"; "Never" for an unused token.
+
+**Decision: Revoke icon (#528 question 5).** `ban` (Lucide). If it is not in the icon set yet, add it the same way as the others (it is not: task 2.2).
+Why: it says "access closed" most directly, and next to the label "Revoke" it does not read as blocking a person.
+Rejected: `trash-2` (a revoked token stays in the list, it is not deleted); `circle-x` (reads as close or delete); `link-2-off` (reads as disconnecting an integration); `log-out` (reads as signing yourself out); a ghost button without an icon (that would change the design-system rule).
+
+**Decision: `view` and MySQL (#528 question 6).** A muted "view" after the table name in the heading: plain text, `text-subtle`, the heading's size. MySQL sources get the same headings as PostgreSQL: every source that is not CSV.
+Why: it is a fact about the table, not a state.
+Rejected: a `Badge`: it reads as a state you can click or that has just changed.
+
+**Related: widths and layout (reconciled with main).** Table column widths follow #854 (`page-table-widths`, in main); page layout, the tab bar and where the tab's main action goes ("Create token", "Add webhook") follow #855 (`page-layout-inset`, `app-navigation`). Neither is respecified here. This change only changes what #854 names after the redesign: View data has no Nullable column (delta `page-table-widths`, every scenario name kept). Because `page-layout-inset` also modifies "The Webhooks tab", the delta here is built on its text (tab bar action, "The action is in the tab bar" and its other scenarios kept) with the off Notice and the empty state added; whichever change archives second must be rebased on the first. "Create token" as a dialog and its entry points are `page-layout-inset`'s ("Create token is the action of the Access tokens tab"); the delta here adds the fields, copy and expiry limits.
 
 ## Engineering decisions
 
@@ -90,15 +124,10 @@ Rejected: none stated.
 - The switch writes `<table>.<column>`. Turning it off removes `<column>`, `<table>.<column>` and `*.<column>`, so a legacy bare entry is removed too.
 - The schema answer gains `hiddenBy` (`setting` or `pattern`) because the client must not copy the `SENSITIVE` pattern. `redacted` stays.
 - `GET /session` gains `expiresAt` for the expiry limit in the create-token dialog.
+- `GET /settings` gains `redactColumnsCount` for every role (non-admins get the count, never the names).
 - The `SettingsRow` error line is `role="alert"` (a failed save is announced after the action while focus stays on the switch), unlike `FormField`.
 - The Event filter of Activity stays native: #528 names only the dashboard filter.
 
 ## Open questions
 
-1. Item 26 / #527 item 7 (the designer asks the owner): the hidden-columns list is one list per server. With the switch writing `table.column`, hiding `orders.email` hides it in every source with an `orders` table. Specced as the MVP default; the alternative is a list that knows the source (`source.table.column`, a store and API change).
-2. "N columns" in the Hidden columns row counts list entries (`*.email` is one), not columns actually hidden; pattern-hidden columns are not counted. OK?
-3. Non-admins do not get `redactColumns`, so the row "Hidden columns" is not shown to them (item 8 says "the same list"). OK, or should the API give a count?
-4. Copy not given: intro for a local model; help of Request text, Table and column names and Query results (specced as none); Token name help text; role descriptions in the create dialog; the hint on disabled expiry options; "Never expires." under Expires; "Never" for an unused token; the description of "No access tokens yet"; the description of "No webhooks yet" (specced as "Only these hosts are allowed on this server: <hosts>."); the 400 line without "try again" (specced as "The setting was not saved and is unchanged.").
-5. The `ghost` Button requires an icon; which icon "Revoke" has is not stated.
-6. How a `view` is marked next to the heading (specced as a muted "view"), and whether MySQL sources get the PostgreSQL headings (specced: every non-CSV source).
-7. Figma frames were not opened for this spec; sizes beyond her text (heights, icon sizes) come from the tokens.
+1. Figma frames were not opened for this spec; sizes beyond her text (heights, icon sizes) come from the tokens. All questions to the designer (#528 items 2-6, #527 item 7) are answered above.
