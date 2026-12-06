@@ -60,6 +60,8 @@ This requirement extends "Settings". `GET /api/v1/settings` and the answer of `P
 - **WHEN** a viewer reads the schema of a source with `leads.name`
 - **THEN** `leads.name` is not shown as a plain column, as before
 
+## ADDED Requirements
+
 ### Requirement: The settings PUT keeps the stored hidden columns when the field is omitted
 
 `PUT /api/v1/settings` SHALL accept a body without `redactColumns`: the stored list stays as it is (a present value, valid or not, is handled as before). The privacy switches of Settings send no `redactColumns`, so that a Settings tab opened before a column was hidden in View data cannot put an older list back; "Hide from model" in View data and any editor of the list send the whole list.
