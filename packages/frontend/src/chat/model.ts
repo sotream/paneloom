@@ -1,6 +1,8 @@
 import type { Dashboard, ChatMessageView, Selection } from "../types.js";
 import { closeEmptyRows } from "@paneloom/catalog/close-empty-rows";
 import { titleOf } from "../canvas/index.js";
+import { ApiError } from "../api.js";
+import { CHAT_FAILED, CHAT_WIDGET_GONE, REMOTE_NOT_ALLOWED, errorText, modelFailure } from "../messages.js";
 import type { ChatChangeRow, ChatStep } from "@paneloom/design-system";
 
 // ---- what the browser remembers: the panel's collapse. Storage can be blocked or full: every access is guarded, and the page works without it.
@@ -64,6 +66,23 @@ const SCREEN_PADDING = 48;
 export function pushFrom(panelWidth: number): number {
   const needed = Math.min(SCREEN_MAX, CANVAS_MIN + INSPECTOR_WIDTH + SCREEN_PADDING);
   return panelWidth + needed;
+}
+
+// ---- how a turn fails (ask-ai-panel-states): one function from the cause to the message, whether Retry can help and whether the message links to Settings
+export type Failure = { message: string; retry: boolean; settingsLink?: boolean };
+
+/** A `failed` answer: `code` is the model's code, none (or an unknown one) for an answer that was not valid. Retry helps for an invalid answer and a provider that is down or slow; not for a cut-off answer or a remote model that is not allowed. */
+export function modelFailureOf(code: string | undefined): Failure {
+  const message = (code !== undefined && Object.hasOwn(modelFailure, code) ? modelFailure[code] : undefined) ?? CHAT_FAILED;
+  if (code === "remote_not_allowed") return { message: REMOTE_NOT_ALLOWED, retry: false, settingsLink: true };
+  return { message, retry: code !== "answer_cut_off" };
+}
+
+/** The send itself failed (an `ApiError`, or something unexpected). Retry helps for a dropped connection, a server error and an unreachable source; not for a widget that is gone or the other source errors (a hidden column, a rejected or too expensive query). `sources`: the source sentences of a draft's first request. */
+export function requestFailureOf(e: unknown, sources: Record<string, string>): Failure {
+  if (e instanceof ApiError && e.code === "widget_not_found") return { message: CHAT_WIDGET_GONE, retry: false };
+  const retry = !(e instanceof ApiError) || e.status === 0 || e.code === "bad_response" || e.status >= 500 || e.code === "source_unreachable";
+  return { message: errorText(e, sources), retry };
 }
 
 // ---- the conversation

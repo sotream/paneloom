@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { ArrowDown, Download, ArrowDownWideNarrow, ArrowRight, CircleDashed, Code, Ellipsis, RotateCw, ChartBar, ChartColumn, ChartLine, Hash, Table2, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, Database, FileText, KeyRound, LayoutGrid, Link, LoaderCircle, Lock, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Search, Send, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, User, Users, Webhook, X } from "lucide-react";
+import { ArrowDown, Download, ArrowDownWideNarrow, ArrowRight, CircleDashed, Code, Ellipsis, RotateCw, ChartBar, ChartColumn, ChartLine, Hash, Table2, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, Database, FileText, KeyRound, LayoutGrid, Link, LoaderCircle, Lock, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Search, Send, Sparkles, Square, Sun, Trash2, TriangleAlert, Undo2, Upload, User, Users, Webhook, X } from "lucide-react";
 
 export type IconProps = { size?: number; className?: string };
 
@@ -64,6 +64,8 @@ export const SunIcon = ({ size = 16, className = "pl-icon", turn = false }: Them
 export const LinkIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Link size={size} className={withGesture(className, "link")} aria-hidden="true" />;
 
 /** Lucide `arrow-up`: the send button of the message box. */
+/** Lucide `square`: the Stop button, drawn 8 by 8 with a 1.5 px radius by the message box's CSS. On hover and focus of its control it shrinks to 0.8 and returns. */
+export const SquareIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Square size={size} className={withGesture(className, "square")} aria-hidden="true" />;
 export const ArrowUpIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ArrowUp size={size} className={withGesture(className, "arrow-up")} aria-hidden="true" />;
 
 /** Lucide `sparkles`: the Ask AI panel. `panel-left-close`: collapse it to the strip. */

@@ -1,17 +1,24 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Button, ChatLog, ChatMessage, ChatOptions, ChatPanel, ChatSteps, ChatSummary, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
+import { Button, ChatEnded, ChatLog, ChatMessage, ChatOptions, ChatPanel, ChatSteps, ChatSummary, ChatWorking, MessageBox, ScopeChip, SparklesIcon, Tooltip } from "@paneloom/design-system";
 import { ApiError, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { CHAT_CHANGED, CHAT_CHANGED_DETAIL, CHAT_FAILED, CHAT_LOAD_FAILED, CHAT_NEW_PROMPT, CHAT_REMOVE_FAILED, CHAT_UNDO_FAILED, REQUEST_VISIBLE, errorText, modelFailure, sourceErrors } from "../messages.js";
+import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_NEW_PROMPT, CHAT_REMOVE_FAILED, CHAT_STALE, CHAT_STOPPED, CHAT_UNDO_FAILED, CHAT_WAIT_UNDO, REMOTE_ASK_ADMIN, REQUEST_VISIBLE, sourceErrors } from "../messages.js";
 import type { ChatMessageView, Dashboard } from "../types.js";
 import { Notice } from "../ui/index.js";
 import { titleOf as canvasTitle } from "../canvas/index.js";
-import { VIEWS_HINT, VIEWS_HINT_FROM, carried, removalApplied, removalRows, restoredLines, selectionLine, stepsOf, summaryRows, withoutWidgets } from "./model.js";
+import { VIEWS_HINT, VIEWS_HINT_FROM, carried, modelFailureOf, removalApplied, removalRows, requestFailureOf, restoredLines, selectionLine, stepsOf, summaryRows, withoutWidgets, type Failure } from "./model.js";
 
 type Item = { key: string; m: ChatMessageView; fresh: boolean };
-/** The turn in flight or failed: the person's message and the assistant's slot, which become stored messages (same keys) when the answer arrives. */
-type Turn = { userKey: string; asKey: string; text: string; widgetId?: string; status: "thinking" } | { userKey: string; asKey: string; text: string; widgetId?: string; status: "error"; kind: "stale" | "failed"; message: string };
+/**
+ * The turn in flight, stopped or failed: the person's message and the assistant's slot, which become stored messages (same keys) when the answer arrives.
+ * `stopped` is not a failure (the person pressed Stop); `error` carries how it failed (`failure`: the message, whether Retry can help, whether it links to Settings).
+ */
+type Turn = { userKey: string; asKey: string; text: string; widgetId?: string } & (
+  | { status: "thinking" }
+  | { status: "stopped" }
+  | { status: "error"; kind: "stale" | "failed"; failure: Failure }
+);
 
 export interface AskAiProps {
   /** The stored dashboard; null on a draft (`#/dashboards/new`), which is stored by its first request (`onStore`). */
@@ -64,6 +71,16 @@ export function AskAi(p: AskAiProps) {
   const [undone, setUndone] = useState<ReadonlySet<string>>(new Set());
   const [note, setNote] = useState<string>();
   const [working, setWorking] = useState(false);
+  // the model's provider, from the settings, asked once when a first turn starts: a local one (`ollama`) gets its second working line
+  const [provider, setProvider] = useState<string>();
+  const asked = useRef(false);
+  const abort = useRef<AbortController | undefined>(undefined);
+  const storing = useRef(false);
+  // the props as of the latest render: a turn outlives the render that started it (a draft has no dashboard to reload until its first request stored one)
+  const latest = useRef(p);
+  latest.current = p;
+  const known = useRef<Item[]>([]);
+  known.current = messages;
   const box = useRef<HTMLTextAreaElement>(null);
   const seq = useRef(0);
   const live = useRef(true);
@@ -143,36 +160,57 @@ export function AskAi(p: AskAiProps) {
     if (p.sheet && open) box.current?.focus();
   }, [p.sheet, open]);
 
+  /** A request that did not reach a result goes back into the field, with the cursor at its end, unless the person typed there meanwhile. */
+  function putBack(message: string) {
+    if (!live.current) return;
+    setText((cur) => (cur.trim() === "" ? message : cur));
+    window.setTimeout(() => {
+      const el = box.current;
+      if (el && el.value === message) el.setSelectionRange(message.length, message.length);
+    }, 0);
+  }
+
   async function send(message: string, base: number, again?: Turn, first?: boolean) {
     if (turn?.status === "thinking" || (!id && !p.onStore)) return;
     const n = seq.current++;
     const t: Turn = { userKey: again?.userKey ?? `u${n}`, asKey: again?.asKey ?? `a${n}`, text: message, ...(again ? (again.widgetId ? { widgetId: again.widgetId } : {}) : p.scope ? { widgetId: p.scope.id } : {}), status: "thinking" };
+    const ctrl = new AbortController();
+    abort.current = ctrl;
     setTurn(t);
     setNote(undefined);
+    // Retry and Send again send the request of the bubble; the field keeps what it holds, unless it holds exactly that request (it is then cleared as for any send)
+    if (again) setText((cur) => (cur.trim() === message.trim() ? "" : cur));
+    if (!asked.current) {
+      asked.current = true;
+      api.getSettings().then((s) => live.current && setProvider(s.model.provider), () => { asked.current = false; });
+    }
     // a sheet closes to show the canvas; the first request from the start screen keeps it open (the answer is in it)
     if (p.sheet && !first) setOpen(false);
+    let target = id ? { id, version: base } : undefined;
     try {
       // a draft's first request stores the dashboard first; the message goes to the stored one
-      let target = id ? { id, version: base } : undefined;
       if (!target) {
         // stored even if the person has left the draft meanwhile: the message still goes to it
         try {
+          storing.current = true;
           target = await p.onStore!();
         } catch (e) {
-          // nothing was stored: the message returns to the box (unless something else was typed there meanwhile) and to the tab's memory
-          if (live.current) setText((cur) => (cur.trim() === "" ? message : cur));
-          if (carried.text.trim() === "") carried.text = message;
+          // nothing was stored: the tab's memory keeps the message too (the field gets it back below, with the failure)
+          if (live.current && carried.text.trim() === "") carried.text = message;
           throw e;
+        } finally {
+          storing.current = false;
         }
         stored.current = target.id;
       }
-      const r = await api.sendChat(target.id, { message, baseVersion: target.version, ...(t.widgetId ? { widgetId: t.widgetId } : {}) });
+      const r = await api.sendChat(target.id, { message, baseVersion: target.version, ...(t.widgetId ? { widgetId: t.widgetId } : {}) }, ctrl.signal);
       // the first request is posted: the box drops the message, unless the person has typed something else since
       if (!id) setText((cur) => (cur.trim() === message ? "" : cur));
       if (!live.current) return;
       if (first) p.onFirstDone();
       if (r.status === "failed") {
-        setTurn({ ...t, status: "error", kind: "failed", message: modelFailure[r.error.code] ?? CHAT_FAILED });
+        setTurn({ ...t, status: "error", kind: "failed", failure: modelFailureOf(r.error.code) });
+        putBack(message);
         return;
       }
       setMessages((ms) => [...ms, { key: t.userKey, m: r.user, fresh: true }, { key: t.asKey, m: r.assistant, fresh: true }]);
@@ -180,31 +218,55 @@ export function AskAi(p: AskAiProps) {
       if (r.outcome === "changes" && r.dashboard) p.onRecord({ id: target.id, version: r.version, dashboard: r.dashboard }, r.assistant.detail?.changes?.map((c) => c.id) ?? []);
       if (hiddenNow.current) setUnread(true);
     } catch (e) {
-      if (!live.current || isAbort(e)) return;
+      if (!live.current) return;
       if (first) p.onFirstDone();
-      if (e instanceof ApiError && e.code === "version_changed") setTurn({ ...t, status: "error", kind: "stale", message: CHAT_CHANGED_DETAIL });
-      else if (e instanceof ApiError && e.code === "widget_not_found") setTurn({ ...t, status: "error", kind: "failed", message: "That widget no longer exists." });
-      else setTurn({ ...t, status: "error", kind: "failed", message: errorText(e, id ? {} : sourceErrors) });
+      if (isAbort(e)) {
+        // Stop: not a failure. The request is back in the field; the conversation is read once, in case the server stored the version before the abort arrived
+        setTurn({ ...t, status: "stopped" });
+        putBack(message);
+        void settleStopped(message, t, target?.id);
+      } else if (e instanceof ApiError && e.code === "version_changed") {
+        // the new version loads first (the canvas shows what changed); nothing is sent again by itself
+        const [, h] = await Promise.all([latest.current.onReload().catch(() => undefined), target ? api.getChat(target.id).catch(() => undefined) : undefined]);
+        if (!live.current) return;
+        if (h) setMessages(h.messages.map((m) => ({ key: m.id, m, fresh: false })));
+        setTurn({ ...t, status: "error", kind: "stale", failure: { message: CHAT_STALE, retry: false } });
+        putBack(message);
+      } else {
+        setTurn({ ...t, status: "error", kind: "failed", failure: requestFailureOf(e, id ? {} : sourceErrors) });
+        putBack(message);
+      }
     }
   }
+
+  /** After Stop: one reload of the conversation. A version the server stored before the abort shows as an ordinary answer and the request does not come back. */
+  async function settleStopped(message: string, t: Turn, dashboardId: string | undefined) {
+    if (!dashboardId) return;
+    const before = new Set(known.current.map((i) => i.m.id));
+    const h = await api.getChat(dashboardId).catch(() => undefined);
+    if (!live.current || !h) return;
+    const storedNow = h.messages.some((m) => !before.has(m.id) && m.role === "user" && m.text === message);
+    setMessages(h.messages.map((m) => ({ key: m.id, m, fresh: storedNow && !before.has(m.id) })));
+    if (!storedNow) return;
+    setTurn((cur) => (cur?.userKey === t.userKey && cur.status === "stopped" ? undefined : cur));
+    setText((cur) => (cur === message ? "" : cur));
+    void latest.current.onReload().catch(() => undefined);
+  }
+
+  // Stop does nothing while a draft's dashboard is being stored: the dashboard will exist, so the turn then runs on and shows its real outcome
+  const stop = () => {
+    if (!storing.current) abort.current?.abort();
+  };
 
   const submit = () => {
     const message = text.trim();
     // no send without a source (`sourceId` is required); a draft keeps its text until the store has answered
-    if (!message || !p.editor || (!id && !p.sourceId)) return;
+    if (!message || !p.editor || (!id && !p.sourceId) || turn?.status === "thinking") return;
     // the box is cleared on send, as for any request; a failed store brings the text back
     setText("");
     if (!id) carried.text = "";
     void send(message, version);
   };
-
-  async function sendAgain(t: Turn) {
-    // the dashboard and the thread as they are now, then the same message on the new version
-    const [v, h] = await Promise.all([p.onReload(), id ? api.getChat(id).catch(() => undefined) : undefined]);
-    if (!live.current) return;
-    if (h) setMessages(h.messages.map((m) => ({ key: m.id, m, fresh: false })));
-    void send(t.text, v ?? version, t);
-  }
 
   async function undo(m: ChatMessageView) {
     if (!id || m.version === undefined || working) return;
@@ -234,7 +296,9 @@ export function AskAi(p: AskAiProps) {
   }
 
   const last = messages[messages.length - 1];
-  const busy = (!!id && !loaded) || turn?.status === "thinking";
+  // `busy`: the conversation is still loading (not a turn); `running`: a turn is on, the send button is Stop
+  const busy = !!id && !loaded;
+  const running = turn?.status === "thinking";
 
   function answer({ key, m, fresh }: Item): ReactNode {
     const lines = m.outcome === "changes" ? restoredLines(m, titleOf) : [];
@@ -266,7 +330,11 @@ export function AskAi(p: AskAiProps) {
                 ))}
               </p>
             )}
-            {canUndo && <Button size="s" disabled={working} onClick={() => void undo(m)}>Undo</Button>}
+            {canUndo && (
+              <Tooltip key={String(running)} text={running ? CHAT_WAIT_UNDO : "Undo"}>
+                <Button size="s" aria-disabled={working || running} onClick={() => { if (!running) void undo(m); }}>Undo</Button>
+              </Tooltip>
+            )}
             {undone.has(m.id) && <span className="help">Undone</span>}
           </>
         )}
@@ -302,21 +370,29 @@ export function AskAi(p: AskAiProps) {
       </ChatMessage>,
       <ChatMessage key={turn.asKey} from="assistant" enter>
         {turn.status === "thinking" ? (
-          <ChatSteps steps={stepsOf(undefined)} />
+          <ChatWorking local={provider === "ollama"} />
+        ) : turn.status === "stopped" ? (
+          <ChatEnded tone="stopped" onRetry={() => void send(turn.text, version, turn)}>{CHAT_STOPPED}</ChatEnded>
         ) : (
-          <>
-            <span role="alert">{turn.kind === "stale" ? CHAT_CHANGED : turn.message}</span>
-            {turn.kind === "stale" && <span className="help">{turn.message}</span>}
-            <Button size="s" onClick={() => (turn.kind === "stale" ? void sendAgain(turn) : void send(turn.text, version, turn))}>
-              {turn.kind === "stale" ? "Send again" : "Retry"}
-            </Button>
-          </>
+          <ChatEnded
+            tone="error"
+            {...(turn.failure.retry && { onRetry: () => void send(turn.text, version, turn) })}
+            {...(turn.kind === "stale" && { action: <Button size="s" variant="secondary" onClick={() => void send(turn.text, version, turn)}>Send again</Button> })}
+          >
+            {turn.failure.settingsLink ? (
+              <>
+                {turn.failure.message} {admin ? <>See <a href="#/settings/general">Settings</a>.</> : REMOTE_ASK_ADMIN}
+              </>
+            ) : (
+              turn.failure.message
+            )}
+          </ChatEnded>
         )}
       </ChatMessage>,
     );
   }
 
-  const state = turn ? turn.status : "idle";
+  const state = turn && turn.status !== "stopped" ? turn.status : "idle";
   const placeholder = p.scope ? "Describe a change to this widget" : widgets.length === 0 ? CHAT_NEW_PROMPT : "Ask for a change";
 
   if (!p.visible) return null;
@@ -343,7 +419,7 @@ export function AskAi(p: AskAiProps) {
             <>
               {note && <Notice tone="error">{note}</Notice>}
               {p.scope && <ScopeChip title={p.scope.title} onClear={p.onClearScope} />}
-              <MessageBox label="Message to Ask AI" placeholder={placeholder} value={text} onChange={typed} onSend={submit} busy={busy} caption={REQUEST_VISIBLE} textareaRef={box} maxLength={2000} />
+              <MessageBox label="Message to Ask AI" placeholder={placeholder} value={text} onChange={typed} onSend={submit} busy={busy} running={running} onStop={stop} caption={REQUEST_VISIBLE} textareaRef={box} maxLength={2000} />
             </>
           ) : (
             <p className="help">You can view this conversation but can’t send messages.</p>

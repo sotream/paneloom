@@ -1,7 +1,7 @@
-import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { Button } from "./Button.js";
 import { IconButton } from "./IconButton.js";
-import { ArrowUpIcon, CheckIcon, CloseIcon, PanelCloseIcon, SparklesIcon } from "./icons.js";
+import { ArrowUpIcon, CheckIcon, CircleAlertIcon, CloseIcon, PanelCloseIcon, RotateCcwIcon, SparklesIcon } from "./icons.js";
 
 export type ChatPanelProps = {
   /** The 48 px strip with one icon button; false is the 340 px panel. */
@@ -98,6 +98,88 @@ export function ChatSteps({ steps }: { steps: readonly ChatStep[] }) {
   );
 }
 
+/**
+ * The working indicator: three dots of 4 px in `accent-fill`, 2 px apart, that fade in turn (the way a messenger shows typing); still under reduced motion. Decorative.
+ * One dot always means unread, so "working" is never one dot. Shared by the working line and by the collapsed panel's button.
+ */
+export function ChatWorkingDots() {
+  return (
+    <span className="pl-dots" aria-hidden="true">
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
+
+/** "12 s" under a minute, then "1 min 5 s" (minutes and seconds, no hours, no leading zero). */
+export function formatElapsed(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`;
+}
+
+/** The counter shows from this many seconds, the local-model line from this many. */
+export const WORKING_COUNTER_FROM = 5;
+export const WORKING_LOCAL_FROM = 10;
+
+export type ChatWorkingProps = {
+  /** The model runs locally (provider `ollama`): from 10 s a second line says answers can take a while. */
+  local?: boolean;
+};
+
+/**
+ * What the panel shows in the AI's place while a turn runs: the working dots and "Working on your request" (`label`, `text-muted`); from 5 s the counter "· 12 s" in
+ * `text-subtle` (hidden from assistive technology, so the polite log does not read every tick); with `local`, from 10 s, the second line in `caption`. It counts from the
+ * moment it mounts, so the caller mounts it when the turn starts.
+ */
+export function ChatWorking({ local }: ChatWorkingProps) {
+  const [start] = useState(() => Date.now());
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const t = window.setInterval(() => setSeconds(Math.floor((Date.now() - start) / 1000)), 1000);
+    return () => window.clearInterval(t);
+  }, [start]);
+  return (
+    <div className="pl-working">
+      <div className="pl-working__line pl-t-label">
+        <ChatWorkingDots />
+        <span className="pl-working__words">Working on your request</span>
+        {seconds >= WORKING_COUNTER_FROM && <span className="pl-working__count" aria-hidden="true">· {formatElapsed(seconds)}</span>}
+      </div>
+      {local && seconds >= WORKING_LOCAL_FROM && <p className="pl-working__local pl-t-caption">Using a free local model, so answers can take a while.</p>}
+    </div>
+  );
+}
+
+export type ChatEndedProps = {
+  /** `stopped`: the text in `text-muted`, no icon. `error`: the red `circle-alert` and the text in `text-default` (only the icon is red). */
+  tone: "stopped" | "error";
+  /** The message; it may hold a link ("Settings"). */
+  children: ReactNode;
+  /** Shows the Retry icon button (`rotate-ccw`, tooltip and name "Retry"). Absent where trying again cannot help. */
+  onRetry?(): void;
+  /** Beside Retry: the "Send again" Button of `version_changed`. */
+  action?: ReactNode;
+};
+
+/** How a turn that did not end in an answer looks under the person's bubble: Stopped, or a failure. */
+export function ChatEnded({ tone, children, onRetry, action }: ChatEndedProps) {
+  return (
+    <div className={`pl-ended pl-ended--${tone}`}>
+      <p className="pl-ended__text pl-t-body" role={tone === "error" ? "alert" : undefined}>
+        {tone === "error" && <CircleAlertIcon className="pl-icon pl-ended__icon" />}
+        <span>{children}</span>
+      </p>
+      {(onRetry || action) && (
+        <div className="pl-ended__actions">
+          {onRetry && <IconButton icon={<RotateCcwIcon />} aria-label="Retry" onClick={onRetry} />}
+          {action}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export type ChatChangeRow = { id: string; title: string; action: string; /** The widget's catalog component name; the redesigned row draws its icon from it. */ type?: string };
 
 /** The summary of a turn: one row per widget changed, by title. Hovering a row (or focusing it) reports its widget so the canvas can show it in `peek`. */
@@ -143,7 +225,7 @@ export function ScopeChip({ title, onClear }: { title: string; onClear(): void }
 const LINE_PX = 20;
 export const MAX_LINES = 8;
 
-/** Why the send button cannot send now, as the tooltip's text, or `undefined` when it can. One place for every reason: an empty message comes first, then a running turn. */
+/** Why the send button cannot send now, as the tooltip's text, or `undefined` when it can. One place for every reason: an empty message comes first, then a conversation that is still loading (`busy`). A running turn is not a reason: the button is Stop then. */
 export function sendDisabledReason({ empty, busy }: { empty: boolean; busy?: boolean }): string | undefined {
   if (empty) return "Type a request";
   if (busy) return "Waiting for the answer";
@@ -160,8 +242,12 @@ export type MessageBoxProps = {
   /** The id of an element that names the box (a heading); it takes the place of `label` as the accessible name. */
   labelledBy?: string;
   placeholder?: string;
-  /** A turn is running: the arrow is off (`aria-disabled`, tooltip "Waiting for the answer"), the text stays editable. */
+  /** The conversation is still loading (not a turn): the arrow looks as for an empty box (`aria-disabled`, tooltip "Waiting for the answer"), the text stays editable. */
   busy?: boolean;
+  /** A turn is running: the send button is Stop, whether or not the field holds text; Enter does nothing. The text stays editable. */
+  running?: boolean;
+  /** Stop was pressed (only while `running`). */
+  onStop?(): void;
   /** Drawn inside the field at its bottom left, beside the arrow (the source trigger of the start screen). */
   leading?: ReactNode;
   /** The line under the field: who can read the messages. Absent on the start screen. */
@@ -172,7 +258,7 @@ export type MessageBoxProps = {
 };
 
 /** A labelled textarea, 72 px high when empty, that grows to 8 lines (160 px), then scrolls. Enter sends, Shift+Enter adds a line; an arrow button sits inside the field. */
-export function MessageBox({ value, onChange, onSend, label, labelledBy, placeholder, busy, leading, caption, textareaRef, maxLength, describedBy }: MessageBoxProps) {
+export function MessageBox({ value, onChange, onSend, label, labelledBy, placeholder, busy, running, onStop, leading, caption, textareaRef, maxLength, describedBy }: MessageBoxProps) {
   const own = useRef<HTMLTextAreaElement>(null);
   const ref = textareaRef ?? own;
   const empty = value.trim() === "";
@@ -188,7 +274,7 @@ export function MessageBox({ value, onChange, onSend, label, labelledBy, placeho
     // Enter sends; Shift+Enter is a new line; Enter that confirms an IME composition is neither
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
     e.preventDefault();
-    if (!reason) onSend();
+    if (!reason && !running) onSend();
   };
   return (
     <div className="pl-msgbox">
@@ -207,7 +293,11 @@ export function MessageBox({ value, onChange, onSend, label, labelledBy, placeho
           onKeyDown={keyDown}
         />
         {leading && <div className="pl-msgbox__leading">{leading}</div>}
-        <IconButton className="pl-msgbox__send" icon={<ArrowUpIcon />} aria-label="Send" aria-disabled={reason ? true : undefined} tooltip={reason} onClick={() => { if (!reason) onSend(); }} />
+        {running ? (
+          <IconButton className="pl-msgbox__send pl-msgbox__send--stop" icon={<span className="pl-stop-square" aria-hidden="true" />} aria-label="Stop" onClick={() => onStop?.()} />
+        ) : (
+          <IconButton className="pl-msgbox__send" icon={<ArrowUpIcon />} aria-label="Send" aria-disabled={reason ? true : undefined} tooltip={reason} onClick={() => { if (!reason) onSend(); }} />
+        )}
       </div>
       {caption && (
         <div className="pl-msgbox__lines pl-t-label">
