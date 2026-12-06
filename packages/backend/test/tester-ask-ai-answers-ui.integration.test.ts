@@ -487,9 +487,8 @@ describe("ask-ai-panel-answers: rhythm, clarify, removal proposals, inert rows",
     await context.close();
   });
 
-  // chat-panel "Clarify", scenario "Options wrap": three long options in a 340 px panel stay inside it. The built option is a
-  // nowrap 28 px button, so a long option (357 px) runs past the panel's right edge.
-  it.fails("BUG: a long option wraps its text and stays inside the 340 px panel", async () => {
+  // chat-panel "Clarify", scenario "Options wrap": three long options in a 340 px panel stay inside it.
+  it("a long option wraps its text and stays inside the 340 px panel", async () => {
     const d = await newDash();
     const { page, context } = await open(`#/dashboards/${d.id}`);
     const opts = ["Count the leads that reached the qualified stage this quarter", "Count all leads created in the last twelve months", "Count only the leads owned by the current team"];
