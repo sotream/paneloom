@@ -42,6 +42,6 @@ describe("Tabs action (app-navigation 'The tab bar action and narrow screens')",
     expect(narrow).toMatch(/\.pl-tabs__list \{[^}]*overflow-x: auto/);
     expect(narrow).toMatch(/\.pl-tabs__action-label \{ display: none; \}/);
     expect(narrow).toMatch(/\.pl-tabs__action-button \{ width: var\(--size-control-m\);[^}]*padding: 0;/);
-    expect(declarations("inspector.css", ".pl-tabs__bar")).toContain("border-bottom: 1px solid var(--color-border-default)");
+    expect(declarations("inspector.css", ".pl-tabs__action")).toContain("border-bottom: 1px solid var(--color-border-default)");
   });
 });

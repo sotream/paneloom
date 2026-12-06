@@ -1,10 +1,10 @@
 /* Tabs, InspectorPanel, CopyButton. Colours, sizes and rings come only from the token variables.
    The 48 px tab height (16 px vertical padding) and the 400 px panel width are the designer's measures; no token carries them. */
 .pl-tabs { display: flex; flex-direction: column; min-height: 0; flex: 1; }
-/* The bar: the tabs and the tab's action in one row 48 px high, the 1 px line under both. The 48 px is the designer's measure (the tab's 16 px vertical padding and the 16 px line); no token carries it. */
-.pl-tabs__bar { flex: none; display: flex; align-items: stretch; border-bottom: 1px solid var(--color-border-default); }
-.pl-tabs__list { position: relative; flex: 1 1 auto; min-width: 0; display: flex; }
-.pl-tabs__action { flex: none; display: flex; align-items: center; padding-left: var(--space-3); }
+/* The bar: the tabs and the tab's action in one row 48 px high, the 1 px line under both (the list's border, continued by the action's). The 48 px is the designer's measure (the tab's 16 px vertical padding and the 16 px line); no token carries it. */
+.pl-tabs__bar { flex: none; display: flex; align-items: stretch; }
+.pl-tabs__list { position: relative; flex: 1 1 auto; min-width: 0; display: flex; border-bottom: 1px solid var(--color-border-default); }
+.pl-tabs__action { flex: none; display: flex; align-items: center; padding-left: var(--space-3); border-bottom: 1px solid var(--color-border-default); }
 .pl-tabs__action-button .pl-tabs__action-label { white-space: nowrap; }
 /* Below 640 px the tabs scroll sideways and the action is the 32 px square button with the plus icon only (its label stays the accessible name and the tooltip). The indicator sits on the row's bottom edge there, inside the scroll box. */
 @media (max-width: 639px) {

@@ -1,9 +1,10 @@
 /* AppNav, NavItem, the account control. Only token variables. The 56 px bar is --pl-topbar (chat.css); the 24 px avatar is --pl-avatar (app-shell.css).
    The links' weight is the same in every state (body-strong), so a link's width never changes; the colour is the state. */
-.pl-appnav { position: relative; display: flex; align-items: center; gap: var(--space-7); box-sizing: border-box; height: var(--pl-topbar); padding: 0 var(--layout-page-inset); background: var(--color-surface-default); border-bottom: 1px solid var(--color-border-default); color: var(--color-text-default); }
-.pl-appnav__logo { display: flex; align-items: center; flex: none; gap: var(--space-2); }
+.pl-appnav { position: relative; display: flex; align-items: center; box-sizing: border-box; height: var(--pl-topbar); padding: 0 var(--layout-page-inset); background: var(--color-surface-default); border-bottom: 1px solid var(--color-border-default); color: var(--color-text-default); }
+/* the space-7 (32 px) gaps are margins: brand to links, and links to the primary action; the actions at the right add none of their own */
+.pl-appnav__logo { display: flex; align-items: center; flex: none; gap: var(--space-2); margin-right: var(--space-7); }
 /* the links reach down over the bar's 1 px border, so the line sits on the bar's bottom edge */
-.pl-appnav__links { position: relative; display: flex; align-self: stretch; margin-bottom: -1px; }
+.pl-appnav__links { position: relative; display: flex; align-self: stretch; margin-bottom: -1px; margin-right: var(--space-7); }
 .pl-appnav__actions { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; }
 
 .pl-nav-item { position: relative; display: flex; min-height: var(--pl-topbar); align-items: center; justify-content: center; box-sizing: border-box; flex: none; padding: 0 var(--space-3); border-radius: var(--radius-control); text-decoration: none; white-space: nowrap; color: var(--color-text-muted); transition: color var(--motion-duration-hover) var(--motion-ease-standard); }
