@@ -361,14 +361,31 @@ export function Table({
   caption,
   head,
   rows,
+  widths,
+  fill,
 }: {
   caption?: string;
   head: ReactNode[];
   rows: ReactNode[][];
+  /** The width of each column in px (`pageColumnWidths`); give the same to the tables that line up. Without it the table sizes itself. */
+  widths?: number[];
+  /** The index of the one column that takes the spare width; with none the table is as wide as its columns and sits at the start. */
+  fill?: number;
 }) {
+  const total = widths?.reduce((a, b) => a + b, 0);
   return (
     <div className="table-wrap">
-      <table>
+      <table
+        className={widths ? "page-table" : undefined}
+        style={widths && total !== undefined ? (fill === undefined ? { width: total } : { minWidth: total }) : undefined}
+      >
+        {widths && (
+          <colgroup>
+            {widths.map((w, i) => (
+              <col key={i} style={i === fill ? undefined : { width: w }} />
+            ))}
+          </colgroup>
+        )}
         {caption && <caption className="sr-only">{caption}</caption>}
         <thead>
           <tr>

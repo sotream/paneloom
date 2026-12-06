@@ -109,7 +109,7 @@ A person who can read the conversation but not send to it (a viewer, or an edito
 
 ### Requirement: One conversation builds and edits
 
-A message SHALL be answered with one outcome: widgets added or replaced, a question, a text answer, or a proposal to remove widgets. A change SHALL be validated and stored as a new version as an edit is today. A removal SHALL happen only when the person applies the proposal. When a removal is applied, the version it stores SHALL have every empty row closed, the ones the removal empties and the ones that were already empty before: a row index that no remaining widget covers (`row` to `row + h - 1`) SHALL be dropped, and every remaining widget below it SHALL move up by the number of such rows above its own `row`, keeping its `col`, `w`, `h` and the order of the widgets. A `Filter` that goes with the removal because all its targets were removed counts as removed; a `Filter` that stays with fewer targets moves nothing. A space beside a remaining widget SHALL stay as it is. The closed `layout` SHALL be stored in the version (not only drawn), so the canvas, the export and a share agree. The rule SHALL be one pure function of the widgets after the removal. Applying it when a version is saved from a model answer is not part of this requirement. Undo SHALL return the version before, with its layouts unchanged.
+A message SHALL be answered with one outcome: widgets added or replaced, a question, a text answer, or a proposal to remove widgets. A change SHALL be validated and stored as a new version as an edit is today, with every empty row closed. A removal SHALL happen only when the person applies the proposal. When a removal is applied, the version it stores SHALL have every empty row closed, the ones the removal empties and the ones that were already empty before: a row index that no remaining widget covers (`row` to `row + h - 1`) SHALL be dropped, and every remaining widget below it SHALL move up by the number of such rows above its own `row`, keeping its `col`, `w`, `h` and the order of the widgets. A `Filter` that goes with the removal because all its targets were removed counts as removed; a `Filter` that stays with fewer targets moves nothing. A space beside a remaining widget SHALL stay as it is. The closed `layout` SHALL be stored in the version (not only drawn), so the canvas, the export and a share agree. The rule SHALL be one pure function of the widgets after the removal. The same rule closes every empty row of a change a message stores: a version saved from a model answer is stored closed (see `generation-api` "A version saved from a model answer has no empty row"). Undo SHALL return the version before, with its layouts unchanged.
 
 #### Scenario: The first message
 
@@ -153,6 +153,17 @@ A message SHALL be answered with one outcome: widgets added or replaced, a quest
 - **GIVEN** a removal that closed two rows
 - **WHEN** the person chooses Undo
 - **THEN** the dashboard returns to the version before, with every widget at the `row` it had there
+
+#### Scenario: A change that leaves a gap
+
+- **WHEN** the model's change replaces a chart and its answer leaves rows 2 and 3 empty with a table at row 4
+- **THEN** the stored version has the table at row 2 and the panel shows the stored dashboard
+
+#### Scenario: A change closes an old gap
+
+- **GIVEN** the stored dashboard has an empty row 5
+- **WHEN** a message stores a change to a widget in row 0
+- **THEN** the widgets below row 5 are stored one row up and Undo returns the version before with the gap
 
 ### Requirement: New dashboard
 
