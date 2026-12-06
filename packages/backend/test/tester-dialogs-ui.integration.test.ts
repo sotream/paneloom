@@ -397,14 +397,18 @@ describe("dialogs and notices in the app", () => {
   });
 
   describe("access tokens", () => {
-    it("the form offers 30, 90, a year and Never, starts on 90, sends 90; the created dialog is a token dialog shown once", async () => {
+    it("the Create token dialog offers 30, 90, a year and Never, starts on 90, sends 90; the created dialog is a token dialog shown once", async () => {
       const { page, context, requests } = await openPage("#/settings/access-tokens");
-      const exp = page.getByRole("combobox", { name: "Expires" });
+      // page-layout-inset: "Create token" is the tab bar's action and opens the form in a dialog "Create token"
+      await page.getByRole("button", { name: "Create token" }).click();
+      const form = page.getByRole("dialog", { name: "Create token", exact: true });
+      await form.waitFor();
+      const exp = form.getByRole("combobox", { name: "Expires" });
       expect(await exp.locator("option").allTextContents()).toEqual(["30 days", "90 days", "1 year", "No expiration"]);
       expect(await exp.evaluate((el: HTMLSelectElement) => el.selectedOptions[0]?.textContent)).toBe("90 days");
-      await page.getByRole("textbox", { name: "Token name" }).fill("nightly-ed");
-      await page.getByRole("combobox", { name: "Role" }).selectOption({ label: "Editor: also build and edit dashboards" });
-      await page.getByRole("button", { name: "Create token" }).click();
+      await form.getByRole("textbox", { name: "Token name" }).fill("nightly-ed");
+      await form.getByRole("combobox", { name: "Role" }).selectOption({ label: "Editor: also build and edit dashboards" });
+      await form.getByRole("button", { name: "Create token", exact: true }).click();
       const d = page.getByRole("dialog", { name: "Access token created" });
       await d.waitFor();
       const post = requests.find((r) => r.url.endsWith("/api/v1/tokens"));
@@ -431,15 +435,22 @@ describe("dialogs and notices in the app", () => {
       await d.getByRole("button", { name: "Done" }).click();
       await settle(page);
       expect(await page.evaluate(() => document.body.innerHTML)).not.toContain(value);
-      expect(await exp.evaluate((el: HTMLSelectElement) => el.selectedOptions[0]?.textContent)).toBe("90 days");
+      // the form returns to 90 days when it opens again
+      await page.getByRole("button", { name: "Create token" }).click();
+      const again = page.getByRole("dialog", { name: "Create token", exact: true });
+      await again.waitFor();
+      expect(await again.getByRole("combobox", { name: "Expires" }).evaluate((el: HTMLSelectElement) => el.selectedOptions[0]?.textContent)).toBe("90 days");
       await context.close();
     });
 
     it("Never sends no expiresInDays and reads never expires; the form returns to 90", async () => {
       const { page, context, requests } = await openPage("#/settings/access-tokens");
-      await page.getByRole("textbox", { name: "Token name" }).fill("forever");
-      await page.getByRole("combobox", { name: "Expires" }).selectOption({ label: "No expiration" });
       await page.getByRole("button", { name: "Create token" }).click();
+      const form = page.getByRole("dialog", { name: "Create token", exact: true });
+      await form.waitFor();
+      await form.getByRole("textbox", { name: "Token name" }).fill("forever");
+      await form.getByRole("combobox", { name: "Expires" }).selectOption({ label: "No expiration" });
+      await form.getByRole("button", { name: "Create token", exact: true }).click();
       const d = page.getByRole("dialog", { name: "Access token created" });
       await d.waitFor();
       const post = requests.filter((r) => r.url.endsWith("/api/v1/tokens")).at(-1)!;
@@ -447,7 +458,10 @@ describe("dialogs and notices in the app", () => {
       expect(((await d.textContent()) ?? "").replace(/\s+/g, " ")).toContain("Role: viewer · never expires");
       await d.getByRole("button", { name: "Done" }).click();
       await settle(page);
-      expect(await page.getByRole("combobox", { name: "Expires" }).evaluate((el: HTMLSelectElement) => el.selectedOptions[0]?.textContent)).toBe("90 days");
+      await page.getByRole("button", { name: "Create token" }).click();
+      const again = page.getByRole("dialog", { name: "Create token", exact: true });
+      await again.waitFor();
+      expect(await again.getByRole("combobox", { name: "Expires" }).evaluate((el: HTMLSelectElement) => el.selectedOptions[0]?.textContent)).toBe("90 days");
       await context.close();
     });
 
