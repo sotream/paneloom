@@ -10,11 +10,13 @@ Read on `main` (164b90e4): `app-shell` "Page frame and grid" centres the page wi
 2. List pages (Dashboards, Sources, Monitoring, Settings, the source page) start at the inset from the left, at most 1200 px wide, not centred.
 3. One text line: borderless rows and tabs take a -12 px margin; bordered things put the border on the line.
 4. A tabbed page is one block: as wide as its content, 720 to 1200 px, the line under the tabs spans the block; Activity 1200.
-5. The tab bar is 48 px and holds the tab's main action (secondary `m`, plus icon) at the right.
-6. No action on General settings, Data & privacy, Activity, an empty list, webhooks off.
+5. The tab bar is 48 px and holds the tab's main action (secondary `m`, plus icon) at the right: Reports "New report", Webhooks "Add webhook", Access tokens "Create token" (opens a dialog). No "New alert".
+6. No action on Alerts, General settings, Data & privacy, Activity, an empty list, webhooks off.
 7. The toolbar row of the tab's action goes; intro texts stay above the table.
 8. Narrow screens: tabs scroll, the action is an icon button with tooltip and accessible name.
-9. `AppNav`: "+ New dashboard" (primary) right after the section links; the right side keeps the theme switch and the account.
+9. `AppNav`: "+ New dashboard" (primary) right after the section links, 32 px (`space-7`) from the last one; the right side keeps the theme switch and the account.
+10. "Add source" (Sources) and the Activity filters stay toolbar rows.
+11. The empty state is centred in its block (the area under the tabs, or the content area from the inset line, at most 1200).
 
 ## Capabilities
 
@@ -24,7 +26,7 @@ None.
 
 ### Modified Capabilities
 
-- `app-navigation`: "Top bar", "Theme toggle", "Settings tabs", "List page layout" (MODIFIED, every scenario name kept; scenarios that named the toolbar row or the width of the line are reworded); "Page inset", "All text sits on one line", "A tabbed page is one block", "The tab bar", "When the tab bar has no action", "The tab bar action and narrow screens" (ADDED).
+- `app-navigation`: "Top bar", "Theme toggle", "Settings tabs", "List page layout" (MODIFIED, every scenario name kept; scenarios that named the toolbar row or the width of the line are reworded); "Page inset", "All text sits on one line", "A tabbed page is one block", "The tab bar", "When the tab bar has no action", "The tab bar action and narrow screens", "The top bar gap before New dashboard", "Toolbar rows that stay", "The empty state is centred in its block" (ADDED).
 - `app-shell`: "Page frame and grid" (MODIFIED, not centred, the inset at the sides; one scenario added).
 - `alerts-screens`: "The Reports page" (MODIFIED, "New report" in the tab bar).
 - `settings-screen`: "The Webhooks tab" (MODIFIED, "Add webhook" in the tab bar, none when webhooks are off).

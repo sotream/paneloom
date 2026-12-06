@@ -2,7 +2,7 @@
 
 ### Requirement: Top bar
 
-The top bar SHALL be a `banner` 56 px high (its bottom line included) on `surface-default` with a 1 px `border-default` bottom line and `layout-page-inset` at its sides (40 px from 1024 px, 24 px from 640 to 1023 px, 16 px below 640 px; the token of "Page inset"). The bar SHALL use the token on every screen, the dashboard canvas included, so that the brand, the links and the account menu do not move between screens; the canvas itself keeps `space-6`. It SHALL show, in this order, the brand (the static P and the text "Paneloom" in `title`), a 32 px gap, the links Dashboards and Sources (and Monitoring for `editor` and `admin`), then, right after the last link and `space-4` from it, a primary New dashboard button with the `plus` icon for roles `editor` and `admin` on every page, and at the right the theme toggle and the account menu. It SHALL NOT show links to Build, Settings or Access. Each link SHALL be a `NavItem`: 56 px high, `space-3` at its sides, its label in `body-strong` centred on the bar's centre line (the brand's), `text-muted` and `text-default` on hover and when current, the same weight in every state so a link's width does not change. The current section's link SHALL carry `aria-current="page"` and a 2 px `accent-fill` line on the bar's bottom edge as wide as the link (not a filled pill); Settings SHALL have no line. From 640 px to 719 px the New dashboard button SHALL be icon-only (the `plus` icon), with "New dashboard" as its `aria-label` and as its Tooltip; from 720 px it SHALL show its text as before. With the Alerts count at "99+", the bar SHALL NOT overflow the viewport at 640 px and wider.
+The top bar SHALL be a `banner` 56 px high (its bottom line included) on `surface-default` with a 1 px `border-default` bottom line and `layout-page-inset` at its sides (40 px from 1024 px, 24 px from 640 to 1023 px, 16 px below 640 px; the token of "Page inset"). The bar SHALL use the token on every screen, the dashboard canvas included, so that the brand, the links and the account menu do not move between screens; the canvas itself keeps `space-6`. It SHALL show, in this order, the brand (the static P and the text "Paneloom" in `title`), a 32 px gap, the links Dashboards and Sources (and Monitoring for `editor` and `admin`), then, right after the last link and `space-7` (32 px) from the right edge of its `NavItem`, the same gap as brand to links (the `NavItem`'s own padding makes the visible gap from its label larger, as designed), a primary New dashboard button with the `plus` icon for roles `editor` and `admin` on every page, and at the right the theme toggle and the account menu. It SHALL NOT show links to Build, Settings or Access. Each link SHALL be a `NavItem`: 56 px high, `space-3` at its sides, its label in `body-strong` centred on the bar's centre line (the brand's), `text-muted` and `text-default` on hover and when current, the same weight in every state so a link's width does not change. The current section's link SHALL carry `aria-current="page"` and a 2 px `accent-fill` line on the bar's bottom edge as wide as the link (not a filled pill); Settings SHALL have no line. From 640 px to 719 px the New dashboard button SHALL be icon-only (the `plus` icon), with "New dashboard" as its `aria-label` and as its Tooltip; from 720 px it SHALL show its text as before. With the Alerts count at "99+", the bar SHALL NOT overflow the viewport at 640 px and wider.
 
 #### Scenario: A viewer
 
@@ -96,7 +96,7 @@ The list pages Dashboards, Sources and Monitoring SHALL be laid out in these row
 
 1. The top bar (`AppNav`).
 2. The tab bar, only on a page that has sub-pages (Monitoring: Alerts | Reports). It SHALL sit directly under the top bar and use the design-system `Tabs`, 48 px high, and hold the tab's main action at its right ("The tab bar"); its bottom line SHALL span the block of "A tabbed page is one block", not the window, and its first tab's text SHALL be on the text line of the page.
-3. The toolbar row, the first row of the content, only on a page or tab that has filters (the Activity tab) or, on Sources, the action "Add source" for an admin, and only when the list has at least one item: at its left the filters, at its right the action of Sources. A tab of Monitoring or Settings has no toolbar row for its action: that action is in the tab bar ("The tab bar"). Dashboards and the Alerts tab have no action ("New dashboard" is a global action of the top bar, and alerts start from a widget), so they have no toolbar row.
+3. The toolbar row, the first row of the content, only on a page or tab that has filters (the Activity tab) or, on Sources, the action "Add source" for an admin, and only when the list has at least one item: at its left the filters (Activity: on the left, above the table), at its right the action of Sources ("Add source", at the right edge of the card grid; Sources has no tab bar). Filters are not an action, so they do not move to the tab bar, and "Add source" is not in `AppNav`. A tab of Monitoring or Settings has no toolbar row for its action: that action is in the tab bar ("The tab bar"). Dashboards and the Alerts tab have no action ("New dashboard" is a global action of the top bar, and alerts start from a widget), so they have no toolbar row.
 4. The content: the list, the form or the empty state. With an empty list there SHALL be no toolbar row, the tab bar SHALL show no action, and the action SHALL be in the empty state only, nowhere else on the page.
 
 None of these pages SHALL show a visible page title, empty or not. Each SHALL keep one `h1`, visually hidden (in the accessibility tree, not drawn), that takes focus after a navigation as "Page header" says: "Dashboards", "Sources" and "Monitoring". The current item of the top bar tells where the person is. "New dashboard" stays in the top bar as a global action.
@@ -109,7 +109,7 @@ Settings SHALL use the top bar and the tab bar of these rows in the same way, wi
 
 - **GIVEN** an admin and two sources
 - **WHEN** `#/sources` is shown in a 1440 px window
-- **THEN** no page title is drawn, the page starts 40 px from the left edge and is not centred, `getByRole("heading", { level: 1 })` is "Sources" and is visually hidden, the toolbar row is 32 px under the top bar with "Add source" at its right, and the grid of cards starts 16 px under the toolbar row
+- **THEN** no page title is drawn, the page starts 40 px from the left edge and is not centred, `getByRole("heading", { level: 1 })` is "Sources" and is visually hidden, the toolbar row is 32 px under the top bar with "Add source" at its right, at the right edge of the card grid, and the grid of cards starts 16 px under the toolbar row
 
 #### Scenario: Sources for an editor
 
@@ -237,15 +237,20 @@ The tab bar of a tabbed page (`Tabs`, Figma `TabBar` 803:10600) SHALL be 48 px h
 #### Scenario: Alerts
 
 - **WHEN** the Alerts tab is open
-- **THEN** the tab bar has no action for now: the design draws "New alert", but no flow starts an alert outside a dashboard (`alerts-screens` "The Alerts page"), so the slot and label are reserved until the designer says what it opens
+- **THEN** the tab bar has no action and no "New alert" is on the page: alerts start from a widget, and `alerts-screens` "no New alert on this page" stands
 
 ### Requirement: When the tab bar has no action
 
-The tab bar SHALL show no action on General settings, Data & privacy and Activity; while the list of the tab is empty (the `EmptyState` has the one action); and on Webhooks when webhooks are off on the server. A role that may not use the action SHALL NOT see it.
+The tab bar SHALL show no action on the Alerts tab, General settings, Data & privacy and Activity; while the list of the tab is empty (the `EmptyState` has the one action); and on Webhooks when webhooks are off on the server. A role that may not use the action SHALL NOT see it.
 
 #### Scenario: No action
 
 - **WHEN** General settings, Data & privacy, Activity, and Webhooks with webhooks off are each shown
+- **THEN** the tab bar holds the tabs only
+
+#### Scenario: Alerts has no action
+
+- **WHEN** an editor opens `#/alerts`
 - **THEN** the tab bar holds the tabs only
 
 #### Scenario: Empty list
@@ -273,3 +278,49 @@ The tab bar SHALL show no action on General settings, Data & privacy and Activit
 
 - **WHEN** Monitoring is shown in a 400 px window on the Reports tab
 - **THEN** the tabs scroll sideways, the action is an icon button named "New report" (`aria-label`, and a Tooltip on hover and focus), and the page has no horizontal scroll
+
+### Requirement: The top bar gap before New dashboard
+
+The gap from the right edge of the last `NavItem` to "New dashboard" SHALL be `space-7` (32 px), the same as brand to links (Figma `AppNav` 415:4362).
+
+#### Scenario: The gap
+
+- **WHEN** an editor opens Dashboards in a 1440 px window
+- **THEN** the left edge of "New dashboard" is 32 px from the right edge of the Monitoring `NavItem`, and 32 px is also the gap from the brand to the first link
+
+### Requirement: Toolbar rows that stay
+
+On Sources, "Add source" SHALL stay in a toolbar row, on the right, at the right edge of the card grid. The Activity filters SHALL stay in a toolbar row on the left, above the table. Neither SHALL move to the tab bar or to `AppNav`.
+
+#### Scenario: Add source
+
+- **GIVEN** an admin and two sources
+- **WHEN** `#/sources` is shown in a 1440 px window
+- **THEN** "Add source" is in the toolbar row at the right edge of the grid of cards, and `AppNav` has only "New dashboard" as an action
+
+#### Scenario: Activity filters
+
+- **WHEN** an admin opens `#/settings/activity`
+- **THEN** the filters are at the left of the toolbar row above the table, and the tab bar holds the tabs only
+
+### Requirement: The empty state is centred in its block
+
+An `EmptyState` SHALL be centred in its block, not in the window. On a tabbed page the block is the area under the tabs (at least `layout-max-readable`, 720 px, at most 1200 px). On Dashboards and Sources it is the content area, from the `layout-page-inset` line, at most `layout-max-page` (1200 px) wide.
+
+#### Scenario: Empty Reports tab
+
+- **GIVEN** no report and a 1440 px window
+- **WHEN** `#/alerts/reports` is shown
+- **THEN** the empty state is centred horizontally in the block under the tabs (720 px or more wide), not in the window
+
+#### Scenario: Empty Dashboards on a wide window
+
+- **GIVEN** no dashboard and a 1920 px window
+- **WHEN** `#/dashboards` is shown
+- **THEN** the empty state is centred in the 1200 px content area that starts 40 px from the left edge, not in the window
+
+#### Scenario: Empty Sources
+
+- **GIVEN** no source and an admin in a 1440 px window
+- **WHEN** `#/sources` is shown
+- **THEN** the empty state is centred in the content area from the inset line, 1200 px at most

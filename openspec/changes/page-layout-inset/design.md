@@ -18,11 +18,11 @@ Rejected: none stated.
 Why: with tables that size to content (#854) a window-wide line and a toolbar button line up with nothing.
 Rejected: none stated.
 
-**Decision: the tab bar is 48 px and holds the tab's main action.** Tabs with 16 px vertical padding. At the block's right edge: a secondary Button, size m, with a plus icon. Alerts "New alert", Reports "New report", Webhooks "Add webhook", Access tokens "Create token". It changes with the selected tab.
+**Decision: the tab bar is 48 px and holds the tab's main action.** Tabs with 16 px vertical padding. At the block's right edge: a secondary Button, size m, with a plus icon. Reports "New report", Webhooks "Add webhook", Access tokens "Create token" (no "New alert", see below). It changes with the selected tab.
 Why: the toolbar row with one button between the tabs and the table lines up with nothing once tables size to content (#854), and "New dashboard" at the right of `AppNav` stacks over the tab's button as two buttons of the same weight.
 Rejected: none stated.
 
-**Decision: no action in the tab bar in four cases.** General settings, Data & privacy and Activity; while the list is empty (the EmptyState has the one action); and on Webhooks when webhooks are off on the server.
+**Decision: no action in the tab bar in five cases.** Alerts, General settings, Data & privacy and Activity; while the list is empty (the EmptyState has the one action); and on Webhooks when webhooks are off on the server.
 Why: stated in the issue as the cases with no main action or where the empty state already holds it.
 Rejected: none stated.
 
@@ -38,6 +38,28 @@ Rejected: none stated.
 Why: "New dashboard" at the right of `AppNav` stacks over the tab's button as two buttons of the same weight.
 Rejected: none stated.
 
+### Designer answers to the open questions ([#855](https://github.com/sotream/paneloom/issues/855), 2026-12-06)
+
+**Decision: no "New alert".** The Alerts tab has no action in the tab bar, and the `alerts-screens` rule ("no New alert on this page") stays. The tab actions are Reports "New report", Webhooks "Add webhook", Access tokens "Create token".
+Why: alerts start from a widget (layout decision of 27 Nov; the Alerts empty state says so). A "New alert" button would need a flow that is not designed: pick a dashboard, then a widget, then the alert form.
+Rejected: "New alert" opening a dashboard and widget picker. Maybe after the MVP.
+
+**Decision: "Create token" opens the create dialog** (#528, item 10). No inline form on the tab.
+Why: already decided in #528; the button in the tab bar replaces the form.
+Rejected: keeping the inline form and moving focus into it.
+
+**Decision: 32 (`space-7`) from the right edge of the last `NavItem` to "New dashboard"**, the same as logo to links.
+Why: this is the gap in Figma (AppNav 415:4362). `NavItem` has its own padding, so the visible gap from the label is larger, and that is intended.
+Rejected: `space-4`: the button reads as one more section link.
+
+**Decision: "Add source" and the Activity filters stay toolbar rows.** Sources has no tab bar, so "Add source" sits on the right, at the right edge of the card grid. The Activity filters stay on the left above the table.
+Why: item 7 removes the toolbar row only where the action has a place to move to (the tab bar). Filters are not an action.
+Rejected: "Add source" in `AppNav` (a second global button next to "New dashboard"); filters in the tab bar.
+
+**Decision: the empty state is centred in the block.** On tabbed pages that is the block under the tabs (at least 720). On Dashboards and Sources it is the content area: from the `layout-page-inset` line, at most 1200.
+Why: centred to the window, it leaves the line everything else sits on, and on a wide screen it drifts away from the tabs it belongs to.
+Rejected: centred in the window.
+
 Design references: token `layout-page-inset`; components `TabBar` 803:10600, `AppNav` 415:4455; frames Reports 472:11058, Alerts 472:10827, Webhooks 472:11343, Access tokens 773:8181 and empty 773:8266, Data & privacy 775:8835, Activity 662:26550, View data 773:9199.
 
 ## Engineering decisions
@@ -46,15 +68,7 @@ Design references: token `layout-page-inset`; components `TabBar` 803:10600, `Ap
 - **`Tabs` gets an `action` slot** drawn after the `tablist`, outside it, so the roving tabindex and the arrow keys are unchanged. One element, restyled to an icon button below 640 px by CSS plus a `Tooltip` and `aria-label` that are always present (the label stays the accessible name at every width).
 - **The block width** is a CSS rule (`width: fit-content`, `min-width: var(--layout-max-readable)`, `max-width: var(--layout-max-page)`), and `1200` for the Activity tab through a modifier. Table widths themselves belong to #854: if its change is not merged first, the block is 1200 px for every table, and the rule above starts to matter when tables shrink to content.
 - **Negative margins** (`margin-inline: calc(-1 * var(--space-3))`) on borderless rows and tabs; the page keeps no horizontal scroll at 640 px and below because the inset is at least 16 px and the bleed is 12 px.
-- **Create token** moves into a `Dialog` (assumption, see the open questions): the form's code and validation are reused, only its host changes. Tab-level dialogs already exist on the neighbouring tabs ("Add webhook", the report dialog).
-- **Alerts tab.** "New alert" is drawn but no flow starts an alert outside a dashboard, and `alerts-screens` says there is no "New alert" on the page. The spec reserves the slot and keeps the tab without an action until the designer answers.
-- **Sources.** The toolbar row of Sources ("Add source", admin) is not a tab action and is not mentioned in #855; it stays as it is, left-aligned with the page. The Activity filters are a toolbar row too and stay.
+- **Create token** moves into a `Dialog` (designer's decision, #528 item 10): the form's code and validation are reused, only its host changes. Tab-level dialogs already exist on the neighbouring tabs ("Add webhook", the report dialog).
+- **Alerts tab.** No action in the tab bar; `alerts-screens` "no New alert on this page" stands.
+- **Sources and Activity.** "Add source" and the Activity filters stay toolbar rows (see the decisions).
 - **Related changes.** #854 (table widths) is written separately; the two touch the same CSS rules (`.screen--tabbed`, the row classes), so the implementation of the later one rebases on the earlier. #528 (Access tokens) is not changed in content, only its place in the layout.
-
-## Open questions for the designer
-
-1. Alerts "New alert": what does it open (a dashboard and widget picker, then the alert form?), and does `alerts-screens` "no New alert on this page" stand?
-2. Access tokens "Create token": is the form a dialog (the spec assumes it), or does the tab keep the inline form and the action focuses it?
-3. The gap between the last section link and "New dashboard" in `AppNav` (the spec says `space-4`).
-4. Sources "Add source" (a menu button in a toolbar row) and the Activity filters (a toolbar row): do they stay as toolbar rows?
-5. The empty state is centred today: in a left-aligned page, is it centred in the block or in the page content?
