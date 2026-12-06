@@ -15,7 +15,7 @@
 .pl-filter-trigger:focus-visible { outline: none; box-shadow: var(--pl-ring); }
 .pl-filter-trigger--open, .pl-filter-trigger--open:hover { border-color: var(--color-accent-fill); box-shadow: var(--effect-open-ring); background: var(--color-surface-default); }
 /* Peek (a chat change row has the pointer or focus): 2 px border-control, the second pixel an inset shadow so the size does not change. */
-.pl-filter-trigger--peek, .pl-filter-trigger--peek:hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--color-border-control); }
+.pl-filter-trigger--peek:not(.pl-filter-trigger--open), .pl-filter-trigger--peek:not(.pl-filter-trigger--open):hover:not(:disabled) { box-shadow: inset 0 0 0 1px var(--color-border-control); }
 .pl-filter-trigger:disabled { cursor: not-allowed; border-color: var(--color-border-default); background: transparent; }
 .pl-filter-trigger:disabled .pl-filter-trigger__label, .pl-filter-trigger:disabled .pl-filter-trigger__value { color: var(--color-text-subtle); }
 

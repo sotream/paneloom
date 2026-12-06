@@ -52,16 +52,19 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
   const [reloadKey, setReloadKey] = useState(0);
   const [scopeId, setScopeId] = useState<string>();
   const [hoverId, setHoverId] = useState<string>();
-  // the peek of a hovered or focused chat row; a click or Enter holds it for about 1 s (it stays while the pointer or focus is still on the row)
+  const [lowIds, setLowIds] = useState<ReadonlySet<string>>(new Set());
+  // the peek of a hovered or focused chat row; a click or Enter holds it for about 1 s, and it stays while the pointer or focus is still on a row
   const hold = useRef<number | undefined>(undefined);
-  const over = useRef(false);
+  const over = useRef<string | undefined>(undefined);
+  /** The row that has focus (the pointer is tracked by `over`), if any. */
+  const focused = () => document.activeElement?.closest("[data-row-id]")?.getAttribute("data-row-id") ?? undefined;
   const peek = (pid: string | undefined) => {
-    over.current = pid !== undefined;
+    over.current = pid;
     if (pid !== undefined) {
       window.clearTimeout(hold.current);
       hold.current = undefined;
       setHoverId(pid);
-    } else if (hold.current === undefined) setHoverId(undefined);
+    } else if (hold.current === undefined) setHoverId(focused());
   };
   const reveal = (pid: string) => {
     const el = document.querySelector(`.canvas-layout [data-widget-id="${CSS.escape(pid)}"]`);
@@ -70,7 +73,7 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
     window.clearTimeout(hold.current);
     hold.current = window.setTimeout(() => {
       hold.current = undefined;
-      if (!over.current) setHoverId(undefined);
+      setHoverId(over.current ?? focused());
     }, 1000);
   };
   useEffect(() => () => window.clearTimeout(hold.current), []);
@@ -307,6 +310,7 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
           onHover={peek}
           onReveal={reveal}
           onOpenHistory={header.openHistory}
+          lowIds={lowIds}
         />
         </Side>
       )}
@@ -376,6 +380,7 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
             scopeId={scopeId}
             onScope={setScopeId}
             hoverId={hoverId}
+            onLowChange={setLowIds}
             washed={washed}
             filtersRef={chosenFilters}
             alertsLink={alerts}

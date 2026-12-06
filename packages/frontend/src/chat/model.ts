@@ -1,7 +1,7 @@
 import type { Dashboard, ChatMessageView, Selection } from "../types.js";
 import { closeEmptyRows } from "@paneloom/catalog/close-empty-rows";
-import { LOW_CONFIDENCE } from "@paneloom/catalog/reading";
-import { LOW_CONFIDENCE_HINT, titleOf } from "../canvas/index.js";
+import { storedAssumptions } from "@paneloom/catalog/reading";
+import { titleOf } from "../canvas/index.js";
 import { ApiError } from "../api.js";
 import { CHAT_FAILED, CHAT_WIDGET_GONE, REMOTE_NOT_ALLOWED, errorText, modelFailure } from "../messages.js";
 import type { ChatChangeRow } from "@paneloom/design-system";
@@ -106,17 +106,21 @@ function rowTitle(stored: string, id: string, type: string | undefined, dashboar
   return w ? titleOf(w) : ((type && TYPE_NAME[type]) ?? stored);
 }
 
-/** What a row says about its widget on the shown dashboard: gone (the row is inert), and for a low-confidence widget the assumption, the text of the widget's Hint. */
-function liveOf(id: string, dashboard?: Dashboard | null): Pick<ChatChangeRow, "inert" | "assumption"> {
+/**
+ * What a row says about its widget on the shown dashboard: gone (the row is inert), and, while the canvas shows it as low confidence (`low`: it has a result), the model's
+ * stored assumptions.
+ */
+function liveOf(id: string, dashboard?: Dashboard | null, low?: ReadonlySet<string>): Pick<ChatChangeRow, "inert" | "assumption"> {
   const w = dashboard?.widgets.find((x) => x.id === id);
   if (!w) return dashboard ? { inert: true } : {};
-  return w.component !== "Filter" && w.confidence !== undefined && w.confidence < LOW_CONFIDENCE ? { assumption: LOW_CONFIDENCE_HINT } : {};
+  const text = low?.has(id) ? storedAssumptions(w).join(" ") : "";
+  return text ? { assumption: text } : {};
 }
 
-export function summaryRows(m: ChatMessageView, dashboard?: Dashboard | null): ChatChangeRow[] {
+export function summaryRows(m: ChatMessageView, dashboard?: Dashboard | null, low?: ReadonlySet<string>): ChatChangeRow[] {
   return (m.detail?.changes ?? []).map((c) => {
     const type = typeOf(c.type, c.id, dashboard);
-    return { id: c.id, title: rowTitle(c.title, c.id, type, dashboard), action: ACTION[c.action], ...(type && { type }), ...liveOf(c.id, dashboard) };
+    return { id: c.id, title: rowTitle(c.title, c.id, type, dashboard), action: ACTION[c.action], ...(type && { type }), ...liveOf(c.id, dashboard, low) };
   });
 }
 

@@ -195,23 +195,15 @@ export function ChatSummary({ rows, onHover, onActivate }: { rows: readonly Chat
       {rows.map((r) =>
         r.inert ? (
           <li key={r.id} className="pl-summary__row" data-inert="true">
-            <RowBody r={r} />
+            <span className="pl-summary__body">
+              <RowBody r={r} />
+            </span>
           </li>
         ) : (
-          <li
-            key={r.id}
-            className="pl-summary__row"
-            tabIndex={0}
-            onMouseEnter={() => onHover?.(r.id)}
-            onMouseLeave={() => onHover?.(undefined)}
-            onFocus={() => onHover?.(r.id)}
-            onBlur={() => onHover?.(undefined)}
-            onClick={() => onActivate?.(r.id)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") onActivate?.(r.id);
-            }}
-          >
-            <RowBody r={r} />
+          <li key={r.id} className="pl-summary__row" data-row-id={r.id} onMouseEnter={() => onHover?.(r.id)} onMouseLeave={() => onHover?.(undefined)} onFocus={() => onHover?.(r.id)} onBlur={() => onHover?.(undefined)}>
+            <button type="button" className="pl-summary__body" onClick={() => onActivate?.(r.id)}>
+              <RowBody r={r} />
+            </button>
           </li>
         ),
       )}

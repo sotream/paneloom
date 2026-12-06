@@ -35,8 +35,7 @@
 .pl-msg--assistant .pl-msg__text { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 100%; }
 .pl-msg--enter { animation: pl-in-rise var(--motion-duration-base) var(--motion-ease-enter) backwards; }
 
-.pl-summary { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); align-self: stretch; }
-.pl-summary { gap: 0; }
+.pl-summary { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; align-self: stretch; }
 /* The working dots: three 4 px dots, 2 px apart, that fade in turn; still under reduced motion. The working line is one row, the local-model line under it. */
 .pl-dots { flex: none; display: inline-flex; align-items: center; gap: 2px; }
 .pl-dots > i { display: block; width: 4px; height: 4px; border-radius: 50%; background: var(--color-accent-fill); animation: pl-dots-fade 1.2s ease-in-out infinite; }
@@ -57,11 +56,14 @@
 
 /* A change row: no border, 24 high (min-height, no vertical padding: there is no 2 px token), no gap between rows. Its padding supplies the 6 px that hover and focus add on each side;
    the negative margin gives them back, so the text does not move. */
-.pl-summary__row { display: grid; grid-template-columns: var(--size-icon) minmax(0, 1fr); column-gap: var(--space-2); align-items: center; box-sizing: border-box; min-height: 24px; margin: 0 -6px; padding: 0 6px; border-radius: var(--radius-control); }
-.pl-summary__row:hover, .pl-summary__row:focus-visible { background: var(--color-surface-hover); }
+.pl-summary__row { display: flex; align-items: center; box-sizing: border-box; min-height: 24px; margin: 0 -6px; padding: 0 6px; border-radius: var(--radius-control); }
+.pl-summary__row:hover, .pl-summary__row:focus-visible, .pl-summary__row:has(:focus-visible) { background: var(--color-surface-hover); }
 .pl-summary__row[data-inert]:hover { background: transparent; }
-.pl-summary__row:focus-visible { outline: none; box-shadow: var(--pl-ring); }
-.pl-summary__row:not([data-inert]) { cursor: pointer; }
+.pl-summary__row:has(:focus-visible) { box-shadow: var(--pl-ring); }
+/* the row's own control: a real button (the row acts on click and Enter); it fills the row and looks like plain text */
+.pl-summary__body { flex: 1; min-width: 0; display: grid; grid-template-columns: var(--size-icon) minmax(0, 1fr); column-gap: var(--space-2); align-items: center; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+button.pl-summary__body { cursor: pointer; }
+button.pl-summary__body:focus-visible { outline: none; }
 .pl-summary__icon { display: flex; align-items: center; justify-content: center; width: var(--size-icon); height: var(--size-icon); color: var(--color-icon-muted); }
 .pl-summary__line { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; }
 .pl-summary__title { min-width: 0; overflow-wrap: anywhere; }
@@ -114,7 +116,6 @@ button.pl-actions__version:focus-visible { outline: none; box-shadow: var(--pl-r
   .pl-chat { transition: none; } /* the width does not animate */
   .pl-chat[data-collapsed="false"] .pl-chat__panel { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
   .pl-msg--enter { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-enter) backwards; }
-  /* the dot does not grow and shrink: its opacity pulses */
   /* the three working dots stay still */
   .pl-dots > i, .pl-dots > i:nth-child(2), .pl-dots > i:nth-child(3) { animation: none; }
 }

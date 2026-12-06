@@ -129,7 +129,11 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       if (!(await addVersion(pool, id, base, doc, "save", doc.title, undefined, change, actorOf(req), moves || applies !== undefined
           ? async (c) => {
               // the version of an applied removal is kept with its proposal, in the save's own transaction
-              if (applies !== undefined) await c.query("UPDATE dashboard_messages SET version = $3 WHERE id = $1 AND dashboard_id = $2 AND version IS NULL", [applies, id, base + 1]);
+              if (applies !== undefined) {
+                const r = await c.query("UPDATE dashboard_messages SET version = $3 WHERE id = $1 AND dashboard_id = $2 AND version IS NULL", [applies, id, base + 1]);
+                // a concurrent save claimed it first: the whole save rolls back
+                if (r.rowCount !== 1) throw invalid([{ path: "/appliesMessageId", message: "Must be a removal proposal of this dashboard that is not applied yet." }]);
+              }
               if (!moves) return;
               // the owner's rule: a move to another source drops the thread (and with it the removal proposals it holds), in the move's own transaction; the versions stay
               await c.query("DELETE FROM dashboard_messages WHERE dashboard_id = $1", [id]);

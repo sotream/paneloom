@@ -60,7 +60,9 @@ describe("the conversation helpers", () => {
     expect(summaryRows(one, D)[0]).not.toHaveProperty("inert");
     expect(summaryRows(one, D)[0]).not.toHaveProperty("assumption");
     expect(summaryRows(one, { ...D, widgets: [] })[0]!.inert).toBe(true);
-    expect(summaryRows(one, { ...D, widgets: [{ ...w, confidence: 0.2 }] } as never)[0]!.assumption).toMatch(/^Low confidence\./);
+    const sure = { ...D, widgets: [{ ...w, confidence: 0.2, assumptions: ["Revenue is counted by order date.", "Refunds are left out."] }] } as never;
+    expect(summaryRows(one, sure)[0]).not.toHaveProperty("assumption");
+    expect(summaryRows(one, sure, new Set([w.id]))[0]!.assumption).toBe("Revenue is counted by order date. Refunds are left out.");
     const rm: ChatMessageView = { ...changes, outcome: "propose_remove", detail: { widgets: [{ id: w.id, title: "T" }] } };
     expect(removalRows(rm, D, false)[0]).not.toHaveProperty("action");
     expect(removalRows(rm, { ...D, widgets: [] }, true)[0]).toMatchObject({ action: "removed", inert: true });

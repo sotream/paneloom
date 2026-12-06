@@ -47,6 +47,8 @@ export interface AskAiProps {
   onReveal: (id: string) => void;
   /** "Version N" of an answer: opens the dashboard's Version history. */
   onOpenHistory: () => void;
+  /** The widgets the canvas shows as low confidence (they have a result): their rows show the assumption. */
+  lowIds: ReadonlySet<string>;
   /** The panel is shown (the layouts of `dashboard-start-screen`); while it is not, the component stays mounted (it loads the conversation) and draws nothing. */
   visible: boolean;
   /** The conversation as the page needs it to choose a layout: whether it is loaded, how many messages it has, whether a turn is on screen (running or failed). */
@@ -328,7 +330,7 @@ export function AskAi(p: AskAiProps) {
     const lines = m.outcome === "changes" ? restoredLines(m, titleOf) : [];
     const looked = selectionLine(m.detail?.selection);
     const done = m.outcome === "propose_remove" && removalDone(m, p.record?.dashboard);
-    const picks = <ChatSummary rows={m.outcome === "changes" ? summaryRows(m, p.record?.dashboard) : removalRows(m, p.record?.dashboard, done)} onHover={p.onHover} onActivate={p.onReveal} />;
+    const picks = <ChatSummary rows={m.outcome === "changes" ? summaryRows(m, p.record?.dashboard, p.lowIds) : removalRows(m, p.record?.dashboard, done)} onHover={p.onHover} onActivate={p.onReveal} />;
     return (
       <ChatMessage key={key} from="assistant" enter={fresh}>
         <span>{m.text}</span>

@@ -300,9 +300,9 @@ describe("the conversation parts", () => {
     expect(on).toHaveBeenLastCalledWith("a");
     await user.unhover(row);
     expect(on).toHaveBeenLastCalledWith(undefined);
-    row.focus();
+    row.querySelector("button")!.focus();
     expect(on).toHaveBeenLastCalledWith("a");
-    row.blur();
+    row.querySelector("button")!.blur();
     expect(on).toHaveBeenLastCalledWith(undefined);
   });
 
@@ -315,13 +315,13 @@ describe("the conversation parts", () => {
     expect(row.querySelector("svg.lucide-funnel")).toBeTruthy();
     expect(row.querySelector(".pl-summary__action")?.textContent).toBe("added");
     expect(row.querySelector(".pl-summary__assumption")?.textContent).toBe("Unsure.");
-    await user.click(row);
+    await user.click(row.querySelector("button")!);
     expect(go).toHaveBeenLastCalledWith("f");
-    row.focus();
+    row.querySelector("button")!.focus();
     await user.keyboard("{Enter}");
     expect(go).toHaveBeenCalledTimes(2);
     const gone = screen.getByText("Gone").closest("li")!;
-    expect(gone.getAttribute("tabindex")).toBeNull();
+    expect(gone.querySelector("button")).toBeNull();
     await user.click(gone);
     await user.hover(gone);
     expect(go).toHaveBeenCalledTimes(2);

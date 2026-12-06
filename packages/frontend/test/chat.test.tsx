@@ -955,11 +955,11 @@ describe("the selected widget", () => {
     expect(wash()).toBeNull();
     await user.unhover(row);
     expect(shell().classList.contains("pl-shell--peek")).toBe(false);
-    act(() => row.focus());
+    act(() => row.querySelector("button")!.focus());
     expect(shell().classList.contains("pl-shell--peek")).toBe(true);
-    expect(document.activeElement).toBe(row);
+    expect(document.activeElement).toBe(row.querySelector("button"));
     expect(wash()).toBeNull();
-    act(() => row.blur());
+    act(() => row.querySelector("button")!.blur());
     expect(shell().classList.contains("pl-shell--peek")).toBe(false);
   });
 
