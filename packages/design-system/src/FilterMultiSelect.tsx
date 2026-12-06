@@ -8,6 +8,8 @@ import type { FilterChoice } from "./FilterSelect.js";
 import { usePresence } from "./presence.js";
 
 export type FilterMultiSelectProps = {
+  /** A chat change row about this filter has the pointer or focus: the trigger shows a 2 px border in its own `border-control`. */
+  peek?: boolean;
   label: string;
   /** The values, already in order. */
   options: readonly FilterChoice[];
@@ -26,7 +28,7 @@ export type FilterMultiSelectProps = {
  * per value and a footer with "Clear" and "Apply". Changes are a draft until "Apply"; Esc, a click outside and Tab
  * leaving the popover discard it. The rows are one tab stop (roving focus).
  */
-export function FilterMultiSelect({ label, options, value, onApply, unavailable, note }: FilterMultiSelectProps) {
+export function FilterMultiSelect({ label, options, value, onApply, unavailable, note, peek }: FilterMultiSelectProps) {
   const uid = useId();
   const [open, setOpen] = useState(false);
   const presence = usePresence<HTMLDivElement>(open);
@@ -90,6 +92,7 @@ export function FilterMultiSelect({ label, options, value, onApply, unavailable,
       <FilterTrigger
         ref={trigger}
         label={label}
+        peek={peek ?? false}
         value={text}
         applied={chosen.length > 0}
         open={open}

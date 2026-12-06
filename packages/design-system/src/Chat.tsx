@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { Button } from "./Button.js";
 import { IconButton } from "./IconButton.js";
-import { ArrowUpIcon, CheckIcon, CircleAlertIcon, CloseIcon, PanelCloseIcon, RotateCcwIcon, SparklesIcon } from "./icons.js";
+import { ArrowUpIcon, ChartBarIcon, ChartLineIcon, CircleAlertIcon, CloseIcon, FunnelIcon, HashIcon, LayoutGridIcon, PanelCloseIcon, RotateCcwIcon, SparklesIcon, Table2Icon, UndoIcon } from "./icons.js";
 
 export type ChatPanelProps = {
   /** The 48 px strip with one icon button; false is the 340 px panel. */
@@ -78,23 +78,6 @@ export function ChatMessage({ from, enter, children }: { from: "user" | "assista
     <div className={`pl-msg pl-msg--${from}${enter ? " pl-msg--enter" : ""}`}>
       <div className="pl-msg__text pl-t-body">{children}</div>
     </div>
-  );
-}
-
-export type ChatStep = { label: string; done: boolean };
-
-/** What the assistant did: a dot that pulses while a step runs, a check when it is done (the dot only fades under reduced motion). */
-export function ChatSteps({ steps }: { steps: readonly ChatStep[] }) {
-  return (
-    <ul className="pl-steps pl-t-label">
-      {steps.map((s) => (
-        <li key={s.label} className="pl-step" data-done={s.done ? "true" : "false"}>
-          {s.done ? <CheckIcon size={14} className="pl-icon pl-step__check" /> : <span className="pl-step__dot" aria-hidden="true" />}
-          <span>{s.label}</span>
-          <span className="pl-sr">{s.done ? ", done" : ", working"}</span>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -180,21 +163,94 @@ export function ChatEnded({ tone, children, onRetry, action }: ChatEndedProps) {
   );
 }
 
-export type ChatChangeRow = { id: string; title: string; action: string; /** The widget's catalog component name; the redesigned row draws its icon from it. */ type?: string };
+export type ChatChangeRow = {
+  id: string;
+  title: string;
+  /** The action word in lower case ("added", "changed", "removed"); a row of a proposal that is not applied has none. */
+  action?: string;
+  /** The widget's catalog component name, or `Several` for a row that stands for more than one widget; it draws the 16 px icon. A row with none keeps an empty slot. */
+  type?: string;
+  /** Low confidence: the assumption, a second line under the title (the same text as the widget's Hint). */
+  assumption?: string;
+  /** The widget is gone: the row keeps its icon and text and reacts to nothing. */
+  inert?: boolean;
+};
 
-/** The summary of a turn: one row per widget changed, by title. Hovering a row (or focusing it) reports its widget so the canvas can show it in `peek`. */
-// Keyboard focus peeks the widget as hover does (decided 3 Dec).
-export function ChatSummary({ rows, onHover }: { rows: readonly ChatChangeRow[]; onHover?: (id: string | undefined) => void }) {
+const TYPE_ICON: Record<string, () => ReactNode> = {
+  KpiCard: () => <HashIcon />,
+  LineChart: () => <ChartLineIcon />,
+  BarChart: () => <ChartBarIcon />,
+  DataTable: () => <Table2Icon />,
+  Filter: () => <FunnelIcon />,
+  Several: () => <LayoutGridIcon />,
+};
+
+/**
+ * The change rows of an answer or a removal proposal: no border, 24 px high, the type icon (16, `icon-muted`), the title, the action word. Hover and focus report the widget (`onHover`)
+ * so the canvas can show it in `peek`; a click or Enter reports it through `onActivate` (the canvas scrolls to it). An `inert` row reacts to none of it.
+ */
+export function ChatSummary({ rows, onHover, onActivate }: { rows: readonly ChatChangeRow[]; onHover?: (id: string | undefined) => void; onActivate?: (id: string) => void }) {
   return (
-    <ul className="pl-summary pl-t-caption" aria-label="Changes">
-      {rows.map((r) => (
-        <li key={r.id} className="pl-summary__row" tabIndex={0} onMouseEnter={() => onHover?.(r.id)} onMouseLeave={() => onHover?.(undefined)} onFocus={() => onHover?.(r.id)} onBlur={() => onHover?.(undefined)}>
-          <span className="pl-summary__action">{r.action}</span>
-          <span className="pl-summary__title">{r.title}</span>
-        </li>
-      ))}
+    <ul className="pl-summary" aria-label="Changes">
+      {rows.map((r) =>
+        r.inert ? (
+          <li key={r.id} className="pl-summary__row" data-inert="true">
+            <span className="pl-summary__body">
+              <RowBody r={r} />
+            </span>
+          </li>
+        ) : (
+          <li key={r.id} className="pl-summary__row" data-row-id={r.id} onMouseEnter={() => onHover?.(r.id)} onMouseLeave={() => onHover?.(undefined)} onFocus={() => onHover?.(r.id)} onBlur={() => onHover?.(undefined)}>
+            <button type="button" className="pl-summary__body" onClick={() => onActivate?.(r.id)}>
+              <RowBody r={r} />
+            </button>
+          </li>
+        ),
+      )}
     </ul>
   );
+}
+
+function RowBody({ r }: { r: ChatChangeRow }) {
+  return (
+    <>
+      <span className="pl-summary__icon">{r.type !== undefined && TYPE_ICON[r.type]?.()}</span>
+      <span className="pl-summary__line">
+        <span className="pl-summary__title pl-t-body">{r.title}</span>
+        {r.action && <span className="pl-summary__action pl-t-label">{r.action}</span>}
+      </span>
+      {r.assumption && <span className="pl-summary__assumption pl-t-caption">{r.assumption}</span>}
+    </>
+  );
+}
+
+/** One of the notes under an answer ("Fixed an invalid answer before saving.", "Looked at 4 of 9 tables"): its own line, `caption`, `text-subtle`, no icon. */
+export function ChatNote({ children }: { children: ReactNode }) {
+  return <p className="pl-chat-note pl-t-caption">{children}</p>;
+}
+
+/**
+ * The actions line under an answer's rows: "Version N" (a text button that opens the Version history), then Undo as a ghost icon button, or "Undone" in its place
+ * (text, not a control). Without `onVersion` the version is plain text.
+ */
+export function ChatActions({ version, onVersion, onUndo, undoDisabled, undoTooltip, undone }: { version?: number; onVersion?: () => void; onUndo?: () => void; undoDisabled?: boolean; undoTooltip?: string; undone?: boolean }) {
+  return (
+    <div className="pl-actions pl-t-label">
+      {version !== undefined && (onVersion ? <button type="button" className="pl-actions__version pl-t-label" onClick={onVersion}>Version {version}</button> : <span className="pl-actions__version">Version {version}</span>)}
+      {undone && (
+        <>
+          {version !== undefined && <span aria-hidden="true"> · </span>}
+          <span className="pl-actions__undone">Undone</span>
+        </>
+      )}
+      {onUndo && !undone && <IconButton icon={<UndoIcon />} aria-label="Undo" {...(undoTooltip && { tooltip: undoTooltip })} aria-disabled={undoDisabled ?? false} onClick={() => { if (!undoDisabled) onUndo(); }} />}
+    </div>
+  );
+}
+
+/** One turn: the person's request and its answer, 10 px apart (24 px between turns is the log's gap). */
+export function ChatTurn({ children }: { children: ReactNode }) {
+  return <div className="pl-turn">{children}</div>;
 }
 
 /** The answers a clarifying question offers: 2 or 3 buttons. */

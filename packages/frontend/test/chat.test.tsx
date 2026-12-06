@@ -479,7 +479,7 @@ describe("a stored dashboard with no widget", () => {
 });
 
 describe("one conversation builds and edits", () => {
-  it("the first message builds: the widgets appear, the answer has steps, a summary and Undo, and the changed widgets are washed", async () => {
+  it("the first message builds: the widgets appear, the answer has change rows, the actions line and Undo, and no steps, and the changed widgets are washed", async () => {
     const api = setup();
     api.on("POST", chat, { body: changesAnswer(2) });
     const { user } = renderApp(api, { hash: "#/dashboards/new" });
@@ -488,8 +488,9 @@ describe("one conversation builds and edits", () => {
     const log = screen.getByRole("log", { name: "Conversation" });
     expect(await within(log).findByText("I added two widgets.")).toBeTruthy();
     expect(within(log).getByText("Leads by stage", { selector: ".pl-msg--user *, .pl-msg--user" })).toBeTruthy();
-    expect(within(log).getAllByRole("listitem").map((li) => li.textContent)).toEqual(expect.arrayContaining(["Read your request, done", "Built and checked 2 widgets, done", "Saved version 2, done"]));
-    expect(within(log).getByRole("list", { name: "Changes" }).textContent).toContain("AddedLeads");
+    expect(log.querySelector(".pl-steps")).toBeNull();
+    expect(within(log).getByRole("list", { name: "Changes" }).textContent).toContain("Leadsadded");
+    expect(within(log).getByRole("button", { name: "Version 2" })).toBeTruthy();
     expect(panel().getAttribute("data-state")).toBe("idle");
     // the canvas has the dashboard and washes the changed widgets once they show data
     const leads = await screen.findByRole("region", { name: "Leads" });
@@ -604,7 +605,7 @@ describe("undo of a turn", () => {
 });
 
 describe("removal", () => {
-  it("lists the widgets with Apply; nothing is removed until Apply, which saves the dashboard without them", async () => {
+  it("lists the widgets with the button Remove 2 widgets; nothing is removed until it is pressed, which saves the dashboard without them", async () => {
     const api = setup();
     api.on("POST", chat, { body: changesAnswer(2) });
     const { user } = renderApp(api, { hash: "#/dashboards/new" });
@@ -614,14 +615,17 @@ describe("removal", () => {
     const rest = { ...D, widgets: D.widgets.filter((w) => w.id !== "leads-total" && w.id !== "recent-leads") };
     api.on("PUT", `/api/v1/dashboards/${EMPTY_ID}`, { body: { id: EMPTY_ID, sourceId: "s1", title: D.title, version: 3, updatedAt: at, dashboard: rest } });
     await send(user, "Remove the table");
-    const apply = await within(panel()).findByRole("button", { name: "Apply" });
+    const apply = await within(panel()).findByRole("button", { name: "Remove 2 widgets" });
     expect(api.callsTo("PUT", `/api/v1/dashboards/${EMPTY_ID}`)).toHaveLength(0);
     expect(screen.getByRole("region", { name: "Recent leads" })).toBeTruthy();
     await user.click(apply);
-    const put = (await api.waitForCalls("PUT", `/api/v1/dashboards/${EMPTY_ID}`, 1))[0]?.body as { baseVersion: number; dashboard: typeof D };
+    const put = (await api.waitForCalls("PUT", `/api/v1/dashboards/${EMPTY_ID}`, 1))[0]?.body as { baseVersion: number; dashboard: typeof D; appliesMessageId: string };
     expect(put.baseVersion).toBe(2);
+    expect(put.appliesMessageId).toBe("a2");
     expect(put.dashboard.widgets.map((w) => w.id)).toEqual(rest.widgets.map((w) => w.id));
-    expect(await within(panel()).findByText("Removed")).toBeTruthy();
+    expect(await within(panel()).findAllByText("removed")).toHaveLength(2);
+    expect(within(panel()).queryByRole("button", { name: "Remove 2 widgets" })).toBeNull();
+    expect(within(panel()).getByRole("button", { name: "Version 3" })).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole("region", { name: "Recent leads" })).toBeNull());
   });
 });
@@ -951,11 +955,11 @@ describe("the selected widget", () => {
     expect(wash()).toBeNull();
     await user.unhover(row);
     expect(shell().classList.contains("pl-shell--peek")).toBe(false);
-    act(() => row.focus());
+    act(() => row.querySelector("button")!.focus());
     expect(shell().classList.contains("pl-shell--peek")).toBe(true);
-    expect(document.activeElement).toBe(row);
+    expect(document.activeElement).toBe(row.querySelector("button"));
     expect(wash()).toBeNull();
-    act(() => row.blur());
+    act(() => row.querySelector("button")!.blur());
     expect(shell().classList.contains("pl-shell--peek")).toBe(false);
   });
 

@@ -8,10 +8,12 @@ export type DateRangeFilterProps = Pick<DateFilterPopoverProps, "label" | "bound
   /** The applied value; `undefined` is "Per widget": each widget keeps the period the AI chose. */
   value: DateRangeValue | undefined;
   onChange(value: DateRangeValue | undefined): void;
+  /** A chat change row about this filter has the pointer or focus: the trigger shows a 2 px border in its own `border-control`. */
+  peek?: boolean;
 };
 
 /** The trigger "<label>  Per widget" (or the preset's name, or "2 – 22 Mar 2026") and its `DateFilterPopover`: a non-modal dialog, closed by Esc, a click outside and Tab out. */
-export function DateRangeFilter({ label, value, onChange, bounds, dataCaption, today }: DateRangeFilterProps) {
+export function DateRangeFilter({ label, value, onChange, bounds, dataCaption, today, peek }: DateRangeFilterProps) {
   const uid = useId();
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -34,6 +36,7 @@ export function DateRangeFilter({ label, value, onChange, bounds, dataCaption, t
       <FilterTrigger
         ref={trigger}
         label={label}
+        peek={peek ?? false}
         value={text}
         applied={value !== undefined}
         open={open}
