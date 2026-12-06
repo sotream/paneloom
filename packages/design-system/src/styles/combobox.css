@@ -72,3 +72,6 @@
 .pl-cut[data-shown] { position: relative; color: transparent; }
 .pl-cut[data-shown]::before { content: attr(data-shown); content: attr(data-shown) / ""; position: absolute; top: 0; left: 0; white-space: nowrap; color: var(--pl-cut-color, var(--color-text-default)); }
 .pl-searchable__text[data-placeholder] { --pl-cut-color: var(--color-text-subtle); }
+.pl-option[aria-disabled="true"] { cursor: not-allowed; color: var(--color-text-subtle); }
+.pl-option[aria-disabled="true"]:hover { background: none; }
+.pl-option[aria-disabled="true"] .pl-option__name { color: var(--color-text-subtle); }

@@ -64,6 +64,7 @@ export const ICON_CATALOGUE: Readonly<Record<string, IconInfo>> = {
   UserIcon: { lucide: "user", kind: "status", gesture: "Still: a person." },
   UsersIcon: { lucide: "users", kind: "status", gesture: "Still: a group." },
   KeyRoundIcon: { lucide: "key-round", kind: "status", gesture: "Still: a token or a key." },
+  BanIcon: { lucide: "ban", kind: "status", gesture: "Still: access closed (Revoke)." },
   LockIcon: { lucide: "lock", kind: "status", gesture: "Still: a restricted item." },
   TrendUpIcon: { lucide: "arrow-up", kind: "status", gesture: "Still: the value went up (a Delta)." },
   TrendDownIcon: { lucide: "arrow-down", kind: "status", gesture: "Still: the value went down (a Delta)." },

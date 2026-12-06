@@ -41,7 +41,7 @@ export { FileDrop, formatFileSize, type FileDropProps } from "./FileDrop.js";
 export { Table2Icon, ChartColumnIcon, ChartLineIcon, ChartBarIcon, HashIcon, DownloadIcon, type CheckIconProps, type EyeIconProps } from "./icons.js";
 export * as icons from "./icons.js";
 export { ICON_CATALOGUE, type IconInfo, type IconKind } from "./icon-catalogue.js";
-export { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, MixedIcon, PencilIcon, TrashIcon, MoonIcon, SunIcon, LinkIcon, ArrowUpIcon, SparklesIcon, PanelCloseIcon, CloseIcon, EyeIcon, UploadIcon, FileTextIcon, CircleAlertIcon, TriangleAlertIcon, PlusIcon, DatabaseIcon, LayoutGridIcon, BellIcon, BellRingIcon, MailIcon, WebhookIcon, PlayIcon, SendIcon, PauseIcon, PlugZapIcon, RotateCcwIcon, SearchIcon, UserIcon, UsersIcon, KeyRoundIcon, LockIcon, CopyIcon } from "./icons.js";
+export { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, MixedIcon, PencilIcon, TrashIcon, MoonIcon, SunIcon, LinkIcon, ArrowUpIcon, SparklesIcon, PanelCloseIcon, CloseIcon, EyeIcon, UploadIcon, FileTextIcon, CircleAlertIcon, TriangleAlertIcon, PlusIcon, DatabaseIcon, LayoutGridIcon, BellIcon, BellRingIcon, MailIcon, WebhookIcon, PlayIcon, SendIcon, PauseIcon, PlugZapIcon, RotateCcwIcon, SearchIcon, UserIcon, UsersIcon, KeyRoundIcon, LockIcon, CopyIcon, BanIcon } from "./icons.js";
 export { CalendarDay, type CalendarDayKind, type CalendarDayProps } from "./CalendarDay.js";
 export { Calendar, openingMonth, type CalendarProps } from "./Calendar.js";
 export { DateFilterPopover, type DateFilterPopoverProps } from "./DateFilterPopover.js";
@@ -82,3 +82,4 @@ export { AlertItem, AlertsPanel, type AlertItemProps, type AlertsPanelProps, typ
 export { AlertRow, ReportRow, WebhookRow, JobTable, sendsToWords, type AlertRowProps, type ReportRowProps, type WebhookRowProps, type JobTableProps, type JobCellLines, type SendsTo } from "./JobRows.js";
 export { ActivityRow, ActivityDay, ActivityTable, ActivityCode, type ActivityRowProps, type ActivityTableProps } from "./ActivityRow.js";
 export { RunTag, RunRow, RunDetails, RunDetail, RunGroup, RunHistoryPanel, type RunChannel, type RunRowProps, type RunGroupProps, type RunHistoryPanelProps } from "./RunHistory.js";
+export { SettingsRow, ColumnRow, TokenRow, type SettingsRowProps, type ColumnRowProps, type TokenRowProps } from "./SettingsRows.js";

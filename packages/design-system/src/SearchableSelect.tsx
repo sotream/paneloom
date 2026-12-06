@@ -17,6 +17,8 @@ export type SelectOption = {
   terms?: string[];
   /** A second line under the label (`caption`, `text-subtle`); the label then wraps to two lines and is cut in the middle past them. Not with `trailing`. */
   description?: string;
+  /** Not choosable (a limit says why in `description`): dimmed, `aria-disabled`, skipped by the arrow keys, a click and Enter do nothing. */
+  disabled?: boolean;
   /** The whole text: the `title` of the row and of the trigger. */
   title?: string;
 };
@@ -117,7 +119,7 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
     onOpenChange: (o) => !o && onClose(true),
   });
   const row = (o: O) => (
-    <ComboboxOption key={o.value} selected={o.value === value} trailing={o.trailing} description={o.description} title={o.title} onSelect={() => onChoose(o.value)}>
+    <ComboboxOption key={o.value} selected={o.value === value} trailing={o.trailing} description={o.description} title={o.title} disabled={o.disabled} onSelect={() => onChoose(o.value)}>
       {o.label}
     </ComboboxOption>
   );
