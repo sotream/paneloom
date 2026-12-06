@@ -1139,4 +1139,60 @@ describe("page-layout-inset (issue #855)", () => {
       await context.close();
     });
   });
+
+  describe("the source page (View data) and the inspector", () => {
+    it("View data: starts on the inset line, left-aligned, at most 1200 wide, bordered table's border on the line, no scroll", async () => {
+      for (const w of [1920, 1440, 800, 390]) {
+        const { page, context } = await open(`/sources/${srcId}`, w);
+        await page.getByRole("banner").waitFor();
+        await page.getByRole("table").first().waitFor();
+        await settle(page);
+        const m = await page.evaluate(() => {
+          const R = (e: Element) => e.getBoundingClientRect();
+          const main = document.querySelector("main")!;
+          const els = Array.from(main.querySelectorAll("*")).filter(
+            (e) =>
+              !e.closest(".pl-sr") &&
+              !e.closest("table") &&
+              R(e).width > 0 &&
+              R(e).height > 0 &&
+              !e.closest("[class*=wrap]"),
+          );
+          const t = main.querySelector("table")!;
+          const box = (t.closest("[class*=wrap], [class*=table]") ?? t) as HTMLElement;
+          return {
+            left: Math.min(...els.map((e) => R(e).left)),
+            right: Math.max(...els.map((e) => R(e).right)),
+            tableLeft: R(box).left,
+            scrolls: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+          };
+        });
+        near(m.left, inset(w), 1, `content left at ${w}`);
+        expect(m.right - m.left, `width at ${w}`).toBeLessThanOrEqual(1201);
+        near(m.tableLeft, inset(w), 1.5, `table border at ${w}`);
+        expect(m.scrolls, `scroll at ${w}`).toBe(false);
+        await context.close();
+      }
+    }, 90_000);
+
+    it("the canvas inspector tabs stay 40 px high while page tab bars are 48 px", async () => {
+      const { page, context } = await open(`/dashboards/${wdash}`, 1440);
+      await page.getByRole("banner").waitFor();
+      await settle(page);
+      await page
+        .getByRole("button", { name: /Show query/ })
+        .first()
+        .click();
+      await page.getByRole("tab", { name: "Query" }).waitFor();
+      await settle(page);
+      const hs = await page.evaluate(() =>
+        Array.from(document.querySelectorAll(".pl-tabs:not(.pl-tabs--page) [role=tab]")).map(
+          (t) => t.getBoundingClientRect().height,
+        ),
+      );
+      expect(hs.length, "the inspector has tabs").toBeGreaterThan(0);
+      for (const h of hs) near(h, 40, 0.5, "inspector tab height");
+      await context.close();
+    }, 60_000);
+  });
 });
