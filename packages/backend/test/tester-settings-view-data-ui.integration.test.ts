@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import pg from "pg";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createFixtures, SRC_URL, SUPER_SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { createFixtures, D, SRC_URL, SUPER_SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
 
 /*
  * Black-box browser tests of openspec/changes/settings-and-view-data (issues #528 and #527), written by the tester from
@@ -714,6 +714,63 @@ describe("settings-and-view-data", () => {
       expect(await r.getByRole("switch", { name: "Hide email from model" }).isChecked()).toBe(true);
       await second.context.close();
       await putSettings({ redactColumns: [] });
+    });
+  });
+
+  /* ---------- review fixes (implementer commit dfc4fa0e), checked from their descriptions ---------- */
+  describe("stale list and Activity", () => {
+    it("(a) a Settings switch toggled from a tab with a stale list does not unhide a column hidden meanwhile in View data", async () => {
+      await putSettings({ redactColumns: [] });
+      const stale = await open("static", "#/settings/data-privacy"); // loaded while the list was empty
+      const panel = stale.page.getByRole("tabpanel", { name: "Data & privacy" });
+      await panel.getByRole("switch", { name: "Category values" }).waitFor();
+      // meanwhile an admin hides orders.email in View data
+      const v = await open("static", `#/sources/${shopId}`);
+      await region(v.page, "orders").getByRole("switch", { name: "Hide email from model" }).click();
+      await v.page.waitForTimeout(800);
+      await v.context.close();
+      expect((await settingsOf()).redactColumns).toEqual(["orders.email"]);
+      await panel.getByRole("switch", { name: "Category values" }).click();
+      await stale.page.waitForTimeout(800);
+      const after = await settingsOf();
+      expect(after.redactColumns, "the hidden column stays hidden").toEqual(["orders.email"]);
+      expect(after.categoryValues).toBe(false);
+      await stale.context.close();
+      // API: a PUT without redactColumns keeps the stored list; with it, it replaces it
+      const keep = await s.api("PUT", "/api/v1/settings", { includeSamples: false, categoryValues: true, qualitySignals: true });
+      expect(keep.status, JSON.stringify(keep.body)).toBe(200);
+      expect(keep.body.redactColumns).toEqual(["orders.email"]);
+      expect(keep.body.redactColumnsCount).toBe(1);
+      const repl = await s.api("PUT", "/api/v1/settings", { includeSamples: false, categoryValues: true, qualitySignals: true, redactColumns: [] });
+      expect(repl.body.redactColumns).toEqual([]);
+      await putSettings({ redactColumns: [] });
+    });
+
+    it("(b) Activity: dashboards with the same title show their creation date in the Dashboard filter, a unique title shows none", async () => {
+      const mk = async (title: string) => {
+        const r = await s.api("POST", "/api/v1/dashboards", { sourceId: shopId, dashboard: { ...D, title, widgets: [] } });
+        expect(r.status, JSON.stringify(r.body).slice(0, 200)).toBe(201);
+        return r.body;
+      };
+      await mk("Sales overview");
+      await mk("Sales overview");
+      await mk("Shop sales");
+      const list = (await s.api("GET", "/api/v1/dashboards")).body;
+      const items = (list.dashboards ?? list.items ?? list) as Any[];
+      expect(items.every((d) => typeof d.createdAt === "string"), "GET /dashboards returns createdAt").toBe(true);
+      const { page, context } = await open("static", "#/settings/activity");
+      await page.getByRole("tabpanel").waitFor();
+      const filter = page.getByRole("button", { name: /^Dashboard/ });
+      await filter.click();
+      const list2 = page.getByRole("listbox").first();
+      await list2.waitFor();
+      const opts = (await list2.getByRole("option").allTextContents()).map((t: string) => t.replace(/\s+/g, " ").trim());
+      const today = fmt(new Date());
+      const sales = opts.filter((o: string) => o.startsWith("Sales overview"));
+      expect(sales.length).toBe(2);
+      for (const o of sales) expect(o).toContain(today);
+      expect(opts.find((o: string) => o.startsWith("Shop sales"))).toBe("Shop sales");
+      await context.close();
     });
   });
 });
