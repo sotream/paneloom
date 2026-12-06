@@ -26,6 +26,7 @@ type Row = {
   outcome: string | null;
   widget_id: string | null;
   version: number | null;
+  base_version: number | null;
   detail: unknown;
   actor_id: string | null;
   actor_label: string | null;
@@ -33,21 +34,47 @@ type Row = {
 };
 
 /** A message as the panel draws it. No actor id leaves the server: `you` and the label, as for `choices`. */
-const view = (r: Row, me: string | undefined) => ({
+const view = (r: Row, me: string | undefined, widget?: { title: string; type: string }) => ({
   id: r.id,
   role: r.role,
   text: r.text,
   at: r.at.toISOString(),
   ...(r.widget_id !== null && { widgetId: r.widget_id }),
+  ...(widget && { widget }),
   ...(r.outcome !== null && { outcome: r.outcome }),
   ...(r.version !== null && { version: r.version }),
   ...(r.detail !== null && { detail: r.detail }),
   ...(r.role === "user" && r.actor_id !== null && { actor: { you: r.actor_id === me, label: r.actor_label ?? "" } }),
 });
 
-const COLUMNS = "id, role, text, outcome, widget_id, version, detail, actor_id, actor_label, at";
+const COLUMNS = "id, role, text, outcome, widget_id, version, base_version, detail, actor_id, actor_label, at";
 
-type Pending = { role: "user" | "assistant"; text: string; outcome?: string; widgetId?: string; version?: number; detail?: unknown; actor?: VersionActor };
+type Pending = { role: "user" | "assistant"; text: string; outcome?: string; widgetId?: string; version?: number; baseVersion?: number; detail?: unknown; actor?: VersionActor };
+
+type Doc = { widgets: { id: string; component: unknown; props: unknown }[] };
+
+/**
+ * The `{ title, type }` of the widget each person's message was for, derived on every read: from the current version, else from
+ * the version the message was sent on (its stored base version, or the newest version at or before its time). None when that version is gone.
+ */
+async function widgetsOf(pool: pg.Pool, dashboardId: string, current: Doc, rows: Row[]): Promise<Map<string, { title: string; type: string }>> {
+  const out = new Map<string, { title: string; type: string }>();
+  const find = (doc: Doc, r: Row) => {
+    const w = doc.widgets.find((x) => x.id === r.widget_id);
+    if (w) out.set(r.id, { title: widgetTitle(w as never), type: w.component as string });
+    return w !== undefined;
+  };
+  const gone = rows.filter((r) => r.role === "user" && r.widget_id !== null && !find(current, r));
+  if (gone.length === 0) return out;
+  const { rows: vs } = await pool.query<{ version: number; created_at: Date; document: Doc }>(
+    "SELECT version, created_at, document FROM dashboard_versions WHERE dashboard_id = $1 ORDER BY version", [dashboardId],
+  );
+  for (const r of gone) {
+    const v = r.base_version !== null ? vs.find((x) => x.version === r.base_version) : vs.filter((x) => x.created_at <= r.at).at(-1);
+    if (v) find(v.document, r);
+  }
+  return out;
+}
 
 /** Appends messages and drops the oldest ones beyond the cap, in the transaction of `c`. Returns the stored rows. */
 async function append(c: pg.PoolClient, dashboardId: string, messages: Pending[]): Promise<Row[]> {
@@ -56,9 +83,9 @@ async function append(c: pg.PoolClient, dashboardId: string, messages: Pending[]
   await c.query("SELECT id FROM dashboards WHERE id = $1 FOR UPDATE", [dashboardId]);
   for (const m of messages) {
     const r = await c.query<Row>(
-      `INSERT INTO dashboard_messages (dashboard_id, role, text, outcome, widget_id, version, detail, actor_id, actor_kind, actor_label)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING ${COLUMNS}`,
-      [dashboardId, m.role, m.text, m.outcome ?? null, m.widgetId ?? null, m.version ?? null, m.detail === undefined ? null : JSON.stringify(m.detail), m.actor?.id ?? null, m.actor?.kind ?? null, m.actor?.label ?? null],
+      `INSERT INTO dashboard_messages (dashboard_id, role, text, outcome, widget_id, version, base_version, detail, actor_id, actor_kind, actor_label)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING ${COLUMNS}`,
+      [dashboardId, m.role, m.text, m.outcome ?? null, m.widgetId ?? null, m.version ?? null, m.baseVersion ?? null, m.detail === undefined ? null : JSON.stringify(m.detail), m.actor?.id ?? null, m.actor?.kind ?? null, m.actor?.label ?? null],
     );
     out.push(r.rows[0]!);
   }
@@ -111,7 +138,8 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       // the stored assistant turns were written after the model saw the schema: the source grant is needed too (design 4)
       await sourceOfAuthorized(pool, d, "use", req.actor);
       const { rows } = await pool.query<Row>(`SELECT ${COLUMNS} FROM dashboard_messages WHERE dashboard_id = $1 ORDER BY seq LIMIT ${MAX_MESSAGES}`, [d.id]);
-      return { version: d.current_version, messages: rows.map((r) => view(r, req.actor?.id)) };
+      const widgets = await widgetsOf(pool, d.id, d.document, rows);
+      return { version: d.current_version, messages: rows.map((r) => view(r, req.actor?.id, widgets.get(r.id))) };
     },
 
     POST: async (req, reply) => {
@@ -170,7 +198,7 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       }
 
       const actor = actorOf(req);
-      const user: Pending = { role: "user", text: message, ...(scope !== undefined && { widgetId: scope as string }), ...(actor && { actor }) };
+      const user: Pending = { role: "user", text: message, baseVersion: base as number, ...(scope !== undefined && { widgetId: scope as string }), ...(actor && { actor }) };
       const titles = new Map(d.document.widgets.map((w) => [w.id, widgetTitle(w)]));
       const types = new Map(d.document.widgets.map((w) => [w.id, w.component as string]));
       const answer = (version?: number): Pending => ({
@@ -205,8 +233,9 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       }
       await done(result.outcome === "clarify" ? "clarification" : "ok");
       const [u, a] = stored!;
+      const widgets = await widgetsOf(pool, d.id, result.outcome === "changes" ? result.dashboard : d.document, [u!]);
       return {
-        status: "ok", outcome: result.outcome, version, user: view(u!, req.actor?.id), assistant: view(a!, req.actor?.id),
+        status: "ok", outcome: result.outcome, version, user: view(u!, req.actor?.id, widgets.get(u!.id)), assistant: view(a!, req.actor?.id),
         ...(result.outcome === "changes" && { dashboard: result.dashboard, changes: result.changes, restored: result.restored }),
         ...(result.selection && { selection: result.selection }),
         trace: result.trace,
