@@ -62,7 +62,7 @@ describe("turning it off and on", () => {
     const { user } = renderApp(api, at);
     await user.click(await screen.findByRole("switch", { name: SW }));
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: true, qualitySignals: false });
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, categoryValues: true, qualitySignals: false });
     await waitFor(() => expect(sw(SW).checked).toBe(false));
     expect(screen.queryByText("Settings saved.")).toBeNull();
   });
@@ -86,7 +86,7 @@ describe("turning it off and on", () => {
     expect(api.callsTo("PUT", P)).toHaveLength(0);
     await user.click(within(dialog).getByRole("button", { name: "Turn on" }));
     await waitFor(() => expect(api.callsTo("PUT", P)).toHaveLength(1));
-    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: true, qualitySignals: true });
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, categoryValues: true, qualitySignals: true });
   });
   it("Cancel and Escape leave it off and send nothing", async () => {
     for (const close of ["cancel", "escape"]) {
@@ -118,7 +118,8 @@ describe("every other PUT of the screen carries the saved qualitySignals", () =>
     const { user } = renderApp(api, at);
     await user.click(await screen.findByRole("switch", { name: "Category values" }));
     const first = (await api.waitForCalls("PUT", P, 1))[0]?.body as Record<string, unknown>;
-    expect(first).toMatchObject({ qualitySignals: false, redactColumns: ["email"] });
+    expect(first).toMatchObject({ qualitySignals: false });
+    expect(first, "no redactColumns: the server keeps the list").not.toHaveProperty("redactColumns");
   });
   it("there is no Save hidden columns button and no textarea", async () => {
     renderApp(setup({ ...body(false), redactColumns: ["email"], redactColumnsCount: 1 }), at);
