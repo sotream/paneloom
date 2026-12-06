@@ -126,6 +126,9 @@ Rejected: a `Badge`: it reads as a state you can click or that has just changed.
 - `GET /session` gains `expiresAt` for the expiry limit in the create-token dialog.
 - `GET /settings` gains `redactColumnsCount` for every role (non-admins get the count, never the names).
 - The `SettingsRow` error line is `role="alert"` (a failed save is announced after the action while focus stays on the switch), unlike `FormField`.
+- The Activity table header background is `surface-sunken`, the same as the `th` of the app's other tables.
+- `PUT /api/v1/settings` keeps the stored `redactColumns` when the field is omitted. The Settings switches omit it (a tab opened before View data hid a column cannot bring the old list back); View data and any list editor send the full list.
+- `GET /api/v1/dashboards` returns `createdAt` for the duplicate-title text of the Activity filter.
 - The Event filter of Activity stays native: #528 names only the dashboard filter.
 
 ## Open questions

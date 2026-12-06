@@ -1,20 +1,18 @@
-import { SegmentedControl, TabAction } from "@paneloom/design-system";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { SegmentedControl, SettingsRow, TabAction } from "@paneloom/design-system";
+import { useEffect, useRef, useState } from "react";
 import { useCan, useEnv, useJobs } from "../env.js";
 import { useLoad, type Load } from "../hooks.js";
 import { ApiError } from "../api.js";
-import { CATEGORY_VALUES_HELP, QUALITY_SIGNALS_HELP, errorText, SETTING_NOT_SAVED, SETTINGS_INVALID } from "../messages.js";
+import { CATEGORY_VALUES_HELP, QUALITY_SIGNALS_HELP, SETTING_NOT_SAVED, SETTINGS_INVALID } from "../messages.js";
 import type { SettingsView, TokenView } from "../types.js";
 import type { SettingsTab } from "../router.js";
-import { modelLabel } from "../model-name.js";
+import { modelName, providerName } from "../model-name.js";
 import { useTheme, type ThemeChoice } from "../theme.js";
 import { AccessTokens } from "./Access.js";
 import { Webhooks } from "./Webhooks.js";
 import { Activity } from "./Activity.js";
 import { NotFound } from "./NotFound.js";
-import { Button, Dialog, DialogBody, DialogFooter, Notice, Screen, Skeleton, Switch, TextArea } from "../ui/index.js";
-
-const LINES = "Use up to 100 lines of 1 to 128 characters.";
+import { Button, Dialog, DialogBody, DialogFooter, Notice, Screen, Skeleton } from "../ui/index.js";
 
 const TABS: { id: SettingsTab; label: string }[] = [
   { id: "general", label: "General settings" },
@@ -33,6 +31,8 @@ export function Settings({ tab }: { tab: SettingsTab }) {
   const jobs = useJobs();
   // the tab bar's actions open the dialogs of their tabs ("Add webhook", "Create token"); the token list is read here because the action shows only while it has a token
   const [adding, setAdding] = useState<"webhook" | "token">();
+  // the tab bar's "Add webhook" waits for the list and gives way to the empty state's button
+  const [hideAdd, setHideAdd] = useState(true);
   const wantTokens = tab === "access-tokens" && me?.role === "admin";
   const [read, reloadTokens] = useLoad(async (s) => (wantTokens ? await api.listTokens(s) : undefined), [wantTokens]);
   // nothing is read for another tab or until the role is known: that is "loading", never an empty list
@@ -48,7 +48,7 @@ export function Settings({ tab }: { tab: SettingsTab }) {
   const items = TABS.filter((t) => (t.id !== "access-tokens" || admin) && (t.id !== "webhooks" || jobs) && (t.id !== "activity" || me?.role === "admin"));
   // the tab's main action, at the right of the tab bar: none on General, Data & privacy and Activity, on Webhooks for an editor or with webhooks off, on Access tokens with no token (the empty state has it)
   const action =
-    tab === "webhooks" && me?.role === "admin" && load.state === "ok" && load.data.jobs?.webhooks.available ? (
+    tab === "webhooks" && me?.role === "admin" && load.state === "ok" && load.data.jobs?.webhooks.available && !hideAdd ? (
       <TabAction label="Add webhook" onClick={() => setAdding("webhook")} />
     ) : tab === "access-tokens" && wantTokens && tokens.state === "ok" && tokens.data.tokens.length > 0 ? (
       <TabAction label="Create token" onClick={() => setAdding("token")} />
@@ -60,10 +60,10 @@ export function Settings({ tab }: { tab: SettingsTab }) {
       ) : tab === "access-tokens" ? (
         <AccessTokens load={tokens} reload={reloadTokens} creating={adding === "token"} onCreate={() => setAdding("token")} onCreateClose={() => setAdding(undefined)} />
       ) : tab === "webhooks" ? (
-        me === undefined || load.state === "loading" ? <Skeleton /> : <Webhooks jobs={load.state === "ok" ? load.data.jobs : undefined} adding={adding === "webhook"} onAddClose={() => setAdding(undefined)} />
+        me === undefined || load.state === "loading" ? <Skeleton /> : <Webhooks jobs={load.state === "ok" ? load.data.jobs : undefined} adding={adding === "webhook"} onAdd={() => setAdding("webhook")} onAddClose={() => setAdding(undefined)} onHideAction={setHideAdd} />
       ) : (
         <>
-          {tab === "general" && <General model={load.state === "ok" ? load.data.model : undefined} />}
+          {tab === "general" && <General />}
           {load.state === "loading" && tab === "data-privacy" && <Skeleton />}
           {load.state === "error" && (
             <>
@@ -84,25 +84,13 @@ const THEMES: { value: ThemeChoice; label: string }[] = [
   { value: "dark", label: "Dark" },
 ];
 
-/** General: the theme (a choice kept in this browser) and the model that builds dashboards, read-only. */
-function General({ model }: { model: SettingsView["model"] | undefined }) {
+/** General: the theme, a choice kept in this browser. The model is named in the intro of Data & privacy. */
+function General() {
   const { choice, set } = useTheme();
   return (
-    <>
-      <div className="theme-choice">
-        <SegmentedControl label="Theme" options={THEMES} value={choice} onChange={(v) => set(v as ThemeChoice)} />
-        <p className="help">System follows your device. The choice is kept in this browser only.</p>
-      </div>
-      {model && (
-        <section aria-labelledby="model">
-          <h2 id="model">Model</h2>
-          <p>{modelLabel(model.provider, model.model)}</p>
-          <p className="help">
-            What is sent to it is set in <a href="#/settings/data-privacy">Data &amp; privacy</a>.
-          </p>
-        </section>
-      )}
-    </>
+    <SettingsRow control="segmented" label="Theme" help="System follows your device. The choice is kept in this browser only.">
+      <SegmentedControl label="Theme" options={THEMES} value={choice} onChange={(v) => set(v as ThemeChoice)} />
+    </SettingsRow>
   );
 }
 
@@ -110,13 +98,23 @@ type SwitchKey = "includeSamples" | "categoryValues" | "qualitySignals";
 
 const SWITCHES: Record<SwitchKey, { label: string; help: string; what: string }> = {
   includeSamples: {
-    label: "Send sample values to the model",
+    label: "Sample values",
     help: "Up to 5 example values per column help the model, and they leave this machine if the model is remote.",
     what: "Sample values",
   },
-  categoryValues: { label: "Send category values", help: CATEGORY_VALUES_HELP, what: "Category values" },
-  qualitySignals: { label: "Send row counts and data checks", help: QUALITY_SIGNALS_HELP, what: "Row counts and data checks" },
+  categoryValues: { label: "Category values", help: CATEGORY_VALUES_HELP, what: "Category values" },
+  qualitySignals: { label: "Row counts and data checks", help: QUALITY_SIGNALS_HELP, what: "Row counts and data checks" },
 };
+
+/** "2 columns", "1 column": the entries of the hidden-columns list (the names are an admin's, the count is everyone's). */
+const columnsText = (n: number) => `${n} ${n === 1 ? "column" : "columns"}`;
+
+/** The intro under the heading: a remote model is "by" its maker, a local one runs "through" its provider. */
+function intro(m: SettingsView["model"]): string {
+  const name = modelName(m.model);
+  const provider = providerName(m.provider);
+  return m.location === "remote" ? `${name} by ${provider}, a remote service at ${m.target}. Everything marked Sent goes there.` : `${name} through ${provider}, on this machine at ${m.target}. Everything marked Sent stays on this machine.`;
+}
 
 /** The question before a privacy switch is turned on with a remote model. Focus starts on Cancel; Escape, the scrim and Cancel close it. */
 function ConfirmSend({ which, target, onConfirm, onCancel }: { which: SwitchKey; target: string; onConfirm: () => void; onCancel: () => void }) {
@@ -142,34 +140,28 @@ function SettingsBody({ initial }: { initial: SettingsView }) {
   const [shown, setShown] = useState(initial);
   const [pending, setPending] = useState<{ key: SwitchKey; value: boolean }>();
   const [asking, setAsking] = useState<SwitchKey>();
-  const [hide, setHide] = useState((initial.redactColumns ?? []).join("\n"));
-  const [problem, setProblem] = useState<string>();
-  const [switchStatus, setSwitchStatus] = useState<"saved" | string>();
-  const [hideStatus, setHideStatus] = useState<"saved" | string>();
-  const [busy, setBusy] = useState(false);
+  // the error line of the row that failed, in place of its help; only that row
+  const [failed, setFailed] = useState<{ key: SwitchKey; text: string }>();
   const saving = useRef(false);
-  const hideForm = useRef<HTMLFormElement>(null);
-  const refs: Record<SwitchKey, RefObject<HTMLInputElement | null>> = { includeSamples: useRef<HTMLInputElement>(null), categoryValues: useRef<HTMLInputElement>(null), qualitySignals: useRef<HTMLInputElement>(null) };
+  const list = useRef<HTMLDivElement>(null);
   const m = shown.model;
 
   // focus returns to the switch when the question closes
   const asked = useRef<SwitchKey>(undefined);
   useEffect(() => {
     if (asking) asked.current = asking;
-    else if (asked.current) refs[asked.current].current?.focus();
+    else if (asked.current) list.current?.querySelector<HTMLElement>(`[data-setting="${asked.current}"] input`)?.focus();
   }, [asking]);
 
-  /** A switch applies at once: the new value and the saved other values go in one PUT; the switch shows the new state meanwhile and goes back on failure. */
+  /** A switch applies at once (it sends no `redactColumns`: the server keeps its stored list, so a tab opened before View data hid a column cannot bring the old list back): the new value and the saved other values go in one PUT; the switch shows the new state meanwhile and goes back on failure. Success shows nothing. */
   async function apply(key: SwitchKey, value: boolean) {
     saving.current = true;
-    setSwitchStatus(undefined);
-    setHideStatus(undefined);
+    setFailed(undefined);
     setPending({ key, value });
     try {
-      setShown(await api.putSettings({ includeSamples: shown.includeSamples, redactColumns: shown.redactColumns ?? [], categoryValues: shown.categoryValues, qualitySignals: shown.qualitySignals, [key]: value }));
-      setSwitchStatus("saved");
+      setShown(await api.putSettings({ includeSamples: shown.includeSamples, categoryValues: shown.categoryValues, qualitySignals: shown.qualitySignals, [key]: value }));
     } catch (err) {
-      setSwitchStatus(err instanceof ApiError && err.status === 400 ? SETTINGS_INVALID : SETTING_NOT_SAVED);
+      setFailed({ key, text: err instanceof ApiError && err.status === 400 ? SETTINGS_INVALID : SETTING_NOT_SAVED });
     }
     setPending(undefined);
     saving.current = false;
@@ -181,101 +173,57 @@ function SettingsBody({ initial }: { initial: SettingsView }) {
     void apply(key, value);
   }
 
-  async function saveHidden() {
-    const lines = hide.split("\n").map((l) => l.trim()).filter(Boolean);
-    setHideStatus(undefined);
-    setSwitchStatus(undefined);
-    if (lines.length > 100 || lines.some((l) => l.length > 128)) {
-      setProblem(LINES);
-      hideForm.current?.querySelector("textarea")?.focus();
-      return;
-    }
-    setProblem(undefined);
-    setBusy(true);
-    try {
-      setShown(await api.putSettings({ includeSamples: shown.includeSamples, redactColumns: lines, categoryValues: shown.categoryValues, qualitySignals: shown.qualitySignals }));
-      setHideStatus("saved");
-    } catch (err) {
-      setHideStatus(errorText(err, { "400": SETTINGS_INVALID }));
-    }
-    setBusy(false);
-  }
+  /** The three privacy rows: a switch for an admin, "Sent" or "Not sent" for everyone else. */
+  const privacy = (key: SwitchKey, sent: boolean) => (
+    <div data-setting={key}>
+      {admin ? (
+        <SettingsRow
+          control="switch"
+          label={SWITCHES[key].label}
+          help={SWITCHES[key].help}
+          checked={pending?.key === key ? pending.value : shown[key]}
+          onChange={(on) => toggle(key, on)}
+          {...(failed?.key === key && { error: failed.text })}
+        />
+      ) : (
+        <SettingsRow control="status" label={SWITCHES[key].label} help={SWITCHES[key].help} value={sent ? "Sent" : "Not sent"} />
+      )}
+    </div>
+  );
 
   return (
-    <>
-      <section aria-labelledby="goes">
-        <h2 id="goes">Where your data goes</h2>
-        <ul>
-          <li>{`Location: ${m.location === "local" ? "This machine" : "A remote service"} (${m.target})`}</li>
-          <li>{`Your request text: ${m.categories.request ? "sent" : "not sent"}`}</li>
-          <li>{`Table and column names: ${m.categories.schema ? "sent" : "not sent"}`}</li>
-          <li>{`Sample values: ${m.categories.samples ? "sent" : "not sent"}`}</li>
-          <li>{`Category values: ${m.categories.categoryValues ? "sent" : "not sent"}`}</li>
-          <li>{`Row counts and data checks: ${m.categories.qualitySignals ? "sent" : "not sent"}`}</li>
-        </ul>
-        <p>{CATEGORY_VALUES_HELP}</p>
-        <p>{QUALITY_SIGNALS_HELP}</p>
-        <p>Query results are never sent to the model.</p>
-        {m.location === "remote" &&
-          (m.allowRemote ? (
-            <Notice tone="warning" role="none">{`Your request and schema are sent to ${m.target}.`}</Notice>
-          ) : (
-            <Notice tone="error">
-              This server is set to use a remote model, which is not allowed. Set MODEL_ALLOW_REMOTE on the server to allow it.
-            </Notice>
-          ))}
-      </section>
-      {admin && (
-        <>
-          <div>
-            {(Object.keys(SWITCHES) as SwitchKey[]).map((key) => (
-              <Switch
-                key={key}
-                ref={refs[key]}
-                label={SWITCHES[key].label}
-                help={SWITCHES[key].help}
-                checked={pending?.key === key ? pending.value : shown[key]}
-                onChange={(e) => toggle(key, e.target.checked)}
-              />
-            ))}
-          </div>
-          {switchStatus === "saved" && <Notice tone="success">Settings saved.</Notice>}
-          {switchStatus && switchStatus !== "saved" && <Notice tone="error">{switchStatus}</Notice>}
-          <form
-            ref={hideForm}
-            onSubmit={(e) => {
-              e.preventDefault();
-              void saveHidden();
-            }}
-          >
-            <TextArea
-              label="Columns to hide"
-              help="A column name hides it everywhere. Use table.column for one table. Hidden columns never send sample values."
-              error={problem}
-              value={hide}
-              onChange={(e) => setHide(e.target.value)}
-            />
-            <div>
-              <Button type="submit" variant="primary" disabled={busy}>
-                Save hidden columns
-              </Button>
-            </div>
-            {hideStatus === "saved" && <Notice tone="success">Settings saved.</Notice>}
-            {hideStatus && hideStatus !== "saved" && <Notice tone="error">{hideStatus}</Notice>}
-          </form>
-          {asking && (
-            <ConfirmSend
-              which={asking}
-              target={m.target}
-              onCancel={() => setAsking(undefined)}
-              onConfirm={() => {
-                setAsking(undefined);
-                void apply(asking, true);
-              }}
-            />
-          )}
-        </>
+    <section aria-labelledby="goes">
+      <h2 id="goes" className="pl-t-heading">What goes to the model</h2>
+      <p>{intro(m)}</p>
+      {m.location === "remote" && !m.allowRemote && (
+        <Notice tone="error">This server is set to use a remote model, which is not allowed. Set MODEL_ALLOW_REMOTE on the server to allow it.</Notice>
       )}
-    </>
+      <div ref={list} className="settings-list">
+        <SettingsRow control="status" label="Request text" help="What you type in Ask AI." value="Always sent" />
+        <SettingsRow control="status" label="Table and column names" help="With column types, so the model can write queries." value="Always sent" />
+        {privacy("includeSamples", m.categories.samples)}
+        {privacy("categoryValues", m.categories.categoryValues)}
+        {privacy("qualitySignals", m.categories.qualitySignals)}
+        <SettingsRow control="status" label="Query results" help="The model never sees the rows a query returns." value="Never sent" />
+        <SettingsRow
+          control="value"
+          label="Hidden columns"
+          help="Their values are never sent. Hide a column in View data of its source. Columns whose names look like passwords, tokens or card numbers are always hidden too."
+          value={columnsText(shown.redactColumnsCount)}
+        />
+      </div>
+      {!admin && <p className="help">Only an admin can change what is sent.</p>}
+      {admin && asking && (
+        <ConfirmSend
+          which={asking}
+          target={m.target}
+          onCancel={() => setAsking(undefined)}
+          onConfirm={() => {
+            setAsking(undefined);
+            void apply(asking, true);
+          }}
+        />
+      )}
+    </section>
   );
 }

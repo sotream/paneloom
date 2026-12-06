@@ -153,28 +153,31 @@ export type ComboboxOptionProps = {
   title?: string;
   /** An action under the list: `aria-selected="false"`, and not a row the list starts on. */
   action?: boolean;
+  /** Not choosable: `aria-disabled`, dimmed, no hover, skipped by the arrow keys; a click and Enter do nothing. The `description` still shows (why it is off). */
+  disabled?: boolean;
   onSelect: () => void;
   children: ReactNode;
 };
 
 /** One row of a `ComboboxMenu`: `surface-hover` while active (by the arrow keys or the pointer). */
-export function ComboboxOption({ icon, trailing, selected, description, title, action, onSelect, children }: ComboboxOptionProps) {
+export function ComboboxOption({ icon, trailing, selected, description, title, action, disabled = false, onSelect, children }: ComboboxOptionProps) {
   const id = useId();
   const { activeId, setActive } = useContext(Combo);
-  const active = activeId === id;
+  const active = activeId === id && !disabled;
   const two = description !== undefined && typeof children === "string";
   return (
     <div
       id={id}
       role="option"
       aria-selected={action ? false : (selected ?? active)}
+      aria-disabled={disabled || undefined}
       aria-label={two ? `${children} ${description}` : undefined}
       title={title}
       className={two ? "pl-option pl-option--two pl-t-control" : "pl-option pl-t-control"}
       data-active={active || undefined}
       data-action={action || undefined}
-      onClick={onSelect}
-      onMouseMove={() => !active && setActive(id)}
+      onClick={disabled ? undefined : onSelect}
+      onMouseMove={() => !disabled && !active && setActive(id)}
     >
       {icon && (
         <span className="pl-option__icon" aria-hidden="true">

@@ -1,7 +1,7 @@
 import {
   CATEGORY_CHARS, CATEGORY_COLUMN_MS, CATEGORY_MAX, CATEGORY_ROWS, CATEGORY_TOTAL_MS, DISTINCT_BAND, DISTINCT_COLUMN_MS, DISTINCT_EXACT_LIMIT,
   DISTINCT_MAX_COLUMNS, DISTINCT_TOTAL_MS, MAX_COLUMNS, SIGNAL_MAX_TABLES, SIGNAL_ROWS, signalBudget, applySignals, markCatalogUnique, signalPlan, type ColumnRead, MAX_ENUM_LABELS, MAX_TABLES, PERSONAL, SAMPLE_CHARS, SAMPLE_ROWS,
-  isHidden, resolveOptions, type Resolved,
+  isHidden, markHidden, resolveOptions, type Resolved,
 } from "../introspect-shared.js";
 import { filterRelations, type RawRelation } from "../relations.js";
 import type { IntrospectOptions, LogicalType, Schema, SchemaColumn, SchemaTable } from "../types.js";
@@ -93,7 +93,7 @@ export async function introspect(conn: MysqlConnection, options?: IntrospectOpti
     for (const t of out)
       for (const c of t.columns) {
         if (!isHidden(opts, t.name, c)) continue;
-        c.redacted = true;
+        markHidden(opts, t.name, c);
         delete c.enumValues;
       }
     const relations = opts.relations && out.length > 0 ? filterRelations(await rawRelations(r, database), out) : opts.relations ? [] : undefined;
@@ -193,7 +193,7 @@ async function categoryValues(r: Reader, database: string, tables: SchemaTable[]
   for (const t of tables)
     for (const c of t.columns) {
       if (isHidden(opts, t.name, c)) {
-        c.redacted = true;
+        markHidden(opts, t.name, c);
         delete c.samples;
         continue;
       }

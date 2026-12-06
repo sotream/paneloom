@@ -64,6 +64,12 @@ export function resolveOptions(options: unknown): Resolved {
 export const isHidden = (opts: Resolved, table: string, c: SchemaColumn) =>
   opts.redactColumns.includes(c.name) || opts.redactColumns.includes(`${table}.${c.name}`) || opts.redactColumns.includes(`*.${c.name}`) || (opts.redactDefaults && SENSITIVE.test(c.name));
 
+/** Flags a hidden column as `redacted` and says why: `pattern` (the built-in name pattern, always on, wins) or `setting` (`redactColumns`). */
+export function markHidden(opts: Resolved, table: string, c: SchemaColumn): void {
+  c.redacted = true;
+  c.hiddenBy = opts.redactDefaults && SENSITIVE.test(c.name) ? "pattern" : "setting";
+}
+
 /** A column is counted when its estimate is missing or in this band (the estimate cannot say whether it is above 50). */
 export const DISTINCT_BAND = [25, 100] as const;
 export const DISTINCT_EXACT_LIMIT = 51; // "more than 50" is all that is asked
