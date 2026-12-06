@@ -47,7 +47,7 @@ The toolbar row SHALL hold two `Select`s, each 200 px wide, labelled for assisti
 
 ### Requirement: The Activity list
 
-The list SHALL be a table of `ActivityRow`s (`kind=header`, then `kind=row`): the columns Time (104 px), Event (fills the rest), By (200 px), Dashboard (180 px), Status (140 px), Took (72 px) and the chevron. The header labels SHALL be "Time", "Event", "By", "Dashboard", "Status" and "Took". The entries of `GET /api/v1/runs` SHALL be listed newest first and grouped by the day of `at` in the viewer's time zone under "Today", "Yesterday", then the short date ("Nov 25"). The list SHALL read 50 entries a page. While `next` is not `null`, a secondary `s` button "Load older events" SHALL be under the list and read the next page with `before=<next>` and the same filters. A failed read SHALL show a `Notice` error "The activity could not be loaded." with "Try again". The cells:
+The list SHALL be a table of `ActivityRow`s (`kind=header`, then `kind=row`): the columns Time, Event, By, Dashboard, Status, Took and the chevron. Event SHALL be the one fill column and take the width the other columns leave; Time, By, Dashboard, Status and Took SHALL be as wide as their longest value, header included, within the min and max of `page-table-widths`, and the table SHALL fill the content width. Text that is wider than its column wraps and is not cut with an ellipsis, and a row is 56 px high at least and grows with its wrapped lines. The header labels SHALL be "Time", "Event", "By", "Dashboard", "Status" and "Took". The entries of `GET /api/v1/runs` SHALL be listed newest first and grouped by the day of `at` in the viewer's time zone under "Today", "Yesterday", then the short date ("Nov 25"). The list SHALL read 50 entries a page. While `next` is not `null`, a secondary `s` button "Load older events" SHALL be under the list and read the next page with `before=<next>` and the same filters. A failed read SHALL show a `Notice` error "The activity could not be loaded." with "Try again". The cells:
 
 - **Time**: `at` as `HH:mm` (within its day group) in the viewer's time zone, in tabular figures.
 - **Event**: see "The event column".
@@ -81,6 +81,11 @@ The list SHALL be a table of `ActivityRow`s (`kind=header`, then `kind=row`): th
 
 - **GIVEN** entries with the statuses `ok`, `error`, `failed`, `timeout`, `unreachable`, `refused`, `rejected` and `partial`
 - **THEN** "Error", "Failed", "Timeout", "Unreachable" and "Refused" are in `status-error`, and "OK", "Rejected" and "Partial" are not
+
+#### Scenario: Event fills, the rest fits
+
+- **GIVEN** entries whose longest By is 'Token "Grafana sync"' and whose longest Event text is a sentence of 120 characters
+- **THEN** By, Dashboard, Status, Time and Took are as wide as their longest value, Event takes all the width that remains, and the table is as wide as the content area
 
 ### Requirement: The event column
 

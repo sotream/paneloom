@@ -4,6 +4,17 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Table column widths (`table-column-widths`, #854)
+
+- **Changed:** page tables no longer stretch. A column is as wide as its longest value, header included (7 px a character plus 16 px, 72 to 280 px; a two-line cell by its longer line); past 280 px the text wraps instead of ending in an ellipsis, and a row grows with it. Alerts, Reports and Webhooks have no fill column: the table is as wide as its columns and sits at the start of the content. Activity keeps Event as its one fill column; View data has Samples as its fill column (none when sample values are off) and its tables share column widths. Wide content scrolls sideways inside the table's container as before; the widget `DataTable` and `columnWidths` are unchanged.
+- **Added:** design system `pageColumnWidths`, `identifierParts` and `Identifier` (a snake_case name wraps after `_` with a `<wbr>`, used for the table names of View data); stories `Identifier` and `AlertRow` `LongName`. The app `Table` takes `widths` and `fill`.
+- **Removed:** the fixed `--pl-jobs-*` and `--pl-activity-*` column width variables.
+
+### No empty grid rows (`no-empty-grid-rows`, #836)
+
+- **Changed:** every version saved from a model answer (`POST /api/v1/generate`, a chat turn with changes, a model edit of one widget) is stored with every empty row closed, the whole document included; the response `dashboard` is the stored one. `PUT`, revert and Undo store what they are given, and stored versions are not rewritten.
+- **Changed:** the canvas draws the widgets other than `Filter` with every empty row closed (one rule, no "already empty" case); the stored `layout` is never changed by drawing.
+
 ### Thumbnail fits cells (`thumbnail-fits-cells`, #847)
 
 - **Fixed:** the dashboard card's thumbnail closes rows that no drawn widget covers, so a Filter no longer leaves an empty band at the top or pushes the other rows down. Every glyph lies inside its cell and none ends within 4 px of its bottom edge: a `KpiCard` is full (40 px and higher), tight (28 to 40 px, paddings shrink) or value-only (lower, the value bar centred); the line, bars and table shrink their paddings (to 4 px, nothing drawn in a cell lower than 16 px). New story `LayoutThumbnail` `Tall`.

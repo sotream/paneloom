@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Identifier, pageColumnWidths } from "@paneloom/design-system";
 import { ApiError } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
@@ -26,6 +27,16 @@ export function SourceOverview({ id }: { id?: string }) {
       </Screen>
     );
 
+  // the tables of a source share their column widths, from the longest value across all of them; Samples fills when it is shown
+  const columns = schema.state === "ok" ? schema.data.tables.flatMap((t) => t.columns) : [];
+  const head = samples ? ["Column", "Type", "Nullable", "Samples"] : ["Column", "Type", "Nullable"];
+  const widths = pageColumnWidths(
+    head.map((header, i) => ({
+      header,
+      lines: i === 0 ? columns.map((c) => c.name + (c.redacted ? " hidden  " : "")) : i === 1 ? columns.map((c) => c.type) : i === 2 ? ["yes", "no"] : [],
+      ...(i === 3 && { fill: true }),
+    })),
+  );
   return (
     <Screen
       title={source.state === "ok" ? source.data.name : "Source"}
@@ -53,12 +64,21 @@ export function SourceOverview({ id }: { id?: string }) {
           {schema.data.truncated && <Notice role="none">The list is cut: the source has more tables than are shown.</Notice>}
           {schema.data.tables.map((t) => (
             <section key={t.name} aria-labelledby={`t-${t.name}`}>
-              <h2 id={`t-${t.name}`}>{`${t.name} (${t.kind})`}</h2>
+              <h2 id={`t-${t.name}`}>
+                <Identifier>{t.name}</Identifier>
+                {` (${t.kind})`}
+              </h2>
               <Table
-                head={samples ? ["Column", "Type", "Nullable", "Samples"] : ["Column", "Type", "Nullable"]}
+                head={head}
+                widths={widths}
+                {...(samples && { fill: 3 })}
                 rows={t.columns.map((c) => {
                   const row = [
-                    c.redacted ? <>{c.name} <Badge>hidden</Badge></> : c.name,
+                    c.redacted ? (
+                      <span className="ident"><Identifier>{c.name}</Identifier> <Badge>hidden</Badge></span>
+                    ) : (
+                      <span className="ident"><Identifier>{c.name}</Identifier></span>
+                    ),
                     c.type,
                     c.nullable ? "yes" : "no",
                   ];

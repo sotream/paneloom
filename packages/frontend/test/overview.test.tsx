@@ -41,6 +41,33 @@ describe("data overview", () => {
     expect((await api.waitForCalls("GET", `${P}/schema`, 1))[0]?.query.has("samples")).toBe(false);
   });
 
+  it("column widths (page-table-widths)", async () => {
+    const schema = {
+      ...SCHEMA,
+      tables: [
+        ...SCHEMA.tables,
+        { name: "customer_events", kind: "table", columns: [{ name: "customer_lifetime_value_usd_total", type: "number", nativeType: "integer", nullable: false, samples: [] }] },
+      ],
+    };
+    const api = setup(schema);
+    const { user } = renderApp(api, { hash: "#/sources/s1" });
+    const sec = await screen.findByRole("region", { name: "leads (table)" });
+    const widths = (el: HTMLElement) => [...el.querySelectorAll("col")].map((c) => c.style.width);
+    const tables = screen.getAllByRole("table");
+    // no fill column: the table is as wide as its columns, and the tables share them (the longest name is 33 characters: 247 px)
+    expect(widths(sec)).toEqual(["247px", "72px", "72px"]);
+    expect(widths(tables[1]!.parentElement!)).toEqual(widths(sec));
+    expect((tables[0] as HTMLElement).style.width).toBe("391px");
+    expect(screen.getByRole("region", { name: "customer_events (table)" }).querySelectorAll("wbr").length).toBe(5);
+    // Samples fills: it has no width of its own and the table keeps a minimum
+    await user.click(screen.getByRole("switch", { name: "Show sample values" }));
+    await screen.findAllByRole("columnheader", { name: "Samples" });
+    const t = screen.getAllByRole("table")[0] as HTMLElement;
+    expect(widths(t.parentElement!)[3]).toBe("");
+    expect(t.style.width).toBe("");
+    expect(t.style.minWidth).toBe("511px");
+  });
+
   it("samples", async () => {
     const api = setup();
     const { user } = renderApp(api, { hash: "#/sources/s1" });

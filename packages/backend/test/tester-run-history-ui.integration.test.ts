@@ -514,6 +514,8 @@ describe("The run history panel", () => {
     expect(Math.round(box.y + box.height), "as tall as the window under the bar").toBe(900);
     expect(await dlg.getAttribute("aria-modal")).not.toBe("true");
     expect(await dlg.evaluate((e: HTMLElement) => getComputedStyle(e).boxShadow)).not.toBe("none");
+    // the highlight under test is the selection; a row also highlights on hover (alert-components), so rest the mouse away from the rows
+    await page.mouse.move(1, 1);
     expect(await rowBg("Refund rate high"), "the row stays highlighted").not.toBe(plain);
     expect(await rowBg("Second alert"), "another row is not").toBe(plain);
     expect(
