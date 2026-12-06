@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { useState } from "react";
-import { ChatActions, ChatNote, ChatTurn, FunnelIcon, ChatEnded, ChatLog, ChatMessage, ChatOptions, ChatWorking, formatElapsed, ChatPanel, ChatSteps, ChatSummary, MessageBox, ScopeChip, sendDisabledReason } from "../src/index.js";
+import { ChatActions, ChatNote, ChatTurn, FunnelIcon, ChatEnded, ChatLog, ChatMessage, ChatOptions, ChatWorking, formatElapsed, ChatPanel, ChatSummary, MessageBox, ScopeChip, sendDisabledReason } from "../src/index.js";
 
 function Panel({ initial = false, unread = false, sheet = false }: { initial?: boolean; unread?: boolean; sheet?: boolean }) {
   const [collapsed, setCollapsed] = useState(initial);
@@ -291,15 +291,6 @@ describe("the conversation parts", () => {
     expect(a?.className).not.toContain("pl-msg--enter");
   });
 
-  it("a step is a pulsing dot until it is done, then a check", () => {
-    const { container } = render(<ChatSteps steps={[{ label: "Read your request", done: true }, { label: "Building", done: false }]} />);
-    const [done, working] = [...container.querySelectorAll(".pl-step")];
-    expect(done?.querySelector(".pl-step__check")).toBeTruthy();
-    expect(done?.querySelector(".pl-step__dot")).toBeNull();
-    expect(working?.querySelector(".pl-step__dot")).toBeTruthy();
-    expect(working?.textContent).toContain("working");
-  });
-
   it("a summary row reports its widget on hover and focus, and none on leave and blur", async () => {
     const on = vi.fn();
     const user = userEvent.setup();
@@ -393,14 +384,13 @@ describe("the panel as drawn (app-shell, group 8)", () => {
     expect(rule(".pl-msgbox__input::placeholder")).toContain("color: var(--color-text-subtle)");
   });
 
-  it("sizes the log, the steps, the summary row and the message text (review-fixes-3)", () => {
+  it("sizes the log, the summary row and the message text (review-fixes-3)", () => {
     expect(rule(".pl-chat__log")).toContain("padding: var(--space-4);");
     expect(rule(".pl-summary__row")).toContain("min-height: 24px;");
     expect(rule(".pl-summary__row")).toContain("margin: 0 -6px; padding: 0 6px;");
     expect(rule(".pl-summary__action")).toContain("color: var(--color-text-muted)");
-    const { container } = render(<><ChatMessage from="user">Hi</ChatMessage><ChatSteps steps={[{ label: "Query", done: true }]} /></>);
+    const { container } = render(<><ChatMessage from="user">Hi</ChatMessage></>);
     expect(container.querySelector(".pl-msg__text")?.className).toContain("pl-t-body");
-    expect(container.querySelector(".pl-steps")?.className).toContain("pl-t-label");
   });
 
   it("has a 48 px header, space-4 before the title and space-3 after the button", () => {

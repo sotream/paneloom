@@ -323,3 +323,41 @@ describe("suggestions", () => {
     expect((await svc.api("GET", "/api/v1/sources/nope/suggestions")).status).toBe(404);
   });
 });
+
+describe("a removal records the version that applied it (appliesMessageId)", () => {
+  const rest = () => ({ ...clone(dash), widgets: dash.widgets.slice(0, 2) });
+  const propose = async (id: string, base: number) => {
+    svc.script([json({ outcome: "propose_remove", widgetIds: [dash.widgets[2].id], text: "Remove it?" })]);
+    return (await chat(id, { message: "Remove one", baseVersion: base })).body.assistant.id as string;
+  };
+  const versionOf = async (id: string, mid: string) => (await thread(id)).messages.find((m: { id: string }) => m.id === mid).version;
+
+  it("stores the new version on the proposal, once", async () => {
+    const id = await full();
+    const mid = await propose(id, 1);
+    expect(await versionOf(id, mid)).toBeUndefined();
+    const put = await svc.api("PUT", `/api/v1/dashboards/${id}`, { baseVersion: 1, dashboard: rest(), appliesMessageId: mid });
+    expect([put.status, put.body.version]).toEqual([200, 2]);
+    expect(await versionOf(id, mid)).toBe(2);
+    // already applied: refused, nothing stored
+    const again = await svc.api("PUT", `/api/v1/dashboards/${id}`, { baseVersion: 2, dashboard: { ...rest(), title: "Again" }, appliesMessageId: mid });
+    expect([again.status, again.body.error]).toEqual([400, "invalid_request"]);
+    expect((await svc.api("GET", `/api/v1/dashboards/${id}`)).body.version).toBe(2);
+  });
+
+  it("refuses a message that is not a proposal of this dashboard, and leaves it unset on a conflict", async () => {
+    const id = await full();
+    const other = await full();
+    const mid = await propose(id, 1);
+    const user = (await thread(id)).messages[0].id;
+    for (const bad of [user, "00000000-0000-4000-8000-000000000000", "nope"]) {
+      const r = await svc.api("PUT", `/api/v1/dashboards/${id}`, { baseVersion: 1, dashboard: rest(), appliesMessageId: bad });
+      expect([r.status, r.body.error]).toEqual([400, "invalid_request"]);
+    }
+    expect((await svc.api("PUT", `/api/v1/dashboards/${other}`, { baseVersion: 1, dashboard: rest(), appliesMessageId: mid })).status).toBe(400);
+    const stale = await svc.api("PUT", `/api/v1/dashboards/${id}`, { baseVersion: 9, dashboard: rest(), appliesMessageId: mid });
+    expect([stale.status, stale.body.error]).toEqual([409, "version_conflict"]);
+    expect(await versionOf(id, mid)).toBeUndefined();
+    expect((await svc.api("GET", `/api/v1/dashboards/${id}`)).body.version).toBe(1);
+  });
+});

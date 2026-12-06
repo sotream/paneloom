@@ -4,6 +4,14 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Ask AI panel answers (`ask-ai-panel-answers`, #867, part 2 of 3)
+
+- **Changed:** an answer with changes is the text, borderless 24 px change rows (type icon, title, "added" / "changed" / "removed"), the repair line only when repaired, the notes "Looked at N of M tables" and the pinned-fields line, then "Version N" (opens the Version history) and Undo as a ghost icon button; "Version N · Undone" after Undo. No steps after an answer; `ChatSteps` is removed. The rhythm is 10 / 6 / 24 px (`ChatTurn`).
+- **Added:** `FunnelIcon`; `ChatNote`, `ChatActions`, `ChatTurn`; `ChatChangeRow` `type` icons, `assumption` (a low-confidence widget's Hint text, second line) and `inert` (the widget is gone); `onActivate` on `ChatSummary`; `peek` on `FilterTrigger` and the filter components.
+- **Changed:** hovering or focusing a row peeks its widget in any state (a Filter its trigger in `border-control`); a click or Enter scrolls to the widget and holds the peek about 1 s without selecting it. Clarify options wrap and the box says "Or type your answer" while a question is open.
+- **Changed:** a removal proposal has rows with no action word and, under the latest answer only, the secondary button "Remove N widgets" (no Apply, no Dismiss); after it the rows say "removed" and go inert, then "Version N" and Undo.
+- **Added:** `PUT /api/v1/dashboards/{id}` takes `appliesMessageId`: the server stores the new version on that `propose_remove` message in the same transaction (`400 invalid_request` for a message that is not an unapplied proposal of the dashboard), and `GET .../chat` returns it.
+
 ### Ask AI panel states (`ask-ai-panel-states`, #867, part 1 of 3)
 
 - **Added:** while the AI works one status line: three working dots (`ChatWorkingDots`) and "Working on your request", a counter from 5 s ("· 12 s", "· 1 min 5 s", hidden from screen readers) and, for the provider `ollama`, a second line from 10 s. The send button is the Stop button while a turn runs (`SquareIcon`, `MessageBox` `running` and `onStop`); Stop aborts the request and shows "Stopped. Nothing changed." with a Retry icon button; the field stays one draft and Enter does nothing; Undo says "Wait for the answer".

@@ -1,4 +1,4 @@
-/* ChatPanel, ChatLog, ChatMessage, ChatSteps, ChatSummary, ChatOptions, ScopeChip, MessageBox. Colours, sizes and rings come only from the token variables.
+/* ChatPanel, ChatLog, ChatMessage, ChatSummary, ChatOptions, ScopeChip, MessageBox. Colours, sizes and rings come only from the token variables.
    The 340 px panel, the 48 px strip and the 160 px (8 lines of 20 px) of the message box are the designer's measures (round 7, point 5); no token carries them. */
 /* the height of the app header; the page that holds the sheet sets the measured one */
 :root { --pl-topbar: 56px; }
@@ -35,12 +35,8 @@
 .pl-msg--assistant .pl-msg__text { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 100%; }
 .pl-msg--enter { animation: pl-in-rise var(--motion-duration-base) var(--motion-ease-enter) backwards; }
 
-.pl-steps, .pl-summary { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); align-self: stretch; }
+.pl-summary { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); align-self: stretch; }
 .pl-summary { gap: 0; }
-.pl-step { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); }
-.pl-step__dot { flex: none; width: 8px; height: 8px; margin: 0 3px; border-radius: 50%; background: var(--color-accent-fill); animation: pl-dot-pulse 1.2s ease-in-out infinite; }
-.pl-step__check { color: var(--color-icon-muted); }
-@keyframes pl-dot-pulse { 0%, 100% { opacity: 0.4; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1); } }
 /* The working dots: three 4 px dots, 2 px apart, that fade in turn; still under reduced motion. The working line is one row, the local-model line under it. */
 .pl-dots { flex: none; display: inline-flex; align-items: center; gap: 2px; }
 .pl-dots > i { display: block; width: 4px; height: 4px; border-radius: 50%; background: var(--color-accent-fill); animation: pl-dots-fade 1.2s ease-in-out infinite; }
@@ -58,7 +54,6 @@
 .pl-ended__icon { flex: none; margin-top: 2px; color: var(--color-status-error); }
 .pl-ended__text a { color: inherit; text-decoration: underline; }
 .pl-ended__actions { display: flex; align-items: center; gap: var(--space-2); }
-@keyframes pl-dot-fade { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
 
 /* A change row: no border, 24 high (min-height, no vertical padding: there is no 2 px token), no gap between rows. Its padding supplies the 6 px that hover and focus add on each side;
    the negative margin gives them back, so the text does not move. */
@@ -120,7 +115,6 @@ button.pl-actions__version:focus-visible { outline: none; box-shadow: var(--pl-r
   .pl-chat[data-collapsed="false"] .pl-chat__panel { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
   .pl-msg--enter { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-enter) backwards; }
   /* the dot does not grow and shrink: its opacity pulses */
-  .pl-step__dot { animation: pl-dot-fade 2s ease-in-out infinite; }
   /* the three working dots stay still */
   .pl-dots > i, .pl-dots > i:nth-child(2), .pl-dots > i:nth-child(3) { animation: none; }
 }
