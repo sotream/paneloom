@@ -357,13 +357,20 @@ describe("review fixes in the browser", () => {
       await context.close();
     });
 
-    it("the model is named from the server's answer: Claude Sonnet 5.5 · Anthropic, or the id as given, with a link to Data & privacy", async () => {
+    it("the model is not on General (no Model section, no link); Data & privacy names it from the server's answer (settings-and-view-data)", async () => {
       const modelKey = (b: Any) => Object.keys(b.model).find((k) => b.model[k] === "m") ?? "model";
-      for (const [provider, model, text] of [["anthropic", "claude-sonnet-5-5", "Claude Sonnet 5.5 · Anthropic"], ["anthropic", "claude-opus-5-5", "Claude Opus 5.5 · Anthropic"], ["ollama", "llama3.1:8b", "llama3.1:8b · Ollama"]] as const) {
-        const { page, context } = await open("#/settings/general", { settings: (b) => { const k = modelKey(b); b.model.provider = provider; b.model[k] = model; } });
-        const region = page.getByRole("region", { name: "Model" });
-        await region.getByText(text, { exact: true }).waitFor();
-        expect(await region.getByRole("link", { name: "Data & privacy" }).count()).toBe(1);
+      for (const [provider, model, text] of [["anthropic", "claude-sonnet-5-5", "Claude Sonnet 5.5"], ["anthropic", "claude-opus-5-5", "Claude Opus 5.5"], ["ollama", "llama3.1:8b", "llama3.1:8b"]] as const) {
+        const mutate = (b: Any) => { const k = modelKey(b); b.model.provider = provider; b.model[k] = model; };
+        const g = await open("#/settings/general", { settings: mutate });
+        await g.page.getByRole("radiogroup", { name: "Theme" }).waitFor();
+        expect(await g.page.getByRole("region", { name: "Model" }).count()).toBe(0);
+        expect(await g.page.getByRole("link", { name: "Data & privacy" }).filter({ hasNot: g.page.getByRole("tab") }).count()).toBe(0);
+        await g.context.close();
+        const { page, context } = await open("#/settings/data-privacy", { settings: mutate });
+        const panel = page.getByRole("tabpanel", { name: "Data & privacy" });
+        await panel.getByRole("heading", { name: "What goes to the model" }).waitFor();
+        const name = provider === "anthropic" ? "Anthropic" : "Ollama";
+        expect(((await panel.textContent()) ?? "")).toContain(`${text} through ${name}, on this machine`); // the mutation keeps location local
         await context.close();
       }
     });
