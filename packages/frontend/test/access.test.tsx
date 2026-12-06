@@ -12,6 +12,12 @@ function stubAssign() {
   return assign;
 }
 
+/** The tab bar's "Create token" (or the empty state's) opens the form in a dialog. */
+async function openCreate(user: { click: (e: Element) => Promise<void> }) {
+  await user.click(await screen.findByRole("button", { name: "Create token" }));
+  return screen.findByRole("dialog", { name: "Create token" });
+}
+
 function api(role: string, extra?: (a: ReturnType<typeof fakeApi>) => void) {
   const a = fakeApi();
   a.on("GET", "/api/v1/session", ME(role));
@@ -178,7 +184,7 @@ describe("the role decides what is shown", () => {
     expect(await screen.findByRole("button", { name: "Add source" })).toBeTruthy();
     await toSettings(user);
     await user.click(screen.getByRole("tab", { name: "Access tokens" }));
-    expect(await screen.findByText("No API tokens yet.")).toBeTruthy();
+    expect(await screen.findByText("No API tokens yet")).toBeTruthy();
     expect(window.location.hash).toBe("#/settings/access-tokens");
   });
 
@@ -240,8 +246,9 @@ describe("API tokens screen", () => {
     expect(screen.getByText(/Revoked/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Revoke old" })).toBeNull();
 
-    await user.type(screen.getByLabelText("Token name"), "ci");
-    await user.click(screen.getByRole("button", { name: "Create token" }));
+    const form = await openCreate(user);
+    await user.type(within(form).getByLabelText("Token name"), "ci");
+    await user.click(within(form).getByRole("button", { name: "Create token" }));
     const dialog = await screen.findByRole("dialog", { name: "Access token created" });
     expect(within(dialog).getByText(SECRET)).toBeTruthy();
     expect(within(dialog).getByText("Copy it now and keep it somewhere safe. You won’t see it again: if you lose it, revoke it and create a new one.")).toBeTruthy();
@@ -270,12 +277,13 @@ describe("API tokens screen", () => {
       created(x);
     });
     const { user } = renderApp(a, { hash: "#/access" });
-    const select = (await screen.findByLabelText("Expires")) as HTMLSelectElement;
+    const form = await openCreate(user);
+    const select = within(form).getByLabelText("Expires") as HTMLSelectElement;
     expect([...select.options].map((o) => o.textContent)).toEqual(["30 days", "90 days", "1 year", "No expiration"]);
     expect(select.value).toBe("90");
-    await user.selectOptions(screen.getByLabelText("Role"), "editor");
-    await user.type(screen.getByLabelText("Token name"), "ci");
-    await user.click(screen.getByRole("button", { name: "Create token" }));
+    await user.selectOptions(within(form).getByLabelText("Role"), "editor");
+    await user.type(within(form).getByLabelText("Token name"), "ci");
+    await user.click(within(form).getByRole("button", { name: "Create token" }));
     const dialog = await screen.findByRole("dialog", { name: "Access token created" });
     expect((await a.waitForCalls("POST", "/api/v1/tokens", 1))[0]!.body).toEqual({ name: "ci", role: "editor", expiresInDays: 90 });
     expect(within(dialog).getByText(/^Role: editor · expires \d{1,2} [A-Z][a-z]{2} \d{4}$/)).toBeTruthy();
@@ -287,14 +295,15 @@ describe("API tokens screen", () => {
       created(x);
     });
     const { user } = renderApp(a, { hash: "#/access" });
-    await user.selectOptions(await screen.findByLabelText("Expires"), "No expiration");
-    await user.type(screen.getByLabelText("Token name"), "ci");
-    await user.click(screen.getByRole("button", { name: "Create token" }));
+    const form = await openCreate(user);
+    await user.selectOptions(within(form).getByLabelText("Expires"), "No expiration");
+    await user.type(within(form).getByLabelText("Token name"), "ci");
+    await user.click(within(form).getByRole("button", { name: "Create token" }));
     const dialog = await screen.findByRole("dialog", { name: "Access token created" });
     expect((await a.waitForCalls("POST", "/api/v1/tokens", 1))[0]!.body).toEqual({ name: "ci", role: "viewer" });
     expect(within(dialog).getByText("Role: editor · never expires")).toBeTruthy();
     await user.click(within(dialog).getByRole("button", { name: "Done" }));
-    expect((screen.getByLabelText("Expires") as HTMLSelectElement).value).toBe("90");
+    expect((within(await openCreate(user)).getByLabelText("Expires") as HTMLSelectElement).value).toBe("90");
   });
 
   describe("expiry in the list", () => {
@@ -326,7 +335,8 @@ describe("API tokens screen", () => {
   it("Create token is not disabled by an empty name: no request, the message, and focus on the field", async () => {
     const a = api("admin", (x) => x.on("GET", "/api/v1/tokens", { body: { tokens: [] } }));
     const { user } = renderApp(a, { hash: "#/access" });
-    const create = (await screen.findByRole("button", { name: "Create token" })) as HTMLButtonElement;
+    const form = await openCreate(user);
+    const create = within(form).getByRole("button", { name: "Create token" }) as HTMLButtonElement;
     expect(create.disabled).toBe(false);
     await user.click(create);
     expect(screen.getByText("Enter a name for the token, so you can tell it apart later.")).toBeTruthy();
@@ -347,10 +357,34 @@ describe("API tokens screen", () => {
       });
     });
     const { user } = renderApp(a, { hash: "#/access" });
-    await user.type(await screen.findByLabelText("Token name"), "ci");
-    await user.click(screen.getByRole("button", { name: "Create token" }));
+    const form = await openCreate(user);
+    await user.type(within(form).getByLabelText("Token name"), "ci");
+    await user.click(within(form).getByRole("button", { name: "Create token" }));
     expect((await screen.findByRole("alert")).textContent).toBe("The name or the expiry is not valid.");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Token name")));
+  });
+
+  it("Create token is the action of the tab bar when a token exists, opens a dialog, and the tab has no inline form", async () => {
+    const a = api("admin", (x) => x.on("GET", "/api/v1/tokens", { body: { tokens: TOKENS } }));
+    const { user } = renderApp(a, { hash: "#/settings/access-tokens" });
+    await screen.findByText("nightly");
+    expect(screen.queryByLabelText("Token name")).toBeNull();
+    const action = screen.getByRole("button", { name: "Create token" });
+    expect(action.closest(".pl-tabs__action")).not.toBeNull();
+    await user.click(action);
+    const form = await screen.findByRole("dialog", { name: "Create token" });
+    expect(within(form).getByLabelText("Token name")).toBeTruthy();
+    expect((within(form).getByLabelText("Expires") as HTMLSelectElement).value).toBe("90");
+    await user.click(within(form).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("with no token the empty state holds the one Create token and the tab bar holds none", async () => {
+    const a = api("admin", (x) => x.on("GET", "/api/v1/tokens", { body: { tokens: [] } }));
+    renderApp(a, { hash: "#/settings/access-tokens" });
+    await screen.findByText("No API tokens yet");
+    expect(screen.getAllByRole("button", { name: "Create token" })).toHaveLength(1);
+    expect(document.querySelector(".pl-tabs__action")).toBeNull();
   });
 
   it("is not found for a person who is not an admin, and asks for nothing", async () => {
@@ -373,8 +407,9 @@ describe("the token dialogs", () => {
 
   it("the created token: no Close, only Done in the footer, Copy has focus, Escape and the scrim do not close it, Done does", async () => {
     const { user } = renderApp(withToken(), { hash: "#/access" });
-    await user.type(await screen.findByLabelText("Token name"), "ci");
-    await user.click(screen.getByRole("button", { name: "Create token" }));
+    const form = await openCreate(user);
+    await user.type(within(form).getByLabelText("Token name"), "ci");
+    await user.click(within(form).getByRole("button", { name: "Create token" }));
     const dialog = await screen.findByRole("dialog", { name: "Access token created" });
     expect(within(dialog).queryByRole("button", { name: "Close" })).toBeNull();
     expect(within(dialog).getAllByRole("button").map((b) => b.textContent)).toEqual(["Copy", "Done"]);

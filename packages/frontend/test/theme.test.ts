@@ -9,7 +9,8 @@ const files = readdirSync(exportDir)
   .filter((n) => n.endsWith(".json"))
   .map((name) => ({ name, tree: JSON.parse(readFileSync(join(exportDir, name), "utf8")) as unknown }));
 const { base, dark } = groupTokenFiles(files);
-const tokenCss = tokensToCss(base, dark);
+// the interim tokens of pending-tokens.css (surface-hover, layout-page-inset) are defined there until the export has them
+const tokenCss = tokensToCss(base, dark) + "\n" + readFileSync(resolve(import.meta.dirname, "../../design-system/src/styles/pending-tokens.css"), "utf8");
 
 type Tree = { [k: string]: Tree | { $value: unknown } };
 /** Flat `group.name` to value for one theme tree; a dark tree overrides the base. */

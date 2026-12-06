@@ -247,12 +247,12 @@ function Shell({ hash, bounce, me, withToken, onSignOut, onNavigate }: { hash: s
             </span>
           }
           links={narrow ? undefined : <SectionLinks active={sectionOf(route)} onNavigate={navigate} />}
+          primary={narrow ? undefined : <NewDashboardTop onNavigate={navigate} />}
           actions={
             narrow ? (
               <MenuButton open={open} onToggle={() => setOpen(!open)} />
             ) : (
               <>
-                <NewDashboardTop onNavigate={navigate} />
                 <ThemeToggle />
                 <AccountMenu me={me} withToken={withToken} onNavigate={navigate} onSignOut={onSignOut} />
               </>

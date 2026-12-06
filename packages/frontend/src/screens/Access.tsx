@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from "react";
+import { EmptyState, PlusIcon } from "@paneloom/design-system";
 import { useEnv } from "../env.js";
-import { useLoad } from "../hooks.js";
+import type { Load } from "../hooks.js";
 import { useFormPolicy } from "../forms.js";
 import { errorText, quoted, TOKEN_NAME_EMPTY } from "../messages.js";
 import type { Role, TokenView } from "../types.js";
@@ -15,14 +16,16 @@ const day = (iso: string) => {
 const when = (iso: string | null, none: string) => (iso === null ? none : day(iso));
 
 /** The Access tokens tab of Settings (Settings shows it to an admin only): asks for nothing until the role is known. */
-export function AccessTokens() {
+export function AccessTokens(p: TokensProps) {
   const { me } = useEnv();
-  return me === undefined ? <Skeleton /> : <Tokens />;
+  return me === undefined ? <Skeleton /> : <Tokens {...p} />;
 }
 
-function Tokens() {
+/** The list is read by Settings (its tab bar shows "Create token" only while the list has a token); `creating` is the request of the tab bar's button for the dialog. */
+export type TokensProps = { load: Load<{ tokens: TokenView[] }>; reload: () => void; creating: boolean; onCreate: () => void; onCreateClose: () => void };
+
+function Tokens({ load, reload, creating, onCreate, onCreateClose }: TokensProps) {
   const { api } = useEnv();
-  const [load, reload] = useLoad((s) => api.listTokens(s), []);
   const [created, setCreated] = useState<{ token: string; role: Role; expiresAt: string | null }>();
   const [revoking, setRevoking] = useState<TokenView>();
   const [error, setError] = useState<string>();
@@ -30,12 +33,16 @@ function Tokens() {
   return (
     <>
       <p>API tokens let a script or another service use this server. Each has a role and can expire.</p>
-      <NewToken
-        onCreated={(t) => {
-          setCreated(t);
-          reload();
-        }}
-      />
+      {creating && (
+        <NewToken
+          onClose={onCreateClose}
+          onCreated={(t) => {
+            onCreateClose();
+            setCreated(t);
+            reload();
+          }}
+        />
+      )}
       {error && <Notice tone="error">{error}</Notice>}
       {load.state === "loading" && <Skeleton />}
       {load.state === "error" && (
@@ -46,7 +53,9 @@ function Tokens() {
       )}
       {load.state === "ok" &&
         (load.data.tokens.length === 0 ? (
-          <p>No API tokens yet.</p>
+          <EmptyState illustration="paneloom-04" heading="No API tokens yet" actions={<Button icon={<PlusIcon />} onClick={onCreate}>Create token</Button>}>
+            A token lets a script or another service use this server, with the role you give it.
+          </EmptyState>
         ) : (
           <ul className="list">
             {load.data.tokens.map((t) => (
@@ -118,7 +127,7 @@ function TokenCreated({ token, role, expiresAt, onDone }: { token: string; role:
 
 const TOKEN_RULES = { name: { empty: TOKEN_NAME_EMPTY } };
 
-function NewToken({ onCreated }: { onCreated: (t: { token: string; role: Role; expiresAt: string | null }) => void }) {
+function NewToken({ onCreated, onClose }: { onCreated: (t: { token: string; role: Role; expiresAt: string | null }) => void; onClose: () => void }) {
   const { api } = useEnv();
   const f = useFormPolicy(TOKEN_RULES, { name: "" });
   const [role, setRole] = useState<Role>("viewer");
@@ -144,23 +153,30 @@ function NewToken({ onCreated }: { onCreated: (t: { token: string; role: Role; e
   }
 
   return (
-    <form ref={f.form} noValidate onSubmit={(e) => void submit(e)}>
-      {error && <Notice tone="error">{error}</Notice>}
-      <TextInput label="Token name" required maxLength={80} {...f.field("name")} />
-      <SelectInput label="Role" value={role} onChange={(e) => setRole(e.target.value as Role)}>
-        <option value="viewer">Viewer: read dashboards</option>
-        <option value="editor">Editor: also build and edit dashboards</option>
-        <option value="admin">Admin: everything</option>
-      </SelectInput>
-      <SelectInput label="Expires" value={days} onChange={(e) => setDays(e.target.value)}>
-        <option value="30">30 days</option>
-        <option value="90">90 days</option>
-        <option value="365">1 year</option>
-        <option value="">No expiration</option>
-      </SelectInput>
-      <Button type="submit" disabled={busy}>
-        Create token
-      </Button>
-    </form>
+    <Dialog type="connect" title="Create token" dirty={f.values.name !== ""} onClose={onClose}>
+      <form ref={f.form} noValidate onSubmit={(e) => void submit(e)}>
+        <DialogBody>
+          {error && <Notice tone="error">{error}</Notice>}
+          <TextInput label="Token name" required maxLength={80} {...f.field("name")} />
+          <SelectInput label="Role" value={role} onChange={(e) => setRole(e.target.value as Role)}>
+            <option value="viewer">Viewer: read dashboards</option>
+            <option value="editor">Editor: also build and edit dashboards</option>
+            <option value="admin">Admin: everything</option>
+          </SelectInput>
+          <SelectInput label="Expires" value={days} onChange={(e) => setDays(e.target.value)}>
+            <option value="30">30 days</option>
+            <option value="90">90 days</option>
+            <option value="365">1 year</option>
+            <option value="">No expiration</option>
+          </SelectInput>
+        </DialogBody>
+        <DialogFooter>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" type="submit" disabled={busy}>
+            Create token
+          </Button>
+        </DialogFooter>
+      </form>
+    </Dialog>
   );
 }

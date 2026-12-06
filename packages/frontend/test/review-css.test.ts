@@ -33,7 +33,8 @@ it("a long SQL line scrolls sideways and never breaks mid-word, with an edge sha
   expect(rule).toMatch(/no-repeat scroll/);
 });
 
-it("the list pages have space-8 at their sides and the page plus 2 * space-8 as max-width", () => {
-  expect(ui).toMatch(/\.screen--page \{ max-width: calc\(var\(--layout-max-page\) \+ 2 \* var\(--space-8\)\); padding: var\(--space-7\) var\(--space-8\) var\(--space-6\); \}/);
-  expect(ui).toMatch(/@media \(max-width: 639px\) \{ \.screen--page, \.screen--canvas \{ padding-inline: var\(--space-4\); \} \}/);
+it("the list pages start at layout-page-inset, are not centred and have the page plus 2 * the inset as max-width; the canvas keeps space-6", () => {
+  expect(ui).toMatch(/\.screen--page \{ max-width: calc\(var\(--layout-max-page\) \+ 2 \* var\(--layout-page-inset\)\); margin-inline: 0; padding: var\(--space-7\) var\(--layout-page-inset\) var\(--space-6\); \}/);
+  expect(ui).toMatch(/\.screen--canvas \{ padding: var\(--space-6\); \}/);
+  expect(ui).toMatch(/@media \(max-width: 639px\) \{ \.screen--canvas \{ padding-inline: var\(--space-4\); \} \}/);
 });

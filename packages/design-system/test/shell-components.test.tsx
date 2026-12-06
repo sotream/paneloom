@@ -56,7 +56,7 @@ describe("NavItem and AppNav", () => {
 
   it("the bar is 56 high with a 1 px border-default bottom line and space-6 at its sides", () => {
     const css = readStyle("app-nav.css");
-    expect(css).toMatch(/\.pl-appnav \{[^}]*height: var\(--pl-topbar\)[^}]*padding: 0 var\(--space-6\)[^}]*border-bottom: 1px solid var\(--color-border-default\)/);
+    expect(css).toMatch(/\.pl-appnav \{[^}]*height: var\(--pl-topbar\)[^}]*padding: 0 var\(--layout-page-inset\)[^}]*border-bottom: 1px solid var\(--color-border-default\)/);
     expect(readStyle("chat.css")).toContain("--pl-topbar: 56px");
   });
 });

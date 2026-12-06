@@ -24,16 +24,15 @@ const block = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
   .join("\n");
 
 describe("Tabs row and indicator (tabs-row-indicator)", () => {
-  it("draws the row: no gap and one 1 px border-default line under the list", () => {
-    const list = rule(".pl-tabs__list");
-    expect(list).not.toMatch(/\bgap\s*:/);
-    expect(list).toContain("border-bottom: 1px solid var(--color-border-default)");
+  it("draws the row: no gap and one 1 px border-default line under the bar (the tabs and the action)", () => {
+    expect(rule(".pl-tabs__list")).not.toMatch(/\bgap\s*:/);
+    expect(rule(".pl-tabs__bar")).toContain("border-bottom: 1px solid var(--color-border-default)");
   });
 
-  it("gives the tab space-3 padding, 40 px height and no negative margin, so the line is not under the hover fill", () => {
+  it("gives the tab 16 px vertical and space-3 side padding, 48 px height and no negative margin, so the line is not under the hover fill", () => {
     const tab = rule(".pl-tabs__tab");
-    expect(tab).toContain("padding: var(--space-3)");
-    expect(tab).toContain("height: 40px");
+    expect(tab).toContain("padding: var(--space-4) var(--space-3)");
+    expect(tab).toContain("height: 48px");
     expect(tab).toContain("position: relative");
     expect(tab).not.toMatch(/margin[^;]*-\d/);
     expect(tab).not.toMatch(/border-bottom\s*:/);

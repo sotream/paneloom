@@ -1,6 +1,6 @@
 /* AppNav, NavItem, the account control. Only token variables. The 56 px bar is --pl-topbar (chat.css); the 24 px avatar is --pl-avatar (app-shell.css).
    The links' weight is the same in every state (body-strong), so a link's width never changes; the colour is the state. */
-.pl-appnav { position: relative; display: flex; align-items: center; gap: var(--space-7); box-sizing: border-box; height: var(--pl-topbar); padding: 0 var(--space-6); background: var(--color-surface-default); border-bottom: 1px solid var(--color-border-default); color: var(--color-text-default); }
+.pl-appnav { position: relative; display: flex; align-items: center; gap: var(--space-7); box-sizing: border-box; height: var(--pl-topbar); padding: 0 var(--layout-page-inset); background: var(--color-surface-default); border-bottom: 1px solid var(--color-border-default); color: var(--color-text-default); }
 .pl-appnav__logo { display: flex; align-items: center; flex: none; gap: var(--space-2); }
 /* the links reach down over the bar's 1 px border, so the line sits on the bar's bottom edge */
 .pl-appnav__links { position: relative; display: flex; align-self: stretch; margin-bottom: -1px; }
