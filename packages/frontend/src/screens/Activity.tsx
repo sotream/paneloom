@@ -1,9 +1,10 @@
 import { Fragment, useMemo, useState } from "react";
-import { ActivityCode, ActivityDay, ActivityRow, ActivityTable, Button as DsButton, RunDetail, RunDetails } from "@paneloom/design-system";
+import { ActivityCode, ActivityDay, ActivityRow, ActivityTable, Button as DsButton, RunDetail, RunDetails, SearchableSelect, type SelectOption } from "@paneloom/design-system";
 import type { ActivityEntry } from "../api.js";
 import { ACTIVITY_FAILED, ACTIVITY_NONE, ACTIVITY_NO_MATCH, KIND_WORDS, byText, dashboardCell, eventLines, kindText, statusView, tookText } from "../activity-texts.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
+import { dayText } from "../messages.js";
 import { clock, dayHeading } from "../job-texts.js";
 import { Button, CopyButton, NativeSelect, Notice, Skeleton } from "../ui/index.js";
 
@@ -29,10 +30,15 @@ export function Activity() {
               <option key={k} value={k}>{word}</option>
             ))}
           </NativeSelect>
-          <NativeSelect aria-label="Dashboard" value={dashboardId} onChange={(e) => setDashboardId(e.target.value)}>
-            <option value="">All dashboards</option>
-            {dash.state === "ok" && dash.data.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
-          </NativeSelect>
+          <SearchableSelect
+            label="Dashboard"
+            value={dashboardId}
+            onChange={setDashboardId}
+            leading={{ value: "", label: "All dashboards" }}
+            options={dashboardOptions(dash.state === "ok" ? dash.data : [])}
+            searchLabel="Search dashboards"
+            noMatch="No dashboards match"
+          />
         </div>
       </div>
       {dash.state === "loading" && <Skeleton />}
@@ -40,6 +46,13 @@ export function Activity() {
       {dash.state === "ok" && <ActivityList key={`${kind}|${dashboardId}`} kind={kind} dashboardId={dashboardId} titles={titles} filtered={filtered} onClear={clear} />}
     </section>
   );
+}
+
+/** The dashboards by title; when two or more share a title each of them shows its creation date as secondary text, and a unique title shows none. */
+function dashboardOptions(dashboards: { id: string; title: string; createdAt?: string }[]): SelectOption[] {
+  const count = new Map<string, number>();
+  for (const d of dashboards) count.set(d.title, (count.get(d.title) ?? 0) + 1);
+  return dashboards.map((d) => ({ value: d.id, label: d.title, ...((count.get(d.title) ?? 0) > 1 && d.createdAt && { trailing: dayText(d.createdAt) }) }));
 }
 
 function Failed({ onRetry }: { onRetry: () => void }) {

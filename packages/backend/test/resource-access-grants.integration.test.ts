@@ -245,11 +245,12 @@ describe("the views and token mode", () => {
     expect((await as(null, "GET", `/api/v1/sources/${src}`)).body.access).toEqual({ mode: "open", level: "admin" });
     expect((await as(editorC, "GET", `/api/v1/sources/${src}`)).body.access).toEqual({ mode: "open", level: "use" });
     expect((await svc.api("GET", "/api/v1/dashboards")).body.dashboards[0]).toHaveProperty("restricted", false);
+    expect(Number.isNaN(Date.parse((await svc.api("GET", "/api/v1/dashboards")).body.dashboards[0].createdAt))).toBe(false);
   });
 
-  it("GET /session is unchanged and the static token sees every restricted resource", async () => {
+  it("GET /session has only expiresAt added and the static token sees every restricted resource", async () => {
     const s = await svc.api("GET", "/api/v1/session");
-    expect(Object.keys(s.body).sort()).toEqual(["actor", "ok", "version"]);
+    expect(Object.keys(s.body).sort()).toEqual(["actor", "expiresAt", "ok", "version"]);
     expect(s.body.actor).toEqual({ kind: "static", role: "admin", label: "static token" });
     await sql("UPDATE dashboards SET access = 'restricted'");
     await sql("UPDATE sources SET access = 'restricted'");

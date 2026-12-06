@@ -209,6 +209,11 @@ export const history = {
 } as const;
 export const whoLabel = { you: "You", ai: "AI" } as const;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "17 Nov 2027": day without a leading zero, English short month (fixed names: ICU spells September "Sept" in some locales), 4-digit year. */
+export const dayText = (iso: string): string => {
+  const d = new Date(iso);
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+};
 /** "just now", "20 min ago", "5 h ago", "Yesterday", "3 days ago", "Nov 12", "Nov 12, 2025": local time zone, calendar days; the future is "just now". */
 export function relativeTime(thenMs: number, nowMs: number): string {
   const s = Math.max(0, Math.floor((nowMs - thenMs) / 1000));
@@ -354,9 +359,14 @@ export const CHAT_UNDO_FAILED = "The change could not be undone.";
 export const CHAT_REMOVE_FAILED = "The widgets could not be removed.";
 export const CHAT_LOAD_FAILED = "The conversation could not be loaded.";
 
+/** The help under "Token name" in the create-token dialog. */
+export const TOKEN_NAME_HELP = "So you can tell tokens apart later, e.g. \"Nightly export\".";
+
 // ---- the Settings switches (they apply at once)
-export const SETTING_NOT_SAVED = "The setting was not saved. It is unchanged. Try again.";
-export const SETTINGS_INVALID = "Some settings are not valid.";
+/** The error line of a settings row or a View data row: the switch is the only retry. */
+export const SETTING_NOT_SAVED = "The setting was not saved and is unchanged. Use the switch to try again.";
+/** A 400: trying again would not help. */
+export const SETTINGS_INVALID = "The setting was not saved and is unchanged.";
 
 // ---- Upload CSV: what the screen checks before it sends, and what each failure of the server says (design of `form-components`, section 8)
 export const CSV_HINT = "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns.";
