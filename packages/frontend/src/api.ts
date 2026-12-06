@@ -444,8 +444,8 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     copyTexts: (id: string, widgetId: string, signal?: AbortSignal, filters?: RequestFilter[]) =>
       request<CopyTexts>("POST", `/dashboards/${enc(id)}/widgets/${enc(widgetId)}/copy`, { signal, ...(filters && filters.length > 0 && { body: { filters } }) }),
     /** Saves a new version; `409 version_conflict` when `baseVersion` is no longer current. */
-    saveDashboard: (id: string, baseVersion: number, dashboard: Dashboard, change?: VersionChange) =>
-      request<DashboardRecord>("PUT", `/dashboards/${enc(id)}`, { body: change ? { baseVersion, dashboard, change } : { baseVersion, dashboard } }),
+    saveDashboard: (id: string, baseVersion: number, dashboard: Dashboard, change?: VersionChange, appliesMessageId?: string) =>
+      request<DashboardRecord>("PUT", `/dashboards/${enc(id)}`, { body: { baseVersion, dashboard, ...(change && { change }), ...(appliesMessageId && { appliesMessageId }) } }),
     /** Moves a dashboard that has never had a widget to another source (a save of its empty document); `409 source_locked` otherwise. */
     moveDashboard: (id: string, baseVersion: number, dashboard: Dashboard, sourceId: string) =>
       request<DashboardRecord>("PUT", `/dashboards/${enc(id)}`, { body: { baseVersion, dashboard, sourceId } }),

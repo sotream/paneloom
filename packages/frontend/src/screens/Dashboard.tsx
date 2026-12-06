@@ -52,6 +52,28 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
   const [reloadKey, setReloadKey] = useState(0);
   const [scopeId, setScopeId] = useState<string>();
   const [hoverId, setHoverId] = useState<string>();
+  // the peek of a hovered or focused chat row; a click or Enter holds it for about 1 s (it stays while the pointer or focus is still on the row)
+  const hold = useRef<number | undefined>(undefined);
+  const over = useRef(false);
+  const peek = (pid: string | undefined) => {
+    over.current = pid !== undefined;
+    if (pid !== undefined) {
+      window.clearTimeout(hold.current);
+      hold.current = undefined;
+      setHoverId(pid);
+    } else if (hold.current === undefined) setHoverId(undefined);
+  };
+  const reveal = (pid: string) => {
+    const el = document.querySelector(`.canvas-layout [data-widget-id="${CSS.escape(pid)}"]`);
+    el?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    setHoverId(pid);
+    window.clearTimeout(hold.current);
+    hold.current = window.setTimeout(() => {
+      hold.current = undefined;
+      if (!over.current) setHoverId(undefined);
+    }, 1000);
+  };
+  useEffect(() => () => window.clearTimeout(hold.current), []);
   const [washed, setWashed] = useState<{ ids: string[] }>();
   const [draft, setDraft] = useState<{ text: string; n: number }>();
   const [collapsed, setCollapsedState] = useState(() => readStored(COLLAPSED_KEY) === "1");
@@ -282,7 +304,9 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
           onFirstDone={() => setBuilding(false)}
           onRecord={onRecord}
           onReload={reload}
-          onHover={setHoverId}
+          onHover={peek}
+          onReveal={reveal}
+          onOpenHistory={header.openHistory}
         />
         </Side>
       )}

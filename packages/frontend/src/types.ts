@@ -234,7 +234,7 @@ export interface ChatMessageView {
   /** The widget that was selected when the person wrote it. */
   widgetId?: string;
   outcome?: ChatOutcome;
-  /** `changes`: the version the turn stored. */
+  /** `changes`: the version the turn stored; `propose_remove`: the version of the save that applied it (none until it is applied). */
   version?: number;
   detail?: {
     changes?: { id: string; action: "added" | "replaced"; title: string; type?: string }[];

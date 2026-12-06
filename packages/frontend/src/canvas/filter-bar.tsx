@@ -45,7 +45,7 @@ export function appliesTo(filters: readonly FilterWidget[], active: readonly Act
   return active.length === 0 ? undefined : { applied: applied.size, total: targeted.size, partial };
 }
 
-function One({ widget, state, value, onChange, today }: { widget: FilterWidget; state: WState | undefined; value: FilterValue | undefined; onChange: (v: FilterValue) => void; today: string }) {
+function One({ widget, state, value, onChange, today, peek }: { peek: boolean; widget: FilterWidget; state: WState | undefined; value: FilterValue | undefined; onChange: (v: FilterValue) => void; today: string }) {
   const { label, control } = widget.props;
   if (control === "date_range") {
     const cur = value && typeof value === "object" && !Array.isArray(value) && value.from && value.to ? (value as DateRangeValue) : undefined;
@@ -59,6 +59,7 @@ function One({ widget, state, value, onChange, today }: { widget: FilterWidget; 
         bounds={bounds ? { min: bounds.min, max: bounds.max } : undefined}
         dataCaption={span ? `Data covers ${span}` : undefined}
         today={today}
+        peek={peek}
       />
     );
   }
@@ -66,9 +67,9 @@ function One({ widget, state, value, onChange, today }: { widget: FilterWidget; 
   const note = cutNote(widget, state);
   const unavailable = !state || state.status === "loading" ? "Loading" : !options || options.length === 0 ? "No values" : undefined;
   if (control === "select") {
-    return <FilterSelect label={label} options={options ?? []} value={typeof value === "string" && value !== "" ? value : undefined} onChange={(v) => onChange(v ?? "")} note={note} {...(unavailable && { unavailable })} />;
+    return <FilterSelect label={label} options={options ?? []} value={typeof value === "string" && value !== "" ? value : undefined} onChange={(v) => onChange(v ?? "")} note={note} peek={peek} {...(unavailable && { unavailable })} />;
   }
-  return <FilterMultiSelect label={label} options={options ?? []} value={Array.isArray(value) ? value : []} onApply={onChange} note={note} {...(unavailable && { unavailable })} />;
+  return <FilterMultiSelect label={label} options={options ?? []} value={Array.isArray(value) ? value : []} onApply={onChange} note={note} peek={peek} {...(unavailable && { unavailable })} />;
 }
 
 /**
@@ -84,6 +85,7 @@ export function CanvasFilters({
   onValue,
   onReset,
   onEdit,
+  peekId,
 }: {
   filters: readonly FilterWidget[];
   widgets: readonly Widget[];
@@ -93,6 +95,8 @@ export function CanvasFilters({
   onValue: (id: string, v: FilterValue) => void;
   onReset: () => void;
   onEdit: (w: FilterWidget) => void;
+  /** The Filter whose chat change row has the pointer or focus: its trigger shows the peek border. */
+  peekId?: string | undefined;
 }) {
   const editor = useCanEdit();
   const { now } = useEnv();
@@ -105,7 +109,7 @@ export function CanvasFilters({
     <FilterBar note={note} onReset={onReset} resetDisabled={active.length === 0}>
       {filters.map((f) => (
         <div key={f.id} className="filter-item" data-widget-id={f.id}>
-          <One widget={f} state={states[f.id]} value={values[f.id]} onChange={(v) => onValue(f.id, v)} today={today} />
+          <One widget={f} state={states[f.id]} value={values[f.id]} onChange={(v) => onValue(f.id, v)} today={today} peek={peekId === f.id} />
           {editor && <IconButton icon={<PencilIcon />} aria-label={`Edit ${f.props.label}`} data-edit-filter="" onClick={() => onEdit(f)} />}
         </div>
       ))}

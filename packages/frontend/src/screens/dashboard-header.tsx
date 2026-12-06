@@ -211,7 +211,7 @@ export function useDashboardHeader(p: {
       )}
     </>
   );
-  return { meta, actions, titleAction: titleAction || undefined, onTitleClick, titleEditor: titleEditor || undefined, overlays };
+  return { meta, actions, titleAction: titleAction || undefined, onTitleClick, titleEditor: titleEditor || undefined, overlays, openHistory: () => setDialog("history") };
 }
 
 /** The title as an input: Enter or leaving the field saves (an empty or unchanged value cancels), Escape cancels. */

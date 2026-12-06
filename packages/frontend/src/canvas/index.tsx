@@ -254,6 +254,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
         onValue={(id, v) => setFilters({ ...filters, [id]: v })}
         onReset={() => setFilters({})}
         onEdit={(f) => open(f, "edit")}
+        peekId={hoverId}
       />
       <div className="canvas-grid" style={gridStyle}>
         {cards.map((w) => {
@@ -480,4 +481,5 @@ const EMPTY = ["canvas-layout", "canvas", "canvas-grid", "screen", "dash-page", 
 /** A click on these does its own job (Retry, a filter, a sort, Show query, Edit); only the card itself switches the inspector. */
 const INTERACTIVE = "button, input, select, textarea, a, label, [role=tab], [role=option]";
 
-const LOW_CONFIDENCE_HINT = "Low confidence. The model was unsure about this widget. Check the query before relying on it.";
+/** The Hint of a low-confidence widget; the chat row of such a widget shows the same text. */
+export const LOW_CONFIDENCE_HINT = "Low confidence. The model was unsure about this widget. Check the query before relying on it.";
