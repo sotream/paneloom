@@ -71,6 +71,15 @@ const panel = (page: Any) => page.getByRole("complementary", { name: "Ask AI" })
 const box = (page: Any) => page.getByRole("textbox", { name: "Message to Ask AI" });
 const widget = (page: Any, title: string) => page.getByRole("group", { name: title, exact: true });
 const summaryRow = (page: Any, title: string) => panel(page).getByRole("list", { name: "Changes" }).getByRole("listitem").filter({ hasText: title });
+const tokBg = (page: Any, v: string) =>
+  page.evaluate((name: string) => {
+    const d = document.createElement("div");
+    d.style.backgroundColor = `var(${name})`;
+    document.body.append(d);
+    const c = getComputedStyle(d).backgroundColor;
+    d.remove();
+    return c;
+  }, v);
 const text = (loc: Any) => loc.textContent().then((t: string | null) => (t ?? "").replace(/\s+/g, " ").trim());
 const tok = (page: Any, v: string) =>
   page.evaluate((name: string) => {
@@ -105,7 +114,7 @@ describe("designer-review-5 group 4", () => {
   });
 
   describe("4.1 peek", () => {
-    it("hover on a summary row: 2 px border-strong, no wash, same size; leaving removes it; the row's Added is text-muted", async () => {
+    it("hover on a summary row: 2 px border-strong, no wash, same size, row fill surface-hover; leaving removes it; the row's action word is text-muted", async () => {
       const d = await newDash();
       const { page, context } = await open(`#/dashboards/${d.id}`);
       await answer(page, CHANGE);
@@ -115,10 +124,11 @@ describe("designer-review-5 group 4", () => {
       const before = await edge(w);
       expect(before.width).toBe(1);
       const row = summaryRow(page, "UI count");
-      expect(await tok(page, "--color-text-muted")).toBe(await row.locator("span").first().evaluate((e: HTMLElement) => getComputedStyle(e).color));
-      expect(await text(row.locator("span").first())).toBe("Added");
+      expect(await text(row.locator(".pl-summary__action"))).toBe("added"); // ask-ai-panel-answers: lower case
+      expect(await row.locator(".pl-summary__action").evaluate((e: HTMLElement) => getComputedStyle(e).color)).toBe(await tok(page, "--color-text-muted"));
       await row.hover();
       await settle(page);
+      expect(await row.evaluate((e: HTMLElement) => getComputedStyle(e).backgroundColor)).toBe(await tokBg(page, "--color-surface-hover"));
       const on = await edge(w);
       expect(on.width).toBe(2);
       expect(on.color).toBe(await tok(page, "--color-border-strong"));
