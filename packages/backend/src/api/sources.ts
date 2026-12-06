@@ -354,6 +354,8 @@ async function settingsBody(deps: ApiDeps, actor: Actor | null) {
     includeSamples: s.includeSamples,
     // the hidden-column list names what an admin chose to hide: an admin only (settings-redact-role); redaction itself is unchanged
     ...(actor && rank(actor.role) >= rank("admin") ? { redactColumns: s.redactColumns } : {}),
+    // the count for every role, never the names (those are an admin's): `*.email` is one entry, the built-in pattern adds none
+    redactColumnsCount: s.redactColumns.length,
     categoryValues: s.categoryValues,
     qualitySignals: s.qualitySignals,
     model: {

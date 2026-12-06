@@ -39,6 +39,25 @@ describe("redactColumns by role", () => {
     }
   });
 
+  it("every role gets redactColumnsCount, the admin's PUT answer too; the schema says why a column is hidden", async () => {
+    expect((await s.api("GET", "/api/v1/settings")).body.redactColumnsCount).toBe(1);
+    for (const t of [editor, viewer]) expect((await s.api("GET", "/api/v1/settings", undefined, { token: t.token })).body.redactColumnsCount).toBe(1);
+    const put = await s.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: ["name", "*.stage"] });
+    expect(put.body.redactColumnsCount).toBe(2);
+    const r = await s.api("GET", `/api/v1/sources/${sourceId}/schema`, undefined, { token: viewer.token });
+    const cols = r.body.tables.find((t: any) => t.name === "leads").columns;
+    expect(cols.find((c: any) => c.name === "name")).toMatchObject({ redacted: true, hiddenBy: "setting" });
+    expect(cols.find((c: any) => c.name === "id")).not.toHaveProperty("hiddenBy");
+    expect((await s.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: ["name"] })).status).toBe(200);
+  });
+
+  it("the session answer carries expiresAt: null for the static token, the date for a token with an expiry", async () => {
+    expect((await s.api("GET", "/api/v1/session")).body.expiresAt).toBeNull();
+    const t = await s.api("POST", "/api/v1/tokens", { name: "short", role: "admin", expiresInDays: 30 });
+    const r = await s.api("GET", "/api/v1/session", undefined, { token: t.body.token });
+    expect(r.body.expiresAt).toBe(t.body.expiresAt);
+  });
+
   it("the admin's PUT answer carries the list; an editor's and a viewer's PUT is 403 and changes nothing", async () => {
     const ok = await s.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: ["name", "leads.stage"] });
     expect(ok.status).toBe(200);
