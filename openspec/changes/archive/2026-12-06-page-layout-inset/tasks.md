@@ -19,7 +19,7 @@ Spec first. The code follows in one pull request, one commit per task, with no A
 
 ## 3. Tests (tester agent, from the specs only)
 
-- [ ] 3.1 Layout: the left edge of the brand, the first tab, the intro text and the first column are at 40, 24 and 16 px at 1440, 1023 and 639 px; the borderless rows bleed 12 px, bordered tables sit on the line; the canvas keeps `space-6` and the bar does not move between Dashboards and the canvas.
-- [ ] 3.2 Tab bar: 48 px; the line under the tabs is the block's width (720 min, 1200 max, Activity 1200); the action per tab, none in the five cases (Alerts included); the toolbar row is gone; the arrow keys skip the action; "New dashboard" is right after the links, 32 px from the last `NavItem` and the theme toggle and account are at the right.
-- [ ] 3.3 Narrow: 400 px, tabs scroll, the action is an icon button named "New report" with a tooltip, no horizontal scroll; run the browser suites with A11Y_BROWSER set.
-- [ ] 3.4 Empty states centred in the block (Reports at 1440, Dashboards at 1920); "Add source" at the grid's right edge; Activity filters at the left above the table; "Create token" opens a dialog and the tab has no inline form.
+- [x] 3.1 Layout: the left edge of the brand, the first tab, the intro text and the first column are at 40, 24 and 16 px at 1440, 1023 and 639 px; the borderless rows bleed 12 px, bordered tables sit on the line; the canvas keeps `space-6` and the bar does not move between Dashboards and the canvas.
+- [x] 3.2 Tab bar: 48 px; the line under the tabs is the block's width (720 min, 1200 max, Activity 1200); the action per tab, none in the five cases (Alerts included); the toolbar row is gone; the arrow keys skip the action; "New dashboard" is right after the links, 32 px from the last `NavItem` and the theme toggle and account are at the right.
+- [x] 3.3 Narrow: 400 px, tabs scroll, the action is an icon button named "New report" with a tooltip, no horizontal scroll; run the browser suites with A11Y_BROWSER set.
+- [x] 3.4 Empty states centred in the block (Reports at 1440, Dashboards at 1920); "Add source" at the grid's right edge; Activity filters at the left above the table; "Create token" opens a dialog and the tab has no inline form.

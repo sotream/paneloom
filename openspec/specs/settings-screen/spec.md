@@ -126,7 +126,7 @@ Settings -> Data & privacy SHALL show an `editor` or a `viewer` only the section
 
 ### Requirement: The Webhooks tab
 
-This requirement extends `app-navigation` "Settings tabs". Settings SHALL have a fourth tab, "Webhooks" (`#/settings/webhooks`), after Access tokens, for `editor` and `admin`. The tab SHALL hold the section heading "Webhooks", visually hidden (`pl-sr`) but kept in the DOM with `tabIndex={-1}` so it can take focus, which names the region for screen readers (after a tab switch focus stays on the tab, as on the other Settings tabs), and the line "Alerts and reports can post to these addresses. Each request is signed with the destination's secret. Only these hosts are allowed on this server: <hosts>." (`jobs.webhooks.allowedHosts` joined by ", "), which stays visible as the first thing on the tab, on one row with "Add webhook" at its right for an `admin`. Below it is a table of `WebhookRow`s from `GET /webhooks`, sorted by name, with these columns:
+This requirement extends `app-navigation` "Settings tabs". Settings SHALL have a fourth tab, "Webhooks" (`#/settings/webhooks`), after Access tokens, for `editor` and `admin`. The tab SHALL hold the section heading "Webhooks", visually hidden (`pl-sr`) but kept in the DOM with `tabIndex={-1}` so it can take focus, which names the region for screen readers (after a tab switch focus stays on the tab, as on the other Settings tabs), and the line "Alerts and reports can post to these addresses. Each request is signed with the destination's secret. Only these hosts are allowed on this server: <hosts>." (`jobs.webhooks.allowedHosts` joined by ", "), which stays visible as the first thing on the tab, as a block above the table, with no button on its row. Below it is a table of `WebhookRow`s from `GET /webhooks`, sorted by name, with these columns:
 
 - **Destination**: the name, and the host, with the port when it is not 443. Never the path or the URL.
 - **Used by**: "<n> alerts, <m> reports", with "alert" and "report" in the singular for 1 and a zero part left out ("2 alerts, 1 report", "1 alert"), or "Not used". The counts come from `usedBy`.
@@ -134,7 +134,7 @@ This requirement extends `app-navigation` "Settings tabs". Settings SHALL have a
 
 For an `admin` only:
 
-- **The page action "Add webhook"** (secondary, plus icon).
+- **The tab's action "Add webhook"** (secondary `m`, `plus` icon), at the right of the tab bar (`app-navigation` "The tab bar"), not on the intro's row. It is not shown when `jobs.webhooks.available` is false.
 - **The ⋯** with "Send test", "Rename", "Change URL", "Rotate secret" and "Delete". The result of Send test follows `alerts-screens` "The result of a row's action", with the per-channel words of `alerts-screens` "The words of the job screens".
 - **Add webhook** opens `Dialog` `type=webhook`, titled "Add webhook". Its fields:
   - Name, with the hint "Editors see this name when they pick where an alert goes."
@@ -170,7 +170,12 @@ For an `admin` only:
   - `409` `webhook_name_taken` goes under Name, in Add webhook and in Rename: "A webhook with this name already exists."
   - `409` `webhooks_limit` is a `Notice` error: "This server already has 20 webhooks, the most it allows. Delete one to add another."
 
-An `editor` SHALL see the list without "Add webhook" and without ⋯. A `viewer` SHALL NOT see the tab. When `jobs.webhooks.available` is false, the line SHALL end after "Each request is signed with the destination's secret." and a `Notice` info SHALL follow it: "Webhooks are off on this server. To turn them on, set WEBHOOK_ALLOWED_HOSTS." for an `admin`, "Webhooks are off on this server. Ask an admin to turn them on." for an `editor`.
+An `editor` SHALL see the list with no action in the tab bar and without ⋯. A `viewer` SHALL NOT see the tab. When `jobs.webhooks.available` is false, the line SHALL end after "Each request is signed with the destination's secret." and a `Notice` info SHALL follow it: "Webhooks are off on this server. To turn them on, set WEBHOOK_ALLOWED_HOSTS." for an `admin`, "Webhooks are off on this server. Ask an admin to turn them on." for an `editor`.
+
+#### Scenario: The action is in the tab bar
+
+- **WHEN** an admin opens `#/settings/webhooks` with webhooks on
+- **THEN** "Add webhook" is at the right edge of the tab bar, the intro line is above the table with no button on its row, and there is no toolbar row
 
 #### Scenario: An admin adds a destination
 
@@ -180,7 +185,7 @@ An `editor` SHALL see the list without "Add webhook" and without ⋯. A `viewer`
 #### Scenario: An editor
 
 - **WHEN** an editor opens `#/settings/webhooks`
-- **THEN** the rows are listed with Used by and Secret, there is no Add webhook and no ⋯, and no URL is anywhere on the page
+- **THEN** the rows are listed with Used by and Secret, the tab bar has no action, there is no Add webhook and no ⋯, and no URL is anywhere on the page
 
 #### Scenario: A refused URL
 
@@ -213,7 +218,7 @@ An `editor` SHALL see the list without "Add webhook" and without ⋯. A `viewer`
 
 - **GIVEN** `WEBHOOK_ALLOWED_HOSTS` is empty
 - **WHEN** an admin and then an editor open `#/settings/webhooks`
-- **THEN** the admin sees the Notice info "Webhooks are off on this server. To turn them on, set WEBHOOK_ALLOWED_HOSTS." and the editor "Webhooks are off on this server. Ask an admin to turn them on.", and neither line names allowed hosts
+- **THEN** the admin sees the Notice info "Webhooks are off on this server. To turn them on, set WEBHOOK_ALLOWED_HOSTS." and the editor "Webhooks are off on this server. Ask an admin to turn them on.", neither line names allowed hosts, and the tab bar shows no "Add webhook" for the admin
 
 #### Scenario: A test to a blocked address
 
