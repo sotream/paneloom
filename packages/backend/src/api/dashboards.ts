@@ -8,6 +8,7 @@ import type { Route } from "./sources.js";
 import { visibleDashboards } from "./grants.js";
 import { addVersion, dashboardView, findDashboard, findSource, getSettings, hasHeldWidget, insertDashboard, layoutSummary, mayUseSourceOf, readDocument, sourceOfAuthorized, type VersionChange } from "./store.js";
 import { applyFilters, parseFilters } from "./dashboard-filters.js";
+import { affectedWidgets } from "./replace.js";
 import { callerOf, executeWidget } from "./execute-widget.js";
 import { ApiError, actorOf, bodyObject, invalid, isRecord, isUuid, pageOf, pageRows } from "./util.js";
 
@@ -46,6 +47,12 @@ export function cutSchema(schema: Schema, tables: readonly string[]): Schema {
   return { ...rest, tables: schema.tables.filter((t) => keep.has(t.name)), ...(relations && { relations: relations.filter((r) => keep.has(r.from) && keep.has(r.to)) }) };
 }
 
+/** Widgets of the current version that no longer fit the stored columns of a CSV source (the check of a replacement); 0 for any other source. Computed on every list, never stored. */
+function brokenWidgets(r: { id: string; title: string; document: unknown; source_type: string; source_key: string; source_dataset: { table: string; columns: { name: string; type: string }[] } | null }): number {
+  if (r.source_type !== "csv" || !r.source_dataset) return 0;
+  return affectedWidgets([r], r.source_key, r.source_dataset.table, r.source_dataset.columns).affected;
+}
+
 export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): void {
   const pool = deps.pool;
 
@@ -62,9 +69,9 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const man = req.actor === null ? none : visibleDashboards(req.actor, "manage", "d", first + vis.params.length);
       const edt = req.actor === null ? none : visibleDashboards(req.actor, "edit", "d", first + vis.params.length + man.params.length);
       const { rows: all } = await pool.query(
-        `SELECT d.id, d.source_id, d.title, d.current_version, (SELECT MIN(created_at) FROM dashboard_versions WHERE dashboard_id = d.id) AS created_at, d.updated_at, d.access, v.document,
+        `SELECT d.id, d.source_id, d.title, d.current_version, (SELECT MIN(created_at) FROM dashboard_versions WHERE dashboard_id = d.id) AS created_at, d.updated_at, d.access, v.document, s.type AS source_type, s.key AS source_key, CASE WHEN ${man.sql} OR ${edt.sql} THEN s.dataset END AS source_dataset,
                 CASE WHEN ${man.sql} THEN 'manage' WHEN ${edt.sql} THEN 'edit' ELSE 'view' END AS level
-           FROM dashboards d JOIN dashboard_versions v ON v.dashboard_id = d.id AND v.version = d.current_version
+           FROM dashboards d JOIN dashboard_versions v ON v.dashboard_id = d.id AND v.version = d.current_version JOIN sources s ON s.id = d.source_id
           WHERE ${sourceId === undefined ? "" : "d.source_id = $3 AND "}${vis.sql} ORDER BY d.updated_at DESC, d.id LIMIT $1 OFFSET $2`,
         [page.limit + 1, page.offset, ...(sourceId === undefined ? [] : [sourceId]), ...vis.params, ...man.params, ...edt.params],
       );
@@ -79,7 +86,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
           } catch {
             // see above
           }
-          return { id: r.id, sourceId: r.source_id, title: r.title, version: r.current_version, createdAt: (r.created_at as Date).toISOString(), updatedAt: (r.updated_at as Date).toISOString(), restricted: r.access === "restricted", level: r.level, ...summary };
+          return { id: r.id, sourceId: r.source_id, title: r.title, version: r.current_version, createdAt: (r.created_at as Date).toISOString(), updatedAt: (r.updated_at as Date).toISOString(), restricted: r.access === "restricted", level: r.level, ...summary, ...(r.level !== "view" && { brokenWidgets: brokenWidgets(r) }) };
         }),
       };
     },

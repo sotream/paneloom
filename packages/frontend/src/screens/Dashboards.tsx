@@ -4,7 +4,7 @@ import { ApiError } from "../api.js";
 import { useCan, useEnv } from "../env.js";
 import { ADD_DATA_LINE, useCopyLink } from "../copy.js";
 import { useLoad } from "../hooks.js";
-import { NEUTRAL_SOURCE, SETTINGS_CONFLICT, errorText, quoted, relativeTime } from "../messages.js";
+import { NEUTRAL_SOURCE, SETTINGS_CONFLICT, errorText, fullTime, quoted, relativeTime } from "../messages.js";
 import { atLeast, type DashboardSummary } from "../types.js";
 import { NewDashboardButton } from "../new-dashboard.js";
 import { compareRows, matchLine, onSource, searchRow, searchWords, sourceChoices, type Sort } from "../dashboard-search.js";
@@ -173,10 +173,11 @@ export function Dashboards({ q = "", source: sourceParam, sort: sortParam }: { q
                   widgets={d.layout}
                   widgetCount={d.widgetCount}
                   restricted={d.restricted === true}
+                  {...(d.brokenWidgets ? { needsEditing: d.brokenWidgets } : {})}
                   match={widgets.length ? matchLine(widgets) : undefined}
                   source={load.data.names.get(d.sourceId) ?? NEUTRAL_SOURCE}
                   updated={
-                    <time dateTime={d.updatedAt} title={new Date(d.updatedAt).toLocaleString("en-US")}>
+                    <time dateTime={d.updatedAt} title={fullTime(d.updatedAt)}>
                       {relativeTime(new Date(d.updatedAt).getTime(), now())}
                     </time>
                   }

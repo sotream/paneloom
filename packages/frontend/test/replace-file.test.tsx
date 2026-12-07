@@ -9,6 +9,7 @@ const CSVSRC = {
   name: "paneloom_shop_orders",
   type: "csv",
   createdAt: "x",
+  dashboardCount: 2,
   dataset: { table: "shop", rowCount: 10, columns: [{}, {}] },
 };
 const PG = { id: "s1", key: "crm", name: "CRM", type: "postgres", currency: null, createdAt: "x" };
@@ -38,8 +39,8 @@ const preview = (
   affected: o.affected ?? 0,
 });
 const AFFECTED = [
-  { id: "w1", title: "Revenue by region", columns: [{ name: "amount", problem: "missing" }] },
-  { id: "w2", title: "Orders by status", columns: [{ name: "status", problem: "type_changed" }] },
+  { id: "w1", title: "Revenue by region", type: "BarChart", columns: [{ name: "amount", problem: "missing" }] },
+  { id: "w2", title: "Orders by status", type: "BarChart", columns: [{ name: "status", problem: "type_changed" }] },
 ];
 
 function setup(sources: unknown[] = [CSVSRC], role = "admin") {
@@ -111,6 +112,19 @@ describe("Replace file: step 1", () => {
     ).toContain("Cancel");
     expect(within(dialog).getByRole("button", { name: "Close" })).toBeTruthy();
     expect(document.activeElement).toBe(input());
+    expect(
+      within(dialog).getByText(
+        "Upload a newer version of this data. The dashboards, alerts and reports stay and read the new file. Keep the column names the same.",
+      ),
+    ).toBeTruthy();
+    // the main button is there and disabled until a file is chosen (a chosen file goes to step 2 at once)
+    expect((within(dialog).getByRole("button", { name: "Replace file" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("says only the first sentence for a source with no dashboard", async () => {
+    const { dialog } = await openFlow(setup([{ ...CSVSRC, dashboardCount: 0 }]));
+    expect(within(dialog).getByText("Upload a newer version of this data.")).toBeTruthy();
+    expect(text(dialog)).not.toContain("alerts and reports");
   });
 
   it("a file is analysed at once: POST preview with the headers, the zone uploads, Cancel aborts, no PUT", async () => {
@@ -209,76 +223,95 @@ describe("Replace file: step 1", () => {
 describe("Replace file: step 2", () => {
   it.each([
     [0, "No dashboard uses this source yet."],
-    [
-      1,
-      "The dashboard on this source will read the new file. Widgets keep working if the columns they use have the same names.",
-    ],
-    [
-      2,
-      "Both dashboards on this source will read the new file. Widgets keep working if the columns they use have the same names.",
-    ],
-    [
-      5,
-      "All 5 dashboards on this source will read the new file. Widgets keep working if the columns they use have the same names.",
-    ],
-  ])(
-    "%i dashboards: the designer's sentence, the titles, the new file line",
-    async (n, sentence) => {
-      const { alert } = await toConfirm(setup(), preview({ n }));
-      expect(within(alert).getByText(sentence)).toBeTruthy();
-      expect(within(alert).getByText("The new file has 1200 rows and 8 columns.")).toBeTruthy();
-      const list = within(alert).queryByRole("list", { name: "Dashboards on this source" });
-      if (n === 0) expect(list).toBeNull();
-      else expect(within(list!).getAllByRole("listitem")).toHaveLength(n);
-      expect(within(alert).queryByRole("list", { name: "Affected widgets" })).toBeNull();
-      expect(
-        within(alert)
-          .getAllByRole("button")
-          .map((b) => b.textContent || b.getAttribute("aria-label")),
-      ).toEqual(["Close", "Cancel", "Replace file"]);
-      expect(document.activeElement).toBe(within(alert).getByRole("button", { name: "Cancel" }));
-    },
-  );
+    [1, "The dashboard on this source will keep working."],
+    [2, "Both dashboards on this source will keep working."],
+    [5, "All 5 dashboards on this source will keep working."],
+  ])("%i dashboards: the sentence, no list, the file line, the deletion line, the buttons", async (n, sentence) => {
+    const { alert } = await toConfirm(setup(), preview({ n }));
+    expect(within(alert).getByText(sentence)).toBeTruthy();
+    expect(within(alert).getByText("orders.csv")).toBeTruthy();
+    expect(within(alert).getByText("1,200 rows (now 10) · 8 columns")).toBeTruthy();
+    expect(within(alert).queryByRole("list")).toBeNull();
+    const desc = document.getElementById(alert.getAttribute("aria-describedby")!)!;
+    expect(desc.lastElementChild!.textContent).toBe("The current data will be deleted. This can't be undone.");
+    // Close, then the footer: "Choose another file" at the left, Cancel, the primary main button
+    expect(
+      within(alert)
+        .getAllByRole("button")
+        .map((b) => b.textContent || b.getAttribute("aria-label")),
+    ).toEqual(["Close", "Choose another file", "Cancel", "Replace file"]);
+    expect(within(alert).getByRole("button", { name: "Replace file" }).className).toContain("primary");
+    expect(document.activeElement).toBe(within(alert).getByRole("button", { name: "Cancel" }));
+  });
 
-  it("the counts in brackets and the affected widgets, named inside the description", async () => {
+  it("the file line brackets only what changes, with 1 as a singular", async () => {
     const p = {
-      ...preview({
-        dashboards: [{ id: "d0", title: "Shop sales", widgets: AFFECTED }],
-        affected: 2,
-      }),
-      columns: {
-        kept: ["a"],
-        retyped: [{ name: "status", from: "number", to: "text" }],
-        added: ["n1", "n2"],
-        removed: ["amount"],
-      },
+      ...preview({ dashboards: [] }),
+      rows: 1,
+      previousRows: 1,
+      columns: { kept: ["a"], retyped: [{ name: "status", from: "number", to: "text" }], added: ["n1", "n2"], removed: ["amount"] },
     };
     const { alert } = await toConfirm(setup(), p);
-    expect(
-      within(alert).getByText(
-        "The new file has 1200 rows and 4 columns (2 new, 1 not in the file, 1 with another type).",
-      ),
-    ).toBeTruthy();
-    const list = within(alert).getByRole("list", { name: "Affected widgets" });
+    expect(within(alert).getByText("1 row · 4 columns (now 3)")).toBeTruthy();
+  });
+
+  it("names the affected widgets by dashboard with a reason, a danger button, and the warning notice", async () => {
+    const p = {
+      ...preview({
+        dashboards: [
+          { id: "d0", title: "Shop sales", widgets: [...AFFECTED, { id: "w3", title: "Revenue", type: "KpiCard", columns: [{ name: "delivery_days", problem: "missing" }] }] },
+          { id: "d1", title: "Clean", widgets: [] },
+        ],
+        affected: 3,
+      }),
+      columns: { kept: ["a"], retyped: [{ name: "status", from: "number", to: "text" }], added: ["n1", "n2"], removed: ["amount"] },
+    };
+    const { alert } = await toConfirm(setup(), p);
+    expect(within(alert).getByText("3 widgets will stop working")).toBeTruthy();
+    expect(within(alert).getByText("Columns they use are missing or have another type in the new file. You can edit the widgets afterwards.")).toBeTruthy();
+    const list = within(alert).getByRole("list", { name: "Widgets that will stop working" });
+    expect(list.tabIndex).toBe(0);
     expect(text(list)).toContain("Shop sales");
-    expect(text(list)).toContain("Revenue by region: amount is missing");
-    expect(text(list)).toContain("Orders by status: status is now text");
+    expect(text(list)).not.toContain("Clean");
+    expect(text(list)).toContain("Revenue by region");
+    expect(text(list)).toContain("No “amount” column");
+    expect(text(list)).toContain("“status” is text in the new file, it was a number");
+    expect(text(list)).toContain("No “delivery_days” column");
+    expect(list.querySelectorAll("svg")).toHaveLength(3);
     const desc = document.getElementById(alert.getAttribute("aria-describedby")!)!;
     expect(desc.contains(list)).toBe(true);
-    expect(text(desc)).toContain(
-      "Widgets that use a column the new file lacks, or has with another type, will show an error until you edit them:",
-    );
+    expect(desc.lastElementChild!.textContent).toBe("The current data will be deleted. This can't be undone.");
+    const danger = within(alert).getByRole("button", { name: "Replace file anyway" });
+    expect(danger.className).toContain("danger");
+    expect(document.activeElement).toBe(within(alert).getByRole("button", { name: "Cancel" }));
   });
 
-  it("the lists stop at 100 rows with 'and M more'", async () => {
-    const { alert } = await toConfirm(setup(), preview({ n: 130 }));
-    const list = within(alert).getByRole("list", { name: "Dashboards on this source" });
-    expect(within(list).getAllByRole("listitem")).toHaveLength(101);
+  it("says '1 widget will stop working' for one", async () => {
+    const { alert } = await toConfirm(setup(), preview({ dashboards: [{ id: "d0", title: "Shop sales", widgets: AFFECTED.slice(0, 1) }], affected: 1 }));
+    expect(within(alert).getByText("1 widget will stop working")).toBeTruthy();
+  });
+
+  it("the list stops at 100 widget rows with 'and M more', the count exact", async () => {
+    const widgets = Array.from({ length: 130 }, (_, i) => ({ id: `w${i}`, title: `W${i}`, type: "KpiCard", columns: [{ name: "x", problem: "missing" }] }));
+    const { alert } = await toConfirm(setup(), preview({ dashboards: [{ id: "d0", title: "T", widgets }], affected: 130 }));
+    expect(within(alert).getByText("130 widgets will stop working")).toBeTruthy();
+    const list = within(alert).getByRole("list", { name: "Widgets that will stop working" });
+    expect(list.querySelectorAll("li li")).toHaveLength(100);
     expect(within(list).getByText("and 30 more")).toBeTruthy();
-    expect(list.tabIndex).toBe(0);
   });
 
-  it("Replace file sends PUT with affected=N, the headers and the file; busy blocks everything; success updates the row, says so and returns focus", async () => {
+  it("Choose another file goes back to step 1 with no file chosen and no request", async () => {
+    const api = setup();
+    const { user, alert } = await toConfirm(api);
+    await user.click(within(alert).getByRole("button", { name: "Choose another file" }));
+    const dialog = await screen.findByRole("dialog", { name: "Replace the file of “paneloom_shop_orders”" });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect((within(dialog).getByRole("button", { name: "Replace file" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(api.callsTo("PUT", `${S}/s2/csv`)).toHaveLength(0);
+    expect(api.callsTo("POST", `${S}/s2/csv/preview`)).toHaveLength(1);
+  });
+
+  it("Replace file anyway sends PUT with affected=N, the headers and the file; 'Replacing…' blocks everything; success updates the row, says so and returns focus", async () => {
     const api = setup();
     let release: (a: { body: unknown }) => void = () => {};
     api.on("PUT", `${S}/s2/csv`, () => new Promise((r) => (release = r)));
@@ -286,36 +319,24 @@ describe("Replace file: step 2", () => {
       api,
       preview({ dashboards: [{ id: "d0", title: "Shop sales", widgets: AFFECTED }], affected: 2 }),
     );
-    await user.click(within(alert).getByRole("button", { name: "Replace file" }));
+    await user.click(within(alert).getByRole("button", { name: "Replace file anyway" }));
     const [c] = await api.waitForCalls("PUT", `${S}/s2/csv`);
     expect(c!.query.get("affected")).toBe("2");
     expect(c!.headers["content-type"]).toBe("text/csv");
     expect(c!.headers["x-paneloom-filename"]).toBe("orders.csv");
     expect(c!.headers["authorization"]).toBe(`Bearer ${T}`);
     expect((c!.body as File).name).toBe("orders.csv");
-    expect(await within(alert).findByRole("status")).toHaveProperty(
-      "textContent",
-      "Replacing the file.",
-    );
-    expect(
-      (within(alert).getByRole("button", { name: "Replace file" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
-    expect(
-      (within(alert).getByRole("button", { name: "Cancel" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+    expect(await within(alert).findByRole("status")).toHaveProperty("textContent", "Replacing the file.");
+    expect((within(alert).getByRole("button", { name: "Replacing…" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((within(alert).getByRole("button", { name: "Cancel" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((within(alert).getByRole("button", { name: "Choose another file" }) as HTMLButtonElement).disabled).toBe(true);
     await user.keyboard("{Escape}");
     await user.click(within(alert).getByRole("button", { name: "Close" }));
     expect(screen.getByRole("alertdialog")).toBeTruthy();
     expect(api.callsTo("PUT", `${S}/s2/csv`)).toHaveLength(1);
-    await act(async () => release({ body: { source: NEW, changes: { rows: 1200 } } }));
+    await act(async () => release({ body: { source: NEW, changes: { rows: 1200, widgetsAffected: 0 }, dashboards: [] } }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-    expect(
-      (
-        await screen.findAllByText(
-          "Replaced the file of paneloom_shop_orders. 1200 rows, 8 columns.",
-        )
-      )[0],
-    ).toBeTruthy();
+    expect((await screen.findAllByText("Replaced the file of paneloom_shop_orders. 1,200 rows, 8 columns."))[0]).toBeTruthy();
     expect(document.querySelector(".pl-scard__meta")!.textContent).toContain("1,200 rows");
     expect(document.activeElement).toBe(menu);
   });
@@ -323,31 +344,15 @@ describe("Replace file: step 2", () => {
   it("409 widgets_affected shows the fresh list and a warning; nothing is replaced", async () => {
     const api = setup();
     const fresh = preview({
-      dashboards: [
-        {
-          id: "d0",
-          title: "Shop sales",
-          widgets: [
-            ...AFFECTED,
-            { id: "w3", title: "Third", columns: [{ name: "x", problem: "missing" }] },
-          ],
-        },
-      ],
+      dashboards: [{ id: "d0", title: "Shop sales", widgets: [...AFFECTED, { id: "w3", title: "Third", type: "KpiCard", columns: [{ name: "x", problem: "missing" }] }] }],
       affected: 3,
     });
-    api.on("PUT", `${S}/s2/csv`, {
-      status: 409,
-      body: { error: "widgets_affected", preview: fresh },
-    });
+    api.on("PUT", `${S}/s2/csv`, { status: 409, body: { error: "widgets_affected", preview: fresh } });
     const { user, alert } = await toConfirm(api);
     await user.click(within(alert).getByRole("button", { name: "Replace file" }));
-    expect(
-      await screen.findByText("The affected widgets changed. Check the list and confirm again."),
-    ).toBeTruthy();
-    expect(within(alert).getByText("Third: x is missing")).toBeTruthy();
-    expect(
-      (within(alert).getByRole("button", { name: "Replace file" }) as HTMLButtonElement).disabled,
-    ).toBe(false);
+    expect(await screen.findByText("The affected widgets changed. Check the list and confirm again.")).toBeTruthy();
+    expect(text(within(alert).getByRole("list", { name: "Widgets that will stop working" }))).toContain("No “x” column");
+    expect((within(alert).getByRole("button", { name: "Replace file anyway" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("409 source_changed goes back to step 1 with the sentence", async () => {

@@ -151,6 +151,8 @@ export function csvReplaceRoutes(app: FastifyInstance, deps: ApiDeps): void {
           );
           return reply.send({
             source: sourceView(await findSource(deps.pool, source.id, { actor: req.actor, need: "use" })),
+            // only the dashboards that have an affected widget: where to fix what broke
+            dashboards: summary.dashboards.filter((d) => d.widgets.length > 0),
             changes: {
               rows: summary.rows, previousRows: summary.previousRows, columnsKept: c.kept.length, columnsRetyped: c.retyped.length,
               columnsAdded: c.added.length, columnsRemoved: c.removed.length, widgetsAffected: summary.affected,

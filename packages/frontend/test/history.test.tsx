@@ -89,7 +89,7 @@ describe("history entries", () => {
       expect([at(2026, 10, 18, 0, 5, n), at(2026, 10, 17, 23, 50, n), at(2026, 10, 17, 22, 0, n)]).toEqual(["25 min ago", "40 min ago", "Yesterday"]);
     });
     it("days, then a date, and the year when it is not this year", () => {
-      expect([ago(2026, 10, 16), ago(2026, 10, 11), ago(2026, 10, 10), ago(2025, 10, 10), ago(2026, 0, 5)]).toEqual(["2 days ago", "7 days ago", "Nov 10", "Nov 10, 2025", "Jan 5"]);
+      expect([ago(2026, 10, 16), ago(2026, 10, 11), ago(2026, 10, 10), ago(2025, 10, 10), ago(2026, 0, 5)]).toEqual(["2 days ago", "7 days ago", "10 Nov", "10 Nov 2025", "5 Jan"]);
     });
     it("the future reads just now", () => {
       expect(relativeTime(now + 3 * 60_000, now)).toBe("just now");

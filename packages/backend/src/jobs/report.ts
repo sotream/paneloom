@@ -1,6 +1,6 @@
 import type { Widget } from "@paneloom/catalog";
 import { formatReading, readingNumber } from "@paneloom/catalog";
-import { buildNotice, type Notice, type NoticeItem } from "../notify/notice.js";
+import { buildNotice, timeBucketOf, type Notice, type NoticeItem } from "../notify/notice.js";
 import type { ApiError } from "../api/util.js";
 import type { AlertDeps } from "./alert.js";
 import type { JobRow } from "./lease-types.js";
@@ -62,7 +62,8 @@ export async function readReport(deps: ReportDeps, row: JobRow, signal: AbortSig
     else {
       const formatted = formatReading(reading.value, card.props.format ?? "number", { decimals: card.props.decimals, unit: card.props.unit, currency: ran.currency });
       const day = reading.bucket !== undefined && /^\d{4}-\d{2}-\d{2}/.test(reading.bucket) ? reading.bucket.slice(0, 10) : undefined;
-      lines.push({ item: { title, status: "ok", value: reading.value, formatted, ...(day !== undefined && { bucket: day }) } });
+      const unit = day === undefined ? undefined : timeBucketOf(card.query);
+      lines.push({ item: { title, status: "ok", value: reading.value, formatted, ...(day !== undefined && { bucket: day }), ...(unit !== undefined && { timeBucket: unit }) } });
     }
   }
   return { lines, dashboard: { id: dash.id, title: dash.title }, version: dash.current_version };

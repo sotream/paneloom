@@ -68,7 +68,7 @@ describe("the Activity tab", () => {
     renderApp(api, { hash: "#/settings/activity", now: NOW });
     const table = await screen.findByRole("table", { name: "Activity" });
     expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Time", "Event", "By", "Dashboard", "Status", "Took"]);
-    expect(within(table).getAllByRole("rowheader").map((h) => h.textContent)).toEqual(["Today", "Yesterday", "Nov 20"]);
+    expect(within(table).getAllByRole("rowheader").map((h) => h.textContent)).toEqual(["Today", "Yesterday", "20 Nov"]);
     const rows = within(table).getAllByRole("row").filter((r) => r.classList.contains("pl-activity__row"));
     const cells = (r: HTMLElement) => within(r).getAllByRole("cell").map((c) => c.textContent);
     expect(cells(rows[0]!)).toEqual(["09:12", "QueryLeads this month", 'Token "Grafana sync"', "Shop sales", "OK", "340 ms", ""]);

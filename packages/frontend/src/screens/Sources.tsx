@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useContext, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { deriveSourceKey } from "@paneloom/catalog/source-key";
 import { ApiError, isAbort, type ConnectionFields } from "../api.js";
-import { useCan, useEnv } from "../env.js";
+import { useCan, useEnv, ReplaceWarningContext } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { currencyExample, currencyMatch, currencyOptions, suggestedCurrencies } from "../currencies.js";
 import { issueMessage, issuePaths, useFormPolicy, type Rule } from "../forms.js";
@@ -48,6 +48,7 @@ import {
   SCHEMA_HINT,
   SCHEMA_INVALID,
   COST_GUARD_UNAVAILABLE,
+  fullTime,
   SSL_MODES,
   TEST_CONNECTED,
   TEST_NOTHING,
@@ -61,6 +62,7 @@ import { nameFromFile } from "../source-name.js";
 import { NewDashboardButton } from "../new-dashboard.js";
 import { ADD_DATA_LINE } from "../copy.js";
 import { ReplaceFile } from "./ReplaceFile.js";
+import { ReplaceNotice, replacedText } from "./replace-result.js";
 import { ShareDialog } from "./share-dialog.js";
 import { DatabaseIcon, EmptyState, FileTextIcon, PlugZapIcon, PlusIcon, SegmentedControl, SourceCard, TrashIcon } from "@paneloom/design-system";
 import { sourceMeta } from "../source-meta.js";
@@ -151,7 +153,10 @@ export function Sources() {
   const [currencyOf, setCurrencyOf] = useState<SourceView>();
   const [accessOf, setAccessOf] = useState<SourceView>();
   const [replacing, setReplacing] = useState<SourceView>();
+  // the result of the last replacement: a success is this screen's (gone when the person leaves the page), a warning lives above the screen (see `ReplaceWarningContext`)
   const [replaced, setReplaced] = useState<string>();
+  const { warning, setWarning } = useContext(ReplaceWarningContext);
+  const result = warning ?? (replaced !== undefined ? ({ kind: "ok", text: replaced } as const) : undefined);
   const [focusId, setFocusId] = useState<string>();
   // the source just added is washed once (`SourceCard` `isNew`) and takes focus
   const [newId, setNewId] = useState<string>();
@@ -176,7 +181,7 @@ export function Sources() {
     return (
       <>
         {s.type === "csv" ? "Uploaded " : "Connected "}
-        <time dateTime={s.createdAt} title={new Date(s.createdAt).toLocaleString("en-US")}>
+        <time dateTime={s.createdAt} title={fullTime(s.createdAt)}>
           {relativeTime(new Date(s.createdAt).getTime(), now())}
         </time>
         {n !== undefined && ` · ${n === 0 ? "Not used yet" : `Used in ${n} ${n === 1 ? "dashboard" : "dashboards"}`}`}
@@ -189,7 +194,7 @@ export function Sources() {
       title="Sources"
       width="page"
       list
-      toolbar={{ right: load.state === "ok" && admin && sources.length > 0 && <AddSourceMenu onChoose={setDialog} /> }}
+      toolbar={{ left: result && <ReplaceNotice result={result} />, right: load.state === "ok" && admin && sources.length > 0 && <AddSourceMenu onChoose={setDialog} /> }}
     >
       {load.state === "loading" && <p role="status">Loading sources...</p>}
       {load.state === "error" && (
@@ -198,7 +203,6 @@ export function Sources() {
           <Button onClick={reload}>Try again</Button>
         </>
       )}
-      {replaced && <p role="status">{replaced}</p>}
       {load.state === "ok" && sources.length === 0 && (
         <>
           {admin ? (
@@ -263,10 +267,7 @@ export function Sources() {
                       <MenuItem onSelect={() => setCurrencyOf(s)}>{CURRENCY_ITEM}</MenuItem>
                       {s.type === "csv" && (
                         <MenuItem
-                          onSelect={() => {
-                            setReplaced(undefined);
-                            setReplacing(s);
-                          }}
+                          onSelect={() => setReplacing(s)}
                         >
                           Replace file
                         </MenuItem>
@@ -309,9 +310,16 @@ export function Sources() {
             setSources(sources.filter((x) => x.id !== replacing.id));
             setReplacing(undefined);
           }}
-          onDone={(u) => {
+          onDone={({ source: u, changes, dashboards }) => {
             setSources(sources.map((x) => (x.id === u.id ? { ...x, ...u } : x)));
-            setReplaced(`Replaced the file of ${u.name}. ${u.dataset?.rowCount ?? 0} rows, ${u.dataset?.columns.length ?? 0} columns.`);
+            // either result replaces the one before
+            if (changes.widgetsAffected > 0) {
+              setReplaced(undefined);
+              setWarning({ kind: "broken", widgets: changes.widgetsAffected, dashboards });
+            } else {
+              setWarning(undefined);
+              setReplaced(replacedText(u.name, u.dataset?.rowCount ?? changes.rows, u.dataset?.columns.length ?? 0));
+            }
             setReplacing(undefined);
           }}
         />

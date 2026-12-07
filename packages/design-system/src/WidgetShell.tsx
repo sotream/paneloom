@@ -58,6 +58,8 @@ export type WidgetShellProps = {
   onRetry?: () => void;
   onCancel?: () => void;
   onWiden?: () => void;
+  /** error: replaces the title "Query failed" (a column that is missing or changed says so in the title). */
+  errorTitle?: string;
   /** error: a short code, printed as given. */
   errorCode?: string;
   /** error: one sentence, printed as given. */
@@ -183,7 +185,7 @@ export function WidgetShell(p: WidgetShellProps) {
           <div className="pl-state pl-state--start" role="alert">
             <div className="pl-state__title-row">
               <CircleAlertIcon className="pl-icon pl-state__icon" />
-              <p className="pl-state__title pl-t-body-strong">Query failed</p>
+              <p className="pl-state__title pl-t-body-strong">{p.errorTitle ?? "Query failed"}</p>
             </div>
             {p.errorCode !== undefined && <p className="pl-state__code pl-t-code">{p.errorCode}</p>}
             {p.errorMessage !== undefined && <p className="pl-state__detail pl-t-label">{p.errorMessage}</p>}

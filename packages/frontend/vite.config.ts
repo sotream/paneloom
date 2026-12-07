@@ -44,6 +44,7 @@ export default defineConfig({
   plugins: [react(), tokens, geistPreload],
   resolve: {
     alias: [
+      { find: /^@paneloom\/catalog\/date-format$/, replacement: fileURLToPath(new URL("../catalog/src/date-format.ts", import.meta.url)) },
       { find: /^@paneloom\/catalog\/describe-query$/, replacement: fileURLToPath(new URL("../catalog/src/describe-query.ts", import.meta.url)) },
       { find: /^@paneloom\/catalog\/close-empty-rows$/, replacement: fileURLToPath(new URL("../catalog/src/close-empty-rows.ts", import.meta.url)) },
       { find: /^@paneloom\/catalog\/source-key$/, replacement: fileURLToPath(new URL("../catalog/src/source-key.ts", import.meta.url)) },

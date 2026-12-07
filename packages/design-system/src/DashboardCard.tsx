@@ -1,5 +1,5 @@
 import { useEffect, useRef, type AnchorHTMLAttributes, type PointerEvent, type ReactNode } from "react";
-import { LockIcon } from "./icons.js";
+import { LockIcon, TriangleAlertIcon } from "./icons.js";
 import { rimAngle } from "./rim.js";
 import { LayoutThumbnail, type ThumbnailWidget } from "./LayoutThumbnail.js";
 
@@ -30,6 +30,8 @@ export type DashboardCardProps = {
   renaming?: ReactNode;
   /** A restricted dashboard: the meta line starts with the `lock` icon (12 px, `text-subtle`) and the text "Restricted · ". */
   restricted?: boolean;
+  /** The number of widgets that no longer fit their source (the list's `brokenWidgets`, absent for a person who may not edit): above 0 it adds a line under the meta line, the `triangle-alert` icon (12 px, `status-warning`) and "<n> widgets need editing" ("1 widget needs editing"), in `label` and `text-default`, one line with an ellipsis. 0 or absent: no line, no space. */
+  needsEditing?: number;
   /** What a search matched inside the widgets ("KPI: Revenue, Orders"): one more line under the meta line, in `label` and `text-default`, one line with an ellipsis. The app builds the text. */
   match?: ReactNode;
 };
@@ -44,7 +46,7 @@ export type DashboardCardProps = {
 const TILT_MAX = 7;
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
-export function DashboardCard({ name, href, onClick, widgets, widgetCount, source, updated, menu, renaming, restricted = false, match }: DashboardCardProps) {
+export function DashboardCard({ name, href, onClick, widgets, widgetCount, source, updated, menu, renaming, restricted = false, needsEditing = 0, match }: DashboardCardProps) {
   const thumbRef = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
@@ -99,6 +101,12 @@ export function DashboardCard({ name, href, onClick, widgets, widgetCount, sourc
           {metaLead(source, widgetCount)}
           {updated}
         </p>
+        {needsEditing > 0 && (
+          <p className="pl-dcard__fix pl-t-label">
+            <TriangleAlertIcon size={12} className="pl-icon pl-dcard__fix-icon" />
+            {needsEditing === 1 ? "1 widget needs editing" : `${needsEditing.toLocaleString("en-US")} widgets need editing`}
+          </p>
+        )}
         {match && <p className="pl-dcard__match pl-t-label">{match}</p>}
       </div>
     </div>

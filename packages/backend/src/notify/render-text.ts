@@ -1,3 +1,4 @@
+import { formatBucketDate, formatDayTime } from "@paneloom/catalog";
 import { hasControlChars } from "./email.js";
 import type { Notice, Operator } from "./notice.js";
 
@@ -22,13 +23,13 @@ export function renderText(n: Notice, o: TextOptions): Rendered {
   const subject = `${n.test ? "[Test] " : ""}[Paneloom] ${SUBJECT[n.event]}: ${n.job.name}`;
   const lines = [`Dashboard: ${n.dashboard.title}`, ""];
   for (const i of n.items) {
-    const what = i.status === "ok" ? i.formatted + (i.bucket === undefined ? "" : ` (${i.bucket})`) : i.status === "no_data" ? "no data" : `unavailable (${i.class ?? "error"})`;
+    const what = i.status === "ok" ? i.formatted + (i.bucket === undefined ? "" : ` (${formatBucketDate(i.bucket, i.timeBucket)})`) : i.status === "no_data" ? "no data" : `unavailable (${i.class ?? "error"})`;
     lines.push(`${i.title}: ${what}`);
   }
   if (n.alert !== undefined) {
     lines.push("", `Condition: the value ${WORDS[n.alert.operator]} ${n.alert.threshold}`, `State: ${n.alert.previousState} -> ${n.alert.state}`);
   }
-  lines.push("", `Time: ${o.at.toISOString().slice(0, 19).replace("T", " ")} UTC`, "No dashboard filters applied.");
+  lines.push("", `Time: ${formatDayTime(o.at.getTime(), { year: "always" }, { zone: "UTC", suffix: true })}`, "No dashboard filters applied.");
   if (o.publicUrl !== undefined) lines.push("", `Open the dashboard: ${o.publicUrl.replace(/\/+$/, "")}/#/dashboards/${n.dashboard.id}`);
   lines.push("", "--", `You receive this because you are a recipient of the ${n.job.kind} "${n.job.name}" in Paneloom.`);
   return { ok: true, subject, text: lines.join("\r\n") + "\r\n" };

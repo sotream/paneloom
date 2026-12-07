@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { affectedWidgets, compareColumns } from "../src/api/replace.js";
+import type { Widget } from "@paneloom/catalog";
+import { affectedWidgets, columnProblem, compareColumns, csvSchema } from "../src/api/replace.js";
 
 const col = (name: string, type: string) => ({ name, type });
 const OLD = [col("id", "number"), col("region", "text"), col("amount", "number")];
@@ -46,12 +47,12 @@ describe("affectedWidgets", () => {
   it("names a widget whose column is missing, and only that one", () => {
     const r = run([sales], [col("id", "number"), col("region", "text")]);
     expect(r.affected).toBe(1);
-    expect(r.dashboards).toEqual([{ id: "d1", title: "Sales", widgets: [{ id: "rev", title: "Revenue by region", columns: [{ name: "amount", problem: "missing" }] }] }]);
+    expect(r.dashboards).toEqual([{ id: "d1", title: "Sales", widgets: [{ id: "rev", title: "Revenue by region", type: "BarChart", columns: [{ name: "amount", problem: "missing" }] }] }]);
   });
 
   it("names a widget that sums a column that became text, not one that only counts it", () => {
     const r = run([sales], [col("id", "number"), col("region", "text"), col("amount", "text")]);
-    expect(r.dashboards[0]!.widgets).toEqual([{ id: "rev", title: "Revenue by region", columns: [{ name: "amount", problem: "type_changed" }] }]);
+    expect(r.dashboards[0]!.widgets).toEqual([{ id: "rev", title: "Revenue by region", type: "BarChart", columns: [{ name: "amount", problem: "type_changed" }] }]);
     expect(run([counting], [col("id", "number"), col("amount", "text")]).affected).toBe(0);
   });
 
@@ -63,7 +64,7 @@ describe("affectedWidgets", () => {
   it("names a Filter widget on a missing column by its label, and not the widgets it targets", () => {
     const d = dash("d2", "Filtered", [filterWidget("f", "region", 0), bar("by-id", "By id", "id", 2)]);
     const r = run([d], [col("id", "number"), col("amount", "number")]);
-    expect(r.dashboards[0]!.widgets).toEqual([{ id: "f", title: "Region", columns: [{ name: "region", problem: "missing" }] }]);
+    expect(r.dashboards[0]!.widgets).toEqual([{ id: "f", title: "Region", type: "Filter", columns: [{ name: "region", problem: "missing" }] }]);
   });
 
   it("reads the column of a filter condition and lists each column once", () => {
@@ -83,5 +84,15 @@ describe("affectedWidgets", () => {
   it("lists a dashboard that no longer reads, with no widgets, and carries on", () => {
     const r = run([{ id: "bad", title: "Bad", document: { version: 99 } }, sales], [col("id", "number")]);
     expect([r.dashboards[0], r.affected]).toEqual([{ id: "bad", title: "Bad", widgets: [] }, 1]);
+  });
+});
+
+describe("columnProblem", () => {
+  const w = bar("rev", "Revenue by region", "region", 0) as unknown as Widget;
+  const schema = (cols: ReturnType<typeof col>[]) => csvSchema("s", "t", cols);
+  it("names a missing column, a retyped one with its types, and nothing else", () => {
+    expect(columnProblem(w, schema([col("region", "text")]))).toEqual({ problem: "column_missing", column: "amount" });
+    expect(columnProblem(w, schema([col("region", "text"), col("amount", "text")]))).toEqual({ problem: "column_type_changed", column: "amount", received: "text", allowed: ["number"] });
+    expect(columnProblem(w, schema([col("region", "text"), col("amount", "number")]))).toBeUndefined();
   });
 });
