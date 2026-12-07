@@ -1,6 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Widget } from "@paneloom/catalog";
-import { DataError, type PlanNode, type QueryResult, type Schema } from "@paneloom/data";
+import { DataError, toSourceSchema, type PlanNode, type QueryResult, type Schema } from "@paneloom/data";
 import { dateBounds, filterCompileOptions, filterRunQuery, trimFilterResult } from "./filter-run.js";
 import { audit, introspect, wantsRelations, withSource } from "./access.js";
 import { takeSourceQuery } from "./budgets.js";
@@ -12,6 +12,7 @@ import { countRefusedExtras, guardLimits, refusal } from "./cost-guard.js";
 import { runExtras, type RunFacts } from "./run-extras.js";
 import { joinHints, type JoinHints } from "./join-hints.js";
 import type { Actor } from "../auth/roles.js";
+import { columnProblem, csvSchema } from "./replace.js";
 import { ApiError } from "./util.js";
 
 /** What a widget run may take beyond `QUERY_TIMEOUT` (connect, introspection, the answer): the run's hard maximum is `QUERY_TIMEOUT` plus this. */
@@ -176,7 +177,10 @@ export async function executeWidget(
           throw new ApiError(502, "source_unreachable", "The data source could not be reached.");
         }
         await done("rejected", { ...extra, reason: "query_rejected" });
-        throw new ApiError(422, "query_rejected", `The query was rejected (${err.code}).`);
+        // which column no longer fits (the same check as the preview of a replacement), so the widget can say so; reads no data
+        const schema = source.type === "csv" && source.dataset ? csvSchema(source.key, source.dataset.table, source.dataset.columns) : hintContext ? toSourceSchema(source.key, hintContext.schema) : undefined;
+        const problem = schema ? columnProblem(widget, schema) : undefined;
+        throw new ApiError(422, "query_rejected", `The query was rejected (${err.code}).`, { ...problem });
       }
       throw err;
     }

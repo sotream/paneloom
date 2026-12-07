@@ -115,7 +115,7 @@ describe("the preview", () => {
     expect(r.body.columns).toEqual({ kept: ["id", "region"], retyped: [], added: [], removed: ["amount"] });
     expect(r.body.affected).toBe(1);
     expect(r.body.dashboards.map((d: { title: string; widgets: unknown[] }) => [d.title, d.widgets.length]).sort()).toEqual([["Counts", 0], ["Sales", 1]]);
-    expect(r.body.dashboards.find((d: { id: string }) => d.id === sales).widgets).toEqual([{ id: "rev", title: "Revenue by region", columns: [{ name: "amount", problem: "missing" }] }]);
+    expect(r.body.dashboards.find((d: { id: string }) => d.id === sales).widgets).toEqual([{ id: "rev", title: "Revenue by region", type: "BarChart", columns: [{ name: "amount", problem: "missing" }] }]);
   });
 
   it("answers the checks in order: 404, 409, 403 before the body, 415, 422, 413", async () => {
@@ -214,7 +214,34 @@ describe("replacing the file", () => {
     const run = await runWidget(d, "rev");
     expect([run.status, run.body.error]).toEqual([422, "query_rejected"]);
     expect((await runWidget(d, "orders")).body.rows).toEqual([{ n: 2 }]);
+    // the answer names where to fix: both dashboards, the widgets with their type, and exactly widgetsAffected of them
+    expect(ok.body.dashboards.map((x: { id: string }) => x.id).sort()).toEqual([d, d2].sort());
+    expect(ok.body.dashboards[0].widgets).toEqual([{ id: "rev", title: "Revenue by region", type: "BarChart", columns: [{ name: "amount", problem: "missing" }] }]);
+    expect(ok.body.dashboards.flatMap((x: { widgets: unknown[] }) => x.widgets).length).toBe(ok.body.changes.widgetsAffected);
+    // the run says which column: a name, no cell
+    expect(run.body).toMatchObject({ error: "query_rejected", problem: "column_missing", column: "amount" });
+    expect(run.body.received).toBeUndefined();
     expect((await replaceRows()).find((x) => x.source_id === s.id)?.text).toBe("Replaced the file of Shop brk (2 rows, 2 columns; 0 added, 1 removed, 0 retyped, 2 affected widgets)");
+  });
+
+  it("answers dashboards: [] when nothing breaks, and names a retyped column in the run", async () => {
+    const s = await csvSource("fine");
+    const d = await dashboard(s.id, "fine", s.table, "Sales");
+    const same = await put(s.id, "id,region,amount\n1,north,10\n");
+    expect([same.status, same.body.dashboards]).toEqual([200, []]);
+    expect((await svc.api("GET", "/api/v1/dashboards")).body.dashboards.find((x: { id: string }) => x.id === d).brokenWidgets).toBe(0);
+    expect((await put(s.id, "id,region,amount\n1,north,n/a\n", "?affected=1")).status).toBe(200);
+    const run = await runWidget(d, "rev");
+    expect(run.body).toMatchObject({ error: "query_rejected", problem: "column_type_changed", column: "amount", received: "text", allowed: ["number"] });
+    expect(JSON.stringify(run.body)).not.toContain("n/a");
+    expect((await runWidget(d, "orders")).body.problem).toBeUndefined();
+    const list = (await svc.api("GET", "/api/v1/dashboards")).body.dashboards.find((x: { id: string }) => x.id === d);
+    expect(list.brokenWidgets).toBe(1);
+    // a fix (the widget removed) brings it back to 0
+    const doc = (await svc.api("GET", `/api/v1/dashboards/${d}`)).body;
+    const fixed = await svc.api("PUT", `/api/v1/dashboards/${d}`, { baseVersion: doc.version, dashboard: { ...doc.dashboard, widgets: doc.dashboard.widgets.filter((w: { id: string }) => w.id !== "rev") } });
+    expect(fixed.status, JSON.stringify(fixed.body)).toBe(200);
+    expect((await svc.api("GET", "/api/v1/dashboards")).body.dashboards.find((x: { id: string }) => x.id === d).brokenWidgets).toBe(0);
   });
 
   it("names a widget that sums a column that became text, and leaves one that counts rows", async () => {
@@ -223,7 +250,7 @@ describe("replacing the file", () => {
     const file = "id,region,amount\n1,north,n/a\n";
     const p = await preview(s.id, file);
     expect(p.body.columns.retyped).toEqual([{ name: "amount", from: "number", to: "text" }]);
-    expect(p.body.dashboards[0].widgets).toEqual([{ id: "rev", title: "Revenue by region", columns: [{ name: "amount", problem: "type_changed" }] }]);
+    expect(p.body.dashboards[0].widgets).toEqual([{ id: "rev", title: "Revenue by region", type: "BarChart", columns: [{ name: "amount", problem: "type_changed" }] }]);
     expect((await put(s.id, file)).body.error).toBe("widgets_affected");
   });
 

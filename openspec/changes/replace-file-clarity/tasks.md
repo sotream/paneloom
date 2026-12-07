@@ -6,9 +6,9 @@
 
 Every brief: `pnpm -r typecheck`; a clean build (`pnpm -r build`) before any browser run; Node 26 PATH; look for orphaned `cli.js serve` processes after the run; no write path to a source.
 
-- [ ] 2.1 Backend `api/replace.ts`, `csv-replace.ts`: `type` on preview widgets; `dashboards` (only those with affected widgets) in the `200` of `PUT`, read in the swap transaction; OpenAPI; unit and integration tests extended (the answers in `source-replace.integration.test.ts`)
-- [ ] 2.2 Backend `api/execute-widget.ts`: on `query_rejected` re-validate the widget against the source's columns and add `problem`, `column`, `received`, `allowed` (no cell, no value); OpenAPI; tests
-- [ ] 2.3 Backend `api/dashboards.ts`: `brokenWidgets` on list rows of level `edit` or `manage`, computed from the current version and the stored columns (CSV only); tests (fixed, viewer, slow does not count, unreadable document)
+- [x] 2.1 Backend `api/replace.ts`, `csv-replace.ts`: `type` on preview widgets; `dashboards` (only those with affected widgets) in the `200` of `PUT`, read in the swap transaction; OpenAPI; unit and integration tests extended (the answers in `source-replace.integration.test.ts`)
+- [x] 2.2 Backend `api/execute-widget.ts`: on `query_rejected` re-validate the widget against the source's columns and add `problem`, `column`, `received`, `allowed` (no cell, no value); OpenAPI; tests
+- [x] 2.3 Backend `api/dashboards.ts`: `brokenWidgets` on list rows of level `edit` or `manage`, computed from the current version and the stored columns (CSV only); tests (fixed, viewer, slow does not count, unreadable document)
 - [ ] 2.4 Frontend `ReplaceFile.tsx`, `replace-model.ts`, `messages.ts`: step 1 text and disabled button, step 2 ("yes/no value" wording, file line, keep-working sentences, warning Notice, rows with type icon and reason, deletion line, "Choose another file", danger "Replace file anyway", "Replacing…", the 100 cap, scroll past 240 px, 480 px); remove the dashboards list and the old long sentence
 - [ ] 2.5 Frontend `Sources.tsx` and the app shell: the result Notice (success / warning with links, no close button), warning state above the screen and success state local to the screen, placement in the "Add source" row at 720 px max and under it on a narrow window
 - [ ] 2.6 Frontend router and canvas: `?widget=` scroll and `peek`, dropped after use; the "This column is missing" / "This column changed" states, "Edit widget" (opens Edit), no action for a viewer, "in the source" for a non-CSV source; the general state untouched for other errors
