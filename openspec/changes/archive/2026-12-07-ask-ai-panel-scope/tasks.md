@@ -14,9 +14,9 @@ Spec first. The code follows in one pull request, one commit per task, with no A
 
 ## 3. Tests (tester agent, from the specs only)
 
-- [ ] 3.1 Chip: the glyph per type, the title, ×; a click on the glyph and on the title scrolls and keeps the selection; the hover border `text-muted`; the placeholder; the chip goes with no message when Undo, History or a removal takes the widget; a running request keeps its widget when the selection changes; an add-widget request with a selection answers with the text and no extra button.
-- [ ] 3.2 Backend: `widget` with a live widget, with a removed widget (from the version it was sent on), with no version to read (no `widget`), with no `widgetId`; the model's history has no `widget`; a message stored before the change.
-- [ ] 3.3 Bubble: the caption line "Olena · ▤ Revenue by country"; own message with a widget (no name, no separator); a message sent with an access token shows its name; no line when there is nothing.
-- [ ] 3.4 Collapsed: the working dots while a turn runs, the still dot after an answer and after an error, and not after Stop; the working mark (three 4 px dots on a plate, still under reduced motion) and the unread dot (one 8 px dot) share the corner and differ by shape (also on the sheet button under 1024 px); the dot goes when the panel opens.
-- [ ] 3.5 View only: the line stays, rows scroll and peek, "Version N" opens the Version history, and no Undo, removal button, options, Retry or "Send again".
-- [ ] 3.6 Run the browser suites with A11Y_BROWSER set; `pnpm -r typecheck`; look for orphaned `cli.js serve` processes.
+- [x] 3.1 Chip: the glyph per type, the title, ×; a click on the glyph and on the title scrolls and keeps the selection; the hover border `text-muted`; the placeholder; the chip goes with no message when Undo, History or a removal takes the widget; a running request keeps its widget when the selection changes; an add-widget request with a selection answers with the text and no extra button.
+- [x] 3.2 Backend: `widget` with a live widget, with a removed widget (from the version it was sent on), with no version to read (no `widget`), with no `widgetId`; the model's history has no `widget`; a message stored before the change.
+- [x] 3.3 Bubble: the caption line "Olena · ▤ Revenue by country"; own message with a widget (no name, no separator); a message sent with an access token shows its name; no line when there is nothing.
+- [x] 3.4 Collapsed: the working dots while a turn runs, the still dot after an answer and after an error, and not after Stop; the working mark (three 4 px dots on a plate, still under reduced motion) and the unread dot (one 8 px dot) share the corner and differ by shape (also on the sheet button under 1024 px); the dot goes when the panel opens.
+- [x] 3.5 View only: the line stays, rows scroll and peek, "Version N" opens the Version history, and no Undo, removal button, options, Retry or "Send again".
+- [x] 3.6 Run the browser suites with A11Y_BROWSER set; `pnpm -r typecheck`; look for orphaned `cli.js serve` processes.
