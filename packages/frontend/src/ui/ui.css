@@ -227,4 +227,6 @@ code { font-family: var(--typography-code-font-family); }
 /* the plain word "view" after a table name in View data: a fact about the table, not a state */
 .view-mark { color: var(--color-text-subtle); }
 .settings-list { display: flex; flex-direction: column; }
+/* the rows' first column (or the label, with no control) is on the text line: the list takes the 12 px bleed (#528) */
+.screen--tabbed .settings-list { margin-inline: calc(-1 * var(--space-3)); }
 .screen h2.pl-t-heading { font-size: var(--typography-heading-font-size); }

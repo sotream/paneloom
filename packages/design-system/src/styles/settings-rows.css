@@ -1,6 +1,8 @@
 /* SettingsRow, ColumnRow, TokenRow. Only token variables; the 88 px control column has no token and is a named property. */
 .pl-settings-row { --pl-settings-control: 88px; display: flex; align-items: flex-start; gap: var(--space-4); box-sizing: border-box; width: 100%; min-width: 0; padding: var(--space-4) var(--space-3); border-radius: var(--radius-widget); color: var(--color-text-default); }
 .pl-settings-row[data-control="switch"] { cursor: pointer; }
+/* no hover and no column: nothing to bleed, so the label itself is on the text line */
+.pl-settings-row[data-control="segmented"] { padding-inline: 0; }
 @media (hover: hover) {
   .pl-settings-row[data-control="switch"]:hover { background: var(--color-surface-hover); }
 }

@@ -26,12 +26,12 @@ export type SettingsRowProps = {
   | { control: "switch"; checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean }
   /** `value`: the text in the 88 px column ("Always sent", "Not sent", "2 columns"). Nothing in the row is clickable. */
   | { control: "status" | "value"; value: string }
-  /** `children`: the control, under the help; the 88 px column stays empty. */
+  /** `children`: the control, under the help; there is no 88 px column, the label is first. */
   | { control: "segmented"; children: ReactNode }
 );
 
 /**
- * A row of a settings list (Figma 773:7924): a control in a fixed 88 px column, centred on the first line of the label, and the label and help 16 px to its right.
+ * A row of a settings list (Figma 773:7924): a switch, status or value in a fixed 88 px column, centred on the first line of the label, and the label and help 16 px to its right; a `segmented` row has no column.
  * A `switch` row has a hover and toggles when it is clicked anywhere (a link in the help excepted); its accessible name is the label and its description the help or the error.
  */
 export function SettingsRow(p: SettingsRowProps) {
@@ -54,6 +54,7 @@ export function SettingsRow(p: SettingsRowProps) {
         if (isSwitch && !(e.target as HTMLElement).closest("a, input, label, button")) input.current?.click();
       }}
     >
+      {p.control !== "segmented" && (
       <div className="pl-settings-row__control">
         {p.control === "switch" && (
           <input
@@ -70,6 +71,7 @@ export function SettingsRow(p: SettingsRowProps) {
         )}
         {(p.control === "status" || p.control === "value") && <span className="pl-settings-row__value pl-t-label">{p.value}</span>}
       </div>
+      )}
       <div className="pl-settings-row__text">
         {isSwitch ? (
           <label htmlFor={`${uid}-input`} className="pl-settings-row__label pl-t-label">{p.label}</label>
