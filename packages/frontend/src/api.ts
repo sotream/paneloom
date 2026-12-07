@@ -494,6 +494,8 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     /** Read only (admin): 50 entries, newest first; `before` is the `next` of the page before. */
     listActivity: (f: { before?: string; kind?: string; dashboardId?: string }, signal?: AbortSignal) =>
       request<{ runs: ActivityEntry[]; next: string | null }>("GET", "/runs", { query: { limit: 50, before: f.before, kind: f.kind, dashboardId: f.dashboardId }, signal }),
+    /** Every dashboard the caller may see, all pages (`limit` 200, then `offset=<next>` until `next` is null): the Dashboards page searches and counts them in the browser. */
+    listAllDashboardRows: (signal?: AbortSignal) => all<DashboardSummary>("/dashboards", "dashboards", signal),
     /** The id and title of every dashboard of the admin, all pages. */
     listAllDashboards: (signal?: AbortSignal) => all<{ id: string; title: string; createdAt?: string }>("/dashboards", "dashboards", signal),
     listWebhooks: (signal?: AbortSignal) => request<{ webhooks: WebhookView[] }>("GET", "/webhooks", { signal }),

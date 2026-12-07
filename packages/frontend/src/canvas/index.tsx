@@ -52,7 +52,7 @@ export interface DashboardCanvasProps {
   alertsLink?: { widgetId: string; alertId?: string } | undefined;
 }
 
-export const titleOf = (w: Widget) => [("label" in w.props ? w.props.label : w.props.title)].find((t) => typeof t === "string" && t !== "") ?? { KpiCard: "KPI", LineChart: "Line chart", BarChart: "Bar chart", DataTable: "Data table", Filter: "Filter" }[w.component];
+export const titleOf = (w: Widget) => [("label" in w.props ? w.props.label : w.props.title)].find((t) => typeof t === "string" && t !== "") ?? { KpiCard: "KPI", LineChart: "Line chart", BarChart: "Bar chart", DataTable: "Table", Filter: "Filter" }[w.component];
 
 const byPosition = (a: Widget, b: Widget) => a.layout.row - b.layout.row || a.layout.col - b.layout.col;
 

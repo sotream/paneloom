@@ -42,14 +42,26 @@ a { color: var(--color-accent-text); }
 /* the dashboard page: the canvas has space-6 around it (the top bar still uses the inset) */
 .screen--canvas { padding: var(--space-6); }
 @media (max-width: 639px) { .screen--canvas { padding-inline: var(--space-4); } }
-/* list pages: no header; space-7 above a list (the padding above), space-8 above an empty state, space-4 from the toolbar row to the list */
+/* list pages: no header; space-7 above a list (the padding above), space-8 above an empty state, --pl-toolbar-gap (space-6) from the toolbar row to the list */
 .screen--list:has(> .pl-empty) { padding-top: var(--space-8); }
 .activity-filters { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .activity-filters .pl-select, .activity-filters .pl-searchable { width: 200px; }
 .activity-tab .pl-activity { margin-bottom: var(--space-4); }
 .activity-empty { margin: var(--space-4) 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .activity-more { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-4); }
-.screen-toolbar { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4); }
+.screen-toolbar { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); margin-bottom: var(--pl-toolbar-gap); }
+/* the Dashboards toolbar row: search (320) and Source at the left, the count and Sort at the right; below 640 px three lines: the search, then Source left and Sort right, then the count.
+   The DOM order is the focus order (search, Source, Sort, count); `order` puts the count before Sort on a wide row. */
+.screen-toolbar--dashboards { flex-wrap: wrap; justify-content: flex-start; gap: var(--space-2); }
+.screen-toolbar--dashboards .dashboards-search { order: 0; flex: 0 1 320px; width: 320px; min-width: 0; }
+.screen-toolbar--dashboards .dashboards-source { order: 1; }
+.screen-toolbar--dashboards .dashboards-count { order: 3; margin: 0 var(--space-2) 0 auto; color: var(--color-text-muted); white-space: nowrap; }
+.screen-toolbar--dashboards .dashboards-sort { order: 4; }
+@media (max-width: 639px) {
+  .screen-toolbar--dashboards .dashboards-search { flex: 1 1 100%; width: 100%; }
+  .screen-toolbar--dashboards .dashboards-sort { order: 3; margin-left: auto; }
+  .screen-toolbar--dashboards .dashboards-count { order: 4; flex: 1 1 100%; margin: 0; }
+}
 /* a tabbed page is one block (app-navigation "A tabbed page is one block"): the tab bar and the panel are as wide as the table, at least --layout-max-readable (720 px), at most 1200 px;
    the line under the tabs spans the block, not the window. The Activity tab has a fill column, so its block is 1200 px. */
 .screen--tabbed { max-width: none; padding: 0 var(--layout-page-inset); }
@@ -203,7 +215,7 @@ code { font-family: var(--typography-code-font-family); }
 .webhooks-tab__head h2:focus { outline: none; }
 .webhooks-tab__head p { margin: 0; }
 .jobs-table { margin-top: var(--space-4); }
-/* in the tab bar layout the panel's own space-7 is the gap above the table (a toolbar row brings its own space-4 below it) */
+/* in the tab bar layout the panel's own space-7 is the gap above the table (a toolbar row brings its own --pl-toolbar-gap below it) */
 .screen--tabbed .jobs-table { margin-top: 0; }
 /* the result of a row's ⋯ action, above the table, with its close button */
 .row-result { display: flex; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-4); }

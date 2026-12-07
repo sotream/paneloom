@@ -157,7 +157,7 @@ export interface DashboardSummary extends Omit<DashboardRecord, "dashboard" | "s
   restricted?: boolean;
   /** The caller's own level on the dashboard; absent from an older server. */
   level?: DashboardLevel;
-  layout: { x: number; y: number; w: number; h: number; type: string }[];
+  layout: { x: number; y: number; w: number; h: number; type: string; title?: string }[];
   widgetCount: number;
 }
 

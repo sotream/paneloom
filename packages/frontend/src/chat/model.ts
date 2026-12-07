@@ -97,7 +97,7 @@ function typeOf(stored: unknown, id: string, dashboard?: Dashboard | null): stri
   return typeof stored === "string" && Object.hasOwn(COMPONENTS, stored) ? stored : dashboard?.widgets.find((w) => w.id === id)?.component;
 }
 
-const TYPE_NAME: Record<string, string> = { KpiCard: "KPI", LineChart: "Line chart", BarChart: "Bar chart", DataTable: "Data table", Filter: "Filter" };
+const TYPE_NAME: Record<string, string> = { KpiCard: "KPI", LineChart: "Line chart", BarChart: "Bar chart", DataTable: "Table", Filter: "Filter" };
 
 /** A row stored before titles were names may carry the widget id: show the live widget's name, else the type name, else the text as stored. */
 function rowTitle(stored: string, id: string, type: string | undefined, dashboard?: Dashboard | null): string {

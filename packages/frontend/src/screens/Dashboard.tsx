@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { lastDashboardsHash } from "../router.js";
 import { ApiError, isAbort } from "../api.js";
 import { DashboardCanvas, titleOf } from "../canvas/index.js";
 import { AskAi } from "../chat/panel.js";
@@ -327,7 +328,7 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
               : { titleAction: <IconButton icon={<PencilIcon />} aria-label="Rename dashboard" onClick={() => setEditingTitle(true)} />, onTitleClick: () => setEditingTitle(true) }),
           })}
         width="canvas"
-        {...(id && { back: { label: "Dashboards", href: "#/dashboards" } })}
+        {...(id && { back: { label: "Dashboards", href: lastDashboardsHash() } })}
         {...(id && shown && { meta: header.meta, menu: header.actions, titleEditor: header.titleEditor, titleAction: header.titleAction, onTitleClick: header.onTitleClick })}
       >
         {id && header.overlays}

@@ -295,7 +295,7 @@ function Screens({ route }: { route: Route }) {
     case "dashboard":
       return <Dashboard id={route.id} alerts={route.alerts} />;
     case "dashboards":
-      return <Dashboards />;
+      return <Dashboards q={route.q} source={route.source} sort={route.sort} />;
     case "settings":
       return <Settings tab={route.tab} />;
     case "alerts":

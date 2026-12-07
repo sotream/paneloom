@@ -152,9 +152,16 @@ export const dashboardView = (r: DashboardRow) => ({
   ...(r.level ? { access: { mode: r.access, level: r.level } } : {}),
 });
 
-/** The widgets of a dashboard as the Dashboards page draws them: position, size and component, no title, query or data. */
-export function layoutSummary(doc: Dashboard): { layout: { x: number; y: number; w: number; h: number; type: string }[]; widgetCount: number } {
-  return { layout: doc.widgets.map((w) => ({ x: w.layout.col, y: w.layout.row, w: w.layout.w, h: w.layout.h, type: w.component })), widgetCount: doc.widgets.length };
+/** The widgets of a dashboard as the Dashboards page draws and searches them: position, size, component and the widget's own name (its title, a Filter's label; absent with neither), no query or data. */
+export function layoutSummary(doc: Dashboard): { layout: { x: number; y: number; w: number; h: number; type: string; title?: string }[]; widgetCount: number } {
+  const own = (w: Dashboard["widgets"][number]) => {
+    const p = w.props as { title?: unknown; label?: unknown };
+    return [p.title, p.label].find((t): t is string => typeof t === "string" && t !== "");
+  };
+  return {
+    layout: doc.widgets.map((w) => ({ x: w.layout.col, y: w.layout.row, w: w.layout.w, h: w.layout.h, type: w.component, ...(own(w) ? { title: own(w) } : {}) })),
+    widgetCount: doc.widgets.length,
+  };
 }
 
 /** What was typed to make a version; only a generation and an AI edit have it. */
