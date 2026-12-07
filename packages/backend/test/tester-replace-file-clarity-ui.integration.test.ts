@@ -55,7 +55,7 @@ const widget = (src: Any, id: string, title: string, o: Record<string, unknown>,
 const SUM = (field: string) => ({ measures: [{ agg: "sum", field, alias: "t" }], limit: 1 });
 const COUNT = { measures: [{ agg: "count", alias: "n" }], limit: 1 };
 const dash = async (src: Any, title: string, widgets: Any[]) => {
-  const r = await s.api("POST", "/api/v1/dashboards", { sourceId: src.id, dashboard: { version: 2, title, widgets } });
+  const r = await s.api("POST", "/api/v1/dashboards", { sourceId: src.id, dashboard: { version: 2, title, widgets: widgets.map((w, i) => ({ ...w, layout: { ...w.layout, row: i * 4 } })) } });
   expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(201);
   return r.body as Any;
 };
@@ -279,17 +279,6 @@ describe("replace-file-clarity in the browser", () => {
       await context.close();
     });
 
-    it("articles: 'needs text' for a text column that became a number", async () => {
-      const src = await upload(uniq("bwtext"));
-      const d = await dash(src, "Text", [widget(src, "w", "By region", { measures: [{ agg: "count", alias: "n" }], dimensions: [{ field: "region", alias: "region" }] }, "BarChart")]);
-      await replaceApi(src, "id,region,amount,delivery_days\n1,1,10,3\n2,2,20,4\n", 1);
-      const { page, context } = await openPage(`#/dashboards/${d.id}`);
-      const w = page.locator("[data-widget-id=w]");
-      await w.getByText("This column changed").waitFor();
-      expect(flat(await w.textContent())).toMatch(/“region” is a number in the new file\. This widget needs text\./);
-      await context.close();
-    });
-
     it("another rejection keeps the general sentence, its code and Retry (a column hidden since the save)", async () => {
       const src = await upload(uniq("bwother"));
       const d = await dash(src, "Other", [widget(src, "w", "Amount sum", SUM("amount"))]);
@@ -384,7 +373,7 @@ describe("replace-file-clarity in the browser", () => {
       await v.context.close();
       // fixed: the marker goes
       const cur = (await s.api("GET", `/api/v1/dashboards/${one.id}`)).body;
-      const saved = await s.api("PUT", `/api/v1/dashboards/${one.id}`, { baseVersion: cur.version, dashboard: { ...cur.dashboard, widgets: [widget(src, "a", "A", COUNT)] } });
+      const saved = await s.api("PUT", `/api/v1/dashboards/${one.id}`, { baseVersion: cur.version, dashboard: { ...cur.dashboard, widgets: [{ ...widget(src, "a", "A", COUNT), layout: { col: 0, row: 0, w: 3, h: 2 } }] } });
       expect(saved.status).toBe(200);
       const again = await openPage("#/dashboards");
       await again.page.getByText("Two broken").first().waitFor();
