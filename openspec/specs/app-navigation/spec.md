@@ -859,7 +859,7 @@ The list pages (Dashboards, Sources, Monitoring, Settings and the source page) S
 
 ### Requirement: All text sits on one line
 
-All text of a list page SHALL sit on one line, `layout-page-inset` from the left edge: intro text, first table column, settings row labels, the first tab. Borderless rows with their own 12 px inner padding (table rows of Alerts, Reports, Webhooks and Activity, `SettingsRow`) and the tabs SHALL take a `-12px` inline margin. Bordered things (the View data and Access tokens tables, `Select`, `Notice`) SHALL put their border on the line.
+All text of a list page SHALL sit on one line, `layout-page-inset` from the left edge: intro text, first table column, the first column of a settings row (its 88 px control column, or its label when it has no control), the first tab. Borderless rows with their own 12 px inner padding (table rows of Alerts, Reports, Webhooks and Activity, a `SettingsRow` with a control column) and the tabs SHALL take a `-12px` inline margin. Bordered things (the View data and Access tokens tables, `Select`, `Notice`) SHALL put their border on the line.
 
 #### Scenario: Text on one line
 
@@ -874,7 +874,12 @@ All text of a list page SHALL sit on one line, `layout-page-inset` from the left
 #### Scenario: Settings
 
 - **WHEN** `#/settings/general` is shown in a 1440 px window
-- **THEN** the label of the first `SettingsRow` and the "General settings" tab text are 40 px from the left edge, and the row's divider sticks out 12 px to the left
+- **THEN** the label of the Theme `SettingsRow` (it has no control column) and the "General settings" tab text are 40 px from the left edge, and the row's divider sticks out 12 px to the left
+
+#### Scenario: Settings with a control column
+
+- **WHEN** `#/settings/data-privacy` is shown in a 1440 px window
+- **THEN** the 88 px control column of each `SettingsRow` starts 40 px from the left edge and its label 144 px (the row itself starts at 28), as in Figma 775:8835; see the decision on #528
 
 #### Scenario: No scroll at the narrowest
 
