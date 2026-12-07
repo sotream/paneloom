@@ -153,7 +153,7 @@ describe("Webhooks tab heading", () => {
     await page.getByRole("tab", { name: "Webhooks" }).click();
     const region = page.getByRole("region", { name: "Webhooks" });
     await region.waitFor();
-    const h = region.getByRole("heading", { name: "Webhooks", includeHidden: true });
+    const h = region.getByRole("heading", { name: "Webhooks", exact: true, includeHidden: true });
     expect(await h.count()).toBe(1);
     expect(await h.getAttribute("tabindex")).toBe("-1");
     const box = await h.boundingBox();
