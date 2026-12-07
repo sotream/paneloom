@@ -1,6 +1,6 @@
 ## 1. This change
 
-- [ ] 1.1 Proposal, design, delta specs (spec only; owner approval before any code)
+- [x] 1.1 Proposal, design, delta specs (spec only; owner approval before any code)
 
 ## 2. Implementation
 

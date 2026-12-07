@@ -7,7 +7,7 @@ import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_NEW_PROMPT, CHAT_REMOVE_FAILED, CH
 import type { ChatMessageView, Dashboard } from "../types.js";
 import { Notice } from "../ui/index.js";
 import { titleOf as canvasTitle } from "../canvas/index.js";
-import { VIEWS_HINT, asksAboutData, dataIdeas, VIEWS_HINT_FROM, carried, modelFailureOf, removalDone, removalRows, requestFailureOf, restoredLines, selectionLine, summaryRows, withoutWidgets, type Failure } from "./model.js";
+import { VIEWS_HINT, VIEWS_HINT_FROM, asksAboutData, carried, dataIdeas, modelFailureOf, removalDone, removalRows, requestFailureOf, restoredLines, selectionLine, summaryRows, withoutWidgets, type Failure } from "./model.js";
 
 type Item = { key: string; m: ChatMessageView; fresh: boolean };
 /**
@@ -314,14 +314,18 @@ export function AskAi(p: AskAiProps) {
   const busy = !!id && !loaded;
   const running = turn?.status === "thinking";
 
-  // ideas under an answer about the data: asked as soon as the person's request is one (so they show with the answer, not after it), derived from the messages, never stored
-  const lastUser = turn?.text ?? [...messages].reverse().find((i) => i.m.role === "user")?.m.text;
-  const wantsIdeas = p.editor && !!p.sourceId && !!lastUser && asksAboutData(lastUser);
+  // ideas under an answer about the data: read from mount, in parallel with the conversation, so they are there when the answer first paints (no buttons popping in after it)
   const [suggested] = useLoad(
-    (s) => (wantsIdeas ? api.suggestions(p.sourceId, s).catch((e: unknown) => (isAbort(e) ? Promise.reject(e) : { suggestions: [] })) : Promise.resolve({ suggestions: [] })),
-    [p.sourceId, wantsIdeas],
+    (s) => (p.editor && p.sourceId ? api.suggestions(p.sourceId, s).catch((e: unknown) => (isAbort(e) ? Promise.reject(e) : { suggestions: [] })) : Promise.resolve({ suggestions: [] })),
+    [p.sourceId, p.editor],
   );
-  const ideas = suggested.state === "ok" && wantsIdeas ? dataIdeas(suggested.data.suggestions, widgets.map(canvasTitle)) : [];
+  // the messages as stored, before the effect has copied them into state
+  const thread = messages.length > 0 ? messages.map((i) => i.m) : chat.state === "ok" && chat.data ? chat.data.messages : [];
+  const lastMsg = thread[thread.length - 1];
+  const dataAsked = lastMsg?.role === "assistant" && lastMsg.outcome === "message" && thread[thread.length - 2]?.role === "user" && asksAboutData(thread[thread.length - 2]!.text);
+  // the answer to a data question waits for the suggestions read (a reload shows the conversation once it is settled; a fresh answer shows as working until then)
+  const holding = p.editor && !!p.sourceId && !turn && dataAsked && suggested.state === "loading";
+  const ideas = suggested.state === "ok" && p.editor && dataAsked ? dataIdeas(suggested.data.suggestions, widgets.map(canvasTitle)) : [];
 
   // an open question: the field asks for the answer (wins over the selected widget's placeholder)
   const asking = !turn && last?.m.outcome === "clarify" && (last.m.detail?.options?.length ?? 0) > 0;
@@ -392,7 +396,9 @@ export function AskAi(p: AskAiProps) {
     if (starts || groups.length === 0) groups.push({ key, nodes: [] });
     groups[groups.length - 1]!.nodes.push(node);
   };
-  for (const it of messages) {
+  // while holding, a fresh answer is shown as still working and a reloaded conversation is not shown yet
+  const shown = holding ? (messages[messages.length - 1]?.fresh ? messages.slice(0, -1) : []) : messages;
+  for (const it of shown) {
     if (it.m.role === "user")
       add(it.key, (
         <ChatMessage key={it.key} from="user" enter={it.fresh} {...(it.m.actor && !it.m.actor.you && it.m.actor.label && { author: it.m.actor.label })} {...(it.m.widget && { widget: it.m.widget })}>
@@ -401,6 +407,8 @@ export function AskAi(p: AskAiProps) {
       ), true);
     else add(it.key, answer(it), false);
   }
+  if (holding && messages[messages.length - 1]?.fresh)
+    add("holding", <ChatMessage key="holding" from="assistant"><ChatWorking local={provider === "ollama"} /></ChatMessage>, false);
   if (turn) {
     add(turn.userKey, <ChatMessage key={turn.userKey} from="user" enter {...(turn.widget && { widget: turn.widget })}>{turn.text}</ChatMessage>, true);
     add(turn.userKey, (
