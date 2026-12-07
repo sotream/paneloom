@@ -161,7 +161,7 @@ The Secret column of the Webhooks tab SHALL write its days by "The year": "Creat
 
 ### Requirement: The jobs screens and the empty state
 
-The date and time cells of the Alerts and Reports screens (a report's Last sent and Next, "triggered at", "since") SHALL write a day as "17 Nov, 08:30" by "The year" ("17 Nov 2025, 08:30" in another year), in the job's time zone, never "Nov 17, 08:30". The title of an empty widget SHALL write the dates of its conditions as days ("No leads where created at is at least 1 Feb 2026"), never ISO.
+A report's Last sent and Next cells SHALL read "Today, 08:30" for today and otherwise the day by "The year" and the time, "17 Nov, 08:30" ("17 Nov 2025, 08:30" in another year), in the report's time zone. An alert's "triggered at" and "since" SHALL read the time ("09:12") for today and otherwise the day alone by "The year" ("12 Nov"). Never "Nov 17". The title of an empty widget SHALL write the dates of its conditions as days ("No leads where created at is at least 1 Feb 2026"), never ISO.
 
 #### Scenario: Next and Last sent
 

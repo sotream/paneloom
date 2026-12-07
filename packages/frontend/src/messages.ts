@@ -210,7 +210,7 @@ export const history = {
 } as const;
 export const whoLabel = { you: "You", ai: "AI" } as const;
 /** "17 Nov 2027": the day of an instant in the viewer's time zone, the year always (an access token's dates). */
-export const dayText = (iso: string): string => formatDay(isoDayOf(Date.parse(iso)), { year: "always" });
+export const dayText = (iso: string): string => (Number.isFinite(Date.parse(iso)) ? formatDay(isoDayOf(Date.parse(iso)), { year: "always" }) : "");
 // calendar days between the two local dates (UTC math on the date parts, so a DST change cannot skew it)
 const calendarDays = (thenMs: number, nowMs: number): number => Math.round((Date.parse(isoDayOf(nowMs)) - Date.parse(isoDayOf(thenMs))) / 86_400_000);
 /** "15 Nov", "15 Nov 2025" (the year when it is not this one): the date of a day, never "Today". */

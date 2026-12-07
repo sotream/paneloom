@@ -138,6 +138,7 @@ export const channelsText = (emails: number, webhooks: number) => [emails > 0 &&
 /** "09:12" today, "12 Nov" earlier (the year when it is not this one): the local time of an instant. */
 export function shortTime(iso: string, nowMs: number): string {
   const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return "";
   return isoDayOf(ms) === isoDayOf(nowMs) ? formatTime(ms) : formatDay(isoDayOf(ms), { year: "unless-current", nowMs });
 }
 
@@ -251,7 +252,7 @@ export function usedByText(u: WebhookView["usedBy"]): string {
   return parts.length ? parts.join(", ") : "Not used";
 }
 const time = (ms: number) => formatTime(ms);
-const dayText = (iso: string, nowMs: number) => (isoDayOf(Date.parse(iso)) === isoDayOf(nowMs) ? "today" : formatDay(isoDayOf(Date.parse(iso)), { year: "unless-current", nowMs }));
+const dayText = (iso: string, nowMs: number) => (!Number.isFinite(Date.parse(iso)) ? "" : isoDayOf(Date.parse(iso)) === isoDayOf(nowMs) ? "today" : formatDay(isoDayOf(Date.parse(iso)), { year: "unless-current", nowMs }));
 /** The Secret column: "Created 3 Nov", "Rotated 12 Nov 2025", "Rotated today · old secret valid until 14:20". */
 export function secretText(w: WebhookView, nowMs: number): string {
   if (w.previousSecretUntil && Date.parse(w.previousSecretUntil) > nowMs && w.secretRotatedAt) return `Rotated ${dayText(w.secretRotatedAt, nowMs)} · old secret valid until ${time(Date.parse(w.previousSecretUntil))}`;

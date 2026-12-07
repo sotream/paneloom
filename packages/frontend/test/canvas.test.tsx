@@ -820,6 +820,7 @@ describe("filters", () => {
       const { user } = renderCanvas(api, { dashboard: withWidgets([...clone(D.widgets), dateFilter()] as Dashboard["widgets"]), now: () => Date.parse("2026-03-26T10:00:00") });
       await screen.findByRole("group", { name: "Filters" });
       await within(section("Leads")).findByText("30");
+      expect(section("Leads").querySelector(".pl-shell__period")).toBeNull(); // no period of its own: no header period
       expect(within(section("Leads")).queryByText("+50.0%")).toBeNull(); // without a range: its buckets, one row, no delta
       await setRange(user, "2026-03-01", "2026-03-31");
       expect(await within(section("Leads")).findByText("+50.0%")).toBeTruthy(); // 30 against 20

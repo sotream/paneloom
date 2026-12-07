@@ -1,4 +1,4 @@
-import { periodFilterIndex, type Widget } from "@paneloom/catalog";
+import { formatDay, periodFilterIndex, type Widget } from "@paneloom/catalog";
 import { isHiddenColumn, type Schema } from "@paneloom/data";
 import { ApiError, type Issue } from "./util.js";
 
@@ -80,8 +80,7 @@ export function parseFilters(body: unknown, widgets: readonly Widget[]): ParsedF
   return out;
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const dayText = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+const dayText = (iso: string) => formatDay(iso, { year: "always" });
 
 /** "Plan is Pro", "Plan is one of Pro, Team", "Plan has no value", "Created is from 1 Jan 2026 to 26 Mar 2026". */
 export function filterText(label: string, v: FilterValue): string {
