@@ -816,6 +816,104 @@ describe("one-date-format: the date cells of the Reports screen", () => {
   });
 });
 
+describe("one-date-format: job texts (date-formats, 'The jobs screens')", () => {
+  const MY = "2026-11-12T07:12:00.000Z"; // 12 Nov 2026, last year against the fixed clock (13 Jan 2027)
+  const sinceText = async (when: Date | string) => {
+    await q("UPDATE jobs SET state_since = $2 WHERE id = $1", [ids.refund, when]);
+    const { page, context } = await open("/alerts", { who: "editor" });
+    await serveRuns(page, "alerts", ids.refund, []);
+    const dlg = await openPanel(page, "alerts", "Refund rate high");
+    const t = await waitText(dlg, "sends to");
+    await context.close();
+    return t;
+  };
+  afterAll(async () => {
+    await q("UPDATE jobs SET state_since = $2 WHERE id = $1", [ids.refund, at(0, "09:12")]);
+  });
+
+  it("an alert 'since': the time for today, the day for another day this year, the day with the year for another year", async () => {
+    expect(await sinceText(at(0, "09:12"))).toContain("since 09:12 · last value 4.4%");
+    const t2 = await sinceText(at(-3, "09:12"));
+    expect(t2, "another day this year: '10 Jan', not the time alone").toContain(`since ${shortDate(at(-3, "09:12"))} · last value 4.4%`);
+    expect(t2).not.toContain("since 09:12");
+    const t3 = await sinceText(MY);
+    expect(t3).toContain("since 12 Nov 2026 · last value 4.4%");
+    expect(t3).not.toMatch(/Nov 12/);
+  });
+
+  it("a report's Next: 'Today, HH:mm' today, '16 Jan, 08:30' another day, the year when not this year, in the report's zone", async () => {
+    const next = async (when: Date | string) => {
+      await q("UPDATE jobs SET next_run_at = $2 WHERE id = $1", [ids.reportNo, when]);
+      const r = await open("/alerts/reports", { who: "editor" });
+      const row = r.page.getByRole("row", { name: /Weekly summary/ }).first();
+      await row.waitFor();
+      const t = norm(await row.innerText());
+      await r.context.close();
+      return t;
+    };
+    const today = at(0, "15:30");
+    expect(await next(today)).toContain(`Today, ${hhmm(today)}`);
+    const later = at(3, "08:30");
+    expect(await next(later)).toContain(`${shortDate(later)}, ${hhmm(later)}`);
+    expect(await next("2028-01-16T06:30:00.000Z")).toMatch(/16 Jan 2028, 08:30/);
+    expect(await next(ids.weeklyNext!)).not.toMatch(/[A-Z][a-z]{2} \d{1,2}, \d{2}:\d{2}/);
+  });
+
+  it("a report's Last sent: 'Today, 08:30' for today, '10 Jan, 08:30' another day, '17 Nov 2026, 08:30' in another year", async () => {
+    const last = async (when: Date) => {
+      await q("DELETE FROM job_runs WHERE job_id = $1", [ids.reportNo]);
+      await insertRun(ids.reportNo, when, { status: "ok" });
+      await q("UPDATE jobs SET last_run_at = $2 WHERE id = $1", [ids.reportNo, when]).catch(() => undefined);
+      const r = await open("/alerts/reports", { who: "editor" });
+      const row = r.page.getByRole("row", { name: /Weekly summary/ }).first();
+      await row.waitFor();
+      let t = norm(await row.innerText());
+      if (!/Today|\d{1,2} [A-Z][a-z]{2}/.test(t.replace(/Mondays at 08:30/, ""))) {
+        const dlg = await openPanel(r.page, "reports", "Weekly summary");
+        t += " | " + (await panelText(dlg));
+      }
+      await r.context.close();
+      return t;
+    };
+    const t1 = await last(at(0, "08:30"));
+    expect(t1, "today").toContain("Today, 08:30");
+    const t2 = await last(at(-3, "08:30"));
+    expect(t2, "another day").toContain(`${shortDate(at(-3, "08:30"))}, 08:30`);
+    const t3 = await last(new Date("2026-11-17T06:30:00.000Z")); // 08:30 in Europe/Kyiv
+    expect(t3, "another year").toContain("17 Nov 2026, 08:30");
+    await q("DELETE FROM job_runs WHERE job_id = $1", [ids.reportNo]);
+  });
+
+  for (const [mode, bogus] of [["a missing", null], ["an invalid", "garbage"]] as const)
+  it(`${mode} date never shows 'NaN' or 'Invalid Date' (list rows and run rows)`, async () => {
+    const bad = (k: string) => (/(At|Since|Run|Sent|Checked|For)$/.test(k) || /At$/.test(k));
+    const garble = (o: Any): Any => {
+      if (Array.isArray(o)) return o.map(garble);
+      if (o && typeof o === "object") return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "string" && bad(k) && !(bogus === null && /^(stateSince|createdAt|updatedAt|scheduledFor)$/.test(k)) ? bogus : garble(v)]));
+      return o;
+    };
+    for (const kind of ["alerts", "reports"] as const) {
+      const r = await open(kind === "alerts" ? "/alerts" : "/alerts/reports", { who: "editor" });
+      await r.page.route(new RegExp(`/api/v1/${kind}(\\?.*)?$`), async (route: Any) => {
+        const resp = await route.fetch();
+        await route.fulfill({ response: resp, body: JSON.stringify(garble(await resp.json())) });
+      });
+      await r.page.reload();
+      await r.page.getByRole("main").waitFor();
+      await r.page.waitForTimeout(1500);
+      const main = norm(await r.page.getByRole("main").innerText());
+      expect(main, kind).not.toMatch(/NaN|Invalid Date|undefined/);
+      const name = kind === "alerts" ? "Refund rate high" : "Weekly summary";
+      const id = kind === "alerts" ? ids.refund : ids.reportNo;
+      await serveRuns(r.page, kind, id, [run(new Date(NOW.getTime() - 60_000), { scheduledFor: bogus ?? iso(NOW), startedAt: bogus, finishedAt: bogus }), run(new Date(NOW.getTime() - 120_000), { startedAt: bogus, finishedAt: null })]);
+      const dlg = await openPanel(r.page, kind, name);
+      await r.page.waitForTimeout(1000);
+      expect(await panelText(dlg), `${kind} panel`).not.toMatch(/NaN|Invalid Date|undefined/);
+      await r.context.close();
+    }
+  }, 90_000);
+});
+
 describe("A run row", () => {
   const alertPanel = async (runs: Any[], opts: { reportsKind?: boolean } = {}) => {
     const o = await open(opts.reportsKind ? "/alerts/reports" : "/alerts", { who: "editor" });

@@ -234,6 +234,20 @@ describe("one date format in the browser", () => {
       await context.close();
     }, 60_000);
 
+    it("a widget whose query has no period has no period line in its header (a day filter that is not a period, no filter at all)", async () => {
+      const { page, context } = await open(`#/dashboards/${dash.id}`);
+      await cells(page, T.raw);
+      for (const title of [T.raw, T.dayf, T.tsf, T.month]) {
+        const t = norm(await group(page, title).innerText());
+        const head = t.split(/Label|Bucket|\s\d+\s/)[0] ?? t;
+        expect(head, `${title}: ${t}`).not.toMatch(/No date limit|All time|Created at|\d{4}| – | to /);
+        expect(t.startsWith(title), t).toBe(true);
+      }
+      // and one with a period keeps its line
+      expect(norm(await group(page, T.kpi).innerText())).toContain("1 Feb – 31 Mar 2026");
+      await context.close();
+    }, 60_000);
+
     it("Query details: Period '1 Feb – 31 Mar 2026', then Date column 'Day'; meta line 'KPI card · 1 Feb – 31 Mar 2026'; no ISO", async () => {
       const { page, context } = await open(`#/dashboards/${dash.id}`);
       const insp = await showQuery(page, T.kpi);
