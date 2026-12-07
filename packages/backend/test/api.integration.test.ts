@@ -224,7 +224,7 @@ describe("sources", () => {
     });
     const p = await api("PUT", "/api/v1/settings", { includeSamples: true, redactColumns: ["email"] });
     expect(p.body).toMatchObject({ includeSamples: true, redactColumns: ["email"], model: { categories: { samples: true } } });
-    for (const b of [{ includeSamples: "yes", redactColumns: [] }, { includeSamples: true }, { includeSamples: true, redactColumns: [], allowRemote: true }])
+    for (const b of [{ includeSamples: "yes", redactColumns: [] }, { includeSamples: true, redactColumns: "email" }, { includeSamples: true, redactColumns: [], allowRemote: true }])
       expect((await api("PUT", "/api/v1/settings", b)).body.error).toBe("invalid_request");
     expect((await api("GET", "/api/v1/settings")).body.includeSamples).toBe(true);
     // categoryValues: left alone when the body does not say, changed when it does, a boolean only

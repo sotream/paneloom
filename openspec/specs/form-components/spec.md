@@ -314,25 +314,25 @@ The Connect PostgreSQL form, the Upload CSV form and the token form of Settings 
 
 ### Requirement: Settings that apply at once are switches
 
-In Settings -> Data & privacy, for an admin, "Send sample values to the model" and "Send category values" SHALL be `Switch` components with their present help texts (the sentence about samples, and the category-values sentence), and each SHALL apply at once: toggling one SHALL call `PUT /api/v1/settings` with `{ includeSamples, redactColumns, categoryValues }` where the toggled value is the new one and the others are the last saved values (the saved list of hidden columns, never the unsaved text of the textarea), and SHALL on `200` show `role="status"` "Settings saved." and update the lines of "Where your data goes" from the answer. The switch SHALL show the new state at once; on failure it SHALL go back to the saved state and a `Notice` with `role="alert"` SHALL say "The setting was not saved. It is unchanged. Try again." (a `400` says "Some settings are not valid."). A toggle made while a save is in flight SHALL be ignored, and focus SHALL stay on the switch. "Columns to hide" SHALL stay a textarea in a form of its own with the button "Save hidden columns", validated as today (at most 100 lines of 1 to 128 characters, the field's error "Use up to 100 lines of 1 to 128 characters."), whose `PUT` carries the saved switch values. The General tab's theme choice (three values, kept in the browser) SHALL stay radio buttons, and the currency of a source SHALL stay a select that saves at once. A non-admin SHALL see the text list as today. Turning a switch ON while the configured model is remote asks for confirmation first (see `settings-screen`, "Turning a privacy switch on with a remote model asks first"); turning it off, or on with a local model, applies at once. No screen SHALL use `Checkbox` afterwards; the frontend `Checkbox` stays exported for forms.
+In Settings -> Data & privacy, for an admin, the rows "Sample values", "Category values" and "Row counts and data checks" SHALL be `SettingsRow`s with `control=switch` (`settings-components`) holding `Switch` components with their present help texts, and each SHALL apply at once: toggling one SHALL call `PUT /api/v1/settings` with `{ includeSamples, categoryValues, qualitySignals }` where the toggled value is the new one and the others are the last saved values, and no `redactColumns` (the server keeps its stored list), and SHALL on `200` update the rows of "What goes to the model" from the answer. A successful save SHALL show nothing (no "Settings saved." Notice): the new switch state is the confirmation. The switch SHALL show the new state at once; on failure it SHALL go back to the saved state and its row SHALL show the error line of `SettingsRow` in place of its help ("The setting was not saved and is unchanged. Use the switch to try again."; a `400`: "The setting was not saved and is unchanged."), only in that row and with no Notice under the list. While the retry runs the line goes away. A toggle made while a save is in flight SHALL be ignored, and focus SHALL stay on the switch. The "Columns to hide" textarea and "Save hidden columns" are gone: the hidden columns are set with the "Hide from model" switch of View data (`source-screens`) and shown read-only in Data & privacy. The General tab's theme choice (three values, kept in the browser) SHALL stay a `SegmentedControl` in a `SettingsRow`, and the currency of a source SHALL stay a select that saves at once. A non-admin SHALL see "Sent" or "Not sent" in place of the switches. Turning a switch ON while the configured model is remote asks for confirmation first (see `settings-screen`, "Turning a privacy switch on with a remote model asks first"); turning it off, or on with a local model, applies at once. No screen SHALL use `Checkbox` afterwards; the frontend `Checkbox` stays exported for forms.
 
 #### Scenario: Toggle sample values
 
 - **GIVEN** `includeSamples` is false and the saved hidden columns are `["email"]`
-- **WHEN** the admin turns "Send sample values to the model" on
-- **THEN** the call is `PUT /api/v1/settings` with `{ includeSamples: true, redactColumns: ["email"], categoryValues: <saved> }`, the switch is on, "Settings saved." shows, and "Sample values: sent" appears in "Where your data goes"
+- **WHEN** the admin turns the "Sample values" switch on
+- **THEN** the call is `PUT /api/v1/settings` with `{ includeSamples: true, categoryValues: <saved>, qualitySignals: <saved> }`, the switch is on, no "Settings saved." shows, and the row "Sample values" reads as on after the answer
 
 #### Scenario: The textarea is not sent by a switch
 
-- **GIVEN** the admin typed `phone` in "Columns to hide" and did not save
+- **GIVEN** the saved hidden columns are `["email"]`
 - **WHEN** a switch is toggled
-- **THEN** the body's `redactColumns` is the saved list, and the typed text stays in the textarea
+- **THEN** the body has no `redactColumns`, and there is no textarea in the tab
 
 #### Scenario: Failure
 
 - **GIVEN** the `PUT` answers `500`
 - **WHEN** the switch is toggled
-- **THEN** the switch is back off, the alert "The setting was not saved. It is unchanged. Try again." shows, and focus is still on the switch
+- **THEN** the switch is back off, its row shows "The setting was not saved and is unchanged. Use the switch to try again." in place of its help, no Notice shows, and focus is still on the switch
 
 #### Scenario: A toggle during a save
 
@@ -341,8 +341,8 @@ In Settings -> Data & privacy, for an admin, "Send sample values to the model" a
 
 #### Scenario: Hidden columns keep a button
 
-- **WHEN** the admin types a line of 129 characters and presses "Save hidden columns"
-- **THEN** the field shows "Use up to 100 lines of 1 to 128 characters." with focus on it and no `PUT` was made
+- **WHEN** an admin opens Data & privacy
+- **THEN** there is no button "Save hidden columns" and no field for the list; the row "Hidden columns" is read-only
 
 ### Requirement: Upload CSV uses the drop zone and says what to do
 

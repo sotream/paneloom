@@ -518,14 +518,14 @@ describe("Table column widths (page-table-widths)", () => {
       await o.page.getByRole("heading", { level: 2 }).first().waitFor();
       if (samples) {
         await o.page.getByRole("switch", { name: "Show sample values" }).click();
-        await o.page.getByRole("columnheader", { name: "Samples" }).first().waitFor();
+        await o.page.getByRole("columnheader", { name: "Sample values" }).first().waitFor();
       }
       return o;
     };
     it("samples off: three columns, as wide as their content, the table is not stretched and sits at the content's left edge", async () => {
       const { page, context } = await view(srcId);
       const m = await measure(page);
-      expect(m.cols.map((c) => c.head)).toEqual(["Column", "Type", "Nullable"]);
+      expect(m.cols.map((c) => c.head)).toEqual(["Column", "Hide from model", "Type"]);
       for (const c of m.cols) fits(c);
       expect(m.table.w, "not 1200 px").toBeLessThan(m.wrap.w / 2);
       expect(Math.abs(m.table.x - m.wrap.x), "at the left edge").toBeLessThanOrEqual(1);
@@ -537,7 +537,7 @@ describe("Table column widths (page-table-widths)", () => {
       await context.close();
     }, 60_000);
 
-    it("samples on: Column, Type and Nullable fit, Samples is the one fill column and takes the rest of the width", async () => {
+    it("samples on: Column, Hide from model and Type fit, Sample values is the one fill column and takes the rest of the width", async () => {
       await api("PUT", "/settings", {
         includeSamples: true,
         redactColumns: [],
@@ -545,7 +545,7 @@ describe("Table column widths (page-table-widths)", () => {
       });
       const { page, context } = await view(srcId, 1440, true);
       const m = await measure(page);
-      expect(m.cols.map((c) => c.head)).toEqual(["Column", "Type", "Nullable", "Samples"]);
+      expect(m.cols.map((c) => c.head)).toEqual(["Column", "Hide from model", "Type", "Sample values"]);
       for (const c of m.cols.slice(0, 3)) fits(c);
       const sum = m.cols.reduce((a, c) => a + c.w, 0);
       expect(

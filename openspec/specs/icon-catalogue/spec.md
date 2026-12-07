@@ -89,3 +89,44 @@ Storybook SHALL have a page `Foundations / Icons`, built from the exports of `ic
 
 - **WHEN** the pointer is over the button of the `TrashIcon` card, or it takes keyboard focus
 - **THEN** the lid of the bin lifts once; the card of a `status` icon has no button and nothing moves
+
+### Requirement: SquareIcon
+
+`icons.tsx` SHALL export `SquareIcon`, drawn from Lucide `square`, an `action` icon with the gesture class `pl-gesture--square`: on hover and keyboard focus of its control it shrinks to 0.8 and returns. `icon-motion.css` SHALL have its hover rule and its reduced-motion rule, and `ICON_CATALOGUE` an entry for it. The Stop button draws it at 8 by 8 px with a 1.5 px radius in `icon-default`.
+
+#### Scenario: The square
+
+- **WHEN** a `SquareIcon` is inside a hovered `IconButton`
+- **THEN** it shrinks to 0.8 and returns once, and under reduced motion it does not move
+
+#### Scenario: The catalogue test
+
+- **WHEN** the catalogue test runs
+- **THEN** it passes with `SquareIcon` exported, catalogued, with its gesture class and its rules
+
+### Requirement: Retry and error icons are not redrawn
+
+The Retry of a stopped or failed Ask AI turn SHALL use the existing `RotateCcwIcon` (`rotate-ccw`) and its error line the existing `CircleAlertIcon` (`circle-alert`).
+
+#### Scenario: Existing icons
+
+- **WHEN** a stopped turn and a failed turn are drawn
+- **THEN** they use `RotateCcwIcon` and `CircleAlertIcon` from `icons.tsx`, and no inline `<svg>`
+
+### Requirement: FunnelIcon
+
+`icons.tsx` SHALL export `FunnelIcon`, drawn from Lucide `funnel`, a `status` icon (it marks a kind, stays still and has no `pl-gesture--*` class), with an `ICON_CATALOGUE` entry.
+
+#### Scenario: The funnel
+
+- **WHEN** `FunnelIcon` is rendered with no props
+- **THEN** it is a 16 px `svg` with `pl-icon` and `aria-hidden="true"` and no `pl-gesture--*` class, and the catalogue test passes with `{ lucide: "funnel", kind: "status" }`
+
+### Requirement: The type icons of a change row
+
+A change row SHALL draw its type icon from `HashIcon`, `ChartLineIcon`, `ChartBarIcon`, `Table2Icon`, `FunnelIcon` and `LayoutGridIcon`, at 16 px in `icon-muted`. They stay still when the row is hovered.
+
+#### Scenario: A hovered row
+
+- **WHEN** a change row with a type icon is hovered
+- **THEN** the icon does not move

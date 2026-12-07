@@ -101,6 +101,14 @@ const clickScrim = async (page: Any) => {
   await page.mouse.down();
   await page.mouse.up();
 };
+/** The Expires Select of the create-token dialog (a design-system Select: a button and a listbox), settings-and-view-data "The create-token dialog". */
+const expiresButton = (form: Any) => form.getByRole("button", { name: /^Expires/ });
+const expiryOptions = async (form: Any) => {
+  await expiresButton(form).click();
+  const opts = await form.getByRole("listbox", { name: "Expires" }).getByRole("option").allTextContents();
+  await form.page().keyboard.press("Escape");
+  return opts.map((o: string) => o.trim());
+};
 const settle = (page: Any) => page.waitForTimeout(450); // the open and close animations
 const openCount = async (page: Any) => (await page.getByRole("dialog").count()) + (await page.getByRole("alertdialog").count());
 
@@ -403,11 +411,12 @@ describe("dialogs and notices in the app", () => {
       await page.getByRole("button", { name: "Create token" }).click();
       const form = page.getByRole("dialog", { name: "Create token", exact: true });
       await form.waitFor();
-      const exp = form.getByRole("combobox", { name: "Expires" });
-      expect(await exp.locator("option").allTextContents()).toEqual(["30 days", "90 days", "1 year", "No expiration"]);
-      expect(await exp.evaluate((el: HTMLSelectElement) => el.selectedOptions[0]?.textContent)).toBe("90 days");
+      expect(await expiryOptions(form)).toEqual(["30 days", "90 days", "1 year", "No expiration"]);
+      expect(((await expiresButton(form).textContent()) ?? "").trim()).toBe("90 days");
+      expect(((await form.textContent()) ?? "")).toMatch(/Expires on \d{1,2} [A-Z][a-z]{2} \d{4}\./);
+      expect(await form.getByText("So you can tell tokens apart later, e.g. \"Nightly export\".").count()).toBe(1);
       await form.getByRole("textbox", { name: "Token name" }).fill("nightly-ed");
-      await form.getByRole("combobox", { name: "Role" }).selectOption({ label: "Editor: also build and edit dashboards" });
+      await form.getByRole("radio", { name: /^Editor/ }).check();
       await form.getByRole("button", { name: "Create token", exact: true }).click();
       const d = page.getByRole("dialog", { name: "Access token created" });
       await d.waitFor();
@@ -439,7 +448,7 @@ describe("dialogs and notices in the app", () => {
       await page.getByRole("button", { name: "Create token" }).click();
       const again = page.getByRole("dialog", { name: "Create token", exact: true });
       await again.waitFor();
-      expect(await again.getByRole("combobox", { name: "Expires" }).evaluate((el: HTMLSelectElement) => el.selectedOptions[0]?.textContent)).toBe("90 days");
+      expect(((await expiresButton(again).textContent()) ?? "").trim()).toBe("90 days");
       await context.close();
     });
 
@@ -449,7 +458,9 @@ describe("dialogs and notices in the app", () => {
       const form = page.getByRole("dialog", { name: "Create token", exact: true });
       await form.waitFor();
       await form.getByRole("textbox", { name: "Token name" }).fill("forever");
-      await form.getByRole("combobox", { name: "Expires" }).selectOption({ label: "No expiration" });
+      await expiresButton(form).click();
+      await form.getByRole("option", { name: "No expiration" }).click();
+      expect(((await form.textContent()) ?? "")).toContain("Never expires. Revoke it when it's no longer needed.");
       await form.getByRole("button", { name: "Create token", exact: true }).click();
       const d = page.getByRole("dialog", { name: "Access token created" });
       await d.waitFor();
@@ -461,7 +472,7 @@ describe("dialogs and notices in the app", () => {
       await page.getByRole("button", { name: "Create token" }).click();
       const again = page.getByRole("dialog", { name: "Create token", exact: true });
       await again.waitFor();
-      expect(await again.getByRole("combobox", { name: "Expires" }).evaluate((el: HTMLSelectElement) => el.selectedOptions[0]?.textContent)).toBe("90 days");
+      expect(((await expiresButton(again).textContent()) ?? "").trim()).toBe("90 days");
       await context.close();
     });
 
@@ -476,16 +487,22 @@ describe("dialogs and notices in the app", () => {
       });
       expect((await s.api("DELETE", `/api/v1/tokens/${gone.id}`)).status).toBe(204);
       const { page, context, requests } = await openPage("#/settings/access-tokens");
-      const row = (name: string) => page.getByRole("listitem").filter({ hasText: name });
-      const t12 = ((await row("twelve").textContent()) ?? "").replace(/\s+/g, " ");
-      expect(t12).toContain("Role: editor");
-      expect(t12).toMatch(/Expires \d{1,2} [A-Z][a-z]{2} \d{4}/);
-      const tOld = ((await row("old").textContent()) ?? "").replace(/\s+/g, " ");
-      expect(tOld).toContain("Expired ");
-      expect(tOld).not.toContain("expires in");
-      const tGone = ((await row("gone").textContent()) ?? "").replace(/\s+/g, " ");
-      expect(tGone).toContain("Revoked ");
-      expect(tGone).not.toContain("Expired");
+      // settings-and-view-data "The list shows the role and the expiry": a table, one row per token
+      const row = (name: string) => page.getByRole("row").filter({ has: page.getByRole("cell", { name: new RegExp(`^${name} Created`) }) });
+      const cells = async (name: string) => (await row(name).getByRole("cell").allTextContents()).map((c: string) => c.replace(/\s+/g, " ").trim());
+      const t12 = await cells("twelve");
+      expect(t12[1]).toBe("editor");
+      expect(t12[2]).toMatch(/^\d{1,2} [A-Z][a-z]{2} \d{4}$/);
+      expect(t12[3]).toBe("Not used yet");
+      const tOld = await cells("old");
+      expect(tOld[2]).toMatch(/^Expired \d{1,2} [A-Z][a-z]{2} \d{4}$/);
+      expect(await row("old").getByRole("button").count()).toBe(0);
+      const tGone = await cells("gone");
+      expect(tGone[2]).toMatch(/^Revoked \d{1,2} [A-Z][a-z]{2} \d{4}$/);
+      expect(tGone[2]).not.toContain("Expired");
+      const names = (await page.getByRole("row").allTextContents()).map((r: string) => r.replace(/\s+/g, " "));
+      expect(names.findIndex((r: string) => r.startsWith("twelve"))).toBeLessThan(names.findIndex((r: string) => r.startsWith("old")));
+      expect(names.findIndex((r: string) => r.startsWith("twelve"))).toBeLessThan(names.findIndex((r: string) => r.startsWith("gone")));
       await row("twelve").getByRole("button", { name: /Revoke/ }).click();
       const d = page.getByRole("alertdialog", { name: "Revoke “twelve”?", exact: true });
       await d.waitFor();
@@ -512,10 +529,10 @@ describe("dialogs and notices in the app", () => {
     await page.getByRole("tab", { name: "Data & privacy" }).click();
     await page.reload();
     await page.getByRole("tab", { name: "Data & privacy" }).click();
-    // the warning is page text, not an alert
-    await page.getByText("Your request and schema are sent to api.example.test.").first().waitFor();
+    // a remote model that is allowed shows no warning Notice and no alert; the intro says it (settings-and-view-data "Where data goes")
+    await page.getByText(/a remote service at api\.example\.test\. Everything marked Sent goes there\./).first().waitFor();
     expect(await page.getByRole("alert").count()).toBe(0);
-    await page.getByRole("checkbox", { name: /Send sample values/ }).or(page.getByRole("switch", { name: /Send sample values/ })).first().click();
+    await page.getByRole("switch", { name: "Sample values" }).click();
     const d = page.getByRole("alertdialog", { name: "Send sample values to api.example.test?" });
     await d.waitFor();
     expect(((await d.textContent()) ?? "")).toContain("Sample values will be sent to api.example.test.");
@@ -544,7 +561,7 @@ describe("dialogs and notices in the app", () => {
     await context.close();
   });
 
-  it("notices: a failed load is an alert with exactly its sentence; Settings saved is a status", async () => {
+  it("notices: a failed load is an alert with exactly its sentence; a switch shows no Settings saved Notice", async () => {
     const { page, context } = await openPage("#/settings/general");
     await page.route("**/api/v1/sources", (route: Any) => (route.request().method() === "GET" ? route.fulfill({ status: 500, contentType: "application/json", body: '{"error":"internal_error"}' }) : route.continue()));
     await page.goto(`http://127.0.0.1:${s.port}/#/sources`);
@@ -554,11 +571,11 @@ describe("dialogs and notices in the app", () => {
     await page.unroute("**/api/v1/sources");
     await page.goto(`http://127.0.0.1:${s.port}/#/settings/general`);
     await page.getByRole("tab", { name: "Data & privacy" }).click();
-    const save = page.getByRole("button", { name: /Save/ }).first();
-    if (await save.count()) {
-      await save.click();
-      await page.getByRole("status").filter({ hasText: "Settings saved." }).first().waitFor();
-    }
+    // no "Settings saved." Notice: the switch state is the confirmation (settings-and-view-data)
+    await page.getByRole("switch", { name: "Category values" }).click();
+    await page.waitForTimeout(800);
+    expect(await page.getByText("Settings saved.").count()).toBe(0);
+    await page.getByRole("switch", { name: "Category values" }).click();
     await context.close();
   });
 

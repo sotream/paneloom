@@ -216,3 +216,21 @@ export const GhostLongName: Story = { render: () => <div style={{ width: 240 }}>
 /** Someone who is not an admin: no divider and no actions. */
 export const SourceNoActions: Story = { render: () => <div style={{ width: 340, minHeight: 460 }}><SourceField defaultOpen admin={false} /></div> };
 export const SourceNoActionsNoMatch: Story = { render: () => <div style={{ width: 340, minHeight: 200 }}><SourceField defaultOpen admin={false} defaultQuery="invoices" /></div> };
+
+const TERMS: SelectOption[] = [
+  { value: "30", label: "30 days" },
+  { value: "90", label: "90 days", disabled: true, description: "Longer than your own token, which expires on 4 Mar 2027." },
+  { value: "year", label: "1 year", disabled: true, description: "Longer than your own token, which expires on 4 Mar 2027." },
+];
+const DASHBOARDS: SelectOption[] = [
+  { value: "all", label: "All dashboards" },
+  { value: "a", label: "Sales overview", trailing: "4 Mar 2026" },
+  { value: "b", label: "Sales overview", trailing: "9 Apr 2026" },
+  { value: "c", label: "Shop sales" },
+];
+
+/** Options with secondary `trailing` text (the creation date of a dashboard whose title is used twice), open. */
+export const Trailing: Story = { render: () => <div style={{ width: 340, minHeight: 240 }}><Field label="Dashboard" initial="all" options={DASHBOARDS} defaultOpen /></div> };
+
+/** An option with `disabled`: dimmed, not choosable, the arrow keys skip it, and its `description` says why. */
+export const DisabledOptions: Story = { render: () => <div style={{ width: 340, minHeight: 300 }}><Field label="Expires" initial="30" options={TERMS} defaultOpen /></div> };

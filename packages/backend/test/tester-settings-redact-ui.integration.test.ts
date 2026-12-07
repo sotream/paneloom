@@ -68,15 +68,18 @@ describe("Data & privacy by role", () => {
 
   for (const role of ["viewer", "editor"])
     for (const dark of [false, true])
-      it(`A${role === "editor" ? "n" : ""} ${role}: only Where your data goes, Sample values: not sent and Category values: sent; no hidden columns, switch, textarea or Save (${dark ? "dark" : "light"}, axe)`, async () => {
+      it(`A${role === "editor" ? "n" : ""} ${role}: only What goes to the model, Sent / Not sent, Hidden columns 2 columns without names; no switch, textarea or Save (${dark ? "dark" : "light"}, axe)`, async () => {
         const { page, context, panel } = await open(role, dark);
-        await panel.getByRole("heading", { name: "Where your data goes" }).waitFor();
+        await panel.getByRole("heading", { name: "What goes to the model" }).waitFor();
         const headings = (await panel.getByRole("heading", { level: 2 }).allTextContents()).map((h: string) => h.trim());
-        expect(headings).toEqual(["Where your data goes"]);
+        expect(headings).toEqual(["What goes to the model"]);
         const t = await text(panel);
-        expect(t).toContain("Sample values: not sent");
-        expect(t).toContain("Category values: sent");
-        expect(t).not.toContain("Hidden columns");
+        expect(t).toContain("Not sent Sample values");
+        expect(t).toContain("Sent Category values");
+        expect(t).toContain("2 columns Hidden columns");
+        expect(t).toContain("Their values are never sent. Hide a column in View data of its source. Columns whose names look like passwords, tokens or card numbers are always hidden too.");
+        expect(t).toContain("Only an admin can change what is sent.");
+        expect(t).not.toContain("Where your data goes");
         expect(t).not.toContain("Your settings");
         for (const leak of ["email", "leads.name"]) expect(await text(page.locator("body")), leak).not.toContain(leak);
         expect(await panel.getByRole("switch").count(), "no switch").toBe(0);
@@ -87,12 +90,32 @@ describe("Data & privacy by role", () => {
         await context.close();
       });
 
-  it("An admin: the three switches show and Columns to hide holds email and leads.name on two lines", async () => {
+  it("An admin: the three switches show, no Columns to hide textarea, no note, Hidden columns reads 2 columns", async () => {
     const { context, panel } = await open("admin");
-    const area = panel.getByRole("textbox", { name: "Columns to hide" });
-    await area.waitFor();
-    expect(await area.inputValue()).toBe("email\nleads.name");
+    await panel.getByRole("heading", { name: "What goes to the model" }).waitFor();
+    expect(await panel.getByRole("textbox", { name: "Columns to hide" }).count()).toBe(0);
+    expect(await panel.locator("textarea").count()).toBe(0);
+    expect(await panel.getByRole("button", { name: "Save hidden columns" }).count()).toBe(0);
     expect(await panel.getByRole("switch").count()).toBe(3);
+    const t = await text(panel);
+    expect(t).toContain("2 columns Hidden columns");
+    expect(t).not.toContain("Only an admin can change what is sent.");
     await context.close();
+  });
+
+  it("the API: the count only for every role, names only for an admin", async () => {
+    const get = async (role: string) => (await fetch(`http://127.0.0.1:${s.port}/api/v1/settings`, { headers: { authorization: `Bearer ${tok[role]}` } }).then(async (r) => ({ status: r.status, raw: await r.text() })));
+    for (const role of ["viewer", "editor"]) {
+      const r = await get(role);
+      expect(r.status).toBe(200);
+      expect(JSON.parse(r.raw).redactColumnsCount).toBe(2);
+      expect(JSON.parse(r.raw)).not.toHaveProperty("redactColumns");
+      const { jobs, ...rest } = JSON.parse(r.raw); // jobs.email is the email channel, not a column
+      void jobs;
+      for (const leak of ["email", "leads.name", "leads"]) expect(JSON.stringify(rest), `${role} ${leak}`).not.toContain(leak);
+    }
+    const a = JSON.parse((await get("admin")).raw);
+    expect(a.redactColumns).toEqual(["email", "leads.name"]);
+    expect(a.redactColumnsCount).toBe(2);
   });
 });

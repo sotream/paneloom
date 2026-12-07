@@ -479,7 +479,7 @@ describe("a stored dashboard with no widget", () => {
 });
 
 describe("one conversation builds and edits", () => {
-  it("the first message builds: the widgets appear, the answer has steps, a summary and Undo, and the changed widgets are washed", async () => {
+  it("the first message builds: the widgets appear, the answer has change rows, the actions line and Undo, and no steps, and the changed widgets are washed", async () => {
     const api = setup();
     api.on("POST", chat, { body: changesAnswer(2) });
     const { user } = renderApp(api, { hash: "#/dashboards/new" });
@@ -488,8 +488,9 @@ describe("one conversation builds and edits", () => {
     const log = screen.getByRole("log", { name: "Conversation" });
     expect(await within(log).findByText("I added two widgets.")).toBeTruthy();
     expect(within(log).getByText("Leads by stage", { selector: ".pl-msg--user *, .pl-msg--user" })).toBeTruthy();
-    expect(within(log).getAllByRole("listitem").map((li) => li.textContent)).toEqual(expect.arrayContaining(["Read your request, done", "Built and checked 2 widgets, done", "Saved version 2, done"]));
-    expect(within(log).getByRole("list", { name: "Changes" }).textContent).toContain("AddedLeads");
+    expect(log.querySelector(".pl-steps")).toBeNull();
+    expect(within(log).getByRole("list", { name: "Changes" }).textContent).toContain("Leadsadded");
+    expect(within(log).getByRole("button", { name: "Version 2" })).toBeTruthy();
     expect(panel().getAttribute("data-state")).toBe("idle");
     // the canvas has the dashboard and washes the changed widgets once they show data
     const leads = await screen.findByRole("region", { name: "Leads" });
@@ -508,9 +509,14 @@ describe("one conversation builds and edits", () => {
     await send(user, "Leads by stage");
     await waitFor(() => expect(panel().getAttribute("data-state")).toBe("thinking"));
     expect(within(panel()).getByText("Working on your request")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Send" }).getAttribute("aria-disabled")).toBe("true");
+    // the send button is Stop while a turn runs; the working line has the three dots and no step list
+    expect(screen.getByRole("button", { name: "Stop" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
+    expect(panel().querySelectorAll(".pl-dots > i")).toHaveLength(3);
+    expect(panel().querySelector(".pl-steps")).toBeNull();
     await act(async () => release({ body: changesAnswer(2) }));
     await waitFor(() => expect(panel().getAttribute("data-state")).toBe("idle"));
+    expect(screen.getByRole("button", { name: "Send" })).toBeTruthy();
   });
 
   it("a reload shows the stored messages and answers", async () => {
@@ -599,7 +605,7 @@ describe("undo of a turn", () => {
 });
 
 describe("removal", () => {
-  it("lists the widgets with Apply; nothing is removed until Apply, which saves the dashboard without them", async () => {
+  it("lists the widgets with the button Remove 2 widgets; nothing is removed until it is pressed, which saves the dashboard without them", async () => {
     const api = setup();
     api.on("POST", chat, { body: changesAnswer(2) });
     const { user } = renderApp(api, { hash: "#/dashboards/new" });
@@ -609,32 +615,41 @@ describe("removal", () => {
     const rest = { ...D, widgets: D.widgets.filter((w) => w.id !== "leads-total" && w.id !== "recent-leads") };
     api.on("PUT", `/api/v1/dashboards/${EMPTY_ID}`, { body: { id: EMPTY_ID, sourceId: "s1", title: D.title, version: 3, updatedAt: at, dashboard: rest } });
     await send(user, "Remove the table");
-    const apply = await within(panel()).findByRole("button", { name: "Apply" });
+    const apply = await within(panel()).findByRole("button", { name: "Remove 2 widgets" });
     expect(api.callsTo("PUT", `/api/v1/dashboards/${EMPTY_ID}`)).toHaveLength(0);
     expect(screen.getByRole("region", { name: "Recent leads" })).toBeTruthy();
     await user.click(apply);
-    const put = (await api.waitForCalls("PUT", `/api/v1/dashboards/${EMPTY_ID}`, 1))[0]?.body as { baseVersion: number; dashboard: typeof D };
+    const put = (await api.waitForCalls("PUT", `/api/v1/dashboards/${EMPTY_ID}`, 1))[0]?.body as { baseVersion: number; dashboard: typeof D; appliesMessageId: string };
     expect(put.baseVersion).toBe(2);
+    expect(put.appliesMessageId).toBe("a2");
     expect(put.dashboard.widgets.map((w) => w.id)).toEqual(rest.widgets.map((w) => w.id));
-    expect(await within(panel()).findByText("Removed")).toBeTruthy();
+    expect(await within(panel()).findAllByText("removed")).toHaveLength(2);
+    expect(within(panel()).queryByRole("button", { name: "Remove 2 widgets" })).toBeNull();
+    expect(within(panel()).getByRole("button", { name: "Version 3" })).toBeTruthy();
     await waitFor(() => expect(screen.queryByRole("region", { name: "Recent leads" })).toBeNull());
   });
 });
 
 describe("a stale or failed turn", () => {
-  it("409 version_changed says the dashboard changed and Send again sends the same message on the new version", async () => {
+  it("409 version_changed loads the new version, puts the request back and sends nothing until Send again, which sends the bubble's request on the new version", async () => {
     const api = setup();
     let calls = 0;
     api.on("POST", chat, () => (++calls === 1 ? { status: 409, body: { error: "version_changed", currentVersion: 4 } } : { body: changesAnswer(5) }));
     api.on("GET", `/api/v1/dashboards/${EMPTY_ID}`, { body: { id: EMPTY_ID, sourceId: "s1", title: "Untitled dashboard", version: 4, updatedAt: at, dashboard: { version: 2, title: "Untitled dashboard", widgets: [] } } });
-    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    const { user } = renderApp(api, { hash: `#/dashboards/${EMPTY_ID}` });
     await send(user, "Leads by stage");
-    expect(await within(panel()).findByText("The dashboard changed")).toBeTruthy();
+    expect(await within(panel()).findByText("The dashboard changed meanwhile, so your message was not sent. It’s back in the field.")).toBeTruthy();
     expect(panel().getAttribute("data-state")).toBe("error");
+    expect(api.callsTo("GET", `/api/v1/dashboards/${EMPTY_ID}`).length).toBeGreaterThan(0); // the new version is loaded first
+    await waitFor(() => expect((screen.getByLabelText("Message to Ask AI") as HTMLTextAreaElement).value).toBe("Leads by stage"));
+    expect(api.callsTo("POST", chat)).toHaveLength(1); // nothing is sent again by itself
+    expect(within(panel()).queryByRole("button", { name: "Retry" })).toBeNull();
+    // the field was edited: Send again still sends the request of the bubble and leaves the field alone
+    await user.type(await box(), " by month");
     await user.click(within(panel()).getByRole("button", { name: "Send again" }));
-    await waitFor(() => expect(api.callsTo("POST", chat)).toHaveLength(2));
     expect((await api.waitForCalls("POST", chat, 2))[1]?.body).toEqual({ message: "Leads by stage", baseVersion: 4 });
     expect(await within(panel()).findByText("I added two widgets.")).toBeTruthy();
+    expect((await box()).value).toBe("Leads by stage by month");
     // the message is shown once
     expect(within(panel()).getAllByText("Leads by stage", { selector: ".pl-msg--user, .pl-msg--user *" })).toHaveLength(1);
   });
@@ -651,13 +666,195 @@ describe("a stale or failed turn", () => {
     expect(api.callsTo("POST", chat).map((c) => c.body)).toEqual([{ message: "Leads by stage", baseVersion: 1 }, { message: "Leads by stage", baseVersion: 1 }]);
   });
 
-  it("an answer cut off by the token limit says so, with Retry", async () => {
+  it("an answer cut off by the token limit says so, with no Retry, and the request is back in the field", async () => {
     const api = setup();
     api.on("POST", chat, { body: { status: "failed", error: { code: "answer_cut_off" }, trace } });
     const { user } = renderApp(api, { hash: "#/dashboards/new" });
     await send(user, "Everything about leads");
     expect(await within(panel()).findByText("The answer was too long for the model and was cut off. Ask for less, or one thing at a time.")).toBeTruthy();
-    expect(within(panel()).getByRole("button", { name: "Retry" })).toBeTruthy();
+    expect(within(panel()).queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(panel().querySelector(".pl-ended__icon")).not.toBeNull();
+    await waitFor(() => expect((screen.getByLabelText("Message to Ask AI") as HTMLTextAreaElement).value).toBe("Everything about leads"));
+  });
+
+  it("Retry only where trying again can help: provider_unreachable and a 5xx have it; widget_not_found and a rejected query do not", async () => {
+    for (const [answer, text, retry] of [
+      [{ body: { status: "failed", error: { code: "provider_unreachable" }, trace } }, /could not be reached/, true],
+      [{ status: 503, body: { error: "unavailable" } }, "Something went wrong. Try again.", true],
+      [{ status: 404, body: { error: "widget_not_found" } }, "That widget no longer exists.", false],
+      [{ status: 422, body: { error: "query_rejected" } }, "Something went wrong. Try again.", false],
+    ] as const) {
+      const api = setup();
+      api.on("POST", chat, answer);
+      const { user, unmount } = renderApp(api, { hash: "#/dashboards/new" });
+      await send(user, "Leads by stage");
+      expect(await within(panel()).findByText(text)).toBeTruthy();
+      expect(within(panel()).queryByRole("button", { name: "Retry" }) !== null, String(text)).toBe(retry);
+      unmount();
+      cleanup();
+    }
+  });
+
+  it("remote_not_allowed links Settings for an admin only, with no Retry", async () => {
+    const api = setup();
+    api.on("POST", chat, { body: { status: "failed", error: { code: "remote_not_allowed" }, trace } });
+    api.on("GET", "/api/v1/session", { body: { kind: "user", role: "editor", label: "Ed" } });
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await send(user, "Leads by stage");
+    await within(panel()).findByText(/Ask an admin to allow remote models\./);
+    expect(within(panel()).queryByRole("link", { name: "Settings" })).toBeNull();
+    expect(within(panel()).queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+
+  it("Stop aborts the request, shows Stopped with Retry, puts the request back with the cursor at its end, and Retry sends the bubble's request", async () => {
+    const api = setup();
+    let calls = 0;
+    api.on("POST", chat, () => (++calls === 1 ? new Promise<Answer>(() => {}) : { body: changesAnswer(2) }));
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await send(user, "Leads by stage");
+    const first = (await api.waitForCalls("POST", chat, 1))[0]!;
+    await user.click(await screen.findByRole("button", { name: "Stop" }));
+    expect(first.signal?.aborted).toBe(true);
+    expect(await within(panel()).findByText("Stopped. Nothing changed.")).toBeTruthy();
+    expect(panel().querySelector(".pl-ended__icon")).toBeNull();
+    expect(panel().getAttribute("data-state")).toBe("idle");
+    expect(within(panel()).getByText("Leads by stage", { selector: ".pl-msg--user, .pl-msg--user *" })).toBeTruthy(); // the bubble stays
+    const field = await box();
+    await waitFor(() => expect(field.value).toBe("Leads by stage"));
+    await waitFor(() => expect(field.selectionStart).toBe("Leads by stage".length));
+    // edited meanwhile: Retry sends the bubble's request, the field keeps its text
+    await user.type(field, " by month");
+    await user.click(within(panel()).getByRole("button", { name: "Retry" }));
+    expect((await api.waitForCalls("POST", chat, 2))[1]?.body).toEqual({ message: "Leads by stage", baseVersion: 1 });
+    expect(await within(panel()).findByText("I added two widgets.")).toBeTruthy();
+    expect((await box()).value).toBe("Leads by stage by month");
+  });
+
+  it("what was typed while it ran is not overwritten by the stopped request", async () => {
+    const api = setup();
+    api.on("POST", chat, () => new Promise<Answer>(() => {}));
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await send(user, "Leads by stage");
+    await user.type(await box(), "and by month{Enter}");
+    expect((await box()).value).toBe("and by month"); // Enter does nothing while it works
+    expect(api.callsTo("POST", chat)).toHaveLength(1);
+    await user.click(await screen.findByRole("button", { name: "Stop" }));
+    await within(panel()).findByText("Stopped. Nothing changed.");
+    expect((await box()).value).toBe("and by month");
+  });
+
+  it("Stop after the server stored the version: the reload shows the stored answer in place of Stopped, and the request does not come back", async () => {
+    const api = setup();
+    api.on("POST", chat, () => new Promise<Answer>(() => {}));
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await send(user, "Leads by stage");
+    await api.waitForCalls("POST", chat, 1);
+    api.on("GET", chat, { body: { version: 2, messages: [userMsg("m1", "Leads by stage"), { id: "m2", role: "assistant", text: "I added two widgets.", at, outcome: "changes", version: 2, detail: { changes: added } }] } });
+    api.on("GET", `/api/v1/dashboards/${EMPTY_ID}`, { body: { id: EMPTY_ID, sourceId: "s1", title: "Untitled dashboard", version: 2, updatedAt: at, dashboard: D } });
+    await user.click(await screen.findByRole("button", { name: "Stop" }));
+    expect(await within(panel()).findByText("I added two widgets.")).toBeTruthy();
+    await waitFor(() => expect(within(panel()).queryByText("Stopped. Nothing changed.")).toBeNull());
+    expect((await box()).value).toBe("");
+  });
+
+  it("a failed first store brings the text back and stores no dashboard; Retry is offered for a 5xx", async () => {
+    const api = setup();
+    api.on("POST", "/api/v1/dashboards", { status: 500, body: { error: "x" } });
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await user.type(await startBox(), "Revenue per month{Enter}");
+    await within(panel()).findByRole("button", { name: "Retry" });
+    await waitFor(async () => expect((await box()).value).toBe("Revenue per month"));
+    expect(api.callsTo("POST", chat)).toHaveLength(0);
+  });
+
+  it("the local-model line shows from 10 s for the provider ollama only, and the counter from 5 s", async () => {
+    for (const [provider, local] of [["ollama", true], ["anthropic", false]] as const) {
+      const api = setup();
+      api.on("GET", "/api/v1/settings", { body: { model: { provider } } });
+      api.on("POST", chat, () => new Promise<Answer>(() => {}));
+      // the clock runs on with real time, so the app and the test's waits still work; the jumps below add to it
+      vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ["setInterval", "clearInterval", "Date"] });
+      try {
+        const { user, unmount } = renderApp(api, { hash: "#/dashboards/new" });
+        await send(user, "Leads by stage");
+        await api.waitForCalls("GET", "/api/v1/settings", 1);
+        await within(panel()).findByText("Working on your request");
+        expect(panel().querySelector(".pl-working__count")).toBeNull();
+        await act(async () => void vi.advanceTimersByTime(6000));
+        expect(panel().querySelector(".pl-working__count")).not.toBeNull();
+        expect(panel().querySelector(".pl-working__local")).toBeNull();
+        await act(async () => void vi.advanceTimersByTime(5000));
+        expect(panel().querySelector(".pl-working__local") !== null, provider).toBe(local);
+        unmount();
+        cleanup();
+      } finally {
+        vi.useRealTimers();
+      }
+    }
+  });
+
+  it("a late reload after Stop does not clear the turn that Retry started meanwhile", async () => {
+    const api = setup();
+    api.on("POST", chat, () => new Promise<Answer>(() => {}));
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await send(user, "Leads by stage");
+    await api.waitForCalls("POST", chat, 1);
+    let release!: (a: Answer) => void;
+    api.on("GET", chat, () => new Promise<Answer>((r) => (release = r)));
+    await user.click(await screen.findByRole("button", { name: "Stop" }));
+    await user.click(await within(panel()).findByRole("button", { name: "Retry" }));
+    await api.waitForCalls("POST", chat, 2);
+    await act(async () => release({ body: { version: 2, messages: [userMsg("m1", "Leads by stage"), { id: "m2", role: "assistant", text: "Stored.", at, outcome: "message" }] } }));
+    expect(panel().getAttribute("data-state")).toBe("thinking");
+    expect(screen.getByRole("button", { name: "Stop" })).toBeTruthy();
+  });
+
+  it("Stop is aria-disabled with the tooltip Saving the dashboard while the first dashboard is stored, then becomes active", async () => {
+    const api = setup();
+    let store!: (a: Answer) => void;
+    api.on("POST", "/api/v1/dashboards", () => new Promise<Answer>((r) => (store = r)));
+    api.on("POST", chat, () => new Promise<Answer>(() => {}));
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await user.type(await startBox(), "Revenue per month{Enter}");
+    const stop = await screen.findByRole("button", { name: "Stop" });
+    expect(stop.getAttribute("aria-disabled")).toBe("true");
+    expect(stop.hasAttribute("disabled")).toBe(false);
+    await user.hover(stop);
+    expect(await screen.findByText("Saving the dashboard")).toBeTruthy();
+    await user.click(stop);
+    expect(within(panel()).queryByText("Stopped. Nothing changed.")).toBeNull();
+    await act(async () => store({ body: { id: EMPTY_ID, sourceId: "s1", title: "Untitled dashboard", version: 1, updatedAt: at, dashboard: { version: 2, title: "Untitled dashboard", widgets: [] } } }));
+    const sent = (await api.waitForCalls("POST", chat, 1))[0]!;
+    expect(sent.signal?.aborted).toBe(false);
+    expect(panel().getAttribute("data-state")).toBe("thinking");
+    const active = screen.getByRole("button", { name: "Stop" });
+    expect(active.hasAttribute("aria-disabled")).toBe(false);
+    await user.click(active);
+    expect(sent.signal?.aborted).toBe(true);
+  });
+
+  it("a 200 with an unreadable body is treated like a network failure: Retry", async () => {
+    const api = setup();
+    api.on("POST", chat, { file: "not json" });
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await send(user, "Leads by stage");
+    expect(await within(panel()).findByRole("button", { name: "Retry" })).toBeTruthy();
+  });
+
+  it("Undo is unavailable while a turn runs, with the tooltip Wait for the answer", async () => {
+    const api = setup();
+    let calls = 0;
+    api.on("POST", chat, () => (++calls === 1 ? { body: changesAnswer(2) } : new Promise<Answer>(() => {})));
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await send(user, "Leads by stage");
+    const undo = await within(panel()).findByRole("button", { name: "Undo" });
+    expect(undo.getAttribute("aria-disabled")).toBe("false");
+    await send(user, "Add a table");
+    await waitFor(() => expect(panel().getAttribute("data-state")).toBe("thinking"));
+    const waiting = within(panel()).getByRole("button", { name: "Undo" });
+    expect(waiting.getAttribute("aria-disabled")).toBe("true");
+    act(() => waiting.focus());
+    expect((await screen.findByRole("tooltip")).textContent).toBe("Wait for the answer");
   });
 
   it("a network error is a sentence and Retry, never the raw error", async () => {
@@ -767,11 +964,11 @@ describe("the selected widget", () => {
     expect(wash()).toBeNull();
     await user.unhover(row);
     expect(shell().classList.contains("pl-shell--peek")).toBe(false);
-    act(() => row.focus());
+    act(() => row.querySelector("button")!.focus());
     expect(shell().classList.contains("pl-shell--peek")).toBe(true);
-    expect(document.activeElement).toBe(row);
+    expect(document.activeElement).toBe(row.querySelector("button"));
     expect(wash()).toBeNull();
-    act(() => row.blur());
+    act(() => row.querySelector("button")!.blur());
     expect(shell().classList.contains("pl-shell--peek")).toBe(false);
   });
 

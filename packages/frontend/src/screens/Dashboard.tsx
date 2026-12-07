@@ -52,6 +52,31 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
   const [reloadKey, setReloadKey] = useState(0);
   const [scopeId, setScopeId] = useState<string>();
   const [hoverId, setHoverId] = useState<string>();
+  const [lowIds, setLowIds] = useState<ReadonlySet<string>>(new Set());
+  // the peek of a hovered or focused chat row; a click or Enter holds it for about 1 s, and it stays while the pointer or focus is still on a row
+  const hold = useRef<number | undefined>(undefined);
+  const over = useRef<string | undefined>(undefined);
+  /** The row that has focus (the pointer is tracked by `over`), if any. */
+  const focused = () => document.activeElement?.closest("[data-row-id]")?.getAttribute("data-row-id") ?? undefined;
+  const peek = (pid: string | undefined) => {
+    over.current = pid;
+    if (pid !== undefined) {
+      window.clearTimeout(hold.current);
+      hold.current = undefined;
+      setHoverId(pid);
+    } else if (hold.current === undefined) setHoverId(focused());
+  };
+  const reveal = (pid: string) => {
+    const el = document.querySelector(`.canvas-layout [data-widget-id="${CSS.escape(pid)}"]`);
+    el?.scrollIntoView({ block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    setHoverId(pid);
+    window.clearTimeout(hold.current);
+    hold.current = window.setTimeout(() => {
+      hold.current = undefined;
+      setHoverId(over.current ?? focused());
+    }, 1000);
+  };
+  useEffect(() => () => window.clearTimeout(hold.current), []);
   const [washed, setWashed] = useState<{ ids: string[] }>();
   const [draft, setDraft] = useState<{ text: string; n: number }>();
   const [collapsed, setCollapsedState] = useState(() => readStored(COLLAPSED_KEY) === "1");
@@ -238,6 +263,10 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
     hideMeta: layout === "start" || layout === "loading",
   });
 
+  // one panel per dashboard, so a late answer of dashboard A cannot touch B's field; a draft's own first request moves the address to the dashboard it stored and keeps its panel
+  const panelKey = useRef({ id, key: id ?? "new" });
+  if (panelKey.current.id !== id) panelKey.current = { id, key: panelKey.current.id === undefined && shown?.id === id ? panelKey.current.key : (id ?? "new") };
+
   if (gone) return <NotFound />;
   if (notFound) {
     return (
@@ -260,11 +289,12 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
       {(shown || (!id && editor)) && (
         <Side sheet={sheet} top={topbar} hidden={!panelShown}>
         <AskAi
+          key={panelKey.current.key}
           record={shown ? { id: shown.id, version: shown.version, dashboard: shown.dashboard } : null}
           sourceId={id ? sourceId : draftPick}
           {...(!id && { onStore: store })}
           editor={canSend}
-          scope={scopeWidget && { id: scopeWidget.id, title: titleOf(scopeWidget) }}
+          scope={scopeWidget && { id: scopeWidget.id, title: titleOf(scopeWidget), type: scopeWidget.component as string }}
           onClearScope={() => setScopeId(undefined)}
           draft={draft}
           collapsed={collapsed}
@@ -277,7 +307,10 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
           onFirstDone={() => setBuilding(false)}
           onRecord={onRecord}
           onReload={reload}
-          onHover={setHoverId}
+          onHover={peek}
+          onReveal={reveal}
+          onOpenHistory={header.openHistory}
+          lowIds={lowIds}
         />
         </Side>
       )}
@@ -347,6 +380,7 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
             scopeId={scopeId}
             onScope={setScopeId}
             hoverId={hoverId}
+            onLowChange={setLowIds}
             washed={washed}
             filtersRef={chosenFilters}
             alertsLink={alerts}

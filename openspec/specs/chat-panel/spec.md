@@ -16,29 +16,27 @@ A dashboard page SHALL have an "Ask AI" panel on the left, 340 px wide, with a h
 
 ### Requirement: The conversation
 
-The person's messages SHALL sit on the right on `surface-sunken`. An AI answer SHALL show its steps (a pulsing dot, then a check), a summary of the changes and Undo.
+Each turn (the person's request and the answer to it) SHALL be one group. The person's message SHALL sit on the right in a bubble on `surface-sunken`. The AI's answer SHALL be plain text with no frame, no avatar and no mark. The rhythm SHALL be: 10 px between the request and its answer, 6 px between the parts inside an answer, 24 px between turns (the designer's measures, with no token).
 
-While the pointer is on a summary row, or keyboard focus is in it, that row's widget SHALL be in `peek` on the canvas (2 px `border-strong`, see "Peek" of `widget-shell`), and it leaves `peek` when the pointer or focus leaves the row. Hovering a row SHALL NOT show or hold the `accent-wash`. The wash is only for a widget changed through the chat ("Highlight of a changed widget" of `widget-animations`). The row keeps its own `accent-wash` background on hover and focus, and its focus ring.
+An answer with changes SHALL show, top to bottom: its text, the change rows ("A change row"), the line "Fixed an invalid answer before saving." only when the message has `repaired` and its outcome is `changes` (its own line, `caption`, `text-subtle`, no icon), then the notes on how the answer was made ("Notes on how the answer was made"), then the actions line ("The actions line"). An answer SHALL NOT show steps: no pulsing dot and no check after the answer, and no "Read your request", "Built and checked" or "Saved version" line.
 
 Type and measures:
 
 - the text of a message (the person's and the AI's) SHALL be in `body` (13/20);
-- the steps of an answer SHALL be in `label` (12/16);
 - the log SHALL have 16 px of padding on every side (`space-4`);
-- a summary row SHALL have 6 px of padding above and below and 10 px at the sides (the designer's measures, with no token);
-- the row's action word ("Added", "Changed") SHALL be in `label` and `text-muted` (WAITING: Figma draws "Changed" in `text-subtle`; it stays `text-muted` until the designer answers).
+- a change row SHALL be as "A change row" says.
 
 A new message SHALL appear with a fade plus a 4 px rise (`base`, `enter`); under reduced motion only the fade stays, at `fast`.
 
 #### Scenario: Hovering a summary row
 
-- **WHEN** the person hovers the row "Sales by category" in an answer's summary
-- **THEN** that widget shows a 2 px `border-strong` border and no wash, and the border goes back when the pointer leaves
+- **WHEN** the person hovers the row "Sales by category" in an answer's change rows
+- **THEN** that widget shows a 2 px `border-strong` border and no wash, the row shows `surface-hover`, and both go back when the pointer leaves
 
 #### Scenario: Focusing a summary row
 
 - **WHEN** the person moves keyboard focus to the row "Sales by category"
-- **THEN** that widget is in `peek` until focus leaves the row, and focus stays on the row
+- **THEN** that widget is in `peek` until focus leaves the row, the row shows `surface-hover` and its focus ring, and focus stays on the row
 
 #### Scenario: A change still washes
 
@@ -47,17 +45,40 @@ A new message SHALL appear with a fade plus a 4 px rise (`base`, `enter`); under
 
 #### Scenario: Text sizes
 
-- **WHEN** the panel shows a message, an answer with its steps and a summary "Added 7 widgets"
-- **THEN** the message text is 13 px with a 20 px line, a step is 12 px with a 16 px line, the log has 16 px of padding on all four sides, a summary row has `padding: 6px 10px`, and "Added" is `text-muted`
+- **WHEN** the panel shows a message and an answer with the row "Revenue by country" added
+- **THEN** the message text is 13 px with a 20 px line, the row's title is `body`, the log has 16 px of padding on all four sides, and "added" is `label` and `text-muted`
 
 #### Scenario: A clarifying question
 
 - **WHEN** the model asks "There is no "region" column. Which one did you mean?" with the options city and channel
 - **THEN** the panel shows two buttons, and choosing one posts it to the history as a normal message
 
+#### Scenario: Rhythm
+
+- **WHEN** the panel shows two turns, each with a request and an answer with a text and rows
+- **THEN** the gap between a request and its answer is 10 px, between the parts of an answer 6 px, and between the two turns 24 px, and the AI's text has no frame or mark
+
+#### Scenario: No steps after the answer
+
+- **WHEN** the panel shows a settled answer with changes
+- **THEN** it has no steps list, no pulsing dot and no check
+
+#### Scenario: The repair line
+
+- **WHEN** the panel shows an answer with changes and `repaired: true`
+- **THEN** the line "Fixed an invalid answer before saving." shows after the rows in `caption` and `text-subtle`, on its own line with no icon, before the actions line
+
 ### Requirement: Message box
 
-The box SHALL grow to 8 lines (160 px), then scroll. It SHALL have an arrow send button inside the field. The panel SHALL NOT show the source as a chip, a "Source: <name>" line or any other text under or above the box: the source is shown in the meta line under the dashboard's title (`app-navigation`, "Dashboard page header"). A message box SHALL only be shown with a source chosen: a draft always has one while the person has a source (see "The source of a draft"), and with no source the start screen shows the data step and no box (`dashboard-start-screen`, "The data step"). The send button SHALL be filled like a primary `Button` (`surface-inverse`, arrow in `icon-inverse`, `surface-inverse-hover` on hover) while it can send. While the message is empty or only whitespace, or a turn is running (the first request's store included), it SHALL carry `aria-disabled="true"` (not the `disabled` attribute, so it stays focusable), be filled `surface-inverse-disabled` with an arrow in `text-muted`, show `cursor: not-allowed`, and have no hover change, no press scale and no icon gesture; a click or Enter on it SHALL send nothing. Its tooltip SHALL NOT say "Send" while it is disabled: for an empty message it SHALL say "Type a request"; and while a turn is running it SHALL say "Waiting for the answer". When both hold, the empty message comes first. The reason text SHALL come from one function of the box's state, so a further reason can be added without changing the button. The design-system `MessageBox` SHALL have no `noSource` and no `source` prop (the no-source reason and its pending words of #523 go), and SHALL take an optional `leading` node drawn inside the field at its bottom left (the source trigger of the start screen) and an optional caption (absent on the start screen). The placeholder SHALL stay `text-subtle`.
+The box SHALL grow to 8 lines (160 px), then scroll. It SHALL have an arrow send button inside the field. The panel SHALL NOT show the source as a chip, a "Source: <name>" line or any other text under or above the box: the source is shown in the meta line under the dashboard's title (`app-navigation`, "Dashboard page header"). A message box SHALL only be shown with a source chosen: a draft always has one while the person has a source (see "The source of a draft"), and with no source the start screen shows the data step and no box (`dashboard-start-screen`, "The data step").
+
+The send button SHALL have three looks, set by the box's state:
+
+- Empty (the message is empty or only whitespace): no plate, the arrow in `border-strong`. It SHALL carry `aria-disabled="true"` (not the `disabled` attribute, so it stays focusable), show `cursor: not-allowed`, and have no hover change, no press scale and no icon gesture; a click or Enter on it SHALL send nothing. Its tooltip SHALL say "Type a request".
+- Something to send: a plate of `surface-action-soft` with the arrow in `icon-default`. On hover and on keyboard focus the plate SHALL be `surface-action-soft-hover` and the arrow SHALL lift 2 px and return (the arrow's own gesture). Its tooltip SHALL say "Send".
+- A turn is running (the first request's store included): the button is Stop ("The Stop button").
+
+The conversation of a dashboard that is still loading is not a turn: until it has loaded the button SHALL look as for an empty box, with `aria-disabled="true"` and the tooltip "Waiting for the answer", and send nothing. The reason text SHALL come from one function of the box's state, so a further reason can be added without changing the button. The design-system `MessageBox` SHALL have no `noSource` and no `source` prop (the no-source reason and its pending words of #523 go), and SHALL take an optional `leading` node drawn inside the field at its bottom left (the source trigger of the start screen) and an optional caption (absent on the start screen). The placeholder SHALL stay `text-subtle`. The old filled button (`surface-inverse`, `surface-inverse-disabled`, `surface-inverse-hover`) is gone from the message box.
 
 A person who can read the conversation but not send to it (a viewer, or an editor whose access to the dashboard or its source does not allow sending) SHALL see no box: in its place the panel footer SHALL show the line "You can view this conversation but can’t send messages." (with a typographic apostrophe, U+2019, in "can’t").
 
@@ -74,7 +95,7 @@ A person who can read the conversation but not send to it (a viewer, or an edito
 #### Scenario: An empty box
 
 - **WHEN** a source is chosen and the message box is empty, or holds only spaces and line breaks
-- **THEN** the send button has `aria-disabled="true"`, its fill is `surface-inverse-disabled`, its tooltip says "Type a request", and clicking it or pressing Enter in the box calls nothing
+- **THEN** the send button has `aria-disabled="true"`, no plate, an arrow in `border-strong`, its tooltip says "Type a request", and clicking it or pressing Enter in the box calls nothing
 
 #### Scenario: No source chosen
 
@@ -85,7 +106,7 @@ A person who can read the conversation but not send to it (a viewer, or an edito
 #### Scenario: A turn is running
 
 - **WHEN** a turn is running and the box holds a message
-- **THEN** the send button has `aria-disabled="true"`, looks disabled, its tooltip says "Waiting for the answer", and clicking it or pressing Enter sends nothing; the text stays editable
+- **THEN** the send button is the Stop button (its tooltip and `aria-label` say "Stop"), the text stays editable, and pressing Enter in the box sends nothing
 
 #### Scenario: Focus reaches the disabled button
 
@@ -95,12 +116,17 @@ A person who can read the conversation but not send to it (a viewer, or an edito
 #### Scenario: A message is typed
 
 - **WHEN** a source is chosen and the person types a character that is not whitespace
-- **THEN** the button has no `aria-disabled`, its fill is `surface-inverse`, it darkens to `surface-inverse-hover` on hover, and its tooltip says "Send"
+- **THEN** the button has no `aria-disabled`, its plate is `surface-action-soft` with the arrow in `icon-default`, on hover the plate is `surface-action-soft-hover` and the arrow lifts 2 px and returns, and its tooltip says "Send"
 
 #### Scenario: No hover or gesture while disabled
 
-- **WHEN** the pointer is over the disabled send button
-- **THEN** its fill does not change, it does not scale while pressed, and its icon does not move
+- **WHEN** the pointer is over the send button of an empty box
+- **THEN** it has no plate and none appears, it does not scale while pressed, and its arrow does not move
+
+#### Scenario: Keyboard focus on a button that can send
+
+- **WHEN** the person tabs to the send button while there is something to send
+- **THEN** the plate is `surface-action-soft-hover`, the arrow lifts 2 px and returns, and the focus ring is shown
 
 #### Scenario: No source under the composer
 
@@ -119,7 +145,7 @@ A message SHALL be answered with one outcome: widgets added or replaced, a quest
 #### Scenario: A removal
 
 - **WHEN** the model proposes removing two widgets
-- **THEN** the panel lists them with Apply, and nothing is removed until the person applies
+- **THEN** the panel lists them as change rows with no action word and, only if this is the latest answer, the button "Remove 2 widgets", and nothing is removed until the person presses it
 
 #### Scenario: A turn is undone
 
@@ -208,7 +234,7 @@ New dashboard SHALL open a draft (`app-navigation`, "A new dashboard is a draft 
 
 ### Requirement: Selected-widget scope
 
-A widget SHALL become the scope by a click on its body, Show query or Edit. The selected widget and the scope chip are one state: the card is drawn selected (the shell's own selected state; the fill `accent-wash` is the highlight of a widget changed through the chat only) exactly while the panel shows the chip, and the inspector, when it is open, is on that widget. The panel SHALL show the chip above the message box with the widget's title and a clear control ("Sales by category ×"). The state SHALL be cleared by the chip's × , by a click on the empty canvas (the page around and between the cards, not a card, the filter bar or the inspector) and by Escape (unless a dialog, a menu or a list that has focus takes the key), and clearing it SHALL close the inspector. A message SHALL then change only that widget, with its pinned fields restored. With no widget selected a message MAY add, replace or propose removing any widgets, and a pinned field SHALL still not change.
+A widget SHALL become the scope by a click on its body, Show query or Edit. The selected widget and the scope chip are one state: the card is drawn selected (the shell's own selected state; the fill `accent-wash` is the highlight of a widget changed through the chat only) exactly while the panel shows the chip, and the inspector, when it is open, is on that widget. The panel SHALL show the chip above the message box: the widget's type glyph (16 px, the icon of its type as a change row draws it: `hash`, `chart-line`, `chart-bar`, `table-2`, `funnel`), its title and a clear control ("▤ Sales by category ×"). A click on the glyph or the title SHALL scroll the canvas so that the widget is in view (`block: "nearest"`, no smooth scroll under reduced motion) and peek it for about 1 s (the widget is selected, and "Peek" of `widget-shell` lets `selected` win, so the visible result is the scroll); it SHALL NOT clear or change the selection. On hover the chip's border SHALL become `text-muted`. The field's placeholder with a widget selected SHALL stay "Describe a change to this widget". The state SHALL be cleared by the chip's × , by a click on the empty canvas (the page around and between the cards, not a card, the filter bar or the inspector) and by Escape (unless a dialog, a menu or a list that has focus takes the key), and clearing it SHALL close the inspector. A message SHALL then change only that widget, with its pinned fields restored. With no widget selected a message MAY add, replace or propose removing any widgets, and a pinned field SHALL still not change. When the selected widget leaves the dashboard (Undo, a version restored from History, a removal), the chip SHALL go with no message. A request already sent SHALL keep its widget when the selection changes afterwards. A request to add a widget sent while one is selected SHALL get the model's text answer and no extra button.
 
 #### Scenario: Scoped message
 
@@ -226,14 +252,72 @@ A widget SHALL become the scope by a click on its body, Show query or Edit. The 
 - **WHEN** the person clicks the empty canvas, or presses Escape
 - **THEN** the chip is gone, the card is not selected and the next message is not limited to a widget
 
+#### Scenario: The chip
+
+- **WHEN** a `BarChart` "Sales by category" is selected
+- **THEN** the chip above the box shows the `chart-bar` glyph at 16 px, "Sales by category" and a ×, and the placeholder says "Describe a change to this widget"
+
+#### Scenario: Chip click
+
+- **WHEN** the person clicks the glyph or the title of the chip while the widget is out of view
+- **THEN** the canvas scrolls to the widget, the widget stays selected and the chip stays
+
+#### Scenario: Chip hover
+
+- **WHEN** the pointer is on the chip
+- **THEN** its border is `text-muted`
+
+#### Scenario: The widget leaves
+
+- **GIVEN** a widget is selected and its chip is shown
+- **WHEN** Undo, a restore from History or a removal takes the widget off the dashboard
+- **THEN** the chip goes and no message is shown
+
+#### Scenario: A request keeps its widget
+
+- **GIVEN** a request was sent with "Sales by category" selected and is running
+- **WHEN** the person selects another widget or clears the selection
+- **THEN** the running request is still for "Sales by category"
+
+#### Scenario: Adding while a widget is selected
+
+- **WHEN** a widget is selected and the person asks to add a new chart
+- **THEN** the answer is the model's text and there is no extra button
+
 ### Requirement: Collapse
 
-The panel SHALL collapse to a 48 px strip with an icon button named "Open Ask AI" that has `aria-expanded="false"`, and show a dot when an answer arrived while collapsed. The choice SHALL be remembered in the browser and the page SHALL work when storage is blocked.
+The panel SHALL collapse to a 48 px strip with an icon button named "Open Ask AI" that has `aria-expanded="false"`, and show a mark on its button in two cases. While the AI works, the mark SHALL be the working dots (`ask-ai-panel-states`, "The working dots": three 4 px `accent-fill` dots, 2 px apart, fading in turn, still under reduced motion), in the button's top right corner on a small plate of `surface-default` with radius 5 and padding 3. When an answer, or an error, arrived while it was collapsed (not after Stop), the mark SHALL be one filled 8 px `accent-fill` dot in the same corner, still (the unread dot). The two differ by shape, not only by motion: three small dots mean "working", one dot always means "unread". The unread dot goes when the panel is opened. Under 1024 px the same two marks show on the "Ask AI" button that opens the sheet. The choice SHALL be remembered in the browser and the page SHALL work when storage is blocked.
 
 #### Scenario: Collapsed
 
 - **WHEN** the person collapses the panel
 - **THEN** the canvas takes the freed width, the strip is 48 px wide, and the width changes over `slow`, `standard` (at once under reduced motion, the content fading in at `fast`)
+
+#### Scenario: Collapsed and working
+
+- **WHEN** the panel is collapsed and the AI works on a request
+- **THEN** the "Open Ask AI" button has the three working dots (4 px, `accent-fill`, 2 px apart, fading in turn) at its top right corner on a `surface-default` plate of radius 5 and padding 3
+
+#### Scenario: Collapsed and an error
+
+- **WHEN** a request fails while the panel is collapsed
+- **THEN** the button has the still unread dot, and it goes when the panel is opened
+
+#### Scenario: Working and unread read apart
+
+- **WHEN** the working dots and the unread dot are compared in a build
+- **THEN** the working mark is three 4 px dots on a plate and the unread mark is one 8 px dot, in the same corner of the button
+
+#### Scenario: Reduced motion
+
+- **GIVEN** the person prefers reduced motion
+- **WHEN** the panel is collapsed and the AI works
+- **THEN** the three dots are drawn and do not animate, and they still differ from the unread dot by shape
+
+#### Scenario: Collapsed and stopped
+
+- **WHEN** the panel is collapsed and a request is stopped (by Stop, before the panel was collapsed, or by the person in the sheet)
+- **THEN** no unread dot shows
 
 ### Requirement: Inspector overlay
 
@@ -269,12 +353,18 @@ The panel SHALL be a `complementary` region named "Ask AI"; the conversation SHA
 
 ### Requirement: A stale conversation
 
-A message sent from an older version of the dashboard SHALL answer `409` `version_changed` and change nothing; the panel SHALL offer to send it again on the new version.
+A message sent from an older version of the dashboard SHALL answer `409` `version_changed` and change nothing. The panel SHALL then load the new version of the dashboard at once, so that the canvas shows what changed, and SHALL NOT send the message again by itself. It SHALL put the request back into the field (as "A request that did not reach a result comes back" says) and show, under the person's bubble, the text "The dashboard changed meanwhile, so your message was not sent. It’s back in the field." and a `Button` of size `s`, variant secondary, "Send again". "Send again" SHALL send the request of the bubble on the version the panel now holds ("Retry and Send again send the request of the bubble"). It SHALL NOT reload and send in one step.
 
 #### Scenario: Two people
 
 - **WHEN** a second person's change was stored after the panel loaded and the first sends a message
-- **THEN** the panel says the dashboard changed and offers Send again
+- **THEN** the canvas shows the new version, the panel says "The dashboard changed meanwhile, so your message was not sent. It’s back in the field.", the message is in the field, the person's bubble stays, and "Send again" is offered; nothing is sent until it is pressed
+
+#### Scenario: Send again
+
+- **GIVEN** the panel has shown the text above and loaded the new version
+- **WHEN** the person presses "Send again"
+- **THEN** the request is sent with the new version as its base, the field is cleared as on any send, and the working line is shown
 
 ### Requirement: Suggestions come from numeric columns
 
@@ -328,7 +418,7 @@ Names SHALL be readable names (`humanField` of `@paneloom/catalog`), written ins
 
 ### Requirement: The panel as drawn
 
-The expanded panel SHALL have a header 48 px high with "Ask AI" in `title` at the left and the collapse button at the right (`space-4` before the title, `space-3` after the button), under a 1 px `border-default` line. The composer SHALL have `space-4` around it and `space-3` above, a 1 px `border-default` line above it, the message box 72 px high when empty (it grows to 8 lines as before), the placeholder in `text-subtle` and the typed text in `body` (13/20). The composer SHALL show no source (no chip and no "Source:" line, see "Message box") and, under the box, the visibility note "Visible to everyone with access to this dashboard." in `label` and `text-subtle`. The collapsed panel SHALL be a 48 px strip with one button (the `sparkles` icon, "Open Ask AI") at its top and, when an answer arrived while it was collapsed, an 8 px `accent-fill` dot at that button's top right corner. The measures 340 and 48 stay the designer's measures with no token.
+The expanded panel SHALL have a header 48 px high with "Ask AI" in `title` at the left and the collapse button at the right (`space-4` before the title, `space-3` after the button), under a 1 px `border-default` line. The composer SHALL have `space-4` around it and `space-3` above, a 1 px `border-default` line above it, the message box 72 px high when empty (it grows to 8 lines as before), the placeholder in `text-subtle` and the typed text in `body` (13/20). The composer SHALL show no source (no chip and no "Source:" line, see "Message box") and, under the box, the visibility note "Visible to everyone with access to this dashboard." in `label` and `text-subtle`. The collapsed panel SHALL be a 48 px strip with one button (the `sparkles` icon, "Open Ask AI") at its top and the working dots (on a plate) at that button's top right corner while the AI works, or one 8 px `accent-fill` dot when an answer or an error arrived while it was collapsed, as "Collapse" says. The measures 340 and 48 stay the designer's measures with no token.
 
 #### Scenario: The composer
 
@@ -337,8 +427,8 @@ The expanded panel SHALL have a header 48 px high with "Ask AI" in `title` at th
 
 #### Scenario: Unread
 
-- **WHEN** an answer arrives while the panel is collapsed
-- **THEN** an 8 px dot shows at the top right corner of the "Open Ask AI" button, and it goes when the panel is opened
+- **WHEN** an answer, or an error, arrives while the panel is collapsed
+- **THEN** an 8 px still dot shows at the top right corner of the "Open Ask AI" button, and it goes when the panel is opened
 
 ### Requirement: The empty panel
 
@@ -578,7 +668,7 @@ When the answer of a chat turn that is stored came from the repair attempt (its 
 
 ### Requirement: The panel reads the widget type and the repair
 
-`ChatChangeRow` of the design system SHALL gain the optional `type` (a catalog component name). The panel SHALL fill it for each change row of an answer and for each widget of a removal proposal: with the stored `type` when it is a catalog component name, otherwise with the `component` of the widget of that id on the dashboard the panel shows, otherwise not at all, so that the redesigned row leaves its 16 px icon slot empty. The panel SHALL keep the message's `repaired` with the answer; a message without it has no repair line. `repaired` stays stored for every outcome, but the repair line ("Fixed an invalid answer before saving") is for an answer with changes only: the chat redesign SHALL NOT draw it on a clarifying question, a plain message or a removal proposal, whose repair fixes only the shape of the answer. This change SHALL NOT draw anything new: the icon and the repair line come with the chat redesign, and until then the summary rows look as before.
+`ChatChangeRow` of the design system SHALL have the optional `type` (a catalog component name). The panel SHALL fill it for each change row of an answer and for each widget of a removal proposal: with the stored `type` when it is a catalog component name, otherwise with the `component` of the widget of that id on the dashboard the panel shows, otherwise not at all, so that the row leaves its 16 px icon slot empty. The panel SHALL keep the message's `repaired` with the answer; a message without it has no repair line. `repaired` stays stored for every outcome, but the repair line ("Fixed an invalid answer before saving.") is for an answer with changes only: the panel SHALL NOT draw it on a clarifying question, a plain message or a removal proposal, whose repair fixes only the shape of the answer.
 
 #### Scenario: A stored type
 
@@ -600,12 +690,12 @@ When the answer of a chat turn that is stored came from the repair attempt (its 
 #### Scenario: Rows look as before
 
 - **WHEN** the panel shows an answer with `repaired: true` and changes with `type`
-- **THEN** the summary shows the same action words and titles as before, with no icon and no repair line
+- **THEN** each row draws its type icon (16 px, `icon-muted`), its title and its action word, and the repair line is drawn once, after the rows
 
 #### Scenario: The repair line is for changes only
 
 - **GIVEN** answers with `repaired: true` of outcome `changes`, `clarify`, `message` and `propose_remove`
-- **WHEN** the redesigned panel draws them
+- **WHEN** the panel draws them
 - **THEN** only the answer with changes shows the repair line
 
 #### Scenario: A removal row with a stored type
@@ -621,7 +711,7 @@ When the answer of a chat turn that is stored came from the repair attempt (its 
 
 ### Requirement: A removal proposal carries its widget types
 
-Each widget of a `propose_remove` answer SHALL carry `type`: the `component` of the widget on the dashboard when the answer is stored, one of the catalog component names. The chat route SHALL store it with each entry of the assistant message's `detail.widgets` (next to `id` and `title`) and SHALL return it in `GET /api/v1/dashboards/{id}/chat` and in `POST` `assistant.detail.widgets`. It SHALL be kept after the removal is applied. In the API `type` is optional: a proposal stored before this change has none, and the route SHALL return its `detail` as stored. The model's history SHALL NOT include `type`. The removal proposal UI is out of scope.
+Each widget of a `propose_remove` answer SHALL carry `type`: the `component` of the widget on the dashboard when the answer is stored, one of the catalog component names. The chat route SHALL store it with each entry of the assistant message's `detail.widgets` (next to `id` and `title`) and SHALL return it in `GET /api/v1/dashboards/{id}/chat` and in `POST` `assistant.detail.widgets`. It SHALL be kept after the removal is applied. In the API `type` is optional: a proposal stored before this change has none, and the route SHALL return its `detail` as stored. The model's history SHALL NOT include `type`.
 
 #### Scenario: A proposed removal
 
@@ -677,3 +767,447 @@ A row stored before this change is not migrated (the route returns `detail` as s
 - **GIVEN** a row stored with the title "w_1", no `type`, and no such widget on the dashboard
 - **WHEN** the panel shows it
 - **THEN** it shows "w_1", as stored
+
+### Requirement: The working line
+
+While a turn is running (from the send until the answer or the failure, the first request's store included) the panel SHALL show, in the AI's place under the person's bubble, one status line: the working dots ("The working dots") and the words "Working on your request" in `label` (12/16) and `text-muted`. It SHALL NOT show made-up stages or a list of steps, and no single pulsing dot.
+
+#### Scenario: The first seconds
+
+- **WHEN** a turn starts
+- **THEN** one line shows the three working dots and "Working on your request" in `label` and `text-muted`, with no counter and no list of steps
+
+### Requirement: The working counter
+
+From 5 s after the send the working line SHALL end with a counter, in `label` and `text-subtle` (the words stay `text-muted`),: "· 12 s", and from one minute "· 1 min 5 s" (minutes and seconds, no hours, no leading zero), updated every second. The counter SHALL be hidden from assistive technology, so that the polite live log does not read it on every tick.
+
+#### Scenario: The counter
+
+- **WHEN** the turn has run for 4 s, then for 12 s, then for 65 s
+- **THEN** the line has no counter, then ends with "· 12 s" in `text-subtle`, then "· 1 min 5 s"
+
+### Requirement: The local model line
+
+When the model provider is `ollama` (`model.provider` of the settings), the panel SHALL show from about 10 s after the send a second line under the working line: "Using a free local model, so answers can take a while." in `caption` and `text-subtle`. It SHALL NOT be shown for an API provider, nor before 10 s.
+
+#### Scenario: A local model
+
+- **GIVEN** the provider is `ollama`
+- **WHEN** the turn has run for 10 s
+- **THEN** the second line shows in `caption` and `text-subtle`
+
+#### Scenario: An API provider
+
+- **GIVEN** the provider is not `ollama`
+- **WHEN** a turn has run for 30 s
+- **THEN** there is no second line
+
+### Requirement: The field while the AI works
+
+The field SHALL stay available while the AI works. Everything typed in it SHALL be one draft, and Enter SHALL do nothing (Shift+Enter adds a line). The Undo of the previous change SHALL be disabled while the AI works, with the tooltip "Wait for the answer".
+
+#### Scenario: Typing while it works
+
+- **WHEN** the AI works and the person types "also by month", presses Enter, then types more after Shift+Enter
+- **THEN** the field keeps all of it as one draft with a line break, and nothing is sent
+
+#### Scenario: Undo while it works
+
+- **GIVEN** the latest answer has an Undo
+- **WHEN** a turn is running and the person hovers or focuses Undo
+- **THEN** it is disabled and its tooltip says "Wait for the answer"
+
+### Requirement: The Stop button
+
+While a turn runs the send button SHALL be a Stop button, shown whether or not the field holds text: the same plate as the send button with something to send (`surface-action-soft`, `surface-action-soft-hover` on hover and focus), the `SquareIcon` of 8 by 8 px with radius 1.5 in `icon-default`, and the tooltip and `aria-label` "Stop". On hover and keyboard focus the square SHALL shrink to 0.8 and return (it does not move under reduced motion).
+
+#### Scenario: The Stop button
+
+- **WHEN** a turn is running and the pointer is on the send button
+- **THEN** it shows the 8 by 8 square in `icon-default` on `surface-action-soft-hover`, the square shrinks to 0.8 and returns, and the tooltip and `aria-label` say "Stop"
+
+While a draft's first dashboard is being saved (the first request's store, before the request is sent) Stop SHALL carry `aria-disabled="true"` (not the `disabled` attribute, so it stays focusable), show the tooltip "Saving the dashboard" on hover and keyboard focus, have no hover change and no square gesture (as the empty send button), and a click or Enter on it SHALL do nothing. The `aria-label` stays "Stop". When the dashboard exists and the chat request is in flight Stop becomes active as above.
+
+#### Scenario: Stop while the first dashboard is saved
+
+- **WHEN** the person sends the first request of a draft and the dashboard is still being saved
+- **THEN** Stop is `aria-disabled="true"` with the tooltip "Saving the dashboard", a click or Enter on it does nothing, and once the dashboard exists and the chat request is in flight Stop is active (no `aria-disabled`) and aborts the request
+
+### Requirement: Stop ends the turn
+
+Pressing Stop SHALL abort the request in flight (an `AbortController` on the `POST`; no endpoint is added, as closing the request already stops the model). The turn SHALL end as stopped, not as a failure: under the person's bubble the panel shows "Stopped. Nothing changed." in `body` and `text-muted` with no icon, and a Retry `IconButton` (`rotate-ccw`, tooltip and `aria-label` "Retry"). The panel then reloads the conversation once ("Stop after the version was stored").
+
+#### Scenario: Stop
+
+- **WHEN** a turn is running and the person presses Stop
+- **THEN** the request is aborted, the working line goes, the person's bubble stays, and under it the panel shows "Stopped. Nothing changed." in `body` and `text-muted` and a Retry icon button with the tooltip "Retry"
+
+#### Scenario: Retry after Stop
+
+- **WHEN** the person presses Retry under "Stopped. Nothing changed."
+- **THEN** the same request is sent again and the working line is shown
+
+### Requirement: A request that did not reach a result comes back
+
+A request that did not reach a result (after Stop, a failure, `version_changed`, or a first request whose dashboard was not created) SHALL go back into the field with the cursor at its end, unless the person typed there meanwhile: then nothing is overwritten. A request SHALL leave the field when sent, the first request on a new dashboard included. One that reached a result SHALL NOT come back.
+
+#### Scenario: After Stop
+
+- **WHEN** the person sends "revenue by plan", presses Stop and has typed nothing meanwhile
+- **THEN** the field holds "revenue by plan" and the cursor is at its end
+
+#### Scenario: Typed meanwhile
+
+- **WHEN** the person sends "revenue by plan", types "and by month" while it runs, then presses Stop
+- **THEN** the field keeps "and by month" and the stopped request does not replace it
+
+#### Scenario: The first request fails to store
+
+- **WHEN** the first request of a new dashboard fails before the dashboard is created
+- **THEN** the request is back in the field and the Dashboards page lists no new dashboard
+
+#### Scenario: The first request clears the field
+
+- **WHEN** the person sends the first request on a new dashboard
+- **THEN** the field is cleared at once, as for any other request
+
+### Requirement: A failure looks like Stopped
+
+A failed turn SHALL keep the person's bubble and show under it the `CircleAlertIcon` in `status-error` and the message in `body` and `text-default`; only the icon is red. The message SHALL say what to do. The messages are those of `messages.ts` (`modelFailure`, `CHAT_FAILED`, "That widget no longer exists."); no text is rewritten and no prompt text changes.
+
+#### Scenario: An invalid answer
+
+- **WHEN** the turn fails with an answer the model could not make valid
+- **THEN** under the bubble the panel shows a red `circle-alert` and the text of `CHAT_FAILED` in `text-default`, and the request is back in the field
+
+### Requirement: Retry only where trying again can help
+
+A failed turn SHALL show the Retry `IconButton` (as in "Stop ends the turn") for an invalid answer, `provider_unreachable`, `provider_timeout`, a network failure (the request did not reach the server or the connection dropped), a server error (5xx) and `source_unreachable`. It SHALL NOT show it for `answer_cut_off`, `widget_not_found`, `remote_not_allowed` and the other source errors (a hidden column, a rejected query, a query that is too expensive): their message says what to change.
+
+#### Scenario: Provider errors that can be retried
+
+- **WHEN** a turn fails with `provider_unreachable`, and another with `provider_timeout`
+- **THEN** each shows its text with the red icon and a Retry icon button
+
+#### Scenario: A network failure or a server error
+
+- **WHEN** a turn fails because the connection dropped, and another because the server answered 500
+- **THEN** each shows its message with the red icon and a Retry icon button, and the request is back in the field
+
+#### Scenario: Source errors
+
+- **WHEN** a turn fails with `source_unreachable`, and another with a hidden column, a rejected query or a query that is too expensive
+- **THEN** the first shows a Retry icon button; the others show their message with the red icon and no Retry
+
+#### Scenario: Answer cut off
+
+- **WHEN** the turn fails with `answer_cut_off`
+- **THEN** "The answer was too long for the model and was cut off. Ask for less, or one thing at a time." shows with the red icon and no Retry, and the request is back in the field
+
+#### Scenario: A widget that is gone
+
+- **WHEN** the server answers `widget_not_found`
+- **THEN** "That widget no longer exists." shows with the red icon and no Retry
+
+### Requirement: The Settings link for a remote model
+
+For `remote_not_allowed` an admin SHALL see "Settings" in the message as a link to Settings; a person who is not an admin sees the text with no link ("Ask an admin to allow remote models").
+
+#### Scenario: A remote model that is not allowed
+
+- **WHEN** the turn fails with `remote_not_allowed`
+- **THEN** no Retry is shown; an admin sees "Settings" in the text as a link to Settings, and an editor sees the same text with no link
+
+### Requirement: Stop after the version was stored
+
+When the server had stored the version before the abort arrived, the panel's one reload of the conversation after Stop SHALL show the stored change as an ordinary answer (its text, rows and actions line) in place of "Stopped. Nothing changed.", and the request SHALL NOT come back into the field.
+
+#### Scenario: Reload after Stop
+
+- **GIVEN** the server stored the version just before the abort arrived
+- **WHEN** the panel reloads the conversation after Stop
+- **THEN** the answer shows as for any answer with changes, and the field is not refilled
+
+### Requirement: The working dots
+
+The working indicator SHALL be three dots of 4 px in `accent-fill`, 2 px apart, that fade in turn while the AI works (the way a messenger shows typing). Under reduced motion the three dots SHALL stay still. The same indicator is used by the working line and by the collapsed panel's button (`ask-ai-panel-scope`); one dot always means unread (`ask-ai-panel-scope`, "Collapse").
+
+#### Scenario: The dots move
+
+- **WHEN** the working line is shown
+- **THEN** it has three 4 px `accent-fill` dots 2 px apart whose fade runs in turn, and no 8 px pulsing dot
+
+#### Scenario: Reduced motion
+
+- **GIVEN** the person prefers reduced motion
+- **WHEN** the working line is shown
+- **THEN** the three dots are drawn and do not animate
+
+### Requirement: Retry and Send again send the request of the bubble
+
+Retry (after Stop or a failure) and "Send again" (after `version_changed`) SHALL send the original request, the text of the person's bubble above them, and SHALL NOT take the text of the field. The field keeps what it holds: when it still holds exactly the request that came back, it is cleared as for any send; otherwise it is left as it is. What the person edited in the field goes with the send arrow only.
+
+#### Scenario: Retry with an edited field
+
+- **GIVEN** a turn "revenue by plan" was stopped, and the person changed the field to "revenue by month"
+- **WHEN** the person presses Retry
+- **THEN** "revenue by plan" is sent, and the field still holds "revenue by month"
+
+#### Scenario: Send again with an edited field
+
+- **GIVEN** `version_changed` brought the request back, and the person edited the field
+- **WHEN** the person presses "Send again"
+- **THEN** the request of the bubble is sent on the new version, and the edited field text stays in the field
+
+### Requirement: A change row
+
+Each change of an answer, and each widget of a removal proposal, SHALL be one row of `ChatChangeRow`, with no border: the type icon of 16 px in `icon-muted`, the title in `body`, then the action word in `label` and `text-muted`. The action word is "added", "changed" (for `replaced`) or "removed", in lower case; a row of a proposal that is not applied has none. The title is by "A row title names the widget".
+
+#### Scenario: Action words
+
+- **WHEN** an answer added "Revenue", replaced "Sales by category" and a later turn removed "Orders"
+- **THEN** the rows end with "added", "changed" and "removed" in `label` and `text-muted`
+
+### Requirement: Change row height
+
+A change row SHALL be 24 px high with 2 px of padding above and below, and stacked rows SHALL have no gap between them. Where the design system has no 2 px token the row has `min-height: 24px` and no vertical padding.
+
+#### Scenario: Row height
+
+- **WHEN** the panel shows three change rows one under another
+- **THEN** each is 24 px high with 2 px above and below its content, and there is no gap between them
+
+### Requirement: Change row icons
+
+The icon of a row SHALL be by its `type`: `KpiCard` `HashIcon` (`hash`), `LineChart` `ChartLineIcon` (`chart-line`), `BarChart` `ChartBarIcon` (`chart-bar`), `DataTable` `Table2Icon` (`table-2`), `Filter` `FunnelIcon` (`funnel`), a row of several widgets `LayoutGridIcon` (`layout-grid`), whose title is "N widgets". A row with no type keeps an empty 16 px slot.
+
+#### Scenario: The icons
+
+- **WHEN** the panel shows rows for a `KpiCard`, `LineChart`, `BarChart`, `DataTable` and `Filter`
+- **THEN** their icons are 16 px `icon-muted`: `hash`, `chart-line`, `chart-bar`, `table-2` and `funnel`
+
+#### Scenario: A row of several widgets
+
+- **WHEN** a row stands for several widgets
+- **THEN** its icon is `layout-grid`
+
+### Requirement: A low-confidence row names its assumption
+
+When the widget is low-confidence (its state is `low_confidence`) the row SHALL show a second line under the title: the assumption itself, in `caption` and `text-muted`, up to two lines, with the same text as the widget's Hint on the canvas. It SHALL have no warning icon and no warning colour.
+
+#### Scenario: Low confidence
+
+- **GIVEN** a widget in the state `low_confidence` with the assumption "Revenue is counted by order date."
+- **WHEN** the panel shows its row
+- **THEN** a second line under the title shows that text in `caption` and `text-muted`, two lines at most, with no icon and no warning colour
+
+### Requirement: Row hover and focus
+
+On hover and on keyboard focus a row SHALL have the fill `surface-hover` and the radius `control`, and extend 6 px beyond the text on each side (a negative inline margin, so the text does not move); focus also shows the focus ring. The class SHALL stay `.pl-summary__row`, whose hover and focus rules stay on `surface-hover` (`theme-tokens`).
+
+#### Scenario: Hover widens the row
+
+- **WHEN** the pointer is on a row
+- **THEN** the row has the fill `surface-hover` and the radius `control`, is 6 px wider than the text on each side, and the text has not moved
+
+### Requirement: A row peeks its widget
+
+While the pointer is on a change row, or keyboard focus is in it, its widget SHALL be in `peek` on the canvas, in any state of the widget (`low_confidence` included), and leave `peek` when the pointer or focus leaves. A row of a `Filter` SHALL peek its `FilterTrigger`: a 2 px border in its own `border-control`, not `border-strong`.
+
+#### Scenario: A filter peeks its trigger
+
+- **WHEN** the person hovers the row of a `Filter` "Channel"
+- **THEN** its `FilterTrigger` on the filter bar shows a 2 px border in `border-control`
+
+#### Scenario: Peek in a low-confidence widget
+
+- **WHEN** the person hovers the row of a widget in the state `low_confidence`
+- **THEN** that widget shows the peek border
+
+### Requirement: A click on a row scrolls to its widget
+
+A click or Enter on a change row SHALL scroll the canvas so that the widget is in view (`block: "nearest"`; no smooth scroll under reduced motion) and hold its `peek` for about 1 s. It SHALL NOT select the widget: no selected state, no scope chip, no inspector.
+
+#### Scenario: Click scrolls and holds
+
+- **GIVEN** the widget "Sales by category" is below the visible canvas
+- **WHEN** the person clicks its row, or presses Enter on it
+- **THEN** the canvas scrolls to the widget, it shows the peek for about 1 s, and it is not selected, there is no scope chip and the inspector does not open
+
+### Requirement: A row whose widget is gone is inert
+
+A change row or removal row whose widget is no longer on the dashboard the panel shows SHALL keep its icon and text and SHALL NOT react: no hover fill, no focus stop, no click, no peek.
+
+#### Scenario: After Undo
+
+- **WHEN** a turn is undone and its added widget leaves the dashboard
+- **THEN** the row keeps its icon and text, has no hover fill, cannot be focused and does nothing on click
+
+### Requirement: Undone takes the place of Undo
+
+After Undo the actions line SHALL read "Version N · Undone" in `label` and `text-muted`: "Undone" takes the place of the Undo button, and it is text, not a control.
+
+#### Scenario: An older change
+
+- **WHEN** the panel shows an answer of version 5 while the dashboard is at version 7
+- **THEN** its actions line shows "Version 5" and no Undo
+
+### Requirement: The actions line
+
+Under the rows of an answer with changes (and the repair line, when shown) the panel SHALL show one actions line: "Version N" in `label` and `text-muted` (N is the version the turn stored), which opens the dashboard's Version history (Version history of the dashboard, opened with no version preselected). An applied removal SHALL have the same line.
+
+#### Scenario: Version opens History
+
+- **WHEN** the person presses "Version 7"
+- **THEN** the Version history of the dashboard opens
+
+#### Scenario: After Undo
+
+- **GIVEN** the latest answer of version 7 had Undo
+- **WHEN** the person presses Undo
+- **THEN** the actions line of that answer reads "Version 7 · Undone" in `label` and `text-muted` with no Undo button, and its rows whose widgets are back on the dashboard react again
+
+### Requirement: Undo is an icon button on the latest change
+
+On the actions line, only for the latest change of the dashboard (the message whose version is the dashboard's current version) and only for a person who can edit, the panel SHALL show Undo: an `IconButton` of the `ghost` variant with the `undo-2` icon, the tooltip "Undo" and the accessible name "Undo". It SHALL NOT be a text Button. While the AI works it is disabled ("The field while the AI works").
+
+#### Scenario: The latest change
+
+- **WHEN** the panel shows the latest answer with changes of version 7, as an editor
+- **THEN** its actions line shows "Version 7" and a ghost icon button `undo-2` with the tooltip "Undo"
+
+### Requirement: Clarify
+
+The options of a clarifying question SHALL stay `Button` of size `s`, secondary, and wrap onto more lines when they do not fit; they are shown under the latest answer only, while no turn runs. While such a question is open, the placeholder of the field SHALL be "Or type your answer".
+
+#### Scenario: Options wrap
+
+- **WHEN** a question has three long options in a 340 px panel
+- **THEN** they are secondary `s` buttons that wrap onto further lines
+
+#### Scenario: The placeholder under an open question
+
+- **WHEN** the latest message is a question with options
+- **THEN** the field's placeholder is "Or type your answer", and after the person answers the usual placeholder returns
+
+### Requirement: A removal proposal
+
+The rows of a removal proposal SHALL be change rows with no action word. Only under the latest answer, for a person who can edit, the panel SHALL show one `Button` of size `s`, secondary (no red), "Remove N widgets" ("Remove 1 widget" for one). An older proposal SHALL keep its rows with no button and no mark. There SHALL be no Dismiss.
+
+#### Scenario: The latest proposal
+
+- **WHEN** the latest answer proposes removing two widgets
+- **THEN** its rows have no action word and under them a secondary `s` button "Remove 2 widgets" is shown, and there is no Dismiss
+
+#### Scenario: An older proposal
+
+- **WHEN** the person sends another message after a proposal
+- **THEN** the proposal keeps its rows, with no button and no mark
+
+### Requirement: After a removal is applied
+
+After the person applies a removal proposal, its rows SHALL get the action word "removed" and, their widgets being gone, become inert; then the actions line SHALL show "Version N" and Undo as for any change, N being the version the removal stored. The server keeps N with the proposal message (`dashboards-api`, "A removal records the version that applied it"), so the line is the same after a reload.
+
+#### Scenario: After Apply
+
+- **WHEN** the person presses "Remove 2 widgets" and the dashboard is saved as version 8
+- **THEN** both rows get "removed" and go inert, the button is gone, and the actions line shows "Version 8" and Undo
+
+#### Scenario: After a reload
+
+- **GIVEN** a removal applied as version 8
+- **WHEN** the page is reloaded
+- **THEN** the same rows, "removed", "Version 8" and Undo (while it is the latest change) show
+
+### Requirement: Notes on how the answer was made
+
+An answer SHALL show the existing lines about how it was made after its change rows and the repair line and before the actions line, each on its own line in `caption` and `text-subtle`, with no icon, in this order: "Looked at N of M tables" (when the table selection ran), then "Put back pinned fields" (the existing line that says pinned fields were put back, when any were; its wording is the panel's today). Their texts do not change and are not part of the answer text.
+
+#### Scenario: The order
+
+- **GIVEN** an answer with changes that was repaired, looked at 4 of 9 tables and had a pinned field put back
+- **WHEN** the panel shows it
+- **THEN** below the rows it shows, in this order, "Fixed an invalid answer before saving.", "Looked at 4 of 9 tables" and the pinned-fields line, each in `caption` and `text-subtle`, and then the actions line
+
+### Requirement: A removal applied before the version was kept
+
+A proposal whose widgets are gone and that has no stored version (applied before this change, or removed by other means) SHALL show "removed" on its rows and no "Version N" line.
+
+#### Scenario: Applied before this change
+
+- **GIVEN** a proposal with no stored version whose widgets are gone
+- **WHEN** the panel shows it
+- **THEN** its rows say "removed" and there is no "Version N" line
+
+### Requirement: A person's message carries its widget
+
+A message of a person that has `widgetId` SHALL be returned by `GET /api/v1/dashboards/{id}/chat` and by `POST` (`user`) with `widget`: `{ title, type }`, the title by "A row title names the widget" and `type` a catalog component name. `widget` is derived on every read, is not stored with the message and is not in the model's history. A message with no `widgetId` has none. No prompt text changes.
+
+#### Scenario: The widget is there
+
+- **GIVEN** a message sent with `widgetId` of the `BarChart` "Sales by category", still on the dashboard
+- **WHEN** `GET` returns it
+- **THEN** it has `widget` `{ title: "Sales by category", type: "BarChart" }`
+
+### Requirement: Where the widget is read from
+
+The widget SHALL be read from the dashboard's current version when it is there; when it is gone, from the version the message was sent on (the route stores that base version with the message; for a message stored before, the newest version created at or before its time). When that version is no longer kept, or the widget is not in it, the message has no `widget`.
+
+#### Scenario: The widget is gone
+
+- **GIVEN** the same message after the widget was removed in a later version
+- **WHEN** `GET` returns it
+- **THEN** it has `widget` read from the version it was sent on
+
+#### Scenario: No version to read
+
+- **GIVEN** the widget is gone and the version the message was sent on is no longer kept
+- **WHEN** `GET` returns the message
+- **THEN** it has no `widget`
+
+### Requirement: A scoped message shows its widget
+
+The person's bubble of a message that has `widget` SHALL show it above the text: the type glyph at 12 px and the title, in `caption` and `text-subtle`. A message with no `widget` shows no such line.
+
+#### Scenario: A scoped message
+
+- **WHEN** the panel shows a message sent with "Revenue by country" selected
+- **THEN** the bubble has a line above its text with a 12 px `chart-bar` glyph and "Revenue by country" in `caption` and `text-subtle`
+
+#### Scenario: No widget
+
+- **WHEN** a message has `widgetId` but the response has no `widget`
+- **THEN** the bubble shows its text only
+
+### Requirement: Author and widget share one caption line
+
+A bubble SHALL have at most one caption line above its text, in `caption` and `text-subtle`: the author, " · ", then the widget (glyph and title). Another person's message shows their name (`actor.label`); the person's own (`actor.you`) show no name. A message sent with an access token shows the token's name. The line holds only the parts that exist, and replaces the separate author line.
+
+#### Scenario: Author and widget
+
+- **WHEN** Olena's message was sent with "Revenue by country" selected
+- **THEN** the caption line reads "Olena · " then a 12 px glyph and "Revenue by country"
+
+#### Scenario: Own message
+
+- **WHEN** the person's own message was sent with a widget selected
+- **THEN** the caption line has the glyph and the title and no name and no separator
+
+#### Scenario: An access token
+
+- **WHEN** a message was sent with the access token "Grafana sync"
+- **THEN** its caption line starts with "Grafana sync"
+
+#### Scenario: Nothing to say
+
+- **WHEN** the person's own message has no widget
+- **THEN** the bubble has no caption line
+
+### Requirement: View only
+
+For a person who can read the conversation but not send to it, the line "You can view this conversation but can’t send messages." SHALL stay in the place of the field ("Message box"). Change rows (where an answer has them) SHALL still scroll and peek, and "Version N" SHALL still open the Version history. There SHALL be no Undo, no "Remove N widgets", no options, no Retry or "Send again", and no scope chip.
+
+#### Scenario: A viewer
+
+- **WHEN** a viewer opens a dashboard whose latest answer has changes, a removal proposal and a question with options
+- **THEN** the line replaces the field, the rows hover, peek and scroll, "Version N" opens the history, and no Undo, removal button, option button or Retry is shown

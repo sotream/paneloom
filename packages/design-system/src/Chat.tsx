@@ -1,7 +1,7 @@
-import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { Button } from "./Button.js";
 import { IconButton } from "./IconButton.js";
-import { ArrowUpIcon, CheckIcon, CloseIcon, PanelCloseIcon, SparklesIcon } from "./icons.js";
+import { ArrowUpIcon, ChartBarIcon, ChartLineIcon, CircleAlertIcon, CloseIcon, FunnelIcon, HashIcon, LayoutGridIcon, PanelCloseIcon, RotateCcwIcon, SparklesIcon, Table2Icon, UndoIcon } from "./icons.js";
 
 export type ChatPanelProps = {
   /** The 48 px strip with one icon button; false is the 340 px panel. */
@@ -11,6 +11,11 @@ export type ChatPanelProps = {
   state?: string;
   /** An answer arrived while the panel was collapsed: a dot on the strip. */
   unread?: boolean;
+  /** The AI is working: three dots on a small plate at the strip button's corner (the unread dot is one dot). */
+  working?: boolean;
+  /** The scope slot (a `ScopeChip`) above the footer's message box; shown only with `showScope`. */
+  scope?: ReactNode;
+  showScope?: boolean;
   /** Under 1024 px: a sheet over the page. Collapsed it renders nothing (a button elsewhere opens it) and its button says Close. */
   sheet?: boolean;
   /** The conversation (a `ChatLog`). */
@@ -23,7 +28,7 @@ export type ChatPanelProps = {
  * The "Ask AI" panel: a `complementary` region named by its header. Expanded it is 340 px wide; collapsed, a 48 px strip. The width changes over `slow`, `standard`
  * (at once under reduced motion) and the content fades in over `base` (`fast` under reduced motion). Collapsed, the content is inert and hidden.
  */
-export function ChatPanel({ collapsed, onCollapsedChange, unread, sheet, state, children, footer }: ChatPanelProps) {
+export function ChatPanel({ collapsed, onCollapsedChange, unread, working, scope, showScope, sheet, state, children, footer }: ChatPanelProps) {
   const titleId = useId();
   // `morph` from the first collapse or expand on: the icon that appears grows in. A page load shows both icons at rest. (Derived state, React's documented pattern.)
   const [seen, setSeen] = useState(collapsed);
@@ -38,7 +43,7 @@ export function ChatPanel({ collapsed, onCollapsedChange, unread, sheet, state, 
       {collapsed && (
         <div className="pl-chat__strip">
           <IconButton icon={<SparklesIcon morph={morph} />} aria-label="Open Ask AI" aria-expanded={false} onClick={() => onCollapsedChange(false)} />
-          {unread && <span className="pl-chat__unread" role="img" aria-label="New answer" />}
+          {working ? <ChatWorkingMark /> : unread && <span className="pl-chat__unread" role="img" aria-label="New answer" />}
         </div>
       )}
       <div className="pl-chat__panel" inert={collapsed}>
@@ -52,7 +57,10 @@ export function ChatPanel({ collapsed, onCollapsedChange, unread, sheet, state, 
           />
         </header>
         {children}
-        <div className="pl-chat__footer">{footer}</div>
+        <div className="pl-chat__footer">
+          {showScope && scope}
+          {footer}
+        </div>
       </div>
     </aside>
   );
@@ -73,46 +81,212 @@ export function ChatLog({ scrollKey, children }: { scrollKey: unknown; children:
 }
 
 /** One message. The person's sit on the right on `surface-sunken`; an answer is plain text with what it did under it. `enter` plays the fade and the 4 px rise (a message that was not there at load). */
-export function ChatMessage({ from, enter, children }: { from: "user" | "assistant"; enter?: boolean; children: ReactNode }) {
+export function ChatMessage({ from, enter, author, widget, children }: { from: "user" | "assistant"; enter?: boolean; author?: string; widget?: { title: string; type?: string }; children: ReactNode }) {
   return (
     <div className={`pl-msg pl-msg--${from}${enter ? " pl-msg--enter" : ""}`}>
-      <div className="pl-msg__text pl-t-body">{children}</div>
+      <div className="pl-msg__text pl-t-body">
+        {(author || widget) && (
+          <div className="pl-msg__caption pl-t-caption">
+            {author && <span>{author}</span>}
+            {author && widget && <span aria-hidden="true">·</span>}
+            {widget && (
+              <>
+                <ChatTypeIcon type={widget.type} size={12} />
+                <span className="pl-msg__widget">{widget.title}</span>
+              </>
+            )}
+          </div>
+        )}
+        {children}
+      </div>
     </div>
   );
 }
 
-export type ChatStep = { label: string; done: boolean };
-
-/** What the assistant did: a dot that pulses while a step runs, a check when it is done (the dot only fades under reduced motion). */
-export function ChatSteps({ steps }: { steps: readonly ChatStep[] }) {
+/**
+ * The working indicator: three dots of 4 px in `accent-fill`, 2 px apart, that fade in turn (the way a messenger shows typing); still under reduced motion. Decorative.
+ * One dot always means unread, so "working" is never one dot. Shared by the working line and by the collapsed panel's button.
+ */
+export function ChatWorkingDots() {
   return (
-    <ul className="pl-steps pl-t-label">
-      {steps.map((s) => (
-        <li key={s.label} className="pl-step" data-done={s.done ? "true" : "false"}>
-          {s.done ? <CheckIcon size={14} className="pl-icon pl-step__check" /> : <span className="pl-step__dot" aria-hidden="true" />}
-          <span>{s.label}</span>
-          <span className="pl-sr">{s.done ? ", done" : ", working"}</span>
-        </li>
-      ))}
+    <span className="pl-dots" aria-hidden="true">
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}
+
+/** The collapsed panel's "working" mark: the dots on a small `surface-default` plate (radius 5, padding 3), in the corner of the Ask AI button. */
+export function ChatWorkingMark() {
+  return (
+    <span className="pl-chat__working" role="img" aria-label="Ask AI is working">
+      <ChatWorkingDots />
+    </span>
+  );
+}
+
+/** "12 s" under a minute, then "1 min 5 s" (minutes and seconds, no hours, no leading zero). */
+export function formatElapsed(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`;
+}
+
+/** The counter shows from this many seconds, the local-model line from this many. */
+export const WORKING_COUNTER_FROM = 5;
+export const WORKING_LOCAL_FROM = 10;
+
+export type ChatWorkingProps = {
+  /** The model runs locally (provider `ollama`): from 10 s a second line says answers can take a while. */
+  local?: boolean;
+};
+
+/**
+ * What the panel shows in the AI's place while a turn runs: the working dots and "Working on your request" (`label`, `text-muted`); from 5 s the counter "· 12 s" in
+ * `text-subtle` (hidden from assistive technology, so the polite log does not read every tick); with `local`, from 10 s, the second line in `caption`. It counts from the
+ * moment it mounts, so the caller mounts it when the turn starts.
+ */
+export function ChatWorking({ local }: ChatWorkingProps) {
+  const [start] = useState(() => Date.now());
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const t = window.setInterval(() => setSeconds(Math.floor((Date.now() - start) / 1000)), 1000);
+    return () => window.clearInterval(t);
+  }, [start]);
+  return (
+    <div className="pl-working">
+      <div className="pl-working__line pl-t-label">
+        <ChatWorkingDots />
+        <span className="pl-working__words">Working on your request</span>
+        {seconds >= WORKING_COUNTER_FROM && <span className="pl-working__count" aria-hidden="true">· {formatElapsed(seconds)}</span>}
+      </div>
+      {local && seconds >= WORKING_LOCAL_FROM && <p className="pl-working__local pl-t-caption">Using a free local model, so answers can take a while.</p>}
+    </div>
+  );
+}
+
+export type ChatEndedProps = {
+  /** `stopped`: the text in `text-muted`, no icon. `error`: the red `circle-alert` and the text in `text-default` (only the icon is red). */
+  tone: "stopped" | "error";
+  /** The message; it may hold a link ("Settings"). */
+  children: ReactNode;
+  /** Shows the Retry icon button (`rotate-ccw`, tooltip and name "Retry"). Absent where trying again cannot help. */
+  onRetry?(): void;
+  /** Beside Retry: the "Send again" Button of `version_changed`. */
+  action?: ReactNode;
+};
+
+/** How a turn that did not end in an answer looks under the person's bubble: Stopped, or a failure. */
+export function ChatEnded({ tone, children, onRetry, action }: ChatEndedProps) {
+  return (
+    <div className={`pl-ended pl-ended--${tone}`}>
+      <p className="pl-ended__text pl-t-body" role={tone === "error" ? "alert" : undefined}>
+        {tone === "error" && <CircleAlertIcon className="pl-icon pl-ended__icon" />}
+        <span>{children}</span>
+      </p>
+      {(onRetry || action) && (
+        <div className="pl-ended__actions">
+          {onRetry && <IconButton icon={<RotateCcwIcon />} aria-label="Retry" onClick={onRetry} />}
+          {action}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export type ChatChangeRow = {
+  id: string;
+  title: string;
+  /** The action word in lower case ("added", "changed", "removed"); a row of a proposal that is not applied has none. */
+  action?: string;
+  /** The widget's catalog component name, or `Several` for a row that stands for more than one widget; it draws the 16 px icon. A row with none keeps an empty slot. */
+  type?: string;
+  /** Low confidence: the assumption, a second line under the title (the same text as the widget's Hint). */
+  assumption?: string;
+  /** The widget is gone: the row keeps its icon and text and reacts to nothing. */
+  inert?: boolean;
+};
+
+const TYPE_ICON: Record<string, (size: number) => ReactNode> = {
+  KpiCard: (size) => <HashIcon size={size} />,
+  LineChart: (size) => <ChartLineIcon size={size} />,
+  BarChart: (size) => <ChartBarIcon size={size} />,
+  DataTable: (size) => <Table2Icon size={size} />,
+  Filter: (size) => <FunnelIcon size={size} />,
+  Several: (size) => <LayoutGridIcon size={size} />,
+};
+
+/** The icon of a widget's catalog component type (the one place of the map: change rows, the scope chip, a scoped message); nothing for an unknown type. */
+export function ChatTypeIcon({ type, size = 16 }: { type: string | undefined; size?: number }) {
+  return <>{type !== undefined && TYPE_ICON[type]?.(size)}</>;
+}
+
+/**
+ * The change rows of an answer or a removal proposal: no border, 24 px high, the type icon (16, `icon-muted`), the title, the action word. Hover and focus report the widget (`onHover`)
+ * so the canvas can show it in `peek`; a click or Enter reports it through `onActivate` (the canvas scrolls to it). An `inert` row reacts to none of it.
+ */
+export function ChatSummary({ rows, onHover, onActivate }: { rows: readonly ChatChangeRow[]; onHover?: (id: string | undefined) => void; onActivate?: (id: string) => void }) {
+  return (
+    <ul className="pl-summary" aria-label="Changes">
+      {rows.map((r) =>
+        r.inert ? (
+          <li key={r.id} className="pl-summary__row" data-inert="true">
+            <span className="pl-summary__body">
+              <RowBody r={r} />
+            </span>
+          </li>
+        ) : (
+          <li key={r.id} className="pl-summary__row" data-row-id={r.id} onMouseEnter={() => onHover?.(r.id)} onMouseLeave={() => onHover?.(undefined)} onFocus={() => onHover?.(r.id)} onBlur={() => onHover?.(undefined)}>
+            <button type="button" className="pl-summary__body" onClick={() => onActivate?.(r.id)}>
+              <RowBody r={r} />
+            </button>
+          </li>
+        ),
+      )}
     </ul>
   );
 }
 
-export type ChatChangeRow = { id: string; title: string; action: string; /** The widget's catalog component name; the redesigned row draws its icon from it. */ type?: string };
-
-/** The summary of a turn: one row per widget changed, by title. Hovering a row (or focusing it) reports its widget so the canvas can show it in `peek`. */
-// Keyboard focus peeks the widget as hover does (decided 3 Dec).
-export function ChatSummary({ rows, onHover }: { rows: readonly ChatChangeRow[]; onHover?: (id: string | undefined) => void }) {
+function RowBody({ r }: { r: ChatChangeRow }) {
   return (
-    <ul className="pl-summary pl-t-caption" aria-label="Changes">
-      {rows.map((r) => (
-        <li key={r.id} className="pl-summary__row" tabIndex={0} onMouseEnter={() => onHover?.(r.id)} onMouseLeave={() => onHover?.(undefined)} onFocus={() => onHover?.(r.id)} onBlur={() => onHover?.(undefined)}>
-          <span className="pl-summary__action">{r.action}</span>
-          <span className="pl-summary__title">{r.title}</span>
-        </li>
-      ))}
-    </ul>
+    <>
+      <span className="pl-summary__icon"><ChatTypeIcon type={r.type} /></span>
+      <span className="pl-summary__line">
+        <span className="pl-summary__title pl-t-body">{r.title}</span>
+        {r.action && <span className="pl-summary__action pl-t-label">{r.action}</span>}
+      </span>
+      {r.assumption && <span className="pl-summary__assumption pl-t-caption">{r.assumption}</span>}
+    </>
   );
+}
+
+/** One of the notes under an answer ("Fixed an invalid answer before saving.", "Looked at 4 of 9 tables"): its own line, `caption`, `text-subtle`, no icon. */
+export function ChatNote({ children }: { children: ReactNode }) {
+  return <p className="pl-chat-note pl-t-caption">{children}</p>;
+}
+
+/**
+ * The actions line under an answer's rows: "Version N" (a text button that opens the Version history), then Undo as a ghost icon button, or "Undone" in its place
+ * (text, not a control). Without `onVersion` the version is plain text.
+ */
+export function ChatActions({ version, onVersion, onUndo, undoDisabled, undoTooltip, undone }: { version?: number; onVersion?: () => void; onUndo?: () => void; undoDisabled?: boolean; undoTooltip?: string; undone?: boolean }) {
+  return (
+    <div className="pl-actions pl-t-label">
+      {version !== undefined && (onVersion ? <button type="button" className="pl-actions__version pl-t-label" onClick={onVersion}>Version {version}</button> : <span className="pl-actions__version">Version {version}</span>)}
+      {undone && (
+        <>
+          {version !== undefined && <span aria-hidden="true"> · </span>}
+          <span className="pl-actions__undone">Undone</span>
+        </>
+      )}
+      {onUndo && !undone && <IconButton icon={<UndoIcon />} aria-label="Undo" {...(undoTooltip && { tooltip: undoTooltip })} aria-disabled={undoDisabled ?? false} onClick={() => { if (!undoDisabled) onUndo(); }} />}
+    </div>
+  );
+}
+
+/** One turn: the person's request and its answer, 10 px apart (24 px between turns is the log's gap). */
+export function ChatTurn({ children }: { children: ReactNode }) {
+  return <div className="pl-turn">{children}</div>;
 }
 
 /** The answers a clarifying question offers: 2 or 3 buttons. */
@@ -128,11 +302,23 @@ export function ChatOptions({ options, onPick, disabled }: { options: readonly s
   );
 }
 
-/** The selected widget, above the box: "Sales by category ×". The × clears it. */
-export function ScopeChip({ title, onClear }: { title: string; onClear(): void }) {
+/** The selected widget, above the box: "▤ Sales by category ×". The glyph and the title are one button (`onOpen`: the canvas scrolls to the widget); the × clears it. */
+export function ScopeChip({ title, type, onOpen, onClear }: { title: string; type?: string; onOpen?: () => void; onClear(): void }) {
+  const body = (
+    <>
+      <ChatTypeIcon type={type} />
+      <span className="pl-chip__title" title={title}>{title}</span>
+    </>
+  );
   return (
     <div className="pl-chip pl-t-label">
-      <span className="pl-chip__title" title={title}>{title}</span>
+      {onOpen ? (
+        <button type="button" className="pl-chip__open" aria-label={`Show ${title} on the dashboard`} onClick={onOpen}>
+          {body}
+        </button>
+      ) : (
+        <span className="pl-chip__open">{body}</span>
+      )}
       <button type="button" className="pl-chip__clear" aria-label={`Clear selected widget ${title}`} onClick={onClear}>
         <CloseIcon size={14} />
       </button>
@@ -143,7 +329,7 @@ export function ScopeChip({ title, onClear }: { title: string; onClear(): void }
 const LINE_PX = 20;
 export const MAX_LINES = 8;
 
-/** Why the send button cannot send now, as the tooltip's text, or `undefined` when it can. One place for every reason: an empty message comes first, then a running turn. */
+/** Why the send button cannot send now, as the tooltip's text, or `undefined` when it can. One place for every reason: an empty message comes first, then a conversation that is still loading (`busy`). A running turn is not a reason: the button is Stop then. */
 export function sendDisabledReason({ empty, busy }: { empty: boolean; busy?: boolean }): string | undefined {
   if (empty) return "Type a request";
   if (busy) return "Waiting for the answer";
@@ -160,8 +346,14 @@ export type MessageBoxProps = {
   /** The id of an element that names the box (a heading); it takes the place of `label` as the accessible name. */
   labelledBy?: string;
   placeholder?: string;
-  /** A turn is running: the arrow is off (`aria-disabled`, tooltip "Waiting for the answer"), the text stays editable. */
+  /** The conversation is still loading (not a turn): the arrow looks as for an empty box (`aria-disabled`, tooltip "Waiting for the answer"), the text stays editable. */
   busy?: boolean;
+  /** A turn is running: the send button is Stop, whether or not the field holds text; Enter does nothing. The text stays editable. */
+  running?: boolean;
+  /** Stop was pressed (only while `running`). */
+  onStop?(): void;
+  /** The first dashboard is being saved (only while `running`): Stop is `aria-disabled` with the tooltip "Saving the dashboard" and ignores clicks. */
+  saving?: boolean;
   /** Drawn inside the field at its bottom left, beside the arrow (the source trigger of the start screen). */
   leading?: ReactNode;
   /** The line under the field: who can read the messages. Absent on the start screen. */
@@ -172,7 +364,7 @@ export type MessageBoxProps = {
 };
 
 /** A labelled textarea, 72 px high when empty, that grows to 8 lines (160 px), then scrolls. Enter sends, Shift+Enter adds a line; an arrow button sits inside the field. */
-export function MessageBox({ value, onChange, onSend, label, labelledBy, placeholder, busy, leading, caption, textareaRef, maxLength, describedBy }: MessageBoxProps) {
+export function MessageBox({ value, onChange, onSend, label, labelledBy, placeholder, busy, running, onStop, saving, leading, caption, textareaRef, maxLength, describedBy }: MessageBoxProps) {
   const own = useRef<HTMLTextAreaElement>(null);
   const ref = textareaRef ?? own;
   const empty = value.trim() === "";
@@ -188,7 +380,7 @@ export function MessageBox({ value, onChange, onSend, label, labelledBy, placeho
     // Enter sends; Shift+Enter is a new line; Enter that confirms an IME composition is neither
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
     e.preventDefault();
-    if (!reason) onSend();
+    if (!reason && !running) onSend();
   };
   return (
     <div className="pl-msgbox">
@@ -207,7 +399,11 @@ export function MessageBox({ value, onChange, onSend, label, labelledBy, placeho
           onKeyDown={keyDown}
         />
         {leading && <div className="pl-msgbox__leading">{leading}</div>}
-        <IconButton className="pl-msgbox__send" icon={<ArrowUpIcon />} aria-label="Send" aria-disabled={reason ? true : undefined} tooltip={reason} onClick={() => { if (!reason) onSend(); }} />
+        {running ? (
+          <IconButton className="pl-msgbox__send pl-msgbox__send--stop" icon={<span className="pl-stop-square" aria-hidden="true" />} aria-label="Stop" aria-disabled={saving ? true : undefined} {...(saving && { tooltip: "Saving the dashboard" })} onClick={() => { if (!saving) onStop?.(); }} />
+        ) : (
+          <IconButton className="pl-msgbox__send" icon={<ArrowUpIcon />} aria-label="Send" aria-disabled={reason ? true : undefined} tooltip={reason} onClick={() => { if (!reason) onSend(); }} />
+        )}
       </div>
       {caption && (
         <div className="pl-msgbox__lines pl-t-label">

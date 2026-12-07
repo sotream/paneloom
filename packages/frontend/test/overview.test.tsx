@@ -1,7 +1,9 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { nextHidden } from "../src/screens/SourceOverview.js";
 import { fakeApi, renderApp, SRC } from "./helpers.js";
 
+const col = (name: string, type: string, extra: object = {}) => ({ name, type, nativeType: type, nullable: true, ...extra });
 const SCHEMA = {
   namespace: "crm",
   truncated: false,
@@ -9,89 +11,198 @@ const SCHEMA = {
     {
       name: "leads",
       kind: "table",
-      columns: [
-        { name: "id", type: "number", nativeType: "integer", nullable: false, samples: [1, 2] },
-        { name: "stage", type: "text", nativeType: "text", nullable: true, samples: ["x".repeat(50)] },
-      ],
+      columns: [col("id", "number", { samples: [1, 2] }), col("stage", "text", { samples: ["x".repeat(50)] })],
     },
   ],
 };
 const P = "/api/v1/sources/s1";
+const SETTINGS = "/api/v1/settings";
+const SET = { includeSamples: true, redactColumns: [] as string[], redactColumnsCount: 0, categoryValues: true, qualitySignals: true, model: { provider: "ollama", location: "local", target: "x", categories: {}, allowRemote: false, model: "m" } };
+const SESSION = (role: string) => ({ body: { ok: true, version: "1", actor: { kind: "token", role, label: "v" }, expiresAt: null } });
 
-function setup(schema: unknown = SCHEMA) {
+function setup(schema: unknown = SCHEMA, opts: { role?: string; settings?: object; source?: object } = {}) {
   const api = fakeApi();
   api.on("GET", "/api/v1/sources", { body: { sources: [SRC] } });
-  api.on("GET", P, { body: SRC });
+  api.on("GET", P, { body: { ...SRC, ...opts.source } });
   api.on("GET", `${P}/schema`, typeof schema === "function" ? (schema as never) : { body: schema });
+  api.on("GET", SETTINGS, { body: { ...SET, ...opts.settings } });
+  api.on("GET", "/api/v1/session", SESSION(opts.role ?? "admin"));
   return api;
 }
 
+const rowsOf = (el: HTMLElement) => within(el).getAllByRole("row").map((r) => within(r).queryAllByRole("cell").map((c) => c.textContent).join(" | "));
+
 describe("data overview", () => {
-  it("tables", async () => {
-    const api = setup();
+  it("a CSV: no heading above the table, the columns, a switch for each, no Nullable", async () => {
+    const api = setup(SCHEMA, { source: { type: "csv" } });
     renderApp(api, { hash: "#/sources/s1" });
     expect(await screen.findByRole("heading", { name: "CRM" })).toBeTruthy();
-    // the nested header: the link to the parent, the title, and the row of facts (no "⋯": the page has no action)
     expect(within(screen.getByRole("main")).getByRole("link", { name: "Sources" }).getAttribute("href")).toBe("#/sources");
-    expect(screen.queryByRole("button", { name: /actions/i })).toBeNull();
-    const sec = await screen.findByRole("region", { name: "leads (table)" });
-    const rows = within(sec).getAllByRole("row").map((r) => within(r).queryAllByRole("cell").map((c) => c.textContent).join(" "));
-    expect(rows).toContain("id number no");
-    expect(rows).toContain("stage text yes");
+    await screen.findByRole("switch", { name: "Hide id from model" });
+    expect(screen.getAllByRole("heading").map((h) => h.textContent)).not.toContain("leads");
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Column", "Hide from model", "Type"]);
+    expect(rowsOf(screen.getByRole("table", { name: "leads" }))).toContain("id |  | number");
+    expect(screen.queryByText("Nullable")).toBeNull();
+    expect(screen.getAllByRole("switch", { name: /^Hide / })).toHaveLength(2);
     expect((await api.waitForCalls("GET", `${P}/schema`, 1))[0]?.query.has("samples")).toBe(false);
   });
 
-  it("column widths (page-table-widths)", async () => {
-    const schema = {
-      ...SCHEMA,
-      tables: [
-        ...SCHEMA.tables,
-        { name: "customer_events", kind: "table", columns: [{ name: "customer_lifetime_value_usd_total", type: "number", nativeType: "integer", nullable: false, samples: [] }] },
-      ],
-    };
-    const api = setup(schema);
-    const { user } = renderApp(api, { hash: "#/sources/s1" });
-    const sec = await screen.findByRole("region", { name: "leads (table)" });
-    const widths = (el: HTMLElement) => [...el.querySelectorAll("col")].map((c) => c.style.width);
-    const tables = screen.getAllByRole("table");
-    // no fill column: the table is as wide as its columns, and the tables share them (the longest name is 33 characters: 247 px)
-    expect(widths(sec)).toEqual(["247px", "72px", "72px"]);
-    expect(widths(tables[1]!.parentElement!)).toEqual(widths(sec));
-    expect((tables[0] as HTMLElement).style.width).toBe("391px");
-    expect(screen.getByRole("region", { name: "customer_events (table)" }).querySelectorAll("wbr").length).toBe(5);
-    // Samples fills: it has no width of its own and the table keeps a minimum
-    await user.click(screen.getByRole("switch", { name: "Show sample values" }));
-    await screen.findAllByRole("columnheader", { name: "Samples" });
-    const t = screen.getAllByRole("table")[0] as HTMLElement;
-    expect(widths(t.parentElement!)[3]).toBe("");
-    expect(t.style.width).toBe("");
-    expect(t.style.minWidth).toBe("511px");
+  it("PostgreSQL: a heading per table, a view marked with the plain word; MySQL is the same", async () => {
+    const schema = { ...SCHEMA, tables: [SCHEMA.tables[0]!, { name: "orders_daily", kind: "view", columns: [col("day", "date")] }] };
+    for (const type of ["postgres", "mysql"]) {
+      const { unmount } = renderApp(setup(schema, { source: { type } }), { hash: "#/sources/s1" });
+      await screen.findByRole("switch", { name: "Hide day from model" });
+      const heads = screen.getAllByRole("heading", { level: 2 });
+      const text = (t: string) => heads.find((h) => h.textContent?.replace(/\s+/g, "").startsWith(t));
+      expect(text("orders_daily")?.querySelector(".view-mark")?.textContent).toBe(" view");
+      expect(text("leads")?.textContent?.replace(/\s+/g, "")).toBe("leads");
+      expect(text("leads")?.querySelector(".view-mark")).toBeNull();
+      unmount();
+    }
   });
 
-  it("samples", async () => {
+  it("column widths: the tables share them; Sample values fills", async () => {
+    const schema = {
+      ...SCHEMA,
+      tables: [...SCHEMA.tables, { name: "customer_events", kind: "table", columns: [col("customer_lifetime_value_usd_total", "number")] }],
+    };
+    const { user } = renderApp(setup(schema), { hash: "#/sources/s1" });
+    await screen.findByRole("heading", { name: "leads" });
+    const widths = (el: Element) => [...el.querySelectorAll("col")].map((c) => c.style.width);
+    const tables = screen.getAllByRole("table");
+    expect(widths(tables[1]!)).toEqual(widths(tables[0]!));
+    expect(widths(tables[0]!)).toHaveLength(3);
+    expect((tables[0] as HTMLElement).style.minWidth).toBe("");
+    await user.click(screen.getByRole("switch", { name: "Show sample values" }));
+    await screen.findAllByRole("columnheader", { name: "Sample values" });
+    const t = screen.getAllByRole("table")[0] as HTMLElement;
+    expect(widths(t)[3]).toBe("");
+    expect(t.style.width).toBe("");
+  });
+
+  it("sample values: off by default, a request with samples=3 adds the column", async () => {
     const api = setup();
     const { user } = renderApp(api, { hash: "#/sources/s1" });
-    await screen.findByRole("region", { name: "leads (table)" });
-    expect(screen.getByText(/Shown to editors and administrators, and only while "Send sample values" is on/)).toBeTruthy();
+    await screen.findByRole("heading", { name: "leads" });
     const toggle = screen.getByRole("switch", { name: "Show sample values" });
     expect((toggle as HTMLInputElement).checked).toBe(false);
-    expect(toggle.getAttribute("aria-describedby")).toBeTruthy();
-    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByText(/Shown to editors and administrators/)).toBeNull();
     await user.click(toggle);
-    expect((toggle as HTMLInputElement).checked).toBe(true);
     await waitFor(() => expect(api.callsTo("GET", `${P}/schema`).at(-1)?.query.get("samples")).toBe("3"));
-    expect(await screen.findByRole("columnheader", { name: "Samples" })).toBeTruthy();
+    expect(await screen.findByRole("columnheader", { name: "Sample values" })).toBeTruthy();
     expect(screen.getByText("1, 2")).toBeTruthy();
     expect(screen.getByText(`${"x".repeat(40)}…`)).toBeTruthy();
   });
 
-  it("a viewer is not offered sample values, which the server gives to editors and admins only", async () => {
-    const api = setup();
-    api.on("GET", "/api/v1/session", { body: { ok: true, version: "1", actor: { kind: "token", role: "viewer", label: "v" } } });
+  it("sample values off in Settings: the switch is off and disabled with a hint, by role", async () => {
+    renderApp(setup(SCHEMA, { settings: { includeSamples: false } }), { hash: "#/sources/s1" });
+    const toggle = (await screen.findByRole("switch", { name: "Show sample values" })) as HTMLInputElement;
+    await waitFor(() => expect(toggle.disabled).toBe(true));
+    expect(toggle.checked).toBe(false);
+    expect(screen.getByText(/Turn on Sample values in/).textContent).toBe("Turn on Sample values in Data & privacy to see them here.");
+    expect(screen.getByRole("link", { name: "Data & privacy" }).getAttribute("href")).toBe("#/settings/data-privacy");
+  });
+
+  it("an editor reads the other hint; a viewer sees no switch and no hint, and the header says Hidden from model", async () => {
+    renderApp(setup(SCHEMA, { role: "editor", settings: { includeSamples: false } }), { hash: "#/sources/s1" });
+    expect(await screen.findByText("Sample values are off on this server. An admin can turn them on in Data & privacy.")).toBeTruthy();
+    expect(screen.queryByRole("switch", { name: /^Hide / })).toBeNull();
+  });
+
+  it("a viewer: no sample switch, no hide switch, only the hidden row has the label Hidden", async () => {
+    const schema = { ...SCHEMA, tables: [{ name: "leads", kind: "table", columns: [col("id", "number"), col("email", "text", { redacted: true, hiddenBy: "setting" })] }] };
+    const api = setup(schema, { role: "viewer" });
     renderApp(api, { hash: "#/sources/s1" });
-    await screen.findByRole("region", { name: "leads (table)" });
-    expect(screen.queryByRole("switch", { name: "Show sample values" })).toBeNull();
+    await screen.findByRole("columnheader", { name: "Hidden from model" });
+    expect(screen.queryByRole("switch")).toBeNull();
+    const rows = rowsOf(screen.getByRole("table"));
+    expect(rows).toContain("id |  | number");
+    expect(rows).toContain("email | Hidden | text");
     expect(api.callsTo("GET", `${P}/schema`).every((c) => !c.query.has("samples"))).toBe(true);
+  });
+
+  it("hiding a column: one PUT with the full list, then the schema again; a click on the row does nothing", async () => {
+    let hidden = false;
+    const api = setup(() => ({ body: { ...SCHEMA, tables: [{ name: "leads", kind: "table", columns: [col("id", "number"), col("email", "text", hidden ? { redacted: true, hiddenBy: "setting" } : {})] }] } }));
+    api.on("PUT", SETTINGS, () => {
+      hidden = true;
+      return { body: { ...SET, redactColumns: ["leads.email"], redactColumnsCount: 1 } };
+    });
+    const { user } = renderApp(api, { hash: "#/sources/s1" });
+    const sw = (await screen.findByRole("switch", { name: "Hide email from model" })) as HTMLInputElement;
+    await user.click(screen.getByText("email"));
+    expect(api.callsTo("PUT", SETTINGS)).toHaveLength(0);
+    expect(sw.checked).toBe(false);
+    await user.click(sw);
+    expect((await api.waitForCalls("PUT", SETTINGS, 1))[0]?.body).toEqual({ includeSamples: true, redactColumns: ["leads.email"], categoryValues: true, qualitySignals: true });
+    await waitFor(() => expect(api.callsTo("GET", `${P}/schema`)).toHaveLength(2));
+    expect((screen.getByRole("switch", { name: "Hide email from model" }) as HTMLInputElement).checked).toBe(true);
+    expect(rowsOf(screen.getByRole("table"))).toContain("email |  | text");
+    // nothing but the setting is written: no other PUT, POST or PATCH, to the source or anything else
+    expect(api.calls.filter((c) => c.method !== "GET").map((c) => `${c.method} ${c.path}`)).toEqual([`PUT ${SETTINGS}`]);
+  });
+
+  it("a toggle during a save is ignored; switches are off until the settings are loaded", async () => {
+    const api = setup();
+    let answer: (a: { body: unknown }) => void = () => {};
+    api.on("PUT", SETTINGS, () => new Promise((r) => (answer = r)));
+    const { user } = renderApp(api, { hash: "#/sources/s1" });
+    await user.click(await screen.findByRole("switch", { name: "Hide id from model" }));
+    await user.click(screen.getByRole("switch", { name: "Hide stage from model" }));
+    await waitFor(() => expect(api.callsTo("PUT", SETTINGS)).toHaveLength(1));
+    expect((screen.getByRole("switch", { name: "Hide stage from model" }) as HTMLInputElement).checked).toBe(false);
+    answer({ body: { ...SET, redactColumns: ["leads.id"], redactColumnsCount: 1 } });
+    await waitFor(() => expect(api.callsTo("GET", `${P}/schema`)).toHaveLength(2));
+    expect(api.callsTo("PUT", SETTINGS)).toHaveLength(1);
+  });
+
+  it("switches are disabled while the settings failed to load", async () => {
+    const api = setup();
+    api.on("GET", SETTINGS, { status: 500, body: {} });
+    renderApp(api, { hash: "#/sources/s1" });
+    const sw = (await screen.findByRole("switch", { name: "Hide id from model" })) as HTMLInputElement;
+    await waitFor(() => expect(sw.disabled).toBe(true));
+  });
+
+  it("showing it again removes the bare, the table and the star entry", async () => {
+    const schema = { ...SCHEMA, tables: [{ name: "leads", kind: "table", columns: [col("email", "text", { redacted: true, hiddenBy: "setting" })] }] };
+    const api = setup(schema, { settings: { redactColumns: ["email", "leads.email", "*.email", "leads.phone"], redactColumnsCount: 4 } });
+    api.on("PUT", SETTINGS, { body: { ...SET, redactColumns: ["leads.phone"] } });
+    const { user } = renderApp(api, { hash: "#/sources/s1" });
+    await user.click(await screen.findByRole("switch", { name: "Hide email from model" }));
+    expect((await api.waitForCalls("PUT", SETTINGS, 1))[0]?.body).toMatchObject({ redactColumns: ["leads.phone"] });
+  });
+
+  it("hidden by the pattern: an admin sees the switch on and disabled; with samples the cell has the reason", async () => {
+    const schema = { ...SCHEMA, tables: [{ name: "leads", kind: "table", columns: [col("card_type", "text", { redacted: true, hiddenBy: "pattern" })] }] };
+    const { user } = renderApp(setup(schema), { hash: "#/sources/s1" });
+    const sw = (await screen.findByRole("switch", { name: "Hide card_type from model" })) as HTMLInputElement;
+    expect([sw.checked, sw.disabled]).toEqual([true, true]);
+    await user.click(screen.getByRole("switch", { name: "Show sample values" }));
+    expect(await screen.findByText("Always hidden: the name looks like a password, token or card number.")).toBeTruthy();
+  });
+
+  it("hidden by the pattern: an editor reads Always hidden", async () => {
+    const schema = { ...SCHEMA, tables: [{ name: "leads", kind: "table", columns: [col("card_type", "text", { redacted: true, hiddenBy: "pattern" })] }] };
+    renderApp(setup(schema, { role: "editor" }), { hash: "#/sources/s1" });
+    expect(await screen.findByText("Always hidden")).toBeTruthy();
+  });
+
+  it("a failed save: the switch goes back and an error row runs under the row", async () => {
+    const api = setup();
+    api.on("PUT", SETTINGS, { status: 500, body: {} });
+    const { user } = renderApp(api, { hash: "#/sources/s1" });
+    await user.click(await screen.findByRole("switch", { name: "Hide stage from model" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("The setting was not saved and is unchanged. Use the switch to try again.");
+    expect(alert.closest("td")?.colSpan).toBe(3);
+    expect((screen.getByRole("switch", { name: "Hide stage from model" }) as HTMLInputElement).checked).toBe(false);
+  });
+
+  it("nextHidden: on adds table.column once; off removes column, table.column and *.column", () => {
+    expect(nextHidden([], "leads", "email", true)).toEqual(["leads.email"]);
+    expect(nextHidden(["leads.email"], "leads", "email", true)).toEqual(["leads.email"]);
+    expect(nextHidden(["email", "leads.email", "*.email", "leads.phone"], "leads", "email", false)).toEqual(["leads.phone"]);
   });
 
   it("truncated note", async () => {
@@ -103,6 +214,7 @@ describe("data overview", () => {
     const api = fakeApi();
     api.on("GET", P, { status: 404, body: { error: "source_not_found" } });
     api.on("GET", `${P}/schema`, { status: 404, body: { error: "source_not_found" } });
+    api.on("GET", SETTINGS, { body: SET });
     renderApp(api, { hash: "#/sources/s1" });
     expect(await screen.findByRole("heading", { name: "Source not found" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Back to sources" })).toBeTruthy();

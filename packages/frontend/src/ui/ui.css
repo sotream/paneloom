@@ -37,7 +37,7 @@ a { color: var(--color-accent-text); }
 .screen > .pl-page-header { margin-bottom: var(--space-6); }
 /* an empty page: the state starts space-8 under the header (the header's space-6 and this one) */
 .screen:not(.screen--list) > .pl-empty { margin-top: var(--space-6); }
-/* the list pages: left-aligned, not centred: layout-page-inset from the left (40 / 24 / 16 px, pending-tokens.css), the page at most 1200 px (--layout-max-page, the designer's) wide, space-7 above */
+/* the list pages: left-aligned, not centred: layout-page-inset from the left (40 / 24 / 16 px), the page at most 1200 px (--layout-max-page, the designer's) wide, space-7 above */
 .screen--page { max-width: calc(var(--layout-max-page) + 2 * var(--layout-page-inset)); margin-inline: 0; padding: var(--space-7) var(--layout-page-inset) var(--space-6); }
 /* the dashboard page: the canvas has space-6 around it (the top bar still uses the inset) */
 .screen--canvas { padding: var(--space-6); }
@@ -45,7 +45,7 @@ a { color: var(--color-accent-text); }
 /* list pages: no header; space-7 above a list (the padding above), space-8 above an empty state, space-4 from the toolbar row to the list */
 .screen--list:has(> .pl-empty) { padding-top: var(--space-8); }
 .activity-filters { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-.activity-filters .pl-select { width: 200px; }
+.activity-filters .pl-select, .activity-filters .pl-searchable { width: 200px; }
 .activity-tab .pl-activity { margin-bottom: var(--space-4); }
 .activity-empty { margin: var(--space-4) 0; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .activity-more { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-4); }
@@ -104,7 +104,8 @@ a { color: var(--color-accent-text); }
 @keyframes pulse { 50% { opacity: 0.5; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 
-.table-wrap { overflow-x: auto; max-width: 100%; }
+/* relative: the scroll box must also clip an absolutely placed .sr-only (the Actions header) in a column past the edge, or it widens the page */
+.table-wrap { overflow-x: auto; max-width: 100%; position: relative; }
 table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--color-border-default); }
 th { background: var(--color-surface-sunken); }
@@ -112,7 +113,7 @@ th { background: var(--color-surface-sunken); }
 table.page-table { table-layout: fixed; }
 .page-table th, .page-table td { overflow-wrap: normal; }
 /* a single identifier longer than the column (no underscore to break at) breaks anywhere; it is never cut. A fixed-layout cell cannot widen. */
-.page-table .ident { overflow-wrap: anywhere; }
+.page-table .ident, .page-table .pl-colrow__name { overflow-wrap: anywhere; }
 
 /* The list of what goes with a deletion: six rows show, the rest scrolls (the list takes focus to be scrollable by keyboard). */
 /* The paragraphs, the list and the sentences that a danger dialog's description is made of: the space between them. */
@@ -173,10 +174,12 @@ code { font-family: var(--typography-code-font-family); }
 .start-source-text { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; color: var(--color-text-muted); }
 .start-source-text__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-open { position: fixed; z-index: var(--z-chat-open); left: var(--space-4); bottom: var(--space-4); box-shadow: var(--effect-shadow-popover); }
-.chat-open .chat-open__dot { position: static; display: inline-block; box-shadow: none; background: var(--color-text-on-accent); }
+/* the two marks replace each other inside the button, both centred on the point 10 px from its top and right edges */
+.chat-open .pl-chat__working { position: absolute; top: 10px; right: 10px; transform: translate(50%, -50%); }
+.chat-open .chat-open__dot { position: absolute; top: 10px; right: 10px; transform: translate(50%, -50%); box-shadow: none; background: var(--color-text-on-accent); }
 .chat-restored { margin: 0; }
 .chat-selection { margin: 0; }
-.chat-restored__line, .chat-author { display: block; }
+.chat-restored__line { display: block; }
 
 /* a button's wait: a ring that turns (the design system has none); still with reduced motion */
 .spinner { display: inline-block; width: var(--space-4); height: var(--space-4); box-sizing: border-box; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin calc(var(--motion-duration-slow) * 3) linear infinite; }
@@ -220,3 +223,8 @@ code { font-family: var(--typography-code-font-family); }
 .share-block { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .share-add { display: flex; align-items: flex-start; gap: var(--space-2); min-width: 0; }
 .share-line { margin: 0; color: var(--color-text-muted); }
+
+/* the plain word "view" after a table name in View data: a fact about the table, not a state */
+.view-mark { color: var(--color-text-subtle); }
+.settings-list { display: flex; flex-direction: column; }
+.screen h2.pl-t-heading { font-size: var(--typography-heading-font-size); }

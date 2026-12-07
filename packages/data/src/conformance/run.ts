@@ -155,7 +155,7 @@ export async function runConformance(subject: ConformanceSubject): Promise<Confo
       for (const t of sampled.tables) for (const c of t.columns) if (c.samples?.includes(null as never)) throw new Error("a sample is null");
       const red = await adapter.introspect(conn!, { samples: 3, redactColumns: ["events.note"] });
       const note = red.tables.find((t) => t.name === "events")?.columns.find((c) => c.name === "note");
-      if (note?.redacted !== true || note.samples !== undefined) throw new Error("events.note is not redacted");
+      if (note?.redacted !== true || note.hiddenBy !== "setting" || note.samples !== undefined) throw new Error("events.note is not redacted");
     } },
     { id: "compile.shape", title: "compile output is well formed", fn: async () => {
       const c = adapter.compile(count(), await schema());
