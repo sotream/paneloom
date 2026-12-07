@@ -7,6 +7,11 @@ const css = (f: string) => readFileSync(resolve(import.meta.dirname, "../src", f
 const ui = css("ui/ui.css");
 const canvas = css("canvas/canvas.css");
 
+it("a table's scroll box is the containing block of the absolutely placed .sr-only header, so it never widens the page (page-table-widths, app-navigation)", () => {
+  expect(ui).toMatch(/\.sr-only \{ position: absolute;/);
+  expect(ui).toMatch(/\.table-wrap \{[^}]*overflow-x: auto;[^}]*position: relative;/);
+});
+
 it("autofill keeps the field tokens", () => {
   expect(ui).toMatch(/\.pl-textfield:-webkit-autofill[^{]*\{[^}]*box-shadow: inset 0 0 0 100vmax var\(--color-surface-default\)[^}]*-webkit-text-fill-color: var\(--color-text-default\)/);
 });
