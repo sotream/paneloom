@@ -93,8 +93,13 @@ const hhmm = (d: Date) =>
     minute: "2-digit",
     hourCycle: "h23",
   }).format(d);
-const shortDate = (d: Date) =>
-  new Intl.DateTimeFormat("en-US", { timeZone: TZ, month: "short", day: "numeric" }).format(d);
+// one-date-format: "10 Jan" this year, "10 Jan 2026" another year (the year of NOW in the zone)
+const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const shortDate = (d: Date, withWeekday = false) => {
+  const p = parts(d);
+  const wd = withWeekday ? new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "short" }).format(d) + ", " : "";
+  return `${wd}${+p.day!} ${MON[+p.month! - 1]}${p.year === parts(NOW).year ? "" : " " + p.year}`;
+};
 const iso = (d: Date) => d.toISOString();
 
 // ---- crafted runs (the documented fields of jobs-api)
@@ -763,7 +768,7 @@ describe("The list of runs", () => {
     await context.close();
   });
 
-  it("No run yet: an alert 'Not checked yet. The first check is at HH:mm.', a report 'Not sent yet. The first report goes on Mon, Dec 1 at 08:30.', a paused alert only the first sentence; no list, no Load older runs", async () => {
+  it("No run yet: an alert 'Not checked yet. The first check is at HH:mm.', a report 'Not sent yet. The first report goes on Mon, 1 Dec at 08:30.', a paused alert only the first sentence; no list, no Load older runs", async () => {
     const a = await open("/alerts", { who: "editor" });
     const dlgA = await openPanel(a.page, "alerts", "Fresh alert");
     const tA = await waitText(dlgA, /^(?!.*Loading).*Not checked yet/);
@@ -781,12 +786,7 @@ describe("The list of runs", () => {
     const r = await open("/alerts/reports", { who: "editor" });
     const dlgR = await openPanel(r.page, "reports", "Weekly summary");
     const nxt = new Date(ids.weeklyNext!);
-    const wd = new Intl.DateTimeFormat("en-US", {
-      timeZone: TZ,
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-    }).format(nxt);
+    const wd = shortDate(nxt, true);
     expect(await waitText(dlgR, /^(?!.*Loading).*Not sent yet/)).toContain(
       `Not sent yet. The first report goes on ${wd} at ${hhmm(nxt)}.`,
     );
