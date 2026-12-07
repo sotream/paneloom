@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Dashboards page: search, source, sort and count (`dashboards-page-tools`, #878)
+
+- **Added:** the Dashboards page has a toolbar row: search (dashboard name, source, widget titles and types) with a match line on the card, Source, Sort ("Last updated", "Name A–Z") and the count ("3 of 9 dashboards"); no results has its own empty state with a clear button. Search, source and sort are in the address (`#/dashboards?q=&source=&sort=`) and survive opening a dashboard and Back. The page reads every page of the list.
+- **Added:** `GET /api/v1/dashboards` rows carry `layout[].title` (the widget's title, a Filter's label; absent with neither). `SearchField`, `FilterSelect` `quiet`/`noAll`/`menuEnd`, `DashboardCard` `match`.
+- **Changed:** from the toolbar row to the list is 24 px on every list page (Dashboards, Sources, the Activity tab).
+- **Changed:** the widget type "Data table" is "Table" everywhere (Ask AI rows, canvas title, `widgetTitle`).
+
 ### Ask AI panel scope (`ask-ai-panel-scope`, #867, part 3 of 3)
 
 - **Added:** `GET /api/v1/dashboards/{id}/chat` and `POST` (`user`) return `widget` `{ title, type }` with a person's message that has `widgetId`, derived on read (current version, else the version the message was sent on, else the newest version at or before its time; none when not found). Migration `0024` adds a nullable `base_version` to `dashboard_messages` (no backfill; existing rows use the time fallback). No prompt change.
