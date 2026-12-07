@@ -20,4 +20,5 @@ How it is today (read from the code): the audit log (`audit` table, `insertAudit
 3. **One entry per change, only when the stored value changed**, in the same transaction as the change, like `access` entries; a switch sent with its current value (the stale-tab case of `sources-api`) writes nothing, a failed call writes nothing.
 4. **Visibility is unchanged:** `GET /api/v1/runs` and the Activity tab stay `admin` only. The new entries hold no secret, the Activity details show the same fields.
 5. **"This server" is literal for the local-model intro line**; the remote text ("a remote service at <target>") is unchanged because it names the target.
-6. **No backfill:** changes made before this change are not in the log.
+6. **Owner decision (7 Dec 2026): approved as specified.** The new `settings` kind with its migration, tokens under `access` without the value, and hidden-column names (no values) in the admin-only audit text. No open owner flags remain.
+7. **No backfill:** changes made before this change are not in the log.
