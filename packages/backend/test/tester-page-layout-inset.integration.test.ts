@@ -940,7 +940,7 @@ describe("page-layout-inset (issue #855)", () => {
   });
 
   describe("toolbar rows that stay, intro text", () => {
-    it("Sources for an admin: toolbar 32 under the top bar, Add source at the grid's right edge, grid 16 under it", async () => {
+    it("Sources for an admin: toolbar 32 under the top bar, Add source at the grid's right edge, grid 24 under it (space-6, dashboards-page-tools)", async () => {
       const { page, context } = await open("/sources", 1440);
       await page.locator(".pl-card-grid").waitFor();
       await settle(page);
@@ -962,7 +962,7 @@ describe("page-layout-inset (issue #855)", () => {
         };
       });
       near(m.tbTop, 56 + 32, 1);
-      near(m.gTop - m.tbBottom, 16, 1);
+      near(m.gTop - m.tbBottom, 24, 1);
       near(m.bRight, m.gRight, 1.5, "Add source right edge = grid right edge");
       near(m.gLeft, 40, 1);
       await context.close();
@@ -983,22 +983,23 @@ describe("page-layout-inset (issue #855)", () => {
       await context.close();
     });
 
-    it("Dashboards: no toolbar row, cards 32 px under the top bar", async () => {
+    it("Dashboards: toolbar row 32 under the top bar (search, Source at the left; count, Sort at the right), cards 24 under it", async () => {
       const { page, context } = await open("/dashboards", 1440);
       await page.locator(".pl-card-grid").waitFor();
       await settle(page);
-      expect(await page.locator(".screen-toolbar").count()).toBe(0);
-      near(
-        await page
-          .locator(".pl-card-grid")
-          .evaluate((e: HTMLElement) => e.getBoundingClientRect().top),
-        88,
-        1,
-      );
+      expect(await page.locator(".screen-toolbar").count()).toBe(1);
+      const m = await page.evaluate(() => {
+        const R = (e: Element) => e.getBoundingClientRect();
+        const tb = document.querySelector(".screen-toolbar")!;
+        const g = document.querySelector(".pl-card-grid")!;
+        return { tbTop: R(tb).top, tbBottom: R(tb).bottom, gTop: R(g).top };
+      });
+      near(m.tbTop, 56 + 32, 1);
+      near(m.gTop - m.tbBottom, 24, 1);
       await context.close();
     });
 
-    it("Activity: the filters are at the left of a toolbar row above the table, 16 px above it; the tab bar holds the tabs only", async () => {
+    it("Activity: the filters are at the left of a toolbar row above the table, 24 px above it (space-6, List page layout); the tab bar holds the tabs only", async () => {
       const { page, context } = await open("/settings/activity", 1440);
       await page.getByRole("table").first().waitFor();
       await settle(page);
@@ -1019,7 +1020,7 @@ describe("page-layout-inset (issue #855)", () => {
       expect(m.n).toBeGreaterThan(0);
       near(m.left, 40, 1);
       expect(m.maxRight, "filters stay at the left").toBeLessThan(m.tbRight - 400);
-      near(m.tTop - m.tbBottom, 16, 1.5);
+      near(m.tTop - m.tbBottom, 24, 1.5);
       await context.close();
     });
 

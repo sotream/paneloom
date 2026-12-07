@@ -127,7 +127,7 @@ export type SourceSchema = {
   >;
 };
 
-const TYPE_NAMES: Record<ComponentName, string> = { KpiCard: "KPI", LineChart: "Line chart", BarChart: "Bar chart", DataTable: "Data table", Filter: "Filter" };
+const TYPE_NAMES: Record<ComponentName, string> = { KpiCard: "KPI", LineChart: "Line chart", BarChart: "Bar chart", DataTable: "Table", Filter: "Filter" };
 
 /** A widget's name: its `title`, else (a Filter) its `label`, else the type name; never the id. The frontend's canvas `titleOf` is the same rule (the browser bundle has no catalog runtime). */
 export const widgetTitle = (w: Widget): string => {

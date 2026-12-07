@@ -88,3 +88,13 @@ export const Illustrations: Story = {
     </Row>
   ),
 };
+
+/** No results of a search: no illustration (it would jump in while the person types), the heading, the text and a secondary button. */
+export const NoResults: Story = {
+  name: "No results",
+  render: () => (
+    <EmptyState showIllustration={false} illustration="paneloom-01" heading="No dashboards found" actions={<Button>Clear search</Button>}>
+      Nothing matches “invoices”. Try another word or a widget name.
+    </EmptyState>
+  ),
+};
