@@ -169,7 +169,7 @@ describe("run texts", () => {
   });
 
   it("the summary of an alert and of a report", () => {
-    expect(alertSummary(alert(), "Refund rate", names, "UTC")).toEqual({
+    expect(alertSummary(alert(), "Refund rate", names, "UTC", NOW)).toEqual({
       state: "triggered", since: "since 09:12 · last value 4.4%", rule: "Refund rate > 3% · checked every 15 min · sends to 1 address and Ops channel",
     });
     expect(reportSummary(report(), names, NOW)).toEqual({ state: "error", last: "failed today at 07:00", rule: "Every day at 07:00, Europe/Kyiv · sends to 2 addresses and Ops channel" });

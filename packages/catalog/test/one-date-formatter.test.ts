@@ -21,6 +21,8 @@ const FORBIDDEN: [string, RegExp][] = [
   ["Intl.DateTimeFormat", /Intl\.DateTimeFormat/],
   // a number is `toLocaleString("en-US")` or has digit options; with no argument, or with a date option (month, hour, timeZone ...), or on a Date, it writes a date
   ["toLocaleString() of a date", /\.toLocaleString\(\s*\)|\.toLocaleString\([^)]*\b(year|month|day|hour|minute|weekday|timeZone|dateStyle|timeStyle)\b|\bnew Date\([^)]*\)\.toLocaleString/],
+  // a time written by hand (HH:mm from the clock parts) instead of `formatTime`
+  ["a hand-written time", /\.(getHours|getMinutes|getUTCHours|getUTCMinutes)\(/],
   ["a month table", /\bconst\s+(MONTHS?|MONTH_SHORT|MONTH_NAMES)\w*\s*(:[^=]+)?=\s*\[/],
 ];
 
@@ -49,6 +51,7 @@ describe("one formatter for dates", () => {
     expect(offenders({ "frontend/src/screens/New.tsx": 'const d = new Date(x).toLocaleDateString("en-US");' })).toEqual(["frontend/src/screens/New.tsx: toLocaleDateString"]);
     expect(offenders({ "frontend/src/a.ts": 'const n = (1234).toLocaleString("en-US");' })).toEqual([]);
     expect(offenders({ "frontend/src/b.ts": 'when.toLocaleString("en-US", { month: "short" });' })).toEqual(["frontend/src/b.ts: toLocaleString() of a date"]);
+    expect(offenders({ "frontend/src/d.ts": "d.getHours()" })).toEqual(["frontend/src/d.ts: a hand-written time"]);
     expect(offenders({ "backend/src/c.ts": "x.toLocaleString();" })).toEqual(["backend/src/c.ts: toLocaleString() of a date"]);
   });
 

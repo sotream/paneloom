@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBucketDate, formatDay, formatDayTime, formatRange, formatRangeInSentence, formatTimestamp, formatWeekdayDay, isoDayOf } from "../src/date-format.js";
+import { formatTime, formatBucketDate, formatDay, formatDayTime, formatRange, formatRangeInSentence, formatTimestamp, formatWeekdayDay, isoDayOf } from "../src/date-format.js";
 
 const always = { year: "always" } as const;
 const at = (iso: string) => Date.parse(iso);
@@ -58,6 +58,13 @@ describe("date-format", () => {
     expect(formatBucketDate("2026-02-01T14:00:00Z", "hour")).toBe("1 Feb 2026, 14:00");
     expect(formatBucketDate("2026-03-01")).toBe("1 Mar 2026");
     expect(formatBucketDate("(none)", "month")).toBe("(none)");
+  });
+
+  it("an instant that is not a time writes nothing, never NaN", () => {
+    expect(isoDayOf(Number.NaN)).toBe("");
+    expect(formatTime(Number.NaN)).toBe("");
+    expect(formatDayTime(Number.NaN, always)).toBe("");
+    expect(formatDay(isoDayOf(Number.NaN), always)).toBe("");
   });
 
   it("writes a weekday day and finds the day of an instant", () => {

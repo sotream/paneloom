@@ -136,10 +136,10 @@ const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 export const channelsText = (emails: number, webhooks: number) => [emails > 0 && plural(emails, "address", "addresses"), webhooks > 0 && plural(webhooks, "webhook", "webhooks")].filter(Boolean).join(", ");
 
 /** "09:12" today, "12 Nov" earlier (the year when it is not this one): the local time of an instant. */
-export function shortTime(iso: string, nowMs: number): string {
+export function shortTime(iso: string, nowMs: number, zone?: string): string {
   const ms = Date.parse(iso);
   if (!Number.isFinite(ms)) return "";
-  return isoDayOf(ms) === isoDayOf(nowMs) ? formatTime(ms) : formatDay(isoDayOf(ms), { year: "unless-current", nowMs });
+  return isoDayOf(ms, zone) === isoDayOf(nowMs, zone) ? formatTime(ms, zone) : formatDay(isoDayOf(ms, zone), { year: "unless-current", nowMs, ...(zone && { zone }) });
 }
 
 /** The state of a job as `JobState` shows it: a disabled job is paused whatever its stored state. */
@@ -648,11 +648,11 @@ export const jobChannelWords = (j: Pick<AlertView | ReportView, "recipients" | "
 const sendsTo = (words: string) => (words ? ` · sends to ${words}` : "");
 
 /** An alert's summary: "since 09:12 · last value 4.4%" and "Refund rate > 3% · checked every 15 min · sends to 1 address and Ops channel". */
-export function alertSummary(a: AlertView, label: string, names: ReadonlyMap<string, string>, zone?: string) {
+export function alertSummary(a: AlertView, label: string, names: ReadonlyMap<string, string>, zone?: string, nowMs: number = Date.now()) {
   const d = a.widget?.display;
   return {
     state: jobState(a),
-    since: `since ${clock(a.stateSince, zone)}${a.lastValue === null ? "" : ` · last value ${formatValue(a.lastValue, d)}`}`,
+    since: [shortTime(a.stateSince, nowMs, zone) && `since ${shortTime(a.stateSince, nowMs, zone)}`, a.lastValue !== null && `last value ${formatValue(a.lastValue, d)}`].filter(Boolean).join(" · "),
     rule: `${conditionText(label, a, d)} · checked ${lowerFirst(checksText(a.schedule.everyMinutes))}${sendsTo(jobChannelWords(a, names))}`,
   };
 }

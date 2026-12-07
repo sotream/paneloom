@@ -3,7 +3,7 @@ import type { Widget } from "@paneloom/catalog";
 import { dataTableModel } from "../src/canvas/data-widgets.js";
 import { periodText } from "../src/canvas/period.js";
 import { categoryText, formatCell } from "../src/charts/format.js";
-import { dateTime, secretText, shortTime } from "../src/job-texts.js";
+import { alertSummary, clock, dateTime, secretText, shortTime } from "../src/job-texts.js";
 import { fullTime, relativeTime } from "../src/messages.js";
 import type { RunResult } from "../src/types.js";
 
@@ -77,5 +77,21 @@ describe("the period of a widget", () => {
   it("is the range without its column, or No date limit", () => {
     expect(periodText(kpi([{ field: "created_at", op: "between", value: ["2026-02-01", "2026-03-31"] }]))).toBe("1 Feb – 31 Mar 2026");
     expect(periodText(kpi([]))).toBe("No date limit");
+  });
+});
+
+describe("a time of an alert's run history", () => {
+  const now = Date.parse("2027-01-13T10:00:00Z");
+  const alert = (stateSince: string) => ({ stateSince, state: "triggered", enabled: true, lastValue: 4.4, schedule: { everyMinutes: 15 }, recipients: [], webhookIds: [], widget: null, condition: { operator: "gt", threshold: 3 } }) as never;
+  it("is the time for today, the day for an earlier day, with the year when not this one", () => {
+    expect(alertSummary(alert("2027-01-13T07:12:00Z"), "L", new Map(), "Europe/Kyiv", now).since).toBe("since 09:12 · last value 4.4");
+    expect(alertSummary(alert("2027-01-10T07:12:00Z"), "L", new Map(), "Europe/Kyiv", now).since).toMatch(/^since 10 Jan · /);
+    expect(alertSummary(alert("2026-11-12T07:12:00Z"), "L", new Map(), "Europe/Kyiv", now).since).toMatch(/^since 12 Nov 2026 · /);
+  });
+  it("never prints NaN for an invalid date", () => {
+    expect(shortTime("garbage", now, "UTC")).toBe("");
+    expect(clock("garbage")).toBe("");
+    expect(alertSummary(alert("garbage"), "L", new Map(), "UTC", now).since).not.toMatch(/NaN/);
+    expect(alertSummary(alert("garbage"), "L", new Map(), "UTC", now).since).toBe("last value 4.4");
   });
 });

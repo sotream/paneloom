@@ -47,6 +47,7 @@ const withYear = (y: number, rule: YearRule): boolean => rule.year === "always" 
 
 /** The ISO day of an instant in a zone (the viewer's own when `zone` is undefined). */
 export function isoDayOf(ms: number, zone?: string): string {
+  if (!Number.isFinite(ms)) return "";
   const c = clockOf(ms, zone);
   return `${String(c.y).padStart(4, "0")}-${pad(c.m)}-${pad(c.d)}`;
 }
@@ -101,6 +102,7 @@ export type DayTimeOptions = {
 
 /** "4 Dec 2026, 14:30": a day, a comma and the time in 24 hours with leading zeros, never AM or PM. */
 export function formatDayTime(ms: number, rule: YearRule, o: DayTimeOptions = {}): string {
+  if (!Number.isFinite(ms)) return "";
   const c = clockOf(ms, o.zone);
   const day = dayOf(c, rule.year === "always" ? rule : { ...rule, zone: rule.zone ?? o.zone });
   return `${day}, ${pad(c.hh)}:${pad(c.mm)}${o.seconds ? `:${pad(c.ss)}` : ""}${o.suffix ? " UTC" : ""}`;
@@ -108,6 +110,7 @@ export function formatDayTime(ms: number, rule: YearRule, o: DayTimeOptions = {}
 
 /** "14:02": the time of an instant in 24 hours with leading zeros, in a zone (the viewer's own when undefined). */
 export function formatTime(ms: number, zone?: string): string {
+  if (!Number.isFinite(ms)) return "";
   const c = clockOf(ms, zone);
   return `${pad(c.hh)}:${pad(c.mm)}`;
 }
