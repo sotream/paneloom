@@ -14,3 +14,9 @@
 ul.pl-card-grid, ol.pl-card-grid { list-style: none; margin: 0; padding: 0; }
 /* Dashboards: space-7 between columns, space-8 between rows, because each card has its name and meta line under the thumbnail. The Sources grid keeps space-6. */
 .pl-card-grid--dashboards { column-gap: var(--space-7); row-gap: var(--space-8); }
+
+/* layout-page-inset (the designer's decision, #855) is the space from the window edge to the page's text line: 16px (space-4) below 640px, 24px (space-6) from 640px, 40px from 1024px.
+   The export has no responsive modes, so the three values are media queries here; the designer owns the value. */
+:root { --layout-page-inset: var(--space-4); }
+@media (min-width: 640px) { :root { --layout-page-inset: var(--space-6); } }
+@media (min-width: 1024px) { :root { --layout-page-inset: 40px; } }
