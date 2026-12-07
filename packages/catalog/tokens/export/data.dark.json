@@ -128,8 +128,8 @@
     },
     "series-other": {
       "$type": "color",
-      "$value": "#767470",
-      "$description": "Other bar colour, opaque. At least 3:1 on surface-default and surface-sunken in both themes (WCAG 1.4.11).",
+      "$value": "#7b7975",
+      "$description": "Other bar colour, opaque. At least 3:1 on surface-hover, surface-default, surface-popover and surface-sunken in both themes (WCAG 1.4.11).",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--data-series-other)"

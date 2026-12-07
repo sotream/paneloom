@@ -37,7 +37,7 @@ a { color: var(--color-accent-text); }
 .screen > .pl-page-header { margin-bottom: var(--space-6); }
 /* an empty page: the state starts space-8 under the header (the header's space-6 and this one) */
 .screen:not(.screen--list) > .pl-empty { margin-top: var(--space-6); }
-/* the list pages: left-aligned, not centred: layout-page-inset from the left (40 / 24 / 16 px, pending-tokens.css), the page at most 1200 px (--layout-max-page, the designer's) wide, space-7 above */
+/* the list pages: left-aligned, not centred: layout-page-inset from the left (40 / 24 / 16 px), the page at most 1200 px (--layout-max-page, the designer's) wide, space-7 above */
 .screen--page { max-width: calc(var(--layout-max-page) + 2 * var(--layout-page-inset)); margin-inline: 0; padding: var(--space-7) var(--layout-page-inset) var(--space-6); }
 /* the dashboard page: the canvas has space-6 around it (the top bar still uses the inset) */
 .screen--canvas { padding: var(--space-6); }
