@@ -6,10 +6,11 @@ Read on `main` (703efd0f): `packages/design-system/src/CopyButton.tsx` exports `
 
 ## What Changes
 
-1. `CopyButton`: the text after a failed copy is "Couldn't copy", `caption` / `status-error`. It stays until the next click, as now.
-2. Share, dashboard only: when "Copy link" fails, above the footer the sentence "Couldn't copy. Select the link and copy it by hand." (`label` / `status-error`) and under it a read-only `TextField` holding the link, selected. No text next to the button there.
-3. Unchanged: the `check` icon and "Copied" for 2 seconds, the `loadFailed` texts.
+1. `CopyButton`: the text after a failed copy is "Couldn’t copy", `caption` / `status-error`. It stays until the next click, as now.
+2. Share, dashboard only: when "Copy link" fails, above the footer the sentence "Couldn’t copy. Select the link and copy it by hand." (`label` / `status-error`) and under it a read-only `TextField` holding the link, selected. No text next to the button there.
+3. The two dashboard menu items "Copy link" and "Copy for AI" (`frontend/src/copy.ts`) say "Couldn’t copy" instead of "Could not copy" for a moment. The Share field's label "Dashboard link" is visually hidden.
+4. Unchanged: the `check` icon and "Copied" for 2 seconds, the `loadFailed` texts.
 
 ## Impact
 
-Specs: `widget-inspector` ("Copy button", modified), `dialog-notice` (a new requirement for Share). Code later: `CopyButton`, `share-dialog.tsx`, their stories and tests. The long sentence is removed (`COPY_FAILED` changes value).
+Specs: `widget-inspector` ("Copy button", modified), `dialog-notice` (a new requirement for Share), `copy-for-ai` ("Dashboard Copy for AI", modified: the item's failure text). Code later: `CopyButton`, `share-dialog.tsx`, `frontend/src/copy.ts`, their stories and tests. The long sentence is removed (`COPY_FAILED` changes value).

@@ -8,11 +8,11 @@ Read on `main` (703efd0f): `packages/storybook/stories/` has 62 files; only `Ico
 
 Three parts, three pull requests.
 
-1. **Groups.** Seven groups in her order after "Introduction": Foundations, Actions, Forms, Navigation, Feedback, Widgets, Product, each with her list of stories in her order. Only the group is added to the title; component names do not change. `Dialog` keeps one story per type, the scrim, the phone and the viewport ones; the other Share states move to Product / Share, the version list ones to Product / Version history. The Checkbox story leaves `AlertsPanel`, the illustrations leave `EmptyState`. Stories that only list icons go where no test needs them. Meta `id` keeps old story ids; tests that compare titles are updated.
+1. **Groups.** Seven groups in her order after "Introduction": Foundations, Actions, Forms, Navigation, Feedback, Widgets, Product, each with her list of stories in her order (`SearchField` in Forms after `TextField`, `Spacing & sizes` with the layout tokens). Only the group is added to the title; component names do not change. `Dialog` keeps one story per type, the scrim, the phone and the viewport ones; the other Share states move to Product / Share, the version list ones to Product / Version history. The Checkbox story leaves `AlertsPanel`, the illustrations leave `EmptyState`. Stories that only list icons go where no test needs them. Meta `id` keeps old story ids; tests that compare titles are updated.
 2. **Foundations.** Colors (both themes side by side), Typography, Spacing & sizes, and the motion tokens on top of the Motion page, built from the token export, each value with its token name.
-3. **The AI contract.** A first story "Contract" for `KpiCard`, `LineChart`, `BarChart`, `DataTable` and `Filter`, generated from the catalog entry: `usage`, the grid size (smallest and largest), the data it takes, and what the model may set; next to it the component in its default state.
+3. **The AI contract.** A first story "Contract" for `KpiCard`, `LineChart`, `BarChart`, `DataTable` and `Filter`, generated from the catalog entry: `usage`, the grid size (smallest and largest), the data it takes, what the model may set, and the limits the validator checks outside the schema (for example at most 12 columns in a table); next to it the component in its default state.
 
-No prompt text changes: the catalog is only read.
+No prompt text changes: the catalog is only read (a validator limit without an exported constant gets one).
 
 ## Impact
 
