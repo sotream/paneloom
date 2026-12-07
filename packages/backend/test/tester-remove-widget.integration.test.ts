@@ -268,7 +268,7 @@ describe("The prompts did not change", () => {
   it("packages/model prompt sources, packages/evals and the eval prompt docs are byte-equal to main", () => {
     const root = resolve(import.meta.dirname, "../../..");
     const git = (...a: string[]) => execFileSync("git", a, { cwd: root, encoding: "utf8" }).trim();
-    let base = "";
+    let base: string;
     try {
       base = git("merge-base", "HEAD", "origin/main");
     } catch {
