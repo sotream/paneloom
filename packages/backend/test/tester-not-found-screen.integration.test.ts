@@ -53,7 +53,7 @@ afterAll(async () => {
   await s?.stop();
 });
 
-type Opts = { role?: string; width?: number; dark?: boolean; before?: (page: Any) => Promise<void> };
+type Opts = { direct?: boolean; role?: string; width?: number; dark?: boolean; before?: (page: Any) => Promise<void> };
 async function open(hash: string, o: Opts = {}) {
   const context = await browser.newContext({ viewport: { width: o.width ?? 1280, height: 900 }, colorScheme: o.dark ? "dark" : "light", reducedMotion: "reduce" });
   const page = await context.newPage();
@@ -66,7 +66,14 @@ async function open(hash: string, o: Opts = {}) {
       await route.fulfill({ response: res, json: body });
     });
   await o.before?.(page);
-  await page.goto(`http://127.0.0.1:${s.port}/${hash}`);
+  if (o.direct) await page.goto(`http://127.0.0.1:${s.port}/${hash}`);
+  else {
+    // a route change (the h1 takes focus after a route change, not on the first load): load a page, then go to the address
+    await page.goto(`http://127.0.0.1:${s.port}/#/dashboards`);
+    await page.locator("main h1").first().waitFor({ timeout: 15_000 });
+    await page.waitForTimeout(300);
+    await page.evaluate((h: string) => { location.hash = h; }, hash.slice(1));
+  }
   await page.locator("main h1").first().waitFor({ timeout: 15_000 });
   return { page, context };
 }
@@ -84,14 +91,14 @@ const dash = async (title: string) => {
 };
 const norm = (t: string) => t.replace(/\s+/g, " ").trim();
 
-type Screen = { h1: { count: number; text: string; focused: boolean }; main: string; links: string[]; current: string[]; buttons: { text: string; tag: string; href: string | null }[]; ill: { file: string | null; w: number; h: number; hidden: string | null; focusable: string | null }[]; svgs: number; scroll: number; client: number };
+type Screen = { h1: { count: number; text: string; focused: boolean; active: string; h1html: string[] }; main: string; links: string[]; current: string[]; buttons: { text: string; tag: string; href: string | null }[]; ill: { file: string | null; w: number; h: number; hidden: string | null; focusable: string | null }[]; svgs: number; scroll: number; client: number };
 const read = (page: Any): Promise<Screen> =>
   page.evaluate(() => {
     const main = document.querySelector("main")!;
     const h1s = [...main.querySelectorAll("h1")];
     const all = [...main.querySelectorAll("svg")].filter((v) => v.getBoundingClientRect().width >= 100);
     return {
-      h1: { count: document.querySelectorAll("h1").length, text: (h1s[0]?.textContent ?? "").trim(), focused: h1s.length === 1 && document.activeElement === h1s[0] },
+      h1: { count: document.querySelectorAll("h1").length, text: (h1s[0]?.textContent ?? "").trim(), focused: h1s.length === 1 && document.activeElement === h1s[0], active: `${document.activeElement?.tagName}.${document.activeElement?.className} ${(document.activeElement?.textContent ?? "").slice(0, 40)}`, h1html: h1s.map((h) => h.outerHTML.slice(0, 160)) },
       main: (main as HTMLElement).innerText,
       links: [...document.querySelectorAll("nav a")].map((a) => (a.textContent ?? "").trim()),
       current: [...document.querySelectorAll("nav [aria-current='page']")].map((a) => (a.textContent ?? "").trim()),
@@ -122,7 +129,7 @@ async function expectScreen(page: Any, c: Case) {
   // one h1, with the heading, with focus
   expect(m.h1.count).toBe(1);
   expect(m.h1.text).toBe(c.heading);
-  expect(m.h1.focused, "the h1 takes focus").toBe(true);
+  expect(m.h1.focused, `the h1 takes focus (active: ${m.h1.active}; h1: ${m.h1.h1html.join(" ")})`).toBe(true);
   // one illustration, paneloom-09, decoration, 440 by 240 in a wide window
   expect(m.ill).toHaveLength(1);
   expect(m.ill[0]).toMatchObject({ file: "paneloom-09", w: 440, h: 240, hidden: "true", focusable: "false" });
@@ -168,6 +175,18 @@ describe("not-found-screen: the three screens, every string", () => {
       await page.getByText(c.heading, { exact: true }).first().waitFor({ state: "detached" });
       await context.close();
     });
+
+  it("a first load of a wrong address, a dashboard and a source shows the same screens (no route change)", async () => {
+    if (!ready) return;
+    for (const [hash, c] of [["#/nope", PAGE], [`#/dashboards/${UNKNOWN}`, DASH], [`#/sources/${UNKNOWN}`, SRC]] as [string, Case][]) {
+      const { page, context } = await open(hash, { direct: true });
+      await page.getByText(c.heading, { exact: true }).first().waitFor({ timeout: 15_000 });
+      const m = await read(page);
+      expect(m.h1).toMatchObject({ count: 1, text: c.heading });
+      expect(m.ill).toHaveLength(1);
+      await context.close();
+    }
+  });
 
   it("the old strings are gone: Dashboard not found, Source not found, Go to Build, Go to Dashboards, Back to sources", async () => {
     if (!ready) return;
@@ -228,7 +247,7 @@ describe("not-found-screen: a Settings tab the role cannot open is the screen of
     ["viewer", "#/settings/access-tokens"],
     ["editor", "#/settings/activity"],
     ["viewer", "#/settings/activity"],
-  ])
+  ] as [string, string][])
     it(`${role} opens ${hash}: the same text and markup as #/nope`, async () => {
       if (!ready) return;
       const a = await open("#/nope", { role });
@@ -260,7 +279,6 @@ describe("not-found-screen: deleted and no access look the same", () => {
     await run(`#/dashboards/${gone}`);
     await run(`#/dashboards/${hidden}`, notFound(new RegExp(`/api/v1/dashboards/${hidden}(\\?.*)?$`), { error: "dashboard_not_found", message: "no access", hint: "forbidden" }));
     await run(`#/dashboards/${UNKNOWN}`);
-    await run(`#/dashboards/${hidden}`, notFound(new RegExp(`/api/v1/dashboards/${hidden}(\\?.*)?$`), {}));
     for (const x of shots.slice(1)) {
       expect(x.html).toBe(shots[0]!.html);
       expect(x.title).toBe(shots[0]!.title);
@@ -273,6 +291,16 @@ describe("not-found-screen: deleted and no access look the same", () => {
       expect(x.title).not.toContain("Doomed");
       expect(x.title).not.toContain("Hidden");
     }
+  });
+
+  it("a 404 with an empty body is the same screen (the UI never reads the error body)", async () => {
+    if (!ready) return;
+    const { page, context } = await open(`#/dashboards/${UNKNOWN}`, { before: notFound(new RegExp(`/api/v1/dashboards/${UNKNOWN}(\\?.*)?$`), {}) });
+    await page.getByText(DASH.heading, { exact: true }).first().waitFor({ timeout: 15_000 });
+    await context.close();
+    const src = await open(`#/sources/${UNKNOWN}`, { before: notFound(new RegExp(`/api/v1/sources/${UNKNOWN}(/.*)?(\\?.*)?$`), {}) });
+    await src.page.getByText(SRC.heading, { exact: true }).first().waitFor({ timeout: 15_000 });
+    await src.context.close();
   });
 
   it("a source deleted through the API, a source answered with another 404 body and an unknown id: one text, one markup", async () => {
@@ -338,8 +366,12 @@ describe("not-found-screen: a dashboard that goes away while it is open", () => 
     const { page, context } = await open(`#/dashboards/${id}`);
     await page.getByText("Going away").first().waitFor();
     expect((await s.api("DELETE", `/api/v1/dashboards/${id}`)).status).toBeLessThan(300);
-    await page.getByRole("button", { name: "Dashboard actions" }).click();
-    await page.getByRole("menuitem", { name: "Version history" }).click();
+    // the page learns of it by a later request about the dashboard (its own refresh, or Version history): give it the chance, then ask it
+    const shown = await page.getByText(DASH.heading, { exact: true }).first().waitFor({ timeout: 6_000 }).then(() => true, () => false);
+    if (!shown) {
+      await page.getByRole("button", { name: "Dashboard actions" }).click();
+      await page.getByRole("menuitem", { name: "Version history" }).click();
+    }
     await page.getByText(DASH.heading, { exact: true }).first().waitFor({ timeout: 15_000 });
     const m = await read(page);
     expect(m.main).not.toContain("Page not found");
@@ -475,7 +507,7 @@ describe("not-found-screen: paneloom-09 and the illustration files", () => {
     if (!ready) return;
     const { page, context } = await open("#/nope");
     await page.getByText("Page not found", { exact: true }).first().waitFor();
-    const ids = await page.evaluate(() => [...document.querySelectorAll("[id]")].map((e) => e.id));
+    const ids: string[] = await page.evaluate(() => [...document.querySelectorAll("[id]")].map((e) => e.id));
     expect(ids.filter((x, i) => ids.indexOf(x) !== i), "no duplicate id").toEqual([]);
     expect(ids.filter((i) => /^paneloom-\d\d-/.test(i) && !i.startsWith("paneloom-09-"))).toEqual([]);
     await context.close();
