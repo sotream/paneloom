@@ -1,6 +1,6 @@
 /** Pure date functions of the date filter. A day is an ISO date, `YYYY-MM-DD`; nothing here reads a clock or a time zone: "today" is always a parameter. */
 
-import { formatRange } from "@paneloom/catalog";
+import { formatRange } from "@paneloom/catalog/date-format";
 
 export const DAY_MS = 86_400_000;
 export const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const;
