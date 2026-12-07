@@ -9,7 +9,7 @@ const present = (n: ReactNode) => n !== undefined && n !== null && n !== false &
 /** The error line of a row: the `circle-alert` icon and the text in `status-error`. A live region: a failed save appears after the person has acted and focus stays on the control. */
 function ErrorLine({ id, children }: { id?: string; children: ReactNode }) {
   return (
-    <p id={id} role="alert" className="pl-settings-row__line pl-settings-row__line--error pl-t-caption">
+    <p id={id} role="alert" className="pl-settings-row__line pl-settings-row__line--error pl-t-label">
       <CircleAlertIcon />
       <span>{children}</span>
     </p>
@@ -31,7 +31,7 @@ export type SettingsRowProps = {
 );
 
 /**
- * A row of a settings list (Figma 773:7924): a switch, status or value in a fixed 88 px column, centred on the first line of the label, and the label and help 16 px to its right; a `segmented` row has no column.
+ * A row of a settings list (Figma 773:7924): a switch, status or value in a fixed 88 px column, centred on the first line of the label, and the label and help 16 px to its right; a `segmented` row has no column. Label `body-strong`, help and error `label`, a 1 px `border-default` line under each row.
  * A `switch` row has a hover and toggles when it is clicked anywhere (a link in the help excepted); its accessible name is the label and its description the help or the error.
  */
 export function SettingsRow(p: SettingsRowProps) {
@@ -43,7 +43,7 @@ export function SettingsRow(p: SettingsRowProps) {
   const line = hasError ? (
     <ErrorLine id={lineId}>{p.error}</ErrorLine>
   ) : present(p.help) ? (
-    <p id={lineId} className="pl-settings-row__line pl-t-caption">{p.help}</p>
+    <p id={lineId} className="pl-settings-row__line pl-t-label">{p.help}</p>
   ) : null;
   return (
     <div
@@ -74,9 +74,9 @@ export function SettingsRow(p: SettingsRowProps) {
       )}
       <div className="pl-settings-row__text">
         {isSwitch ? (
-          <label htmlFor={`${uid}-input`} className="pl-settings-row__label pl-t-label">{p.label}</label>
+          <label htmlFor={`${uid}-input`} className="pl-settings-row__label pl-t-body-strong">{p.label}</label>
         ) : (
-          <span className="pl-settings-row__label pl-t-label">{p.label}</span>
+          <span className="pl-settings-row__label pl-t-body-strong">{p.label}</span>
         )}
         {line}
         {p.control === "segmented" && <div className="pl-settings-row__segmented">{p.children}</div>}

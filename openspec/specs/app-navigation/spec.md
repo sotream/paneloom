@@ -853,7 +853,7 @@ The list pages (Dashboards, Sources, Monitoring, Settings and the source page) S
 
 ### Requirement: All text sits on one line
 
-All text of a list page SHALL sit on one line, `layout-page-inset` from the left edge: intro text, first table column, the first column of a settings row (its 88 px control column, or its label when it has no control), the first tab. Borderless rows with their own 12 px inner padding (table rows of Alerts, Reports, Webhooks and Activity, a `SettingsRow` with a control column; a `segmented` row has no inner padding) and the tabs SHALL take a `-12px` inline margin. Bordered things (the View data and Access tokens tables, `Select`, `Notice`) SHALL put their border on the line.
+All text of a list page SHALL sit on one line, `layout-page-inset` from the left edge: intro text, first table column, the first column of a settings row (its 88 px control column, or its label when it has no control), the first tab. Borderless rows with their own 12 px inner padding (table rows of Alerts, Reports, Webhooks and Activity, a `SettingsRow` with a control column) and the tabs SHALL take a `-12px` inline margin. Bordered things (the View data and Access tokens tables, `Select`, `Notice`) SHALL put their border on the line.
 
 #### Scenario: Text on one line
 

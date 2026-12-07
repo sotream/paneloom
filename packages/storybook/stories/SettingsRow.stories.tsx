@@ -32,14 +32,14 @@ export const Controls: Story = {
   ),
 };
 
-/** On a page with the 40 px inset (General, Data & privacy): a list of rows with controls takes the -12 px bleed, so the 88 px column is on the 40 px line; a segmented row has no column, no hover and no side padding, so its label is on the line; the label of a row with a control is at 144. */
+/** On a page with the 40 px inset (General, Data & privacy): a list of rows with controls takes the -12 px bleed, so the 88 px column is on the 40 px line; a segmented row has no column, so its label is on the line; each row has a 1 px line under it; the label of a row with a control is at 144. */
 export const OnTheTextLine: Story = {
   render: () => (
     <div style={{ width: 720, paddingInline: 40, boxSizing: "border-box" }}>
-      <SettingsRow control="segmented" label="Theme" help="System follows your device.">
-          <SegmentedControl label="Theme choice" value="system" onChange={noop} options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "System" }]} />
-        </SettingsRow>
       <div style={{ marginInline: -12 }}>
+        <SettingsRow control="segmented" label="Theme" help="System follows your device.">
+          <SegmentedControl hideLabel label="Theme" value="system" onChange={noop} options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "System" }]} />
+        </SettingsRow>
         <Toggle initial label="Send sample values to the model" help="A few example values of each column." />
         <SettingsRow control="status" label="Request text" help="What you type in Ask AI." value="Always sent" />
       </div>
