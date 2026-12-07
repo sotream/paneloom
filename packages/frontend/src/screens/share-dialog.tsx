@@ -22,7 +22,7 @@ import {
   Skeleton,
   type Level,
 } from "../ui/index.js";
-import { PlusIcon, UserIcon, UsersIcon } from "@paneloom/design-system";
+import { PlusIcon, TextField, UserIcon, UsersIcon } from "@paneloom/design-system";
 import { captionOf } from "./share-captions.js";
 
 export const OFFLINE = "Nothing was changed. Check your connection and try again.";
@@ -91,6 +91,14 @@ export function ShareDialog({ target, onClose, onMode, onChanged, onGone }: { ta
   const [sourceRestricted, setSourceRestricted] = useState(dash && target.sourceRestricted);
   const [confirm, setConfirm] = useState<Open & { running: boolean }>();
   const [level, setLevel] = useState<Level>("view");
+  // "Copy link" failed: the link is shown selected, to copy by hand (a count, so each failure selects it again)
+  const [copyFails, setCopyFails] = useState(0);
+  const linkField = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    // not `select()`: Chrome moves focus to the field with it, and focus stays on "Copy link". (WebKit may show the selection dimmed while the field is not focused; the text is still selected.)
+    const el = linkField.current;
+    if (el) el.setSelectionRange(0, el.value.length);
+  }, [copyFails]);
   const head = useId();
   const addHead = useId();
   const listHead = useId();
@@ -362,7 +370,15 @@ export function ShareDialog({ target, onClose, onMode, onChanged, onGone }: { ta
             </>
           )}
         </DialogBody>
-        <DialogFooter start={dash && <CopyButton label="Copy link" getText={() => dashboardLink(target.id)} />}>
+        {dash && (
+          <div className="pl-share-copy-failed" data-failed={copyFails > 0 || undefined}>
+            <span role="status" className="pl-t-label pl-share-copy-failed__text">
+              {copyFails > 0 ? "Couldn’t copy. Select the link and copy it by hand." : ""}
+            </span>
+            {copyFails > 0 && <TextField ref={linkField} readOnly aria-label="Dashboard link" value={dashboardLink(target.id)} />}
+          </div>
+        )}
+        <DialogFooter start={dash && <CopyButton label="Copy link" quietFailure onFailed={() => setCopyFails((n) => n + 1)} onCopied={() => setCopyFails(0)} getText={() => dashboardLink(target.id)} />}>
           <Button variant="primary" onClick={onClose}>
             Done
           </Button>
