@@ -7,7 +7,7 @@ import { audit, introspect, wantsRelations } from "./access.js";
 import { modelTraceparent, reserveModelTokens, settleTokens } from "./budgets.js";
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
-import { addVersion, findDashboard, findSource, getSettings, sourceOfAuthorized, type VersionActor } from "./store.js";
+import { addVersion, findDashboard, findSource, getSettings, readDocument, sourceOfAuthorized, type VersionActor } from "./store.js";
 import { ApiError, actorOf, bodyObject, invalid, isUuid } from "./util.js";
 
 type Params = { id: string };
@@ -66,12 +66,25 @@ async function widgetsOf(pool: pg.Pool, dashboardId: string, current: Doc, rows:
   };
   const gone = rows.filter((r) => r.role === "user" && r.widget_id !== null && !find(current, r));
   if (gone.length === 0) return out;
-  const { rows: vs } = await pool.query<{ version: number; created_at: Date; document: Doc }>(
-    "SELECT version, created_at, document FROM dashboard_versions WHERE dashboard_id = $1 ORDER BY version", [dashboardId],
-  );
+  // the version numbers and times first (no document), then only the documents that are needed
+  const { rows: meta } = await pool.query<{ version: number; created_at: Date }>("SELECT version, created_at FROM dashboard_versions WHERE dashboard_id = $1 ORDER BY version", [dashboardId]);
+  const kept = new Set(meta.map((x) => x.version));
+  const sentOn = (r: Row) => (r.base_version !== null ? (kept.has(r.base_version) ? r.base_version : undefined) : meta.filter((x) => x.created_at <= r.at).at(-1)?.version);
+  const need = [...new Set(gone.flatMap((r) => sentOn(r) ?? []))];
+  if (need.length === 0) return out;
+  const { rows: docs } = await pool.query<{ version: number; document: unknown }>("SELECT version, document FROM dashboard_versions WHERE dashboard_id = $1 AND version = ANY($2::int[])", [dashboardId, need]);
+  const read = new Map<number, Doc | undefined>();
+  for (const d of docs) {
+    try {
+      read.set(d.version, readDocument(d.document) as unknown as Doc);
+    } catch {
+      read.set(d.version, undefined); // a document that cannot be read: no widget line, never a failed GET
+    }
+  }
   for (const r of gone) {
-    const v = r.base_version !== null ? vs.find((x) => x.version === r.base_version) : vs.filter((x) => x.created_at <= r.at).at(-1);
-    if (v) find(v.document, r);
+    const v = sentOn(r);
+    const doc = v === undefined ? undefined : read.get(v);
+    if (doc) find(doc, r);
   }
   return out;
 }

@@ -384,3 +384,21 @@ describe("a person's message carries its widget", () => {
     expect((await thread(id)).messages[0]).not.toHaveProperty("widget");
   });
 });
+
+describe("the widget of a message with many versions", () => {
+  it("is read from the sent-on version among many, and a malformed stored document gives no widget, not a 500", async () => {
+    const id = await full();
+    const w0 = dash.widgets[0];
+    svc.script([json({ outcome: "message", text: "Ok." })]);
+    await chat(id, { message: "About this", baseVersion: 1, widgetId: w0.id });
+    for (let v = 1; v <= 30; v++) {
+      const doc = { ...clone(dash), title: `T${v}`, widgets: v === 1 ? dash.widgets.slice(1) : dash.widgets.slice(1).map((w) => ({ ...clone(w) })) };
+      expect((await svc.api("PUT", `/api/v1/dashboards/${id}`, { baseVersion: v, dashboard: doc })).status).toBe(200);
+    }
+    expect((await thread(id)).messages[0].widget).toEqual({ title: w0.props.title, type: w0.component });
+    await withClient((c) => c.query("UPDATE dashboard_versions SET document = '{\"x\":1}' WHERE dashboard_id = $1 AND version = 1", [id]));
+    const r = await svc.api("GET", `/api/v1/dashboards/${id}/chat`);
+    expect(r.status).toBe(200);
+    expect(r.body.messages[0]).not.toHaveProperty("widget");
+  });
+});

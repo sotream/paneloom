@@ -438,13 +438,12 @@ export function AskAi(p: AskAiProps) {
         }}
         unread={unread}
         working={running}
-        showScope={p.editor && !!p.scope}
-        scope={p.scope && <ScopeChip title={p.scope.title} type={p.scope.type} onOpen={() => p.onReveal(p.scope!.id)} onClear={p.onClearScope} />}
         sheet={p.sheet}
         footer={
           p.editor ? (
             <>
               {note && <Notice tone="error">{note}</Notice>}
+              {p.scope && <ScopeChip title={p.scope.title} type={p.scope.type} onOpen={() => p.onReveal(p.scope!.id)} onClear={p.onClearScope} />}
               <MessageBox label="Message to Ask AI" placeholder={placeholder} value={text} onChange={typed} onSend={submit} busy={busy} running={running} onStop={stop} caption={REQUEST_VISIBLE} textareaRef={box} maxLength={2000} />
             </>
           ) : (
