@@ -12,7 +12,7 @@ Kept as it is (her point 3): the check icon and "Copied" for 2 seconds, the `loa
 
 ## Engineering decisions
 
-1. **Two optional props on `CopyButton`, not a render prop.** `quietFailure` (draws no text) and `onFailed` (called per failure) let Share own the message and the field; every other caller is unchanged. Alternative: a `renderFailure` slot; more API for one caller.
+1. **Three optional props on `CopyButton`, not a render prop.** `quietFailure` (draws no text), `onFailed` (called per failure) and `onCopied` (called per success, so Share removes its block without a flicker on a repeat click) let Share own the message and the field; every other caller is unchanged. Alternative: a `renderFailure` slot; more API for one caller.
 2. **`COPY_FAILED` changes value to "Couldn’t copy"** and stays exported; the `loadFailed` fallback in `CopyButton` uses it. The old sentence is deleted, nothing else carries it.
 3. **Curly apostrophe** in "Couldn’t" (her answer 1), as in "won’t" elsewhere in the app's copy. The menu items in `copy.ts` take the same text (`copyLabel` returns "Couldn’t copy"); the `copy-for-ai` requirement "Dashboard Copy for AI" names it.
 4. **Selecting the link**: the field's text is selected in an effect when the block appears and on every later failure (`select()`), without moving focus, so the button keeps it and the keyboard flow is unchanged. The sentence is the `role="status"` so a screen reader hears it.

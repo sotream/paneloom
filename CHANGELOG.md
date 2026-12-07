@@ -9,6 +9,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Added:** the last thing of the inspector's Edit tab, under a line, is the ghost button "Remove widget" (`trash-2`). It opens a confirm dialog `Remove “<title>”?` ("You can bring it back from Version history.", with "1 alert on this widget will stop working." first when it has alerts) and saves the dashboard without the widget through the chat's removal path (one `PUT` with `baseVersion`, no new endpoint).
 - **Changed:** with a widget selected, a message that is only "delete", "remove", "hide", "drop" or "get rid of" (with "please", "this", "it", "the", "selected", "widget" or the widget's title) gets the usual removal proposal from the chat route, with no model call. A refusal in that mode is a fixed sentence that points to × and to "Remove widget". A removal proposal shows only its rows and the button. No prompt change.
 
+### CopyButton: a shorter error, and the link in Share (`copy-button-errors`, #902)
+
+- **Changed:** after a failed copy `CopyButton` says "Couldn’t copy" (`caption`, `status-error`) until the next click; `COPY_FAILED` takes that value. The dashboard menu items "Copy link" and "Copy for AI" say "Couldn’t copy" too.
+- **Added:** `CopyButton` props `quietFailure` (no text for a failed copy), `onFailed` and `onCopied`. In Share, when "Copy link" fails the dialog shows "Couldn’t copy. Select the link and copy it by hand." above the footer and a read-only "Dashboard link" field with the link selected; a successful copy removes it.
+
 ### Replace file, made clear (`replace-file-clarity`, #883)
 
 - **Changed:** the two dialogs of "Replace file" have the designer's copy: an introduction and a disabled "Replace file" in step 1; in step 2 the file with row and column counts ("now …" where a number changes), "will keep working" or a warning "<n> widgets will stop working" with the widgets by dashboard, their type icon and the reason, "The current data will be deleted. This can't be undone.", "Choose another file", a `danger` "Replace file anyway" only when something breaks, and "Replacing…" while it runs. The list of dashboards and the long sentence are gone.

@@ -235,7 +235,7 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       }
 
       // a refusal (the scoped prompt tells the model to say the selection must be cleared) gets the fixed sentence; nothing else is replaced
-      if (scope !== undefined && result.outcome === "message" && /\bselect/i.test(result.text)) result.text = SCOPED_REFUSAL;
+      if (scope !== undefined && result.outcome === "message" && /\bselect(ed|ion)\b/i.test(result.text)) result.text = SCOPED_REFUSAL;
 
       const actor = actorOf(req);
       const user: Pending = { role: "user", text: message, baseVersion: base as number, ...(scope !== undefined && { widgetId: scope as string }), ...(actor && { actor }) };
