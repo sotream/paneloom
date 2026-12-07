@@ -10,6 +10,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Changed:** with no way to send (email off, no webhooks) the dialog shows one warning Notice first instead of Email and Webhooks, hides the per-channel warnings, and disables Create, Save and Send test (`aria-disabled`, tooltip "Nothing can send this report"); Preview email stays enabled. "Add at least one address or one webhook" is shown without a request when a channel exists and none is chosen.
 - **Fixed:** "Choose cards" drops the ids of cards that are no longer KPI cards before saving (no more `422 not_reportable` after a card was deleted).
 - **Added:** `SearchableSelect` `note` (one line pinned under the search field, described by `aria-describedby`); the `actions` of a select are pinned at the bottom of the menu, outside the scrolling list; a `Button` with `aria-disabled` looks disabled.
+### CopyButton: a shorter error, and the link in Share (`copy-button-errors`, #902)
+
+- **Changed:** after a failed copy `CopyButton` says "Couldn’t copy" (`caption`, `status-error`) until the next click; `COPY_FAILED` takes that value. The dashboard menu items "Copy link" and "Copy for AI" say "Couldn’t copy" too.
+- **Added:** `CopyButton` props `quietFailure` (no text for a failed copy), `onFailed` and `onCopied`. In Share, when "Copy link" fails the dialog shows "Couldn’t copy. Select the link and copy it by hand." above the footer and a read-only "Dashboard link" field with the link selected; a successful copy removes it.
+
 ### Replace file, made clear (`replace-file-clarity`, #883)
 
 - **Changed:** the two dialogs of "Replace file" have the designer's copy: an introduction and a disabled "Replace file" in step 1; in step 2 the file with row and column counts ("now …" where a number changes), "will keep working" or a warning "<n> widgets will stop working" with the widgets by dashboard, their type icon and the reason, "The current data will be deleted. This can't be undone.", "Choose another file", a `danger` "Replace file anyway" only when something breaks, and "Replacing…" while it runs. The list of dashboards and the long sentence are gone.

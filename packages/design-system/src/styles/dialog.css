@@ -67,3 +67,9 @@
   .pl-dialog { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
   .pl-dialog__scrim[data-state="closed"] .pl-dialog { animation: none; }
 }
+
+/* Share after "Copy link" failed: the sentence (a live region, mounted empty so a screen reader hears it arrive) and the read-only link, between the body and the footer. Without a failure the box is gone and the empty region takes no room. */
+.pl-share-copy-failed { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.pl-share-copy-failed:not([data-failed]) { display: contents; }
+.pl-share-copy-failed__text { color: var(--color-status-error); }
+.pl-share-copy-failed__text:empty { position: absolute; }
