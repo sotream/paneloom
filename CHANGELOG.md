@@ -4,6 +4,14 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Replace file, made clear (`replace-file-clarity`, #883)
+
+- **Changed:** the two dialogs of "Replace file" have the designer's copy: an introduction and a disabled "Replace file" in step 1; in step 2 the file with row and column counts ("now …" where a number changes), "will keep working" or a warning "<n> widgets will stop working" with the widgets by dashboard, their type icon and the reason, "The current data will be deleted. This can't be undone.", "Choose another file", a `danger` "Replace file anyway" only when something breaks, and "Replacing…" while it runs. The list of dashboards and the long sentence are gone.
+- **Added:** the result is a Notice on the Sources page with no close button: success (gone when the person leaves the page) or a warning with a link per dashboard that opens it at the first broken widget (it stays until a reload). `#/dashboards/<id>?widget=<widgetId>` scrolls to a widget and peeks it for 1 s.
+- **Changed:** a widget whose column is missing or changed says "This column is missing" or "This column changed" with the column, and offers "Edit widget" instead of Retry (a viewer gets no action). `WidgetShell` `errorTitle`.
+- **Added:** "2 widgets need editing" on the dashboard card for people who can edit it (`DashboardCard` `needsEditing`).
+- **Added (API, additive):** preview widgets carry `type`; the `200` of `PUT /sources/{id}/csv` carries `dashboards`; a `422 query_rejected` run caused by a column carries `problem`, `column`, `received`, `allowed` (no cell); `GET /dashboards` rows carry `brokenWidgets` for `edit` and `manage` levels. No migration, no write path to a source.
+
 ### One date format (`one-date-format`, #877)
 
 - **Changed:** one rule for a date everywhere: a day is "4 Dec 2026" (never ISO, never month first, never the browser's locale); data dates always carry the year, dates of things in the app only when not this year; a range is "1 Feb – 31 Mar 2026"; a date with a time is "4 Dec 2026, 14:30" in 24 hours. Version history, the restored-version text, run history, Activity, the Next and Last sent cells, the first-report sentence, the relative-time fallback and the webhook secret text write "12 Nov" instead of "Nov 12"; the `title` of every "updated" time is written by the formatter, not `toLocaleString`.

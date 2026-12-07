@@ -90,8 +90,22 @@ export interface ReplacePreview {
   rows: number;
   previousRows: number;
   columns: { kept: string[]; retyped: { name: string; from: string; to: string }[]; added: string[]; removed: string[] };
-  dashboards: { id: string; title: string; widgets: { id: string; title: string; columns: { name: string; problem: "missing" | "type_changed" }[] }[] }[];
+  dashboards: ReplaceDashboard[];
   affected: number;
+}
+
+/** A dashboard of the source with its widgets that no longer fit the new file; `type` is the widget's component, for its icon. */
+export interface ReplaceDashboard {
+  id: string;
+  title: string;
+  widgets: { id: string; title: string; type?: string; columns: { name: string; problem: "missing" | "type_changed" }[] }[];
+}
+
+/** The `200` of `PUT /sources/{id}/csv`: the source, the counts and where to fix what broke (only the dashboards with an affected widget). */
+export interface ReplaceResponse {
+  source: SourceView;
+  changes: { rows: number; previousRows: number; columnsKept: number; columnsRetyped: number; columnsAdded: number; columnsRemoved: number; widgetsAffected: number };
+  dashboards: ReplaceDashboard[];
 }
 
 export interface SchemaColumn {
@@ -157,6 +171,8 @@ export interface DashboardSummary extends Omit<DashboardRecord, "dashboard" | "s
   restricted?: boolean;
   /** The caller's own level on the dashboard; absent from an older server. */
   level?: DashboardLevel;
+  /** Only for a caller who may edit: the widgets of the current version that no longer fit the columns of a CSV source. */
+  brokenWidgets?: number;
   layout: { x: number; y: number; w: number; h: number; type: string; title?: string }[];
   widgetCount: number;
 }

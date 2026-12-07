@@ -58,6 +58,16 @@ export const Empty: Story = {
   ),
 };
 
+/** Widgets that no longer fit their source (after a replaced file): one more line under the meta line, the `triangle-alert` icon at 12 px in `status-warning` and "2 widgets need editing" ("1 widget needs editing"). It is text, not a button: the card stays one link. With none, or for a person who cannot edit, there is no line and no space. */
+export const NeedsEditing: Story = {
+  render: () => (
+    <Row>
+      <div style={width}>{card({ needsEditing: 2 })}</div>
+      <div style={width}>{card({ needsEditing: 1, match: "KPI: Revenue" })}</div>
+    </Row>
+  ),
+};
+
 /** A long title is cut with an ellipsis on one line; the whole card is one link (Tab to it and press Enter), and the "⋯" is a sibling of the link, not inside it. Rename in place replaces the link with an input. */
 export const LongTitleAndRename: Story = {
   render: () => (

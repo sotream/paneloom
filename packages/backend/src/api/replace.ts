@@ -11,7 +11,7 @@ export type Comparison = {
   removed: string[];
 };
 export type AffectedColumn = { name: string; problem: "missing" | "type_changed" };
-export type DashboardAffected = { id: string; title: string; widgets: { id: string; title: string; columns: AffectedColumn[] }[] };
+export type DashboardAffected = { id: string; title: string; widgets: { id: string; title: string; type: string; columns: AffectedColumn[] }[] };
 
 /** The columns of a new file against the old dataset, by name (the sanitised identifier a widget refers to). */
 export function compareColumns(oldColumns: readonly Col[], newColumns: readonly Col[]): Comparison {
@@ -52,7 +52,7 @@ export function affectedWidgets(
   table: string,
   newColumns: readonly Col[],
 ): { dashboards: DashboardAffected[]; affected: number } {
-  const schema: SourceSchema = { sources: { [key]: { tables: [{ name: table, columns: newColumns.map((c) => ({ name: c.name, type: c.type as ColumnType })) }] } } };
+  const schema = csvSchema(key, table, newColumns);
   let affected = 0;
   const out = dashboards.map((d): DashboardAffected => {
     const row: DashboardAffected = { id: d.id, title: d.title, widgets: [] };
@@ -73,10 +73,30 @@ export function affectedWidgets(
         const problem = i.code === "unknown_column" ? "missing" : "type_changed";
         if (!columns.some((c) => c.name === name && c.problem === problem)) columns.push({ name, problem });
       }
-      if (columns.length > 0) row.widgets.push({ id: w.id, title: widgetTitle(w), columns });
+      if (columns.length > 0) row.widgets.push({ id: w.id, title: widgetTitle(w), type: w.component, columns });
     }
     affected += row.widgets.length;
     return row;
   });
   return { dashboards: out, affected };
+}
+
+export type ColumnProblem = { problem: "column_missing" | "column_type_changed"; column: string; received?: string; allowed?: string[] };
+
+/** The one column a rejected run is about: the first validator issue of the widget, in the order of the query, when it is `unknown_column` or `type_mismatch`. No cell, no value. */
+export function columnProblem(widget: Widget, schema: SourceSchema): ColumnProblem | undefined {
+  const result = validateWidget(widget, { schema });
+  if (result.ok) return undefined;
+  const first = [...result.errors].sort((a, b) => order(a.path) - order(b.path))[0];
+  if (!first || (first.code !== "unknown_column" && first.code !== "type_mismatch")) return undefined;
+  const column = fieldAt(widget, first.path);
+  if (column === undefined) return undefined;
+  if (first.code === "unknown_column") return { problem: "column_missing", column };
+  if (typeof first.received !== "string" || !first.allowed) return undefined; // a filter value that does not fit is not a column change
+  return { problem: "column_type_changed", column, received: first.received, allowed: first.allowed };
+}
+
+/** The schema of a CSV source's stored columns, in the shape the validator reads. */
+export function csvSchema(key: string, table: string, columns: readonly Col[]): SourceSchema {
+  return { sources: { [key]: { tables: [{ name: table, columns: columns.map((c) => ({ name: c.name, type: c.type as ColumnType })) }] } } };
 }

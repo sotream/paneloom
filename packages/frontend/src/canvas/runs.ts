@@ -3,6 +3,7 @@ import type { Widget } from "@paneloom/catalog";
 import { ApiError, isAbort, parseHints } from "../api.js";
 import { useEnv } from "../env.js";
 import type { DashboardFilters, Hints, RunResult } from "../types.js";
+import { columnProblemOf, type ColumnProblem } from "./error-codes.js";
 import { relevantFilters, requestFilters, structuralSkips, type ActiveFilter } from "./dashboard-filters.js";
 
 export const MAX_RUNS = 4;
@@ -23,6 +24,8 @@ export interface WState {
   httpStatus?: number;
   /** `reason`, `estimated` and `limit` of a `query_too_expensive` answer, for its sentence. */
   tooExpensive?: { reason?: unknown; estimated?: unknown; limit?: unknown };
+  /** `problem`, `column`, `received` and `allowed` of a `query_rejected` answer that names a column (missing or changed); no cell. */
+  columnProblem?: ColumnProblem;
   /** The suggested SQL of a `query_too_expensive` refusal; gone when the widget runs again. */
   hints?: Hints;
   /** What the last answer said about the dashboard filters; kept while the widget runs again. */
@@ -90,7 +93,7 @@ export function useRuns(dashboardId: string, widgets: Widget[], filters: readonl
           },
           (e: unknown) => {
             if (g !== gen.current || live.current.get(id)?.ctl !== ctl || isAbort(e)) return;
-            patch(id, (s) => ({ status: "error", code: e instanceof ApiError ? e.code : undefined, httpStatus: e instanceof ApiError ? e.status : undefined, ...(e instanceof ApiError && e.code === "query_too_expensive" && { tooExpensive: { reason: e.body?.["reason"], estimated: e.body?.["estimated"], limit: e.body?.["limit"] } }), ...(e instanceof ApiError && e.code === "query_too_expensive" && parseHints(e.body?.["hints"]) && { hints: parseHints(e.body?.["hints"])! }), ...(s?.filtersInfo && { filtersInfo: s.filtersInfo }) }));
+            patch(id, (s) => ({ status: "error", code: e instanceof ApiError ? e.code : undefined, httpStatus: e instanceof ApiError ? e.status : undefined, ...(e instanceof ApiError && e.code === "query_too_expensive" && { tooExpensive: { reason: e.body?.["reason"], estimated: e.body?.["estimated"], limit: e.body?.["limit"] } }), ...(e instanceof ApiError && e.code === "query_rejected" && columnProblemOf(e.body) && { columnProblem: columnProblemOf(e.body)! }), ...(e instanceof ApiError && e.code === "query_too_expensive" && parseHints(e.body?.["hints"]) && { hints: parseHints(e.body?.["hints"])! }), ...(s?.filtersInfo && { filtersInfo: s.filtersInfo }) }));
           },
         )
         .finally(() => {

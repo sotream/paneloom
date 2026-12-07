@@ -173,6 +173,7 @@ export function Dashboards({ q = "", source: sourceParam, sort: sortParam }: { q
                   widgets={d.layout}
                   widgetCount={d.widgetCount}
                   restricted={d.restricted === true}
+                  {...(d.brokenWidgets ? { needsEditing: d.brokenWidgets } : {})}
                   match={widgets.length ? matchLine(widgets) : undefined}
                   source={load.data.names.get(d.sourceId) ?? NEUTRAL_SOURCE}
                   updated={
