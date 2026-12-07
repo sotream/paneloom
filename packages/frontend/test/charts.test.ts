@@ -11,8 +11,8 @@ describe("format", () => {
     expect(formatValue(null)).toBe("–");
   });
   it("buckets", () => {
-    expect(formatBucket("2026-03-01T00:00:00.000Z", "month")).toBe("2026-03-01");
-    expect(formatBucket("2026-03-01T07:00:00.000Z", "hour")).toBe("2026-03-01 07:00");
+    expect(formatBucket("2026-03-01T00:00:00.000Z", "month")).toBe("Mar 2026");
+    expect(formatBucket("2026-03-01T07:00:00.000Z", "hour")).toBe("1 Mar 2026, 07:00");
   });
 });
 
@@ -30,7 +30,7 @@ describe("categoryText", () => {
     expect(categoryText(1234)).toBe("1,234");
     expect(categoryText(0)).toBe("0");
     expect(categoryText(false)).toBe("false");
-    expect(categoryText("2026-03-01T00:00:00.000Z", "month")).toBe("2026-03-01");
+    expect(categoryText("2026-03-01T00:00:00.000Z", "month")).toBe("Mar 2026");
     expect(categoryText("(No owner)")).toBe("(No owner)");
   });
 });

@@ -8,6 +8,7 @@ export default defineConfig({
   resolve: {
     alias: [
       // the light entry of the catalog: no zod, so the bundle stays small (see `imports.test.ts`)
+      { find: /^@paneloom\/catalog\/date-format$/, replacement: src("../catalog/src/date-format.ts") },
       { find: /^@paneloom\/catalog\/describe-query$/, replacement: src("../catalog/src/describe-query.ts") },
       { find: /^@paneloom\/catalog\/close-empty-rows$/, replacement: src("../catalog/src/close-empty-rows.ts") },
       { find: /^@paneloom\/catalog\/source-key$/, replacement: src("../catalog/src/source-key.ts") },

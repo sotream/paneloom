@@ -1,8 +1,9 @@
 /** Pure date functions of the date filter. A day is an ISO date, `YYYY-MM-DD`; nothing here reads a clock or a time zone: "today" is always a parameter. */
 
+import { formatRange } from "@paneloom/catalog/date-format";
+
 export const DAY_MS = 86_400_000;
 export const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const;
-export const MONTH_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
 export const WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
 export const WEEKDAY_SHORT = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"] as const;
 
@@ -55,16 +56,8 @@ export function monthGrid(year: number, month: number): { iso: string; inMonth: 
   );
 }
 
-/** "2 Mar 2026" for one day, "2 – 22 Mar 2026", "28 Feb – 3 Mar 2026" or "28 Dec 2025 – 3 Jan 2026" for a range: an en dash with spaces. */
-export function rangeText(from: string, to: string): string {
-  const a = parts(from);
-  const b = parts(to);
-  const day = (x: typeof a, month: boolean, year: boolean) => `${x.d}${month ? ` ${MONTH_SHORT[x.m - 1]}` : ""}${year ? ` ${x.y}` : ""}`;
-  if (from === to) return day(a, true, true);
-  if (a.y === b.y && a.m === b.m) return `${a.d} – ${day(b, true, true)}`;
-  if (a.y === b.y) return `${day(a, true, false)} – ${day(b, true, true)}`;
-  return `${day(a, true, true)} – ${day(b, true, true)}`;
-}
+/** "2 Mar 2026" for one day, "2 – 22 Mar 2026", "28 Feb – 3 Mar 2026" or "28 Dec 2025 – 3 Jan 2026" for a range: an en dash with spaces. The one formatter of `date-formats`. */
+export const rangeText = formatRange;
 
 /** "2 – 22 Mar 2026 · 21 days". */
 export const rangeSummary = (from: string, to: string): string => `${rangeText(from, to)} · ${dayCount(from, to)} ${dayCount(from, to) === 1 ? "day" : "days"}`;

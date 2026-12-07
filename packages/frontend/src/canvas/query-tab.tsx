@@ -136,6 +136,7 @@ export function QueryTab({
         <dl className="query-details">
           <Row k="Source" v={sourceText} />
           <Row k="Period" v={periodText(shown)} />
+          {details.dateColumn !== null && <Row k="Date column" v={details.dateColumn} />}
           <Row k="Filters" v={details.filters.join("; ") || "None"} />
           {details.joins !== null && <Row k="Joins" v={details.joins} />}
           {result?.dashboardFilters && result.dashboardFilters.applied.length > 0 && <Row k="Dashboard filter" v={result.dashboardFilters.applied.map((a) => a.text).join("; ")} />}

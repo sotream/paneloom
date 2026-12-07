@@ -5,8 +5,8 @@ import type { DashboardRow } from "../api/store.js";
 import type { ApiError } from "../api/util.js";
 import type { Log } from "../logger.js";
 import type { Metrics } from "../metrics.js";
-import type { Notice } from "../notify/notice.js";
-import { buildNotice } from "../notify/notice.js";
+import type { Notice, NoticeItem } from "../notify/notice.js";
+import { buildNotice, timeBucketOf } from "../notify/notice.js";
 import { conditionMet, stepAlert, type AlertSettings, type CheckResult, type Operator } from "./alert-state.js";
 import type { JobRow } from "./lease-types.js";
 import { deliveriesFor, unavailableItem } from "./outbox.js";
@@ -42,7 +42,7 @@ export type AlertDeps = {
 };
 
 export type AlertReading =
-  | { type: "checked"; value: number; met: boolean; bucket?: string; title: string; formatted: string; version: number; dashboardTitle: string }
+  | { type: "checked"; value: number; met: boolean; bucket?: string; timeBucket?: NoticeItem["timeBucket"]; title: string; formatted: string; version: number; dashboardTitle: string }
   | { type: "no_data"; title: string; version: number; dashboardTitle: string }
   | { type: "failed"; errorClass: RunClass; rejection?: ApiError };
 
@@ -71,7 +71,8 @@ export async function readAlert(deps: AlertDeps, row: JobRow, cfg: AlertConfig, 
   const formatted = formatReading(reading.value, props.format ?? props.yFormat ?? "number", { decimals: props.decimals, unit: props.unit, currency: ran.currency });
   const day = reading.bucket !== undefined && /^\d{4}-\d{2}-\d{2}/.test(reading.bucket) ? reading.bucket.slice(0, 10) : undefined;
   const met = conditionMet(cfg.condition.operator, reading.value, cfg.condition.threshold);
-  return { type: "checked", value: reading.value, met, ...(day !== undefined && { bucket: day }), formatted, ...meta };
+  const unit = day === undefined ? undefined : timeBucketOf(widget.query);
+  return { type: "checked", value: reading.value, met, ...(day !== undefined && { bucket: day }), ...(unit !== undefined && { timeBucket: unit }), formatted, ...meta };
 }
 
 export const noticeOf = (event: Notice["event"], row: JobRow, cfg: AlertConfig, dash: { id: string; title: string }, items: Notice["items"], from: string, to: string, test = false): Notice =>
@@ -98,7 +99,7 @@ export function createAlertHandler(deps: AlertDeps): JobHandler {
       if (step.notice !== null) {
         // `alert.error` after repeated no data names the class and carries no value
         const items: Notice["items"] = r.type === "checked"
-          ? [{ title: r.title, status: "ok", value: r.value, formatted: r.formatted, ...(r.bucket !== undefined && { bucket: r.bucket }) }]
+          ? [{ title: r.title, status: "ok", value: r.value, formatted: r.formatted, ...(r.bucket !== undefined && { bucket: r.bucket }), ...(r.timeBucket !== undefined && { timeBucket: r.timeBucket }) }]
           : [{ title: r.title, status: "no_data", value: null, formatted: "" }];
         notice = noticeOf(step.notice, row, cfg, dash, items, from, step.state.state);
       }

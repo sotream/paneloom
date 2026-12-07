@@ -1,5 +1,6 @@
 /** What the design-system line chart needs, from a widget and its run result. Pure: no React, no DOM. */
 import type { Widget } from "@paneloom/catalog";
+import { MONTH_SHORT as MONTHS, formatBucketDate } from "@paneloom/catalog/date-format";
 import { aliasName } from "@paneloom/catalog/reading";
 import { MAX_SERIES, type LineSeriesData, type LineSize } from "@paneloom/design-system";
 import type { RunResult } from "../types.js";
@@ -7,7 +8,6 @@ import { categoryText, formatCompact, formatValue, type NumberFormat } from "../
 
 type Line = Extract<Widget, { component: "LineChart" }>;
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const ISO = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}))?/;
 
 /** A body this wide (px) has room for end labels; narrower shows a legend. */
@@ -41,7 +41,8 @@ const crossesYear = (isos: readonly string[]): boolean => new Set(isos.map((s) =
 export function xLabel(iso: string, bucket: string | undefined, withYear: boolean): string {
   const p = parts(iso);
   if (!p) return iso;
-  const year = withYear ? ` ${p.y}` : "";
+  if (withYear) return formatBucketDate(iso, bucket === "hour" ? "day" : bucket);
+  const year = "";
   if (bucket === "year") return String(p.y);
   if (bucket === "quarter") return `Q${Math.ceil(p.mo / 3)}${year}`;
   if (bucket === "month") return `${MONTHS[p.mo - 1]}${year}`;
@@ -62,7 +63,7 @@ export function titleOf(iso: string, bucket: string | undefined, withYear: boole
 }
 
 /** A bucketed date in a chart's table view: the axis text with the year ("1 Dec 2025", a week by its start day, "Dec 2025", "Q4 2025", "2025"), an hour like the tooltip ("1 Dec 2025, 14:00"). */
-export const bucketDate = (iso: string, bucket: string): string => (bucket === "hour" ? titleOf(iso, bucket, true) : xLabel(iso, bucket, true));
+export const bucketDate = (iso: string, bucket: string): string => formatBucketDate(iso, bucket);
 
 /** The header of a column in a chart's table view: "Week of" for a week bucket, otherwise the readable name of the alias. */
 export const chartColumnLabel = (widget: Pick<Widget, "component" | "props">, alias: string, bucket: string | undefined): string => (bucket === "week" ? "Week of" : aliasName(widget, alias));
