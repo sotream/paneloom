@@ -134,6 +134,22 @@ describe("the Dashboards toolbar", () => {
     expect(titles()).toHaveLength(3);
   });
 
+  it("keeps the chosen source after its last dashboard is deleted and says it has none", async () => {
+    const api = setup();
+    api.on("DELETE", "/api/v1/dashboards/d1", { status: 204 });
+    const { user } = renderApp(api, { hash: "#/dashboards?source=s1" });
+    expect(titles()).toEqual([]);
+    await screen.findByRole("searchbox");
+    expect(titles()).toEqual(["Sales overview"]);
+    await user.click(screen.getByRole("button", { name: "Actions for Sales overview" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete dashboard" }));
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete dashboard" }));
+    expect(await screen.findByRole("heading", { name: "No dashboards found" })).toBeTruthy();
+    expect(screen.getByText("This source has no dashboards.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Clear source" })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("0 of 2 dashboards");
+  });
+
   it("offers Other sources for a source the person cannot read", async () => {
     const { user } = renderApp(setup([...DS, D("d4", "Hidden", "x9", 4)]), { hash: "#/dashboards" });
     await user.click(await screen.findByRole("combobox", { name: "Source: All" }));

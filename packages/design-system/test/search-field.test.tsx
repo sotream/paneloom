@@ -42,6 +42,8 @@ describe("SearchField", () => {
     const css = readStyle("filter.css");
     expect(css).toContain(".pl-search__input::-webkit-search-cancel-button");
     expect(readStyle("form.css")).toContain("height: var(--size-control-m)");
+    // the icon must not overlap the text: the left padding is set at a higher specificity than `.pl-textfield` (form.css, imported later)
+    expect(css).toMatch(/\.pl-search \.pl-search__input \{[^}]*padding-left: calc\(var\(--space-3\) \+ 16px \+ var\(--space-2\)\)/);
   });
 });
 

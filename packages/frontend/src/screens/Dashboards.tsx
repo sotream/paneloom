@@ -30,15 +30,19 @@ export function Dashboards({ q = "", source: sourceParam, sort: sortParam }: { q
   const searchBox = useRef<HTMLInputElement>(null);
   const rows = load.state === "ok" ? load.data.dashboards : NO_ROWS;
   const names = load.state === "ok" ? load.data.names : NO_NAMES;
-  const choices = useMemo(() => sourceChoices(rows, names), [rows, names]);
-  // a source that is not in the list (gone, or the only one) is the default
-  const source = choices.length > 1 && choices.some((c) => c.value === sourceParam) ? sourceParam : undefined;
+  const token = load.state === "ok" ? load.data.token : undefined;
+  // the sources the list had when it was read: a chosen source stays chosen after its last dashboard is deleted ("This source has no dashboards."); a source
+  // that was not in that list (gone, or the only one) is the default. Deliberately keyed by the read (`token`), not by `rows`.
+  const atLoad = useMemo(() => sourceChoices(rows, names), [token]);
+  const source = atLoad.length > 1 && atLoad.some((c) => c.value === sourceParam) ? sourceParam : undefined;
+  const live = useMemo(() => new Set(sourceChoices(rows, names).map((c) => c.value)), [rows, names]);
+  const choices = atLoad.filter((c) => live.has(c.value) || c.value === source);
   const words = searchWords(q);
   useEffect(() => rememberDashboards(dashboardsHash({ q, source: sourceParam, sort: sortParam })), [q, sourceParam, sortParam]);
   const view = (n: { q?: string; source?: string | undefined; sort?: Sort }) =>
     replace(dashboardsHash({ q: n.q ?? q, source: "source" in n ? n.source : source, sort: (n.sort ?? sort) === "name" ? "name" : undefined }));
   // the order is set when the list is read and when the sort, search or source changes, not after a rename (the person is looking at that card)
-  const token = load.state === "ok" ? load.data.token : undefined;
+  // `rows` is left out of the deps on purpose: a rename or a delete changes the rows but must not reorder the cards
   const order = useMemo(() => new Map([...rows].sort(compareRows(sort)).map((r, i) => [r.id, i] as const)), [token, sort, q, sourceParam]);
   const shown = rows
     .filter((r) => onSource(r, source, names))

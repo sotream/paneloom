@@ -67,8 +67,8 @@
 
 /* SearchField: the icon at the left, the clear button at the right, inside the 32 px input; the width is the container's. */
 .pl-search { position: relative; display: block; width: 100%; min-width: 0; }
-.pl-search__input { width: 100%; padding-left: calc(var(--space-3) + 16px + var(--space-2)); padding-right: var(--space-3); }
-.pl-search__input:not(:placeholder-shown) { padding-right: calc(var(--size-control-s) + var(--space-2)); }
+.pl-search .pl-search__input { width: 100%; padding-left: calc(var(--space-3) + 16px + var(--space-2)); padding-right: var(--space-3); }
+.pl-search .pl-search__input:not(:placeholder-shown) { padding-right: calc(var(--size-control-s) + var(--space-2)); }
 .pl-search__input::-webkit-search-cancel-button, .pl-search__input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
 .pl-search__icon { position: absolute; top: 50%; left: var(--space-3); transform: translateY(-50%); color: var(--color-icon-muted); pointer-events: none; }
 .pl-search__clear { --ring-offset: var(--color-surface-default); position: absolute; top: 0; bottom: 0; right: var(--space-1); display: flex; align-items: center; }
