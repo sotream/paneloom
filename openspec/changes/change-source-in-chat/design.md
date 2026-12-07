@@ -56,6 +56,8 @@ F. **After the restricted clear the page is the start screen** because it has no
 
 G. **The change is recorded in Activity.** Owner's decision (7 Dec): when the source changes in the chat, one `access` entry "Changed the source of dashboard <title>" is written in the change's transaction and shown in Activity (`audit-log`, "Changes of access are recorded"). The clearing case keeps its entry "Cleared the chat of dashboard <title> (source changed)". The new route has its row in the permission table (`roles`, `editor`) and in the table of needs (`resource-access`).
 
+H. **The designer confirmed the defaults (her answer on #930, 7 Dec: 1–5 yes).** (1) An unedited idea or a picked option is flagged in page memory at send time; after a reload a request counts as typed. (2) When the field already has text, the last request is not put back and stays only in the chat above. (3) The line and "Change source" are hidden while a turn runs and return when the answer settles. (4) Focus goes to the message field, caret at the end. (5) The dashboard's `updatedAt` is not bumped, so the Dashboards list does not reorder.
+
 ## Risks
 
 - A message sent from another window between the choice and the answer lands on the new source with an empty history or on the old source; the next reload shows the truth. The route does not lock the chat.
