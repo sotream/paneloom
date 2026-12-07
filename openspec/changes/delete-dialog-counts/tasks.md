@@ -7,8 +7,8 @@
 
 - [ ] 2.1 `api.ts`: `dashboardJobCounts(id)` and `sourceJobCounts(id)`.
 - [ ] 2.2 One helper for the plural text ("1 alert", "2 alerts", zero left out, the joins of `dialog-notice` and `source-delete-cascade`).
-- [ ] 2.3 Dashboard dialog (`Dashboards.tsx` and `dashboard-header.tsx`): read the counts, open when settled or after 2 s, today’s text on none, failure or timeout.
-- [ ] 2.4 Source dialog (`Sources.tsx`): read the counts with the list of dashboards; the job sentence after the titles (inline or list) and before the connection or data sentence.
+- [ ] 2.3 Dashboard dialog (`Dashboards.tsx` card menu and `dashboard-header.tsx` page menu): start the count read when the ⋯ menu opens; after the click on Delete wait at most 500 ms for it; open with today’s text on none, failure or timeout and never change the text once shown.
+- [ ] 2.4 Source dialog (`Sources.tsx`): start the count read when the ⋯ menu of the row opens; the dialog still waits for its list of dashboards as today, and for the counts at most 500 ms after the click; the job sentence after the titles (inline or list) and before the connection or data sentence.
 - [ ] 2.5 Storybook: the dashboard and source dialog stories with counts and without.
 
 ## 3. Checks
