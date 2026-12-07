@@ -7,7 +7,7 @@ import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_NEW_PROMPT, CHAT_REMOVE_FAILED, CH
 import type { ChatMessageView, Dashboard } from "../types.js";
 import { Notice } from "../ui/index.js";
 import { titleOf as canvasTitle } from "../canvas/index.js";
-import { VIEWS_HINT, VIEWS_HINT_FROM, carried, modelFailureOf, removalDone, removalRows, requestFailureOf, restoredLines, selectionLine, summaryRows, withoutWidgets, type Failure } from "./model.js";
+import { VIEWS_HINT, asksAboutData, dataIdeas, VIEWS_HINT_FROM, carried, modelFailureOf, removalDone, removalRows, requestFailureOf, restoredLines, selectionLine, summaryRows, withoutWidgets, type Failure } from "./model.js";
 
 type Item = { key: string; m: ChatMessageView; fresh: boolean };
 /**
@@ -314,6 +314,15 @@ export function AskAi(p: AskAiProps) {
   const busy = !!id && !loaded;
   const running = turn?.status === "thinking";
 
+  // ideas under an answer about the data: asked as soon as the person's request is one (so they show with the answer, not after it), derived from the messages, never stored
+  const lastUser = turn?.text ?? [...messages].reverse().find((i) => i.m.role === "user")?.m.text;
+  const wantsIdeas = p.editor && !!p.sourceId && !!lastUser && asksAboutData(lastUser);
+  const [suggested] = useLoad(
+    (s) => (wantsIdeas ? api.suggestions(p.sourceId, s).catch((e: unknown) => (isAbort(e) ? Promise.reject(e) : { suggestions: [] })) : Promise.resolve({ suggestions: [] })),
+    [p.sourceId, wantsIdeas],
+  );
+  const ideas = suggested.state === "ok" && wantsIdeas ? dataIdeas(suggested.data.suggestions, widgets.map(canvasTitle)) : [];
+
   // an open question: the field asks for the answer (wins over the selected widget's placeholder)
   const asking = !turn && last?.m.outcome === "clarify" && (last.m.detail?.options?.length ?? 0) > 0;
 
@@ -362,6 +371,7 @@ export function AskAi(p: AskAiProps) {
         )}
         {m.outcome === "changes" && actions(m)}
         {m.outcome === "clarify" && last?.m.id === m.id && !turn && p.editor && <ChatOptions options={m.detail?.options ?? []} onPick={(o) => void send(o, version)} />}
+        {m.outcome === "message" && last?.m.id === m.id && !turn && ideas.length > 0 && <ChatOptions options={ideas} onPick={(o) => void send(o, version)} />}
         {m.outcome === "propose_remove" && (
           <>
             {!done && p.editor && last?.m.id === m.id && !turn && (
