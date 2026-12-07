@@ -182,18 +182,18 @@ describe("one date format in the browser", () => {
       await cells(page, T.raw);
       const head = g.getByRole("columnheader", { name: /Stamp/ }).first();
       const btn = (await head.getByRole("button").count()) ? head.getByRole("button").first() : head;
-      const stamps = async () => (await g.getByRole("row").allTextContents()).map(norm).filter((r) => /\d{2}:\d{2}/.test(r)).map((r) => /\d{1,2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2}/.exec(r.replace(/^.*?Stamp/, ""))?.[0] ?? r);
+      const stamps = async () => (await g.getByRole("row").allTextContents()).map(norm).filter((r: string) => /\d{2}:\d{2}/.test(r)).map((r: string) => /\d{1,2} [A-Z][a-z]{2} \d{4}, \d{2}:\d{2}/.exec(r.replace(/^.*?Stamp/, ""))?.[0] ?? r);
       await btn.click();
       const asc = (await stamps()).join("|");
       const ascOrder = ["15 Jan 2026, 03:07", "1 Feb 2026, 14:30", "1 Feb 2026, 20:00"];
       const descOrder = [...ascOrder].reverse();
-      const got = (await stamps()).map((r) => ascOrder.find((o) => r.includes(o)) ?? r);
+      const got = (await stamps()).map((r: string) => ascOrder.find((o) => r.includes(o)) ?? r);
       const isAsc = got.join("|") === ascOrder.join("|");
       const isDesc = got.join("|") === descOrder.join("|");
       expect(isAsc || isDesc, `after one click: ${asc}`).toBe(true);
       // the text order of the three labels would put "15 Jan" last ascending ("1 F" < "15 "); instants put it first
       await btn.click();
-      const got2 = (await stamps()).map((r) => ascOrder.find((o) => r.includes(o)) ?? r);
+      const got2 = (await stamps()).map((r: string) => ascOrder.find((o) => r.includes(o)) ?? r);
       expect(got2.join("|")).toBe((isAsc ? descOrder : ascOrder).join("|"));
       await context.close();
     }, 60_000);
