@@ -10,7 +10,7 @@ export type Route =
   /** What Build was: a new dashboard (the chat change replaces its body). */
   | { name: "new" }
   /** `alerts`: `#/dashboards/<id>/alerts/<widgetId>[/<alertId>]`, the widget selected with its Alerts tab open (and that alert's form). */
-  | { name: "dashboard"; id: string; alerts?: { widgetId: string; alertId?: string } }
+  | { name: "dashboard"; id: string; alerts?: { widgetId: string; alertId?: string }; widget?: string }
   /** `#/alerts` and `#/alerts/reports`: the Alerts page on its tab. */
   | { name: "alerts"; tab: "alerts" | "reports" }
   | { name: "settings"; tab: SettingsTab }
@@ -56,7 +56,12 @@ export function parseHash(hash: string): Route {
     const q = p.get("q"), source = p.get("source");
     return { name: "dashboards", ...(q && { q }), ...(source && { source }), ...(p.get("sort") === "name" && { sort: "name" as const }) };
   }
-  if (a === "dashboards") return b === undefined ? { name: "dashboards" } : b === "new" ? { name: "new" } : { name: "dashboard", id: b };
+  if (a === "dashboards") {
+    if (b === undefined) return { name: "dashboards" };
+    if (b === "new") return { name: "new" };
+    const widget = new URLSearchParams(hash.split("?")[1] ?? "").get("widget");
+    return { name: "dashboard", id: b, ...(widget && { widget }) };
+  }
   if (a === "settings") {
     const tab = SETTINGS_TABS.find((t) => t === b);
     return tab ? { name: "settings", tab } : { name: "notfound" };

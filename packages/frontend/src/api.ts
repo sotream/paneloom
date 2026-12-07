@@ -8,6 +8,7 @@ import type {
   ChatHistory,
   ChatResponse,
   ReplacePreview,
+  ReplaceResponse,
   RequestFilter,
   Hints,
   RunResult,
@@ -383,7 +384,7 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
       request<ReplacePreview>("POST", `/sources/${enc(id)}/csv/preview`, { body: file, raw: true, headers: { "content-type": "text/csv", "x-paneloom-filename": file.name }, signal }),
     /** Replaces the file of a CSV source (admin). `affected` is the number of affected widgets the person was shown; the server refuses (409 `widgets_affected`, with the fresh `preview`) when it is not the current number. */
     replaceCsv: (id: string, file: File, affected: number, signal?: AbortSignal) =>
-      request<{ source: SourceView; changes: { rows: number } }>("PUT", `/sources/${enc(id)}/csv`, {
+      request<ReplaceResponse>("PUT", `/sources/${enc(id)}/csv`, {
         query: { affected },
         body: file,
         raw: true,

@@ -13,7 +13,7 @@ import { useMedia, useTopbarHeight, useWidth } from "../hooks.js";
 import { pushFrom } from "../chat/model.js";
 import type { DashboardRecord, RequestFilter, RunResult } from "../types.js";
 import { DataNote, INSPECTOR_PANEL_ID, WidgetShell, usePresence, type PanelMode, type ShellState } from "@paneloom/design-system";
-import { widgetErrorCode } from "./error-codes.js";
+import { columnProblemText, widgetErrorCode } from "./error-codes.js";
 import { BarChart, DataTable, KpiCard } from "./widgets.js";
 import { CanvasFilters } from "./filter-bar.js";
 import { activeFilters, requestFilters, filterNote, type FilterValue } from "./dashboard-filters.js";
@@ -51,13 +51,15 @@ export interface DashboardCanvasProps {
   filtersRef?: { current: RequestFilter[] };
   /** `#/dashboards/<id>/alerts/<widgetId>[/<alertId>]`: that widget selected with its Alerts tab open (and that alert's form). */
   alertsLink?: { widgetId: string; alertId?: string } | undefined;
+  /** The type of the dashboard's source (`csv`, `postgres`, ...): "in the new file" in the text of a changed column is for a CSV source only. */
+  sourceType?: string | undefined;
 }
 
 export const titleOf = (w: Widget) => [("label" in w.props ? w.props.label : w.props.title)].find((t) => typeof t === "string" && t !== "") ?? { KpiCard: "KPI", LineChart: "Line chart", BarChart: "Bar chart", DataTable: "Table", Filter: "Filter" }[w.component];
 
 const byPosition = (a: Widget, b: Widget) => a.layout.row - b.layout.row || a.layout.col - b.layout.col;
 
-export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onScope, hoverId, onLowChange, washed, onAsk, filtersRef, alertsLink }: DashboardCanvasProps) {
+export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onScope, hoverId, onLowChange, washed, onAsk, filtersRef, alertsLink, sourceType }: DashboardCanvasProps) {
   const { api } = useEnv();
   const [low, setLow] = useState<ReadonlySet<string>>(new Set());
   const reportLow = (id: string, on: boolean) => setLow((prev) => (prev.has(id) === on ? prev : new Set(on ? [...prev, id] : [...prev].filter((x) => x !== id))));
@@ -285,6 +287,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
               onSelect={() => select(w)}
               onRetry={() => retry(w.id)}
               onCancel={() => cancel(w.id)}
+              sourceType={sourceType}
               renderBody={(result, table, setTable, drawn) => {
                 // the server already applied the dashboard filters: an empty result under a filter is said here, not by the shell's period text
                 if (result.rows.length === 0) return <p>No data for this widget.</p>;
@@ -382,6 +385,7 @@ function WidgetFrame({
   onSelect,
   onRetry,
   onCancel,
+  sourceType,
 }: {
   widget: Widget;
   state: WState | undefined;
@@ -411,6 +415,7 @@ function WidgetFrame({
   onSelect: () => void;
   onRetry: () => void;
   onCancel: () => void;
+  sourceType: string | undefined;
 }) {
   const title = titleOf(widget);
   const editor = useCanEdit();
@@ -421,6 +426,8 @@ function WidgetFrame({
   const low = widget.component !== "Filter" && widget.confidence !== undefined && widget.confidence < LOW_CONFIDENCE;
   const cancelled = state?.status === "cancelled";
   const failure = state?.status === "error" ? widgetErrorCode(state.code, state.httpStatus, state.tooExpensive) : undefined;
+  // a column that is missing or changed says so, with "Edit widget" for who may edit and no action for who may not; every other failure keeps the general state
+  const column = state?.status === "error" && state.columnProblem ? columnProblemText(state.columnProblem, sourceType === "csv") : undefined;
   const shown = withAppliedPeriod(widget, result);
   const covers = result?.dataBounds?.min && result.dataBounds.max ? dataCoversText(result.dataBounds.min, result.dataBounds.max) : undefined;
   // the chosen period lies wholly outside the table's dates: said plainly, centred, with the data's bounds
@@ -475,8 +482,9 @@ function WidgetFrame({
         onEdit={() => onOpen("edit")}
         onRetry={onRetry}
         onCancel={onCancel}
-        {...(failure?.code === "E_QUERY_TOO_EXPENSIVE" && { errorAction: editor ? { label: "Edit widget", onClick: () => onOpen("edit") } : null })}
-        {...(failure && { errorCode: failure.code, errorMessage: failure.sentence })}
+        {...((failure?.code === "E_QUERY_TOO_EXPENSIVE" || column) && { errorAction: editor ? { label: "Edit widget", onClick: () => onOpen("edit") } : null })}
+        {...(failure && !column && { errorCode: failure.code, errorMessage: failure.sentence })}
+        {...(column && { errorTitle: column.title, errorMessage: column.text })}
         {...(cancelled && { emptyTitle: QUERY_CANCELLED, emptyDetail: cancelledDetail(state?.elapsedMs), emptyCentred: true, emptyAction: { label: "Retry", onClick: onRetry } })}
         {...(empty && { emptyTitle: outside ? PERIOD_OUTSIDE_DATA : emptyTitle(shown.query) })}
         {...(empty && outside && span && { emptyDetail: widget.periodReading ? `${dataCoversSpan(span)} ${periodReadAs(widget.periodReading.said, widget.periodReading.chose)}` : dataCoversSpan(span), emptyCentred: true })}

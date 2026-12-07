@@ -28,7 +28,7 @@ export const operations: Doc = {
   },
   "/api/v1/sources/{id}/csv": {
     put: {
-      summary: "Replace the file of a CSV source (raw text/csv or text/tab-separated-values body): same table name, columns compared by name; 409 widgets_affected with a preview unless affected=N is the number of affected widgets; 409 source_not_csv, 409 source_changed",
+      summary: "Replace the file of a CSV source (raw text/csv or text/tab-separated-values body): same table name, columns compared by name; 409 widgets_affected with a preview unless affected=N is the number of affected widgets; 409 source_not_csv, 409 source_changed; answers 200 { source, changes, dashboards } where dashboards lists only the dashboards with affected widgets (id, title, widgets with id, title, type, columns)",
       query: ["affected?"], csv: true, codes: [200, 400, 404, 409, 413, 415, 422, 429, 503, ...err],
     },
   },
@@ -82,7 +82,7 @@ export const operations: Doc = {
   "/api/v1/webhooks/{id}/rotate": { post: { summary: "Admin: new secret, shown once; the previous one signs too for 24 hours", codes: [200, 403, 404, ...err] } },
   "/api/v1/webhooks/{id}/test": { post: { summary: "Admin: send one signed request of type test, once, through the same checks and limits; { status sent, failed or blocked, class, reason? }; limited per actor with the run calls", codes: [200, 403, 404, 429, ...err] } },
   "/api/v1/dashboards": {
-    get: { summary: "List dashboards, each with createdAt, restricted (true when the dashboard is restricted), level (view, edit or manage: the caller's own level, as access.level of the dashboard, never the grants), its layout (x, y, w, h, type and title per widget; title is the widget's title, a Filter's label, absent with neither) and widgetCount, no queries or data; only the dashboards the caller may see are listed; sourceId limits the list to one source", query: ["sourceId?", "limit?", "offset?"], codes: [200, 400, ...err] },
+    get: { summary: "List dashboards, each with createdAt, restricted (true when the dashboard is restricted), level (view, edit or manage: the caller's own level, as access.level of the dashboard, never the grants), its layout (x, y, w, h, type and title per widget; title is the widget's title, a Filter's label, absent with neither) widgetCount and, for a caller with edit or manage level only, brokenWidgets (the number of widgets of the current version that no longer fit the columns of a CSV source, 0 for other sources; computed on each request), no queries or data; only the dashboards the caller may see are listed; sourceId limits the list to one source", query: ["sourceId?", "limit?", "offset?"], codes: [200, 400, ...err] },
     post: { summary: "Store a dashboard", body: ["sourceId", "dashboard"], codes: [201, 400, 404, 413, 415, 422, 502, ...err] },
   },
   "/api/v1/dashboards/{id}": {
@@ -96,7 +96,7 @@ export const operations: Doc = {
     post: { summary: "Revert to an earlier version (as a new version)", body: ["toVersion", "change?"], codes: [200, 400, 404, 409, 413, 415, ...err] },
   },
   "/api/v1/dashboards/{id}/widgets/{widgetId}/run": {
-    post: { summary: "Run the query of a widget, read-only; the optional body { filters: [{ filterId, value }] } applies dashboard filters; a joined widget may add hints { indexes?, view? } (CREATE INDEX or CREATE VIEW text to read, never run) to the 200 answer and to a 422 query_too_expensive body", body: ["filters?"], codes: [200, 400, 404, 422, 429, 502, 504, ...err] },
+    post: { summary: "Run the query of a widget, read-only; the optional body { filters: [{ filterId, value }] } applies dashboard filters; a joined widget may add hints { indexes?, view? } (CREATE INDEX or CREATE VIEW text to read, never run) to the 200 answer and to a 422 query_too_expensive body; a 422 query_rejected caused by a column carries problem (column_missing or column_type_changed), column and, for a changed type, received and allowed (type names, never a cell)", body: ["filters?"], codes: [200, 400, 404, 422, 429, 502, 504, ...err] },
   },
   "/api/v1/dashboards/{id}/widgets/{widgetId}/export": {
     post: {
