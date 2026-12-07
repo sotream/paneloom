@@ -33,6 +33,8 @@ From the comment of 7 Dec (https://github.com/sotream/paneloom/issues/922):
 > ### Please check
 > Saving a layout without a new version still has to detect conflicts when two people edit the same dashboard.
 
+Her answers to the spec's questions (https://github.com/sotream/paneloom/issues/922, 7 Dec): 1-4, 6, 7 and 9 as specced. 5: `WidgetDragChip` as in Figma (899:5359): the icon of the widget's type instead of the grip, the name in `title`, `surface-popover`, `border-strong`, the rest as specced with "…" at 240 px. 8: "Yes, for now" (a place named in the same message as a new widget). The owner's decision of the same day on item 10 (below) goes further than that default: a place named in the chat is followed when the answer gives it, so "add a chart next to Revenue" puts the chart in Revenue's row when it has room; item 9 still places a new widget that names no place.
+
 ## Earlier decisions this replaces
 
 - **The 6-column grid (18 Nov)**: `widget-inspector` "Grid by canvas width" (≥ 960 gives 12, 600-959 gives 6) and `canvas` "Grid placement" (`ceil(w / 2)`, automatic rows). Both are modified: rows with minimum widths from 600 px, one column below.

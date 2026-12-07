@@ -28,7 +28,7 @@ Spec first. The code follows in pull requests after approval, one commit per tas
 
 - [ ] 4.1 `GripVerticalIcon` (lucide `grip-vertical`) in `icons.tsx` and the icon catalogue, as its rules require
 - [ ] 4.2 `WidgetShell`: `canMove`, `moveLabel`, `onMoveStart`, `canResize`, `onResizeStart`; the grip in the left padding (hover, focus, while dragged), the header as drag handle except its buttons, the corner square on hover with a 16 px hit area; nothing changes without the props
-- [ ] 4.3 `WidgetDragChip`
+- [ ] 4.3 `WidgetDragChip` (Figma 899:5359: type icon, `title`, `surface-popover`, `border-strong`, "…" at 240 px)
 - [ ] 4.4 `KpiCard` `inline` (container query at 240 px, Sparkline at the right of the value)
 - [ ] 4.5 Stories (shell hover, focus and drag states; the chip; KPI `inline` at 220 and 280 px; KPI `default` at 4 rows) in light and dark; token drift and a11y checks; `CHANGELOG.md`
 - [ ] 4.6 `pnpm -r typecheck`, lint, design-system unit tests, Storybook build
