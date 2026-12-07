@@ -67,7 +67,7 @@ export function ActivityRow(p: ActivityRowProps) {
   );
 }
 
-/** The heading row of a day group ("Today", "Yesterday", "Nov 25"). */
+/** The heading row of a day group ("Today", "Yesterday", "25 Nov"). */
 export function ActivityDay({ children }: { children: ReactNode }) {
   return (
     <tr className="pl-activity__day">

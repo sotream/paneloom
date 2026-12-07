@@ -5,6 +5,7 @@
 import type { Widget } from "@paneloom/catalog";
 import { foldOther, sortRows, visibleBarCount, visibleRowCount, type BarChartRow, type CellValue, type Priority, type Sort, type TableColumn } from "@paneloom/design-system";
 import { naturalSort } from "./value-order.js";
+import { isMidnightUtc, formatTimestamp, isTimestamp, timestampMs } from "@paneloom/catalog/date-format";
 import { categoryText, formatCell, formatCompact, formatValue, hasFraction, isBlank, type NumberFormat } from "../charts/format.js";
 import { noCategory } from "../messages.js";
 import { chartColumnLabel, chartDimensionText } from "./line-model.js";
@@ -135,7 +136,7 @@ function sortKey(columns: readonly Column[], row: Row, field: string): number | 
   return missing(row[field]) ? null : String(row[field]);
 }
 
-function cell(widget: Of<"DataTable">, col: Column, row: Row, currency?: string | null, fraction?: "full" | "none"): CellValue {
+function cell(widget: Of<"DataTable">, col: Column, row: Row, currency?: string | null, fraction?: "full" | "none", dayOnly = false): CellValue {
   const v = row[col.field];
   if (col.type === "delta") {
     const current = num(v);
@@ -145,15 +146,20 @@ function cell(widget: Of<"DataTable">, col: Column, row: Row, currency?: string 
   if (col.type === "text" && isBlank(v)) return { text: noCategory(col.label), muted: true };
   if (missing(v)) return null;
   let text: string;
+  let tooltip: string | undefined;
   if (col.type === "number" || col.type === "currency" || col.type === "percent") text = formatValue(v, col.type, { currency, ...(fraction !== undefined && { fraction }) });
-  else if (col.type === "date") text = formatCell(v, widget.query.dimensions.find((d) => d.alias === col.field)?.bucket);
-  else text = String(v);
+  else if (col.type === "date") {
+    const bucket = widget.query.dimensions.find((d) => d.alias === col.field)?.bucket;
+    text = formatCell(v, bucket, { dayOnly });
+    // a raw timestamp: the tooltip has the full value, with the seconds and "UTC" (`date-formats` "A raw timestamp")
+    if (!bucket && typeof v === "string" && isTimestamp(v)) tooltip = formatTimestamp(v, { full: true });
+  } else text = String(v);
   const t = widget.props.threshold;
   if (t && t.field === col.field) {
     const n = num(v);
-    if (n !== null && (t.direction === "above" ? n > t.value : n < t.value)) return { text, threshold: true };
+    if (n !== null && (t.direction === "above" ? n > t.value : n < t.value)) return { text, threshold: true, ...(tooltip !== undefined && { tooltip }) };
   }
-  return text;
+  return tooltip === undefined ? text : { text, tooltip };
 }
 
 export type TableModel = {
@@ -181,7 +187,18 @@ export function dataTableModel(
   const sorted = options.sort ? sortRows(result.rows as Row[], options.sort, (r, f) => sortKey(cols, r, f)) : (result.rows as Row[]);
   const fit = options.height === null ? n : Math.min(n, visibleRowCount(options.height));
   const shown = options.showAll ? n : fit;
-  const rows = sorted.slice(0, shown).map((r) => Object.fromEntries(cols.map((c) => [c.field, cell(widget, c, r, result.currency, fractions.get(c.field))])));
+  const onScreen = sorted.slice(0, shown);
+  // a raw timestamp column whose shown values are all at midnight UTC writes the day alone (`date-formats` "A raw timestamp")
+  const dayOnly = new Set(
+    cols
+      .filter((c) => c.type === "date" && !widget.query.dimensions.find((d) => d.alias === c.field)?.bucket)
+      .filter((c) => {
+        const stamps = onScreen.map((r) => r[c.field]).filter((v): v is string => typeof v === "string" && isTimestamp(v));
+        return stamps.length > 0 && stamps.every((v) => isMidnightUtc(timestampMs(v)!));
+      })
+      .map((c) => c.field),
+  );
+  const rows = onScreen.map((r) => Object.fromEntries(cols.map((c) => [c.field, cell(widget, c, r, result.currency, fractions.get(c.field), dayOnly.has(c.field))])));
   const sort = options.sort;
   const label = sort ? (cols.find((c) => c.field === sort.field)?.label ?? sort.field) : "";
   const sortText = sort ? ` · sorted by ${label}, ${sort.direction === "desc" ? "highest" : "lowest"} first` : "";
