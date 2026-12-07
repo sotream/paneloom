@@ -3,7 +3,7 @@ import { CheckIcon, CopyIcon } from "./icons.js";
 import { Button } from "./Button.js";
 
 export const COPIED_MS = 2000;
-export const COPY_FAILED = "Could not copy. Select the text and copy it by hand.";
+export const COPY_FAILED = "Couldn’t copy";
 
 export type CopyButtonProps = {
   label: string;
@@ -12,11 +12,17 @@ export type CopyButtonProps = {
   size?: "sm" | "md";
   /** `ghost`: no border, for a copy that is secondary to another. Default `secondary`. */
   variant?: "secondary" | "ghost";
-  /** Shown when `getText` itself fails (nothing to select by hand). Default: the clipboard sentence. */
+  /** Shown when `getText` itself fails (nothing to select by hand). Default: `COPY_FAILED`. */
   loadFailed?: string;
+  /** Called once for each failed copy (a failed write, or a failed `getText` without `loadFailed`). */
+  onFailed?: () => void;
+  /** Called once for each successful copy. */
+  onCopied?: () => void;
+  /** Draws no text for a failed copy: the caller shows the message. */
+  quietFailure?: boolean;
 };
 
-export function CopyButton({ label, getText, size = "md", variant = "secondary", loadFailed }: CopyButtonProps) {
+export function CopyButton({ label, getText, size = "md", variant = "secondary", loadFailed, onFailed, onCopied, quietFailure }: CopyButtonProps) {
   const [state, setState] = useState<"idle" | "copied" | "failed" | "load_failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // the newest click wins: an older one that settles later is ignored, and nothing runs after unmount
@@ -29,32 +35,44 @@ export function CopyButton({ label, getText, size = "md", variant = "secondary",
     [],
   );
 
+  const failed = (state === "failed" && !quietFailure) || state === "load_failed";
   async function copy() {
     const mine = ++latest.current;
     const live = () => latest.current === mine;
     clearTimeout(timer.current);
+    // the last result stays until this click settles; the settled result replaces it
     let text: string;
     try {
       text = await getText();
     } catch {
-      if (live()) setState(loadFailed === undefined ? "failed" : "load_failed");
+      if (!live()) return;
+      setState(loadFailed === undefined ? "failed" : "load_failed");
+      if (loadFailed === undefined) onFailed?.();
       return;
     }
+    let ok = true;
     try {
       if (!navigator.clipboard) throw new Error("no clipboard");
       await navigator.clipboard.writeText(text);
-      if (!live()) return;
+    } catch {
+      ok = false;
+    }
+    if (!live()) return;
+    // the callbacks run after the state is set and outside the try: a throwing one cannot turn a copy into a failure
+    if (ok) {
       setState("copied");
       timer.current = setTimeout(() => setState("idle"), COPIED_MS);
-    } catch {
-      if (live()) setState("failed");
+      onCopied?.();
+    } else {
+      setState("failed");
+      onFailed?.();
     }
   }
 
   return (
     <span className="pl-copy">
       <Button variant={variant} size={size === "sm" ? "s" : "m"} icon={state === "copied" ? <CheckIcon gesture /> : <CopyIcon />} onClick={() => void copy()}>{label}</Button>
-      <span role="status" className="pl-copy__status pl-t-caption">{state === "copied" ? "Copied" : state === "failed" ? COPY_FAILED : state === "load_failed" ? loadFailed : ""}</span>
+      <span role="status" className="pl-copy__status pl-t-caption" data-failed={failed || undefined}>{state === "copied" ? "Copied" : state === "failed" ? (quietFailure ? "" : COPY_FAILED) : state === "load_failed" ? loadFailed : ""}</span>
     </span>
   );
 }
