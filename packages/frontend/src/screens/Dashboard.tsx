@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { lastDashboardsHash } from "../router.js";
 import { ApiError, isAbort } from "../api.js";
 import { DashboardCanvas, titleOf } from "../canvas/index.js";
@@ -15,6 +16,7 @@ import { Button, Notice, Screen, Skeleton } from "../ui/index.js";
 import { RenameField, useDashboardHeader } from "./dashboard-header.js";
 import { NotFound } from "./NotFound.js";
 import { EmptyForViewer, IdeaCanvas, StartScreen } from "./start-screen.js";
+import { beginSwitch, cancelMotion, motionActive, reducedMotion, whenMotionDone } from "./start-motion.js";
 
 type Shown = Pick<DashboardRecord, "id" | "version" | "dashboard"> & { title: string; sourceId?: string; updatedAt?: string; sourceLocked?: boolean; access?: DashboardRecord["access"] };
 
@@ -94,6 +96,8 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
     mounted.current = true;
     return () => {
       mounted.current = false;
+      // leaving the page ends a motion that is playing
+      cancelMotion();
     };
   }, []);
 
@@ -159,11 +163,15 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
     clearDraftSource();
     writeStored(NEW_DASHBOARD_SOURCE_KEY, sid);
     carried.title = "";
-    if (mounted.current) {
+    const apply = () => {
+      if (!mounted.current) return;
       setSourceId(sid);
       setShown({ id: r.id, version: r.version, dashboard: r.dashboard, title: r.title, sourceId: sid, updatedAt: new Date(now()).toISOString() });
       replace(`#/dashboards/${encodeURIComponent(r.id)}`);
-    }
+    };
+    // the page takes the stored dashboard after the motion of the switch (the request itself is not held): the header must not change under a moving name
+    if (motionActive()) void whenMotionDone().then(apply);
+    else apply();
     return r;
   }
 
@@ -189,10 +197,21 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
   };
   // the first request, from the start screen: the page switches to the panel layout at once (no animation); the field is cleared and the panel sends it
   const startFirst = (text: string) => {
-    typedStart("");
-    setStarted(true);
-    setBuilding(true);
-    setFirst((f) => ({ text, n: (f?.n ?? 0) + 1 }));
+    // the start content is copied to a layer first; the page then changes under it (at once, in this call), and the motion plays on the new layout
+    const plan = beginSwitch(text, reducedMotion() || !wide || collapsed);
+    flushSync(() => {
+      typedStart("");
+      setStarted(true);
+      setBuilding(true);
+      setFirst((f) => ({ text, n: (f?.n ?? 0) + 1 }));
+    });
+    try {
+      plan?.run();
+    } catch (e) {
+      // a motion that cannot start must not hold the answer
+      cancelMotion();
+      throw e;
+    }
   };
 
   // the source of a dashboard with no widget: a save of its empty document with the new source (the server keeps it fixed once a widget has been)
@@ -322,6 +341,7 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
             // a draft's header: the title as text (the placeholder in `text-subtle` while none is typed), the pencil after it, no link back and no menu; the meta row comes with the first request
             nested: true,
             titleSubtle: draftUntitled,
+            ...(started && { back: { label: "Dashboards", href: lastDashboardsHash() } }),
             ...(started && { meta: building ? `${draftSourceName ? `${draftSourceName} · ` : ""}${BUILDING_FIRST}` : draftSourceName }),
             ...(editingTitle
               ? { titleEditor: <RenameField title={draftTitle} busy={false} placeholder={UNTITLED} onSave={(t) => { typedTitle(t); setEditingTitle(false); }} onCancel={() => setEditingTitle(false)} /> }

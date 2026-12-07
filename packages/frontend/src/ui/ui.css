@@ -240,3 +240,15 @@ code { font-family: var(--typography-code-font-family); }
 .view-mark { color: var(--color-text-subtle); }
 .settings-list { display: flex; flex-direction: column; }
 .screen h2.pl-t-heading { font-size: var(--typography-heading-font-size); }
+
+/* The layer of the start-screen motions (`screens/start-motion.ts`): copies of what leaves, laid over the page at the place they were, and the field and the first bubble that travel. */
+.start-ghost { position: fixed; inset: 0; z-index: var(--z-sheet); pointer-events: none; overflow: hidden; }
+.start-ghost .start-ghost__screen { position: fixed; box-sizing: border-box; margin: 0; padding: 0; max-width: none; }
+.start-ghost .start-ghost__screen > .start { margin: 0; max-width: none; }
+.start-ghost__box { position: fixed; display: block; box-sizing: border-box; padding: 0; min-height: 0; overflow: hidden; border-color: var(--color-text-default); box-shadow: 0 0 0 2px var(--color-surface-default), 0 0 0 4px var(--color-text-default); }
+.start-ghost__box.pl-msgbox__field { overflow: visible; }
+.start-ghost__part { position: absolute; margin: 0; }
+.start-ghost__ph { color: var(--color-text-subtle); overflow: hidden; }
+.start-ghost__bubble { position: fixed; box-sizing: border-box; overflow: hidden; border-radius: var(--radius-widget); }
+.start-ghost__bubble > i { position: absolute; inset: 0; border-radius: inherit; background: var(--color-surface-sunken); opacity: 0; }
+.start-ghost__text { position: absolute; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--color-text-default); }

@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Start screen motion (`start-screen-motion`, #869)
+
+- **Changed:** the first request from the start screen switches to the dashboard layout in one 800 ms motion (the panel slides in, the name moves with it, the request becomes the first bubble, the field travels to the composer; the start content fades out and rises 8 px). The request goes first and the answer or error is shown after the motion; once per dashboard; reduced motion, a narrow window and a collapsed panel only fade.
+- **Added:** the first source being added (data step to describe step) is a motion of its own: cards out, new heading and line drawn in, field and idea cards up 8 px, `motion-stagger` apart; fades only under reduced motion.
+- **Added:** small text that appears in place is drawn in left to right by the `pl-draw` mask (`motion-duration-reveal`, `motion-ease-reveal`); the exported tokens `motion-duration-transition`, `motion-ease-emphasized`, `motion-duration-reveal`, `motion-ease-reveal` and `motion-stagger` are read from the stylesheet, none is defined in code.
+- **Changed:** the Ask AI log is anchored to the composer (a conversation of one message sits just above the working line); the composer's placeholder is "Ask for a change" once there is a conversation.
+
 ### Dashboards page: search, source, sort and count (`dashboards-page-tools`, #878)
 
 - **Added:** the Dashboards page has a toolbar row: search (dashboard name, source, widget titles and types) with a match line on the card, Source, Sort ("Last updated", "Name A–Z") and the count ("3 of 9 dashboards"); no results has its own empty state with a clear button. Search, source and sort are in the address (`#/dashboards?q=&source=&sort=`) and survive opening a dashboard and Back. The page reads every page of the list.
