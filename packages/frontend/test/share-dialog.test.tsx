@@ -319,7 +319,7 @@ describe("404 answers", () => {
     const { user } = renderApp(api, { hash: "#/dashboards/d1" });
     const d = await openShare(user);
     await user.click(await within(d).findByRole("button", { name: "Remove finance" }));
-    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Can’t open this dashboard" })).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
   it("dashboard_not_found on the first load does too, with no load error", async () => {
@@ -328,7 +328,7 @@ describe("404 answers", () => {
     const { user } = renderApp(api, { hash: "#/dashboards/d1" });
     await user.click(await screen.findByRole("button", { name: "Dashboard actions" }));
     await user.click(screen.getByRole("menuitem", { name: "Share…" }));
-    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Can’t open this dashboard" })).toBeTruthy();
     expect(screen.queryByText("Who has access could not be loaded.")).toBeNull();
   });
 });

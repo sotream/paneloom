@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Not found, one designed screen (`not-found-screen`, #907)
+
+- **Changed:** a wrong address, a dashboard and a source the person cannot open show one `EmptyState` with the new illustration `paneloom-09` and a secondary button: "Page not found" / "Go to dashboards", "Can’t open this dashboard" / "Go to dashboards", "Can’t open this source" / "Go to sources". The second sentence is on its own line. "Deleted" and "no access" are one screen. A dashboard deleted while it is open shows the dashboard text.
+- **Added:** `paneloom-09.svg` (nine illustrations now) and the `Illustration` name.
+
 ### Replace file, made clear (`replace-file-clarity`, #883)
 
 - **Changed:** the two dialogs of "Replace file" have the designer's copy: an introduction and a disabled "Replace file" in step 1; in step 2 the file with row and column counts ("now …" where a number changes), "will keep working" or a warning "<n> widgets will stop working" with the widgets by dashboard, their type icon and the reason, "The current data will be deleted. This can't be undone.", "Choose another file", a `danger` "Replace file anyway" only when something breaks, and "Replacing…" while it runs. The list of dashboards and the long sentence are gone.

@@ -181,7 +181,7 @@ describe("who sees alerts", () => {
     expect(within(screen.getByRole("navigation", { name: "Main" })).queryByRole("link", { name: "Monitoring" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Alerts:/ })).toBeNull();
     window.location.hash = "#/alerts";
-    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Page not found" })).toBeTruthy();
     expect(api.calls.filter((c) => /\/(alerts|reports|webhooks)/.test(c.path))).toEqual([]);
   });
 

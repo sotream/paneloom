@@ -274,16 +274,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
   const panelKey = useRef({ id, key: id ?? "new" });
   if (panelKey.current.id !== id) panelKey.current = { id, key: panelKey.current.id === undefined && shown?.id === id ? panelKey.current.key : (id ?? "new") };
 
-  if (gone) return <NotFound />;
-  if (notFound) {
-    return (
-      <Screen title="Dashboard not found">
-        <p>
-          <a href="#/dashboards">Go to Dashboards</a>
-        </p>
-      </Screen>
-    );
-  }
+  if (gone || notFound) return <NotFound kind="dashboard" />;
 
   const scopeWidget = scopeId ? shown?.dashboard.widgets.find((w) => w.id === scopeId) : undefined;
   const sheet = !wide;
