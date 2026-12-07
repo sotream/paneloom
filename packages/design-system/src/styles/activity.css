@@ -8,7 +8,7 @@
 .pl-activity tr > :first-child { padding-left: var(--space-3); }
 /* a cell that is not Event shrinks to its content: 1% asks for the least, the content's own width (at most 280 px) is the floor */
 .pl-activity__col--time, .pl-activity__col--took { white-space: nowrap; }
-.pl-activity__col--event { width: 400px; min-width: 400px; max-width: 400px; }
+.pl-activity__col--event { width: 400px; }
 .pl-activity__col--toggle { min-width: calc(var(--size-control-s) + var(--space-4) + var(--space-2)); padding: var(--space-2) var(--space-2) 0 var(--space-4); }
 .pl-activity__row { cursor: pointer; }
 .pl-activity__row:hover, .pl-activity__row[data-open] { background: var(--color-surface-hover); }

@@ -56,10 +56,13 @@ export function runRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): v
       // copySql: the entry's source gives the dialect and whether the schema qualifier is technical (csv); a deleted source reads as the default dialect, no qualifier
       const ids = [...new Set(page.filter((r) => r.sql !== null && r.source_id !== null).map((r) => r.source_id as string))];
       const types = new Map<string, string>(ids.length ? (await deps.pool.query<{ id: string; type: string }>("SELECT id, type FROM sources WHERE id = ANY($1)", [ids])).rows.map((x) => [x.id, x.type]) : []);
+      // a deleted source is read from the text: a backtick means MySQL, and a qualifier named like a CSV schema (csv_<hex>) is dropped
       const copySql = (r: (typeof page)[number]): string => {
         const type = types.get(r.source_id);
-        const ns = type === "csv" ? /FROM "([^"]+)"\./.exec(r.sql)?.[1] : undefined;
-        return sqlForReading({ sql: r.sql, params: r.params ?? [] }, ns, type === "mysql" ? mysqlDialect : postgresDialect);
+        const mysql = type === undefined ? r.sql.includes("`") : type === "mysql";
+        const ns = (mysql ? /FROM `([^`]+)`\./ : /FROM "([^"]+)"\./).exec(r.sql)?.[1];
+        const technical = ns !== undefined && (type === "csv" || (type === undefined && /^csv_[0-9a-f]+$/.test(ns)));
+        return sqlForReading({ sql: r.sql, params: r.params ?? [] }, technical ? ns : undefined, mysql ? mysqlDialect : postgresDialect);
       };
       return {
         runs: page.map((r) => ({
