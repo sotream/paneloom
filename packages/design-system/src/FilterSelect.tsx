@@ -7,6 +7,8 @@ import { usePresence } from "./presence.js";
 export type FilterChoice = { value: string; label: string };
 
 export type FilterSelectProps = {
+  /** A chat change row about this filter has the pointer or focus: the trigger shows a 2 px border in its own `border-control`. */
+  peek?: boolean;
   label: string;
   /** The values, already in order. The first item "All" is added here. */
   options: readonly FilterChoice[];
@@ -24,7 +26,7 @@ export type FilterSelectProps = {
  * the focus and names the highlighted option in `aria-activedescendant`; the menu is a `listbox` of `option`s.
  * A click or Enter chooses and closes; there is no footer and no Apply.
  */
-export function FilterSelect({ label, options, value, onChange, unavailable, note }: FilterSelectProps) {
+export function FilterSelect({ label, options, value, onChange, unavailable, note, peek }: FilterSelectProps) {
   const uid = useId();
   const [open, setOpen] = useState(false);
   const [hi, setHi] = useState(0);
@@ -81,6 +83,7 @@ export function FilterSelect({ label, options, value, onChange, unavailable, not
     <div className="pl-filter" ref={root}>
       <FilterTrigger
         label={label}
+        peek={peek ?? false}
         value={unavailable ?? shown}
         applied={value !== undefined}
         open={open}

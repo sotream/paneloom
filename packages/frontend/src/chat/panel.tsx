@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Button, ChatEnded, ChatLog, ChatMessage, ChatOptions, ChatPanel, ChatSteps, ChatSummary, ChatWorking, MessageBox, ScopeChip, SparklesIcon, Tooltip } from "@paneloom/design-system";
+import { Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatSummary, ChatTurn, ChatWorking, ChatWorkingMark, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
 import { ApiError, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
@@ -7,14 +7,14 @@ import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_NEW_PROMPT, CHAT_REMOVE_FAILED, CH
 import type { ChatMessageView, Dashboard } from "../types.js";
 import { Notice } from "../ui/index.js";
 import { titleOf as canvasTitle } from "../canvas/index.js";
-import { VIEWS_HINT, VIEWS_HINT_FROM, carried, modelFailureOf, removalApplied, removalRows, requestFailureOf, restoredLines, selectionLine, stepsOf, summaryRows, withoutWidgets, type Failure } from "./model.js";
+import { VIEWS_HINT, VIEWS_HINT_FROM, carried, modelFailureOf, removalDone, removalRows, requestFailureOf, restoredLines, selectionLine, summaryRows, withoutWidgets, type Failure } from "./model.js";
 
 type Item = { key: string; m: ChatMessageView; fresh: boolean };
 /**
  * The turn in flight, stopped or failed: the person's message and the assistant's slot, which become stored messages (same keys) when the answer arrives.
  * `stopped` is not a failure (the person pressed Stop); `error` carries how it failed (`failure`: the message, whether Retry can help, whether it links to Settings).
  */
-type Turn = { userKey: string; asKey: string; text: string; widgetId?: string } & (
+type Turn = { userKey: string; asKey: string; text: string; widgetId?: string; widget?: { title: string; type: string } } & (
   | { status: "thinking" }
   | { status: "stopped" }
   | { status: "error"; kind: "stale" | "failed"; failure: Failure }
@@ -29,7 +29,7 @@ export interface AskAiProps {
   sourceId: string;
   editor: boolean;
   /** The selected widget, which limits a message to it. */
-  scope?: { id: string; title: string } | undefined;
+  scope?: { id: string; title: string; type: string } | undefined;
   onClearScope: () => void;
   /** Text put in the box (the sentence of "Change" on an assumption); a new `n` puts it again. */
   draft?: { text: string; n: number } | undefined;
@@ -41,8 +41,14 @@ export interface AskAiProps {
   onRecord: (r: { id: string; version: number; dashboard: Dashboard }, changed?: string[]) => void;
   /** The dashboard changed under the panel: load the current one; resolves with its version. */
   onReload: () => Promise<number | undefined>;
-  /** The widget a hovered summary row stands for. */
+  /** The widget a hovered or focused summary row stands for. */
   onHover: (id: string | undefined) => void;
+  /** A click or Enter on a summary row: the canvas scrolls to the widget and holds its peek. */
+  onReveal: (id: string) => void;
+  /** "Version N" of an answer: opens the dashboard's Version history. */
+  onOpenHistory: () => void;
+  /** The widgets the canvas shows as low confidence (they have a result): their rows show the assumption. */
+  lowIds: ReadonlySet<string>;
   /** The panel is shown (the layouts of `dashboard-start-screen`); while it is not, the component stays mounted (it loads the conversation) and draws nothing. */
   visible: boolean;
   /** The conversation as the page needs it to choose a layout: whether it is loaded, how many messages it has, whether a turn is on screen (running or failed). */
@@ -173,7 +179,7 @@ export function AskAi(p: AskAiProps) {
   async function send(message: string, base: number, again?: Turn, first?: boolean) {
     if (turn?.status === "thinking" || (!id && !p.onStore)) return;
     const n = seq.current++;
-    const t: Turn = { userKey: again?.userKey ?? `u${n}`, asKey: again?.asKey ?? `a${n}`, text: message, ...(again ? (again.widgetId ? { widgetId: again.widgetId } : {}) : p.scope ? { widgetId: p.scope.id } : {}), status: "thinking" };
+    const t: Turn = { userKey: again?.userKey ?? `u${n}`, asKey: again?.asKey ?? `a${n}`, text: message, ...(again ? (again.widgetId ? { widgetId: again.widgetId, ...(again.widget && { widget: again.widget }) } : {}) : p.scope ? { widgetId: p.scope.id, widget: { title: p.scope.title, type: p.scope.type } } : {}), status: "thinking" };
     const ctrl = new AbortController();
     abort.current = ctrl;
     setTurn(t);
@@ -211,6 +217,7 @@ export function AskAi(p: AskAiProps) {
       if (r.status === "failed") {
         setTurn({ ...t, status: "error", kind: "failed", failure: modelFailureOf(r.error.code) });
         putBack(message);
+        if (hiddenNow.current) setUnread(true);
         return;
       }
       setMessages((ms) => [...ms, { key: t.userKey, m: r.user, fresh: true }, { key: t.asKey, m: r.assistant, fresh: true }]);
@@ -232,9 +239,11 @@ export function AskAi(p: AskAiProps) {
         if (h) setMessages(h.messages.map((m) => ({ key: m.id, m, fresh: false })));
         setTurn({ ...t, status: "error", kind: "stale", failure: { message: CHAT_STALE, retry: false } });
         putBack(message);
+        if (hiddenNow.current) setUnread(true);
       } else {
         setTurn({ ...t, status: "error", kind: "failed", failure: requestFailureOf(e, id ? {} : sourceErrors) });
         putBack(message);
+        if (hiddenNow.current) setUnread(true);
       }
     }
   }
@@ -282,12 +291,14 @@ export function AskAi(p: AskAiProps) {
     setWorking(false);
   }
 
-  async function apply(ids: string[]) {
+  async function apply(m: ChatMessageView) {
     if (!p.record || working) return;
     setWorking(true);
     setNote(undefined);
     try {
-      const r = await api.saveDashboard(p.record.id, p.record.version, withoutWidgets(p.record.dashboard, ids));
+      // `appliesMessageId`: the server keeps the version of this save with the proposal, so "Version N" and Undo are the same after a reload
+      const r = await api.saveDashboard(p.record.id, p.record.version, withoutWidgets(p.record.dashboard, m.detail?.widgets?.map((w) => w.id) ?? []), undefined, m.id);
+      setMessages((ms) => ms.map((i) => (i.m.id === m.id ? { ...i, m: { ...i.m, version: r.version } } : i)));
       p.onRecord({ id: r.id, version: r.version, dashboard: r.dashboard });
     } catch (e) {
       setNote(e instanceof ApiError && e.status === 409 ? `${CHAT_CHANGED}. ${CHAT_REMOVE_FAILED}` : CHAT_REMOVE_FAILED);
@@ -300,74 +311,86 @@ export function AskAi(p: AskAiProps) {
   const busy = !!id && !loaded;
   const running = turn?.status === "thinking";
 
+  // an open question: the field asks for the answer (wins over the selected widget's placeholder)
+  const asking = !turn && last?.m.outcome === "clarify" && (last.m.detail?.options?.length ?? 0) > 0;
+
+  /** The actions line of an answer that stored a version: "Version N" (opens the Version history), then Undo on the latest change, or "Undone" in its place. */
+  function actions(m: ChatMessageView): ReactNode {
+    if (m.version === undefined) return null;
+    const undoneNow = undone.has(m.id);
+    const canUndo = p.editor && m.version === p.record?.version && !undoneNow;
+    return (
+      <ChatActions
+        version={m.version}
+        onVersion={p.onOpenHistory}
+        undone={undoneNow}
+        {...(canUndo && { onUndo: () => void undo(m), undoDisabled: working || running, undoTooltip: running ? CHAT_WAIT_UNDO : "Undo" })}
+      />
+    );
+  }
+
   function answer({ key, m, fresh }: Item): ReactNode {
     const lines = m.outcome === "changes" ? restoredLines(m, titleOf) : [];
-    const canUndo = p.editor && m.outcome === "changes" && m.version === p.record?.version && !undone.has(m.id);
-    const ids = m.detail?.widgets?.map((w) => w.id) ?? [];
     const looked = selectionLine(m.detail?.selection);
+    const done = m.outcome === "propose_remove" && removalDone(m, p.record?.dashboard);
+    const picks = <ChatSummary rows={m.outcome === "changes" ? summaryRows(m, p.record?.dashboard, p.lowIds) : removalRows(m, p.record?.dashboard, done)} onHover={p.onHover} onActivate={p.onReveal} />;
     return (
       <ChatMessage key={key} from="assistant" enter={fresh}>
         <span>{m.text}</span>
+        {(m.outcome === "changes" || m.outcome === "propose_remove") && picks}
+        {m.outcome === "changes" && m.detail?.repaired && <ChatNote>Fixed an invalid answer before saving.</ChatNote>}
         {looked && (
-          <p className="help chat-selection">
+          <ChatNote>
             {looked}
             {admin && m.detail!.selection!.total >= VIEWS_HINT_FROM && (
               <>
                 {" "}{VIEWS_HINT}
               </>
             )}
-          </p>
+          </ChatNote>
         )}
-        {m.outcome === "changes" && (
-          <>
-            <ChatSteps steps={stepsOf(m)} />
-            <ChatSummary rows={summaryRows(m, p.record?.dashboard)} onHover={p.onHover} />
-            {lines.length > 0 && (
-              <p className="help chat-restored">
-                Pinned fields were put back:
-                {lines.map((l) => (
-                  <span key={l} className="chat-restored__line">{l}</span>
-                ))}
-              </p>
-            )}
-            {canUndo && (
-              <Tooltip key={String(running)} text={running ? CHAT_WAIT_UNDO : "Undo"}>
-                <Button size="s" aria-disabled={working || running} onClick={() => { if (!running) void undo(m); }}>Undo</Button>
-              </Tooltip>
-            )}
-            {undone.has(m.id) && <span className="help">Undone</span>}
-          </>
+        {lines.length > 0 && (
+          <ChatNote>
+            Pinned fields were put back:
+            {lines.map((l) => (
+              <span key={l} className="chat-restored__line">{l}</span>
+            ))}
+          </ChatNote>
         )}
+        {m.outcome === "changes" && actions(m)}
         {m.outcome === "clarify" && last?.m.id === m.id && !turn && p.editor && <ChatOptions options={m.detail?.options ?? []} onPick={(o) => void send(o, version)} />}
         {m.outcome === "propose_remove" && (
           <>
-            <ChatSummary rows={removalRows(m, p.record?.dashboard)} onHover={p.onHover} />
-            {p.record && removalApplied(ids, p.record.dashboard) ? (
-              <span className="help">Removed</span>
-            ) : (
-              p.editor && <Button size="s" variant="primary" disabled={working} onClick={() => void apply(ids)}>Apply</Button>
+            {!done && p.editor && last?.m.id === m.id && !turn && (
+              <Button size="s" disabled={working} onClick={() => void apply(m)}>
+                Remove {(m.detail?.widgets?.length ?? 0) === 1 ? "1 widget" : `${m.detail?.widgets?.length ?? 0} widgets`}
+              </Button>
             )}
+            {done && actions(m)}
           </>
         )}
       </ChatMessage>
     );
   }
 
-  const rows: ReactNode[] = messages.map((it) =>
-    it.m.role === "user" ? (
-      <ChatMessage key={it.key} from="user" enter={it.fresh}>
-        {it.m.actor && !it.m.actor.you && it.m.actor.label && <span className="help chat-author">{it.m.actor.label}</span>}
-        {it.m.text}
-      </ChatMessage>
-    ) : (
-      answer(it)
-    ),
-  );
+  // a turn is its request and its answer, one group (10 px apart; the log keeps 24 px between groups)
+  const groups: { key: string; nodes: ReactNode[] }[] = [];
+  const add = (key: string, node: ReactNode, starts: boolean) => {
+    if (starts || groups.length === 0) groups.push({ key, nodes: [] });
+    groups[groups.length - 1]!.nodes.push(node);
+  };
+  for (const it of messages) {
+    if (it.m.role === "user")
+      add(it.key, (
+        <ChatMessage key={it.key} from="user" enter={it.fresh} {...(it.m.actor && !it.m.actor.you && it.m.actor.label && { author: it.m.actor.label })} {...(it.m.widget && { widget: it.m.widget })}>
+          {it.m.text}
+        </ChatMessage>
+      ), true);
+    else add(it.key, answer(it), false);
+  }
   if (turn) {
-    rows.push(
-      <ChatMessage key={turn.userKey} from="user" enter>
-        {turn.text}
-      </ChatMessage>,
+    add(turn.userKey, <ChatMessage key={turn.userKey} from="user" enter {...(turn.widget && { widget: turn.widget })}>{turn.text}</ChatMessage>, true);
+    add(turn.userKey, (
       <ChatMessage key={turn.asKey} from="assistant" enter>
         {turn.status === "thinking" ? (
           <ChatWorking local={provider === "ollama"} />
@@ -381,19 +404,20 @@ export function AskAi(p: AskAiProps) {
           >
             {turn.failure.settingsLink ? (
               <>
-                {turn.failure.message} {admin ? <>See <a href="#/settings/general">Settings</a>.</> : REMOTE_ASK_ADMIN}
+                {turn.failure.message} {admin ? <>See <a href="#/settings/data-privacy">Settings</a>.</> : REMOTE_ASK_ADMIN}
               </>
             ) : (
               turn.failure.message
             )}
           </ChatEnded>
         )}
-      </ChatMessage>,
-    );
+      </ChatMessage>
+    ), false);
   }
+  const rows: ReactNode[] = groups.map((g) => <ChatTurn key={g.key}>{g.nodes}</ChatTurn>);
 
   const state = turn && turn.status !== "stopped" ? turn.status : "idle";
-  const placeholder = p.scope ? "Describe a change to this widget" : widgets.length === 0 ? CHAT_NEW_PROMPT : "Ask for a change";
+  const placeholder = asking ? "Or type your answer" : p.scope ? "Describe a change to this widget" : widgets.length === 0 ? CHAT_NEW_PROMPT : "Ask for a change";
 
   if (!p.visible) return null;
   return (
@@ -401,7 +425,7 @@ export function AskAi(p: AskAiProps) {
       {p.sheet && !open && (
         <Button className="chat-open" variant="primary" icon={<SparklesIcon />} aria-expanded={false} onClick={() => { setOpen(true); setUnread(false); }}>
           Ask AI
-          {unread && <span className="pl-chat__unread chat-open__dot" role="img" aria-label="New answer" />}
+          {running ? <ChatWorkingMark /> : unread && <span className="pl-chat__unread chat-open__dot" role="img" aria-label="New answer" />}
         </Button>
       )}
       <ChatPanel
@@ -413,12 +437,13 @@ export function AskAi(p: AskAiProps) {
           if (!c) setUnread(false);
         }}
         unread={unread}
+        working={running}
         sheet={p.sheet}
         footer={
           p.editor ? (
             <>
               {note && <Notice tone="error">{note}</Notice>}
-              {p.scope && <ScopeChip title={p.scope.title} onClear={p.onClearScope} />}
+              {p.scope && <ScopeChip title={p.scope.title} type={p.scope.type} onOpen={() => p.onReveal(p.scope!.id)} onClear={p.onClearScope} />}
               <MessageBox label="Message to Ask AI" placeholder={placeholder} value={text} onChange={typed} onSend={submit} busy={busy} running={running} onStop={stop} caption={REQUEST_VISIBLE} textareaRef={box} maxLength={2000} />
             </>
           ) : (

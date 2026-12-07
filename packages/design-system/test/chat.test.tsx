@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { useState } from "react";
-import { ChatEnded, ChatLog, ChatMessage, ChatOptions, ChatWorking, formatElapsed, ChatPanel, ChatSteps, ChatSummary, MessageBox, ScopeChip, sendDisabledReason } from "../src/index.js";
+import { ChatActions, ChatNote, ChatTurn, FunnelIcon, ChatEnded, ChatLog, ChatMessage, ChatOptions, ChatWorking, formatElapsed, ChatPanel, ChatSummary, MessageBox, ScopeChip, sendDisabledReason } from "../src/index.js";
 
 function Panel({ initial = false, unread = false, sheet = false }: { initial?: boolean; unread?: boolean; sheet?: boolean }) {
   const [collapsed, setCollapsed] = useState(initial);
@@ -291,15 +291,6 @@ describe("the conversation parts", () => {
     expect(a?.className).not.toContain("pl-msg--enter");
   });
 
-  it("a step is a pulsing dot until it is done, then a check", () => {
-    const { container } = render(<ChatSteps steps={[{ label: "Read your request", done: true }, { label: "Building", done: false }]} />);
-    const [done, working] = [...container.querySelectorAll(".pl-step")];
-    expect(done?.querySelector(".pl-step__check")).toBeTruthy();
-    expect(done?.querySelector(".pl-step__dot")).toBeNull();
-    expect(working?.querySelector(".pl-step__dot")).toBeTruthy();
-    expect(working?.textContent).toContain("working");
-  });
-
   it("a summary row reports its widget on hover and focus, and none on leave and blur", async () => {
     const on = vi.fn();
     const user = userEvent.setup();
@@ -309,10 +300,66 @@ describe("the conversation parts", () => {
     expect(on).toHaveBeenLastCalledWith("a");
     await user.unhover(row);
     expect(on).toHaveBeenLastCalledWith(undefined);
-    row.focus();
+    row.querySelector("button")!.focus();
     expect(on).toHaveBeenLastCalledWith("a");
-    row.blur();
+    row.querySelector("button")!.blur();
     expect(on).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it("a row draws its type icon, the action word and the assumption; Enter and click activate it; an inert row does nothing", async () => {
+    const hover = vi.fn();
+    const go = vi.fn();
+    const user = userEvent.setup();
+    render(<ChatSummary rows={[{ id: "f", title: "Channel", action: "added", type: "Filter", assumption: "Unsure." }, { id: "g", title: "Gone", action: "removed", type: "KpiCard", inert: true }]} onHover={hover} onActivate={go} />);
+    const row = screen.getByText("Channel").closest("li")!;
+    expect(row.querySelector("svg.lucide-funnel")).toBeTruthy();
+    expect(row.querySelector(".pl-summary__action")?.textContent).toBe("added");
+    expect(row.querySelector(".pl-summary__assumption")?.textContent).toBe("Unsure.");
+    await user.click(row.querySelector("button")!);
+    expect(go).toHaveBeenLastCalledWith("f");
+    row.querySelector("button")!.focus();
+    await user.keyboard("{Enter}");
+    expect(go).toHaveBeenCalledTimes(2);
+    const gone = screen.getByText("Gone").closest("li")!;
+    expect(gone.querySelector("button")).toBeNull();
+    await user.click(gone);
+    await user.hover(gone);
+    expect(go).toHaveBeenCalledTimes(2);
+    expect(hover).not.toHaveBeenCalledWith("g");
+  });
+
+  it("the actions line: Version N opens History, Undo is an icon button, Undone takes its place", async () => {
+    const version = vi.fn();
+    const undo = vi.fn();
+    const user = userEvent.setup();
+    const { rerender, container } = render(<ChatActions version={7} onVersion={version} onUndo={undo} />);
+    await user.click(screen.getByRole("button", { name: "Version 7" }));
+    expect(version).toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(undo).toHaveBeenCalledTimes(1);
+    rerender(<ChatActions version={7} onVersion={version} onUndo={undo} undoDisabled />);
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(undo).toHaveBeenCalledTimes(1);
+    rerender(<ChatActions version={7} onVersion={version} undone />);
+    expect(screen.queryByRole("button", { name: "Undo" })).toBeNull();
+    expect(container.textContent).toBe("Version 7 · Undone");
+  });
+
+  it("a note and a turn are plain wrappers", () => {
+    const { container } = render(<ChatTurn><ChatNote>Fixed an invalid answer before saving.</ChatNote></ChatTurn>);
+    expect(container.querySelector(".pl-turn .pl-chat-note.pl-t-caption")?.textContent).toBe("Fixed an invalid answer before saving.");
+    expect(FunnelIcon).toBeTypeOf("function");
+  });
+
+  it("a long clarify option wraps inside its container instead of running past it", () => {
+    const long = "Count the leads that reached the qualified stage this quarter";
+    const { container } = render(<div style={{ width: 308 }}><ChatOptions options={[long, "city"]} onPick={() => {}} /></div>);
+    const r = readFileSync(resolve(import.meta.dirname, "../src/styles/chat.css"), "utf8").split("\n").find((l) => l.startsWith(".pl-options .pl-button {")) ?? "";
+    expect(r).toContain("white-space: normal");
+    expect(r).toContain("max-width: 100%");
+    expect(r).toContain("height: auto");
+    expect(r).toContain("text-align: left");
+    expect(container.querySelectorAll(".pl-options .pl-button")).toHaveLength(2);
   });
 
   it("clarify options are buttons that report the chosen one", async () => {
@@ -328,6 +375,26 @@ describe("the conversation parts", () => {
     expect(screen.getByText("Sales by category")).toBeTruthy();
     await userEvent.setup().click(screen.getByRole("button", { name: "Clear selected widget Sales by category" }));
     expect(clear).toHaveBeenCalled();
+  });
+
+  it("the chip's glyph and title are one button that opens the widget; showScope gates the slot; a caption holds author, a separator and the widget", async () => {
+    const open = vi.fn();
+    const { container } = render(
+      <>
+        <ScopeChip title="Sales" type="BarChart" onOpen={open} onClear={() => {}} />
+        <ChatPanel collapsed={false} onCollapsedChange={() => {}} scope={<i>chip</i>} footer={null}>x</ChatPanel>
+        <ChatMessage from="user" author="Olena" widget={{ title: "Revenue", type: "BarChart" }}>hi</ChatMessage>
+        <ChatMessage from="user" widget={{ title: "Own", type: "KpiCard" }}>hi</ChatMessage>
+      </>,
+    );
+    await userEvent.setup().click(screen.getByRole("button", { name: "Show Sales on the dashboard" }));
+    expect(open).toHaveBeenCalled();
+    expect(container.querySelector(".pl-chip svg")?.getAttribute("width")).toBe("16");
+    expect(screen.queryByText("chip")).toBeNull();
+    const [a, b] = Array.from(container.querySelectorAll(".pl-msg__caption"));
+    expect(a!.textContent).toBe("Olena·Revenue");
+    expect(a!.querySelector("svg")?.getAttribute("width")).toBe("12");
+    expect(b!.textContent).toBe("Own");
   });
 });
 
@@ -348,13 +415,13 @@ describe("the panel as drawn (app-shell, group 8)", () => {
     expect(rule(".pl-msgbox__input::placeholder")).toContain("color: var(--color-text-subtle)");
   });
 
-  it("sizes the log, the steps, the summary row and the message text (review-fixes-3)", () => {
+  it("sizes the log, the summary row and the message text (review-fixes-3)", () => {
     expect(rule(".pl-chat__log")).toContain("padding: var(--space-4);");
-    expect(rule(".pl-summary__row")).toContain("padding: 6px 10px;");
+    expect(rule(".pl-summary__row")).toContain("min-height: 24px;");
+    expect(rule(".pl-summary__row")).toContain("margin: 0 -6px; padding: 0 6px;");
     expect(rule(".pl-summary__action")).toContain("color: var(--color-text-muted)");
-    const { container } = render(<><ChatMessage from="user">Hi</ChatMessage><ChatSteps steps={[{ label: "Query", done: true }]} /></>);
+    const { container } = render(<><ChatMessage from="user">Hi</ChatMessage></>);
     expect(container.querySelector(".pl-msg__text")?.className).toContain("pl-t-body");
-    expect(container.querySelector(".pl-steps")?.className).toContain("pl-t-label");
   });
 
   it("has a 48 px header, space-4 before the title and space-3 after the button", () => {

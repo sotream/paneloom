@@ -40,6 +40,8 @@ export interface DashboardCanvasProps {
   onScope?: (widgetId: string | undefined) => void;
   /** The widget a summary row of the chat stands for while the pointer or keyboard focus is in the row: it is in `peek` (no wash). */
   hoverId?: string | undefined;
+  /** The widgets the canvas shows in the `low_confidence` state now (they have a result): the chat rows of those show their assumption. */
+  onLowChange?: (ids: ReadonlySet<string>) => void;
   /** Widgets a chat turn added or replaced: each is washed once it shows its data. A new object is a new turn. */
   washed?: { ids: string[] } | undefined;
   /** "Change" on an assumption of the Query tab: the sentence goes to the chat box, scoped to that widget. */
@@ -54,8 +56,11 @@ export const titleOf = (w: Widget) => [("label" in w.props ? w.props.label : w.p
 
 const byPosition = (a: Widget, b: Widget) => a.layout.row - b.layout.row || a.layout.col - b.layout.col;
 
-export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onScope, hoverId, washed, onAsk, filtersRef, alertsLink }: DashboardCanvasProps) {
+export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onScope, hoverId, onLowChange, washed, onAsk, filtersRef, alertsLink }: DashboardCanvasProps) {
   const { api } = useEnv();
+  const [low, setLow] = useState<ReadonlySet<string>>(new Set());
+  const reportLow = (id: string, on: boolean) => setLow((prev) => (prev.has(id) === on ? prev : new Set(on ? [...prev, id] : [...prev].filter((x) => x !== id))));
+  useEffect(() => onLowChange?.(low), [low]);
   // the alerts of the dashboard (editor or admin with edit on it): the bells and the Alerts tab read one list, read again after any alert change
   const jobsRole = useJobs();
   const canEdit = useCanEdit();
@@ -254,6 +259,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
         onValue={(id, v) => setFilters({ ...filters, [id]: v })}
         onReset={() => setFilters({})}
         onEdit={(f) => open(f, "edit")}
+        peekId={hoverId}
       />
       <div className="canvas-grid" style={gridStyle}>
         {cards.map((w) => {
@@ -270,6 +276,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
               selected={selection?.widgetId === w.id}
               marked={marked === w.id}
               peek={hoverId === w.id}
+              onLow={reportLow}
               tab={selection?.tab}
               {...(jobs && isAlertable(w) && { bell: bellOf((alerts.list ?? []).filter((a) => a.widgetId === w.id)) })}
               onOpen={(kind) => open(w, kind)}
@@ -365,6 +372,7 @@ function WidgetFrame({
   selected,
   marked,
   peek,
+  onLow,
   tab,
   bell,
   renderBody,
@@ -389,6 +397,8 @@ function WidgetFrame({
   marked: boolean;
   /** A summary row of the chat that stands for this widget has the pointer or keyboard focus. */
   peek: boolean;
+  /** Reports whether this widget is in the `low_confidence` state (kept current; false when it goes). */
+  onLow: (id: string, on: boolean) => void;
   tab: InspectorTab | undefined;
   /** The AlertBell (the widget has an alert): its state and label. */
   bell?: { state: "ok" | "triggered" | "error"; label: string } | undefined;
@@ -433,6 +443,12 @@ function WidgetFrame({
         {result.truncated && <p className="help">{`Showing the first ${result.rowCount} rows. The source has more.`}</p>}
       </>
     ) : undefined;
+  const isLow = shell === "low_confidence";
+  useEffect(() => {
+    onLow(widget.id, isLow);
+    return () => onLow(widget.id, false);
+    // the callback is the canvas's setter
+  }, [widget.id, isLow]);
   const enter = useEnter(!!body && (shell === "ready" || shell === "low_confidence"));
   const wash = useHighlight(highlight, enter !== undefined);
   return (

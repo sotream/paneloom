@@ -222,14 +222,14 @@ describe("the app-shell pages in the browser", () => {
       expect([w1440.cols, w1440.width, w1440.colGap, w1440.rowGap]).toEqual([3, Math.round((1200 - 2 * 32) / 3), "32px", "48px"]);
       const w800 = await measure(800);
       expect(w800.cols).toBe(2);
-      expect(w800.gridLeft, "48 px page side margin").toBe(48);
-      expect(800 - w800.gridLeft - w800.gridWidth).toBe(48);
+      expect(w800.gridLeft, "layout-page-inset 24 px from 640 to 1023 px").toBe(24);
+      expect(800 - w800.gridLeft - w800.gridWidth).toBe(24);
       const w600 = await measure(600);
       expect(w600.cols).toBe(1);
       const w1920 = await measure(1920);
-      // the cap is 1200 of content; the 48 px sides (space-8) are outside it
+      // the cap is 1200 of content, left-aligned at the 40 px inset (page-layout-inset)
       expect(w1920.gridWidth).toBe(1200);
-      expect(Math.abs(w1920.gridLeft - (1920 - 1200) / 2)).toBeLessThanOrEqual(1);
+      expect(Math.abs(w1920.gridLeft - 40)).toBeLessThanOrEqual(1);
       for (const m of [w1440, w800, w600, w1920]) expect(m.scroll).toBe(false);
     }, 120_000);
 
@@ -245,8 +245,8 @@ describe("the app-shell pages in the browser", () => {
         return { width: el.getBoundingClientRect().width, left: Math.round(el.getBoundingClientRect().left), top: Math.round(el.getBoundingClientRect().top) };
       });
       expect(box.width).toBeLessThanOrEqual(440);
-      // empty-state-illustrations: no longer left-aligned; the state is centred in the 1440 px window
-      expect(Math.abs(box.left + box.width / 2 - 720)).toBeLessThanOrEqual(1);
+      // empty-state-illustrations: no longer left-aligned; the state is centred in the 1200 px content area from the 40 px inset
+      expect(Math.abs(box.left + box.width / 2 - 640)).toBeLessThanOrEqual(1);
       expect(await main.locator("svg[aria-hidden='true']").evaluateAll((l: Element[]) => l.filter((v) => Math.round(v.getBoundingClientRect().width) === 440 && Math.round(v.getBoundingClientRect().height) === 240).length)).toBe(1);
       // list-page-layout: the empty state is space-8 (48 px) under the top bar
       const bar = await ed.page.getByRole("navigation", { name: "Main" }).evaluate((n: HTMLElement) => {
@@ -453,9 +453,9 @@ describe("the app-shell pages in the browser", () => {
     it("no visible title: the h1 Sources is hidden, Add source at the right of the toolbar row for an admin", async () => {
       const { page, context } = await open("#/sources");
       expect(await hiddenH1(page, "Sources")).toEqual({ count: 1, name: true, drawn: false });
-      // "Add source" is at the right of the toolbar row: its right edge is the right edge of the 1200 content container (120..1320 at 1440)
+      // "Add source" is at the right of the toolbar row: its right edge is the right edge of the 1200 content container (40..1240 at 1440)
       const b = await page.getByRole("button", { name: "Add source" }).evaluate((x: HTMLElement) => { const r = x.getBoundingClientRect(); return { right: Math.round(r.right), left: Math.round(r.left) }; });
-      expect(Math.abs(b.right - 1320)).toBeLessThanOrEqual(1);
+      expect(Math.abs(b.right - 1240)).toBeLessThanOrEqual(1);
       expect(b.left).toBeGreaterThan(720);
       await context.close();
     });

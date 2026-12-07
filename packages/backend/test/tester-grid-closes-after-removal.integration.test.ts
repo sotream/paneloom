@@ -83,8 +83,8 @@ async function removeViaPanel(d: { id: string; version: number }, ids: string[])
   await page.getByRole("textbox", { name: "Message to Ask AI" }).fill("remove them");
   await page.getByRole("textbox", { name: "Message to Ask AI" }).press("Enter");
   await panel(page).getByText("These can go.").waitFor();
-  await panel(page).getByRole("button", { name: /Apply/ }).click();
-  await panel(page).getByText(/Removed/).first().waitFor();
+  await panel(page).getByRole("button", { name: /^Remove \d+ widgets?$/ }).click();
+  await panel(page).getByText(/^Version \d+$/).first().waitFor();
   return { page, context };
 }
 

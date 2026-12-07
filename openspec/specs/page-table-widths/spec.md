@@ -45,7 +45,7 @@ A table SHALL have at most one fill column, and only where the content is long r
 #### Scenario: View data with samples
 
 - **GIVEN** View data with sample values on
-- **THEN** Column, Type and Nullable are as wide as their content, Samples is the fill column and takes the rest of the content width
+- **THEN** Column, Hide from model and Type are as wide as their content, Samples is the fill column and takes the rest of the content width
 
 #### Scenario: Activity
 
@@ -64,7 +64,7 @@ A table without a fill column SHALL be as wide as its columns and SHALL sit at t
 #### Scenario: View data without samples
 
 - **GIVEN** View data with sample values off, in a 1200 px content area
-- **THEN** the table has three columns, is as wide as they are (not 1200 px), and its left edge is the content's left edge; with the data of the design mockup it is 424 px
+- **THEN** the table has three columns (Column, Hide from model, Type), is as wide as they are (not 1200 px), and its left edge is the content's left edge
 
 #### Scenario: Reports
 
@@ -92,7 +92,7 @@ Tables of the same kind stacked on one page SHALL share column widths, computed 
 #### Scenario: Two tables line up
 
 - **GIVEN** a source with a table "orders" whose longest column name is 12 characters and a table "customer_events" whose longest is 30
-- **THEN** the Column column of both tables has the same width, the one for the longer, and the Type and Nullable columns line up as well
+- **THEN** the Column column of both tables has the same width, the one for the longer, and the Hide from model and Type columns line up as well
 
 #### Scenario: Sample values switch
 

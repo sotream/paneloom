@@ -4,7 +4,7 @@ type Doc = Record<string, Record<string, Op>>;
 const err = [401];
 /** One entry per route, method in lower case. The same table drives the test that compares document and routes. */
 export const operations: Doc = {
-  "/api/v1/session": { get: { summary: "Check the token", codes: [200, ...err] } },
+  "/api/v1/session": { get: { summary: "Check the token; expiresAt is the credential's expiry (ISO 8601) or null", codes: [200, ...err] } },
   "/api/v1/sources": {
     get: { summary: "List sources, each with dashboardCount (the number of dashboards that use it, from one GROUP BY) and restricted (true when the source is restricted); only the sources the caller may use are listed", codes: [200, ...err] },
     post: {
@@ -35,10 +35,10 @@ export const operations: Doc = {
   "/api/v1/sources/{id}/csv/preview": {
     post: { summary: "Compare a file with the data of a CSV source, changing nothing: rows, columns kept, retyped, added and removed, every dashboard of the source with the widgets that would break", csv: true, codes: [200, 404, 409, 413, 415, 422, 429, 503, ...err] },
   },
-  "/api/v1/sources/{id}/schema": { get: { summary: "Introspect a source; samples above 0 need editor or admin and the setting Send sample values", query: ["samples?"], codes: [200, 400, 403, 404, 502, ...err] } },
+  "/api/v1/sources/{id}/schema": { get: { summary: "Introspect a source; a hidden column has redacted and hiddenBy (setting or pattern); samples above 0 need editor or admin and the setting Send sample values", query: ["samples?"], codes: [200, 400, 403, 404, 502, ...err] } },
   "/api/v1/settings": {
-    get: { summary: "Read settings and where data goes; redactColumns for an admin only, absent for an editor or a viewer; for an editor or an admin also jobs { email { available, allowedDomains }, webhooks { available, allowedHosts }, minPeriodMinutes } (what the server can send; no SMTP host, credential or sender), absent for a viewer", codes: [200, ...err] },
-    put: { summary: "Admin: change settings; the answer is the GET body with redactColumns and jobs; jobs in the body is 400 (unknown key)", body: ["includeSamples", "redactColumns", "categoryValues", "qualitySignals"], codes: [200, 400, 413, 415, ...err] },
+    get: { summary: "Read settings and where data goes; redactColumns for an admin only, absent for an editor or a viewer; redactColumnsCount (the number of entries) for every role; for an editor or an admin also jobs { email { available, allowedDomains }, webhooks { available, allowedHosts }, minPeriodMinutes } (what the server can send; no SMTP host, credential or sender), absent for a viewer", codes: [200, ...err] },
+    put: { summary: "Admin: change settings; the answer is the GET body with redactColumns, redactColumnsCount and jobs; jobs in the body is 400 (unknown key)", body: ["includeSamples", "redactColumns?", "categoryValues", "qualitySignals"], codes: [200, 400, 413, 415, ...err] },
   },
   "/api/v1/alerts": {
     get: { summary: "Editor: list alerts, newest first, as { alerts, next } (limit? 1 to 200, default 50, offset?; dashboardId?, state? ok, triggered or error, enabled? true or false); the alert view carries no groups and no role of its creator; disabledReason null, manual, creator_token_revoked, access_lost or invalid_schedule; read-only failedChecks (the failed checks in a row), heldByQuietTime (boolean: true while the alert is triggered and its trigger was not sent because of the quiet time), dashboardTitle and widget { title, component, display { format, decimals, unit, currency } } or null when the widget is gone, read from the store with no source statement", query: ["dashboardId?", "state?", "enabled?", "limit?", "offset?"], codes: [200, 400, 403, ...err] },
@@ -82,12 +82,12 @@ export const operations: Doc = {
   "/api/v1/webhooks/{id}/rotate": { post: { summary: "Admin: new secret, shown once; the previous one signs too for 24 hours", codes: [200, 403, 404, ...err] } },
   "/api/v1/webhooks/{id}/test": { post: { summary: "Admin: send one signed request of type test, once, through the same checks and limits; { status sent, failed or blocked, class, reason? }; limited per actor with the run calls", codes: [200, 403, 404, 429, ...err] } },
   "/api/v1/dashboards": {
-    get: { summary: "List dashboards, each with restricted (true when the dashboard is restricted), level (view, edit or manage: the caller's own level, as access.level of the dashboard, never the grants), its layout (x, y, w, h, type per widget) and widgetCount, no titles, queries or data; only the dashboards the caller may see are listed; sourceId limits the list to one source", query: ["sourceId?", "limit?", "offset?"], codes: [200, 400, ...err] },
+    get: { summary: "List dashboards, each with createdAt, restricted (true when the dashboard is restricted), level (view, edit or manage: the caller's own level, as access.level of the dashboard, never the grants), its layout (x, y, w, h, type per widget) and widgetCount, no titles, queries or data; only the dashboards the caller may see are listed; sourceId limits the list to one source", query: ["sourceId?", "limit?", "offset?"], codes: [200, 400, ...err] },
     post: { summary: "Store a dashboard", body: ["sourceId", "dashboard"], codes: [201, 400, 404, 413, 415, 422, 502, ...err] },
   },
   "/api/v1/dashboards/{id}": {
     get: { summary: "Get a dashboard, with access { mode open or restricted, level view, edit or manage }, the caller's own level and never the list of grants; a hidden dashboard is the 404 of an unknown id, a visible one below the need is 403 forbidden; sourceLocked is true once any version has held a widget (its source can no longer change)", codes: [200, 404, ...err] },
-    put: { summary: "Save a new version; sourceId (optional) moves a dashboard that has never had a widget to another source, 409 source_locked otherwise", body: ["baseVersion", "dashboard", "change?", "sourceId?"], codes: [200, 400, 404, 409, 413, 415, 422, 502, ...err] },
+    put: { summary: "Save a new version; sourceId (optional) moves a dashboard that has never had a widget to another source, 409 source_locked otherwise", body: ["baseVersion", "dashboard", "change?", "sourceId?", "appliesMessageId?"], codes: [200, 400, 404, 409, 413, 415, 422, 502, ...err] },
     delete: { summary: "Delete a dashboard", codes: [204, 404, ...err] },
   },
   "/api/v1/dashboards/{id}/versions": { get: { summary: "List versions, each with the widget it changed, what a person changed, its actor ({ you, label } or null) and, for a revert, the version it restored (restoredFrom); widgetId limits the list to one widget", query: ["widgetId?", "limit?", "offset?"], codes: [200, 400, 404, ...err] } },

@@ -323,3 +323,82 @@ describe("suggestions", () => {
     expect((await svc.api("GET", "/api/v1/sources/nope/suggestions")).status).toBe(404);
   });
 });
+
+describe("a removal records the version that applied it (appliesMessageId)", () => {
+  const rest = () => ({ ...clone(dash), widgets: dash.widgets.slice(0, 2) });
+  const propose = async (id: string, base: number) => {
+    svc.script([json({ outcome: "propose_remove", widgetIds: [dash.widgets[2].id], text: "Remove it?" })]);
+    return (await chat(id, { message: "Remove one", baseVersion: base })).body.assistant.id as string;
+  };
+  const versionOf = async (id: string, mid: string) => (await thread(id)).messages.find((m: { id: string }) => m.id === mid).version;
+
+  it("stores the new version on the proposal, once", async () => {
+    const id = await full();
+    const mid = await propose(id, 1);
+    expect(await versionOf(id, mid)).toBeUndefined();
+    const put = await svc.api("PUT", `/api/v1/dashboards/${id}`, { baseVersion: 1, dashboard: rest(), appliesMessageId: mid });
+    expect([put.status, put.body.version]).toEqual([200, 2]);
+    expect(await versionOf(id, mid)).toBe(2);
+    // already applied: refused, nothing stored
+    const again = await svc.api("PUT", `/api/v1/dashboards/${id}`, { baseVersion: 2, dashboard: { ...rest(), title: "Again" }, appliesMessageId: mid });
+    expect([again.status, again.body.error]).toEqual([400, "invalid_request"]);
+    expect((await svc.api("GET", `/api/v1/dashboards/${id}`)).body.version).toBe(2);
+  });
+
+  it("refuses a message that is not a proposal of this dashboard, and leaves it unset on a conflict", async () => {
+    const id = await full();
+    const other = await full();
+    const mid = await propose(id, 1);
+    const user = (await thread(id)).messages[0].id;
+    for (const bad of [user, "00000000-0000-4000-8000-000000000000", "nope"]) {
+      const r = await svc.api("PUT", `/api/v1/dashboards/${id}`, { baseVersion: 1, dashboard: rest(), appliesMessageId: bad });
+      expect([r.status, r.body.error]).toEqual([400, "invalid_request"]);
+    }
+    expect((await svc.api("PUT", `/api/v1/dashboards/${other}`, { baseVersion: 1, dashboard: rest(), appliesMessageId: mid })).status).toBe(400);
+    const stale = await svc.api("PUT", `/api/v1/dashboards/${id}`, { baseVersion: 9, dashboard: rest(), appliesMessageId: mid });
+    expect([stale.status, stale.body.error]).toEqual([409, "version_conflict"]);
+    expect(await versionOf(id, mid)).toBeUndefined();
+    expect((await svc.api("GET", `/api/v1/dashboards/${id}`)).body.version).toBe(1);
+  });
+});
+
+describe("a person's message carries its widget", () => {
+  it("is derived on read: live, from the sent-on version when removed, by time for an old row, none when not kept", async () => {
+    const id = await full();
+    const w0 = dash.widgets[0];
+    svc.script([json({ outcome: "message", text: "Ok." })]);
+    const r = await chat(id, { message: "About this", baseVersion: 1, widgetId: w0.id });
+    expect(r.body.user.widget).toEqual({ title: w0.props.title, type: w0.component });
+    svc.script([json({ outcome: "message", text: "Ok." })]);
+    expect((await chat(id, { message: "No scope", baseVersion: 1 })).body.user).not.toHaveProperty("widget");
+    const gone = { ...clone(dash), widgets: dash.widgets.slice(1) };
+    expect((await svc.api("PUT", `/api/v1/dashboards/${id}`, { baseVersion: 1, dashboard: gone })).status).toBe(200);
+    const msgs = (await thread(id)).messages;
+    expect(msgs[0].widget).toEqual({ title: w0.props.title, type: w0.component });
+    expect(msgs[2]).not.toHaveProperty("widget");
+    // a message stored before the column: the newest version at or before its time
+    await withClient((c) => c.query("UPDATE dashboard_messages SET base_version = NULL WHERE dashboard_id = $1", [id]));
+    expect((await thread(id)).messages[0].widget).toEqual({ title: w0.props.title, type: w0.component });
+    // the version is no longer kept
+    await withClient((c) => c.query("DELETE FROM dashboard_versions WHERE dashboard_id = $1 AND version = 1", [id]));
+    expect((await thread(id)).messages[0]).not.toHaveProperty("widget");
+  });
+});
+
+describe("the widget of a message with many versions", () => {
+  it("is read from the sent-on version among many, and a malformed stored document gives no widget, not a 500", async () => {
+    const id = await full();
+    const w0 = dash.widgets[0];
+    svc.script([json({ outcome: "message", text: "Ok." })]);
+    await chat(id, { message: "About this", baseVersion: 1, widgetId: w0.id });
+    for (let v = 1; v <= 30; v++) {
+      const doc = { ...clone(dash), title: `T${v}`, widgets: v === 1 ? dash.widgets.slice(1) : dash.widgets.slice(1).map((w) => ({ ...clone(w) })) };
+      expect((await svc.api("PUT", `/api/v1/dashboards/${id}`, { baseVersion: v, dashboard: doc })).status).toBe(200);
+    }
+    expect((await thread(id)).messages[0].widget).toEqual({ title: w0.props.title, type: w0.component });
+    await withClient((c) => c.query("UPDATE dashboard_versions SET document = '{\"x\":1}' WHERE dashboard_id = $1 AND version = 1", [id]));
+    const r = await svc.api("GET", `/api/v1/dashboards/${id}/chat`);
+    expect(r.status).toBe(200);
+    expect(r.body.messages[0]).not.toHaveProperty("widget");
+  });
+});

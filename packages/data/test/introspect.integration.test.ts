@@ -289,6 +289,7 @@ describe("a hidden column is always flagged (audit M2)", () => {
     await adminQuery("DROP TABLE IF EXISTS fx.flagged; CREATE TABLE fx.flagged (id integer, plan text, password text, secret_blob bytea); GRANT SELECT ON fx.flagged TO fx_reader");
     const s = await adapter.introspect(conn, { redactColumns: ["flagged.plan"] });
     expect(["id", "plan", "password", "secret_blob"].map((n) => col(s, "flagged", n).redacted)).toEqual([undefined, true, true, true]);
+    expect(["id", "plan", "password", "secret_blob"].map((n) => col(s, "flagged", n).hiddenBy)).toEqual([undefined, "setting", "pattern", "pattern"]);
     const view = toSourceSchema("x", s).sources["x"]!.tables.find((t) => t.name === "flagged")!.columns.map((c) => c.name);
     expect(view).toEqual(["id"]);
     await adminQuery("DROP TABLE fx.flagged");

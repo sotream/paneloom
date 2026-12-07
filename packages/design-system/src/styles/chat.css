@@ -1,4 +1,4 @@
-/* ChatPanel, ChatLog, ChatMessage, ChatSteps, ChatSummary, ChatOptions, ScopeChip, MessageBox. Colours, sizes and rings come only from the token variables.
+/* ChatPanel, ChatLog, ChatMessage, ChatSummary, ChatOptions, ScopeChip, MessageBox. Colours, sizes and rings come only from the token variables.
    The 340 px panel, the 48 px strip and the 160 px (8 lines of 20 px) of the message box are the designer's measures (round 7, point 5); no token carries them. */
 /* the height of the app header; the page that holds the sheet sets the measured one */
 :root { --pl-topbar: 56px; }
@@ -18,9 +18,10 @@
 .pl-chat { --pl-chat-inset: calc((48px - var(--size-control-s)) / 2); }
 .pl-chat__strip { position: relative; display: flex; justify-content: center; padding: var(--pl-chat-inset) 0 0; }
 .pl-chat__unread { position: absolute; top: calc(var(--pl-chat-inset) - 4px); right: calc(var(--pl-chat-inset) - 4px); width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent-fill); box-shadow: 0 0 0 2px var(--color-surface-default); }
+.pl-chat__working { position: absolute; top: calc(var(--pl-chat-inset) - 5px); right: calc(var(--pl-chat-inset) - 8px); display: inline-flex; padding: 3px; border-radius: 5px; background: var(--color-surface-default); }
 .pl-chat__header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); box-sizing: border-box; height: 48px; padding: 0 var(--space-3) 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); }
 .pl-chat__title { margin: 0; }
-.pl-chat__log { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); }
+.pl-chat__log { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-4); }
 .pl-chat__footer { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-4); border-top: 1px solid var(--color-border-default); }
 /* under 1024 px: a sheet over the page, below the app header */
 .pl-chat[data-sheet="true"] { position: fixed; z-index: 30; top: var(--pl-topbar); left: 0; right: 0; bottom: 0; width: auto; height: auto; box-shadow: var(--effect-shadow-popover); border-right: 0; }
@@ -30,14 +31,15 @@
 .pl-msg--user { justify-content: flex-end; }
 .pl-msg__text { min-width: 0; overflow-wrap: anywhere; }
 .pl-msg--user .pl-msg__text { max-width: 85%; padding: var(--space-2) var(--space-3); border-radius: var(--radius-widget); background: var(--color-surface-sunken); white-space: pre-wrap; }
-.pl-msg--assistant .pl-msg__text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); max-width: 100%; }
+/* The rhythm (the designer's measures, no token): 10 between the request and its answer, 6 between the parts of an answer; 24 between turns is the log's gap. */
+.pl-turn { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.pl-msg--assistant .pl-msg__text { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: 100%; }
+.pl-msg__caption { display: flex; align-items: center; gap: var(--space-1); min-width: 0; margin-bottom: var(--space-1); color: var(--color-text-subtle); white-space: normal; }
+.pl-msg__caption > svg { flex: none; }
+.pl-msg__widget { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-msg--enter { animation: pl-in-rise var(--motion-duration-base) var(--motion-ease-enter) backwards; }
 
-.pl-steps, .pl-summary { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); align-self: stretch; }
-.pl-step { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); }
-.pl-step__dot { flex: none; width: 8px; height: 8px; margin: 0 3px; border-radius: 50%; background: var(--color-accent-fill); animation: pl-dot-pulse 1.2s ease-in-out infinite; }
-.pl-step__check { color: var(--color-icon-muted); }
-@keyframes pl-dot-pulse { 0%, 100% { opacity: 0.4; transform: scale(0.8); } 50% { opacity: 1; transform: scale(1); } }
+.pl-summary { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; align-self: stretch; }
 /* The working dots: three 4 px dots, 2 px apart, that fade in turn; still under reduced motion. The working line is one row, the local-model line under it. */
 .pl-dots { flex: none; display: inline-flex; align-items: center; gap: 2px; }
 .pl-dots > i { display: block; width: 4px; height: 4px; border-radius: 50%; background: var(--color-accent-fill); animation: pl-dots-fade 1.2s ease-in-out infinite; }
@@ -55,17 +57,40 @@
 .pl-ended__icon { flex: none; margin-top: 2px; color: var(--color-status-error); }
 .pl-ended__text a { color: inherit; text-decoration: underline; }
 .pl-ended__actions { display: flex; align-items: center; gap: var(--space-2); }
-@keyframes pl-dot-fade { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
 
-.pl-summary__row { display: flex; align-items: baseline; gap: var(--space-2); padding: 6px 10px; border: 1px solid var(--color-border-default); border-radius: var(--radius-control); background: var(--color-surface-default); }
-.pl-summary__row:hover, .pl-summary__row:focus-visible { background: var(--color-surface-hover); }
-.pl-summary__row:focus-visible { outline: none; box-shadow: var(--pl-ring); }
-/* Action words are text-muted (decided 19 Nov; Figma matches). The chat redesign restyles these rows later; the colour stays. */
-.pl-summary__action { flex: none; color: var(--color-text-muted); }
+/* A change row: no border, 24 high (min-height, no vertical padding: there is no 2 px token), no gap between rows. Its padding supplies the 6 px that hover and focus add on each side;
+   the negative margin gives them back, so the text does not move. */
+.pl-summary__row { display: flex; align-items: center; box-sizing: border-box; min-height: 24px; margin: 0 -6px; padding: 0 6px; border-radius: var(--radius-control); }
+.pl-summary__row:hover, .pl-summary__row:focus-visible, .pl-summary__row:has(:focus-visible) { background: var(--color-surface-hover); }
+.pl-summary__row[data-inert]:hover { background: transparent; }
+.pl-summary__row:has(:focus-visible) { box-shadow: var(--pl-ring); }
+/* the row's own control: a real button (the row acts on click and Enter); it fills the row and looks like plain text */
+.pl-summary__body { flex: 1; min-width: 0; display: grid; grid-template-columns: var(--size-icon) minmax(0, 1fr); column-gap: var(--space-2); align-items: center; margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+button.pl-summary__body { cursor: pointer; }
+button.pl-summary__body:focus-visible { outline: none; }
+.pl-summary__icon { display: flex; align-items: center; justify-content: center; width: var(--size-icon); height: var(--size-icon); color: var(--color-icon-muted); }
+.pl-summary__line { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; }
 .pl-summary__title { min-width: 0; overflow-wrap: anywhere; }
+/* Action words are text-muted (decided 19 Nov; Figma matches). */
+.pl-summary__action { flex: none; color: var(--color-text-muted); }
+/* The assumption of a low-confidence row: the second line, under the title, two lines at most; no icon, no warning colour. */
+.pl-summary__assumption { grid-column: 2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--color-text-muted); }
+/* The notes under an answer and its actions line */
+.pl-chat-note { margin: 0; color: var(--color-text-subtle); }
+.pl-actions { display: flex; align-items: center; gap: var(--space-1); color: var(--color-text-muted); }
+.pl-actions__version { margin: 0; padding: 0; border: 0; background: none; color: inherit; }
+button.pl-actions__version { cursor: pointer; border-radius: var(--radius-control); }
+button.pl-actions__version:hover { text-decoration: underline; }
+button.pl-actions__version:focus-visible { outline: none; box-shadow: var(--pl-ring); }
 .pl-options { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* A long option wraps inside the panel: a multi-line button, at least 28 high, text on the left. */
+.pl-options .pl-button { height: auto; min-height: var(--size-control-s); max-width: 100%; padding-block: var(--space-1); white-space: normal; text-align: left; overflow-wrap: anywhere; }
 
 .pl-chip { display: inline-flex; align-items: center; align-self: flex-start; gap: var(--space-1); max-width: 100%; box-sizing: border-box; padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2); border: 1px solid var(--color-border-control); border-radius: var(--radius-control); background: var(--color-surface-sunken); }
+.pl-chip:hover { border-color: var(--color-text-muted); }
+.pl-chip__open { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; border-radius: var(--radius-control); }
+button.pl-chip__open:focus-visible { outline: none; box-shadow: var(--pl-ring); }
+.pl-chip__open > svg { flex: none; color: var(--color-icon-muted); }
 .pl-chip__title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-chip__clear { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-icon-muted); cursor: pointer; }
 .pl-chip__clear:hover { background: var(--color-surface-default); color: var(--color-icon-default); }
@@ -101,8 +126,6 @@
   .pl-chat { transition: none; } /* the width does not animate */
   .pl-chat[data-collapsed="false"] .pl-chat__panel { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
   .pl-msg--enter { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-enter) backwards; }
-  /* the dot does not grow and shrink: its opacity pulses */
-  .pl-step__dot { animation: pl-dot-fade 2s ease-in-out infinite; }
   /* the three working dots stay still */
   .pl-dots > i, .pl-dots > i:nth-child(2), .pl-dots > i:nth-child(3) { animation: none; }
 }

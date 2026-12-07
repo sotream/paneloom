@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DASHBOARD_VERSION } from "@paneloom/catalog";
 import { D } from "./helpers.js";
-import { COLLAPSED_KEY, defaultSource, emptyDashboard, pushFrom, readStored, removalApplied, restoredLines, stepsOf, summaryRows, removalRows, withoutWidgets, writeStored } from "../src/chat/model.js";
+import { COLLAPSED_KEY, defaultSource, emptyDashboard, pushFrom, readStored, removalApplied, removalDone, restoredLines, summaryRows, removalRows, withoutWidgets, writeStored } from "../src/chat/model.js";
 import type { ChatMessageView } from "../src/types.js";
 
 const changes: ChatMessageView = {
@@ -11,7 +11,7 @@ const changes: ChatMessageView = {
 
 describe("the conversation helpers", () => {
   it("the summary is one row per widget by title", () => {
-    expect(summaryRows(changes)).toEqual([{ id: "a", title: "Revenue", action: "Added" }, { id: "b", title: "Leads", action: "Replaced" }]);
+    expect(summaryRows(changes)).toEqual([{ id: "a", title: "Revenue", action: "added" }, { id: "b", title: "Leads", action: "changed" }]);
     expect(summaryRows({ ...changes, detail: undefined })).toEqual([]);
   });
 
@@ -28,10 +28,10 @@ describe("the conversation helpers", () => {
   it("a removal row takes the stored type, else the widget's on the shown dashboard, else none", () => {
     const id = D.widgets[0]!.id;
     const rm = (type?: string): ChatMessageView => ({ ...changes, outcome: "propose_remove", detail: { widgets: [{ id, title: "T", ...(type && { type }) }] } });
-    expect(removalRows(rm("KpiCard"), { ...D, widgets: [] })[0]).toEqual({ id, title: "T", action: "Remove", type: "KpiCard" });
-    expect(removalRows(rm(), D)[0]!.type).toBe(D.widgets[0]!.component);
-    expect(removalRows(rm(), { ...D, widgets: [] })[0]).not.toHaveProperty("type");
-    expect(removalRows(rm("constructor"))[0]).not.toHaveProperty("type");
+    expect(removalRows(rm("KpiCard"), { ...D, widgets: [] }, false)[0]).toEqual({ id, title: "T", type: "KpiCard", inert: true });
+    expect(removalRows(rm(), D, false)[0]!.type).toBe(D.widgets[0]!.component);
+    expect(removalRows(rm(), { ...D, widgets: [] }, false)[0]).not.toHaveProperty("type");
+    expect(removalRows(rm("constructor"), undefined, false)[0]).not.toHaveProperty("type");
   });
 
   it("a draft's default source: the remembered one while listed, else the most recently added (ties by id), else none", () => {
@@ -51,15 +51,31 @@ describe("the conversation helpers", () => {
     expect(summaryRows(row("Filter"), { ...D, widgets: [] })[0]!.title).toBe("Filter");
     expect(summaryRows(row(), { ...D, widgets: [] })[0]!.title).toBe("filter_channel");
     const rm: ChatMessageView = { ...changes, outcome: "propose_remove", detail: { widgets: [{ id: "filter_category", title: "filter_category", type: "Filter" }] } };
-    expect(removalRows(rm, { ...D, widgets: [] })[0]!.title).toBe("Filter");
+    expect(removalRows(rm, { ...D, widgets: [] }, true)[0]!.title).toBe("Filter");
   });
 
-  it("steps are what happened: a pending turn is one working step, a change reads, builds and stores", () => {
-    expect(stepsOf(undefined)).toEqual([{ label: "Working on your request", done: false }]);
-    expect(stepsOf({ ...changes, outcome: "message" })).toEqual([{ label: "Read your request", done: true }]);
-    expect(stepsOf(changes).map((s) => s.label)).toEqual(["Read your request", "Built and checked 2 widgets", "Saved version 5"]);
-    expect(stepsOf(changes).every((s) => s.done)).toBe(true);
-    expect(stepsOf({ ...changes, detail: { changes: [changes.detail!.changes![0]!] } })[1]?.label).toBe("Built and checked 1 widget");
+  it("a row of a gone widget is inert, a low-confidence widget's row carries the Hint text, an applied removal says removed", () => {
+    const w = D.widgets.find((x) => x.component !== "Filter")!;
+    const one: ChatMessageView = { ...changes, detail: { changes: [{ id: w.id, action: "added", title: "T" }] } };
+    expect(summaryRows(one, D)[0]).not.toHaveProperty("inert");
+    expect(summaryRows(one, D)[0]).not.toHaveProperty("assumption");
+    expect(summaryRows(one, { ...D, widgets: [] })[0]!.inert).toBe(true);
+    const sure = { ...D, widgets: [{ ...w, confidence: 0.2, assumptions: ["Revenue is counted by order date.", "Refunds are left out."] }] } as never;
+    expect(summaryRows(one, sure)[0]).not.toHaveProperty("assumption");
+    expect(summaryRows(one, sure, new Set([w.id]))[0]!.assumption).toBe("Revenue is counted by order date. Refunds are left out.");
+    const rm: ChatMessageView = { ...changes, outcome: "propose_remove", detail: { widgets: [{ id: w.id, title: "T" }] } };
+    expect(removalRows(rm, D, false)[0]).not.toHaveProperty("action");
+    expect(removalRows(rm, { ...D, widgets: [] }, true)[0]).toMatchObject({ action: "removed", inert: true });
+  });
+
+  it("a removal is done once the server kept its version, or (kept none) when its widgets are gone", () => {
+    const id = D.widgets[0]!.id;
+    const rm: ChatMessageView = { ...changes, outcome: "propose_remove", detail: { widgets: [{ id, title: "T" }] } };
+    const open: ChatMessageView = { ...rm };
+    delete open.version;
+    expect(removalDone(open, D)).toBe(false);
+    expect(removalDone({ ...open, version: 8 }, D)).toBe(true);
+    expect(removalDone(open, { ...D, widgets: [] })).toBe(true);
   });
 
   it("lists the pinned paths that were put back, by widget title", () => {

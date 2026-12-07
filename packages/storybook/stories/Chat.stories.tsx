@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { ForcedStates } from "./forced.js";
 import { Stack } from "./frame.js";
-import { ArrowUpIcon, Button, ChatEnded, ChatLog, ChatMessage, ChatOptions, ChatPanel, ChatSteps, ChatSummary, ChatWorking, ChatWorkingDots, CloseIcon, MessageBox, PanelCloseIcon, ScopeChip, SparklesIcon, SquareIcon } from "@paneloom/design-system";
+import { ArrowUpIcon, Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatSummary, ChatTurn, ChatWorking, ChatTypeIcon, ChatWorkingDots, ChatWorkingMark, CloseIcon, FunnelIcon, MessageBox, PanelCloseIcon, ScopeChip, SparklesIcon, SquareIcon } from "@paneloom/design-system";
 
 const meta = { title: "Chat", component: ChatPanel, parameters: { design: { figma: "ChatPanel" } } } satisfies Meta<typeof ChatPanel>;
 export default meta;
@@ -10,51 +10,121 @@ type Story = StoryObj;
 
 const tall = "calc(var(--layout-row-unit) * 6)";
 
+const LOW = "Low confidence. The model was unsure about this widget. Check the query before relying on it.";
+
 function Conversation() {
   return (
     <>
-      <ChatMessage from="user">Monthly revenue by plan</ChatMessage>
-      <ChatMessage from="assistant">
-        <span>I added two widgets.</span>
-        <ChatSteps steps={[{ label: "Read your request", done: true }, { label: "Built and checked 2 widgets", done: true }, { label: "Saved version 2", done: true }]} />
-        <ChatSummary rows={[{ id: "a", title: "Revenue by month", action: "Added" }, { id: "b", title: "Revenue by plan", action: "Added" }]} />
-        <Button size="s">Undo</Button>
-      </ChatMessage>
-      <ChatMessage from="user">Split it by region</ChatMessage>
-      <ChatMessage from="assistant">
-        <span>There is no “region” column. Which one did you mean?</span>
-        <ChatOptions options={["city", "channel"]} onPick={() => {}} />
-      </ChatMessage>
-      <ChatMessage from="user">city</ChatMessage>
-      <ChatMessage from="assistant">
-        <ChatWorking />
-      </ChatMessage>
+      <ChatTurn>
+        <ChatMessage from="user" widget={{ title: "Revenue by month", type: "LineChart" }}>Monthly revenue by plan</ChatMessage>
+        <ChatMessage from="assistant">
+          <span>I added two widgets and changed one.</span>
+          <ChatSummary
+            rows={[
+              { id: "a", title: "Revenue by month", action: "added", type: "LineChart" },
+              { id: "b", title: "Revenue by plan", action: "added", type: "BarChart", assumption: LOW },
+              { id: "c", title: "Plan", action: "changed", type: "Filter" },
+            ]}
+          />
+          <ChatNote>Fixed an invalid answer before saving.</ChatNote>
+          <ChatNote>Looked at 4 of 9 tables</ChatNote>
+          <ChatActions version={2} onVersion={() => {}} onUndo={() => {}} />
+        </ChatMessage>
+      </ChatTurn>
+      <ChatTurn>
+        <ChatMessage from="user" author="Olena" widget={{ title: "Revenue by country", type: "BarChart" }}>Split it by region</ChatMessage>
+        <ChatMessage from="assistant">
+          <span>There is no “region” column. Which one did you mean?</span>
+          <ChatOptions options={["city", "channel"]} onPick={() => {}} />
+        </ChatMessage>
+      </ChatTurn>
+      <ChatTurn>
+        <ChatMessage from="user">city</ChatMessage>
+        <ChatMessage from="assistant">
+          <ChatWorking />
+        </ChatMessage>
+      </ChatTurn>
     </>
   );
 }
+
+/** The change rows: the six type icons, the action words, an inert row (its widget is gone), the assumption line, and the actions line before and after Undo. */
+export const Answer: Story = {
+  render: () => (
+    <div style={{ width: 340, padding: "var(--space-4)" }}>
+      <ChatTurn>
+        <ChatMessage from="assistant">
+          <span>Here is what changed.</span>
+          <ChatSummary
+            rows={[
+              { id: "k", title: "Revenue", action: "added", type: "KpiCard" },
+              { id: "l", title: "Revenue by month", action: "changed", type: "LineChart" },
+              { id: "b", title: "Sales by category", action: "added", type: "BarChart", assumption: LOW },
+              { id: "t", title: "Top customers", action: "added", type: "DataTable" },
+              { id: "f", title: "Channel", action: "added", type: "Filter" },
+              { id: "s", title: "3 widgets", action: "removed", type: "Several", inert: true },
+            ]}
+          />
+          <ChatActions version={7} onVersion={() => {}} onUndo={() => {}} />
+        </ChatMessage>
+      </ChatTurn>
+      <ChatTurn>
+        <ChatMessage from="assistant">
+          <ChatSummary rows={[{ id: "x", title: "Revenue", action: "added", type: "KpiCard", inert: true }]} />
+          <ChatActions version={7} onVersion={() => {}} undone />
+        </ChatMessage>
+      </ChatTurn>
+    </div>
+  ),
+};
+
+/** Clarify options in the 340 px panel: a long one wraps inside the panel (a multi-line secondary `s` button, left-aligned), short ones share rows. */
+export const ClarifyLongOption: Story = {
+  render: () => (
+    <div style={{ width: 340, padding: "var(--space-4)", boxSizing: "border-box" }}>
+      <ChatMessage from="assistant">
+        <span>Which one did you mean?</span>
+        <ChatOptions options={["Count the leads that reached the qualified stage this quarter", "city", "channel"]} onPick={() => {}} />
+      </ChatMessage>
+    </div>
+  ),
+};
+
+/** A removal proposal: rows with no action word and the secondary button; an older one keeps its rows and has no button. */
+export const Removal: Story = {
+  render: () => (
+    <div style={{ width: 340, padding: "var(--space-4)" }}>
+      <ChatMessage from="assistant">
+        <span>I can remove these two widgets.</span>
+        <ChatSummary rows={[{ id: "a", title: "Revenue by month", type: "LineChart" }, { id: "b", title: "Top customers", type: "DataTable" }]} />
+        <Button size="s">Remove 2 widgets</Button>
+      </ChatMessage>
+    </div>
+  ),
+};
 
 function Box({ value: initial = "" }: { value?: string }) {
   const [value, setValue] = useState(initial);
   return <MessageBox label="Message to Ask AI" placeholder="Describe the dashboard you want" value={value} onChange={setValue} onSend={() => setValue("")} caption="Visible to everyone with access to this dashboard." />;
 }
 
-/** Expanded: 340 px, the log (user messages on the right on `surface-sunken`, answers with steps, summary and Undo), the scope chip and the box. */
+/** Expanded: 340 px, the log (user messages on the right on `surface-sunken`, answers with change rows, notes and the actions line), the scope chip and the box. */
 export const Expanded: Story = {
   render: () => (
     <div style={{ height: tall }}>
-      <ChatPanel collapsed={false} onCollapsedChange={() => {}} footer={<><ScopeChip title="Sales by category" onClear={() => {}} /><Box /></>}>
+      <ChatPanel collapsed={false} onCollapsedChange={() => {}} footer={<Box />} showScope scope={<ScopeChip title="Sales by category" type="BarChart" onOpen={() => {}} onClear={() => {}} />}>
         <ChatLog scrollKey={0}><Conversation /></ChatLog>
       </ChatPanel>
     </div>
   ),
 };
 
-/** Collapsed: a 48 px strip with one icon button; the dot says an answer arrived meanwhile. */
+/** Collapsed: a 48 px strip with one icon button; one dot says an answer arrived meanwhile, three dots on a plate say the AI works. */
 export const Collapsed: Story = {
   render: () => (
     <div style={{ display: "flex", gap: "var(--layout-gutter)", height: tall }}>
-      {[false, true].map((unread) => (
-        <ChatPanel key={String(unread)} collapsed onCollapsedChange={() => {}} unread={unread} footer={null}>
+      {[{}, { unread: true }, { working: true }].map((flags, i) => (
+        <ChatPanel key={i} collapsed onCollapsedChange={() => {}} {...flags} footer={null}>
           <ChatLog scrollKey={0}>{null}</ChatLog>
         </ChatPanel>
       ))}
@@ -71,7 +141,7 @@ export const LongMessage: Story = {
   ),
 };
 
-/** The icons of the panel (Lucide `sparkles`, `panel-left-close`, `arrow-up`, `square`, `x`). */
+/** The icons of the panel (Lucide `sparkles`, `panel-left-close`, `arrow-up`, `square`, `x`, and `funnel`, the mark of a Filter in a change row). */
 export const Icons: Story = {
   render: () => (
     <div style={{ display: "flex", gap: "var(--layout-gutter)", color: "var(--color-icon-default)" }}>
@@ -80,6 +150,7 @@ export const Icons: Story = {
       <ArrowUpIcon />
       <SquareIcon />
       <CloseIcon />
+      <FunnelIcon />
     </div>
   ),
 };
@@ -131,6 +202,20 @@ export const Working: Story = {
       <ChatMessage from="user">Monthly revenue by plan</ChatMessage>
       <ChatMessage from="assistant"><ChatWorking /></ChatMessage>
       <ChatMessage from="assistant"><ChatWorking local /></ChatMessage>
+    </Stack>
+  ),
+};
+
+/** The type glyphs at 16 (chip, change rows) and 12 (a scoped message), and the working mark (three dots on a plate). */
+export const TypeGlyphs: Story = {
+  render: () => (
+    <Stack>
+      <div style={{ display: "flex", gap: "var(--space-2)" }}>
+        {["KpiCard", "LineChart", "BarChart", "DataTable", "Filter"].flatMap((t) => [<ChatTypeIcon key={t} type={t} />, <ChatTypeIcon key={`${t}-12`} type={t} size={12} />])}
+      </div>
+      <div style={{ position: "relative", height: 24 }}>
+        <ChatWorkingMark />
+      </div>
     </Stack>
   ),
 };

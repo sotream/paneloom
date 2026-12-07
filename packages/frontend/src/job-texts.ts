@@ -291,6 +291,13 @@ export const webhookBlockedText = (reason: unknown, hosts: string) => (WEBHOOK_B
 /** Webhooks are off on this server, by role. */
 export const webhooksOff = (admin: boolean) => (admin ? "Webhooks are off on this server. To turn them on, set WEBHOOK_ALLOWED_HOSTS." : "Webhooks are off on this server. Ask an admin to turn them on.");
 
+/** The Notice of the Webhooks tab when the server has no allowed host: its title, and its body by role. */
+export const WEBHOOKS_OFF_TITLE = "Webhooks are off on this server";
+export const webhooksOffBody = (admin: boolean) => (admin ? "To turn them on, set WEBHOOK_ALLOWED_HOSTS on the server and restart it." : "Ask an admin to turn them on.");
+/** The empty Webhooks tab. */
+export const NO_WEBHOOKS = "No webhooks yet";
+export const noWebhooksText = (hosts: string) => `Alerts and reports can post to a webhook. Only these hosts are allowed on this server: ${hosts}.`;
+
 // ---- the drawn texts of the forms
 
 export const EMAIL_OFF = "Email isn't set up on this server. An admin can turn it on.";

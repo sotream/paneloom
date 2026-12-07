@@ -23,6 +23,8 @@ export type SchemaColumn = {
   /** An enum column: its labels in declaration order (`pg_enum.enumsortorder`), at most 200. Never sent to the model. */
   enumValues?: string[];
   redacted?: true;
+  /** Why a redacted column is hidden: the built-in name pattern or the `redactColumns` setting. Shown in View data; never sent to the model. */
+  hiddenBy?: "setting" | "pattern";
   /** The values of the column are all different (a unique key from the catalog, or `d = nn` over a table of at most 100 000 rows). Present only with `signals: true`; only a count is read, never a value. */
   unique?: true;
   /** How many non-null values repeat an earlier one (`nn − d`), for an id-like column that is nearly unique (`d ≥ 0.9 × nn`) in a table of at most 100 000 rows. Present only with `signals: true`; only a count is read, never a value. */
