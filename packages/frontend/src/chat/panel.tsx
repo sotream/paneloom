@@ -82,6 +82,7 @@ export function AskAi(p: AskAiProps) {
   const asked = useRef(false);
   const abort = useRef<AbortController | undefined>(undefined);
   const storing = useRef(false);
+  const [saving, setSaving] = useState(false);
   // the props as of the latest render: a turn outlives the render that started it (a draft has no dashboard to reload until its first request stored one)
   const latest = useRef(p);
   latest.current = p;
@@ -199,6 +200,7 @@ export function AskAi(p: AskAiProps) {
         // stored even if the person has left the draft meanwhile: the message still goes to it
         try {
           storing.current = true;
+          setSaving(true);
           target = await p.onStore!();
         } catch (e) {
           // nothing was stored: the tab's memory keeps the message too (the field gets it back below, with the failure)
@@ -206,6 +208,7 @@ export function AskAi(p: AskAiProps) {
           throw e;
         } finally {
           storing.current = false;
+          setSaving(false);
         }
         stored.current = target.id;
       }
@@ -262,7 +265,7 @@ export function AskAi(p: AskAiProps) {
     void latest.current.onReload().catch(() => undefined);
   }
 
-  // Stop does nothing while a draft's dashboard is being stored: the dashboard will exist, so the turn then runs on and shows its real outcome
+  // Stop is aria-disabled while a draft's dashboard is being stored (the box ignores the click; this guard is the backstop): the dashboard will exist, so the turn then runs on
   const stop = () => {
     if (!storing.current) abort.current?.abort();
   };
@@ -444,7 +447,7 @@ export function AskAi(p: AskAiProps) {
             <>
               {note && <Notice tone="error">{note}</Notice>}
               {p.scope && <ScopeChip title={p.scope.title} type={p.scope.type} onOpen={() => p.onReveal(p.scope!.id)} onClear={p.onClearScope} />}
-              <MessageBox label="Message to Ask AI" placeholder={placeholder} value={text} onChange={typed} onSend={submit} busy={busy} running={running} onStop={stop} caption={REQUEST_VISIBLE} textareaRef={box} maxLength={2000} />
+              <MessageBox label="Message to Ask AI" placeholder={placeholder} value={text} onChange={typed} onSend={submit} busy={busy} running={running} saving={saving} onStop={stop} caption={REQUEST_VISIBLE} textareaRef={box} maxLength={2000} />
             </>
           ) : (
             <p className="help">You can view this conversation but can’t send messages.</p>
