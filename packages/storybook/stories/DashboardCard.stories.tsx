@@ -89,3 +89,13 @@ export const Restricted: Story = {
     </Row>
   ),
 };
+
+/** A search matched inside the widgets: one more line under the meta line, in `label` and `text-default`, one line with an ellipsis. */
+export const WithMatch: Story = {
+  render: () => (
+    <Row>
+      <div style={width}>{card({ match: "KPI: Revenue, Orders", source: "Sales CRM", updated: "2 h ago" })}</div>
+      <div style={width}>{card({ match: "KPI: Revenue, Orders, Margin, Refunds, Churn, Signups · Line chart: Revenue by month, Orders by week", source: "Sales CRM", updated: "2 h ago" })}</div>
+    </Row>
+  ),
+};

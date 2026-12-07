@@ -6,6 +6,7 @@
   --pl-thumb-ratio: 16 / 10; /* the layout thumbnail's frame (384 x 240 at three columns) */
   --pl-empty-max: 440px; /* the widest an empty state grows */
   --pl-type-tile: 32px; /* a source card's type tile; its icon is 16 */
+  --pl-toolbar-gap: var(--space-6); /* from a list page's toolbar row to its list: Dashboards, Sources, the Activity tab (24 px; at 16 px a search field's border ran into the thumbnails') */
   --pl-avatar: 24px; /* the account control's circle */
 }
 /* The grid of the cards, the same columns on the Dashboards and the Sources page (the gap differs, below): columns of at least --pl-card-min (three of 384 in the 1200 page, two at 800, one at 600) and a space-6 gap.
@@ -14,3 +15,9 @@
 ul.pl-card-grid, ol.pl-card-grid { list-style: none; margin: 0; padding: 0; }
 /* Dashboards: space-7 between columns, space-8 between rows, because each card has its name and meta line under the thumbnail. The Sources grid keeps space-6. */
 .pl-card-grid--dashboards { column-gap: var(--space-7); row-gap: var(--space-8); }
+
+/* layout-page-inset (the designer's decision, #855) is the space from the window edge to the page's text line: 16px (space-4) below 640px, 24px (space-6) from 640px, 40px from 1024px.
+   The export has no responsive modes, so the three values are media queries here; the designer owns the value. */
+:root { --layout-page-inset: var(--space-4); }
+@media (min-width: 640px) { :root { --layout-page-inset: var(--space-6); } }
+@media (min-width: 1024px) { :root { --layout-page-inset: 40px; } }

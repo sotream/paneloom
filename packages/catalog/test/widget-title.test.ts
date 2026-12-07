@@ -11,6 +11,6 @@ describe("widgetTitle", () => {
     expect(widgetTitle(w("Filter", {}))).toBe("Filter");
     expect(widgetTitle(w("LineChart", {}))).toBe("Line chart");
     expect(widgetTitle(w("BarChart", {}))).toBe("Bar chart");
-    expect(widgetTitle(w("DataTable", {}))).toBe("Data table");
+    expect(widgetTitle(w("DataTable", {}))).toBe("Table");
   });
 });

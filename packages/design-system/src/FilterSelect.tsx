@@ -19,6 +19,12 @@ export type FilterSelectProps = {
   unavailable?: string;
   /** A non-interactive last row of the open menu, for example "First 50 of 312 values". It is not an option. */
   note?: string | undefined;
+  /** The borderless trigger (`FilterTrigger` `quiet`), named "<label>: <value>", with a menu as wide as its rows need. */
+  quiet?: boolean;
+  /** The menu opens under the trigger's right edge (a trigger at the right of a row). */
+  menuEnd?: boolean;
+  /** No "All" row: `value` is always one of `options` (a sort). */
+  noAll?: boolean;
 };
 
 /**
@@ -26,13 +32,13 @@ export type FilterSelectProps = {
  * the focus and names the highlighted option in `aria-activedescendant`; the menu is a `listbox` of `option`s.
  * A click or Enter chooses and closes; there is no footer and no Apply.
  */
-export function FilterSelect({ label, options, value, onChange, unavailable, note, peek }: FilterSelectProps) {
+export function FilterSelect({ label, options, value, onChange, unavailable, note, peek, quiet, menuEnd, noAll }: FilterSelectProps) {
   const uid = useId();
   const [open, setOpen] = useState(false);
   const [hi, setHi] = useState(0);
   const root = useRef<HTMLDivElement>(null);
   const presence = usePresence<HTMLDivElement>(open);
-  const items: FilterChoice[] = [{ value: "", label: "All" }, ...options];
+  const items: FilterChoice[] = noAll ? [...options] : [{ value: "", label: "All" }, ...options];
   const current = Math.max(0, items.findIndex((o) => (o.value === "" ? value === undefined : o.value === value)));
   const shown = value === undefined ? "All" : (options.find((o) => o.value === value)?.label ?? value);
   const optId = (i: number) => `${uid}-o${i}`;
@@ -80,10 +86,11 @@ export function FilterSelect({ label, options, value, onChange, unavailable, not
   }
 
   return (
-    <div className="pl-filter" ref={root}>
+    <div className={["pl-filter", quiet && "pl-filter--quiet", menuEnd && "pl-filter--end"].filter(Boolean).join(" ")} ref={root}>
       <FilterTrigger
         label={label}
         peek={peek ?? false}
+        quiet={quiet ?? false}
         value={unavailable ?? shown}
         applied={value !== undefined}
         open={open}
@@ -92,7 +99,7 @@ export function FilterSelect({ label, options, value, onChange, unavailable, not
         aria-haspopup="listbox"
         aria-controls={`${uid}-list`}
         aria-activedescendant={open ? optId(hi) : undefined}
-        aria-label={unavailable === undefined ? label : `${label} ${unavailable}`}
+        aria-label={unavailable === undefined ? (quiet ? `${label}: ${shown}` : label) : `${label} ${unavailable}`}
         onClick={() => (open ? setOpen(false) : show())}
         onKeyDown={onKeyDown}
         onBlur={() => setOpen(false)}

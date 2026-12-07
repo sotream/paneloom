@@ -327,7 +327,9 @@ describe("jobs-api: the new fields of a report", () => {
   }, 90_000);
 
   it("A missed slot: lastRun is skipped with skipReason missed and cards null; the runs list gains no field", async () => {
-    const r = await post("reports", reportBody(shop));
+    // a weekly slot on a day other than today (UTC): on the slot's own weekday, after its time, the slot 7 hours back is not a missed one (date-dependent before)
+    const other = ((new Date().getUTCDay() + 3) % 7) + 1;
+    const r = await post("reports", reportBody(shop, { schedule: { frequency: "weekly", weekdays: [other], time: "08:30" } }));
     const keysBefore = await (async () => {
       expect((await s.api("POST", `/api/v1/reports/${r.id}/run`, {})).status).toBe(200);
       return Object.keys(((await s.api("GET", `/api/v1/reports/${r.id}/runs`)).body.runs as Any[])[0]).sort();

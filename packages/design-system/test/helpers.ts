@@ -38,7 +38,7 @@ export function fixtureCss(): string {
   const c = (names: string[]) => Object.fromEntries(names.map((n) => [n, color("#808080")]));
   return tokensToCss({
     color: c([
-      "text-default", "text-muted", "text-subtle", "text-inverse", "surface-default", "surface-canvas", "surface-sunken",
+      "text-default", "text-muted", "text-subtle", "surface-hover", "surface-action-soft", "surface-action-soft-hover", "text-inverse", "surface-default", "surface-canvas", "surface-sunken",
       "surface-inverse", "surface-inverse-hover", "surface-inverse-disabled", "surface-skeleton", "surface-skeleton-strong", "surface-popover",
       "border-default", "border-strong", "border-control", "text-on-accent", "surface-scrim", "icon-inverse", "accent-fill", "accent-wash", "status-error", "status-error-hover", "icon-default", "icon-muted", "icon-subtle",
     ]),
