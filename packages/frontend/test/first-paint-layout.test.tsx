@@ -23,8 +23,9 @@ afterEach(() => {
 });
 
 describe("first paint is the settled layout", () => {
-  it("the bar chart reads its height in a layout effect: with no ResizeObserver (nothing after paint can measure) all rows that fit show, no fold into Other", () => {
-    vi.stubGlobal("ResizeObserver", undefined);
+  it("the bar chart reads its height in a layout effect: the first commit, before any ResizeObserver report, already shows all rows that fit, no fold into Other", () => {
+    // a ResizeObserver that has not reported yet (in a browser it reports after the first paint)
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 560, height: 400, top: 0, left: 0, right: 560, bottom: 400, x: 0, y: 0, toJSON: () => ({}) });
     render(<BarChart widget={widget} result={result} table={false} onTable={() => {}} />);
     expect(document.querySelectorAll("li")).toHaveLength(8);
