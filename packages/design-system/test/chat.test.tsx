@@ -376,6 +376,26 @@ describe("the conversation parts", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: "Clear selected widget Sales by category" }));
     expect(clear).toHaveBeenCalled();
   });
+
+  it("the chip's glyph and title are one button that opens the widget; showScope gates the slot; a caption holds author, a separator and the widget", async () => {
+    const open = vi.fn();
+    const { container } = render(
+      <>
+        <ScopeChip title="Sales" type="BarChart" onOpen={open} onClear={() => {}} />
+        <ChatPanel collapsed={false} onCollapsedChange={() => {}} scope={<i>chip</i>} footer={null}>x</ChatPanel>
+        <ChatMessage from="user" author="Olena" widget={{ title: "Revenue", type: "BarChart" }}>hi</ChatMessage>
+        <ChatMessage from="user" widget={{ title: "Own", type: "KpiCard" }}>hi</ChatMessage>
+      </>,
+    );
+    await userEvent.setup().click(screen.getByRole("button", { name: "Show Sales on the dashboard" }));
+    expect(open).toHaveBeenCalled();
+    expect(container.querySelector(".pl-chip svg")?.getAttribute("width")).toBe("16");
+    expect(screen.queryByText("chip")).toBeNull();
+    const [a, b] = Array.from(container.querySelectorAll(".pl-msg__caption"));
+    expect(a!.textContent).toBe("Olena·Revenue");
+    expect(a!.querySelector("svg")?.getAttribute("width")).toBe("12");
+    expect(b!.textContent).toBe("Own");
+  });
 });
 
 describe("the panel as drawn (app-shell, group 8)", () => {
