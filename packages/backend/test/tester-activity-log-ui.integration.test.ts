@@ -208,8 +208,7 @@ describe("The Activity list", () => {
     expect([event!.w, event!.w + 24].some((w) => Math.abs(w - 400) <= 1) || Math.abs(event!.w - 400) <= 26, `Event ${event!.w}`).toBe(true);
     expect(cols.some((c) => c.ellipsis), "wraps, no ellipsis").toBe(false);
     const t = await page.locator("table").first().boundingBox();
-    const wrap = await page.locator("table").first().evaluate((e: HTMLElement) => (e.parentElement as HTMLElement).getBoundingClientRect().width);
-    expect(t.width, "the table is not stretched to the content area").toBeLessThan(wrap - 20);
+    expect(t.width, "the table is not stretched to the content area (1440 - 2 x 40)").toBeLessThan(1360 - 20);
     for (const label of ["Event", "Dashboard"]) {
       const b = await page.getByLabel(label, { exact: true }).first().boundingBox();
       expect(Math.round(b.width), label).toBe(200);

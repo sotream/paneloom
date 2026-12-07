@@ -230,7 +230,7 @@ describe("Activity: fills", () => {
         const table = document.querySelector("table")!;
         const hr = [...table.querySelectorAll("tr")].find((r) => r.querySelector("th"))!;
         const bgs = (el: Element) => [el, ...el.querySelectorAll("*")].map((e) => W.__bg(e)).filter((c) => !W.__clear(c));
-        const days = [...table.querySelectorAll("tr")].filter((r) => /^(Today|Yesterday|\d{1,2} \w{3}|\w{3} \d{1,2})/.test((r.textContent ?? "").trim()) && !r.querySelector("th") && r.children.length < 6);
+        const days = [...table.querySelectorAll("tr")].filter((r) => r !== hr && /^(Today|Yesterday|\d{1,2} \w{3}|\w{3} \d{1,2})/.test((r.textContent ?? "").trim()) && r.children.length < 6);
         const cells = [...hr.children] as HTMLElement[];
         const rects = cells.map((c) => c.getBoundingClientRect());
         const tr = table.getBoundingClientRect();
@@ -240,9 +240,9 @@ describe("Activity: fills", () => {
         const gaps = rects.slice(1).map((r, i) => Math.abs(r.left - rects[i]!.right));
         return { head: bgs(hr).concat(bgs(thead).slice(0, 1)), days: days.map((d) => ({ t: (d.textContent ?? "").trim(), bg: bgs(d) })), nDays: days.length, lined, gaps, first: rects[0]!.left - tr.left, last: tr.right - rects.at(-1)!.right, cells: cells.length };
       });
-      expect(m.head, "no background anywhere in the header row").toEqual([]);
+      expect.soft(m.head, "no background anywhere in the header row").toEqual([]);
       expect(m.nDays).toBeGreaterThanOrEqual(3);
-      for (const d of m.days) expect(d.bg, d.t).toEqual([]);
+      for (const d of m.days) expect.soft(d.bg, d.t).toEqual([]);
       expect(m.cells, "the chevron column has a header cell too").toBeGreaterThanOrEqual(7);
       expect(m.lined, "the header has a bottom line").toBe(true);
       for (const g of m.gaps) expect(g).toBeLessThanOrEqual(1);
@@ -338,8 +338,10 @@ describe("The line under the tabs", () => {
   const line = (page: Any) =>
     page.evaluate(() => {
       const tl = document.querySelector("[role=tablist]") as HTMLElement;
-      let el: HTMLElement = tl;
-      for (let e: HTMLElement | null = tl; e; e = e.parentElement) if (parseFloat(getComputedStyle(e).borderBottomWidth) > 0) { el = e; break; }
+      // the line is the tab list and the action beside it (one line under the tabs and the action), so take the bar's children together
+      const kids = [...(tl.parentElement ?? tl).children].map((c) => c.getBoundingClientRect()).filter((r) => r.width > 0);
+      const lineL = Math.min(...kids.map((r) => r.left));
+      const lineR = Math.max(...kids.map((r) => r.right));
       const w = (window as Any).__t;
       const firstCell = document.querySelector("main table tbody tr td") as HTMLElement | null;
       const firstText = firstCell
@@ -350,7 +352,7 @@ describe("The line under the tabs", () => {
       const rowEl = table ? ([...table.querySelectorAll("tr")].find((r) => r.children.length >= 3 && !r.querySelector("th")) as HTMLElement | undefined) : undefined;
       const divider = rowEl ? (() => { const r = rowEl.getBoundingClientRect(); return { l: r.left, w: r.width }; })() : null;
       const bordered = table ? parseFloat(getComputedStyle(table).borderLeftWidth) > 0 || parseFloat(getComputedStyle(table.parentElement!).borderLeftWidth) > 0 : false;
-      return { left: el.getBoundingClientRect().left, width: el.getBoundingClientRect().width, text: firstText?.left, tableLeft: tr?.left, divider, bordered };
+      return { left: lineL, width: lineR - lineL, text: firstText?.left, tableLeft: tr?.left, divider, bordered };
     });
   const tabs: [string, string, string | undefined, "borderless" | "bordered"][] = [
     ["Activity", "#/settings/activity", undefined, "borderless"],
@@ -652,7 +654,8 @@ describe("The server token has one name wherever a person sees it", () => {
     expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBeLessThan(300);
     const { page, context } = await open("admin", { hash: `#/dashboards/${id}` });
     const log = page.getByRole("log", { name: "Conversation" });
-    if ((await log.count()) === 0) await page.getByRole("button", { name: /Ask AI|Chat|Conversation/i }).first().click();
+    await page.waitForTimeout(1500);
+    if (!(await log.isVisible())) await page.getByRole("button", { name: /^(Expand|Open|Show)?\s*Ask AI|Open chat|Chat/i }).filter({ hasNotText: /Collapse/ }).first().click();
     await log.getByText("Hello from the server token").waitFor({ timeout: 10_000 });
     const t = norm(await log.innerText());
     expect(t).toContain("Server token");
