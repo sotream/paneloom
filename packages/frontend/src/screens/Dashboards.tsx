@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { DashboardCard, EmptyState, LinkIcon, TrashIcon } from "@paneloom/design-system";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { DashboardCard, EmptyState, FilterSelect, LinkIcon, SearchField, TrashIcon } from "@paneloom/design-system";
 import { ApiError } from "../api.js";
 import { useCan, useEnv } from "../env.js";
 import { ADD_DATA_LINE, useCopyLink } from "../copy.js";
@@ -7,17 +7,50 @@ import { useLoad } from "../hooks.js";
 import { NEUTRAL_SOURCE, SETTINGS_CONFLICT, errorText, quoted, relativeTime } from "../messages.js";
 import { atLeast, type DashboardSummary } from "../types.js";
 import { NewDashboardButton } from "../new-dashboard.js";
+import { compareRows, matchLine, onSource, searchRow, searchWords, sourceChoices, type Sort } from "../dashboard-search.js";
+import { dashboardsHash, rememberDashboards } from "../router.js";
 import { copyTitle, TITLE_MAX } from "./dashboard-header.js";
 import { Button, ConfirmDelete, LinkButton, Menu, MenuDivider, MenuItem, Notice, Screen, Skeleton } from "../ui/index.js";
 
-export function Dashboards() {
-  const { api, now, navigate } = useEnv();
+const NO_ROWS: DashboardSummary[] = [];
+const NO_NAMES = new Map<string, string>();
+const SORTS = [{ value: "updated", label: "Last updated" }, { value: "name", label: "Name A–Z" }];
+
+/** The search text, the source and the sort come from the address (`#/dashboards?q=&source=&sort=`): typing replaces it, so Back skips the keystrokes. */
+export function Dashboards({ q = "", source: sourceParam, sort: sortParam }: { q?: string; source?: string; sort?: "name" }) {
+  const { api, now, navigate, replace } = useEnv();
   const editor = useCan("editor");
   const admin = useCan("admin");
   const [load, reload, set] = useLoad(async (s) => {
-    const [d, src] = await Promise.all([api.listDashboards(s), api.listSources(s)]);
-    return { dashboards: d.dashboards, names: new Map(src.sources.map((x) => [x.id, x.name])), sources: src.sources.length };
+    const [dashboards, src] = await Promise.all([api.listAllDashboardRows(s), api.listSources(s)]);
+    // `token` says which read the order belongs to: a rename changes the rows but not the token, so the card keeps its place
+    return { dashboards, names: new Map(src.sources.map((x) => [x.id, x.name])), sources: src.sources.length, token: {} };
   }, []);
+  const sort: Sort = sortParam === "name" ? "name" : "updated";
+  const searchBox = useRef<HTMLInputElement>(null);
+  const rows = load.state === "ok" ? load.data.dashboards : NO_ROWS;
+  const names = load.state === "ok" ? load.data.names : NO_NAMES;
+  const choices = useMemo(() => sourceChoices(rows, names), [rows, names]);
+  // a source that is not in the list (gone, or the only one) is the default
+  const source = choices.length > 1 && choices.some((c) => c.value === sourceParam) ? sourceParam : undefined;
+  const words = searchWords(q);
+  useEffect(() => rememberDashboards(dashboardsHash({ q, source: sourceParam, sort: sortParam })), [q, sourceParam, sortParam]);
+  const view = (n: { q?: string; source?: string | undefined; sort?: Sort }) =>
+    replace(dashboardsHash({ q: n.q ?? q, source: "source" in n ? n.source : source, sort: (n.sort ?? sort) === "name" ? "name" : undefined }));
+  // the order is set when the list is read and when the sort, search or source changes, not after a rename (the person is looking at that card)
+  const token = load.state === "ok" ? load.data.token : undefined;
+  const order = useMemo(() => new Map([...rows].sort(compareRows(sort)).map((r, i) => [r.id, i] as const)), [token, sort, q, sourceParam]);
+  const shown = rows
+    .filter((r) => onSource(r, source, names))
+    .map((r) => ({ row: r, ...searchRow(r, names.get(r.sourceId) ?? NEUTRAL_SOURCE, words) }))
+    .filter((m) => m.ok)
+    .sort((a, b) => (order.get(a.row.id) ?? 0) - (order.get(b.row.id) ?? 0));
+  const narrowed = words.length > 0 || source !== undefined;
+  const count = narrowed ? `${shown.length} of ${rows.length} dashboards` : `${rows.length} ${rows.length === 1 ? "dashboard" : "dashboards"}`;
+  const clear = () => {
+    view({ q: "", source: undefined });
+    searchBox.current?.focus();
+  };
   const [target, setTarget] = useState<{ id: string; title: string }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -101,8 +134,34 @@ export function Dashboards() {
         (load.data.dashboards.length === 0 ? (
           <EmptyDashboards editor={editor} admin={admin} hasSources={load.data.sources > 0} />
         ) : (
+          <>
+            <div className="screen-toolbar screen-toolbar--dashboards">
+              <SearchField ref={searchBox} className="dashboards-search" value={q} onChange={(v) => view({ q: v })} placeholder="Search dashboards and widgets" />
+              {choices.length > 1 && (
+                <div className="dashboards-source">
+                  <FilterSelect quiet label="Source" options={choices} value={source} onChange={(v) => view({ source: v })} />
+                </div>
+              )}
+              <div className="dashboards-sort">
+                <FilterSelect quiet menuEnd noAll label="Sort" options={SORTS} value={sort} onChange={(v) => view({ sort: v === "name" ? "name" : "updated" })} />
+              </div>
+              <p className="dashboards-count pl-t-label" role="status" aria-live="polite">
+                {count}
+              </p>
+            </div>
+            <div>
+              {shown.length === 0 ? (
+                <EmptyState
+                  showIllustration={false}
+                  illustration="paneloom-01"
+                  heading="No dashboards found"
+                  actions={<Button onClick={clear}>{words.length === 0 ? "Clear source" : source === undefined ? "Clear search" : "Clear search and source"}</Button>}
+                >
+                  {words.length === 0 ? "This source has no dashboards." : `Nothing matches ${quoted(q.trim())}. Try another word or a widget name.`}
+                </EmptyState>
+              ) : (
           <ul className="pl-card-grid pl-card-grid--dashboards">
-            {load.data.dashboards.map((d) => (
+            {shown.map(({ row: d, widgets }) => (
               <li key={d.id}>
                 <DashboardCard
                   name={d.title}
@@ -110,6 +169,7 @@ export function Dashboards() {
                   widgets={d.layout}
                   widgetCount={d.widgetCount}
                   restricted={d.restricted === true}
+                  match={widgets.length ? matchLine(widgets) : undefined}
                   source={load.data.names.get(d.sourceId) ?? NEUTRAL_SOURCE}
                   updated={
                     <time dateTime={d.updatedAt} title={new Date(d.updatedAt).toLocaleString("en-US")}>
@@ -122,6 +182,9 @@ export function Dashboards() {
               </li>
             ))}
           </ul>
+              )}
+            </div>
+          </>
         ))}
       {target && (
         <ConfirmDelete
