@@ -153,7 +153,7 @@ describe("a hidden column is never named", () => {
     return { src, d };
   }
 
-  it.fails("BUG: runs and lists after a replacement that drops the column: no response names it, for admin, editor and viewer", async () => {
+  it("runs and lists after a replacement that drops the column: no response names it, for admin, editor and viewer", async () => {
     const { src, d } = await setup("Hidden runs");
     expect((await put(src.id, "id,region,amount\n1,n,10\n", "?affected=1")).status).toBe(200);
     for (const [who, auth] of [["admin", {}], ["editor", as("editor")], ["viewer", as("viewer")]] as const) {
