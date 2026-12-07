@@ -253,6 +253,14 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
             ) : noKpi ? null : (
             <div className="report-cards">
               <SegmentedControl label="Cards" options={[{ value: "all", label: "All KPI cards" }, { value: "choose", label: "Choose cards" }]} value={choose ? "choose" : "all"} onChange={(v) => touch(setChoose)(v === "choose")} />
+              {/* until the dashboard is read the rows are invisible placeholders (one per KPI card in the loaded layout), so the list takes its space at once and nothing shifts */}
+              {choose && doc.state === "loading" &&
+                Array.from({ length: listed?.layout.filter((i) => i.type === "KpiCard").length ?? 0 }, (_, i) => (
+                  <label key={i} className="pl-check-row pl-t-label" aria-hidden="true" style={{ visibility: "hidden" }}>
+                    <input type="checkbox" className="pl-check" disabled tabIndex={-1} />
+                    <span>&nbsp;</span>
+                  </label>
+                ))}
               {choose &&
                 kpis.map((w) => (
                   <label key={w.id} className="pl-check-row pl-t-label">
