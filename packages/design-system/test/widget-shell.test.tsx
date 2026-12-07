@@ -220,6 +220,13 @@ describe("states", () => {
     expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
   });
 
+  it("error with its own title replaces 'Query failed'", () => {
+    render(shell({ state: "error", errorTitle: "This column is missing", errorMessage: "The source has no “x” column." }));
+    expect(screen.getByText("This column is missing")).toBeTruthy();
+    expect(screen.queryByText("Query failed")).toBeNull();
+    expect(root().querySelector(".pl-state__code")).toBeNull();
+  });
+
   it("error without a code prints no code line and derives nothing", () => {
     render(shell({ state: "error" }));
     expect(root().querySelector(".pl-state__code")).toBeNull();

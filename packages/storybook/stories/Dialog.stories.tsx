@@ -42,7 +42,7 @@ function ConfirmDialog({ close }: { close: () => void }) {
   const d = useId();
   return (
     <Dialog type="confirm" title="Replace the file of “paneloom_shop_orders”?" describedBy={d} onClose={close}>
-      <p id={d}>Both dashboards on this source will read the new file. Widgets keep working if the columns they use have the same names.</p>
+      <p id={d}>Both dashboards on this source will keep working. The current data will be deleted. This can’t be undone.</p>
       <DialogFooter>
         <Button onClick={close}>Cancel</Button>
         <Button variant="primary" onClick={close}>Replace file</Button>
@@ -119,6 +119,24 @@ function UploadDialog({ close }: { close: () => void }) {
   );
 }
 
+/** Share after "Copy link" failed: the sentence and a read-only field with the link, between the body and the footer. */
+function ShareCopyFailedDialog({ close }: { close: () => void }) {
+  return (
+    <Dialog type="confirm" role="dialog" title="Share “Q3 sales”" onClose={close}>
+      <DialogBody>
+        <p>Only people on the list can open it.</p>
+      </DialogBody>
+      <div className="pl-share-copy-failed" data-failed>
+        <span role="status" className="pl-t-label pl-share-copy-failed__text">Couldn’t copy. Select the link and copy it by hand.</span>
+        <TextField readOnly aria-label="Dashboard link" defaultValue="paneloom.example/#/dashboards/d1" />
+      </div>
+      <DialogFooter start={<CopyButton label="Copy link" quietFailure getText={() => "x"} />}>
+        <Button variant="primary" onClick={close}>Done</Button>
+      </DialogFooter>
+    </Dialog>
+  );
+}
+
 /** The value is example text, not a secret. */
 function TokenDialog({ close }: { close: () => void }) {
   const d = useId();
@@ -183,6 +201,8 @@ export const ConnectTestResult: Story = { render: () => <Stage make={(close) => 
 export const Upload: Story = { render: () => <Stage make={make.upload} /> };
 /** `token`: no x; Esc and the scrim do nothing, only "Done" closes it. The value is in the row once, and `Copy` has the focus. */
 export const Token: Story = { render: () => <Stage make={make.token} /> };
+/** Share after "Copy link" failed: the sentence in `label` / `status-error` and the link in a read-only field, between the body and the footer; no text next to the button. */
+export const ShareCopyFailed: Story = { render: () => <Stage make={(close) => <ShareCopyFailedDialog close={close} />} /> };
 /** The information-only `confirm` (Version history): `role="dialog"`, no footer, the x has the focus; Esc, the x and the scrim close it. */
 export const InformationOnly: Story = { render: () => <Stage make={make.information} /> };
 /** Taller than the stage: the box scrolls as a whole and the scrim does not. */

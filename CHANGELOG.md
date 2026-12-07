@@ -10,6 +10,18 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Added:** the first source being added (data step to describe step) is a motion of its own: cards out, new heading and line drawn in, field and idea cards up 8 px, `motion-stagger` apart; fades only under reduced motion.
 - **Added:** small text that appears in place is drawn in left to right by the `pl-draw` mask (`motion-duration-reveal`, `motion-ease-reveal`); the exported tokens `motion-duration-transition`, `motion-ease-emphasized`, `motion-duration-reveal`, `motion-ease-reveal` and `motion-stagger` are read from the stylesheet, none is defined in code.
 - **Changed:** the Ask AI log is anchored to the composer (a conversation of one message sits just above the working line); the composer's placeholder is "Ask for a change" once there is a conversation.
+### CopyButton: a shorter error, and the link in Share (`copy-button-errors`, #902)
+
+- **Changed:** after a failed copy `CopyButton` says "Couldn’t copy" (`caption`, `status-error`) until the next click; `COPY_FAILED` takes that value. The dashboard menu items "Copy link" and "Copy for AI" say "Couldn’t copy" too.
+- **Added:** `CopyButton` props `quietFailure` (no text for a failed copy), `onFailed` and `onCopied`. In Share, when "Copy link" fails the dialog shows "Couldn’t copy. Select the link and copy it by hand." above the footer and a read-only "Dashboard link" field with the link selected; a successful copy removes it.
+
+### Replace file, made clear (`replace-file-clarity`, #883)
+
+- **Changed:** the two dialogs of "Replace file" have the designer's copy: an introduction and a disabled "Replace file" in step 1; in step 2 the file with row and column counts ("now …" where a number changes), "will keep working" or a warning "<n> widgets will stop working" with the widgets by dashboard, their type icon and the reason, "The current data will be deleted. This can't be undone.", "Choose another file", a `danger` "Replace file anyway" only when something breaks, and "Replacing…" while it runs. The list of dashboards and the long sentence are gone.
+- **Added:** the result is a Notice on the Sources page with no close button: success (gone when the person leaves the page) or a warning with a link per dashboard that opens it at the first broken widget (it stays until a reload). `#/dashboards/<id>?widget=<widgetId>` scrolls to a widget and peeks it for 1 s.
+- **Changed:** a widget whose column is missing or changed says "This column is missing" or "This column changed" with the column, and offers "Edit widget" instead of Retry (a viewer gets no action). `WidgetShell` `errorTitle`.
+- **Added:** "2 widgets need editing" on the dashboard card for people who can edit it (`DashboardCard` `needsEditing`).
+- **Added (API, additive):** preview widgets carry `type`; the `200` of `PUT /sources/{id}/csv` carries `dashboards`; a `422 query_rejected` run caused by a column carries `problem`, `column`, `received`, `allowed` (no cell); `GET /dashboards` rows carry `brokenWidgets` for `edit` and `manage` levels. No migration, no write path to a source.
 
 ### One date format (`one-date-format`, #877)
 

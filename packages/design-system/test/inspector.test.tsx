@@ -136,7 +136,7 @@ describe("InspectorPanel", () => {
   });
 });
 
-const FAIL = "Could not copy. Select the text and copy it by hand.";
+const FAIL = "Couldn’t copy";
 const setClipboard = (c: unknown) => Object.defineProperty(navigator, "clipboard", { value: c, configurable: true });
 
 describe("CopyButton", () => {

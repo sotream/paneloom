@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
 
 /*
- * Black-box browser tests of the "Replace file" flow, written by the tester from openspec/changes/replace-csv-source
+ * Black-box browser tests of the "Replace file" flow, written by the tester from openspec/changes/replace-csv-source and replace-file-clarity (#883)
  * (source-screens "Replace the file of a CSV source", source-delete-cascade "Source row menu", form-components). The built app
  * (packages/frontend/dist) is served by the real backend; Chromium comes from `A11Y_BROWSER` or Playwright's own cache. When no
  * browser or no build is there (the CI integration job has neither) the suite is skipped, and says so.
@@ -83,7 +83,7 @@ const focused = (page: Any) => page.evaluate(() => {
 });
 async function openStep1(page: Any, name: string) {
   await page.getByRole("button", { name: `Actions for ${name}` }).click();
-  await page.getByRole("menuitem", { name: "Replace file" }).click();
+  await page.getByRole("menu", { name: `Actions for ${name}` }).getByRole("menuitem", { name: "Replace file" }).click();
   const d = page.getByRole("dialog", { name: step1Name(name), exact: true });
   await d.waitFor();
   return d;
@@ -121,20 +121,52 @@ describe("Replace file in the browser", () => {
     await context.close();
   });
 
-  it("step 1: title, the zone, the hint, only Cancel and Close, focus on Choose file", async () => {
+  it("step 1: title, the paragraph, the zone, the hint, Cancel and a disabled Replace file, Close, focus on Choose file", async () => {
     const name = uniq("paneloom_shop_orders");
-    await uploadSrc(name);
+    const src = await uploadSrc(name);
+    await dash(src, "Shop sales", [kpi(src, "a", "A", COUNT)]);
+    await dash(src, "Delivery", [kpi(src, "b", "B", COUNT)]);
+    const nodash = uniq("step1_nodash");
+    await uploadSrc(nodash);
     const { page, context } = await openPage();
     const d = await openStep1(page, name);
+    const text = ((await d.textContent()) ?? "").replace(/\s+/g, " ");
+    expect(text).toContain("Upload a newer version of this data. The dashboards, alerts and reports stay and read the new file. Keep the column names the same.");
     await expect(d.getByText("CSV file", { exact: true }).first().isVisible()).resolves.toBe(true);
     await expect(d.getByText("Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns.").isVisible()).resolves.toBe(true);
-    expect(await d.getByRole("button").count()).toBe(3);
-    for (const b of ["Cancel", "Close"]) expect(await d.getByRole("button", { name: b, exact: true }).count(), b).toBe(1);
+    expect(await d.getByRole("button").count()).toBe(4);
+    for (const b of ["Cancel", "Close", "Replace file"]) expect(await d.getByRole("button", { name: b, exact: true }).count(), b).toBe(1);
+    expect(await d.getByRole("button", { name: "Replace file", exact: true }).isDisabled()).toBe(true);
     const choose = d.getByRole("button", { name: /Choose file/ });
     expect(await choose.count()).toBe(1);
     expect(await choose.evaluate((el: HTMLElement) => el === document.activeElement)).toBe(true);
     const accept = await d.locator("input[type=file]").getAttribute("accept");
     for (const a of [".csv", ".tsv", "text/csv", "text/tab-separated-values"]) expect(accept).toContain(a);
+    // Escape closes the upload dialog, focus returns to the menu button
+    await page.keyboard.press("Escape");
+    await d.waitFor({ state: "detached" });
+    expect(await focused(page)).toBe(`Actions for ${name}`);
+    // no dashboard: the short paragraph only
+    const d0 = await openStep1(page, nodash);
+    const t0 = ((await d0.textContent()) ?? "").replace(/\s+/g, " ");
+    expect(t0).toContain("Upload a newer version of this data.");
+    expect(t0).not.toContain("The dashboards, alerts and reports stay");
+    expect(t0).not.toContain("Keep the column names the same.");
+    await context.close();
+  });
+
+  it("analysing: the preview is called at once, the zone says Uploading, Replace file stays disabled, no PUT", async () => {
+    const name = uniq("analysing");
+    const src = await uploadSrc(name);
+    const { page, context, puts, previews } = await openPage();
+    await page.route(`**/api/v1/sources/${src.id}/csv/preview`, async (route: Any) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue(); });
+    const d = await openStep1(page, name);
+    await d.locator("input[type=file]").setInputFiles(file("orders.tsv", "id\tregion\n1\tn\n", "text/tab-separated-values"));
+    await d.getByText("Uploading orders.tsv").first().waitFor();
+    expect(await d.getByRole("button", { name: "Replace file", exact: true }).isDisabled()).toBe(true);
+    await page.getByRole("alertdialog").waitFor();
+    expect(previews()).toHaveLength(1);
+    expect(puts()).toHaveLength(0);
     await context.close();
   });
 
@@ -149,12 +181,13 @@ describe("Replace file in the browser", () => {
     expect(puts()).toHaveLength(0);
     const text = (await d2.textContent()) ?? "";
     expect(text).toContain("No dashboard uses this source yet.");
-    expect(text).not.toContain("Widgets keep working if the columns they use have the same names.");
-    expect(text).toContain("The new file has 3 rows and 4 columns.");
-    expect(await d2.getByRole("list", { name: "Dashboards on this source" }).count()).toBe(0);
+    expect(text).toContain("orders.tsv");
+    expect(text).toContain("3 rows (now 2) · 4 columns");
+    expect(text).not.toContain("will stop working");
+    expect(text.trim().endsWith("The current data will be deleted. This can't be undone.Choose another fileCancelReplace file")).toBe(true);
     const buttons = await d2.getByRole("button").evaluateAll((els: HTMLElement[]) => els.map((e) => (e.getAttribute("aria-label") ?? e.textContent ?? "").trim()));
-    expect(buttons).toEqual(expect.arrayContaining(["Cancel", "Replace file", "Close"]));
-    expect(buttons).toHaveLength(3);
+    expect(buttons).toEqual(expect.arrayContaining(["Choose another file", "Cancel", "Replace file", "Close"]));
+    expect(buttons).toHaveLength(4);
     expect(await focused(page)).toBe("Cancel");
     await d2.getByRole("button", { name: "Replace file" }).click();
     await page.getByRole("status").filter({ hasText: `Replaced the file of ${name}. 3 rows, 4 columns.` }).waitFor();
@@ -169,51 +202,101 @@ describe("Replace file in the browser", () => {
     await context.close();
   });
 
-  it("two dashboards and affected widgets are named before the confirm; the PUT carries their number", async () => {
+  it("two dashboards, nothing affected: Both dashboards ... keep working, no list, primary Replace file, focus on Cancel", async () => {
+    const name = uniq("twodash_ok");
+    const src = await uploadSrc(name);
+    await dash(src, "Shop sales", [kpi(src, "a", "A", COUNT)]);
+    await dash(src, "Delivery time by city", [kpi(src, "c2", "Count", COUNT)]);
+    const { page, context } = await openPage();
+    const d2 = await toStep2(page, name, file("orders.csv", "id,region,amount,status\n1,a,1,1\n"));
+    const text = ((await d2.textContent()) ?? "").replace(/\s+/g, " ");
+    expect(text).toContain("Both dashboards on this source will keep working.");
+    expect(text).toContain("The current data will be deleted. This can't be undone.");
+    expect(text).not.toContain("Shop sales");
+    expect(text).not.toContain("will stop working");
+    expect(await d2.getByRole("list").count()).toBe(0);
+    expect(await focused(page)).toBe("Cancel");
+    // the main button is primary, not danger: its text is plain "Replace file"
+    expect(await d2.getByRole("button", { name: "Replace file", exact: true }).count()).toBe(1);
+    expect(await d2.getByRole("button", { name: "Replace file anyway" }).count()).toBe(0);
+    await context.close();
+  });
+
+  it("affected widgets are named before the confirm, by dashboard, with the reason; the danger button; the PUT carries their number", async () => {
     const name = uniq("twodash");
     const src = await uploadSrc(name);
+    // amount is gone, status is text now, notes is new; the boolean case is in its own test
     await dash(src, "Shop sales", [kpi(src, "rbr", "Revenue by region", SUM), kpi(src, "obs", "Orders by status", SUM_STATUS), kpi(src, "cnt", "Orders", COUNT)]);
     await dash(src, "Delivery time by city", [kpi(src, "c2", "Count", COUNT)]);
     const { page, context, puts } = await openPage();
-    // amount is gone, status is text now, notes is new
     const d2 = await toStep2(page, name, file("new.csv", "id,region,status,notes\n1,n,open,x\n2,s,done,y\n"));
     const text = ((await d2.textContent()) ?? "").replace(/\s+/g, " ");
-    expect(text).toContain("Both dashboards on this source will read the new file. Widgets keep working if the columns they use have the same names.");
-    const list = d2.getByRole("list", { name: "Dashboards on this source" });
-    expect((await list.locator("strong").allTextContents()).sort()).toEqual(["Delivery time by city", "Shop sales"]);
-    expect(text).toContain("The new file has 2 rows and 4 columns (1 new, 1 not in the file, 1 with another type).");
-    expect(text).toContain("Widgets that use a column the new file lacks, or has with another type, will show an error until you edit them:");
-    expect(text).toContain("Revenue by region: amount is missing");
-    expect(text).toContain("Orders by status: status is now text");
-    expect(text).not.toContain("Orders: ");
-    // the list is part of the dialog's description
+    expect(text).toContain("2 widgets will stop working");
+    expect(text).toContain("Columns they use are missing or have another type in the new file. You can edit the widgets afterwards.");
+    expect(text).toContain("2 rows · 4 columns");
+    expect(text).toMatch(/Shop sales\s*Revenue by region\s*No “amount” column\s*Orders by status\s*“status” is text in the new file, it was a number/);
+    expect(text).not.toContain("Delivery time by city"); // no affected widget: not listed
+    expect(text).not.toContain("will keep working");
+    expect(text.trim().endsWith("The current data will be deleted. This can't be undone.Choose another fileCancelReplace file anyway")).toBe(true);
+    expect((await d2.locator("strong, b").allTextContents()).map((x: string) => x.trim())).toContain("Shop sales");
+    expect(await d2.getByRole("button", { name: "Replace file anyway", exact: true }).count()).toBe(1);
+    expect(await focused(page)).toBe("Cancel");
+    // the Notice and the list are in the dialog's description
     const described = await d2.evaluate((el: HTMLElement) => {
       const ids = (el.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean);
       return ids.map((id) => document.getElementById(id)?.textContent ?? "").join(" ");
     });
-    expect(described).toContain("Revenue by region: amount is missing");
-    expect(described).toContain("Widgets keep working if the columns they use have the same names.");
-    await d2.getByRole("button", { name: "Replace file" }).click();
-    await page.getByRole("status").filter({ hasText: `Replaced the file of ${name}.` }).waitFor();
+    expect(described).toContain("Revenue by region");
+    expect(described).toContain("No “amount” column");
+    expect(described).toContain("2 widgets will stop working");
+    // each row has an icon (the type's)
+    const rows = d2.locator("li").filter({ hasText: "Revenue by region" });
+    expect(await rows.first().locator("svg").count()).toBeGreaterThan(0);
+    await d2.getByRole("button", { name: "Replace file anyway" }).click();
+    await page.getByRole("status").filter({ hasText: "File replaced. 2 widgets stopped working" }).waitFor();
     expect(new URL(puts()[0]!.url).search).toBe("?affected=2");
     await context.close();
   });
 
-  it("one dashboard and five dashboards", async () => {
+  it("one widget: '1 widget will stop working'; one dashboard: 'The dashboard on this source will keep working.'; five: 'All 5 dashboards ...'", async () => {
     const one = uniq("onedash");
     const s1 = await uploadSrc(one);
     await dash(s1, "Shop sales", [kpi(s1, "a", "A", COUNT)]);
     const five = uniq("fivedash");
     const s5 = await uploadSrc(five);
     for (let i = 1; i <= 5; i++) await dash(s5, `Board ${i}`, [kpi(s5, "a", "A", COUNT)]);
+    const w1 = uniq("onewidget");
+    const sw = await uploadSrc(w1);
+    await dash(sw, "Only", [kpi(sw, "a", "Uses amount", SUM)]);
     const { page, context } = await openPage();
     let d2 = await toStep2(page, one, file("a.csv", "id,region,amount,status\n1,a,1,1\n"));
-    expect(((await d2.textContent()) ?? "").replace(/\s+/g, " ")).toContain("The dashboard on this source will read the new file. Widgets keep working if the columns they use have the same names.");
-    expect(await d2.getByRole("list", { name: "Dashboards on this source" }).locator("strong").allTextContents()).toEqual(["Shop sales"]);
+    expect(((await d2.textContent()) ?? "").replace(/\s+/g, " ")).toContain("The dashboard on this source will keep working.");
+    expect(await d2.getByRole("list").count()).toBe(0);
     await d2.getByRole("button", { name: "Cancel" }).click();
     d2 = await toStep2(page, five, file("a.csv", "id,region,amount,status\n1,a,1,1\n"));
-    expect(((await d2.textContent()) ?? "").replace(/\s+/g, " ")).toContain("All 5 dashboards on this source will read the new file. Widgets keep working if the columns they use have the same names.");
-    expect(await d2.getByRole("list", { name: "Dashboards on this source" }).locator("strong").count()).toBe(5);
+    expect(((await d2.textContent()) ?? "").replace(/\s+/g, " ")).toContain("All 5 dashboards on this source will keep working.");
+    expect(await d2.getByRole("list").count()).toBe(0);
+    await d2.getByRole("button", { name: "Cancel" }).click();
+    d2 = await toStep2(page, w1, file("a.csv", "id,region\n1,a\n"));
+    const t = ((await d2.textContent()) ?? "").replace(/\s+/g, " ");
+    expect(t).toContain("1 widget will stop working");
+    expect(t).toContain("1 row (now 2) · 2 columns (now 4)");
+    await context.close();
+  });
+
+  it("Choose another file goes back to step 1 with no file and no request", async () => {
+    const name = uniq("another");
+    await uploadSrc(name);
+    const { page, context, requests, puts } = await openPage();
+    const d2 = await toStep2(page, name, file("a.csv", "id,region,amount,status\n1,a,1,1\n"));
+    const before = requests.length;
+    await d2.getByRole("button", { name: "Choose another file" }).click();
+    const d1 = page.getByRole("dialog", { name: step1Name(name), exact: true });
+    await d1.waitFor();
+    expect(requests.length).toBe(before);
+    expect(puts()).toHaveLength(0);
+    expect(await d1.getByRole("button", { name: "Replace file", exact: true }).isDisabled()).toBe(true);
+    expect(await d1.getByRole("button", { name: /Choose file/ }).count()).toBe(1);
     await context.close();
   });
 
@@ -268,11 +351,14 @@ describe("Replace file in the browser", () => {
     await dash(src, "First", [kpi(src, "w1", "Uses amount", SUM)]);
     const { page, context } = await openPage();
     const d2 = await toStep2(page, name, file("a.csv", "id,region,status\n1,a,1\n"));
-    expect((await d2.textContent()) ?? "").toContain("Uses amount: amount is missing");
+    expect((await d2.textContent()) ?? "").toContain("1 widget will stop working");
     await dash(src, "Second", [kpi(src, "w2", "Also uses amount", SUM)]);
-    await d2.getByRole("button", { name: "Replace file" }).click();
+    await d2.getByRole("button", { name: "Replace file anyway" }).click();
     await d2.getByText("The affected widgets changed. Check the list and confirm again.").waitFor();
-    expect((await d2.textContent()) ?? "").toContain("Also uses amount: amount is missing");
+    const t2 = ((await d2.textContent()) ?? "").replace(/\s+/g, " ");
+    expect(t2).toContain("2 widgets will stop working");
+    expect(t2).toMatch(/Second\s*Also uses amount\s*No “amount” column/);
+    expect(await d2.getByRole("button", { name: "Replace file anyway" }).isEnabled()).toBe(true);
     expect((await s.api("GET", `/api/v1/sources/${src.id}`)).body.dataset.rowCount).toBe(2);
     await context.close();
   });
@@ -287,14 +373,14 @@ describe("Replace file in the browser", () => {
         : route.continue(),
     );
     const d2 = await toStep2(page, name, file("a.csv", "id,region,amount,status\n1,a,1,1\n"));
-    await d2.getByRole("button", { name: "Replace file" }).click();
+    await d2.getByRole("button", { name: "Replace file", exact: true }).click();
     const d1 = page.getByRole("dialog", { name: step1Name(name), exact: true });
     await d1.getByText(/Row 5/).first().waitFor();
     expect((await d1.textContent()) ?? "").not.toMatch(/csv_malformed|csv_invalid/);
     await context.close();
   });
 
-  it("while the PUT runs: both buttons disabled, Escape ignored, the status says Replacing the file.", async () => {
+  it("while the PUT runs: main button reads Replacing… and is disabled, Cancel and Choose another file disabled, Close/Escape/scrim do nothing, the status says Replacing the file.", async () => {
     const name = uniq("slow");
     const src = await uploadSrc(name);
     const { page, context } = await openPage();
@@ -306,11 +392,16 @@ describe("Replace file in the browser", () => {
       await route.continue();
     });
     const d2 = await toStep2(page, name, file("a.csv", "id,region,amount,status\n1,a,1,1\n"));
-    await d2.getByRole("button", { name: "Replace file" }).click();
+    await d2.getByRole("button", { name: "Replace file", exact: true }).click();
     await page.getByText("Replacing the file.").waitFor({ state: "attached" });
-    expect(await d2.getByRole("button", { name: "Replace file" }).isDisabled()).toBe(true);
+    const main = d2.getByRole("button", { name: "Replacing…" });
+    expect(await main.count()).toBe(1);
+    expect(await main.isDisabled()).toBe(true);
     expect(await d2.getByRole("button", { name: "Cancel" }).isDisabled()).toBe(true);
+    expect(await d2.getByRole("button", { name: "Choose another file" }).isDisabled()).toBe(true);
     await page.keyboard.press("Escape");
+    await page.mouse.click(4, 4); // the scrim
+    await d2.getByRole("button", { name: "Close" }).click({ force: true }).catch(() => undefined);
     await page.waitForTimeout(300);
     expect(await page.getByRole("alertdialog").count()).toBe(1);
     release();
@@ -363,7 +454,7 @@ describe("Replace file in the browser", () => {
       const { page, context } = await openPage({ width });
       const dashboards = Array.from({ length: 130 }, (_, i) => ({
         id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`, title: `A dashboard with a long title number ${i + 1}`,
-        widgets: [{ id: `w${i}`, title: `Widget with a long title ${i + 1}`, columns: [{ name: "a_rather_long_column_name", problem: "missing" }] }],
+        widgets: [{ id: `w${i}`, type: "KpiCard", title: `Widget with a long title ${i + 1}`, columns: [{ name: "a_rather_long_column_name", problem: "missing" }] }],
       }));
       await page.route(`**/api/v1/sources/${src.id}/csv/preview`, (route: Any) =>
         route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ rows: 1200, previousRows: 2, columns: { kept: ["id"], retyped: [], added: [], removed: ["a_rather_long_column_name"] }, dashboards, affected: 130 }) }),

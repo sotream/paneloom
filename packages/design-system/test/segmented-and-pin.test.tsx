@@ -125,16 +125,24 @@ describe("the SegmentedControl stylesheet", () => {
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsl/);
     expect(css).toContain("--pl-ring: 0 0 0 2px var(--ring-offset, var(--color-surface-canvas)), 0 0 0 4px var(--color-text-default)");
     expect(css).toContain("box-shadow: var(--pl-ring)");
-    expect(css).toContain("var(--size-control-s)");
+    expect(css).toContain("var(--size-control-m)");
     expect(css).toContain("var(--radius-control)");
   });
   it("fills the width of its field, the segments sharing it", () => {
     expect(css).toMatch(/\.pl-segmented__group \{[^}]*width: 100%/);
     expect(css).toMatch(/\.pl-segmented__option \{[^}]*flex: 1 1 0/);
   });
-  it("the selected segment differs by fill and border, not by colour alone", () => {
+  it("the selected segment has the accent-wash fill and no border of its own", () => {
     const m = /\.pl-segmented__option\[aria-checked="true"\] \{([^}]*)\}/.exec(css);
     expect(m?.[1]).toContain("background: var(--color-accent-wash)");
-    expect(m?.[1]).toContain("border-color: var(--color-border-strong)");
+    expect(m?.[1]).not.toContain("border");
+  });
+});
+
+describe("SegmentedControl hideLabel", () => {
+  it("does not draw the label but keeps it as the group's name", () => {
+    render(<SegmentedControl hideLabel label="Theme" value="a" onChange={() => undefined} options={[{ value: "a", label: "A" }, { value: "b", label: "B" }]} />);
+    expect(screen.getByRole("radiogroup", { name: "Theme" })).toBeTruthy();
+    expect(document.querySelector(".pl-segmented__label")?.classList.contains("pl-sr")).toBe(true);
   });
 });

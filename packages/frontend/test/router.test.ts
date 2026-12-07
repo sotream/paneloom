@@ -25,6 +25,8 @@ describe("parseHash", () => {
     ["#/dashboards/d1/alerts/w1/a1", { name: "dashboard", id: "d1", alerts: { widgetId: "w1", alertId: "a1" } }],
     ["#/dashboards/d1/alerts", { name: "notfound" }],
     ["#/dashboards/d1/alerts/w1/a1/x", { name: "notfound" }],
+    ["#/dashboards/d1?widget=w1", { name: "dashboard", id: "d1", widget: "w1" }],
+    ["#/dashboards/d1?other=1", { name: "dashboard", id: "d1" }],
     ["#/nope", { name: "notfound" }],
   ])("%s", (hash, route) => expect(parseHash(hash)).toEqual(route));
 

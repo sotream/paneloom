@@ -365,12 +365,12 @@ describe("Copy for AI on the dashboard", () => {
     expect(t).not.toContain("boom");
   });
 
-  it("says 'Could not copy' and writes nothing when every widget failed", async () => {
+  it("says 'Couldn’t copy' and writes nothing when every widget failed", async () => {
     const { user } = renderApp(serve({ fail: Object.fromEntries(D.widgets.map((w) => [w.id, 500])) }), { hash: "#/dashboards/d1" });
     const out = textClipboard();
     await open(user);
     await user.click(screen.getByRole("menuitem", { name: "Copy for AI" }));
-    expect(await screen.findByRole("menuitem", { name: "Could not copy" })).toBeTruthy();
+    expect(await screen.findByRole("menuitem", { name: "Couldn’t copy" })).toBeTruthy();
     expect(out.writes).toBe(0);
   });
 

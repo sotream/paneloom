@@ -27,7 +27,7 @@ const UNTITLED = "Untitled dashboard";
  * request, which stores it on the chosen source with the typed title, puts the address of the stored one in place and sends the request to it. While a stored dashboard
  * has no widget its source may be changed (the same dashboard moves; the server fixes the source once a widget has been).
  */
-export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a widget's alerts. */ alerts?: { widgetId: string; alertId?: string } | undefined }) {
+export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link to a widget's alerts. */ alerts?: { widgetId: string; alertId?: string } | undefined; /** `?widget=<id>`: scroll to that widget and peek it once, then the address drops it. */ widget?: string | undefined }) {
   const { api, replace, now } = useEnv();
   const editor = useCan("editor");
   const admin = useCan("admin");
@@ -80,6 +80,12 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
     }, 1000);
   };
   useEffect(() => () => window.clearTimeout(hold.current), []);
+  // `#/dashboards/<id>?widget=<widgetId>`: once the dashboard is on screen, scroll to the widget and hold its peek (a widget that is not there is ignored); the address drops the widget, so Back and a reload do not scroll again
+  useEffect(() => {
+    if (!id || !widget || shown?.id !== id) return;
+    if (shown.dashboard.widgets.some((w) => w.id === widget)) reveal(widget);
+    replace(`#/dashboards/${encodeURIComponent(id)}`);
+  }, [id, widget, shown?.id]);
   const [washed, setWashed] = useState<{ ids: string[] }>();
   const [draft, setDraft] = useState<{ text: string; n: number }>();
   const [collapsed, setCollapsedState] = useState(() => readStored(COLLAPSED_KEY) === "1");
@@ -405,6 +411,7 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
             washed={washed}
             filtersRef={chosenFilters}
             alertsLink={alerts}
+            sourceType={sources.state === "ok" ? list.find((x) => x.id === shown.sourceId)?.type : undefined}
             onAsk={(widgetId, text) => {
               setScopeId(widgetId);
               setDraft((d) => ({ text, n: (d?.n ?? 0) + 1 }));

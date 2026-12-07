@@ -335,12 +335,24 @@ The frontend SHALL show a category whose value is `null`, `undefined`, an empty 
 
 ### Requirement: A SegmentedControl
 
-The design system SHALL provide a `SegmentedControl`: a `radiogroup` of 2 to 4 radio segments with one selected, a visible `label` that is also the group's accessible name, `value`, `onChange`, `options` and `disabled`. The arrow keys SHALL move and select, Home and End SHALL go to the ends, and the selected segment SHALL be the one tab stop. It SHALL use existing tokens in light and dark and have stories and tests.
+The design system SHALL provide a `SegmentedControl`: a `radiogroup` of 2 to 4 radio segments with one selected, a visible `label` that is also the group's accessible name, `value`, `onChange`, `options`, `disabled` and `hideLabel` (the label is not drawn, as when a `SettingsRow` label already names the control, and stays the accessible name). The group SHALL be 32 px high with one 1 px `border-control`, no fill, no inner padding and no gaps; the selected segment `accent-wash` with no border of its own, hover `surface-hover`. The arrow keys SHALL move and select, Home and End SHALL go to the ends, and the selected segment SHALL be the one tab stop. It SHALL use existing tokens in light and dark and have stories and tests.
 
 #### Scenario: Keyboard
 
 - **WHEN** focus is on the selected segment and Right is pressed
 - **THEN** the next segment is selected and `onChange` is called with its value
+
+Decision (designer, #528, 2026-12-07; Figma 253:1806): back to Figma, 32 px and one border. Why: it has the same height as the fields and selects next to it, and one border is calmer than two. Rejected: the filled track of 38 px with a bordered segment.
+
+#### Scenario: Look
+
+- **WHEN** a `SegmentedControl` is rendered
+- **THEN** the group is 32 px high with a 1 px `border-control` and no fill, the segments touch with no padding or gap, the selected one is `accent-wash` with no border of its own, and a hovered one has `surface-hover`
+
+#### Scenario: Hidden label
+
+- **WHEN** it has `hideLabel` and `label` "Theme"
+- **THEN** no label text is drawn and the group is still named "Theme"
 
 #### Scenario: Name
 
