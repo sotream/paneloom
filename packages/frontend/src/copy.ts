@@ -13,7 +13,7 @@ export function writeClipboard(text: Promise<string> | string): Promise<void> {
   return pending.then((t) => navigator.clipboard.writeText(t));
 }
 
-/** Copies text; the label of the item that asked says "Copied" (or "Could not copy") for a moment and then goes back to `idle`. */
+/** Copies text; the label of the item that asked says "Copied" (or "Couldn’t copy") for a moment and then goes back to `idle`. */
 export function useCopy(idle: string, getText: () => Promise<string> | string) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -31,7 +31,7 @@ export function useCopy(idle: string, getText: () => Promise<string> | string) {
       timer.current = setTimeout(() => setState("idle"), COPIED_MS);
     })();
   };
-  return { text: state === "copied" ? "Copied" : state === "failed" ? "Could not copy" : idle, copy };
+  return { text: state === "copied" ? "Copied" : state === "failed" ? "Couldn’t copy" : idle, copy };
 }
 
 /** The address of a dashboard, as it is opened from another browser. */
