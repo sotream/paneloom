@@ -275,6 +275,8 @@ describe("compact chart labels in the browser", () => {
     try {
       const g = group(page, "Ties");
       await g.getByRole("listitem").first().waitFor({ timeout: 15_000 });
+      // the first paint folds the last bar into "Other (1)" before the widget's height is measured; read the settled rows
+      await g.getByRole("listitem").filter({ hasText: /^H/ }).waitFor({ timeout: 15_000 });
       const got: Record<string, string> = await g.getByRole("listitem").evaluateAll((els: HTMLElement[]) => Object.fromEntries(els.map((e) => { const t = e.innerText.replace(/\s/g, " ").trim().split("\n").join(" "); return [t.split(" ")[0]!, t.replace(/^\S+ /, "")]; })));
       const want: Record<string, string> = { A: "UAH 1.01M", B: "UAH 1M", C: "UAH 12.4K", D: "UAH 10K", E: "UAH 147M", F: "UAH 2.5B", G: "UAH 1,000", H: "UAH 999" };
       for (const [k, v] of Object.entries(want)) expect(got[k], `${k}: ${JSON.stringify(got)}`).toBe(v);
