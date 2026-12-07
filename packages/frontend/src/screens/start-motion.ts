@@ -59,7 +59,7 @@ export function motionTokens(): Tokens | undefined {
 export const reducedMotion = () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** The progress of a `cubic-bezier(x1, y1, x2, y2)` curve at a fraction of the time (the keyframe offset where the curve is at that time). */
-function progressAt(curve: string, time: number): number {
+export function progressAt(curve: string, time: number): number {
   const m = /cubic-bezier\(\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*\)/.exec(curve);
   if (!m) return time;
   const [x1, y1, x2, y2] = [Number(m[1]), Number(m[2]), Number(m[3]), Number(m[4])];
@@ -106,7 +106,6 @@ function inertClone<T extends HTMLElement>(el: T): T {
     n.removeAttribute("aria-labelledby");
     n.removeAttribute("aria-describedby");
   }
-  for (const ta of c.querySelectorAll("textarea")) ta.value = "";
   return c;
 }
 
@@ -131,11 +130,27 @@ function ghostOfColumn(into: HTMLElement, root: HTMLElement, r: DOMRect): HTMLEl
   return col;
 }
 
+/** The "⋯" menu of a stored dashboard joins the header a moment after the switch (the store is applied once the motion is over): it fades in instead of popping in. */
+function fadeSideIn(header: HTMLElement, t: Tokens) {
+  const obs = new MutationObserver(() => {
+    const side = header.querySelector<HTMLElement>(".pl-page-header__side");
+    if (!side) return;
+    obs.disconnect();
+    const a = run(side, [{ opacity: 0 }, { opacity: 1 }], { duration: t.fast, easing: t.enter });
+    void settle(a).then(() => a.cancel());
+  });
+  obs.observe(header, { childList: true, subtree: true });
+  // ponytail: a store that never answers leaves the observer to this timeout; nothing else depends on it
+  window.setTimeout(() => obs.disconnect(), 10000);
+}
+
 // ---------------------------------------------------------------- the gate: the answer waits for the motion
 
 let gate: Promise<void> = Promise.resolve();
 let active = false;
 let stop: (() => void) | undefined;
+/** What the motion in play undoes when it ends or is cancelled. */
+let onEnd: (() => void)[] = [];
 
 /** Resolves when the motion of the switch has ended (at once when there is none). The answer and the error of the first request are shown after it. */
 export const whenMotionDone = () => gate;
@@ -148,12 +163,15 @@ function openGate(): () => void {
   let open!: () => void;
   gate = new Promise<void>((r) => (open = r));
   active = true;
+  onEnd = [];
   let done = false;
   const end = () => {
     if (done) return;
     done = true;
     active = false;
     stop = undefined;
+    for (const f of onEnd) f();
+    onEnd = [];
     open();
   };
   stop = () => {
@@ -188,9 +206,14 @@ export function beginSwitch(text: string, fade: boolean): SwitchPlan | undefined
   const input = fieldEl.querySelector<HTMLTextAreaElement>(".pl-msgbox__input");
   const inputRect = input ? rect(input) : fieldRect;
   const sendEl = fieldEl.querySelector<HTMLElement>(".pl-msgbox__send");
+  // measured now: once the layout has changed the start screen is gone and its rects are all zeros
+  const sendFirst = sendEl ? rect(sendEl) : undefined;
   const leadEl = fieldEl.querySelector<HTMLElement>(".pl-msgbox__leading");
   const headerFirst = rect(header);
-  const placeholder = input?.placeholder ?? "";
+  // the name itself travels, not the header box: the header grows a back link above the name, which would otherwise push the name down in one frame
+  const nameOf = () => header.querySelector<HTMLElement>(".pl-page-header__title") ?? header;
+  const nameFirst = rect(nameOf());
+  fadeSideIn(header, t);
   const col = ghostOfColumn(layer, root, rootRect);
   const parts = [".start__art", ".start__heading", ".start__line", ".start__ideas"].flatMap((s) => [...col.querySelectorAll<HTMLElement>(s)]);
   const ghostField = col.querySelector<HTMLElement>(".start__field");
@@ -205,12 +228,14 @@ export function beginSwitch(text: string, fade: boolean): SwitchPlan | undefined
   };
 
   if (fade) {
-    const out = [...leave(), ...(ghostField ? [run(ghostField, [{ opacity: 1 }, { opacity: 0 }], { duration: t.fast, easing: t.exit })] : [])];
+    // the name changes place with the layout: the old header fades out where it was, the new one fades in where it is
+    const headerOld = ghostOfColumn(layer, header, headerFirst);
+    const out = [...leave(), run(headerOld, [{ opacity: 1 }, { opacity: 0 }], { duration: t.fast, easing: t.exit }), ...(ghostField ? [run(ghostField, [{ opacity: 1 }, { opacity: 0 }], { duration: t.fast, easing: t.exit })] : [])];
     return {
       run() {
         const aside = document.querySelector<HTMLElement>(".dash-page .pl-chat");
         if (aside) cancelEnter(aside);
-        const targets = [aside, header.querySelector<HTMLElement>(".pl-page-header__meta"), header.querySelector<HTMLElement>(".pl-page-header__back")].filter((e): e is HTMLElement => !!e);
+        const targets = [aside, header].filter((e): e is HTMLElement => !!e);
         const ins = targets.map((e) => run(e, [{ opacity: 0 }, { opacity: 1 }], { duration: t.fast, easing: t.enter }));
         finish([...out, ...ins], () => {
           for (const a of [...out, ...ins]) a.cancel();
@@ -234,14 +259,9 @@ export function beginSwitch(text: string, fade: boolean): SwitchPlan | undefined
     box.appendChild(c);
     return c;
   };
-  const ph = document.createElement("div");
-  ph.className = "pl-msgbox__input pl-t-body start-ghost__part start-ghost__ph";
-  ph.textContent = placeholder;
-  Object.assign(ph.style, { left: px(inputRect.left - fieldRect.left - 1), top: px(inputRect.top - fieldRect.top - 1), width: px(inputRect.width), height: px(inputRect.height) });
-  box.appendChild(ph);
   const lead = lay(leadEl, "start-ghost__part");
   layer.appendChild(box);
-  const fadeOut = [ph, lead].filter((e): e is HTMLElement => !!e).map((e) => run(e, [{ opacity: 1 }, { opacity: 0 }], { duration: TRIGGER_OUT_MS, easing: t.exit }));
+  const fadeOut = [lead].filter((e): e is HTMLElement => !!e).map((e) => run(e, [{ opacity: 1 }, { opacity: 0 }], { duration: TRIGGER_OUT_MS, easing: t.exit }));
   const gone = leave();
 
   const bubble = document.createElement("div");
@@ -277,7 +297,7 @@ export function beginSwitch(text: string, fade: boolean): SwitchPlan | undefined
       const padY = parseFloat(cs.paddingTop);
       const compSend = comp.querySelector<HTMLElement>(".pl-msgbox__send");
       const sendNow = compSend ? rect(compSend) : undefined;
-      const lastHeader = rect(header);
+      const lastName = rect(nameOf());
       const widthOf = (r: DOMRect) => r.width;
 
       // the real pieces wait where they are: the bubble hidden, the composer's box and send drawn by the ghost
@@ -290,7 +310,7 @@ export function beginSwitch(text: string, fade: boolean): SwitchPlan | undefined
       if (compSend && sendNow) {
         sendGhost = inertClone(compSend);
         sendGhost.classList.add("start-ghost__part", "start-ghost__send");
-        const first = sendEl ? rect(sendEl) : sendNow;
+        const first = sendFirst ?? sendNow;
         const right0 = fieldRect.right - first.right - 1;
         const bottom0 = fieldRect.bottom - first.bottom - 1;
         const right1 = lastComp.right - sendNow.right - 1;
@@ -329,7 +349,7 @@ export function beginSwitch(text: string, fade: boolean): SwitchPlan | undefined
 
       // the panel slides in; the name (the header, one element) moves right with it; the start content leaves
       const slide = run(side, [{ transform: `translateX(${px(PANEL_FROM_PX)})` }, { transform: "none" }], { duration: PANEL_MS, easing: t.emphasized });
-      const move = run(header, [{ transform: `translate(${px(headerFirst.left - lastHeader.left)}, ${px(headerFirst.top - lastHeader.top)})` }, { transform: "none" }], { duration: PANEL_MS, easing: t.emphasized });
+      const move = run(header, [{ transform: `translate(${px(nameFirst.left - lastName.left)}, ${px(nameFirst.top - lastName.top)})` }, { transform: "none" }], { duration: PANEL_MS, easing: t.emphasized });
       const meta = header.querySelector<HTMLElement>(".pl-page-header__meta");
       const back = header.querySelector<HTMLElement>(".pl-page-header__back");
       const drawn = [meta && drawIn(meta, t, 0, LINE_DRAW_MS), back && drawIn(back, t, 0, LINE_DRAW_MS)].filter((a): a is Animation => !!a);
@@ -342,6 +362,7 @@ export function beginSwitch(text: string, fade: boolean): SwitchPlan | undefined
       // typing before the placeholder is drawn shows the text whole
       const typed = () => late[0]?.finish();
       composerInput?.addEventListener("input", typed, { once: true });
+      onEnd.push(() => composerInput?.removeEventListener("input", typed));
 
       const main = [slide, move, flight, fieldAnim, fillAnim, oneAnim, wrapAnim, ...gone, ...fadeOut, ...(sendAnim ? [sendAnim] : [])];
       void Promise.all([flight, fieldAnim, slide, move, ...gone].map(settle)).then(async () => {
@@ -350,7 +371,6 @@ export function beginSwitch(text: string, fade: boolean): SwitchPlan | undefined
         comp.dataset.landing = "settled";
         layer.remove();
         for (const a of [...main, ...drawn]) a.cancel();
-        composerInput?.removeEventListener("input", typed);
         end();
         await frame();
         await frame();

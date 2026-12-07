@@ -18,13 +18,15 @@ describe("start-screen-motion", () => {
     expect(readStyle("chat.css")).toMatch(/\.pl-chat__log > :first-child \{ margin-top: auto; \}/);
   });
 
-  it("the draw-in is a 400% mask of a 25% to 75% gradient, with no literal duration or curve", () => {
+  it("the draw-in is a 400% mask of a gradient from opaque at 25% to transparent at 75%, and the stylesheet holds no draw animation of its own", () => {
     const css = readStyle("motion.css");
-    const draw = /\.pl-draw \{[^}]*\}/.exec(css)?.[0] ?? "";
-    expect(draw).toContain("linear-gradient(to right");
-    expect(draw).toContain("25%");
-    expect(draw).toContain("75%");
-    expect(draw).toContain("mask-size: 400% 100%");
-    expect(css).toMatch(/\.pl-draw--in \{ animation: pl-draw-in var\(--motion-duration-reveal\) var\(--motion-ease-reveal\)/);
+    const body = /\.pl-draw \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    const decl = Object.fromEntries(body.split(";").map((d) => d.split(/:(.*)/s).map((x) => x?.trim())).filter(([k]) => k));
+    expect(decl["mask-size"]).toBe("400% 100%");
+    expect(decl["mask-repeat"]).toBe("no-repeat");
+    const stops = [...(decl["mask-image"] ?? "").matchAll(/(var\([^)]*\)|transparent)\s+(\d+)%/g)].map((m) => [m[1]?.startsWith("var") ? "opaque" : m[1], Number(m[2])]);
+    expect(stops).toEqual([["opaque", 25], ["transparent", 75]]);
+    // the code runs the position with the Web Animations API over the tokens; no keyframes or class animation of the draw is left here
+    expect(css).not.toMatch(/pl-draw-in|pl-draw--in/);
   });
 });
