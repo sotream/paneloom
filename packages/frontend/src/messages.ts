@@ -1,3 +1,4 @@
+import { formatDay, formatDayTime, formatTime, isoDayOf } from "@paneloom/catalog/date-format";
 import { ApiError } from "./api.js";
 import { tooExpensiveSentence, words, type TooExpensive } from "./canvas/error-codes.js";
 
@@ -208,46 +209,38 @@ export const history = {
   widget: "Changed this widget",
 } as const;
 export const whoLabel = { you: "You", ai: "AI" } as const;
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** "17 Nov 2027": day without a leading zero, English short month (fixed names: ICU spells September "Sept" in some locales), 4-digit year. */
-export const dayText = (iso: string): string => {
-  const d = new Date(iso);
-  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
-};
-/** "just now", "20 min ago", "5 h ago", "Yesterday", "3 days ago", "Nov 12", "Nov 12, 2025": local time zone, calendar days; the future is "just now". */
+/** "17 Nov 2027": the day of an instant in the viewer's time zone, the year always (an access token's dates). */
+export const dayText = (iso: string): string => formatDay(isoDayOf(Date.parse(iso)), { year: "always" });
+// calendar days between the two local dates (UTC math on the date parts, so a DST change cannot skew it)
+const calendarDays = (thenMs: number, nowMs: number): number => Math.round((Date.parse(isoDayOf(nowMs)) - Date.parse(isoDayOf(thenMs))) / 86_400_000);
+/** "15 Nov", "15 Nov 2025" (the year when it is not this one): the date of a day, never "Today". */
+export const dateLabel = (thenMs: number, nowMs: number): string => formatDay(isoDayOf(thenMs), { year: "unless-current", nowMs });
+/** "just now", "20 min ago", "5 h ago", "Yesterday", "3 days ago", "12 Nov", "12 Nov 2025": local time zone, calendar days; the future is "just now". */
 export function relativeTime(thenMs: number, nowMs: number): string {
   const s = Math.max(0, Math.floor((nowMs - thenMs) / 1000));
   if (s < 60) return "just now";
   const m = Math.floor(s / 60);
   if (m < 60) return `${m} min ago`;
-  const then = new Date(thenMs);
-  const now = new Date(nowMs);
-  // calendar days between the two local dates (UTC math on the date parts, so a DST change cannot skew it)
-  const days = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(then.getFullYear(), then.getMonth(), then.getDate())) / 86_400_000);
+  const days = calendarDays(thenMs, nowMs);
   if (days === 0) return `${Math.floor(m / 60)} h ago`;
   if (days === 1) return "Yesterday";
   if (days <= 7) return `${days} days ago`;
-  const date = `${MONTHS[then.getMonth()]} ${then.getDate()}`;
-  return then.getFullYear() === now.getFullYear() ? date : `${date}, ${then.getFullYear()}`;
+  return dateLabel(thenMs, nowMs);
 }
-/** The day of a version in the viewer's time zone: "Today", "Yesterday", "Nov 15", "Nov 15, 2025" (the year when it is not this one). */
+/** The day of a version in the viewer's time zone: "Today", "Yesterday", "15 Nov", "15 Nov 2025" (the year when it is not this one). */
 export function dayLabel(thenMs: number, nowMs: number): string {
-  const then = new Date(thenMs);
-  const now = new Date(nowMs);
-  const days = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(then.getFullYear(), then.getMonth(), then.getDate())) / 86_400_000);
+  const days = calendarDays(thenMs, nowMs);
   if (days <= 0) return "Today";
   if (days === 1) return "Yesterday";
-  const date = `${MONTHS[then.getMonth()]} ${then.getDate()}`;
-  return then.getFullYear() === now.getFullYear() ? date : `${date}, ${then.getFullYear()}`;
-}
-/** "Nov 15", "Nov 15, 2025" (the year when it is not this one): the date of a day, never "Today". */
-export function dateLabel(thenMs: number, nowMs: number): string {
-  const then = new Date(thenMs);
-  const date = `${MONTHS[then.getMonth()]} ${then.getDate()}`;
-  return then.getFullYear() === new Date(nowMs).getFullYear() ? date : `${date}, ${then.getFullYear()}`;
+  return dateLabel(thenMs, nowMs);
 }
 /** "14:02": 24 hours, the viewer's time zone. */
-export const clock = (ms: number): string => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
+export const clock = (ms: number): string => formatTime(ms);
+/** "4 Dec 2026, 14:30": the full date and time of an instant for a `title`, in the viewer's time zone, the year always. */
+export const fullTime = (at: string | number | Date): string => {
+  const ms = new Date(at).getTime();
+  return Number.isFinite(ms) ? formatDayTime(ms, { year: "always" }) : "";
+};
 export const RESTORE_FAILED_TITLE = "Couldn’t restore this version";
 export const RESTORE_FAILED = "The dashboard wasn’t changed. Check your connection and try again.";
 export const CHANGE_BUTTON = "Change";

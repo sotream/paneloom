@@ -31,4 +31,4 @@ export { validateDashboard, validateWidget, type ValidationResult, type WidgetVa
 export { DASHBOARD_VERSION, dashboardMigrations, migrateDashboard, type Migration, type MigrationResult } from "./migrate.js";
 export { deriveSourceKey } from "./source-key.js";
 export { displayOrder, readingNumber, formatReading, type Reading, naturalSort, compareNatural, compareText, largestFirst, type ValueColumn } from "./display-order.js";
-export { MONTH_SHORT, WEEKDAY_SHORT, formatDay, formatWeekdayDay, formatRange, formatRangeInSentence, formatDayTime, formatTimestamp, formatBucketDate, isoDayOf, timestampMs, isTimestamp, isMidnightUtc, ymdOf, type YearRule, type DayTimeOptions, type Bucket } from "./date-format.js";
+export { MONTH_SHORT, WEEKDAY_SHORT, formatDay, formatWeekdayDay, formatRange, formatRangeInSentence, formatDayTime, formatTime, knownZone, formatTimestamp, formatBucketDate, isoDayOf, timestampMs, isTimestamp, isMidnightUtc, ymdOf, type YearRule, type DayTimeOptions, type Bucket } from "./date-format.js";

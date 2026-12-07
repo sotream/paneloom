@@ -1,5 +1,6 @@
 /** What the design-system line chart needs, from a widget and its run result. Pure: no React, no DOM. */
 import type { Widget } from "@paneloom/catalog";
+import { MONTH_SHORT as MONTHS } from "@paneloom/catalog/date-format";
 import { aliasName } from "@paneloom/catalog/reading";
 import { MAX_SERIES, type LineSeriesData, type LineSize } from "@paneloom/design-system";
 import type { RunResult } from "../types.js";
@@ -7,7 +8,6 @@ import { categoryText, formatCompact, formatValue, type NumberFormat } from "../
 
 type Line = Extract<Widget, { component: "LineChart" }>;
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const ISO = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}))?/;
 
 /** A body this wide (px) has room for end labels; narrower shows a legend. */

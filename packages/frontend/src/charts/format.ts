@@ -1,3 +1,4 @@
+import { formatBucketDate, formatTimestamp, isTimestamp } from "@paneloom/catalog/date-format";
 import { noCategory } from "../messages.js";
 
 export type NumberFormat = "number" | "percent" | "currency";
@@ -87,17 +88,20 @@ export function formatCompact(
   return o.unit ? `${sign}${mag} ${o.unit}` : `${sign}${mag}`;
 }
 
-/** Day, week, month, quarter and year buckets show `YYYY-MM-DD`; hour buckets `YYYY-MM-DD HH:00`. */
-export function formatBucket(v: unknown, bucket: string): string {
-  const s = String(v ?? "");
-  if (!/^\d{4}-\d{2}-\d{2}/.test(s)) return s;
-  return bucket === "hour" ? `${s.slice(0, 10)} ${s.slice(11, 13) || "00"}:00` : s.slice(0, 10);
-}
+/** A bucketed date by its bucket ("1 Feb 2026", "Feb 2026", "Q1 2026", "2026", "1 Feb 2026, 14:00"): `date-formats`. */
+export const formatBucket = (v: unknown, bucket: string): string => formatBucketDate(String(v ?? ""), bucket);
 
-/** A table cell: bucketed dates, grouped numbers, everything else as text. */
-export function formatCell(v: unknown, bucket?: string): string {
+/**
+ * A table cell: bucketed dates, a plain date as "1 Feb 2026", a raw timestamp as "1 Feb 2026, 14:30" in UTC (the day alone with `dayOnly`, when every value of
+ * its column is at midnight), grouped numbers, everything else as text.
+ */
+export function formatCell(v: unknown, bucket?: string, o: { dayOnly?: boolean } = {}): string {
   if (v === null || v === undefined) return "";
   if (bucket) return formatBucket(v, bucket);
+  if (typeof v === "string") {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return formatBucketDate(v);
+    if (isTimestamp(v)) return formatTimestamp(v, o);
+  }
   if (typeof v === "number") return v.toLocaleString("en-US");
   if (typeof v === "object") return JSON.stringify(v);
   return String(v);

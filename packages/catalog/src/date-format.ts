@@ -26,6 +26,8 @@ export function ymdOf(text: string): Ymd | undefined {
 const formatters = new Map<string, Intl.DateTimeFormat>();
 /** The calendar and clock parts of an instant in a zone (the viewer's own when `zone` is undefined). */
 function clockOf(ms: number, zone?: string): Clock {
+  // an instant that is not a time (a missing field read as a number) must not throw on a screen
+  if (!Number.isFinite(ms)) return { y: Number.NaN, m: Number.NaN, d: Number.NaN, hh: Number.NaN, mm: Number.NaN, ss: Number.NaN, weekday: 0 };
   if (zone === "UTC") {
     const d = new Date(ms);
     return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), hh: d.getUTCHours(), mm: d.getUTCMinutes(), ss: d.getUTCSeconds(), weekday: d.getUTCDay() };
@@ -102,6 +104,22 @@ export function formatDayTime(ms: number, rule: YearRule, o: DayTimeOptions = {}
   const c = clockOf(ms, o.zone);
   const day = dayOf(c, rule.year === "always" ? rule : { ...rule, zone: rule.zone ?? o.zone });
   return `${day}, ${pad(c.hh)}:${pad(c.mm)}${o.seconds ? `:${pad(c.ss)}` : ""}${o.suffix ? " UTC" : ""}`;
+}
+
+/** "14:02": the time of an instant in 24 hours with leading zeros, in a zone (the viewer's own when undefined). */
+export function formatTime(ms: number, zone?: string): string {
+  const c = clockOf(ms, zone);
+  return `${pad(c.hh)}:${pad(c.mm)}`;
+}
+
+/** The zone as an IANA name the runtime knows, or undefined (the viewer's own) for a name it does not. */
+export function knownZone(zone?: string): string | undefined {
+  if (!zone) return undefined;
+  try {
+    return new Intl.DateTimeFormat("en-US", { timeZone: zone }).resolvedOptions().timeZone;
+  } catch {
+    return undefined;
+  }
 }
 
 // a timestamp: a day, a time, an optional zone (none means UTC)

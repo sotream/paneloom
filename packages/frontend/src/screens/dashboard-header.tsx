@@ -4,7 +4,7 @@ import { ApiError } from "../api.js";
 import { useCopy, useCopyLink } from "../copy.js";
 import { useCan, useEnv, useJobs } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { BUILDING_FIRST, RESTORE_FAILED, RESTORE_FAILED_TITLE, SETTINGS_CONFLICT, clock, dateLabel, dayLabel, errorText, quoted, relativeTime } from "../messages.js";
+import { BUILDING_FIRST, RESTORE_FAILED, RESTORE_FAILED_TITLE, SETTINGS_CONFLICT, clock, dateLabel, dayLabel, errorText, fullTime, quoted, relativeTime } from "../messages.js";
 import { entryText } from "../canvas/history.js";
 import { titleOf } from "../canvas/index.js";
 import { atLeast, type Dashboard, type DashboardAccess, type RequestFilter, type VersionEntry } from "../types.js";
@@ -147,7 +147,7 @@ export function useDashboardHeader(p: {
       {p.updatedAt && (
         <>
           {" · Updated "}
-          <time dateTime={p.updatedAt} title={new Date(p.updatedAt).toLocaleString("en-US")}>
+          <time dateTime={p.updatedAt} title={fullTime(p.updatedAt)}>
             {relativeTime(new Date(p.updatedAt).getTime(), now())}
           </time>
         </>
