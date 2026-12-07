@@ -4,6 +4,53 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Designer token export of 6 December (#804)
+
+- **Changed:** `color.light.json`, `color.dark.json`, `data.light.json`, `data.dark.json`, `motion.json` and the export `README.md` are the designer's export of 6 December, copied unchanged. It brings `surface-hover`, `surface-action-soft`, `surface-action-soft-hover` and the dark `text-subtle` (`#99968F`), `data-series-other` (`#7B7975`) and `border-control` (`#77787E`), so the three-way contrast rules on the hover fill hold from the export itself.
+- **Removed:** `packages/design-system/src/styles/pending-tokens.css` and its import, the Storybook widening of it, and the "The export arrives" tests that named it.
+- **Changed:** `layout-page-inset` (40 / 24 / 16 px, #855) is not in the export (it has no responsive modes); by the designer's decision it is three media queries in `app-shell.css`, no longer interim.
+
+### Ask AI panel scope (`ask-ai-panel-scope`, #867, part 3 of 3)
+
+- **Added:** `GET /api/v1/dashboards/{id}/chat` and `POST` (`user`) return `widget` `{ title, type }` with a person's message that has `widgetId`, derived on read (current version, else the version the message was sent on, else the newest version at or before its time; none when not found). Migration `0024` adds a nullable `base_version` to `dashboard_messages` (no backfill; existing rows use the time fallback). No prompt change.
+- **Changed:** the scope chip has the 16 px type glyph; the glyph and title scroll to the widget and keep the selection; the border is `text-muted` on hover. A scoped message shows its widget (12 px glyph and title) and the author shares that caption line ("Olena · Revenue by country"; none for your own messages).
+- **Changed:** the collapsed panel and the sheet button show the three working dots on a plate while the AI works, and the one unread dot after an answer or an error (not after Stop). View only keeps rows, peek and "Version N" and shows no chip.
+- **Added:** `ChatPanel` `showScope`, `scope`, `working`; `ChatMessage` `author`, `widget`; `ScopeChip` `type`, `onOpen`; `ChatWorkingMark`, `ChatTypeIcon`.
+
+### Ask AI panel answers (`ask-ai-panel-answers`, #867, part 2 of 3)
+
+- **Changed:** an answer with changes is the text, borderless 24 px change rows (type icon, title, "added" / "changed" / "removed"), the repair line only when repaired, the notes "Looked at N of M tables" and the pinned-fields line, then "Version N" (opens the Version history) and Undo as a ghost icon button; "Version N · Undone" after Undo. No steps after an answer; `ChatSteps` is removed. The rhythm is 10 / 6 / 24 px (`ChatTurn`).
+- **Added:** `FunnelIcon`; `ChatNote`, `ChatActions`, `ChatTurn`; `ChatChangeRow` `type` icons, `assumption` (a low-confidence widget's Hint text, second line) and `inert` (the widget is gone); `onActivate` on `ChatSummary`; `peek` on `FilterTrigger` and the filter components.
+- **Changed:** hovering or focusing a row peeks its widget in any state (a Filter its trigger in `border-control`); a click or Enter scrolls to the widget and holds the peek about 1 s without selecting it. Clarify options wrap and the box says "Or type your answer" while a question is open.
+- **Changed:** a removal proposal has rows with no action word and, under the latest answer only, the secondary button "Remove N widgets" (no Apply, no Dismiss); after it the rows say "removed" and go inert, then "Version N" and Undo.
+- **Added:** `PUT /api/v1/dashboards/{id}` takes `appliesMessageId`: the server stores the new version on that `propose_remove` message in the same transaction (`400 invalid_request` for a message that is not an unapplied proposal of the dashboard), and `GET .../chat` returns it.
+
+### Settings and View data (`settings-and-view-data`, #528, #527)
+
+- **Changed:** Settings shows one list "What goes to the model" with the intro, the helps in their rows and "Sent" / "Not sent" for non-admins; no "Settings saved." Notice (a failed switch goes back and its row shows the error line); the General tab has only the Theme row. Access tokens: the create dialog (roles with descriptions, Expires as a Select with the exact date, options longer than your own token disabled), a table with "Revoke" (`ban` icon), end states sorted last, "access tokens" copy. Webhooks: the off Notice without a button, an empty state. Activity: the dashboard filter is the design-system Select with the creation date on duplicate titles.
+- **Changed:** View data has no Nullable column, headings per table (`view` marked) except for a CSV, a "Hide from model" switch per column for an admin (writes `table.column` with the existing `PUT /settings`, never the source), "Hidden" and "Always hidden" for others, and hints on "Show sample values".
+- **Removed:** the "Columns to hide" textarea; Data & privacy shows the read-only row "Hidden columns" (a count) to every role.
+- **Added:** `hiddenBy` (`setting` or `pattern`) on hidden columns of `GET /sources/:id/schema`, `expiresAt` in `GET /session`, `redactColumnsCount` in `GET /settings` for every role.
+
+### Settings and View data components (`settings-and-view-data`, design system)
+
+- **Added:** `SettingsRow` (control `switch`, `status`, `value` or `segmented` in a fixed 88 px column, label and help beside it, an error line with `role="alert"`; a switch row has a hover and toggles on a click anywhere), `ColumnRow` (a row of the View data table with the hide switch, "Hidden" and "Always hidden", the samples cell and an error row) and `TokenRow` (a row of the access tokens table with the ghost "Revoke" button; an ended token is `text-subtle` with no button). New icon `BanIcon` (Lucide `ban`). Stories `SettingsRow`.
+- **Added:** `SelectOption` `disabled` (a row that cannot be chosen: dimmed, `aria-disabled`, skipped by the arrow keys; its `description` says why). Stories `SearchableSelect` `Trailing` and `DisabledOptions`.
+- **Fixed:** the Activity table header has one background across the whole row, the chevron column included.
+
+### Ask AI panel states (`ask-ai-panel-states`, #867, part 1 of 3)
+
+- **Added:** while the AI works one status line: three working dots (`ChatWorkingDots`) and "Working on your request", a counter from 5 s ("· 12 s", "· 1 min 5 s", hidden from screen readers) and, for the provider `ollama`, a second line from 10 s. The send button is the Stop button while a turn runs (`SquareIcon`, `MessageBox` `running` and `onStop`); Stop aborts the request and shows "Stopped. Nothing changed." with a Retry icon button; the field stays one draft and Enter does nothing; Undo says "Wait for the answer".
+- **Added:** a request that did not reach a result (Stop, a failure, `version_changed`, a first request whose dashboard was not created) goes back into the field with the cursor at its end, unless something was typed there. A failure shows a red `circle-alert` and its text; Retry only for an invalid answer, `provider_unreachable`, `provider_timeout`, a network failure, a 5xx and `source_unreachable`; `remote_not_allowed` links Settings for an admin. After Stop the conversation is read once, so a version the server stored shows as an ordinary answer. Design system `ChatWorking`, `ChatEnded`; tokens `surface-action-soft` and `surface-action-soft-hover` (interim in `pending-tokens.css`).
+- **Changed:** the send button is a `surface-action-soft` plate with an `icon-default` arrow, no plate when empty (`border-strong` arrow); the filled `surface-inverse` button of #548 is gone. `version_changed` loads the new version at once, puts the request back and offers "Send again", which sends the request of the bubble (no longer reload-and-send); Retry and "Send again" never take the field's text. `MessageBox` `busy` now means a conversation that is still loading.
+
+### Page layout inset (`page-layout-inset`, #855)
+
+- **Added:** token `layout-page-inset` (40 px from 1024 px, 24 px from 640, 16 px below), interim in `pending-tokens.css` until the designer's export has it (a test fails and names the file when it does). The top bar uses it on every screen, the canvas included; the canvas itself keeps `space-6`.
+- **Changed:** the list pages (Dashboards, Sources, Monitoring, Settings) start at the inset from the left, at most 1200 px wide, not centred. Monitoring and Settings are one block (as wide as the table, 720 to 1200 px, Activity 1200) and the line under the tabs spans the block. The first tab and the table rows take a -12 px margin so all text sits on one line; the empty state is centred in its block.
+- **Changed:** the tab bar is 48 px and holds the tab's main action at its right (`Tabs` `action`, `TabAction`): Reports "New report", Webhooks "Add webhook", Access tokens "Create token"; none on Alerts, General settings, Data & privacy, Activity, an empty list or with webhooks off. The toolbar rows of these actions are gone. Below 640 px the tabs scroll and the action is a 32 px square secondary button with the plus icon (label as tooltip and `aria-label`).
+- **Changed:** "Create token" opens a dialog; the inline form is gone, and an empty list shows an empty state with the one action. "+ New dashboard" now follows the section links (32 px after the last one) and always shows the plus icon; the theme toggle and the account stay at the right (`AppNav` `primary`).
+
 ### Table column widths (`table-column-widths`, #854)
 
 - **Changed:** page tables no longer stretch. A column is as wide as its longest value, header included (7 px a character plus 16 px, 72 to 280 px; a two-line cell by its longer line); past 280 px the text wraps instead of ending in an ellipsis, and a row grows with it. Alerts, Reports and Webhooks have no fill column: the table is as wide as its columns and sits at the start of the content. Activity keeps Event as its one fill column; View data has Samples as its fill column (none when sample values are off) and its tables share column widths. Wide content scrolls sideways inside the table's container as before; the widget `DataTable` and `columnWidths` are unchanged.

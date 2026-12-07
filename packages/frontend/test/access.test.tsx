@@ -12,6 +12,12 @@ function stubAssign() {
   return assign;
 }
 
+/** The tab bar's "Create token" (or the empty state's) opens the form in a dialog. */
+async function openCreate(user: { click: (e: Element) => Promise<void> }) {
+  await user.click(await screen.findByRole("button", { name: "Create token" }));
+  return screen.findByRole("dialog", { name: "Create token" });
+}
+
 function api(role: string, extra?: (a: ReturnType<typeof fakeApi>) => void) {
   const a = fakeApi();
   a.on("GET", "/api/v1/session", ME(role));
@@ -137,12 +143,12 @@ describe("the role decides what is shown", () => {
     await toSettings(user);
     expect(screen.queryByRole("tab", { name: "Access tokens" })).toBeNull();
     await user.click(screen.getByRole("tab", { name: "Data & privacy" }));
-    // only "Where your data goes" (settings-redact-role): no switch, no hidden columns
-    expect(await screen.findByText("Category values: sent")).toBeTruthy();
+    // "What goes to the model" with Sent and Not sent (settings-redact-role): no switch, no names
+    expect(await screen.findByRole("heading", { name: "What goes to the model" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Save hidden columns" })).toBeNull();
     expect(screen.queryByRole("switch")).toBeNull();
     expect(screen.queryByLabelText("Send category values")).toBeNull();
-    expect(screen.queryByText(/Hidden columns/)).toBeNull();
+    expect(screen.getByText("Hidden columns")).toBeTruthy(); // the count for everyone, never the names
   });
 
   it("a viewer who opens New dashboard is sent to the dashboards", async () => {
@@ -165,9 +171,9 @@ describe("the role decides what is shown", () => {
     await toSettings(user);
     expect(screen.queryByRole("tab", { name: "Access tokens" })).toBeNull();
     await user.click(screen.getByRole("tab", { name: "Data & privacy" }));
-    expect(await screen.findByText("Category values: sent")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "What goes to the model" })).toBeTruthy();
     expect(screen.queryByRole("switch")).toBeNull();
-    expect(screen.queryByText(/Hidden columns/)).toBeNull();
+    expect(screen.getByText("Hidden columns")).toBeTruthy(); // the count for everyone, never the names
   });
 
   it("an admin sees everything, including the Access tokens tab", async () => {
@@ -178,7 +184,7 @@ describe("the role decides what is shown", () => {
     expect(await screen.findByRole("button", { name: "Add source" })).toBeTruthy();
     await toSettings(user);
     await user.click(screen.getByRole("tab", { name: "Access tokens" }));
-    expect(await screen.findByText("No API tokens yet.")).toBeTruthy();
+    expect(await screen.findByText("No access tokens yet")).toBeTruthy();
     expect(window.location.hash).toBe("#/settings/access-tokens");
   });
 
@@ -218,7 +224,7 @@ describe("the role decides what is shown", () => {
   });
 });
 
-describe("API tokens screen", () => {
+describe("Access tokens screen", () => {
   const TOKENS = [
     { id: "t1", name: "nightly", role: "editor", createdBy: "u", createdAt: "2026-10-01T10:00:00.000Z", expiresAt: null, lastUsedAt: null, revokedAt: null },
     { id: "t2", name: "old", role: "viewer", createdBy: "u", createdAt: "2026-09-01T10:00:00.000Z", expiresAt: null, lastUsedAt: null, revokedAt: "2026-09-02T10:00:00.000Z" },
@@ -237,11 +243,14 @@ describe("API tokens screen", () => {
     });
     const { user } = renderApp(a, { hash: "#/access" });
     expect(await screen.findByText("nightly")).toBeTruthy();
-    expect(screen.getByText(/Revoked/)).toBeTruthy();
+    expect(screen.getByText(/^Revoked/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Revoke old" })).toBeNull();
+    expect(screen.queryByText(/API tokens/)).toBeNull();
+    expect(screen.getByText("Access tokens let a script or another service use this server. Each has a role and can expire.")).toBeTruthy();
 
-    await user.type(screen.getByLabelText("Token name"), "ci");
-    await user.click(screen.getByRole("button", { name: "Create token" }));
+    const form = await openCreate(user);
+    await user.type(within(form).getByLabelText("Token name"), "ci");
+    await user.click(within(form).getByRole("button", { name: "Create token" }));
     const dialog = await screen.findByRole("dialog", { name: "Access token created" });
     expect(within(dialog).getByText(SECRET)).toBeTruthy();
     expect(within(dialog).getByText("Copy it now and keep it somewhere safe. You won’t see it again: if you lose it, revoke it and create a new one.")).toBeTruthy();
@@ -264,69 +273,124 @@ describe("API tokens screen", () => {
       return { status: 201, body: { id: "t9", name: "ci", role, createdBy: "u", createdAt: new Date().toISOString(), expiresAt: at, lastUsedAt: null, revokedAt: null, token: "pnl_X" } };
     });
 
-  it("offers 30 days, 90 days, 1 year, No expiration in that order, starts on 90, and sends 90 by default", async () => {
+  const expires = (form: HTMLElement) => within(form).getByRole("button", { name: /^Expires/ });
+  const optionTexts = () => screen.getAllByRole("option").map((o) => o.textContent);
+
+  it("the dialog: name with its help, three roles with descriptions, Expires on 90 days with its date, sends 90 by default", async () => {
     const a = api("admin", (x) => {
       x.on("GET", "/api/v1/tokens", { body: { tokens: [] } });
       created(x);
     });
     const { user } = renderApp(a, { hash: "#/access" });
-    const select = (await screen.findByLabelText("Expires")) as HTMLSelectElement;
-    expect([...select.options].map((o) => o.textContent)).toEqual(["30 days", "90 days", "1 year", "No expiration"]);
-    expect(select.value).toBe("90");
-    await user.selectOptions(screen.getByLabelText("Role"), "editor");
-    await user.type(screen.getByLabelText("Token name"), "ci");
-    await user.click(screen.getByRole("button", { name: "Create token" }));
+    const form = await openCreate(user);
+    expect(within(form).getByText("So you can tell tokens apart later, e.g. \"Nightly export\".")).toBeTruthy();
+    expect(within(form).getAllByRole("radio").map((r) => (r as HTMLInputElement).value)).toEqual(["viewer", "editor", "admin"]);
+    expect(within(form).getByText("Opens dashboards and runs their widgets, exports included. Changes nothing.")).toBeTruthy();
+    expect(within(form).getByText("Also creates, changes and shares dashboards, and manages alerts and reports.")).toBeTruthy();
+    expect(within(form).getByText("Everything, including sources, settings, Activity and access tokens.")).toBeTruthy();
+    expect((within(form).getByRole("radio", { name: /^Viewer/ }) as HTMLInputElement).checked).toBe(true);
+    expect(expires(form).textContent).toContain("90 days");
+    expect(within(form).getByText(/^Expires on \d{1,2} [A-Z][a-z]{2} \d{4}\.$/)).toBeTruthy();
+    await user.click(expires(form));
+    expect(optionTexts().map((t) => t?.replace(/\s+/g, " "))).toEqual(["30 days", "90 days", "1 year", "No expiration"]);
+    await user.keyboard("{Escape}");
+    await user.click(within(form).getByRole("radio", { name: /^Editor/ }));
+    await user.type(within(form).getByLabelText("Token name"), "ci");
+    await user.click(within(form).getByRole("button", { name: "Create token" }));
     const dialog = await screen.findByRole("dialog", { name: "Access token created" });
     expect((await a.waitForCalls("POST", "/api/v1/tokens", 1))[0]!.body).toEqual({ name: "ci", role: "editor", expiresInDays: 90 });
     expect(within(dialog).getByText(/^Role: editor · expires \d{1,2} [A-Z][a-z]{2} \d{4}$/)).toBeTruthy();
   });
 
-  it("Never sends no expiry, the dialog says so, and the select returns to 90", async () => {
+  it("No expiration sends no expiry, the dialog says so, and the select returns to 90", async () => {
     const a = api("admin", (x) => {
       x.on("GET", "/api/v1/tokens", { body: { tokens: [] } });
       created(x);
     });
     const { user } = renderApp(a, { hash: "#/access" });
-    await user.selectOptions(await screen.findByLabelText("Expires"), "No expiration");
-    await user.type(screen.getByLabelText("Token name"), "ci");
-    await user.click(screen.getByRole("button", { name: "Create token" }));
+    const form = await openCreate(user);
+    await user.click(expires(form));
+    await user.click(screen.getByRole("option", { name: /No expiration/ }));
+    expect(within(form).getByText("Never expires. Revoke it when it's no longer needed.")).toBeTruthy();
+    await user.type(within(form).getByLabelText("Token name"), "ci");
+    await user.click(within(form).getByRole("button", { name: "Create token" }));
     const dialog = await screen.findByRole("dialog", { name: "Access token created" });
     expect((await a.waitForCalls("POST", "/api/v1/tokens", 1))[0]!.body).toEqual({ name: "ci", role: "viewer" });
-    expect(within(dialog).getByText("Role: editor · never expires")).toBeTruthy();
     await user.click(within(dialog).getByRole("button", { name: "Done" }));
-    expect((screen.getByLabelText("Expires") as HTMLSelectElement).value).toBe("90");
+    expect(expires(await openCreate(user)).textContent).toContain("90 days");
   });
 
-  describe("expiry in the list", () => {
+  describe("expiry limited by the signed-in credential", () => {
     afterEach(() => vi.useRealTimers());
     const NOW = Date.parse("2027-02-01T12:00:00.000Z");
-    const row = (name: string, expiresAt: string | null, revokedAt: string | null = null) => ({ id: name, name, role: "editor", createdBy: "u", createdAt: "2027-01-01T10:00:00.000Z", expiresAt, lastUsedAt: null, revokedAt });
-    const at = (ms: number) => new Date(NOW + ms).toISOString();
+    const limited = (expiresAt: string | null) => {
+      const a = api("admin", (x) => x.on("GET", "/api/v1/tokens", { body: { tokens: [] } }));
+      a.on("GET", "/api/v1/session", { body: { ok: true, version: "1", actor: { kind: "token", role: "admin", label: "ci" }, expiresAt } });
+      return a;
+    };
 
-    it("reads 12 days, today, never, expired, and revoked wins", async () => {
+    it("a token that expires in 45 days: only 30 days is enabled, the others say why, and 30 days is selected", async () => {
       vi.useFakeTimers({ toFake: ["Date"], now: NOW });
-      const tokens = [row("a12", at(12 * 86_400_000)), row("a0", at(3_600_000)), row("a1", at(86_400_000)), row("anever", null), row("agone", at(-86_400_000)), row("arev", at(-86_400_000), "2027-01-15T10:00:00.000Z")];
+      const { user } = renderApp(limited(new Date(NOW + 45 * 86_400_000).toISOString()), { hash: "#/access" });
+      const form = await openCreate(user);
+      expect(expires(form).textContent).toContain("30 days");
+      await user.click(expires(form));
+      const options = screen.getAllByRole("option");
+      expect(options.map((o) => o.getAttribute("aria-disabled") === "true")).toEqual([false, true, true, true]);
+      expect(within(options[1]!).getByText("Longer than your own token, which expires on 18 Mar 2027.")).toBeTruthy();
+      expect(within(options[3]!).getByText("Longer than your own token, which expires on 18 Mar 2027.")).toBeTruthy();
+    });
+
+    it("a credential that expires in 10 days: nothing is selected, every option says why and Create is off", async () => {
+      vi.useFakeTimers({ toFake: ["Date"], now: NOW });
+      const { user } = renderApp(limited(new Date(NOW + 10 * 86_400_000).toISOString()), { hash: "#/access" });
+      const form = await openCreate(user);
+      expect(within(form).getByText("Longer than your own token, which expires on 11 Feb 2027.")).toBeTruthy();
+      expect((within(form).getByRole("button", { name: "Create token" }) as HTMLButtonElement).disabled).toBe(true);
+      await user.click(expires(form));
+      expect(screen.getAllByRole("option").every((o) => o.getAttribute("aria-disabled") === "true")).toBe(true);
+    });
+
+    it("a credential that does not expire: all four options are enabled", async () => {
+      const { user } = renderApp(limited(null), { hash: "#/access" });
+      const form = await openCreate(user);
+      await user.click(expires(form));
+      expect(screen.getAllByRole("option").every((o) => o.getAttribute("aria-disabled") !== "true")).toBe(true);
+    });
+  });
+
+  describe("the list", () => {
+    afterEach(() => vi.useRealTimers());
+    const NOW = Date.parse("2027-02-01T12:00:00.000Z");
+    const row = (name: string, expiresAt: string | null, revokedAt: string | null = null, lastUsedAt: string | null = null) => ({ id: name, name, role: "editor", createdBy: "u", createdAt: "2027-01-01T10:00:00.000Z", expiresAt, lastUsedAt, revokedAt });
+    const at = (ms: number) => new Date(NOW + ms).toISOString();
+    const cells = (name: string) => [...screen.getByText(name).closest("tr")!.querySelectorAll("td")].map((td) => td.textContent ?? "");
+
+    it("reads the date, Never, Expired and Revoked with the dates, Not used yet, and the ended rows come last", async () => {
+      vi.useFakeTimers({ toFake: ["Date"], now: NOW });
+      const tokens = [row("agone", at(-86_400_000)), row("a12", at(12 * 86_400_000), null, at(-3_600_000 * 2)), row("arev", at(-86_400_000), "2027-01-15T10:00:00.000Z"), row("anever", null)];
       const a = api("admin", (x) => x.on("GET", "/api/v1/tokens", { body: { tokens } }));
       renderApp(a, { hash: "#/access" });
-      const li = async (n: string) => (await screen.findByText(n)).closest("li")!.textContent ?? "";
-      const l12 = await li("a12");
-      expect(l12).toContain("Role: editor");
-      expect(l12).toContain("Expires 13 Feb 2027");
-      expect(await li("a0")).toContain("Expires 1 Feb 2027");
-      expect(await li("anever")).toContain("Never expires");
-      const gone = await li("agone");
-      expect(gone).toContain("Role: editor · Expired 31 Jan 2027");
-      expect(gone).not.toContain("expires in");
-      const rev = await li("arev");
-      expect(rev).toContain("Revoked");
-      expect(rev).not.toContain("Expired");
+      await screen.findByText("a12");
+      expect(cells("a12")).toEqual(["a12Created 1 Jan 2027", "editor", "13 Feb 2027", "2 h ago", "Revoke"]);
+      expect(cells("anever")[2]).toBe("Never");
+      expect(cells("anever")[3]).toBe("Not used yet");
+      expect(cells("agone")[2]).toBe("Expired 31 Jan 2027");
+      expect(cells("arev")[2]).toBe("Revoked 15 Jan 2027");
+      expect(cells("agone").join("")).not.toContain("Revoke ");
+      expect(screen.queryByRole("button", { name: "Revoke agone" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Revoke arev" })).toBeNull();
+      expect(screen.getByRole("button", { name: "Revoke a12" })).toBeTruthy();
+      // live first, then the ended ones
+      expect([...document.querySelectorAll("tbody tr")].map((r) => r.querySelector("td")!.textContent!.replace(/Created.*/, ""))).toEqual(["a12", "anever", "agone", "arev"]);
     });
   });
 
   it("Create token is not disabled by an empty name: no request, the message, and focus on the field", async () => {
     const a = api("admin", (x) => x.on("GET", "/api/v1/tokens", { body: { tokens: [] } }));
     const { user } = renderApp(a, { hash: "#/access" });
-    const create = (await screen.findByRole("button", { name: "Create token" })) as HTMLButtonElement;
+    const form = await openCreate(user);
+    const create = within(form).getByRole("button", { name: "Create token" }) as HTMLButtonElement;
     expect(create.disabled).toBe(false);
     await user.click(create);
     expect(screen.getByText("Enter a name for the token, so you can tell it apart later.")).toBeTruthy();
@@ -347,10 +411,75 @@ describe("API tokens screen", () => {
       });
     });
     const { user } = renderApp(a, { hash: "#/access" });
-    await user.type(await screen.findByLabelText("Token name"), "ci");
-    await user.click(screen.getByRole("button", { name: "Create token" }));
+    const form = await openCreate(user);
+    await user.type(within(form).getByLabelText("Token name"), "ci");
+    await user.click(within(form).getByRole("button", { name: "Create token" }));
     expect((await screen.findByRole("alert")).textContent).toBe("The name or the expiry is not valid.");
     await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Token name")));
+  });
+
+  it("Create token is the action of the tab bar when a token exists, opens a dialog, and the tab has no inline form", async () => {
+    const a = api("admin", (x) => x.on("GET", "/api/v1/tokens", { body: { tokens: TOKENS } }));
+    const { user } = renderApp(a, { hash: "#/settings/access-tokens" });
+    await screen.findByText("nightly");
+    expect(screen.queryByLabelText("Token name")).toBeNull();
+    const action = screen.getByRole("button", { name: "Create token" });
+    expect(action.closest(".pl-tabs__action")).not.toBeNull();
+    await user.click(action);
+    const form = await screen.findByRole("dialog", { name: "Create token" });
+    expect(within(form).getByLabelText("Token name")).toBeTruthy();
+    expect(within(form).getByRole("button", { name: /^Expires/ }).textContent).toContain("90 days");
+    await user.click(within(form).getByRole("button", { name: "Cancel" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("with no token the empty state holds the one Create token and the tab bar holds none", async () => {
+    const a = api("admin", (x) => x.on("GET", "/api/v1/tokens", { body: { tokens: [] } }));
+    renderApp(a, { hash: "#/settings/access-tokens" });
+    await screen.findByText("No access tokens yet");
+    expect(screen.getAllByRole("button", { name: "Create token" })).toHaveLength(1);
+    expect(document.querySelector(".pl-tabs__action")).toBeNull();
+  });
+
+  const NEW_ROW = { id: "t3", name: "ci", role: "viewer", createdBy: "u", createdAt: "2026-10-03T10:00:00.000Z", expiresAt: null, lastUsedAt: null, revokedAt: null };
+  const creating = (start: unknown[]) => {
+    let list = start;
+    return api("admin", (x) => {
+      x.on("GET", "/api/v1/tokens", () => ({ body: { tokens: list } }));
+      x.on("POST", "/api/v1/tokens", () => {
+        list = [NEW_ROW, ...list];
+        return { status: 201, body: { ...NEW_ROW, token: "pnl_X" } };
+      });
+    });
+  };
+
+  it("after Create token and Done the list stays (no skeleton) and focus is on the tab bar's action", async () => {
+    const { user } = renderApp(creating(TOKENS.slice(0, 1)), { hash: "#/settings/access-tokens" });
+    await screen.findByText("nightly");
+    const form = await openCreate(user);
+    await user.type(within(form).getByLabelText("Token name"), "ci");
+    await user.click(within(form).getByRole("button", { name: "Create token" }));
+    const dialog = await screen.findByRole("dialog", { name: "Access token created" });
+    await user.click(within(dialog).getByRole("button", { name: "Done" }));
+    expect(await screen.findByText("ci")).toBeTruthy();
+    expect(screen.getByText("nightly")).toBeTruthy();
+    expect(document.querySelector(".skeleton")).toBeNull();
+    const action = screen.getByRole("button", { name: "Create token" });
+    expect(action.closest(".pl-tabs__action")).not.toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(action));
+  });
+
+  it("from the empty state: the first token appears, the tab bar gets the action and takes focus", async () => {
+    const { user } = renderApp(creating([]), { hash: "#/settings/access-tokens" });
+    const form = await openCreate(user);
+    await user.type(within(form).getByLabelText("Token name"), "ci");
+    await user.click(within(form).getByRole("button", { name: "Create token" }));
+    const dialog = await screen.findByRole("dialog", { name: "Access token created" });
+    await user.click(within(dialog).getByRole("button", { name: "Done" }));
+    await screen.findByText("ci");
+    const action = await screen.findByRole("button", { name: "Create token" });
+    expect(action.closest(".pl-tabs__action")).not.toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(action));
   });
 
   it("is not found for a person who is not an admin, and asks for nothing", async () => {
@@ -373,8 +502,9 @@ describe("the token dialogs", () => {
 
   it("the created token: no Close, only Done in the footer, Copy has focus, Escape and the scrim do not close it, Done does", async () => {
     const { user } = renderApp(withToken(), { hash: "#/access" });
-    await user.type(await screen.findByLabelText("Token name"), "ci");
-    await user.click(screen.getByRole("button", { name: "Create token" }));
+    const form = await openCreate(user);
+    await user.type(within(form).getByLabelText("Token name"), "ci");
+    await user.click(within(form).getByRole("button", { name: "Create token" }));
     const dialog = await screen.findByRole("dialog", { name: "Access token created" });
     expect(within(dialog).queryByRole("button", { name: "Close" })).toBeNull();
     expect(within(dialog).getAllByRole("button").map((b) => b.textContent)).toEqual(["Copy", "Done"]);

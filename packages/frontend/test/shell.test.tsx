@@ -113,12 +113,13 @@ describe("layout and routing", () => {
     expect(window.location.hash).toBe("#/settings/general");
   });
 
-  it("New dashboard, the primary button on the right, goes to #/dashboards/new on every page for an editor", async () => {
+  it("New dashboard, the primary button right after the links, goes to #/dashboards/new on every page for an editor", async () => {
     const api = signedInApi();
     const { user } = renderApp(api, { hash: "#/sources" });
     const b = screen.getByRole("link", { name: "New dashboard" });
     expect(b.className).toContain("pl-button--primary");
-    expect(b.closest(".pl-appnav__actions")).not.toBeNull();
+    expect(b.closest(".pl-appnav__actions")).toBeNull();
+    expect((b.closest(".pl-tooltip-anchor") ?? b).previousElementSibling?.matches("nav.pl-appnav__links")).toBe(true);
     await user.click(b);
     expect(await screen.findByRole("heading", { level: 1, name: "Untitled dashboard" })).toBeTruthy();
     expect(window.location.hash).toBe("#/dashboards/new");

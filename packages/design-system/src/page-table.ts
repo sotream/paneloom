@@ -1,6 +1,9 @@
 /** Column widths of a page table (`page-table-widths`). Pure; the widget table keeps `columnWidths`. */
 import { CELL_PADDING, CHAR_WIDTH, MIN_CONTENT_WIDTH, MIN_TEXT_WIDTH } from "./table.js";
 
+/** A mono character at 12 px; a little over the estimate of 7 px for the proportional font. */
+const MONO_CHAR_WIDTH = 7.5;
+
 /** The widest a name-like column grows; the text past it wraps. */
 export const MAX_PAGE_COLUMN_WIDTH = 280;
 
@@ -10,6 +13,8 @@ export type PageColumn = {
   lines: readonly string[];
   /** The one column that takes the spare width: its entry is its minimum (120 px). */
   fill?: boolean;
+  /** The column is set in the mono font, whose characters are wider (7.5 px at 12 px): the estimate must not be short for it. */
+  mono?: boolean;
 };
 
 /**
@@ -22,7 +27,7 @@ export function pageColumnWidths(columns: readonly PageColumn[]): number[] {
   return columns.map((c) => {
     if (c.fill) return MIN_TEXT_WIDTH;
     const chars = Math.max(c.header.length, ...c.lines.map((l) => l.length));
-    return Math.min(MAX_PAGE_COLUMN_WIDTH, Math.max(MIN_CONTENT_WIDTH, CHAR_WIDTH * chars + CELL_PADDING));
+    return Math.min(MAX_PAGE_COLUMN_WIDTH, Math.max(MIN_CONTENT_WIDTH, Math.ceil((c.mono ? MONO_CHAR_WIDTH : CHAR_WIDTH) * chars) + CELL_PADDING));
   });
 }
 

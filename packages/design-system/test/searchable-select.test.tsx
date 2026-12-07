@@ -345,3 +345,25 @@ describe("SearchableSelect suggested order", () => {
     expect(within(group).getAllByRole("option").map((o) => o.textContent)).toEqual(["KolkataUTC+5:30", "LisbonUTC+0", "Sao PauloUTC−3"]);
   });
 });
+
+describe("SearchableSelect disabled options", () => {
+  const TERMS: SelectOption[] = [
+    { value: "30", label: "30 days" },
+    { value: "90", label: "90 days", disabled: true, description: "Longer than your own token." },
+    { value: "180", label: "180 days" },
+  ];
+  it("shows the hint, marks the row aria-disabled, ignores a click, and the arrow keys skip it", async () => {
+    const u = userEvent.setup();
+    const onChange = vi.fn();
+    render(<SearchableSelect label="Expires" options={TERMS} value="30" onChange={onChange} searchLabel="Search" noMatch="None" />);
+    await u.click(screen.getByRole("button", { name: /^Expires/ }));
+    const off = screen.getByRole("option", { name: /90 days/ });
+    expect(off.getAttribute("aria-disabled")).toBe("true");
+    expect(off.textContent).toContain("Longer than your own token.");
+    await u.click(off);
+    expect(onChange).not.toHaveBeenCalled();
+    await u.keyboard("{ArrowDown}");
+    await u.keyboard("{Enter}");
+    expect(onChange).toHaveBeenCalledWith("180");
+  });
+});

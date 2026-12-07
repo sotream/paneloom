@@ -155,10 +155,13 @@ export function Screen({
           titleSubtle={titleSubtle}
         />
       )}
-      {tabs ? <Tabs {...tabs}>{body}</Tabs> : body}
+      {tabs ? <Tabs page {...tabs}>{body}</Tabs> : body}
     </main>
   );
 }
+
+/** After a dialog that the tab bar's action opened is done: focus goes back to that action (the button that opened it may be gone, as the empty state's is once the list has a token). */
+export const focusTabAction = () => setTimeout(() => document.querySelector<HTMLElement>(".pl-tabs__action button")?.focus());
 
 /** Frontend variant -> design-system variant. `danger` is the confirm button of a destructive dialog only; an inline control that opens a dialog is a menu item or a plain button. */
 const VARIANT = { primary: "primary", secondary: "secondary", danger: "danger", link: "ghost" } as const;
@@ -361,12 +364,15 @@ export function Table({
   caption,
   head,
   rows,
+  body,
   widths,
   fill,
 }: {
   caption?: string;
   head: ReactNode[];
-  rows: ReactNode[][];
+  rows?: ReactNode[][];
+  /** The rows as ready `tr` elements (a design-system row), in place of `rows`. */
+  body?: ReactNode;
   /** The width of each column in px (`pageColumnWidths`); give the same to the tables that line up. Without it the table sizes itself. */
   widths?: number[];
   /** The index of the one column that takes the spare width; with none the table is as wide as its columns and sits at the start. */
@@ -397,13 +403,14 @@ export function Table({
           </tr>
         </thead>
         <tbody>
-          {rows.map((r, i) => (
-            <tr key={i}>
-              {r.map((c, j) => (
-                <td key={j}>{c}</td>
-              ))}
-            </tr>
-          ))}
+          {body ??
+            rows?.map((r, i) => (
+              <tr key={i}>
+                {r.map((c, j) => (
+                  <td key={j}>{c}</td>
+                ))}
+              </tr>
+            ))}
         </tbody>
       </table>
     </div>

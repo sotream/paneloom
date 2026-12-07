@@ -9,7 +9,8 @@ const files = readdirSync(exportDir)
   .filter((n) => n.endsWith(".json"))
   .map((name) => ({ name, tree: JSON.parse(readFileSync(join(exportDir, name), "utf8")) as unknown }));
 const { base, dark } = groupTokenFiles(files);
-const tokenCss = tokensToCss(base, dark);
+// layout-page-inset is not in the export (no responsive modes): the design system defines it in app-shell.css
+const tokenCss = tokensToCss(base, dark) + "\n" + readFileSync(resolve(import.meta.dirname, "../../design-system/src/styles/app-shell.css"), "utf8");
 
 type Tree = { [k: string]: Tree | { $value: unknown } };
 /** Flat `group.name` to value for one theme tree; a dark tree overrides the base. */

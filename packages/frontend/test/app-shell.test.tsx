@@ -15,7 +15,7 @@ function setup(role = "editor", label?: string) {
 }
 
 describe("the bar (AppNav)", () => {
-  it("is a banner with the Logo (one image named Paneloom), the links in Main (Alerts for an editor or an admin), then New dashboard, the theme toggle and the account button", async () => {
+  it("is a banner with the Logo (one image named Paneloom), the links in Main (Alerts for an editor or an admin), then New dashboard right after the links, and at the right the theme toggle and the account button", async () => {
     renderApp(setup(), { hash: "#/sources" });
     await screen.findByRole("heading", { level: 1, name: "Sources" });
     const bar = screen.getByRole("banner");
@@ -23,9 +23,9 @@ describe("the bar (AppNav)", () => {
     expect(within(bar).getByRole("img", { name: "Paneloom" })).toBeTruthy();
     expect(bar.querySelector(".brand-p")).toBeNull();
     expect(within(within(bar).getByRole("navigation", { name: "Main" })).getAllByRole("link").map((l) => l.textContent)).toEqual(["Dashboards", "Sources", "Monitoring"]);
+    expect(bar.querySelector(":scope > a, :scope > .pl-tooltip-anchor > a")?.getAttribute("aria-label")).toBe("New dashboard");
     const actions = [...bar.querySelectorAll(".pl-appnav__actions a, .pl-appnav__actions button")].map((e) => e.getAttribute("aria-label") ?? e.textContent);
-    expect(actions[0]).toBe("New dashboard");
-    expect(actions[1]).toMatch(/Switch to (dark|light) theme/);
+    expect(actions[0]).toMatch(/Switch to (dark|light) theme/);
     expect(actions[actions.length - 1]).toBe("Account menu");
   });
 

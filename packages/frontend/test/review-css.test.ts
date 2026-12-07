@@ -7,6 +7,11 @@ const css = (f: string) => readFileSync(resolve(import.meta.dirname, "../src", f
 const ui = css("ui/ui.css");
 const canvas = css("canvas/canvas.css");
 
+it("a table's scroll box is the containing block of the absolutely placed .sr-only header, so it never widens the page (page-table-widths, app-navigation)", () => {
+  expect(ui).toMatch(/\.sr-only \{ position: absolute;/);
+  expect(ui).toMatch(/\.table-wrap \{[^}]*overflow-x: auto;[^}]*position: relative;/);
+});
+
 it("autofill keeps the field tokens", () => {
   expect(ui).toMatch(/\.pl-textfield:-webkit-autofill[^{]*\{[^}]*box-shadow: inset 0 0 0 100vmax var\(--color-surface-default\)[^}]*-webkit-text-fill-color: var\(--color-text-default\)/);
 });
@@ -33,7 +38,8 @@ it("a long SQL line scrolls sideways and never breaks mid-word, with an edge sha
   expect(rule).toMatch(/no-repeat scroll/);
 });
 
-it("the list pages have space-8 at their sides and the page plus 2 * space-8 as max-width", () => {
-  expect(ui).toMatch(/\.screen--page \{ max-width: calc\(var\(--layout-max-page\) \+ 2 \* var\(--space-8\)\); padding: var\(--space-7\) var\(--space-8\) var\(--space-6\); \}/);
-  expect(ui).toMatch(/@media \(max-width: 639px\) \{ \.screen--page, \.screen--canvas \{ padding-inline: var\(--space-4\); \} \}/);
+it("the list pages start at layout-page-inset, are not centred and have the page plus 2 * the inset as max-width; the canvas keeps space-6", () => {
+  expect(ui).toMatch(/\.screen--page \{ max-width: calc\(var\(--layout-max-page\) \+ 2 \* var\(--layout-page-inset\)\); margin-inline: 0; padding: var\(--space-7\) var\(--layout-page-inset\) var\(--space-6\); \}/);
+  expect(ui).toMatch(/\.screen--canvas \{ padding: var\(--space-6\); \}/);
+  expect(ui).toMatch(/@media \(max-width: 639px\) \{ \.screen--canvas \{ padding-inline: var\(--space-4\); \} \}/);
 });

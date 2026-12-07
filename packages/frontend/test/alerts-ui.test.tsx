@@ -587,11 +587,28 @@ describe("Settings · Webhooks", () => {
   it("webhooks off: the Notice by role, and the line names no host", async () => {
     const off = { ...JOBS, webhooks: { available: false, allowedHosts: [] } };
     const a = renderApp(setup({ role: "admin", jobs: off }), { hash: "#/settings/webhooks" });
-    expect(await screen.findByText("Webhooks are off on this server. To turn them on, set WEBHOOK_ALLOWED_HOSTS.")).toBeTruthy();
+    expect(await screen.findByText("Webhooks are off on this server")).toBeTruthy();
+    expect(screen.getByText("To turn them on, set WEBHOOK_ALLOWED_HOSTS on the server and restart it.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Add webhook" })).toBeNull();
     expect(screen.getByText("Alerts and reports can post to these addresses. Each request is signed with the destination's secret.")).toBeTruthy();
     a.unmount();
     renderApp(setup({ jobs: off }), { hash: "#/settings/webhooks" });
-    expect(await screen.findByText("Webhooks are off on this server. Ask an admin to turn them on.")).toBeTruthy();
+    expect(await screen.findByText("Webhooks are off on this server")).toBeTruthy();
+    expect(screen.getByText("Ask an admin to turn them on.")).toBeTruthy();
+  });
+
+  it("no webhooks yet: the empty state names the hosts and holds the one Add webhook; the tab bar has none; an editor has no button", async () => {
+    renderApp(setup({ role: "admin" }), { hash: "#/settings/webhooks" });
+    expect(await screen.findByRole("heading", { name: "No webhooks yet" })).toBeTruthy();
+    expect(screen.getByText("Alerts and reports can post to a webhook. Only these hosts are allowed on this server: hooks.example.test.")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Add webhook" })).toHaveLength(1);
+    expect(document.querySelector(".pl-tabs__action")).toBeNull();
+  });
+
+  it("no webhooks yet, as an editor: the same without the button", async () => {
+    renderApp(setup({}), { hash: "#/settings/webhooks" });
+    expect(await screen.findByRole("heading", { name: "No webhooks yet" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Add webhook" })).toBeNull();
   });
 
   it("an admin adds a destination: a blocked URL stays under URL; then the secret shows once and Escape does not close it", async () => {

@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { ArrowDown, Download, ArrowDownWideNarrow, ArrowRight, CircleDashed, Code, Ellipsis, RotateCw, ChartBar, ChartColumn, ChartLine, Hash, Table2, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, Database, FileText, KeyRound, LayoutGrid, Link, LoaderCircle, Lock, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Search, Send, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, User, Users, Webhook, X } from "lucide-react";
+import { Funnel, ArrowDown, Ban, Download, ArrowDownWideNarrow, ArrowRight, CircleDashed, Code, Ellipsis, RotateCw, ChartBar, ChartColumn, ChartLine, Hash, Table2, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, Database, FileText, KeyRound, LayoutGrid, Link, LoaderCircle, Lock, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Search, Send, Sparkles, Square, Sun, Trash2, TriangleAlert, Undo2, Upload, User, Users, Webhook, X } from "lucide-react";
 
 export type IconProps = { size?: number; className?: string };
 
@@ -64,6 +64,8 @@ export const SunIcon = ({ size = 16, className = "pl-icon", turn = false }: Them
 export const LinkIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Link size={size} className={withGesture(className, "link")} aria-hidden="true" />;
 
 /** Lucide `arrow-up`: the send button of the message box. */
+/** Lucide `square`: the Stop button, drawn 8 by 8 with a 1.5 px radius by the message box's CSS. On hover and focus of its control it shrinks to 0.8 and returns. */
+export const SquareIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Square size={size} className={withGesture(className, "square")} aria-hidden="true" />;
 export const ArrowUpIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ArrowUp size={size} className={withGesture(className, "arrow-up")} aria-hidden="true" />;
 
 /** Lucide `sparkles`: the Ask AI panel. `panel-left-close`: collapse it to the strip. */
@@ -107,6 +109,9 @@ export const EyeIcon = ({ size = 16, className = "pl-icon", shown = false }: Eye
 export const UploadIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Upload size={size} className={withGesture(className, "upload")} aria-hidden="true" />;
 export const FileTextIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <FileText size={size} className={withGesture(className, "file-text")} aria-hidden="true" />;
 export const CircleAlertIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <CircleAlert size={size} className={className} aria-hidden="true" />;
+
+/** Lucide `ban`: access closed (a revoked token stays in the list, where `trash-2` would say deleted). Still. */
+export const BanIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Ban size={size} className={className} aria-hidden="true" />;
 
 /** Lucide `triangle-alert`: the warning tone of a `Notice`. */
 export const TriangleAlertIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <TriangleAlert size={size} className={className} aria-hidden="true" />;
@@ -167,4 +172,7 @@ export const DownloadIcon = ({ size = 16, className = "pl-icon" }: IconProps) =>
 
 /** Lucide `hash` and `chart-bar`: the glyphs of the idea cards (a number, a bar chart; `BarChart` draws horizontal bars). They mark a kind, so they are still. */
 export const HashIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Hash size={size} className={className} aria-hidden="true" />;
+/** Lucide `funnel`: the mark of a Filter (a change row). Status: it marks a kind and stays still. */
+export const FunnelIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Funnel size={size} className={className} aria-hidden="true" />;
+
 export const ChartBarIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChartBar size={size} className={className} aria-hidden="true" />;

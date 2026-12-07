@@ -350,7 +350,7 @@ describe("Table column widths (page-table-widths)", () => {
   });
 
   describe("Alerts, Reports and Webhooks", () => {
-    it("Alerts: columns fit their content, the name is at most 280 px and wraps whole, the table does not stretch and starts at the left edge", async () => {
+    it("Alerts: columns fit their content, the name is at most 280 px and wraps whole, the table does not stretch and starts on the inset line (page-layout-inset)", async () => {
       const { page, context } = await open("/alerts");
       await page.getByRole("link", { name: "Daily ops" }).waitFor();
       const m = await measure(page);
@@ -370,8 +370,21 @@ describe("Table column widths (page-table-widths)", () => {
         m.cols.some((c) => c.ellipsis),
         "no ellipsis",
       ).toBe(false);
-      expect(m.table.w, "does not stretch to the content area").toBeLessThan(m.wrap.w - 40);
-      expect(Math.abs(m.table.x - m.wrap.x), "starts at the left edge").toBeLessThanOrEqual(1);
+      // page-layout-inset supersedes the "left edge of the content area": the page starts on the 40 px inset line, the
+      // table's rows bleed 12 px to the left of it (28 px), and the tabbed block (tab bar + table) is as wide as the table
+      // text line to the table's right edge, at least 720 and at most 1200 px.
+      const block = await page.evaluate(() => {
+        const r = (document.querySelector(".pl-tabs") as HTMLElement).getBoundingClientRect();
+        return { x: r.left, w: r.width, right: r.right };
+      });
+      expect(Math.abs(m.table.x - 28), "starts on the inset line less the 12 px bleed").toBeLessThanOrEqual(1.5);
+      expect(Math.abs(block.x - 40), "the block starts on the inset line").toBeLessThanOrEqual(1);
+      expect(m.table.w, "does not stretch to the content area").toBeLessThanOrEqual(1200 + 12);
+      expect(m.table.right, "the table does not outgrow its block").toBeLessThanOrEqual(block.right + 1);
+      expect(
+        Math.abs(block.w - Math.min(1200, Math.max(720, m.table.right - 40))),
+        "the block is the table's width clamped to 720..1200",
+      ).toBeLessThanOrEqual(1.5);
       expect(
         Math.abs(
           m.table.right -
@@ -505,14 +518,14 @@ describe("Table column widths (page-table-widths)", () => {
       await o.page.getByRole("heading", { level: 2 }).first().waitFor();
       if (samples) {
         await o.page.getByRole("switch", { name: "Show sample values" }).click();
-        await o.page.getByRole("columnheader", { name: "Samples" }).first().waitFor();
+        await o.page.getByRole("columnheader", { name: "Sample values" }).first().waitFor();
       }
       return o;
     };
     it("samples off: three columns, as wide as their content, the table is not stretched and sits at the content's left edge", async () => {
       const { page, context } = await view(srcId);
       const m = await measure(page);
-      expect(m.cols.map((c) => c.head)).toEqual(["Column", "Type", "Nullable"]);
+      expect(m.cols.map((c) => c.head)).toEqual(["Column", "Hide from model", "Type"]);
       for (const c of m.cols) fits(c);
       expect(m.table.w, "not 1200 px").toBeLessThan(m.wrap.w / 2);
       expect(Math.abs(m.table.x - m.wrap.x), "at the left edge").toBeLessThanOrEqual(1);
@@ -524,7 +537,7 @@ describe("Table column widths (page-table-widths)", () => {
       await context.close();
     }, 60_000);
 
-    it("samples on: Column, Type and Nullable fit, Samples is the one fill column and takes the rest of the width", async () => {
+    it("samples on: Column, Hide from model and Type fit, Sample values is the one fill column and takes the rest of the width", async () => {
       await api("PUT", "/settings", {
         includeSamples: true,
         redactColumns: [],
@@ -532,7 +545,7 @@ describe("Table column widths (page-table-widths)", () => {
       });
       const { page, context } = await view(srcId, 1440, true);
       const m = await measure(page);
-      expect(m.cols.map((c) => c.head)).toEqual(["Column", "Type", "Nullable", "Samples"]);
+      expect(m.cols.map((c) => c.head)).toEqual(["Column", "Hide from model", "Type", "Sample values"]);
       for (const c of m.cols.slice(0, 3)) fits(c);
       const sum = m.cols.reduce((a, c) => a + c.w, 0);
       expect(

@@ -62,7 +62,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const man = req.actor === null ? none : visibleDashboards(req.actor, "manage", "d", first + vis.params.length);
       const edt = req.actor === null ? none : visibleDashboards(req.actor, "edit", "d", first + vis.params.length + man.params.length);
       const { rows: all } = await pool.query(
-        `SELECT d.id, d.source_id, d.title, d.current_version, d.updated_at, d.access, v.document,
+        `SELECT d.id, d.source_id, d.title, d.current_version, (SELECT MIN(created_at) FROM dashboard_versions WHERE dashboard_id = d.id) AS created_at, d.updated_at, d.access, v.document,
                 CASE WHEN ${man.sql} THEN 'manage' WHEN ${edt.sql} THEN 'edit' ELSE 'view' END AS level
            FROM dashboards d JOIN dashboard_versions v ON v.dashboard_id = d.id AND v.version = d.current_version
           WHERE ${sourceId === undefined ? "" : "d.source_id = $3 AND "}${vis.sql} ORDER BY d.updated_at DESC, d.id LIMIT $1 OFFSET $2`,
@@ -79,7 +79,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
           } catch {
             // see above
           }
-          return { id: r.id, sourceId: r.source_id, title: r.title, version: r.current_version, updatedAt: (r.updated_at as Date).toISOString(), restricted: r.access === "restricted", level: r.level, ...summary };
+          return { id: r.id, sourceId: r.source_id, title: r.title, version: r.current_version, createdAt: (r.created_at as Date).toISOString(), updatedAt: (r.updated_at as Date).toISOString(), restricted: r.access === "restricted", level: r.level, ...summary };
         }),
       };
     },
@@ -100,12 +100,17 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
     },
     PUT: async (req) => {
       const id = (req.params as Params).id;
-      const body = bodyObject(req.body, ["baseVersion", "dashboard", "change", "sourceId"], ["baseVersion", "dashboard"]);
+      const body = bodyObject(req.body, ["baseVersion", "dashboard", "change", "sourceId", "appliesMessageId"], ["baseVersion", "dashboard"]);
       const base = body["baseVersion"];
       if (typeof base !== "number" || !Number.isInteger(base) || base < 1) throw invalid([{ path: "/baseVersion", message: "Must be a positive integer." }]);
       const wanted = body["sourceId"];
       if (wanted !== undefined && !isUuid(wanted)) throw invalid([{ path: "/sourceId", message: "Must be a source id." }]);
+      const applies = body["appliesMessageId"];
+      if (applies !== undefined && !isUuid(applies)) throw invalid([{ path: "/appliesMessageId", message: "Must be a message id." }]);
       const current = await findDashboard(pool, id, { actor: req.actor, need: "edit" });
+      // a removal proposal of this dashboard that no save has claimed yet
+      if (applies !== undefined && (await pool.query("SELECT 1 FROM dashboard_messages WHERE id = $1 AND dashboard_id = $2 AND outcome = 'propose_remove' AND version IS NULL", [applies, id])).rowCount !== 1)
+        throw invalid([{ path: "/appliesMessageId", message: "Must be a removal proposal of this dashboard that is not applied yet." }]);
       const moves = wanted !== undefined && wanted !== current.source_id;
       // the move's target comes from the body, so it is looked up on its own id; without a move the dashboard's own source is read through the authorized row
       const source = moves ? await findSource(pool, wanted, { actor: req.actor, need: "use" }) : await sourceOfAuthorized(pool, current, "use", req.actor);
@@ -121,8 +126,15 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       }
       const doc = await checkDocument(deps, source, body["dashboard"]);
       const change = readChange(body["change"], doc);
-      if (!(await addVersion(pool, id, base, doc, "save", doc.title, undefined, change, actorOf(req), moves
+      if (!(await addVersion(pool, id, base, doc, "save", doc.title, undefined, change, actorOf(req), moves || applies !== undefined
           ? async (c) => {
+              // the version of an applied removal is kept with its proposal, in the save's own transaction
+              if (applies !== undefined) {
+                const r = await c.query("UPDATE dashboard_messages SET version = $3 WHERE id = $1 AND dashboard_id = $2 AND version IS NULL", [applies, id, base + 1]);
+                // a concurrent save claimed it first: the whole save rolls back
+                if (r.rowCount !== 1) throw invalid([{ path: "/appliesMessageId", message: "Must be a removal proposal of this dashboard that is not applied yet." }]);
+              }
+              if (!moves) return;
               // the owner's rule: a move to another source drops the thread (and with it the removal proposals it holds), in the move's own transaction; the versions stay
               await c.query("DELETE FROM dashboard_messages WHERE dashboard_id = $1", [id]);
               await insertAudit(c, { kind: "access", status: "ok", durationMs: 0, sourceId: source.id, dashboardId: id, text: `Cleared the chat of dashboard ${doc.title} (source changed)`, traceId: req.traceId, actor: req.actor });

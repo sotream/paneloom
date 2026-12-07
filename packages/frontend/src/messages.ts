@@ -14,11 +14,15 @@ export function errorText(e: unknown, map: Record<string, string> = {}): string 
   return GENERIC;
 }
 
+/** The first sentence of `remote_not_allowed`; the panel adds "See Settings." (a link) for an admin and "Ask an admin to allow remote models." for anyone else. */
+export const REMOTE_NOT_ALLOWED = "This server is set to use a remote model, which is not allowed.";
+export const REMOTE_ASK_ADMIN = "Ask an admin to allow remote models.";
+
 /** Sentences for a model failure code, shown by the Ask AI panel. */
 export const modelFailure: Record<string, string> = {
   provider_unreachable: "The model could not be reached. Check that the model server is running and its settings are correct.",
   provider_timeout: "The model took too long to answer.",
-  remote_not_allowed: "This server is set to use a remote model, which is not allowed. See Settings.",
+  remote_not_allowed: `${REMOTE_NOT_ALLOWED} See Settings.`,
   answer_cut_off: "The answer was too long for the model and was cut off. Ask for less, or one thing at a time.",
 };
 export const modelFailureDefault = "The model could not build a valid dashboard. Try rephrasing your request.";
@@ -205,6 +209,11 @@ export const history = {
 } as const;
 export const whoLabel = { you: "You", ai: "AI" } as const;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "17 Nov 2027": day without a leading zero, English short month (fixed names: ICU spells September "Sept" in some locales), 4-digit year. */
+export const dayText = (iso: string): string => {
+  const d = new Date(iso);
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+};
 /** "just now", "20 min ago", "5 h ago", "Yesterday", "3 days ago", "Nov 12", "Nov 12, 2025": local time zone, calendar days; the future is "just now". */
 export function relativeTime(thenMs: number, nowMs: number): string {
   const s = Math.max(0, Math.floor((nowMs - thenMs) / 1000));
@@ -340,15 +349,24 @@ export const START_IDEA_LINE = "Pick one to put it in the Ask AI field, then cha
 export const DASHBOARD_EMPTY = "This dashboard is empty.";
 export const BUILDING_FIRST = "building the first widgets";
 export const CHAT_CHANGED = "The dashboard changed";
-export const CHAT_CHANGED_DETAIL = "Someone changed it after you opened it. Your message was not sent.";
+/** `version_changed` (ask-ai-panel-states): the new version is loaded and the request is back in the field; a typographic apostrophe (U+2019). */
+export const CHAT_STALE = "The dashboard changed meanwhile, so your message was not sent. It’s back in the field.";
+export const CHAT_STOPPED = "Stopped. Nothing changed.";
+export const CHAT_WIDGET_GONE = "That widget no longer exists.";
+export const CHAT_WAIT_UNDO = "Wait for the answer";
 export const CHAT_FAILED = "The model could not give a valid answer. Nothing was changed. Try again, or say it another way.";
 export const CHAT_UNDO_FAILED = "The change could not be undone.";
 export const CHAT_REMOVE_FAILED = "The widgets could not be removed.";
 export const CHAT_LOAD_FAILED = "The conversation could not be loaded.";
 
+/** The help under "Token name" in the create-token dialog. */
+export const TOKEN_NAME_HELP = "So you can tell tokens apart later, e.g. \"Nightly export\".";
+
 // ---- the Settings switches (they apply at once)
-export const SETTING_NOT_SAVED = "The setting was not saved. It is unchanged. Try again.";
-export const SETTINGS_INVALID = "Some settings are not valid.";
+/** The error line of a settings row or a View data row: the switch is the only retry. */
+export const SETTING_NOT_SAVED = "The setting was not saved and is unchanged. Use the switch to try again.";
+/** A 400: trying again would not help. */
+export const SETTINGS_INVALID = "The setting was not saved and is unchanged.";
 
 // ---- Upload CSV: what the screen checks before it sends, and what each failure of the server says (design of `form-components`, section 8)
 export const CSV_HINT = "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns.";

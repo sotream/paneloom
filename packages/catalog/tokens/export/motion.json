@@ -114,6 +114,56 @@
           "WEB": "var(--motion-ease-exit)"
         }
       }
+    },
+    "motion-duration-transition": {
+      "$type": "duration",
+      "$value": "800ms",
+      "$description": "A change of mode on one screen: the start screen becomes the dashboard with the Ask AI panel on the first request. The moving chat (bubble and field) takes all of it. Milliseconds. 6 Dec.",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--motion-duration-transition)"
+        }
+      }
+    },
+    "motion-duration-reveal": {
+      "$type": "duration",
+      "$value": "620ms",
+      "$description": "Small text drawn in at the end of a change of mode (the line under the dashboard name, the field placeholder, the note under the field, the status line): left to right with a soft edge. Starts while the chat is still landing. Milliseconds. 6 Dec.",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--motion-duration-reveal)"
+        }
+      }
+    },
+    "motion-ease-emphasized": {
+      "$type": "cubicBezier",
+      "$value": [
+        0.22,
+        1,
+        0.36,
+        1
+      ],
+      "$description": "The one thing that travels in a change of mode (the chat on the first request): quick start, long soft landing, no overshoot. 6 Dec.",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--motion-ease-emphasized)"
+        }
+      }
+    },
+    "motion-ease-reveal": {
+      "$type": "cubicBezier",
+      "$value": [
+        0.4,
+        0,
+        0.2,
+        1
+      ],
+      "$description": "Curve of motion-duration-reveal: slow in and slow out, so the text is drawn, not switched on. 6 Dec.",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--motion-ease-reveal)"
+        }
+      }
     }
   }
 }

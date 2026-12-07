@@ -100,6 +100,8 @@ export interface SchemaColumn {
   nativeType: string;
   nullable: boolean;
   redacted?: boolean;
+  /** Why a hidden column is hidden: the built-in name pattern or the Settings list. */
+  hiddenBy?: "setting" | "pattern";
   samples?: unknown[];
 }
 
@@ -113,6 +115,8 @@ export interface SettingsView {
   includeSamples: boolean;
   /** An admin only: absent for an editor or a viewer (settings-redact-role). */
   redactColumns?: string[];
+  /** The number of entries of the hidden-column list, for every role (names only for an admin). */
+  redactColumnsCount: number;
   categoryValues: boolean;
   qualitySignals: boolean;
   model: {
@@ -233,8 +237,10 @@ export interface ChatMessageView {
   at: string;
   /** The widget that was selected when the person wrote it. */
   widgetId?: string;
+  /** A user message with `widgetId`: the widget's title and catalog type, read by the server (none when it cannot be found). */
+  widget?: { title: string; type: string };
   outcome?: ChatOutcome;
-  /** `changes`: the version the turn stored. */
+  /** `changes`: the version the turn stored; `propose_remove`: the version of the save that applied it (none until it is applied). */
   version?: number;
   detail?: {
     changes?: { id: string; action: "added" | "replaced"; title: string; type?: string }[];
@@ -267,6 +273,8 @@ export interface Me {
   kind: "static" | "token" | "user";
   role: Role;
   label: string;
+  /** When the credential expires (ISO 8601); `null` when it does not. Limits the expiry choices of a new access token. */
+  expiresAt?: string | null;
 }
 
 export interface TokenView {
