@@ -25,6 +25,7 @@ Read on `main` (a566b078): `Dashboards.tsx` loads `GET /dashboards` (one page, `
 ### Modified Capabilities
 
 - `app-navigation`: "Dashboards page" (the toolbar row, the match line), "List page layout" (a toolbar row on Dashboards, `space-6` to the list); every scenario name kept.
+- `activity-log`: "The Activity tab" (`space-6` from the toolbar row to the list; every scenario name kept).
 - `chat-panel`: "A row title names the widget" ("Table" in place of "Data table"; every scenario name kept).
 - `dashboards-api`: a list row carries its widgets' titles (ADDED).
 

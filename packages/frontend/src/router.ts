@@ -5,7 +5,8 @@ export type Route =
   | { name: "root" }
   | { name: "sources" }
   | { name: "source"; id: string }
-  | { name: "dashboards" }
+  /** `#/dashboards?q=&source=&sort=name`: the search text, the source id (or `~other`) and the sort; each only when it is not its default. */
+  | { name: "dashboards"; q?: string; source?: string; sort?: "name" }
   /** What Build was: a new dashboard (the chat change replaces its body). */
   | { name: "new" }
   /** `alerts`: `#/dashboards/<id>/alerts/<widgetId>[/<alertId>]`, the widget selected with its Alerts tab open (and that alert's form). */
@@ -15,7 +16,8 @@ export type Route =
   | { name: "settings"; tab: SettingsTab }
   | { name: "notfound" };
 
-const segments = (hash: string) => hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
+const pathOf = (hash: string) => hash.split("?")[0] ?? "";
+const segments = (hash: string) => pathOf(hash).replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
 
 /**
  * The address an old hash stands for, or undefined when the hash is not an old one. `#/build`, `#/build/<id>`, `#/access` and `#/settings`
@@ -30,6 +32,17 @@ export function legacyTarget(hash: string): string | undefined {
   return undefined;
 }
 
+/** The address of the Dashboards page for a search, a source and a sort; defaults are left out. */
+export function dashboardsHash({ q, source, sort }: { q?: string; source?: string; sort?: string }): string {
+  const p = [q ? `q=${encodeURIComponent(q)}` : "", source ? `source=${encodeURIComponent(source)}` : "", sort === "name" ? "sort=name" : ""].filter(Boolean);
+  return `#/dashboards${p.length ? `?${p.join("&")}` : ""}`;
+}
+
+/** The Dashboards address the person last had (with its search, source and sort), for the "Dashboards" link of a dashboard page. Kept in memory only. */
+let lastDashboards = "#/dashboards";
+export const rememberDashboards = (hash: string) => void (lastDashboards = hash);
+export const lastDashboardsHash = () => lastDashboards;
+
 export function parseHash(hash: string): Route {
   const [a, b, ...more] = segments(hash);
   if (a === undefined) return { name: "root" };
@@ -38,6 +51,11 @@ export function parseHash(hash: string): Route {
   if (more.length) return { name: "notfound" };
   if (a === "alerts") return b === undefined ? { name: "alerts", tab: "alerts" } : b === "reports" ? { name: "alerts", tab: "reports" } : { name: "notfound" };
   if (a === "sources") return b === undefined ? { name: "sources" } : { name: "source", id: b };
+  if (a === "dashboards" && b === undefined) {
+    const p = new URLSearchParams(hash.split("?")[1] ?? "");
+    const q = p.get("q"), source = p.get("source");
+    return { name: "dashboards", ...(q && { q }), ...(source && { source }), ...(p.get("sort") === "name" && { sort: "name" as const }) };
+  }
   if (a === "dashboards") return b === undefined ? { name: "dashboards" } : b === "new" ? { name: "new" } : { name: "dashboard", id: b };
   if (a === "settings") {
     const tab = SETTINGS_TABS.find((t) => t === b);
