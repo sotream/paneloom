@@ -16,13 +16,19 @@ A day SHALL be written as the day number without a leading zero, a space and the
 
 ### Requirement: The year
 
-A date from the data (the inspector's period and Query details, table cells, the values of a filter) SHALL always carry the year. A date of a thing in the app (when a dashboard was updated, version history, run history, Activity, a webhook's secret) SHALL carry the year only when it is not the current year in the viewer's time zone ("12 Nov" this year, "12 Nov 2025" another year). A tooltip that gives the full date and time SHALL always carry the year. The axis labels, tooltips and data notes of the charts SHALL keep their own rule: the year only when the range crosses a calendar year (`line-chart`, `data-notes`).
+A date from the data (the inspector's period and Query details, table cells, the values of a filter) SHALL always carry the year. A date of a thing in the app (when a dashboard was updated, version history, run history, Activity, a webhook's secret) SHALL carry the year only when it is not the current year in the viewer's time zone ("12 Nov" this year, "12 Nov 2025" another year). The dates of an access token (Created, Expires, Expired, Revoked, and "Expires on 4 Mar 2027." in the Create dialog) SHALL always carry the year, as `api-tokens` says: an expiry is far ahead, and the tab reads in one style. A tooltip that gives the full date and time SHALL always carry the year. The axis labels, tooltips and data notes of the charts SHALL keep their own rule: the year only when the range crosses a calendar year (`line-chart`, `data-notes`).
 
 #### Scenario: Data and app dates
 
 - **GIVEN** it is 6 Dec 2026
 - **WHEN** a table cell holds 1 Feb 2026 and a dashboard was updated on 12 Nov 2026 and another on 12 Nov 2025
 - **THEN** the cell reads "1 Feb 2026", and the updates read "12 Nov" and "12 Nov 2025"
+
+#### Scenario: Token dates
+
+- **GIVEN** it is 6 Dec 2026
+- **WHEN** a token that expires on 17 Nov 2027 and one created on 3 Nov 2026 are listed
+- **THEN** the cells read "Expires 17 Nov 2027" and "Created 3 Nov 2026", the year always
 
 #### Scenario: A chart keeps its own rule
 
@@ -50,7 +56,7 @@ A range of days SHALL be written with an en dash (U+2013) with a space on each s
 
 ### Requirement: A date with a time
 
-A day with a time SHALL be written as the day, a comma, a space and the time as "HH:mm" in 24 hours, with a leading zero and no seconds: "4 Dec 2026, 14:30". The year follows "The year". The time zone SHALL be the viewer's, except in an email and a webhook text, where it is UTC and ends with " UTC": "4 Dec 2026, 14:30 UTC". There is no AM or PM anywhere. The `title` of an "updated" time (a dashboard card, the dashboard page's meta line, a History entry, a source card) SHALL be written this way, the year always, in place of the browser's `toLocaleString` ("12/4/2026, 2:30:00 PM").
+A day with a time SHALL be written as the day, a comma, a space and the time as "HH:mm" in 24 hours, with a leading zero and no seconds: "4 Dec 2026, 14:30". The year follows "The year". The time zone SHALL be the viewer's, except in an email and a webhook text, where it is UTC and ends with " UTC" ("4 Dec 2026, 14:30 UTC"), and for a raw timestamp of the data ("A raw timestamp"). There is no AM or PM anywhere. The `title` of an "updated" time (a dashboard card, the dashboard page's meta line, a History entry, a source card) SHALL be written this way, the year always, in place of the browser's `toLocaleString` ("12/4/2026, 2:30:00 PM").
 
 #### Scenario: A tooltip
 
@@ -73,7 +79,7 @@ A relative time ("just now", "20 min ago", "2 h ago", "Yesterday", "3 days ago",
 
 ### Requirement: ISO stays where a machine reads it
 
-A date SHALL stay ISO (`YYYY-MM-DD`, `YYYY-MM-DDTHH:mm:ssZ`) where a machine or another tool reads it: the SQL and its parameters, "Copy for AI", exports (CSV, XLSX, JSON), the API, `describeQuery` and `queryDetails`, and the sample values on View data (they show the source as it is). A person reading a screen never sees ISO elsewhere.
+A date SHALL stay ISO (`YYYY-MM-DD`, `YYYY-MM-DDTHH:mm:ssZ`) where a machine or another tool reads it: the SQL and its parameters, "Copy for AI", exports (CSV, XLSX, JSON), the API, `describeQuery` and `queryDetails`, and the sample values on View data (they show the source as it is), and the JSON of a webhook. A person reading a screen never sees ISO elsewhere.
 
 #### Scenario: Copy for AI
 
@@ -87,7 +93,7 @@ A date SHALL stay ISO (`YYYY-MM-DD`, `YYYY-MM-DDTHH:mm:ssZ`) where a machine or 
 
 ### Requirement: Dates in a table cell and a category
 
-A value of a `date` column in a table cell or a bar chart category SHALL be written as a day with the year ("1 Feb 2026"). A bucketed value SHALL be written by its bucket: day or week "1 Feb 2026" (a week by its start day), month "Feb 2026", quarter "Q1 2026", year "2026", hour "1 Feb 2026, 14:00"; the year is always written, as in the table view of a chart (`frontend-components`). A blank value, and a value that is not an ISO date, SHALL stay as they are. The full value SHALL stay in the cell's tooltip as the cell shows it.
+A value of a `date` column in a table cell or a bar chart category SHALL be written as a day with the year ("1 Feb 2026"). A bucketed value SHALL be written by its bucket: day or week "1 Feb 2026" (a week by its start day), month "Feb 2026", quarter "Q1 2026", year "2026", hour "1 Feb 2026, 14:00"; the year is always written, as in the table view of a chart (`frontend-components`). A blank value, and a value that is not an ISO date, SHALL stay as they are. The tooltip of a cell SHALL carry the full value as the cell shows it; for a raw timestamp see "A raw timestamp".
 
 #### Scenario: Buckets
 
@@ -98,6 +104,50 @@ A value of a `date` column in a table cell or a bar chart category SHALL be writ
 
 - **WHEN** a `date` column has the value 2026-02-01 and no bucket
 - **THEN** its cell reads "1 Feb 2026"
+
+### Requirement: A raw timestamp
+
+A `timestamp` value that has no bucket (a table cell, a bar chart category, a timestamp inside a Filters line of Query details) SHALL be written as a day with a time in UTC without seconds: "1 Feb 2026, 14:30", the year always. The time zone is UTC, not the viewer's, because timestamps are read as UTC: in the viewer's zone a row could land on another day than in the chart. When every value of that column shown in the table (the rows on screen) is at midnight UTC, the cells SHALL show the day alone ("1 Feb 2026"). The cell's tooltip SHALL carry the full value with the seconds and "UTC": "1 Feb 2026, 14:30:05 UTC". Sorting SHALL stay by the value, not by the text, and exports (CSV, XLSX, JSON) SHALL stay ISO ("ISO stays where a machine reads it").
+
+#### Scenario: A timestamp cell
+
+- **WHEN** a `timestamp` column has the value 2026-02-01T14:30:05Z and no bucket
+- **THEN** its cell reads "1 Feb 2026, 14:30" and its tooltip "1 Feb 2026, 14:30:05 UTC", whatever the viewer's time zone
+
+#### Scenario: A viewer in another zone
+
+- **GIVEN** the viewer's zone is UTC+10 and the value is 2026-02-01T20:00:00Z
+- **WHEN** the cell is shown
+- **THEN** it reads "1 Feb 2026, 20:00", the day of the chart, not "2 Feb 2026, 06:00"
+
+#### Scenario: All at midnight
+
+- **WHEN** every value shown in a `timestamp` column is at 00:00:00 UTC
+- **THEN** the cells read "1 Feb 2026" with no time, and one value at 14:30 among them makes every cell show its time
+
+#### Scenario: Sorting and export
+
+- **WHEN** the column is sorted and then exported to CSV
+- **THEN** the order follows the instants, not the text, and the CSV holds "2026-02-01T14:30:05.000Z"
+
+#### Scenario: A Filters line
+
+- **WHEN** the query has `created_at` `gte` 2026-02-01T14:30:00Z
+- **THEN** the Filters line reads "Created at is at least 1 Feb 2026, 14:30"
+
+### Requirement: The bucket in an email
+
+The date after a number in an email line of an alert or a report SHALL be written by the rule of the table cells ("Dates in a table cell and a category") and not as ISO: "Revenue: $12,400 (1 Mar 2026)" for a day or week bucket, "(Mar 2026)" for a month, "(Q1 2026)" for a quarter, "(2026)" for a year, where the bucket is known; with no known bucket, a day. The JSON of the webhook SHALL stay ISO.
+
+#### Scenario: A month bucket
+
+- **WHEN** a report line has the value $12,400 for the month bucket 2026-03-01
+- **THEN** the line reads "Revenue: $12,400 (Mar 2026)"
+
+#### Scenario: A day bucket
+
+- **WHEN** an alert line has the day bucket 2026-03-01
+- **THEN** it reads "(1 Mar 2026)", and the webhook JSON of the same notice holds "2026-03-01"
 
 ### Requirement: A webhook's secret dates
 

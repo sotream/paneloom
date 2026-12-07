@@ -10,6 +10,14 @@ The Dashboards page SHALL show the toolbar row of `app-navigation` "List page la
 - **WHEN** Dashboards is shown
 - **THEN** the toolbar row is the first row under the top bar with a 320 px search field and "Source: All" at its left 8 px apart, "9 dashboards" and "Sort: Last updated" at its right 16 px apart, and the grid starts 24 px under it
 
+Below 640 px the row SHALL wrap into three lines: the search field at the full width of the content; then Source at the left and Sort at the right of one line; then the count on its own line under them. The lines SHALL be `space-2` apart and the focus order SHALL stay search, Source, Sort.
+
+#### Scenario: A narrow window
+
+- **GIVEN** a 390 px window
+- **WHEN** Dashboards is shown
+- **THEN** the search field is as wide as the content, under it "Source: All" is at the left and "Sort: Last updated" at the right of one line, and "9 dashboards" is on its own line under them
+
 #### Scenario: No dashboard, no row
 
 - **WHEN** there is no dashboard
@@ -84,7 +92,7 @@ When a search matches inside a dashboard's widgets, its card SHALL show one more
 
 ### Requirement: Source and Sort
 
-Source and Sort SHALL be borderless triggers (the `quiet` look of `FilterTrigger` or an equal control): no fill and no border at rest, `surface-hover` on hover and while open, a label and a value, a chevron, the canvas focus ring on keyboard focus, and the accessible name "<label>: <value>". Source SHALL have the label "Source" and the value "All" or the source's name; Sort the label "Sort" and the value "Last updated" (the default) or "Name A–Z". Each SHALL open a menu of single choices with a check at the chosen one. Source SHALL list only the sources that have at least one dashboard the person can see, after "All", A to Z by name (case-insensitive, numbers in order); a dashboard whose source name is not readable to the person ("Another source") SHALL be one choice of that name, last. Source SHALL NOT be drawn when the list has only one source. "Last updated" SHALL order by `updatedAt`, newest first, then by id; "Name A–Z" SHALL order by name case-insensitively with numbers in order, then by `updatedAt`, newest first. A search and a source SHALL narrow together (a dashboard must pass both).
+Source and Sort SHALL be borderless triggers (the `quiet` look of `FilterTrigger` or an equal control): no fill and no border at rest, `surface-hover` on hover and while open, a label and a value, a chevron, the canvas focus ring on keyboard focus, and the accessible name "<label>: <value>". Source SHALL have the label "Source" and the value "All" or the source's name; Sort the label "Sort" and the value "Last updated" (the default) or "Name A–Z". Each SHALL open a menu of single choices with a check at the chosen one. Source SHALL list only the sources that have at least one dashboard the person can see, after "All", A to Z by name (case-insensitive, numbers in order); the dashboards whose source the person cannot read SHALL be one choice "Other sources" (there can be several such sources), last; choosing it lists them, and their cards keep "Another source" in the meta line. Source SHALL NOT be drawn when the list has only one source. "Last updated" SHALL order by `updatedAt`, newest first, then by id; "Name A–Z" SHALL order by name case-insensitively with numbers in order, then by `updatedAt`, newest first. A search and a source SHALL narrow together (a dashboard must pass both).
 
 #### Scenario: Triggers at rest
 
@@ -96,6 +104,12 @@ Source and Sort SHALL be borderless triggers (the `quiet` look of `FilterTrigger
 - **GIVEN** dashboards on "Shop DB" (2), "Sales CRM" (1) and a source with no dashboard
 - **WHEN** Source is opened
 - **THEN** it lists "All", "Sales CRM", "Shop DB" in that order and not the source with no dashboard
+
+#### Scenario: Sources the person cannot read
+
+- **GIVEN** dashboards on "Shop DB" and on two sources the person cannot read
+- **WHEN** Source is opened
+- **THEN** it lists "All", "Shop DB", "Other sources" in that order, choosing "Other sources" lists the dashboards of both unreadable sources, and their cards read "Another source · …"
 
 #### Scenario: One source
 
@@ -137,13 +151,19 @@ The count SHALL read "9 dashboards" or "1 dashboard"; while a search or a source
 
 ### Requirement: No results
 
-With a search or a source that leaves no dashboard, the toolbar SHALL stay and under it (the same distance as the grid) SHALL be an `EmptyState`, centred and without an illustration (`showIllustration` false: it would jump in while the person types): the heading "No dashboards found", the text "Nothing matches “invoices”. Try another word or a widget name." (the typed text between the curly quotes, trimmed; with only a source chosen and no text, "Nothing matches this source." ), and a secondary button "Clear search". When a source is chosen too, the button SHALL read "Clear search and source" and clear both; with a source only, "Clear source". Clearing SHALL return the focus to the search field. The page SHALL NOT show this state for a person with no dashboard (that is the empty page).
+With a search or a source that leaves no dashboard, the toolbar SHALL stay and under it (the same distance as the grid) SHALL be an `EmptyState`, centred and without an illustration (`showIllustration` false: it would jump in while the person types): the heading "No dashboards found", the text "Nothing matches “invoices”. Try another word or a widget name." (the typed text between the curly quotes, trimmed; with only a source chosen and no text, "This source has no dashboards."), and a secondary button "Clear search". When a source is chosen too, the button SHALL read "Clear search and source" and clear both; with a source only, "Clear source". Clearing SHALL return the focus to the search field. The page SHALL NOT show this state for a person with no dashboard (that is the empty page).
 
 #### Scenario: Nothing found
 
 - **GIVEN** nine dashboards
 - **WHEN** a person types "invoices" and nothing matches
 - **THEN** the toolbar stays with "0 of 9 dashboards", and under it, centred and with no illustration, are "No dashboards found", "Nothing matches “invoices”. Try another word or a widget name." and "Clear search"
+
+#### Scenario: Only a source
+
+- **GIVEN** the source "Shop DB" is chosen, the search is empty, and its last dashboard is deleted
+- **WHEN** the list is recomputed
+- **THEN** the heading is "No dashboards found", the text "This source has no dashboards." and the button "Clear source"
 
 #### Scenario: Search and source
 
@@ -187,7 +207,13 @@ The page SHALL read all the pages of `GET /api/v1/dashboards` (`limit` 200, then
 
 ### Requirement: The list after a change
 
-After a rename, a duplicate or a delete on a card, the list SHALL be recomputed with the current search, source and sort: a renamed dashboard is sorted and matched by its new name and moves under "Last updated" to the first place, a deleted one leaves the count, and when the last dashboard of a search or a source is deleted the "No results" state appears; when the last dashboard of the page is deleted the empty page appears and the toolbar row goes.
+After a rename, a duplicate or a delete on a card, the list SHALL be recomputed with the current search, source and sort: a renamed dashboard is matched by its new name but keeps its place in the list: it does not move, under "Last updated" or "Name A–Z", until the list is opened again (a reload, or coming back to the page) or the sort changes (the person is looking at that card and the focus returns to its title; a jump would read as if it had disappeared), a deleted one leaves the count, and when the last dashboard of a search or a source is deleted the "No results" state appears; when the last dashboard of the page is deleted the empty page appears and the toolbar row goes.
+
+#### Scenario: Rename under "Last updated"
+
+- **GIVEN** the sort is "Last updated" and a person renames the third card
+- **WHEN** the rename is saved
+- **THEN** the card shows its new name in the third place and the focus is on its title; after a reload, or after the sort is changed and set back, it is the first
 
 #### Scenario: Deleting the last match
 

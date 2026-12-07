@@ -9,7 +9,8 @@ Read on `main` (a566b078): `rangeText` of the design system already writes the t
 1. A new capability `date-formats`: the day "4 Dec 2026", the year rule (data dates always, app dates only when not this year), the range "1 Feb – 31 Mar 2026", the date with a time "4 Dec 2026, 14:30" (24 h, UTC in email), relative times unchanged, ISO only where a machine reads it, bucketed cells, one formatter in `@paneloom/catalog`.
 2. Query details and the inspector: Period without the column, a new "Date column" row under it (hidden with no period), "No date limit" in place of "All time", dates in Filters lines as "1 Feb 2026", the Choices Period row "1 Feb – 31 Mar 2026, by Created at".
 3. The "Dec 4" places become "4 Dec": version history, restored-version text, run history, Activity, the first-report sentence, the relative-time fallback, the webhook secret text.
-4. Tooltips on "updated" and the email's "Time:" line are written by the formatter.
+4. Tooltips on "updated" and the email's "Time:" line are written by the formatter; the bucket after a number in an email too ("(Mar 2026)").
+   A raw timestamp in a cell or a Filters line is "1 Feb 2026, 14:30" in UTC (tooltip with seconds and "UTC", the day alone when every value is at midnight); token dates keep the year always.
 5. This supersedes the "Dec 4" date text of the open change `report-dialog-kpi-dashboards` (#876, issue #873): its dashboard rows become "Sales CRM · 4 Dec".
 
 ## Capabilities
