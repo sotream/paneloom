@@ -1,11 +1,11 @@
 /* SettingsRow, ColumnRow, TokenRow. Only token variables; the 88 px control column has no token and is a named property. */
-.pl-settings-row { --pl-settings-control: 88px; display: flex; align-items: flex-start; gap: var(--space-4); box-sizing: border-box; width: 100%; min-width: 0; padding: var(--space-4) var(--space-3); border-radius: var(--radius-widget); color: var(--color-text-default); }
+.pl-settings-row { --pl-settings-control: 88px; display: flex; align-items: flex-start; gap: var(--space-4); box-sizing: border-box; width: 100%; min-width: 0; padding: var(--space-4) var(--space-3); border-bottom: 1px solid var(--color-border-default); border-radius: var(--radius-widget); color: var(--color-text-default); }
 .pl-settings-row[data-control="switch"] { cursor: pointer; }
 @media (hover: hover) {
   .pl-settings-row[data-control="switch"]:hover { background: var(--color-surface-hover); }
 }
 /* the column is as high as the first line of the label, so the control is centred on it */
-.pl-settings-row__control { display: flex; flex: none; align-items: center; justify-content: center; box-sizing: border-box; width: var(--pl-settings-control); min-height: var(--typography-label-line-height); }
+.pl-settings-row__control { display: flex; flex: none; align-items: center; justify-content: flex-start; box-sizing: border-box; width: var(--pl-settings-control); min-height: var(--typography-label-line-height); }
 .pl-settings-row__value { color: var(--color-text-muted); white-space: nowrap; }
 .pl-settings-row__text { display: flex; flex-direction: column; flex: 1 1 0; gap: var(--space-1); min-width: 0; }
 .pl-settings-row__label { color: var(--color-text-default); }
@@ -13,7 +13,7 @@
 .pl-settings-row__line a { color: var(--color-text-default); text-decoration: underline; }
 .pl-settings-row__line--error { color: var(--color-status-error); }
 .pl-settings-row__line--error .pl-icon { flex: none; }
-.pl-settings-row__segmented { padding-top: var(--space-1); }
+.pl-settings-row__segmented { padding-top: var(--space-1); width: 352px; max-width: 100%; }
 
 /* View data and access tokens rows reuse the cells of the list tables (`pl-jobs__cell`); a column row is lower than a job row. */
 .pl-colrow > .pl-jobs__cell { height: auto; padding-top: var(--space-1); padding-bottom: var(--space-1); }

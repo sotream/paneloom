@@ -81,3 +81,26 @@ export function useTopbarHeight(): number {
   }, []);
   return h;
 }
+
+/**
+ * The content box of an element in px, or null while unknown (no layout, no ResizeObserver). It is read in a layout effect, so the first
+ * paint already has the settled size and never a provisional one; a ResizeObserver keeps it current. Re-reads when `dep` changes.
+ */
+export function useBox(ref: RefObject<HTMLElement | null>, dep?: unknown): { width: number; height: number } | null {
+  const [box, setBox] = useState<{ width: number; height: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const set = (width: number, height: number) => setBox((b) => (b && b.width === width && b.height === height ? b : { width, height }));
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 || r.height > 0) set(r.width, r.height);
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver((entries) => {
+      const c = entries[entries.length - 1]?.contentRect;
+      if (c) set(c.width, c.height);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref, dep]);
+  return box;
+}

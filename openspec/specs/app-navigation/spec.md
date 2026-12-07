@@ -859,7 +859,7 @@ The list pages (Dashboards, Sources, Monitoring, Settings and the source page) S
 
 ### Requirement: All text sits on one line
 
-All text of a list page SHALL sit on one line, `layout-page-inset` from the left edge: intro text, first table column, settings row labels, the first tab. Borderless rows with their own 12 px inner padding (table rows of Alerts, Reports, Webhooks and Activity, `SettingsRow`) and the tabs SHALL take a `-12px` inline margin. Bordered things (the View data and Access tokens tables, `Select`, `Notice`) SHALL put their border on the line.
+All text of a list page SHALL sit on one line, `layout-page-inset` from the left edge: intro text, first table column, the first column of a settings row (its 88 px control column, or its label when it has no control), the first tab. Borderless rows with their own 12 px inner padding (table rows of Alerts, Reports, Webhooks and Activity, a `SettingsRow` with a control column) and the tabs SHALL take a `-12px` inline margin. Bordered things (the View data and Access tokens tables, `Select`, `Notice`) SHALL put their border on the line.
 
 #### Scenario: Text on one line
 
@@ -874,7 +874,12 @@ All text of a list page SHALL sit on one line, `layout-page-inset` from the left
 #### Scenario: Settings
 
 - **WHEN** `#/settings/general` is shown in a 1440 px window
-- **THEN** the label of the first `SettingsRow` and the "General settings" tab text are 40 px from the left edge, and the row's divider sticks out 12 px to the left
+- **THEN** the label of the Theme `SettingsRow` (it has no control column) and the "General settings" tab text are 40 px from the left edge, and the row's divider sticks out 12 px to the left
+
+#### Scenario: Settings with a control column
+
+- **WHEN** `#/settings/data-privacy` is shown in a 1440 px window
+- **THEN** the 88 px control column of each `SettingsRow` starts 40 px from the left edge and its label 144 px (the row itself starts at 28), as in Figma 775:8835; see the decision on #528
 
 #### Scenario: No scroll at the narrowest
 
@@ -1009,3 +1014,32 @@ An `EmptyState` SHALL be centred in its block, not in the window. On a tabbed pa
 - **GIVEN** no source and an admin in a 1440 px window
 - **WHEN** `#/sources` is shown
 - **THEN** the empty state is centred in the content area from the inset line, 1200 px at most
+
+### Requirement: A dashboard card marks widgets that need editing
+
+`DashboardCard` SHALL take the number `needsEditing` (the row's `brokenWidgets`, absent for a person who may not edit the dashboard, see `dashboards-api`). When it is above 0 the card SHALL show one more line under the meta line: the `triangle-alert` icon at 12 px in `status-warning` (`aria-hidden`), `space-1` before the text "<n> widgets need editing" ("1 widget needs editing"), in `label` and `text-default`, one line with an ellipsis. Where the Dashboards page shows a search match line (`dashboards-page-tools`), that line SHALL come after this one. When `needsEditing` is `0` or absent no line and no space is added, so cards without it keep their height. The line is text, not a button: the card stays one link to the dashboard.
+
+#### Scenario: Two widgets
+
+- **WHEN** a card has `needsEditing` `2`
+- **THEN** it shows, under "Shop orders · 4 widgets · Updated 1 h ago", the line "2 widgets need editing" with the warning icon
+
+#### Scenario: One widget
+
+- **WHEN** `needsEditing` is `1`
+- **THEN** the line reads "1 widget needs editing"
+
+#### Scenario: Nothing to fix, or not an editor
+
+- **WHEN** `needsEditing` is `0` or absent
+- **THEN** the card has no such line
+
+#### Scenario: With a search match
+
+- **WHEN** the card has `needsEditing` `2` and a search match line
+- **THEN** the order under the meta line is the marker, then the match line
+
+#### Scenario: It goes away
+
+- **WHEN** the widgets are edited to fit or removed and the Dashboards page is shown again
+- **THEN** the card has no marker

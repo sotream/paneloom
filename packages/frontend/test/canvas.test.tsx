@@ -163,6 +163,59 @@ describe("progressive loading", () => {
     expect(within(s).queryByRole("button", { name: "Edit widget" })).toBeNull();
   });
 
+  it("a missing column says so: the title, the text, Edit widget in place of Retry, no code line", async () => {
+    const api = fakeApi();
+    answerAll(api);
+    api.on("POST", run("leads-total"), { status: 422, body: { error: "query_rejected", problem: "column_missing", column: "delivery_days" } });
+    const { user } = renderCanvas(api, { sourceType: "csv" });
+    const s = section("Leads");
+    const alert = await within(s).findByRole("alert");
+    expect(alert.textContent).toContain("This column is missing");
+    expect(alert.textContent).toContain("The source has no “delivery_days” column.");
+    expect(alert.textContent).not.toMatch(/E_QUERY_REJECTED|Query failed|can't be run/);
+    expect(within(s).queryByRole("button", { name: "Retry" })).toBeNull();
+    await user.click(within(s).getByRole("button", { name: "Edit widget" }));
+    expect(await screen.findByRole("complementary", { name: "Leads" })).toBeTruthy();
+  });
+
+  it("a changed column says so, in the new file for a CSV source and in the source for another", async () => {
+    const body = { error: "query_rejected", problem: "column_type_changed", column: "amount", received: "text", allowed: ["number"] };
+    const api = fakeApi();
+    answerAll(api);
+    api.on("POST", run("leads-total"), { status: 422, body });
+    renderCanvas(api, { sourceType: "csv" });
+    const csv = await within(section("Leads")).findByRole("alert");
+    expect(csv.textContent).toContain("This column changed");
+    expect(csv.textContent).toContain("“amount” is text in the new file. This widget needs a number.");
+    cleanup();
+    const pg = fakeApi();
+    answerAll(pg);
+    pg.on("POST", run("leads-total"), { status: 422, body: { ...body, received: "boolean", allowed: ["date"] } });
+    renderCanvas(pg, { sourceType: "postgres" });
+    expect((await within(section("Leads")).findByRole("alert")).textContent).toContain("“amount” is a yes/no value in the source. This widget needs a date.");
+  });
+
+  it("a viewer sees the title and the text of a column problem and no button", async () => {
+    const api = fakeApi();
+    answerAll(api);
+    api.on("POST", run("leads-total"), { status: 422, body: { error: "query_rejected", problem: "column_missing", column: "x" } });
+    renderCanvas(api, { role: "viewer" });
+    const s = section("Leads");
+    expect((await within(s).findByRole("alert")).textContent).toContain("This column is missing");
+    expect(within(s).queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(within(s).queryByRole("button", { name: "Edit widget" })).toBeNull();
+  });
+
+  it("another rejection keeps the general sentence, its code and Retry", async () => {
+    const api = fakeApi();
+    answerAll(api);
+    api.on("POST", run("leads-total"), { status: 422, body: { error: "query_rejected" } });
+    renderCanvas(api);
+    const s = section("Leads");
+    expect((await within(s).findByRole("alert")).textContent).toContain("E_QUERY_REJECTED");
+    expect(within(s).getByRole("button", { name: "Retry" })).toBeTruthy();
+  });
+
   it.each([
     ["source_unreachable", "The data source could not be reached.", "E_SOURCE_UNREACHABLE"],
     ["query_rejected", "This query can't be run on the source as it is. Try editing the widget.", "E_QUERY_REJECTED"],

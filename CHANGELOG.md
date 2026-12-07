@@ -10,6 +10,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Changed:** with no way to send (email off, no webhooks) the dialog shows one warning Notice first instead of Email and Webhooks, hides the per-channel warnings, and disables Create, Save and Send test (`aria-disabled`, tooltip "Nothing can send this report"); Preview email stays enabled. "Add at least one address or one webhook" is shown without a request when a channel exists and none is chosen.
 - **Fixed:** "Choose cards" drops the ids of cards that are no longer KPI cards before saving (no more `422 not_reportable` after a card was deleted).
 - **Added:** `SearchableSelect` `note` (one line pinned under the search field, described by `aria-describedby`); the `actions` of a select are pinned at the bottom of the menu, outside the scrolling list; a `Button` with `aria-disabled` looks disabled.
+### Replace file, made clear (`replace-file-clarity`, #883)
+
+- **Changed:** the two dialogs of "Replace file" have the designer's copy: an introduction and a disabled "Replace file" in step 1; in step 2 the file with row and column counts ("now …" where a number changes), "will keep working" or a warning "<n> widgets will stop working" with the widgets by dashboard, their type icon and the reason, "The current data will be deleted. This can't be undone.", "Choose another file", a `danger` "Replace file anyway" only when something breaks, and "Replacing…" while it runs. The list of dashboards and the long sentence are gone.
+- **Added:** the result is a Notice on the Sources page with no close button: success (gone when the person leaves the page) or a warning with a link per dashboard that opens it at the first broken widget (it stays until a reload). `#/dashboards/<id>?widget=<widgetId>` scrolls to a widget and peeks it for 1 s.
+- **Changed:** a widget whose column is missing or changed says "This column is missing" or "This column changed" with the column, and offers "Edit widget" instead of Retry (a viewer gets no action). `WidgetShell` `errorTitle`.
+- **Added:** "2 widgets need editing" on the dashboard card for people who can edit it (`DashboardCard` `needsEditing`).
+- **Added (API, additive):** preview widgets carry `type`; the `200` of `PUT /sources/{id}/csv` carries `dashboards`; a `422 query_rejected` run caused by a column carries `problem`, `column`, `received`, `allowed` (no cell); `GET /dashboards` rows carry `brokenWidgets` for `edit` and `manage` levels. No migration, no write path to a source.
 
 ### One date format (`one-date-format`, #877)
 

@@ -318,11 +318,11 @@ try {
     await dialog.waitFor({ state: "detached" });
     await context.close();
   }
-  // the confirm dialog of "Replace file" with 130 dashboards and 130 affected widgets: inside the viewport, the lists scroll in the box, the buttons stay reachable
+  // the confirm dialog of "Replace file" with 130 affected widgets: inside the viewport, the list scrolls in the box, the buttons stay reachable
   const bigPreview = {
     rows: 1200, previousRows: 10, affected: 130,
     columns: { kept: ["a"], retyped: [], added: [], removed: ["b"] },
-    dashboards: Array.from({ length: 130 }, (_, i) => ({ id: `d${i}`, title: `Dashboard number ${i + 1} with a rather long title to wrap`, widgets: [{ id: `w${i}`, title: `Widget ${i + 1}`, columns: [{ name: "b", problem: "missing" }] }] })),
+    dashboards: Array.from({ length: 130 }, (_, i) => ({ id: `d${i}`, title: `Dashboard number ${i + 1} with a rather long title to wrap`, widgets: [{ id: `w${i}`, title: `Widget ${i + 1}`, type: "BarChart", columns: [{ name: "b", problem: "missing" }] }] })),
   };
   for (const theme of THEMES) {
     for (const width of [360, 1280]) {
@@ -350,15 +350,15 @@ try {
       await page.waitForTimeout(300);
       const m = await page.evaluate(() => {
         const box = document.querySelector(".pl-dialog")!.getBoundingClientRect();
-        const lists = [...document.querySelectorAll<HTMLElement>(".pl-dialog .dialog-list")].map((l) => ({ scrolls: l.scrollHeight > l.clientHeight, h: l.getBoundingClientRect().height }));
+        const lists = [...document.querySelectorAll<HTMLElement>(".pl-dialog .replace-rows")].map((l) => ({ scrolls: l.scrollHeight > l.clientHeight, h: l.getBoundingClientRect().height }));
         const btn = (n: string) => [...document.querySelectorAll<HTMLElement>(".pl-dialog button")].find((b) => b.textContent === n)!.getBoundingClientRect();
-        const cancel = btn("Cancel"), replace = btn("Replace file");
+        const cancel = btn("Cancel"), replace = btn("Replace file anyway");
         return { x: box.x, w: box.width, top: box.top, bottom: box.bottom, vw: window.innerWidth, vh: window.innerHeight, sideways: document.documentElement.scrollWidth - window.innerWidth, lists, buttons: [cancel, replace].map((b) => b.top >= 0 && b.bottom <= window.innerHeight && b.left >= 0 && b.right <= window.innerWidth) };
       });
-      if (m.lists.length !== 2 || m.lists.some((l) => !l.scrolls)) problems.push(`${where} the two lists should both scroll inside the dialog (found ${m.lists.length}, scrolling ${m.lists.filter((l) => l.scrolls).length})`);
+      if (m.lists.length !== 1 || m.lists.some((l) => !l.scrolls || l.h > 241)) problems.push(`${where} the list of widgets should scroll inside the dialog, at most 240 px high (found ${m.lists.length}, scrolling ${m.lists.filter((l) => l.scrolls).length})`);
       if (m.top < -1 || m.bottom > m.vh + 1) problems.push(`${where} the dialog runs outside the viewport (${Math.round(m.top)} to ${Math.round(m.bottom)} of ${m.vh} px)`);
       if (m.sideways > 0) problems.push(`${where} the page scrolls sideways by ${m.sideways} px`);
-      if (m.buttons.some((ok) => !ok)) problems.push(`${where} Cancel or Replace file is not visible without scrolling`);
+      if (m.buttons.some((ok) => !ok)) problems.push(`${where} Cancel or Replace file anyway is not visible without scrolling`);
       if (width === 360 && (Math.abs(m.x - 16) > 1 || Math.abs(m.w - 328) > 1)) problems.push(`${where} the dialog is ${Math.round(m.w)} px wide at x ${Math.round(m.x)}, it should be 328 at 16`);
       await context.close();
     }
