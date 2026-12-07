@@ -2,9 +2,9 @@
 
 ### Requirement: Version row
 
-The design system SHALL provide `VersionRow` `{ text, meta, current?, onRestore?, restoring?, disabled? }`, one version of a dashboard in the `list` dialog. It SHALL be a row at least 44 px high, `space-3` at its sides and `space-2` above and below, its parts `space-2` apart. The meta and the right area SHALL stay on the first line of the text and be centred on it, so in a row of two lines they are at the top. A 1 px `border-default` line SHALL be drawn on top of every row except the first in its group. The parts, left to right:
+The design system SHALL provide `VersionRow` `{ text, meta, current?, onRestore?, restoring?, disabled? }`, one version of a dashboard in the `list` dialog. It SHALL be a row at least 44 px high, `space-3` at its sides and 12 px (`space-3`) above and below, the same for one line and for two, its parts `space-2` apart. The meta and the right area SHALL stay on the first line of the text and be centred on it, so in a row of two lines they are at the top. A 1 px `border-default` line SHALL be drawn on top of every row except the first in its group. The parts, left to right:
 
-- the `text`, in `body` and `text-default`, taking the free width, on up to two lines and ending with "…" when it does not fit in two (the row grows with its text: it is 44 px high for one line and taller for two; the designer’s decision of #921, which replaces the one line of 21 Nov). When it is still cut, its full text is the tooltip, shown as `tooltip` defines it (a long text wraps there), on hover of the row and when focus the person moved is inside the row (the "Restore" button); a text that fits has no tooltip;
+- the `text`, in `body` and `text-default`, taking the free width, on up to two lines and ending with "…" when it does not fit in two (the row grows with its text: it is 44 px high for one line and 64 px for two; the designer’s decision of #921, which replaces the one line of 21 Nov). When it is still cut, its full text is the tooltip, shown as `tooltip` defines it (a long text wraps there), on hover of the row and when focus the person moved is inside the row (the "Restore" button); a text that fits has no tooltip;
 - the `meta`, in `label` and `text-subtle`, never truncated and never wrapped;
 - at the right, a fixed-width area, the same width in every row: 84 px, the width of the Restore button (a named custom property). In it, right-aligned, there is either, when `current` is true, the word "Current" in `label` and `text-muted`, aligned to the right edge of the area with `space-2` of padding, or, when the row is not current and `onRestore` is given, a `ghost` `Button` of size `s` with the Lucide `undo-2` icon and the label "Restore", or, when the row is not current and has no `onRestore` (a holder below `edit`), nothing. The area keeps its width when it is empty, so the `meta` of every row ends at the same place, in one column, whatever the row has at the right.
 
@@ -30,7 +30,7 @@ The `meta` SHALL say who and when, "<actor> · HH:mm" (24-hour time in the viewe
 #### Scenario: A long name
 
 - **WHEN** the `text` is longer than the room it has
-- **THEN** it takes up to two lines and ends with "…" when it needs more, the row grows to fit them, the `meta` and the "Restore" button stay on the first line, the `meta` is whole, and the tooltip with the full text, wrapped, appears on hover and when the "Restore" button of that row has focus from the keyboard
+- **THEN** it takes up to two lines and ends with "…" when it needs more, the row grows to fit them (64 px for two lines, with the same 12 px above and below as a one-line row), the `meta` and the "Restore" button stay on the first line, the `meta` is whole, and the tooltip with the full text, wrapped, appears on hover and when the "Restore" button of that row has focus from the keyboard
 
 #### Scenario: The divider
 
