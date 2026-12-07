@@ -28,7 +28,7 @@ A date from the data (the inspector's period and Query details, table cells, the
 
 - **GIVEN** it is 6 Dec 2026
 - **WHEN** a token that expires on 17 Nov 2027 and one created on 3 Nov 2026 are listed
-- **THEN** the cells read "Expires 17 Nov 2027" and "Created 3 Nov 2026", the year always
+- **THEN** the Expires cell reads "17 Nov 2027" and the line under the name reads "Created 3 Nov 2026", the year always
 
 #### Scenario: A chart keeps its own rule
 
