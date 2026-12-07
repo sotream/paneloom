@@ -100,7 +100,7 @@ describe("dates in a chart's table view", () => {
   it("a blank value keeps its no-value text and a value that is not an ISO date stays", () => {
     expect(chartDimensionText(null, "month", "month")).toBe("(No month)");
     expect(chartDimensionText("next week", "week")).toBe("next week");
-    expect(chartDimensionText("2025-12-01", undefined)).toBe("2025-12-01");
+    expect(chartDimensionText("2025-12-01", undefined)).toBe("1 Dec 2025");
     expect(chartDimensionText("2025-12-01", "month")).toBe("Dec 2025");
   });
 });

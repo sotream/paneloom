@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "noEmit": true, "allowImportingTsExtensions": true, "jsx": "react-jsx", "lib": ["ES2023", "DOM", "DOM.Iterable"], "paths": { "@paneloom/catalog": ["../catalog/src/index.ts"], "@paneloom/design-system": ["../design-system/src/index.ts"] } },
+  "compilerOptions": { "noEmit": true, "allowImportingTsExtensions": true, "jsx": "react-jsx", "lib": ["ES2023", "DOM", "DOM.Iterable"], "paths": { "@paneloom/catalog": ["../catalog/src/index.ts"], "@paneloom/catalog/date-format": ["../catalog/src/date-format.ts"], "@paneloom/design-system": ["../design-system/src/index.ts"] } },
   "include": ["stories", ".storybook", "test", "a11y", "vitest.config.ts"]
 }

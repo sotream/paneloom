@@ -1,3 +1,4 @@
+import { formatDay } from "@paneloom/catalog/date-format";
 import { ApiError, type CopyTexts } from "../api.js";
 import type { RequestFilter } from "../types.js";
 
@@ -17,8 +18,7 @@ export function failureClass(e: unknown): string {
 /** The opening of the dashboard text (the per-widget text keeps the server's own line). */
 export const DASHBOARD_OPENING = "Help me understand and check this dashboard. The query and schema of each widget are below; no data is included.";
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const dayText = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]} ${iso.slice(0, 4)}`;
+const dayText = (iso: string) => formatDay(iso, { year: "always" });
 
 /** The filters the person chose as sentences, worded as the server words an applied one ("Plan is Pro"); the value only, never a row. */
 export function chosenFilterTexts(chosen: readonly RequestFilter[], labelOf: (filterId: string) => string): string[] {

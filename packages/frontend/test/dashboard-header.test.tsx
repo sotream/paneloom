@@ -161,7 +161,7 @@ describe("the dashboard page header", () => {
 
   it("state B: groups by day newest first, the first row is current, the others have Restore; the scrim closes it", async () => {
     const { user, d } = await openHistory(setup(), MANY);
-    expect(within(d).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Today", "Yesterday", "Sep 30", "Nov 15, 2025"]);
+    expect(within(d).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Today", "Yesterday", "30 Sep", "15 Nov 2025"]);
     expect(rowsOf(d)).toEqual([
       ["Saved", "Current"],
       ['Refined: "Sort by revenue"', "Restore"],
@@ -225,7 +225,7 @@ describe("the dashboard page header", () => {
     ]);
     const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
     expect([...d.querySelectorAll(".pl-version-row__meta")].map((m) => m.textContent)).toEqual([`You · ${time("2026-10-03T09:00:00.000Z")}`, `Ana · ${time("2026-10-03T08:00:00.000Z")}`, time("2026-10-03T07:00:00.000Z"), `AI · ${time("2026-10-03T06:00:00.000Z")}`, time("2026-10-03T05:00:00.000Z")]);
-    expect(rowsOf(d).map((r) => r[0])).toEqual([`Restored the version from Nov 15, 2025, ${time("2025-11-15T10:00:00.000Z")}`, "Saved", "Saved", 'Refined: "x"', "Restored an earlier version"]);
+    expect(rowsOf(d).map((r) => r[0])).toEqual([`Restored the version from 15 Nov 2025, ${time("2025-11-15T10:00:00.000Z")}`, "Saved", "Saved", 'Refined: "x"', "Restored an earlier version"]);
   });
 
   it("a holder below edit sees no Restore; Current stays and every row keeps its right area", async () => {

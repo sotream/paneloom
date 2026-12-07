@@ -321,7 +321,12 @@ describe("designer-review-5 group 4", () => {
       expect(await meta({ offsetMs: -3 * 60_000 }), "the future").toMatch(/Updated just now/);
       expect(await meta({ offsetMs: 25 * 60_000 })).toMatch(AGO("Updated"));
       expect(await meta({ offsetMs: 3 * 86_400_000 })).toMatch(/Updated 3 days ago/);
-      expect(await meta({ offsetMs: 40 * 86_400_000 })).toMatch(/Updated [A-Z][a-z]{2} [1-9]\d?(, \d{4})?(?!\d)/);
+      const old = await meta({ offsetMs: 40 * 86_400_000 });
+      expect(old).toMatch(/Updated [1-9]\d? [A-Z][a-z]{2}( \d{4})?(?!\d)/);
+      // one-date-format: the year only when it is not this year (the test's own dates decide)
+      // the page's clock runs 40 days ahead of the update time
+      const viewerNow = new Date(Date.now() + 40 * 86_400_000);
+      expect(/ \d{4}\b/.test(old), old).toBe(viewerNow.getFullYear() !== new Date().getFullYear());
       expect(await meta({ offsetMs: 25 * 60_000 }, `#/dashboards/${d.id}`), "the header").toMatch(AGO("Updated"));
       expect(await meta({ offsetMs: 0 }, `#/dashboards/${d.id}`)).toMatch(/Updated just now/);
       void cardText;

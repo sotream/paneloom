@@ -48,6 +48,7 @@ import {
   SCHEMA_HINT,
   SCHEMA_INVALID,
   COST_GUARD_UNAVAILABLE,
+  fullTime,
   SSL_MODES,
   TEST_CONNECTED,
   TEST_NOTHING,
@@ -176,7 +177,7 @@ export function Sources() {
     return (
       <>
         {s.type === "csv" ? "Uploaded " : "Connected "}
-        <time dateTime={s.createdAt} title={new Date(s.createdAt).toLocaleString("en-US")}>
+        <time dateTime={s.createdAt} title={fullTime(s.createdAt)}>
           {relativeTime(new Date(s.createdAt).getTime(), now())}
         </time>
         {n !== undefined && ` · ${n === 0 ? "Not used yet" : `Used in ${n} ${n === 1 ? "dashboard" : "dashboards"}`}`}

@@ -359,7 +359,7 @@ A `Filter` with `control: "date_range"` SHALL be drawn in the `FilterBar` as a `
 #### Scenario: Last 7 days
 
 - **WHEN** a person chooses "Last 7 days" on 26 Mar 2026
-- **THEN** the request carries `{ from: "2026-03-20", to: "2026-03-26" }`, the widgets with a period show "20 to 26 Mar 2026" in their header and the bar reads "Applies to N of M widgets"
+- **THEN** the request carries `{ from: "2026-03-20", to: "2026-03-26" }`, the widgets with a period show "20 – 26 Mar 2026" in their header and the bar reads "Applies to N of M widgets"
 
 #### Scenario: A range outside the data
 

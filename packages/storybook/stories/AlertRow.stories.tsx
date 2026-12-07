@@ -73,10 +73,10 @@ export const Reports: Story = {
     <div style={page}>
       <JobTable label="Reports" header={<ReportRow header />}>
         <ReportRow state="error" name="Daily ops" context="Operations · 5 cards" onOpen={() => undefined} schedule={{ primary: "Every day at 07:00", secondary: "Europe/Kyiv" }} lastSent={{ primary: "Failed today, 07:00", secondary: "No card could be read" }} next="Tomorrow, 07:00" sendsTo={{ emails: 2, webhooks: 1 }} menu={reportMenu()} />
-        <ReportRow state="ok" name="Monday KPIs" context="Shop sales · 3 cards" onOpen={() => undefined} schedule={{ primary: "Mondays at 08:30", secondary: "Europe/Kyiv" }} lastSent={{ primary: "Nov 17, 08:30", secondary: "3 of 3 cards" }} next="Nov 24, 08:30" sendsTo={{ emails: 4, webhooks: 0 }} menu={reportMenu()} />
-        <ReportRow state="ok" name="Weekday digest" context="Shop sales · 4 cards" onOpen={() => undefined} schedule={{ primary: "Mon–Fri at 08:30", secondary: "Europe/Kyiv" }} lastSent={{ primary: "Skipped: the service was down" }} next="Nov 20, 08:30" sendsTo={{ emails: 1, webhooks: 0 }} menu={reportMenu()} />
-        <ReportRow state="paused" name="Month close" context="Finance · 12 cards" onOpen={() => undefined} schedule={{ primary: "Last day of the month at 18:00", secondary: "Europe/Berlin" }} lastSent={{ primary: "Oct 31, 18:00", secondary: "11 of 12 cards" }} next="—" sendsTo={{ emails: 1, webhooks: 0 }} menu={reportMenu(true)} />
-        <ReportRow state="ok" name="Weekly to webhooks" context="Shop sales · 3 cards" onOpen={() => undefined} schedule={{ primary: "Fridays at 17:00", secondary: "Europe/Kyiv" }} lastSent={{ primary: "Nov 14, 17:00", secondary: "3 of 3 cards" }} next="Nov 21, 17:00" sendsTo={{ emails: 0, webhooks: 2 }} menu={reportMenu()} />
+        <ReportRow state="ok" name="Monday KPIs" context="Shop sales · 3 cards" onOpen={() => undefined} schedule={{ primary: "Mondays at 08:30", secondary: "Europe/Kyiv" }} lastSent={{ primary: "17 Nov, 08:30", secondary: "3 of 3 cards" }} next="24 Nov, 08:30" sendsTo={{ emails: 4, webhooks: 0 }} menu={reportMenu()} />
+        <ReportRow state="ok" name="Weekday digest" context="Shop sales · 4 cards" onOpen={() => undefined} schedule={{ primary: "Mon–Fri at 08:30", secondary: "Europe/Kyiv" }} lastSent={{ primary: "Skipped: the service was down" }} next="20 Nov, 08:30" sendsTo={{ emails: 1, webhooks: 0 }} menu={reportMenu()} />
+        <ReportRow state="paused" name="Month close" context="Finance · 12 cards" onOpen={() => undefined} schedule={{ primary: "Last day of the month at 18:00", secondary: "Europe/Berlin" }} lastSent={{ primary: "31 Oct, 18:00", secondary: "11 of 12 cards" }} next="—" sendsTo={{ emails: 1, webhooks: 0 }} menu={reportMenu(true)} />
+        <ReportRow state="ok" name="Weekly to webhooks" context="Shop sales · 3 cards" onOpen={() => undefined} schedule={{ primary: "Fridays at 17:00", secondary: "Europe/Kyiv" }} lastSent={{ primary: "14 Nov, 17:00", secondary: "3 of 3 cards" }} next="21 Nov, 17:00" sendsTo={{ emails: 0, webhooks: 2 }} menu={reportMenu()} />
       </JobTable>
     </div>
   ),
@@ -88,11 +88,11 @@ export const Webhooks: Story = {
     <div style={{ ...page, display: "flex", flexDirection: "column", gap: "var(--space-6)" }}>
       <JobTable label="Webhooks" header={<WebhookRow header />}>
         <WebhookRow name="Incident bot" host="alerts.example.test:8443" usedBy="1 alert" secret="Rotated today · old secret valid until 14:20" menu={menu("Webhook actions", ["Send test", "Rename", "Change URL", "Rotate secret"], "Delete")} />
-        <WebhookRow name="Ops channel" host="hooks.example.test" usedBy="2 alerts, 1 report" secret="Rotated Nov 12" menu={menu("Webhook actions", ["Send test", "Rename", "Change URL", "Rotate secret"], "Delete")} />
-        <WebhookRow name="Spare" host="hooks.example.test" usedBy="Not used" secret="Created Nov 3" menu={menu("Webhook actions", ["Send test", "Rename", "Change URL", "Rotate secret"], "Delete")} />
+        <WebhookRow name="Ops channel" host="hooks.example.test" usedBy="2 alerts, 1 report" secret="Rotated 12 Nov" menu={menu("Webhook actions", ["Send test", "Rename", "Change URL", "Rotate secret"], "Delete")} />
+        <WebhookRow name="Spare" host="hooks.example.test" usedBy="Not used" secret="Created 3 Nov" menu={menu("Webhook actions", ["Send test", "Rename", "Change URL", "Rotate secret"], "Delete")} />
       </JobTable>
       <JobTable label="Webhooks (editor)" header={<WebhookRow header />}>
-        <WebhookRow name="Ops channel" host="hooks.example.test" usedBy="2 alerts, 1 report" secret="Rotated Nov 12" />
+        <WebhookRow name="Ops channel" host="hooks.example.test" usedBy="2 alerts, 1 report" secret="Rotated 12 Nov" />
       </JobTable>
     </div>
   ),

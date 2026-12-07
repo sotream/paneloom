@@ -50,13 +50,13 @@ describe("run texts", () => {
     expect(dayHeading("2026-11-26T23:30:00.000Z", NOW, KYIV)).toBe("Today");
     expect(dayHeading("2026-11-27T08:00:00.000Z", NOW, KYIV)).toBe("Today");
     expect(dayHeading("2026-11-26T08:00:00.000Z", NOW, KYIV)).toBe("Yesterday");
-    expect(dayHeading("2026-11-24T08:00:00.000Z", NOW, KYIV)).toBe("Nov 24");
+    expect(dayHeading("2026-11-24T08:00:00.000Z", NOW, KYIV)).toBe("24 Nov");
   });
 
   it("Yesterday is the calendar day before, also across a 23-hour DST day", () => {
     // New York, 8 March 2026 had 23 hours: 24 hours before 9 March 00:10 is still 7 March
     expect(dayHeading("2026-03-08T16:00:00.000Z", Date.parse("2026-03-09T04:10:00.000Z"), "America/New_York")).toBe("Yesterday");
-    expect(dayHeading("2026-03-07T16:00:00.000Z", Date.parse("2026-03-09T04:10:00.000Z"), "America/New_York")).toBe("Mar 7");
+    expect(dayHeading("2026-03-07T16:00:00.000Z", Date.parse("2026-03-09T04:10:00.000Z"), "America/New_York")).toBe("7 Mar");
   });
 
   it("an error run shows Error even when stateAfter is ok", () => {
@@ -169,7 +169,7 @@ describe("run texts", () => {
   });
 
   it("the summary of an alert and of a report", () => {
-    expect(alertSummary(alert(), "Refund rate", names, "UTC")).toEqual({
+    expect(alertSummary(alert(), "Refund rate", names, "UTC", NOW)).toEqual({
       state: "triggered", since: "since 09:12 · last value 4.4%", rule: "Refund rate > 3% · checked every 15 min · sends to 1 address and Ops channel",
     });
     expect(reportSummary(report(), names, NOW)).toEqual({ state: "error", last: "failed today at 07:00", rule: "Every day at 07:00, Europe/Kyiv · sends to 2 addresses and Ops channel" });
@@ -178,7 +178,7 @@ describe("run texts", () => {
 
   it("no run yet", () => {
     expect(noRunsText("alert", "2026-11-27T10:15:00.000Z", "UTC")).toBe("Not checked yet. The first check is at 10:15.");
-    expect(noRunsText("report", "2026-12-01T08:30:00.000Z", "UTC")).toBe("Not sent yet. The first report goes on Tue, Dec 1 at 08:30.");
+    expect(noRunsText("report", "2026-12-01T08:30:00.000Z", "UTC", Date.parse("2026-12-06T10:00:00Z"))).toBe("Not sent yet. The first report goes on Tue, 1 Dec at 08:30.");
     expect(noRunsText("alert", null)).toBe("Not checked yet.");
   });
 });
