@@ -179,7 +179,8 @@ export async function executeWidget(
         await done("rejected", { ...extra, reason: "query_rejected" });
         // which column no longer fits (the same check as the preview of a replacement), so the widget can say so; reads no data
         const schema = source.type === "csv" && source.dataset ? csvSchema(source.key, source.dataset.table, source.dataset.columns) : hintContext ? toSourceSchema(source.key, hintContext.schema) : undefined;
-        const problem = schema ? columnProblem(widget, schema) : undefined;
+        // a hidden column is refused as column_hidden and never named in an answer
+        const problem = schema && err.code !== "column_hidden" ? columnProblem(widget, schema) : undefined;
         throw new ApiError(422, "query_rejected", `The query was rejected (${err.code}).`, { ...problem });
       }
       throw err;
