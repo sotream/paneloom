@@ -27,19 +27,17 @@ export function searchRow(row: SearchRow, sourceName: string, words: readonly st
 
 /**
  * "KPI: Revenue, Orders · Line chart: Revenue by month": the matched widgets grouped by type in the order of the types' first appearance, the titles after the type name,
- * a widget with no title shown as its type (a group of untitled widgets is the type alone).
+ * only widgets with a title are listed; a type none of whose matched widgets has a title is the type alone (#878: "KPI: Orders", never "KPI: Orders + 1" or "KPI: KPI, Orders").
  */
 export function matchLine(widgets: readonly SearchWidget[]): string {
   const groups = new Map<string, string[]>();
   for (const x of widgets) {
     const label = typeLabel(x.type);
     const g = groups.get(label) ?? [];
-    g.push(x.title ?? label);
+    if (x.title) g.push(x.title);
     groups.set(label, g);
   }
-  return [...groups]
-    .map(([label, items]) => (items.every((t) => t === label) ? label : `${label}: ${items.join(", ")}`))
-    .join(" · ");
+  return [...groups].map(([label, titles]) => (titles.length ? `${label}: ${titles.join(", ")}` : label)).join(" · ");
 }
 
 const collator = new Intl.Collator("en", { sensitivity: "base", numeric: true });

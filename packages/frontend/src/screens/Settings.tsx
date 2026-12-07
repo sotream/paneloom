@@ -88,9 +88,11 @@ const THEMES: { value: ThemeChoice; label: string }[] = [
 function General() {
   const { choice, set } = useTheme();
   return (
-    <SettingsRow control="segmented" label="Theme" help="System follows your device. The choice is kept in this browser only.">
-      <SegmentedControl label="Theme" options={THEMES} value={choice} onChange={(v) => set(v as ThemeChoice)} />
-    </SettingsRow>
+    <div className="settings-list">
+      <SettingsRow control="segmented" label="Theme" help="System follows your device. The choice is kept in this browser only.">
+        <SegmentedControl hideLabel label="Theme" options={THEMES} value={choice} onChange={(v) => set(v as ThemeChoice)} />
+      </SettingsRow>
+    </div>
   );
 }
 

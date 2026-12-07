@@ -228,7 +228,9 @@ describe("The Activity list", () => {
     const { page, context } = await open("admin");
     await waitList(page);
     const body = norm(await page.locator("main").innerText());
-    const short = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(Date.now() - 10 * 864e5));
+    const d10 = new Date(Date.now() - 10 * 864e5);
+    // one-date-format: "D Mon", plus the year when it is not this year
+    const short = `${d10.getUTCDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][d10.getUTCMonth()]}${d10.getUTCFullYear() === new Date().getUTCFullYear() ? "" : " " + d10.getUTCFullYear()}`;
     const i = [body.indexOf("Today"), body.indexOf("Yesterday"), body.indexOf(short)];
     expect(i.every((x) => x >= 0), `${i} ${short}`).toBe(true);
     expect(i[0]).toBeLessThan(i[1]!);

@@ -30,6 +30,15 @@ describe("SettingsRow", () => {
   });
 });
 
+describe("SettingsRow without a control column", () => {
+  it("a segmented row has no 88 px control column; switch, status and value rows have one", () => {
+    const { container, rerender } = render(<SettingsRow control="segmented" label="Theme"><span>c</span></SettingsRow>);
+    expect(container.querySelector(".pl-settings-row__control")).toBeNull();
+    rerender(<SettingsRow control="status" label="L" value="Sent" />);
+    expect(container.querySelector(".pl-settings-row__control")).not.toBeNull();
+  });
+});
+
 describe("ColumnRow", () => {
   const table = (ui: React.ReactNode) => render(<table><tbody>{ui}</tbody></table>);
   it("a pattern-hidden switch without samples is described by the reason; a disabled row cannot be toggled", () => {

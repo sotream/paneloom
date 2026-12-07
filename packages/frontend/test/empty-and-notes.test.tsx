@@ -97,7 +97,7 @@ describe("the empty state", () => {
     await user.click(await within(section("Leads by stage")).findByRole("button", { name: "Change period" }));
     const panel = screen.getByRole("complementary", { name: "Leads by stage" });
     expect(within(panel).getByRole("tab", { name: "Query", selected: true })).toBeTruthy();
-    const change = await within(panel).findByRole("button", { name: /^Change: Period: Created at, 1 to 28 Feb 2025/ });
+    const change = await within(panel).findByRole("button", { name: /^Change: Period: 1 – 28 Feb 2025, by Created at/ });
     await waitFor(() => expect(document.activeElement).toBe(change));
   });
 
@@ -109,7 +109,7 @@ describe("the empty state", () => {
     });
     await user.click(await within(section("Leads by stage")).findByRole("button", { name: "Change period" }));
     const panel = screen.getByRole("complementary", { name: "Leads by stage" });
-    const row = await within(panel).findByText("Period: Created at, 1 to 28 Feb 2025");
+    const row = await within(panel).findByText("Period: 1 – 28 Feb 2025, by Created at");
     await waitFor(() => expect(document.activeElement).toBe(row.closest("li")));
     expect(within(panel).queryByRole("button", { name: /^Change/ })).toBeNull();
   });
@@ -120,7 +120,7 @@ describe("the empty state", () => {
     await user.click(await within(section("Leads by stage")).findByRole("button", { name: "Change period" }));
     const panel = screen.getByRole("complementary", { name: "Leads by stage" });
     await user.click(await within(panel).findByRole("button", { name: /^Change: Period:/ }));
-    expect(asked).toEqual([["leads-by-stage", 'Change this: "Period: Created at, 1 to 28 Feb 2025". Instead: ']]);
+    expect(asked).toEqual([["leads-by-stage", 'Change this: "Period: 1 – 28 Feb 2025, by Created at". Instead: ']]);
   });
 });
 

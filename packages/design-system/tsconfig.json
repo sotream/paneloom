@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "noEmit": true, "jsx": "react-jsx", "lib": ["ES2023", "DOM", "DOM.Iterable"], "paths": { "@paneloom/catalog": ["../catalog/src/index.ts"] } },
+  "compilerOptions": { "noEmit": true, "jsx": "react-jsx", "lib": ["ES2023", "DOM", "DOM.Iterable"], "paths": { "@paneloom/catalog": ["../catalog/src/index.ts"], "@paneloom/catalog/date-format": ["../catalog/src/date-format.ts"] } },
   "include": ["src", "test", "vitest.config.ts"]
 }

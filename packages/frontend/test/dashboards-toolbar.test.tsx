@@ -25,6 +25,9 @@ describe("search rules", () => {
     // the name matched on its own: no line, though a widget has the word too
     expect(searchRow(row("d", "Sales overview", [{ type: "BarChart", title: "Sales by region" }]), "S", searchWords("sales")).widgets).toEqual([]);
     expect(matchLine([{ type: "Filter" }])).toBe("Filter");
+    // #878: only the widgets with a name are listed; with none named, the type alone
+    expect(matchLine([{ type: "KpiCard" }, { type: "KpiCard", title: "Orders" }])).toBe("KPI: Orders");
+    expect(matchLine([{ type: "KpiCard" }, { type: "KpiCard" }, { type: "LineChart", title: "Margin" }])).toBe("KPI · Line chart: Margin");
   });
   it("sorts by update or by name, numbers in order, ties by the other key", () => {
     const rs = [row("1", "beta", [], { updatedAt: "2026-10-01T10:00:00.000Z" }), row("2", "Alpha", [], { updatedAt: "2026-10-02T10:00:00.000Z" }), row("3", "alpha 2", [], { updatedAt: "2026-10-03T10:00:00.000Z" }), row("4", "alpha 10", [], { updatedAt: "2026-10-04T10:00:00.000Z" })];

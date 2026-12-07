@@ -133,7 +133,7 @@ function TokenDialog({ close }: { close: () => void }) {
   );
 }
 
-const VERSIONS = ["Version 7, 2 h ago", "Version 6, Yesterday", "Version 5, 3 days ago", "Version 4, Nov 10"];
+const VERSIONS = ["Version 7, 2 h ago", "Version 6, Yesterday", "Version 5, 3 days ago", "Version 4, 10 Nov"];
 function InformationDialog({ close }: { close: () => void }) {
   return (
     <Dialog type="confirm" role="dialog" title="Version history" onClose={close}>
@@ -332,10 +332,10 @@ export const WebhookSecret: Story = { render: () => <Stage make={(close) => <Web
 const noop = () => undefined;
 type Day = { day: string; rows: [string, string][] };
 const MANY: Day[] = [
-  { day: "Today", rows: [["Restored the version from Nov 15, 14:02", "You · 15:20"], ["Sorted “Revenue by country” largest first", "AI · 14:02"], ["Changed “Title”", "You · 13:58"]] },
+  { day: "Today", rows: [["Restored the version from 15 Nov, 14:02", "You · 15:20"], ["Sorted “Revenue by country” largest first", "AI · 14:02"], ["Changed “Title”", "You · 13:58"]] },
   { day: "Yesterday", rows: [["Saved", "Ana · 17:12"], ["Created from “Monthly revenue by country”", "AI · 09:30"]] },
-  { day: "Nov 15", rows: [["Saved", "Ana · 14:02"], ["Saved", "13:12"]] },
-  { day: "Nov 15, 2025", rows: [["Created", "You · 10:00"], ["Saved", "You · 09:41"], ["Saved", "You · 09:30"]] },
+  { day: "15 Nov", rows: [["Saved", "Ana · 14:02"], ["Saved", "13:12"]] },
+  { day: "15 Nov 2025", rows: [["Created", "You · 10:00"], ["Saved", "You · 09:41"], ["Saved", "You · 09:30"]] },
 ];
 
 function List({ days, restoring, failed, close }: { days: Day[]; restoring?: number; failed?: boolean; close: () => void }) {

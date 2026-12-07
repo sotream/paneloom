@@ -591,9 +591,9 @@ The function SHALL write:
 - at least 1 hour and on the same calendar day: "<n> h ago" (n whole hours);
 - on the day before: "Yesterday". The boundary is midnight in the person's zone, not 24 hours: 2 hours before can already be "Yesterday";
 - 2 to 7 calendar days before: "<n> days ago";
-- earlier: a date as "Nov 12" (the English month abbreviation and the day, without a leading zero). The year is added, "Nov 12, 2025", when it is not the current year.
+- earlier: a date as "12 Nov" (the day without a leading zero, then the English month abbreviation, "date-formats" "A day"). The year is added, "12 Nov 2025", when it is not the current year ("date-formats" "The year").
 
-A time in the future (a clock that differs from the server's) SHALL read "just now". The full date and time SHALL stay in the `title` of the element where it already is.
+A time in the future (a clock that differs from the server's) SHALL read "just now". The full date and time SHALL stay in the `title` of the element where it already is, written as "4 Dec 2026, 14:30" ("date-formats" "A date with a time", the year always, 24-hour time in the viewer's time zone), never by the browser's locale ("12/4/2026, 2:30:00 PM").
 
 The design system's examples of such a time (doc comments, stories and tests) SHALL use these words: "Updated just now" and "2 days ago", never "Updated now" or "2 d ago".
 
@@ -613,7 +613,7 @@ The design system's examples of such a time (doc comments, stories and tests) SH
 
 - **GIVEN** it is 18 Nov 2026
 - **WHEN** the times are 16 Nov, 11 Nov, 10 Nov 2026 and 10 Nov 2025
-- **THEN** they read "2 days ago", "7 days ago", "Nov 10" and "Nov 10, 2025"
+- **THEN** they read "2 days ago", "7 days ago", "10 Nov" and "10 Nov 2025"
 
 #### Scenario: Under a minute
 
@@ -629,6 +629,12 @@ The design system's examples of such a time (doc comments, stories and tests) SH
 
 - **WHEN** the `DashboardCard` story and tests show a card updated under a minute ago
 - **THEN** its meta line reads "… · Updated just now"
+
+#### Scenario: The tooltip of an update time
+
+- **GIVEN** it is 4 Dec 2026 and a dashboard card says "Updated 1 h ago"
+- **WHEN** the person hovers the time and the dashboard was updated at 14:30 local time
+- **THEN** the `title` of its `time` element reads "4 Dec 2026, 14:30" and `dateTime` holds the ISO instant
 
 ### Requirement: One hover language for cards
 
@@ -853,7 +859,7 @@ The list pages (Dashboards, Sources, Monitoring, Settings and the source page) S
 
 ### Requirement: All text sits on one line
 
-All text of a list page SHALL sit on one line, `layout-page-inset` from the left edge: intro text, first table column, settings row labels, the first tab. Borderless rows with their own 12 px inner padding (table rows of Alerts, Reports, Webhooks and Activity, `SettingsRow`) and the tabs SHALL take a `-12px` inline margin. Bordered things (the View data and Access tokens tables, `Select`, `Notice`) SHALL put their border on the line.
+All text of a list page SHALL sit on one line, `layout-page-inset` from the left edge: intro text, first table column, the first column of a settings row (its 88 px control column, or its label when it has no control), the first tab. Borderless rows with their own 12 px inner padding (table rows of Alerts, Reports, Webhooks and Activity, a `SettingsRow` with a control column) and the tabs SHALL take a `-12px` inline margin. Bordered things (the View data and Access tokens tables, `Select`, `Notice`) SHALL put their border on the line.
 
 #### Scenario: Text on one line
 
@@ -868,7 +874,12 @@ All text of a list page SHALL sit on one line, `layout-page-inset` from the left
 #### Scenario: Settings
 
 - **WHEN** `#/settings/general` is shown in a 1440 px window
-- **THEN** the label of the first `SettingsRow` and the "General settings" tab text are 40 px from the left edge, and the row's divider sticks out 12 px to the left
+- **THEN** the label of the Theme `SettingsRow` (it has no control column) and the "General settings" tab text are 40 px from the left edge, and the row's divider sticks out 12 px to the left
+
+#### Scenario: Settings with a control column
+
+- **WHEN** `#/settings/data-privacy` is shown in a 1440 px window
+- **THEN** the 88 px control column of each `SettingsRow` starts 40 px from the left edge and its label 144 px (the row itself starts at 28), as in Figma 775:8835; see the decision on #528
 
 #### Scenario: No scroll at the narrowest
 

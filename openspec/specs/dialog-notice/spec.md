@@ -410,7 +410,7 @@ A test SHALL read `dialog.css`, `notice.css` and the dialog and notice parts of 
 
 `Dialog` with `type="list"` SHALL be a dialog that shows a list the person can read and act on, used by Version history only. It SHALL be 480 px wide (the width of `connect`, never wider than the scrim's content box, so on a phone it is full width with 16 px margins), `role="dialog"`, `aria-modal="true"`, named by its title (`aria-labelledby`), with a header (the title "Version history" and the "Close" `IconButton`, the only button named "Close") and no footer. `onClose` is required. Escape and a click on the scrim SHALL close it (it has no `dirty` state), and the initial focus SHALL be on the "Close" button. Everything between the header and the bottom of the box SHALL be one `DialogBody` with a maximum height of 372 px (a named custom property in `dialog.css`: the number has no token); the body SHALL scroll when its content is taller, and the box SHALL never scroll as a whole ("Dialog shell"). Because there is no footer, no line is drawn at the end of the body.
 
-The body SHALL hold, top to bottom, `space-4` apart: an optional `Notice` (see "Restore"), then one group per day. A group SHALL be a column with `space-1` between its parts: the day label, then the rows. The day label SHALL be in the `label` text style in `text-subtle`: "Today", "Yesterday", then the date as "Nov 15" (the English short month and the day), with the year ("Nov 15, 2025") when the year is not the current one; the day is the day of the version's time in the viewer's time zone, the same zone as the time in the row's meta. The rows SHALL be on `surface-sunken` with `radius-control`, with `space-1` (4 px) padding above the first row and below the last. The groups SHALL be `space-4` apart. Days SHALL be newest first and the rows inside a day newest first. While the list loads the body SHALL show the `Skeleton`, and when it cannot be loaded the error `Notice` "The history could not be loaded." (both as today), with no rows.
+The body SHALL hold, top to bottom, `space-4` apart: an optional `Notice` (see "Restore"), then one group per day. A group SHALL be a column with `space-1` between its parts: the day label, then the rows. The day label SHALL be in the `label` text style in `text-subtle`: "Today", "Yesterday", then the date as "15 Nov" (the day, then the English short month), with the year ("15 Nov 2025") when the year is not the current one; the day is the day of the version's time in the viewer's time zone, the same zone as the time in the row's meta. The rows SHALL be on `surface-sunken` with `radius-control`, with `space-1` (4 px) padding above the first row and below the last. The groups SHALL be `space-4` apart. Days SHALL be newest first and the rows inside a day newest first. While the list loads the body SHALL show the `Skeleton`, and when it cannot be loaded the error `Notice` "The history could not be loaded." (both as today), with no rows.
 
 Restore SHALL have no confirmation step. A restore is a request that writes a new version, so the state before it stays one click away in the same list. Pressing "Restore" SHALL send the restore of that version (`POST /dashboards/:id/revert`). While it runs, the button of that row SHALL read "Restoring…" and be disabled, every other "Restore" SHALL be disabled, the dialog SHALL stay open, and Escape and the scrim SHALL still close it (the request is not cancelled by closing). When it succeeds, the dialog SHALL show the list again with the new version as the current row at the top, and the dashboard behind the dialog SHALL show the restored version. When it fails, the first block of the `DialogBody`, above the list, SHALL be an error `Notice` with the title "Couldn’t restore this version" and the message "The dashboard wasn’t changed. Check your connection and try again." (U+2019); the list and the other rows SHALL stay usable, and the `Notice` SHALL be removed when the next restore starts. A dashboard always has at least one version (`dashboard-versions`), so there is no empty state. With one version the list has only its row, the current one, and no "Restore".
 
@@ -426,9 +426,9 @@ In the light and the dark theme the dialog SHALL use tokens only: `surface-popov
 
 #### Scenario: Many days (state B)
 
-- **GIVEN** versions on today, yesterday, Nov 15 and a day of an earlier year
+- **GIVEN** versions on today, yesterday, 15 Nov and a day of an earlier year
 - **WHEN** Version history opens
-- **THEN** the groups are labelled "Today", "Yesterday", "Nov 15" and the date with the year, newest first, the rows inside each day newest first, `space-4` apart, the first row of the first group is the current one, every other row has "Restore", the body is 372 px high and scrolls, the box does not scroll as a whole, and no line is drawn under the body
+- **THEN** the groups are labelled "Today", "Yesterday", "15 Nov" and the date with the year ("15 Nov 2025"), newest first, the rows inside each day newest first, `space-4` apart, the first row of the first group is the current one, every other row has "Restore", the body is 372 px high and scrolls, the box does not scroll as a whole, and no line is drawn under the body
 
 #### Scenario: Restoring (state C)
 
@@ -471,7 +471,7 @@ The design system SHALL provide `VersionRow` `{ text, meta, current?, onRestore?
 
 `restoring` SHALL make the button read "Restoring…", without the `undo-2` icon, and be disabled; the button SHALL then be 78 px wide, so it fits the 84 px right area; `disabled` SHALL disable the button. Exactly one row of a list is current: the newest. `VersionRow` SHALL use the tokens of "The list dialog" and no literal.
 
-The `meta` SHALL say who and when, "<actor> · HH:mm" (24-hour time in the viewer's time zone): the actor is "AI" for a version an AI request wrote (the reasons `generate` and `edit`), "You" for a version the viewer wrote, and otherwise the actor's label; a version with no actor shows only the time. The `text` SHALL be the version's `change` or `request` text, worded as the widget's History list words it (`history` in `messages.ts`), except for these two, which say what happened: a version whose `change` has `action` "undo" (a widget's Undo) reads `Undid "<field>"`, the field named as the History list names it ("Title" for `title`, "Sort" for `sort`, "Which change is good" for `polarity`, "Which change is good, <alias>" for `polarity:<alias>`), or `Undid the AI edit` when the `change` has no `field`; and a version made by the Restore button, a `revert`, reads "Restored the version from <date>, HH:mm", the date always written as a plain date ("Nov 15", with the year when it is not the current one, as the day label writes a date), never "Today" or "Yesterday", or "Restored an earlier version" when the list does not say which version it restored. An Undo never reads "Restored the version from …". The meta of an Undo is the actor's, like any other version's ("You · HH:mm" for the viewer's own): "AI" is only for the reasons `generate` and `edit`.
+The `meta` SHALL say who and when, "<actor> · HH:mm" (24-hour time in the viewer's time zone): the actor is "AI" for a version an AI request wrote (the reasons `generate` and `edit`), "You" for a version the viewer wrote, and otherwise the actor's label; a version with no actor shows only the time. The `text` SHALL be the version's `change` or `request` text, worded as the widget's History list words it (`history` in `messages.ts`), except for these two, which say what happened: a version whose `change` has `action` "undo" (a widget's Undo) reads `Undid "<field>"`, the field named as the History list names it ("Title" for `title`, "Sort" for `sort`, "Which change is good" for `polarity`, "Which change is good, <alias>" for `polarity:<alias>`), or `Undid the AI edit` when the `change` has no `field`; and a version made by the Restore button, a `revert`, reads "Restored the version from <date>, HH:mm", the date always written as a plain date ("15 Nov", with the year when it is not the current one, as the day label writes a date: "15 Nov 2025"), never "Today" or "Yesterday", or "Restored an earlier version" when the list does not say which version it restored. An Undo never reads "Restored the version from …". The meta of an Undo is the actor's, like any other version's ("You · HH:mm" for the viewer's own): "AI" is only for the reasons `generate` and `edit`.
 
 #### Scenario: The parts
 
@@ -505,13 +505,13 @@ The `meta` SHALL say who and when, "<actor> · HH:mm" (24-hour time in the viewe
 
 #### Scenario: A restored version
 
-- **WHEN** a version restores the one of Nov 15 at 14:02
-- **THEN** its text reads "Restored the version from Nov 15, 14:02"
+- **WHEN** a version restores the one of 15 Nov at 14:02
+- **THEN** its text reads "Restored the version from 15 Nov, 14:02"
 
 #### Scenario: Restored today
 
-- **WHEN** a revert restored a version created today, Nov 21, at 14:02
-- **THEN** the text reads "Restored the version from Nov 21, 14:02", not "Restored the version from Today, 14:02"
+- **WHEN** a revert restored a version created today, 21 Nov, at 14:02
+- **THEN** the text reads "Restored the version from 21 Nov, 14:02", not "Restored the version from Today, 14:02"
 
 #### Scenario: An undo
 
@@ -526,7 +526,7 @@ The `meta` SHALL say who and when, "<actor> · HH:mm" (24-hour time in the viewe
 #### Scenario: A year that is not this one
 
 - **WHEN** the restored version is from the year before
-- **THEN** the text reads "Restored the version from Nov 15, 2025, 14:02"
+- **THEN** the text reads "Restored the version from 15 Nov 2025, 14:02"
 
 ### Requirement: An open menu is in the top layer
 

@@ -20,6 +20,7 @@ import { activeFilters, requestFilters, filterNote, type FilterValue } from "./d
 import { gridColumns } from "./grid.js";
 import { dataNotes } from "./data-notes.js";
 import { withAppliedPeriod } from "./effective.js";
+import { periodText } from "./period.js";
 import { WidgetInspector, type InspectorTab, type Selection } from "./inspector.js";
 import { useRuns, type WState } from "./runs.js";
 import { staggerSteps, useEnter, useHighlight } from "./motion.js";
@@ -464,6 +465,7 @@ function WidgetFrame({
         state={shell}
         title={title}
         {...((widget.component === "LineChart" || widget.component === "BarChart") && result && !empty && !cancelled && { tableToggle: { table, chart: widget.component, onClick: () => setTable(!table) } })}
+        {...(period && widget.component !== "Filter" && { period: periodText(shown) })}
         {...(note && { filterNote: note })}
         columns={widget.layout.w}
         hasQuery
