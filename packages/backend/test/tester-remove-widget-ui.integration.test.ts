@@ -322,22 +322,76 @@ describe("The dialog", () => {
     });
 });
 
-describe("The dialog's scrim covers the top bar", () => {
-  // dialog-notice / docs/ui.md "Dialog": the scrim stacks above the top bar, so nothing behind is clickable and a click on it cancels.
-  // Found on feat/remove-widget: opened from the inspector, the app header (pl-appnav) is above the scrim at (5, 5).
-  it.fails("BUG: a click on the scrim over the top bar cancels the dialog, and the top bar is not above the scrim", async () => {
+describe("The dialog's scrim covers the top bar and the chat panel", () => {
+  // dialog-notice / docs/ui.md "Dialog": the scrim stacks above the top bar, the chat button and the inspector, so nothing behind is
+  // clickable and a click on it cancels. (Found on the first build of feat/remove-widget: opened from the inspector, the app header was above the scrim.)
+  for (const width of [1440, 1280])
+    it(`${width} px: elementFromPoint at the top bar and at the chat panel returns the scrim, and a click on the top bar cancels the dialog`, async () => {
+      const d = await newDash();
+      const { page, context, requests } = await open(`#/dashboards/${d.id}`);
+      await page.setViewportSize({ width, height: 900 });
+      await page.waitForTimeout(300);
+      const { insp } = await openEdit(page, W[2]);
+      await removeBtn(insp).click();
+      await dialog(page).waitFor();
+      await settle(page, 600);
+      const pb = await panel(page).boundingBox();
+      expect(pb, "the chat panel is on screen").not.toBeNull();
+      const points: [string, number, number][] = [["top bar left", 5, 5], ["top bar middle", Math.round(width / 2), 20], ["chat panel", Math.round(pb.x + pb.width / 2), Math.round(pb.y + pb.height / 2)]];
+      for (const [what, x, y] of points) {
+        const cls = await page.evaluate(([a, b]: number[]) => document.elementFromPoint(a!, b!)?.className?.toString() ?? "", [x, y]);
+        expect(cls, `${what} (${x}, ${y})`).toContain("pl-dialog__scrim");
+      }
+      await page.mouse.move(5, 5);
+      await page.mouse.down();
+      await page.mouse.up();
+      await dialog(page).waitFor({ state: "detached", timeout: 3000 });
+      expect(puts(requests)).toHaveLength(0);
+      await context.close();
+    });
+});
+
+describe("After a successful removal no dialog is visible at any frame", () => {
+  it("frames sampled from the press on: the dialog fades and goes, nothing reappears while the inspector closes, and the first frames after 600 ms have no dialog", async () => {
     const d = await newDash();
     const { page, context } = await open(`#/dashboards/${d.id}`);
     const { insp } = await openEdit(page, W[2]);
     await removeBtn(insp).click();
     await dialog(page).waitFor();
-    await settle(page, 600);
-    const top = await page.evaluate(() => document.elementFromPoint(5, 5)?.className ?? "");
-    expect(top).toContain("pl-dialog__scrim");
-    await page.mouse.move(5, 5);
-    await page.mouse.down();
-    await page.mouse.up();
-    await dialog(page).waitFor({ state: "detached", timeout: 3000 });
+    await settle(page, 500);
+    await page.evaluate(() => {
+      const w = window as Any;
+      w.__frames = [];
+      const t0 = performance.now();
+      const tick = () => {
+        const vis = [...document.querySelectorAll('[role="alertdialog"], [role="dialog"]')].filter((e) => {
+          const c = getComputedStyle(e);
+          const r = e.getBoundingClientRect();
+          return c.display !== "none" && c.visibility !== "hidden" && parseFloat(c.opacity) > 0.02 && r.width > 0 && r.height > 0;
+        }).length;
+        const scrim = [...document.querySelectorAll(".pl-dialog__scrim")].filter((e) => parseFloat(getComputedStyle(e).opacity) > 0.02).length;
+        w.__frames.push({ t: Math.round(performance.now() - t0), vis, scrim });
+        if (performance.now() - t0 < 2500) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    await dialog(page).getByRole("button", { name: "Remove widget", exact: true }).click();
+    await settle(page, 2700);
+    const frames = (await page.evaluate(() => (window as Any).__frames)) as { t: number; vis: number; scrim: number }[];
+    expect(frames.length).toBeGreaterThan(20);
+    // once no dialog is visible, none comes back
+    let gone = -1;
+    for (const f of frames) {
+      if (f.vis === 0 && gone < 0) gone = f.t;
+      else if (f.vis > 0 && gone >= 0) throw new Error(`a dialog is visible again at ${f.t} ms after it was gone at ${gone} ms`);
+    }
+    expect(gone, "the dialog went").toBeGreaterThanOrEqual(0);
+    expect(gone, "within the close animation and the save").toBeLessThan(1200);
+    for (const f of frames.filter((x) => x.t > 900)) {
+      expect(f.vis, `no dialog at ${f.t} ms`).toBe(0);
+      expect(f.scrim, `no scrim at ${f.t} ms`).toBe(0);
+    }
+    expect(await inspector(page, T(W[2])).count()).toBe(0);
     await context.close();
   });
 });
