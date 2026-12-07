@@ -192,6 +192,20 @@ describe("MessageBox while a turn runs (ask-ai-panel-states)", () => {
     expect(container.querySelector(".pl-msgbox__field")?.contains(screen.getByRole("button", { name: "Stop" }))).toBe(true);
   });
 
+  it("saving the first dashboard: Stop is aria-disabled and focusable with the tooltip Saving the dashboard, and a click does nothing", async () => {
+    const onStop = vi.fn();
+    const user = userEvent.setup();
+    render(<MessageBox label="Message to Ask AI" value="x" onChange={() => {}} onSend={() => {}} running saving onStop={onStop} />);
+    const stop = screen.getByRole("button", { name: "Stop" });
+    expect(stop.getAttribute("aria-disabled")).toBe("true");
+    expect(stop.hasAttribute("disabled")).toBe(false);
+    stop.focus();
+    expect((await screen.findByRole("tooltip")).textContent).toBe("Saving the dashboard");
+    await user.click(stop);
+    await user.keyboard("{Enter}");
+    expect(onStop).not.toHaveBeenCalled();
+  });
+
   it("Enter does nothing, Shift+Enter adds a line, and everything typed stays one draft", async () => {
     const onSend = vi.fn();
     const user = userEvent.setup();
