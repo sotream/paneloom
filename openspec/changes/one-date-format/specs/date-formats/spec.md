@@ -159,6 +159,21 @@ The Secret column of the Webhooks tab SHALL write its days by "The year": "Creat
 - **WHEN** the Webhooks tab is shown
 - **THEN** the cells read "Rotated 12 Nov" and "Rotated 12 Nov 2025"
 
+### Requirement: The jobs screens and the empty state
+
+The date and time cells of the Alerts and Reports screens (a report's Last sent and Next, "triggered at", "since") SHALL write a day as "17 Nov, 08:30" by "The year" ("17 Nov 2025, 08:30" in another year), in the job's time zone, never "Nov 17, 08:30". The title of an empty widget SHALL write the dates of its conditions as days ("No leads where created at is at least 1 Feb 2026"), never ISO.
+
+#### Scenario: Next and Last sent
+
+- **GIVEN** it is 6 Dec 2026
+- **WHEN** a report's next run is 7 Dec at 08:30 in its zone and its last run was 17 Nov 2025 at 08:30
+- **THEN** Next reads "7 Dec, 08:30" and Last sent reads "17 Nov 2025, 08:30"
+
+#### Scenario: An empty widget
+
+- **WHEN** a widget with the condition `created_at` `gte` 2026-02-01 has no rows
+- **THEN** its title reads "No leads where created at is at least 1 Feb 2026"
+
 ### Requirement: One formatter
 
 The functions that write a day, a range, a date with a time and a bucketed value SHALL be in one module of `@paneloom/catalog` (`date-format.ts`), pure, with the clock and the time zone as parameters. The screens, the design system's date filter (`rangeText`), `describeQuery`'s readable naming, the empty-state texts, the Activity and run history headings, the relative time, the webhook secret text and the email text SHALL call it; no screen SHALL write a date with `toLocaleDateString`, `toLocaleString`, `toLocaleTimeString`, `Intl.DateTimeFormat` or its own month table. A test SHALL fail when a source file under `packages/frontend/src`, `packages/design-system/src` or `packages/backend/src/notify` calls one of these for display (the time zone logic of `time-zones.ts` and the scheduler is not display).

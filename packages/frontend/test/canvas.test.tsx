@@ -881,6 +881,7 @@ describe("filters", () => {
       await within(section("Leads")).findByText("30");
       await setRange(user, "2026-03-01", "2026-03-31");
       await waitFor(() => expect(api.callsTo("POST", run("leads-total"))).toHaveLength(2));
+      expect(await within(section("Leads")).findByText("1 – 31 Mar 2026")).toBeTruthy(); // the widget header period
       await user.click(await within(section("Leads")).findByRole("button", { name: /Show query/ }));
       const panel = await screen.findByRole("complementary", { name: /Leads/ }).catch(() => screen.findByRole("region", { name: /Leads inspector|Leads/ }));
       expect((await within(panel).findAllByText(/1 – 31 Mar 2026/)).length).toBeGreaterThanOrEqual(2); // the inspector's header and the Period row
