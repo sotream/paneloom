@@ -35,7 +35,7 @@ export function dashboardRows(dashboards: DashboardSummary[], sources: SourceVie
   return list.map((x) => {
     const timed = (count.get(key(x)) ?? 0) > 1;
     const when = timed ? dateTimeLabel(x.ms, nowMs) : x.day;
-    return { value: x.d.id, label: x.d.title, trailing: [x.source, when].filter(Boolean).join(" · "), text: [x.d.title, x.source, ...(timed ? [when] : [])].filter(Boolean).join(" · ") };
+    return { value: x.d.id, label: x.d.title, trailing: [x.source, when].filter(Boolean).join(" · "), terms: [[x.source, when].filter(Boolean).join(" · ")], text: [x.d.title, x.source, ...(timed ? [when] : [])].filter(Boolean).join(" · ") };
   });
 }
 
@@ -56,7 +56,7 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
   }, []);
   const [dirty, setDirty] = useState(false);
   const [name, setName] = useState(report?.name ?? "");
-  const [dashboardId, setDashboardId] = useState(report?.dashboardId ?? chosen ?? "");
+  const [chosenId, setDashboardId] = useState(report?.dashboardId ?? chosen ?? "");
   const [choose, setChoose] = useState(!!report?.widgetIds);
   const [cards, setCards] = useState<string[]>(report?.widgetIds ?? []);
   const [frequency, setFrequency] = useState<ReportSchedule["frequency"]>(report?.schedule.frequency ?? "daily");
@@ -81,10 +81,8 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
   };
 
   const ok = setup.state === "ok" ? setup.data : undefined;
-  const firstDashboard = ok?.rows[0]?.value;
-  useEffect(() => {
-    if (!dashboardId && firstDashboard) setDashboardId(firstDashboard);
-  }, [firstDashboard]);
+  // the first dashboard is the choice until another is made: derived, so the first paint already shows its name
+  const dashboardId = chosenId || ok?.rows[0]?.value || "";
   // the KPI cards of the chosen dashboard, in layout order
   const [doc] = useLoad(async (s) => (dashboardId ? api.getDashboard(dashboardId, s) : undefined), [dashboardId]);
   const kpis = doc.state === "ok" && doc.data ? doc.data.dashboard.widgets.filter((w) => w.component === "KpiCard").sort(byLayout) : [];
@@ -182,7 +180,9 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
   const shown = report?.dashboardTitle ?? ok?.dashboards.find((d) => d.id === dashboardId)?.title ?? "";
   const none = !fixed && ok?.rows.length === 0; // no dashboard to report on
   // the dashboard has no KPI card: said in place of the cards; a report in the `no_widgets` error says it in its error Notice
-  const noKpi = !none && !!dashboardId && doc.state === "ok" && !!doc.data && kpis.length === 0;
+  // read from the layouts already loaded, so it is right on the first paint (the per-dashboard read only gives the checkboxes)
+  const listed = ok?.dashboards.find((d) => d.id === dashboardId);
+  const noKpi = !none && !!dashboardId && ((!!listed && !listed.layout.some((i) => i.type === "KpiCard")) || (doc.state === "ok" && !!doc.data && kpis.length === 0));
   const errorNotice = !!report && report.enabled && report.state === "error" && report.lastErrorClass === "no_widgets";
   const err = (f: string) => errors.fields[f];
   const why = report && jobNotice(report, admin);
@@ -245,6 +245,7 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
                 searchLabel="Search dashboards"
                 noMatch={reportNoMatch}
                 valueText={(o) => o.text}
+                match={(o, q) => [o.label, ...(o.terms ?? [])].some((t) => t.toLowerCase().includes(q.toLowerCase()))}
               />
             )}
             {none || (noKpi && !errorNotice) ? (

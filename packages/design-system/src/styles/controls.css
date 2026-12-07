@@ -17,25 +17,25 @@
 .pl-button--s { height: var(--size-control-s); padding: 0 var(--space-2); }
 
 .pl-button--secondary { background: var(--color-surface-default); border-color: var(--color-border-control); color: var(--color-text-default); }
-.pl-button--secondary:hover:not(:disabled) { background: var(--color-surface-hover); }
+.pl-button--secondary:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--color-surface-hover); }
 .pl-button--secondary:focus-visible { box-shadow: var(--pl-ring); }
-.pl-button--secondary:disabled { background: transparent; border-color: var(--color-border-default); color: var(--color-text-subtle); }
+.pl-button--secondary:disabled, .pl-button--secondary[aria-disabled="true"] { background: transparent; border-color: var(--color-border-default); color: var(--color-text-subtle); }
 
 .pl-button--primary { background: var(--color-surface-inverse); border-color: transparent; color: var(--color-text-inverse); }
-.pl-button--primary:hover:not(:disabled) { background: var(--color-surface-inverse-hover); }
+.pl-button--primary:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--color-surface-inverse-hover); }
 .pl-button--primary:focus-visible { box-shadow: var(--pl-ring); }
-.pl-button--primary:disabled { background: var(--color-surface-inverse-disabled); color: var(--color-text-muted); }
+.pl-button--primary:disabled, .pl-button--primary[aria-disabled="true"] { background: var(--color-surface-inverse-disabled); color: var(--color-text-muted); }
 
 .pl-button--danger { background: var(--color-status-error); border-color: transparent; color: var(--color-text-on-accent); }
-.pl-button--danger:hover:not(:disabled) { background: var(--color-status-error-hover); }
+.pl-button--danger:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--color-status-error-hover); }
 .pl-button--danger:focus-visible { box-shadow: var(--pl-ring); }
-.pl-button--danger:disabled { background: var(--color-surface-inverse-disabled); color: var(--color-text-muted); }
+.pl-button--danger:disabled, .pl-button--danger[aria-disabled="true"] { background: var(--color-surface-inverse-disabled); color: var(--color-text-muted); }
 
 .pl-button--ghost { background: transparent; color: var(--color-text-muted); }
-.pl-button--ghost:hover:not(:disabled) { background: var(--color-surface-hover); color: var(--color-text-default); }
+.pl-button--ghost:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--color-surface-hover); color: var(--color-text-default); }
 .pl-button--ghost:focus-visible { background: var(--color-surface-hover); color: var(--color-text-default); box-shadow: var(--pl-ring); }
 .pl-button--ghost[aria-expanded="true"] { background: var(--color-accent-wash); color: var(--color-text-default); }
-.pl-button--ghost:disabled { color: var(--color-text-subtle); }
+.pl-button--ghost:disabled, .pl-button--ghost[aria-disabled="true"] { color: var(--color-text-subtle); }
 
 .pl-icon-button { width: var(--size-control-s); height: var(--size-control-s); padding: 0; color: var(--color-icon-muted); }
 .pl-icon-button:hover:not(:disabled) { background: var(--color-surface-hover); color: var(--color-icon-default); }
@@ -53,8 +53,5 @@
   .pl-button:active:not(:disabled, [aria-disabled="true"]), .pl-icon-button:active:not(:disabled, [aria-disabled="true"]) { transform: scale(0.98); }
 }
 
-/* A Button with `aria-disabled="true"` (it keeps keyboard focus so its Tooltip can say why) looks as a `disabled` one and has no hover colour. */
+/* A Button with `aria-disabled="true"` (it keeps keyboard focus so its Tooltip can say why) looks as a `disabled` one (folded into the `:disabled` rules above) and has no hover colour. */
 .pl-button[aria-disabled="true"] { cursor: not-allowed; }
-.pl-button--secondary[aria-disabled="true"], .pl-button--secondary[aria-disabled="true"]:hover { background: transparent; border-color: var(--color-border-default); color: var(--color-text-subtle); }
-.pl-button--primary[aria-disabled="true"], .pl-button--primary[aria-disabled="true"]:hover, .pl-button--danger[aria-disabled="true"], .pl-button--danger[aria-disabled="true"]:hover { background: var(--color-surface-inverse-disabled); color: var(--color-text-muted); }
-.pl-button--ghost[aria-disabled="true"], .pl-button--ghost[aria-disabled="true"]:hover { background: transparent; color: var(--color-text-subtle); }

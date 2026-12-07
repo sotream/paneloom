@@ -247,7 +247,7 @@ describe("filter and form styles use the new tokens", () => {
     expect(css).toMatch(/\.pl-filter-trigger:disabled \{[^}]*border-color: var\(--color-border-default\)/);
     const c = readStyle("controls.css");
     expect(c).toMatch(/\.pl-button--secondary \{[^}]*border-color: var\(--color-border-control\)/);
-    expect(c).toMatch(/\.pl-button--secondary:disabled \{[^}]*border-color: var\(--color-border-default\)/);
+    expect(c).toMatch(/\.pl-button--secondary:disabled, \.pl-button--secondary\[aria-disabled="true"\] \{[^}]*border-color: var\(--color-border-default\)/);
     expect(readStyle("segmented.css")).toMatch(/\.pl-segmented__group \{[^}]*border: 1px solid var\(--color-border-control\)/);
   });
 });

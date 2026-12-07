@@ -218,6 +218,7 @@ code { font-family: var(--typography-code-font-family); }
 .alert-hooks { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-width: 0; }
 .alert-hooks > legend { padding: 0; margin-bottom: var(--space-2); }
 .alerts-tab { display: flex; flex-direction: column; gap: var(--space-4); }
+.report-no-cards { margin: 0; color: var(--color-text-muted); }
 .report-cards, .report-days { display: flex; flex-direction: column; gap: var(--space-2); }
 .report-when { display: flex; gap: var(--space-3); }
 .report-when__time { flex: none; width: calc(var(--layout-row-unit) * 1.556); }

@@ -54,7 +54,7 @@ describe("the dashboard page header", () => {
 
   it("Email report… opens the report dialog with this dashboard chosen; Dashboard is read-only, Name has its hint, Create report is disabled and nothing is sent", async () => {
     const api = setup();
-    api.on("GET", "/api/v1/dashboards", { body: { dashboards: [{ ...REC, id: "d0", title: "Another", level: "edit", layout: [], widgetCount: 1 }, { ...REC, level: "edit", layout: [], widgetCount: 4 }] } });
+    api.on("GET", "/api/v1/dashboards", { body: { dashboards: [{ ...REC, id: "d0", title: "Another", level: "edit", layout: [{ x: 0, y: 0, w: 3, h: 2, type: "KpiCard" }], widgetCount: 1 }, { ...REC, level: "edit", layout: [{ x: 0, y: 0, w: 3, h: 2, type: "KpiCard" }], widgetCount: 4 }] } });
     api.on("GET", "/api/v1/webhooks", { body: { webhooks: [] } });
     api.on("GET", "/api/v1/settings", { body: { includeSamples: false, redactColumns: [], categoryValues: false, qualitySignals: true, model: { provider: "ollama", location: "local", target: "x", categories: {}, allowRemote: false, model: "m" }, jobs: { email: { available: true, allowedDomains: [] }, webhooks: { available: false, allowedHosts: [] }, minPeriodMinutes: 5 } } });
     const { user } = renderApp(api, { hash: "#/dashboards/d1" });

@@ -96,6 +96,22 @@ describe("the Dashboard select", () => {
     expect(trigger(dialog).textContent).toMatch(/^Sales overview · CRM · 4 Mar, \d\d:\d\d$/);
   });
 
+  it("search finds a row by its source and its date, and not by its hidden id", async () => {
+    const api = setup({ dashboards: [row("zq9", "Sales", { sourceId: "s2", updatedAt: at("03", "04") }), row("b", "Ops", { updatedAt: at("05", "20") })] });
+    const { user, dialog } = await newReport(api);
+    await user.click(trigger(dialog));
+    const box = screen.getByRole("combobox", { name: "Search dashboards" });
+    const names = () => screen.queryAllByRole("option").map((o) => o.textContent!);
+    await user.type(box, "Shop DB");
+    expect(names()).toEqual([expect.stringMatching(/^Sales/)]);
+    await user.clear(box);
+    await user.type(box, "20 May");
+    expect(names()).toEqual([expect.stringMatching(/^Ops/)]);
+    await user.clear(box);
+    await user.type(box, "zq9");
+    expect(names()).toEqual([]);
+  });
+
   it("another year writes the year", async () => {
     const api = setup({ dashboards: [row("a", "Old", { updatedAt: `${Y - 1}-03-04T12:00:00.000Z` })] });
     const { user, dialog } = await newReport(api);
