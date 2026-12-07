@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### CopyButton: a shorter error, and the link in Share (`copy-button-errors`, #902)
+
+- **Changed:** after a failed copy `CopyButton` says "Couldn’t copy" (`caption`, `status-error`) until the next click; `COPY_FAILED` takes that value. The dashboard menu items "Copy link" and "Copy for AI" say "Couldn’t copy" too.
+- **Added:** `CopyButton` props `quietFailure` (no text for a failed copy) and `onFailed`. In Share, when "Copy link" fails the dialog shows "Couldn’t copy. Select the link and copy it by hand." above the footer and a read-only "Dashboard link" field with the link selected; a successful copy removes it.
+
 ### Dashboards page: search, source, sort and count (`dashboards-page-tools`, #878)
 
 - **Added:** the Dashboards page has a toolbar row: search (dashboard name, source, widget titles and types) with a match line on the card, Source, Sort ("Last updated", "Name A–Z") and the count ("3 of 9 dashboards"); no results has its own empty state with a clear button. Search, source and sort are in the address (`#/dashboards?q=&source=&sort=`) and survive opening a dashboard and Back. The page reads every page of the list.

@@ -119,6 +119,24 @@ function UploadDialog({ close }: { close: () => void }) {
   );
 }
 
+/** Share after "Copy link" failed: the sentence and a read-only field with the link, between the body and the footer. */
+function ShareCopyFailedDialog({ close }: { close: () => void }) {
+  return (
+    <Dialog type="confirm" role="dialog" title="Share “Q3 sales”" onClose={close}>
+      <DialogBody>
+        <p>Only people on the list can open it.</p>
+      </DialogBody>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+        <span role="status" className="pl-t-label" style={{ color: "var(--color-status-error)" }}>Couldn’t copy. Select the link and copy it by hand.</span>
+        <TextField readOnly aria-label="Dashboard link" defaultValue="paneloom.example/#/dashboards/d1" />
+      </div>
+      <DialogFooter start={<CopyButton label="Copy link" quietFailure getText={() => "x"} />}>
+        <Button variant="primary" onClick={close}>Done</Button>
+      </DialogFooter>
+    </Dialog>
+  );
+}
+
 /** The value is example text, not a secret. */
 function TokenDialog({ close }: { close: () => void }) {
   const d = useId();
@@ -184,6 +202,7 @@ export const Upload: Story = { render: () => <Stage make={make.upload} /> };
 /** `token`: no x; Esc and the scrim do nothing, only "Done" closes it. The value is in the row once, and `Copy` has the focus. */
 export const Token: Story = { render: () => <Stage make={make.token} /> };
 /** The information-only `confirm` (Version history): `role="dialog"`, no footer, the x has the focus; Esc, the x and the scrim close it. */
+export const ShareCopyFailed: Story = { render: () => <Stage make={(close) => <ShareCopyFailedDialog close={close} />} /> };
 export const InformationOnly: Story = { render: () => <Stage make={make.information} /> };
 /** Taller than the stage: the box scrolls as a whole and the scrim does not. */
 export const LongContent: Story = { render: () => <Stage make={(close) => <LongDialog close={close} />} /> };

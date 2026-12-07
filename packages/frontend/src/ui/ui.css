@@ -234,6 +234,8 @@ code { font-family: var(--typography-code-font-family); }
 .share-mode > .share-heading { margin-bottom: var(--space-3); }
 .share-block { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .share-add { display: flex; align-items: flex-start; gap: var(--space-2); min-width: 0; }
+.share-copy-failed { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.share-copy-failed__text { color: var(--color-status-error); }
 .share-line { margin: 0; color: var(--color-text-muted); }
 
 /* the plain word "view" after a table name in View data: a fact about the table, not a state */

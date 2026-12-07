@@ -22,7 +22,7 @@ import {
   Skeleton,
   type Level,
 } from "../ui/index.js";
-import { PlusIcon, UserIcon, UsersIcon } from "@paneloom/design-system";
+import { PlusIcon, TextField, UserIcon, UsersIcon } from "@paneloom/design-system";
 import { captionOf } from "./share-captions.js";
 
 export const OFFLINE = "Nothing was changed. Check your connection and try again.";
@@ -91,6 +91,12 @@ export function ShareDialog({ target, onClose, onMode, onChanged, onGone }: { ta
   const [sourceRestricted, setSourceRestricted] = useState(dash && target.sourceRestricted);
   const [confirm, setConfirm] = useState<Open & { running: boolean }>();
   const [level, setLevel] = useState<Level>("view");
+  // "Copy link" failed: the link is shown selected, to copy by hand (a count, so each failure selects it again)
+  const [copyFails, setCopyFails] = useState(0);
+  const linkField = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (copyFails > 0) linkField.current?.select();
+  }, [copyFails]);
   const head = useId();
   const addHead = useId();
   const listHead = useId();
@@ -362,7 +368,15 @@ export function ShareDialog({ target, onClose, onMode, onChanged, onGone }: { ta
             </>
           )}
         </DialogBody>
-        <DialogFooter start={dash && <CopyButton label="Copy link" getText={() => dashboardLink(target.id)} />}>
+        {dash && copyFails > 0 && (
+          <div className="share-copy-failed">
+            <span role="status" className="pl-t-label share-copy-failed__text">
+              Couldn’t copy. Select the link and copy it by hand.
+            </span>
+            <TextField ref={linkField} readOnly aria-label="Dashboard link" value={dashboardLink(target.id)} />
+          </div>
+        )}
+        <DialogFooter start={dash && <CopyButton label="Copy link" quietFailure onFailed={() => setCopyFails((n) => n + 1)} getText={() => { setCopyFails(0); return dashboardLink(target.id); }} />}>
           <Button variant="primary" onClick={onClose}>
             Done
           </Button>
