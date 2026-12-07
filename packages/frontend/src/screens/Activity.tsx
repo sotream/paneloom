@@ -140,27 +140,28 @@ function ActivityList({ kind, dashboardId, titles, filtered, onClear }: { kind: 
 
 /** The details of an entry: only these fields, each when the entry has it. Never `actor.id`, never anything from outside the entry. */
 function Details({ e }: { e: ActivityEntry }) {
-  const params = e.params?.map((p) => (typeof p === "string" ? p : JSON.stringify(p)));
+  const params = e.params?.map((p, i) => `$${i + 1} = ${typeof p === "string" ? p : JSON.stringify(p)}`);
   const sql = e.displaySql;
   const widget = e.widgetTitle ?? e.widgetId;
+  const fields = (params && params.length > 0) || widget || e.model || (e.promptIds && e.promptIds.length > 0) || e.traceId;
   return (
-    <RunDetails>
-      {sql && (
-        <RunDetail label="SQL">
-          <ActivityCode action={<CopyButton label="Copy SQL" variant="ghost" size="sm" getText={() => sql} />}>{sql}</ActivityCode>
-        </RunDetail>
+    <>
+      {sql && <ActivityCode action={<CopyButton label="Copy SQL" variant="ghost" size="sm" getText={() => e.copySql ?? sql} />}>{sql}</ActivityCode>}
+      {fields && (
+        <RunDetails>
+          {params && params.length > 0 && (
+            <RunDetail label="Parameters">
+              {params.map((p, i) => (
+                <div key={i}>{p}</div>
+              ))}
+            </RunDetail>
+          )}
+          {widget && <RunDetail label="Widget">{widget}</RunDetail>}
+          {e.model && <RunDetail label="Model">{e.model}</RunDetail>}
+          {e.promptIds && e.promptIds.length > 0 && <RunDetail label="Prompt ids">{e.promptIds.join(", ")}</RunDetail>}
+          {e.traceId && <RunDetail label="Trace id">{e.traceId}</RunDetail>}
+        </RunDetails>
       )}
-      {params && params.length > 0 && (
-        <RunDetail label="Parameters">
-          {params.map((p, i) => (
-            <div key={i}>{p}</div>
-          ))}
-        </RunDetail>
-      )}
-      {widget && <RunDetail label="Widget">{widget}</RunDetail>}
-      {e.model && <RunDetail label="Model">{e.model}</RunDetail>}
-      {e.promptIds && e.promptIds.length > 0 && <RunDetail label="Prompt ids">{e.promptIds.join(", ")}</RunDetail>}
-      {e.traceId && <RunDetail label="Trace id">{e.traceId}</RunDetail>}
-    </RunDetails>
+    </>
   );
 }

@@ -245,12 +245,16 @@ export const RESTORE_FAILED_TITLE = "Couldn’t restore this version";
 export const RESTORE_FAILED = "The dashboard wasn’t changed. Check your connection and try again.";
 export const CHANGE_BUTTON = "Change";
 
+/** The token set in the server's configuration is stored as "static token", which says nothing to a person: wherever an actor label is drawn it reads "Server token" (activity-log "The server token has one name"). A display mapping only. */
+export const SERVER_TOKEN = "Server token";
+export const serverTokenName = (label: string): string => (label === "static token" ? SERVER_TOKEN : label);
+
 // ---- the Query tab's Choices
 export const CHOICES_HEADING = "Choices";
 export const CHOICES_SUBTITLE = "What AI decided and what you set. Check these first.";
 export const CHOICES_EMPTY = "Nothing to check here.";
 /** The badge text of a choice another person made, and (`SET_MANUALLY`) when no author is known. */
-export const setBy = (label: string) => `Set by ${label}`;
+export const setBy = (label: string) => `Set by ${serverTokenName(label)}`;
 export const SET_MANUALLY = "Set manually";
 
 // ---- the empty state and the data notes

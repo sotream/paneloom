@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
-import { displaySql } from "@paneloom/data";
+import { displaySql, mysqlDialect, postgresDialect } from "@paneloom/data";
+import { sqlForReading } from "../copy.js";
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { invalid, isUuid } from "./util.js";
@@ -52,6 +53,14 @@ export function runRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): v
         params,
       );
       const page = rows.slice(0, limit);
+      // copySql: the entry's source gives the dialect and whether the schema qualifier is technical (csv); a deleted source reads as the default dialect, no qualifier
+      const ids = [...new Set(page.filter((r) => r.sql !== null && r.source_id !== null).map((r) => r.source_id as string))];
+      const types = new Map<string, string>(ids.length ? (await deps.pool.query<{ id: string; type: string }>("SELECT id, type FROM sources WHERE id = ANY($1)", [ids])).rows.map((x) => [x.id, x.type]) : []);
+      const copySql = (r: (typeof page)[number]): string => {
+        const type = types.get(r.source_id);
+        const ns = type === "csv" ? /FROM "([^"]+)"\./.exec(r.sql)?.[1] : undefined;
+        return sqlForReading({ sql: r.sql, params: r.params ?? [] }, ns, type === "mysql" ? mysqlDialect : postgresDialect);
+      };
       return {
         runs: page.map((r) => ({
           id: r.id,
@@ -65,7 +74,7 @@ export function runRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): v
           ...(r.widget_id !== null ? { widgetId: r.widget_id } : {}),
           ...(r.widget_title ? { widgetTitle: r.widget_title } : {}),
           ...(r.text !== null ? { text: r.text } : {}),
-          ...(r.sql !== null ? { sql: r.sql, displaySql: displaySql(r.sql) } : {}),
+          ...(r.sql !== null ? { sql: r.sql, displaySql: displaySql(r.sql), copySql: copySql(r) } : {}),
           ...(r.params !== null ? { params: r.params } : {}),
           ...(r.model !== null ? { model: r.model } : {}),
           ...(r.prompt_ids !== null ? { promptIds: r.prompt_ids } : {}),

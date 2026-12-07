@@ -6,11 +6,11 @@
 
 Every brief: `pnpm -r typecheck`; a clean build (`pnpm -r build`) before any browser run; Node 26 PATH; look for orphaned `cli.js serve` processes after the run; no write path to a source; Figma is read-only, her text is the authority.
 
-- [ ] 2.1 Backend `GET /api/v1/runs`: `copySql` on entries with `sql`, from `sqlForReading` with the source's dialect and no schema qualifier; OpenAPI, `docs/api.md`; unit and integration tests (quote, dates, lists, no `sql`, a deleted source)
-- [ ] 2.2 Design system `ActivityRow`, `activity.css`: Event 400 px with wrapping line 2, `body-strong` name, top-aligned cells, no header and day fill, right/down chevron, row click, details continuing the row (fill, full width, no radius, line under), content from the Event column's left edge, no "SQL" label, code block full width, chevron tooltip, numbered parameters
-- [ ] 2.3 Design system: the same header rule on the jobs table (Alerts, Reports, Webhooks) and the bordered tables keep theirs; the tab line starts where the table does on every tab of Monitoring and Settings; the block width follows the table (no 1200 forcing for Activity)
-- [ ] 2.4 Frontend `Activity.tsx`: "Server token" by `actor.kind` and, in Version history, the chat author and the Choices badge, by the stored label "static token" (one helper), `$<n> = <value>` lines, "Copy SQL" copies `copySql`, no "SQL" label; stories and tests updated
-- [ ] 2.5 `docs/ui.md`, `docs/api.md`, `CHANGELOG.md`; `pnpm check`
+- [x] 2.1 Backend `GET /api/v1/runs`: `copySql` on entries with `sql`, from `sqlForReading` with the source's dialect and no schema qualifier; OpenAPI, `docs/api.md`; unit and integration tests (quote, dates, lists, no `sql`, a deleted source)
+- [x] 2.2 Design system `ActivityRow`, `activity.css`: Event 400 px with wrapping line 2, `body-strong` name, top-aligned cells, no header and day fill, right/down chevron, row click, details continuing the row (fill, full width, no radius, line under), content from the Event column's left edge, no "SQL" label, code block full width, chevron tooltip, numbered parameters
+- [x] 2.3 Design system: the same header rule on the jobs table (Alerts, Reports, Webhooks) and the bordered tables keep theirs; the tab line starts where the table does on every tab of Monitoring and Settings; the block width follows the table (no 1200 forcing for Activity)
+- [x] 2.4 Frontend `Activity.tsx`: "Server token" by `actor.kind` and, in Version history, the chat author and the Choices badge, by the stored label "static token" (one helper), `$<n> = <value>` lines, "Copy SQL" copies `copySql`, no "SQL" label; stories and tests updated
+- [x] 2.5 `docs/ui.md`, `docs/api.md`, `CHANGELOG.md`; `pnpm check`
 
 ## 3. Tests (tester agent, from the specs only)
 
