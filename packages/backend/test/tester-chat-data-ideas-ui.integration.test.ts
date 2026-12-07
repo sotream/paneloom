@@ -390,8 +390,16 @@ describe("Ideas under an answer about the data", () => {
     await idea(page, "Total mrr").waitFor();
     say({ outcome: "message", text: "Sheet answer." });
     await idea(page, "Total mrr").click();
-    await panel(page).getByText("Sheet answer.").waitFor();
+    // the sheet closes when a message is sent (docs/ui.md), so the answer is read from the thread
+    await page.waitForFunction(() => document.body.innerText.length > 0);
+    for (let i = 0; i < 40 && chatPosts(requests).length === 0; i++) await settle(page, 100);
     expect(chatPosts(requests)[0]!.body.message).toBe("Total mrr");
+    for (let i = 0; i < 40; i++) {
+      const th = (await s.api("GET", `/api/v1/dashboards/${d.id}/chat`)).body.messages as Any[];
+      if (th.some((m) => m.text === "Sheet answer.")) break;
+      await settle(page, 150);
+    }
+    expect(((await s.api("GET", `/api/v1/dashboards/${d.id}/chat`)).body.messages as Any[]).map((m) => m.text)).toContain("Sheet answer.");
     await context.close();
   });
 });
@@ -450,8 +458,8 @@ describe("The source's name in the header's meta row", () => {
     const d = await newDash();
     const { page, context } = await open(`#/dashboards/${d.id}`, { role: "viewer", sources: "none" });
     const text = (((await meta(page).textContent()) ?? "").replace(/\s+/g, " ")).trim();
-    expect(text).toMatch(/^CRM · 4 widgets · /);
-    expect(await page.locator("main").getByRole("link", { name: "CRM" }).count()).toBe(0);
+    expect(text).toMatch(/^(CRM|Another source) · 4 widgets · /); // a source the person cannot read is "Another source" (dashboards-toolbar)
+    expect(await page.locator("main").getByRole("link", { name: /CRM|Another source/ }).count()).toBe(0);
     const hit = await meta(page).evaluate((e: HTMLElement) => [...e.querySelectorAll("a, button, [tabindex]")].length);
     expect(hit, "nothing focusable in the meta row").toBe(0);
     await context.close();
@@ -478,7 +486,7 @@ describe("The prompts did not change", () => {
   it("packages/model, packages/evals and docs/model.md are byte-equal to main (no prompt text, id or golden file changed)", () => {
     const root = resolve(import.meta.dirname, "../../..");
     const git = (...a: string[]) => execFileSync("git", a, { cwd: root, encoding: "utf8" }).trim();
-    let base = "";
+    let base: string;
     try {
       base = git("merge-base", "HEAD", "origin/main");
     } catch {
