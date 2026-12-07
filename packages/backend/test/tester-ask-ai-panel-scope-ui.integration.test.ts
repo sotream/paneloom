@@ -52,7 +52,6 @@ const newDash = async (widgets: Any[] = W) => {
   expect(r.status).toBe(201);
   return r.body as { id: string; version: number };
 };
-const stored = async (id: string) => (await s.api("GET", `/api/v1/dashboards/${id}`)).body.dashboard.widgets as Any[];
 const curVersion = async (id: string) => (await s.api("GET", `/api/v1/dashboards/${id}`)).body.version as number;
 /** A turn sent through the API (as an editor), to give a viewer a thread to read. */
 async function apiTurn(id: string, reply: Any, message: string, widgetId?: string, token?: string) {
