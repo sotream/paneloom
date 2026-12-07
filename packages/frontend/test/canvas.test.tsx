@@ -883,7 +883,7 @@ describe("filters", () => {
       await waitFor(() => expect(api.callsTo("POST", run("leads-total"))).toHaveLength(2));
       await user.click(await within(section("Leads")).findByRole("button", { name: /Show query/ }));
       const panel = await screen.findByRole("complementary", { name: /Leads/ }).catch(() => screen.findByRole("region", { name: /Leads inspector|Leads/ }));
-      expect((await within(panel).findAllByText(/Created at from 2026-03-01 to 2026-03-31/)).length).toBeGreaterThanOrEqual(2); // the inspector's header and the Period row
+      expect((await within(panel).findAllByText(/1 – 31 Mar 2026/)).length).toBeGreaterThanOrEqual(2); // the inspector's header and the Period row
     });
   });
 
