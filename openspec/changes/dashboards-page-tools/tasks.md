@@ -11,7 +11,7 @@ Spec first. The code follows in one pull request, one commit per task, with no A
 - [ ] 2.3 Frontend: `api.ts` reads every page of `GET /dashboards` (`next` until `null`); `router.ts` hash query for `dashboards` (`q`, `source`, `sort`) with replace-style navigation; `dashboard-search.ts` (words, matches, the match line, the sorts); `Dashboards.tsx` toolbar row, count, No results (the "Clear source" copy), "Other sources", the state after a rename (the card keeps its place until reload or a new sort), duplicate and delete. `pnpm -r typecheck`.
 - [ ] 2.4 `docs/design-system.md`, `CHANGELOG.md`, the API document; `pnpm check`; look for orphaned `cli.js serve` processes after the run.
 
-- [ ] 2.5 "Table" in place of "Data table": `widgetTitle` in `@paneloom/catalog`, the canvas `titleOf`, the chat `TYPE_NAME`, and the tests that pin the old name (grep `prompt-builder` and `packages/model` to confirm no prompt text carries it). `pnpm -r typecheck`.
+- [x] 2.5 "Table" in place of "Data table": `widgetTitle` in `@paneloom/catalog`, the canvas `titleOf`, the chat `TYPE_NAME`, and the tests that pin the old name (grep `prompt-builder` and `packages/model` to confirm no prompt text carries it). `pnpm -r typecheck`.
 
 ## 3. Tests (tester agent, from the specs only)
 
