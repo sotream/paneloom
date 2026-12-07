@@ -30,6 +30,8 @@ export type DashboardCardProps = {
   renaming?: ReactNode;
   /** A restricted dashboard: the meta line starts with the `lock` icon (12 px, `text-subtle`) and the text "Restricted · ". */
   restricted?: boolean;
+  /** What a search matched inside the widgets ("KPI: Revenue, Orders"): one more line under the meta line, in `label` and `text-default`, one line with an ellipsis. The app builds the text. */
+  match?: ReactNode;
 };
 
 /**
@@ -42,7 +44,7 @@ export type DashboardCardProps = {
 const TILT_MAX = 7;
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 
-export function DashboardCard({ name, href, onClick, widgets, widgetCount, source, updated, menu, renaming, restricted = false }: DashboardCardProps) {
+export function DashboardCard({ name, href, onClick, widgets, widgetCount, source, updated, menu, renaming, restricted = false, match }: DashboardCardProps) {
   const thumbRef = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
   useEffect(() => () => cancelAnimationFrame(frame.current), []);
@@ -97,6 +99,7 @@ export function DashboardCard({ name, href, onClick, widgets, widgetCount, sourc
           {metaLead(source, widgetCount)}
           {updated}
         </p>
+        {match && <p className="pl-dcard__match pl-t-label">{match}</p>}
       </div>
     </div>
   );

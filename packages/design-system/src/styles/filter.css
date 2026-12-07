@@ -56,3 +56,19 @@
 .pl-filter-bar__filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); flex: 1 1 auto; min-width: 0; }
 .pl-filter-bar__end { display: flex; align-items: center; gap: var(--space-3); flex: none; }
 .pl-filter-bar__note { color: var(--color-text-muted); }
+
+/* Quiet (the Dashboards toolbar's Source and Sort): no fill and no border at rest (the border is transparent so the size stays), surface-hover on hover and while open. */
+.pl-filter-trigger--quiet { min-width: 0; max-width: 280px; background: transparent; border-color: transparent; }
+.pl-filter-trigger--quiet .pl-filter-trigger__value { flex: 0 1 auto; color: var(--color-text-default); }
+.pl-filter-trigger--quiet:hover:not(:disabled), .pl-filter-trigger--quiet.pl-filter-trigger--open, .pl-filter-trigger--quiet.pl-filter-trigger--open:hover { background: var(--color-surface-hover); border-color: transparent; box-shadow: none; }
+.pl-filter-trigger--quiet.pl-filter-trigger--open:focus-visible { box-shadow: var(--pl-ring); }
+.pl-filter--quiet .pl-filter-menu { width: max-content; min-width: 100%; max-width: 280px; }
+.pl-filter--end .pl-filter-menu { left: auto; right: 0; }
+
+/* SearchField: the icon at the left, the clear button at the right, inside the 32 px input; the width is the container's. */
+.pl-search { position: relative; display: block; width: 100%; min-width: 0; }
+.pl-search__input { width: 100%; padding-left: calc(var(--space-3) + 16px + var(--space-2)); padding-right: var(--space-3); }
+.pl-search__input:not(:placeholder-shown) { padding-right: calc(var(--size-control-s) + var(--space-2)); }
+.pl-search__input::-webkit-search-cancel-button, .pl-search__input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+.pl-search__icon { position: absolute; top: 50%; left: var(--space-3); transform: translateY(-50%); color: var(--color-icon-muted); pointer-events: none; }
+.pl-search__clear { --ring-offset: var(--color-surface-default); position: absolute; top: 0; bottom: 0; right: var(--space-1); display: flex; align-items: center; }

@@ -34,6 +34,7 @@ export { FilterOption, type FilterOptionProps } from "./FilterOption.js";
 export { FilterBar, type FilterBarProps } from "./FilterBar.js";
 export { compareText, sortValues, triggerValue, MENU_ROWS } from "./filter.js";
 export { TextField, type FieldState, type TextFieldProps } from "./TextField.js";
+export { SearchField, type SearchFieldProps } from "./SearchField.js";
 export { PasswordField, type PasswordFieldProps } from "./PasswordField.js";
 export { FormField, type FieldControlProps, type FormFieldProps } from "./FormField.js";
 export { Switch, type SwitchProps } from "./Switch.js";

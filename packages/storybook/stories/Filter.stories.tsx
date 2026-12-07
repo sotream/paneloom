@@ -32,6 +32,22 @@ export const TriggerStates: Story = {
 
 export const SingleChoice: Story = { render: () => <div style={{ minHeight: 220 }}><One initial="bob" /></div>, parameters: { docs: { description: { story: "Click to open: a menu, no footer, the check on the current value." } } } };
 
+const SOURCES = ["Sales CRM", "Shop DB"].map((v) => ({ value: v, label: v }));
+const SORTS = [{ value: "updated", label: "Last updated" }, { value: "name", label: "Name A\u2013Z" }];
+function Quiet() {
+  const [src, setSrc] = useState<string | undefined>();
+  const [sort, setSort] = useState("updated");
+  return (
+    <div style={{ minHeight: 160, width: 420, display: "flex", justifyContent: "space-between" }}>
+      <FilterSelect quiet label="Source" options={SOURCES} value={src} onChange={setSrc} />
+      <FilterSelect quiet menuEnd noAll label="Sort" options={SORTS} value={sort} onChange={(v) => setSort(v ?? "updated")} />
+    </div>
+  );
+}
+
+/** The borderless look of the Dashboards toolbar: no fill and no border at rest, `surface-hover` on hover and while open; a label, a value and a chevron, named "Source: All"; the menu is the same single choice. */
+export const Quiet_: Story = { name: "Quiet", render: () => <Quiet /> };
+
 export const SingleChoiceLongList: Story = { render: () => <div style={{ minHeight: 320 }}><One options={MANY} label="Region" /></div> };
 
 export const SeveralValues: Story = { render: () => <div style={{ minHeight: 320 }}><Several initial={["Free", "Pro"]} /></div> };
