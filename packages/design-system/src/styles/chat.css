@@ -50,7 +50,8 @@
 .pl-dots > i:nth-child(3) { animation: pl-dots-fade 1.2s ease-in-out 0.4s infinite; }
 @keyframes pl-dots-fade { 0%, 70%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
 .pl-working { display: flex; flex-direction: column; gap: var(--space-1); align-self: stretch; }
-.pl-working__line { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); }
+.pl-working__line { display: flex; align-items: center; gap: var(--space-2); min-height: calc(var(--typography-body-font-size) * var(--typography-body-line-height)); color: var(--color-text-muted); }
+/* the line is as high as the first line of the answer that replaces it, so the bottom-anchored log does not step when the answer arrives */
 .pl-working__count { color: var(--color-text-subtle); font-variant-numeric: tabular-nums; }
 .pl-working__local { margin: 0; color: var(--color-text-subtle); }
 /* Stopped and failures: the text, then Retry (and the Send again button) under it */

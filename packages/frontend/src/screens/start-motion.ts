@@ -452,7 +452,7 @@ export function playIdeaIn(cards: HTMLElement[]): void {
   }
   cards.forEach((c, i) => {
     const a = reduced
-      ? run(c, [{ opacity: 0 }, { opacity: 1 }], { delay: Math.max(0, 2 * t.fast - elapsed), duration: t.fast, easing: t.enter })
+      ? run(c, [{ opacity: 0 }, { opacity: 1 }], { delay: Math.max(0, t.fast - elapsed), duration: t.fast, easing: t.enter })
       : run(c, [{ opacity: 0, transform: `translateY(${px(START_RISE_PX)})` }, { opacity: 1, transform: "none" }], { delay: Math.max(0, IDEAS_AT_MS + i * t.stagger - elapsed), duration: t.reveal, easing: t.emphasized });
     void settle(a).then(() => a.cancel());
   });
