@@ -1,17 +1,17 @@
 ## 1. This change
 
-- [ ] 1.1 Proposal, design, delta specs (spec only; owner approval before any code)
+- [x] 1.1 Proposal, design, delta specs (spec only; owner approval before any code)
 
 ## 2. Implementation
 
 Every brief: `pnpm -r typecheck`; a clean build (`pnpm -r build`) before any browser run; Node 26 PATH; look for orphaned `cli.js serve` processes after the run; no write path to a source; no prompt text change (`packages/model` prompts and `prompt-builder` untouched); Figma is read-only, her text is the authority.
 
-- [ ] 2.1 Frontend inspector (`canvas/inspector.tsx`, the Edit tab): the line and the ghost `m` "Remove widget" with `trash-2`, last, for every type; the `confirm` Dialog with `Remove “<title>”?`, the text, the alert sentence (from the dashboard's alerts by `widgetId`), Cancel and a primary "Remove widget"; the save through `withoutWidgets` and `saveDashboard` (no `change`); close the dialog and the inspector, clear the selection; the error `Notice` and the `409` reload
-- [ ] 2.2 Frontend chat panel (`chat/panel.tsx`): a removal proposal shows no answer text, only rows and the button
-- [ ] 2.3 Backend `api/chat.ts`: with `widgetId`, a message that is only a removal request (the list of the design) is stored as a `propose_remove` for that widget and answered without a model call; the `chat` audit entry, the rate limit and the widget types as for any proposal; tests of the rule (the words, longer messages go to the model, no selection)
-- [ ] 2.3a Backend `api/chat.ts`: a scoped `message` answer whose text mentions the selection (a word starting "select") is stored and answered with the fixed sentence of the design; nothing else is replaced; tests of the rule
-- [ ] 2.4 If the implementer finds that the manual removal needs an API change, stop and say so; otherwise none
-- [ ] 2.5 `docs/ui.md`, `CHANGELOG.md`; `pnpm check`
+- [x] 2.1 Frontend inspector (`canvas/inspector.tsx`, the Edit tab): the line and the ghost `m` "Remove widget" with `trash-2`, last, for every type; the `confirm` Dialog with `Remove “<title>”?`, the text, the alert sentence (from the dashboard's alerts by `widgetId`), Cancel and a primary "Remove widget"; the save through `withoutWidgets` and `saveDashboard` (no `change`); close the dialog and the inspector, clear the selection; the error `Notice` and the `409` reload
+- [x] 2.2 Frontend chat panel (`chat/panel.tsx`): a removal proposal shows no answer text, only rows and the button
+- [x] 2.3 Backend `api/chat.ts`: with `widgetId`, a message that is only a removal request (the list of the design) is stored as a `propose_remove` for that widget and answered without a model call; the `chat` audit entry, the rate limit and the widget types as for any proposal; tests of the rule (the words, longer messages go to the model, no selection)
+- [x] 2.3a Backend `api/chat.ts`: a scoped `message` answer whose text mentions the selection (a word starting "select") is stored and answered with the fixed sentence of the design; nothing else is replaced; tests of the rule
+- [x] 2.4 If the implementer finds that the manual removal needs an API change, stop and say so; otherwise none
+- [x] 2.5 `docs/ui.md`, `CHANGELOG.md`; `pnpm check`
 
 ## 3. Tests (tester agent, from the specs only)
 

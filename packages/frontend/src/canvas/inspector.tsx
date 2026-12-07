@@ -100,6 +100,8 @@ export function WidgetInspector({
             version={version}
             dashboard={dashboard}
             widget={widget}
+            title={title}
+            alerts={isAlertable(widget) ? alerts?.list : undefined}
             focus={focus}
             onSaved={onSaved}
             onGone={onGone}
