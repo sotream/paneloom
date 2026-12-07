@@ -4,6 +4,14 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Replace file, made clear (`replace-file-clarity`, #883)
+
+- **Changed:** the two dialogs of "Replace file" have the designer's copy: an introduction and a disabled "Replace file" in step 1; in step 2 the file with row and column counts ("now …" where a number changes), "will keep working" or a warning "<n> widgets will stop working" with the widgets by dashboard, their type icon and the reason, "The current data will be deleted. This can't be undone.", "Choose another file", a `danger` "Replace file anyway" only when something breaks, and "Replacing…" while it runs. The list of dashboards and the long sentence are gone.
+- **Added:** the result is a Notice on the Sources page with no close button: success (gone when the person leaves the page) or a warning with a link per dashboard that opens it at the first broken widget (it stays until a reload). `#/dashboards/<id>?widget=<widgetId>` scrolls to a widget and peeks it for 1 s.
+- **Changed:** a widget whose column is missing or changed says "This column is missing" or "This column changed" with the column, and offers "Edit widget" instead of Retry (a viewer gets no action). `WidgetShell` `errorTitle`.
+- **Added:** "2 widgets need editing" on the dashboard card for people who can edit it (`DashboardCard` `needsEditing`).
+- **Added (API, additive):** preview widgets carry `type`; the `200` of `PUT /sources/{id}/csv` carries `dashboards`; a `422 query_rejected` run caused by a column carries `problem`, `column`, `received`, `allowed` (no cell); `GET /dashboards` rows carry `brokenWidgets` for `edit` and `manage` levels. No migration, no write path to a source.
+
 ### Dashboards page: search, source, sort and count (`dashboards-page-tools`, #878)
 
 - **Added:** the Dashboards page has a toolbar row: search (dashboard name, source, widget titles and types) with a match line on the card, Source, Sort ("Last updated", "Name A–Z") and the count ("3 of 9 dashboards"); no results has its own empty state with a clear button. Search, source and sort are in the address (`#/dashboards?q=&source=&sort=`) and survive opening a dashboard and Back. The page reads every page of the list.
