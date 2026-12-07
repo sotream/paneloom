@@ -9,8 +9,9 @@ describe("the sheet button's marks (ask-ai-panel-scope)", () => {
     for (const sel of [".chat-open .pl-chat__working", ".chat-open .chat-open__dot"]) {
       const rule = css.split("\n").find((l) => l.startsWith(`${sel} {`)) ?? "";
       expect(rule, sel).toContain("position: absolute");
-      expect(rule, sel).toMatch(/top: -?\d+px/);
-      expect(rule, sel).toMatch(/right: -?\d+px/);
+      expect(rule, sel).toContain("top: 10px");
+      expect(rule, sel).toContain("right: 10px");
+      expect(rule, sel).toContain("transform: translate(50%, -50%)");
     }
   });
 });
