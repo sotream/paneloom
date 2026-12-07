@@ -126,8 +126,8 @@ function ShareCopyFailedDialog({ close }: { close: () => void }) {
       <DialogBody>
         <p>Only people on the list can open it.</p>
       </DialogBody>
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
-        <span role="status" className="pl-t-label" style={{ color: "var(--color-status-error)" }}>Couldn’t copy. Select the link and copy it by hand.</span>
+      <div className="pl-share-copy-failed" data-failed>
+        <span role="status" className="pl-t-label pl-share-copy-failed__text">Couldn’t copy. Select the link and copy it by hand.</span>
         <TextField readOnly aria-label="Dashboard link" defaultValue="paneloom.example/#/dashboards/d1" />
       </div>
       <DialogFooter start={<CopyButton label="Copy link" quietFailure getText={() => "x"} />}>
@@ -201,8 +201,9 @@ export const ConnectTestResult: Story = { render: () => <Stage make={(close) => 
 export const Upload: Story = { render: () => <Stage make={make.upload} /> };
 /** `token`: no x; Esc and the scrim do nothing, only "Done" closes it. The value is in the row once, and `Copy` has the focus. */
 export const Token: Story = { render: () => <Stage make={make.token} /> };
-/** The information-only `confirm` (Version history): `role="dialog"`, no footer, the x has the focus; Esc, the x and the scrim close it. */
+/** Share after "Copy link" failed: the sentence in `label` / `status-error` and the link in a read-only field, between the body and the footer; no text next to the button. */
 export const ShareCopyFailed: Story = { render: () => <Stage make={(close) => <ShareCopyFailedDialog close={close} />} /> };
+/** The information-only `confirm` (Version history): `role="dialog"`, no footer, the x has the focus; Esc, the x and the scrim close it. */
 export const InformationOnly: Story = { render: () => <Stage make={make.information} /> };
 /** Taller than the stage: the box scrolls as a whole and the scrim does not. */
 export const LongContent: Story = { render: () => <Stage make={(close) => <LongDialog close={close} />} /> };

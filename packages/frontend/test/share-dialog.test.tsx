@@ -215,9 +215,16 @@ describe("the Share dialog", () => {
     const field = (await within(d).findByRole("textbox", { name: "Dashboard link" })) as HTMLInputElement;
     expect(field.readOnly).toBe(true);
     expect(within(d).getByText("Couldn’t copy. Select the link and copy it by hand.")).toBeTruthy();
+    expect(field.selectionStart).toBe(0);
+    expect(field.selectionEnd).toBe(field.value.length);
+    expect(document.activeElement).toBe(btn);
+    field.setSelectionRange(0, 0);
     await user.click(btn);
-    await waitFor(() => expect(within(d).getByRole("textbox", { name: "Dashboard link" })).toBe(field));
+    await waitFor(() => expect(field.selectionEnd).toBe(field.value.length));
+    expect(within(d).getByRole("textbox", { name: "Dashboard link" })).toBe(field);
     expect(field.isConnected).toBe(true);
+    expect(field.selectionStart).toBe(0);
+    expect(document.activeElement).toBe(btn);
     ok = true;
     await user.click(btn);
     await within(d).findByText("Copied");

@@ -38,9 +38,9 @@ export function CopyButton({ label, getText, size = "md", variant = "secondary",
   const failed = (state === "failed" && !quietFailure) || state === "load_failed";
   async function copy() {
     const mine = ++latest.current;
-    setState("idle"); // a new click clears the last result
     const live = () => latest.current === mine;
     clearTimeout(timer.current);
+    // the last result stays until this click settles; the settled result replaces it
     let text: string;
     try {
       text = await getText();
@@ -50,15 +50,20 @@ export function CopyButton({ label, getText, size = "md", variant = "secondary",
       if (loadFailed === undefined) onFailed?.();
       return;
     }
+    let ok = true;
     try {
       if (!navigator.clipboard) throw new Error("no clipboard");
       await navigator.clipboard.writeText(text);
-      if (!live()) return;
-      setState("copied");
-      onCopied?.();
-      timer.current = setTimeout(() => setState("idle"), COPIED_MS);
     } catch {
-      if (!live()) return;
+      ok = false;
+    }
+    if (!live()) return;
+    // the callbacks run after the state is set and outside the try: a throwing one cannot turn a copy into a failure
+    if (ok) {
+      setState("copied");
+      timer.current = setTimeout(() => setState("idle"), COPIED_MS);
+      onCopied?.();
+    } else {
       setState("failed");
       onFailed?.();
     }

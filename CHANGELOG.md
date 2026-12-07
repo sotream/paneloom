@@ -7,7 +7,7 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 ### CopyButton: a shorter error, and the link in Share (`copy-button-errors`, #902)
 
 - **Changed:** after a failed copy `CopyButton` says "Couldn’t copy" (`caption`, `status-error`) until the next click; `COPY_FAILED` takes that value. The dashboard menu items "Copy link" and "Copy for AI" say "Couldn’t copy" too.
-- **Added:** `CopyButton` props `quietFailure` (no text for a failed copy) and `onFailed`. In Share, when "Copy link" fails the dialog shows "Couldn’t copy. Select the link and copy it by hand." above the footer and a read-only "Dashboard link" field with the link selected; a successful copy removes it.
+- **Added:** `CopyButton` props `quietFailure` (no text for a failed copy), `onFailed` and `onCopied`. In Share, when "Copy link" fails the dialog shows "Couldn’t copy. Select the link and copy it by hand." above the footer and a read-only "Dashboard link" field with the link selected; a successful copy removes it.
 
 ### Dashboards page: search, source, sort and count (`dashboards-page-tools`, #878)
 

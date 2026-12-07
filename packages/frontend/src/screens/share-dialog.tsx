@@ -95,7 +95,9 @@ export function ShareDialog({ target, onClose, onMode, onChanged, onGone }: { ta
   const [copyFails, setCopyFails] = useState(0);
   const linkField = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (copyFails > 0) linkField.current?.select();
+    // not `select()`: Chrome moves focus to the field with it, and focus stays on "Copy link". (WebKit may show the selection dimmed while the field is not focused; the text is still selected.)
+    const el = linkField.current;
+    if (el) el.setSelectionRange(0, el.value.length);
   }, [copyFails]);
   const head = useId();
   const addHead = useId();
@@ -368,12 +370,12 @@ export function ShareDialog({ target, onClose, onMode, onChanged, onGone }: { ta
             </>
           )}
         </DialogBody>
-        {dash && copyFails > 0 && (
-          <div className="share-copy-failed">
-            <span role="status" className="pl-t-label share-copy-failed__text">
-              Couldn’t copy. Select the link and copy it by hand.
+        {dash && (
+          <div className="pl-share-copy-failed" data-failed={copyFails > 0 || undefined}>
+            <span role="status" className="pl-t-label pl-share-copy-failed__text">
+              {copyFails > 0 ? "Couldn’t copy. Select the link and copy it by hand." : ""}
             </span>
-            <TextField ref={linkField} readOnly aria-label="Dashboard link" value={dashboardLink(target.id)} />
+            {copyFails > 0 && <TextField ref={linkField} readOnly aria-label="Dashboard link" value={dashboardLink(target.id)} />}
           </div>
         )}
         <DialogFooter start={dash && <CopyButton label="Copy link" quietFailure onFailed={() => setCopyFails((n) => n + 1)} onCopied={() => setCopyFails(0)} getText={() => dashboardLink(target.id)} />}>
