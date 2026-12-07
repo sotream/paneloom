@@ -2,7 +2,7 @@
 
 ### Requirement: Opening a dashboard
 
-`#/build/<dashboardId>` SHALL load `GET /api/v1/dashboards/<id>`, show its canvas and the heading "Build" with the dashboard title as a `h2`; the textarea starts empty and building then makes a new dashboard. `404 dashboard_not_found` shows the screen of `app-navigation` "The not-found screens" for a dashboard: the heading "Can't open this dashboard" and the button "Go to dashboards".
+`#/build/<dashboardId>` SHALL load `GET /api/v1/dashboards/<id>`, show its canvas and the heading "Build" with the dashboard title as a `h2`; the textarea starts empty and building then makes a new dashboard. `404 dashboard_not_found` shows the screen of `app-navigation` "The not-found screens" for a dashboard: the heading "Can’t open this dashboard" and the button "Go to dashboards".
 
 #### Scenario: Open
 
@@ -13,4 +13,4 @@
 #### Scenario: Not found
 
 - **GIVEN** the call answers `404`
-- **THEN** "Can't open this dashboard" and "Go to dashboards" are shown
+- **THEN** "Can’t open this dashboard" and "Go to dashboards" are shown

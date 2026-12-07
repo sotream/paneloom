@@ -22,7 +22,11 @@ Issue #907 (https://github.com/sotream/paneloom/issues/907) by the designer; Fig
 - **Nothing distinguishes deleted from no access.** The frontend maps every `404` of the dashboard or source read to the same component and never reads the error body.
 - **Spec drift fixed:** `app-shell` said "Go to Build" while the code said "Go to Dashboards"; both are replaced by her "Go to dashboards".
 
+## Designer answers (7 Dec)
+
+- Apostrophe (#907): **Decision:** the typographic ’. **Why:** one style across the app. **Rejected:** the straight one, it was a slip in her text. The spec writes "Can’t" and "don’t".
+- Illustration (#907): yes, nine files (`paneloom-01` to `paneloom-09`).
+
 ## Open questions
 
-- The apostrophe: her text writes "Can't" with a straight one. Other copy of the app uses ’ ("Couldn’t connect"). The spec follows her text; say if the typographic one is wanted.
 - The attached `paneloom-09` is read from the issue by the implementer; if it has a colour with no token, the designer is asked (as in #745) before a token is added.

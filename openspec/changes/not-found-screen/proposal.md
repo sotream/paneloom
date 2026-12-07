@@ -4,7 +4,7 @@
 
 ## What Changes
 
-- **One screen, three texts:** `EmptyState` with the new illustration `paneloom-09` (440 × 240, colours from tokens) and one secondary button. A wrong address, or a Settings tab the person cannot open: "Page not found" / "Go to dashboards". A dashboard: "Can't open this dashboard" / "Go to dashboards". A source: "Can't open this source" / "Go to sources". "Deleted" and "no access" are one screen.
+- **One screen, three texts:** `EmptyState` with the new illustration `paneloom-09` (440 × 240, colours from tokens) and one secondary button. A wrong address, or a Settings tab the person cannot open: "Page not found" / "Go to dashboards". A dashboard: "Can’t open this dashboard" / "Go to dashboards". A source: "Can’t open this source" / "Go to sources". "Deleted" and "no access" are one screen.
 - **The second sentence starts on a new line** in the two texts that have two sentences.
 - **The top bar:** no section is current for a wrong address, Dashboards for a dashboard, Sources for a source.
 - **A dashboard that goes away while it is open** (`gone` in `Dashboard.tsx`) shows the dashboard text, not "Page not found".

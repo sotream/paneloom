@@ -154,3 +154,20 @@ The Activity table header SHALL have no fill, over any of its columns, the colum
 
 - **WHEN** the Activity list is shown
 - **THEN** no cell of the header row, the chevron column included, has a background, and the header's bottom line is continuous from its first to its last edge
+
+## ADDED Requirements
+
+### Requirement: The server token has one name wherever a person sees it
+
+Wherever a person sees the name of the actor that is the token set in the server's configuration (`actor.kind` `static`, stored label "static token"), the interface SHALL show "Server token": the By cell of Activity, the actor of a version in Version history of the dashboard and of a widget ("Server token · 14:02"), the author of a chat message of another actor, and "Set by Server token" in the Choices of a widget. The change is one display mapping in the frontend, applied wherever an actor label is drawn: where the kind is not in the answer (the versions list and the choices carry only `you` and `label`), the stored label "static token" is the one that is mapped. The stored label, the API answers and `STATIC_ACTOR.label` SHALL NOT change, and no stored entry is migrated; older entries are shown with the new name. The account menu keeps its own rule ("static token" is never a name there: the role).
+
+#### Scenario: Version history
+
+- **GIVEN** a version saved by the static token, stored with the label "static token"
+- **WHEN** Version history lists it
+- **THEN** its meta reads "Server token · HH:mm", and the stored label is unchanged
+
+#### Scenario: One name in two places
+
+- **WHEN** the same static token appears in Activity (By) and in Version history
+- **THEN** both read "Server token"

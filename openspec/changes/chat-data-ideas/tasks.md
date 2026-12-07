@@ -6,7 +6,7 @@
 
 Every brief: `pnpm -r typecheck`; a clean build (`pnpm -r build`) before any browser run; Node 26 PATH; look for orphaned `cli.js serve` processes after the run; no prompt text change (`packages/model` untouched); no write path to a source; Figma is read-only, her text is the authority.
 
-- [ ] 2.1 Frontend `chat/model.ts`: a pure function for "is this a question about what data there is" (the closed list) and for the ideas to show (suggestions minus widget titles, at most three); unit tests
+- [ ] 2.1 Frontend `chat/model.ts`: a pure function for "is this a question about what data there is" (the closed list, with "what can I ask", "what can I build", "what can you show") and for the ideas to show (suggestions minus widget titles, at most three); unit tests
 - [ ] 2.2 Frontend `chat/panel.tsx`: `ChatOptions` under the latest text answer to such a question, for an editor, while no turn runs; a click sends it as a message; the suggestions read (as the start screen does); none left or a failed read, no buttons
 - [ ] 2.3 Frontend dashboard header: the source's name in the meta row is a link to `#/sources/<id>`, underline on hover and focus, plain text when the source is not among the person's sources
 - [ ] 2.4 `docs/ui.md`, `CHANGELOG.md`; `pnpm check`

@@ -21,8 +21,11 @@ Issue #913 (https://github.com/sotream/paneloom/issues/913) by the designer. The
 - **The link target is `#/sources/<id>`** (View data). Whether the person can open it is read from the list the app already has (`GET /sources` lists only sources the caller has `use` on or that are open, `sources-api`), so no new request.
 - **The click sends the idea as a message** through the same function as a clarifying option (`send(text, version)`), so scope, version checks and the audit entry are the usual ones.
 
+## Owner and designer answers (7 Dec)
+
+- Owner: "an answer about the data" is detected in the frontend from a closed phrase list matched on the person's request words, with no model.
+- Designer (#913): the link's accessible name is the source's name, the same as the visible text. Add the phrases "what can I ask", "what can I build" and "what can you show"; English only is fine for now.
+
 ## Open questions
 
-- The phrases that mean "what data is there" (English, a closed list). A question put another way gets no ideas. A model-set flag would need a prompt change and a full eval run; does the owner want that?
 - Matching "what the dashboard already shows" by title: should it also drop an idea whose widget has the same type and the same measure, which needs a look into the widget's query?
-- The accessible name of the source link: the source's name (as in the spec). Should it say "View data of Helpdesk" as the Sources cards do?

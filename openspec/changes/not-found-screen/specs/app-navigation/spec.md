@@ -23,8 +23,8 @@ A wrong address, a dashboard the person cannot open and a source the person cann
 | Case | Heading | Text | Button, goes to |
 | --- | --- | --- | --- |
 | A wrong address, or a Settings tab the person cannot open (`#/settings/activity` and `#/settings/access-tokens` for a role that has no such tab) | Page not found | The link may be wrong or out of date. | Go to dashboards, `#/dashboards` |
-| A dashboard that was deleted or that the person cannot open | Can't open this dashboard | It was deleted, or you don't have access. Ask the person who shared the link. | Go to dashboards, `#/dashboards` |
-| A source that was deleted or that the person cannot open | Can't open this source | It was deleted, or you don't have access. Ask an admin. | Go to sources, `#/sources` |
+| A dashboard that was deleted or that the person cannot open | Can’t open this dashboard | It was deleted, or you don’t have access. Ask the person who shared the link. | Go to dashboards, `#/dashboards` |
+| A source that was deleted or that the person cannot open | Can’t open this source | It was deleted, or you don’t have access. Ask an admin. | Go to sources, `#/sources` |
 
 In the two texts with two sentences the second sentence SHALL start on a new line (a line break, not a wrap that depends on the width). "Deleted" and "no access" SHALL be one screen: nothing on it, in its text, its title or its markup, SHALL tell the two cases apart, and the API answers the same for both (`404`). There SHALL be no separate "No access" screen for a dashboard or a source. In the top bar no section SHALL be current for a wrong address (no link has `aria-current="page"`), Dashboards SHALL be current for the dashboard screen and Sources for the source screen. A dashboard that goes away while it is open (the page learns of it by a `404` of a later request) SHALL show the dashboard screen, not "Page not found".
 
@@ -42,13 +42,13 @@ In the two texts with two sentences the second sentence SHALL start on a new lin
 
 - **GIVEN** `GET /api/v1/dashboards/d1` answers `404`
 - **WHEN** `#/dashboards/d1` is opened
-- **THEN** the heading "Can't open this dashboard", the text "It was deleted, or you don't have access." and, on a new line, "Ask the person who shared the link.", and "Go to dashboards" show, and Dashboards is the current link of the top bar
+- **THEN** the heading "Can’t open this dashboard", the text "It was deleted, or you don’t have access." and, on a new line, "Ask the person who shared the link.", and "Go to dashboards" show, and Dashboards is the current link of the top bar
 
 #### Scenario: A source
 
 - **GIVEN** `GET /api/v1/sources/s1` answers `404`
 - **WHEN** `#/sources/s1` is opened
-- **THEN** the heading "Can't open this source", the text "It was deleted, or you don't have access." and, on a new line, "Ask an admin.", and "Go to sources" show, and Sources is the current link of the top bar
+- **THEN** the heading "Can’t open this source", the text "It was deleted, or you don’t have access." and, on a new line, "Ask an admin.", and "Go to sources" show, and Sources is the current link of the top bar
 
 #### Scenario: Deleted and no access look the same
 
@@ -60,7 +60,7 @@ In the two texts with two sentences the second sentence SHALL start on a new lin
 
 - **GIVEN** a dashboard is open and is deleted by another person
 - **WHEN** the page learns of it
-- **THEN** the dashboard screen ("Can't open this dashboard") shows, not "Page not found"
+- **THEN** the dashboard screen ("Can’t open this dashboard") shows, not "Page not found"
 
 #### Scenario: The button is secondary
 

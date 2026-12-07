@@ -23,9 +23,16 @@ Issue #912 (https://github.com/sotream/paneloom/issues/912) by the designer; Fig
 - **The dialog is `confirm`** (primary "Remove widget", focus on Cancel as the type's rule says), not `danger`, because she draws it primary.
 - **After the save** the dashboard record is replaced by the one the save answers; the selection clears by the rule that the chip goes when the selected widget leaves the dashboard.
 
+## Owner and designer answers (7 Dec)
+
+- Owner: a removal in the selected-widget mode is recognised by the server from a closed list of English words and phrases, without the model. When the request does not fit, the server replies with a fixed sentence; no prompt change.
+- Designer (#912): the sentence is "I can only change the selected widget. To add or change another one, clear the selection with × and ask again. To remove this one, use “Remove widget” in Edit." It replaces only a refusal; "Hide the zero rows" is an ordinary change and goes to the model. **Why** the last sentence: the list of words is English, so a removal asked for in another language lands here.
+- Designer (#912): after a removal from the inspector, Version history only (no toast). If the alerts cannot be read when the dialog opens, say nothing about alerts.
+
+## How a refusal is recognised today (code, no prompt change)
+
+In a scoped turn the prompt (`packages/model/src/prompt.ts`) tells the model to "answer in words that one widget is selected and the selection must be cleared first" for another widget, adding or removing. The only shape of "words" is `{ "outcome": "message", "text" }`; `packages/model/src/chat.ts` rejects `propose_remove` in a scoped turn. So a refusal is a scoped `message` answer. The same outcome is also used for other words (the data cannot answer, a question about the widget), and the model has no separate refusal flag. The spec therefore replaces a scoped `message` whose text mentions the selection (a word starting "select"), which the prompt asks the model to say. This is a heuristic on the model's wording: if the tester finds a refusal that does not mention the selection (it stays in the model's words), or a non-refusal that does, the exact fix needs a prompt change (an explicit refusal outcome or flag), which this change does not allow. FLAG for the owner.
+
 ## Open questions
 
-- The words that count as a removal request in the chat (English only, a closed list). A longer message about the widget goes to the model and is refused in words. Is a closed list right, or should a model answer decide, which needs a prompt change and a full eval run?
-- Item 6: the scoped prompt already tells the model to say the selection must be cleared first, yet she reports the answer does not. If a tester check of scoped refusals shows the model does not say it, the fix is prompt text (not allowed in this change) or a fixed sentence the server adds to a scoped `message` answer. Which does she want, and the exact words?
-- A failed read of the dashboard's alerts when the dialog opens: the spec shows the dialog without the alert sentence. Should it say that alerts could not be checked?
-- After a manual removal there is no "Undo" button, only Version history (her dialog text says so). Is a toast with Undo wanted?
+- None left from the designer. One owner item: the recognition above is a wording heuristic; a reliable one needs a prompt change (and a full Haiku and Sonnet run).
