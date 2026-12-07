@@ -376,7 +376,7 @@ export function ShareDialog({ target, onClose, onMode, onChanged, onGone }: { ta
             <TextField ref={linkField} readOnly aria-label="Dashboard link" value={dashboardLink(target.id)} />
           </div>
         )}
-        <DialogFooter start={dash && <CopyButton label="Copy link" quietFailure onFailed={() => setCopyFails((n) => n + 1)} getText={() => { setCopyFails(0); return dashboardLink(target.id); }} />}>
+        <DialogFooter start={dash && <CopyButton label="Copy link" quietFailure onFailed={() => setCopyFails((n) => n + 1)} onCopied={() => setCopyFails(0)} getText={() => dashboardLink(target.id)} />}>
           <Button variant="primary" onClick={onClose}>
             Done
           </Button>

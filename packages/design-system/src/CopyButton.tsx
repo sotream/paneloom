@@ -16,11 +16,13 @@ export type CopyButtonProps = {
   loadFailed?: string;
   /** Called once for each failed copy (a failed write, or a failed `getText` without `loadFailed`). */
   onFailed?: () => void;
+  /** Called once for each successful copy. */
+  onCopied?: () => void;
   /** Draws no text for a failed copy: the caller shows the message. */
   quietFailure?: boolean;
 };
 
-export function CopyButton({ label, getText, size = "md", variant = "secondary", loadFailed, onFailed, quietFailure }: CopyButtonProps) {
+export function CopyButton({ label, getText, size = "md", variant = "secondary", loadFailed, onFailed, onCopied, quietFailure }: CopyButtonProps) {
   const [state, setState] = useState<"idle" | "copied" | "failed" | "load_failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // the newest click wins: an older one that settles later is ignored, and nothing runs after unmount
@@ -53,6 +55,7 @@ export function CopyButton({ label, getText, size = "md", variant = "secondary",
       await navigator.clipboard.writeText(text);
       if (!live()) return;
       setState("copied");
+      onCopied?.();
       timer.current = setTimeout(() => setState("idle"), COPIED_MS);
     } catch {
       if (!live()) return;
