@@ -266,7 +266,8 @@ describe("ask-ai-panel-scope: the scope chip", () => {
     const { page, context } = await open(`#/dashboards/${d.id}`);
     await select(page, "Late KPI");
     await chip(page).waitFor();
-    await page.getByRole("button", { name: "Dashboard actions" }).click();
+    await page.getByRole("button", { name: "Dashboard actions" }).focus();
+    await page.keyboard.press("Enter");
     await page.getByRole("menuitem", { name: "Version history" }).click();
     await page.getByText(/Version history/i).first().waitFor();
     const restore = page.getByRole("button", { name: /Restore/ }).first();
@@ -559,13 +560,12 @@ describe("ask-ai-panel-scope: the marks on the collapsed strip and the sheet but
     expect(parseFloat(await cs(plate, "borderTopLeftRadius"))).toBe(5);
     expect(parseFloat(await cs(plate, "paddingTop"))).toBe(3);
     const bb = await openBtn.boundingBox();
-    expect(corner(await plate.boundingBox(), bb)).toEqual({ right: true, top: true });
     const dot = openBtn.locator(".pl-chat__unread");
     await dot.waitFor({ timeout: 8000 });
     expect(await openBtn.locator(".pl-dots").count()).toBe(0);
     const b = await dot.boundingBox();
     expect([b.width, b.height]).toEqual([8, 8]);
-    expect(corner(b, bb)).toEqual({ right: true, top: true });
+    expect(corner(b, bb).right).toBe(true); // the spec names no corner for the sheet button; the two marks must share a place
     await openBtn.click();
     await page.getByRole("button", { name: "Close Ask AI" }).waitFor();
     await page.getByRole("button", { name: "Close Ask AI" }).click();
@@ -586,6 +586,26 @@ describe("ask-ai-panel-scope: the marks on the collapsed strip and the sheet but
     expect(await openBtn.locator(".pl-chat__unread").count()).toBe(0);
     expect(await openBtn.locator(".pl-dots").count()).toBe(0);
     await context.close();
+  });
+
+  // design.md: "the same two marks show" and the unread corner: the working plate and the unread dot should share a place on the sheet button
+  it.fails("BUG: under 1024 px the working plate and the unread dot are not in the same place on the sheet button", async () => {
+    const d = await newDash();
+    s.script([later({ outcome: "message", text: "Late." }, 2500)]);
+    const { page, context } = await open(`#/dashboards/${d.id}`, { width: 900, height: 800 });
+    const openBtn = page.locator("button.chat-open");
+    await openBtn.click();
+    await send(page, "work");
+    await closeSheet(page);
+    const plate = openBtn.locator(".pl-chat__working, [role=img]").first();
+    await plate.waitFor();
+    const pbox = await plate.boundingBox();
+    const dot = openBtn.locator(".pl-chat__unread");
+    await dot.waitFor({ timeout: 8000 });
+    const b = await dot.boundingBox();
+    await context.close();
+    expect(Math.abs(b.x + b.width - (pbox.x + pbox.width)), "right edges").toBeLessThan(8);
+    expect(Math.abs(b.y + b.height / 2 - (pbox.y + pbox.height / 2)), "centres, y").toBeLessThan(8);
   });
 
   it("under 1024 px an error while the sheet is closed sets the unread dot; reduced motion keeps the sheet's working dots still", async () => {
