@@ -29,7 +29,7 @@ export const stopTitle = (n: number) => `${count(n, "widget")} will stop working
 
 /** A type of a column in a sentence about it: "a number", "text", "a yes/no value", "a date", "a timestamp". */
 const WORDS: Record<string, string> = { number: "a number", text: "text", boolean: "a yes/no value", date: "a date", timestamp: "a timestamp" };
-const typeWords = (t: string | undefined) => (t !== undefined && Object.hasOwn(WORDS, t) ? WORDS[t]! : "another type");
+export const typeWords = (t: string | undefined) => (t !== undefined && Object.hasOwn(WORDS, t) ? WORDS[t]! : "another type");
 
 /** Why a widget breaks: `No “amount” column`, `“amount” is text in the new file, it was a number`; several columns of one widget are joined by "; ". */
 export function reasonOf(columns: { name: string; problem: string }[], retyped: ReplacePreview["columns"]["retyped"]): string {

@@ -54,6 +54,8 @@ export function App(props: AppProps) {
 
   const signOut = useCallback(() => {
     forgetDraftMemory();
+    // the next person on this tab must not see the last admin's titles
+    setReplaceWarning(undefined);
     storage.removeItem(TOKEN_KEY);
     setMe(undefined);
     setCookieSession(false);

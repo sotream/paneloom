@@ -80,6 +80,20 @@ describe("the result of a replacement", () => {
     expect(screen.queryByText(/stopped working/)).toBeNull();
   });
 
+  it("signing out clears the warning: the next person on the tab does not see its titles", async () => {
+    const api = setup();
+    api.on("GET", "/auth/config", { body: { mode: "token" } });
+    const { user } = await replace(api, preview(BROKEN, 3), brokenPut);
+    expect(await screen.findByText("File replaced. 3 widgets stopped working")).toBeTruthy();
+    await user.click(document.querySelector<HTMLElement>(".pl-account")!);
+    await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
+    const field = await screen.findByLabelText("Access token");
+    await user.type(field, "again{Enter}");
+    await screen.findByText("Shop orders");
+    expect(screen.queryByText(/stopped working/)).toBeNull();
+    expect(screen.queryByText("Shop sales")).toBeNull();
+  });
+
   it("says '1 widget stopped working' for one, and the next result replaces the warning", async () => {
     const one = [{ ...BROKEN[1]! }];
     const api = setup();

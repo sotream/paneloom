@@ -1,3 +1,5 @@
+import { typeWords } from "../replace-model.js";
+
 /** The short code and sentence a failed widget shows. Raw error text and unknown codes never reach the person. */
 const KNOWN: Record<string, { code: string; sentence: string }> = {
   query_timeout: { code: "E_QUERY_TIMEOUT", sentence: "The query took too long." },
@@ -54,11 +56,8 @@ export function columnProblemOf(body: Record<string, unknown> | undefined): Colu
   };
 }
 
-/** A type in words: a boolean column is a "yes/no value". */
-const typeWord = (t: string | undefined) => (t === undefined ? "another type" : t === "boolean" ? "yes/no value" : t);
-
 /** The title and text of a widget whose column is missing or changed (`csv`: the source is a CSV file, else "in the source"). */
 export function columnProblemText(p: ColumnProblem, csv: boolean): { title: string; text: string } {
   if (p.problem === "column_missing") return { title: "This column is missing", text: `The source has no “${p.column}” column.` };
-  return { title: "This column changed", text: `“${p.column}” is ${typeWord(p.received)} ${csv ? "in the new file" : "in the source"}. This widget needs a ${typeWord(p.allowed?.[0])}.` };
+  return { title: "This column changed", text: `“${p.column}” is ${typeWords(p.received)} ${csv ? "in the new file" : "in the source"}. This widget needs ${typeWords(p.allowed?.[0])}.` };
 }

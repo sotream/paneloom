@@ -192,7 +192,7 @@ describe("progressive loading", () => {
     answerAll(pg);
     pg.on("POST", run("leads-total"), { status: 422, body: { ...body, received: "boolean", allowed: ["date"] } });
     renderCanvas(pg, { sourceType: "postgres" });
-    expect((await within(section("Leads")).findByRole("alert")).textContent).toContain("“amount” is yes/no value in the source. This widget needs a date.");
+    expect((await within(section("Leads")).findByRole("alert")).textContent).toContain("“amount” is a yes/no value in the source. This widget needs a date.");
   });
 
   it("a viewer sees the title and the text of a column problem and no button", async () => {

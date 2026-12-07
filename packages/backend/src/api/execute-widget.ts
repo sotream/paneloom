@@ -179,8 +179,15 @@ export async function executeWidget(
         await done("rejected", { ...extra, reason: "query_rejected" });
         // which column no longer fits (the same check as the preview of a replacement), so the widget can say so; reads no data
         const schema = source.type === "csv" && source.dataset ? csvSchema(source.key, source.dataset.table, source.dataset.columns) : hintContext ? toSourceSchema(source.key, hintContext.schema) : undefined;
-        // a hidden column is refused as column_hidden and never named in an answer
-        const problem = schema && err.code !== "column_hidden" ? columnProblem(widget, schema) : undefined;
+        // only for a database rejection (the compile passed) or a compile that found an unknown or retyped column: any other early failure (a hidden column,
+        // joins off, an unknown table) says nothing about columns. A hidden column is dropped from the schema checked here, so it is never named, whatever refused the run.
+        const columnAnswer = compiled !== undefined || err.code === "unknown_column" || err.code === "type_mismatch";
+        let problem = schema && columnAnswer ? columnProblem(widget, schema) : undefined;
+        if (problem) {
+          // hidden by the Settings list (a bare name or table.column, matched by the column's name) or by the built-in pattern (the schema's own flag)
+          const listed = (await getSettings(pool)).redactColumns.some((c) => c.split(".").pop() === problem!.column);
+          if (listed || hintContext?.schema.tables.some((t) => t.columns.some((c) => c.redacted === true && c.name === problem!.column))) problem = undefined;
+        }
         throw new ApiError(422, "query_rejected", `The query was rejected (${err.code}).`, { ...problem });
       }
       throw err;

@@ -13,7 +13,7 @@ Every brief: `pnpm -r typecheck`; a clean build (`pnpm -r build`) before any bro
 - [x] 2.5 Frontend `Sources.tsx` and the app shell: the result Notice (success / warning with links, no close button), warning state above the screen and success state local to the screen, placement in the "Add source" row at 720 px max and under it on a narrow window
 - [x] 2.6 Frontend router and canvas: `?widget=` scroll and `peek`, dropped after use; the "This column is missing" / "This column changed" states, "Edit widget" (opens Edit), no action for a viewer, "in the source" for a non-CSV source; the general state untouched for other errors
 - [x] 2.7 Design system and Dashboards page: `DashboardCard` prop `needsEditing`, the marker line, Storybook story, `needsEditing` from `brokenWidgets`
-- [ ] 2.8 `docs/api.md`, `docs/ui.md`, `CHANGELOG.md`; `pnpm check`
+- [x] 2.8 `docs/api.md`, `docs/ui.md`, `CHANGELOG.md`; `pnpm check`
 
 ## 3. Tests (tester agent, from the specs only)
 

@@ -270,6 +270,25 @@ describe("replacing the file", () => {
     }
   });
 
+  it("never names a hidden column in a rejected run, whether the compile or the missing column refused it", async () => {
+    const s = await csvSource("hidrun");
+    const d = await dashboard(s.id, "hidrun", s.table, "Sales");
+    expect((await svc.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: ["amount"] })).status).toBe(200);
+    try {
+      // the column exists but is hidden: refused as column_hidden, which says nothing about columns
+      const hidden = await runWidget(d, "rev");
+      expect([hidden.status, hidden.body.error, hidden.body.problem, hidden.body.column]).toEqual([422, "query_rejected", undefined, undefined]);
+      expect(JSON.stringify(hidden.body)).not.toContain("amount");
+      // hidden and gone from the new file: still not named
+      expect((await put(s.id, "id,region\n1,north\n", "?affected=1")).status).toBe(200);
+      const gone = await runWidget(d, "rev");
+      expect(gone.status).toBe(422);
+      expect(JSON.stringify(gone.body)).not.toContain("amount");
+    } finally {
+      await svc.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [] });
+    }
+  });
+
   it("answers a bad affected number with 400 before the file is read", async () => {
     const s = await csvSource("badn");
     for (const q of ["?affected=x", "?affected=-1", "?affected=1234567890", "?affected=1.5", "?affected="]) {
