@@ -28,7 +28,7 @@ export function RunHistory({ target, names, hosts, onClose, onPreview }: { targe
 
   const alert = kind === "alert" ? (job as AlertView) : undefined;
   const report = kind === "report" ? (job as ReportView) : undefined;
-  const sum = alert ? alertSummary(alert, labelOf(alert), names) : undefined;
+  const sum = alert ? alertSummary(alert, labelOf(alert), names, undefined, nowMs) : undefined;
   const rsum = report ? reportSummary(report, names, nowMs) : undefined;
   const subtitle = alert
     ? `Run history · ${alert.dashboardTitle ?? "Dashboard"} · ${alert.widget === null ? errorClassText("widget_gone") : (alert.widget?.title ?? "Untitled widget")}`

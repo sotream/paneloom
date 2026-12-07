@@ -111,12 +111,13 @@ describe("readableQueryDetails", () => {
     expect(d.grouping).toBe("City (Billing)");
   });
 
-  it("a period: Created at from .. to .., Month of Created at", () => {
+  it("a period: the range without the column, Month of Created at", () => {
     const d = readable(W(Q({
       measures: [{ agg: "count", alias: "n" }], dimensions: [{ field: "created_at", bucket: "month", alias: "month" }],
       filters: [{ field: "created_at", op: "between", value: ["2026-01-01", "2026-11-30"] }],
     })));
-    expect(d.period).toMatch(/Created at from 2026-01-01 to 2026-11-30$/);
+    expect(d.period).toBe("1 Jan – 30 Nov 2026");
+    expect(d.period).not.toMatch(/\d{4}-\d{2}-\d{2}/);
     expect(d.period).not.toContain("created_at");
     expect(d.grouping).toBe("Month of Created at");
     expect(d.filters).toEqual([]);

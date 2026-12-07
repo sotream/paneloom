@@ -820,6 +820,7 @@ describe("filters", () => {
       const { user } = renderCanvas(api, { dashboard: withWidgets([...clone(D.widgets), dateFilter()] as Dashboard["widgets"]), now: () => Date.parse("2026-03-26T10:00:00") });
       await screen.findByRole("group", { name: "Filters" });
       await within(section("Leads")).findByText("30");
+      expect(section("Leads").querySelector(".pl-shell__period")).toBeNull(); // no period of its own: no header period
       expect(within(section("Leads")).queryByText("+50.0%")).toBeNull(); // without a range: its buckets, one row, no delta
       await setRange(user, "2026-03-01", "2026-03-31");
       expect(await within(section("Leads")).findByText("+50.0%")).toBeTruthy(); // 30 against 20
@@ -881,9 +882,10 @@ describe("filters", () => {
       await within(section("Leads")).findByText("30");
       await setRange(user, "2026-03-01", "2026-03-31");
       await waitFor(() => expect(api.callsTo("POST", run("leads-total"))).toHaveLength(2));
+      expect(await within(section("Leads")).findByText("1 – 31 Mar 2026")).toBeTruthy(); // the widget header period
       await user.click(await within(section("Leads")).findByRole("button", { name: /Show query/ }));
       const panel = await screen.findByRole("complementary", { name: /Leads/ }).catch(() => screen.findByRole("region", { name: /Leads inspector|Leads/ }));
-      expect((await within(panel).findAllByText(/Created at from 2026-03-01 to 2026-03-31/)).length).toBeGreaterThanOrEqual(2); // the inspector's header and the Period row
+      expect((await within(panel).findAllByText(/1 – 31 Mar 2026/)).length).toBeGreaterThanOrEqual(2); // the inspector's header and the Period row
     });
   });
 

@@ -43,7 +43,7 @@ describe("the Query tab", () => {
     const { user } = setup({ answer: (a) => a.on("POST", run("leads-total"), { body: { ...RUN["leads-total"]!, params: ["2026-01-01", 20] } }) });
     const panel = await open(user);
     expect(await within(panel).findByText("CRM · PostgreSQL")).toBeTruthy();
-    expect(within(panel).getByText("All time")).toBeTruthy();
+    expect(within(panel).getByText("No date limit")).toBeTruthy();
     expect(within(panel).getByText("None")).toBeTruthy();
     expect(within(panel).getByText("1 row")).toBeTruthy();
     expect(within(panel).getByText("SELECT count(*) AS lead_count FROM crm.leads")).toBeTruthy();

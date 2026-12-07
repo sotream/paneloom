@@ -1,3 +1,4 @@
+import { MONTH_SHORT, formatDay, formatRange, formatRangeInSentence, formatTimestamp, isTimestamp, ymdOf } from "./date-format.js";
 import type { QuerySpec } from "./schema.js";
 
 type Condition = QuerySpec["filters"][number];
@@ -7,7 +8,10 @@ const AGG_WORD = { sum: "sum", avg: "average", min: "smallest", max: "largest", 
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}/;
 
 const show = (v: Scalar): string => String(v);
-const list = (v: readonly Scalar[]): string => v.map(show).join(", ");
+/** A value as a person reads it: a day as "1 Feb 2026", a timestamp as "1 Feb 2026, 14:30" (UTC); anything else as stored. */
+const readableValue = (v: Scalar): string =>
+  typeof v === "string" ? (/^\d{4}-\d{2}-\d{2}$/.test(v) ? formatDay(v, { year: "always" }) : isTimestamp(v) ? formatTimestamp(v) : v) : String(v);
+const list = (v: readonly Scalar[], value: (v: Scalar) => string = show): string => v.map((x) => value(x)).join(", ");
 
 type Ref = { field: string; table?: string | undefined };
 
@@ -34,6 +38,8 @@ export type Naming = {
   measure: (m: QuerySpec["measures"][number]) => string;
   dim: (d: QuerySpec["dimensions"][number]) => string;
   period: (field: string, from: string, to: string) => string;
+  /** A value of a condition as the lines write it: as stored, or in words (a date). */
+  value: (v: Scalar) => string;
   sort: (o: QuerySpec["orderBy"][number], isMeasure: boolean) => string;
   join: (j: NonNullable<QuerySpec["joins"]>[number]) => string;
   joined: (list: string[]) => string;
@@ -46,6 +52,7 @@ const keyNaming = (query: QuerySpec): Naming => {
     measure: (m) => (m.agg === "count" ? (m.field === undefined ? `count of rows as ${m.alias}` : `count of ${field({ field: m.field, table: m.table })} as ${m.alias}`) : `${AGG_WORD[m.agg]} of ${field({ field: m.field, table: m.table })} as ${m.alias}`),
     dim: (d) => (d.bucket !== undefined ? `by ${d.bucket} of ${field(d)} as ${d.alias}` : `by ${field(d)} as ${d.alias}`),
     period: (f, a, b) => `period: ${f} from ${a} to ${b}`,
+    value: show,
     sort: (o, isMeasure) => (isMeasure ? `${o.dir === "asc" ? "lowest" : "highest"} ${o.by} first` : `sorted by ${o.by}, ${o.dir === "asc" ? "ascending" : "descending"}`),
     join: (j) => (j.as !== undefined && j.as !== j.table ? `${j.table} (as ${j.as})` : j.table),
     joined: (l) => `joined: ${l.join(", ")}`,
@@ -61,27 +68,29 @@ export const readableNaming = (query: QuerySpec, sort: Naming["sort"]): Naming =
     field,
     measure: (m) => (m.agg === "count" && m.field === undefined ? "Count of rows" : `${m.agg === "count" ? "Count" : READABLE_AGG[m.agg]} of ${field({ field: m.field!, table: m.table })}`),
     dim: (d) => (d.bucket !== undefined ? `${humanField(d.bucket)} of ${field(d)}` : field(d)),
-    period: (f, a, b) => `${f} from ${a} to ${b}`,
+    // the range alone: the column is its own row (`dateColumn`)
+    period: (_f, a, b) => formatRange(a, b),
+    value: readableValue,
     sort,
     join: (j) => (j.as !== undefined && j.as !== j.table ? `${humanField(j.table)} (as ${humanField(j.as)})` : humanField(j.table)),
     joined: (l) => l.join(", "),
   };
 };
 
-function conditionLine(query: QuerySpec, c: Condition, field: (r: Ref) => string = (r) => qualified(query, r)): string {
+function conditionLine(query: QuerySpec, c: Condition, field: (r: Ref) => string = (r) => qualified(query, r), value: (v: Scalar) => string = show): string {
   const f = { ...c, field: field(c) };
   switch (f.op) {
-    case "eq": return `${f.field} is ${show(f.value)}`;
-    case "neq": return `${f.field} is not ${show(f.value)}`;
-    case "gt": return `${f.field} is greater than ${show(f.value)}`;
-    case "gte": return `${f.field} is at least ${show(f.value)}`;
-    case "lt": return `${f.field} is less than ${show(f.value)}`;
-    case "lte": return `${f.field} is at most ${show(f.value)}`;
-    case "contains": return `${f.field} contains ${show(f.value)}`;
-    case "starts_with": return `${f.field} starts with ${show(f.value)}`;
-    case "in": return `${f.field} is one of ${list(f.value)}`;
-    case "not_in": return `${f.field} is none of ${list(f.value)}`;
-    case "between": return `${f.field} between ${show(f.value[0]!)} and ${show(f.value[1]!)}`;
+    case "eq": return `${f.field} is ${value(f.value)}`;
+    case "neq": return `${f.field} is not ${value(f.value)}`;
+    case "gt": return `${f.field} is greater than ${value(f.value)}`;
+    case "gte": return `${f.field} is at least ${value(f.value)}`;
+    case "lt": return `${f.field} is less than ${value(f.value)}`;
+    case "lte": return `${f.field} is at most ${value(f.value)}`;
+    case "contains": return `${f.field} contains ${value(f.value)}`;
+    case "starts_with": return `${f.field} starts with ${value(f.value)}`;
+    case "in": return `${f.field} is one of ${list(f.value, value)}`;
+    case "not_in": return `${f.field} is none of ${list(f.value, value)}`;
+    case "between": return `${f.field} between ${value(f.value[0]!)} and ${value(f.value[1]!)}`;
     case "is_null": return tableKey(query, c) === "" ? `${f.field} is empty` : `${f.field} is empty or has no match`;
     case "is_not_null": return `${f.field} is not empty`;
   }
@@ -124,8 +133,8 @@ function parts(query: QuerySpec, n: Naming = keyNaming(query)) {
     measures: query.measures.map(n.measure),
     dims,
     periods,
-    filters: query.filters.map((f) => conditionLine(query, f, n.field)),
-    otherFilters: query.filters.filter((f) => !isPeriod.has(f)).map((f) => conditionLine(query, f, n.field)),
+    filters: query.filters.map((f) => conditionLine(query, f, n.field, n.value)),
+    otherFilters: query.filters.filter((f) => !isPeriod.has(f)).map((f) => conditionLine(query, f, n.field, n.value)),
     sorts,
     limit: query.limit === 1 ? "first 1 row" : `first ${query.limit} rows`,
   };
@@ -176,35 +185,16 @@ export function periodFilterIndex(query: QuerySpec, baseOnly = false): number {
   return query.filters.findIndex((f) => (!baseOnly || tableKey(query, f) === "") && isPeriodFilter(query, f, bucketed));
 }
 
-const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
-/** The year, month (1 to 12) and day of the start of an ISO date or date-time, or undefined. */
-function ymd(text: string): { y: number; m: number; d: number } | undefined {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
-  return m ? { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) } : undefined;
-}
+const ymd = ymdOf;
 
 /** The table name as a plural noun: underscores become spaces ("support_tickets" is "support tickets"). */
 export const tableNoun = (table: string): string => table.replace(/_/g, " ");
 
-/** "1 to 28 Feb 2025", "1 Jan to 28 Feb 2025", "1 Jan 2025 to 28 Feb 2026", or "28 Feb 2025" for one day; text that is not a date is used as written ("x to y"). */
-export function shortDateSpan(from: string, to: string): string {
-  const a = ymd(from);
-  const b = ymd(to);
-  if (!a || !b) return `${from} to ${to}`;
-  const day = (x: typeof a) => `${x.d} ${MONTH[x.m - 1]} ${x.y}`;
-  if (a.y === b.y && a.m === b.m && a.d === b.d) return day(b);
-  if (a.y === b.y && a.m === b.m) return `${a.d} to ${day(b)}`;
-  if (a.y === b.y) return `${a.d} ${MONTH[a.m - 1]} to ${day(b)}`;
-  return `${day(a)} to ${day(b)}`;
-}
+/** "1 to 28 Feb 2025", "1 Jan to 28 Feb 2025", "1 Jan 2025 to 28 Feb 2026", or "28 Feb 2025" for one day; text that is not a date is used as written ("x to y"). See `date-formats`. */
+export const shortDateSpan = (from: string, to: string): string => formatRange(from, to, { sentence: true });
 
 /** The span with the word the empty title uses: "from 1 to 28 Feb 2025", or "on 28 Feb 2025" for one day. */
-export function shortDateRange(from: string, to: string): string {
-  const a = ymd(from);
-  const b = ymd(to);
-  const span = shortDateSpan(from, to);
-  return a && b && a.y === b.y && a.m === b.m && a.d === b.d ? `on ${span}` : `from ${span}`;
-}
+export const shortDateRange = formatRangeInSentence;
 
 const dayNumber = (x: { y: number; m: number; d: number }) => x.y * 10000 + x.m * 100 + x.d;
 
@@ -217,11 +207,7 @@ export function periodOutsideData(period: { from: string; to: string }, min: str
 
 /** The span of a table's dates at day granularity: "3 Jan – 25 Mar 2026" (the year once when both dates share it), "28 Dec 2025 – 25 Mar 2026"; undefined when either is not a date. */
 export function dataSpanText(min: string, max: string): string | undefined {
-  const a = ymd(min);
-  const b = ymd(max);
-  if (!a || !b) return undefined;
-  const day = (x: typeof a, year: boolean) => `${x.d} ${MONTH[x.m - 1]}${year ? ` ${x.y}` : ""}`;
-  return a.y === b.y ? `${day(a, false)} – ${day(b, true)}` : `${day(a, true)} – ${day(b, true)}`;
+  return ymd(min) && ymd(max) ? formatRange(min, max) : undefined;
 }
 
 const ACRONYMS = new Set(["id", "url", "ip", "sku", "uuid", "api"]);
@@ -252,7 +238,7 @@ const sentenceField = (query: QuerySpec, r: Ref): string =>
 export function emptyTitle(query: QuerySpec): string {
   const period = periodOf(query);
   const periodFilter = period ? query.filters[periodFilterIndex(query)] : undefined;
-  const others = query.filters.filter((f) => f !== periodFilter).map((f) => conditionLine(query, f, (r) => sentenceField(query, r)));
+  const others = query.filters.filter((f) => f !== periodFilter).map((f) => conditionLine(query, f, (r) => sentenceField(query, r), readableValue));
   let title = `No ${tableNoun(query.table)}`;
   if (period) title += ` ${shortDateRange(period.from, period.to)}`;
   others.slice(0, 2).forEach((c, i) => (title += `${i === 0 ? " where " : " and "}${c}`));
@@ -265,7 +251,7 @@ export function dataCoversText(min: string, max: string): string | undefined {
   const a = ymd(min);
   const b = ymd(max);
   if (!a || !b) return undefined;
-  if (a.y === b.y && a.m === b.m) return `${MONTH[a.m - 1]} ${a.y}`;
-  if (a.y === b.y) return `${MONTH[a.m - 1]}–${MONTH[b.m - 1]} ${a.y}`;
-  return `${MONTH[a.m - 1]} ${a.y}–${MONTH[b.m - 1]} ${b.y}`;
+  if (a.y === b.y && a.m === b.m) return `${MONTH_SHORT[a.m - 1]} ${a.y}`;
+  if (a.y === b.y) return `${MONTH_SHORT[a.m - 1]}–${MONTH_SHORT[b.m - 1]} ${a.y}`;
+  return `${MONTH_SHORT[a.m - 1]} ${a.y}–${MONTH_SHORT[b.m - 1]} ${b.y}`;
 }

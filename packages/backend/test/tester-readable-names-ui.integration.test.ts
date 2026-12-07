@@ -136,15 +136,16 @@ describe("readable names in the browser", () => {
       await context.close();
     }, 60_000);
 
-    it("a period reads 'Created at from 2026-01-01 to 2026-11-30' in the Query tab and the inspector's meta line, never created_at", async () => {
+    it("a period reads '1 Jan – 30 Nov 2026' in the Query tab and the inspector's meta line, never created_at", async () => {
       const { page, context } = await open(`#/dashboards/${dash.id}`);
       const insp = await showQuery(page, T.kpi);
       const full = await panelText(insp);
-      expect(full).toContain("Created at from 2026-01-01 to 2026-11-30");
+      expect(full).toContain("1 Jan – 30 Nov 2026");
+      expect(full).not.toMatch(/\d{4}-\d{2}-\d{2}/);
       expect(full).not.toContain("created_at");
       // the meta line is `<component> · <period>`
       const meta = insp.getByText(/^KPI card · /).first();
-      expect(((await meta.textContent()) ?? "").trim()).toMatch(/·\s*Created at from 2026-01-01 to 2026-11-30$/);
+      expect(((await meta.textContent()) ?? "").trim()).toMatch(/·\s*1 Jan – 30 Nov 2026$/);
       await context.close();
     }, 60_000);
 
