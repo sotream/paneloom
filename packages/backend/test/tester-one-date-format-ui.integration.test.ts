@@ -56,12 +56,12 @@ beforeAll(async () => {
   const bucketTable = (id: string, title: string, row: number, field: string, bucket: string) =>
     tbl(id, title, row, src, [col("b", "Bucket", "date"), col("n", "Rows", "number")], [{ field, bucket, alias: "b" }], { measures: [{ agg: "count", alias: "n" }], orderBy: [{ by: "b", dir: "asc" }] });
   const widgets = [
-    tbl("raw", T.raw, 0, src, [col("label", "Label", "text"), col("day", "Day", "date"), col("ts", "Stamp", "timestamp"), col("amount", "Amount", "number")],
+    tbl("raw", T.raw, 0, src, [col("label", "Label", "text"), col("day", "Day", "date"), col("ts", "Stamp", "date"), col("amount", "Amount", "number")],
       [{ field: "label", alias: "label" }, { field: "day", alias: "day" }, { field: "ts", alias: "ts" }, { field: "amount", alias: "amount" }], { orderBy: [{ by: "label", dir: "asc" }] }),
     kpi("kpi", T.kpi, 4, [{ field: "day", op: "between", value: ["2026-02-01", "2026-03-31"] }]),
     kpi("tsf", T.tsf, 7, [{ field: "ts", op: "gte", value: "2026-02-01T14:30:00Z" }]),
     kpi("dayf", T.dayf, 10, [{ field: "day", op: "gte", value: "2026-02-01" }]),
-    kpi("empty", T.empty, 13, [{ field: "day", op: "gte", value: "2030-01-01" }]),
+    { id: "empty", component: "BarChart", props: { title: T.empty }, confidence: 0.9, layout: { col: 4, row: 13, w: 8, h: 3 }, query: q(src, { measures: [{ agg: "count", alias: "n" }], dimensions: [{ field: "label", alias: "label" }], filters: [{ field: "day", op: "gte", value: "2030-01-01" }] }) },
     bucketTable("month", T.month, 16, "day", "month"),
     bucketTable("quarter", T.quarter, 20, "day", "quarter"),
     bucketTable("year", T.year, 24, "day", "year"),
@@ -72,7 +72,7 @@ beforeAll(async () => {
   const r = await s.api("POST", "/api/v1/dashboards", { sourceId: src.id, dashboard: { ...D, title: "One date", widgets } });
   expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(201);
   dash = r.body;
-  const mid = [tbl("mid", T.mid, 0, srcMid, [col("label", "Label", "text"), col("ts", "Stamp", "timestamp")], [{ field: "label", alias: "label" }, { field: "ts", alias: "ts" }], { orderBy: [{ by: "label", dir: "asc" }] })];
+  const mid = [tbl("mid", T.mid, 0, srcMid, [col("label", "Label", "text"), col("ts", "Stamp", "date")], [{ field: "label", alias: "label" }, { field: "ts", alias: "ts" }], { orderBy: [{ by: "label", dir: "asc" }] })];
   const r2 = await s.api("POST", "/api/v1/dashboards", { sourceId: srcMid.id, dashboard: { ...D, title: "One date midnight", widgets: mid } });
   expect(r2.status, JSON.stringify(r2.body).slice(0, 300)).toBe(201);
   dashMid = r2.body;
@@ -98,6 +98,7 @@ async function open(hash: string, opts: { tz?: string; locale?: string; now?: st
   await page.locator("main h1").first().waitFor();
   return { page, context };
 }
+const dashList = (b: Any): Any[] => (Array.isArray(b) ? b : (b.dashboards ?? b.items ?? b.data ?? []));
 const norm = (t: string | null | undefined) => (t ?? "").replace(/\s+/g, " ").trim();
 const group = (page: Any, title: string) => page.getByRole("group", { name: title }).first();
 const cells = async (page: Any, title: string): Promise<string[]> => {
@@ -133,9 +134,14 @@ describe("one date format in the browser", () => {
       const { page, context } = await open(`#/dashboards/${dash.id}`);
       const g = group(page, T.raw);
       const cell = g.getByRole("cell", { name: "1 Feb 2026, 14:30", exact: true }).first();
-      const el = cell.locator("[title]").first();
-      const title = (await el.count()) ? await el.getAttribute("title") : await cell.getAttribute("title");
-      expect(title).toBe("1 Feb 2026, 14:30:05 UTC");
+      await cell.locator(".pl-td__text, span").first().hover();
+      const tip = page.getByRole("tooltip").first();
+      await tip.waitFor({ timeout: 5000 });
+      expect(norm(await tip.textContent())).toBe("1 Feb 2026, 14:30:05 UTC");
+      // a date cell: the full value as the cell shows it
+      await group(page, T.raw).getByRole("cell", { name: "5 Mar 2026", exact: true }).first().locator("span").first().hover();
+      await page.waitForTimeout(300);
+      expect(norm(await page.getByRole("tooltip").first().textContent())).toBe("5 Mar 2026");
       await context.close();
     }, 60_000);
 
@@ -267,7 +273,8 @@ describe("one date format in the browser", () => {
       await g.waitFor();
       await page.waitForTimeout(1500);
       const t = norm(await g.innerText());
-      expect(t + " " + norm(await page.locator("main").innerText())).not.toMatch(/2030-01-01/);
+      expect(t).toContain("at least 1 Jan 2030");
+      expect(t).not.toMatch(/2030-01-01/);
       await context.close();
     }, 60_000);
 
@@ -307,7 +314,7 @@ describe("one date format in the browser", () => {
   describe("the one rule across the screens", () => {
     it("the dashboards card and the dashboard header: this year 'D Mon', another year with the year; the tooltip has the full date and time, no AM or PM", async () => {
       const list = await s.api("GET", "/api/v1/dashboards");
-      const row = (list.body.items ?? list.body).find((x: Any) => x.id === dash.id);
+      const row = dashList(list.body).find((x: Any) => x.id === dash.id);
       const upd = new Date(row.updatedAt);
       const mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][upd.getUTCMonth()];
       const day = `${upd.getUTCDate()} ${mon}`;
@@ -332,7 +339,7 @@ describe("one date format in the browser", () => {
 
     it("the year boundary: a date of last year always shows the year, a date of this year never does (the fixed clock is 5 Jan 2027)", async () => {
       const list = await s.api("GET", "/api/v1/dashboards");
-      const row = (list.body.items ?? list.body).find((x: Any) => x.id === dash.id);
+      const row = dashList(list.body).find((x: Any) => x.id === dash.id);
       const upd = new Date(row.updatedAt);
       const mon = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][upd.getUTCMonth()];
       const { page, context } = await open("#/dashboards", { now: `${upd.getUTCFullYear() + 1}-01-05T12:00:00Z` });
@@ -363,7 +370,7 @@ describe("one date format in the browser", () => {
     }, 90_000);
 
     it("token dates always carry the year: 'Created 7 Dec 2026' in the current year and the expiry far ahead", async () => {
-      const mk = await s.api("POST", "/api/v1/tokens", { name: "odf-token", role: "viewer", expiresInDays: 400 });
+      const mk = await s.api("POST", "/api/v1/tokens", { name: "odf-token", role: "viewer", expiresInDays: 365 });
       expect(mk.status, JSON.stringify(mk.body).slice(0, 200)).toBe(201);
       const created = new Date(mk.body.createdAt ?? Date.now());
       const exp = new Date(mk.body.expiresAt);
@@ -372,7 +379,7 @@ describe("one date format in the browser", () => {
       const { page, context } = await open("#/settings/access-tokens", { now: created.toISOString() });
       await page.getByText(/odf-token/).first().waitFor({ timeout: 15_000 });
       const t = norm(await page.locator("main").innerText());
-      expect(t).toContain(`Expires ${fmt(exp)}`);
+      expect(t, "the Expires cell has the year even this year or next").toMatch(new RegExp(`viewer ${fmt(exp)}`));
       expect(t).toContain(`Created ${fmt(created)}`);
       await context.close();
     }, 60_000);

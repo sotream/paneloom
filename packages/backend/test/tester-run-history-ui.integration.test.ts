@@ -794,6 +794,28 @@ describe("The list of runs", () => {
   });
 });
 
+describe("one-date-format: the date cells of the Reports screen", () => {
+  it("Next and the panel's days follow 'The year': '16 Jan, 08:30' this year, '16 Jan 2028, 08:30' another year, never month first", async () => {
+    const r = await open("/alerts/reports", { who: "editor" });
+    const row = r.page.getByRole("row", { name: /Weekly summary/ }).first();
+    await row.waitFor();
+    const nxt = new Date(ids.weeklyNext!);
+    expect(norm(await row.innerText())).toContain(`${shortDate(nxt)}, ${hhmm(nxt)}`);
+    expect(norm(await row.innerText())).not.toMatch(/[A-Z][a-z]{2} \d{1,2}, \d{2}:\d{2}/);
+    await r.context.close();
+    // the same job with its next run in another year than the fixed clock (13 Jan 2027)
+    await q("UPDATE jobs SET next_run_at = $2 WHERE id = $1", [ids.reportNo, "2028-01-16T06:30:00.000Z"]);
+    const r2 = await open("/alerts/reports", { who: "editor" });
+    const row2 = r2.page.getByRole("row", { name: /Weekly summary/ }).first();
+    await row2.waitFor();
+    const n2 = new Date("2028-01-16T06:30:00.000Z");
+    expect(norm(await row2.innerText())).toContain(`${shortDate(n2)}, ${hhmm(n2)}`);
+    expect(shortDate(n2)).toMatch(/ 2028$/);
+    await r2.context.close();
+    await q("UPDATE jobs SET next_run_at = $2 WHERE id = $1", [ids.reportNo, ids.weeklyNext]);
+  });
+});
+
 describe("A run row", () => {
   const alertPanel = async (runs: Any[], opts: { reportsKind?: boolean } = {}) => {
     const o = await open(opts.reportsKind ? "/alerts/reports" : "/alerts", { who: "editor" });
