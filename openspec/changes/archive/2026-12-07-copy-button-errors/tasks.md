@@ -4,9 +4,9 @@
 
 ## 2. Implementation
 
-- [ ] 2.1 Design system: `CopyButton` shows "Couldn't copy" (`caption`, `status-error`) after a failed copy until the next click; `COPY_FAILED` takes the new value (curly apostrophe); `quietFailure` and `onFailed` props; a stories update (failure state, `quietFailure`) in both themes; the existing `inspector.test.tsx` text constant follows. `pnpm -r typecheck`.
-- [ ] 2.1b Frontend: `frontend/src/copy.ts` says "Couldn’t copy" (was "Could not copy") for the dashboard menu items, with its comment and tests; `docs/ui.md` (the two places with the old text, including the CopyButton sentence) follows. `pnpm -r typecheck`.
-- [ ] 2.2 Frontend: `share-dialog.tsx` uses `quietFailure` and `onFailed`; the block (sentence in `label` / `status-error`, read-only `TextField` "Dashboard link", text selected) between body and footer; it clears on a successful copy and on close; source dialog unchanged; a Dialog story for the Share failure state (Product / Share stays the home once `storybook-structure` lands; until then `Dialog`). `docs/design-system.md` and `CHANGELOG.md` follow. `pnpm -r typecheck`.
+- [x] 2.1 Design system: `CopyButton` shows "Couldn’t copy" (`caption`, `status-error`) after a failed copy until the next click; `COPY_FAILED` takes the new value (curly apostrophe); `quietFailure` and `onFailed` props; a stories update (failure state, `quietFailure`) in both themes; the existing `inspector.test.tsx` text constant follows. `pnpm -r typecheck`.
+- [x] 2.1b Frontend: `frontend/src/copy.ts` says "Couldn’t copy" (was "Could not copy") for the dashboard menu items, with its comment and tests; `docs/ui.md` (the two places with the old text, including the CopyButton sentence) follows. `pnpm -r typecheck`.
+- [x] 2.2 Frontend: `share-dialog.tsx` uses `quietFailure` and `onFailed`; the block (sentence in `label` / `status-error`, read-only `TextField` "Dashboard link", text selected) between body and footer; it clears on a successful copy and on close; source dialog unchanged; a Dialog story for the Share failure state (Product / Share stays the home once `storybook-structure` lands; until then `Dialog`). `docs/design-system.md` and `CHANGELOG.md` follow. `pnpm -r typecheck`.
 
 ## 3. Tests (tester agent, from the specs only)
 
