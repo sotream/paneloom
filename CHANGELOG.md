@@ -11,6 +11,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Changed:** from the toolbar row to the list is 24 px on every list page (Dashboards, Sources, the Activity tab).
 - **Changed:** the widget type "Data table" is "Table" everywhere (Ask AI rows, canvas title, `widgetTitle`).
 
+### Designer token export of 6 December (#804)
+
+- **Changed:** `color.light.json`, `color.dark.json`, `data.light.json`, `data.dark.json`, `motion.json` and the export `README.md` are the designer's export of 6 December, copied unchanged. It brings `surface-hover`, `surface-action-soft`, `surface-action-soft-hover` and the dark `text-subtle` (`#99968F`), `data-series-other` (`#7B7975`) and `border-control` (`#77787E`), so the three-way contrast rules on the hover fill hold from the export itself.
+- **Removed:** `packages/design-system/src/styles/pending-tokens.css` and its import, the Storybook widening of it, and the "The export arrives" tests that named it.
+- **Changed:** `layout-page-inset` (40 / 24 / 16 px, #855) is not in the export (it has no responsive modes); by the designer's decision it is three media queries in `app-shell.css`, no longer interim.
+
 ### Ask AI panel scope (`ask-ai-panel-scope`, #867, part 3 of 3)
 
 - **Added:** `GET /api/v1/dashboards/{id}/chat` and `POST` (`user`) return `widget` `{ title, type }` with a person's message that has `widgetId`, derived on read (current version, else the version the message was sent on, else the newest version at or before its time; none when not found). Migration `0024` adds a nullable `base_version` to `dashboard_messages` (no backfill; existing rows use the time fallback). No prompt change.
