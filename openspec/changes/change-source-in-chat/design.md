@@ -54,6 +54,8 @@ E. **Condition 3 reuses `sourceLocked`.** "Never had a widget" is the `sourceLoc
 
 F. **After the restricted clear the page is the start screen** because it has no conversation and no widget ("When the start screen shows"); no new layout is needed.
 
+G. **The change is recorded in Activity.** Owner's decision (7 Dec): when the source changes in the chat, one `access` entry "Changed the source of dashboard <title>" is written in the change's transaction and shown in Activity (`audit-log`, "Changes of access are recorded"). The clearing case keeps its entry "Cleared the chat of dashboard <title> (source changed)". The new route has its row in the permission table (`roles`, `editor`) and in the table of needs (`resource-access`).
+
 ## Risks
 
 - A message sent from another window between the choice and the answer lands on the new source with an empty history or on the old source; the next reload shows the truth. The route does not lock the chat.
