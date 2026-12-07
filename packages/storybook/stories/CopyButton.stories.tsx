@@ -16,3 +16,23 @@ export const Sizes: Story = {
     </Row>
   ),
 };
+
+const deny = () => Promise.reject(new Error("denied"));
+
+/** Press the button with the clipboard refusing: "Couldn’t copy" in `status-error` stays next to it. */
+export const Failed: Story = {
+  render: () => (
+    <Row>
+      <CopyButton label="Copy SQL" getText={() => { Object.defineProperty(navigator, "clipboard", { value: { writeText: deny }, configurable: true }); return "select 1"; }} />
+    </Row>
+  ),
+};
+
+/** `quietFailure`: no text next to the button; the caller shows the message (Share). */
+export const QuietFailure: Story = {
+  render: () => (
+    <Row>
+      <CopyButton label="Copy link" quietFailure onFailed={() => undefined} getText={() => { Object.defineProperty(navigator, "clipboard", { value: { writeText: deny }, configurable: true }); return "select 1"; }} />
+    </Row>
+  ),
+};
