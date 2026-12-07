@@ -5,7 +5,7 @@
 ## What Changes
 
 - **Step 1 and step 2 of the flow** get her copy: an introduction, a "Replace file" button that is disabled until a file is chosen, a file line with row and column counts (and "now …"), "will keep working" / "will stop working" with the widgets by dashboard and the reason for each, the line "The current data will be deleted. This can't be undone.", "Choose another file", a danger "Replace file anyway" only when something breaks, "Replacing…" while it runs.
-- **The result** is a `Notice` on the Sources page that stays until a reload: success, or a warning with a link per dashboard that opens it and scrolls to the first broken widget.
+- **The result** is a `Notice` on the Sources page with no close button: success (gone when the person leaves the page), or a warning that stays until a reload, with a link per dashboard that opens it and scrolls to the first broken widget.
 - **The broken widget** says "This column is missing" or "This column changed" with the column, and offers "Edit widget" instead of Retry (a viewer gets no action).
 - **A marker** "2 widgets need editing" on the dashboard card, for people who can edit the dashboard.
 - **API (additive, read-only toward sources):** the preview widgets carry `type`; the `200` of `PUT /sources/{id}/csv` carries `dashboards` (the broken widgets by dashboard); a widget run's `422 query_rejected` may carry `problem`, `column`, `received`, `allowed`; `GET /dashboards` rows carry `brokenWidgets` for editors.
