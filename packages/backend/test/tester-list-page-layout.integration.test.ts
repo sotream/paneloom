@@ -190,13 +190,20 @@ describe("list-page-layout in the browser", () => {
   for (const width of [1440, 1920]) {
     const left = 40; // page-layout-inset: left-aligned at layout-page-inset, not centred
     describe(`${width} px`, () => {
-      it("Dashboards: no title, no toolbar, cards 32 px under the top bar, New dashboard only in the top bar", async () => {
+      it("Dashboards: no title, toolbar row 32 px under the top bar, cards 24 px under it, New dashboard only in the top bar", async () => {
         const { page, context } = await open("#/dashboards", { role: "editor", width });
         expect(await hiddenH1(page)).toEqual({ count: 1, text: "Dashboards", drawn: false });
+        const search = page.getByRole("main").getByPlaceholder("Search dashboards and widgets");
+        withinOne((await top(search)) - (await barBottom(page)), 32);
+        const row = await search.evaluate((e: HTMLElement) => {
+          const grid = document.querySelector("main ul, main ol")!;
+          let el: HTMLElement = e;
+          while (el.parentElement && !el.parentElement.contains(grid)) el = el.parentElement;
+          return Math.round(el.getBoundingClientRect().bottom);
+        });
         withinOne(
-          (await top(page.getByRole("main").getByRole("listitem").first())) -
-            (await barBottom(page)),
-          32,
+          (await top(page.getByRole("main").getByRole("listitem").first())) - row,
+          24,
         );
         expect(
           await page
@@ -223,7 +230,7 @@ describe("list-page-layout in the browser", () => {
         await context.close();
       });
 
-      it("Sources, admin with sources: toolbar 32 under the bar with Add source at the right, grid 16 under it", async () => {
+      it("Sources, admin with sources: toolbar 32 under the bar with Add source at the right, grid 24 under it", async () => {
         const { page, context } = await open("#/sources", { width });
         expect(await hiddenH1(page)).toEqual({ count: 1, text: "Sources", drawn: false });
         const add = page.getByRole("button", { name: "Add source" });
@@ -235,7 +242,7 @@ describe("list-page-layout in the browser", () => {
         );
         withinOne(
           (await top(page.getByRole("main").getByRole("listitem").first())) - (await bottom(add)),
-          16,
+          24,
         );
         await context.close();
       });
