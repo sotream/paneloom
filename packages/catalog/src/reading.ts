@@ -1,4 +1,5 @@
-import { humanField, periodOf, queryDetails, readableNaming, shortDateSpan, type QueryDetails } from "./describe-query.js";
+import { formatRange } from "./date-format.js";
+import { humanField, periodOf, queryDetails, readableNaming, type QueryDetails } from "./describe-query.js";
 import type { Widget } from "./schema.js";
 
 /** A widget with a `confidence` strictly below this is low confidence. */
@@ -64,9 +65,12 @@ export function sortLabel(w: Pick<Widget, "component" | "props" | "query">, by: 
 }
 
 /** The query details in words a person reads: no alias, no key; the same parts as `queryDetails`, which keeps the keys. */
-export function readableQueryDetails(w: Pick<Widget, "component" | "props" | "query">): QueryDetails {
+export function readableQueryDetails(w: Pick<Widget, "component" | "props" | "query">): QueryDetails & { dateColumn: string | null } {
   const sort = (o: { by: string; dir: "asc" | "desc" }) => sortLabel(w, o.by, o.dir);
-  return queryDetails(w.query, readableNaming(w.query, sort));
+  const naming = readableNaming(w.query, sort);
+  const period = periodOf(w.query);
+  // the period is the range alone; the column it limits is its own row
+  return { ...queryDetails(w.query, naming), dateColumn: period ? naming.field(period) : null };
 }
 
 /**
@@ -114,7 +118,7 @@ export function choiceRows(w: Choosable, options: { period?: boolean } = {}): Ch
   }
   // the period of the query is a fact, not a choice anyone made: a derived row the Query tab shows, and "Change period" leads to
   const period = options.period ? periodOf(w.query) : null;
-  if (period) rows.push({ kind: "period", field: "period", text: `Period: ${humanField(period.field)}, ${shortDateSpan(period.from, period.to)}`, who: "ai" });
+  if (period) rows.push({ kind: "period", field: "period", text: `Period: ${formatRange(period.from, period.to)}, by ${humanField(period.field)}`, who: "ai" });
   if (pinned.has(TITLE_PATH(w))) {
     const title = propsOf(w)[w.component === "Filter" ? "label" : "title"];
     if (typeof title === "string" && title !== "") rows.push({ kind: "pinned", field: "title", text: `Title: ${title}`, who: "you" });

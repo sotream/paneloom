@@ -28,7 +28,7 @@ A date from the data (the inspector's period and Query details, table cells, the
 
 - **GIVEN** it is 6 Dec 2026
 - **WHEN** a token that expires on 17 Nov 2027 and one created on 3 Nov 2026 are listed
-- **THEN** the cells read "Expires 17 Nov 2027" and "Created 3 Nov 2026", the year always
+- **THEN** the Expires cell reads "17 Nov 2027" and the line under the name reads "Created 3 Nov 2026", the year always
 
 #### Scenario: A chart keeps its own rule
 
@@ -158,6 +158,21 @@ The Secret column of the Webhooks tab SHALL write its days by "The year": "Creat
 - **GIVEN** a secret rotated on 12 Nov of this year and one rotated on 12 Nov of last year
 - **WHEN** the Webhooks tab is shown
 - **THEN** the cells read "Rotated 12 Nov" and "Rotated 12 Nov 2025"
+
+### Requirement: The jobs screens and the empty state
+
+A report's Last sent and Next cells SHALL read "Today, 08:30" for today and otherwise the day by "The year" and the time, "17 Nov, 08:30" ("17 Nov 2025, 08:30" in another year), in the report's time zone. An alert's "triggered at" and "since" SHALL read the time ("09:12") for today and otherwise the day alone by "The year" ("12 Nov"). Never "Nov 17". The title of an empty widget SHALL write the dates of its conditions as days ("No leads where created at is at least 1 Feb 2026"), never ISO.
+
+#### Scenario: Next and Last sent
+
+- **GIVEN** it is 6 Dec 2026
+- **WHEN** a report's next run is 7 Dec at 08:30 in its zone and its last run was 17 Nov 2025 at 08:30
+- **THEN** Next reads "7 Dec, 08:30" and Last sent reads "17 Nov 2025, 08:30"
+
+#### Scenario: An empty widget
+
+- **WHEN** a widget with the condition `created_at` `gte` 2026-02-01 has no rows
+- **THEN** its title reads "No leads where created at is at least 1 Feb 2026"
 
 ### Requirement: One formatter
 

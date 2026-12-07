@@ -1,4 +1,5 @@
 // The words of the job screens (alerts-ui, alerts-ui-corrections "The words of the job screens"): the designer's texts, and how a value becomes words.
+import { formatDay, formatTime, formatWeekdayDay, isoDayOf, knownZone } from "@paneloom/catalog/date-format";
 import { formatReading } from "@paneloom/catalog/display-order";
 import { JOB_STATE_WORDS, RECIPIENT_MESSAGES, sendsToWords, type JobStateKind } from "@paneloom/design-system";
 import { ApiError, type AlertView, type DisabledReason, type JobDisplay, type Operator, type ReportSchedule, type ReportView, type RunDelivery, type RunView, type TestResult, type WebhookView } from "./api.js";
@@ -134,12 +135,11 @@ const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 /** "1 address, 1 webhook". */
 export const channelsText = (emails: number, webhooks: number) => [emails > 0 && plural(emails, "address", "addresses"), webhooks > 0 && plural(webhooks, "webhook", "webhooks")].filter(Boolean).join(", ");
 
-/** "09:12" today, "Nov 12" earlier: the local time of an instant. */
-export function shortTime(iso: string, nowMs: number): string {
-  const d = new Date(iso);
-  const n = new Date(nowMs);
-  if (d.toDateString() === n.toDateString()) return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-  return d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+/** "09:12" today, "12 Nov" earlier (the year when it is not this one): the local time of an instant. */
+export function shortTime(iso: string, nowMs: number, zone?: string): string {
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return "";
+  return isoDayOf(ms, zone) === isoDayOf(nowMs, zone) ? formatTime(ms, zone) : formatDay(isoDayOf(ms, zone), { year: "unless-current", nowMs, ...(zone && { zone }) });
 }
 
 /** The state of a job as `JobState` shows it: a disabled job is paused whatever its stored state. */
@@ -210,19 +210,13 @@ export function scheduleText(s: ReportSchedule): string {
   return `${days.map((d) => DAY_SHORT[d - 1]).join(", ")} at ${s.time}`;
 }
 
-/** "Today, 07:00" or "Nov 17, 08:30" in a time zone. */
+/** "Today, 07:00" or "17 Nov, 08:30" in a time zone (the year when it is not this one). */
 export function dateTime(iso: string, nowMs: number, timeZone?: string): string {
-  const tz = (() => {
-    try {
-      return timeZone ? new Intl.DateTimeFormat("en-US", { timeZone }).resolvedOptions().timeZone : undefined;
-    } catch {
-      return undefined;
-    }
-  })();
-  const day = (ms: number) => new Intl.DateTimeFormat("en-US", { timeZone: tz, year: "numeric", month: "short", day: "numeric" }).format(ms);
-  const time = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(Date.parse(iso));
-  const date = day(Date.parse(iso)) === day(nowMs) ? "Today" : new Intl.DateTimeFormat("en-US", { timeZone: tz, month: "short", day: "numeric" }).format(Date.parse(iso));
-  return `${date}, ${time}`;
+  const tz = knownZone(timeZone);
+  const ms = Date.parse(iso);
+  const day = isoDayOf(ms, tz);
+  const date = day === isoDayOf(nowMs, tz) ? "Today" : formatDay(day, { year: "unless-current", nowMs, ...(tz && { zone: tz }) });
+  return `${date}, ${formatTime(ms, tz)}`;
 }
 
 /**
@@ -257,12 +251,9 @@ export function usedByText(u: WebhookView["usedBy"]): string {
   const parts = [u && u.alerts > 0 && plural(u.alerts, "alert", "alerts"), u && u.reports > 0 && plural(u.reports, "report", "reports")].filter(Boolean);
   return parts.length ? parts.join(", ") : "Not used";
 }
-const time = (ms: number) => {
-  const d = new Date(ms);
-  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-};
-const dayText = (iso: string, nowMs: number) => (new Date(iso).toDateString() === new Date(nowMs).toDateString() ? "today" : new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" }));
-/** The Secret column: "Created Nov 3", "Rotated Nov 12", "Rotated today · old secret valid until 14:20". */
+const time = (ms: number) => formatTime(ms);
+const dayText = (iso: string, nowMs: number) => (!Number.isFinite(Date.parse(iso)) ? "" : isoDayOf(Date.parse(iso)) === isoDayOf(nowMs) ? "today" : formatDay(isoDayOf(Date.parse(iso)), { year: "unless-current", nowMs }));
+/** The Secret column: "Created 3 Nov", "Rotated 12 Nov 2025", "Rotated today · old secret valid until 14:20". */
 export function secretText(w: WebhookView, nowMs: number): string {
   if (w.previousSecretUntil && Date.parse(w.previousSecretUntil) > nowMs && w.secretRotatedAt) return `Rotated ${dayText(w.secretRotatedAt, nowMs)} · old secret valid until ${time(Date.parse(w.previousSecretUntil))}`;
   if (w.secretRotatedAt) return `Rotated ${dayText(w.secretRotatedAt, nowMs)}`;
@@ -493,19 +484,16 @@ export const RUNS_KEPT = 100;
 export const runsCaption = (kind: "alert" | "report") => `Paneloom keeps the last ${RUNS_KEPT} runs of each ${kind}.`;
 export const RUNS_FAILED = "The run history could not be loaded.";
 
-const fmt = (ms: number, zone: string | undefined, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-US", { ...(zone && { timeZone: zone }), ...o }).format(ms);
 /** "09:12" in the viewer's time zone (`zone` is for tests). */
-export const clock = (iso: string, zone?: string) => fmt(Date.parse(iso), zone, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-const dayKey = (iso: string, zone?: string) => fmt(Date.parse(iso), zone, { year: "numeric", month: "numeric", day: "numeric" });
-/** "Today", "Yesterday", or "Nov 25": the day of an instant in the viewer's time zone. */
+export const clock = (iso: string, zone?: string) => formatTime(Date.parse(iso), zone);
+/** "Today", "Yesterday", or "25 Nov" ("25 Nov 2025" when it is not this year): the day of an instant in the viewer's time zone. */
 export function dayHeading(iso: string, nowMs: number, zone?: string): string {
-  const day = dayKey(iso, zone);
-  if (day === dayKey(new Date(nowMs).toISOString(), zone)) return "Today";
+  const day = isoDayOf(Date.parse(iso), zone);
+  const today = isoDayOf(nowMs, zone);
+  if (day === today) return "Today";
   // the calendar day before today in the viewer's zone (a day is not always 24 hours)
-  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { ...(zone && { timeZone: zone }), year: "numeric", month: "numeric", day: "numeric" }).formatToParts(nowMs).map((x) => [x.type, Number(x.value)]));
-  const before = new Date(Date.UTC(p["year"]!, p["month"]! - 1, p["day"]! - 1));
-  if (day === new Intl.DateTimeFormat("en-US", { timeZone: "UTC", year: "numeric", month: "numeric", day: "numeric" }).format(before)) return "Yesterday";
-  return fmt(Date.parse(iso), zone, { month: "short", day: "numeric" });
+  if (day === isoDayOf(Date.parse(today) - 86_400_000, "UTC")) return "Yesterday";
+  return formatDay(day, { year: "unless-current", nowMs, ...(zone && { zone }) });
 }
 
 /** "a, b and c". */
@@ -631,7 +619,7 @@ const quiet = (r: RunView) => r.trigger === "scheduled" && r.status === "ok" && 
 /** Folds consecutive quiet scheduled checks of one day (runs newest first) into groups of two or more; reports are not folded. */
 export function foldRuns(runs: readonly RunView[], kind: "alert" | "report", zone?: string): RunEntry[] {
   const out: RunEntry[] = [];
-  const same = (a: RunView, b: RunView) => a.stateAfter === b.stateAfter && !!a.suppressed === !!b.suppressed && dayKey(a.scheduledFor, zone) === dayKey(b.scheduledFor, zone);
+  const same = (a: RunView, b: RunView) => a.stateAfter === b.stateAfter && !!a.suppressed === !!b.suppressed && isoDayOf(Date.parse(a.scheduledFor), zone) === isoDayOf(Date.parse(b.scheduledFor), zone);
   for (let i = 0; i < runs.length; ) {
     const r = runs[i]!;
     let j = i + 1;
@@ -660,11 +648,11 @@ export const jobChannelWords = (j: Pick<AlertView | ReportView, "recipients" | "
 const sendsTo = (words: string) => (words ? ` · sends to ${words}` : "");
 
 /** An alert's summary: "since 09:12 · last value 4.4%" and "Refund rate > 3% · checked every 15 min · sends to 1 address and Ops channel". */
-export function alertSummary(a: AlertView, label: string, names: ReadonlyMap<string, string>, zone?: string) {
+export function alertSummary(a: AlertView, label: string, names: ReadonlyMap<string, string>, zone?: string, nowMs: number = Date.now()) {
   const d = a.widget?.display;
   return {
     state: jobState(a),
-    since: `since ${clock(a.stateSince, zone)}${a.lastValue === null ? "" : ` · last value ${formatValue(a.lastValue, d)}`}`,
+    since: [shortTime(a.stateSince, nowMs, zone) && `since ${shortTime(a.stateSince, nowMs, zone)}`, a.lastValue !== null && `last value ${formatValue(a.lastValue, d)}`].filter(Boolean).join(" · "),
     rule: `${conditionText(label, a, d)} · checked ${lowerFirst(checksText(a.schedule.everyMinutes))}${sendsTo(jobChannelWords(a, names))}`,
   };
 }
@@ -680,9 +668,9 @@ export function reportSummary(r: ReportView, names: ReadonlyMap<string, string>,
   };
 }
 /** The text of a job with no run: "Not checked yet. The first check is at 10:15." */
-export function noRunsText(kind: "alert" | "report", nextRunAt: string | null, zone?: string): string {
+export function noRunsText(kind: "alert" | "report", nextRunAt: string | null, zone?: string, nowMs: number = Date.now()): string {
   const first = kind === "alert" ? "Not checked yet." : "Not sent yet.";
   if (!nextRunAt) return first;
   if (kind === "alert") return `${first} The first check is at ${clock(nextRunAt, zone)}.`;
-  return `${first} The first report goes on ${fmt(Date.parse(nextRunAt), zone, { weekday: "short", month: "short", day: "numeric" })} at ${clock(nextRunAt, zone)}.`;
+  return `${first} The first report goes on ${formatWeekdayDay(Date.parse(nextRunAt), { year: "unless-current", nowMs, ...(zone && { zone }) })} at ${clock(nextRunAt, zone)}.`;
 }

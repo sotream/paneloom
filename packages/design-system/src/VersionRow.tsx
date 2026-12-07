@@ -56,7 +56,7 @@ export function VersionRow({ text, meta, current = false, onRestore, restoring =
 
 export type VersionGroupProps = { day: string; children: ReactNode };
 
-/** The rows of one day under their label ("Today", "Yesterday", "Nov 15"). */
+/** The rows of one day under their label ("Today", "Yesterday", "15 Nov"). */
 export function VersionGroup({ day, children }: VersionGroupProps) {
   return (
     <div className="pl-version-group">

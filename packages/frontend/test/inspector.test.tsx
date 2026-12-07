@@ -34,7 +34,7 @@ describe("the inspector panel", () => {
     await user.click(showQuery("Leads"));
     const panel = screen.getByRole("complementary", { name: "Leads" });
     expect(within(panel).getByRole("tab", { name: "Query", selected: true })).toBeTruthy();
-    expect(within(panel).getByText("KPI card · All time")).toBeTruthy();
+    expect(within(panel).getByText("KPI card · No date limit")).toBeTruthy();
     expect(showQuery("Leads").getAttribute("aria-expanded")).toBe("true");
     const selected = (name: string) => screen.getByRole("region", { name }).querySelector("[data-selected]")?.getAttribute("data-selected");
     expect(selected("Leads")).toBe("true");

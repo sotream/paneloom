@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### One date format (`one-date-format`, #877)
+
+- **Changed:** one rule for a date everywhere: a day is "4 Dec 2026" (never ISO, never month first, never the browser's locale); data dates always carry the year, dates of things in the app only when not this year; a range is "1 Feb – 31 Mar 2026"; a date with a time is "4 Dec 2026, 14:30" in 24 hours. Version history, the restored-version text, run history, Activity, the Next and Last sent cells, the first-report sentence, the relative-time fallback and the webhook secret text write "12 Nov" instead of "Nov 12"; the `title` of every "updated" time is written by the formatter, not `toLocaleString`.
+- **Changed:** the inspector's meta line and Query details show the period without its column ("1 Feb – 31 Mar 2026"), a new "Date column" row under Period (hidden with no period), "No date limit" in place of "All time", dates in Filters lines as days, and the Choices row "Period: 1 Feb – 31 Mar 2026, by Created at". Table cells and bar categories: "1 Feb 2026", "Feb 2026", "Q1 2026", "2026", "1 Feb 2026, 14:00"; a raw timestamp is "1 Feb 2026, 14:30" in UTC (the day alone when every shown value is at midnight; tooltip "1 Feb 2026, 14:30:05 UTC"). Sorting, exports, Copy for AI, SQL and View data stay ISO.
+- **Changed:** the email says "Time: 4 Dec 2026, 14:30 UTC" and writes the bucket after a number by its unit ("(1 Mar 2026)", "(Mar 2026)", "(Q1 2026)"); the notice item carries `timeBucket` (the webhook JSON does not).
+- **Added:** `@paneloom/catalog/date-format` (`formatDay`, `formatRange`, `formatDayTime`, `formatTimestamp`, `formatBucketDate`, `formatTime`); `readableQueryDetails` returns `dateColumn`; `CellValue` `tooltip`; a test that fails when a screen writes a date with `toLocaleDateString`, `Intl.DateTimeFormat` or its own month table. `rangeText` of the design system delegates to `formatRange`.
+
 ### Dashboards page: search, source, sort and count (`dashboards-page-tools`, #878)
 
 - **Added:** the Dashboards page has a toolbar row: search (dashboard name, source, widget titles and types) with a match line on the card, Source, Sort ("Last updated", "Name A–Z") and the count ("3 of 9 dashboards"); no results has its own empty state with a clear button. Search, source and sort are in the address (`#/dashboards?q=&source=&sort=`) and survive opening a dashboard and Back. The page reads every page of the list.
