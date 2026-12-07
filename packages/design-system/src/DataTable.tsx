@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { SortedAscIcon, SortedDescIcon, TriangleAlertIcon } from "./icons.js";
 import { DataNote, type DataNoteProps } from "./DataNote.js";
 import { Delta } from "./Delta.js";
@@ -115,9 +115,13 @@ const isDelta = (v: CellValue): v is DeltaValue => typeof v === "object" && v !=
 /** The width of the element in `ref`, measured with ResizeObserver; null while unknown or where it is missing. */
 function useMeasuredWidth(ref: React.RefObject<HTMLElement | null>, enabled: boolean): number | null {
   const [measured, setMeasured] = useState<number | null>(null);
-  useEffect(() => {
+  // a layout effect: the first paint already has the settled columns, not a provisional set
+  useLayoutEffect(() => {
     const el = ref.current;
-    if (!enabled || !el || typeof ResizeObserver === "undefined") return;
+    if (!enabled || !el) return;
+    const w = el.getBoundingClientRect().width;
+    if (w > 0) setMeasured(w);
+    if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver((entries) => {
       const entry = entries[entries.length - 1];
       if (entry) setMeasured(entry.contentRect.width);
