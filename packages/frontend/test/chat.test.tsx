@@ -809,19 +809,28 @@ describe("a stale or failed turn", () => {
     expect(screen.getByRole("button", { name: "Stop" })).toBeTruthy();
   });
 
-  it("Stop while the first dashboard is being stored does nothing: the turn goes on and sends the message", async () => {
+  it("Stop is aria-disabled with the tooltip Saving the dashboard while the first dashboard is stored, then becomes active", async () => {
     const api = setup();
     let store!: (a: Answer) => void;
     api.on("POST", "/api/v1/dashboards", () => new Promise<Answer>((r) => (store = r)));
     api.on("POST", chat, () => new Promise<Answer>(() => {}));
     const { user } = renderApp(api, { hash: "#/dashboards/new" });
     await user.type(await startBox(), "Revenue per month{Enter}");
-    await user.click(await screen.findByRole("button", { name: "Stop" }));
+    const stop = await screen.findByRole("button", { name: "Stop" });
+    expect(stop.getAttribute("aria-disabled")).toBe("true");
+    expect(stop.hasAttribute("disabled")).toBe(false);
+    await user.hover(stop);
+    expect(await screen.findByText("Saving the dashboard")).toBeTruthy();
+    await user.click(stop);
     expect(within(panel()).queryByText("Stopped. Nothing changed.")).toBeNull();
     await act(async () => store({ body: { id: EMPTY_ID, sourceId: "s1", title: "Untitled dashboard", version: 1, updatedAt: at, dashboard: { version: 2, title: "Untitled dashboard", widgets: [] } } }));
     const sent = (await api.waitForCalls("POST", chat, 1))[0]!;
     expect(sent.signal?.aborted).toBe(false);
     expect(panel().getAttribute("data-state")).toBe("thinking");
+    const active = screen.getByRole("button", { name: "Stop" });
+    expect(active.hasAttribute("aria-disabled")).toBe(false);
+    await user.click(active);
+    expect(sent.signal?.aborted).toBe(true);
   });
 
   it("a 200 with an unreadable body is treated like a network failure: Retry", async () => {

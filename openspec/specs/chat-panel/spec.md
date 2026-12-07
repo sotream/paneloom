@@ -826,6 +826,13 @@ While a turn runs the send button SHALL be a Stop button, shown whether or not t
 - **WHEN** a turn is running and the pointer is on the send button
 - **THEN** it shows the 8 by 8 square in `icon-default` on `surface-action-soft-hover`, the square shrinks to 0.8 and returns, and the tooltip and `aria-label` say "Stop"
 
+While a draft's first dashboard is being saved (the first request's store, before the request is sent) Stop SHALL carry `aria-disabled="true"` (not the `disabled` attribute, so it stays focusable), show the tooltip "Saving the dashboard" on hover and keyboard focus, have no hover change and no square gesture (as the empty send button), and a click or Enter on it SHALL do nothing. The `aria-label` stays "Stop". When the dashboard exists and the chat request is in flight Stop becomes active as above.
+
+#### Scenario: Stop while the first dashboard is saved
+
+- **WHEN** the person sends the first request of a draft and the dashboard is still being saved
+- **THEN** Stop is `aria-disabled="true"` with the tooltip "Saving the dashboard", a click or Enter on it does nothing, and once the dashboard exists and the chat request is in flight Stop is active (no `aria-disabled`) and aborts the request
+
 ### Requirement: Stop ends the turn
 
 Pressing Stop SHALL abort the request in flight (an `AbortController` on the `POST`; no endpoint is added, as closing the request already stops the model). The turn SHALL end as stopped, not as a failure: under the person's bubble the panel shows "Stopped. Nothing changed." in `body` and `text-muted` with no icon, and a Retry `IconButton` (`rotate-ccw`, tooltip and `aria-label` "Retry"). The panel then reloads the conversation once ("Stop after the version was stored").

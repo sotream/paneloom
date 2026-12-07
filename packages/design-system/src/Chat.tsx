@@ -352,6 +352,8 @@ export type MessageBoxProps = {
   running?: boolean;
   /** Stop was pressed (only while `running`). */
   onStop?(): void;
+  /** The first dashboard is being saved (only while `running`): Stop is `aria-disabled` with the tooltip "Saving the dashboard" and ignores clicks. */
+  saving?: boolean;
   /** Drawn inside the field at its bottom left, beside the arrow (the source trigger of the start screen). */
   leading?: ReactNode;
   /** The line under the field: who can read the messages. Absent on the start screen. */
@@ -362,7 +364,7 @@ export type MessageBoxProps = {
 };
 
 /** A labelled textarea, 72 px high when empty, that grows to 8 lines (160 px), then scrolls. Enter sends, Shift+Enter adds a line; an arrow button sits inside the field. */
-export function MessageBox({ value, onChange, onSend, label, labelledBy, placeholder, busy, running, onStop, leading, caption, textareaRef, maxLength, describedBy }: MessageBoxProps) {
+export function MessageBox({ value, onChange, onSend, label, labelledBy, placeholder, busy, running, onStop, saving, leading, caption, textareaRef, maxLength, describedBy }: MessageBoxProps) {
   const own = useRef<HTMLTextAreaElement>(null);
   const ref = textareaRef ?? own;
   const empty = value.trim() === "";
@@ -398,7 +400,7 @@ export function MessageBox({ value, onChange, onSend, label, labelledBy, placeho
         />
         {leading && <div className="pl-msgbox__leading">{leading}</div>}
         {running ? (
-          <IconButton className="pl-msgbox__send pl-msgbox__send--stop" icon={<span className="pl-stop-square" aria-hidden="true" />} aria-label="Stop" onClick={() => onStop?.()} />
+          <IconButton className="pl-msgbox__send pl-msgbox__send--stop" icon={<span className="pl-stop-square" aria-hidden="true" />} aria-label="Stop" aria-disabled={saving ? true : undefined} {...(saving && { tooltip: "Saving the dashboard" })} onClick={() => { if (!saving) onStop?.(); }} />
         ) : (
           <IconButton className="pl-msgbox__send" icon={<ArrowUpIcon />} aria-label="Send" aria-disabled={reason ? true : undefined} tooltip={reason} onClick={() => { if (!reason) onSend(); }} />
         )}
