@@ -164,7 +164,7 @@ export type ReportRowProps =
       onOpen?: () => void;
       /** "Mondays at 08:30" over the time zone. */
       schedule: JobCellLines;
-      /** "Nov 17, 08:30" over "3 of 3 cards"; "Failed today, 07:00" over "No card could be read"; "—". */
+      /** "17 Nov, 08:30" over "3 of 3 cards"; "Failed today, 07:00" over "No card could be read"; "—". */
       lastSent: JobCellLines;
       /** `nextRunAt` in the report's time zone; when paused "—" with the reason below, as the Last value of an alert row. */
       next: string | JobCellLines;
@@ -199,7 +199,7 @@ export type WebhookRowProps =
       host: string;
       /** "2 alerts, 1 report" or "Not used". */
       usedBy: string;
-      /** "Created Nov 3", "Rotated Nov 12", "Rotated today · old secret valid until 14:20". */
+      /** "Created 3 Nov", "Rotated 12 Nov", "Rotated today · old secret valid until 14:20". */
       secret: string;
       /** The admin's ⋯. The `editor` variant passes none: the space stays. */
       menu?: ReactNode;

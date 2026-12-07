@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { SortedAscIcon, SortedDescIcon, TriangleAlertIcon } from "./icons.js";
 import { DataNote, type DataNoteProps } from "./DataNote.js";
 import { Delta } from "./Delta.js";
@@ -31,7 +31,7 @@ export function TableHeaderCell({ label, align = "start", sorted, onSort }: Tabl
 /** A delta cell value: no `previous` shows a `none` delta. */
 export type DeltaValue = { current?: number | undefined; previous?: number | null | undefined };
 /** A cell: text, nothing, text with a mark (`threshold`: past the limit; `muted`: a placeholder such as "(No owner)", in the subtle colour) or a delta. */
-export type CellValue = string | null | undefined | { text: string; threshold?: boolean; muted?: boolean } | DeltaValue;
+export type CellValue = string | null | undefined | { text: string; threshold?: boolean; muted?: boolean; tooltip?: string } | DeltaValue;
 
 export type TableCellProps = {
   type: "text" | "number" | "threshold" | "missing" | "delta";
@@ -41,12 +41,14 @@ export type TableCellProps = {
   delta?: DeltaValue & { polarity?: TableColumn["polarity"] };
   /** The text is a placeholder: drawn in the subtle colour. */
   muted?: boolean;
+  /** The tooltip, when it is not the text itself (the full value of a shortened or reformatted cell). */
+  tooltip?: string;
 };
 
-const cellText = (type: TableCellProps["type"], className: string, text: string, muted = false) => (
+const cellText = (type: TableCellProps["type"], className: string, text: string, muted = false, tooltip?: string) => (
   <td className={`pl-td pl-td--${type}${muted ? " pl-td--subtle" : ""}`}>
     <div className="pl-td__inner">
-      <Tooltip text={text}>
+      <Tooltip text={tooltip ?? text}>
         <span className={`pl-td__text ${className}`}>{text}</span>
       </Tooltip>
     </div>
@@ -54,7 +56,7 @@ const cellText = (type: TableCellProps["type"], className: string, text: string,
 );
 
 /** One body cell, 32 px, one line. Long text is cut and its full value is in a Tooltip. */
-export function TableCell({ type, children = "", delta, muted = false }: TableCellProps) {
+export function TableCell({ type, children = "", delta, muted = false, tooltip }: TableCellProps) {
   switch (type) {
     case "missing":
       return (
@@ -77,16 +79,16 @@ export function TableCell({ type, children = "", delta, muted = false }: TableCe
         <td className="pl-td pl-td--threshold">
           <div className="pl-td__inner">
             <TriangleAlertIcon size={24} className="pl-icon pl-td__icon" />
-            <Tooltip text={children}>
+            <Tooltip text={tooltip ?? children}>
               <span className="pl-td__text pl-t-data">{children}</span>
             </Tooltip>
           </div>
         </td>
       );
     case "number":
-      return cellText(type, "pl-t-data", children, muted);
+      return cellText(type, "pl-t-data", children, muted, tooltip);
     default:
-      return cellText(type, "pl-t-label", children, muted);
+      return cellText(type, "pl-t-label", children, muted, tooltip);
   }
 }
 
@@ -115,9 +117,13 @@ const isDelta = (v: CellValue): v is DeltaValue => typeof v === "object" && v !=
 /** The width of the element in `ref`, measured with ResizeObserver; null while unknown or where it is missing. */
 function useMeasuredWidth(ref: React.RefObject<HTMLElement | null>, enabled: boolean): number | null {
   const [measured, setMeasured] = useState<number | null>(null);
-  useEffect(() => {
+  // a layout effect: the first paint already has the settled columns, not a provisional set
+  useLayoutEffect(() => {
     const el = ref.current;
-    if (!enabled || !el || typeof ResizeObserver === "undefined") return;
+    if (!enabled || !el) return;
+    const w = el.getBoundingClientRect().width;
+    if (w > 0) setMeasured(w);
+    if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver((entries) => {
       const entry = entries[entries.length - 1];
       if (entry) setMeasured(entry.contentRect.width);
@@ -165,10 +171,10 @@ export function DataTable({ columns, rows, sort, onSortChange, width, summary, a
                   if (c.type === "delta") return <TableCell key={c.field} type="delta" delta={{ ...(isDelta(v) ? v : {}), ...(c.polarity !== undefined && { polarity: c.polarity }) }} />;
                   if (v === null || v === undefined || v === "") return <TableCell key={c.field} type="missing" />;
                   const text = typeof v === "string" ? v : "text" in v ? v.text : "";
-                  if (typeof v === "object" && "text" in v && v.threshold) return <TableCell key={c.field} type="threshold">{text}</TableCell>;
+                  if (typeof v === "object" && "text" in v && v.threshold) return <TableCell key={c.field} type="threshold" {...(v.tooltip !== undefined && { tooltip: v.tooltip })}>{text}</TableCell>;
                   const type = c.type === "text" ? "text" : "number";
                   return (
-                    <TableCell key={c.field} type={type} {...(typeof v === "object" && "text" in v && v.muted && { muted: true })}>
+                    <TableCell key={c.field} type={type} {...(typeof v === "object" && "text" in v && v.muted && { muted: true })} {...(typeof v === "object" && "text" in v && v.tooltip !== undefined && { tooltip: v.tooltip })}>
                       {text}
                     </TableCell>
                   );

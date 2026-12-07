@@ -1,21 +1,23 @@
 /* SegmentedControl: a radiogroup of short options. Colours, sizes and the ring come only from the token variables. */
 .pl-segmented { display: flex; flex-direction: column; gap: var(--space-1); }
 .pl-segmented__head { display: flex; align-items: center; gap: var(--space-2); }
+/* a hidden label leaves no gap above the group */
+.pl-segmented__head:has(> .pl-sr:only-child) { position: absolute; }
 .pl-segmented__label { color: var(--color-text-muted); }
 .pl-segmented__group {
   --pl-ring: 0 0 0 2px var(--ring-offset, var(--color-surface-canvas)), 0 0 0 4px var(--color-text-default);
-  display: flex; box-sizing: border-box; align-self: stretch; width: 100%;
-  padding: var(--space-1); gap: var(--space-1);
-  background: var(--color-surface-sunken); border: 1px solid var(--color-border-control); border-radius: var(--radius-control);
+  display: flex; box-sizing: border-box; align-self: stretch; width: 100%; height: var(--size-control-m);
+  padding: 0; gap: 0;
+  background: none; border: 1px solid var(--color-border-control); border-radius: var(--radius-control);
 }
 .pl-segmented__option {
-  box-sizing: border-box; height: var(--size-control-s); padding: 0 var(--space-3); margin: 0; flex: 1 1 0; min-width: 0;
+  box-sizing: border-box; height: 100%; padding: 0 var(--space-3); margin: 0; flex: 1 1 0; min-width: 0;
   overflow: clip; white-space: nowrap; text-overflow: ellipsis; cursor: pointer;
-  background: transparent; border: 1px solid transparent; border-radius: var(--radius-control); color: var(--color-text-muted);
+  background: transparent; border: 0; border-radius: calc(var(--radius-control) - 1px); color: var(--color-text-muted);
 }
-.pl-segmented__option:hover:not(:disabled):not([aria-checked="true"]) { background: var(--color-surface-default); color: var(--color-text-default); }
-.pl-segmented__option[aria-checked="true"] { background: var(--color-accent-wash); border-color: var(--color-border-strong); color: var(--color-text-default); }
+.pl-segmented__option:hover:not(:disabled):not([aria-checked="true"]) { background: var(--color-surface-hover); color: var(--color-text-default); }
+.pl-segmented__option[aria-checked="true"] { background: var(--color-accent-wash); color: var(--color-text-default); }
 .pl-segmented__option:focus-visible { outline: none; box-shadow: var(--pl-ring); }
 .pl-segmented__option:disabled { cursor: not-allowed; color: var(--color-text-subtle); }
-.pl-segmented__option[aria-checked="true"]:disabled { background: transparent; border-color: var(--color-border-default); }
+.pl-segmented__option[aria-checked="true"]:disabled { background: transparent; }
 .pl-segmented__option[data-focus-ring]:focus { outline: none; box-shadow: var(--pl-ring); }

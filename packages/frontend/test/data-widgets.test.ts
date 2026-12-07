@@ -144,7 +144,7 @@ describe("dataTableModel cells", () => {
       { name: "", n: null, m: undefined, p: "", d: null },
     ]);
     const m = dataTableModel(w, r, opts);
-    expect(m.rows[0]).toEqual({ name: "a", n: "1,234,567", m: "1,200.5", p: "42.5%", d: "2026-03-01" });
+    expect(m.rows[0]).toEqual({ name: "a", n: "1,234,567", m: "1,200.5", p: "42.5%", d: "Mar 2026" });
     expect(m.rows[1]).toEqual({ name: { text: "(No NAME)", muted: true }, n: null, m: null, p: null, d: null });
     expect(m.columns[1]).toEqual({ field: "n", label: "N", type: "number", priority: 1 });
   });

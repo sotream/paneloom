@@ -349,6 +349,15 @@ describe("DataTable", () => {
     expect(screen.getAllByRole("columnheader", { name: "Customer" })).toHaveLength(2);
   });
 
+  it("the first commit already has the settled columns: the width is read in a layout effect, before any ResizeObserver report", () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ width: 300, height: 200, top: 0, left: 0, right: 300, bottom: 200, x: 0, y: 0, toJSON: () => ({}) });
+    render(<DataTable columns={columns} rows={rows} summary="3 of 3" />);
+    expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Customer", "MRR, $"]);
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
   it("has a 1 px strong line under the header, no fill, no hover or zebra on rows", () => {
     expect(rule(".pl-th")).toContain("border-bottom: 1px solid var(--color-border-strong)");
     expect(rule(".pl-th")).not.toMatch(/background/);

@@ -21,6 +21,9 @@ function Controlled(props: Omit<SegmentedControlProps, "value" | "onChange"> & {
 
 export const Default: Story = { render: () => <Controlled label="Which change is good" options={OPTIONS} initial="higher_is_better" /> };
 
+/** `hideLabel`: the label is not drawn (another text names the control) but stays its accessible name. 32 px high, one 1 px `border-control`, no fill; the selected segment is `accent-wash`. */
+export const HiddenLabel: Story = { render: () => <Controlled hideLabel label="Which change is good" options={OPTIONS} initial="neutral" /> };
+
 export const States: Story = {
   render: () => (
     <Stack>

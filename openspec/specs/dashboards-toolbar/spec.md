@@ -72,13 +72,18 @@ The search field SHALL have the placeholder "Search dashboards and widgets". It 
 
 ### Requirement: The match line
 
-When a search matches inside a dashboard's widgets, its card SHALL show one more line under the meta line, in `label` and `text-default`: the widget types and titles that matched, as "KPI: Revenue, Orders", the widgets of one type grouped after its name and separated by ", ", the groups joined with " · " in the order of the types' first appearance in the dashboard ("KPI: Revenue, Orders · Line chart: Revenue by month"). The line SHALL be one line with an ellipsis. A widget is shown when its type or its title contains a word that the name and the source did not already match; a widget with no title is shown as its type alone ("Filter"). There SHALL be no line when the name or the source matched on its own (every word matched the name or the source) and no line with no search.
+When a search matches inside a dashboard's widgets, its card SHALL show one more line under the meta line, in `label` and `text-default`: the widget types and titles that matched, as "KPI: Revenue, Orders", the widgets of one type grouped after its name and separated by ", ", the groups joined with " · " in the order of the types' first appearance in the dashboard ("KPI: Revenue, Orders · Line chart: Revenue by month"). The line SHALL be one line with an ellipsis. A widget is shown when its type or its title contains a word that the name and the source did not already match; only widgets with a title are listed ("KPI: Orders"), and when none of the matched widgets of a type has a title the type stands alone ("KPI", "Filter"), never "KPI: Orders + 1" or "KPI: KPI, Orders" (the designer's decision, #878). There SHALL be no line when the name or the source matched on its own (every word matched the name or the source) and no line with no search.
 
 #### Scenario: Type and titles
 
 - **GIVEN** a dashboard "Sales" with KPI cards "Revenue" and "Orders" and a line chart "Margin"
 - **WHEN** a person types "kpi"
 - **THEN** its card shows "KPI: Revenue, Orders" under the meta line, and the line chart is not named
+
+#### Scenario: Only named widgets
+
+- **WHEN** a person types "kpi" and a dashboard has a KPI with no title and a KPI "Orders"
+- **THEN** the line reads "KPI: Orders", and with no titled KPI it reads "KPI"
 
 #### Scenario: Two types
 

@@ -226,3 +226,23 @@ describe("dashboards page", () => {
     await waitFor(() => expect(api.callsTo("GET", "/api/v1/dashboards")).toHaveLength(2));
   });
 });
+
+describe("the card marker", () => {
+  const rows = (b: Record<string, number | undefined>) => DS.map((d) => ({ ...d, ...(b[d.id] !== undefined && { brokenWidgets: b[d.id] }) }));
+  it("shows '2 widgets need editing' and '1 widget needs editing' under the meta line, and nothing for 0 or none", async () => {
+    renderApp(setup(rows({ d1: 2, d2: 0 })), { hash: "#/dashboards" });
+    const card = (await screen.findByRole("link", { name: "CRM overview" })).closest("li")!;
+    const line = card.querySelector(".pl-dcard__fix")!;
+    expect(line.textContent).toBe("2 widgets need editing");
+    expect(line.previousElementSibling!.className).toContain("pl-dcard__meta");
+    expect(line.querySelector("svg")!.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByRole("link", { name: "Pipeline" }).closest("li")!.querySelector(".pl-dcard__fix")).toBeNull();
+  });
+
+  it("says '1 widget needs editing', and a row without brokenWidgets (a viewer) has no line", async () => {
+    renderApp(setup(rows({ d1: 1 })), { hash: "#/dashboards" });
+    const card = (await screen.findByRole("link", { name: "CRM overview" })).closest("li")!;
+    expect(card.querySelector(".pl-dcard__fix")!.textContent).toBe("1 widget needs editing");
+    expect(screen.getByRole("link", { name: "Pipeline" }).closest("li")!.querySelector(".pl-dcard__fix")).toBeNull();
+  });
+});

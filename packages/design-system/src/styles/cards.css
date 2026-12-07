@@ -62,6 +62,8 @@
 .pl-dcard__meta { margin: 0; color: var(--color-text-subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* the lock of a restricted dashboard: 12 px (the icon's size prop), `space-1` before the text */
 .pl-dcard__match { margin: 0; color: var(--color-text-default); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-dcard__fix { margin: 0; color: var(--color-text-default); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-dcard__fix-icon { display: inline-block; vertical-align: -1px; margin-right: var(--space-1); color: var(--color-status-warning); }
 .pl-dcard__lock { display: inline-block; vertical-align: -1px; margin-right: var(--space-1); color: var(--color-text-subtle); }
 
 /* SourceCard */

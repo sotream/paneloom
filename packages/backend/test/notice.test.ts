@@ -44,13 +44,29 @@ describe("the notice", () => {
     if (!r.ok) throw new Error("unsafe");
     expect(r.subject).toBe("[Paneloom] Alert triggered: Revenue drop");
     expect(r.text).toContain("Dashboard: Sales");
-    expect(r.text).toContain("Revenue: $1,234.50 (2026-11-16)");
+    expect(r.text).toContain("Revenue: $1,234.50 (16 Nov 2026)");
     expect(r.text).toContain("the value is less than 2000");
     expect(r.text).toContain("ok -> triggered");
-    expect(r.text).toContain("2026-11-17 10:00:00 UTC");
+    expect(r.text).toContain("Time: 17 Nov 2026, 10:00 UTC");
     expect(r.text).toContain("No dashboard filters applied.");
     expect(r.text).toContain("https://p.example.test/#/dashboards/d1");
     expect(r.text).not.toMatch(/<html|src=|http:\/\//);
+  });
+
+  it("the bucket after a number follows its unit; the webhook JSON stays ISO", () => {
+    const line = (item: object) => {
+      const r = renderText({ ...base(), items: [{ ...base().items[0]!, ...item }] }, { at });
+      if (!r.ok) throw new Error("unsafe");
+      return r.text.split("\r\n").find((l) => l.startsWith("Revenue:"));
+    };
+    expect(line({ bucket: "2026-03-01", timeBucket: "month" })).toBe("Revenue: $1,234.50 (Mar 2026)");
+    expect(line({ bucket: "2026-01-01", timeBucket: "quarter" })).toBe("Revenue: $1,234.50 (Q1 2026)");
+    expect(line({ bucket: "2026-01-01", timeBucket: "year" })).toBe("Revenue: $1,234.50 (2026)");
+    expect(line({ bucket: "2026-03-01", timeBucket: "week" })).toBe("Revenue: $1,234.50 (1 Mar 2026)");
+    expect(line({ bucket: "2026-03-01" })).toBe("Revenue: $1,234.50 (1 Mar 2026)");
+    const json = JSON.parse(renderJson({ ...base(), items: [{ ...base().items[0]!, bucket: "2026-03-01", timeBucket: "month" }] }, { id: "x", createdAt: at }));
+    expect(json.items[0].bucket).toBe("2026-03-01");
+    expect(json.items[0].timeBucket).toBeUndefined();
   });
 
   it("no link without a public address; no data and unavailable lines; the test prefix", () => {

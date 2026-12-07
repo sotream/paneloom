@@ -119,10 +119,10 @@ describe("preview", () => {
     expect(r.body.columns.retyped).toEqual([{ name: "amount", from: "number", to: "text" }]);
     expect(r.body.columns.kept).toEqual(["id", "status"]);
     const byId = Object.fromEntries(r.body.dashboards.map((d: Any) => [d.id, d]));
-    expect(byId[d1.id].widgets).toEqual([{ id: "rbr", title: "Revenue by region", columns: [{ name: "amount", problem: "type_changed" }, { name: "region", problem: "missing" }] }]); // measures come before dimensions in a query
+    expect(byId[d1.id].widgets).toEqual([{ id: "rbr", title: "Revenue by region", type: "BarChart", columns: [{ name: "amount", problem: "type_changed" }, { name: "region", problem: "missing" }] }]); // measures come before dimensions in a query
     expect(byId[d2.id].widgets).toEqual([
-      { id: "region-filter", title: "Region", columns: [{ name: "region", problem: "missing" }] },
-      { id: "total", title: "Total", columns: [{ name: "amount", problem: "type_changed" }] },
+      { id: "region-filter", title: "Region", type: "Filter", columns: [{ name: "region", problem: "missing" }] },
+      { id: "total", title: "Total", type: "KpiCard", columns: [{ name: "amount", problem: "type_changed" }] },
     ]);
     expect(byId[d3.id].widgets).toEqual([]);
     expect(r.body.affected).toBe(3);
@@ -201,7 +201,8 @@ describe("replace", () => {
     const before = await s.api("GET", `/api/v1/dashboards/${d.id}`);
     const r = await put(src.id, "id,name,amount\n1,a,10\n2,b,20\n3,c,30\n");
     expect(r.status).toBe(200);
-    expect(Object.keys(r.body).sort()).toEqual(["changes", "source"]);
+    expect(Object.keys(r.body).sort()).toEqual(["changes", "dashboards", "source"]);
+    expect(r.body.dashboards).toEqual([]); // nothing broke: no dashboard is listed
     expect(r.body.changes).toEqual({ rows: 3, previousRows: 2, columnsKept: 3, columnsRetyped: 0, columnsAdded: 0, columnsRemoved: 0, widgetsAffected: 0 });
     expect(r.body.source.dataset.rowCount).toBe(3);
     expect(r.body.source.dataset.table).toBe(src.dataset.table);
@@ -254,6 +255,13 @@ describe("replace", () => {
     expect(r.status).toBe(200);
     expect(r.body.changes.widgetsAffected).toBe(2);
     expect(r.body.source.dataset.rowCount).toBe(3);
+    // the answer names where to fix: one dashboard (the third one, which has no broken widget, is not listed), the 2 widgets with type
+    expect(r.body.dashboards).toEqual([
+      { id: d.id, title: "Two use amount", widgets: [
+        { id: "a1", title: "A1", type: "KpiCard", columns: [{ name: "amount", problem: "missing" }] },
+        { id: "a2", title: "A2", type: "BarChart", columns: [{ name: "amount", problem: "missing" }] },
+      ] },
+    ]);
     // nothing is fixed: same versions, the affected widget fails as a rejected query, the other works
     expect((await s.api("GET", `/api/v1/dashboards/${d.id}/versions`)).body).toEqual(versions.body);
     const bad = await runWidget(d.id, "a1");

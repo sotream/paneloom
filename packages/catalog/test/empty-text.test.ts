@@ -68,7 +68,7 @@ describe("the Period row of choiceRows", () => {
     expect(choiceRows(kpi(query)).map((r) => r.kind)).toEqual(["direction"]);
     expect(choiceRows(kpi(query), { period: true }).map((r) => [r.kind, r.field, r.text, r.who])).toEqual([
       ["direction", "polarity", "Direction unclear: a rise is not marked as good or bad", "ai"],
-      ["period", "period", "Period: Created at, 1 to 28 Feb 2025", "ai"],
+      ["period", "period", "Period: 1 – 28 Feb 2025, by Created at", "ai"],
     ]);
   });
   it("is absent when the query has no period", () => {

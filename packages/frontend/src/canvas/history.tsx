@@ -11,6 +11,7 @@ import {
   NO_HISTORY,
   SETTINGS_CONFLICT,
   UNDO_FAILED,
+  fullTime,
   history,
   relativeTime,
   undoName,
@@ -169,7 +170,7 @@ export function History({ dashboardId, version, dashboard, widget, onSaved, onCo
             return (
               <li key={v}>
                 <span>{text}</span>
-                <span className="help" title={when.toLocaleString()}>{`${whoLabel[who]} · ${relativeTime(when.getTime(), now())}`}</span>
+                <span className="help" title={fullTime(when)}>{`${whoLabel[who]} · ${relativeTime(when.getTime(), now())}`}</span>
               </li>
             );
           })}

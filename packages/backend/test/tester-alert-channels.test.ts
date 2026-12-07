@@ -256,10 +256,11 @@ describe("rendering", () => {
     const t: string = r.text;
     expect(t).toContain("Sales");
     expect(t).toMatch(/Revenue.*\$184,260/);
-    expect(t).toContain("2026-10-01");
+    expect(t).toContain("(1 Oct 2026)");
+    expect(t).not.toContain("2026-10-01");
     expect(t).toMatch(/Orders.*no data/);
     expect(t).toMatch(/Leads.*unavailable \(timeout\)/);
-    expect(t).toMatch(/2026-11-18.*09:30.*UTC|09:30.*UTC.*2026-11-18/s);
+    expect(t).toContain("Time: 18 Nov 2026, 09:30 UTC");
     expect(t).toContain("No dashboard filters applied.");
     expect(t).toContain("https://paneloom.example.test/#/dashboards/22222222-2222-4222-8222-222222222222");
     expect(t).not.toMatch(/<html|src=/i);

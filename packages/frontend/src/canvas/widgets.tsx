@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import { useRef, useState, type MutableRefObject } from "react";
+import { useBox } from "../hooks.js";
 import type { Widget } from "@paneloom/catalog";
 import { kpiCompare, kpiRows, kpiShort, kpiValue } from "./money.js";
 import { BarChart as DsBarChart, DataTable as DsDataTable, KpiCard as DsKpiCard, type Sort } from "@paneloom/design-system";
@@ -50,18 +51,8 @@ export function KpiCard({ widget, result, note }: { widget: Of<"KpiCard">; resul
 export function DataTable({ widget, result }: { widget: Of<"DataTable">; result: RunResult }) {
   const [sort, setSort] = useState<Sort | null>(widget.props.sort ?? null);
   const [showAll, setShowAll] = useState(false);
-  const [height, setHeight] = useState<number | null>(null);
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver((entries) => {
-      const entry = entries[entries.length - 1];
-      if (entry) setHeight(entry.contentRect.height);
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+  const height = useBox(ref)?.height ?? null;
   const m = dataTableModel(widget, result, { sort, height, showAll });
   return (
     <div className="table-fill" ref={ref}>
@@ -88,18 +79,8 @@ export function BarChart({ widget, result, table, onTable, drawn }: { widget: Of
   const own = useRef(false);
   const draw = useDrawOnce(drawn ?? own, !table);
   // the body is measured as the table's is: a box that takes the widget's height, out of the flow ("Bars that fit")
-  const [height, setHeight] = useState<number | null>(null);
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver((entries) => {
-      const entry = entries[entries.length - 1];
-      if (entry) setHeight(entry.contentRect.height);
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [table]);
+  const height = useBox(ref, table)?.height ?? null;
   const { rows, note } = barChartModel(widget, result, { height });
   if (table) return <ChartTableView widget={widget} result={result} />;
   return (
