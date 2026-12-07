@@ -1,18 +1,43 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Widget } from "@paneloom/catalog";
-import { DayPicker, DialogBody, FormField, PlayIcon, RecipientsField, SegmentedControl, SendIcon, TextField } from "@paneloom/design-system";
+import { DayPicker, DialogBody, FormField, PlayIcon, RecipientsField, SegmentedControl, SendIcon, TextField, Tooltip, type SelectOption } from "@paneloom/design-system";
 import type { ReportBody, ReportSchedule, ReportView, WebhookView } from "../api.js";
 import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { CARDS_HINT, EMAIL_OFF, PREVIEW_HINT, hostText, jobNotice, ordinal, refusalText, serverErrors, testResultLines, warningText } from "../job-texts.js";
+import { CANT_SEND_ADMIN, CANT_SEND_EDITOR, CANT_SEND_TITLE, CARDS_HINT, EMAIL_OFF, FIELD_TEXT, NOTHING_CAN_SEND, PREVIEW_HINT, REPORT_DASHBOARD_NONE, REPORT_DASHBOARD_NONE_CARDS, REPORT_DASHBOARD_NOTE, REPORT_NO_KPI, hostText, jobNotice, ordinal, refusalText, reportNoMatch, serverErrors, testResultLines, warningText } from "../job-texts.js";
+import { dateLabel, dateTimeLabel } from "../messages.js";
 import { titleOf } from "../canvas/index.js";
 import { currentZone, zoneMatches, zoneOptions } from "../time-zones.js";
-import { atLeast } from "../types.js";
+import { atLeast, type DashboardSummary, type SourceView } from "../types.js";
 import { Button, Dialog, DialogFooter, Notice, SelectInput } from "../ui/index.js";
 
 type Note = { tone: "info" | "success" | "warning" | "error"; title?: string; lines: string[] };
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+type Row = SelectOption & { text: string };
+/**
+ * The rows of the Dashboard select (alerts-screens "The Dashboard select"): the dashboards with a KPI card, newest change first (ties by name, then id). The trailing text is
+ * "<source> · <day>"; a row that shares title, source and day with another also shows the time, and so does its trigger text.
+ */
+export function dashboardRows(dashboards: DashboardSummary[], sources: SourceView[], nowMs: number): Row[] {
+  const names = new Map(sources.map((s) => [s.id, s.name]));
+  const list = dashboards
+    .filter((d) => d.layout.some((i) => i.type === "KpiCard"))
+    .map((d) => {
+      const ms = Date.parse(d.updatedAt);
+      return { d, ms, source: names.get(d.sourceId) ?? "", day: dateLabel(ms, nowMs) };
+    })
+    .sort((a, b) => (b.ms || 0) - (a.ms || 0) || (a.d.title < b.d.title ? -1 : a.d.title > b.d.title ? 1 : 0) || (a.d.id < b.d.id ? -1 : 1));
+  const key = (x: (typeof list)[number]) => JSON.stringify([x.d.title, x.source, x.day]);
+  const count = new Map<string, number>();
+  for (const x of list) count.set(key(x), (count.get(key(x)) ?? 0) + 1);
+  return list.map((x) => {
+    const timed = (count.get(key(x)) ?? 0) > 1;
+    const when = timed ? dateTimeLabel(x.ms, nowMs) : x.day;
+    return { value: x.d.id, label: x.d.title, trailing: [x.source, when].filter(Boolean).join(" · "), text: [x.d.title, x.source, ...(timed ? [when] : [])].filter(Boolean).join(" · ") };
+  });
+}
 
 const byLayout = (a: Widget, b: Widget) => a.layout.row - b.layout.row || a.layout.col - b.layout.col;
 
@@ -25,8 +50,9 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
   const { api } = useEnv();
   const admin = useCan("admin");
   const [setup] = useLoad(async (s) => {
-    const [settings, dashboards, hooks] = await Promise.all([api.getSettings(s), api.listDashboards(s), api.listWebhooks(s).catch(() => ({ webhooks: [] as WebhookView[] }))]);
-    return { jobs: settings.jobs, dashboards: dashboards.dashboards.filter((d) => atLeast(d.level ? { level: d.level } : undefined, "edit")), webhooks: hooks.webhooks };
+    const [settings, dashboards, hooks, sources] = await Promise.all([api.getSettings(s), api.listDashboards(s), api.listWebhooks(s).catch(() => ({ webhooks: [] as WebhookView[] })), api.listSources(s).catch(() => ({ sources: [] as SourceView[] }))]);
+    const editable = dashboards.dashboards.filter((d) => atLeast(d.level ? { level: d.level } : undefined, "edit"));
+    return { jobs: settings.jobs, dashboards: editable, rows: dashboardRows(editable, sources.sources, Date.now()), webhooks: hooks.webhooks };
   }, []);
   const [dirty, setDirty] = useState(false);
   const [name, setName] = useState(report?.name ?? "");
@@ -55,13 +81,16 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
   };
 
   const ok = setup.state === "ok" ? setup.data : undefined;
-  const firstDashboard = ok?.dashboards[0]?.id;
+  const firstDashboard = ok?.rows[0]?.value;
   useEffect(() => {
     if (!dashboardId && firstDashboard) setDashboardId(firstDashboard);
   }, [firstDashboard]);
   // the KPI cards of the chosen dashboard, in layout order
   const [doc] = useLoad(async (s) => (dashboardId ? api.getDashboard(dashboardId, s) : undefined), [dashboardId]);
   const kpis = doc.state === "ok" && doc.data ? doc.data.dashboard.widgets.filter((w) => w.component === "KpiCard").sort(byLayout) : [];
+  // only the ids that are KPI cards of the dashboard are shown as checked and sent (a deleted card's id would be a 422 not_reportable)
+  const kpiIds = new Set(kpis.map((w) => w.id));
+  const picked = doc.state === "ok" && doc.data ? cards.filter((c) => kpiIds.has(c)) : cards;
   useEffect(() => {
     if (ask) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
   }, [ask]);
@@ -75,27 +104,36 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
 
   const jobs = ok?.jobs;
   const webhooks = jobs?.webhooks.available ? (ok?.webhooks ?? []) : [];
+  const noChannel = !!jobs && !jobs.email.available && webhooks.length === 0;
   // only the fields of the frequency, weekdays in order: a stored schedule is compared in the same shape, so an untouched one is no change
   const shape = (f: ReportSchedule["frequency"], t: string, w: number[], d: number | "last"): ReportSchedule => ({ frequency: f, time: t, ...(f === "weekly" && { weekdays: [...w].sort((a, b) => a - b) }), ...(f === "monthly" && { dayOfMonth: d }) });
   const schedule = shape(frequency, time, weekdays, dayOfMonth);
 
   function body(): ReportBody {
-    const all: ReportBody = { name: name.trim(), widgetIds: choose ? cards : null, schedule, timezone: report && currentZone(report.timezone) === timezone ? report.timezone : timezone, recipients, webhookIds: hooks };
+    const all: ReportBody = { name: name.trim(), widgetIds: noKpi ? (report?.widgetIds ?? null) : choose ? picked : null, schedule, timezone: report && currentZone(report.timezone) === timezone ? report.timezone : timezone, recipients, webhookIds: hooks };
     if (!report) return { ...all, dashboardId };
     const was: ReportBody = { name: report.name, widgetIds: report.widgetIds, schedule: shape(report.schedule.frequency, report.schedule.time, report.schedule.weekdays ?? [1], report.schedule.dayOfMonth ?? 1), timezone: report.timezone, recipients: report.recipients, webhookIds: report.webhookIds };
     return Object.fromEntries(Object.entries(all).filter(([k, v]) => !same(v, was[k as keyof ReportBody]))) as ReportBody;
   }
 
   async function submit() {
-    if (busy) return;
+    if (busy || noChannel) return;
     setNote(undefined);
     const local: Record<string, string> = {};
     if (name.trim() === "") local["name"] = "Enter a name for this report.";
     if (!TIME.test(time)) local["time"] = "Enter a time as HH:MM, like 08:30.";
-    if (choose && cards.length === 0) local["widgetIds"] = "Pick at least one card.";
+    if (choose && picked.length === 0 && !noKpi) local["widgetIds"] = "Pick at least one card.";
+    // a channel exists but nothing is chosen: said here, so no request is sent
+    const noRecipient = recipients.length === 0 && hooks.length === 0;
+    if (noRecipient && jobs?.email.available) local["recipients"] = FIELD_TEXT["recipients"]!;
     if (Object.keys(local).length) {
       setErrors({ fields: local, indexes: {} });
       setAsk((n) => n + 1);
+      return;
+    }
+    if (noRecipient) {
+      setErrors({ fields: {}, indexes: {} });
+      setNote({ tone: "error", lines: [FIELD_TEXT["recipients"]!] });
       return;
     }
     const b = body();
@@ -119,7 +157,7 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
   }
 
   async function action(kind: "run" | "test") {
-    if (!report) return;
+    if (!report || (kind === "test" && noChannel)) return;
     setBusy(true);
     setNote(undefined);
     try {
@@ -142,6 +180,10 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
   // the dashboard is fixed from the dashboard menu and for a saved report: shown read-only
   const fixed = !!report || !!chosen;
   const shown = report?.dashboardTitle ?? ok?.dashboards.find((d) => d.id === dashboardId)?.title ?? "";
+  const none = !fixed && ok?.rows.length === 0; // no dashboard to report on
+  // the dashboard has no KPI card: said in place of the cards; a report in the `no_widgets` error says it in its error Notice
+  const noKpi = !none && !!dashboardId && doc.state === "ok" && !!doc.data && kpis.length === 0;
+  const errorNotice = !!report && report.enabled && report.state === "error" && report.lastErrorClass === "no_widgets";
   const err = (f: string) => errors.fields[f];
   const why = report && jobNotice(report, admin);
   // the dialog opens once its lists are there, so its first field takes focus
@@ -158,12 +200,25 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
           }}
         >
           <DialogBody>
+            {noChannel && (
+              <Notice tone="warning" title={report ? CANT_SEND_TITLE.saved : CANT_SEND_TITLE.new} role="none">
+                {admin ? (
+                  <>
+                    {CANT_SEND_ADMIN[0]}
+                    <a href="#/settings/webhooks">{CANT_SEND_ADMIN[1]}</a>
+                    {CANT_SEND_ADMIN[2]}
+                  </>
+                ) : (
+                  CANT_SEND_EDITOR
+                )}
+              </Notice>
+            )}
             {why && (
               <Notice tone={why.tone} role="none">
                 {why.text}
               </Notice>
             )}
-            {report?.warnings.map((w) => (
+            {!noChannel && report?.warnings.map((w) => (
               <Notice key={w.channel} tone="warning" role="none">
                 {warningText(w)}
               </Notice>
@@ -171,17 +226,30 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
             <FormField label="Name" error={err("name")}>
               {(c) => <TextField {...c} maxLength={80} placeholder="e.g. Weekly sales summary" value={name} onChange={(e) => touch(setName)(e.target.value)} />}
             </FormField>
-            <SelectInput label="Dashboard" error={err("dashboardId")} value={dashboardId} readOnly={fixed} readOnlyText={shown} onChange={(e) => {
-              touch(setDashboardId)(e.target.value);
-              setCards([]);
-            }}>
-              {report && !ok?.dashboards.some((d) => d.id === report.dashboardId) && <option value={report.dashboardId}>{report.dashboardTitle ?? "Dashboard"}</option>}
-              {ok?.dashboards.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.title}
-                </option>
-              ))}
-            </SelectInput>
+            {fixed ? (
+              <SelectInput label="Dashboard" error={err("dashboardId")} value={dashboardId} readOnly readOnlyText={shown} />
+            ) : (
+              <SelectInput
+                searchable
+                label="Dashboard"
+                error={err("dashboardId")}
+                options={ok?.rows ?? []}
+                value={dashboardId}
+                readOnly={none}
+                readOnlyText={REPORT_DASHBOARD_NONE}
+                onChange={(v) => {
+                  touch(setDashboardId)(v);
+                  setCards([]);
+                }}
+                note={REPORT_DASHBOARD_NOTE}
+                searchLabel="Search dashboards"
+                noMatch={reportNoMatch}
+                valueText={(o) => o.text}
+              />
+            )}
+            {none || (noKpi && !errorNotice) ? (
+              <p className="pl-t-body report-no-cards">{none ? REPORT_DASHBOARD_NONE_CARDS : REPORT_NO_KPI}</p>
+            ) : noKpi ? null : (
             <div className="report-cards">
               <SegmentedControl label="Cards" options={[{ value: "all", label: "All KPI cards" }, { value: "choose", label: "Choose cards" }]} value={choose ? "choose" : "all"} onChange={(v) => touch(setChoose)(v === "choose")} />
               {choose &&
@@ -190,15 +258,16 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
                     <input
                       type="checkbox"
                       className="pl-check"
-                      checked={cards.includes(w.id)}
-                      disabled={!cards.includes(w.id) && cards.length >= 12}
-                      onChange={(e) => touch(setCards)(e.target.checked ? [...cards, w.id] : cards.filter((c) => c !== w.id))}
+                      checked={picked.includes(w.id)}
+                      disabled={!picked.includes(w.id) && picked.length >= 12}
+                      onChange={(e) => touch(setCards)(e.target.checked ? [...picked, w.id] : picked.filter((c) => c !== w.id))}
                     />
                     <span>{titleOf(w)}</span>
                   </label>
                 ))}
               <p className={err("widgetIds") ? "pl-field__line pl-field__line--error pl-t-caption" : "pl-field__line pl-t-caption"}>{err("widgetIds") ?? CARDS_HINT}</p>
             </div>
+            )}
             <SegmentedControl label="Repeat" options={[{ value: "daily", label: "Daily" }, { value: "weekly", label: "Weekly" }, { value: "monthly", label: "Monthly" }]} value={frequency} onChange={(v) => touch(setFrequency)(v as ReportSchedule["frequency"])} />
             {frequency === "weekly" && (
               <div className="report-days">
@@ -240,7 +309,7 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
                 />
               </div>
             </div>
-            {jobs?.email.available === false ? (
+            {noChannel ? null : jobs?.email.available === false ? (
               <Notice tone="info" role="none">
                 {EMAIL_OFF}
               </Notice>
@@ -282,17 +351,33 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
                   <Button variant="link" icon={<PlayIcon />} disabled={busy} onClick={() => void action("run")}>
                     Preview email
                   </Button>
-                  <Button variant="link" icon={<SendIcon />} disabled={busy} onClick={() => void action("test")}>
-                    Send test
-                  </Button>
+                  {noChannel ? (
+                    <Tooltip text={NOTHING_CAN_SEND}>
+                      <Button variant="link" icon={<SendIcon />} aria-disabled="true">
+                        Send test
+                      </Button>
+                    </Tooltip>
+                  ) : (
+                    <Button variant="link" icon={<SendIcon />} disabled={busy} onClick={() => void action("test")}>
+                      Send test
+                    </Button>
+                  )}
                 </div>
               ) : undefined
             }
           >
             <Button onClick={onClose}>Cancel</Button>
-            <Button variant="primary" type="submit" disabled={busy || (!report && name.trim() === "")}>
-              {report ? "Save" : "Create report"}
-            </Button>
+            {noChannel ? (
+              <Tooltip text={NOTHING_CAN_SEND}>
+                <Button variant="primary" type="submit" aria-disabled="true" onClick={(e) => e.preventDefault()}>
+                  {report ? "Save" : "Create report"}
+                </Button>
+              </Tooltip>
+            ) : (
+              <Button variant="primary" type="submit" disabled={busy || (!report && (name.trim() === "" || none || noKpi))}>
+                {report ? "Save" : "Create report"}
+              </Button>
+            )}
           </DialogFooter>
         </form>
     </Dialog>

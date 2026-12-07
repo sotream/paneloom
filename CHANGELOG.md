@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Report dialog: dashboards with KPI cards (`report-dialog-kpi-dashboards`, #873)
+
+- **Changed:** in a new report, Dashboard is a searchable select of the dashboards with at least one KPI card, newest change first, each row "name" with "<source> · <date>" (the time too for identical rows), the trigger "<name> · <source>", and the pinned line "Dashboards without KPI cards aren't listed.". With none, the field is read-only "No dashboards with KPI cards" and Create is disabled. A dashboard with no KPI card shows "This dashboard has no KPI cards. Add one to email this dashboard." in place of the cards (Create disabled; a saved report still saves).
+- **Changed:** with no way to send (email off, no webhooks) the dialog shows one warning Notice first instead of Email and Webhooks, hides the per-channel warnings, and disables Create, Save and Send test (`aria-disabled`, tooltip "Nothing can send this report"); Preview email stays enabled. "Add at least one address or one webhook" is shown without a request when a channel exists and none is chosen.
+- **Fixed:** "Choose cards" drops the ids of cards that are no longer KPI cards before saving (no more `422 not_reportable` after a card was deleted).
+- **Added:** `SearchableSelect` `note` (one line pinned under the search field, described by `aria-describedby`); the `actions` of a select are pinned at the bottom of the menu, outside the scrolling list; a `Button` with `aria-disabled` looks disabled.
+
 ### One date format (`one-date-format`, #877)
 
 - **Changed:** one rule for a date everywhere: a day is "4 Dec 2026" (never ISO, never month first, never the browser's locale); data dates always carry the year, dates of things in the app only when not this year; a range is "1 Feb – 31 Mar 2026"; a date with a time is "4 Dec 2026, 14:30" in 24 hours. Version history, the restored-version text, run history, Activity, the Next and Last sent cells, the first-report sentence, the relative-time fallback and the webhook secret text write "12 Nov" instead of "Nov 12"; the `title` of every "updated" time is written by the formatter, not `toLocaleString`.
