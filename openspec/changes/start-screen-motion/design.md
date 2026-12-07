@@ -1,6 +1,6 @@
 ## Context
 
-Designer issue [#869](https://github.com/sotream/paneloom/issues/869). Her text wins. The prototype link in the issue is a placeholder; the numbers below are from the issue text. Related: [#867](https://github.com/sotream/paneloom/issues/867) / PR #868 (`ask-ai-panel-states`), which defines the working line and the failure behaviour referenced here.
+Designer issue [#869](https://github.com/sotream/paneloom/issues/869). Her text wins. The numbers below are from the issue text, not from the prototype. Related: [#867](https://github.com/sotream/paneloom/issues/867) / PR #868 (`ask-ai-panel-states`), which defines the working line and the failure behaviour referenced here.
 
 ## Decisions
 
@@ -42,7 +42,7 @@ Rejected: none stated.
 Why: stated in the issue.
 Rejected: none stated.
 
-**Decision (10): small text is drawn in.** Left to right with a soft edge: a mask, linear gradient black 25% to transparent 75%, `mask-size` 400%, position 100% to 0%, over `motion-duration-reveal` (620 ms) with `motion-ease-reveal`. It starts while the chat is still landing: the placeholder "Ask for a change" at 420 ms, "Visible to everyone with access to this dashboard." at 460 ms, "Working on your request" (dot and text together) last, at 720 ms.
+**Decision (10): small text is drawn in.** Left to right with a soft edge: a mask, linear gradient black 25% to transparent 75%, `mask-size` 400%, position 100% to 0%, over `motion-duration-reveal` (620 ms) with `motion-ease-reveal`; the line under the dashboard name over 360 ms with the same ease. It applies to every text that appears in place in these transitions (answer 3 below). It starts while the chat is still landing: the placeholder "Ask for a change" at 420 ms, "Visible to everyone with access to this dashboard." at 460 ms, "Working on your request" (dot and text together) last, at 720 ms.
 Why: stated in the issue (no stop between the flight and the details; the last one is what happens now).
 Rejected: switching small text on (stated: "drawn in, not switched on").
 
@@ -54,7 +54,7 @@ Rejected: none stated.
 Why: stated in the issue (as in messengers).
 Rejected: none stated (the top-anchored list of today goes).
 
-**Decision (13): tokens** (Figma `motion` collection, to be in the export). `motion-duration-transition` 800 ms (a change of mode on one screen); `motion-ease-emphasized` `cubic-bezier(0.22, 1, 0.36, 1)` (the one thing that travels); `motion-duration-reveal` 620 ms and `motion-ease-reveal` `cubic-bezier(0.4, 0, 0.2, 1)` (small text drawn in at the end).
+**Decision (13): tokens** (Figma `motion` collection; in the export of 6 December, so none is interim). `motion-duration-transition` 800 ms (a change of mode on one screen); `motion-ease-emphasized` `cubic-bezier(0.22, 1, 0.36, 1)` (the one thing that travels); `motion-duration-reveal` 620 ms and `motion-ease-reveal` `cubic-bezier(0.4, 0, 0.2, 1)` (small text drawn in at the end).
 Why: stated in the issue.
 Rejected: none stated.
 
@@ -72,12 +72,24 @@ Rejected: none stated.
 
 **E6: reduced motion in one place.** The same gate: under `prefers-reduced-motion: reduce` no `transform` or `width` animation is created (the `reduced-motion` capability); opacity runs over `motion-duration-fast`.
 
-**E7: interim tokens.** The four tokens go to `pending-tokens.css` with the other interim values, with a test like the surface-hover one that fails when the export has them, naming the file. The export files are not edited.
+**E7: tokens from the export.** The five tokens (`motion-duration-transition`, `motion-ease-emphasized`, `motion-duration-reveal`, `motion-ease-reveal`, `motion-stagger`) are in the export of 6 December; the code reads them with `getComputedStyle` and defines none. `pending-tokens.css` is not brought back. The export files are not edited.
+
+**E8: the first-source transition shares the machinery.** The same Web Animations helper, the same mask draw and the same reduced-motion gate (E6) serve both transitions. The data step and the describe step are two states of one screen: the illustration and the name are the same elements and are not touched; the cards leave while the field and the ideas enter, so for 200 ms both steps are in the DOM, the leaving one `aria-hidden` and not focusable. Focus goes to the field at once (the describe step's rule); the motion does not delay it.
+
+### Designer answers ([#869](https://github.com/sotream/paneloom/issues/869), 6 December)
+
+Her defaults are right for the narrow window (the sheet follows the reduced-motion behaviour), the 360 ms line under the name (`motion-ease-reveal`) and a failed first save (the field does not travel back; the error shows after the motion and the text returns to the panel's box). The prototype's final settings: Send "D", Details "drawn left to right", Working "like the other details", History "starts at the composer". The 22% / 44 px point is in `bubbleFlight()` of the prototype; the spec keeps the numbers of her text.
+
+**Decision (3, answered): which texts are drawn in with the mask.** The mask reveal (left to right, soft edge, `motion-duration-reveal`, `motion-ease-reveal`) is for every text that appears in place in these transitions: the three named, the line under the dashboard name (item 7, 360 ms) and, in the first-source transition, the new heading and line.
+Why: one way for text to appear in both transitions; a plain fade next to drawn-in text reads as a different, harsher entrance.
+Rejected: only the three texts.
+
+**Decision (14): the first source is added.** After the Upload CSV / Connect database dialog closes with a new source, on the same screen, with no page change (the "data" step becomes the field with ideas, H10 to H11 of #523). Timeline: 0 to 200 ms the two source cards fade out and move up 8 px (`motion-duration-base`, `motion-ease-exit`), the second 30 ms after the first; 0 to 160 ms the heading and the line fade out (`motion-ease-exit`), then the new text is drawn in left to right as the small text of the send transition, the line 60 ms (`motion-stagger`) after the heading; 200 to 820 ms (`motion-duration-reveal`, `motion-ease-emphasized`) the field, with the new source chosen and the placeholder "e.g. revenue by month and the latest orders", fades in and rises 8 px; from 320 ms the idea cards one after another, `motion-stagger` apart, each like the field (620 ms, `motion-ease-emphasized`, up 8 px); the illustration and the dashboard name stay. Reduced motion: no movement; the cards fade out and the field with the ideas fades in, `motion-duration-fast` each.
+Why: it is a change of content on one screen, not a change of mode; the one travelling movement is kept for the send transition, where the chat moves.
+Rejected: an instant switch (the screen jumps under the closing dialog); the cards morphing into the field.
 
 ## Open questions
 
-1. A narrow window (the panel is a sheet): #869 does not say. Until she answers, the sheet opens with the reduced-motion behaviour (WAITING in the spec).
-2. The line under the name (7): drawn in over 360 ms "as in 10". The ease of that shorter draw is not named; `motion-ease-reveal` is assumed.
-3. The shapes of the small-text mask in (10) apply to the three named texts; other small text of the panel (the step labels, the stop button) is not named. Assumed: only the three.
-4. A first request that fails before anything is stored (the draft's `POST` is refused): the issue (2) covers an error; the text returns to the panel's box after the motion ends. Confirm that the field does not travel back.
-5. The prototype link in the issue is a placeholder; the numbers are taken from the text. Ask her for the real link to check the 22% and 44 px point against.
+1. The issue says the new heading and line are drawn in "then", after the old ones fade out. The spec starts the heading at 160 ms (the end of the fade-out) and the line at 220 ms. Confirm the start.
+2. Reduced motion of the first-source transition: the spec fades out the cards, then fades in the heading, line, field and cards together over `motion-duration-fast`. Confirm that the heading and line fade like the rest (she names the cards and the field with the ideas).
+3. The first-source transition on a narrow window: the spec plays it as on a wide one (there is no panel or sheet on that screen). Confirm.
