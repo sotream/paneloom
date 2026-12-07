@@ -9,7 +9,7 @@ const files = readdirSync(exportDir)
   .filter((n) => n.endsWith(".json"))
   .map((name) => ({ name, tree: JSON.parse(readFileSync(join(exportDir, name), "utf8")) as unknown }));
 const { base, dark } = groupTokenFiles(files);
-// layout-page-inset is not in the export (no responsive modes): the design system defines it in app-shell.css
+// layout-page-inset (not in the export) and the shell measures such as --pl-toolbar-gap are defined in app-shell.css
 const tokenCss = tokensToCss(base, dark) + "\n" + readFileSync(resolve(import.meta.dirname, "../../design-system/src/styles/app-shell.css"), "utf8");
 
 type Tree = { [k: string]: Tree | { $value: unknown } };

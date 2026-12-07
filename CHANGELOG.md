@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Dashboards page: search, source, sort and count (`dashboards-page-tools`, #878)
+
+- **Added:** the Dashboards page has a toolbar row: search (dashboard name, source, widget titles and types) with a match line on the card, Source, Sort ("Last updated", "Name A–Z") and the count ("3 of 9 dashboards"); no results has its own empty state with a clear button. Search, source and sort are in the address (`#/dashboards?q=&source=&sort=`) and survive opening a dashboard and Back. The page reads every page of the list.
+- **Added:** `GET /api/v1/dashboards` rows carry `layout[].title` (the widget's title, a Filter's label; absent with neither). `SearchField`, `FilterSelect` `quiet`/`noAll`/`menuEnd`, `DashboardCard` `match`.
+- **Changed:** from the toolbar row to the list is 24 px on every list page (Dashboards, Sources, the Activity tab).
+- **Changed:** the widget type "Data table" is "Table" everywhere (Ask AI rows, canvas title, `widgetTitle`).
+
 ### Designer token export of 6 December (#804)
 
 - **Changed:** `color.light.json`, `color.dark.json`, `data.light.json`, `data.dark.json`, `motion.json` and the export `README.md` are the designer's export of 6 December, copied unchanged. It brings `surface-hover`, `surface-action-soft`, `surface-action-soft-hover` and the dark `text-subtle` (`#99968F`), `data-series-other` (`#7B7975`) and `border-control` (`#77787E`), so the three-way contrast rules on the hover fill hold from the export itself.

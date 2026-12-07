@@ -6,7 +6,7 @@ type OwnProps = {
   page?: never;
   /** The drawing above the heading (`paneloom-01` to `paneloom-06`). */
   illustration?: IllustrationName;
-  /** Draw the illustration (default true). False is for a later empty state inside a panel or a widget; no screen sets it. */
+  /** Draw the illustration (default true). False is for an empty state that must not jump in while the person types (the Dashboards no-results state) and for a later one inside a panel or a widget. */
   showIllustration?: boolean;
   /** The heading, an `h2` in `heading`: an invitation, not an apology ("Add your data"). */
   heading: ReactNode;
