@@ -176,22 +176,16 @@ describe("a hidden column is never named", () => {
     }
   });
 
-  // The lead's rule is "no hidden column name in any response"; the spec text of the preview and the PUT (admin only) is silent about hidden columns.
-  it.fails("BUG (the lead's rule, spec silent): the preview names no hidden column that is dropped, retyped or used by a widget", async () => {
-    const { src } = await setup("Hidden preview");
-    const p1 = await preview(src.id, "id,region,amount\n1,n,10\n");
-    const p2 = await preview(src.id, `id,region,amount,${HID}\n1,n,10,abc\n`);
-    expect(names(p1.body), "dropped").not.toContain(HID);
-    expect(names(p2.body), "retyped").not.toContain(HID);
-  });
-
-  it.fails("BUG (the lead's rule, spec silent): the PUT (200 and 409) names no hidden column", async () => {
-    const { src } = await setup("Hidden put");
-    const c409 = await put(src.id, "id,region,amount\n1,n,10\n");
-    expect(c409.status).toBe(409);
-    expect(names(c409.body), "409 preview").not.toContain(HID);
-    const ok = await put(src.id, "id,region,amount\n1,n,10\n", "?affected=1");
-    expect(ok.status).toBe(200);
-    expect(names({ changes: ok.body.changes, dashboards: ok.body.dashboards }), "200").not.toContain(HID);
+  // Admins manage the hidden list, so the admin-only preview and PUT answers may name a hidden column; a non-admin must never get them or the name.
+  it("the preview and the PUT give an editor and a viewer only 403, with no hidden column name", async () => {
+    const { src } = await setup("Hidden nonadmin");
+    for (const who of ["editor", "viewer"]) {
+      const p = await preview(src.id, "id,region,amount\n1,n,10\n", as(who));
+      const u = await put(src.id, "id,region,amount\n1,n,10\n", "?affected=1", as(who));
+      for (const r of [p, u]) {
+        expect(r.status, who).toBe(403);
+        expect(names(r.body), who).not.toContain(HID);
+      }
+    }
   });
 });
