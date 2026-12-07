@@ -22,3 +22,9 @@ How it is today (read from the code): the audit log (`audit` table, `insertAudit
 5. **"This server" is literal for the local-model intro line**; the remote text ("a remote service at <target>") is unchanged because it names the target.
 6. **Owner decision (7 Dec 2026): approved as specified.** The new `settings` kind with its migration, tokens under `access` without the value, and hidden-column names (no values) in the admin-only audit text. No open owner flags remain.
 7. **No backfill:** changes made before this change are not in the log.
+
+## Designer answers (2026-12-07, #932)
+
+1. One kind (`settings`): yes.
+2. Showing the column name is fine. Texts "Column email hidden" and "Column email no longer hidden". Why: "Hidden column email: on" can be read both ways.
+3. Yes, with the type as people know it: "Added source Shop (PostgreSQL)".
