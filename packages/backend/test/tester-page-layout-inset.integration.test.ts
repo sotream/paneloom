@@ -318,7 +318,8 @@ async function geo(page: Any): Promise<Geo> {
             !e.classList.contains("pl-sr") &&
             e.children.length === 0 &&
             !!e.textContent?.trim()) ||
-          (e.matches("svg, table, ul.list, .pl-empty, select, input, .pl-settings-row") && R(e).height > 0),
+          (e.matches("svg, table, ul.list, .pl-empty, select, input, .pl-settings-row") &&
+            R(e).height > 0),
       );
       const lastRight = Math.max(
         R(tl).right,
@@ -482,15 +483,28 @@ describe("page-layout-inset (issue #855)", () => {
                 e.getBoundingClientRect().height > 0 &&
                 !e.closest(".pl-tabs__list") &&
                 !e.closest("table") &&
-                !e.closest(".pl-jobs-wrap"),
+                !e.closest(".pl-jobs-wrap") &&
+                // a borderless SettingsRow takes the -12 px bleed (divider, hover); its first column is on the line
+                !e.classList.contains("pl-settings-row") &&
+                !e.classList.contains("settings-list"),
+            );
+            const rows = Array.from(main.querySelectorAll(".pl-settings-row, .settings-list")).map(
+              (e) => e.getBoundingClientRect().left,
+            );
+            const leftmost = els.reduce((a, b) =>
+              a.getBoundingClientRect().left <= b.getBoundingClientRect().left ? a : b,
             );
             return {
+              rows,
+              who: `${leftmost.tagName}.${leftmost.className}`,
               left: Math.min(...els.map((e) => e.getBoundingClientRect().left)),
               right: Math.max(...els.map((e) => e.getBoundingClientRect().right)),
               scrolls: document.documentElement.scrollWidth > document.documentElement.clientWidth,
             };
           });
-          near(m.left, inset(w), 1, `${p} left at ${w}`);
+          near(m.left, inset(w), 1, `${p} left at ${w} (${m.who})`);
+          for (const r of m.rows)
+            near(r, inset(w) - 12, 1, `${p} settings row bleeds 12 px at ${w}`);
           expect(m.right - m.left, `${p} width at ${w}`).toBeLessThanOrEqual(1201);
           if (w === 1920) expect(m.left, `${p} not centred`).toBeLessThan(100);
           expect(m.scrolls, `${p} horizontal scroll at ${w}`).toBe(false);
@@ -574,8 +588,7 @@ describe("page-layout-inset (issue #855)", () => {
       }
     });
 
-    // BUG: spec conflict, SettingsRow (88 px control column, label at 156) vs one text line at 40 px; flip to it() when fixed
-    it.fails("BUG: Settings: General and Data & privacy text on the line (labels, headings, switches)", async () => {
+    it("Settings: General and Data & privacy text on the line (labels, headings, switches); the rows bleed 12 px", async () => {
       for (const t of ["General settings", "Data & privacy"]) {
         const { page, context } = await open("/settings/general", 1440);
         await page.getByRole("tab", { name: t }).click();
@@ -1198,5 +1211,205 @@ describe("page-layout-inset (issue #855)", () => {
       for (const h of hs) near(h, 40, 0.5, "inspector tab height");
       await context.close();
     }, 60_000);
+  });
+
+  describe("SettingsRow and SegmentedControl (#528)", () => {
+    const tok2 = (page: Any, name: string, prop = "backgroundColor") =>
+      page.evaluate(
+        ([n, p]: string[]) => {
+          const d = document.createElement("div");
+          d.style.setProperty(p === "color" ? "color" : "background-color", `var(--color-${n})`);
+          document.body.appendChild(d);
+          const v = getComputedStyle(d)[p === "color" ? "color" : "backgroundColor"];
+          d.remove();
+          return v;
+        },
+        [name, prop],
+      );
+
+    it("General: Theme is shown once (the label), the control is still named Theme", async () => {
+      const { page, context } = await open("/settings/general", 1440);
+      await page.getByRole("radiogroup", { name: "Theme" }).waitFor();
+      await settle(page);
+      expect(await page.getByRole("radiogroup", { name: "Theme" }).count()).toBe(1);
+      const shown = await page.evaluate(() => {
+        const panel = document.querySelector(".pl-tabs__panel")!;
+        let n = 0;
+        const w = document.createTreeWalker(panel, NodeFilter.SHOW_TEXT);
+        for (let x = w.nextNode(); x; x = w.nextNode()) {
+          const el = x.parentElement!;
+          if (x.textContent?.trim() === "Theme" && !el.closest(".pl-sr")) {
+            const r = el.getBoundingClientRect();
+            if (r.width > 0 && r.height > 0) n++;
+          }
+        }
+        return n;
+      });
+      expect(shown, "the word Theme drawn once").toBe(1);
+      await context.close();
+    });
+
+    it("General: Theme row starts at the inset -12 (28), label on 40, 1 px border-default line under it; the control is 352 px at 1440 and full width below that", async () => {
+      for (const w of [1440, 320]) {
+        const { page, context } = await open("/settings/general", w);
+        await page.getByRole("radiogroup", { name: "Theme" }).waitFor();
+        await settle(page);
+        const m = await page.evaluate(() => {
+          const R = (e: Element) => e.getBoundingClientRect();
+          const row = document.querySelector(".pl-settings-row")!;
+          const cs = getComputedStyle(row);
+          const g = document.querySelector("[role=radiogroup]")!;
+          const text = row.querySelector(".pl-settings-row__text")!;
+          return {
+            rowLeft: R(row).left,
+            labelLeft: R(row.querySelector(".pl-settings-row__label")!).left,
+            groupW: R(g).width,
+            textW: R(text).width,
+            bw: cs.borderBottomWidth,
+            bs: cs.borderBottomStyle,
+            bc: cs.borderBottomColor,
+            hasCol: !!row.querySelector(".pl-settings-row__control"),
+          };
+        });
+        const bd = await tok2(page, "border-default");
+        near(m.rowLeft, inset(w) - 12, 1, `row left at ${w}`);
+        near(m.labelLeft, inset(w), 1.5, `label at ${w}`);
+        expect(m.hasCol, "no 88 px column on a segmented row").toBe(false);
+        expect(m.bw, "1 px line under the row").toBe("1px");
+        expect(m.bs).toBe("solid");
+        expect(m.bc, "border-default").toBe(bd);
+        if (w === 1440) near(m.groupW, 352, 1, "Theme control 352 px");
+        else near(m.groupW, m.textW, 1.5, "full width below 352");
+        await context.close();
+      }
+    });
+
+    it("General: SegmentedControl look: 32 px, one 1 px border-control, no fill; selected accent-wash with no border; hover surface-hover; segments touch", async () => {
+      const { page, context } = await open("/settings/general", 1440);
+      await page.getByRole("radiogroup", { name: "Theme" }).waitFor();
+      await settle(page);
+      const read = () =>
+        page.evaluate(() => {
+          const R = (e: Element) => e.getBoundingClientRect();
+          const g = document.querySelector("[role=radiogroup]") as HTMLElement;
+          const gs = getComputedStyle(g);
+          const opts = Array.from(g.querySelectorAll("[role=radio]")) as HTMLElement[];
+          return {
+            h: R(g).height,
+            gb: [gs.borderTopWidth, gs.borderRightWidth, gs.borderBottomWidth, gs.borderLeftWidth],
+            gbc: gs.borderTopColor,
+            gbg: gs.backgroundColor,
+            pad: gs.padding,
+            gap: gs.gap,
+            opts: opts.map((o) => {
+              const c = getComputedStyle(o);
+              return {
+                checked: o.getAttribute("aria-checked"),
+                bg: c.backgroundColor,
+                b: [c.borderTopWidth, c.borderRightWidth, c.borderBottomWidth, c.borderLeftWidth],
+                left: R(o).left,
+                right: R(o).right,
+              };
+            }),
+          };
+        });
+      const m = await read();
+      near(m.h, 32, 0.5, "group height");
+      expect(m.gb.join(" ")).toBe("1px 1px 1px 1px");
+      expect(m.gbc, "border-control").toBe(await tok2(page, "border-control", "color"));
+      expect(m.gbg, "no fill").toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+      expect(parseFloat(m.pad), "no inner padding").toBe(0);
+      expect(m.gap === "normal" || parseFloat(m.gap) === 0, `no gap (${m.gap})`).toBe(true);
+      const sel = m.opts.find((o: Any) => o.checked === "true")!;
+      expect(sel.bg, "selected accent-wash").toBe(await tok2(page, "accent-wash"));
+      expect(sel.b.join(" "), "selected has no border of its own").toBe("0px 0px 0px 0px");
+      for (const o of m.opts.filter((o: Any) => o.checked !== "true"))
+        expect(o.bg, "unselected no fill").toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+      for (let i = 1; i < m.opts.length; i++)
+        near(m.opts[i].left, m.opts[i - 1].right, 1, "segments touch");
+      await page.getByRole("radio", { name: "Dark" }).hover();
+      await settle(page);
+      const h = await read();
+      expect(h.opts[2].bg, "hover surface-hover").toBe(await tok2(page, "surface-hover"));
+      await context.close();
+    });
+
+    it("Data & privacy: label body-strong, help label size, 88 px column content at the left on the 40 line, label at 144, 1 px border-default line under every row, hover on a switch row", async () => {
+      const { page, context } = await open("/settings/data-privacy", 1440);
+      await page.locator(".pl-settings-row").first().waitFor();
+      await settle(page);
+      const bd = await tok2(page, "border-default");
+      const rows = await page.evaluate(() => {
+        const R = (e: Element) => e.getBoundingClientRect();
+        const fs = (e: Element) => getComputedStyle(e);
+        return Array.from(document.querySelectorAll(".pl-settings-row")).map((row) => {
+          const col = row.querySelector(".pl-settings-row__control")!;
+          const first = col.firstElementChild as HTMLElement;
+          const cs = fs(row);
+          const lab = row.querySelector(".pl-settings-row__label")!;
+          const line = row.querySelector(".pl-settings-row__line");
+          const sw = getComputedStyle(first);
+          return {
+            kind: row.getAttribute("data-control"),
+            rowLeft: R(row).left,
+            colW: R(col).width,
+            colLeft: R(col).left,
+            firstLeft: R(first).left,
+            // text rect for status/value text (the span can be wider than its text)
+            textLeft: (() => {
+              const w = document.createTreeWalker(first, NodeFilter.SHOW_TEXT);
+              const n = w.nextNode();
+              if (!n) return NaN;
+              const rg = document.createRange();
+              rg.selectNodeContents(n);
+              return rg.getBoundingClientRect().left;
+            })(),
+            labelLeft: R(lab).left,
+            labelSize: fs(lab).fontSize,
+            labelWeight: fs(lab).fontWeight,
+            lineSize: line ? fs(line).fontSize : null,
+            bw: cs.borderBottomWidth,
+            bc: cs.borderBottomColor,
+            justify: fs(col).justifyContent,
+            dummy: sw.display,
+          };
+        });
+      });
+      expect(rows.length).toBeGreaterThan(3);
+      for (const r of rows) {
+        const m = `${r.kind}`;
+        near(r.rowLeft, 28, 1, `${m} row left`);
+        near(r.colW, 88, 1, `${m} column width`);
+        near(r.colLeft, 40, 1.5, `${m} column on the line`);
+        near(
+          r.kind === "switch" ? r.firstLeft : r.textLeft,
+          40,
+          1.5,
+          `${m} content at the left of the column`,
+        );
+        near(r.labelLeft, 144, 1.5, `${m} label`);
+        expect(r.labelSize, `${m} label 13 px`).toBe("13px");
+        expect(Number(r.labelWeight), `${m} label weight`).toBe(500);
+        if (r.lineSize) expect(r.lineSize, `${m} help 12 px (label style)`).toBe("12px");
+        expect(r.bw, `${m} line under`).toBe("1px");
+        expect(r.bc, `${m} line colour`).toBe(bd);
+      }
+      await context.close();
+    });
+
+    it("an error line of a row is label-sized (12 px), role alert", async () => {
+      const { page, context } = await open("/settings/data-privacy", 1440);
+      await page.locator(".pl-settings-row").first().waitFor();
+      await settle(page);
+      await page.route(/\/api\/v1\//, async (r: Any) => {
+        if (r.request().method() === "GET") return r.continue();
+        await r.fulfill({ status: 500, json: { error: { code: "internal", message: "boom" } } });
+      });
+      await page.getByRole("switch").first().click();
+      const al = page.locator(".pl-settings-row [role=alert]").first();
+      await al.waitFor({ timeout: 5000 });
+      expect(await al.evaluate((e: Element) => getComputedStyle(e).fontSize)).toBe("12px");
+      await context.close();
+    });
   });
 });
