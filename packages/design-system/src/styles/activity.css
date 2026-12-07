@@ -3,7 +3,7 @@
 
 .pl-activity-wrap { max-width: 100%; overflow-x: auto; }
 .pl-activity { width: auto; table-layout: auto; border-collapse: separate; border-spacing: 0; color: var(--color-text-default); }
-.pl-activity__th { box-sizing: border-box; height: 32px; padding: 0 0 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); font-weight: inherit; text-align: start; vertical-align: middle; white-space: nowrap; color: var(--color-text-subtle); }
+.pl-activity__th { box-sizing: border-box; background: transparent; height: 32px; padding: 0 0 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); font-weight: inherit; text-align: start; vertical-align: middle; white-space: nowrap; color: var(--color-text-subtle); }
 .pl-activity__cell { box-sizing: border-box; height: 56px; padding: var(--space-3) 0 var(--space-2) var(--space-4); border-bottom: 1px solid var(--color-border-default); vertical-align: top; }
 .pl-activity tr > :first-child { padding-left: var(--space-3); }
 /* a cell that is not Event shrinks to its content: 1% asks for the least, the content's own width (at most 280 px) is the floor */
@@ -23,7 +23,7 @@
 .pl-activity__text[data-error] { color: var(--color-status-error); }
 .pl-activity__toggle[aria-expanded="true"] .pl-icon { transform: rotate(90deg); }
 
-.pl-activity__day th { padding: var(--space-4) 0 var(--space-2) var(--space-3); text-align: start; font-weight: inherit; color: var(--color-text-subtle); }
+.pl-activity__day th { background: transparent; padding: var(--space-4) 0 var(--space-2) var(--space-3); text-align: start; font-weight: inherit; color: var(--color-text-subtle); }
 .pl-activity__details { background: var(--color-surface-hover); }
 .pl-activity__details > td { padding: 0 0 var(--space-3); border-bottom: 1px solid var(--color-border-default); }
 /* the lead cell sits under the Time column, so the content starts at the left edge of the Event column, on the text of its name */

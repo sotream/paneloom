@@ -67,6 +67,10 @@ describe("activity.css", () => {
     expect(css).toContain("var(--color-status-error)");
     expect(css).toContain("var(--color-text-muted)");
     expect(css).not.toContain("var(--color-surface-sunken)");
+    // the app's global `th { background: surface-sunken }` must not reach a borderless table: the header and day cells say transparent themselves
+    expect(css).toMatch(/\.pl-activity__th \{[^}]*background: transparent/);
+    expect(css).toMatch(/\.pl-activity__day th \{[^}]*background: transparent/);
+    expect(readStyle("alerts.css")).toMatch(/\.pl-jobs__th \{[^}]*background: transparent/);
     expect(css).toContain("var(--color-surface-popover)");
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
   });
