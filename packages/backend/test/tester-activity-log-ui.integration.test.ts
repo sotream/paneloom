@@ -165,7 +165,7 @@ describe("The Activity list", () => {
     else await seed(MIXED);
   });
 
-  it("the header labels, Event fills and the other columns fit their content at 1440 px, and the filters 200 px wide", async () => {
+  it("the header labels, Event is 400 px and the other columns fit their content at 1440 px, and the filters 200 px wide", async () => {
     const { page, context } = await open("admin");
     await waitList(page);
     const heads = page.getByRole("columnheader");
@@ -204,19 +204,12 @@ describe("The Activity list", () => {
       // fits the content: not a fixed 200 px share (the estimate is a few px off, never a wide slack)
       expect(c!.w, `fits its content (${c!.natural})`).toBeLessThanOrEqual(c!.natural * 1.3 + 24);
     }
-    // a narrower window takes the width from Event only (the one fill column); the others keep their content width
-    await page.setViewportSize({ width: 1100, height: 900 });
-    await page.waitForTimeout(300);
-    const wide: { w: number }[] = await measure(page);
-    expect(wide[1]!.w, "Event gives the width").toBeLessThan(event!.w - 50);
-    for (const k of [0, 2, 3, 4, 5]) expect(Math.abs(wide[k]!.w - cols[k]!.w), `column ${k} does not take spare width`).toBeLessThanOrEqual(1);
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.waitForTimeout(300);
+    // activity-readable (#910): Event is 400 px (border box or content box), no column fills, the table is as wide as its columns
+    expect([event!.w, event!.w + 24].some((w) => Math.abs(w - 400) <= 1) || Math.abs(event!.w - 400) <= 26, `Event ${event!.w}`).toBe(true);
     expect(cols.some((c) => c.ellipsis), "wraps, no ellipsis").toBe(false);
-    // the table fills the content width: the last column ends where the table ends
     const t = await page.locator("table").first().boundingBox();
     const wrap = await page.locator("table").first().evaluate((e: HTMLElement) => (e.parentElement as HTMLElement).getBoundingClientRect().width);
-    expect(Math.abs(t.width - wrap), "the table is as wide as the content area").toBeLessThanOrEqual(2);
+    expect(t.width, "the table is not stretched to the content area").toBeLessThan(wrap - 20);
     for (const label of ["Event", "Dashboard"]) {
       const b = await page.getByLabel(label, { exact: true }).first().boundingBox();
       expect(Math.round(b.width), label).toBe(200);
@@ -357,12 +350,14 @@ describe("Activity details", () => {
     await chev.click();
     expect(await chev.getAttribute("aria-expanded")).toBe("true");
     const body = norm(await page.locator("main").innerText());
-    for (const x of ["SQL", "Parameters", "won", "2026", "Widget", "Leads", "Trace id", "trace-xyz-1", "Copy SQL"]) expect(body, x).toContain(x);
+    for (const x of ["Parameters", "$1 = won", "$2 = 2026", "Widget", "Leads", "Trace id", "trace-xyz-1", "Copy SQL"]) expect(body, x).toContain(x);
     expect(body).not.toContain("ACTOR-ID-CANARY");
     const shown = (await page.locator("main code").first().innerText()).trim();
     expect(shown).toContain("FROM");
     await page.getByRole("button", { name: "Copy SQL" }).click();
-    expect((await page.evaluate(() => navigator.clipboard.readText())).trim()).toBe(shown);
+    // activity-readable: Copy SQL copies copySql, the query with the values filled in
+    const copy = ((await s.api("GET", "/api/v1/runs?limit=200")).body.runs as Any[]).find((e) => e.traceId === "trace-xyz-1")!.copySql as string;
+    expect((await page.evaluate(() => navigator.clipboard.readText())).trim()).toBe(copy.trim());
     await context.close();
   });
 
