@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatSummary, ChatTurn, ChatWorking, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
+import { Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatSummary, ChatTurn, ChatWorking, ChatWorkingMark, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
 import { ApiError, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
@@ -14,7 +14,7 @@ type Item = { key: string; m: ChatMessageView; fresh: boolean };
  * The turn in flight, stopped or failed: the person's message and the assistant's slot, which become stored messages (same keys) when the answer arrives.
  * `stopped` is not a failure (the person pressed Stop); `error` carries how it failed (`failure`: the message, whether Retry can help, whether it links to Settings).
  */
-type Turn = { userKey: string; asKey: string; text: string; widgetId?: string } & (
+type Turn = { userKey: string; asKey: string; text: string; widgetId?: string; widget?: { title: string; type: string } } & (
   | { status: "thinking" }
   | { status: "stopped" }
   | { status: "error"; kind: "stale" | "failed"; failure: Failure }
@@ -29,7 +29,7 @@ export interface AskAiProps {
   sourceId: string;
   editor: boolean;
   /** The selected widget, which limits a message to it. */
-  scope?: { id: string; title: string } | undefined;
+  scope?: { id: string; title: string; type: string } | undefined;
   onClearScope: () => void;
   /** Text put in the box (the sentence of "Change" on an assumption); a new `n` puts it again. */
   draft?: { text: string; n: number } | undefined;
@@ -179,7 +179,7 @@ export function AskAi(p: AskAiProps) {
   async function send(message: string, base: number, again?: Turn, first?: boolean) {
     if (turn?.status === "thinking" || (!id && !p.onStore)) return;
     const n = seq.current++;
-    const t: Turn = { userKey: again?.userKey ?? `u${n}`, asKey: again?.asKey ?? `a${n}`, text: message, ...(again ? (again.widgetId ? { widgetId: again.widgetId } : {}) : p.scope ? { widgetId: p.scope.id } : {}), status: "thinking" };
+    const t: Turn = { userKey: again?.userKey ?? `u${n}`, asKey: again?.asKey ?? `a${n}`, text: message, ...(again ? (again.widgetId ? { widgetId: again.widgetId, ...(again.widget && { widget: again.widget }) } : {}) : p.scope ? { widgetId: p.scope.id, widget: { title: p.scope.title, type: p.scope.type } } : {}), status: "thinking" };
     const ctrl = new AbortController();
     abort.current = ctrl;
     setTurn(t);
@@ -217,6 +217,7 @@ export function AskAi(p: AskAiProps) {
       if (r.status === "failed") {
         setTurn({ ...t, status: "error", kind: "failed", failure: modelFailureOf(r.error.code) });
         putBack(message);
+        if (hiddenNow.current) setUnread(true);
         return;
       }
       setMessages((ms) => [...ms, { key: t.userKey, m: r.user, fresh: true }, { key: t.asKey, m: r.assistant, fresh: true }]);
@@ -238,9 +239,11 @@ export function AskAi(p: AskAiProps) {
         if (h) setMessages(h.messages.map((m) => ({ key: m.id, m, fresh: false })));
         setTurn({ ...t, status: "error", kind: "stale", failure: { message: CHAT_STALE, retry: false } });
         putBack(message);
+        if (hiddenNow.current) setUnread(true);
       } else {
         setTurn({ ...t, status: "error", kind: "failed", failure: requestFailureOf(e, id ? {} : sourceErrors) });
         putBack(message);
+        if (hiddenNow.current) setUnread(true);
       }
     }
   }
@@ -379,15 +382,14 @@ export function AskAi(p: AskAiProps) {
   for (const it of messages) {
     if (it.m.role === "user")
       add(it.key, (
-        <ChatMessage key={it.key} from="user" enter={it.fresh}>
-          {it.m.actor && !it.m.actor.you && it.m.actor.label && <span className="help chat-author">{it.m.actor.label}</span>}
+        <ChatMessage key={it.key} from="user" enter={it.fresh} {...(it.m.actor && !it.m.actor.you && it.m.actor.label && { author: it.m.actor.label })} {...(it.m.widget && { widget: it.m.widget })}>
           {it.m.text}
         </ChatMessage>
       ), true);
     else add(it.key, answer(it), false);
   }
   if (turn) {
-    add(turn.userKey, <ChatMessage key={turn.userKey} from="user" enter>{turn.text}</ChatMessage>, true);
+    add(turn.userKey, <ChatMessage key={turn.userKey} from="user" enter {...(turn.widget && { widget: turn.widget })}>{turn.text}</ChatMessage>, true);
     add(turn.userKey, (
       <ChatMessage key={turn.asKey} from="assistant" enter>
         {turn.status === "thinking" ? (
@@ -423,7 +425,7 @@ export function AskAi(p: AskAiProps) {
       {p.sheet && !open && (
         <Button className="chat-open" variant="primary" icon={<SparklesIcon />} aria-expanded={false} onClick={() => { setOpen(true); setUnread(false); }}>
           Ask AI
-          {unread && <span className="pl-chat__unread chat-open__dot" role="img" aria-label="New answer" />}
+          {running ? <ChatWorkingMark /> : unread && <span className="pl-chat__unread chat-open__dot" role="img" aria-label="New answer" />}
         </Button>
       )}
       <ChatPanel
@@ -435,12 +437,13 @@ export function AskAi(p: AskAiProps) {
           if (!c) setUnread(false);
         }}
         unread={unread}
+        working={running}
         sheet={p.sheet}
         footer={
           p.editor ? (
             <>
               {note && <Notice tone="error">{note}</Notice>}
-              {p.scope && <ScopeChip title={p.scope.title} onClear={p.onClearScope} />}
+              {p.scope && <ScopeChip title={p.scope.title} type={p.scope.type} onOpen={() => p.onReveal(p.scope!.id)} onClear={p.onClearScope} />}
               <MessageBox label="Message to Ask AI" placeholder={placeholder} value={text} onChange={typed} onSend={submit} busy={busy} running={running} onStop={stop} caption={REQUEST_VISIBLE} textareaRef={box} maxLength={2000} />
             </>
           ) : (

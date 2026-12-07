@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Ask AI panel scope (`ask-ai-panel-scope`, #867, part 3 of 3)
+
+- **Added:** `GET /api/v1/dashboards/{id}/chat` and `POST` (`user`) return `widget` `{ title, type }` with a person's message that has `widgetId`, derived on read (current version, else the version the message was sent on, else the newest version at or before its time; none when not found). Migration `0024` adds a nullable `base_version` to `dashboard_messages` (no backfill; existing rows use the time fallback). No prompt change.
+- **Changed:** the scope chip has the 16 px type glyph; the glyph and title scroll to the widget and keep the selection; the border is `text-muted` on hover. A scoped message shows its widget (12 px glyph and title) and the author shares that caption line ("Olena · Revenue by country"; none for your own messages).
+- **Changed:** the collapsed panel and the sheet button show the three working dots on a plate while the AI works, and the one unread dot after an answer or an error (not after Stop). View only keeps rows, peek and "Version N" and shows no chip.
+- **Added:** `ChatPanel` `showScope`, `scope`, `working`; `ChatMessage` `author`, `widget`; `ScopeChip` `type`, `onOpen`; `ChatWorkingMark`, `ChatTypeIcon`.
+
 ### Ask AI panel answers (`ask-ai-panel-answers`, #867, part 2 of 3)
 
 - **Changed:** an answer with changes is the text, borderless 24 px change rows (type icon, title, "added" / "changed" / "removed"), the repair line only when repaired, the notes "Looked at N of M tables" and the pinned-fields line, then "Version N" (opens the Version history) and Undo as a ghost icon button; "Version N · Undone" after Undo. No steps after an answer; `ChatSteps` is removed. The rhythm is 10 / 6 / 24 px (`ChatTurn`).
