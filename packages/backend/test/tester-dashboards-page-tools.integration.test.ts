@@ -294,7 +294,7 @@ describe("Dashboards toolbar in the browser", () => {
         return { bg: c.backgroundColor, bw: [c.borderTopWidth, c.borderRightWidth, c.borderBottomWidth, c.borderLeftWidth], bs: c.borderTopStyle, bc: [c.borderTopColor, c.borderRightColor, c.borderBottomColor, c.borderLeftColor] };
       });
       expect(["rgba(0, 0, 0, 0)", "transparent"], `${l} fill at rest`).toContain(rest.bg);
-      expect(rest.bw.every((w) => w === "0px") || rest.bs === "none" || rest.bc.every((x) => /^rgba\(\d+, \d+, \d+, 0\)$|^transparent$/.test(x)), `${l} border at rest (none or transparent)`).toBe(true);
+      expect(rest.bw.every((w: string) => w === "0px") || rest.bs === "none" || rest.bc.every((x: string) => /^rgba\(\d+, \d+, \d+, 0\)$|^transparent$/.test(x)), `${l} border at rest (none or transparent)`).toBe(true);
       await trig(page, l).hover();
       await page.waitForTimeout(250);
       const hov = await trig(page, l).evaluate((e: HTMLElement) => getComputedStyle(e).backgroundColor);
@@ -428,13 +428,13 @@ describe("Dashboards toolbar in the browser", () => {
     await page.getByRole("combobox", { name: "Sort: Name A–Z", exact: true }).waitFor();
     expect(hashOf(page)).toBe("#/dashboards?sort=name");
     await trig(page, "Sort").click();
-    const checked = await page
+    const checked: Any[][] = await page
       .getByRole("option")
       .evaluateAll((els: HTMLElement[]) =>
         els.map((e) => [(e.textContent ?? "").trim(), e.getAttribute("aria-selected"), !!e.querySelector("svg")]),
       );
-    expect(checked.find((c) => c[0] === "Name A–Z")!.slice(1)).toEqual(["true", true]);
-    expect(checked.find((c) => c[0] === "Last updated")!.slice(1)).toEqual(["false", false]);
+    expect(checked.find((c: Any[]) => c[0] === "Name A–Z")!.slice(1)).toEqual(["true", true]);
+    expect(checked.find((c: Any[]) => c[0] === "Last updated")!.slice(1)).toEqual(["false", false]);
     await page.keyboard.press("Escape");
     await choose(page, "Sort", "Last updated");
     expect(await titles(page)).toEqual(NEWEST);
@@ -663,7 +663,7 @@ describe("the list after a change (data-changing tests, last)", () => {
     await type(page, "zulu");
     expect(await titles(page)).toEqual(["Zulu board"]);
     await context.close();
-    ids["Zulu board"] = ids["Sales overview"];
+    ids["Zulu board"] = ids["Sales overview"]!;
   });
 
   it("rename keeps the place under Name A–Z too, and returns on the next open", async () => {
