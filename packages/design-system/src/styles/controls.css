@@ -52,3 +52,9 @@
 @media (prefers-reduced-motion: no-preference) {
   .pl-button:active:not(:disabled, [aria-disabled="true"]), .pl-icon-button:active:not(:disabled, [aria-disabled="true"]) { transform: scale(0.98); }
 }
+
+/* A Button with `aria-disabled="true"` (it keeps keyboard focus so its Tooltip can say why) looks as a `disabled` one and has no hover colour. */
+.pl-button[aria-disabled="true"] { cursor: not-allowed; }
+.pl-button--secondary[aria-disabled="true"], .pl-button--secondary[aria-disabled="true"]:hover { background: transparent; border-color: var(--color-border-default); color: var(--color-text-subtle); }
+.pl-button--primary[aria-disabled="true"], .pl-button--primary[aria-disabled="true"]:hover, .pl-button--danger[aria-disabled="true"], .pl-button--danger[aria-disabled="true"]:hover { background: var(--color-surface-inverse-disabled); color: var(--color-text-muted); }
+.pl-button--ghost[aria-disabled="true"], .pl-button--ghost[aria-disabled="true"]:hover { background: transparent; color: var(--color-text-subtle); }
