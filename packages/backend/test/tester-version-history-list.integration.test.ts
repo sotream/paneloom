@@ -358,14 +358,14 @@ describe("Version history, the list dialog", () => {
       await context.close();
     });
 
-    it(`state B, many days: Today, Yesterday, Nov 15, Nov 14, 2025 newest first; the first row is Current, the others Restore; the body is 372 px and scrolls, the box does not, no line below the body (${theme})`, async () => {
+    it(`state B, many days: Today, Yesterday, 15 Nov, 14 Nov 2025 newest first; the first row is Current, the others Restore; the body is 372 px and scrolls, the box does not, no line below the body (${theme})`, async () => {
       const d0 = await dash(2);
       const { page, context } = await open(d0.id, { dark, fakeVersions: MANY, now: true });
       const d = await openHistory(page);
       const labels = (
-        await d.getByText(/^(Today|Yesterday|[A-Z][a-z]{2} \d{1,2}(, \d{4})?)$/).allTextContents()
+        await d.getByText(/^(Today|Yesterday|\d{1,2} [A-Z][a-z]{2}( \d{4})?)$/).allTextContents()
       ).map((x: string) => x.trim());
-      expect(labels).toEqual(["Today", "Yesterday", "Nov 15", "Nov 14, 2025"]);
+      expect(labels).toEqual(["Today", "Yesterday", "15 Nov", "14 Nov 2025"]);
       expect(await d.getByText("Current", { exact: true }).count()).toBe(1);
       expect(await restoreBtns(d).count()).toBe(MANY.length - 1);
       const first = await d.locator("button, [class*=row], li").first();
@@ -408,8 +408,8 @@ describe("Version history, the list dialog", () => {
       "Ana · 13:40",
       'Undid "Title"',
       "Undid the AI edit",
-      "Restored the version from Nov 15, 14:02",
-      "Restored the version from Nov 15, 2025, 14:02",
+      "Restored the version from 15 Nov, 14:02",
+      "Restored the version from 15 Nov 2025, 14:02",
       "Restored an earlier version",
     ])
       expect(all, s).toContain(s);
@@ -524,12 +524,7 @@ describe("Version history, the list dialog", () => {
     expect(await d.getByText("Current", { exact: true }).count()).toBe(1);
     expect(await restoreBtns(d).count()).toBe(2);
     const date = new Date(v1.createdAt);
-    const day = date.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      timeZone: "UTC",
-      ...(date.getUTCFullYear() !== new Date().getUTCFullYear() && { year: "numeric" }),
-    });
+    const day = `${date.getUTCDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][date.getUTCMonth()]}${date.getUTCFullYear() !== new Date().getUTCFullYear() ? " " + date.getUTCFullYear() : ""}`;
     const hm = date.toLocaleTimeString("en-GB", {
       hour: "2-digit",
       minute: "2-digit",
