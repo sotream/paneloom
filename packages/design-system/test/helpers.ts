@@ -43,9 +43,9 @@ export function fixtureCss(): string {
       "border-default", "border-strong", "border-control", "text-on-accent", "surface-scrim", "icon-inverse", "accent-fill", "accent-wash", "status-error", "status-error-hover", "icon-default", "icon-muted", "icon-subtle",
     ]),
     motion: {
-      ...Object.fromEntries(["fast", "hover", "base", "slow", "chart", "gesture"].map((n) => [`motion-duration-${n}`, { $type: "duration", $value: "100ms" }])),
+      ...Object.fromEntries(["fast", "hover", "base", "slow", "chart", "gesture", "transition", "reveal"].map((n) => [`motion-duration-${n}`, { $type: "duration", $value: "100ms" }])),
       "motion-stagger": { $type: "duration", $value: "50ms" },
-      ...Object.fromEntries(["standard", "enter", "exit"].map((n) => [`motion-ease-${n}`, { $type: "cubicBezier", $value: [0.2, 0, 0, 1] }])),
+      ...Object.fromEntries(["standard", "enter", "exit", "emphasized", "reveal"].map((n) => [`motion-ease-${n}`, { $type: "cubicBezier", $value: [0.2, 0, 0, 1] }])),
     },
     dimension: Object.fromEntries(
       ["space-1", "space-2", "space-3", "space-4", "space-5", "space-6", "space-7", "space-8", "size-control-m", "size-control-l", "size-control-s", "size-icon", "radius-control", "radius-widget", "radius-mark", "layout-widget-padding", "size-dialog", "size-dialog-form", "border-width-emphasis"].map(
