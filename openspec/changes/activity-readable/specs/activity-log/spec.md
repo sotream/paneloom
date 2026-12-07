@@ -1,0 +1,156 @@
+## MODIFIED Requirements
+
+### Requirement: The Activity tab
+
+This requirement extends `app-navigation` "Settings tabs" and "Routes and old links" and `settings-screen` "The Webhooks tab" without restating them. Settings SHALL have a last tab in its tab bar (`app-navigation` "Settings tabs"), "Activity" (`#/settings/activity`), after Webhooks, for `admin` only. Another role SHALL NOT see the tab, and for them `#/settings/activity` SHALL show the not-found screen and send no `GET /api/v1/runs` (the route is `admin` only, `roles`). The tab SHALL show, top to bottom, the toolbar row of `app-navigation` "List page layout" with the filters at its left and no action at its right, then, `space-6` (24 px, `app-navigation` "List page layout") below it, the list of events. The tab bar SHALL show no action on this tab, and the block of the tab is as wide as the table, at least `layout-max-readable` (720 px) and at most `layout-max-page` (1200 px) (`app-navigation` "A tabbed page is one block"). No column fills: the Event column is 400 px (`page-table-widths`).
+
+#### Scenario: An admin
+
+- **WHEN** an admin opens Settings
+- **THEN** the tabs end with "Activity", and choosing it sets the address to `#/settings/activity` and reads `GET /api/v1/runs?limit=50`
+
+#### Scenario: Not an admin
+
+- **WHEN** an editor opens Settings, and then `#/settings/activity`
+- **THEN** there is no Activity tab, the address shows the not-found screen, and no request goes to `/api/v1/runs`
+
+#### Scenario: Activity is 1200 px wide
+
+- **WHEN** an admin opens `#/settings/activity` in a 1920 px window
+- **THEN** the tab bar has no action, and the line under the tabs and the list of events are as wide as the table (not stretched to 1200 px, and not more than 1200 px), starting where the table starts, 12 px left of the text line that is 40 px from the left edge of the window
+
+### Requirement: The Activity list
+
+The list SHALL be a table of `ActivityRow`s (`kind=header`, then `kind=row`): the columns Time, Event, By, Dashboard, Status, Took and the chevron. Event SHALL be 400 px wide, and text longer than that wraps (`page-table-widths`); Time, By, Dashboard, Status and Took SHALL be as wide as their longest value, header included, within the min and max of `page-table-widths`, and the table SHALL be as wide as its columns and not stretch to the content width. Text that is wider than its column wraps and is not cut with an ellipsis, and a row is 56 px high at least and grows with its wrapped lines. Every cell of a row SHALL start on the line of the event's name, aligned to the top of the row and not to its middle, so that Time, By, Dashboard, Status, Took and the chevron are level with the name. The header row and the day rows ("Today", "Yesterday", the date) SHALL have no fill. The chevron SHALL point right when the row is closed and down when it is open, as `Disclosure` does (`alert-components`). The header labels SHALL be "Time", "Event", "By", "Dashboard", "Status" and "Took". The entries of `GET /api/v1/runs` SHALL be listed newest first and grouped by the day of `at` in the viewer's time zone under "Today", "Yesterday", then the short date ("Nov 25"). The list SHALL read 50 entries a page. While `next` is not `null`, a secondary `s` button "Load older events" SHALL be under the list and read the next page with `before=<next>` and the same filters. A failed read SHALL show a `Notice` error "The activity could not be loaded." with "Try again". The cells:
+
+- **Time**: `at` as `HH:mm` (within its day group) in the viewer's time zone, in tabular figures.
+- **Event**: see "The event column".
+- **By**: for `actor.kind` `token`, 'Token "<label>"' ('Token "Grafana sync"'); for `actor.kind` `job`, "scheduler"; for `actor.kind` `static` (the token set in the server's configuration), "Server token", also for entries written earlier with the label "static token"; for `user`, `actor.label`; with `actor` `null` (an entry older than actors), "—".
+- **Dashboard**: the title of `dashboardId` from the dashboards read for the filter; "Deleted dashboard" in `text-muted` when the entry has a `dashboardId` that is not among them (the dashboard was deleted); "—" when the entry has no `dashboardId`.
+- **Status**: `ok` as "OK"; `rejected` as "Rejected: " and the short text of its `reason` (`ERROR_CLASSES`, first letter in lower case: "Rejected: source budget used up", "Rejected: query refused"; `audit-log` "A rejected entry names its reason"), or "Rejected" with no `reason`; any other value as its word with a capital first letter and "_" as a space ("Error", "Failed", "Timeout", "Unreachable", "Refused", "Partial", "Clarification"). The failures `error`, `failed`, `timeout`, `unreachable` and `refused` SHALL be in `status-error`; every other status, "Rejected" included, in the cell's default colour (a rejection is a rule that worked, not a failure).
+- **Took**: `durationMs` under 1000 as "<n> ms" ("340 ms"), else seconds with one decimal ("6.2 s"); 0 or absent as "—".
+
+#### Scenario: Paging
+
+- **GIVEN** 120 entries
+- **WHEN** the tab opens and "Load older events" is pressed twice
+- **THEN** the reads are `limit=50`, then `before=<next>` twice, the list holds 120 entries newest first with no duplicate, and the button is gone
+
+#### Scenario: The cells
+
+- **GIVEN** a `run` entry at 09:12 by the token "Grafana sync" on "Shop sales", `status` `ok`, `durationMs` 340, and a `generate` entry by the person "Ariel" with `durationMs` 6200 and `dashboardId` `null`
+- **THEN** the first row reads "09:12", "Query", 'Token "Grafana sync"', "Shop sales", "OK", "340 ms", and the second "Generated", "Ariel", "—", and "6.2 s"
+
+#### Scenario: A job's entry
+
+- **GIVEN** an `alert` entry written by the scheduler with `status` `timeout`
+- **THEN** its By reads "scheduler" and its Status "Timeout" in `status-error`
+
+#### Scenario: A deleted dashboard
+
+- **GIVEN** a `run` entry whose dashboard was deleted, and an `access` entry with `dashboardId` `null`
+- **THEN** the first row's Dashboard reads "Deleted dashboard" in `text-muted`, and the second's "—"
+
+#### Scenario: Which statuses are red
+
+- **GIVEN** entries with the statuses `ok`, `error`, `failed`, `timeout`, `unreachable`, `refused`, `rejected` and `partial`
+- **THEN** "Error", "Failed", "Timeout", "Unreachable" and "Refused" are in `status-error`, and "OK", "Rejected" and "Partial" are not
+
+#### Scenario: Event fills, the rest fits
+
+- **GIVEN** entries whose longest By is 'Token "Grafana sync"' and whose longest Event text is a sentence of 120 characters
+- **THEN** By, Dashboard, Status, Time and Took are as wide as their longest value, Event is 400 px wide and its text wraps inside it, and the table is as wide as its columns, not as wide as the content area
+
+#### Scenario: Cells start on the name's line
+
+- **GIVEN** an entry whose Event cell has the name "Query" over a text that wraps to three lines
+- **THEN** the first line of Time, By, Dashboard, Status and Took and the centre of the chevron are on the line of "Query", not in the middle of the row, and "Query" is in `body-strong`
+
+#### Scenario: No fill on header and days
+
+- **WHEN** the Activity list is shown with the groups "Today" and "Yesterday"
+- **THEN** the header row and both day rows have no background fill, and a row has the hover fill as before
+
+#### Scenario: The chevron's direction
+
+- **WHEN** a row is closed and then opened
+- **THEN** its chevron points right, then down
+
+#### Scenario: A server token
+
+- **GIVEN** an entry whose `actor.kind` is `static` and whose `actor.label` is "static token"
+- **THEN** its By reads "Server token"
+
+### Requirement: The event column
+
+Line 1 of the Event cell SHALL be the kind in words: `generate` "Generated", `edit` "Edited", `run` "Query", `delete` "Deleted", `chat` "Chat", `replace` "File replaced", `export` "Exported", `alert` "Alert check", `report` "Report", `notify` "Notification", `job` "Alert or report changed", `access` "Access". A kind not in this list SHALL be shown as it is. Line 1 SHALL be in `body-strong`. Line 2, in `label` / `text-subtle`, SHALL wrap inside the 400 px column and SHALL NOT be cut with an ellipsis; it SHALL be the entry's `text`, or, when it has none, its `widgetTitle` (`audit-log` "An entry names its widget"), or the dashboard's title, or nothing.
+
+#### Scenario: Words and the second line
+
+- **GIVEN** a `replace` entry with the text "Replaced the file of Shop orders (3 rows, 3 columns; 1 added, 0 removed, 0 retyped, 0 affected widgets)" and a `run` entry with no text on "Shop sales"
+- **THEN** the first reads "File replaced" over its text, and the second "Query" over its `widgetTitle`, or over "Shop sales" when the entry has no `widgetTitle`
+
+#### Scenario: A rejected run
+
+- **GIVEN** a `run` entry with `status` `rejected` and `reason` `budget_exceeded`, and an older one with no `reason`
+- **THEN** their Status reads "Rejected: source budget used up" and "Rejected", neither in `status-error`
+
+### Requirement: Activity details
+
+A row SHALL open and close when it is clicked anywhere (not only on the chevron), as its hover suggests; a click that ends a text selection SHALL NOT toggle it. The chevron SHALL stay the button for the keyboard (`aria-expanded`, `aria-controls`); one click on the chevron toggles once. The chevron's tooltip SHALL read "Show details" when the row is closed and "Hide details" when it is open; its accessible name stays "Details of the <time> <kind>".
+
+The details SHALL continue the row: the same fill as the open row, the full width of the table, with no line between the row and its details and no rounded corners; the row's bottom line SHALL be under the details. Their content SHALL start at the left edge of the Event column, as label and value pairs, each shown only when the entry has the field:
+
+- the SQL, with no "SQL" label: `displaySql` in a code block (`code` on `surface-popover`, a 1 px `border-default` line, radius 4 px) that takes the whole width of the details, with a ghost `s` button "Copy SQL" in its corner (its place stays as in the build) that copies `copySql` (`audit-log` "A run entry carries the SQL to copy"): the query with the values filled in, as "Copy SQL" of the inspector does, so it runs as it is;
+- "Parameters": `params`, one per line, each as `$<n> = <value>` ("$1 = month", "$2 = 2026-02-01"), n from 1 in the order of `params`; a string is written as it is, any other value as JSON;
+- "Widget": `widgetTitle`, or `widgetId` when the widget no longer exists;
+- "Model" and "Prompt ids": `model` and `promptIds` (the `generate` and `chat` entries);
+- "Trace id": `traceId`.
+
+The tab SHALL show only these fields and the cells above. It SHALL NOT show `actor.id`, and SHALL NOT show any value of a token, a secret, a connection string, a password or an address. The audit log holds none of them (`audit-log`); the tab adds nothing from elsewhere.
+
+#### Scenario: A query's details
+
+- **GIVEN** a `run` entry with `sql`, `displaySql`, two `params` ("month", "2026-02-01"), `widgetId` `leads-total` and a `traceId`
+- **WHEN** its chevron is activated and "Copy SQL" is pressed
+- **THEN** the details show the SQL as `displaySql` with no "SQL" label, the parameters "$1 = month" and "$2 = 2026-02-01" one per line, the widget's `widgetTitle` and the trace id, and the clipboard holds `copySql`, in which `$1` and `$2` are replaced by `'month'` and `'2026-02-01'`
+
+#### Scenario: Nothing secret
+
+- **GIVEN** a token named "Grafana sync" whose value is `T` and the canaries of `audit-log`
+- **WHEN** every row of the tab is opened
+- **THEN** the page text contains "Grafana sync" but not `T`, no canary and no `actor.id`
+
+#### Scenario: A click on the row
+
+- **WHEN** a person clicks the Time cell of a closed row, and then the Status cell of the same row
+- **THEN** the details open, then close, and the chevron's `aria-expanded` follows
+
+#### Scenario: A selection does not toggle
+
+- **WHEN** a person selects text of an open row by dragging
+- **THEN** the details stay open
+
+#### Scenario: The keyboard
+
+- **WHEN** focus is on the chevron and Enter is pressed
+- **THEN** the row opens once, and the tooltip of the chevron reads "Hide details" while its accessible name is unchanged
+
+#### Scenario: The details continue the row
+
+- **WHEN** a row is open
+- **THEN** the details have the row's fill, are as wide as the table, have no corner radius and no line above them, the line is under them, and their content starts at the left edge of the Event column
+
+#### Scenario: The code block
+
+- **WHEN** a `run` entry is open
+- **THEN** there is no label "SQL", and the code block takes the whole width of the details, with "Copy SQL" in its corner
+
+### Requirement: The Activity table header spans the row
+
+The Activity table header SHALL have no fill, over any of its columns, the column of the expand chevron included: no part of the header row has a background. The same holds for the day rows.
+
+#### Scenario: The chevron column
+
+- **WHEN** the Activity list is shown
+- **THEN** no cell of the header row, the chevron column included, has a background, and the header's bottom line is continuous from its first to its last edge
