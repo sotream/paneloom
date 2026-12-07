@@ -2,9 +2,10 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ApiError, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
 import { CSV_ACCEPT, CSV_HINT, csvFileProblem, quoted, replaceFailure } from "../messages.js";
-import { affectedRows, dashboardsSentence, newFileLine, REPLACE_LIST_CAP } from "../replace-model.js";
-import type { ReplacePreview, SourceView } from "../types.js";
-import { Button, Dialog, DialogBody, DialogFooter, FileInput, Name, Notice } from "../ui/index.js";
+import { ChatTypeIcon, ChevronLeftIcon, FileTextIcon } from "@paneloom/design-system";
+import { affectedRows, fileLine, introSentence, keepSentence, stopTitle } from "../replace-model.js";
+import type { ReplacePreview, ReplaceResponse, SourceView } from "../types.js";
+import { Button, Dialog, DialogBody, DialogFooter, FileInput, Notice } from "../ui/index.js";
 
 const isPreview = (p: unknown): p is ReplacePreview => {
   const o = p as Partial<ReplacePreview> | null;
@@ -15,7 +16,7 @@ const isPreview = (p: unknown): p is ReplacePreview => {
  * "Replace file" of a CSV source: step 1 chooses the file and analyses it (`POST .../csv/preview`, nothing is written), step 2 asks, naming the dashboards
  * and the widgets the new columns would break, and `PUT .../csv?affected=N` replaces it. All state lives here, so a step can send the person back to the other. The two dialogs have their own `key`: the type of a mounted `Dialog` does not change, and each starts with its own focus.
  */
-export function ReplaceFile({ source, onDone, onGone, onCancel }: { source: SourceView; onDone: (s: SourceView) => void; onGone: () => void; onCancel: () => void }) {
+export function ReplaceFile({ source, onDone, onGone, onCancel }: { source: SourceView; onDone: (r: ReplaceResponse) => void; onGone: () => void; onCancel: () => void }) {
   const { api } = useEnv();
   const [file, setFile] = useState<File>();
   const [fileError, setFileError] = useState<string>();
@@ -69,13 +70,22 @@ export function ReplaceFile({ source, onDone, onGone, onCancel }: { source: Sour
     }
   }
 
+  /** "Choose another file": step 1 again, with no file chosen and no request made. */
+  const another = () => {
+    setPreview(undefined);
+    setFile(undefined);
+    setFileError(undefined);
+    setNotice(undefined);
+    setWarning(false);
+  };
+
   async function confirm() {
     if (!file || !preview || replacing) return;
     setReplacing(true);
     setNotice(undefined);
     setWarning(false);
     try {
-      onDone((await api.replaceCsv(source.id, file, preview.affected)).source);
+      onDone(await api.replaceCsv(source.id, file, preview.affected));
     } catch (err) {
       setReplacing(false);
       const fresh = err instanceof ApiError && err.status === 409 && err.code === "widgets_affected" ? err.body?.["preview"] : undefined;
@@ -98,6 +108,7 @@ export function ReplaceFile({ source, onDone, onGone, onCancel }: { source: Sour
     return (
       <Dialog key="choose" type="upload" title={`Replace the file of ${quoted(source.name)}`} dirty={!!file} onClose={cancel}>
         <DialogBody>
+          <p>{introSentence(source.dashboardCount ?? 0)}</p>
           {notice && <Notice tone="error">{notice}</Notice>}
           <FileInput
             label="CSV file"
@@ -113,6 +124,9 @@ export function ReplaceFile({ source, onDone, onGone, onCancel }: { source: Sour
         </DialogBody>
         <DialogFooter>
           <Button onClick={cancel}>Cancel</Button>
+          <Button variant="primary" disabled>
+            Replace file
+          </Button>
         </DialogFooter>
       </Dialog>
     );
@@ -120,40 +134,46 @@ export function ReplaceFile({ source, onDone, onGone, onCancel }: { source: Sour
 
   const n = preview.dashboards.length;
   const { groups, more } = affectedRows(preview);
+  const danger = preview.affected > 0;
   return (
     <Dialog key="confirm" type="confirm" title={`Replace the file of ${quoted(source.name)}?`} describedBy={described} onClose={replacing ? () => undefined : cancel}>
       <DialogBody>
-        <div id={described} className="dialog-text">
-          <p>{dashboardsSentence(n)}</p>
-          {n > 0 && (
-            <ul className="dialog-list" tabIndex={0} aria-label="Dashboards on this source">
-              {preview.dashboards.slice(0, REPLACE_LIST_CAP).map((d) => (
-                <li key={d.id}>
-                  <Name>{d.title}</Name>
-                </li>
-              ))}
-              {n > REPLACE_LIST_CAP && <li>{`and ${n - REPLACE_LIST_CAP} more`}</li>}
-            </ul>
-          )}
-          <p className="help">{newFileLine(preview)}</p>
-          {preview.affected > 0 && (
+        <div id={described} className="dialog-text replace-confirm">
+          <div className="replace-file">
+            <FileTextIcon />
+            <div className="replace-file__text">
+              <p className="replace-file__name pl-t-title">{file?.name}</p>
+              <p className="replace-file__meta pl-t-label">{fileLine(preview)}</p>
+            </div>
+          </div>
+          {!danger && <p>{keepSentence(n)}</p>}
+          {danger && (
             <>
-              <p>Widgets that use a column the new file lacks, or has with another type, will show an error until you edit them:</p>
-              <ul className="dialog-list" tabIndex={0} aria-label="Affected widgets">
+              <Notice tone="warning" title={stopTitle(preview.affected)} role="none">
+                Columns they use are missing or have another type in the new file. You can edit the widgets afterwards.
+              </Notice>
+              <ul className="replace-rows" tabIndex={0} aria-label="Widgets that will stop working">
                 {groups.map((g) => (
                   <li key={g.id}>
-                    <Name>{g.title}</Name>
+                    <strong>{g.title}</strong>
                     <ul>
                       {g.rows.map((r) => (
-                        <li key={r.id}>{r.text}</li>
+                        <li key={r.id}>
+                          <span className="replace-rows__icon">
+                            <ChatTypeIcon type={r.type} />
+                          </span>
+                          <span className="replace-rows__title">{r.title}</span>
+                          <span className="replace-rows__reason pl-t-label">{r.reason}</span>
+                        </li>
                       ))}
                     </ul>
                   </li>
                 ))}
-                {more > 0 && <li>{`and ${more} more`}</li>}
+                {more > 0 && <li className="replace-rows__more">{`and ${more.toLocaleString("en-US")} more`}</li>}
               </ul>
             </>
           )}
+          <p>The current data will be deleted. This can&apos;t be undone.</p>
         </div>
         {warning && <Notice tone="warning">The affected widgets changed. Check the list and confirm again.</Notice>}
         {notice && <Notice tone="error">{notice}</Notice>}
@@ -163,12 +183,18 @@ export function ReplaceFile({ source, onDone, onGone, onCancel }: { source: Sour
           </p>
         )}
       </DialogBody>
-      <DialogFooter>
-        <Button onClick={cancel} disabled={replacing}>
+      <DialogFooter
+        start={
+          <Button variant="link" icon={<ChevronLeftIcon />} onClick={another} disabled={replacing}>
+            Choose another file
+          </Button>
+        }
+      >
+        <Button onClick={cancel} disabled={replacing} data-autofocus>
           Cancel
         </Button>
-        <Button variant="primary" onClick={() => void confirm()} disabled={replacing}>
-          Replace file
+        <Button variant={danger ? "danger" : "primary"} onClick={() => void confirm()} disabled={replacing}>
+          {replacing ? "Replacing…" : danger ? "Replace file anyway" : "Replace file"}
         </Button>
       </DialogFooter>
     </Dialog>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ApiError, createApi, TOKEN_KEY } from "./api.js";
-import { EnvContext, useEnv, type Env } from "./env.js";
+import { EnvContext, ReplaceWarningContext, useEnv, type Env } from "./env.js";
+import type { ReplaceResult } from "./screens/replace-result.js";
 import { useLoad, useMedia } from "./hooks.js";
 import { legacyTarget, parseHash, type Route } from "./router.js";
 import { Dashboard } from "./screens/Dashboard.js";
@@ -35,6 +36,9 @@ export function App(props: AppProps) {
   const [me, setMe] = useState<Me>();
   const [cookieSession, setCookieSession] = useState(false);
   const [ended, setEnded] = useState(false);
+  // the warning of a replacement that broke widgets: kept here so that a visit to a dashboard does not lose it; a reload does
+  const [replaceWarning, setReplaceWarning] = useState<ReplaceResult>();
+  const warningValue = useMemo(() => ({ warning: replaceWarning, setWarning: setReplaceWarning }), [replaceWarning]);
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
   const [label, setLabel] = useState<string>();
@@ -182,6 +186,7 @@ export function App(props: AppProps) {
     <EnvContext.Provider value={env}>
       <NavigatedContext.Provider value={navigated}>
       <AttentionProvider>
+      <ReplaceWarningContext.Provider value={warningValue}>
       <Shell
         hash={hash}
         bounce={bounce}
@@ -200,6 +205,7 @@ export function App(props: AppProps) {
           setEnded(false);
         }}
       />
+      </ReplaceWarningContext.Provider>
       </AttentionProvider>
       </NavigatedContext.Provider>
     </EnvContext.Provider>
@@ -293,7 +299,7 @@ function Screens({ route }: { route: Route }) {
     case "new":
       return <Dashboard />;
     case "dashboard":
-      return <Dashboard id={route.id} alerts={route.alerts} />;
+      return <Dashboard id={route.id} alerts={route.alerts} widget={route.widget} />;
     case "dashboards":
       return <Dashboards q={route.q} source={route.source} sort={route.sort} />;
     case "settings":

@@ -35,3 +35,30 @@ export function widgetErrorCode(code: string | undefined, status?: number, detai
   const known = code !== undefined && Object.hasOwn(KNOWN, code) ? KNOWN[code] : undefined;
   return known ? { ...known } : { code: "E_UNKNOWN", sentence: "This widget could not load." };
 }
+
+/** What a `422 query_rejected` says about a column: `column_missing`, or `column_type_changed` with the type it is now and the types the widget accepts. No cell, no value. */
+export type ColumnProblem = { problem: "column_missing" | "column_type_changed"; column: string; received?: string; allowed?: string[] };
+
+/** The column fields of an answer body, or undefined when it names none (the general state stays for every other rejection). */
+export function columnProblemOf(body: Record<string, unknown> | undefined): ColumnProblem | undefined {
+  const problem = body?.["problem"];
+  const column = body?.["column"];
+  if ((problem !== "column_missing" && problem !== "column_type_changed") || typeof column !== "string") return undefined;
+  const received = body?.["received"];
+  const allowed = body?.["allowed"];
+  return {
+    problem,
+    column,
+    ...(typeof received === "string" && { received }),
+    ...(Array.isArray(allowed) && { allowed: allowed.filter((a): a is string => typeof a === "string") }),
+  };
+}
+
+/** A type in words: a boolean column is a "yes/no value". */
+const typeWord = (t: string | undefined) => (t === undefined ? "another type" : t === "boolean" ? "yes/no value" : t);
+
+/** The title and text of a widget whose column is missing or changed (`csv`: the source is a CSV file, else "in the source"). */
+export function columnProblemText(p: ColumnProblem, csv: boolean): { title: string; text: string } {
+  if (p.problem === "column_missing") return { title: "This column is missing", text: `The source has no “${p.column}” column.` };
+  return { title: "This column changed", text: `“${p.column}” is ${typeWord(p.received)} ${csv ? "in the new file" : "in the source"}. This widget needs a ${typeWord(p.allowed?.[0])}.` };
+}

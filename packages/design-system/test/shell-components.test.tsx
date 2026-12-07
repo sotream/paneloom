@@ -205,6 +205,22 @@ describe("DashboardCard", () => {
     expect(container.querySelector(".pl-thumb--empty")).toBeNull();
   });
 
+  it("needsEditing adds one line after the meta line and before the match line; 0 or absent adds none; the card stays one link", () => {
+    const base = { name: "Sales pipeline", href: "#/dashboards/d1", widgets: [], widgetCount: 0, source: "Sales CRM", updated: "1 h ago" };
+    const { container, rerender } = render(<DashboardCard {...base} needsEditing={2} match="KPI: Revenue" />);
+    const lines = [...container.querySelectorAll(".pl-dcard__text > p")].map((p) => p.className.split(" ")[0]);
+    expect(lines).toEqual(["pl-dcard__meta", "pl-dcard__fix", "pl-dcard__match"]);
+    expect(container.querySelector(".pl-dcard__fix")!.textContent).toBe("2 widgets need editing");
+    expect(container.querySelector(".pl-dcard__fix svg")!.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    rerender(<DashboardCard {...base} needsEditing={1} />);
+    expect(container.querySelector(".pl-dcard__fix")!.textContent).toBe("1 widget needs editing");
+    rerender(<DashboardCard {...base} needsEditing={0} />);
+    expect(container.querySelector(".pl-dcard__fix")).toBeNull();
+    rerender(<DashboardCard {...base} />);
+    expect(container.querySelector(".pl-dcard__fix")).toBeNull();
+  });
+
   it("a dashboard with no widget has the dashed thumbnail; Rename in place replaces the link", () => {
     const { container } = render(<DashboardCard name="Untitled" href="#/d" widgets={[]} widgetCount={0} source="Shop orders" updated="just now" renaming={<input aria-label="Dashboard name" defaultValue="Untitled" />} />);
     expect(container.querySelector(".pl-thumb--empty")).toBeTruthy();

@@ -42,7 +42,7 @@ function ConfirmDialog({ close }: { close: () => void }) {
   const d = useId();
   return (
     <Dialog type="confirm" title="Replace the file of “paneloom_shop_orders”?" describedBy={d} onClose={close}>
-      <p id={d}>Both dashboards on this source will read the new file. Widgets keep working if the columns they use have the same names.</p>
+      <p id={d}>Both dashboards on this source will keep working. The current data will be deleted. This can’t be undone.</p>
       <DialogFooter>
         <Button onClick={close}>Cancel</Button>
         <Button variant="primary" onClick={close}>Replace file</Button>
