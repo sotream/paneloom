@@ -1113,8 +1113,7 @@ describe("page-layout-inset (issue #855)", () => {
       await context.close();
     });
 
-    // BUG: the access-tokens table overflows the page at 390 px (scrollWidth 428); flip to it() when fixed
-    it.fails("BUG: Settings at 390 px: the tabs scroll sideways (overflow-x auto, content wider), the action is outside the scrolling tabs", async () => {
+    it("Settings at 390 px: the tabs scroll sideways (overflow-x auto, content wider), the action is outside the scrolling tabs", async () => {
       for (const [p, name] of [
         ["/settings/webhooks", "Add webhook"],
         ["/settings/access-tokens", "Create token"],
