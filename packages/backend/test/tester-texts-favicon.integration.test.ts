@@ -149,13 +149,31 @@ describe("in the browser", () => {
   });
 
   describe("Settings -> Access tokens", () => {
-    const expires = (page: Any) => page.getByRole("combobox", { name: "Expires" });
-    const optionsOf = (sel: Any) => sel.locator("option").allTextContents().then((x: string[]) => x.map((t) => t.trim()));
-    const selected = (sel: Any) => sel.evaluate((el: HTMLSelectElement) => el.selectedOptions[0]?.textContent?.trim());
+    // api-tokens "Create token is the action of the Access tokens tab": the form is a dialog opened from the tab bar
+    const form = (page: Any) => page.getByRole("dialog", { name: "Create token" });
+    // the design-system Select is a listbox button named by its label and its value
+    const expires = (page: Any) => form(page).getByRole("button", { name: /^Expires/ });
+    const openForm = async (page: Any) => {
+      await page.getByRole("button", { name: "Create token" }).first().click();
+      await form(page).waitFor();
+    };
+    const optionsOf = async (sel: Any) => {
+      await sel.click();
+      const page = sel.page();
+      await page.getByRole("option").first().waitFor();
+      const t = (await page.getByRole("option").allTextContents()).map((x: string) => x.trim());
+      await page.keyboard.press("Escape");
+      return t;
+    };
+    const selected = (sel: Any) => sel.locator(".pl-searchable__text").textContent().then((t: string) => t.trim());
     const create = async (page: Any, name: string, choice?: string) => {
-      await page.getByRole("textbox", { name: "Token name" }).fill(name);
-      if (choice) await expires(page).selectOption({ label: choice });
-      await page.getByRole("button", { name: "Create token" }).click();
+      await openForm(page);
+      await form(page).getByRole("textbox", { name: "Token name" }).fill(name);
+      if (choice) {
+        await expires(page).click();
+        await page.getByRole("option", { name: choice }).click();
+      }
+      await form(page).getByRole("button", { name: "Create token" }).click();
       const d = page.getByRole("dialog", { name: "Access token created" });
       await d.waitFor();
       return d;
@@ -163,10 +181,11 @@ describe("in the browser", () => {
 
     it("the options in order, 90 days by default; the default sends 90; the created dialog's text and meta line; the value only in the row", async () => {
       const o = await open("#/settings/access-tokens");
-      await expires(o.page).waitFor();
+      await openForm(o.page);
       expect(await optionsOf(expires(o.page))).toEqual(["30 days", "90 days", "1 year", "No expiration"]);
       expect(await selected(expires(o.page))).toBe("90 days");
       const name = `ninety-${++n}`;
+      await form(o.page).getByRole("button", { name: "Cancel" }).click();
       const d = await create(o.page, name);
       const post = o.requests.find((r) => r.method === "POST" && r.url.endsWith("/api/v1/tokens"))!;
       expect(post.body.expiresInDays).toBe(90);
@@ -183,13 +202,14 @@ describe("in the browser", () => {
       await d.waitFor({ state: "detached" });
       // the closing dialog may keep its row for its exit animation; then the value is gone
       await expect.poll(() => o.page.evaluate(() => document.body.innerHTML), { timeout: 3000 }).not.toContain(value);
+      await openForm(o.page);
       expect(await selected(expires(o.page))).toBe("90 days");
       await close(o);
     });
 
     it("30 days and 1 year send 30 and 365; No expiration sends none, reads never expires, and the select is back on 90 days", async () => {
       const o = await open("#/settings/access-tokens");
-      await expires(o.page).waitFor();
+      await o.page.getByRole("button", { name: "Create token" }).first().waitFor();
       for (const [label, days] of [["30 days", 30], ["1 year", 365]] as const) {
         const d = await create(o.page, `t-${days}-${++n}`, label);
         await d.getByRole("button", { name: "Done" }).click();
@@ -200,11 +220,12 @@ describe("in the browser", () => {
       expect("expiresInDays" in last).toBe(false);
       expect(((await d.textContent()) ?? "").replace(/\s+/g, " ")).toMatch(/Role: \w+ · never expires/);
       await d.getByRole("button", { name: "Done" }).click();
+      await openForm(o.page);
       expect(await selected(expires(o.page))).toBe("90 days");
       await close(o);
     });
 
-    it("the list: Expires <date>, Never expires, Expired <date>, and Revoked wins over Expired", async () => {
+    it("the list: <date>, Never, Expired <date>, and Revoked wins over Expired", async () => {
       const mk = (name: string, expiresInDays?: number) => s.api("POST", "/api/v1/tokens", { name, role: "editor", ...(expiresInDays ? { expiresInDays } : {}) }).then((r) => r.body);
       const soon = await mk(`soon-${++n}`, 12);
       const never = await mk(`never-list-${n}`);
@@ -218,16 +239,16 @@ describe("in the browser", () => {
           for (const t of list) if (t.id === past.id || t.id === gone.id) t.expiresAt = pastIso;
         },
       });
-      const rowOf = (name: string) => o.page.getByRole("listitem").filter({ hasText: name }).first();
+      const rowOf = (name: string) => o.page.getByRole("row").filter({ hasText: name }).first();
       await rowOf(soon.name ?? `soon-${n}`).waitFor();
       const text = async (name: string) => ((await rowOf(name).textContent()) ?? "").replace(/\s+/g, " ");
       const all = await tokens();
       const soonRow = all.find((t: Any) => t.id === soon.id);
       const t1 = await text(`soon-${n}`);
-      expect(t1).toContain("Role: editor");
-      expect(t1).toMatch(new RegExp(`Expires ${style(soonRow.expiresAt)}(?!\\d)`));
+      expect(t1).toContain("editor");
+      expect(t1).toMatch(new RegExp(`(^|\\D)${style(soonRow.expiresAt)}(?!\\d)`));
       expect(t1).not.toMatch(/expires in/i);
-      expect(await text(`never-list-${n}`)).toContain("Never expires");
+      expect(await text(`never-list-${n}`)).toContain("Never"); // api-tokens: the Expires cell reads "Never" for no expiry
       const t3 = await text(`past-${n}`);
       expect(t3).toMatch(new RegExp(`Expired ${style(pastIso)}(?!\\d)`));
       expect(t3).not.toMatch(/expires in/i);
@@ -244,7 +265,7 @@ describe("in the browser", () => {
       const row = (await tokens()).find((x: Any) => x.id === t.id);
       const o = await open("#/settings/access-tokens");
       try {
-        const li = o.page.getByRole("listitem").filter({ hasText: `dated-${n}` }).first();
+        const li = o.page.getByRole("row").filter({ hasText: `dated-${n}` }).first();
         await li.waitFor();
         const text = ((await li.textContent()) ?? "").replace(/\s+/g, " ");
         expect(text).not.toMatch(/\d{1,2}\/\d{1,2}\/\d{4}/);
@@ -279,7 +300,7 @@ describe("in the browser", () => {
     it("the top bar: one Logo (an svg image named Paneloom) before the links, no img, no #paneloom-p, no .brand-p, no second text, no id or style, no request", async () => {
       const o = await open("#/settings/general");
       const info = await o.page.getByRole("banner").first().evaluate((bar: HTMLElement) => {
-        const svgs = Array.from(bar.querySelectorAll("svg")).filter((x) => !x.closest("button"));
+        const svgs = Array.from(bar.querySelectorAll("svg")).filter((x) => !x.closest("button, .pl-button"));
         const svg = svgs[0] as SVGElement | undefined;
         const outside: string[] = [];
         const w = document.createTreeWalker(bar, NodeFilter.SHOW_TEXT);

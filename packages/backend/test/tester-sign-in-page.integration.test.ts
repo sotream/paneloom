@@ -1192,7 +1192,7 @@ describe("the header Logo", () => {
           styles: logo ? logo.querySelectorAll("style, [style]").length + (logo.hasAttribute("style") ? 1 : 0) : -1,
           brandP: document.querySelectorAll(".brand-p, #paneloom-p").length,
           imgTags: bar.querySelectorAll("img").length,
-          svgsOutsideButtons: Array.from(bar.querySelectorAll("svg")).filter((x) => !x.closest("button") && x !== logo).length,
+          svgsOutsideButtons: Array.from(bar.querySelectorAll("svg")).filter((x) => !x.closest("button, .pl-button") && x !== logo).length,
           outside,
           h: logo?.getBoundingClientRect().height ?? 0,
         };
