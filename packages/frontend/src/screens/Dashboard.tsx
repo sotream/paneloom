@@ -143,7 +143,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
       },
       (e: unknown) => {
         if (isAbort(e)) return;
-        if (e instanceof ApiError && e.code === "dashboard_not_found") setNotFound(true);
+        if (e instanceof ApiError && e.status === 404) setNotFound(true);
         else setLoadError(true);
       },
     );

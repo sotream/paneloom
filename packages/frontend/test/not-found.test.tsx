@@ -43,4 +43,17 @@ describe("the not-found screens", () => {
     expect(screen.getByRole("link", { name: "Go to sources" }).getAttribute("href")).toBe("#/sources");
     expect(current()).toEqual(["Sources"]);
   });
+
+  it("a 404 with an empty body maps the same way for a dashboard and a source", async () => {
+    const a = api();
+    a.on("GET", "/api/v1/dashboards/d1", { status: 404, body: {} });
+    const r = renderApp(a, { hash: "#/dashboards/d1" });
+    expect(await screen.findByRole("heading", { level: 1, name: "Can’t open this dashboard" })).toBeTruthy();
+    r.unmount();
+    const b = api();
+    for (const u of ["", "/schema"]) b.on("GET", `/api/v1/sources/s1${u}`, { status: 404, body: {} });
+    b.on("GET", "/api/v1/settings", { body: {} });
+    renderApp(b, { hash: "#/sources/s1" });
+    expect(await screen.findByRole("heading", { level: 1, name: "Can’t open this source" })).toBeTruthy();
+  });
 });
