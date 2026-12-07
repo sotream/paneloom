@@ -23,7 +23,7 @@
     "surface-sunken": {
       "$type": "color",
       "$value": "#f0e7dc",
-      "$description": "Inset areas, hover fill, skeletons. shadcn \"accent\" (hover bg) maps here.",
+      "$description": "Inset areas and skeletons. Not a hover fill: that is surface-hover (3 Dec).",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-surface-sunken)"
@@ -63,7 +63,7 @@
     "text-subtle": {
       "$type": "color",
       "$value": "#6e6358",
-      "$description": "Ink 3. Labels, axes, meta. On surface-default 5.4:1 light / 5.2:1 dark; on surface-popover ≥4.5:1 in both themes (dark 4.74). Dark value #94918A since 14 Nov 2026 (was #8F8C85, 4.45:1 on popover).",
+      "$description": "Ink 3. Labels, axes, meta. At least 4.5:1 on surface-hover, surface-default, surface-popover and surface-sunken in both themes.",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-text-subtle)"
@@ -243,7 +243,7 @@
     "border-control": {
       "$type": "color",
       "$value": "#928274",
-      "$description": "Borders of controls: input fields, selects, segmented controls, checkboxes, filter triggers and secondary buttons. ≥3:1 against surface-canvas, surface-default, surface-sunken and surface-popover in both themes (WCAG 1.4.11). Structural lines stay on border-strong.",
+      "$description": "Borders of controls: input fields, selects, segmented controls, checkboxes, filter triggers and secondary buttons. At least 3:1 against surface-canvas, surface-default, surface-sunken, surface-popover and surface-hover in both themes (WCAG 1.4.11). Structural lines stay on border-strong.",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-border-control)"
@@ -297,6 +297,36 @@
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-accent-illustration)"
+        }
+      }
+    },
+    "surface-action-soft": {
+      "$type": "color",
+      "$value": "#e6dacf",
+      "$description": "The plate of the Ask AI send / stop button when it can act. Quieter than surface-inverse, clearly darker than the field (surface-default) in the light theme, lighter in the dark.",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--color-surface-action-soft)"
+        }
+      }
+    },
+    "surface-action-soft-hover": {
+      "$type": "color",
+      "$value": "#d9cbbe",
+      "$description": "Hover and focus of surface-action-soft.",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--color-surface-action-soft-hover)"
+        }
+      }
+    },
+    "surface-hover": {
+      "$type": "color",
+      "$value": "{color.surface-sunken}",
+      "$description": "Hover / focus fill of rows, options and quiet controls (3 Dec; replaces surface-sunken in that role). Light = surface-sunken. Dark is lighter than surface-default and surface-popover, so hover lifts instead of sinking and stays visible inside menus.",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--color-surface-hover)"
         }
       }
     }

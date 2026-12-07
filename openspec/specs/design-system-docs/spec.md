@@ -79,7 +79,7 @@ In `packages/storybook/test/tester-storybook-checks.test.ts`: the token list rea
 
 The story documents `AlertRow` and `DayPicker` SHALL say "hover for `surface-hover`" and their forced-hover styles (`.force-hover .pl-jobs__row`, `.force-hover .pl-day`) SHALL use `var(--color-surface-hover)`. Prose that describes a hover or focus fill in `packages/design-system/src` (the comment on `ComboboxOption` and the comment above the jobs row in `alerts.css`) SHALL say `surface-hover`.
 
-`docs/design-system.md` SHALL state, in one line of the section "Interaction": `surface-hover` is the only hover and focus fill (`surface-sunken` in the light theme, `#2D2E32` in the dark theme); `surface-sunken` is a recessed surface. The same section SHALL say that `--color-surface-hover` and the dark `text-subtle` (`#99968F`) and `data-series-other` (`#7B7975`) values are interim in `pending-tokens.css` until the designer's export.
+`docs/design-system.md` SHALL state, in one line of the section "Interaction": `surface-hover` is the only hover and focus fill (`surface-sunken` in the light theme, `#2D2E32` in the dark theme); `surface-sunken` is a recessed surface. The same section SHALL say that `--color-surface-hover` and the dark `text-subtle` (`#99968F`) and `data-series-other` (`#7B7975`) values come from the designer's export of 6 December, not from an interim file.
 
 #### Scenario: BarRow hover check
 
