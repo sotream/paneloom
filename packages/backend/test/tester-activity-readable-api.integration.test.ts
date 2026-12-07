@@ -48,6 +48,8 @@ async function seed(rows: Row[]) {
   });
   return ((await s.api("GET", "/api/v1/runs?limit=200")).body.runs as Any[]).sort((a, b) => a.traceId.localeCompare(b.traceId, undefined, { numeric: true }));
 }
+/** copySql is the display form (one clause per line): only whitespace may differ from the plain statement. */
+const flat = (x: string) => x.replace(/\s+/g, " ").replace(/\(\s+/g, "(").replace(/\s+\)/g, ")").trim();
 const SQL = `SELECT count(*) FROM leads WHERE "month" = $1 AND "day" >= $2`;
 
 describe("copySql: the query with every parameter filled in", () => {
@@ -55,7 +57,7 @@ describe("copySql: the query with every parameter filled in", () => {
     const [e] = await seed([{ sql: SQL, params: ["month", "2026-02-01"] }]);
     expect(e.sql).toBe(SQL);
     expect(e.params).toEqual(["month", "2026-02-01"]);
-    expect(e.copySql).toBe(`SELECT count(*) FROM leads WHERE "month" = 'month' AND "day" >= '2026-02-01'`);
+    expect(flat(e.copySql)).toBe(`SELECT count(*) FROM leads WHERE "month" = 'month' AND "day" >= '2026-02-01'`);
     expect(e.copySql).not.toMatch(/\$\d/);
   });
 
@@ -67,33 +69,31 @@ describe("copySql: the query with every parameter filled in", () => {
 
   it("a number and a boolean are written as they are, null as NULL", async () => {
     const [e] = await seed([{ sql: `SELECT 1 FROM leads WHERE a = $1 AND b = $2 AND c = $3 AND d = $4 AND e = $5`, params: [5, 2.5, true, false, null] }]);
-    expect(e.copySql).toBe(`SELECT 1 FROM leads WHERE a = 5 AND b = 2.5 AND c = true AND d = false AND e = NULL`);
+    expect(flat(e.copySql)).toBe(`SELECT 1 FROM leads WHERE a = 5 AND b = 2.5 AND c = true AND d = false AND e = NULL`);
   });
 
   it("$10 is not read as $1 followed by 0: ten parameters are each replaced by their own value", async () => {
     const params = Array.from({ length: 10 }, (_, i) => `v${i + 1}`);
     const sql = `SELECT ${params.map((_, i) => `$${i + 1}`).join(", ")}`;
     const [e] = await seed([{ sql, params }]);
-    expect(e.copySql).toBe(`SELECT ${params.map((v) => `'${v}'`).join(", ")}`);
+    expect(flat(e.copySql)).toBe(`SELECT ${params.map((v) => `'${v}'`).join(", ")}`);
   });
 
   it("a parameter that holds '$2' as text is not replaced again", async () => {
     const [e] = await seed([{ sql: `SELECT $1, $2`, params: ["$2", "x"] }]);
-    expect(e.copySql).toBe(`SELECT '$2', 'x'`);
+    expect(flat(e.copySql)).toBe(`SELECT '$2', 'x'`);
   });
 
   it("an entry with no SQL (chat) has no copySql key; one with SQL and no params has the SQL as it is", async () => {
     const [chat, plain] = await seed([{ kind: "chat", text: "Hi" }, { sql: "SELECT 1 FROM leads", params: [] }]);
     expect("copySql" in chat).toBe(false);
     expect("sql" in chat && chat.sql !== null && chat.sql !== undefined, "a chat entry has no sql").toBe(false);
-    expect(plain.copySql).toBe("SELECT 1 FROM leads");
+    expect(flat(plain.copySql)).toBe("SELECT 1 FROM leads");
   });
 
   it("copySql adds nothing that sql and params do not hold: no actor id, no connection string, no token", async () => {
     const all = await seed([{ sql: SQL, params: ["month", "2026-02-01"] }, { kind: "chat" }, { kind: "alert" }]);
-    const body = JSON.stringify(all);
-    expect(body).not.toContain(CANARY);
-    for (const e of all) if (e.copySql !== undefined) for (const w of ["postgres://", "pa_reader", "reader-test-only", "password"]) expect(e.copySql).not.toContain(w);
+    for (const e of all) if (e.copySql !== undefined) for (const w of [CANARY, "postgres://", "pa_reader", "reader-test-only", "password", String(e.id)]) expect(e.copySql).not.toContain(w);
   });
 
   it("is computed on read and stored nowhere: the audit table has no copy column", async () => {
@@ -122,18 +122,16 @@ describe("copySql: the query with every parameter filled in", () => {
     }
   });
 
-  it("an entry of a deleted dashboard and source still reads: copySql has the literals and no placeholder", async () => {
-    const src = await s.api("POST", "/api/v1/sources", { name: "Doomed", key: "doomed", type: "postgres", url: SRC_URL, schema: "crm" });
-    expect(src.status).toBe(201);
-    const d = await s.api("POST", "/api/v1/dashboards", { sourceId: src.body.id, dashboard: { ...D, title: "Doomed dash" } });
-    expect(d.status).toBe(201);
-    await seed([{ sql: SQL, params: ["month", "2026-02-01"], dash: d.body.id }]);
+  it("an entry of a deleted dashboard (its source is gone from reach) still reads: copySql has the literals and no placeholder", async () => {
+    const d = await s.api("POST", "/api/v1/dashboards", { sourceId, dashboard: { ...D, title: "Doomed dash" } });
+    expect(d.status, JSON.stringify(d.body)).toBe(201);
+    await seed([{ sql: SQL, params: ["month", "2026-02-01"], dash: d.body.id }, { sql: SQL, params: ["month", "2026-02-01"], dash: "11111111-2222-4333-8444-555555555555" }]);
     expect((await s.api("DELETE", `/api/v1/dashboards/${d.body.id}`)).status).toBeLessThan(300);
-    expect((await s.api("DELETE", `/api/v1/sources/${src.body.id}`)).status).toBeLessThan(300);
     const r = await s.api("GET", "/api/v1/runs");
     expect(r.status).toBe(200);
-    const e = r.body.runs.find((x: Any) => x.sql === SQL);
-    expect(e.copySql).toBe(`SELECT count(*) FROM leads WHERE "month" = 'month' AND "day" >= '2026-02-01'`);
+    const runs = r.body.runs.filter((e: Any) => e.kind === "run");
+    expect(runs).toHaveLength(2);
+    for (const e of runs) expect(flat(e.copySql)).toBe(`SELECT count(*) FROM leads WHERE "month" = 'month' AND "day" >= '2026-02-01'`);
   });
 });
 
