@@ -39,6 +39,10 @@ The chat's Undo of a turn uses the same `revert` route. It should keep working w
 - Scroll: the rows in view stay on screen (browser scroll anchoring does this when a row is added above); at the top the list does not move.
 - A holder below `edit` sees "Restored" too, as they see "Current" (text, not a control).
 
+## Owner decision (7 Dec 2026)
+
+Replacing the previous restore row is allowed: its version number is deleted. This is settled, not open.
+
 ## Risks
 
 - Replacement deletes a version number that a chat message may name. Only AI versions are named by chat messages, and a replaced row is a `revert`, so no message loses its version.
