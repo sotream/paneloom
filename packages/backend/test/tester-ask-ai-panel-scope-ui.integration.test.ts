@@ -588,7 +588,7 @@ describe("ask-ai-panel-scope: the marks on the collapsed strip and the sheet but
   });
 
   // design.md: "the same two marks show" and the unread corner: the working plate and the unread dot should share a place on the sheet button
-  it.fails("BUG: under 1024 px the working plate and the unread dot are not in the same place on the sheet button", async () => {
+  it("under 1024 px the working plate and the unread dot share a place on the sheet button", async () => {
     const d = await newDash();
     s.script([later({ outcome: "message", text: "Late." }, 2500)]);
     const { page, context } = await open(`#/dashboards/${d.id}`, { width: 900, height: 800 });
@@ -599,11 +599,12 @@ describe("ask-ai-panel-scope: the marks on the collapsed strip and the sheet but
     const plate = openBtn.locator(".pl-chat__working, [role=img]").first();
     await plate.waitFor();
     const pbox = await plate.boundingBox();
+    const bbox = await openBtn.boundingBox();
     const dot = openBtn.locator(".pl-chat__unread");
     await dot.waitFor({ timeout: 8000 });
     const b = await dot.boundingBox();
     await context.close();
-    expect(Math.abs(b.x + b.width - (pbox.x + pbox.width)), "right edges").toBeLessThan(8);
+    expect(Math.abs(b.x + b.width - (pbox.x + pbox.width)), `right edges (plate ${JSON.stringify(pbox)}, dot ${JSON.stringify(b)}, button ${JSON.stringify(bbox)})`).toBeLessThan(8);
     expect(Math.abs(b.y + b.height / 2 - (pbox.y + pbox.height / 2)), "centres, y").toBeLessThan(8);
   });
 
