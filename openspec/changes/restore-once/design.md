@@ -39,6 +39,10 @@ The chat's Undo of a turn uses the same `revert` route. It should keep working w
 - Scroll: the rows in view stay on screen (browser scroll anchoring does this when a row is added above); at the top the list does not move.
 - A holder below `edit` sees "Restored" too, as they see "Current" (text, not a control).
 
+## Name left out of the comparison
+
+A restore no longer changes the dashboard's name (issue #943, specced separately). So the check "has the dashboard changed since the restore", in the idempotent revert, the replacement and `restoredUnchanged`, leaves the title out and compares the rest of the document. Otherwise "Restored" would not show when the dashboard's name differs from the restored version's. Designer, on #926: questions 1 to 3 answered "Yes" (the defaults of the spec stand).
+
 ## Owner decision (7 Dec 2026)
 
 Replacing the previous restore row is allowed: its version number is deleted. This is settled, not open.
