@@ -1,6 +1,6 @@
 ## 1. This change
 
-- [ ] 1.1 Proposal, design, delta specs (spec only; owner approval before any code)
+- [x] 1.1 Proposal, design, delta specs (spec only; owner approval before any code)
 
 ## 2. Implementation
 
@@ -19,9 +19,9 @@ Every brief: `pnpm -r typecheck`; a clean build (`pnpm -r build`) before any bro
 
 Every brief: `pnpm -r typecheck`; a clean build before browser runs; run ALL backend `tester-*.integration.test.ts` files (not only the new one) and the frontend suites with `A11Y_BROWSER` set, which skip silently without it; look for orphaned `cli.js serve` processes.
 
-- [ ] 3.1 API: preview widget `type`; `PUT` `dashboards` for 0, 1 and several broken dashboards and equal to `widgetsAffected`; run `422` with `problem` (missing, type changed, another rejection with none), no cell in the body; `brokenWidgets` for editor, viewer, after a fix, a slow widget, a CSV and a PostgreSQL source
-- [ ] 3.2 Step 1 and step 2: every string of the specs verbatim, the three keep-working sentences, thousands grouping, "(now …)" only where a number changes, the warning variant with reasons and icons, the danger button and focus on Cancel, "Choose another file", "Replacing…", the 100 cap, the failure paths unchanged, 360 and 1280 px, both themes, a11y
-- [ ] 3.3 The result Notice: both variants, links with `?widget=`, no close button, the success Notice gone after leaving the page, the warning Notice kept after a visit to a dashboard and gone after reload, narrow layout
-- [ ] 3.4 The link: scroll, 1 s peek, not selected, the address cleaned, an unknown widget ignored
-- [ ] 3.5 The broken widget: both titles and texts, no code line, "Edit widget" opens Edit, viewer sees no action, other rejections unchanged
-- [ ] 3.6 The card marker: 1 and 2, absent for a viewer and at 0, goes away after the fix, order with the match line
+- [x] 3.1 API: preview widget `type`; `PUT` `dashboards` for 0, 1 and several broken dashboards and equal to `widgetsAffected`; run `422` with `problem` (missing, type changed, another rejection with none), no cell in the body; `brokenWidgets` for editor, viewer, after a fix, a slow widget, a CSV and a PostgreSQL source
+- [x] 3.2 Step 1 and step 2: every string of the specs verbatim, the three keep-working sentences, thousands grouping, "(now …)" only where a number changes, the warning variant with reasons and icons, the danger button and focus on Cancel, "Choose another file", "Replacing…", the 100 cap, the failure paths unchanged, 360 and 1280 px, both themes, a11y
+- [x] 3.3 The result Notice: both variants, links with `?widget=`, no close button, the success Notice gone after leaving the page, the warning Notice kept after a visit to a dashboard and gone after reload, narrow layout
+- [x] 3.4 The link: scroll, 1 s peek, not selected, the address cleaned, an unknown widget ignored
+- [x] 3.5 The broken widget: both titles and texts, no code line, "Edit widget" opens Edit, viewer sees no action, other rejections unchanged
+- [x] 3.6 The card marker: 1 and 2, absent for a viewer and at 0, goes away after the fix, order with the match line
