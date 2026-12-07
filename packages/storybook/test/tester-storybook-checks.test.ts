@@ -1201,9 +1201,10 @@ describe.skipIf(!built)("version-history-list: Dialog list, states A to D", () =
           expect(body!.scrolls).toBe(true);
           expect(body!.max).toBe("372px");
           expect(body!.bb).toBe("0px");
-          const labels = await d.getByText(/^(Today|Yesterday|[A-Z][a-z]{2} \d{1,2}(, \d{4})?)$/).allTextContents();
+          const labels = await d.getByText(/^(Today|Yesterday|\d{1,2} [A-Z][a-z]{2}( \d{4})?)$/).allTextContents();
           expect(labels.slice(0, 3)).toEqual(["Today", "Yesterday", labels[2]]);
-          expect(labels.some((l) => /, \d{4}$/.test(l))).toBe(true);
+          expect(labels.some((l) => / \d{4}$/.test(l))).toBe(true);
+          expect(labels[2], "the day label is day first").toMatch(/^\d{1,2} [A-Z][a-z]{2}( \d{4})?$/);
         }
         if (k === "C") {
           expect(m.h, "story data decides the height of C (designer frame: 246)").toBeLessThanOrEqual(458);
