@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import { useRef, type MutableRefObject } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { LineChart as DsLineChart } from "@paneloom/design-system";
 import type { RunResult } from "../types.js";
 import { labelsFor, lineModel } from "./line-model.js";
 import { ChartTableView } from "./widgets.js";
+import { useBox } from "../hooks.js";
 import { useDrawOnce } from "./motion.js";
 
 type Line = Extract<Widget, { component: "LineChart" }>;
@@ -18,18 +19,9 @@ const DEFAULT_SIZE = { width: 568, height: 252 };
 export function LineChart({ widget, result, table = false, drawn, threshold }: { widget: Line; result: RunResult; table?: boolean; /** The frame's flag that the first draw has played. */ drawn?: MutableRefObject<boolean>; /** The threshold of the alert form that is open ("Alert: above 24"). */ threshold?: { value: number; label: string; bad: "above" | "below" } | undefined }) {
   const own = useRef(false);
   const draw = useDrawOnce(drawn ?? own, !table);
-  const [size, setSize] = useState<{ width: number; height: number } | null>(typeof ResizeObserver === "undefined" ? DEFAULT_SIZE : null);
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver((entries) => {
-      const box = entries[entries.length - 1]?.contentRect;
-      if (box) setSize({ width: Math.round(box.width), height: Math.round(box.height) });
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [table]);
+  const box = useBox(ref, table);
+  const size = box ? { width: Math.round(box.width), height: Math.round(box.height) } : typeof ResizeObserver === "undefined" ? DEFAULT_SIZE : null;
 
   const m = lineModel(widget, result);
   const title = widget.props.title ?? "Line chart";
