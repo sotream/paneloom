@@ -1,4 +1,4 @@
-Spec first. The code follows in pull requests after approval, one commit per task, in the order of the groups (2 before 3 and 5; 4 before 5). Every implementation and tester brief includes the Node 26 PATH prefix (`export PATH="$HOME/.nvm/versions/node/v26.13.1/bin:$PATH"`), `pnpm -r typecheck` (vitest does not typecheck) and a clean build before any browser run. No prompt text change and no billed run: `catalog[component].size`, `catalog.v2.json` and the catalog description stay byte for byte. No data-source access and no new write path to user data.
+Spec first. The code follows in pull requests after approval, one commit per task, in the order of the groups (2 before 3, 5 and 6; 4 before 5; 6 merged before the eval run of 8.3). Every implementation and tester brief includes the Node 26 PATH prefix (`export PATH="$HOME/.nvm/versions/node/v26.13.1/bin:$PATH"`), `pnpm -r typecheck` (vitest does not typecheck) and a clean build before any browser run. `catalog[component].size` and `catalog.v2.json` stay byte for byte. The only prompt text change is the catalog description of group 6 (owner decision of 7 Dec); the implementer runs no billed eval: the full run of 8.3 is the orchestrator's. No data-source access and no new write path to user data.
 
 ## 1. Spec
 
@@ -6,12 +6,12 @@ Spec first. The code follows in pull requests after approval, one commit per tas
 
 ## 2. Catalog: the row rules (`packages/catalog`)
 
-- [ ] 2.1 `rowRules` (frozen, exported, not in `catalog.v2.json`); a test that the catalog description of the prompt is unchanged
+- [ ] 2.1 `rowRules` (frozen, exported, not in `catalog.v2.json`)
 - [ ] 2.2 `layoutRows` and `toLayout` (Filter band, rows in order); default widths and heights; tests from "Rows of a layout" and "Default sizes", including `toLayout(layoutRows(x))` for every fixture passing the layout checks, and the round trip of a layout already in rows
 - [ ] 2.3 `rowLines` (minimum widths, even splits, KPI-only lines at 2 rows, one column below 600 px); tests from "Lines at a narrow width"
 - [ ] 2.4 `moveWidget` and `resizeWidget` (row of four refused, same-row moves keep sizes, default widths and at least default height, new row, width against the right neighbour, height bounds with the four rows of a multi-measure LineChart, a table above 8 only lower, "Default"); tests from "Moves and resizes"
 - [ ] 2.5 `modelLayout` (KPI rows, the busy or long line chart alone, points known only from a bucket and a `between` filter on the same field) and `mergeLayout` (untouched widgets kept, placement of new widgets, sizes and places of replaced widgets through 2.4); tests from both requirements
-- [ ] 2.6 Validator: "Sizes per component" with the row bounds (Filter unchanged, DataTable up to 12); update the existing layout tests; `docs/catalog.md` (Layout rules section, the size table says which sizes are the prompt's and which the validator's); `CHANGELOG.md`
+- [ ] 2.6 Validator: "Sizes per component" with the row bounds (Filter unchanged, DataTable up to 12); the option `positions: "order"` of `validateDashboard` and `validateWidget` (no `layout_overlap`, no `layout_out_of_bounds`); update the existing layout tests; `docs/catalog.md` (Layout rules section, the size table says which sizes are the prompt's and which the validator's); `CHANGELOG.md`
 - [ ] 2.7 `pnpm -r typecheck`, lint, `packages/catalog` unit tests
 
 ## 3. Backend (`packages/backend`)
@@ -43,15 +43,25 @@ Spec first. The code follows in pull requests after approval, one commit per tas
 - [ ] 5.6 `withoutWidgets` with the rows (default widths for a row that lost a widget, height kept when at least the default); the `LayoutThumbnail` from `layoutRows`
 - [ ] 5.7 Component tests for 5.1-5.6 (the scenarios of `canvas`, `widget-inspector`, `chat-panel` and `kpi-card`); `pnpm -r typecheck`, lint, scoped frontend tests, and the tester browser suites with `A11Y_BROWSER` set
 
-## 6. Tester (black-box, from the spec only)
+## 6. Model and prompt (`packages/model`)
 
-- [ ] 6.1 Catalog: the pure functions through their exports (rows, defaults, lines, moves, resizes, model layout, merge), and the validator bounds
-- [ ] 6.2 API: the layout route and the conflict cases (two editors, a save after a new version, a document save after a layout save, a layout during a chat turn, revert, viewer, restricted, ids and rules), `layoutRevision` in the views
-- [ ] 6.3 Browser: rows at 1040, 908, 880, 760, 610 and 500 px; move by pointer and by keyboard; resize by corner, gutters and keyboard; Escape; viewer and touch; no new Version history row; the conflict and failure sentences; the thumbnail; light and dark; with `A11Y_BROWSER` set (the browser suites skip silently otherwise)
-- [ ] 6.4 A clean build before the browser runs, ALL backend `tester-` files run; `pnpm -r typecheck`; stop any service started and check `ps` for an orphan `cli.js serve` of the worktree
+- [ ] 6.1 `positions: "order"` in every check of a model answer (generate, repair, chat changes and chat repair, edit, edit-repair; the per-widget outcomes of `dashboard-generation`); saves by a person keep the full checks; update the scripted tests of `widget-editing` and `dashboard-generation` ("Layout is checked against the dashboard", "Overlap blames the later widget")
+- [ ] 6.2 `describeCatalog`: the new layout line and the row sizes from `rowRules` (`Filter` from the catalog); `describeCatalog()` is 3 271 characters; the block scenarios of "The catalog description"
+- [ ] 6.3 The eight version tables (generate 123-130, chat 117-124, or the next free numbers), `PromptId`, the 56 recorded hashes, the size bounds at 85 % and the room bounds (20 900, 3 700 to spare) with the measured lengths in the tests; no text cut
+- [ ] 6.4 `docs/model.md` (what the model is told about rows and sizes, the new versions); `CHANGELOG.md`
+- [ ] 6.5 `pnpm -r typecheck`, lint, `packages/model` and `packages/evals` offline tests (scripted provider only, no billed call)
 
-## 7. Close
+## 7. Tester (black-box, from the spec only)
 
-- [ ] 7.1 `pnpm -r typecheck`, `pnpm -r lint`, all unit tests, the Storybook build and the tester's black-box suite on `main` after the last pull request of the group
-- [ ] 7.2 Owner: approve or refuse one sentence for `docs/spec.md` (the layout of the current version is saved in place; every other change is a new version)
-- [ ] 7.3 After merge: remove the worktree and the branch of each pull request
+- [ ] 7.1 Catalog: the pure functions through their exports (rows, defaults, lines, moves, resizes, model layout, merge with sizes and places asked for), the validator bounds and the `positions` option
+- [ ] 7.2 API: the layout route and the conflict cases (two editors, a save after a new version, a document save after a layout save, a layout during a chat turn, revert, viewer, restricted, ids and rules), `layoutRevision` in the views
+- [ ] 7.3 Browser: rows at 1040, 908, 880, 760, 610 and 500 px; move by pointer and by keyboard; resize by corner, gutters and keyboard; Escape; viewer and touch; no new Version history row; the conflict and failure sentences; the thumbnail; light and dark; with `A11Y_BROWSER` set (the browser suites skip silently otherwise)
+- [ ] 7.4 A clean build before the browser runs, ALL backend `tester-` files run; `pnpm -r typecheck`; stop any service started and check `ps` for an orphan `cli.js serve` of the worktree
+
+## 8. Close
+
+- [ ] 8.1 `pnpm -r typecheck`, `pnpm -r lint`, all unit tests, the Storybook build and the tester's black-box suite on `main` after the last pull request of the group
+- [ ] 8.2 Owner: approve or refuse one sentence for `docs/spec.md` (the layout of the current version is saved in place; every other change is a new version)
+- [ ] 8.3 Orchestrator (not the implementer): one billed full eval run, Haiku and Sonnet (about 6 USD, approved by the owner on 7 Dec with this change), after group 6 is merged; include the chat cases that ask for a size or a place
+- [ ] 8.4 A root-cause analysis of every failure of that run, compared with the last full run; fixes as follow-up changes
+- [ ] 8.5 After merge: remove the worktree and the branch of each pull request

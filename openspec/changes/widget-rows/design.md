@@ -55,11 +55,18 @@ From the comment of 7 Dec (https://github.com/sotream/paneloom/issues/922):
 
 **Decision: the layout route does not read the source.** It needs `edit` on the dashboard and no `use` on the source and runs only the layout checks of the validator, so arranging works on a dashboard whose source is gone or has changed, and it cannot reach user data.
 
-**Decision: model answers are still validated with their layout as today.** Overlap and bounds of a model answer are still issues and are still repaired. Why: changing what the validator reports on model answers changes the repair loop and the eval results, which this change does not plan. The cost: a size the model cannot express without an overlap (making one of four KPI cards wider) is not applied from the chat (item 10 works where the answer is valid). See "Owner".
+**Decision (owner, 7 Dec, #922 item 10): the prompt changes now, so a chat request for a size or a place ("make it wider", also in a full row) works within the row rules.** The smallest reliable change has two parts, both needed:
+
+1. *Validation:* a model answer is validated with `positions: "order"`: `layout_overlap` and `layout_out_of_bounds` are not issues in a model answer (sizes, the LineChart rule and pairing still are). Why: in a full row any wider widget overlaps its neighbour, so without this the answer is repaired or dropped before `mergeLayout` sees it; the positions only give order and rows, which `toLayout` turns into a valid layout. Saves by a person keep every check.
+2. *Prompt text:* only the catalog description changes. The layout line `Layout: 12 columns, rows 0..199, sizes are columns x rows, widgets must not overlap, at most 24 widgets.` is replaced by one line that tells the model: rows of 1 to 4 that fill 12 columns and share one height; the same `row` is one row, ordered by `col`; `w` is the share of 12 and `h` the row's height; the app sets sizes, so change `w` / `h` or move a widget only when asked; a new widget goes below the others unless a place is named, and joins a row by taking its `row`. The per-component sizes come from `rowRules` instead of `catalog.size` (`KpiCard` `2x2 to 12x8`, the other row types `3x3 to 12x8`, `Filter` unchanged `2x1 to 6x2`). Every system message grows by 330 characters; the size and room bounds move instead of cutting text.
+
+Rejected: only the validation change (the model still believes a KPI card is at most 4 wide and that widgets must not overlap, so "make it full width" stays at 4); only the prompt change (every wider answer in a full row still overlaps and is repaired); a new `size` key in the answer (a schema change for every kind and a larger prompt). The new widget's place uses the answer's `row` (past the last row: placement of item 9; equal to a row: join it; between: a new row there), so the model needs no new key to say whether a place was asked for.
+
+The billed full eval run (Haiku and Sonnet, about 6 USD) is part of the owner's decision and is run by the orchestrator, not the implementer (task 8.3); every failure gets a root-cause analysis.
 
 **Decision: a `DataTable` may be stored up to 12 rows high.** Why: tables stored before this change (the catalog allowed 12) must still save; by hand a row stops at 8, and a taller one can only be made lower.
 
-**Decision: `catalog[component].size` and `catalog.v2.json` stay.** Why: the catalog description of the prompt prints them; changing them is a prompt text change. The model's sizes are not used any more, so the old sizes in the prompt are harmless.
+**Decision: `catalog[component].size` and `catalog.v2.json` stay; the prompt and the validator read the row bounds from `rowRules`.** Why: `catalog.v2.json` is public and versioned, and the table's maximum height of 12 there must not shrink (stored tables); `rowRules` holds the bounds the rows use.
 
 **Decision: drag and resize use pointer events and CSS, with no new dependency.** Why: the rules are a few pure functions; a drag-and-drop library would add a package for the drop line and the chip only.
 
@@ -67,8 +74,8 @@ From the comment of 7 Dec (https://github.com/sotream/paneloom/issues/922):
 
 ## Owner
 
-- No prompt text change is needed for items 7-9 (the code computes sizes from the order). Item 10 ("make it wider") works only where the model's answer is valid without an overlap. Making it work for a full row needs either a prompt text change (telling the model that sizes are rows) or validating model answers without the layout checks; both change model behaviour and need a billed eval run and the owner's OK. Not planned here.
-- `docs/spec.md` line 29 ("Dashboards live as versioned JSON ... undo/redo ... plain version operations") and line 72 ("minimum sizes per component") stay true, but a layout save now changes the current version in place. Task 7.2 proposes one sentence for the owner to approve.
+- Decided 7 Dec: the prompt changes for item 10 (above), with the billed full eval run approved as part of it.
+- `docs/spec.md` line 29 ("Dashboards live as versioned JSON ... undo/redo ... plain version operations") and line 72 ("minimum sizes per component") stay true, but a layout save now changes the current version in place. Task 8.2 proposes one sentence for the owner to approve.
 
 ## Risks
 

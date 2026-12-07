@@ -2,7 +2,7 @@
 
 ### Requirement: Sizes per component
 
-A widget's `w` and `h` SHALL be within the bounds of its component. For a `Filter` they are `catalog.Filter.size.min` and `size.max`, as before. For the widgets of the rows (`KpiCard`, `LineChart`, `BarChart`, `DataTable`) they are the row bounds of `rowRules` ("Row rules"): `w` from `rowRules.minW[component]` to `12`, `h` from `rowRules.minH[component]` to `rowRules.maxH` (`8`), except that a `DataTable` SHALL be valid up to `h` `12`, so a table stored before this change still saves (a person can make it lower, never higher than 8, see `canvas` "Resizing a widget by hand"). `catalog[component].size` SHALL stay as it is: it is the size the catalog description of the prompt names, and changing it would change the prompt text. A violation of the minimum SHALL be reported as `layout_too_small` at `<widget>/layout` with `expected` `{ "minW": <n>, "minH": <n> }` and `received` `{ "w": <n>, "h": <n> }`; of the maximum as `layout_too_large` with `expected` `{ "maxW": <n>, "maxH": <n> }` and the same `received`. A widget can have both issues.
+A widget's `w` and `h` SHALL be within the bounds of its component. For a `Filter` they are `catalog.Filter.size.min` and `size.max`, as before. For the widgets of the rows (`KpiCard`, `LineChart`, `BarChart`, `DataTable`) they are the row bounds of `rowRules` ("Row rules"): `w` from `rowRules.minW[component]` to `12`, `h` from `rowRules.minH[component]` to `rowRules.maxH` (`8`), except that a `DataTable` SHALL be valid up to `h` `12`, so a table stored before this change still saves (a person can make it lower, never higher than 8, see `canvas` "Resizing a widget by hand"). `catalog[component].size` and `catalog.v2.json` SHALL stay as they are (a public, versioned file; the table's maximum height of 12 must not shrink there); the validator and the catalog description of the prompt use the row bounds instead (`prompt-builder` "The catalog description"). A violation of the minimum SHALL be reported as `layout_too_small` at `<widget>/layout` with `expected` `{ "minW": <n>, "minH": <n> }` and `received` `{ "w": <n>, "h": <n> }`; of the maximum as `layout_too_large` with `expected` `{ "maxW": <n>, "maxH": <n> }` and the same `received`. A widget can have both issues.
 
 #### Scenario: Too narrow
 
@@ -31,17 +31,17 @@ A widget's `w` and `h` SHALL be within the bounds of its component. For a `Filte
 
 ### Requirement: Row rules
 
-`rowRules` (exported by `@paneloom/catalog`, deeply frozen) SHALL hold the constants of the rows: `maxPerRow` `4`; `kpiShareW` `3` (the width of a KPI card in a row with other types); `defaultH` `{ KpiCard: 2, LineChart: 4, BarChart: 4, DataTable: 5 }`; `minW` `{ KpiCard: 2, LineChart: 3, BarChart: 3, DataTable: 3 }`; `minH` `{ KpiCard: 2, LineChart: 3, BarChart: 3, DataTable: 3 }`; `maxH` `8`; `minWidthPx` `{ KpiCard: 200, LineChart: 300, BarChart: 300, DataTable: 320 }`; `rowsFromPx` `600` (below this canvas width there is one column); `longLine` `{ lines: 3, points: 90 }`. A `LineChart` whose query has more than one measure SHALL have a minimum height of `4` wherever these rules use `minH` ("A LineChart with several measures needs four rows" stays). `rowRules` SHALL NOT be part of `catalog.v2.json` or of the catalog description of the prompt, so no prompt text changes. A row of `h` rows is `h × 72 + (h − 1) × 16` px high: a KPI row is 160 px, a chart row 336 px, a table row 424 px, the most 688 px.
+`rowRules` (exported by `@paneloom/catalog`, deeply frozen) SHALL hold the constants of the rows: `maxPerRow` `4`; `kpiShareW` `3` (the width of a KPI card in a row with other types); `defaultH` `{ KpiCard: 2, LineChart: 4, BarChart: 4, DataTable: 5 }`; `minW` `{ KpiCard: 2, LineChart: 3, BarChart: 3, DataTable: 3 }`; `minH` `{ KpiCard: 2, LineChart: 3, BarChart: 3, DataTable: 3 }`; `maxH` `8`; `minWidthPx` `{ KpiCard: 200, LineChart: 300, BarChart: 300, DataTable: 320 }`; `rowsFromPx` `600` (below this canvas width there is one column); `longLine` `{ lines: 3, points: 90 }`. A `LineChart` whose query has more than one measure SHALL have a minimum height of `4` wherever these rules use `minH` ("A LineChart with several measures needs four rows" stays). `rowRules` SHALL NOT be part of `catalog.v2.json`; the catalog description of the prompt reads its sizes from `rowRules` (`prompt-builder` "The catalog description"). A row of `h` rows is `h × 72 + (h − 1) × 16` px high: a KPI row is 160 px, a chart row 336 px, a table row 424 px, the most 688 px.
 
 #### Scenario: Values
 
 - **WHEN** `rowRules` is read
 - **THEN** it has the values above and `Object.isFrozen(rowRules)` and `Object.isFrozen(rowRules.minWidthPx)` are `true`
 
-#### Scenario: The prompt does not change
+#### Scenario: The prompt and the validator agree
 
-- **WHEN** the catalog description of the prompt is built before and after this change
-- **THEN** the two texts are equal
+- **WHEN** the size of each row component in the catalog description of the prompt is compared with `rowRules`
+- **THEN** they are equal (`2x2 to 12x8` for `KpiCard`, `3x3 to 12x8` for the others), and `catalog.v2.json` is unchanged
 
 ### Requirement: Rows of a layout
 
@@ -158,11 +158,15 @@ For a dashboard the AI builds (the first dashboard of `POST /api/v1/generate`, a
 For a chat turn with outcome `changes` on a dashboard that already has widgets, and for a model edit of one widget, `mergeLayout(stored, answer)` (pure, exported) SHALL compute the stored layout of the new version:
 
 - Widgets the answer does not hold SHALL keep their rows, widths and heights.
-- A new `KpiCard` SHALL go at the end of the first row of KPI cards only that has fewer than four; a new `LineChart` or `BarChart` SHALL go beside a `LineChart` or `BarChart` that is alone in the last row; any other new widget, and a KPI card or chart with no such row, SHALL get a new row at the end. A row that gets a widget takes the default widths and at least the default height; a new row has the default sizes. The model's `col`, `row`, `w` and `h` of a new widget SHALL NOT be used.
-- A widget the answer replaces SHALL keep its place. When the answer gives it another `w` or `h` than the stored one (a person asked "make it wider"), the size SHALL be applied as a hand resize of that widget would apply it ("Moves and resizes"): the width against its right neighbour and the height for its row, held to the bounds. When the answer's `(row, col)` puts it before or after other widgets than the stored order does, it SHALL be moved as a hand move would move it: into the row whose stored `row` equals the answer's `row` when that row has room, otherwise into a new row at that place in the order. A row whose widgets no longer meet the row bounds (a KPI card replaced by a chart) SHALL take the default widths and at least the default height.
+- A new widget whose answer `row` is past the last stored row (the model was told to put a new widget below the others unless the request names a place) SHALL be placed by the rule of item 9: a new `KpiCard` at the end of the first row of KPI cards only that has fewer than four; a new `LineChart` or `BarChart` beside a `LineChart` or `BarChart` that is alone in the last row; any other new widget, and a KPI card or chart with no such row, in a new row at the end.
+- A new widget whose answer `row` equals the stored `row` of a row (the request named a place, "next to Revenue") SHALL join that row at its place in the order of `col`, when the row has fewer than four widgets; otherwise it SHALL get a new row just above that row; for an answer `row` between the stored rows it SHALL get a new row at that place in the order.
+- A row that gets a widget takes the default widths and at least the default height; a new row has the default sizes, except a size asked for below. The model's `w` and `h` of a new widget are used only as a size asked for.
+- A widget the answer replaces SHALL keep its place when the answer keeps its `row` and its place in the order of `col`. When the answer's `(row, col)` puts it elsewhere (a person asked "move it to the top"), it SHALL be moved as a new widget with a named place is placed (above), the row it left taking the default widths and at least its default height.
+- A size asked for: when the answer gives a widget another `w` than the stored one (or, for a new widget, a `w` other than the default), that widget SHALL get that `w`, held from its `minW` to 12 minus the `minW` of the others in its row, and the other widgets of the row SHALL share the rest in proportion to their widths (floor, the remainder to the first ones, each held to its `minW`); a widget alone in its row keeps 12. When the answer gives another `h`, its row SHALL get that height, held from the row's largest minimum to `maxH`. A row drawn in several lines still takes the width: the lines are a drawing only.
+- A row whose widgets no longer meet the row bounds (a KPI card replaced by a chart) SHALL take the default widths and at least the default height.
 - The `Filter` widgets and the result SHALL be written with `toLayout`.
 
-The answer is validated before this, as today (the layout of a model answer is still checked by the validator, and an answer that overlaps is still repaired), so a size or place the model cannot express without an overlap is not applied: a request the answer cannot carry leaves the layout as it was.
+A model answer is validated with `positions: "order"` (`dashboard-validation` "Model answers are checked without positions"): an overlap or a position outside the grid is not an issue in a model answer, because the positions give only the order and the rows, so the model can ask for a size in a full row ("make Revenue wider" in a row of four KPI cards) without a repair. Sizes outside the row bounds are still issues and are repaired.
 
 #### Scenario: A KPI card added
 
@@ -186,6 +190,24 @@ The answer is validated before this, as today (the layout of a model answer is s
 - **GIVEN** a bar chart alone in the last row, `h` 4
 - **WHEN** a chat change replaces it with the same chart and `h` 6
 - **THEN** the stored row is 6 rows high
+
+#### Scenario: Wider in a full row
+
+- **GIVEN** a row of four KPI cards at `w` 3, the first "Revenue"
+- **WHEN** a chat change answers "Revenue" with `w` 6 at its stored place (overlapping its neighbour)
+- **THEN** the answer is not repaired, and the stored row is `[6, 2, 2, 2]`
+
+#### Scenario: A place asked for
+
+- **GIVEN** a row of one bar chart "Revenue" at row 2 and a table row below
+- **WHEN** a chat turn adds a line chart with `row` 2 and `col` 6 ("a trend next to Revenue")
+- **THEN** the row holds the bar chart and the line chart at `[6, 6]`, and the table row is unchanged
+
+#### Scenario: Moved to the top
+
+- **GIVEN** four KPI cards in the first row (stored `row` 0) and a table alone in the last row
+- **WHEN** a chat change answers the table with `row` 0 and `col` 0 ("move the table to the top")
+- **THEN** the table is in a new first row above the KPI cards, `w` 12, `h` 5, and the other rows follow in their order
 
 #### Scenario: Other widgets stay
 
