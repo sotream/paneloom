@@ -78,7 +78,7 @@ describe("save the layout into the current version", () => {
 
   it("ids and rules: a missing or an unknown id is 400, an overlap 422, nothing stored", async () => {
     const id = await create();
-    const { ["recent-leads"]: _gone, ...missing } = ROWS;
+    const missing = Object.fromEntries(Object.entries(ROWS).filter(([k]) => k !== "recent-leads"));
     const r1 = await put(id, { baseVersion: 1, layoutRevision: 0, layout: missing });
     expect([r1.status, r1.body.error]).toEqual([400, "invalid_request"]);
     const r2 = await put(id, { baseVersion: 1, layoutRevision: 0, layout: { ...ROWS, nope: { col: 0, row: 20, w: 3, h: 2 } } });

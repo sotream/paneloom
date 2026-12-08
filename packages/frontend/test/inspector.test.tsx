@@ -23,7 +23,8 @@ async function ready() {
 
 describe("gridColumns", () => {
   it("goes by the canvas width", () => {
-    expect([1040, 960, 959, 880, 600, 599, 500].map(gridColumns)).toEqual([12, 12, 6, 6, 6, 1, 1]);
+    // rows side by side from 600 px (the 6-column grid is gone, widget-rows), one column below
+    expect([1040, 960, 959, 880, 600, 599, 500].map(gridColumns)).toEqual([12, 12, 12, 12, 12, 1, 1]);
   });
 });
 

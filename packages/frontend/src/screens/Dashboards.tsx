@@ -8,6 +8,7 @@ import { dashboardDeleteText, useCountsReaders, type JobCounts } from "../job-co
 import { NEUTRAL_SOURCE, SETTINGS_CONFLICT, errorText, fullTime, quoted, relativeTime } from "../messages.js";
 import { atLeast, type DashboardSummary } from "../types.js";
 import { NewDashboardButton } from "../new-dashboard.js";
+import { thumbnailRows } from "../thumbnail-rows.js";
 import { compareRows, matchLine, onSource, searchRow, searchWords, sourceChoices, type Sort } from "../dashboard-search.js";
 import { dashboardsHash, rememberDashboards } from "../router.js";
 import { copyTitle, TITLE_MAX } from "./dashboard-header.js";
@@ -171,7 +172,7 @@ export function Dashboards({ q = "", source: sourceParam, sort: sortParam }: { q
                 <DashboardCard
                   name={d.title}
                   href={`#/dashboards/${encodeURIComponent(d.id)}`}
-                  widgets={d.layout}
+                  widgets={thumbnailRows(d.layout)}
                   widgetCount={d.widgetCount}
                   restricted={d.restricted === true}
                   {...(d.brokenWidgets ? { needsEditing: d.brokenWidgets } : {})}

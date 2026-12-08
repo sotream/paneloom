@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Widget rows (`widget-rows`, #922)
+
+- **Changed:** widgets sit in rows of one to four, of one height, filling the width; the 6-column grid between 600 and 959 px is gone. A row whose widgets do not fit their minimum widths (KPI card 200 px, charts 300, table 320) is drawn in two or more lines; a KPI card on a line of its own is 160 px high. Saved dashboards are read by the same rules (a row not stored in row form gets the default sizes); reading never changes them. The Dashboards thumbnail draws the same rows.
+- **Added:** editors move a widget by dragging its header (or the “Move <title>” grip with the arrow keys) and resize it by the corner square and the gutters (or the separators with the arrow keys; a double click or Enter restores the default). A move or a resize adds no version: `PUT /api/v1/dashboards/{id}/layout` saves it into the current version, guarded by a new `layoutRevision` (on every dashboard view, in every `409 version_conflict` as `currentLayoutRevision`, and optional on `PUT /api/v1/dashboards/{id}`, which the app always sends). Migration `0027` (`dashboards.layout_revision`, no backfill; `0026` is taken by `change-source-in-chat`).
+- **Changed:** the layout of a model answer is computed by the code (`modelLayout`, `mergeLayout`): KPI cards in rows of their own, a busy line chart alone, a new widget in the first KPI row with room, beside a lonely chart or in a new last row, a size or a place asked for in the chat applied within the rules. Model answers are checked with `positions: "order"` (no overlap or out-of-grid issue); the validator checks the row bounds (KPI card 2x2, charts and table 3x3, up to 12x8; a stored table up to 12 high). `catalog.v2.json` is unchanged.
+- **Changed (prompt):** the catalog description says that widgets sit in rows and gives the row sizes; all eight prompt tables move to `generate` 123 to 130 and chat 117 to 124 (+330 characters each; size bounds 85 %, room bounds 20 900 and 3 700).
+
 ### Widget rows: design system (`widget-rows`, #922)
 
 - **Added:** `WidgetShell` `canMove` (a `grip-vertical` button named by `moveLabel`, default “Move <title>”, in the left padding of the header and first in the tab order; shown on header hover with a pointer, on keyboard focus and while `dragging`; the header outside its buttons calls `onMoveStart`), `onMoveKeyDown` and `moveRef` for the canvas’s arrow keys, and `canResize` (the corner square shows on hover with a fine pointer, has a 16 × 16 px hit area, calls `onResizeStart`, cursor `resizeCursor`). Without them the shell is unchanged.

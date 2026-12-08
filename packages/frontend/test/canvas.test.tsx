@@ -26,9 +26,10 @@ describe("grid placement", () => {
     const api = fakeApi();
     answerAll(api);
     renderCanvas(api);
+    // the fixture's first row is not in row form (2 and 4 rows high): the default sizes, 3 to 9 and 4 rows; the second row 6 to 6 and 5 rows
     const s = section("Leads per month");
-    expect(s.style.gridColumn).toBe("4 / span 9");
-    expect(s.style.gridRow).toBe("1 / span 4");
+    expect([section("Leads").style.flexGrow, s.style.flexGrow, section("Leads by stage").style.flexGrow, section("Recent leads").style.flexGrow]).toEqual(["3", "9", "6", "6"]);
+    expect([section("Leads").style.height, s.style.height, section("Recent leads").style.height]).toEqual(["calc(var(--layout-row-unit) * 4 + var(--layout-gutter) * 3)", "calc(var(--layout-row-unit) * 4 + var(--layout-gutter) * 3)", "calc(var(--layout-row-unit) * 5 + var(--layout-gutter) * 4)"]);
     const order = screen.getAllByRole("region").map((r) => r.getAttribute("aria-label") ?? r.querySelector("h2")?.textContent);
     expect(order).toEqual(["Leads", "Leads per month", "Leads by stage", "Recent leads"]);
     await within(section("Leads")).findByText("30");
@@ -39,15 +40,16 @@ describe("grid placement", () => {
     answerAll(api);
     viewport(800);
     const a = renderCanvas(api);
-    expect(section("Leads per month").style.gridColumn).toBe("span 5");
-    expect(section("Leads").style.gridColumn).toBe("span 2");
-    // "Leads per month" is 4 rows high: 4 × 72 + 3 × 16 at 6 columns too
-    expect(section("Leads per month").style.minHeight).toBe("calc(var(--layout-row-unit) * 4 + var(--layout-gutter) * 3)");
+    // at 800 px the KPI card would be 196 px beside the chart: a line of its own, 160 px high; the chart the next line, 4 rows; the second row one line
+    const breaks = (c: HTMLElement) => [...c.querySelectorAll(".canvas-grid > *")].map((e) => (e.classList.contains("widget") ? e.getAttribute("aria-label") : "|"));
+    expect(breaks(a.container)).toEqual(["Leads", "|", "Leads per month", "|", "Leads by stage", "Recent leads", "|"]);
+    expect(section("Leads").style.height).toBe("calc(var(--layout-row-unit) * 2 + var(--layout-gutter) * 1)");
+    expect(section("Leads per month").style.height).toBe("calc(var(--layout-row-unit) * 4 + var(--layout-gutter) * 3)");
     a.unmount();
     viewport(400);
-    renderCanvas(api);
-    for (const r of screen.getAllByRole("region")) expect(r.style.gridColumn).toBe("span 1");
-    expect(section("Leads per month").style.minHeight).toBe("calc(var(--layout-row-unit) * 4 + var(--layout-gutter) * 3)");
+    const b = renderCanvas(api);
+    expect(breaks(b.container)).toEqual(["Leads", "|", "Leads per month", "|", "Leads by stage", "|", "Recent leads"]);
+    expect(section("Leads per month").style.height).toBe("calc(var(--layout-row-unit) * 4 + var(--layout-gutter) * 3)");
     const heads = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(heads).toEqual(["Leads", "Leads per month", "Leads by stage", "Recent leads"]);
   });
@@ -283,7 +285,7 @@ describe("progressive loading", () => {
     answerAll(api);
     renderCanvas(api);
     const s = section("Leads per month");
-    expect(s.style.gridColumn).toBe("4 / span 9");
+    expect(s.style.flexGrow).toBe("9");
     expect(s.querySelector("[data-state]")?.getAttribute("style")).toBeNull();
     await within(section("Leads")).findByText("30");
   });
@@ -409,7 +411,8 @@ describe("components", () => {
     const toggle = within(s).getByRole("button", { name: "Show as table" });
     expect(toggle.hasAttribute("aria-pressed")).toBe(false);
     // the header buttons: the one that changes the view in place first, then (after a divider) Show query and Edit
-    expect(within(s).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent).slice(0, 2)).toEqual(["Show as table", "Show query for Leads per month"]);
+    // (the move grip of an editor comes first of all, in the tab order before the header's other buttons)
+    expect(within(s).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent).slice(0, 3)).toEqual(["Move Leads per month", "Show as table", "Show query for Leads per month"]);
     await user.click(toggle);
     // the button shows the action, so it now says "Show as chart"; it is never pressed
     expect(toggle.getAttribute("aria-label")).toBe("Show as chart");
@@ -1036,8 +1039,10 @@ describe("filters", () => {
     const beside = { ...stageFilter("beside-filter"), layout: { col: 3, row: 2, w: 3, h: 1 } };
     renderCanvas(api, { dashboard: withWidgets([card("A", 0), alone, card("B", 2), beside, card("C", 3)] as Dashboard["widgets"]) });
     await screen.findByRole("group", { name: "Filters" });
-    const row = (id: string) => (section(id).style.gridRow);
-    expect([row("A"), row("B"), row("C")]).toEqual(["1 / span 1", "2 / span 1", "3 / span 1"]); // row 1 is closed; row 2 (a filter beside B) is not a hole of its own
+    // rows follow one another: the row only a filter covered draws nothing, the row a filter shares with B is B's row
+    const order = [...document.querySelectorAll(".canvas-grid > .widget")].map((e) => e.getAttribute("aria-label"));
+    expect(order).toEqual(["A", "B", "C"]);
+    expect(document.querySelectorAll(".canvas-grid > .canvas-break, .canvas-grid > .canvas-gutter--h").length).toBe(order.length);
   });
 
   it("the grid closes an old gap that no Filter made, and the stored row stays", async () => {
@@ -1048,7 +1053,7 @@ describe("filters", () => {
     const dashboard = withWidgets([card("A", 0), card("B", 4), stageFilter()] as Dashboard["widgets"]);
     renderCanvas(api, { dashboard });
     await screen.findByRole("group", { name: "Filters" });
-    expect([section("A").style.gridRow, section("B").style.gridRow]).toEqual(["1 / span 1", "2 / span 1"]);
+    expect([...document.querySelectorAll(".canvas-grid > *")].map((e) => (e.classList.contains("widget") ? e.getAttribute("aria-label") : "|"))).toEqual(["A", "|", "B", "|"]);
     expect(dashboard.widgets.find((w) => w.id === "B")!.layout.row).toBe(4);
   });
 

@@ -93,3 +93,22 @@
 /* the notes under a widget: the same spacing under every kind of widget */
 .data-notes { display: flex; flex-direction: column; padding: var(--space-2) 0; }
 .edit-tab__remove { border-top: 1px solid var(--color-border-default); padding-top: var(--space-4); }
+
+/* The rows (canvas "Grid placement"): one flex flow, each line its widgets in the proportions of their w; a break of one gutter between lines, which under a
+   row is the height gutter of that row. The widgets are siblings, so a move or a new line never mounts a widget again. */
+.canvas-grid { position: relative; display: flex; flex-wrap: wrap; column-gap: var(--layout-gutter); }
+.canvas-grid > .widget { position: relative; }
+.canvas-break, .canvas-gutter--h { flex: 0 0 100%; height: var(--layout-gutter); }
+/* the gutter right of a widget of a row in one line: its width against the neighbour */
+.canvas-gutter--w { position: absolute; top: 0; bottom: 0; left: 100%; width: var(--layout-gutter); }
+@media (hover: hover) and (pointer: fine) {
+  .canvas-gutter--w { cursor: ew-resize; }
+  .canvas-gutter--h { cursor: ns-resize; }
+}
+.canvas-gutter:focus-visible { outline: none; box-shadow: var(--effect-focus-ring-surface); border-radius: var(--radius-control); }
+/* a moved widget: its place stays as an empty box of its size */
+.widget--placeholder { background: var(--color-surface-sunken); border-radius: var(--radius-widget); }
+.widget--placeholder > * { visibility: hidden; }
+.canvas-drop-line { position: absolute; border-radius: 2px; background: var(--color-text-default); pointer-events: none; }
+.canvas-drag-chip { position: fixed; left: 0; top: 0; z-index: var(--z-modal); pointer-events: none; will-change: transform; }
+.canvas-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

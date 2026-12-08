@@ -127,8 +127,8 @@ export function layoutRows<W extends RowWidget>(widgets: readonly W[]): Row<W>[]
 }
 
 /** Writes the rows back: the Filters in a band at the top (document order, their own sizes), then the rows in order. Returns every widget with its new layout, Filters first. */
-export function toLayout<W extends RowWidget>(rows: readonly Row<W>[], filters: readonly W[] = []): W[] {
-  const out: W[] = [];
+export function toLayout<W extends RowWidget, F extends RowWidget = W>(rows: readonly Row<W>[], filters: readonly F[] = []): (W | F)[] {
+  const out: (W | F)[] = [];
   let col = 0;
   let line = 0; // the first row of the band line
   let lineH = 0;
