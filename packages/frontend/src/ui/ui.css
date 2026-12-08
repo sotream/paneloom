@@ -207,6 +207,9 @@ code { font-family: var(--typography-code-font-family); }
 .chat-restored { margin: 0; }
 .chat-selection { margin: 0; }
 .chat-restored__line { display: block; }
+.chat-source { margin-top: var(--space-2); }
+.chat-source__row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); min-width: 0; }
+.chat-source__line { color: var(--color-text-subtle); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* a button's wait: a ring that turns (the design system has none); still with reduced motion */
 .spinner { display: inline-block; width: var(--space-4); height: var(--space-4); box-sizing: border-box; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin calc(var(--motion-duration-slow) * 3) linear infinite; }

@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Change the source in the chat (`change-source-in-chat`, #930)
+
+- **Added:** under the latest answer that is a question or a text, "Source: <name>" and the ghost button "Change source" (while the dashboard has never had a widget). `POST /api/v1/dashboards/{id}/source` moves the dashboard without a version and keeps the chat; the model sees only the messages sent after the change (`dashboards.chat_from_seq`, migration `0026_chat_cut.sql`; no prompt change). A restricted old source clears the chat and the start screen opens. Activity records "Changed the source of dashboard <title>".
+- **Changed:** on the start screen a source change clears the field only when it holds an unedited idea. This replaces "the source changes only on the start screen" (#523).
+
 ### Activity records settings, new sources and tokens (`privacy-activity`, #932)
 
 - **Added:** audit kind `settings` ("Settings changed" in Activity, last in the Event filter): a switched privacy setting ("Sample values: on"), a hidden or shown column ("Column email hidden", "Column email no longer hidden") and a new source ("Added source Shop (PostgreSQL)"; MariaDB reads "MariaDB"). Creating and revoking an API token write `access` entries ("Created token Grafana sync (editor)", "Revoked token ..."), never the value, the hash or the id. One migration (`0025`, rebuilds `audit_kind_check`, briefly locks `audit`); no backfill.

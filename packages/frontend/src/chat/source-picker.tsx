@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { DatabaseIcon, FileTextIcon, SearchableSelect, SOURCE_TYPES, type SelectOption } from "@paneloom/design-system";
 import { AddSourceDialog, type AddChoice } from "../screens/Sources.js";
-import { SOURCE_ACTION_CONNECT, SOURCE_ACTION_UPLOAD, SOURCE_SEARCH, sourceNoMatch } from "../messages.js";
+import { SOURCE_ACTION_CONNECT, SOURCE_CHANGE, SOURCE_ACTION_UPLOAD, SOURCE_SEARCH, sourceNoMatch } from "../messages.js";
 import type { SourceView } from "../types.js";
 
 const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
@@ -30,6 +30,7 @@ const matches = (o: SelectOption, q: string) => {
 };
 
 export const SOURCE_TRIGGER_ID = "start-source";
+export const CHAT_SOURCE_TRIGGER_ID = "chat-source";
 
 /** The icon of a source type (`file-text` for CSV, `database` for the databases): the one `SOURCE_TYPES` of the design system holds. */
 export const SourceIcon = ({ type }: { type: SourceView["type"] }) => {
@@ -42,7 +43,7 @@ export const SourceIcon = ({ type }: { type: SourceView["type"] }) => {
  * Its menu holds the rows of "The source picker in Ask AI" and, for an admin (`onAdded`), the actions that open the dialogs of the Sources page. A source stored there is
  * handed to `onAdded`; Cancel puts focus back on the trigger.
  */
-export function SourceTrigger({ sources, sourceId, onSource, onAdded }: { sources: readonly SourceView[]; sourceId: string; onSource: (id: string) => void; onAdded?: (s: SourceView) => void }) {
+export function SourceTrigger({ sources, sourceId, onSource, onAdded, button }: { sources: readonly SourceView[]; sourceId: string; onSource: (id: string) => void; onAdded?: (s: SourceView) => void; /** The "Change source" button of the chat ("A source change in the chat"): the same menu, a text trigger. `disabled` while the change is on its way. */ button?: { disabled: boolean } }) {
   const [adding, setAdding] = useState<AddChoice | null>(null);
   const actions = onAdded && [
     { key: "csv", label: SOURCE_ACTION_UPLOAD, icon: <FileTextIcon />, onSelect: () => setAdding("csv") },
@@ -52,18 +53,19 @@ export function SourceTrigger({ sources, sourceId, onSource, onAdded }: { source
   useEffect(() => () => clearTimeout(timer.current), []);
   const refocus = () => {
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => document.getElementById(SOURCE_TRIGGER_ID)?.focus(), 0);
+    timer.current = setTimeout(() => document.getElementById(button ? CHAT_SOURCE_TRIGGER_ID : SOURCE_TRIGGER_ID)?.focus(), 0);
   };
   const chosen = sources.find((s) => s.id === sourceId);
   return (
     <>
       <SearchableSelect
-        id={SOURCE_TRIGGER_ID}
+        id={button ? CHAT_SOURCE_TRIGGER_ID : SOURCE_TRIGGER_ID}
         trigger="ghost"
-        leadingIcon={chosen && <SourceIcon type={chosen.type} />}
         label="Data source"
         searchLabel={SOURCE_SEARCH}
-        truncate="middle"
+        {...(button
+          ? { triggerName: SOURCE_CHANGE, valueText: () => SOURCE_CHANGE, disabled: button.disabled }
+          : { leadingIcon: chosen && <SourceIcon type={chosen.type} />, truncate: "middle" as const })}
         options={sourceOptions(sources)}
         value={sourceId}
         match={matches}

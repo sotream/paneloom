@@ -477,5 +477,8 @@ export const NEUTRAL_SOURCE = "Another source";
 // ---- the source picker of Ask AI (ask-ai-source-select, the designer's texts in #759)
 export const SOURCE_SEARCH = "Search sources";
 export const SOURCE_ACTION_UPLOAD = "Upload CSV…";
+/** "A source change in the chat": the button under the latest answer and the line before it. */
+export const SOURCE_CHANGE = "Change source";
+export const sourceLine = (name: string) => `Source: ${name}`;
 export const SOURCE_ACTION_CONNECT = "Connect database…";
 export const sourceNoMatch = (query: string) => `No sources match “${query}”.`;

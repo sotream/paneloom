@@ -3,8 +3,9 @@ import { Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOpt
 import { ApiError, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_NEW_PROMPT, CHAT_REMOVE_FAILED, CHAT_STALE, CHAT_STOPPED, CHAT_UNDO_FAILED, CHAT_WAIT_UNDO, REMOTE_ASK_ADMIN, REQUEST_VISIBLE, serverTokenName, sourceErrors } from "../messages.js";
-import type { ChatMessageView, Dashboard } from "../types.js";
+import { SourceTrigger } from "./source-picker.js";
+import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_NEW_PROMPT, CHAT_REMOVE_FAILED, CHAT_STALE, CHAT_STOPPED, CHAT_UNDO_FAILED, CHAT_WAIT_UNDO, REMOTE_ASK_ADMIN, REQUEST_VISIBLE, errorText, serverTokenName, sourceErrors, sourceLine } from "../messages.js";
+import type { ChatMessageView, Dashboard, SourceView } from "../types.js";
 import { Notice } from "../ui/index.js";
 import { titleOf as canvasTitle } from "../canvas/index.js";
 import { whenMotionDone } from "../screens/start-motion.js";
@@ -33,7 +34,7 @@ export interface AskAiProps {
   scope?: { id: string; title: string; type: string } | undefined;
   onClearScope: () => void;
   /** Text put in the box (the sentence of "Change" on an assumption); a new `n` puts it again. */
-  draft?: { text: string; n: number } | undefined;
+  draft?: { text: string; n: number; /** The text is an idea card's: the box holds an unedited idea until the person types. */ idea?: boolean } | undefined;
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
   /** Under 1024 px: a sheet opened by a button. */
@@ -55,11 +56,21 @@ export interface AskAiProps {
   /** The conversation as the page needs it to choose a layout: whether it is loaded, how many messages it has, whether a turn is on screen (running or failed). */
   onConversation: (c: { id: string | undefined; settled: boolean; count: number; turn: boolean }) => void;
   /** The first request, sent from the start screen: a new `n` sends `text` at once (the panel opens, expanded or as a sheet, with the message and the running answer). */
-  first?: { text: string; n: number } | undefined;
+  first?: { text: string; n: number; /** An unedited idea from the start screen. */ plain?: boolean } | undefined;
   /** The panel has taken `first`: the page forgets it. */
   onFirstTaken: () => void;
   /** The first request has an answer or failed. */
   onFirstDone: () => void;
+  /** The sources the caller may use, in the order of the picker ("A source change in the chat"). */
+  sources: readonly SourceView[];
+  /** The dashboard has had a widget: its source can no longer change. */
+  sourceLocked: boolean;
+  /** Moves the dashboard to another source on the server and the page; resolves with whether the server cleared the chat. */
+  onChangeSource: (sourceId: string) => Promise<boolean>;
+  /** The chat was cleared by a change of source: the page shows the start screen with this request in its field. */
+  onBackToStart: (request: string) => void;
+  /** An admin stored a source from the menu: the page lists it (the panel then chooses it). */
+  onSourceAdded?: ((s: SourceView) => void) | undefined;
 }
 
 export function AskAi(p: AskAiProps) {
@@ -91,6 +102,13 @@ export function AskAi(p: AskAiProps) {
   known.current = messages;
   const box = useRef<HTMLTextAreaElement>(null);
   const seq = useRef(0);
+  // the box holds an idea card's text that the person has not typed in since; the last request sent, and whether it was such an idea or a picked option ("A source change in the chat")
+  const ideaInBox = useRef(false);
+  const sent = useRef<{ text: string; plain: boolean } | undefined>(undefined);
+  const [changing, setChanging] = useState(false);
+  const [sourceError, setSourceError] = useState<string>();
+  // the server cleared the chat with a source change: the stored messages that were loaded no longer count
+  const [cleared, setCleared] = useState(false);
   const live = useRef(true);
   // StrictMode mounts, unmounts and mounts again: the flag is set on every mount, not only once
   useEffect(() => {
@@ -101,6 +119,7 @@ export function AskAi(p: AskAiProps) {
   }, []);
   // the box holds what is typed, and on a draft the message is kept in the tab's memory for the next draft
   const typed = (t: string) => {
+    ideaInBox.current = false;
     setText(t);
     if (!id) carried.text = t;
   };
@@ -118,6 +137,8 @@ export function AskAi(p: AskAiProps) {
     setTurn(undefined);
     setNote(undefined);
     setText("");
+    setCleared(false);
+    setSourceError(undefined);
   }, [id]);
 
   const loaded = chat.state === "ok";
@@ -133,7 +154,7 @@ export function AskAi(p: AskAiProps) {
   // what the page needs to choose its layout
   const settled = chat.state !== "loading";
   // the stored messages count from the load itself: `messages` is filled by an effect a render later, and a layout must not flash between the two
-  const count = Math.max(chat.state === "ok" && chat.data ? chat.data.messages.length : 0, messages.length);
+  const count = cleared ? messages.length : Math.max(chat.state === "ok" && chat.data ? chat.data.messages.length : 0, messages.length);
   useEffect(() => {
     p.onConversation({ id, settled, count, turn: turn !== undefined });
     // the callback is the page's setter
@@ -147,7 +168,7 @@ export function AskAi(p: AskAiProps) {
     const text = p.first.text;
     // taken exactly once: a remount of the panel (the sheet width is crossed) must not send it again
     p.onFirstTaken();
-    void send(text, version, undefined, true);
+    void send(text, version, undefined, true, p.first.plain);
     window.setTimeout(() => box.current?.focus(), 0);
     // only a new first request
   }, [p.first?.n]);
@@ -155,6 +176,7 @@ export function AskAi(p: AskAiProps) {
   useEffect(() => {
     if (!p.draft) return;
     setText(p.draft.text);
+    ideaInBox.current = p.draft.idea === true;
     if (p.sheet) setOpen(true);
     else if (p.collapsed) p.onCollapsedChange(false);
     const t = window.setTimeout(() => {
@@ -179,12 +201,13 @@ export function AskAi(p: AskAiProps) {
     }, 0);
   }
 
-  async function send(message: string, base: number, again?: Turn, first?: boolean) {
+  async function send(message: string, base: number, again?: Turn, first?: boolean, plain?: boolean) {
     if (turn?.status === "thinking" || (!id && !p.onStore)) return;
     const n = seq.current++;
     const t: Turn = { userKey: again?.userKey ?? `u${n}`, asKey: again?.asKey ?? `a${n}`, text: message, ...(again ? (again.widgetId ? { widgetId: again.widgetId, ...(again.widget && { widget: again.widget }) } : {}) : p.scope ? { widgetId: p.scope.id, widget: { title: p.scope.title, type: p.scope.type } } : {}), status: "thinking" };
     const ctrl = new AbortController();
     abort.current = ctrl;
+    if (!again) sent.current = { text: message, plain: plain === true };
     setTurn(t);
     setNote(undefined);
     // Retry and Send again send the request of the bubble; the field keeps what it holds, unless it holds exactly that request (it is then cleared as for any send)
@@ -283,8 +306,44 @@ export function AskAi(p: AskAiProps) {
     // the box is cleared on send, as for any request; a failed store brings the text back
     setText("");
     if (!id) carried.text = "";
-    void send(message, version);
+    const plain = ideaInBox.current;
+    ideaInBox.current = false;
+    void send(message, version, undefined, false, plain);
   };
+
+  /** Chooses another source: the server moves the dashboard, the options go, the last request returns to the box (unless it was an idea or a picked option, or the box has text). */
+  async function changeTo(sid: string) {
+    if (changing || sid === p.sourceId) return;
+    setChanging(true);
+    setSourceError(undefined);
+    let wiped: boolean;
+    try {
+      wiped = await p.onChangeSource(sid);
+    } catch (e) {
+      if (live.current) {
+        setSourceError(errorText(e, sourceErrors));
+        setChanging(false);
+      }
+      return;
+    }
+    if (!live.current) return;
+    setChanging(false);
+    const lastUser = [...known.current].reverse().find((i) => i.m.role === "user")?.m.text;
+    const request = lastUser !== undefined && !(sent.current?.text === lastUser && sent.current.plain) ? lastUser : undefined;
+    if (wiped) {
+      setMessages([]);
+      setCleared(true);
+      p.onBackToStart(text.trim() !== "" ? text : (request ?? ""));
+      setText("");
+      return;
+    }
+    setMessages((ms) => ms.map((i, n) => (n === ms.length - 1 && i.m.detail?.options ? { ...i, m: { ...i.m, detail: { ...i.m.detail, options: [] } } } : i)));
+    if (request !== undefined && text.trim() === "") {
+      ideaInBox.current = false;
+      putBack(request);
+    }
+    window.setTimeout(() => box.current?.focus(), 0);
+  }
 
   async function undo(m: ChatMessageView) {
     if (!id || m.version === undefined || working) return;
@@ -338,6 +397,25 @@ export function AskAi(p: AskAiProps) {
     );
   }
 
+  // "A source change in the chat": under the latest answer when it is a question or a text, nothing runs, the dashboard never had a widget and there is a source to choose
+  const sourceName = p.sources.find((x) => x.id === p.sourceId)?.name ?? "";
+  const showSource = p.editor && !p.sourceLocked && !turn && !!id && p.sources.some((x) => x.id === p.sourceId) && (p.sources.some((x) => x.id !== p.sourceId) || admin);
+  const sourceChange = (
+    <div className="chat-source">
+      <div className="chat-source__row">
+        <span className="chat-source__line pl-t-label" title={sourceName}>{sourceLine(sourceName)}</span>
+        <SourceTrigger
+          sources={p.sources}
+          sourceId={p.sourceId}
+          onSource={(sid) => void changeTo(sid)}
+          button={{ disabled: changing }}
+          {...(admin && { onAdded: (s: SourceView) => { p.onSourceAdded?.(s); void changeTo(s.id); } })}
+        />
+      </div>
+      {sourceError && <p className="field-error" role="alert">{sourceError}</p>}
+    </div>
+  );
+
   function answer({ key, m, fresh }: Item): ReactNode {
     const lines = m.outcome === "changes" ? restoredLines(m, titleOf) : [];
     const looked = selectionLine(m.detail?.selection);
@@ -367,7 +445,8 @@ export function AskAi(p: AskAiProps) {
           </ChatNote>
         )}
         {m.outcome === "changes" && actions(m)}
-        {m.outcome === "clarify" && last?.m.id === m.id && !turn && p.editor && <ChatOptions options={m.detail?.options ?? []} onPick={(o) => void send(o, version)} />}
+        {m.outcome === "clarify" && last?.m.id === m.id && !turn && p.editor && <ChatOptions options={m.detail?.options ?? []} onPick={(o) => void send(o, version, undefined, false, true)} />}
+        {(m.outcome === "clarify" || m.outcome === "message") && last?.m.id === m.id && showSource && sourceChange}
         {m.outcome === "propose_remove" && (
           <>
             {!done && p.editor && last?.m.id === m.id && !turn && (

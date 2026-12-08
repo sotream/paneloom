@@ -66,6 +66,8 @@ export type SearchableSelectProps<O extends SelectOption = SelectOption> = {
   trigger?: "ghost";
   /** A 16 px icon before the value of a ghost trigger. */
   leadingIcon?: ReactNode;
+  /** The trigger's accessible name when it is not `label` followed by the shown text (a button whose text is its own name). */
+  triggerName?: string;
   /** Start open (for a story or a test). */
   defaultOpen?: boolean;
   /** With `defaultOpen`: the text the search field starts with (a story of the results). */
@@ -222,7 +224,7 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
  * A select for one value from a long list (a time zone): the trigger looks like the closed native select; it opens a `SelectMenu` with a search field. ARIA: the trigger is a
  * `button` (`aria-haspopup="listbox"`), the search field is the one `combobox`. Typing filters and never changes the value; Enter or a click chooses.
  */
-export function SearchableSelect<O extends SelectOption = SelectOption>({ label, options, value, onChange, valueText, leading, suggested, sectionLabels, searchLabel, noMatch, actions, note, placeholder, truncate = "end", trigger: triggerKind, leadingIcon, match = defaultMatch as (option: O, query: string) => boolean, id, disabled = false, className, defaultOpen = false, defaultQuery, search = true, ...aria }: SearchableSelectProps<O>) {
+export function SearchableSelect<O extends SelectOption = SelectOption>({ label, options, value, onChange, valueText, leading, suggested, sectionLabels, searchLabel, noMatch, actions, note, placeholder, truncate = "end", trigger: triggerKind, leadingIcon, triggerName, match = defaultMatch as (option: O, query: string) => boolean, id, disabled = false, className, defaultOpen = false, defaultQuery, search = true, ...aria }: SearchableSelectProps<O>) {
   const uid = useId();
   const [open, setOpen] = useState(defaultOpen);
   const root = useRef<HTMLDivElement>(null);
@@ -261,7 +263,8 @@ export function SearchableSelect<O extends SelectOption = SelectOption>({ label,
         type="button"
         id={id}
         disabled={disabled}
-        aria-labelledby={`${uid}-name ${uid}-value`}
+        aria-labelledby={triggerName === undefined ? `${uid}-name ${uid}-value` : undefined}
+        aria-label={triggerName}
         title={current?.title}
         aria-haspopup="listbox"
         aria-expanded={open}
