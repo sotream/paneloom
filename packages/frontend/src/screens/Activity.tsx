@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
 import { ActivityCode, ActivityDay, ActivityRow, ActivityTable, Button as DsButton, RunDetail, RunDetails, SearchableSelect, type SelectOption } from "@paneloom/design-system";
 import type { ActivityEntry } from "../api.js";
 import { ACTIVITY_FAILED, ACTIVITY_NONE, ACTIVITY_NO_MATCH, KIND_WORDS, byText, dashboardCell, eventLines, kindText, statusView, tookText } from "../activity-texts.js";
@@ -43,7 +43,7 @@ export function Activity() {
       </div>
       {dash.state === "loading" && <Skeleton />}
       {dash.state === "error" && <Failed onRetry={reloadDash} />}
-      {dash.state === "ok" && <ActivityList key={`${kind}|${dashboardId}`} kind={kind} dashboardId={dashboardId} titles={titles} filtered={filtered} onClear={clear} />}
+      {dash.state === "ok" && <ActivityList kind={kind} dashboardId={dashboardId} titles={titles} filtered={filtered} onClear={clear} />}
     </section>
   );
 }
@@ -64,20 +64,25 @@ function Failed({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-/** The list for one choice of filters: it is keyed by them, so a change starts again from the first page. */
+/** The list for one choice of filters. A change of filters starts again from the first page, and the rows shown stay on screen until the new first page arrives (no collapse and regrow). */
 function ActivityList({ kind, dashboardId, titles, filtered, onClear }: { kind: string; dashboardId: string; titles: ReadonlyMap<string, string>; filtered: boolean; onClear: () => void }) {
   const { api, now } = useEnv();
   const filter = { ...(kind && { kind }), ...(dashboardId && { dashboardId }) };
-  const [load, reload] = useLoad((s) => api.listActivity(filter, s), []);
-  const [older, setOlder] = useState<{ runs: ActivityEntry[]; next: string | null }>();
+  const [load, reload] = useLoad((s) => api.listActivity(filter, s), [kind, dashboardId]);
+  const fkey = `${kind}|${dashboardId}`;
+  const [olderAll, setOlder] = useState<{ key: string; runs: ActivityEntry[]; next: string | null }>();
+  const older = olderAll?.key === fkey ? olderAll : undefined;
+  const prev = useRef<{ runs: ActivityEntry[]; next: string | null } | undefined>(undefined);
+  if (load.state === "ok") prev.current = load.data;
+  const base = load.state === "ok" ? load.data : prev.current;
   const [more, setMore] = useState<"idle" | "loading" | "error">("idle");
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const flip = (id: string) => setOpen((s) => new Set(s.has(id) ? [...s].filter((x) => x !== id) : [...s, id]));
 
-  if (load.state === "loading") return <Skeleton />;
   if (load.state === "error") return <Failed onRetry={reload} />;
-  const entries = [...load.data.runs, ...(older?.runs ?? [])];
-  const next = older ? older.next : load.data.next;
+  if (!base) return <Skeleton />;
+  const entries = [...base.runs, ...(older?.runs ?? [])];
+  const next = older ? older.next : base.next;
   if (entries.length === 0)
     return filtered ? (
       <div className="activity-empty">
@@ -92,7 +97,7 @@ function ActivityList({ kind, dashboardId, titles, filtered, onClear }: { kind: 
     setMore("loading");
     try {
       const page = await api.listActivity({ ...filter, before });
-      setOlder((o) => ({ runs: [...(o?.runs ?? []), ...page.runs], next: page.next }));
+      setOlder((o) => ({ key: fkey, runs: [...(o?.key === fkey ? o.runs : []), ...page.runs], next: page.next }));
       setMore("idle");
     } catch {
       setMore("error");
@@ -131,7 +136,7 @@ function ActivityList({ kind, dashboardId, titles, filtered, onClear }: { kind: 
       {next !== null && (
         <div className="activity-more">
           {more === "error" && <Notice tone="error">{ACTIVITY_FAILED}</Notice>}
-          <Button size="s" disabled={more === "loading"} onClick={() => void loadOlder(next)}>Load older events</Button>
+          <Button size="s" disabled={more === "loading" || load.state !== "ok"} onClick={() => void loadOlder(next)}>Load older events</Button>
         </div>
       )}
     </>
@@ -140,27 +145,28 @@ function ActivityList({ kind, dashboardId, titles, filtered, onClear }: { kind: 
 
 /** The details of an entry: only these fields, each when the entry has it. Never `actor.id`, never anything from outside the entry. */
 function Details({ e }: { e: ActivityEntry }) {
-  const params = e.params?.map((p) => (typeof p === "string" ? p : JSON.stringify(p)));
+  const params = e.params?.map((p, i) => `$${i + 1} = ${typeof p === "string" ? p : JSON.stringify(p)}`);
   const sql = e.displaySql;
   const widget = e.widgetTitle ?? e.widgetId;
+  const fields = (params && params.length > 0) || widget || e.model || (e.promptIds && e.promptIds.length > 0) || e.traceId;
   return (
-    <RunDetails>
-      {sql && (
-        <RunDetail label="SQL">
-          <ActivityCode action={<CopyButton label="Copy SQL" variant="ghost" size="sm" getText={() => sql} />}>{sql}</ActivityCode>
-        </RunDetail>
+    <>
+      {sql && <ActivityCode action={<CopyButton label="Copy SQL" variant="ghost" size="sm" getText={() => e.copySql ?? sql} />}>{sql}</ActivityCode>}
+      {fields && (
+        <RunDetails>
+          {params && params.length > 0 && (
+            <RunDetail label="Parameters">
+              {params.map((p, i) => (
+                <div key={i}>{p}</div>
+              ))}
+            </RunDetail>
+          )}
+          {widget && <RunDetail label="Widget">{widget}</RunDetail>}
+          {e.model && <RunDetail label="Model">{e.model}</RunDetail>}
+          {e.promptIds && e.promptIds.length > 0 && <RunDetail label="Prompt ids">{e.promptIds.join(", ")}</RunDetail>}
+          {e.traceId && <RunDetail label="Trace id">{e.traceId}</RunDetail>}
+        </RunDetails>
       )}
-      {params && params.length > 0 && (
-        <RunDetail label="Parameters">
-          {params.map((p, i) => (
-            <div key={i}>{p}</div>
-          ))}
-        </RunDetail>
-      )}
-      {widget && <RunDetail label="Widget">{widget}</RunDetail>}
-      {e.model && <RunDetail label="Model">{e.model}</RunDetail>}
-      {e.promptIds && e.promptIds.length > 0 && <RunDetail label="Prompt ids">{e.promptIds.join(", ")}</RunDetail>}
-      {e.traceId && <RunDetail label="Trace id">{e.traceId}</RunDetail>}
-    </RunDetails>
+    </>
   );
 }

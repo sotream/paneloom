@@ -44,14 +44,33 @@ describe("ActivityRow", () => {
   });
 });
 
+describe("the row click", () => {
+  it("toggles from any cell, once from the chevron", async () => {
+    const user = userEvent.setup();
+    render(<Table />);
+    const b = screen.getByRole("button", { name: "Details of the 09:12 Query" });
+    await user.click(screen.getByText("09:12"));
+    expect(b.getAttribute("aria-expanded")).toBe("true");
+    await user.click(screen.getByText("Timeout"));
+    expect(b.getAttribute("aria-expanded")).toBe("false");
+    await user.click(b);
+    expect(b.getAttribute("aria-expanded")).toBe("true");
+  });
+});
+
 describe("activity.css", () => {
-  it("has no fixed column widths (Event fills), status-error and text-muted, and no colour of its own", () => {
+  it("has one fixed column width (Event, 400 px), status-error and text-muted, and no colour of its own", () => {
     const css = readStyle("activity.css");
     for (const w of ["104px", "200px", "180px", "140px"]) expect(css).not.toContain(w);
-    expect(css).toMatch(/\.pl-activity \{ width: 100%; table-layout: auto;/);
+    expect(css).toMatch(/\.pl-activity \{ width: auto; table-layout: auto;/);
+    expect(css).toMatch(/\.pl-activity__col--event \{ width: 400px;/);
     expect(css).toContain("var(--color-status-error)");
     expect(css).toContain("var(--color-text-muted)");
-    expect(css).toContain("var(--color-surface-sunken)");
+    expect(css).not.toContain("var(--color-surface-sunken)");
+    // the app's global `th { background: surface-sunken }` must not reach a borderless table: the header and day cells say transparent themselves
+    expect(css).toMatch(/\.pl-activity__th \{[^}]*background: transparent/);
+    expect(css).toMatch(/\.pl-activity__day th \{[^}]*background: transparent/);
+    expect(readStyle("alerts.css")).toMatch(/\.pl-jobs__th \{[^}]*background: transparent/);
     expect(css).toContain("var(--color-surface-popover)");
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
   });
