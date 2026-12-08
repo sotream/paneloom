@@ -47,7 +47,7 @@ export function tokenRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
         await insertAudit(c, { kind: "access", status: "ok", durationMs: 0, sourceId: null, dashboardId: null, text: `Created token ${name} (${role})`, traceId: req.traceId, actor });
         return r.rows;
       });
-      deps.log.info({ tokenId: rows[0].id, actor: actor.id }, "api token created");
+      deps.log.info({ role, actor: actor.id }, "api token created");
       return reply.code(201).send({ ...view(rows[0]), token });
     },
   });
@@ -64,7 +64,7 @@ export function tokenRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
         await c.query("UPDATE api_tokens SET revoked_at = now() WHERE id = $1", [id]);
         await insertAudit(c, { kind: "access", status: "ok", durationMs: 0, sourceId: null, dashboardId: null, text: `Revoked token ${rows[0].name} (${rows[0].role})`, traceId: req.traceId, actor: req.actor });
       });
-      deps.log.info({ tokenId: id, actor: req.actor!.id }, "api token revoked");
+      deps.log.info({ actor: req.actor!.id }, "api token revoked");
       return reply.code(204).send();
     },
   });
