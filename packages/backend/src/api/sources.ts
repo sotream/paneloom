@@ -10,7 +10,7 @@ import { audit, inTransaction, insertAudit, introspect, pluginOf, reasonOf, with
 import { signalCache } from "./signals-cache.js";
 import { readConnection } from "./connection.js";
 import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
-import { visibleDashboards, visibleSources } from "./grants.js";
+import { visibleDashboards, visibleJobs, visibleSources } from "./grants.js";
 import { findSource, getSettings, sourceView } from "./store.js";
 import { ApiError, bodyObject, invalid, SOURCE_KEY, textField, type Issue } from "./util.js";
 
@@ -295,6 +295,17 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
         });
       }
       return reply.code(204).send();
+    },
+  });
+
+  // the notice of the delete dialog: the jobs of the dashboards of this source, with the predicate of `GET /alerts` and `GET /reports` (an admin sees all); read-only, no audit row
+  route("/api/v1/sources/:id/job-counts", {
+    GET: async (req) => {
+      const source = await findSource(deps.pool, (req.params as { id: string }).id, { actor: req.actor, need: "use" });
+      const v = visibleJobs(req.actor!, "j", 2);
+      const { rows } = await deps.pool.query<{ kind: string; n: string }>(`SELECT j.kind, count(*) AS n FROM jobs j JOIN dashboards d ON d.id = j.dashboard_id WHERE d.source_id = $1 AND ${v.sql} GROUP BY j.kind`, [source.id, ...v.params]);
+      const of = (k: string) => Number(rows.find((r) => r.kind === k)?.n ?? 0);
+      return { alerts: of("alert"), reports: of("report") };
     },
   });
 

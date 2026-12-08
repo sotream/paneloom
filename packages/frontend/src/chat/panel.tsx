@@ -345,7 +345,7 @@ export function AskAi(p: AskAiProps) {
     const picks = <ChatSummary rows={m.outcome === "changes" ? summaryRows(m, p.record?.dashboard, p.lowIds) : removalRows(m, p.record?.dashboard, done)} onHover={p.onHover} onActivate={p.onReveal} />;
     return (
       <ChatMessage key={key} from="assistant" enter={fresh}>
-        <span>{m.text}</span>
+        {m.outcome !== "propose_remove" && <span>{m.text}</span>}
         {(m.outcome === "changes" || m.outcome === "propose_remove") && picks}
         {m.outcome === "changes" && m.detail?.repaired && <ChatNote>Fixed an invalid answer before saving.</ChatNote>}
         {looked && (
