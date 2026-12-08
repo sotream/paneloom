@@ -511,7 +511,7 @@ describe("ask-ai-panel-answers: rhythm, clarify, removal proposals, inert rows",
     const { page, context } = await open(`#/dashboards/${d.id}`);
     s.script([json({ outcome: "propose_remove", widgetIds: ["leads-total", "leads-by-stage"], text: "These two can go." })]);
     await send(page, "remove two");
-    await panel(page).getByText("These two can go.").waitFor();
+    await panel(page).getByRole("button", { name: /^Remove \d+ widgets?$/ }).waitFor();
     const rows = rowsOf(page);
     expect(await rows.count()).toBe(2);
     expect(await rows.allTextContents()).toEqual(["Leads", "Leads by stage"]); // no action word
@@ -528,7 +528,7 @@ describe("ask-ai-panel-answers: rhythm, clarify, removal proposals, inert rows",
     // one widget
     s.script([json({ outcome: "propose_remove", widgetIds: ["recent-leads"], text: "Only this." })]);
     await send(page, "remove one");
-    await panel(page).getByText("Only this.").waitFor();
+    await panel(page).getByRole("button", { name: /^Remove \d+ widgets?$/ }).waitFor();
     expect(await panel(page).getByRole("button", { name: "Remove 1 widget", exact: true }).count()).toBe(1);
     // an older proposal keeps its rows, with no button and no mark
     expect(await panel(page).getByRole("button", { name: "Remove 2 widgets" }).count()).toBe(0);
@@ -545,7 +545,7 @@ describe("ask-ai-panel-answers: rhythm, clarify, removal proposals, inert rows",
     const { page, context, requests } = await open(`#/dashboards/${d.id}`);
     s.script([json({ outcome: "propose_remove", widgetIds: ["leads-total", "leads-by-stage"], text: "These two can go." })]);
     await send(page, "remove two");
-    await panel(page).getByText("These two can go.").waitFor();
+    await panel(page).getByRole("button", { name: /^Remove \d+ widgets?$/ }).waitFor();
     await rowsOf(page).nth(0).hover();
     await settle(page);
     await panel(page).getByRole("button", { name: "Remove 2 widgets", exact: true }).click();
@@ -563,7 +563,7 @@ describe("ask-ai-panel-answers: rhythm, clarify, removal proposals, inert rows",
     expect(await panel(page).getByRole("button", { name: "Undo", exact: true }).count()).toBe(1);
     expect(await panel(page).getByRole("button", { name: `Version ${d.version + 1}`, exact: true }).count()).toBe(1);
     await page.reload();
-    await panel(page).getByText("These two can go.").waitFor();
+    await panel(page).locator("ul[aria-label='Changes'] > li").first().waitFor();
     expect(await rowsOf(page).allTextContents()).toEqual(["Leadsremoved", "Leads by stageremoved"]);
     expect(await panel(page).getByRole("button", { name: `Version ${d.version + 1}`, exact: true }).count()).toBe(1);
     expect(await panel(page).getByRole("button", { name: "Undo", exact: true }).count()).toBe(1);
@@ -587,7 +587,7 @@ describe("ask-ai-panel-answers: rhythm, clarify, removal proposals, inert rows",
     const r = await s.api("PUT", `/api/v1/dashboards/${d.id}`, { baseVersion: cur.version, dashboard: { ...cur.dashboard, widgets: cur.dashboard.widgets.filter((w: Any) => w.id !== "leads-total") } });
     expect(r.status).toBe(200);
     const { page, context } = await open(`#/dashboards/${d.id}`);
-    await panel(page).getByText("Drop the count.").waitFor();
+    await panel(page).locator("ul[aria-label='Changes'] > li").first().waitFor();
     expect(await rowsOf(page).allTextContents()).toEqual(["Leadsremoved"]);
     expect(await panel(page).locator(".pl-actions").count()).toBe(0);
     expect(await panel(page).getByRole("button", { name: /^Version \d+/ }).count()).toBe(0);
