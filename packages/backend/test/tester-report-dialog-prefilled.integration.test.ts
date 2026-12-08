@@ -351,9 +351,15 @@ describe("report dialog prefilled", () => {
       await page.getByRole("button", { name: "New report" }).click();
       const dlg = page.getByRole("dialog", { name: "Email report" });
       await dlg.waitFor();
-      const dash = dlg.getByRole("combobox", { name: "Dashboard" });
+      const dash = dlg.getByRole("button", { name: /^Dashboard\b/ });
       expect(await dash.isEnabled()).toBe(true);
-      expect(await dash.selectOption({ label: "Shop sales" })).toHaveLength(1);
+      await dash.click();
+      await page.getByRole("combobox", { name: /^Search/ }).fill("Shop sales");
+      await page
+        .getByRole("option", { name: /^Shop sales/ })
+        .first()
+        .click();
+      expect(await dash.innerText()).toMatch(/^Shop sales/);
       const name = dlg.getByRole("textbox", { name: "Name" });
       expect(await name.getAttribute("placeholder")).toBe(HINT);
       expect(await dlg.getByRole("radio", { name: "All KPI cards" }).isChecked()).toBe(true);
