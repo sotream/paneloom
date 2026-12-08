@@ -9,7 +9,7 @@ const root = join(import.meta.dirname, "..");
 const outDir = join(root, "src/illustrations");
 const genFile = join(root, "src/illustrations.generated.tsx");
 export const TOKENS = ["surface-default", "surface-popover", "surface-sunken", "surface-skeleton-strong", "border-default", "border-strong", "border-control", "accent-illustration"];
-export const names = Array.from({ length: 8 }, (_, i) => `paneloom-0${i + 1}`);
+export const names = Array.from({ length: 9 }, (_, i) => `paneloom-0${i + 1}`);
 
 /** Convert one original into the checked-in form; throws on anything that loads, runs or styles. */
 export function convert(name, src) {

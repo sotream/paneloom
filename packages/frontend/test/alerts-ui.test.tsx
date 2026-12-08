@@ -24,7 +24,7 @@ function setup(o: { role?: string; alerts?: unknown[]; reports?: unknown[]; webh
   const api = fakeApi();
   api.on("GET", "/api/v1/session", { body: { version: "1", actor: { kind: "user", role: o.role ?? "editor", label: "Ada" } } });
   api.on("GET", "/api/v1/sources", { body: { sources: [SRC] } });
-  api.on("GET", "/api/v1/dashboards", { body: { dashboards: [{ ...REC, level: "edit", layout: [], widgetCount: 4 }] } });
+  api.on("GET", "/api/v1/dashboards", { body: { dashboards: [{ ...REC, level: "edit", layout: [{ x: 0, y: 0, w: 3, h: 2, type: "KpiCard" }], widgetCount: 4 }] } });
   api.on("GET", "/api/v1/dashboards/d1", { body: REC });
   api.on("GET", "/api/v1/dashboards/d1/chat", { body: { version: 3, messages: [] } });
   for (const id of Object.keys(RUN)) api.on("POST", `/api/v1/dashboards/d1/widgets/${id}/run`, { body: RUN[id] });
@@ -181,7 +181,7 @@ describe("who sees alerts", () => {
     expect(within(screen.getByRole("navigation", { name: "Main" })).queryByRole("link", { name: "Monitoring" })).toBeNull();
     expect(screen.queryByRole("button", { name: /^Alerts:/ })).toBeNull();
     window.location.hash = "#/alerts";
-    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Page not found" })).toBeTruthy();
     expect(api.calls.filter((c) => /\/(alerts|reports|webhooks)/.test(c.path))).toEqual([]);
   });
 
@@ -422,7 +422,7 @@ describe("the report dialog", () => {
     const { user } = renderApp(api, { hash: "#/alerts/reports" });
     await user.click(await screen.findByRole("button", { name: "New report" }));
     const dialog = await screen.findByRole("dialog", { name: "Email report" });
-    expect(within(dialog).getByLabelText("Dashboard").tagName).toBe("SELECT");
+    expect(within(dialog).getByLabelText("Dashboard").tagName).toBe("BUTTON"); // the searchable select (report-dialog-kpi-dashboards)
     const name = within(dialog).getByLabelText("Name") as HTMLInputElement;
     expect(name.placeholder).toBe("e.g. Weekly sales summary");
     const create = within(dialog).getByRole("button", { name: "Create report" }) as HTMLButtonElement;
@@ -482,6 +482,7 @@ describe("the report dialog Time zone field", () => {
     expect(zoneButton(dialog).getAttribute("aria-haspopup")).toBe("listbox");
     expect(zoneButton(dialog).textContent).toBe("Kyiv · UTC+2");
     await user.type(within(dialog).getByLabelText("Name"), "R");
+    await user.type(within(dialog).getByPlaceholderText("Add email address"), "ops@example.test{Enter}");
     await user.click(zoneButton(dialog));
     await user.type(screen.getByRole("combobox", { name: "Search time zones" }), "lisb{Enter}");
     expect(zoneButton(dialog).textContent).toBe("Lisbon · UTC+0");
@@ -498,6 +499,7 @@ describe("the report dialog Time zone field", () => {
     await user.click(await screen.findByRole("button", { name: "New report" }));
     const dialog = await screen.findByRole("dialog", { name: "Email report" });
     await user.type(within(dialog).getByLabelText("Name"), "R");
+    await user.type(within(dialog).getByPlaceholderText("Add email address"), "ops@example.test{Enter}");
     await user.click(within(dialog).getByRole("button", { name: "Create report" }));
     expect((await api.waitForCalls("POST", "/api/v1/reports"))[0]!.body).toMatchObject({ timezone: "Europe/Kyiv" });
   });

@@ -129,8 +129,8 @@ describe("layout and routing", () => {
 
   it("unknown route", async () => {
     renderApp(signedInApi(), { hash: "#/nope" });
-    expect(screen.getByRole("heading", { name: "Page not found" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Go to Dashboards" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Page not found" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Go to dashboards" })).toBeTruthy();
   });
 
   it("every route has one main, one h1, one nav Main; the skip link is first", async () => {
