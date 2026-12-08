@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { useState } from "react";
@@ -171,5 +173,32 @@ describe("the default select is unchanged", () => {
     expect(t.hasAttribute("title")).toBe(false);
     await u.click(t);
     expect(document.querySelector(".pl-option--two, .pl-select-menu__actions")).toBeNull();
+  });
+});
+
+describe("SearchableSelect note and pinned actions", () => {
+  const NOTE = "Only dashboards with a KPI card.";
+  const withNote = (q = "") => <SearchableSelect label="Dashboard" options={SOURCES} value="" onChange={() => undefined} searchLabel="Search sources" noMatch="None" note={NOTE} actions={actions()} defaultOpen defaultQuery={q} />;
+
+  it("describes the combobox by the note, which is no option", () => {
+    render(withNote());
+    const note = screen.getByText(NOTE);
+    expect(search().getAttribute("aria-describedby")).toBe(note.id);
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).not.toContain(NOTE);
+  });
+
+  it("keeps the note when nothing matches", () => {
+    render(withNote("zzz"));
+    expect(screen.getByText(NOTE)).toBeTruthy();
+    expect(search().getAttribute("aria-describedby")).toBe(screen.getByText(NOTE).id);
+  });
+
+  it("pins the actions in the scrolling list with position: sticky", () => {
+    render(withNote());
+    const list = screen.getByRole("listbox");
+    expect(list.querySelector(".pl-select-menu__pinned [role='group']")).toBeTruthy();
+    const css = readFileSync(resolve(import.meta.dirname, "../src/styles/combobox.css"), "utf8");
+    expect(css).toMatch(/\.pl-select-menu__list\s*\{[^}]*overflow-y:\s*auto/);
+    expect(css).toMatch(/\.pl-select-menu__pinned\s*\{[^}]*position:\s*sticky[^}]*bottom:\s*0/);
   });
 });

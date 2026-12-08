@@ -337,13 +337,15 @@ describe("alerts-ui screens", () => {
         ),
       ).toEqual(["Dashboards", "Sources", "Monitoring"]);
       expect(
-        await nav.getByRole("link", { name: /^Monitoring(, (1 needs|\d+ need) attention)?$/ }).count(),
+        await nav
+          .getByRole("link", { name: /^Monitoring(, (1 needs|\d+ need) attention)?$/ })
+          .count(),
       ).toBe(1);
       expect(await nav.getByRole("link", { name: "Dashboards", exact: true }).count()).toBe(1);
       expect(await nav.getByRole("link", { name: "Sources", exact: true }).count()).toBe(1);
-      expect(await nav.getByRole("link", { name: /^Monitoring/ }).getAttribute("aria-current")).toBe(
-        "page",
-      );
+      expect(
+        await nav.getByRole("link", { name: /^Monitoring/ }).getAttribute("aria-current"),
+      ).toBe("page");
       expect(await page.getByRole("heading", { level: 1 }).textContent()).toBe("Monitoring");
       await page.getByRole("tab", { name: "Alerts" }).click();
       await page.waitForURL(/#\/alerts$/);
@@ -962,7 +964,9 @@ describe("alerts-ui screens", () => {
       expect(await text(tab)).toBe(
         "No alerts yet Alerts work on KPI cards and line charts. Open a dashboard, select one, and add an alert in its Alerts tab. Open dashboards",
       );
-      expect(await tab.getByRole("button").allTextContents(), "one secondary button").toEqual(["Open dashboards"]);
+      expect(await tab.getByRole("button").allTextContents(), "one secondary button").toEqual([
+        "Open dashboards",
+      ]);
       await tab.getByRole("button", { name: "Open dashboards" }).click();
       await page.waitForURL(/#\/dashboards$/);
       await context.close();
@@ -1119,7 +1123,12 @@ describe("alerts-ui screens", () => {
       await page.getByRole("button", { name: "New report" }).click();
       const dlg = page.getByRole("dialog", { name: "Email report" });
       await dlg.getByRole("textbox", { name: "Name" }).fill("pt weekday KPIs");
-      await dlg.getByRole("combobox", { name: "Dashboard" }).selectOption({ label: "Shop sales" });
+      await dlg.getByRole("button", { name: /^Dashboard\b/ }).click();
+      await page.getByRole("combobox", { name: /^Search/ }).fill("Shop sales");
+      await page
+        .getByRole("option", { name: /^Shop sales/ })
+        .first()
+        .click();
       await dlg.getByRole("radio", { name: "Choose cards" }).check();
       for (const c of ["Orders today", "Refund rate"])
         await dlg.getByRole("checkbox", { name: c }).check();

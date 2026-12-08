@@ -204,6 +204,32 @@ describe("the Share dialog", () => {
     await within(d).findByText("Copied");
     expect(api.calls.length).toBe(before);
   });
+
+  it("a failed Copy link shows the link block, keeps the same element on a second failure, and a success removes it", async () => {
+    const { user } = renderApp(setup(), { hash: "#/dashboards/d1" });
+    const d = await openShare(user);
+    let ok = false;
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => { if (!ok) throw new Error("denied"); } }, configurable: true });
+    const btn = await within(d).findByRole("button", { name: "Copy link" });
+    await user.click(btn);
+    const field = (await within(d).findByRole("textbox", { name: "Dashboard link" })) as HTMLInputElement;
+    expect(field.readOnly).toBe(true);
+    expect(within(d).getByText("Couldn’t copy. Select the link and copy it by hand.")).toBeTruthy();
+    expect(field.selectionStart).toBe(0);
+    expect(field.selectionEnd).toBe(field.value.length);
+    expect(document.activeElement).toBe(btn);
+    field.setSelectionRange(0, 0);
+    await user.click(btn);
+    await waitFor(() => expect(field.selectionEnd).toBe(field.value.length));
+    expect(within(d).getByRole("textbox", { name: "Dashboard link" })).toBe(field);
+    expect(field.isConnected).toBe(true);
+    expect(field.selectionStart).toBe(0);
+    expect(document.activeElement).toBe(btn);
+    ok = true;
+    await user.click(btn);
+    await within(d).findByText("Copied");
+    expect(within(d).queryByRole("textbox", { name: "Dashboard link" })).toBeNull();
+  });
 });
 
 describe("the picker", () => {
