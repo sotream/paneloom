@@ -316,4 +316,21 @@ describe("MenuItem leadingIcon (a type menu)", () => {
     expect(rename!.firstElementChild!.getAttribute("class")).toContain("lucide-pencil");
     expect(del!.lastElementChild!.getAttribute("class")).toContain("lucide-trash");
   });
+  it("onOpen fires once each time the menu opens, not when it closes", async () => {
+    const onOpen = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <Menu label="Actions" onOpen={onOpen}>
+        <MenuItem>Rename</MenuItem>
+      </Menu>,
+    );
+    expect(onOpen).not.toHaveBeenCalled();
+    const button = screen.getByRole("button", { name: "Actions" });
+    await user.click(button);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    await user.keyboard("{Escape}");
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    await user.click(button);
+    expect(onOpen).toHaveBeenCalledTimes(2);
+  });
 });
