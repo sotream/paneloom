@@ -153,7 +153,7 @@ describe("the start screen of a draft", () => {
     expect(screen.queryByLabelText(START)).toBeNull();
     expect(document.querySelector(".start")).toBeNull();
     expect(document.querySelectorAll(".pl-illustration")).toHaveLength(0); // an empty canvas: no art, no line, no skeleton
-    expect(screen.getByText("CRM · building the first widgets")).toBeTruthy();
+    expect(screen.getByText((_, e) => e?.tagName === "P" && e.textContent === "CRM · building the first widgets")).toBeTruthy();
     const field = (await box()) as HTMLTextAreaElement;
     expect(field.value).toBe("");
     await waitFor(() => expect(document.activeElement).toBe(field));
