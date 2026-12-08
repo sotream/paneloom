@@ -54,7 +54,7 @@ export { Dialog, DialogBody, DialogFooter, TokenValue, type DialogProps, type Di
 export { Radio, RadioOption, type RadioProps, type RadioOptionProps } from "./Radio.js";
 export { Combobox, ComboboxMenu, ComboboxOption, type ComboboxProps, type ComboboxMenuProps, type ComboboxOptionProps } from "./Combobox.js";
 export { SearchableSelect, SelectMenu, type SearchableSelectProps, type SelectMenuProps, type SelectOption, type SelectAction } from "./SearchableSelect.js";
-export { cutMiddle } from "./MiddleText.js";
+export { cutMiddle, MiddleText } from "./MiddleText.js";
 export { MenuSection, MenuMessage, type MenuSectionProps, type MenuMessageProps } from "./MenuParts.js";
 export { LevelSelect, levelText, type Level, type LevelSelectProps } from "./LevelSelect.js";
 export { GrantRow, type GrantRowProps } from "./GrantRow.js";
@@ -73,7 +73,7 @@ export { SourceChoiceCard, type SourceChoiceCardProps } from "./SourceChoiceCard
 export { EmptyState, type EmptyStateProps } from "./EmptyState.js";
 export { DashboardCard, dashboardMeta, type DashboardCardProps } from "./DashboardCard.js";
 export { SourceCard, SOURCE_TYPES, sourceTypeLabel, type SourceCardProps, type SourceTypeEntry } from "./SourceCard.js";
-export { ChatPanel, ChatLog, ChatMessage, ChatSummary, ChatNote, ChatActions, ChatTurn, ChatOptions, ScopeChip, MessageBox, sendDisabledReason, MAX_LINES, ChatWorkingDots, ChatWorkingMark, ChatTypeIcon, ChatWorking, ChatEnded, formatElapsed, WORKING_COUNTER_FROM, WORKING_LOCAL_FROM, type ChatWorkingProps, type ChatEndedProps, type ChatPanelProps, type ChatChangeRow, type MessageBoxProps } from "./Chat.js";
+export { ChatPanel, ChatLog, ChatMessage, ChatSummary, ChatNote, ChatActions, ChatTurn, ChatOptions, ChatSourceLine, ScopeChip, MessageBox, sendDisabledReason, MAX_LINES, ChatWorkingDots, ChatWorkingMark, ChatTypeIcon, ChatWorking, ChatEnded, formatElapsed, WORKING_COUNTER_FROM, WORKING_LOCAL_FROM, type ChatWorkingProps, type ChatEndedProps, type ChatPanelProps, type ChatChangeRow, type MessageBoxProps } from "./Chat.js";
 export { JobState, JOB_STATE_WORDS, type JobStateKind, type JobStateProps } from "./JobState.js";
 export { AlertBell, type AlertBellProps } from "./AlertBell.js";
 export { Disclosure, type DisclosureProps } from "./Disclosure.js";

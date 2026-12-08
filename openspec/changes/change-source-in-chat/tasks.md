@@ -1,6 +1,6 @@
 ## 1. Backend
 
-- [x] 1.1 Migration `0025_chat_cut.sql`: nullable `dashboards.chat_from_seq`; upgrade test from the previous store
+- [x] 1.1 Migration `0026_chat_cut.sql`: nullable `dashboards.chat_from_seq`; upgrade test from the previous store
 - [x] 1.2 `POST /api/v1/dashboards/{id}/source` in `api/dashboards.ts`: body checks, `edit` on the dashboard and `use` on both sources, `source_locked`, `version_conflict`, no new version, keep or clear the chat by the old source's mode, restrict on a restricted target, one audit entry; its rows in the permission table (`roles`, `editor`) and the table of needs (`resource-access`); completeness tests
 - [x] 1.3 `api/chat.ts`: read history with `seq > chat_from_seq`, and take the second-question count from it; the prompt and its ids unchanged
 - [x] 1.4 `api/openapi.ts`, `docs/api.md`

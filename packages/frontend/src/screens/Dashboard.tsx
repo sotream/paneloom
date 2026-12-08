@@ -221,18 +221,21 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
   };
 
   // the source of a dashboard with no widget: a save of its empty document with the new source (the server keeps it fixed once a widget has been)
-  async function changeSource(sid: string) {
-    if (!shown || moving.current || sid === sourceId) return;
+  async function changeSource(sid: string): Promise<boolean> {
+    if (!shown || moving.current || sid === sourceId) return false;
     moving.current = true;
     setCreateError(undefined);
     try {
       const r = await api.moveDashboard(shown.id, shown.version, shown.dashboard, sid);
       setSourceId(sid);
       setShown((s) => (s ? { ...s, id: r.id, version: r.version, dashboard: r.dashboard, title: r.title, sourceId: r.sourceId, updatedAt: new Date(now()).toISOString() } : s));
+      moving.current = false;
+      return true;
     } catch (e) {
       setCreateError(errorText(e, sourceErrors));
     }
     moving.current = false;
+    return false;
   }
 
   // "A source change in the chat": the server moves the dashboard without a version; the page takes the new source at once (the line, the meta line and the ideas read it)
@@ -240,11 +243,13 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
     if (!shown) return false;
     const r = await api.changeDashboardSource(shown.id, shown.version, sid);
     setSourceId(r.sourceId);
-    setShown((s) => (s ? { ...s, sourceId: r.sourceId } : s));
+    setShown((s) => (s ? { ...s, sourceId: r.sourceId, ...(r.access && { access: r.access }) } : s));
     return r.chatCleared;
   }
   // the chat was cleared with the change (a restricted old source): the start screen again, with the request in its field
   const backToStart = (request: string) => {
+    // the panel's count is told in the same batch, so the first render is already the start screen
+    setConv((c) => c && { ...c, count: 0, turn: false });
     setStarted(false);
     setBuilding(false);
     typedStart(request);
@@ -406,7 +411,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
             changeable={changeable}
             text={startText}
             onText={typedStart}
-            onSource={(sid) => (id ? void changeSource(sid) : setDraftSource(sid))}
+            onSource={(sid) => (id ? changeSource(sid) : void setDraftSource(sid))}
             onAdded={admin ? (id ? addedToStored : addedSource) : undefined}
             onSend={startFirst}
           />

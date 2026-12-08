@@ -190,13 +190,19 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       if (base !== current.current_version) throw new ApiError(409, "version_conflict", "The dashboard changed since this version.", { currentVersion: current.current_version });
       if (await hasHeldWidget(pool, id)) throw new ApiError(409, "source_locked", "The source of a dashboard that has had a widget cannot change.");
       if (target.id === current.source_id) return { ...dashboardView(await findDashboard(pool, id, { actor: req.actor, need: "view" })), chatCleared: false };
-      const clears = old.access === "restricted";
+      let clears: boolean;
       const c = await pool.connect();
       try {
         await c.query("BEGIN");
-        // the target row is locked before the dashboard row, as in a move of PUT
-        const src = (await c.query<{ access: string }>("SELECT access FROM sources WHERE id = $1 FOR SHARE", [target.id])).rows[0];
-        if (!src) throw new ApiError(404, "source_not_found", "No such source.");
+        // both source rows are locked FOR SHARE, in id order (no deadlock), before the dashboard row; the old source's mode is read from the locked row
+        const modes = new Map<string, string>();
+        for (const sid of [old.id, target.id].sort()) {
+          const row = (await c.query<{ access: string }>("SELECT access FROM sources WHERE id = $1 FOR SHARE", [sid])).rows[0];
+          if (!row) throw new ApiError(404, "source_not_found", "No such source.");
+          modes.set(sid, row.access);
+        }
+        clears = modes.get(old.id) === "restricted";
+        const src = { access: modes.get(target.id) };
         if (clears) await c.query("DELETE FROM dashboard_messages WHERE dashboard_id = $1", [id]);
         const r = await c.query(
           `UPDATE dashboards SET source_id = $3, access = CASE WHEN $4::boolean THEN 'restricted' ELSE access END,

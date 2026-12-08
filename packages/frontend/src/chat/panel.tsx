@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatSummary, ChatTurn, ChatWorking, ChatWorkingMark, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
+import { Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatSourceLine, ChatSummary, ChatTurn, ChatWorking, ChatWorkingMark, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
 import { ApiError, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
@@ -402,8 +402,7 @@ export function AskAi(p: AskAiProps) {
   const showSource = p.editor && !p.sourceLocked && !turn && !!id && p.sources.some((x) => x.id === p.sourceId) && (p.sources.some((x) => x.id !== p.sourceId) || admin);
   const sourceChange = (
     <div className="chat-source">
-      <div className="chat-source__row">
-        <span className="chat-source__line pl-t-label" title={sourceName}>{sourceLine(sourceName)}</span>
+      <ChatSourceLine text={sourceLine(sourceName)} title={sourceName}>
         <SourceTrigger
           sources={p.sources}
           sourceId={p.sourceId}
@@ -411,7 +410,7 @@ export function AskAi(p: AskAiProps) {
           button={{ disabled: changing }}
           {...(admin && { onAdded: (s: SourceView) => { p.onSourceAdded?.(s); void changeTo(s.id); } })}
         />
-      </div>
+      </ChatSourceLine>
       {sourceError && <p className="field-error" role="alert">{sourceError}</p>}
     </div>
   );

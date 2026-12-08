@@ -95,9 +95,18 @@ describe("a source change in the chat", () => {
   it("a restricted old source clears the chat: the start screen shows with the request in its field", async () => {
     const { user } = open([ask, question], { cleared: true });
     await screen.findByText("Source: CRM");
+    // no render between the click and the start screen shows the panel layout's canvas ("Start from an idea")
+    let flashed = false;
+    const watch = new MutationObserver(() => {
+      // the panel layout with an emptied chat (the canvas of ideas beside a panel with no message) is the flash
+      if (screen.queryByText("Start from an idea") && !screen.queryByText("Which column?")) flashed = true;
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
     await pick(user, "Sales");
     const field = (await screen.findByLabelText("Describe the dashboard you want")) as HTMLTextAreaElement;
     expect(field.value).toBe("Revenue by region");
+    watch.disconnect();
+    expect(flashed).toBe(false);
     expect(screen.queryByRole("complementary", { name: "Ask AI" })).toBeNull();
     expect(within(document.body).getByRole("button", { name: "Data source Sales" })).toBeTruthy();
   });

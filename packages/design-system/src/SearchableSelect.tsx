@@ -63,7 +63,7 @@ export type SearchableSelectProps<O extends SelectOption = SelectOption> = {
   /** `"middle"`: the trigger text is cut in the middle (default `"end"`). */
   truncate?: "end" | "middle";
   /** `"ghost"`: the trigger looks like a ghost `Button` of size `s` (no border, no fill at rest, `surface-hover` on hover, no visible label) with the `leadingIcon`, the value and a chevron; the menu and the keys are unchanged. */
-  trigger?: "ghost";
+  trigger?: "ghost" | "button";
   /** A 16 px icon before the value of a ghost trigger. */
   leadingIcon?: ReactNode;
   /** The trigger's accessible name when it is not `label` followed by the shown text (a button whose text is its own name). */
@@ -252,7 +252,9 @@ export function SearchableSelect<O extends SelectOption = SelectOption>({ label,
   const current = leading && leading.value === value ? (leading as O) : options.find((o) => o.value === value);
   const text = current ? (valueText ?? ((o: O) => o.label))(current) : (placeholder ?? "");
   const middle = truncate === "middle" && text !== "";
-  const ghost = triggerKind === "ghost";
+  // `"button"`: a ghost `Button` of size `s` that holds only its text (named by `triggerName`) and opens the same menu; no chevron
+  const bare = triggerKind === "button";
+  const ghost = triggerKind === "ghost" || bare;
   return (
     <div ref={root} className={`pl-searchable${ghost ? " pl-searchable--ghost" : ""}`}>
       <span id={`${uid}-name`} hidden>
@@ -285,7 +287,7 @@ export function SearchableSelect<O extends SelectOption = SelectOption>({ label,
         <span id={`${uid}-value`} className="pl-searchable__text" data-placeholder={!current && placeholder ? "" : undefined}>
           {middle ? <MiddleText text={text} oneLine overlay /> : text}
         </span>
-        <ChevronDownIcon className="pl-icon pl-searchable__chevron" />
+        {!bare && <ChevronDownIcon className="pl-icon pl-searchable__chevron" />}
       </button>
       {presence.mounted && (
         <SelectMenu

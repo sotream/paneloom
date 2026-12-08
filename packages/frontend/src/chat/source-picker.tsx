@@ -60,12 +60,11 @@ export function SourceTrigger({ sources, sourceId, onSource, onAdded, button }: 
     <>
       <SearchableSelect
         id={button ? CHAT_SOURCE_TRIGGER_ID : SOURCE_TRIGGER_ID}
-        trigger="ghost"
         label="Data source"
         searchLabel={SOURCE_SEARCH}
         {...(button
-          ? { triggerName: SOURCE_CHANGE, valueText: () => SOURCE_CHANGE, disabled: button.disabled }
-          : { leadingIcon: chosen && <SourceIcon type={chosen.type} />, truncate: "middle" as const })}
+          ? { trigger: "button" as const, triggerName: SOURCE_CHANGE, valueText: () => SOURCE_CHANGE, disabled: button.disabled }
+          : { trigger: "ghost" as const, leadingIcon: chosen && <SourceIcon type={chosen.type} />, truncate: "middle" as const })}
         options={sourceOptions(sources)}
         value={sourceId}
         match={matches}

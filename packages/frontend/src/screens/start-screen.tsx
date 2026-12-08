@@ -132,7 +132,7 @@ function DescribeStep({
   changeable: boolean;
   text: string;
   onText: (t: string) => void;
-  onSource: (id: string) => void;
+  onSource: (id: string) => void | Promise<boolean>;
   onAdded?: ((s: SourceView) => void) | undefined;
   onSend: (text: string, plain?: boolean) => void;
 }) {
@@ -153,12 +153,14 @@ function DescribeStep({
     window.setTimeout(() => el?.setSelectionRange(picked.length, picked.length), 0);
   };
   // a new source clears the field only when it holds an unedited idea; the same source changes nothing
+  // (a move that the server refuses keeps it)
   const choose = (sid: string) => {
-    if (sid !== sourceId && idea.current) {
+    const wasIdea = idea.current;
+    void Promise.resolve(onSource(sid)).then((ok) => {
+      if (ok === false || !wasIdea || !idea.current) return;
       idea.current = false;
       onText("");
-    }
-    onSource(sid);
+    });
   };
   return (
     <Column rootRef={root} heading={<h2 id={headingId} className="start__heading pl-t-heading">{CHAT_NEW_PROMPT}</h2>} line={START_DESCRIBE_LINE}>
@@ -195,7 +197,7 @@ export function StartScreen(p: {
   changeable: boolean;
   text: string;
   onText: (t: string) => void;
-  onSource: (id: string) => void;
+  onSource: (id: string) => void | Promise<boolean>;
   onAdded?: ((s: SourceView) => void) | undefined;
   onSend: (text: string, plain?: boolean) => void;
 }) {
