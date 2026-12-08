@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Report dialog: dashboards with KPI cards (`report-dialog-kpi-dashboards`, #873)
+
+- **Changed:** in a new report, Dashboard is a searchable select of the dashboards with at least one KPI card, newest change first, each row "name" with "<source> · <date>" (the time too for identical rows), the trigger "<name> · <source>", and the pinned line "Dashboards without KPI cards aren't listed.". With none, the field is read-only "No dashboards with KPI cards" and Create is disabled. A dashboard with no KPI card shows "This dashboard has no KPI cards. Add one to email this dashboard." in place of the cards (Create disabled; a saved report still saves).
+- **Changed:** with no way to send (email off, no webhooks) the dialog shows one warning Notice first instead of Email and Webhooks, hides the per-channel warnings, and disables Create, Save and Send test (`aria-disabled`, tooltip "Nothing can send this report"); Preview email stays enabled. "Add at least one address or one webhook" is shown without a request when a channel exists and none is chosen.
+- **Fixed:** "Choose cards" drops the ids of cards that are no longer KPI cards before saving (no more `422 not_reportable` after a card was deleted).
+- **Added:** `SearchableSelect` `note` (one line pinned under the search field, described by `aria-describedby`); the `actions` of a select are pinned at the bottom of the menu, outside the scrolling list; a `Button` with `aria-disabled` looks disabled.
+
 ### Start screen motion (`start-screen-motion`, #869)
 
 - **Changed:** the first request from the start screen switches to the dashboard layout in one 800 ms motion (the panel slides in, the name moves with it, the request becomes the first bubble, the field travels to the composer; the start content fades out and rises 8 px). The request goes first and the answer or error is shown after the motion; once per dashboard; reduced motion, a narrow window and a collapsed panel only fade.
