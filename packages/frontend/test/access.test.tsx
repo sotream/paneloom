@@ -485,7 +485,7 @@ describe("Access tokens screen", () => {
   it("is not found for a person who is not an admin, and asks for nothing", async () => {
     const a = api("editor");
     renderApp(a, { hash: "#/settings/access-tokens" });
-    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Page not found" })).toBeTruthy();
     expect(screen.queryByRole("tab", { name: "Access tokens" })).toBeNull();
     expect(a.callsTo("GET", "/api/v1/tokens")).toHaveLength(0);
   });

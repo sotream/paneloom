@@ -101,8 +101,8 @@ describe("a 404 of the dashboard on screen", () => {
     const api = setup({ level: "edit" });
     api.on("POST", `/api/v1/dashboards/d1/widgets/${D.widgets[0]!.id}/run`, { status: 404, body: { error: "dashboard_not_found" } });
     renderApp(api, { hash: "#/dashboards/d1" });
-    expect(await screen.findByRole("heading", { level: 1, name: "Page not found" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Go to Dashboards" }).getAttribute("href")).toBe("#/dashboards");
+    expect(await screen.findByRole("heading", { level: 1, name: "Can’t open this dashboard" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Go to dashboards" }).getAttribute("href")).toBe("#/dashboards");
   });
 
   it("a widget_not_found 404 does not leave the dashboard", async () => {

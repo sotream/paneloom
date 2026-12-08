@@ -141,7 +141,7 @@ export const operations: Doc = {
     patch: { summary: "Admin: set the source open or restricted; restricted is 409 dashboards_open with { dashboards: [{ id, title, jobs }], jobs } while a dashboard of it is open, unless restrictDashboards is true, which restricts them in the same transaction (one audit entry each)", body: ["mode", "restrictDashboards?"], codes: [200, 400, 403, 404, 409, 413, 415, ...err] },
   },
   "/api/v1/people": { get: { summary: "Editor: people who signed in, as { people: [{ id, label, role }] } (at most 20, label contains q; role is viewer, editor, admin or null; never an email address)", query: ["q?"], codes: [200, 400, 403, ...err] } },
-  "/api/v1/runs": { get: { summary: "Read the audit log; an entry has reason (budget_exceeded or query_rejected) when its status is rejected, and widgetTitle (the widget's title in the dashboard's current version) when its widget still exists", query: ["limit?", "before?", "dashboardId?", "kind?"], codes: [200, 400, ...err] } },
+  "/api/v1/runs": { get: { summary: "Read the audit log; an entry has reason (budget_exceeded or query_rejected) when its status is rejected, and widgetTitle (the widget's title in the dashboard's current version) when its widget still exists; an entry with sql also has copySql, the query with its parameters filled in as literals (read only, computed on read, not stored)", query: ["limit?", "before?", "dashboardId?", "kind?"], codes: [200, 400, ...err] } },
   "/api/v1/openapi.json": { get: { summary: "This document", codes: [200] } },
 };
 
