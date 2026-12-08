@@ -38,6 +38,13 @@ export class CountsReader {
   start = (): void => {
     this.p = this.read().catch(() => null);
   };
+  private busy = false;
+  /** The click on Delete: wait for the counts, then `open` once; a press while one is waiting does nothing, so the dialog is opened (and its text written) once. */
+  press = (open: (counts: JobCounts | null) => void): void => {
+    if (this.busy) return;
+    this.busy = true;
+    void this.wait().then(open).finally(() => (this.busy = false));
+  };
   wait = async (ms = COUNTS_WAIT_MS): Promise<JobCounts | null> => {
     if (!this.p) this.start();
     let timer: ReturnType<typeof setTimeout> | undefined;

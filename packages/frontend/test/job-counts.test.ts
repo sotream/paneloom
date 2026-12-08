@@ -42,4 +42,14 @@ describe("CountsReader", () => {
       vi.useRealTimers();
     }
   });
+
+  it("a second press while one waits does not open again", async () => {
+    const r = new CountsReader(() => Promise.resolve({ alerts: 1, reports: 0 }));
+    const open = vi.fn();
+    r.press(open);
+    r.press(open);
+    await vi.waitFor(() => expect(open).toHaveBeenCalledTimes(1));
+    await new Promise((res) => setTimeout(res, 20));
+    expect(open).toHaveBeenCalledTimes(1);
+  });
 });

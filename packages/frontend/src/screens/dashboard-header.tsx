@@ -67,7 +67,8 @@ export function useDashboardHeader(p: {
   const [error, setError] = useState<string>();
   // the counts the delete dialog was opened with: written once, never changed while it is shown
   const [counts, setCounts] = useState<JobCounts | null>(null);
-  const reader = useRef<CountsReader | undefined>(undefined);
+  const reader = useRef<{ id: string; r: CountsReader } | undefined>(undefined);
+  const readerOf = (id: string) => (reader.current?.id === id ? reader.current.r : (reader.current = { id, r: new CountsReader(() => api.dashboardJobCounts(id)) }).r);
   const link = useCopyLink(record?.id ?? "");
   const forAi = useCopy("Copy for AI", async () => {
     if (!record) throw new Error("no dashboard");
@@ -167,8 +168,7 @@ export function useDashboardHeader(p: {
         label="Dashboard actions"
         onOpen={() => {
           if (!editor || !record) return;
-          reader.current = new CountsReader(() => api.dashboardJobCounts(record.id));
-          reader.current.start();
+          readerOf(record.id).start();
         }}
       >
         <MenuItem keepOpen onSelect={link.copy}>
@@ -188,7 +188,7 @@ export function useDashboardHeader(p: {
             <MenuDivider />
             <MenuItem icon={<TrashIcon />} tone="danger"
               onSelect={() =>
-                void (reader.current ?? new CountsReader(() => api.dashboardJobCounts(record.id))).wait().then((c) => {
+                readerOf(record.id).press((c) => {
                   setCounts(c);
                   setDialog("delete");
                 })

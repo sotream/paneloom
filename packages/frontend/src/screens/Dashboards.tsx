@@ -252,7 +252,7 @@ function CardMenu({ summary, editor, onRename, onDuplicate, onDelete }: { summar
       {changes && (
         <>
           <MenuDivider />
-          <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => void reader.wait().then(onDelete)}>
+          <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => reader.press(onDelete)}>
             Delete dashboard
           </MenuItem>
         </>

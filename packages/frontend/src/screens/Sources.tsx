@@ -268,7 +268,7 @@ export function Sources() {
                 }
                 menu={
                   admin && (
-                    <Menu label={`Actions for ${s.name}`} onOpen={() => reader(s.id).start()}>
+                    <Menu label={`Actions for ${s.name}`} onOpen={s.dashboardCount === 0 ? undefined : () => reader(s.id).start()}>
                       <MenuItem onSelect={() => setCurrencyOf(s)}>{CURRENCY_ITEM}</MenuItem>
                       {s.type === "csv" && (
                         <MenuItem
@@ -281,10 +281,12 @@ export function Sources() {
                       <MenuDivider />
                       <MenuItem icon={<TrashIcon />} tone="danger"
                         onSelect={() =>
-                          void reader(s.id).wait().then((c) => {
-                            setDeleteCounts(c);
-                            setDialog(s);
-                          })
+                          s.dashboardCount === 0
+                            ? (setDeleteCounts(null), setDialog(s))
+                            : reader(s.id).press((c) => {
+                                setDeleteCounts(c);
+                                setDialog(s);
+                              })
                         }
                       >
                         Delete source
