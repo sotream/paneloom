@@ -32,6 +32,8 @@ QuerySpec { source, table, joins?: { table, as?, via? }[0..4], measures[], dimen
 | `DataTable` | `default`, `compact` | 4 x 3 | 12 x 12 | 0 to 12 | 0 to 12 (at most 12 columns together) | `title`, `columns` (required), `sort`, `threshold`, `variant` |
 | `Filter` | `default` | 2 x 1 | 6 x 2 | 0 | exactly 1, without a bucket | `label` (required), `control` (required), `targets`, `variant` |
 
+The sizes in this table are `catalog[name].size`, the values of `catalog.v2.json`, which stay as they are (a public, versioned file). Since `widget-rows` the prompt and the validator use the row bounds of `rowRules` for `KpiCard`, `LineChart`, `BarChart` and `DataTable` instead: `KpiCard` 2 x 2 to 12 x 8, the other three 3 x 3 to 12 x 8 (a stored `DataTable` is valid up to 12 high). The `Filter` size is the catalog's for both.
+
 `polarity` of a `KpiCard` is `higher_is_better`, `lower_is_better` or `neutral`; it tells the card whether a rise is favourable. It is optional, and without it the change is shown as neutral. A dashboard saved without it stays valid. The designer's `none` is `neutral`: the contract keeps `neutral`, because stored dashboards use it. A `BarChart` has no polarity: there is no visual definition of a favourable or unfavourable bar yet.
 
 ### LineChart
@@ -61,9 +63,21 @@ The usage note of each component, meant for the model, is `catalog[name].usage`.
 
 ## Layout rules
 
-12 columns, row unit 72 px, gutter 16 px, widget padding 20 px (the `layout.*` tokens), at most 200 rows and 24 widgets. Widgets must stay inside the grid, respect the size limits of their component and must not overlap. One pairing rule: a `Filter` sits on a row that is not below the row of any widget it targets.
+12 columns, row unit 72 px, gutter 16 px, widget padding 20 px (the `layout.*` tokens), at most 200 rows and 24 widgets. Widgets must stay inside the grid, respect the size limits of their component (the row bounds, above) and must not overlap. One pairing rule: a `Filter` sits on a row that is not below the row of any widget it targets.
 
-`closeEmptyRows(widgets)` (pure, exported; the frontend imports it from `@paneloom/catalog/close-empty-rows`) drops every row index that no widget covers and moves each widget up by the number of dropped rows above it; order, `col`, `w` and `h` stay. A removal that is applied (`chat-panel` "One conversation builds and edits") stores the result, and so does every version saved from a model answer (generate, a chat change, a point edit; `generation-api` "A version saved from a model answer has no empty row"): the server closes the whole document before storing. `PUT`, revert and Undo store what they are given; the canvas closes every empty row when it draws, the stored `row` stays.
+### Rows
+
+Widgets sit in rows of one to four that fill the 12 columns and share one height. The stored shape stays `{ col, row, w, h }`: widgets that start on the same `row` are a row. The functions below are pure and exported, also from the light entry `@paneloom/catalog/rows` (no zod) that the frontend imports; the canvas, the thumbnail and the server use the same ones.
+
+- `rowRules`: `maxPerRow` 4, `kpiShareW` 3, `defaultH` (KPI card 2, charts 4, table 5), `minW` and `minH` (KPI card 2, the others 3), `maxH` 8, `minWidthPx` (KPI card 200, charts 300, table 320), `rowsFromPx` 600, `longLine` (3 lines, 90 points). A LineChart with several measures needs 4 rows. Not part of `catalog.v2.json`.
+- `layoutRows(widgets)`: the widgets other than `Filter` in the order of `(row, col)`, grouped by `row`, more than four split evenly; a row in row form (widths add up to 12, one height, within the bounds) keeps its sizes, any other gets the default sizes. Reading never changes the stored layout.
+- `toLayout(rows, filters)`: the `Filter` widgets in a band at the top, then the rows one under the other. `toLayout(layoutRows(ws))` of a layout in rows equals it.
+- `rowLines(row, widthPx)`: how a row is drawn at a canvas width: one line when every widget fits its minimum width, else two or more, split evenly; a line of KPI cards only is 2 rows then. Below 600 px every widget is a line of its own.
+- `modelLayout(widgets)`: the layout of a dashboard the AI builds: the order and the neighbours of the model's layout, KPI cards in rows of their own, a LineChart with 3 or more measures or more than 90 known points alone, the default sizes.
+- `mergeLayout(stored, answer)`: the layout of a later model answer: untouched widgets keep their rows and sizes; a new widget goes into the first KPI row with room (KPI card), beside a chart alone in the last row (chart), or a new last row, or joins the row whose `row` it names; a size or a place asked for is applied within the rules.
+- `moveWidget(rows, id, target)` and `resizeWidget(rows, id, change)`: the one rule for a move or a resize, by hand, by keyboard or from `mergeLayout`.
+
+Every version saved from a model answer is laid out by `modelLayout` or `mergeLayout` (`generation-api` "A version saved from a model answer has no empty row"); `PUT`, the layout save, revert and Undo store what they are given.
 
 ## Validating
 
@@ -76,6 +90,8 @@ else repair(result.errors); // at most 50 issues; result.truncated says if there
 ```
 
 `validateWidget(widget, { schema, others })` checks one replacement widget for a point edit; `others` are the other widgets of the dashboard (without the one being replaced).
+
+Both take `positions`: `"grid"` (the default) checks every layout rule; `"order"` leaves out `layout_overlap` and `layout_out_of_bounds`, for a model answer, whose positions give only the order and the rows. Every save by a person is checked with the default.
 
 An issue is `{ code, path, message, widgetIndex?, widgetId?, expected?, received?, allowed? }`. `path` is a JSON Pointer. Issues are sorted by widget, then path, then code. New codes may be added without a version bump: treat an unknown code as a generic failure.
 
@@ -100,7 +116,7 @@ An issue is `{ code, path, message, widgetIndex?, widgetId?, expected?, received
 | `data_requirement` | the query does not fit the component (measure or dimension count, bucket) |
 | `invalid_target` | a Filter target that is unknown, itself, or another Filter |
 | `layout_out_of_bounds` | the widget leaves the grid |
-| `layout_too_small` | below the component's minimum size, or a LineChart with several measures in fewer than 4 rows (a shorter widget is drawn at the small size, which shows one series) |
+| `layout_too_small` | below the component's minimum size (the row bounds), or a LineChart with several measures in fewer than 4 rows (a shorter widget is drawn at the small size, which shows one series) |
 | `layout_too_large` | above the component's maximum size |
 | `layout_overlap` | the widget overlaps an earlier widget |
 | `missing_assumptions` | model output only (option `requireReason`): a widget with `confidence` below `LOW_CONFIDENCE` (0.6) has no assumptions; a `Filter` is exempt, a stored document is never checked |

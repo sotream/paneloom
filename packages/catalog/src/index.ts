@@ -3,7 +3,7 @@ export { groupTokenFiles, TOKEN_FILE_PATTERN } from "./token-files.js";
 export { catalog, componentNames, type CatalogEntry } from "./catalog.js";
 export { widgetStates, type WidgetState, type WidgetStateEntry } from "./widget-states.js";
 export { layoutRules } from "./layout-rules.js";
-export { closeEmptyRows } from "./close-empty-rows.js";
+export { rowRules, layoutRows, toLayout, rowLines, modelLayout, mergeLayout, moveWidget, resizeWidget, defaultWidths, defaultHeight, knownPoints, minWOf, minHOf, type Row, type RowLine, type RowWidget, type Layout, type MoveTarget, type ResizeChange } from "./rows.js";
 export {
   dashboardSchema,
   widgetSchema,
@@ -27,7 +27,7 @@ export { resolveJoins, type ResolvedJoin, type JoinIssue, type ResolveJoinsResul
 export { describeQuery, queryDetails, periodOf, periodFilterIndex, emptyTitle, dataCoversText, dataSpanText, periodOutsideData, shortDateRange, shortDateSpan, humanField, inSentence, tableNoun, type QueryDetails } from "./describe-query.js";
 export { LOW_CONFIDENCE, directionLines, storedAssumptions, shownAssumptions, choiceRows, choiceGroups, currentSortText, sortLabel, aliasName, readableQueryDetails, CATEGORY_ORDER_LABEL, NOT_SORTED, type ChoiceRow } from "./reading.js";
 export { issueCodes, type IssueCode, type ValidationIssue } from "./issues.js";
-export { validateDashboard, validateWidget, type ValidationResult, type WidgetValidationResult } from "./validate.js";
+export { validateDashboard, validateWidget, type ValidationResult, type WidgetValidationResult, type Positions } from "./validate.js";
 export { DASHBOARD_VERSION, dashboardMigrations, migrateDashboard, type Migration, type MigrationResult } from "./migrate.js";
 export { deriveSourceKey } from "./source-key.js";
 export { displayOrder, readingNumber, formatReading, type Reading, naturalSort, compareNatural, compareText, largestFirst, type ValueColumn } from "./display-order.js";
