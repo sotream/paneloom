@@ -9,10 +9,10 @@
 - [ ] 2.1 `ChatPanel` Undo sends `undoTurn: true` (`api.revert`); the page shows the title from the answer of the chat and of the revert
 - [ ] 2.2 History Restore and "Undo last change" send no `undoTurn`
 
-## 3. Prompt (waits for the owner's approval; billed run)
+## 3. Prompt (owner approved 8 Dec)
 
-- [ ] 3.1 Replace the sentence in the unscoped chat prompt (`packages/model/src/prompt.ts`) as in the `model-prompt` delta; update the golden lines of the prompt tests
-- [ ] 3.2 Owner: approve the text and the full eval run (Haiku + Sonnet, about 6 USD); orchestrator runs it
+- [ ] 3.1 Implementer: replace the sentence in the unscoped chat prompt (`packages/model/src/prompt.ts`) as in the `model-prompt` delta; update the golden lines of the prompt tests and the prompt version tables, coordinated with the prompt edits of `widget-rows` (same `Changes:` line)
+- [ ] 3.2 Orchestrator: one full eval run (Haiku + Sonnet, about 6 USD) shared with `widget-rows`, after both are implemented; the implementer does not run it
 
 ## 4. Tests and checks
 

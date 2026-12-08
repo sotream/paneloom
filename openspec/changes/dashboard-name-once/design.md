@@ -45,9 +45,9 @@ Designer issue https://github.com/sotream/paneloom/issues/943.
 - **Undo.** `undoTurn: true` is honoured only when the current version is an `edit` (a chat turn) and `toVersion` is the version just before it. Then the new version takes the title of `toVersion`, unless that title is "Untitled dashboard": undoing the first turn of a dashboard that AI named does not take the name away (the designer's "unless it undoes a rename the person asked for"). Any other revert, History Restore included, keeps the current title.
 - Alternatives left out: a stored `named` flag (a migration for what the title already says); letting the model decide and only checking the text (the bug itself); restoring the name on Undo whenever the title differs (it would take back a name AI set once).
 
-## Prompt change: needs the owner
+## Prompt change: approved by the owner (8 Dec 2026)
 
-The server rule alone fixes the reported bug and keeps rename-by-asking working when the model says the new name. To make that dependable, the unscoped chat prompt changes by one sentence (see the `model-prompt` delta). Any change of prompt text needs a full Haiku + Sonnet eval run, about 6 USD billed. It is specced but its tasks are marked as waiting for the owner. The `widget-rows` change also rewrites prompt tables (it grows every system message by 330 characters): both touch the same `Changes:` line, so whichever lands second rebases onto the other's text.
+The server rule alone fixes the reported bug and keeps rename-by-asking working when the model says the new name. To make that dependable, the unscoped chat prompt changes by one sentence (see the `model-prompt` delta). Owner decision, 8 Dec: yes to the sentence. Any change of prompt text needs a full Haiku + Sonnet eval run (about 6 USD billed); that run is shared with `widget-rows` (#941): one run after both changes are implemented, done by the orchestrator. The implementer makes the prompt edit and the version tables, coordinated with the prompt edits of `widget-rows`: both touch the same `Changes:` line and grow the system messages, so whichever lands second rebases onto the other's text.
 
 ## Risks
 
