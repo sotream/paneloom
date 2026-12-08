@@ -215,6 +215,8 @@ export const dayText = (iso: string): string => (Number.isFinite(Date.parse(iso)
 const calendarDays = (thenMs: number, nowMs: number): number => Math.round((Date.parse(isoDayOf(nowMs)) - Date.parse(isoDayOf(thenMs))) / 86_400_000);
 /** "15 Nov", "15 Nov 2025" (the year when it is not this one): the date of a day, never "Today". */
 export const dateLabel = (thenMs: number, nowMs: number): string => formatDay(isoDayOf(thenMs), { year: "unless-current", nowMs });
+/** "15 Nov, 14:30", "15 Nov 2025, 14:30" (the year when it is not this one): a date of a thing in the app with its time, in the viewer's time zone. */
+export const dateTimeLabel = (thenMs: number, nowMs: number): string => formatDayTime(thenMs, { year: "unless-current", nowMs });
 /** "just now", "20 min ago", "5 h ago", "Yesterday", "3 days ago", "12 Nov", "12 Nov 2025": local time zone, calendar days; the future is "just now". */
 export function relativeTime(thenMs: number, nowMs: number): string {
   const s = Math.max(0, Math.floor((nowMs - thenMs) / 1000));

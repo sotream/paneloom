@@ -54,7 +54,7 @@ describe("the dashboard page header", () => {
 
   it("Email report… opens the report dialog with this dashboard chosen; Dashboard is read-only, Name has its hint, Create report is disabled and nothing is sent", async () => {
     const api = setup();
-    api.on("GET", "/api/v1/dashboards", { body: { dashboards: [{ ...REC, id: "d0", title: "Another", level: "edit", layout: [], widgetCount: 1 }, { ...REC, level: "edit", layout: [], widgetCount: 4 }] } });
+    api.on("GET", "/api/v1/dashboards", { body: { dashboards: [{ ...REC, id: "d0", title: "Another", level: "edit", layout: [{ x: 0, y: 0, w: 3, h: 2, type: "KpiCard" }], widgetCount: 1 }, { ...REC, level: "edit", layout: [{ x: 0, y: 0, w: 3, h: 2, type: "KpiCard" }], widgetCount: 4 }] } });
     api.on("GET", "/api/v1/webhooks", { body: { webhooks: [] } });
     api.on("GET", "/api/v1/settings", { body: { includeSamples: false, redactColumns: [], categoryValues: false, qualitySignals: true, model: { provider: "ollama", location: "local", target: "x", categories: {}, allowRemote: false, model: "m" }, jobs: { email: { available: true, allowedDomains: [] }, webhooks: { available: false, allowedHosts: [] }, minPeriodMinutes: 5 } } });
     const { user } = renderApp(api, { hash: "#/dashboards/d1" });
@@ -365,12 +365,12 @@ describe("Copy for AI on the dashboard", () => {
     expect(t).not.toContain("boom");
   });
 
-  it("says 'Could not copy' and writes nothing when every widget failed", async () => {
+  it("says 'Couldn’t copy' and writes nothing when every widget failed", async () => {
     const { user } = renderApp(serve({ fail: Object.fromEntries(D.widgets.map((w) => [w.id, 500])) }), { hash: "#/dashboards/d1" });
     const out = textClipboard();
     await open(user);
     await user.click(screen.getByRole("menuitem", { name: "Copy for AI" }));
-    expect(await screen.findByRole("menuitem", { name: "Could not copy" })).toBeTruthy();
+    expect(await screen.findByRole("menuitem", { name: "Couldn’t copy" })).toBeTruthy();
     expect(out.writes).toBe(0);
   });
 
