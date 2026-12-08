@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Activity records settings, new sources and tokens (`privacy-activity`, #932)
+
+- **Added:** audit kind `settings` ("Settings changed" in Activity, last in the Event filter): a switched privacy setting ("Sample values: on"), a hidden or shown column ("Column email hidden", "Column email no longer hidden") and a new source ("Added source Shop (PostgreSQL)"; MariaDB reads "MariaDB"). Creating and revoking an API token write `access` entries ("Created token Grafana sync (editor)", "Revoked token ..."), never the value, the hash or the id. One migration (`0025`, rebuilds `audit_kind_check`, briefly locks `audit`); no backfill.
+- **Changed:** Data & privacy says "this server" instead of "this machine". `GET /api/v1/runs?kind=settings` is accepted.
+
 ### Remove a widget (`remove-widget`, #912)
 
 - **Added:** the last thing of the inspector's Edit tab, under a line, is the ghost button "Remove widget" (`trash-2`). It opens a confirm dialog `Remove “<title>”?` ("You can bring it back from Version history.", with "1 alert on this widget will stop working." first when it has alerts) and saves the dashboard without the widget through the chat's removal path (one `PUT` with `baseVersion`, no new endpoint).

@@ -1,16 +1,16 @@
 ## 1. This change
 
-- [ ] 1.1 Proposal, design, delta specs (spec only; owner approval before any code)
+- [x] 1.1 Proposal, design, delta specs (spec only; owner approval before any code)
 
 ## 2. Implementation
 
 Every brief: `pnpm -r typecheck`; a clean build (`pnpm -r build`) before any browser run; Node 26 PATH; look for orphaned `cli.js serve` processes after the run; no write path to a source; never read `.env` files.
 
-- [ ] 2.1 Migration (next free number) rebuilding `audit_kind_check` with `settings`, its upgrade fixture and test (`upgrade-test`); `AuditEntry.kind`, `KINDS` in `api/runs.ts` and the unknown-kind message
-- [ ] 2.2 Backend `api/sources.ts`: `PUT /settings` writes one `settings` entry per changed switch and per added or removed `redactColumns` entry, in the update's transaction; `POST /sources` and `POST /sources/csv` write "Added source <name> (<type>)"
-- [ ] 2.3 Backend `api/tokens.ts`: `access` entries "Created token <name> (<role>)" and "Revoked token <name> (<role>)" in the same transaction, none for a repeated revoke; OpenAPI and `docs/api.md` kind lists
-- [ ] 2.4 Frontend `activity-texts.ts` (`settings` "Settings changed", last in the filter) and `Settings.tsx` ("this server" in the intro line and the Sample values help); `docs/ui.md`, `CHANGELOG.md`; `pnpm check`
-- [ ] 2.5 `pnpm -r typecheck`, lint, unit tests and Storybook build
+- [x] 2.1 Migration (next free number) rebuilding `audit_kind_check` with `settings`, its upgrade fixture and test (`upgrade-test`); `AuditEntry.kind`, `KINDS` in `api/runs.ts` and the unknown-kind message
+- [x] 2.2 Backend `api/sources.ts`: `PUT /settings` writes one `settings` entry per changed switch and per added or removed `redactColumns` entry, in the update's transaction; `POST /sources` and `POST /sources/csv` write "Added source <name> (<type>)"
+- [x] 2.3 Backend `api/tokens.ts`: `access` entries "Created token <name> (<role>)" and "Revoked token <name> (<role>)" in the same transaction, none for a repeated revoke; OpenAPI and `docs/api.md` kind lists
+- [x] 2.4 Frontend `activity-texts.ts` (`settings` "Settings changed", last in the filter) and `Settings.tsx` ("this server" in the intro line and the Sample values help); `docs/ui.md`, `CHANGELOG.md`; `pnpm check`
+- [x] 2.5 `pnpm -r typecheck`, lint, unit tests and Storybook build
 
 ## 3. Tests (tester agent, from the specs only)
 
