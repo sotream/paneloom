@@ -6,7 +6,7 @@ import { DataError, dropDataset, loadCsv, type Connection, type SessionInfo } fr
 import { encryptSecret } from "../crypto.js";
 import { rank, SAMPLES_ROLE, type Actor } from "../auth/roles.js";
 import { parseAllowedHosts } from "../notify/url.js";
-import { audit, insertAudit, introspect, pluginOf, reasonOf, withSource, type Unreachable } from "./access.js";
+import { audit, inTransaction, insertAudit, introspect, pluginOf, reasonOf, withSource, type Unreachable } from "./access.js";
 import { signalCache } from "./signals-cache.js";
 import { readConnection } from "./connection.js";
 import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
@@ -24,6 +24,9 @@ function readCurrency(value: unknown, path: string, issues: Issue[]): string | n
   issues.push({ path, message: "Must be an ISO 4217 currency code such as USD, or null." });
   return undefined;
 }
+
+/** The source type as the app labels it (`engineLabel` of the frontend): MariaDB by its flavor, never a host or a file name. */
+const typeLabel = (type: string, flavor: string | null): string => (type === "postgres" ? "PostgreSQL" : type === "csv" ? "CSV" : flavor === "mariadb" ? "MariaDB" : "MySQL");
 
 const isUniqueViolation = (err: unknown): boolean => (err as { code?: string }).code === "23505";
 
@@ -155,10 +158,13 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
         tableCount = (await introspect(deps, row, {}, unreachable422)).tables.length;
         ({ warnings, flavor } = await assertReadOnlyRole(deps, row, unreachable422));
         await insertWithKey(deps, key, name, async (k) => {
-          await deps.pool.query(
-            "INSERT INTO sources (id, key, name, type, flavor, config_ciphertext, ca_ciphertext, role_warnings, pg_schema, currency, access, table_count) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
-            [id, k, name, type, flavor, row.config_ciphertext, row.ca_ciphertext, warnings.length > 0 ? JSON.stringify(warnings) : null, connection.schema, currency, deps.config.resourceAccessDefault, tableCount],
-          );
+          await inTransaction(deps.pool, async (c) => {
+            await c.query(
+              "INSERT INTO sources (id, key, name, type, flavor, config_ciphertext, ca_ciphertext, role_warnings, pg_schema, currency, access, table_count) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+              [id, k, name, type, flavor, row.config_ciphertext, row.ca_ciphertext, warnings.length > 0 ? JSON.stringify(warnings) : null, connection.schema, currency, deps.config.resourceAccessDefault, tableCount],
+            );
+            await insertAudit(c, { kind: "settings", status: "ok", durationMs: 0, sourceId: id, dashboardId: null, text: `Added source ${name} (${typeLabel(type, flavor)})`, traceId: req.traceId, actor: req.actor });
+          });
         });
       } catch (err) {
         await deps.pools.drop(id); // a refused source, or one that was not stored, keeps no pool
@@ -335,10 +341,24 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
       if (cols !== undefined && (!Array.isArray(cols) || cols.length > 100 || cols.some((c) => typeof c !== "string" || c.length < 1 || c.length > 128 || bad.test(c))))
         issues.push({ path: "/redactColumns", message: "Must be at most 100 strings of 1 to 128 characters without control characters." });
       if (issues.length > 0) throw invalid(issues);
-      const before = await getSettings(deps.pool);
-      await deps.pool.query("UPDATE settings SET include_samples = $1, redact_columns = COALESCE($2, redact_columns), category_values = COALESCE($3, category_values), quality_signals = COALESCE($4, quality_signals) WHERE id = 1", [body["includeSamples"], cols === undefined ? null : JSON.stringify(cols), body["categoryValues"] ?? null, body["qualitySignals"] ?? null]);
+      // one transaction: the row lock makes "the stored value changed" true for this call, and each change has its entry or none does
+      const { before, after } = await inTransaction(deps.pool, async (c) => {
+        await c.query("SELECT 1 FROM settings WHERE id = 1 FOR UPDATE");
+        const was = await getSettings(c);
+        await c.query("UPDATE settings SET include_samples = $1, redact_columns = COALESCE($2, redact_columns), category_values = COALESCE($3, category_values), quality_signals = COALESCE($4, quality_signals) WHERE id = 1", [body["includeSamples"], cols === undefined ? null : JSON.stringify(cols), body["categoryValues"] ?? null, body["qualitySignals"] ?? null]);
+        const now = await getSettings(c);
+        const texts: string[] = [];
+        const sw = (label: string, a: boolean, b: boolean) => { if (a !== b) texts.push(`${label}: ${b ? "on" : "off"}`); };
+        sw("Sample values", was.includeSamples, now.includeSamples);
+        sw("Category values", was.categoryValues, now.categoryValues);
+        sw("Row counts and data checks", was.qualitySignals, now.qualitySignals);
+        // names or patterns as the admin wrote them, never a value
+        for (const e of new Set(now.redactColumns)) if (!was.redactColumns.includes(e)) texts.push(`Column ${e} hidden`);
+        for (const e of new Set(was.redactColumns)) if (!now.redactColumns.includes(e)) texts.push(`Column ${e} no longer hidden`);
+        for (const text of texts) await insertAudit(c, { kind: "settings", status: "ok", durationMs: 0, sourceId: null, dashboardId: null, text, traceId: req.traceId, actor: req.actor });
+        return { before: was, after: now };
+      });
       // the cached data checks hold for the settings they were computed with
-      const after = await getSettings(deps.pool);
       if (after.qualitySignals !== before.qualitySignals || after.categoryValues !== before.categoryValues || JSON.stringify(after.redactColumns) !== JSON.stringify(before.redactColumns)) signalCache.clear();
       return settingsBody(deps, req.actor);
     },
@@ -453,10 +473,13 @@ export function csvRoute(app: FastifyInstance, deps: ApiDeps): void {
           const dataset = { table: loaded.table, rowCount: loaded.rowCount, columns: loaded.columns.map((c) => ({ name: c.name, type: c.logicalType })) };
           try {
             await insertWithKey(deps, key, name, async (k) => {
-              await deps.pool.query(
-                "INSERT INTO sources (id, key, name, type, dataset_id, dataset, currency, access) VALUES ($1, $2, $3, 'csv', $4, $5, $6, $7)",
-                [id, k, name, datasetId, JSON.stringify(dataset), currency, deps.config.resourceAccessDefault],
-              );
+              await inTransaction(deps.pool, async (c) => {
+                await c.query(
+                  "INSERT INTO sources (id, key, name, type, dataset_id, dataset, currency, access) VALUES ($1, $2, $3, 'csv', $4, $5, $6, $7)",
+                  [id, k, name, datasetId, JSON.stringify(dataset), currency, deps.config.resourceAccessDefault],
+                );
+                await insertAudit(c, { kind: "settings", status: "ok", durationMs: 0, sourceId: id, dashboardId: null, text: `Added source ${name} (CSV)`, traceId: req.traceId, actor: req.actor });
+              });
             });
           } catch (err) {
             await dropDataset(sandbox.writerUrl, datasetId).catch(() => undefined);

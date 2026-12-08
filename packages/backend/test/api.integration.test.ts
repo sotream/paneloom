@@ -742,7 +742,7 @@ describe("audit log", () => {
   it("records generate, edit, run and delete without sensitive content, and pages", async () => {
     const all = await api("GET", "/api/v1/runs?limit=200");
     const kinds = new Set(all.body.runs.map((r: { kind: string }) => r.kind));
-    expect([...kinds].sort()).toEqual(["access", "delete", "edit", "generate", "run"]);
+    expect([...kinds].sort()).toEqual(["access", "delete", "edit", "generate", "run", "settings"]);
     // the cross-source move of an earlier test (per-resource-access-corrections-5)
     expect(all.body.runs.find((r: { kind: string }) => r.kind === "access").text).toMatch(/^Cleared the chat of dashboard .* \(source changed\)$/);
     const gen = all.body.runs.find((r: { kind: string; status: string }) => r.kind === "generate" && r.status === "ok");
