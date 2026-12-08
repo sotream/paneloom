@@ -271,9 +271,18 @@ const bodyOf = (reqs: Req[], re: RegExp, method = "POST") => {
   const r = reqs.filter((x) => x.method === method && re.test(new URL(x.url).pathname));
   return r.map((x) => JSON.parse(x.body ?? "null"));
 };
+// The Dashboard of a new report is a searchable select (report-dialog-kpi-dashboards): open the trigger, search, choose.
+const chooseDashboard = async (f: Any, label: string) => {
+  await f.dlg.getByRole("button", { name: /^Dashboard\b/ }).click();
+  await f.page.getByRole("combobox", { name: /^Search/ }).fill(label);
+  await f.page
+    .getByRole("option", { name: new RegExp(`^${label}`) })
+    .first()
+    .click();
+};
 const fillNew = async (f: Any, nm: string) => {
   await f.dlg.getByRole("textbox", { name: "Name" }).fill(nm);
-  await f.dlg.getByRole("combobox", { name: "Dashboard" }).selectOption({ label: "Shop sales" });
+  await chooseDashboard(f, "Shop sales");
   await f.dlg.getByRole("textbox", { name: "Email" }).fill("ops@example.test");
 };
 const openMenu = async (f: Any) => {
@@ -301,17 +310,20 @@ describe("searchable select, report dialog", () => {
       await f.context.close();
     });
 
-    it("a native select of the dialog (Dashboard) is unchanged", async () => {
+    it("Dashboard of a new report is a searchable select (not native): a button trigger '<name> · <source>' with a pinned note", async () => {
       const f = await newReport();
-      expect(
-        await f.dlg
-          .getByRole("combobox", { name: "Dashboard" })
-          .evaluate((e: HTMLElement) => e.tagName),
-      ).toBe("SELECT");
+      const dash = f.dlg.getByRole("button", { name: /^Dashboard\b/ });
+      expect(await dash.evaluate((e: HTMLElement) => e.tagName)).toBe("BUTTON");
+      expect(await dash.getAttribute("aria-haspopup")).toBe("listbox");
+      expect(await f.dlg.getByRole("combobox", { name: "Dashboard" }).count()).toBe(0);
+      expect(await f.dlg.locator("select", { hasText: "Shop sales" }).count()).toBe(0);
+      await dash.click();
+      await f.page.getByRole("combobox", { name: /^Search/ }).waitFor();
+      expect(await f.page.getByText("Dashboards without KPI cards aren't listed.").count()).toBe(1);
       await f.context.close();
     });
 
-    it("trigger look matches the native select: same height, radius and fill as Dashboard", async () => {
+    it("trigger look matches the Dashboard trigger: same height, radius and fill", async () => {
       const f = await newReport();
       const look = (l: Any) =>
         l.evaluate((e: HTMLElement) => {
@@ -326,7 +338,7 @@ describe("searchable select, report dialog", () => {
           ].join("|");
         });
       expect(await look(f.trigger)).toBe(
-        await look(f.dlg.getByRole("combobox", { name: "Dashboard" })),
+        await look(f.dlg.getByRole("button", { name: /^Dashboard\b/ })),
       );
       await f.context.close();
     });

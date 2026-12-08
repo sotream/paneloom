@@ -204,6 +204,32 @@ describe("the Share dialog", () => {
     await within(d).findByText("Copied");
     expect(api.calls.length).toBe(before);
   });
+
+  it("a failed Copy link shows the link block, keeps the same element on a second failure, and a success removes it", async () => {
+    const { user } = renderApp(setup(), { hash: "#/dashboards/d1" });
+    const d = await openShare(user);
+    let ok = false;
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => { if (!ok) throw new Error("denied"); } }, configurable: true });
+    const btn = await within(d).findByRole("button", { name: "Copy link" });
+    await user.click(btn);
+    const field = (await within(d).findByRole("textbox", { name: "Dashboard link" })) as HTMLInputElement;
+    expect(field.readOnly).toBe(true);
+    expect(within(d).getByText("Couldn’t copy. Select the link and copy it by hand.")).toBeTruthy();
+    expect(field.selectionStart).toBe(0);
+    expect(field.selectionEnd).toBe(field.value.length);
+    expect(document.activeElement).toBe(btn);
+    field.setSelectionRange(0, 0);
+    await user.click(btn);
+    await waitFor(() => expect(field.selectionEnd).toBe(field.value.length));
+    expect(within(d).getByRole("textbox", { name: "Dashboard link" })).toBe(field);
+    expect(field.isConnected).toBe(true);
+    expect(field.selectionStart).toBe(0);
+    expect(document.activeElement).toBe(btn);
+    ok = true;
+    await user.click(btn);
+    await within(d).findByText("Copied");
+    expect(within(d).queryByRole("textbox", { name: "Dashboard link" })).toBeNull();
+  });
 });
 
 describe("the picker", () => {
@@ -319,7 +345,7 @@ describe("404 answers", () => {
     const { user } = renderApp(api, { hash: "#/dashboards/d1" });
     const d = await openShare(user);
     await user.click(await within(d).findByRole("button", { name: "Remove finance" }));
-    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Can’t open this dashboard" })).toBeTruthy();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
   it("dashboard_not_found on the first load does too, with no load error", async () => {
@@ -328,7 +354,7 @@ describe("404 answers", () => {
     const { user } = renderApp(api, { hash: "#/dashboards/d1" });
     await user.click(await screen.findByRole("button", { name: "Dashboard actions" }));
     await user.click(screen.getByRole("menuitem", { name: "Share…" }));
-    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Can’t open this dashboard" })).toBeTruthy();
     expect(screen.queryByText("Who has access could not be loaded.")).toBeNull();
   });
 });

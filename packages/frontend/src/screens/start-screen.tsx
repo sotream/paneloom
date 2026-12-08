@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { DatabaseIcon, FileTextIcon, IdeaCard, Illustration, MessageBox, SourceChoiceCard } from "@paneloom/design-system";
 import { isAbort } from "../api.js";
 import { SourceText, SourceTrigger } from "../chat/source-picker.js";
@@ -19,11 +19,12 @@ import {
 } from "../messages.js";
 import type { SourceView, Suggestion } from "../types.js";
 import { AddSourceDialog, type AddChoice } from "./Sources.js";
+import { beginFirstSource, playFirstSourceIn, playIdeaIn } from "./start-motion.js";
 
 /** The column of the start screen and of the two canvases that share it: `paneloom-07` at 324 × 144 (its own ratio), the heading, the line, then `children`. */
-function Column({ heading, line, children }: { heading?: ReactNode; line: ReactNode; children?: ReactNode }) {
+function Column({ heading, line, children, rootRef }: { heading?: ReactNode; line: ReactNode; children?: ReactNode; rootRef?: RefObject<HTMLDivElement | null> }) {
   return (
-    <div className="start">
+    <div className="start" ref={rootRef}>
       <div className="start__art">
         <Illustration name="paneloom-07" />
       </div>
@@ -42,9 +43,14 @@ export function IdeaCards({ sourceId, onPick }: { sourceId: string; onPick: (tex
     [sourceId],
   );
   const list = ideas.state === "ok" ? ideas.data.suggestions.slice(0, 4) : [];
+  const el = useRef<HTMLDivElement>(null);
+  // after a first source, the cards come up one after another (`start-screen-motion`); at any other time this does nothing
+  useLayoutEffect(() => {
+    if (el.current) playIdeaIn([...el.current.querySelectorAll<HTMLElement>(":scope > *")]);
+  }, [list.length > 0]);
   if (list.length === 0) return null;
   return (
-    <div className="start__ideas" role="group" aria-label="Ideas">
+    <div className="start__ideas" role="group" aria-label="Ideas" ref={el}>
       {list.map((s) => (
         <IdeaCard key={s.text} text={s.text} type={s.type} onSelect={() => onPick(s.text)} />
       ))}
@@ -70,8 +76,9 @@ export function EmptyForViewer() {
 function DataStep({ admin, onAdded }: { admin: boolean; onAdded: (s: SourceView) => void }) {
   const [adding, setAdding] = useState<AddChoice | null>(null);
   const slots = { csv: useRef<HTMLDivElement>(null), postgres: useRef<HTMLDivElement>(null) };
+  const root = useRef<HTMLDivElement>(null);
   return (
-    <Column heading={<h2 className="start__heading pl-t-heading">{START_DATA_HEADING}</h2>} line={admin ? START_DATA_LINE_ADMIN : START_DATA_LINE_OTHER}>
+    <Column rootRef={root} heading={<h2 className="start__heading pl-t-heading">{START_DATA_HEADING}</h2>} line={admin ? START_DATA_LINE_ADMIN : START_DATA_LINE_OTHER}>
       {admin && (
         <div className="start__cards">
           <div ref={slots.csv} className="start__slot">
@@ -87,6 +94,8 @@ function DataStep({ admin, onAdded }: { admin: boolean; onAdded: (s: SourceView)
           choice={adding}
           keys={[]}
           onDone={(s) => {
+            // the cards, heading and line leave from a copy while the describe step comes in under it
+            beginFirstSource(root.current);
             setAdding(null);
             onAdded(s);
           }}
@@ -129,6 +138,8 @@ function DescribeStep({
 }) {
   const headingId = useId();
   const box = useRef<HTMLTextAreaElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => playFirstSourceIn(root.current), []);
   // the field has focus when the step is shown (on opening the page, and after a source was added from the data step)
   useEffect(() => box.current?.focus(), []);
   const pick = (idea: string) => {
@@ -139,7 +150,7 @@ function DescribeStep({
     window.setTimeout(() => el?.setSelectionRange(idea.length, idea.length), 0);
   };
   return (
-    <Column heading={<h2 id={headingId} className="start__heading pl-t-heading">{CHAT_NEW_PROMPT}</h2>} line={START_DESCRIBE_LINE}>
+    <Column rootRef={root} heading={<h2 id={headingId} className="start__heading pl-t-heading">{CHAT_NEW_PROMPT}</h2>} line={START_DESCRIBE_LINE}>
       <div className="start__field">
         <MessageBox
           label={CHAT_NEW_PROMPT}
