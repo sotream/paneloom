@@ -35,6 +35,8 @@ const newDash = async (source: string, who?: Who, title = "T", widgets = true) =
 const modeOf = async (table: "dashboards" | "sources", id: string) => (await sql(`SELECT access FROM ${table} WHERE id = $1`, [id])).rows[0].access as string;
 const openOnRestricted = async () => Number((await sql("SELECT count(*) AS n FROM dashboards d JOIN sources s ON s.id = d.source_id WHERE s.access = 'restricted' AND d.access = 'open'")).rows[0].n);
 const audit = async () => (await sql("SELECT text FROM audit WHERE kind = 'access' ORDER BY at, id")).rows.map((r) => r.text as string);
+// minting a token writes its own `access` row ("Created token <name> (<role>)", privacy-activity): the changes of access are the other rows
+const changes = async () => (await audit()).filter((t) => !t.startsWith("Created token "));
 /** Resolves when a backend is waiting on a lock in a statement that contains `like`. */
 const blocked = (like: string) =>
   waitFor(async () => (await sql("SELECT 1 FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query ILIKE $1", [`%${like}%`])).rowCount! > 0, 20_000);
@@ -66,16 +68,17 @@ describe("PATCH /dashboards/{id}/access", () => {
     expect((await as(await mint("viewer"), "PATCH", p, { mode: "restricted" })).status).toBe(403);
     // an editor with no grant on an open dashboard holds edit: not manage (403), and a hidden one is 404
     expect((await as(other, "PATCH", p, { mode: "restricted" })).status).toBe(403);
-    expect(await audit()).toEqual([]);
+    expect(await changes()).toEqual([]);
+    expect((await audit()).every((t) => /^Created token .+ \((viewer|editor|admin)\)$/.test(t))).toBe(true);
     const r = await as(editor, "PATCH", p, { mode: "restricted" });
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ id, access: { mode: "restricted", level: "manage" } });
     expect((await as(other, "PATCH", p, { mode: "open" })).status).toBe(404);
     expect((await as(editor, "PATCH", p, { mode: "open" })).body).toMatchObject({ access: { mode: "open" } });
-    expect(await audit()).toEqual(["Set dashboard Mine to restricted", "Set dashboard Mine to open"]);
+    expect(await changes()).toEqual(["Set dashboard Mine to restricted", "Set dashboard Mine to open"]);
     // no change, no entry
     await as(editor, "PATCH", p, { mode: "open" });
-    expect(await audit()).toHaveLength(2);
+    expect(await changes()).toHaveLength(2);
   });
 });
 
@@ -112,20 +115,20 @@ describe("a restricted source is not exposed through a dashboard", () => {
     await sql("UPDATE api_tokens SET role = 'viewer' WHERE id = $1", [editor.id]); // ... and fails once demoted (the role ceiling)
     await job(b, other.id, "token", null); // the owner of B: still fine
     await job(b, tok.id, "token", null); // no grant
-    const before = await audit();
+    const before = await changes();
     const r = await as(null, "PATCH", `/api/v1/sources/${s}/access`, { mode: "restricted" });
     expect(r.status).toBe(409);
     expect(r.body).toMatchObject({ error: "dashboards_open", jobs: 3 });
     expect([...r.body.dashboards].sort((x: { title: string }, y: { title: string }) => x.title.localeCompare(y.title))).toEqual([{ id: a, title: "A", jobs: 2 }, { id: b, title: "B", jobs: 1 }]);
     expect(await modeOf("sources", s)).toBe("open");
-    expect(await audit()).toEqual(before);
+    expect(await changes()).toEqual(before);
     for (const body of [{ mode: "restricted", restrictDashboards: "yes" }, { mode: "restricted", x: 1 }]) expect((await as(null, "PATCH", `/api/v1/sources/${s}/access`, body)).status).toBe(400);
     expect((await as(await mint("editor"), "PATCH", `/api/v1/sources/${s}/access`, { mode: "restricted" })).status).toBe(403);
     const ok = await as(null, "PATCH", `/api/v1/sources/${s}/access`, { mode: "restricted", restrictDashboards: true });
     expect(ok.status).toBe(200);
     expect(ok.body).toMatchObject({ id: s, access: { mode: "restricted", level: "admin" } });
     expect([await modeOf("dashboards", a), await modeOf("dashboards", b), await modeOf("sources", s)]).toEqual(["restricted", "restricted", "restricted"]);
-    expect((await audit()).slice(before.length).sort()).toEqual(["Set dashboard A to restricted", "Set dashboard B to restricted", "Set source fin to restricted"]);
+    expect((await changes()).slice(before.length).sort()).toEqual(["Set dashboard A to restricted", "Set dashboard B to restricted", "Set source fin to restricted"]);
     // back to open leaves the dashboards restricted
     expect((await as(null, "PATCH", `/api/v1/sources/${s}/access`, { mode: "open" })).status).toBe(200);
     expect([await modeOf("dashboards", a), await modeOf("sources", s)]).toEqual(["restricted", "open"]);
