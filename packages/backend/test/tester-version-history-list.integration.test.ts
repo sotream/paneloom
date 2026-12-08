@@ -657,7 +657,7 @@ describe("Version history, the list dialog", () => {
     });
 
   for (const dark of [false, true])
-    it(`a 375 px phone: the box is 343 px, nothing scrolls horizontally, every row keeps at most two lines, 44 px for one and 64 px for the cut one (${dark ? "dark" : "light"})`, async () => {
+    it(`a 375 px phone: the box is 343 px, nothing scrolls horizontally, every row keeps at most two lines, 44 px for one line and 64 px for two (${dark ? "dark" : "light"})`, async () => {
       const d0 = await dash(2);
       const fake = [
         {
@@ -678,7 +678,8 @@ describe("Version history, the list dialog", () => {
       expect(Math.round(m.w)).toBe(343);
       expect(m.hscroll).toBeLessThanOrEqual(0);
       expect(m.scroll).toBeLessThanOrEqual(1);
-      for (const b of await restoreBtns(d).all()) expect((await rowMetrics(b)).h).toBe(44);
+      // at 343 px a text such as "Restored the version from 15 Nov 2025, 14:02" may take a second line
+      for (const b of await restoreBtns(d).all()) expect([44, 64]).toContain((await rowMetrics(b)).h);
       // the current row holds the long request: two lines at this width
       expect((await rowMetrics(d.getByText("Current", { exact: true }))).h).toBe(64);
       expect(

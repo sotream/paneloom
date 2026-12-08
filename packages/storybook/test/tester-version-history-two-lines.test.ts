@@ -76,7 +76,7 @@ const measureRows = (p: Page) =>
       const cs = getComputedStyle(text);
       return {
         label: (b.textContent ?? "").trim(), rowH: rr.height - parseFloat(getComputedStyle(row).borderTopWidth), text: text.textContent, textH: tr.height, lineH: parseFloat(cs.lineHeight), scrollH: text.scrollHeight, clientH: text.clientHeight,
-        padTop: tr.top - rr.top, padBottom: rr.bottom - tr.bottom,
+        padTop: tr.top - rr.top - parseFloat(getComputedStyle(row).borderTopWidth), padBottom: rr.bottom - tr.bottom,
         metaTop: meta ? meta.getBoundingClientRect().top - tr.top : null, metaWhole: meta ? meta.scrollWidth <= meta.clientWidth : null,
       };
     });
