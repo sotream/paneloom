@@ -198,7 +198,7 @@ describe("settings-and-view-data", () => {
       const panel = page.getByRole("tabpanel", { name: "Data & privacy" });
       await panel.getByRole("heading", { name: "What goes to the model" }).waitFor();
       const t = await text(panel);
-      expect(t).toMatch(/through Ollama, on this machine at 127\.0\.0\.1:\d+\. Everything marked Sent stays on this machine\./);
+      expect(t).toMatch(/through Ollama, on this server at 127\.0\.0\.1:\d+\. Everything marked Sent stays on this server\./);
       expect(t).not.toContain("Where your data goes");
       expect(t).not.toContain("Location:");
       expect(await panel.locator("ul, ol").count(), "no bullet list").toBe(0);
@@ -209,7 +209,7 @@ describe("settings-and-view-data", () => {
       for (const h of [
         "What you type in Ask AI.",
         "With column types, so the model can write queries.",
-        "Up to 5 example values per column help the model, and they leave this machine if the model is remote.",
+        "Up to 5 example values per column help the model, and they leave this server if the model is remote.",
         "The distinct values of columns that hold at most 20 short values, such as a status. Never from hidden columns or columns that look personal.",
         "How many rows each table has, whether an id column repeats, and whether a number column has negative or zero values. Counts and yes or no only, never a value. Never from hidden columns or columns that look personal.",
         "The model never sees the rows a query returns.",
