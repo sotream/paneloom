@@ -36,7 +36,7 @@ const props = {
   noMatch: (q: string) => `No time zones match “${q}”.`,
 };
 
-function Field({ label = "Time zone", initial = "Europe/Kyiv", options = ZONES, ...rest }: { label?: string; initial?: string; options?: SelectOption[]; error?: string; disabled?: boolean; defaultOpen?: boolean; defaultQuery?: string }) {
+function Field({ label = "Time zone", initial = "Europe/Kyiv", options = ZONES, ...rest }: { label?: string; initial?: string; options?: SelectOption[]; error?: string; disabled?: boolean; defaultOpen?: boolean; defaultQuery?: string; note?: string }) {
   const [v, setV] = useState(initial);
   const { error, ...p } = rest;
   return (
@@ -234,3 +234,21 @@ export const Trailing: Story = { render: () => <div style={{ width: 340, minHeig
 
 /** An option with `disabled`: dimmed, not choosable, the arrow keys skip it, and its `description` says why. */
 export const DisabledOptions: Story = { render: () => <div style={{ width: 340, minHeight: 300 }}><Field label="Expires" initial="30" options={TERMS} defaultOpen /></div> };
+
+const NOTE = "Dashboards without KPI cards aren't listed.";
+const MANY: SelectOption[] = Array.from({ length: 30 }, (_, i) => ({ value: `d${i}`, label: `Dashboard ${i + 1}`, trailing: `Sales CRM · ${(i % 28) + 1} Dec` }));
+
+/** The `note`: one line pinned under the search field (a short list). Light and dark by the theme switch. */
+export const NoteShortList: Story = { render: () => <div style={{ width: 340, minHeight: 300 }}><Field label="Dashboard" initial="a" options={DASHBOARDS} defaultOpen note={NOTE} /></div> };
+/** The `note` with a long list: the rows scroll under it, it stays. */
+export const NoteLongList: Story = { render: () => <div style={{ width: 340, minHeight: 440 }}><Field label="Dashboard" initial="d0" options={MANY} defaultOpen note={NOTE} /></div> };
+/** The `note` with no match: it stays above the message. */
+export const NoteNoMatch: Story = { render: () => <div style={{ width: 340, minHeight: 240 }}><Field label="Dashboard" initial="a" options={DASHBOARDS} defaultOpen defaultQuery="zzz" note={NOTE} /></div> };
+/** 30 options with the actions pinned at the bottom, outside the 256 px list. */
+export const ActionsLongList: Story = {
+  render: () => (
+    <div style={{ width: 340, minHeight: 460 }}>
+      <SearchableSelect label="Data source" options={MANY} value="d0" onChange={() => undefined} searchLabel="Search sources" noMatch="No sources match." actions={SOURCE_ACTIONS} defaultOpen />
+    </div>
+  ),
+};

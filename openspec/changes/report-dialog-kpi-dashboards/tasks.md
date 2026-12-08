@@ -6,19 +6,19 @@ Spec first. The code follows in pull requests after approval, one commit per tas
 
 ## 2. Design system
 
-- [ ] 2.1 `SearchableSelect` / `SelectMenu`: the `note` prop, pinned under the search row; `aria-describedby` on the combobox; styles in `combobox.css` with the named properties; stories in light and dark (short list, long list)
-- [ ] 2.2 `SelectMenu`: pin the `actions` block at the bottom outside the scrolling list, the divider above it; list height 256 px for the list only; keys unchanged (ArrowDown from the last option reaches the first action); stories with 30 options and actions
-- [ ] 2.3 Unit and browser checks of the above (the existing source picker and Time zone menus unchanged without `note`); `CHANGELOG.md`; a11y checks
-- [ ] 2.4 `pnpm -r typecheck`, scoped tests of `packages/design-system`
+- [x] 2.1 `SearchableSelect` / `SelectMenu`: the `note` prop, pinned under the search row; `aria-describedby` on the combobox; styles in `combobox.css` with the named properties; stories in light and dark (short list, long list)
+- [x] 2.2 `SelectMenu`: pin the `actions` block at the bottom outside the scrolling list, the divider above it; list height 256 px for the list only; keys unchanged (ArrowDown from the last option reaches the first action); stories with 30 options and actions
+- [x] 2.3 Unit and browser checks of the above (the existing source picker and Time zone menus unchanged without `note`); `CHANGELOG.md`; a11y checks
+- [x] 2.4 `pnpm -r typecheck`, scoped tests of `packages/design-system`
 
 ## 3. Frontend
 
-- [ ] 3.1 `SelectInput` of `src/ui`: pass `note` through to `SearchableSelect`
-- [ ] 3.2 `report-dialog.tsx`: Dashboard as the searchable select from `GET /dashboards` (edit level, a `KpiCard` in `layout`), `GET /sources` for the source name, rows, trigger, note, no-match text, preselect the first; read-only Dashboard unchanged; dates by `formatDay` ("4 Dec" / "4 Dec 2025"), the time added to identical rows (row and trigger); the read-only "No dashboards with KPI cards" state (no menu, the line, Create disabled)
-- [ ] 3.3 No-KPI state: the line in place of Cards, "Create report" disabled; a saved report that lost its last card: the line, Save as usual, no line when in `no_widgets`; "Choose cards" starts from `report.widgetIds` minus ids that are not `KpiCard`s and saves only valid ids (the `not_reportable` bug); "Email report…" stays enabled in the dashboard menu (no change in `dashboard-header.tsx`, a test that it stays)
-- [ ] 3.4 No-channel state: the warning Notice (titles, admin link to `#/settings/webhooks`, editor text), Email and Webhooks hidden, Create / Save `aria-disabled` with the Tooltip "Nothing can send this report", the "Add at least one address or one webhook" error only with a channel; Notice first, `report.warnings` hidden while shown, paused / error Notices stay, Send test `aria-disabled` with the same Tooltip, Preview email enabled; texts into `job-texts.ts`
-- [ ] 3.5 Component tests for 3.2-3.4; `pnpm -r typecheck`, scoped frontend tests
-- [ ] 3.6 Source picker in Ask AI: check that its actions are pinned after 2.2 (no code change expected)
+- [x] 3.1 `SelectInput` of `src/ui`: pass `note` through to `SearchableSelect`
+- [x] 3.2 `report-dialog.tsx`: Dashboard as the searchable select from `GET /dashboards` (edit level, a `KpiCard` in `layout`), `GET /sources` for the source name, rows, trigger, note, no-match text, preselect the first; read-only Dashboard unchanged; dates by `formatDay` ("4 Dec" / "4 Dec 2025"), the time added to identical rows (row and trigger); the read-only "No dashboards with KPI cards" state (no menu, the line, Create disabled)
+- [x] 3.3 No-KPI state: the line in place of Cards, "Create report" disabled; a saved report that lost its last card: the line, Save as usual, no line when in `no_widgets`; "Choose cards" starts from `report.widgetIds` minus ids that are not `KpiCard`s and saves only valid ids (the `not_reportable` bug); "Email report…" stays enabled in the dashboard menu (no change in `dashboard-header.tsx`, a test that it stays)
+- [x] 3.4 No-channel state: the warning Notice (titles, admin link to `#/settings/webhooks`, editor text), Email and Webhooks hidden, Create / Save `aria-disabled` with the Tooltip "Nothing can send this report", the "Add at least one address or one webhook" error only with a channel; Notice first, `report.warnings` hidden while shown, paused / error Notices stay, Send test `aria-disabled` with the same Tooltip, Preview email enabled; texts into `job-texts.ts`
+- [x] 3.5 Component tests for 3.2-3.4; `pnpm -r typecheck`, scoped frontend tests
+- [x] 3.6 Source picker in Ask AI: check that its actions are pinned after 2.2 (no code change expected)
 
 ## 4. Tester (black-box, from the spec only)
 
