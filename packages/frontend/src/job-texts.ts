@@ -291,6 +291,16 @@ export const noWebhooksText = (hosts: string) => `Alerts and reports can post to
 
 // ---- the drawn texts of the forms
 
+// ---- the report dialog's Dashboard select and the state of nothing to send (report-dialog-kpi-dashboards, #873)
+export const REPORT_DASHBOARD_NOTE = "Dashboards without KPI cards aren't listed.";
+export const REPORT_DASHBOARD_NONE = "No dashboards with KPI cards";
+export const REPORT_DASHBOARD_NONE_CARDS = "None of the dashboards you can edit has a KPI card. Add one to a dashboard first.";
+export const REPORT_NO_KPI = "This dashboard has no KPI cards. Add one to email this dashboard.";
+export const reportNoMatch = (q: string): string => `No dashboard with KPI cards matches “${q}”.`;
+export const NOTHING_CAN_SEND = "Nothing can send this report";
+export const CANT_SEND_TITLE = { new: "A report can't be sent yet", saved: "This report can't be sent" } as const;
+export const CANT_SEND_EDITOR = "Email isn't set up on this server and there are no webhooks. Ask an admin to set up email or add a webhook.";
+export const CANT_SEND_ADMIN = ["Email isn't set up on this server and there are no webhooks. Set up email on the server, or add a webhook in ", "Settings → Webhooks", "."] as const;
 export const EMAIL_OFF = "Email isn't set up on this server. An admin can turn it on.";
 export const POINT_HINT = "The last point can still be filling up. The previous point is the last complete one.";
 export const RESET_HINT = "Changing the value, point or condition resets the state to OK.";

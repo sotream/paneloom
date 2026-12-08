@@ -56,7 +56,12 @@
 .pl-select-menu__search { display: flex; flex: none; align-items: center; gap: var(--space-2); box-sizing: border-box; height: var(--size-control-m); padding: 0 var(--space-3); }
 .pl-select-menu__search > .pl-icon { flex: none; color: var(--color-icon-subtle); }
 .pl-select-menu > .pl-menu-divider { flex: none; }
-.pl-select-menu__list { flex: 1 1 auto; min-height: 0; max-height: var(--pl-select-menu-list); overflow-y: auto; }
+/* The note and the actions are pinned: the options scroll, at most 256 px (--pl-select-menu-list) high, and the action block stays in view at the bottom of the same listbox
+   (`sticky`, so the ARIA tree is unchanged); its height (--pl-select-actions, set by the component) comes on top of the 256 px, and the arrow keys scroll an option clear of it. */
+.pl-select-menu { max-height: none; }
+.pl-select-menu__note { flex: none; margin: 0; padding: var(--space-1) var(--space-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-subtle); }
+.pl-select-menu__list { --pl-select-actions: calc(0 * var(--size-control-m)); flex: 1 1 auto; min-height: 0; max-height: calc(var(--pl-select-menu-list) + var(--pl-select-actions)); overflow-y: auto; scroll-padding-bottom: var(--pl-select-actions); }
+.pl-select-menu__pinned { position: sticky; bottom: 0; background: var(--color-surface-popover); }
 
 /* A row with a description (the source picker): the label in `body` wraps to two lines at `_`, `-`, `.` and spaces and is cut in the middle past them (MiddleText), the description is one line of `caption` under it. */
 .pl-cut { display: block; min-width: 0; overflow: hidden; overflow-wrap: anywhere; }

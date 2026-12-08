@@ -354,7 +354,7 @@ describe("tabs and the General tab", () => {
 
   it("an unknown tab is not found", async () => {
     renderApp(setup(), { hash: "#/settings/nope" });
-    expect(screen.getByRole("heading", { name: "Page not found" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Page not found" })).toBeTruthy();
   });
 
   it("General offers System, Light and Dark; Light and Dark are stored, System clears the choice", async () => {

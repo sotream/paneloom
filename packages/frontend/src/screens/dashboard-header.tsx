@@ -5,7 +5,7 @@ import { useCopy, useCopyLink } from "../copy.js";
 import { useCan, useEnv, useJobs } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { CountsReader, dashboardDeleteText, type JobCounts } from "../job-counts.js";
-import { BUILDING_FIRST, RESTORE_FAILED, RESTORE_FAILED_TITLE, SETTINGS_CONFLICT, clock, dateLabel, dayLabel, errorText, fullTime, quoted, relativeTime } from "../messages.js";
+import { BUILDING_FIRST, RESTORE_FAILED, RESTORE_FAILED_TITLE, SETTINGS_CONFLICT, clock, dateLabel, dayLabel, errorText, fullTime, quoted, relativeTime, serverTokenName } from "../messages.js";
 import { entryText } from "../canvas/history.js";
 import { titleOf } from "../canvas/index.js";
 import { atLeast, type Dashboard, type DashboardAccess, type RequestFilter, type VersionEntry } from "../types.js";
@@ -353,7 +353,7 @@ function VersionHistory({ id, dashboard, canRestore, onRecord, onClose }: { id: 
           <VersionGroup key={g.day} day={g.day}>
             {g.rows.map((v) => {
               const current = v.version === newest;
-              const who = v.reason === "generate" || v.reason === "edit" ? "AI · " : v.actor ? `${v.actor.you ? "You" : v.actor.label} · ` : "";
+              const who = v.reason === "generate" || v.reason === "edit" ? "AI · " : v.actor ? `${v.actor.you ? "You" : serverTokenName(v.actor.label)} · ` : "";
               return (
                 <VersionRow
                   key={v.version}
