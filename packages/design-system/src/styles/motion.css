@@ -10,6 +10,9 @@
 @keyframes pl-in-scale { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
 @keyframes pl-in-slide { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes pl-bar-grow { from { transform: scaleX(0); } to { transform: none; } }
+/* Small text drawn in, left to right with a soft edge: the mask is a gradient 4 times as wide as the text, its position moves from 100% to 0% (start-screen-motion). The code adds
+   `pl-draw` and runs the position over --motion-duration-reveal (the line under the name: its own time) with --motion-ease-reveal; under reduced motion nothing is drawn. */
+.pl-draw { mask-image: linear-gradient(to right, var(--color-text-default) 25%, transparent 75%); -webkit-mask-image: linear-gradient(to right, var(--color-text-default) 25%, transparent 75%); mask-size: 400% 100%; -webkit-mask-size: 400% 100%; mask-repeat: no-repeat; -webkit-mask-repeat: no-repeat; }
 @keyframes pl-line-draw { from { clip-path: inset(-4px 100% -4px -4px); } to { clip-path: inset(-4px -4px -4px -4px); } }
 
 /* Hover in and out: --motion-duration-hover (background, border and colour). Focus ring (box-shadow), press (transform), checkbox and tab underline: --motion-duration-fast.
@@ -66,7 +69,7 @@
 .pl-shell__wash[data-phase="out"] { animation: pl-out-fade var(--motion-duration-slow) var(--motion-ease-standard) forwards; }
 
 @media (prefers-reduced-motion: reduce) {
-  /* The tab indicator jumps to its tab; it is re-keyed per tab, so it mounts there moving and its colour fades in over fast. */
+    /* The tab indicator jumps to its tab; it is re-keyed per tab, so it mounts there moving and its colour fades in over fast. */
   .pl-tabs__indicator[data-moving="true"] { transition: background-color var(--motion-duration-fast) var(--motion-ease-standard); }
   @starting-style { .pl-tabs__indicator[data-moving="true"] { background-color: transparent; } }
   .pl-bar-row--moving { transition: none; }

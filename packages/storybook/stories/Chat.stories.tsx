@@ -119,6 +119,22 @@ export const Expanded: Story = {
   ),
 };
 
+/** One message: the conversation is anchored to the composer, as in messengers. The request sits just above the working line and the box, with the space above it. */
+export const OneMessage: Story = {
+  render: () => (
+    <div style={{ height: tall }}>
+      <ChatPanel collapsed={false} onCollapsedChange={() => {}} footer={<Box />}>
+        <ChatLog scrollKey={0}>
+          <ChatTurn>
+            <ChatMessage from="user">Revenue per month</ChatMessage>
+            <ChatMessage from="assistant"><ChatWorking /></ChatMessage>
+          </ChatTurn>
+        </ChatLog>
+      </ChatPanel>
+    </div>
+  ),
+};
+
 /** Collapsed: a 48 px strip with one icon button; one dot says an answer arrived meanwhile, three dots on a plate say the AI works. */
 export const Collapsed: Story = {
   render: () => (
