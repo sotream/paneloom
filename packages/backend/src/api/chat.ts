@@ -140,6 +140,22 @@ function abortOnClose(reply: FastifyReply): AbortSignal {
   return ac.signal;
 }
 
+/** The answer to a refusal with a widget selected: fixed text of the designer (#912), whatever the model said. */
+export const SCOPED_REFUSAL = "I can only change the selected widget. To add or change another one, clear the selection with × and ask again. To remove this one, use “Remove widget” in Edit.";
+
+const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const REMOVE_VERBS = new Set(["delete", "remove", "hide", "drop", "get_rid_of"]);
+const FILLER = new Set(["please", "this", "it", "the", "selected", "widget"]);
+
+/** Whether the message is only a request to remove the selected widget: one remove word, and no other word but the filler and the widget's own title. A closed list of English words. */
+export function isRemovalRequest(message: string, title: string): boolean {
+  let text = ` ${norm(message).replace("get rid of", "get_rid_of")} `;
+  const t = norm(title);
+  if (t !== "") text = text.replace(` ${t} `, "  ");
+  const words = text.split(" ").filter(Boolean);
+  return words.filter((w) => REMOVE_VERBS.has(w)).length === 1 && words.every((w) => REMOVE_VERBS.has(w) || FILLER.has(w));
+}
+
 const versionChanged = (currentVersion: number): ApiError => new ApiError(409, "version_changed", "The dashboard changed since this message was written.", { currentVersion });
 
 export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): void {
@@ -184,10 +200,18 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
         prior++;
       }
 
-      const reservation = await reserveModelTokens(deps, { kind: "chat", ...entry });
+      const scoped = scope === undefined ? undefined : d.document.widgets.find((w) => w.id === scope);
+      // a bare removal request with a widget selected is the usual proposal, decided here: no model call, no tokens
+      const local = scoped !== undefined && isRemovalRequest(message, widgetTitle(scoped));
+      const reservation = local ? undefined : await reserveModelTokens(deps, { kind: "chat", ...entry });
       const started = performance.now();
       let result: Awaited<ReturnType<typeof chatTurn>> | undefined;
-      try {
+      if (local) {
+        result = {
+          status: "ok", outcome: "propose_remove", text: "Remove this widget?", widgetIds: [scope as string],
+          trace: { flow: "chat", provider: "", model: "", promptIds: [], attempts: [], totalMs: 0, promptTruncated: false },
+        };
+      } else try {
         const settings = await getSettings(pool);
         const signal = abortOnClose(reply);
         const schema = await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, values: settings.categoryValues, signals: settings.qualitySignals, distinct: true, redactColumns: settings.redactColumns, relations: wantsRelations(deps) });
@@ -199,16 +223,19 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
           throw err;
         });
       } finally {
-        await settleTokens(deps, reservation, result?.trace);
+        if (reservation) await settleTokens(deps, reservation, result?.trace);
       }
 
       const done = (status: string) =>
-        audit(deps, { kind: "chat", status, durationMs: performance.now() - started, ...entry, model: result.trace.model, promptIds: result.trace.promptIds });
+        audit(deps, { kind: "chat", status, durationMs: performance.now() - started, ...entry, ...(!local && { model: result.trace.model, promptIds: result.trace.promptIds }) });
       if (result.status === "failed") {
         // nothing is stored: the panel shows the error and offers to send the message again
         await done("failed");
         return result;
       }
+
+      // a refusal (the scoped prompt tells the model to say the selection must be cleared) gets the fixed sentence; nothing else is replaced
+      if (scope !== undefined && result.outcome === "message" && /\bselect(ed|ion)\b/i.test(result.text)) result.text = SCOPED_REFUSAL;
 
       const actor = actorOf(req);
       const user: Pending = { role: "user", text: message, baseVersion: base as number, ...(scope !== undefined && { widgetId: scope as string }), ...(actor && { actor }) };
