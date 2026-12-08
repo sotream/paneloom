@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Activity records settings, new sources and tokens (`privacy-activity`, #932)
+
+- **Added:** audit kind `settings` ("Settings changed" in Activity, last in the Event filter): a switched privacy setting ("Sample values: on"), a hidden or shown column ("Column email hidden", "Column email no longer hidden") and a new source ("Added source Shop (PostgreSQL)"; MariaDB reads "MariaDB"). Creating and revoking an API token write `access` entries ("Created token Grafana sync (editor)", "Revoked token ..."), never the value, the hash or the id. One migration (`0025`, rebuilds `audit_kind_check`, briefly locks `audit`); no backfill.
+- **Changed:** Data & privacy says "this server" instead of "this machine". `GET /api/v1/runs?kind=settings` is accepted.
+
 ### CopyButton: a shorter error, and the link in Share (`copy-button-errors`, #902)
 
 - **Changed:** after a failed copy `CopyButton` says "Couldn’t copy" (`caption`, `status-error`) until the next click; `COPY_FAILED` takes that value. The dashboard menu items "Copy link" and "Copy for AI" say "Couldn’t copy" too.
