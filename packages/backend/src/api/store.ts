@@ -76,6 +76,8 @@ export type DashboardRow = {
   source_id: string;
   title: string;
   current_version: number;
+  /** Layout saves into the current version since it was stored (`PUT .../layout`); every new version sets it to 0. */
+  layout_revision: number;
   updated_at: Date;
   document: Dashboard;
   access: "open" | "restricted";
@@ -97,7 +99,7 @@ export function readDocument(stored: unknown): Dashboard {
 }
 
 const NO_DASHBOARD = () => new ApiError(404, "dashboard_not_found", "No such dashboard.");
-const COLUMNS = "d.id, d.source_id, d.title, d.current_version, d.updated_at, d.access, d.owner_id, d.owner_kind, v.document";
+const COLUMNS = "d.id, d.source_id, d.title, d.current_version, d.layout_revision, d.updated_at, d.access, d.owner_id, d.owner_kind, v.document";
 const FROM = "FROM dashboards d JOIN dashboard_versions v ON v.dashboard_id = d.id AND v.version = d.current_version";
 
 /**
@@ -118,7 +120,7 @@ export async function findDashboard(db: Db, id: string, by: { actor: Principal |
   const level = levelOf(by.actor, { access: r.access, ownerId: r.owner_id, ownerKind: r.owner_kind, grants: r.grants });
   if (level === null) throw NO_DASHBOARD();
   if (!meets(level, by.need)) throw new ApiError(403, "forbidden");
-  return authorize({ id: r.id, source_id: r.source_id, title: r.title, current_version: r.current_version, updated_at: r.updated_at, access: r.access, owner_id: r.owner_id, owner_kind: r.owner_kind, level, document: readDocument(r.document) });
+  return authorize({ id: r.id, source_id: r.source_id, title: r.title, current_version: r.current_version, layout_revision: r.layout_revision, updated_at: r.updated_at, access: r.access, owner_id: r.owner_id, owner_kind: r.owner_kind, level, document: readDocument(r.document) });
 }
 
 /**
@@ -146,6 +148,7 @@ export const dashboardView = (r: DashboardRow) => ({
   sourceId: r.source_id,
   title: r.title,
   version: r.current_version,
+  layoutRevision: r.layout_revision,
   updatedAt: r.updated_at.toISOString(),
   dashboard: r.document,
   // the caller's own level and the mode; never the list of grants
@@ -216,11 +219,14 @@ export async function insertDashboard(
 /** Versions kept per dashboard; older ones are deleted when a new one is written. */
 export const VERSIONS_KEPT = 500;
 
-/** Adds a version if the current one is still `base`; false when it is not. */
+/**
+ * Adds a version if the current one is still `base` (and, when `base` gives one, the layout revision is still `layoutRevision`); false when it is not.
+ * The new version starts at layout revision 0.
+ */
 export async function addVersion(
   pool: pg.Pool,
   id: string,
-  base: number,
+  baseOf: number | { version: number; layoutRevision?: number | undefined },
   doc: unknown,
   reason: "save" | "edit" | "revert",
   title: string,
@@ -234,6 +240,8 @@ export async function addVersion(
   /** A revert: the version it restored and that version's creation time, copied so it survives the version's deletion. */
   restored?: { version: number; at: Date },
 ): Promise<boolean> {
+  const base = typeof baseOf === "number" ? baseOf : baseOf.version;
+  const revision = typeof baseOf === "number" ? null : (baseOf.layoutRevision ?? null);
   const c = await pool.connect();
   try {
     await c.query("BEGIN");
@@ -244,8 +252,8 @@ export async function addVersion(
       restrict = src.access === "restricted";
     }
     const r = await c.query(
-      "UPDATE dashboards SET current_version = current_version + 1, title = $3, updated_at = now(), source_id = COALESCE($4::uuid, source_id), access = CASE WHEN $5::boolean THEN 'restricted' ELSE access END WHERE id = $1 AND current_version = $2",
-      [id, base, title, moveTo ?? null, restrict],
+      "UPDATE dashboards SET current_version = current_version + 1, layout_revision = 0, title = $3, updated_at = now(), source_id = COALESCE($4::uuid, source_id), access = CASE WHEN $5::boolean THEN 'restricted' ELSE access END WHERE id = $1 AND current_version = $2 AND ($6::integer IS NULL OR layout_revision = $6)",
+      [id, base, title, moveTo ?? null, restrict, revision],
     );
     if (r.rowCount !== 1) {
       await c.query("ROLLBACK");
@@ -271,6 +279,40 @@ export async function addVersion(
     // Audit L12: a dashboard keeps its newest VERSIONS_KEPT versions, so the history cannot grow without limit
     await c.query("DELETE FROM dashboard_versions WHERE dashboard_id = $1 AND version <= $2", [id, base + 1 - VERSIONS_KEPT]);
     await inTx?.(c);
+    await c.query("COMMIT");
+    return true;
+  } catch (err) {
+    await c.query("ROLLBACK").catch(() => undefined);
+    throw err;
+  } finally {
+    c.release();
+  }
+}
+
+/**
+ * Saves widget layouts into the current version (`PUT .../layout`): only while the current version and the layout revision are still the ones given,
+ * adding 1 to the revision; the version's document gets the new layouts and nothing else. False when no row matched (nothing is written).
+ */
+export async function saveLayout(pool: pg.Pool, id: string, base: { version: number; layoutRevision: number }, layouts: Record<string, Dashboard["widgets"][number]["layout"]>): Promise<boolean> {
+  const c = await pool.connect();
+  try {
+    await c.query("BEGIN");
+    const r = await c.query(
+      "UPDATE dashboards SET layout_revision = layout_revision + 1, updated_at = now() WHERE id = $1 AND current_version = $2 AND layout_revision = $3",
+      [id, base.version, base.layoutRevision],
+    );
+    if (r.rowCount !== 1) {
+      await c.query("ROLLBACK");
+      return false;
+    }
+    // the stored document as it is (an older dashboard version stays as stored): each widget's layout replaced, nothing else
+    const { rows } = await c.query<{ document: { widgets: { id: string; layout: unknown }[] } }>(
+      "SELECT document FROM dashboard_versions WHERE dashboard_id = $1 AND version = $2 FOR UPDATE",
+      [id, base.version],
+    );
+    const doc = rows[0]!.document;
+    const next = { ...doc, widgets: doc.widgets.map((w) => (Object.hasOwn(layouts, w.id) ? { ...w, layout: layouts[w.id] } : w)) };
+    await c.query("UPDATE dashboard_versions SET document = $3 WHERE dashboard_id = $1 AND version = $2", [id, base.version, JSON.stringify(next)]);
     await c.query("COMMIT");
     return true;
   } catch (err) {

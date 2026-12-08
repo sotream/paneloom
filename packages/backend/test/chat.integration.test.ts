@@ -126,7 +126,8 @@ describe("a turn that changes the dashboard", () => {
     expect(r.body.restored).toEqual([{ widgetId: dash.widgets[0].id, paths: ["/props/title"] }]);
     expect(r.body.dashboard.widgets[0].props.title).toBe(dash.widgets[0].props.title);
     expect(r.body.dashboard.widgets[0].props.format).toBe("percent");
-    expect(r.body.dashboard.widgets.slice(1)).toEqual(dash.widgets.slice(1));
+    // the fixture is not in rows: the stored version is laid out by the row rules, the widgets are otherwise the same
+    expect(r.body.dashboard.widgets.slice(1).map((w: any) => ({ ...w, layout: null }))).toEqual(dash.widgets.slice(1).map((w: any) => ({ ...w, layout: null })));
     expect(r.body.user.widgetId).toBe(dash.widgets[0].id);
     expect(r.body.assistant.detail.restored).toEqual(r.body.restored);
     // the model got the widget and the ids of the others only

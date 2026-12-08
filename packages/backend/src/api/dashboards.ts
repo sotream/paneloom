@@ -6,13 +6,20 @@ import { checkDocument, insertAudit, introspect, wantsRelations } from "./access
 import { adapterFor, type ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { visibleDashboards, visibleJobs } from "./grants.js";
-import { addVersion, dashboardView, findDashboard, findSource, getSettings, hasHeldWidget, insertDashboard, layoutSummary, mayUseSourceOf, readDocument, sourceOfAuthorized, type VersionChange } from "./store.js";
+import { validateDashboard, type ValidationIssue } from "@paneloom/catalog";
+import { addVersion, dashboardView, findDashboard, findSource, getSettings, hasHeldWidget, insertDashboard, layoutSummary, mayUseSourceOf, readDocument, saveLayout, sourceOfAuthorized, type DashboardRow, type VersionChange } from "./store.js";
 import { applyFilters, parseFilters } from "./dashboard-filters.js";
 import { affectedWidgets } from "./replace.js";
 import { callerOf, executeWidget } from "./execute-widget.js";
 import { ApiError, actorOf, bodyObject, invalid, isRecord, isUuid, pageOf, pageRows } from "./util.js";
 
 type Params = { id: string; widgetId?: string; version?: string };
+
+/** `409 version_conflict` with the current version and layout revision. */
+const conflict = (message: string, now: Pick<DashboardRow, "current_version" | "layout_revision">): ApiError =>
+  new ApiError(409, "version_conflict", message, { currentVersion: now.current_version, currentLayoutRevision: now.layout_revision });
+const isCount = (v: unknown): v is number => typeof v === "number" && Number.isInteger(v) && v >= 0;
+const LAYOUT_KEYS = ["col", "row", "w", "h"] as const;
 
 /** A request as the history shows it: at most 80 characters. */
 const cut = (text: string): string => (text.length > 80 ? `${text.slice(0, 79)}…` : text);
@@ -107,9 +114,11 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
     },
     PUT: async (req) => {
       const id = (req.params as Params).id;
-      const body = bodyObject(req.body, ["baseVersion", "dashboard", "change", "sourceId", "appliesMessageId"], ["baseVersion", "dashboard"]);
+      const body = bodyObject(req.body, ["baseVersion", "layoutRevision", "dashboard", "change", "sourceId", "appliesMessageId"], ["baseVersion", "dashboard"]);
       const base = body["baseVersion"];
       if (typeof base !== "number" || !Number.isInteger(base) || base < 1) throw invalid([{ path: "/baseVersion", message: "Must be a positive integer." }]);
+      const revision = body["layoutRevision"];
+      if (revision !== undefined && !isCount(revision)) throw invalid([{ path: "/layoutRevision", message: "Must be an integer of 0 or more." }]);
       const wanted = body["sourceId"];
       if (wanted !== undefined && !isUuid(wanted)) throw invalid([{ path: "/sourceId", message: "Must be a source id." }]);
       const applies = body["appliesMessageId"];
@@ -123,8 +132,8 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const source = moves ? await findSource(pool, wanted, { actor: req.actor, need: "use" }) : await sourceOfAuthorized(pool, current, "use", req.actor);
       // a move needs `use` on the source it leaves too (design 4)
       if (moves) await sourceOfAuthorized(pool, current, "use", req.actor);
-      if (base !== current.current_version)
-        throw new ApiError(409, "version_conflict", "The dashboard changed since this version.", { currentVersion: current.current_version });
+      // without layoutRevision (an API client written before it) the layout revision is not checked
+      if (base !== current.current_version || (revision !== undefined && revision !== current.layout_revision)) throw conflict("The dashboard changed since this version.", current);
       // a different source: only while no version has ever held a widget (a revert restores an old document without checking it against the source)
       if (moves) {
         const sent = body["dashboard"];
@@ -133,7 +142,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       }
       const doc = await checkDocument(deps, source, body["dashboard"]);
       const change = readChange(body["change"], doc);
-      if (!(await addVersion(pool, id, base, doc, "save", doc.title, undefined, change, actorOf(req), moves || applies !== undefined
+      if (!(await addVersion(pool, id, { version: base, layoutRevision: revision as number | undefined }, doc, "save", doc.title, undefined, change, actorOf(req), moves || applies !== undefined
           ? async (c) => {
               // the version of an applied removal is kept with its proposal, in the save's own transaction
               if (applies !== undefined) {
@@ -147,8 +156,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
               await insertAudit(c, { kind: "access", status: "ok", durationMs: 0, sourceId: source.id, dashboardId: id, text: `Cleared the chat of dashboard ${doc.title} (source changed)`, traceId: req.traceId, actor: req.actor });
             }
           : undefined, moves ? source.id : undefined))) {
-        const now = await findDashboard(pool, id, { actor: req.actor, need: "view" });
-        throw new ApiError(409, "version_conflict", "The dashboard changed since this version.", { currentVersion: now.current_version });
+        throw conflict("The dashboard changed since this version.", await findDashboard(pool, id, { actor: req.actor, need: "view" }));
       }
       return dashboardView(await findDashboard(pool, id, { actor: req.actor, need: "view" }));
     },
@@ -172,6 +180,45 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
         client.release();
       }
       return reply.code(204).send();
+    },
+  });
+
+  // a move or a resize: the layouts of the current version saved in place, no version, no query, no source read (dashboards-api "Save the layout into the current version")
+  route("/api/v1/dashboards/:id/layout", {
+    PUT: async (req) => {
+      const id = (req.params as Params).id;
+      const d = await findDashboard(pool, id, { actor: req.actor, need: "edit" });
+      const body = bodyObject(req.body, ["baseVersion", "layoutRevision", "layout"], ["baseVersion", "layoutRevision", "layout"]);
+      const issues: { path: string; message: string }[] = [];
+      const base = body["baseVersion"];
+      const revision = body["layoutRevision"];
+      const layout = body["layout"];
+      if (typeof base !== "number" || !Number.isInteger(base) || base < 1) issues.push({ path: "/baseVersion", message: "Must be a positive integer." });
+      if (!isCount(revision)) issues.push({ path: "/layoutRevision", message: "Must be an integer of 0 or more." });
+      if (!isRecord(layout)) issues.push({ path: "/layout", message: "Must be an object of widget ids." });
+      else
+        for (const [wid, l] of Object.entries(layout)) {
+          const at = `/layout/${wid.replace(/~/g, "~0").replace(/\//g, "~1")}`;
+          if (!isRecord(l) || Object.keys(l).length !== 4 || !LAYOUT_KEYS.every((k) => Number.isInteger(l[k])))
+            issues.push({ path: at, message: "Must be { col, row, w, h } of integers." });
+        }
+      if (issues.length > 0) throw invalid(issues);
+      if (base !== d.current_version || revision !== d.layout_revision) throw conflict("The dashboard changed since this version.", d);
+      const given = layout as Record<string, { col: number; row: number; w: number; h: number }>;
+      const ids = new Set(d.document.widgets.map((w) => w.id));
+      for (const w of d.document.widgets) if (!Object.hasOwn(given, w.id)) issues.push({ path: `/layout/${w.id}`, message: "Required: every widget of the current version." });
+      for (const wid of Object.keys(given)) if (!ids.has(wid)) issues.push({ path: `/layout/${wid.replace(/~/g, "~0").replace(/\//g, "~1")}`, message: "Not a widget of the current version." });
+      if (issues.length > 0) throw invalid(issues);
+      const layouts = Object.fromEntries(d.document.widgets.map((w) => {
+        const l = given[w.id]!;
+        return [w.id, { col: l.col, row: l.row, w: l.w, h: l.h }];
+      }));
+      // only the layout rules can fail: the rest of the stored document passed when it was read, and no schema is read
+      const r = validateDashboard({ ...d.document, widgets: d.document.widgets.map((w) => ({ ...w, layout: layouts[w.id] })) });
+      if (!r.ok) throw new ApiError(422, "invalid_dashboard", "The dashboard is not valid.", { issues: r.errors as ValidationIssue[] });
+      if (!(await saveLayout(pool, id, { version: base as number, layoutRevision: revision as number }, layouts)))
+        throw conflict("The dashboard changed since this version.", await findDashboard(pool, id, { actor: req.actor, need: "view" }));
+      return dashboardView(await findDashboard(pool, id, { actor: req.actor, need: "view" }));
     },
   });
 
@@ -242,7 +289,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
         const doc = readDocument(rows[0].document); // an old document is migrated, so the new version is written as version 2
         const change = readChange(body["change"], doc);
         if (await addVersion(pool, id, d.current_version, doc, "revert", doc.title, undefined, change, actorOf(req), undefined, undefined, { version: to, at: rows[0].created_at })) break;
-        if (attempt === 2) throw new ApiError(409, "version_conflict", "The dashboard changed during the revert.", { currentVersion: (await findDashboard(pool, id, { actor: req.actor, need: "view" })).current_version });
+        if (attempt === 2) throw conflict("The dashboard changed during the revert.", await findDashboard(pool, id, { actor: req.actor, need: "view" }));
       }
       return dashboardView(await findDashboard(pool, id, { actor: req.actor, need: "view" }));
     },

@@ -58,6 +58,7 @@ const ROWS: Record<string, Row> = {
   [`POST ${P}/dashboards/:id/widgets/:widgetId/copy`]: { need: "view", path: (w) => `/dashboards/${w.dash}/widgets/${w.widget}/copy`, body: {} },
   [`POST ${P}/dashboards/:id/widgets/:widgetId/export`]: { need: "view", path: (w) => `/dashboards/${w.dash}/widgets/${w.widget}/export?format=csv`, body: {} },
   [`PUT ${P}/dashboards/:id`]: { need: "edit", path: (w) => `/dashboards/${w.dash}`, body: { baseVersion: 1, dashboard: D } },
+  [`PUT ${P}/dashboards/:id/layout`]: { need: "edit", path: (w) => `/dashboards/${w.dash}/layout`, body: { baseVersion: 1, layoutRevision: 0, layout: {} } },
   [`DELETE ${P}/dashboards/:id`]: { need: "edit", path: (w) => `/dashboards/${w.dash}` },
   [`GET ${P}/dashboards/:id/job-counts`]: { need: "edit", path: (w) => `/dashboards/${w.dash}/job-counts` },
   [`POST ${P}/dashboards/:id/revert`]: { need: "edit", path: (w) => `/dashboards/${w.dash}/revert`, body: { toVersion: 1 } },

@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { promptLimits, type ChatRequest } from "@paneloom/model";
 import { evalCases, runEvals, scriptedProviderForCase, tierOf } from "../src/index.js";
 
-/** prompt-builder, "Room for the schema after full-run2-prompt-fixes": the three shop chat cases are at most 20 500 characters, and every simple-tier case fits its budget with at least 4 000 characters to spare. */
-describe("room for the schema (prompt-builder, after full-run2-prompt-fixes)", () => {
+/** prompt-builder, "Room for the schema after widget-rows": the three shop chat cases are at most 20 900 characters (were 20 500), and every simple-tier case fits its budget with at least 3 700 characters to spare (was 4 000): the catalog description grew by 330. Measured: chat-join-add-widget 20 581, chat-join-replace-selected 20 711, chat-join-add-by-market 20 581 (RECORD=1 prints every case). */
+describe("room for the schema (prompt-builder, after widget-rows)", () => {
   it("the shop chat cases and the simple tier keep their room", async () => {
     const first = new Map<string, ChatRequest>();
     await runEvals({
@@ -15,12 +15,13 @@ describe("room for the schema (prompt-builder, after full-run2-prompt-fixes)", (
       },
     });
     const chars = (id: string) => first.get(id)!.messages.reduce((a, m) => a + m.content.length, 0);
+    if (process.env["RECORD"]) console.log("ROOM", JSON.stringify(Object.fromEntries([...first.keys()].map((id) => [id, chars(id)]))));
     for (const id of ["chat-join-replace-selected", "chat-join-add-widget", "chat-join-add-by-market"]) {
-      expect(chars(id), id).toBeLessThanOrEqual(20500);
+      expect(chars(id), id).toBeLessThanOrEqual(20900);
     }
     for (const c of evalCases.filter((x) => tierOf(x.dataset) === "simple")) {
       const budget = c.chat ? promptLimits.chatBudgetChars : promptLimits.budgetChars;
-      expect(budget - chars(c.id), c.id).toBeGreaterThanOrEqual(4000);
+      expect(budget - chars(c.id), c.id).toBeGreaterThanOrEqual(3700);
     }
   });
 });
