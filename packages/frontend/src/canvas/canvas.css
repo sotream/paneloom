@@ -97,10 +97,9 @@
 /* The rows (canvas "Grid placement"): one flex flow, each line its widgets in the proportions of their w; a break of one gutter between lines, which under a
    row is the height gutter of that row. The widgets are siblings, so a move or a new line never mounts a widget again. */
 .canvas-grid { position: relative; display: flex; flex-wrap: wrap; column-gap: var(--layout-gutter); }
-.canvas-grid > .widget { position: relative; }
 .canvas-break, .canvas-gutter--h { flex: 0 0 100%; height: var(--layout-gutter); }
-/* the gutter right of a widget of a row in one line: its width against the neighbour */
-.canvas-gutter--w { position: absolute; top: 0; bottom: 0; left: 100%; width: var(--layout-gutter); }
+/* the gutter between two widgets of a line drawn in one line (their widths): an item of the flow that takes no room, laid over the gap */
+.canvas-gutter--w { flex: none; width: var(--layout-gutter); margin: 0 calc(-1 * var(--layout-gutter)); }
 @media (hover: hover) and (pointer: fine) {
   .canvas-gutter--w { cursor: ew-resize; }
   .canvas-gutter--h { cursor: ns-resize; }

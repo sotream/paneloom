@@ -309,7 +309,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
   function commit(next: Row<Card>[], when: "now" | "later") {
     setLive(undefined);
     if (sameRows(next, stored)) return;
-    const by = new Map(toLayout(next, filterWidgets).map((w) => [w.id, w.layout]));
+    const by = new Map(toLayout(next, cur.dashboard.widgets.filter((w) => w.component === "Filter")).map((w) => [w.id, w.layout]));
     const dashboard = { ...cur.dashboard, widgets: cur.dashboard.widgets.map((w) => ({ ...w, layout: by.get(w.id) ?? w.layout })) as Widget[] };
     setCur({ ...cur, dashboard });
     setNote(undefined);
@@ -458,6 +458,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
     const [left, right] = [r.widgets[i]!, r.widgets[i + 1]!];
     return (
       <div
+        key={`w:${left.id}`}
         className="canvas-gutter canvas-gutter--w"
         role="separator"
         tabIndex={0}
@@ -480,7 +481,8 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
     const r = rows[d.row]!;
     d.line.ids.forEach((id, k) => {
       const w = r.widgets[r.ids.indexOf(id)]!;
-      items.push(frame(w, { flex: `${d.line.w[k]} 1 0`, height: rowsHeight(d.line.h) }, d.line.h, arrange && !d.several && k < d.line.ids.length - 1 ? widthGutter(r, r.ids.indexOf(id)) : undefined));
+      items.push(frame(w, { flex: `${d.line.w[k]} 1 0`, height: rowsHeight(d.line.h) }, d.line.h));
+      if (arrange && !d.several && k < d.line.ids.length - 1) items.push(widthGutter(r, r.ids.indexOf(id)));
     });
     const lastOfRow = drawn[n + 1]?.row !== d.row;
     if (lastOfRow && arrange) {
@@ -506,7 +508,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
     } else if (n < drawn.length - 1) items.push(<div key={`b:${d.line.ids[0]}`} className="canvas-break" aria-hidden="true" />);
   });
 
-  function frame(w: Card, style: CSSProperties, h: number, after: ReactNode): ReactNode {
+  function frame(w: Card, style: CSSProperties, h: number): ReactNode {
     const state = states[w.id];
     const r = rows.find((x) => x.ids.includes(w.id))!;
     const heightOnly = !!lineOf.get(w.id)?.several || r.ids[r.ids.length - 1] === w.id;
@@ -519,7 +521,6 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
               step={steps.current.get(w.id) ?? 0}
               highlight={changed[w.id] ?? 0}
               style={style}
-              after={after}
               placeholder={drag?.id === w.id}
               hand={
                 arrange
@@ -656,7 +657,6 @@ function WidgetFrame({
   step,
   highlight,
   style,
-  after,
   placeholder,
   hand,
   selected,
@@ -682,8 +682,6 @@ function WidgetFrame({
   /** How many times this widget was changed through the chat (the wash plays once the new data is shown). */
   highlight: number;
   style: CSSProperties;
-  /** Drawn at the end of the section: the width gutter to the right neighbour. */
-  after?: ReactNode;
   /** The widget is being moved: its place stays as an empty box. */
   placeholder?: boolean;
   /** Moving and resizing by hand (an editor on a canvas of 600 px or more): the props of the shell's grip and corner. */
@@ -800,7 +798,6 @@ function WidgetFrame({
         {...(wash.phase && { highlight: wash.phase, onHighlightEnd: wash.onEnd })}
         body={body}
       />
-      {after}
     </section>
   );
 }
