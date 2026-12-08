@@ -11,6 +11,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Fixed:** "Choose cards" drops the ids of cards that are no longer KPI cards before saving (no more `422 not_reportable` after a card was deleted).
 - **Added:** `SearchableSelect` `note` (one line pinned under the search field, described by `aria-describedby`); the `actions` of a select are pinned at the bottom of the menu, outside the scrolling list; a `Button` with `aria-disabled` looks disabled.
 
+### Start screen motion (`start-screen-motion`, #869)
+
+- **Changed:** the first request from the start screen switches to the dashboard layout in one 800 ms motion (the panel slides in, the name moves with it, the request becomes the first bubble, the field travels to the composer; the start content fades out and rises 8 px). The request goes first and the answer or error is shown after the motion; once per dashboard; reduced motion, a narrow window and a collapsed panel only fade.
+- **Added:** the first source being added (data step to describe step) is a motion of its own: cards out, new heading and line drawn in, field and idea cards up 8 px, `motion-stagger` apart; fades only under reduced motion.
+- **Added:** small text that appears in place is drawn in left to right by the `pl-draw` mask (`motion-duration-reveal`, `motion-ease-reveal`); the exported tokens `motion-duration-transition`, `motion-ease-emphasized`, `motion-duration-reveal`, `motion-ease-reveal` and `motion-stagger` are read from the stylesheet, none is defined in code.
+- **Changed:** the Ask AI log is anchored to the composer (a conversation of one message sits just above the working line); the composer's placeholder is "Ask for a change" once there is a conversation.
+
 ### CopyButton: a shorter error, and the link in Share (`copy-button-errors`, #902)
 
 - **Changed:** after a failed copy `CopyButton` says "Couldn’t copy" (`caption`, `status-error`) until the next click; `COPY_FAILED` takes that value. The dashboard menu items "Copy link" and "Copy for AI" say "Couldn’t copy" too.
