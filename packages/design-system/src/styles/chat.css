@@ -22,6 +22,9 @@
 .pl-chat__header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); box-sizing: border-box; height: 48px; padding: 0 var(--space-3) 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); }
 .pl-chat__title { margin: 0; }
 .pl-chat__log { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-4); }
+/* the conversation sits at the composer, as in messengers: the first message is just above the working line and the box. `margin-top: auto` on the first turn (not
+   `justify-content: flex-end`) keeps a long history reachable: it scrolls to the oldest message */
+.pl-chat__log > :first-child { margin-top: auto; }
 .pl-chat__footer { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-4); border-top: 1px solid var(--color-border-default); }
 /* under 1024 px: a sheet over the page, below the app header */
 .pl-chat[data-sheet="true"] { position: fixed; z-index: 30; top: var(--pl-topbar); left: 0; right: 0; bottom: 0; width: auto; height: auto; box-shadow: var(--effect-shadow-popover); border-right: 0; }
@@ -47,7 +50,8 @@
 .pl-dots > i:nth-child(3) { animation: pl-dots-fade 1.2s ease-in-out 0.4s infinite; }
 @keyframes pl-dots-fade { 0%, 70%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
 .pl-working { display: flex; flex-direction: column; gap: var(--space-1); align-self: stretch; }
-.pl-working__line { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); }
+.pl-working__line { display: flex; align-items: center; gap: var(--space-2); min-height: calc(var(--typography-body-font-size) * var(--typography-body-line-height)); color: var(--color-text-muted); }
+/* the line is as high as the first line of the answer that replaces it, so the bottom-anchored log does not step when the answer arrives */
 .pl-working__count { color: var(--color-text-subtle); font-variant-numeric: tabular-nums; }
 .pl-working__local { margin: 0; color: var(--color-text-subtle); }
 /* Stopped and failures: the text, then Retry (and the Send again button) under it */
@@ -121,6 +125,11 @@ button.pl-chip__open:focus-visible { outline: none; box-shadow: var(--pl-ring); 
 .pl-msgbox__field--leading .pl-msgbox__input { flex: 1 0 100%; }
 .pl-msgbox__leading { flex: 1 1 0; min-width: 0; display: flex; align-items: center; }
 .pl-msgbox__field--leading .pl-msgbox__send { margin-left: auto; }
+/* The composer while the field of the start screen lands in it (the first request): its box and send are drawn by the travelling copy, its text is its own. `settled`: the
+   copy is gone and the box is back, with no transition for one frame so nothing fades. */
+.pl-msgbox__field[data-landing="on"], .pl-msgbox__field[data-landing="on"]:focus-within { border-color: transparent; background: transparent; box-shadow: none; transition: none; }
+.pl-msgbox__field[data-landing="on"] .pl-msgbox__send { visibility: hidden; }
+.pl-msgbox__field[data-landing="settled"] { transition: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .pl-chat { transition: none; } /* the width does not animate */

@@ -16,7 +16,7 @@ describe("No state selector uses surface-sunken", () => {
   });
 
   const moved: Record<string, string[]> = {
-    "controls.css": [".pl-button--secondary:hover:not(:disabled)", ".pl-button--ghost:hover:not(:disabled)", ".pl-button--ghost:focus-visible", ".pl-icon-button:hover:not(:disabled)", ".pl-icon-button:focus-visible"],
+    "controls.css": ['.pl-button--secondary:hover:not(:disabled):not([aria-disabled="true"])', '.pl-button--ghost:hover:not(:disabled):not([aria-disabled="true"])', ".pl-button--ghost:focus-visible", ".pl-icon-button:hover:not(:disabled)", ".pl-icon-button:focus-visible"],
     "menu.css": [".pl-menu-item:hover"],
     "filter.css": [".pl-filter-trigger:hover:not(:disabled)", ".pl-filter-option:hover", ".pl-filter-option:focus-visible", ".pl-filter-menu-item--highlighted"],
     "combobox.css": [".pl-option:hover"],
