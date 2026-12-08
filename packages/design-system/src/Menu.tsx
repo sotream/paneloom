@@ -25,6 +25,8 @@ export type MenuProps = {
   className?: string;
   /** Start open (for a story or a test); the first item takes focus. */
   defaultOpen?: boolean;
+  /** Called each time the menu opens (to start reading what an item's dialog will show). */
+  onOpen?: () => void;
 };
 
 /** The browser has the Popover API (a test DOM has not: there the menu stays in the page). */
@@ -37,7 +39,7 @@ const items = (menu: HTMLElement | null) => [...(menu?.querySelectorAll<HTMLElem
  * (the last); in the menu the arrow keys move and wrap, Home and End go to the ends, a letter goes to the next item that starts with it,
  * Escape closes and gives focus back to the button, Tab and a click outside close. Choosing an item closes the menu unless the item says otherwise.
  */
-export function Menu({ label, trigger = "icon", text, icon, tooltip, align = "end", header, children, className, defaultOpen = false }: MenuProps) {
+export function Menu({ label, trigger = "icon", text, icon, tooltip, align = "end", header, children, className, defaultOpen = false, onOpen }: MenuProps) {
   const uid = useId();
   const [open, setOpen] = useState(defaultOpen);
   const root = useRef<HTMLDivElement>(null);
@@ -99,6 +101,12 @@ export function Menu({ label, trigger = "icon", text, icon, tooltip, align = "en
       window.removeEventListener("resize", place);
     };
   }, [presence.mounted, presence.ref, align]);
+
+  const opened = useRef(onOpen);
+  opened.current = onOpen;
+  useEffect(() => {
+    if (open) opened.current?.();
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;

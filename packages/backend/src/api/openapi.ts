@@ -35,6 +35,7 @@ export const operations: Doc = {
   "/api/v1/sources/{id}/csv/preview": {
     post: { summary: "Compare a file with the data of a CSV source, changing nothing: rows, columns kept, retyped, added and removed, every dashboard of the source with the widgets that would break", csv: true, codes: [200, 404, 409, 413, 415, 422, 429, 503, ...err] },
   },
+  "/api/v1/sources/{id}/job-counts": { get: { summary: "The numbers of alerts and reports of all dashboards of a source (admin only), for the delete dialog: { alerts, reports }", codes: [200, 404, ...err] } },
   "/api/v1/sources/{id}/schema": { get: { summary: "Introspect a source; a hidden column has redacted and hiddenBy (setting or pattern); samples above 0 need editor or admin and the setting Send sample values", query: ["samples?"], codes: [200, 400, 403, 404, 502, ...err] } },
   "/api/v1/settings": {
     get: { summary: "Read settings and where data goes; redactColumns for an admin only, absent for an editor or a viewer; redactColumnsCount (the number of entries) for every role; for an editor or an admin also jobs { email { available, allowedDomains }, webhooks { available, allowedHosts }, minPeriodMinutes } (what the server can send; no SMTP host, credential or sender), absent for a viewer", codes: [200, ...err] },
@@ -90,6 +91,7 @@ export const operations: Doc = {
     put: { summary: "Save a new version; sourceId (optional) moves a dashboard that has never had a widget to another source, 409 source_locked otherwise", body: ["baseVersion", "dashboard", "change?", "sourceId?", "appliesMessageId?"], codes: [200, 400, 404, 409, 413, 415, 422, 502, ...err] },
     delete: { summary: "Delete a dashboard", codes: [204, 404, ...err] },
   },
+  "/api/v1/dashboards/{id}/job-counts": { get: { summary: "The numbers of alerts and reports of a dashboard that the caller may list (edit needed), for the delete dialog: { alerts, reports }", codes: [200, 404, ...err] } },
   "/api/v1/dashboards/{id}/versions": { get: { summary: "List versions, each with the widget it changed, what a person changed, its actor ({ you, label } or null) and, for a revert, the version it restored (restoredFrom); widgetId limits the list to one widget", query: ["widgetId?", "limit?", "offset?"], codes: [200, 400, 404, ...err] } },
   "/api/v1/dashboards/{id}/versions/{version}": { get: { summary: "Get one version", codes: [200, 404, ...err] } },
   "/api/v1/dashboards/{id}/revert": {

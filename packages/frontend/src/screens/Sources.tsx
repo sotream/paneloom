@@ -3,6 +3,7 @@ import { deriveSourceKey } from "@paneloom/catalog/source-key";
 import { ApiError, isAbort, type ConnectionFields } from "../api.js";
 import { useCan, useEnv, ReplaceWarningContext } from "../env.js";
 import { useLoad } from "../hooks.js";
+import { sourceJobsSentence, useCountsReaders, type JobCounts } from "../job-counts.js";
 import { currencyExample, currencyMatch, currencyOptions, suggestedCurrencies } from "../currencies.js";
 import { issueMessage, issuePaths, useFormPolicy, type Rule } from "../forms.js";
 import {
@@ -150,6 +151,10 @@ export function Sources() {
   const editor = useCan("editor");
   const [load, reload, set] = useLoad(async (signal) => ({ sources: (await api.listSources(signal)).sources }), []);
   const [dialog, setDialog] = useState<"postgres" | "mysql" | "csv" | SourceView | null>(null);
+  // the job counts the source delete dialog was opened with: written once, never changed while it is shown
+  const [deleteCounts, setDeleteCounts] = useState<JobCounts | null>(null);
+  const readerFor = useCountsReaders();
+  const reader = (id: string) => readerFor(id, () => api.sourceJobCounts(id));
   const [currencyOf, setCurrencyOf] = useState<SourceView>();
   const [accessOf, setAccessOf] = useState<SourceView>();
   const [replacing, setReplacing] = useState<SourceView>();
@@ -263,7 +268,7 @@ export function Sources() {
                 }
                 menu={
                   admin && (
-                    <Menu label={`Actions for ${s.name}`}>
+                    <Menu label={`Actions for ${s.name}`} onOpen={() => reader(s.id).start()}>
                       <MenuItem onSelect={() => setCurrencyOf(s)}>{CURRENCY_ITEM}</MenuItem>
                       {s.type === "csv" && (
                         <MenuItem
@@ -274,7 +279,14 @@ export function Sources() {
                       )}
                       {me?.kind === "user" && <MenuItem onSelect={() => setAccessOf(s)}>Access…</MenuItem>}
                       <MenuDivider />
-                      <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => setDialog(s)}>
+                      <MenuItem icon={<TrashIcon />} tone="danger"
+                        onSelect={() =>
+                          void reader(s.id).wait().then((c) => {
+                            setDeleteCounts(c);
+                            setDialog(s);
+                          })
+                        }
+                      >
                         Delete source
                       </MenuItem>
                     </Menu>
@@ -328,6 +340,7 @@ export function Sources() {
       {dialog && typeof dialog === "object" && (
         <DeleteSource
           source={dialog}
+          counts={deleteCounts}
           onCancel={() => setDialog(null)}
           onDeleted={() => {
             setSources(sources.filter((x) => x.id !== dialog.id));
@@ -650,7 +663,7 @@ const INLINE_MAX = 5;
 const plural = (n: number) => `${n} ${n === 1 ? "dashboard" : "dashboards"}`;
 
 /** What deleting a source takes with it, shown before the person confirms: the dashboards (loaded here) and, for a CSV, the uploaded data. */
-function DeleteSource({ source, onCancel, onDeleted }: { source: SourceView; onCancel: () => void; onDeleted: () => void }) {
+function DeleteSource({ source, counts, onCancel, onDeleted }: { source: SourceView; counts: JobCounts | null; onCancel: () => void; onDeleted: () => void }) {
   const { api } = useEnv();
   const [load] = useLoad(async (signal) => (await api.listDashboards(signal, source.id)).dashboards.map((d) => ({ id: d.id, title: d.title })), [source.id]);
   const [changed, setChanged] = useState<{ id: string; title: string }[]>();
@@ -678,6 +691,7 @@ function DeleteSource({ source, onCancel, onDeleted }: { source: SourceView; onC
   }
   const n = list?.length ?? 0;
   const lead = `${plural(n)} ${n === 1 ? "uses" : "use"} this source and will be deleted too:`;
+  const jobs = sourceJobsSentence(counts);
   const rest = `${source.type === "csv" ? "The uploaded data is removed too." : "This removes the connection."} This can’t be undone.`;
   const inline = list !== undefined && n > 0 && n <= INLINE_MAX && !list.some((d) => d.title.includes(","));
   const loading = list === undefined && load.state === "loading";
@@ -687,7 +701,7 @@ function DeleteSource({ source, onCancel, onDeleted }: { source: SourceView; onC
       text={
         inline ? (
           <>
-            {lead} <Name>{list.map((d) => d.title).join(", ")}</Name>. {rest}
+            {lead} <Name>{list.map((d) => d.title).join(", ")}</Name>. {jobs && `${jobs} `}{rest}
           </>
         ) : list && n > 0 ? (
           lead
@@ -715,7 +729,7 @@ function DeleteSource({ source, onCancel, onDeleted }: { source: SourceView; onC
             ))}
             {n > LIST_CAP && <li>{`and ${n - LIST_CAP} more`}</li>}
           </ul>
-          <p>{rest}</p>
+          <p>{jobs && `${jobs} `}{rest}</p>
         </>
       )}
       {loading && <p>{rest}</p>}

@@ -5,7 +5,7 @@ import { buildForAiParts, sqlForReading, type RequestLine } from "../copy.js";
 import { checkDocument, insertAudit, introspect, wantsRelations } from "./access.js";
 import { adapterFor, type ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
-import { visibleDashboards } from "./grants.js";
+import { visibleDashboards, visibleJobs } from "./grants.js";
 import { addVersion, dashboardView, findDashboard, findSource, getSettings, hasHeldWidget, insertDashboard, layoutSummary, mayUseSourceOf, readDocument, sourceOfAuthorized, type VersionChange } from "./store.js";
 import { applyFilters, parseFilters } from "./dashboard-filters.js";
 import { affectedWidgets } from "./replace.js";
@@ -172,6 +172,17 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
         client.release();
       }
       return reply.code(204).send();
+    },
+  });
+
+  // the notice of the delete dialog: what `edit` on the dashboard may already list through `GET /alerts` and `GET /reports` (same predicate), read-only
+  route("/api/v1/dashboards/:id/job-counts", {
+    GET: async (req) => {
+      const d = await findDashboard(pool, (req.params as Params).id, { actor: req.actor, need: "edit" });
+      const v = visibleJobs(req.actor!, "j", 2);
+      const { rows } = await pool.query<{ kind: string; n: string }>(`SELECT j.kind, count(*) AS n FROM jobs j WHERE j.dashboard_id = $1 AND ${v.sql} GROUP BY j.kind`, [d.id, ...v.params]);
+      const of = (k: string) => Number(rows.find((r) => r.kind === k)?.n ?? 0);
+      return { alerts: of("alert"), reports: of("report") };
     },
   });
 
