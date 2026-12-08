@@ -9,7 +9,7 @@ const files = (names as string[]).map((n) => [n, readFileSync(new URL(`${n}.svg`
 const sizes: Record<string, [number, number]> = { "paneloom-07": [720, 320], "paneloom-08": [240, 160] };
 
 describe("the illustration files", () => {
-  it("are eight files with the sizes of the spec", () => {
+  it("are nine files with the sizes of the spec", () => {
     expect(readdirSync(dir).sort()).toEqual(files.map(([n]) => `${n}.svg`));
     for (const [n, svg] of files) {
       const [w, h] = sizes[n] ?? [440, 240];

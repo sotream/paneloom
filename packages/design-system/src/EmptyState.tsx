@@ -4,7 +4,7 @@ import { Illustration, type IllustrationName } from "./Illustration.js";
 
 type OwnProps = {
   page?: never;
-  /** The drawing above the heading (`paneloom-01` to `paneloom-06`). */
+  /** The drawing above the heading (`paneloom-01` to `paneloom-09`). */
   illustration?: IllustrationName;
   /** Draw the illustration (default true). False is for an empty state that must not jump in while the person types (the Dashboards no-results state) and for a later one inside a panel or a widget. */
   showIllustration?: boolean;

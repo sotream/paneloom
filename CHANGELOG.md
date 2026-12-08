@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Not found, one designed screen (`not-found-screen`, #907)
+
+- **Changed:** a wrong address, a dashboard and a source the person cannot open show one `EmptyState` with the new illustration `paneloom-09` and a secondary button: "Page not found" / "Go to dashboards", "Can’t open this dashboard" / "Go to dashboards", "Can’t open this source" / "Go to sources". The second sentence is on its own line. "Deleted" and "no access" are one screen. A dashboard deleted while it is open shows the dashboard text.
+- **Added:** `paneloom-09.svg` (nine illustrations now) and the `Illustration` name.
+
 ### Report dialog: dashboards with KPI cards (`report-dialog-kpi-dashboards`, #873)
 
 - **Changed:** in a new report, Dashboard is a searchable select of the dashboards with at least one KPI card, newest change first, each row "name" with "<source> · <date>" (the time too for identical rows), the trigger "<name> · <source>", and the pinned line "Dashboards without KPI cards aren't listed.". With none, the field is read-only "No dashboards with KPI cards" and Create is disabled. A dashboard with no KPI card shows "This dashboard has no KPI cards. Add one to email this dashboard." in place of the cards (Create disabled; a saved report still saves).
