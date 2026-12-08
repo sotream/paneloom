@@ -7,16 +7,16 @@ TBD - created by archiving change empty-state-illustrations. Update Purpose afte
 
 ### Requirement: The illustration files
 
-The repository SHALL hold the designer's eight empty-state illustrations (Figma "Illustration / 1 · First dashboard" to "8 · Ask AI", light theme, delivered on #745 as `paneloom-01-light.svg` to `paneloom-08-light.svg`) as SVG files in `packages/design-system/src/illustrations/`: `paneloom-01.svg` (First dashboard), `paneloom-02.svg` (No data yet), `paneloom-03.svg` (Viewer, no dashboards), `paneloom-04.svg` (Sources), `paneloom-05.svg` (Alerts), `paneloom-06.svg` (Reports), `paneloom-07.svg` (Empty canvas) and `paneloom-08.svg` (Ask AI). Each file SHALL be her file with only these edits: every colour value is replaced by the token its element names (the next requirement); the `id`s are prefixed with the file name (`paneloom-04-…`) and every reference to them follows, so two illustrations on one page cannot share an id; a `<title>`, `<desc>` or `<metadata>` is removed; the root `svg` loses `role` and `aria-label` and carries `aria-hidden="true"` and `focusable="false"`. Her shapes, sizes, `viewBox` and opacities (`opacity`, `fill-opacity`, `stroke-opacity`, 0.08 to 0.6) SHALL NOT change. The files are checked in and served from the app's own build; nothing is loaded from another origin.
+The repository SHALL hold the designer's nine illustrations (Figma "Illustration / 1 · First dashboard" to "8 · Ask AI", light theme, delivered on #745 as `paneloom-01-light.svg` to `paneloom-08-light.svg`, and the ninth, "Not found", delivered on #907 as `paneloom-09.svg`, 440 × 240, colours from tokens) as SVG files in `packages/design-system/src/illustrations/`: `paneloom-01.svg` (First dashboard), `paneloom-02.svg` (No data yet), `paneloom-03.svg` (Viewer, no dashboards), `paneloom-04.svg` (Sources), `paneloom-05.svg` (Alerts), `paneloom-06.svg` (Reports), `paneloom-07.svg` (Empty canvas) and `paneloom-08.svg` (Ask AI) and `paneloom-09.svg` (Not found). Each file SHALL be her file with only these edits: every colour value is replaced by the token its element names (the next requirement); the `id`s are prefixed with the file name (`paneloom-04-…`) and every reference to them follows, so two illustrations on one page cannot share an id; a `<title>`, `<desc>` or `<metadata>` is removed; the root `svg` loses `role` and `aria-label` and carries `aria-hidden="true"` and `focusable="false"`. Her shapes, sizes, `viewBox` and opacities (`opacity`, `fill-opacity`, `stroke-opacity`, 0.08 to 0.6) SHALL NOT change. The files are checked in and served from the app's own build; nothing is loaded from another origin.
 
 #### Scenario: Eight files
 
 - **WHEN** `packages/design-system/src/illustrations/` is listed
-- **THEN** it holds `paneloom-01.svg` to `paneloom-08.svg`, and the `viewBox` of 01 to 06 is 440 by 240, of 07 720 by 320 and of 08 240 by 160
+- **THEN** it holds `paneloom-01.svg` to `paneloom-09.svg`, and the `viewBox` of 01 to 06 and of 09 is 440 by 240, of 07 720 by 320 and of 08 240 by 160
 
 #### Scenario: Ids do not collide
 
-- **WHEN** the `id` attributes of all eight files are collected
+- **WHEN** the `id` attributes of all nine files are collected
 - **THEN** each starts with its file's name and no two are equal
 
 #### Scenario: Opacities are kept
@@ -59,7 +59,7 @@ An illustration file SHALL contain no `<script>`, no event handler attribute, no
 
 ### Requirement: The Illustration component
 
-`@paneloom/design-system` SHALL export `Illustration` with the prop `name` (`"paneloom-01"` to `"paneloom-08"`). It SHALL draw the file inline as SVG markup (not as an `<img>`, which cannot read the page's CSS variables), at its drawn size (440 × 240 for 01 to 06, 720 × 320 for 07, 240 × 160 for 08) and never wider than its container: in a narrower container it scales down and keeps its ratio, so no page scrolls sideways at 320 px. No screen hides an illustration because the window or the container is narrow. It is decoration next to a heading: `aria-hidden`, not focusable, no accessible name, and it takes no pointer events. `accent-illustration` is used by illustrations only, never by a control, a link, a focus ring, a selection or a status.
+`@paneloom/design-system` SHALL export `Illustration` with the prop `name` (`"paneloom-01"` to `"paneloom-09"`). It SHALL draw the file inline as SVG markup (not as an `<img>`, which cannot read the page's CSS variables), at its drawn size (440 × 240 for 01 to 06 and 09, 720 × 320 for 07, 240 × 160 for 08) and never wider than its container: in a narrower container it scales down and keeps its ratio, so no page scrolls sideways at 320 px. No screen hides an illustration because the window or the container is narrow. It is decoration next to a heading: `aria-hidden`, not focusable, no accessible name, and it takes no pointer events. `accent-illustration` is used by illustrations only, never by a control, a link, a focus ring, a selection or a status.
 
 #### Scenario: Decoration
 
@@ -87,6 +87,7 @@ The app SHALL show these illustrations:
 | The start screen of a dashboard, the data step and the describe step (`dashboard-start-screen`) | `paneloom-07`, smaller than 720 × 320, as in Figma 747:27074 |
 | The canvas of "Start from an idea" (no widget, a conversation) | `paneloom-07` |
 | The canvas of an empty dashboard for a person who cannot send ("This dashboard is empty.") | `paneloom-07` |
+| The not-found screens: a wrong address, a dashboard, a source (`app-navigation` "The not-found screens") | `paneloom-09` |
 
 A screen SHALL show one illustration at most. The Ask AI panel SHALL show none: `paneloom-08` is not shown anywhere in the app (the file and the `Illustration` name stay, for a later place). On a canvas the illustration SHALL be centred above its text, `space-6` (24 px) above it.
 
