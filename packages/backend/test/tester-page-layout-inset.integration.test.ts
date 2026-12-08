@@ -370,7 +370,7 @@ async function geo(page: Any): Promise<Geo> {
           rowLeft: tr ? R(tr).left : NaN,
         };
       }
-      const p = panel.querySelector(".webhooks-tab__head p, :scope > p") as HTMLElement | null;
+      const p = panel.querySelector(".webhooks-tab__head p, .tokens-tab > p, :scope > p") as HTMLElement | null;
       if (p) intro = { textLeft: textLeft(p), bottom: R(p).bottom };
     }
     return {
@@ -1052,7 +1052,7 @@ describe("page-layout-inset (issue #855)", () => {
         const below = await page.evaluate(() => {
           const panel = document.querySelector(".pl-tabs__panel")!;
           const p = (
-            panel.querySelector(".webhooks-tab__head p, :scope > p") as HTMLElement
+            panel.querySelector(".webhooks-tab__head p, .tokens-tab > p, :scope > p") as HTMLElement
           ).getBoundingClientRect();
           const next = panel
             .querySelector(".jobs-table, ul.list, .pl-empty, table")!
