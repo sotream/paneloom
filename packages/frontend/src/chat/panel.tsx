@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatSummary, ChatTurn, ChatWorking, ChatWorkingMark, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
 import { ApiError, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
@@ -8,6 +8,7 @@ import type { ChatMessageView, Dashboard } from "../types.js";
 import { Notice } from "../ui/index.js";
 import { titleOf as canvasTitle } from "../canvas/index.js";
 import { VIEWS_HINT, VIEWS_HINT_FROM, asksAboutData, carried, dataIdeas, modelFailureOf, removalDone, removalRows, requestFailureOf, restoredLines, selectionLine, summaryRows, withoutWidgets, type Failure } from "./model.js";
+import { whenMotionDone } from "../screens/start-motion.js";
 
 type Item = { key: string; m: ChatMessageView; fresh: boolean };
 /**
@@ -137,8 +138,9 @@ export function AskAi(p: AskAiProps) {
     p.onConversation({ id, settled, count, turn: turn !== undefined });
     // the callback is the page's setter
   }, [id, settled, count, turn !== undefined]);
-  // the first request, from the start screen: the panel opens at once with the message and the running answer, and the box takes focus
-  useEffect(() => {
+  // the first request, from the start screen: the panel opens at once with the message and the running answer, and the box takes focus. A layout effect, so the running turn
+  // is in the DOM in the same synchronous commit as the panel (the motion of the switch measures it)
+  useLayoutEffect(() => {
     if (!p.first) return;
     if (p.sheet) setOpen(true);
     else if (p.collapsed) p.onCollapsedChange(false);
@@ -194,6 +196,8 @@ export function AskAi(p: AskAiProps) {
     // a sheet closes to show the canvas; the first request from the start screen keeps it open (the answer is in it)
     if (p.sheet && !first) setOpen(false);
     let target = id ? { id, version: base } : undefined;
+    // the first request from the start screen goes at once; its answer or its error is shown after the motion of the switch
+    const motion = first ? whenMotionDone() : undefined;
     try {
       // a draft's first request stores the dashboard first; the message goes to the stored one
       if (!target) {
@@ -213,6 +217,7 @@ export function AskAi(p: AskAiProps) {
         stored.current = target.id;
       }
       const r = await api.sendChat(target.id, { message, baseVersion: target.version, ...(t.widgetId ? { widgetId: t.widgetId } : {}) }, ctrl.signal);
+      if (motion) await motion;
       // the first request is posted: the box drops the message, unless the person has typed something else since
       if (!id) setText((cur) => (cur.trim() === message ? "" : cur));
       if (!live.current) return;
@@ -228,6 +233,7 @@ export function AskAi(p: AskAiProps) {
       if (r.outcome === "changes" && r.dashboard) p.onRecord({ id: target.id, version: r.version, dashboard: r.dashboard }, r.assistant.detail?.changes?.map((c) => c.id) ?? []);
       if (hiddenNow.current) setUnread(true);
     } catch (e) {
+      if (motion) await motion;
       if (!live.current) return;
       if (first) p.onFirstDone();
       if (isAbort(e)) {
@@ -438,7 +444,7 @@ export function AskAi(p: AskAiProps) {
   const rows: ReactNode[] = groups.map((g) => <ChatTurn key={g.key}>{g.nodes}</ChatTurn>);
 
   const state = turn && turn.status !== "stopped" ? turn.status : "idle";
-  const placeholder = asking ? "Or type your answer" : p.scope ? "Describe a change to this widget" : widgets.length === 0 ? CHAT_NEW_PROMPT : "Ask for a change";
+  const placeholder = asking ? "Or type your answer" : p.scope ? "Describe a change to this widget" : widgets.length === 0 && !turn && messages.length === 0 ? CHAT_NEW_PROMPT : "Ask for a change";
 
   if (!p.visible) return null;
   return (

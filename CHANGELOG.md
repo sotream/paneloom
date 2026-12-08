@@ -9,6 +9,25 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Added:** after a text answer to "what data this source has?" (a closed English list of phrases, matched in the frontend), up to three of the source's suggestions show under the answer as buttons, minus what the dashboard already shows; a click sends the idea. Only the latest answer, only for people who can edit, gone once a message is sent.
 - **Changed:** the source's name in the dashboard header's meta row links to its View data page (underlined on hover and focus); plain text where the person cannot open it. No API change, no prompt change, no model call.
 
+### Not found, one designed screen (`not-found-screen`, #907)
+
+- **Changed:** a wrong address, a dashboard and a source the person cannot open show one `EmptyState` with the new illustration `paneloom-09` and a secondary button: "Page not found" / "Go to dashboards", "Can’t open this dashboard" / "Go to dashboards", "Can’t open this source" / "Go to sources". The second sentence is on its own line. "Deleted" and "no access" are one screen. A dashboard deleted while it is open shows the dashboard text.
+- **Added:** `paneloom-09.svg` (nine illustrations now) and the `Illustration` name.
+
+### Report dialog: dashboards with KPI cards (`report-dialog-kpi-dashboards`, #873)
+
+- **Changed:** in a new report, Dashboard is a searchable select of the dashboards with at least one KPI card, newest change first, each row "name" with "<source> · <date>" (the time too for identical rows), the trigger "<name> · <source>", and the pinned line "Dashboards without KPI cards aren't listed.". With none, the field is read-only "No dashboards with KPI cards" and Create is disabled. A dashboard with no KPI card shows "This dashboard has no KPI cards. Add one to email this dashboard." in place of the cards (Create disabled; a saved report still saves).
+- **Changed:** with no way to send (email off, no webhooks) the dialog shows one warning Notice first instead of Email and Webhooks, hides the per-channel warnings, and disables Create, Save and Send test (`aria-disabled`, tooltip "Nothing can send this report"); Preview email stays enabled. "Add at least one address or one webhook" is shown without a request when a channel exists and none is chosen.
+- **Fixed:** "Choose cards" drops the ids of cards that are no longer KPI cards before saving (no more `422 not_reportable` after a card was deleted).
+- **Added:** `SearchableSelect` `note` (one line pinned under the search field, described by `aria-describedby`); the `actions` of a select are pinned at the bottom of the menu, outside the scrolling list; a `Button` with `aria-disabled` looks disabled.
+
+### Start screen motion (`start-screen-motion`, #869)
+
+- **Changed:** the first request from the start screen switches to the dashboard layout in one 800 ms motion (the panel slides in, the name moves with it, the request becomes the first bubble, the field travels to the composer; the start content fades out and rises 8 px). The request goes first and the answer or error is shown after the motion; once per dashboard; reduced motion, a narrow window and a collapsed panel only fade.
+- **Added:** the first source being added (data step to describe step) is a motion of its own: cards out, new heading and line drawn in, field and idea cards up 8 px, `motion-stagger` apart; fades only under reduced motion.
+- **Added:** small text that appears in place is drawn in left to right by the `pl-draw` mask (`motion-duration-reveal`, `motion-ease-reveal`); the exported tokens `motion-duration-transition`, `motion-ease-emphasized`, `motion-duration-reveal`, `motion-ease-reveal` and `motion-stagger` are read from the stylesheet, none is defined in code.
+- **Changed:** the Ask AI log is anchored to the composer (a conversation of one message sits just above the working line); the composer's placeholder is "Ask for a change" once there is a conversation.
+
 ### CopyButton: a shorter error, and the link in Share (`copy-button-errors`, #902)
 
 - **Changed:** after a failed copy `CopyButton` says "Couldn’t copy" (`caption`, `status-error`) until the next click; `COPY_FAILED` takes that value. The dashboard menu items "Copy link" and "Copy for AI" say "Couldn’t copy" too.
@@ -597,6 +616,7 @@ The billed run of the 15 join cases passed 65 of 75 runs (86.7%); two cases were
 - **Added:** a source whose schema lists at least one foreign-key relation the model may use gets the prompt versions `generate@7`, `repair@7`, `edit@7`, `edit-repair@7`, `chat@5` and `chat-repair@5` (`joinPromptVersions`): a `relations` list in the schema block (`from` and `to`, and `via` only where two relations join the same pair and every name is plain), at most 60, cut with the tables, and join rules in the shared rules (the table that holds the key is the base; never a condition; `via` and `as`; a column of a joined table carries `table`; one library example). A constraint name that is not a plain word is never sent. Every other source (no foreign keys, a CSV source, `QUERY_MAX_JOINS=0`) keeps `generate@6` and `chat@4` byte for byte, which `packages/model/test/join-prompt.test.ts` pins with hashes recorded before the change.
 - **Added:** `"table": null`, `"joins": []` and `"joins": null` in a model's answer are read as absent, in generate, edit and chat.
 - **Docs:** `docs/model.md` ("Joins: the join prompts"). The billed measurement of the 15 join cases is a separate step (`openspec/changes/fk-joins/tasks.md`, section 10).
+
 ### FK joins, group 6: the shop seed and the join cases (`fk-joins`)
 
 - **Added:** the eval dataset `shop` (`packages/evals/seeds/shop.sql`, schema `eval_shop`): twelve tables with named foreign keys, messy on purpose, and a hidden `orders.card_id`; fifteen cases with scripted answers (`shop-*` and `chat-join-*`), so the offline run is now 89 cases. Three checks, `uses_join`, `not_uses_join` and `join_via`, and an optional `table` on `uses_column`, `not_uses_column`, `filter_on` and `added_groups_by`; a check that names an unknown table is an `invalid_case`. The runner introspects with relations. The three older seeds and their 74 cases are unchanged.
@@ -613,6 +633,7 @@ The billed run of the 15 join cases passed 65 of 75 runs (86.7%); two cases were
 ### App shell, group 6: the Dashboards page (`app-shell`)
 
 - **Changed:** the Dashboards page is a grid of the design system's `DashboardCard`s: the thumbnail with no frame around it, the title and the "⋯" in one row, one meta line ("Shop orders · 4 widgets · Updated 1 h ago", "No widgets yet" for an empty dashboard, which has the dashed thumbnail). Hover lifts the thumbnail, keyboard focus rings it. The "⋯" menu, Rename in place (now in the name row), Duplicate, Copy link and Delete are the same. The empty page is an `EmptyState`: "Build your first dashboard" with New dashboard, "Add your data" with a button to Sources when there is no source, and for a viewer "No dashboards yet" / "Ask an editor to create one." with no button. The `.dcard` rules are gone from the app's stylesheet. New dashboard keeps the in-flight behaviour.
+
 ### Fixed
 
 - **Going back to the page you are leaving, within about 80 ms of leaving it** (browser back, a click on its own link, or a quick series of links that ends on the first page), left that page invisible (`data-phase="exit"` with no timer to end it) and without focus on its heading. The latest navigation now wins: `RouteView` ends the exit, mounts the page again and enters it, and its heading takes focus. A change of the address that is undone before the page is drawn (back right after a click) reloads the page and gives its heading focus, as a click on its own link does. The tester's seven `it.fails` in `tester-nav-race.integration.test.ts` are plain tests, and `page-transition.test.tsx` covers it with fake timers.
@@ -646,6 +667,7 @@ The billed run of the 15 join cases passed 65 of 75 runs (86.7%); two cases were
 ### App shell, group 5: the bar and the page header on the screens (`app-shell`)
 
 - **Changed:** the top bar is the design system's `AppNav` (the static P and "Paneloom" in `title`, the two links as `NavItem`s with the one moving line, New dashboard, the theme toggle, and the account control as an avatar button named "Account menu" whose tooltip is the name); under 640 px the links and actions are still in a panel behind a "Menu" button. Every page starts with `PageHeader` (`page-title`); the dashboard page and View data use the nested header (the link back with a chevron, the title, the "⋯" only when the page has actions, the row of facts: View data shows "CSV · 3,808 rows · 15 columns · UAH" or "PostgreSQL · USD"). The Dashboards and Sources pages are the 1200 px page (centred, `space-6` at the sides, `space-7` above); the canvas has `space-6` around it, so the inspector sits beside it from a window of 1388 px with the Ask AI panel open and 1096 px with it collapsed (was 1372 and 1080: the page padding grew from 16 to 24 px a side; the rule, a canvas of at least 600 px, is the same). The cards and rows of the two list pages are unchanged until groups 6 and 7.
+
 ### App shell, the allowed strings of the built files (`app-shell-corrections`)
 
 - **Changed:** the spec of the built files lists exactly the strings allowed in the bundle (the SVG, XLink, MathML and XML namespace constants, the `react.dev/errors/` base and the `c2pa` name); the tester's strict test of the old text is removed. Two timing tests (`repair prompt cost`, the page transition) no longer fail under load.
@@ -660,6 +682,7 @@ The billed run of the 15 join cases passed 65 of 75 runs (86.7%); two cases were
 - **Not wired into the screens yet** (groups 5 to 8): `@paneloom/design-system` gets `NavItem`, `AppNav` (with `AccountButton`, a `Menu` with `trigger="avatar"`), `PageHeader`, `EmptyState`, `DashboardCard` and `SourceCard` (with the one map of source types, `SOURCE_TYPES`), the `.pl-card-grid` class, the icons `PlusIcon`, `DatabaseIcon` and `LayoutGridIcon`, and the text classes `.pl-t-page-title` and `.pl-t-heading`. The measures no token carries are named in `app-shell.css`; the 1200 page is the exported `--layout-max-page`.
 - **`LayoutThumbnail` is redrawn** as the designer's schematic (16:10, a glyph per widget type, the dashed `empty` variant); its geometry is the pure `thumbnailCells`, pinned by a test of her five examples. The Dashboards page still uses it through the old card and now shows the new drawing.
 - Stories in both themes for every state, axe and layout checks of the stories, `docs/design-system.md`.
+
 ### The designer's build review, decided items (`review-fixes-2`)
 
 - **Fixed:** a double click on New dashboard made two "Untitled dashboard"s. From the click until the dashboard is on screen the button (the top bar's, the empty Dashboards page's, a source row's) is a disabled button with a spinner. Creating only after the first chat message is not done.
@@ -688,6 +711,7 @@ The billed run of the 15 join cases passed 65 of 75 runs (86.7%); two cases were
 - **Runner (`jobs/runner.ts`):** tick every 5 seconds plus up to 1 second of jitter, the misfire rules (an alert runs one check, a report runs within `JOBS_MISFIRE_GRACE` or is recorded `skipped`), three attempts inside a slot at 30 seconds and 2 minutes for transient classes, and a handler registry by job kind (`serve(config, handlers)`). On SIGTERM it stops claiming, lets fires finish for 80 percent of `SHUTDOWN_TIMEOUT`, aborts the rest and sets `lease_until` to now; running fires count in the in-flight count that decides when the process exits.
 - **Metrics:** `paneloom_scheduler_claims_total{result}` (`claimed`, `takeover`, `lost`), `paneloom_scheduler_lag_seconds`, `paneloom_job_runs_total` and `paneloom_alert_transitions_total` are written by the runner.
 - **Tests:** a unit test of the runner with a fake store and a fake handler; integration tests with two pools (one claim for two ticks, a takeover after expiry, a lost lease that writes nothing, a skewed clock), the runner on the real store, and the service with a fake handler (graceful and forced stop, `SCHEDULER_ENABLED=false`, order after `started`).
+
 ### The `auth_unsupported` sentences (`mysql-adapter`, task 3.5, sentences part)
 
 - A connect failure with reason `auth_unsupported` shows the designer's sentence (with the server's plugin name when it is a plain identifier of at most 64 characters, shown as text only; without it otherwise), puts focus on the User field and empties the password. The test that every reason has a sentence now covers all ten. The MySQL type choice in the Connect dialog is not built yet.
@@ -727,11 +751,13 @@ The billed run of the 15 join cases passed 65 of 75 runs (86.7%); two cases were
 ### Outbound safety libraries for alerts and reports (`alerts-and-reports`, pull request 3)
 
 - **Backend, nothing wired in:** `packages/backend/src/notify/` holds the address deny list and `WEBHOOK_ALLOWED_NETWORKS` parsing, the webhook URL rules, a webhook sender on `node:https` (one resolution per attempt, every address vetted, the socket opened to a vetted address, no redirect, 10 s total, 16 KiB response cap, class-only results), HMAC-SHA256 signing with rotation and a verify helper, the recipient and domain checks, the typed `Notice` and its text and JSON renderers. No dependency was added; the mail library, routes, store and config come in later pull requests.
+
 ### The designer's text round: delete and revoke dialogs, token expiry options (`designer-text-round`)
 
 - **Delete dashboard:** the body reads "The dashboard and its version history will be deleted. This can’t be undone." (no bold name; the title keeps the name in curly quotes), button "Delete dashboard".
 - **Revoke token:** body "Apps and scripts using <name> will lose access immediately. This can’t be undone.", button "Revoke token".
 - **Token expiry:** the options are "30 days", "90 days" (default), "1 year" (365) and "No expiration"; the list shows "Expires 17 Nov 2027" or "Never expires", the created dialog "expires 17 Nov 2027" or "never expires" (day, short English month, year, one style everywhere). The API is unchanged.
+
 ### The static P in the top bar and the new favicon (`static-logo-favicon`)
 
 - **Added:** the designer's static P is drawn inline before the text "Paneloom" in the top bar (`currentColor`, hidden from assistive technology, no request); the favicon is her new `favicon.svg`, which follows the browser's light/dark. Her light and dark P files are in `docs/images/`. All four files are byte for byte hers; the animated logo stays on the first-run screen. The CSP and `static.ts` are unchanged.
@@ -844,6 +870,7 @@ The app dialog is a later change; this is the API and the data package.
 - **The test route has no URL form** (`url` is `400`).
 - **The role warning is stored (`source-role-warnings`):** the new column `sources.role_warnings` keeps `warnings: [{ code: "role_can_create", schema }]` computed when the source is connected; `GET /api/v1/sources` and `GET /api/v1/sources/{id}` return it, so the list shows it after a reload.
 - **Migration `0012_source_ca`:** two nullable columns, no backfill.
+
 ### Authz and limits hardening (`authz-and-limits-hardening`, security audit M3, M4, M5, L13, L14, L16)
 
 **Upgrade note (breaking for `oidc` mode):** `OIDC_DEFAULT_ROLE` now defaults to `none`. A person whose groups match nothing in `OIDC_ROLE_MAP` used to become a `viewer`; now they sign in, see "No access", and the API answers `403` `no_access` to everything. A deployment that relied on the viewer default must set `OIDC_DEFAULT_ROLE=viewer` before upgrading (or map those people to a group).
@@ -869,6 +896,7 @@ The app dialog is a later change; this is the API and the data package.
 - **Backlog:** L6 (repair prompt cost) and L12 (pagination) are in `docs/release-checklist.md`.
 
 - A startup warning when `AUTH_MODE=token` is used with a non-loopback `PUBLIC_URL`: token mode has no roles, anyone with the token is an admin (`token-mode-warning`, security follow-up of M6).
+
 ### CSV upload is bounded in memory and time (security audit M1, `csv-upload-bounds`)
 
 - **Fixed:** a small CSV could take hundreds of MB to GBs of memory and block the event loop for seconds (a 2 MB file of a 200-column header and one-cell rows, one 5 MiB quoted cell, a 50 MiB file with one unterminated quote), and an ordinary file near 50 MiB would have been killed at the 256Mi pod limit.
