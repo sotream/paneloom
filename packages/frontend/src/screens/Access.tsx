@@ -27,7 +27,7 @@ function Tokens({ load, reload, creating, onCreate, onCreateClose }: TokensProps
   const [error, setError] = useState<string>();
 
   return (
-    <>
+    <div className="tokens-tab">
       <p className="tab-intro">Access tokens let a script or another service use this server. Each has a role and can expire.</p>
       {creating && (
         <NewToken
@@ -82,7 +82,7 @@ function Tokens({ load, reload, creating, onCreate, onCreateClose }: TokensProps
           onCancel={() => setRevoking(undefined)}
         />
       )}
-    </>
+    </div>
   );
 }
 

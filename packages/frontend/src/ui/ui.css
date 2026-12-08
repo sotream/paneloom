@@ -63,12 +63,14 @@ a { color: var(--color-accent-text); }
   .screen-toolbar--dashboards .dashboards-count { order: 4; flex: 1 1 100%; margin: 0; }
 }
 /* a tabbed page is one block (app-navigation "A tabbed page is one block"): the tab bar and the panel are as wide as the table, at least --layout-max-readable (720 px), at most 1200 px;
-   the line under the tabs spans the block, not the window. The Activity tab has a fill column, so its block is 1200 px. */
+   the line under the tabs spans the block, not the window, and starts where the table does: 12 px left of the text line (where the row dividers start), at the table's border for a bordered table. */
 .screen--tabbed { max-width: none; padding: 0 var(--layout-page-inset); }
 .screen--tabbed > .pl-tabs { width: fit-content; min-width: min(var(--layout-max-readable), 100%); max-width: min(var(--layout-max-page), 100%); }
-.screen--tabbed:has(.activity-tab) > .pl-tabs { width: 100%; }
-/* all text on one line: the first tab, and the rows of the tables, have their own 12 px (space-3); a -12 px margin puts their text on the inset line, so the divider and the hover fill stick out 12 px to the left */
-.screen--tabbed .pl-tabs__tab:first-of-type, .screen--tabbed .pl-jobs-wrap, .screen--tabbed .pl-activity-wrap { margin-left: calc(-1 * var(--space-3)); }
+/* all text on one line: the first tab, and the rows of the tables, have their own 12 px (space-3); a -12 px margin puts their text on the inset line, so the divider and the hover fill stick out 12 px to the left.
+   The tab list takes the same 12 px, so its line starts where the row dividers do; a bordered table (Access tokens, `.tokens-tab`; always rendered, so the line never moves when the list loads) keeps the line on the text line. */
+.screen--tabbed .pl-tabs__list, .screen--tabbed .pl-jobs-wrap, .screen--tabbed .pl-activity-wrap { margin-left: calc(-1 * var(--space-3)); }
+.screen--tabbed .pl-tabs:has(.tokens-tab) .pl-tabs__list { margin-left: 0; }
+.screen--tabbed .pl-tabs:has(.tokens-tab) .pl-tabs__tab:first-of-type { margin-left: calc(-1 * var(--space-3)); }
 /* the 12 px of the bleed are the wrap's own: it is the block's width plus them, so a table as wide as the block does not scroll */
 .screen--tabbed .pl-jobs-wrap, .screen--tabbed .pl-activity-wrap { max-width: calc(100% + var(--space-3)); }
 .screen--tabbed .pl-tabs__panel { overflow: visible; margin-inline: 0; padding-inline: 0; padding-top: var(--space-7); padding-bottom: var(--space-6); }
@@ -82,8 +84,8 @@ a { color: var(--color-accent-text); }
 .screen--tabbed .webhooks-tab .jobs-table { margin-top: var(--space-4); }
 /* below 640 px the tab list scrolls: it keeps the 12 px of the first tab's bleed as its own padding, so nothing is cut */
 @media (max-width: 639px) {
-  .screen--tabbed .pl-tabs__list { margin-left: calc(-1 * var(--space-3)); padding-left: var(--space-3); }
-  .screen--tabbed .pl-tabs__tab:first-of-type { margin-left: 0; }
+  .screen--tabbed .pl-tabs__list, .screen--tabbed .pl-tabs:has(.tokens-tab) .pl-tabs__list { margin-left: calc(-1 * var(--space-3)); }
+  .screen--tabbed .pl-tabs__tab:first-of-type, .screen--tabbed .pl-tabs:has(.tokens-tab) .pl-tabs__tab:first-of-type { margin-left: 0; }
 }
 .screen h2 { font-size: 1.2rem; }
 

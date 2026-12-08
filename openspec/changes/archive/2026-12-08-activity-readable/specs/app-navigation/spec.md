@@ -28,7 +28,7 @@ On Monitoring and Settings the tab bar and the content under it SHALL be one blo
 
 ### Requirement: The line under the tabs starts where the table does
 
-The line under the tabs of a tabbed page SHALL start at the left edge of the block, which is the left edge of the table or of the rows under it: for a borderless table (Alerts, Reports, Webhooks, Activity) and for the settings rows, 12 px to the left of the text line, where the row dividers start ("All text sits on one line"); for a table with a border (View data, Access tokens), at the table's border, on the text line. This SHALL hold on every tab of Monitoring and of Settings.
+The line under the tabs of a tabbed page SHALL start at the left edge of the block, which is the left edge of the table or of the rows under it: for a borderless table (Alerts, Reports, Webhooks, Activity) and for the settings rows, 12 px to the left of the text line, where the row dividers start ("All text sits on one line"); for a table with a border (View data, Access tokens), at the table's border, on the text line. This SHALL hold on every tab of Monitoring and of Settings, except that below 640 px, where the tab list scrolls, a bordered table's line also starts 12 px left of the text line.
 
 #### Scenario: Activity and the other borderless tabs
 

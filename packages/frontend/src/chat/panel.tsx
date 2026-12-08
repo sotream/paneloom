@@ -3,7 +3,7 @@ import { Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOpt
 import { ApiError, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_NEW_PROMPT, CHAT_REMOVE_FAILED, CHAT_STALE, CHAT_STOPPED, CHAT_UNDO_FAILED, CHAT_WAIT_UNDO, REMOTE_ASK_ADMIN, REQUEST_VISIBLE, sourceErrors } from "../messages.js";
+import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_NEW_PROMPT, CHAT_REMOVE_FAILED, CHAT_STALE, CHAT_STOPPED, CHAT_UNDO_FAILED, CHAT_WAIT_UNDO, REMOTE_ASK_ADMIN, REQUEST_VISIBLE, serverTokenName, sourceErrors } from "../messages.js";
 import type { ChatMessageView, Dashboard } from "../types.js";
 import { Notice } from "../ui/index.js";
 import { titleOf as canvasTitle } from "../canvas/index.js";
@@ -391,7 +391,7 @@ export function AskAi(p: AskAiProps) {
   for (const it of messages) {
     if (it.m.role === "user")
       add(it.key, (
-        <ChatMessage key={it.key} from="user" enter={it.fresh} {...(it.m.actor && !it.m.actor.you && it.m.actor.label && { author: it.m.actor.label })} {...(it.m.widget && { widget: it.m.widget })}>
+        <ChatMessage key={it.key} from="user" enter={it.fresh} {...(it.m.actor && !it.m.actor.you && it.m.actor.label && { author: serverTokenName(it.m.actor.label) })} {...(it.m.widget && { widget: it.m.widget })}>
           {it.m.text}
         </ChatMessage>
       ), true);

@@ -131,7 +131,7 @@
 .pl-jobs-wrap { max-width: 100%; overflow-x: auto; }
 /* No column fills (page-table-widths): the table is as wide as its columns and sits at the start; a column is as wide as its longest value, at most 280 px, then it wraps. */
 .pl-jobs { width: auto; table-layout: auto; border-collapse: separate; border-spacing: 0; color: var(--color-text-default); }
-.pl-jobs__th { box-sizing: border-box; height: var(--pl-jobs-head); padding: 0 0 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); font-weight: inherit; text-align: start; vertical-align: middle; white-space: nowrap; color: var(--color-text-subtle); }
+.pl-jobs__th { box-sizing: border-box; background: transparent; height: var(--pl-jobs-head); padding: 0 0 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); font-weight: inherit; text-align: start; vertical-align: middle; white-space: nowrap; color: var(--color-text-subtle); }
 .pl-jobs__cell { box-sizing: border-box; height: var(--pl-jobs-row); padding: var(--space-2) 0 var(--space-2) var(--space-4); border-bottom: 1px solid var(--color-border-default); vertical-align: middle; }
 .pl-jobs tr > :first-child { padding-left: var(--space-3); }
 /* The cells are border-box (the 32 and 56 px heights include the line), so a column's width is the drawn width plus its left padding. */
