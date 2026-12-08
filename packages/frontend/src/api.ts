@@ -132,6 +132,8 @@ export type ActivityEntry = {
   widgetTitle?: string;
   text?: string;
   displaySql?: string;
+  /** The query with the values filled in (`GET /runs`), what "Copy SQL" copies. */
+  copySql?: string;
   params?: unknown[];
   model?: string;
   promptIds?: string[];

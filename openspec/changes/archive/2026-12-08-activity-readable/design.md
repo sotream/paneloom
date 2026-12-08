@@ -11,7 +11,7 @@ Issue #910 (https://github.com/sotream/paneloom/issues/910) by the designer, abo
 
 ### Other items of the issue taken as specified (no Decision block; Rejected: none stated)
 
-- Items 1 to 6 of "The table" (the block as wide as the table; no fill on header and day rows, bordered tables keep theirs; cells start on the name's line; `body-strong`; the tab line starts where the table does, check the other tabs; the chevron as in `Disclosure`) and items 8 to 13 of "The details" (numbered parameters; Copy SQL with values; click anywhere on the row; the details continue the row; content from the Event column's left edge and no "SQL" label; tooltips), as the delta specs state them.
+- Items 1 to 6 of "The table" (the block as wide as the table; no fill on header and day rows, bordered tables keep theirs; cells start on the name's line; `body-strong`; the tab line starts where the table does, check the other tabs; the chevron as in `Disclosure`) and items 8 to 13 of "The details" (numbered parameters; Copy SQL with values; click anywhere on the row; the details continue the row; content on the text line of the Event column and no "SQL" label; tooltips), as the delta specs state them.
 
 ### Engineering decisions
 

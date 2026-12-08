@@ -99,7 +99,7 @@ Line 1 of the Event cell SHALL be the kind in words: `generate` "Generated", `ed
 
 A row SHALL open and close when it is clicked anywhere (not only on the chevron), as its hover suggests; a click that ends a text selection SHALL NOT toggle it. The chevron SHALL stay the button for the keyboard (`aria-expanded`, `aria-controls`); one click on the chevron toggles once. The chevron's tooltip SHALL read "Show details" when the row is closed and "Hide details" when it is open; its accessible name stays "Details of the <time> <kind>".
 
-The details SHALL continue the row: the same fill as the open row, the full width of the table, with no line between the row and its details and no rounded corners; the row's bottom line SHALL be under the details. Their content SHALL start at the left edge of the Event column, as label and value pairs, each shown only when the entry has the field:
+The details SHALL continue the row: the same fill as the open row, the full width of the table, with no line between the row and its details and no rounded corners; the row's bottom line SHALL be under the details. Their content SHALL start on the text line of the Event column (where the event's name starts), as label and value pairs, each shown only when the entry has the field:
 
 - the SQL, with no "SQL" label: `displaySql` in a code block (`code` on `surface-popover`, a 1 px `border-default` line, radius 4 px) that takes the whole width of the details, with a ghost `s` button "Copy SQL" in its corner (its place stays as in the build) that copies `copySql` (`audit-log` "A run entry carries the SQL to copy"): the query with the values filled in, as "Copy SQL" of the inspector does, so it runs as it is;
 - "Parameters": `params`, one per line, each as `$<n> = <value>` ("$1 = month", "$2 = 2026-02-01"), n from 1 in the order of `params`; a string is written as it is, any other value as JSON;
@@ -139,7 +139,7 @@ The tab SHALL show only these fields and the cells above. It SHALL NOT show `act
 #### Scenario: The details continue the row
 
 - **WHEN** a row is open
-- **THEN** the details have the row's fill, are as wide as the table, have no corner radius and no line above them, the line is under them, and their content starts at the left edge of the Event column
+- **THEN** the details have the row's fill, are as wide as the table, have no corner radius and no line above them, the line is under them, and their content starts on the text line of the Event column
 
 #### Scenario: The code block
 

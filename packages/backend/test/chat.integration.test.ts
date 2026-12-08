@@ -402,3 +402,34 @@ describe("the widget of a message with many versions", () => {
     expect(r.body.messages[0]).not.toHaveProperty("widget");
   });
 });
+
+describe("a widget selected: removal and refusal (remove-widget)", () => {
+  const scope = () => dash.widgets[0].id as string;
+  it("a bare removal request is a proposal with no model call and an audit row without a model", async () => {
+    const id = await full();
+    const before = modelCalls();
+    const r = await chat(id, { message: "delete", baseVersion: 1, widgetId: scope() });
+    expect([r.status, r.body.outcome, r.body.assistant.detail.widgets.map((w: any) => w.id)]).toEqual([200, "propose_remove", [scope()]]);
+    expect(modelCalls()).toBe(before);
+    expect((await svc.api("GET", `/api/v1/dashboards/${id}`)).body.version).toBe(1);
+    const rows = await withClient(async (c) => (await c.query("SELECT status, model, prompt_ids FROM audit WHERE kind = 'chat' AND dashboard_id = $1", [id])).rows);
+    expect(rows).toEqual([{ status: "ok", model: null, prompt_ids: null }]);
+  });
+  it("a scoped message that mentions the selection is stored as the fixed sentence", async () => {
+    const id = await full();
+    svc.script([json({ outcome: "message", text: "Only the selected widget can change; clear it first." })]);
+    const r = await chat(id, { message: "Add a chart", baseVersion: 1, widgetId: scope() });
+    const sentence = "I can only change the selected widget. To add or change another one, clear the selection with × and ask again. To remove this one, use “Remove widget” in Edit.";
+    expect([r.body.outcome, r.body.assistant.text]).toEqual(["message", sentence]);
+    expect((await thread(id)).messages.at(-1).text).toBe(sentence);
+  });
+  it("other answers are not replaced", async () => {
+    const id = await full();
+    svc.script([json({ outcome: "message", text: "You can select any region." })]);
+    expect((await chat(id, { message: "Hello", baseVersion: 1 })).body.assistant.text).toBe("You can select any region.");
+    svc.script([json({ outcome: "message", text: "The data has no forecast." })]);
+    expect((await chat(id, { message: "Forecast?", baseVersion: 1, widgetId: scope() })).body.assistant.text).toBe("The data has no forecast.");
+    svc.script([json({ outcome: "message", text: "You can select any region." })]);
+    expect((await chat(id, { message: "Which regions?", baseVersion: 1, widgetId: scope() })).body.assistant.text).toBe("You can select any region.");
+  });
+});
