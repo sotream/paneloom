@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Remove a widget (`remove-widget`, #912)
+
+- **Added:** the last thing of the inspector's Edit tab, under a line, is the ghost button "Remove widget" (`trash-2`). It opens a confirm dialog `Remove “<title>”?` ("You can bring it back from Version history.", with "1 alert on this widget will stop working." first when it has alerts) and saves the dashboard without the widget through the chat's removal path (one `PUT` with `baseVersion`, no new endpoint).
+- **Changed:** with a widget selected, a message that is only "delete", "remove", "hide", "drop" or "get rid of" (with "please", "this", "it", "the", "selected", "widget" or the widget's title) gets the usual removal proposal from the chat route, with no model call. A refusal in that mode is a fixed sentence that points to × and to "Remove widget". A removal proposal shows only its rows and the button. No prompt change.
+
 ### Activity, easier to read (`activity-readable`, #910)
 
 - **Changed:** the Event column of Activity is 400 px and wraps, no column fills, and the block and the line under the tabs are as wide as the table. The header and day rows have no fill; every cell starts on the line of the event's name (`body-strong`); the chevron points right and down; the line under the tabs starts where the table does (12 px left of the text line, at the border for a bordered table).
