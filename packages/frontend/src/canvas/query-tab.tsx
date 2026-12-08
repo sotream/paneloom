@@ -72,7 +72,8 @@ export function QueryTab({
   const shown = withAppliedPeriod(widget, result);
   const details = readableQueryDetails(shown);
   const source = sources.state === "ok" ? sources.data.sources.find((s) => s.key === widget.query.source) : undefined;
-  const sourceText = source ? `${source.name} · ${engineLabel(source)}` : humanField(widget.query.source);
+  // no provisional name while the list is read: a no-break space holds the row's height, so the final text replaces nothing visible
+  const sourceText = sources.state === "loading" ? "\u00a0" : source ? `${source.name} · ${engineLabel(source)}` : humanField(widget.query.source);
   // fetched on click, never kept: what is copied is always the text of the current version
   const copy = (pick: "forAi" | "sql") => async () => (await api.copyTexts(dashboardId, widget.id, undefined, filters))[pick];
   const rows = choiceRows(widget, { period: true });
