@@ -411,6 +411,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
             washed={washed}
             filtersRef={chosenFilters}
             alertsLink={alerts}
+            sourceList={sources.state === "ok" ? list : undefined}
             sourceType={sources.state === "ok" ? list.find((x) => x.id === shown.sourceId)?.type : undefined}
             onAsk={(widgetId, text) => {
               setScopeId(widgetId);

@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { InspectorPanel, Tabs, type PanelMode } from "@paneloom/design-system";
 import { useCanEdit } from "../env.js";
-import type { Dashboard, Hints, RequestFilter, RunResult } from "../types.js";
+import type { Dashboard, Hints, RequestFilter, RunResult, SourceView } from "../types.js";
 import { periodText } from "./period.js";
 import { withAppliedPeriod } from "./effective.js";
 import { QueryTab } from "./query-tab.js";
@@ -45,6 +45,7 @@ export function WidgetInspector({
   onGone,
   periodFocus,
   alerts,
+  sourceList,
 }: {
   dashboardId: string;
   version: number;
@@ -69,6 +70,7 @@ export function WidgetInspector({
   /** "Change period" of the empty state: the Query tab focuses its Period row. */
   periodFocus?: { widgetId: string; n: number } | undefined;
   alerts?: InspectorAlerts | undefined;
+  sourceList?: SourceView[] | undefined;
 }) {
   const editor = useCanEdit();
   // a Settings field to focus when the Edit tab opens ("Change" on the direction line of the Query tab)
@@ -112,6 +114,7 @@ export function WidgetInspector({
             result={result}
             {...(hints && { hints })}
             {...(filters && { filters })}
+            {...(sourceList && { sourceList })}
             {...(periodFocus?.widgetId === widget.id && { focusPeriod: periodFocus.n })}
             onChangeNote={onAsk}
             onChangeField={(field) => {

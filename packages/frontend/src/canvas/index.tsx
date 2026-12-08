@@ -11,7 +11,7 @@ import { bellOf } from "../job-texts.js";
 import { isAlertable, type ThresholdPreview } from "./alerts-tab.js";
 import { useMedia, useTopbarHeight, useWidth } from "../hooks.js";
 import { pushFrom } from "../chat/model.js";
-import type { DashboardRecord, RequestFilter, RunResult } from "../types.js";
+import type { DashboardRecord, RequestFilter, RunResult, SourceView } from "../types.js";
 import { DataNote, INSPECTOR_PANEL_ID, WidgetShell, usePresence, type PanelMode, type ShellState } from "@paneloom/design-system";
 import { columnProblemText, widgetErrorCode } from "./error-codes.js";
 import { BarChart, DataTable, KpiCard } from "./widgets.js";
@@ -53,13 +53,15 @@ export interface DashboardCanvasProps {
   alertsLink?: { widgetId: string; alertId?: string } | undefined;
   /** The type of the dashboard's source (`csv`, `postgres`, ...): "in the new file" in the text of a changed column is for a CSV source only. */
   sourceType?: string | undefined;
+  /** The sources list the page already loaded: the Query tab's Source row is final on its first paint. */
+  sourceList?: SourceView[] | undefined;
 }
 
 export const titleOf = (w: Widget) => [("label" in w.props ? w.props.label : w.props.title)].find((t) => typeof t === "string" && t !== "") ?? { KpiCard: "KPI", LineChart: "Line chart", BarChart: "Bar chart", DataTable: "Table", Filter: "Filter" }[w.component];
 
 const byPosition = (a: Widget, b: Widget) => a.layout.row - b.layout.row || a.layout.col - b.layout.col;
 
-export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onScope, hoverId, onLowChange, washed, onAsk, filtersRef, alertsLink, sourceType }: DashboardCanvasProps) {
+export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onScope, hoverId, onLowChange, washed, onAsk, filtersRef, alertsLink, sourceType, sourceList }: DashboardCanvasProps) {
   const { api } = useEnv();
   const [low, setLow] = useState<ReadonlySet<string>>(new Set());
   const reportLow = (id: string, on: boolean) => setLow((prev) => (prev.has(id) === on ? prev : new Set(on ? [...prev, id] : [...prev].filter((x) => x !== id))));
@@ -350,6 +352,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
         onSaved={(version, dashboard) => replace({ id: cur.id, version, dashboard })}
         onGone={() => void reload()}
         periodFocus={periodFocus}
+        sourceList={sourceList}
         {...(jobs && {
           alerts: {
             list: alerts.list,

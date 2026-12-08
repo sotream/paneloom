@@ -31,7 +31,7 @@ import {
   viewHintLine,
   setBy,
 } from "../messages.js";
-import type { Hints, RequestFilter, RunResult } from "../types.js";
+import type { Hints, RequestFilter, RunResult, SourceView } from "../types.js";
 import { kpiValue } from "./money.js";
 import { periodText } from "./period.js";
 import { withAppliedPeriod } from "./effective.js";
@@ -49,6 +49,7 @@ export function QueryTab({
   onChangeNote,
   onChangeField,
   focusPeriod,
+  sourceList,
 }: {
   dashboardId: string;
   /** The dashboard version shown: the choices are asked again when it changes. */
@@ -65,10 +66,13 @@ export function QueryTab({
   onChangeField: (field: string) => void;
   /** "Change period" of the empty state asked for the Period row: its "Change" button (or its text for a viewer) takes focus. A new number asks again. */
   focusPeriod?: number;
+  /** The sources the page already loaded: with it the Source row is final at once and the tab reads nothing. */
+  sourceList?: SourceView[];
 }) {
   const { api } = useEnv();
   const editor = useCanEdit();
-  const [sources] = useLoad((signal) => api.listSources(signal), []);
+  const [read] = useLoad(async (signal) => (sourceList ? { sources: sourceList } : api.listSources(signal)), [sourceList]);
+  const sources = sourceList ? ({ state: "ok", data: { sources: sourceList } } as const) : read;
   const shown = withAppliedPeriod(widget, result);
   const details = readableQueryDetails(shown);
   const source = sources.state === "ok" ? sources.data.sources.find((s) => s.key === widget.query.source) : undefined;
