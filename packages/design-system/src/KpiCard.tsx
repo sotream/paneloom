@@ -21,8 +21,11 @@ export type KpiCardProps = {
    * `value`) is then the tooltip of the value, which takes the keyboard focus. Without it the value is never cut: it keeps its full text.
    */
   shortValue?: string;
-  /** default: big value and a sparkline. compact: smaller value, no sparkline. */
-  variant?: "default" | "compact";
+  /**
+   * default: big value and a sparkline under it. compact: smaller value, no sparkline. inline: as compact, with the sparkline at the right of the value and the change, shown
+   * only when the card is at least 240 px wide (a container query) and there is a `series`.
+   */
+  variant?: "default" | "compact" | "inline";
   current?: number;
   previous?: number | null;
   polarity?: Polarity;
@@ -56,11 +59,11 @@ export function KpiCard({ value, valueTitle, shortValue, variant = "default", cu
     ro.observe(el);
     return () => ro.disconnect();
   }, [value, shortValue, variant]);
-  const type = variant === "compact" ? "pl-t-kpi-m" : "pl-t-kpi-xl";
+  const type = variant === "default" ? "pl-t-kpi-xl" : "pl-t-kpi-m";
   const shown = short && shortValue !== undefined ? shortValue : value;
   const tip = short ? (valueTitle ?? value) : valueTitle !== undefined && valueTitle !== value ? valueTitle : undefined;
-  return (
-    <div className={`pl-kpi pl-kpi--${variant}`} ref={box}>
+  const parts = (
+    <>
       {tip !== undefined ? (
         <Tooltip text={tip}>
           <p className={`pl-kpi__value ${type}`} tabIndex={0}>
@@ -82,6 +85,18 @@ export function KpiCard({ value, valueTitle, shortValue, variant = "default", cu
             </Tooltip>
           )}
         </div>
+      )}
+    </>
+  );
+  return (
+    <div className={`pl-kpi pl-kpi--${variant}`} ref={box}>
+      {variant === "inline" && series !== undefined && series.length > 0 ? (
+        <div className="pl-kpi__inline">
+          <div className="pl-kpi__main">{parts}</div>
+          <Sparkline values={series} />
+        </div>
+      ) : (
+        parts
       )}
       {variant === "default" && <Sparkline values={series ?? []} />}
     </div>

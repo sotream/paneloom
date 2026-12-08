@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { Funnel, ArrowDown, Ban, Download, ArrowDownWideNarrow, ArrowRight, CircleDashed, Code, Ellipsis, RotateCw, ChartBar, ChartColumn, ChartLine, Hash, Table2, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, Database, FileText, KeyRound, LayoutGrid, Link, LoaderCircle, Lock, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Search, Send, Sparkles, Square, Sun, Trash2, TriangleAlert, Undo2, Upload, User, Users, Webhook, X } from "lucide-react";
+import { Funnel, GripVertical, ArrowDown, Ban, Download, ArrowDownWideNarrow, ArrowRight, CircleDashed, Code, Ellipsis, RotateCw, ChartBar, ChartColumn, ChartLine, Hash, Table2, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, Database, FileText, KeyRound, LayoutGrid, Link, LoaderCircle, Lock, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Search, Send, Sparkles, Square, Sun, Trash2, TriangleAlert, Undo2, Upload, User, Users, Webhook, X } from "lucide-react";
 
 export type IconProps = { size?: number; className?: string };
 
@@ -176,3 +176,6 @@ export const HashIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Ha
 export const FunnelIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Funnel size={size} className={className} aria-hidden="true" />;
 
 export const ChartBarIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChartBar size={size} className={className} aria-hidden="true" />;
+
+/** Lucide `grip-vertical`: the move grip of a widget (`WidgetShell` `canMove`). It marks where to hold the widget and stays still. */
+export const GripVerticalIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <GripVertical size={size} className={className} aria-hidden="true" />;

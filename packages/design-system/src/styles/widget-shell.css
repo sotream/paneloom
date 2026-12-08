@@ -79,6 +79,37 @@
 
 .pl-shell__handle { position: absolute; right: 3px; bottom: 3px; box-sizing: border-box; width: 8px; height: 8px; background: var(--color-surface-default); border: 1px solid var(--color-text-default); border-radius: var(--radius-mark); }
 
+/* Move and resize (`canMove`, `canResize`). The grip sits in the left padding of the header, beside the title line, so the title never moves. It stays in the tab order
+   and is drawn in transparent ink until the header is hovered (pointer devices), it has the keyboard focus or the widget is dragged. */
+.pl-shell__grip {
+  position: absolute; top: var(--space-3); left: calc((var(--layout-widget-padding) - var(--size-icon)) / 2); z-index: 1;
+  display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: var(--size-icon); height: calc(var(--typography-title-font-size) * var(--typography-title-line-height));
+  margin: 0; padding: 0; border: 0; border-radius: var(--radius-mark); background: none; color: transparent; cursor: grab; touch-action: none;
+  transition: color var(--motion-duration-hover) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
+}
+.pl-shell__grip:focus-visible { outline: none; color: var(--color-icon-muted); box-shadow: var(--pl-ring); }
+.pl-shell--dragging .pl-shell__grip { color: var(--color-icon-muted); }
+/* The resize square: shown when selected, and on hover for fine pointers. Its hit area is 16 x 16 px, grown up and left from the square so the shell does not clip it. */
+.pl-shell__handle--resize { display: none; touch-action: none; }
+.pl-shell__handle--resize::before { content: ""; position: absolute; top: -9px; left: -9px; right: -1px; bottom: -1px; }
+.pl-shell--selected > .pl-shell__handle--resize { display: block; }
+@media (hover: hover) {
+  .pl-shell__header--movable { cursor: grab; }
+  .pl-shell__header--movable:hover .pl-shell__grip { color: var(--color-icon-muted); }
+}
+@media (hover: hover) and (pointer: fine) {
+  .pl-shell:hover > .pl-shell__handle--resize { display: block; }
+}
+
+/* WidgetDragChip (Figma 899:5359): the type icon and the title on one line, carried by the pointer while a widget is moved. */
+.pl-drag-chip {
+  display: inline-flex; align-items: center; gap: var(--space-2); box-sizing: border-box; padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-popover); border: 1px solid var(--color-border-strong); border-radius: var(--radius-control); box-shadow: var(--effect-shadow-popover);
+  color: var(--color-text-default); pointer-events: none; white-space: nowrap;
+}
+.pl-drag-chip .pl-icon { color: var(--color-icon-muted); }
+.pl-drag-chip__title { max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+
 @media (prefers-reduced-motion: reduce) {
   .pl-skeleton::after { animation: none; background-image: none; }
   /* Nothing moves: the bar spans the widget and its opacity pulses (a static 30% bar looked like stuck progress). */

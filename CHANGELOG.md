@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Widget rows: design system (`widget-rows`, #922)
+
+- **Added:** `WidgetShell` `canMove` (a `grip-vertical` button named by `moveLabel`, default “Move <title>”, in the left padding of the header and first in the tab order; shown on header hover with a pointer, on keyboard focus and while `dragging`; the header outside its buttons calls `onMoveStart`), `onMoveKeyDown` and `moveRef` for the canvas’s arrow keys, and `canResize` (the corner square shows on hover with a fine pointer, has a 16 × 16 px hit area, calls `onResizeStart`, cursor `resizeCursor`). Without them the shell is unchanged.
+- **Added:** `WidgetDragChip` (Figma 899:5359): the type icon and the title on one line, cut with “…” at 240 px, hidden from assistive technology. `GripVerticalIcon` with its icon-catalogue entry.
+- **Added:** `KpiCard` variant `inline`: as `compact`, with the sparkline at the right of the value and the change from a card width of 240 px (a container query) when there is a series.
+
 ### Activity records settings, new sources and tokens (`privacy-activity`, #932)
 
 - **Added:** audit kind `settings` ("Settings changed" in Activity, last in the Event filter): a switched privacy setting ("Sample values: on"), a hidden or shown column ("Column email hidden", "Column email no longer hidden") and a new source ("Added source Shop (PostgreSQL)"; MariaDB reads "MariaDB"). Creating and revoking an API token write `access` entries ("Created token Grafana sync (editor)", "Revoked token ..."), never the value, the hash or the id. One migration (`0025`, rebuilds `audit_kind_check`, briefly locks `audit`); no backfill.

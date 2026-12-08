@@ -302,3 +302,36 @@ export const TableChartIconStates: Story = {
     );
   },
 };
+
+/**
+ * Move and resize (`canMove`, `canResize`). The grip (`GripVerticalIcon`, 16 px, `icon-muted`) sits in the left padding beside the title, which does not move. It shows on
+ * header hover (pointer devices), on keyboard focus (with the ring) and while the widget is dragged; otherwise it is invisible but stays in the tab order (Tab into the first one).
+ * The corner square is the resize handle (16 x 16 px hit area), shown on hover. Hover and focus are forced here with classes, so they show without a pointer.
+ */
+export const MoveAndResize: Story = {
+  render: () => (
+    <>
+      <style>{`.force-hover .pl-shell__grip { color: var(--color-icon-muted); } .force-hover .pl-shell__handle--resize { display: block; } .force-focus .pl-shell__grip { color: var(--color-icon-muted); box-shadow: var(--pl-ring); }`}</style>
+      <Row>
+        {(
+          [
+            ["At rest", ""],
+            ["Header hover", "force-hover"],
+            ["Grip focus", "force-focus"],
+            ["Dragged", "dragging"],
+            ["Last in its row (height only)", "force-hover"],
+          ] as const
+        ).map(([label, mode]) => (
+          <Stack key={label}>
+            <p className="pl-t-caption">{label}</p>
+            <div className={mode === "dragging" ? undefined : mode} style={{ display: "contents" }}>
+              <Frame cols={4} rows={4}>
+                <WidgetShell {...base} title={`Leads: ${label}`} body={body} canMove moveLabel={`Move Leads: ${label}`} canResize dragging={mode === "dragging"} resizeCursor={label.startsWith("Last") ? "ns-resize" : "nwse-resize"} />
+              </Frame>
+            </div>
+          </Stack>
+        ))}
+      </Row>
+    </>
+  ),
+};
