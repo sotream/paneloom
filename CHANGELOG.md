@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Activity, easier to read (`activity-readable`, #910)
+
+- **Changed:** the Event column of Activity is 400 px and wraps, no column fills, and the block and the line under the tabs are as wide as the table. The header and day rows have no fill; every cell starts on the line of the event's name (`body-strong`); the chevron points right and down; the line under the tabs starts where the table does (12 px left of the text line, at the border for a bordered table).
+- **Changed:** the details continue the row (same fill, full width, the line under them) from the Event column's left edge; a click anywhere on the row toggles it; the chevron has the tooltip "Show details" / "Hide details"; no "SQL" label; parameters read `$1 = month`, one per line; "Copy SQL" copies the query with the values filled in.
+- **Changed:** the static token reads "Server token" in Activity, Version history, the chat author and "Set by Server token" (display only; the stored label is unchanged).
+- **Added (API, additive, read-only):** `GET /api/v1/runs` entries with `sql` carry `copySql`. No migration, no write path to a source.
+
 ### Not found, one designed screen (`not-found-screen`, #907)
 
 - **Changed:** a wrong address, a dashboard and a source the person cannot open show one `EmptyState` with the new illustration `paneloom-09` and a secondary button: "Page not found" / "Go to dashboards", "Can’t open this dashboard" / "Go to dashboards", "Can’t open this source" / "Go to sources". The second sentence is on its own line. "Deleted" and "no access" are one screen. A dashboard deleted while it is open shows the dashboard text.
