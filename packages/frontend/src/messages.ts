@@ -196,10 +196,13 @@ export const UNDO_FAILED = "The change could not be undone.";
 export const HISTORY_FAILED = "The history could not be loaded.";
 export const pinName = (field: string) => `Pin ${field}`;
 export const undoName = (entry: string) => `Undo: ${entry.charAt(0).toLowerCase()}${entry.slice(1)}`;
+/** What "Change" prefills in the Edit tab's AI field; the request is stored with it, the History list and Version history show only what the person typed after it. */
+export const changeNote = (sentence: string) => `Change this: "${sentence}". Instead: `;
+export const typedRequest = (request: string) => request.replace(/^Change this: ".*"\. Instead: /s, "");
 /** The entries of the History list (the text on the left of a row). */
 export const history = {
   created: (request: string) => `Created from "${request}"`,
-  aiEdit: (request: string) => `Refined: "${request}"`,
+  aiEdit: (request: string) => `Refined: "${typedRequest(request)}"`,
   set: (value: string) => `Set "${value}"`,
   changed: (field: string) => `Changed "${field}"`,
   pinned: (field: string) => `Pinned "${field}"`,

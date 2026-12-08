@@ -48,6 +48,7 @@ describe("history entries", () => {
   it("texts and who, from the frame", () => {
     expect(entryText(entry(1, { reason: "generate", request: "leads this year", widgetId: null }) as never, w)).toEqual({ text: 'Created from "leads this year"', who: "ai" });
     expect(entryText(entry(5, { reason: "edit", request: "make it a total" }) as never, w)).toEqual({ text: 'Refined: "make it a total"', who: "ai" });
+    expect(entryText(entry(5, { reason: "edit", request: 'Change this: "Counts "all" leads.". Instead: show without cancelled' }) as never, w).text).toBe('Refined: "show without cancelled"');
     expect(entryText(entry(3, { change: { widgetId: W0, action: "edit", field: "title", value: "Won leads" } }) as never, w)).toEqual({ text: 'Set "Won leads"', who: "you" });
     expect(entryText(entry(3, { change: { widgetId: W0, action: "pin", field: "polarity" } }) as never, w)).toEqual({ text: 'Pinned "Which change is good"', who: "you" });
     expect(entryText(entry(3, { change: { widgetId: W0, action: "unpin", field: "title" } }) as never, w)).toEqual({ text: 'Unpinned "Title"', who: "you" });

@@ -1,15 +1,15 @@
 /* VersionRow (a row of the `list` dialog). Only token variables; the 84 px right area has no token and is a named property. */
 .pl-version-row {
   --pl-version-row-end: 84px;
-  display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box; width: 100%; min-width: 0;
-  height: calc(2 * var(--space-2) + var(--size-control-s)); padding: var(--space-2) var(--space-3);
+  display: flex; align-items: flex-start; gap: var(--space-2); box-sizing: border-box; width: 100%; min-width: 0;
+  min-height: calc(2 * var(--space-3) + var(--typography-body-line-height)); padding: var(--space-3);
 }
 /* A line on top of every row but the first of its group (a row inside a tooltip anchor is the first child of the anchor). */
 .pl-version-row:not(:first-child), .pl-tooltip-anchor:not(:first-child) > .pl-version-row { border-top: 1px solid var(--color-border-default); }
 .pl-tooltip-anchor:has(> .pl-version-row) { display: flex; width: 100%; }
-.pl-version-row__text { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-default); }
-.pl-version-row__meta { flex: none; white-space: nowrap; color: var(--color-text-subtle); }
-.pl-version-row__end { flex: none; box-sizing: border-box; display: flex; justify-content: flex-end; align-items: center; width: var(--pl-version-row-end); }
+.pl-version-row__text { flex: 1 1 0; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; color: var(--color-text-default); }
+.pl-version-row__meta { flex: none; line-height: var(--typography-body-line-height); white-space: nowrap; color: var(--color-text-subtle); }
+.pl-version-row__end { flex: none; box-sizing: border-box; display: flex; justify-content: flex-end; align-items: center; width: var(--pl-version-row-end); height: var(--typography-body-line-height); }
 /* The ghost `s` button gives up 1 px of inline padding on each side (7/8 of space-2), so "Restore" with its icon fits the 84 px area and "Restoring…" is 78 px. */
 .pl-version-row .pl-button--s { padding: 0 calc(var(--space-2) * 7 / 8); }
 .pl-version-row__current { padding-right: var(--space-2); color: var(--color-text-muted); }
