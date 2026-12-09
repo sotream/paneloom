@@ -242,7 +242,7 @@ describe("The report shows errored runs", () => {
     expect(lines.map((l) => [l.run, l.runOutcome, l.attemptOutcome, l.errorCode, l.text])).toEqual([[0, "error", "provider_error", "provider_unreachable", null], [1, "error", "provider_error", "provider_unreachable", null]]);
   });
 
-  it("nothing errored: scripted stdout and report.md are byte for byte what main wrote (json hash recorded again by widget-rows (ids @123-@130 / chat @117-@124 and step2Chars of every prompt, +330 where the schema is not cut by the budget), filter-line-scope (ids @119-@122 in the report), filter-line-build-first and full-run2-prompt-fixes (ids and step2Chars moved again), by full-run-prompt-fixes (ids and step2Chars of the chat cases moved) and before by readable-names-model: only the ids and the step2Chars of the chat cases moved (+138 generate kinds; chat -132 with the room cut))", async () => {
+  it("nothing errored: scripted stdout and report.md are byte for byte what main wrote (json hash recorded again by dashboard-name-once (chat ids @125-@132 and +98 step2Chars of the unscoped chat prompts), before by widget-rows (ids @123-@130 / chat @117-@124 and step2Chars of every prompt, +330 where the schema is not cut by the budget), filter-line-scope (ids @119-@122 in the report), filter-line-build-first and full-run2-prompt-fixes (ids and step2Chars moved again), by full-run-prompt-fixes (ids and step2Chars of the chat cases moved) and before by readable-names-model: only the ids and the step2Chars of the chat cases moved (+138 generate kinds; chat -132 with the room cut))", async () => {
     const dir = tmp();
     const r = await cli(["run", "--out", dir]);
     expect(r.code).toBe(0);
@@ -251,7 +251,7 @@ describe("The report shows errored runs", () => {
     expect(md).not.toContain("errored");
     expect(sha(md)).toBe("d95e958817b5ae74cc4a74bcc4e6442efb07197d9ae770a6753a18d0fc23233e");
     const json = JSON.parse(readFileSync(join(dir, "report.json"), "utf8"));
-    expect(sha(JSON.stringify(strip(json)))).toBe("94bf5245f9683867c46d0b13040105c18ad8542367c01bf44ee05c32abcf416f");
+    expect(sha(JSON.stringify(strip(json)))).toBe("0d873741118e019e93dae26168cd908c68aa37a14742eb8426205dd2bdfce0a7");
     expect(json.summary.erroredRuns).toBeUndefined();
   });
 });

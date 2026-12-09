@@ -177,7 +177,7 @@ export const LINES = {
   ],
   [
    "U/W",
-   "- Changes: { \"outcome\": \"changes\", \"text\": <one sentence of at most 200 characters on what you did>, \"title\"?: <a new dashboard title>, \"widgets\": [ { \"id\", \"component\", \"props\", \"query\", \"layout\", \"confidence\", \"assumptions\" }, ... ] }. A widget with the id of a dashboard widget replaces it; another id adds one. Write each listed widget in full; leave out the widgets you keep as they are. Put a new widget below the others when unsure. Set \"title\" only for a dashboard built from nothing or when asked."
+   "- Changes: { \"outcome\": \"changes\", \"text\": <one sentence of at most 200 characters on what you did>, \"title\"?: <a new dashboard title>, \"widgets\": [ { \"id\", \"component\", \"props\", \"query\", \"layout\", \"confidence\", \"assumptions\" }, ... ] }. A widget with the id of a dashboard widget replaces it; another id adds one. Write each listed widget in full; leave out the widgets you keep as they are. Put a new widget below the others when unsure. Set \"title\" only when the dashboard has no widget yet and its title is \"Untitled dashboard\", or when the person asks to rename it; then say the new title in \"text\"."
   ],
   [
    "",

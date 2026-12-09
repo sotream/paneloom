@@ -148,7 +148,7 @@ describe("the Ask AI panel", () => {
     await panel(page).getByRole("button", { name: /Undo/ }).click();
     await page.waitForTimeout(800);
     const rev = requests.find((r) => r.url.endsWith("/revert"));
-    expect(rev?.body).toEqual({ toVersion: d.version });
+    expect(rev?.body).toEqual({ toVersion: d.version, undoTurn: true });
     expect(await page.getByRole("group", { name: "UI count" }).count()).toBe(0);
     expect(((await panel(page).textContent()) ?? "")).toContain("Undone");
     await context.close();

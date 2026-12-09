@@ -90,20 +90,20 @@ describe("the catalog description of widget-rows", () => {
 
 describe("prompt versions of widget-rows", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 123, 117], ["joinPromptVersions", 124, 118], ["signalPromptVersions", 125, 119], ["signalJoinPromptVersions", 126, 120],
-    ["clarifyPromptVersions", 127, 121], ["clarifyJoinPromptVersions", 128, 122], ["clarifySignalPromptVersions", 129, 123], ["clarifySignalJoinPromptVersions", 130, 124],
+    ["promptVersions", 123, 125], ["joinPromptVersions", 124, 126], ["signalPromptVersions", 125, 127], ["signalJoinPromptVersions", 126, 128],
+    ["clarifyPromptVersions", 127, 129], ["clarifyJoinPromptVersions", 128, 130], ["clarifySignalPromptVersions", 129, 131], ["clarifySignalJoinPromptVersions", 130, 132],
   ];
   it.each(T)("the eight tables: %s", (n, g, c) => expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }));
   it.each(FAMS)("%s: the ids built with a question allowed and with none", (f) => {
     const i = FAMS.indexOf(f);
     for (const p of [0, 1]) {
       for (const k of GENS) expect(build(k, f, p).id).toBe(`${k}@${127 + i}`);
-      for (const k of ["chat", "chat-scoped"]) expect(build(k, f, p).id).toBe(`chat@${121 + i}`);
-      expect(build("chat-repair", f, p).id).toBe(`chat-repair@${121 + i}`);
+      for (const k of ["chat", "chat-scoped"]) expect(build(k, f, p).id).toBe(`chat@${129 + i}`);
+      expect(build("chat-repair", f, p).id).toBe(`chat-repair@${129 + i}`);
     }
     for (const k of GENS) expect(build(k, f, 2).id).toBe(`${k}@${123 + i}`);
-    expect(build("chat", f, 2).id).toBe(`chat@${117 + i}`);
-    expect(build("chat-repair", f, 2).id).toBe(`chat-repair@${117 + i}`);
+    expect(build("chat", f, 2).id).toBe(`chat@${125 + i}`);
+    expect(build("chat-repair", f, 2).id).toBe(`chat-repair@${125 + i}`);
   });
   it("the ids @111 to @114, @119 to @122 and chat @109 to @116 are no longer built", () => {
     const built = new Set<string>();
@@ -129,7 +129,7 @@ describe("size bounds after widget-rows", () => {
   // question allowed, plain / relations / checks / both
   const L: Record<string, number[]> = {
     generate: [9879, 11581, 11202, 12904], repair: [8543, 10245, 9866, 11568], edit: [9862, 11564, 11185, 12887], "edit-repair": [8526, 10228, 9849, 11551],
-    chat: [12608, 14340, 13931, 15663],
+    chat: [12706, 14438, 14029, 15761],
   };
   it.each(Object.keys(L))("%s lengths, each 330 longer than after filter-line-scope", (s) => {
     for (const p of [0, 1]) expect(FAMS.map((f) => sys(s, f, p).length)).toEqual(L[s]);

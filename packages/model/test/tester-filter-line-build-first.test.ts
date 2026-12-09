@@ -130,15 +130,15 @@ describe("the assumptions line says a Filter left out by the Filter rule", () =>
 
 describe("the eight tables and the ids", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 123, 117], ["joinPromptVersions", 124, 118], ["signalPromptVersions", 125, 119], ["signalJoinPromptVersions", 126, 120],
-    ["clarifyPromptVersions", 127, 121], ["clarifyJoinPromptVersions", 128, 122], ["clarifySignalPromptVersions", 129, 123], ["clarifySignalJoinPromptVersions", 130, 124],
+    ["promptVersions", 123, 125], ["joinPromptVersions", 124, 126], ["signalPromptVersions", 125, 127], ["signalJoinPromptVersions", 126, 128],
+    ["clarifyPromptVersions", 127, 129], ["clarifyJoinPromptVersions", 128, 130], ["clarifySignalPromptVersions", 129, 131], ["clarifySignalJoinPromptVersions", 130, 132],
   ];
   it.each(T)("%s", (n, g, c) => expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }));
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
   it.each(FAMS)("%s: ids built with a question allowed (0 and 1 earlier) and none (2)", (f) => {
     const i = FAMS.indexOf(f);
     for (const [prior, base] of [[0, [127, 128, 129, 130]], [1, [127, 128, 129, 130]], [2, [123, 124, 125, 126]]] as const) {
-      expect(kinds.map((k) => build(k, f, prior).id)).toEqual(kinds.map((k) => `${k}@${isChat(k) ? (prior === 2 ? base[i]! - 6 : [121, 122, 123, 124][i]!) : base[i]!}`));
+      expect(kinds.map((k) => build(k, f, prior).id)).toEqual(kinds.map((k) => `${k}@${isChat(k) ? (prior === 2 ? base[i]! + 2 : [129, 130, 131, 132][i]!) : base[i]!}`));
     }
     expect(build("chat-scoped", f, 0).id).toBe(build("chat", f, 0).id);
   });
@@ -171,7 +171,7 @@ describe("lengths and bounds", () => {
   // with a question allowed: plain / relations / checks / both
   it("generate 9 879, 11 581, 11 202, 12 904 and unscoped chat 12 608, 14 340, 13 931, 15 663", () => {
     expect(FAMS.map((f) => sys("generate", f, 0).length)).toEqual([9879, 11581, 11202, 12904]);
-    expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([12608, 14340, 13931, 15663]);
+    expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([12706, 14438, 14029, 15761]);
   });
   it("growth: +529 with a question (330 of widget-rows on top of 199) (134 of filter-line-build-first and 65 of filter-line-scope) and +340 with none for the generate kinds, +340 for every chat kind (from the lengths after full-run2-prompt-fixes)", () => {
     // plain lengths after full-run2-prompt-fixes, question allowed / none (tester-full-run2-prompt-fixes.test.ts: raw + 151 + readable-names + full-run-prompt-fixes + its own growth)
@@ -182,8 +182,8 @@ describe("lengths and bounds", () => {
     for (const [s, [a, n]] of Object.entries(raw)) {
       const afterA = a + 151 + (isChat(s) ? -6 + 18 : 138 + 17) + (isChat(s) ? 82 : EDITS.includes(s) ? 34 : 49);
       const afterN = n + 151 + (isChat(s) ? 126 : 138) + (isChat(s) ? 49 : EDITS.includes(s) ? 34 : 49);
-      expect(sys(s, "plain", 0).length - afterA, `${s} allowed`).toBe(isChat(s) ? 340 : 529);
-      expect(sys(s, "plain", 2).length - afterN, `${s} none`).toBe(340);
+      expect(sys(s, "plain", 0).length - afterA, `${s} allowed`).toBe(isChat(s) ? 340 + (s === "chat-scoped" ? 0 : 98) : 529);
+      expect(sys(s, "plain", 2).length - afterN, `${s} none`).toBe(340 + (isChat(s) && s !== "chat-scoped" ? 98 : 0));
     }
   });
   it("one earlier clarification is the question-allowed message", () => {
