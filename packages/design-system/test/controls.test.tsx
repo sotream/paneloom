@@ -97,17 +97,17 @@ describe("Button", () => {
   });
 
   it("disabled colours: subtle text (secondary, ghost), disabled surface (primary), no hover on disabled", () => {
-    expect(rule(".pl-button--secondary:disabled")).toContain("var(--color-text-subtle)");
-    expect(rule(".pl-button--ghost:disabled")).toContain("var(--color-text-subtle)");
-    expect(rule(".pl-button--primary:disabled")).toContain("var(--color-surface-inverse-disabled)");
-    expect(controls).toContain(":hover:not(:disabled)");
+    expect(rule('.pl-button--secondary:disabled, .pl-button--secondary[aria-disabled="true"]')).toContain("var(--color-text-subtle)");
+    expect(rule('.pl-button--ghost:disabled, .pl-button--ghost[aria-disabled="true"]')).toContain("var(--color-text-subtle)");
+    expect(rule('.pl-button--primary:disabled, .pl-button--primary[aria-disabled="true"]')).toContain("var(--color-surface-inverse-disabled)");
+    expect(controls).toContain(':hover:not(:disabled):not([aria-disabled="true"])');
   });
 
   it("danger: status-error fill, status-error-hover on hover, text-on-accent text, disabled like primary", () => {
     expect(rule(".pl-button--danger")).toContain("background: var(--color-status-error)");
     expect(rule(".pl-button--danger")).toContain("color: var(--color-text-on-accent)");
-    expect(rule(".pl-button--danger:hover:not(:disabled)")).toContain("background: var(--color-status-error-hover)");
-    expect(rule(".pl-button--danger:disabled")).toBe(rule(".pl-button--primary:disabled").replace("primary", "danger"));
+    expect(rule('.pl-button--danger:hover:not(:disabled):not([aria-disabled="true"])')).toContain("background: var(--color-status-error-hover)");
+    expect(rule('.pl-button--danger:disabled, .pl-button--danger[aria-disabled="true"]')).toBe(rule('.pl-button--primary:disabled, .pl-button--primary[aria-disabled="true"]').replaceAll("primary", "danger"));
     expect(rule(".pl-button--danger:focus-visible")).toContain("box-shadow: var(--pl-ring)");
   });
 

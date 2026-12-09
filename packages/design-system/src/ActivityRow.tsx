@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from "react";
-import { ChevronDownIcon } from "./icons.js";
+import { ChevronRightIcon } from "./icons.js";
 import { IconButton } from "./IconButton.js";
 
 export type ActivityRowProps =
@@ -40,11 +40,15 @@ export function ActivityRow(p: ActivityRowProps) {
     );
   return (
     <>
-      <tr className="pl-activity__row pl-t-label" data-open={p.open || undefined}>
+      <tr className="pl-activity__row pl-t-label" data-open={p.open || undefined} onClick={(e) => {
+        // a click anywhere on the row toggles it; the chevron button toggles by itself, and a click that ends a text selection does not toggle
+        if ((e.target as HTMLElement).closest("button") || (window.getSelection()?.toString() ?? "") !== "") return;
+        p.onToggle();
+      }}>
         <td className="pl-activity__cell pl-activity__col--time pl-t-data">{p.time}</td>
         <td className="pl-activity__cell pl-activity__col--event">
           <div className="pl-activity__inner">
-            <span className="pl-activity__primary">{p.event.title}</span>
+            <span className="pl-activity__primary pl-t-body-strong">{p.event.title}</span>
             {p.event.subtitle !== undefined && <span className="pl-activity__secondary">{p.event.subtitle}</span>}
           </div>
         </td>
@@ -57,11 +61,12 @@ export function ActivityRow(p: ActivityRowProps) {
         </td>
         <td className="pl-activity__cell pl-activity__col--took pl-t-data">{p.took}</td>
         <td className="pl-activity__cell pl-activity__col--toggle">
-          <IconButton className="pl-activity__toggle" aria-label={p.toggleLabel} aria-expanded={p.open} aria-controls={id} icon={<ChevronDownIcon />} onClick={p.onToggle} />
+          <IconButton className="pl-activity__toggle" aria-label={p.toggleLabel} aria-expanded={p.open} aria-controls={id} tooltip={p.open ? "Hide details" : "Show details"} icon={<ChevronRightIcon />} onClick={p.onToggle} />
         </td>
       </tr>
       <tr id={id} className="pl-activity__details" hidden={!p.open}>
-        <td colSpan={7}>{p.open && <div className="pl-activity__panel">{p.details}</div>}</td>
+        <td className="pl-activity__details-lead" />
+        <td colSpan={6}>{p.open && <div className="pl-activity__panel">{p.details}</div>}</td>
       </tr>
     </>
   );

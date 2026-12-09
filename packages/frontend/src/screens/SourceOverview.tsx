@@ -7,6 +7,7 @@ import { errorText, SETTING_NOT_SAVED, SETTINGS_INVALID } from "../messages.js";
 import { sourceMeta } from "../source-meta.js";
 import type { SchemaColumn, SettingsView } from "../types.js";
 import { Button, Notice, Screen, Skeleton, Switch, Table } from "../ui/index.js";
+import { NotFound } from "./NotFound.js";
 
 const cut = (v: unknown) => {
   const s = String(v);
@@ -46,12 +47,7 @@ export function SourceOverview({ id }: { id?: string }) {
   const [failed, setFailed] = useState<{ key: string; text: string }>();
   const saving = useRef(false);
 
-  if (gone)
-    return (
-      <Screen title="Source not found" width="page">
-        <a href="#/sources">Back to sources</a>
-      </Screen>
-    );
+  if (gone) return <NotFound kind="source" />;
 
   /** Hiding is the existing `PUT /settings` with the full list: a Paneloom setting, never a write to the source. */
   async function toggle(table: string, column: string, hide: boolean) {

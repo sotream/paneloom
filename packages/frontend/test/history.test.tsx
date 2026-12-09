@@ -70,6 +70,12 @@ describe("history entries", () => {
       const edit = entry(4, { change: { widgetId: W0, action: "edit", field: "title", value: "Won" } }) as never;
       expect(texts([toggle(5, "unpin"), edit, toggle(3, "pin"), toggle(2, "unpin", "sort")])).toEqual(['Unpinned "Title"', 'Set "Won"', 'Pinned "Title"', 'Unpinned "Sort"']);
     });
+    it("a version of the server token is flagged, one of a person or of you is not", () => {
+      const by = (actor: unknown) => historyRows([entry(2, { actor } as never) as never], w)[0]!.server;
+      expect(by({ you: false, label: "static token" })).toBe(true);
+      expect(by({ you: false, label: "Ariel" })).toBeUndefined();
+      expect(by({ you: true, label: "static token" })).toBeUndefined();
+    });
     it("an undo says what it took back", () => {
       const undo = entry(5, { change: { widgetId: W0, action: "undo", field: "title" } }) as never;
       expect(texts([undo, toggle(4, "unpin"), made])).toEqual(['Undo: unpinned "Title"', 'Unpinned "Title"', 'Created from "leads"']);

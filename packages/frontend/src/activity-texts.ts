@@ -1,11 +1,13 @@
 // The words of the Activity tab (activity-log "The Activity list", "The event column", "Activity details"): how an entry of the audit log becomes text.
 import type { ActivityEntry } from "./api.js";
 import { ERROR_CLASSES } from "./job-texts.js";
+import { SERVER_TOKEN, serverTokenName } from "./messages.js";
 
 /** The kinds in the order of the filter, with their words. */
 export const KIND_WORDS: readonly (readonly [string, string])[] = [
   ["generate", "Generated"], ["edit", "Edited"], ["run", "Query"], ["delete", "Deleted"], ["chat", "Chat"], ["replace", "File replaced"],
   ["export", "Exported"], ["alert", "Alert check"], ["report", "Report"], ["notify", "Notification"], ["job", "Alert or report changed"], ["access", "Access"],
+  ["settings", "Settings changed"],
 ];
 /** A kind not in the list is shown as it is. */
 export const kindText = (kind: string): string => KIND_WORDS.find(([k]) => k === kind)?.[1] ?? kind;
@@ -21,7 +23,7 @@ export function byText(actor: ActivityEntry["actor"]): string {
   if (!actor) return NONE;
   if (actor.kind === "token") return `Token "${actor.label}"`;
   if (actor.kind === "job") return "scheduler";
-  return actor.label;
+  return actor.kind === "static" ? SERVER_TOKEN : serverTokenName(actor.label);
 }
 
 /** The failures are in `status-error`; "Rejected" is a rule that worked, not a failure. A fixed list, not a guess from the word. */

@@ -216,8 +216,8 @@ describe("data overview", () => {
     api.on("GET", `${P}/schema`, { status: 404, body: { error: "source_not_found" } });
     api.on("GET", SETTINGS, { body: SET });
     renderApp(api, { hash: "#/sources/s1" });
-    expect(await screen.findByRole("heading", { name: "Source not found" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Back to sources" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Can’t open this source" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Go to sources" })).toBeTruthy();
   });
 
   it("unreachable", async () => {

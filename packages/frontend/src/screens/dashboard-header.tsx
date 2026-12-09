@@ -4,7 +4,8 @@ import { ApiError } from "../api.js";
 import { useCopy, useCopyLink } from "../copy.js";
 import { useCan, useEnv, useJobs } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { BUILDING_FIRST, RESTORE_FAILED, RESTORE_FAILED_TITLE, SETTINGS_CONFLICT, clock, dateLabel, dayLabel, errorText, fullTime, quoted, relativeTime } from "../messages.js";
+import { CountsReader, dashboardDeleteText, type JobCounts } from "../job-counts.js";
+import { BUILDING_FIRST, RESTORE_FAILED, RESTORE_FAILED_TITLE, SETTINGS_CONFLICT, clock, dateLabel, dayLabel, errorText, fullTime, quoted, relativeTime, serverTokenName } from "../messages.js";
 import { entryText } from "../canvas/history.js";
 import { titleOf } from "../canvas/index.js";
 import { atLeast, type Dashboard, type DashboardAccess, type RequestFilter, type VersionEntry } from "../types.js";
@@ -64,6 +65,10 @@ export function useDashboardHeader(p: {
   const [dialog, setDialog] = useState<"history" | "delete" | "report" | "share">();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  // the counts the delete dialog was opened with: written once, never changed while it is shown
+  const [counts, setCounts] = useState<JobCounts | null>(null);
+  const reader = useRef<{ id: string; r: CountsReader } | undefined>(undefined);
+  const readerOf = (id: string) => (reader.current?.id === id ? reader.current.r : (reader.current = { id, r: new CountsReader(() => api.dashboardJobCounts(id)) }).r);
   const link = useCopyLink(record?.id ?? "");
   const forAi = useCopy("Copy for AI", async () => {
     if (!record) throw new Error("no dashboard");
@@ -159,7 +164,13 @@ export function useDashboardHeader(p: {
   // three groups (app-navigation "Dashboard page header"): copy and email; rename, duplicate and history; delete
   const actions = record && (
     <>
-      <Menu label="Dashboard actions">
+      <Menu
+        label="Dashboard actions"
+        onOpen={() => {
+          if (!editor || !record) return;
+          readerOf(record.id).start();
+        }}
+      >
         <MenuItem keepOpen onSelect={link.copy}>
           {link.text}
         </MenuItem>
@@ -175,7 +186,14 @@ export function useDashboardHeader(p: {
         {editor && (
           <>
             <MenuDivider />
-            <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => setDialog("delete")}>
+            <MenuItem icon={<TrashIcon />} tone="danger"
+              onSelect={() =>
+                readerOf(record.id).press((c) => {
+                  setCounts(c);
+                  setDialog("delete");
+                })
+              }
+            >
               Delete dashboard
             </MenuItem>
           </>
@@ -199,9 +217,7 @@ export function useDashboardHeader(p: {
       {dialog === "delete" && record && (
         <ConfirmDelete
           title={`Delete ${quoted(record.title)}?`}
-          text={
-            "The dashboard and its version history will be deleted. This can’t be undone."
-          }
+          text={dashboardDeleteText(counts)}
           confirm="Delete dashboard"
           busy={busy}
           error={error}
@@ -337,7 +353,7 @@ function VersionHistory({ id, dashboard, canRestore, onRecord, onClose }: { id: 
           <VersionGroup key={g.day} day={g.day}>
             {g.rows.map((v) => {
               const current = v.version === newest;
-              const who = v.reason === "generate" || v.reason === "edit" ? "AI · " : v.actor ? `${v.actor.you ? "You" : v.actor.label} · ` : "";
+              const who = v.reason === "generate" || v.reason === "edit" ? "AI · " : v.actor ? `${v.actor.you ? "You" : serverTokenName(v.actor.label)} · ` : "";
               return (
                 <VersionRow
                   key={v.version}
