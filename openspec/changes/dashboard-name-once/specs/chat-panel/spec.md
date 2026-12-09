@@ -7,7 +7,7 @@ In an unscoped chat turn whose answer is `changes` and carries a `title` that di
 1. **The first widget of an unnamed dashboard.** The dashboard has no widget, its title is exactly "Untitled dashboard" (the placeholder a draft stores when the person typed no name; one shared constant), and the answer adds at least one widget.
 2. **A rename the person asked for.** The person's message contains the new title and the answer's `text` contains it too, both compared without letter case and without quotation marks.
 
-When the dropped title is all the answer would change (the answer lists no widget), the route SHALL NOT keep the model's text, which would claim a rename that did not happen. It SHALL store and return the answer as `outcome` `message` with the text “To rename the dashboard, tell me the exact name, like “Rename this to Sales”, or use the pencil.”, and write no version. When the answer also lists widgets, they are stored and the model's text stays.
+When the dropped title is all the answer would change (the answer's widgets are the same as the dashboard's, so it changes no widget), the route SHALL NOT keep the model's text, which would claim a rename that did not happen. It SHALL store and return the answer as `outcome` `message` with the text “To rename the dashboard, tell me the exact name, like “Rename this to Sales”, or use the pencil.”, and write no version. When the answer also lists widgets, they are stored and the model's text stays.
 
 A name that a person gave before the first widget (typed on the draft, or stored with the dashboard through the API) is never the placeholder, so AI does not replace it. A dashboard that already has a widget, a named empty dashboard, and a duplicate (which is stored with a name) are all the same: AI changes their name only in case 2. A turn with a widget selected still rejects a `title`. The pencil, Rename and `PUT /api/v1/dashboards/{id}` are not changed by this requirement: a person's own change of the name always applies.
 
@@ -32,7 +32,7 @@ A name that a person gave before the first widget (typed on the draft, or stored
 
 #### Scenario: A title the person did not ask for
 
-- **GIVEN** a dashboard "Sales" with widgets, the message "Add a bar chart of orders by region" and an answer with `title` "Orders by region" and `text` "Added a bar chart of orders by region."
+- **GIVEN** a dashboard "Sales" with widgets, the message "Add a bar chart of orders by region" and an answer with `title` "Regional orders" and `text` "Added a bar chart of orders by region."
 - **WHEN** the turn is stored
 - **THEN** the title is still "Sales" and the bar chart is added
 
