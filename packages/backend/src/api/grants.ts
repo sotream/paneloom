@@ -162,6 +162,7 @@ export const NEEDS: Record<string, Need> = {
   [`DELETE ${P}/dashboards/:id`]: D("edit"),
   [`GET ${P}/dashboards/:id/job-counts`]: D("edit"),
   [`POST ${P}/dashboards/:id/revert`]: D("edit"),
+  [`POST ${P}/dashboards/:id/source`]: D("edit", true),
   [`POST ${P}/dashboards/:id/widgets/:widgetId/edit`]: D("edit", true),
   [`POST ${P}/dashboards/:id/chat`]: D("edit", true),
   // the routes this change adds (design 9, 17)

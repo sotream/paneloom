@@ -210,7 +210,7 @@ export const GhostStates: Story = {
 /** The ghost trigger open: the same `SelectMenu` as the framed trigger. */
 export const GhostOpen: Story = { render: () => <div style={{ width: 340, minHeight: 460 }}><GhostField defaultOpen /></div> };
 
-/** A long name in the ghost trigger is cut in the middle, so "v12.csv" stays. */
+/** A long name in the ghost trigger is cut in the middle (`MiddleText`), so "v12.csv" stays. */
 export const GhostLongName: Story = { render: () => <div style={{ width: 240 }}><GhostField initial="q" /></div> };
 
 /** Someone who is not an admin: no divider and no actions. */

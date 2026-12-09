@@ -35,10 +35,15 @@
 
 .pl-shell__body { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; overflow: clip; box-sizing: border-box; padding: var(--space-2) var(--layout-widget-padding) var(--layout-widget-padding); }
 .pl-shell__body--with-footer { padding-bottom: var(--space-3); }
+/* An error is two lines of reason under its title and a footer: it must fit a widget 2 rows high (160 px: 56 header, 62 body, 40 footer: 4 + 20 title + 4 + 32 reason). */
+.pl-shell__body--error { padding-top: var(--space-1); }
+.pl-shell__body--error.pl-shell__body--with-footer { padding-bottom: 0; }
+.pl-shell__body--error .pl-state--start { gap: var(--space-1); }
 .pl-shell__body--centred { align-items: center; justify-content: center; }
 .pl-shell__slot { flex: 1; min-height: 0; width: 100%; }
 
 .pl-shell__footer { flex: none; display: flex; align-items: center; gap: var(--space-2); justify-content: flex-end; box-sizing: border-box; min-height: 32px; padding: 0 var(--layout-widget-padding) var(--layout-widget-padding); }
+.pl-shell__footer--error { padding-bottom: var(--space-3); }
 .pl-shell__footer--progress { justify-content: flex-start; color: var(--color-text-subtle); white-space: nowrap; }
 .pl-shell__progress-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .pl-shell__progress-now { color: var(--color-text-default); }
@@ -55,6 +60,9 @@
 .pl-state__title { margin: 0; color: var(--color-text-default); flex: 1; min-width: 0; }
 .pl-state__icon { color: var(--color-status-error); }
 .pl-state__code { box-sizing: border-box; width: 100%; margin: 0; padding: var(--space-2) var(--space-3); background: var(--color-surface-sunken); border-radius: var(--radius-control); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-state__reason { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.pl-state__reason--full { display: block; -webkit-line-clamp: unset; line-clamp: unset; }
+.pl-state .pl-tooltip-anchor { display: flex; flex: 0 1 auto; width: 100%; min-width: 0; }
 .pl-state__detail { margin: 0; width: 100%; color: var(--color-text-subtle); }
 
 .pl-hint { display: flex; flex: 1; min-width: 0; align-items: flex-start; gap: var(--space-2); box-sizing: border-box; padding: var(--space-2) var(--space-3); background: var(--color-surface-sunken); border-radius: var(--radius-control); color: var(--color-text-muted); }

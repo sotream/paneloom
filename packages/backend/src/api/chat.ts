@@ -189,8 +189,8 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       if (scope !== undefined && !d.document.widgets.some((w) => w.id === scope)) throw new ApiError(404, "widget_not_found", "No such widget.");
       const entry = { sourceId: source.id, dashboardId: d.id, ...(scope !== undefined && { widgetId: scope as string }), text: message, traceId: req.traceId, actor: req.actor };
 
-      // the last turns, oldest first; a question that was answered by a question twice in a row is the last one allowed
-      const recent = await pool.query<Row>(`SELECT ${COLUMNS} FROM dashboard_messages WHERE dashboard_id = $1 ORDER BY seq DESC LIMIT ${promptLimits.historyTurns}`, [d.id]);
+      // the last turns after the dashboard's last source change (`chat_from_seq`), oldest first; a question that was answered by a question twice in a row is the last one allowed
+      const recent = await pool.query<Row>(`SELECT ${COLUMNS} FROM dashboard_messages WHERE dashboard_id = $1 AND seq > COALESCE((SELECT chat_from_seq FROM dashboards WHERE id = $1), 0) ORDER BY seq DESC LIMIT ${promptLimits.historyTurns}`, [d.id]);
       const rows = recent.rows.reverse();
       const history = rows.map((r) => ({ role: r.role, text: r.text }));
       let prior = 0;

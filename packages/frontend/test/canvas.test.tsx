@@ -19,6 +19,8 @@ afterEach(() => {
 });
 
 const withWidgets = (widgets: Dashboard["widgets"]): Dashboard => ({ ...D, widgets });
+/** The dashboard with the KPI "Leads" `rows` high: a widget 2 rows high or less shows no error code. */
+const leadsAt = (rows: number): Dashboard => ({ ...D, widgets: D.widgets.map((w) => (w.id === "leads-total" ? { ...w, layout: { ...w.layout, h: rows } } : w)) });
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 describe("grid placement", () => {
@@ -113,7 +115,7 @@ describe("progressive loading", () => {
     answerAll(api);
     let n = 0;
     api.on("POST", run("leads-total"), () => (n++ ? ok("leads-total") : { status: 504, body: { error: "query_timeout" } }));
-    const { user } = renderCanvas(api);
+    const { user } = renderCanvas(api, { dashboard: leadsAt(4) });
     const s = section("Leads");
     const alert = await within(s).findByRole("alert");
     expect(alert.textContent).toContain("The query took too long.");
@@ -124,21 +126,37 @@ describe("progressive loading", () => {
     expect(within(s).queryByRole("alert")).toBeNull();
   });
 
-  it("a refusal as too heavy shows the sentence of its numbers, with Edit widget instead of Retry, and no raw text", async () => {
+  it("a refusal as too heavy shows the sentence of its numbers, with Ask AI to fix instead of Retry, and no raw text", async () => {
     const api = fakeApi();
     answerAll(api);
     let n = 0;
     api.on("POST", run("leads-total"), () => (n++ ? ok("leads-total") : { status: 422, body: { error: "query_too_expensive", message: "RAW-SERVER-TEXT", reason: "rows", estimated: 12000000, limit: 5000000, plan: "Seq Scan on leads" } }));
-    const { user } = renderCanvas(api);
+    const asked: unknown[][] = [];
+    const { user } = renderCanvas(api, { dashboard: leadsAt(4), onAsk: (...a) => asked.push(a) });
     const s = section("Leads");
     const alert = await within(s).findByRole("alert");
     expect(alert.textContent).toContain("E_QUERY_TOO_EXPENSIVE");
     expect(alert.textContent).toContain("This query is expected to sort or group about 12 million rows. The limit is 5 million. Narrow the period or add a filter.");
     expect(alert.textContent).not.toMatch(/RAW-SERVER-TEXT|Seq Scan|QUERY_MAX/);
     expect(within(s).queryByRole("button", { name: "Retry" })).toBeNull();
-    await user.click(within(s).getByRole("button", { name: "Edit widget" }));
-    expect(await screen.findByRole("tab", { name: "Edit", selected: true })).toBeTruthy();
+    await user.click(within(s).getByRole("button", { name: "Ask AI to fix" }));
+    expect(asked).toEqual([["leads-total", "This query is too heavy. Use a shorter period.", true]]);
+    expect(screen.queryByRole("complementary", { name: "Leads" })).toBeNull();
     expect(n).toBe(1);
+  });
+
+  it("a widget 2 rows high or less shows no error code, a taller one does", async () => {
+    const api = fakeApi();
+    answerAll(api, "d1", ["leads-per-month", "leads-by-stage", "recent-leads"]);
+    api.on("POST", run("leads-total"), { status: 504, body: { error: "query_timeout" } });
+    renderCanvas(api, { dashboard: leadsAt(2) });
+    const alert = await within(section("Leads")).findByRole("alert");
+    expect(alert.textContent).toContain("The query took too long.");
+    expect(alert.textContent).not.toContain("E_QUERY_TIMEOUT");
+    expect(within(section("Leads")).getByRole("button", { name: "Retry" })).toBeTruthy();
+    cleanup();
+    renderCanvas(api, { dashboard: leadsAt(3) });
+    expect((await within(section("Leads")).findByRole("alert")).textContent).toContain("E_QUERY_TIMEOUT");
   });
 
   it("a refusal on cost has no numbers, still no Retry", async () => {
@@ -151,10 +169,10 @@ describe("progressive loading", () => {
     expect(alert.textContent).toContain("This query is expected to be very heavy for the data source. Narrow the period or add a filter.");
     expect(alert.textContent).not.toMatch(/estimated|limit|1\.2/);
     expect(within(s).queryByRole("button", { name: "Retry" })).toBeNull();
-    expect(within(s).getByRole("button", { name: "Edit widget" })).toBeTruthy();
+    expect(within(s).getByRole("button", { name: "Ask AI to fix" })).toBeTruthy();
   });
 
-  it("a viewer sees the refusal as text only: no Retry, no Edit widget, no footer button", async () => {
+  it("a viewer sees the refusal as text only: no Retry, no Ask AI to fix, no footer button", async () => {
     const api = fakeApi();
     answerAll(api);
     api.on("POST", run("leads-total"), { status: 422, body: { error: "query_too_expensive", reason: "rows", estimated: 12000000, limit: 5000000 } });
@@ -162,39 +180,46 @@ describe("progressive loading", () => {
     const s = section("Leads");
     expect((await within(s).findByRole("alert")).textContent).toContain("about 12 million rows");
     expect(within(s).queryByRole("button", { name: "Retry" })).toBeNull();
-    expect(within(s).queryByRole("button", { name: "Edit widget" })).toBeNull();
+    expect(within(s).queryByRole("button", { name: "Ask AI to fix" })).toBeNull();
   });
 
-  it("a missing column says so: the title, the text, Edit widget in place of Retry, no code line", async () => {
+  it("a missing column says so: the title, the text, Ask AI to fix in place of Retry, no code line", async () => {
     const api = fakeApi();
     answerAll(api);
     api.on("POST", run("leads-total"), { status: 422, body: { error: "query_rejected", problem: "column_missing", column: "delivery_days" } });
-    const { user } = renderCanvas(api, { sourceType: "csv" });
+    const asked: unknown[][] = [];
+    const scoped: unknown[] = [];
+    const { user } = renderCanvas(api, { onAsk: (...a) => asked.push(a), onScope: (id) => scoped.push(id) });
     const s = section("Leads");
     const alert = await within(s).findByRole("alert");
     expect(alert.textContent).toContain("This column is missing");
     expect(alert.textContent).toContain("The source has no “delivery_days” column.");
     expect(alert.textContent).not.toMatch(/E_QUERY_REJECTED|Query failed|can't be run/);
     expect(within(s).queryByRole("button", { name: "Retry" })).toBeNull();
-    await user.click(within(s).getByRole("button", { name: "Edit widget" }));
-    expect(await screen.findByRole("complementary", { name: "Leads" })).toBeTruthy();
+    await user.click(within(s).getByRole("button", { name: "Ask AI to fix" }));
+    expect(asked).toEqual([["leads-total", "The source has no “delivery_days” column. Use another column.", true]]);
+    expect(scoped).toContain("leads-total");
+    expect(screen.queryByRole("complementary", { name: "Leads" })).toBeNull();
   });
 
-  it("a changed column says so, in the new file for a CSV source and in the source for another", async () => {
+  it("a changed column says so with the same short text for every source, and asks for it by its type", async () => {
     const body = { error: "query_rejected", problem: "column_type_changed", column: "amount", received: "text", allowed: ["number"] };
     const api = fakeApi();
     answerAll(api);
     api.on("POST", run("leads-total"), { status: 422, body });
-    renderCanvas(api, { sourceType: "csv" });
+    const asked: unknown[][] = [];
+    const { user } = renderCanvas(api, { onAsk: (...a) => asked.push(a) });
     const csv = await within(section("Leads")).findByRole("alert");
     expect(csv.textContent).toContain("This column changed");
-    expect(csv.textContent).toContain("“amount” is text in the new file. This widget needs a number.");
+    expect(csv.textContent).toContain("“amount” is now text, not a number.");
+    await user.click(within(section("Leads")).getByRole("button", { name: "Ask AI to fix" }));
+    expect(asked).toEqual([["leads-total", "The “amount” column is now text. Use another column.", true]]);
     cleanup();
     const pg = fakeApi();
     answerAll(pg);
     pg.on("POST", run("leads-total"), { status: 422, body: { ...body, received: "boolean", allowed: ["date"] } });
-    renderCanvas(pg, { sourceType: "postgres" });
-    expect((await within(section("Leads")).findByRole("alert")).textContent).toContain("“amount” is a yes/no value in the source. This widget needs a date.");
+    renderCanvas(pg);
+    expect((await within(section("Leads")).findByRole("alert")).textContent).toContain("“amount” is now a yes/no value, not a date.");
   });
 
   it("a viewer sees the title and the text of a column problem and no button", async () => {
@@ -205,14 +230,14 @@ describe("progressive loading", () => {
     const s = section("Leads");
     expect((await within(s).findByRole("alert")).textContent).toContain("This column is missing");
     expect(within(s).queryByRole("button", { name: "Retry" })).toBeNull();
-    expect(within(s).queryByRole("button", { name: "Edit widget" })).toBeNull();
+    expect(within(s).queryByRole("button", { name: "Ask AI to fix" })).toBeNull();
   });
 
   it("another rejection keeps the general sentence, its code and Retry", async () => {
     const api = fakeApi();
     answerAll(api);
     api.on("POST", run("leads-total"), { status: 422, body: { error: "query_rejected" } });
-    renderCanvas(api);
+    renderCanvas(api, { dashboard: leadsAt(4) });
     const s = section("Leads");
     expect((await within(s).findByRole("alert")).textContent).toContain("E_QUERY_REJECTED");
     expect(within(s).getByRole("button", { name: "Retry" })).toBeTruthy();
@@ -226,7 +251,7 @@ describe("progressive loading", () => {
     const api = fakeApi();
     answerAll(api, "d1", ["leads-per-month", "leads-by-stage", "recent-leads"]);
     api.on("POST", run("leads-total"), { status: 500, body: { error: code } });
-    renderCanvas(api);
+    renderCanvas(api, { dashboard: leadsAt(4) });
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain(text);
     expect(alert.textContent).toContain(shown);
@@ -238,7 +263,7 @@ describe("progressive loading", () => {
     const api = fakeApi();
     answerAll(api, "d1", ["leads-per-month", "leads-by-stage", "recent-leads"]);
     api.on("POST", run("leads-total"), { status: 500, body: { error: "relation crm.secret does not exist: SELECT *", message: "boom secret" } });
-    renderCanvas(api);
+    renderCanvas(api, { dashboard: leadsAt(4) });
     const alert = await within(section("Leads")).findByRole("alert");
     expect(alert.querySelector(".pl-state__code")?.textContent).toBe("E_UNKNOWN");
     expect(section("Leads").textContent).not.toContain("secret");
@@ -248,7 +273,7 @@ describe("progressive loading", () => {
     const api = fakeApi();
     answerAll(api, "d1", ["leads-per-month", "leads-by-stage", "recent-leads"]);
     api.on("POST", run("leads-total"), { status: 429, body: { error: "whatever" } });
-    renderCanvas(api);
+    renderCanvas(api, { dashboard: leadsAt(4) });
     const alert = await within(section("Leads")).findByRole("alert");
     expect(alert.textContent).toContain("E_RATE_LIMITED");
   });

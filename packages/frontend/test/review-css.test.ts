@@ -43,3 +43,8 @@ it("the list pages start at layout-page-inset, are not centred and have the page
   expect(ui).toMatch(/\.screen--canvas \{ padding: var\(--space-6\); \}/);
   expect(ui).toMatch(/@media \(max-width: 639px\) \{ \.screen--canvas \{ padding-inline: var\(--space-4\); \} \}/);
 });
+
+it("the start screen's heading and line are centred under the centred illustration (#942, dashboard-start-screen)", () => {
+  expect(ui).toMatch(/\.start__heading \{[^}]*text-align: center;/);
+  expect(ui).toMatch(/\.start__line \{[^}]*text-align: center;/);
+});

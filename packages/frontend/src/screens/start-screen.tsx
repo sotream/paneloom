@@ -132,22 +132,35 @@ function DescribeStep({
   changeable: boolean;
   text: string;
   onText: (t: string) => void;
-  onSource: (id: string) => void;
+  onSource: (id: string) => void | Promise<boolean>;
   onAdded?: ((s: SourceView) => void) | undefined;
-  onSend: (text: string) => void;
+  onSend: (text: string, plain?: boolean) => void;
 }) {
   const headingId = useId();
+  // the text an idea card put in the field while the person has not typed since ("The source trigger in the field"); any input makes it the person's own
+  const idea = useRef(false);
   const box = useRef<HTMLTextAreaElement>(null);
   const root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => playFirstSourceIn(root.current), []);
   // the field has focus when the step is shown (on opening the page, and after a source was added from the data step)
   useEffect(() => box.current?.focus(), []);
-  const pick = (idea: string) => {
-    onText(idea);
+  const pick = (picked: string) => {
+    idea.current = true;
+    onText(picked);
     const el = box.current;
     el?.focus();
     // the caret goes to the end, after the text is in the field
-    window.setTimeout(() => el?.setSelectionRange(idea.length, idea.length), 0);
+    window.setTimeout(() => el?.setSelectionRange(picked.length, picked.length), 0);
+  };
+  // a new source clears the field only when it holds an unedited idea; the same source changes nothing
+  // (a move that the server refuses keeps it)
+  const choose = (sid: string) => {
+    const wasIdea = idea.current;
+    void Promise.resolve(onSource(sid)).then((ok) => {
+      if (ok === false || !wasIdea || !idea.current) return;
+      idea.current = false;
+      onText("");
+    });
   };
   return (
     <Column rootRef={root} heading={<h2 id={headingId} className="start__heading pl-t-heading">{CHAT_NEW_PROMPT}</h2>} line={START_DESCRIBE_LINE}>
@@ -157,14 +170,17 @@ function DescribeStep({
           labelledBy={headingId}
           placeholder={START_PLACEHOLDER}
           value={text}
-          onChange={onText}
+          onChange={(t) => {
+            idea.current = false;
+            onText(t);
+          }}
           onSend={() => {
             const t = text.trim();
-            if (t) onSend(t);
+            if (t) onSend(t, idea.current);
           }}
           textareaRef={box}
           maxLength={2000}
-          leading={changeable ? <SourceTrigger sources={sources} sourceId={sourceId} onSource={onSource} onAdded={onAdded} /> : source && <SourceText source={source} />}
+          leading={changeable ? <SourceTrigger sources={sources} sourceId={sourceId} onSource={choose} onAdded={onAdded} /> : source && <SourceText source={source} />}
         />
       </div>
       <IdeaCards sourceId={sourceId} onPick={pick} />
@@ -181,9 +197,9 @@ export function StartScreen(p: {
   changeable: boolean;
   text: string;
   onText: (t: string) => void;
-  onSource: (id: string) => void;
+  onSource: (id: string) => void | Promise<boolean>;
   onAdded?: ((s: SourceView) => void) | undefined;
-  onSend: (text: string) => void;
+  onSend: (text: string, plain?: boolean) => void;
 }) {
   if (p.sources.length === 0) return <DataStep admin={p.admin} onAdded={(s) => p.onAdded?.(s)} />;
   return <DescribeStep sources={p.sources} source={p.sources.find((s) => s.id === p.sourceId)} sourceId={p.sourceId} changeable={p.changeable} text={p.text} onText={p.onText} onSource={p.onSource} onAdded={p.onAdded} onSend={p.onSend} />;

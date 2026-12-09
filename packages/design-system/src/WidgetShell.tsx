@@ -1,7 +1,7 @@
 import { TableChartIcon } from "./TableChartIcon.js";
 import { GripVerticalIcon, PencilIcon } from "./icons.js";
-import { useId, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from "react";
-import { CircleAlertIcon, CircleDashedIcon, RotateCwIcon } from "./icons.js";
+import { useId, useLayoutEffect, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from "react";
+import { CircleAlertIcon, CircleDashedIcon, RotateCwIcon, SparklesIcon } from "./icons.js";
 import { usePresence } from "./presence.js";
 import { Button } from "./Button.js";
 import { IconButton } from "./IconButton.js";
@@ -64,7 +64,7 @@ export type WidgetShellProps = {
   errorCode?: string;
   /** error: one sentence, printed as given. */
   errorMessage?: string;
-  /** error: replaces Retry with this one secondary button; `null` leaves the footer out (text only). */
+  /** error: replaces Retry with this one ghost button (size s, `sparkles` icon); `null` leaves the footer out (text only). */
   errorAction?: { label: string; onClick: () => void } | null;
   /** empty: the title, which names the condition that made it empty. Default "No rows for this period". */
   emptyTitle?: string;
@@ -213,7 +213,7 @@ export function WidgetShell(p: WidgetShellProps) {
         )}
       </div>
 
-      <div className={cx("pl-shell__body", (centred || (state === "empty" && p.emptyCentred)) && "pl-shell__body--centred", hasFooter && "pl-shell__body--with-footer")}>
+      <div className={cx("pl-shell__body", (centred || (state === "empty" && p.emptyCentred)) && "pl-shell__body--centred", hasFooter && "pl-shell__body--with-footer", state === "error" && "pl-shell__body--error")}>
         {(state === "ready" || state === "low_confidence") && <div className={slotClass} style={slotStyle}>{p.body}</div>}
         {!assembling && skeleton.mounted && <div className="pl-skeleton pl-skeleton--block pl-leave" aria-hidden="true" ref={skeleton.ref} data-state={skeleton.state} onAnimationEnd={skeleton.onAnimationEnd} />}
         {assembling && <Skeleton shape="block" />}
@@ -226,7 +226,7 @@ export function WidgetShell(p: WidgetShellProps) {
               <p className="pl-state__title pl-t-body-strong">{p.errorTitle ?? "Query failed"}</p>
             </div>
             {p.errorCode !== undefined && <p className="pl-state__code pl-t-code">{p.errorCode}</p>}
-            {p.errorMessage !== undefined && <p className="pl-state__detail pl-t-label">{p.errorMessage}</p>}
+            {p.errorMessage !== undefined && <Reason text={p.errorMessage} />}
           </div>
         )}
         {state === "empty" && (
@@ -253,13 +253,13 @@ export function WidgetShell(p: WidgetShellProps) {
         </div>
       )}
       {state === "error" && p.errorAction !== null && (
-        <div className="pl-shell__footer">
+        <div className="pl-shell__footer pl-shell__footer--error">
           {p.errorAction ? (
-            <Button variant="secondary" size="m" onClick={p.errorAction.onClick}>
+            <Button variant="ghost" size="s" icon={<SparklesIcon />} onClick={p.errorAction.onClick}>
               {p.errorAction.label}
             </Button>
           ) : (
-            <Button variant="secondary" size="m" icon={<RotateCwIcon />} onClick={p.onRetry}>
+            <Button variant="ghost" size="s" icon={<RotateCwIcon />} onClick={p.onRetry}>
               Retry
             </Button>
           )}
@@ -291,6 +291,35 @@ export function WidgetShell(p: WidgetShellProps) {
         selected && <div className="pl-shell__handle" aria-hidden="true" />
       )}
     </section>
+  );
+}
+
+/** The reason of an error: at most two lines, then "…"; when cut it is focusable and a tooltip holds the whole text. */
+function Reason({ text }: { text: string }) {
+  const [el, setEl] = useState<HTMLParagraphElement | null>(null);
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    if (!el) return;
+    // the clamped box hides its other lines from scrollHeight: the height without the clamp is the one to compare
+    const measure = () => {
+      const clamped = el.clientHeight;
+      el.classList.add("pl-state__reason--full");
+      const full = el.scrollHeight;
+      el.classList.remove("pl-state__reason--full");
+      setCut(full > clamped + 1);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [el, text]);
+  return (
+    <Tooltip text={cut ? text : ""} anchor>
+      <p ref={setEl} className="pl-state__detail pl-state__reason pl-t-label" {...(cut && { tabIndex: 0 })}>
+        {text}
+      </p>
+    </Tooltip>
   );
 }
 
