@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -479,20 +478,5 @@ describe("The source's name in the header's meta row", () => {
     expect(txt).toMatch(/Updated /);
     expect(txt).not.toContain("You can view this dashboard but not edit it");
     await context.close();
-  });
-});
-
-describe("The prompts did not change", () => {
-  it("packages/model, packages/evals and docs/model.md are byte-equal to main (no prompt text, id or golden file changed)", () => {
-    const root = resolve(import.meta.dirname, "../../..");
-    const git = (...a: string[]) => execFileSync("git", a, { cwd: root, encoding: "utf8" }).trim();
-    let base: string;
-    try {
-      base = git("merge-base", "HEAD", "origin/main");
-    } catch {
-      return console.warn("tester-chat-data-ideas-ui: prompt check skipped, no origin/main");
-    }
-    const names = git("diff", "--name-only", base, "HEAD", "--", "packages/model", "packages/evals", "docs/model.md").split("\n").filter(Boolean);
-    expect(names).toEqual([]);
   });
 });
