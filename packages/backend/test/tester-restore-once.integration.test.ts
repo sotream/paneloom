@@ -521,3 +521,55 @@ describe("Undo last change (widget-tools) with the restore rules", () => {
     expect(b.body.dashboard).toEqual(await docOf(d, 4));
   });
 });
+
+describe("the 500-version limit counts rows (dashboard-versions)", () => {
+  /** A dashboard whose versions 1..n are rows (v1 is the real one, the others copies of it). */
+  const full = async (n: number) => {
+    const d = await dash(2);
+    await q("INSERT INTO dashboard_versions (dashboard_id, version, reason, document) SELECT dashboard_id, g, 'save', document FROM dashboard_versions, generate_series(3, $2::int) g WHERE dashboard_id = $1 AND version = 1", [d, n]);
+    await q("UPDATE dashboards SET current_version = $2 WHERE id = $1", [d, n]);
+    return d;
+  };
+  const count = async (d: string) => (await q("SELECT count(*)::int AS n, min(version)::int AS lo FROM dashboard_versions WHERE dashboard_id = $1", [d]))[0] as { n: number; lo: number };
+
+  it("the 501st version deletes version 1; a chain of replacing restores deletes no older version and leaves a gap", async () => {
+    const d = await full(499);
+    expect((await revOk(d, 1)).version).toBe(500); // a restore row: 500 rows
+    expect(await count(d)).toEqual({ n: 500, lo: 1 });
+    const r = await revOk(d, 2); // replaces 500 with 501
+    expect(r.version).toBe(501);
+    expect(await count(d)).toEqual({ n: 500, lo: 1 });
+    expect((await s.api("GET", `/api/v1/dashboards/${d}/versions/500`)).status).toBe(404);
+    expect((await s.api("GET", `/api/v1/dashboards/${d}/versions/1`)).status, "the oldest is kept").toBe(200);
+    for (const v of [3, 1, 4, 2]) await revOk(d, v);
+    expect(await count(d)).toEqual({ n: 500, lo: 1 });
+    // a real new version now deletes the oldest
+    const cur = (await view(d)).version as number;
+    const p = await s.api("PUT", `/api/v1/dashboards/${d}`, { baseVersion: cur, dashboard: titled("over") });
+    expect(p.status).toBe(200);
+    expect(await count(d)).toEqual({ n: 500, lo: 2 });
+    expect((await s.api("GET", `/api/v1/dashboards/${d}/versions/1`)).status).toBe(404);
+    expect((await rev(d, { toVersion: 1 })).status).toBe(404);
+  });
+
+  it("501 versions: 2 to 501, version 1 is 404, and the current version is never deleted", async () => {
+    const d = await full(500);
+    const p = await s.api("PUT", `/api/v1/dashboards/${d}`, { baseVersion: 500, dashboard: titled("501") });
+    expect(p.status).toBe(200);
+    expect(p.body.version).toBe(501);
+    expect(await count(d)).toEqual({ n: 500, lo: 2 });
+    expect((await s.api("GET", `/api/v1/dashboards/${d}/versions/1`)).status).toBe(404);
+    expect((await view(d)).version).toBe(501);
+  });
+
+  it("a revert to the current standing restore is a 200 no-op (also when asked for the restore row's own number)", async () => {
+    const d = await dash(5);
+    await revOk(d, 3); // v6
+    const before = await list(d);
+    const r = await rev(d, { toVersion: 6 });
+    expect(r.status).toBe(200);
+    expect(r.body.dashboard).toEqual(await docOf(d, 3));
+    expect((await list(d)).filter((v) => v.reason === "revert").length).toBe(1);
+    expect(before.length).toBeGreaterThan(0);
+  });
+});
