@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { z } from "zod";
-import { BAR_CHART_MAX_CATEGORIES, catalog, FILTER_MAX_VALUES, layoutRules, MAX_TABLE_COLUMNS, type ComponentName } from "@paneloom/catalog";
+import { BAR_CHART_MAX_CATEGORIES, catalog, FILTER_MAX_VALUES, FILTER_TARGET_RULE, layoutRules, MAX_TABLE_COLUMNS, type ComponentName } from "@paneloom/catalog";
 import { Frame } from "./frame.js";
 
 // The AI contract of a widget, read from its catalog entry (the one the model's prompt is built from). Nothing here is a copy of the text or the values.
@@ -13,7 +13,7 @@ function outside(name: ComponentName): string[] {
   const lines: string[] = [];
   if (name === "BarChart") lines.push(`At most ${BAR_CHART_MAX_CATEGORIES} categories: a query limit above it is refused; use a DataTable for more.`);
   if (name === "DataTable") lines.push(`At most ${MAX_TABLE_COLUMNS} columns in props.columns.`);
-  if (name === "Filter") lines.push(`A list of values only for a column with at most ${FILTER_MAX_VALUES} values.`);
+  if (name === "Filter") lines.push(FILTER_TARGET_RULE, `A list of values only for a column with at most ${FILTER_MAX_VALUES} values.`);
   return lines;
 }
 
