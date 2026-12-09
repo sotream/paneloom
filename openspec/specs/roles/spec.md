@@ -12,7 +12,7 @@ Every route under `/api/v1` SHALL require the minimum role in this table, enforc
 | Route | Minimum role |
 | --- | --- |
 | `GET /session`, `GET /sources`, `GET /sources/{id}`, `GET /sources/{id}/schema`, `GET /settings`, `GET /dashboards`, `GET /dashboards/{id}`, `GET /dashboards/{id}/versions`, `GET /dashboards/{id}/versions/{version}`, `POST /dashboards/{id}/widgets/{widgetId}/run` | `viewer` |
-| `POST /dashboards`, `PUT /dashboards/{id}`, `DELETE /dashboards/{id}`, `POST /dashboards/{id}/revert`, `POST /dashboards/{id}/widgets/{widgetId}/edit`, `POST /generate` | `editor` |
+| `POST /dashboards`, `PUT /dashboards/{id}`, `DELETE /dashboards/{id}`, `POST /dashboards/{id}/revert`, `POST /dashboards/{id}/source`, `POST /dashboards/{id}/widgets/{widgetId}/edit`, `POST /generate` | `editor` |
 | `POST /sources`, `POST /sources/test`, `POST /sources/csv`, `PUT /sources/{id}/csv`, `POST /sources/{id}/csv/preview`, `DELETE /sources/{id}`, `PUT /settings`, `GET /runs`, `GET/POST/DELETE /tokens` | `admin` |
 
 A test SHALL enumerate every registered route and fail if one is missing from the table, so a new route cannot ship unguarded. `token` mode (the static token is `admin`) SHALL behave exactly as before. The role is the ceiling and the first check: access grants (`resource-access`) only narrow which dashboards and sources a role applies to, so a viewer's `GET /sources/{id}` can still be `404` for a source with no grant for them. A `403` SHALL happen before the body is read, so a `viewer` posting an invalid body to `POST /generate` gets `403`, not `400`.
@@ -41,6 +41,11 @@ A test SHALL enumerate every registered route and fail if one is missing from th
 
 - **WHEN** a `viewer` sends `POST /generate` with a body that is not JSON
 - **THEN** the answer is `403`
+
+#### Scenario: Changing the source needs editor
+
+- **WHEN** a `viewer` calls `POST /dashboards/{id}/source`, and an `editor` with `edit` on the dashboard and `use` on both sources calls it
+- **THEN** the first is `403`, before the body is read, and the second is allowed
 
 ### Requirement: Audit actor
 
