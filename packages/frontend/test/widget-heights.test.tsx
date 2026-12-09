@@ -14,16 +14,17 @@ const result = (rows: Record<string, unknown>[]): RunResult =>
 const rows = [{ m: "2026-01-01", n: 4 }, { m: "2026-02-01", n: 6 }];
 
 describe("a KPI card is the size its height picks", () => {
-  it("2 rows are the compact card (no sparkline: it would not fit and would stretch the row); 3 rows the default one with its sparkline", () => {
-    expect(render(<KpiCard widget={kpi(2)} result={result(rows)} />).container.querySelector(".pl-kpi--compact")).toBeTruthy();
-    expect(render(<KpiCard widget={kpi(2)} result={result(rows)} />).container.querySelector(".pl-spark")).toBeNull();
+  it("2 rows are the inline card (its sparkline beside the value, from 240 px); 3 rows the default one with its sparkline", () => {
+    expect(render(<KpiCard widget={kpi(2)} result={result(rows)} />).container.querySelector(".pl-kpi--inline")).toBeTruthy();
+    // the drawn height wins over the stored one (a KPI card alone on its line is 2 rows)
+    expect(render(<KpiCard widget={kpi(4)} result={result(rows)} drawnRows={2} />).container.querySelector(".pl-kpi--inline")).toBeTruthy();
     const tall = render(<KpiCard widget={kpi(3)} result={result(rows)} />).container;
     expect(tall.querySelector(".pl-kpi--default")).toBeTruthy();
     expect(tall.querySelector(".pl-spark")).toBeTruthy();
   });
-  it("an explicit compact stays compact at 3 rows; an explicit default at 2 rows is compact too", () => {
+  it("an explicit compact stays compact at every height; an explicit default at 2 rows is inline", () => {
     expect(render(<KpiCard widget={kpi(3, { variant: "compact" })} result={result(rows)} />).container.querySelector(".pl-kpi--compact")).toBeTruthy();
-    expect(render(<KpiCard widget={kpi(2, { variant: "default" })} result={result(rows)} />).container.querySelector(".pl-kpi--compact")).toBeTruthy();
+    expect(render(<KpiCard widget={kpi(2, { variant: "default" })} result={result(rows)} />).container.querySelector(".pl-kpi--inline")).toBeTruthy();
   });
 });
 

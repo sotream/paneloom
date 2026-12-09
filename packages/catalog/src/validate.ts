@@ -3,6 +3,7 @@ import { catalog } from "./catalog.js";
 import { issue, jsonType, mapZodIssue, type ValidationIssue } from "./issues.js";
 import { resolveJoins } from "./joins.js";
 import { layoutRules } from "./layout-rules.js";
+import { rowRules } from "./rows.js";
 import { LOW_CONFIDENCE } from "./reading.js";
 import { FILTER_MAX_VALUES, widgetSchema, type ColumnType, type Dashboard, type SourceSchema, type Widget } from "./schema.js";
 import { NUMERIC_COLUMN_TYPES, text } from "./props.js";
@@ -91,7 +92,20 @@ type Env = {
   others?: readonly Widget[] | undefined; // every other widget, when known (targets, pairing)
   requireReason?: boolean | undefined; // model output: a low-confidence widget must say why
   maxJoins?: number | undefined; // the most joins a query may have; 0 refuses every join (`join_disabled`)
+  positions?: Positions | undefined; // "order": a model answer, whose positions give only the order and the rows
 };
+
+/** `grid` (the default) checks every layout rule; `order` leaves out `layout_overlap` and `layout_out_of_bounds` (a model answer). */
+export type Positions = "grid" | "order";
+
+/** The size bounds: a Filter's from the catalog, a row widget's from `rowRules` (a stored table up to 12 high). */
+function sizeOf(w: Widget): { min: { w: number; h: number }; max: { w: number; h: number } } {
+  if (w.component === "Filter") return catalog.Filter.size;
+  return {
+    min: { w: rowRules.minW[w.component], h: rowRules.minH[w.component] },
+    max: { w: layoutRules.columns, h: w.component === "DataTable" ? catalog.DataTable.size.max.h : rowRules.maxH },
+  };
+}
 
 function semantic(w: Widget, env: Env): ValidationIssue[] {
   const out: ValidationIssue[] = [];
@@ -253,11 +267,12 @@ function semantic(w: Widget, env: Env): ValidationIssue[] {
 
   // layout
   const l = w.layout;
-  if (l.col + l.w > layoutRules.columns)
+  const grid = env.positions !== "order";
+  if (grid && l.col + l.w > layoutRules.columns)
     add("layout_out_of_bounds", "/layout", `The widget ends at column ${l.col + l.w}, past the ${layoutRules.columns} columns.`, { expected: layoutRules.columns, received: l.col + l.w });
-  if (l.row + l.h > layoutRules.maxRows)
+  if (grid && l.row + l.h > layoutRules.maxRows)
     add("layout_out_of_bounds", "/layout", `The widget ends at row ${l.row + l.h}, past the ${layoutRules.maxRows} rows.`, { expected: layoutRules.maxRows, received: l.row + l.h });
-  const { min, max } = entry.size;
+  const { min, max } = sizeOf(w);
   if (l.w < min.w || l.h < min.h)
     add("layout_too_small", "/layout", `${w.component} needs at least ${min.w} x ${min.h} cells.`, { expected: { minW: min.w, minH: min.h }, received: { w: l.w, h: l.h } });
   // a widget of at most three rows is drawn at the small size, which shows one series
@@ -265,8 +280,9 @@ function semantic(w: Widget, env: Env): ValidationIssue[] {
     add("layout_too_small", "/layout", `A LineChart with several measures needs at least ${SEVERAL_SERIES_MIN_H} rows.`, { expected: { minW: min.w, minH: SEVERAL_SERIES_MIN_H }, received: { w: l.w, h: l.h } });
   if (l.w > max.w || l.h > max.h)
     add("layout_too_large", "/layout", `${w.component} allows at most ${max.w} x ${max.h} cells.`, { expected: { maxW: max.w, maxH: max.h }, received: { w: l.w, h: l.h } });
-  for (const e of env.earlier)
-    if (intersects(l, e.layout)) add("layout_overlap", "/layout", `The widget overlaps "${e.id}".`, { received: { overlapsWith: e.id } });
+  if (grid)
+    for (const e of env.earlier)
+      if (intersects(l, e.layout)) add("layout_overlap", "/layout", `The widget overlaps "${e.id}".`, { received: { overlapsWith: e.id } });
 
   if (env.schema) out.push(...schemaAware(w, env));
   return out;
@@ -422,7 +438,7 @@ const crash = (): { ok: false; errors: ValidationIssue[]; truncated: boolean } =
 /** A LineChart with several measures needs this many rows: a shorter widget is drawn at the small size, which shows one series. */
 const SEVERAL_SERIES_MIN_H = 4;
 
-export function validateDashboard(input: unknown, options: { schema?: SourceSchema; requireReason?: boolean; maxJoins?: number } = {}): ValidationResult {
+export function validateDashboard(input: unknown, options: { schema?: SourceSchema; requireReason?: boolean; maxJoins?: number; positions?: Positions } = {}): ValidationResult {
   try {
     const found: ValidationIssue[] = [];
     const top = shell.safeParse(input);
@@ -454,6 +470,7 @@ export function validateDashboard(input: unknown, options: { schema?: SourceSche
             schema: options.schema,
             requireReason: options.requireReason,
             maxJoins: options.maxJoins,
+            positions: options.positions,
             prefix: `/widgets/${index}`,
             tag: { widgetIndex: index, widgetId: widget.id },
             earlier: valid.filter((o) => o.index < index).map((o) => o.widget),
@@ -472,7 +489,7 @@ export function validateDashboard(input: unknown, options: { schema?: SourceSche
 
 export function validateWidget(
   input: unknown,
-  options: { schema?: SourceSchema; others?: readonly Widget[]; requireReason?: boolean; maxJoins?: number } = {},
+  options: { schema?: SourceSchema; others?: readonly Widget[]; requireReason?: boolean; maxJoins?: number; positions?: Positions } = {},
 ): WidgetValidationResult {
   try {
     const parsed = widgetSchema.safeParse(input);
@@ -485,6 +502,7 @@ export function validateWidget(
       schema: options.schema,
       requireReason: options.requireReason,
       maxJoins: options.maxJoins,
+      positions: options.positions,
       prefix: "",
       tag: { widgetId: widget.id },
       earlier: options.others ?? [],

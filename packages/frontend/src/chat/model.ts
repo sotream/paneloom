@@ -1,5 +1,5 @@
 import type { Dashboard, ChatMessageView, Selection } from "../types.js";
-import { closeEmptyRows } from "@paneloom/catalog/close-empty-rows";
+import { defaultHeight, defaultWidths, layoutRows, toLayout, type Row } from "@paneloom/catalog/rows";
 import { storedAssumptions } from "@paneloom/catalog/reading";
 import { titleOf } from "../canvas/index.js";
 import { ApiError } from "../api.js";
@@ -146,7 +146,8 @@ export const removalApplied = (ids: readonly string[], dashboard: Dashboard): bo
 
 /**
  * The dashboard without the widgets `ids`. A Filter that targeted only removed widgets goes with them (it would have nothing to filter and the catalog refuses a
- * target that is not there); one that targeted some keeps the others. Every empty row then closes (`closeEmptyRows`), so the stored layout has none.
+ * target that is not there); one that targeted some keeps the others. The layout is in rows (chat-panel "One conversation builds and edits"): a row left empty
+ * goes, a row that lost a widget takes the default widths and keeps its height when that is at least the default, the others stay; written with `toLayout`.
  */
 export function withoutWidgets(dashboard: Dashboard, ids: readonly string[]): Dashboard {
   const gone = new Set(ids);
@@ -158,7 +159,16 @@ export function withoutWidgets(dashboard: Dashboard, ids: readonly string[]): Da
       if (targets.length === w.props.targets.length) return [w];
       return targets.length === 0 ? [] : [{ ...w, props: { ...w.props, targets } }];
     });
-  return { ...dashboard, widgets: closeEmptyRows(widgets) };
+  type Card = Exclude<Dashboard["widgets"][number], { component: "Filter" }>;
+  const cards = dashboard.widgets.filter((w): w is Card => w.component !== "Filter");
+  const rows = layoutRows(cards).flatMap((r): Row<Card>[] => {
+    const left = r.widgets.filter((w) => !gone.has(w.id));
+    if (left.length === r.widgets.length) return [r];
+    if (left.length === 0) return [];
+    return [{ ids: left.map((w) => w.id), w: defaultWidths(left.map((w) => w.component)), h: Math.max(r.h, defaultHeight(left)), widgets: left }];
+  });
+  const by = new Map(toLayout(rows, widgets.filter((w) => w.component === "Filter")).map((w) => [w.id, w.layout]));
+  return { ...dashboard, widgets: widgets.map((w) => ({ ...w, layout: by.get(w.id) ?? w.layout })) };
 }
 
 // ---- ideas under an answer about the data (chat-panel "Ideas under an answer about the data")

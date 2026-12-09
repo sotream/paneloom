@@ -5,7 +5,7 @@
     "jsx": "react-jsx",
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node", "vite/client"],
-    "paths": { "@paneloom/catalog": ["../catalog/src/index.ts"], "@paneloom/catalog/close-empty-rows": ["../catalog/src/close-empty-rows.ts"], "@paneloom/catalog/date-format": ["../catalog/src/date-format.ts"], "@paneloom/catalog/describe-query": ["../catalog/src/describe-query.ts"], "@paneloom/catalog/source-key": ["../catalog/src/source-key.ts"], "@paneloom/catalog/display-order": ["../catalog/src/display-order.ts"], "@paneloom/catalog/reading": ["../catalog/src/reading.ts"], "@paneloom/design-system": ["../design-system/src/index.ts"] }
+    "paths": { "@paneloom/catalog": ["../catalog/src/index.ts"], "@paneloom/catalog/rows": ["../catalog/src/rows.ts"], "@paneloom/catalog/date-format": ["../catalog/src/date-format.ts"], "@paneloom/catalog/describe-query": ["../catalog/src/describe-query.ts"], "@paneloom/catalog/source-key": ["../catalog/src/source-key.ts"], "@paneloom/catalog/display-order": ["../catalog/src/display-order.ts"], "@paneloom/catalog/reading": ["../catalog/src/reading.ts"], "@paneloom/design-system": ["../design-system/src/index.ts"] }
   },
   "include": ["src", "test", "vite.config.ts", "vitest.config.ts"]
 }

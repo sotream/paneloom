@@ -24,7 +24,7 @@ type Turn = { userKey: string; asKey: string; text: string; widgetId?: string; w
 
 export interface AskAiProps {
   /** The stored dashboard; null on a draft (`#/dashboards/new`), which is stored by its first request (`onStore`). */
-  record: { id: string; version: number; dashboard: Dashboard } | null;
+  record: { id: string; version: number; layoutRevision?: number | undefined; dashboard: Dashboard } | null;
   /** A draft's first request: stores the dashboard (the draft's title, its source) and resolves with it. */
   onStore?: () => Promise<{ id: string; version: number }>;
   /** The chosen source of a draft: a message needs one. */
@@ -40,7 +40,7 @@ export interface AskAiProps {
   /** Under 1024 px: a sheet opened by a button. */
   sheet: boolean;
   /** A turn stored a new version (`changed` lists the widgets it added or replaced), an undo or an applied removal replaced the dashboard. */
-  onRecord: (r: { id: string; version: number; dashboard: Dashboard }, changed?: string[]) => void;
+  onRecord: (r: { id: string; version: number; layoutRevision?: number | undefined; dashboard: Dashboard }, changed?: string[]) => void;
   /** The dashboard changed under the panel: load the current one; resolves with its version. */
   onReload: () => Promise<number | undefined>;
   /** The widget a hovered or focused summary row stands for. */
@@ -256,7 +256,7 @@ export function AskAi(p: AskAiProps) {
       }
       setMessages((ms) => [...ms, { key: t.userKey, m: r.user, fresh: true }, { key: t.asKey, m: r.assistant, fresh: true }]);
       setTurn(undefined);
-      if (r.outcome === "changes" && r.dashboard) p.onRecord({ id: target.id, version: r.version, dashboard: r.dashboard }, r.assistant.detail?.changes?.map((c) => c.id) ?? []);
+      if (r.outcome === "changes" && r.dashboard) p.onRecord({ id: target.id, version: r.version, layoutRevision: 0, dashboard: r.dashboard }, r.assistant.detail?.changes?.map((c) => c.id) ?? []);
       if (hiddenNow.current) setUnread(true);
     } catch (e) {
       if (motion) await motion;
@@ -355,7 +355,7 @@ export function AskAi(p: AskAiProps) {
     try {
       const r = await api.revert(id, m.version - 1);
       setUndone((s) => new Set(s).add(m.id));
-      p.onRecord({ id: r.id, version: r.version, dashboard: r.dashboard });
+      p.onRecord({ id: r.id, version: r.version, layoutRevision: r.layoutRevision ?? 0, dashboard: r.dashboard });
     } catch {
       setNote(CHAT_UNDO_FAILED);
     }
@@ -368,9 +368,9 @@ export function AskAi(p: AskAiProps) {
     setNote(undefined);
     try {
       // `appliesMessageId`: the server keeps the version of this save with the proposal, so "Version N" and Undo are the same after a reload
-      const r = await api.saveDashboard(p.record.id, p.record.version, withoutWidgets(p.record.dashboard, m.detail?.widgets?.map((w) => w.id) ?? []), undefined, m.id);
+      const r = await api.saveDashboard(p.record.id, p.record, withoutWidgets(p.record.dashboard, m.detail?.widgets?.map((w) => w.id) ?? []), undefined, m.id);
       setMessages((ms) => ms.map((i) => (i.m.id === m.id ? { ...i, m: { ...i.m, version: r.version } } : i)));
-      p.onRecord({ id: r.id, version: r.version, dashboard: r.dashboard });
+      p.onRecord({ id: r.id, version: r.version, layoutRevision: r.layoutRevision ?? 0, dashboard: r.dashboard });
     } catch (e) {
       setNote(e instanceof ApiError && e.status === 409 ? `${CHAT_CHANGED}. ${CHAT_REMOVE_FAILED}` : CHAT_REMOVE_FAILED);
     }

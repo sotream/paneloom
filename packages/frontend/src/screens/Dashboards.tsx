@@ -8,6 +8,7 @@ import { dashboardDeleteText, useCountsReaders, type JobCounts } from "../job-co
 import { NEUTRAL_SOURCE, SETTINGS_CONFLICT, errorText, fullTime, quoted, relativeTime } from "../messages.js";
 import { atLeast, type DashboardSummary } from "../types.js";
 import { NewDashboardButton } from "../new-dashboard.js";
+import { thumbnailRows } from "../thumbnail-rows.js";
 import { compareRows, matchLine, onSource, searchRow, searchWords, sourceChoices, type Sort } from "../dashboard-search.js";
 import { dashboardsHash, rememberDashboards } from "../router.js";
 import { copyTitle, TITLE_MAX } from "./dashboard-header.js";
@@ -90,7 +91,7 @@ export function Dashboards({ q = "", source: sourceParam, sort: sortParam }: { q
     setActionError(undefined);
     try {
       const fresh = await api.getDashboard(id);
-      await api.saveDashboard(id, fresh.version, { ...fresh.dashboard, title });
+      await api.saveDashboard(id, fresh, { ...fresh.dashboard, title });
       set({ ...load.data, dashboards: load.data.dashboards.map((d) => (d.id === id ? { ...d, title, updatedAt: new Date(now()).toISOString() } : d)) });
     } catch (e) {
       setActionError(e instanceof ApiError && e.status === 409 ? SETTINGS_CONFLICT : errorText(e));
@@ -171,7 +172,7 @@ export function Dashboards({ q = "", source: sourceParam, sort: sortParam }: { q
                 <DashboardCard
                   name={d.title}
                   href={`#/dashboards/${encodeURIComponent(d.id)}`}
-                  widgets={d.layout}
+                  widgets={thumbnailRows(d.layout)}
                   widgetCount={d.widgetCount}
                   restricted={d.restricted === true}
                   {...(d.brokenWidgets ? { needsEditing: d.brokenWidgets } : {})}

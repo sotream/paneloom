@@ -77,6 +77,7 @@ export const PERMISSIONS: Record<string, Role> = {
   "POST /api/v1/dashboards/:id/widgets/:widgetId/export": V,
   "POST /api/v1/dashboards": E,
   "PUT /api/v1/dashboards/:id": E,
+  "PUT /api/v1/dashboards/:id/layout": E,
   "DELETE /api/v1/dashboards/:id": E,
   "GET /api/v1/dashboards/:id/job-counts": E,
   "POST /api/v1/dashboards/:id/revert": E,

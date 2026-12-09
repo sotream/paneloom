@@ -174,6 +174,8 @@ export const HISTORY_HEADING = "History";
 export const SETTINGS_HEADING = "Settings";
 export const SETTINGS_SUBTITLE = "Apply at once. Edited fields are pinned, so AI won't change them.";
 export const SETTINGS_CONFLICT = "The dashboard changed in the meantime, so your change was not saved. Try again.";
+/** A move or a resize that did not save for any reason but a conflict (canvas "A layout change is saved into the current version"). */
+export const LAYOUT_SAVE_FAILED = "The layout wasn’t saved. Try again.";
 export const SETTINGS_SAVING = "Saving...";
 export const TITLE_INVALID = "Enter a title of 1 to 80 characters.";
 export const PIN_LIMIT = "You can pin at most 8 fields on one widget.";

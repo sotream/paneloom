@@ -157,6 +157,8 @@ export interface DashboardRecord {
   sourceId: string;
   title: string;
   version: number;
+  /** Layout saves into the current version since it was stored (`PUT .../layout`); 0 for a new version. Absent from an older server. */
+  layoutRevision?: number;
   updatedAt: string;
   dashboard: Dashboard;
   /** Only in the answer of `GET /dashboards/{id}`: any version has held a widget, so the source can no longer change. */

@@ -416,7 +416,7 @@ describe("a stored dashboard with no widget", () => {
     expect(screen.getByRole("button", { name: "Dashboard actions" })).toBeTruthy();
     expect(triggerOf("Data source CRM")).toBeTruthy();
     await pickSource(user, "Sales");
-    expect((await api.waitForCalls("PUT", "/api/v1/dashboards/d9", 1))[0]?.body).toEqual({ baseVersion: 3, dashboard: { version: 2, title: "Later", widgets: [] }, sourceId: "s2" });
+    expect((await api.waitForCalls("PUT", "/api/v1/dashboards/d9", 1))[0]?.body).toEqual({ baseVersion: 3, layoutRevision: 0, dashboard: { version: 2, title: "Later", widgets: [] }, sourceId: "s2" });
     expect(await screen.findByRole("button", { name: "Sales per month" })).toBeTruthy();
     expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
     expect(api.callsTo("DELETE", "/api/v1/dashboards/d9")).toHaveLength(0);

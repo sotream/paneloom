@@ -1,4 +1,5 @@
 import catalogFile from "@paneloom/catalog/schema/catalog.v2.json" with { type: "json" };
+import { rowRules } from "@paneloom/catalog";
 import type { Capabilities } from "./types.js";
 
 export const DEFAULT_CAPABILITIES: Capabilities = {
@@ -42,10 +43,14 @@ function typeText(schema: Json): string {
 
 /** The catalog as text for the model, derived from the generated catalog.v2.json (so it cannot drift from the validator). */
 export function describeCatalog(capabilities: Capabilities = DEFAULT_CAPABILITIES): string {
-  const file = catalogFile as unknown as { layout: { columns: number; maxRows: number; maxWidgets: number }; components: Json[] };
+  const file = catalogFile as unknown as { layout: { columns: number; maxWidgets: number }; components: Json[] };
   const l = file.layout;
   const blocks = file.components.map((c) => {
-    const size = c["size"] as { min: { w: number; h: number }; max: { w: number; h: number } };
+    // the widgets of the rows take the row bounds (layout-rules "Row rules"); a Filter its catalog size
+    const row = Object.hasOwn(rowRules.minW, c["name"] as string) ? (c["name"] as keyof typeof rowRules.minW) : undefined;
+    const size = row
+      ? { min: { w: rowRules.minW[row], h: rowRules.minH[row] }, max: { w: l.columns, h: rowRules.maxH } }
+      : (c["size"] as { min: { w: number; h: number }; max: { w: number; h: number } });
     const data = c["data"] as { measures: { min: number; max: number }; dimensions: { min: number; max: number; kind: string }; maxTotal: number };
     const props = c["propsSchema"] as { properties: Record<string, Json>; required?: string[] };
     const required = new Set(props.required ?? []);
@@ -58,7 +63,7 @@ export function describeCatalog(capabilities: Capabilities = DEFAULT_CAPABILITIE
     ].join("\n");
   });
   return [
-    `Layout: ${l.columns} columns, rows 0..${l.maxRows - 1}, sizes are columns x rows, widgets must not overlap, at most ${l.maxWidgets} widgets.`,
+    `Layout: widgets sit in rows of 1 to ${rowRules.maxPerRow} that fill the ${l.columns} columns and share one height; widgets with the same "row" are one row, in the order of "col"; w is a widget's share of the ${l.columns} columns and h its row's height in rows; the app sets the sizes, so change w or h, or move a widget, only when the request asks; a new widget goes below the others unless the request names a place, and joins a row by taking its "row"; at most ${l.maxWidgets} widgets.`,
     ...blocks,
     [`Aggregations: ${capabilities.aggregations.join(", ")}.`, `Operators: ${capabilities.operators.join(", ")}.`, `Buckets: ${capabilities.buckets.join(", ")}.`].join("\n"),
   ].join("\n\n");

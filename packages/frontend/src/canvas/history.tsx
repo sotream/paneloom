@@ -83,6 +83,8 @@ const undoable = (e: VersionEntry | undefined): e is VersionEntry =>
 type Props = {
   dashboardId: string;
   version: number;
+  /** The layout revision of `version` the canvas shows (widget-rows): a save sends it, so it never puts back a layout another editor saved. */
+  layoutRevision?: number | undefined;
   dashboard: Dashboard;
   widget: Widget;
   onSaved: (version: number, dashboard: Dashboard) => void;
@@ -90,7 +92,7 @@ type Props = {
 };
 
 /** The versions of this widget, with Undo for the latest. Undo is a forward save of this widget only. */
-export function History({ dashboardId, version, dashboard, widget, onSaved, onConflict }: Props) {
+export function History({ dashboardId, version, layoutRevision, dashboard, widget, onSaved, onConflict }: Props) {
   const { api, now } = useEnv();
   const [list] = useLoad((signal) => api.listVersions(dashboardId, widget.id, signal), [dashboardId, widget.id, version]);
   const [busy, setBusy] = useState(false);
@@ -127,7 +129,7 @@ export function History({ dashboardId, version, dashboard, widget, onSaved, onCo
       }
       const doc: Dashboard = { ...dashboard, widgets: dashboard.widgets.map((w) => (w.id === widget.id ? old : w)) };
       const field = entry.change?.field;
-      const r = await api.saveDashboard(dashboardId, version, doc, { widgetId: widget.id, action: "undo", ...(field !== undefined && { field }) });
+      const r = await api.saveDashboard(dashboardId, { version, layoutRevision }, doc, { widgetId: widget.id, action: "undo", ...(field !== undefined && { field }) });
       onSaved(r.version, r.dashboard);
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {

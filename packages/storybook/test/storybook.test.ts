@@ -146,6 +146,8 @@ const SHOWN_IN: Record<string, string> = {
   ColumnRow: "SettingsRow",
   TokenRow: "SettingsRow",
   BanIcon: "SettingsRow",
+  GripVerticalIcon: "WidgetShell",
+  WidgetDragChip: "WidgetShell",
 };
 
 describe("stories", () => {

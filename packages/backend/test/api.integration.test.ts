@@ -1,7 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import http from "node:http";
 import pg from "pg";
+import { modelLayout, type Widget } from "@paneloom/catalog";
 import { DATABASE_URL, waitFor, withClient, migrationVersions } from "./helpers.js";
+/** The widgets without their layouts: a version saved from a model answer is laid out by the row rules (widget-rows). */
+const unplaced = (ws: readonly object[]) => ws.map((w) => ({ ...w, layout: null }));
 import {
   activeSourceQueries, CHANGING_ROLES, CREATOR_SRC_URL, crmBody, createFixtures, D, D_V1, json, roleUrl, SANDBOX_WRITER, SRC_URL, startService, SUPER_SRC_URL, TOKEN, WRITER_SRC_URL, type Service,
 } from "./api-harness.js";
@@ -90,7 +93,7 @@ describe("auth and contract", () => {
     const { body } = await api("GET", "/api/v1/openapi.json", undefined, { token: null });
     expect(body.openapi).toMatch(/^3\.1/);
     expect(Object.keys(body.paths).sort()).toEqual([
-      "/api/v1/dashboards", "/api/v1/dashboards/{id}", "/api/v1/dashboards/{id}/chat", "/api/v1/dashboards/{id}/job-counts", "/api/v1/dashboards/{id}/revert", "/api/v1/dashboards/{id}/source", "/api/v1/dashboards/{id}/versions",
+      "/api/v1/dashboards", "/api/v1/dashboards/{id}", "/api/v1/dashboards/{id}/chat", "/api/v1/dashboards/{id}/job-counts", "/api/v1/dashboards/{id}/layout", "/api/v1/dashboards/{id}/revert", "/api/v1/dashboards/{id}/source", "/api/v1/dashboards/{id}/versions",
       "/api/v1/dashboards/{id}/versions/{version}", "/api/v1/dashboards/{id}/widgets/{widgetId}/choices", "/api/v1/dashboards/{id}/widgets/{widgetId}/copy", "/api/v1/dashboards/{id}/widgets/{widgetId}/edit", "/api/v1/dashboards/{id}/widgets/{widgetId}/export",
       "/api/v1/dashboards/{id}/widgets/{widgetId}/run", "/api/v1/generate", "/api/v1/openapi.json", "/api/v1/runs", "/api/v1/session",
       "/api/v1/settings", "/api/v1/sources", "/api/v1/sources/csv", "/api/v1/sources/test", "/api/v1/sources/{id}", "/api/v1/sources/{id}/csv", "/api/v1/sources/{id}/csv/preview", "/api/v1/sources/{id}/job-counts", "/api/v1/sources/{id}/schema", "/api/v1/sources/{id}/suggestions",
@@ -623,8 +626,9 @@ describe("generate and edit", () => {
     svc.script([json(D)]);
     const r = await generate();
     expect([r.status, r.body.status, r.body.version]).toEqual([200, "ok", 1]);
-    expect(r.body.dashboard).toEqual(D);
-    expect((await api("GET", `/api/v1/dashboards/${r.body.dashboardId}`)).body.dashboard).toEqual(D);
+    const laid = { ...D, widgets: modelLayout((D as unknown as { widgets: Widget[] }).widgets) };
+    expect(r.body.dashboard).toEqual(laid);
+    expect((await api("GET", `/api/v1/dashboards/${r.body.dashboardId}`)).body.dashboard).toEqual(laid);
     expect(svc.fake.requests.filter((q) => q.path === "/api/chat")).toHaveLength(1);
     await api("DELETE", `/api/v1/dashboards/${r.body.dashboardId}`);
   });
@@ -781,7 +785,7 @@ describe("generate and edit", () => {
     const e = await api("POST", `/api/v1/dashboards/${id}/widgets/leads-total/edit`, { instruction: "Rename it to Total leads" });
     expect([e.status, e.body.status, e.body.version]).toEqual([200, "ok", 2]);
     expect(e.body.dashboard.widgets[0].props.title).toBe("Total leads");
-    expect(e.body.dashboard.widgets.slice(1)).toEqual(dash.widgets.slice(1));
+    expect(unplaced(e.body.dashboard.widgets.slice(1))).toEqual(unplaced(dash.widgets.slice(1)));
     expect(requestsText()).not.toContain("CANARY-OTHER");
     expect((await api("GET", `/api/v1/dashboards/${id}/versions`)).body.versions[0].reason).toBe("edit");
     const r = await api("POST", `/api/v1/dashboards/${id}/revert`, { toVersion: 1 });
@@ -807,7 +811,7 @@ describe("audit log", () => {
     // the cross-source move of an earlier test (per-resource-access-corrections-5)
     expect(all.body.runs.find((r: { kind: string }) => r.kind === "access").text).toMatch(/^Cleared the chat of dashboard .* \(source changed\)$/);
     const gen = all.body.runs.find((r: { kind: string; status: string }) => r.kind === "generate" && r.status === "ok");
-    expect(gen).toMatchObject({ text: REQUEST, sourceId: srcId, model: "m", promptIds: ["generate@121"] });
+    expect(gen).toMatchObject({ text: REQUEST, sourceId: srcId, model: "m", promptIds: ["generate@129"] });
     const run = all.body.runs.find((r: { kind: string }) => r.kind === "run");
     expect(run.sql).toMatch(/^SELECT/);
     const text = JSON.stringify(all.body);

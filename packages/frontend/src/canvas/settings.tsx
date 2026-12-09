@@ -50,6 +50,8 @@ export type FocusRequest = { widgetId: string; field: string; n: number };
 type Props = {
   dashboardId: string;
   version: number;
+  /** The layout revision of `version` the canvas shows (widget-rows): a save sends it, so it never puts back a layout another editor saved. */
+  layoutRevision?: number | undefined;
   dashboard: Dashboard;
   widget: Widget;
   focus?: FocusRequest | undefined;
@@ -62,7 +64,7 @@ type Props = {
  * The fields of a widget that a person sets by hand. Every change is one save of the dashboard (with `baseVersion`)
  * that also pins the field, so a later AI edit keeps it; the pin toggle after each label pins or unpins on its own.
  */
-export function Settings({ dashboardId, version, dashboard, widget, focus, onSaved, onConflict }: Props) {
+export function Settings({ dashboardId, version, layoutRevision, dashboard, widget, focus, onSaved, onConflict }: Props) {
   const { api } = useEnv();
   const root = useRef<HTMLElement>(null);
   const [busy, setBusy] = useState(false);
@@ -86,7 +88,7 @@ export function Settings({ dashboardId, version, dashboard, widget, focus, onSav
     setNote(undefined);
     const doc: Dashboard = { ...dashboard, widgets: dashboard.widgets.map((w) => (w.id === widget.id ? next : w)) };
     try {
-      const r = await api.saveDashboard(dashboardId, version, doc, change);
+      const r = await api.saveDashboard(dashboardId, { version, layoutRevision }, doc, change);
       onSaved(r.version, r.dashboard);
       return true;
     } catch (e) {

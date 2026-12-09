@@ -19,7 +19,19 @@ const num = (v: unknown) => (v === null || v === undefined || v === "" || !Numbe
  * Rows are read in time order, oldest first, when the query has a dimension with a time bucket, whatever order the query returned them in:
  * `current` is the last row's value and `previous` the row before it; the sparkline series needs at least two rows.
  */
-export function KpiCard({ widget, result, note }: { widget: Of<"KpiCard">; result: RunResult; /** One line under the value, for example how many rows have no value. */ note?: string | undefined }) {
+export function KpiCard({
+  widget,
+  result,
+  note,
+  drawnRows = widget.layout.h,
+}: {
+  widget: Of<"KpiCard">;
+  result: RunResult;
+  /** One line under the value, for example how many rows have no value. */
+  note?: string | undefined;
+  /** The drawn height in rows: 2 is `inline`, more is `default` (kpi-card "KpiCard grid sizes"); `props.variant` `compact` wins. */
+  drawnRows?: number;
+}) {
   const col = result.columns.find((c) => c.kind === "measure") ?? result.columns[0];
   const rows = kpiRows(widget, result);
   const p = widget.props;
@@ -32,7 +44,7 @@ export function KpiCard({ widget, result, note }: { widget: Of<"KpiCard">; resul
       value={value}
       {...(exact !== undefined && { valueTitle: exact })}
       {...(short !== undefined && { shortValue: short })}
-      variant={p.variant === "compact" || widget.layout.h <= 2 ? "compact" : "default"}
+      variant={p.variant === "compact" ? "compact" : drawnRows <= 2 ? "inline" : "default"}
       {...(p.polarity !== undefined && { polarity: p.polarity })}
       {...(current !== undefined && { current })}
       {...(previous !== undefined && { previous })}

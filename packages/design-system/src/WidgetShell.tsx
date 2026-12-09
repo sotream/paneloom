@@ -1,6 +1,6 @@
 import { TableChartIcon } from "./TableChartIcon.js";
-import { PencilIcon } from "./icons.js";
-import { useId, useLayoutEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { GripVerticalIcon, PencilIcon } from "./icons.js";
+import { useId, useLayoutEffect, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode, type Ref } from "react";
 import { CircleAlertIcon, CircleDashedIcon, RotateCwIcon, SparklesIcon } from "./icons.js";
 import { usePresence } from "./presence.js";
 import { Button } from "./Button.js";
@@ -87,7 +87,29 @@ export type WidgetShellProps = {
   /** A wash over the body for a widget changed through the chat: `in` fades it in and holds it, `out` fades it out. The caller times the hold and answers `onHighlightEnd`. Separate from `selected`. */
   highlight?: "in" | "out";
   onHighlightEnd?: (phase: "in" | "out") => void;
+  /**
+   * The widget can be moved: a grip button (`GripVerticalIcon`) in the left padding of the header, first in the tab order, visible on header hover (pointer devices), on keyboard
+   * focus and while `dragging`. The header outside its buttons is the drag handle: a pointer down there or on the grip calls `onMoveStart`; the grip's click does nothing.
+   */
+  canMove?: boolean;
+  /** The grip's accessible name, "Move <title>" from the canvas. Default "Move <title>". */
+  moveLabel?: string;
+  onMoveStart?: (e: PointerEvent<HTMLElement>) => void;
+  /** Keys on the grip (the canvas moves the widget with the arrows). */
+  onMoveKeyDown?: (e: KeyboardEvent<HTMLButtonElement>) => void;
+  /** The grip button, so the canvas can keep the focus on it after a move. */
+  moveRef?: Ref<HTMLButtonElement>;
+  /** The widget is being moved: the grip stays visible. */
+  dragging?: boolean;
+  /** The corner square is the resize handle: shown on hover (fine pointers) and when selected, a 16 x 16 px hit area, not focusable. A pointer down calls `onResizeStart`. */
+  canResize?: boolean;
+  onResizeStart?: (e: PointerEvent<HTMLElement>) => void;
+  /** The cursor of the resize handle: `ns-resize` where the corner changes only the height. Default `nwse-resize`. */
+  resizeCursor?: "nwse-resize" | "ns-resize";
 };
+
+/** A pointer down on one of these inside the header is the control's own, not a drag (the grip is the exception: it may start one). */
+const NOT_A_HANDLE = "button:not(.pl-shell__grip), a, input, select, textarea, [tabindex]";
 
 const cx = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join(" ");
 
@@ -129,7 +151,7 @@ export function WidgetShell(p: WidgetShellProps) {
 
   return (
     <section
-      className={cx("pl-shell", state === "low_confidence" && "pl-shell--low-confidence", p.peek && "pl-shell--peek", selected && "pl-shell--selected")}
+      className={cx("pl-shell", state === "low_confidence" && "pl-shell--low-confidence", p.peek && "pl-shell--peek", selected && "pl-shell--selected", p.dragging && "pl-shell--dragging")}
       role="group"
       aria-label={p.title}
       aria-busy={state === "loading" || assembling || state === "slow" ? true : undefined}
@@ -139,7 +161,23 @@ export function WidgetShell(p: WidgetShellProps) {
     >
       {centred && <ProgressBar />}
 
-      <div className="pl-shell__header">
+      <div
+        className={cx("pl-shell__header", p.canMove && "pl-shell__header--movable")}
+        onPointerDown={
+          p.canMove
+            ? (e) => {
+                const hit = (e.target as Element).closest(NOT_A_HANDLE);
+                if (hit && e.currentTarget.contains(hit)) return;
+                p.onMoveStart?.(e);
+              }
+            : undefined
+        }
+      >
+        {p.canMove && (
+          <button type="button" className="pl-shell__grip" aria-label={p.moveLabel ?? `Move ${p.title}`} ref={p.moveRef} onKeyDown={p.onMoveKeyDown}>
+            <GripVerticalIcon />
+          </button>
+        )}
         <div className={cx("pl-shell__heading", p.filterNote && !assembling && "pl-shell__heading--note")}>
           <Title className="pl-shell__title pl-t-title">{p.title}</Title>
           {assembling ? (
@@ -247,7 +285,11 @@ export function WidgetShell(p: WidgetShellProps) {
         </div>
       )}
 
-      {selected && <div className="pl-shell__handle" aria-hidden="true" />}
+      {p.canResize ? (
+        <div className="pl-shell__handle pl-shell__handle--resize" aria-hidden="true" style={{ cursor: p.resizeCursor ?? "nwse-resize" }} onPointerDown={p.onResizeStart} />
+      ) : (
+        selected && <div className="pl-shell__handle" aria-hidden="true" />
+      )}
     </section>
   );
 }
