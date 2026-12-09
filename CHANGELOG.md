@@ -17,6 +17,16 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Added:** `WidgetDragChip` (Figma 899:5359): the type icon and the title on one line, cut with “…” at 240 px, hidden from assistive technology. `GripVerticalIcon` with its icon-catalogue entry.
 - **Added:** `KpiCard` variant `inline`: as `compact`, with the sparkline at the right of the value and the change from a card width of 240 px (a container query) when there is a series.
 
+### Version history on two lines (`version-history-two-lines`, #921)
+
+- **Changed:** a Version history row takes up to two lines of text (44 px for one, 64 px for two); the meta and "Restore" stay on the first line. A tooltip wraps a long text (240 px wide at most, 24 px high at least) instead of cutting it.
+- **Fixed:** the "Close" tooltip no longer opens by itself when a dialog opens or closes (`Tooltip` ignores focus a script moved; hover and Tab still open it). "Collapse Ask AI" has no fill at rest. A request made with "Change" is shown as the person typed it in History and Version history (the stored request is unchanged).
+
+### Ideas under an answer about the data (`chat-data-ideas`, #913)
+
+- **Added:** after a text answer to "what data this source has?" (a closed English list of phrases, matched in the frontend), up to three of the source's suggestions show under the answer as buttons, minus what the dashboard already shows; a click sends the idea. Only the latest answer, only for people who can edit, gone once a message is sent.
+- **Changed:** the source's name in the dashboard header's meta row links to its View data page (underlined on hover and focus); plain text where the person cannot open it. No API change, no prompt change, no model call.
+
 ### Activity records settings, new sources and tokens (`privacy-activity`, #932)
 
 - **Added:** audit kind `settings` ("Settings changed" in Activity, last in the Event filter): a switched privacy setting ("Sample values: on"), a hidden or shown column ("Column email hidden", "Column email no longer hidden") and a new source ("Added source Shop (PostgreSQL)"; MariaDB reads "MariaDB"). Creating and revoking an API token write `access` entries ("Created token Grafana sync (editor)", "Revoked token ..."), never the value, the hash or the id. One migration (`0025`, rebuilds `audit_kind_check`, briefly locks `audit`); no backfill.
@@ -635,7 +645,6 @@ The billed run of the 15 join cases passed 65 of 75 runs (86.7%); two cases were
 - **Changed (CI):** the `integration` job has MySQL 8.4 and MariaDB 11.8 service containers (the digests of `packages/data/test/images/compose.yaml`) and `MYSQL_TEST_URL` and `MARIADB_TEST_URL`; with `CI` set `pnpm --filter @paneloom/data test:integration` starts MySQL 8.4, MariaDB 11.8 and MariaDB 10.11 itself, and a MySQL suite with no server fails instead of skipping. Dependabot watches the compose file. The workflow is still started by hand.
 - **Added:** `docs/support.md` names the tested MySQL and MariaDB versions (MySQL 8.0 reached end of life and is not supported); a test keeps the support page, the compose file, the CI file and Dependabot in agreement. The Sources page shows "The query cost guard is not available for this source." on a source whose view has `capabilities.estimate: false`. The docs gain the MySQL read-only account SQL and say that `QUERY_MAX_COST` does not apply to MariaDB.
 
-
 ### FK joins, group 5: the join prompts (`fk-joins`)
 
 - **Added:** a source whose schema lists at least one foreign-key relation the model may use gets the prompt versions `generate@7`, `repair@7`, `edit@7`, `edit-repair@7`, `chat@5` and `chat-repair@5` (`joinPromptVersions`): a `relations` list in the schema block (`from` and `to`, and `via` only where two relations join the same pair and every name is plain), at most 60, cut with the tables, and join rules in the shared rules (the table that holds the key is the base; never a condition; `via` and `as`; a column of a joined table carries `table`; one library example). A constraint name that is not a plain word is never sent. Every other source (no foreign keys, a CSV source, `QUERY_MAX_JOINS=0`) keeps `generate@6` and `chat@4` byte for byte, which `packages/model/test/join-prompt.test.ts` pins with hashes recorded before the change.
@@ -772,7 +781,6 @@ The billed run of the 15 join cases passed 65 of 75 runs (86.7%); two cases were
 
 - **Fixed:** `/favicon.svg` was sent with `max-age=31536000, immutable`, so a changed favicon stayed stale for a year. It now has `public, max-age=86400`; only the hashed files under `/assets/` keep `immutable`. `index.html` is unchanged (`no-cache`).
 
-
 ### Outbound safety libraries for alerts and reports (`alerts-and-reports`, pull request 3)
 
 - **Backend, nothing wired in:** `packages/backend/src/notify/` holds the address deny list and `WEBHOOK_ALLOWED_NETWORKS` parsing, the webhook URL rules, a webhook sender on `node:https` (one resolution per attempt, every address vetted, the socket opened to a vetted address, no redirect, 10 s total, 16 KiB response cap, class-only results), HMAC-SHA256 signing with rotation and a verify helper, the recipient and domain checks, the typed `Notice` and its text and JSON renderers. No dependency was added; the mail library, routes, store and config come in later pull requests.
@@ -815,7 +823,6 @@ The billed run of the 15 join cases passed 65 of 75 runs (86.7%); two cases were
 - **Introspection, `estimate`:** tables, columns, types, enum labels, samples, category values and distinct counts from `information_schema`, with the hidden-column rules shared with Postgres in one module (`introspect-shared.ts`). `estimate` maps `EXPLAIN FORMAT=JSON`: MySQL gives a cost, MariaDB rows only, so `Estimate.totalCost` is optional and the guard compares only what is present. Tenth connection reason `auth_unsupported` (with the plugin name).
 - **Spec corrections** (`mysql-adapter-corrections`): the pattern fixture of the account scenario, a stored function called by a quoted name and a subquery were accepted by the token list as written; both are refused.
 - **Tests:** unit tests need no server; the integration and conformance tests of the new adapter run against `MYSQL_TEST_URL` and `MARIADB_TEST_URL` and are skipped when unset (`packages/data/test/images/compose.yaml` has the digest-pinned servers).
-
 
 ### The export's xlsx is opened in LibreOffice by a test
 
@@ -879,7 +886,6 @@ The billed run of the 15 join cases passed 65 of 75 runs (86.7%); two cases were
 - **Dialogs:** Connect PostgreSQL and Upload CSV (`connect`, `upload`, close on the scrim only while the form is pristine), delete source, delete dashboard (list and dashboard page) and revoke token (`danger`, Cancel first and the danger button last, the name in curly quotes in the title and in bold in the text, "This can’t be undone."), the Settings privacy question (`confirm`), Version history (`confirm`, no footer) and Access token created (`token`: no "×", only "Done", Escape and the scrim do not close it). The delete-source text is one bold run for up to 5 titles without a comma, else the list.
 - **Notices:** all 30 call sites use the design-system `Notice`; the tones are `info`, `success`, `warning`, `error` (`danger` became `error`, `warn` became `warning`, which is an alert now except the static Settings line). "Loading sources..." is a status line, not a notice.
 - **Removed:** the frontend's own `Dialog`, `Notice`, their stylesheet rules and the dialog tests that the design system now has.
-
 
 ### Connect PostgreSQL with fields, TLS verification, a test route and derived keys, backend (`connect-postgres-structured`, `connect-postgres-tls-hardening`, `source-role-warnings`; audit M7, M8, L2, L3, L9)
 
@@ -1057,7 +1063,6 @@ The app dialog is a later change; this is the API and the data package.
 - **Design system.** `ChatPanel`, `ChatLog`, `ChatMessage`, `ChatSteps`, `ChatSummary`, `ChatOptions`, `ScopeChip`, `MessageBox` and four icons; stories (`Chat`: expanded, collapsed, a long message) in the accessibility check, tests, motion rules (message enter, collapse, step dot; reduced motion keeps the fade and an opacity pulse).
 - **Layout check** now also opens the panel open and collapsed at five widths (a sheet under 1024 px), measures the panel (340 or 48 px), the 160 px box with its send button inside, and the inspector (beside the canvas or floating with a shadow and an unchanged canvas width). It no longer reports content that a scroll container clips on purpose (a table narrower than its columns); the check had computed that and not used it.
 - Tasks 2.1 to 2.5 and 3.1 to 3.2 of `chat-panel` ticked.
-
 
 ### Assistant chat, backend and model (`chat-panel`, designer round 7, part 1 of 2)
 

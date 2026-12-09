@@ -153,7 +153,7 @@ describe("the start screen of a draft", () => {
     expect(screen.queryByLabelText(START)).toBeNull();
     expect(document.querySelector(".start")).toBeNull();
     expect(document.querySelectorAll(".pl-illustration")).toHaveLength(0); // an empty canvas: no art, no line, no skeleton
-    expect(screen.getByText("CRM · building the first widgets")).toBeTruthy();
+    expect(screen.getByText((_, e) => e?.tagName === "P" && e.textContent === "CRM · building the first widgets")).toBeTruthy();
     const field = (await box()) as HTMLTextAreaElement;
     expect(field.value).toBe("");
     await waitFor(() => expect(document.activeElement).toBe(field));
@@ -382,6 +382,27 @@ describe("a stored dashboard with no widget", () => {
     return renderApp(api, { hash: "#/dashboards/d9" });
   };
   const talk = [userMsg("m1", "Leads by stage"), { id: "m2", role: "assistant", text: "I added two widgets.", at, outcome: "changes", version: 2, detail: { changes: added } }];
+
+  it("after a reload the ideas are there when the answer first paints", async () => {
+    const api = setup();
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    api.on("GET", `/api/v1/sources/${SRC.id}/suggestions`, async () => {
+      await gate;
+      return { body: { suggestions: [{ text: "Total leads", type: "KpiCard" }, { text: "Leads by stage", type: "BarChart" }] } };
+    });
+    const answer = { id: "m2", role: "assistant", text: "It has leads and stages.", at, outcome: "message" };
+    open(api, {}, [userMsg("m1", "What data this source has?"), answer]);
+    await api.waitForCalls("GET", "/api/v1/dashboards/d9/chat", 1);
+    // the chat is loaded and the suggestions are not: the answer waits
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByText("It has leads and stages.")).toBeNull();
+    release();
+    await screen.findByText("It has leads and stages.");
+    // the same paint: the buttons are already there
+    expect(within(panel()).getByRole("button", { name: "Total leads" })).toBeTruthy();
+    expect(within(panel()).getByRole("button", { name: "Leads by stage" })).toBeTruthy();
+  });
 
   it("never had a turn: the start screen with the title and the actions of a stored dashboard, no panel; choosing the other source is one PUT", async () => {
     const api = setup({ sources: TWO });

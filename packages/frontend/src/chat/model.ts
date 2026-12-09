@@ -171,6 +171,27 @@ export function withoutWidgets(dashboard: Dashboard, ids: readonly string[]): Da
   return { ...dashboard, widgets: widgets.map((w) => ({ ...w, layout: by.get(w.id) ?? w.layout })) };
 }
 
+// ---- ideas under an answer about the data (chat-panel "Ideas under an answer about the data")
+/** The closed, English-only list of phrases that make a request "a question about what data there is". A rule of the frontend: no model, no flag in the answer. */
+const DATA_QUESTIONS = [
+  "what data", "which data", "what tables", "which tables", "what columns", "which columns", "what fields", "which fields",
+  "what is in the source", "whats in the source", "what does the source have", "what does this source have", "what data this source has",
+  "what can i ask", "what can i build", "what can you show",
+];
+
+/** True when the words of `text` (case, punctuation and extra spaces ignored) hold one of the phrases. */
+export function asksAboutData(text: string): boolean {
+  const words = ` ${text.toLowerCase().replace(/['’]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+  return DATA_QUESTIONS.some((q) => words.includes(` ${q} `));
+}
+
+/** The ideas to show: the source's suggestions without those the dashboard shows (a widget titled the same, ignoring case and spaces), in order, at most three. */
+export function dataIdeas(suggestions: readonly { text: string }[], widgetTitles: readonly string[]): string[] {
+  const norm = (t: string) => t.trim().toLowerCase();
+  const shown = new Set(widgetTitles.map(norm));
+  return suggestions.map((s) => s.text).filter((t) => !shown.has(norm(t))).slice(0, 3);
+}
+
 // ---- the tables looked at (chat-panel "The panel says which tables were looked at")
 /** From this many tables an admin gets the hint about views. */
 export const VIEWS_HINT_FROM = 50;

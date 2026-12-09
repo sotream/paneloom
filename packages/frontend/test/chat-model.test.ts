@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DASHBOARD_VERSION } from "@paneloom/catalog";
 import { D } from "./helpers.js";
-import { COLLAPSED_KEY, defaultSource, emptyDashboard, pushFrom, readStored, removalApplied, removalDone, restoredLines, summaryRows, removalRows, withoutWidgets, writeStored } from "../src/chat/model.js";
+import { COLLAPSED_KEY, asksAboutData, dataIdeas, defaultSource, emptyDashboard, pushFrom, readStored, removalApplied, removalDone, restoredLines, summaryRows, removalRows, withoutWidgets, writeStored } from "../src/chat/model.js";
 import type { ChatMessageView } from "../src/types.js";
 
 const changes: ChatMessageView = {
@@ -140,5 +140,19 @@ describe("what the browser remembers", () => {
     });
     expect(readStored(COLLAPSED_KEY)).toBeNull();
     expect(() => writeStored(COLLAPSED_KEY, "1")).not.toThrow();
+  });
+});
+
+describe("ideas under an answer about the data", () => {
+  it("recognises the closed list of phrases, ignoring case and punctuation", () => {
+    for (const q of ["What data this source has?", "what’s in the source", "Whats in the source?", "so, WHICH tables are there", "What can I build?", "what can you show me", "What can I ask"]) expect(asksAboutData(q), q).toBe(true);
+  });
+  it("ignores other questions", () => {
+    for (const q of ["show revenue by month", "what database is this", "Які дані тут є?", "whatdata"]) expect(asksAboutData(q), q).toBe(false);
+  });
+  it("drops what the dashboard shows (case and spaces ignored) and keeps at most three in order", () => {
+    const s = ["Total mrr", "Mrr per month", "Churned accounts by plan", "Latest metrics", "More"].map((text) => ({ text }));
+    expect(dataIdeas(s, [" total MRR "])).toEqual(["Mrr per month", "Churned accounts by plan", "Latest metrics"]);
+    expect(dataIdeas(s.slice(0, 1), ["Total mrr"])).toEqual([]);
   });
 });

@@ -188,14 +188,17 @@ const titleOf = async (id: string): Promise<string> =>
   (await svc().api("GET", `/api/v1/dashboards/${id}`)).body.dashboard.title;
 const versionOf = async (id: string): Promise<number> =>
   (await svc().api("GET", `/api/v1/dashboards/${id}`)).body.version;
-/** The nearest ancestor of an element that is as high as a row (40 to 48 px). */
+/** The nearest ancestor of an element that is as wide as a row and 40 to 70 px high (44 px for one line of text, 64 px for two; the divider line is not counted). */
 const rowMetrics = (loc: Any) =>
   loc.evaluate((el: HTMLElement) => {
     let n: HTMLElement | null = el;
-    while (n && !(n.getBoundingClientRect().height >= 40 && n.getBoundingClientRect().height <= 48))
-      n = n.parentElement;
+    const ok = (e: HTMLElement) => {
+      const r = e.getBoundingClientRect();
+      return r.width >= 300 && r.height >= 40 && r.height <= 70;
+    };
+    while (n && !ok(n)) n = n.parentElement;
     const r = n!.getBoundingClientRect();
-    return { h: r.height, w: r.width, right: r.right, text: n!.textContent };
+    return { h: r.height - parseFloat(getComputedStyle(n!).borderTopWidth), w: r.width, right: r.right, text: n!.textContent };
   });
 const popover = (page: Any) =>
   page.evaluate(() => {
@@ -421,7 +424,7 @@ describe("Version history, the list dialog", () => {
     await context.close();
   });
 
-  it("a long name stays on one line with an ellipsis, the row is 44 px, the meta whole, and the tooltip has the full text on hover", async () => {
+  it("a long name takes two lines with an ellipsis, the row is 64 px, the meta whole, and the tooltip has the full text on hover", async () => {
     const d0 = await dash(2);
     const long =
       "Sort the revenue by country and by quarter for every region, largest first, then name";
@@ -433,7 +436,7 @@ describe("Version history, the list dialog", () => {
         (e) =>
           e.children.length === 0 &&
           (e.textContent ?? "").length > 20 &&
-          e.scrollWidth > e.clientWidth + 1,
+          e.scrollHeight > e.clientHeight + 1,
       );
       return cut[0] ?? null;
     });
@@ -444,10 +447,9 @@ describe("Version history, the list dialog", () => {
       ws: getComputedStyle(e).whiteSpace,
       h: e.getBoundingClientRect().height,
     }));
-    expect(info.o).toBe("ellipsis");
-    expect(info.ws).toBe("nowrap");
+    expect(Math.round(info.h), "two lines of 20 px").toBe(40);
     expect(info.full).toContain("Sort the revenue");
-    expect((await rowMetrics(leaf)).h).toBe(44);
+    expect((await rowMetrics(leaf)).h).toBe(64);
     expect(
       await d
         .getByText("AI · 14:02", { exact: true })
@@ -655,7 +657,7 @@ describe("Version history, the list dialog", () => {
     });
 
   for (const dark of [false, true])
-    it(`a 375 px phone: the box is 343 px, nothing scrolls horizontally, every row keeps one line of 44 px (${dark ? "dark" : "light"})`, async () => {
+    it(`a 375 px phone: the box is 343 px, nothing scrolls horizontally, every row keeps at most two lines, 44 px for one line and 64 px for two (${dark ? "dark" : "light"})`, async () => {
       const d0 = await dash(2);
       const fake = [
         {
@@ -676,8 +678,10 @@ describe("Version history, the list dialog", () => {
       expect(Math.round(m.w)).toBe(343);
       expect(m.hscroll).toBeLessThanOrEqual(0);
       expect(m.scroll).toBeLessThanOrEqual(1);
-      for (const b of await restoreBtns(d).all()) expect((await rowMetrics(b)).h).toBe(44);
-      expect((await rowMetrics(d.getByText("Current", { exact: true }))).h).toBe(44);
+      // at 343 px a text such as "Restored the version from 15 Nov 2025, 14:02" may take a second line
+      for (const b of await restoreBtns(d).all()) expect([44, 64]).toContain((await rowMetrics(b)).h);
+      // the current row holds the long request: two lines at this width
+      expect((await rowMetrics(d.getByText("Current", { exact: true }))).h).toBe(64);
       expect(
         await dlgOf(page).evaluate((e: HTMLElement) => e.scrollWidth <= e.clientWidth + 1),
       ).toBe(true);
