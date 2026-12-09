@@ -40,22 +40,45 @@ export const AllStates: Story = {
 
 /** Errors: the footer action is a ghost `s` button with an icon (`sparkles` for "Ask AI to fix", `rotate-cw` for Retry); the reason is at most two lines, then "…" with a tooltip; a widget 2 rows high shows no error code. */
 export const Errors: Story = {
-  render: () => (
-    <Row>
-      <Stack>
-        <p className="pl-t-caption">Retry, 2 rows, no code</p>
-        <Frame cols={4} rows={2}>
-          <WidgetShell {...base} state="error" errorMessage="The query took longer than the limit." />
-        </Frame>
-      </Stack>
-      <Stack>
-        <p className="pl-t-caption">Ask AI to fix, long reason</p>
-        <Frame cols={4} rows={4}>
-          <WidgetShell {...base} state="error" errorTitle="This query is too heavy" errorMessage="This query is expected to sort or group about 12 million rows. The limit is 5 million. Narrow the period or add a filter." errorAction={{ label: "Ask AI to fix", onClick: () => {} }} />
-        </Frame>
-      </Stack>
-    </Row>
-  ),
+  render: () => {
+    const fix = { label: "Ask AI to fix", onClick: () => {} };
+    const heavy = "This query is too heavy to run. Narrow the period or add a filter.";
+    const long = "This query is expected to be very heavy for the data source. Narrow the period or add a filter.";
+    return (
+      <Row>
+        <Stack>
+          <p className="pl-t-caption">Retry, 4 x 2, one line, no code</p>
+          <Frame cols={4} rows={2}>
+            <WidgetShell {...base} state="error" errorMessage="The query took longer than the limit." />
+          </Frame>
+        </Stack>
+        <Stack>
+          <p className="pl-t-caption">Ask AI to fix, 4 x 2, two lines</p>
+          <Frame cols={4} rows={2}>
+            <WidgetShell {...base} state="error" errorTitle="This query is too heavy" errorMessage={long} errorAction={fix} />
+          </Frame>
+        </Stack>
+        <Stack>
+          <p className="pl-t-caption">Ask AI to fix, 3 x 2, two lines</p>
+          <Frame cols={3} rows={2}>
+            <WidgetShell {...base} state="error" errorTitle="This query is too heavy" errorMessage={heavy} errorAction={fix} />
+          </Frame>
+        </Stack>
+        <Stack>
+          <p className="pl-t-caption">3 x 2, cut with the whole reason in a tooltip</p>
+          <Frame cols={3} rows={2}>
+            <WidgetShell {...base} state="error" errorTitle="This query is too heavy" errorMessage={`${long} It is expected to sort or group about 12 million rows, and the limit is 5 million.`} errorAction={fix} />
+          </Frame>
+        </Stack>
+        <Stack>
+          <p className="pl-t-caption">Retry, 4 x 4, with the code</p>
+          <Frame cols={4} rows={4}>
+            <WidgetShell {...base} state="error" errorCode="E_QUERY_TIMEOUT" errorMessage="The query took longer than the limit." />
+          </Frame>
+        </Stack>
+      </Row>
+    );
+  },
 };
 
 /** Hover, left to right: default 1 px `border-default`, hover 1 px `border-strong` (editors only, colour only, fast), selected 2 px `text-default` (the whole ladder with peek is `Ladder`). The hovered one is forced here with a class, so it shows without a pointer. A viewer's widget (no `canEdit`) has no hover. */

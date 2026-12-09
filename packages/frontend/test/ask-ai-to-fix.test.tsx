@@ -1,4 +1,4 @@
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fakeApi, renderApp, SRC, D } from "./helpers.js";
 import { answerAll, viewport } from "./canvas-helpers.js";
@@ -49,5 +49,14 @@ describe("Ask AI to fix", () => {
     expect(box.value).toBe("Show it as a bar chart");
     expect(document.activeElement).toBe(box);
     expect(within(panel()).getByText("Leads", { selector: ".pl-chip__title" })).toBeTruthy();
+  });
+
+  it("closes an inspector that is open on another widget", async () => {
+    const { leads, user } = await broken();
+    await user.click(screen.getByRole("button", { name: "Show query for Leads by stage" }));
+    expect(await screen.findByRole("complementary", { name: "Leads by stage" })).toBeTruthy();
+    await user.click(within(leads).getByRole("button", { name: "Ask AI to fix" }));
+    await waitFor(() => expect(screen.queryByRole("complementary", { name: "Leads by stage" })).toBeNull());
+    expect(screen.queryByRole("complementary", { name: "Leads" })).toBeNull();
   });
 });

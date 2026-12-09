@@ -175,7 +175,7 @@ export function WidgetShell(p: WidgetShellProps) {
         )}
       </div>
 
-      <div className={cx("pl-shell__body", (centred || (state === "empty" && p.emptyCentred)) && "pl-shell__body--centred", hasFooter && "pl-shell__body--with-footer")}>
+      <div className={cx("pl-shell__body", (centred || (state === "empty" && p.emptyCentred)) && "pl-shell__body--centred", hasFooter && "pl-shell__body--with-footer", state === "error" && "pl-shell__body--error")}>
         {(state === "ready" || state === "low_confidence") && <div className={slotClass} style={slotStyle}>{p.body}</div>}
         {!assembling && skeleton.mounted && <div className="pl-skeleton pl-skeleton--block pl-leave" aria-hidden="true" ref={skeleton.ref} data-state={skeleton.state} onAnimationEnd={skeleton.onAnimationEnd} />}
         {assembling && <Skeleton shape="block" />}
@@ -215,7 +215,7 @@ export function WidgetShell(p: WidgetShellProps) {
         </div>
       )}
       {state === "error" && p.errorAction !== null && (
-        <div className="pl-shell__footer">
+        <div className="pl-shell__footer pl-shell__footer--error">
           {p.errorAction ? (
             <Button variant="ghost" size="s" icon={<SparklesIcon />} onClick={p.errorAction.onClick}>
               {p.errorAction.label}
@@ -254,12 +254,18 @@ export function WidgetShell(p: WidgetShellProps) {
 
 /** The reason of an error: at most two lines, then "…"; when cut it is focusable and a tooltip holds the whole text. */
 function Reason({ text }: { text: string }) {
-  // a callback ref: the tooltip wraps the text only while it is cut, so the element changes and is measured again
   const [el, setEl] = useState<HTMLParagraphElement | null>(null);
   const [cut, setCut] = useState(false);
   useLayoutEffect(() => {
     if (!el) return;
-    const measure = () => setCut(el.scrollHeight > el.clientHeight + 1);
+    // the clamped box hides its other lines from scrollHeight: the height without the clamp is the one to compare
+    const measure = () => {
+      const clamped = el.clientHeight;
+      el.classList.add("pl-state__reason--full");
+      const full = el.scrollHeight;
+      el.classList.remove("pl-state__reason--full");
+      setCut(full > clamped + 1);
+    };
     measure();
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(measure);
@@ -267,7 +273,7 @@ function Reason({ text }: { text: string }) {
     return () => ro.disconnect();
   }, [el, text]);
   return (
-    <Tooltip text={cut ? text : ""}>
+    <Tooltip text={cut ? text : ""} anchor>
       <p ref={setEl} className="pl-state__detail pl-state__reason pl-t-label" {...(cut && { tabIndex: 0 })}>
         {text}
       </p>

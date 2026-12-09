@@ -284,7 +284,9 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
               onChangePeriod={() => openPeriod(w)}
               onSelect={() => select(w)}
               onFix={(text) => {
+                // the inspector does not open, and one that is open closes (focus goes to the chat box)
                 select(w);
+                setSelection(undefined);
                 onAsk?.(w.id, text, true);
               }}
               onRetry={() => retry(w.id)}
