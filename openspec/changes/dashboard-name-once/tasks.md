@@ -1,6 +1,6 @@
 ## 1. Backend
 
-- [ ] 1.1 `packages/backend/src/api/chat.ts`: one function decides the title of an unscoped `changes` answer by the three cases of "The dashboard's name is set once by AI"; the stored version and the returned `dashboard` carry the decided title; the placeholder is one shared constant
+- [ ] 1.1 `packages/backend/src/api/chat.ts`: one function decides the title of an unscoped `changes` answer by the three cases of "The dashboard's name is set once by AI"; the stored version and the returned `dashboard` carry the decided title; the placeholder is one shared constant; a dropped title with no widget in the answer becomes an `outcome` `message` with the fixed text, no version
 - [ ] 1.2 `packages/backend/src/api/dashboards.ts` (revert): the new version takes the current title; `undoTurn` (optional boolean, no other key) honoured only for a current `edit` version and `toVersion` = version - 1, taking its title unless it is the placeholder; `openapi.ts`
 - [ ] 1.3 Check that the widget edit route (`generate.ts`) and `PUT /dashboards/:id` keep their title rules unchanged
 

@@ -21,6 +21,16 @@ Designer issue https://github.com/sotream/paneloom/issues/943.
 - AI updates the name until a person renames the dashboard: a person who likes AI's name has no reason to rename it, and would lose it.
 - Restore brings the old name back: a person restores a version to get the widgets back and could lose the name without noticing.
 
+## Designer's answer to question 2 (issue #943, comment)
+
+Questions 1 and 3: yes.
+
+2. **Decision:** yes, but the chat must not say it renamed the dashboard when it didn't. If the name is all the answer would change and the server drops it, show this instead: "To rename the dashboard, tell me the exact name, like “Rename this to Sales”, or use the pencil."
+   **Why:** after "Call it something shorter", the answer says "Renamed the dashboard to Sales", but the name stays the same.
+   **Rejected:** keeping the AI's text when its name is dropped.
+
+The spec reads it so: when the server drops the title and the answer lists no widget, the answer is stored and returned as an `outcome` `message` with that text, and no version is written. When widgets are also in the answer, they are stored and the model's text stays (it describes the widgets).
+
 ## What the code does today
 
 - The model may add `"title"` to an unscoped chat answer (`packages/model/src/chat.ts`, `title` in `raw`). A scoped turn (a widget selected) rejects it. The prompt says `Set "title" only for a dashboard built from nothing or when asked.` Nothing checks that, and `chat.ts` in the backend stores `result.dashboard.title` with the new version. So a name the person typed is replaced as soon as the model writes a title, which is the reported bug.
