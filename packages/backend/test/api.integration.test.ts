@@ -393,7 +393,7 @@ describe("dashboards", () => {
     expect(v.body.versions.map((x: { version: number; reason: string }) => [x.version, x.reason])).toEqual([[3, "save"], [2, "save"], [1, "create"]]);
     const r = await api("POST", `/api/v1/dashboards/${id}/revert`, { toVersion: 1 });
     expect([r.status, r.body.version]).toEqual([200, 4]);
-    expect(r.body.dashboard).toEqual(D);
+    expect(r.body.dashboard).toEqual({ ...D, title: "Race" }); // a restore keeps the current name (#943);
     const listed = (await api("GET", `/api/v1/dashboards/${id}/versions`)).body.versions;
     expect(listed[0].reason).toBe("revert");
     // the revert names the version it restored and that version's time; the other versions name none
@@ -543,7 +543,7 @@ describe("dashboards", () => {
     // a revert to the old version writes a new version 2
     const reverted = await api("POST", `/api/v1/dashboards/${oldId}/revert`, { toVersion: 1 });
     expect([reverted.status, reverted.body.version]).toEqual([200, 3]);
-    expect(reverted.body.dashboard).toEqual(D);
+    expect(reverted.body.dashboard).toEqual({ ...D, title: "Saved" }); // a restore keeps the current name (#943);
     expect((await stored()).map((r: { version: number; document: { version: number } }) => [r.version, r.document.version])).toEqual([[1, 1], [2, 2], [3, 2]]);
     await api("DELETE", `/api/v1/dashboards/${oldId}`);
   });

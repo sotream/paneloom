@@ -88,6 +88,9 @@ export type DashboardRow = {
   level?: DashboardLevel;
 };
 
+/** The title a draft stores when the person typed no name: the marker of a dashboard nobody has named yet. */
+export const UNTITLED_DASHBOARD = "Untitled dashboard";
+
 /**
  * A stored document at the current dashboard version. Older versions are migrated here, when read; the stored row is never
  * rewritten. A document that does not migrate to a valid dashboard is `migration_failed`.
@@ -286,7 +289,7 @@ export async function addVersion(
     if (reason === "revert" && restored) {
       // the restored document is read again under the lock: a layout saved into that version a moment ago is the one copied (dashboard-versions "Restore")
       const fresh = (await c.query<{ document: unknown }>("SELECT document FROM dashboard_versions WHERE dashboard_id = $1 AND version = $2", [id, restored.version])).rows[0];
-      if (fresh) doc = readDocument(fresh.document);
+      if (fresh) doc = { ...readDocument(fresh.document), title }; // the name is the one decided by the caller (#943)
     }
     const r = await c.query(
       "UPDATE dashboards SET current_version = current_version + 1, layout_revision = 0, title = $3, updated_at = now(), source_id = COALESCE($4::uuid, source_id), access = CASE WHEN $5::boolean THEN 'restricted' ELSE access END WHERE id = $1 AND current_version = $2 AND ($6::integer IS NULL OR layout_revision = $6)",

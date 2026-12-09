@@ -353,7 +353,7 @@ export function AskAi(p: AskAiProps) {
     setWorking(true);
     setNote(undefined);
     try {
-      const r = await api.revert(id, m.version - 1);
+      const r = await api.revert(id, m.version - 1, undefined, true);
       setUndone((s) => new Set(s).add(m.id));
       p.onRecord({ id: r.id, version: r.version, layoutRevision: r.layoutRevision ?? 0, dashboard: r.dashboard });
     } catch {
