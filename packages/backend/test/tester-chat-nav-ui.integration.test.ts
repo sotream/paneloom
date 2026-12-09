@@ -635,7 +635,7 @@ describe("navigation", () => {
     await context.close();
   });
 
-  it("widget header order: Show as table, a divider, Show query, Edit; a KPI has no divider", async () => {
+  it("widget header order: the move grip first (widget-shell), then Show as table, a divider, Show query, Edit; a KPI has no divider", async () => {
     const d = await newDash();
     const { page, context } = await open(`#/dashboards/${d.id}`);
     const line = D.widgets.find((w: Any) => w.component === "LineChart") as Any;
@@ -643,9 +643,9 @@ describe("navigation", () => {
     const kpi = D.widgets.find((w: Any) => w.component === "KpiCard") as Any;
     const order = (title: string) =>
       page.getByRole("group", { name: title }).first().locator('button, [role="separator"], hr').evaluateAll((els: HTMLElement[]) => els.map((e) => (e.getAttribute("role") === "separator" || e.tagName === "HR" ? "---" : (e.getAttribute("aria-label") ?? e.textContent ?? "").trim())));
-    expect((await order(line.props.title)).slice(0, 4)).toEqual(["Show as table", "---", `Show query for ${line.props.title}`, `Edit ${line.props.title}`]);
+    expect((await order(line.props.title)).slice(0, 5)).toEqual([`Move ${line.props.title}`, "Show as table", "---", `Show query for ${line.props.title}`, `Edit ${line.props.title}`]);
     const k = await order(kpi.props.title);
-    expect(k.slice(0, 2)).toEqual([`Show query for ${kpi.props.title}`, `Edit ${kpi.props.title}`]);
+    expect(k.slice(0, 3)).toEqual([`Move ${kpi.props.title}`, `Show query for ${kpi.props.title}`, `Edit ${kpi.props.title}`]);
     expect(k).not.toContain("---");
     await context.close();
   });

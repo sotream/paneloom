@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, D, json, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
 
 /*
- * Black-box tests of no-empty-grid-rows (#836), written by the tester from the delta specs (generation-api "A version saved from a model answer has no empty row", chat-panel "One conversation builds and edits", canvas "The grid closes the rows a filter leaves"). Real backend, built app, scripted model fake (no billed call). Browser parts skip without a build or a browser.
+ * Black-box tests of no-empty-grid-rows (#836), updated for widget-rows (#922): generation-api "A version saved from a model answer has no empty row", chat-panel "One conversation builds and edits", layout-rules "A layout from the model" and "A widget added or changed later" (rows with default sizes replace closeEmptyRows; the model's w and h are not used for a first dashboard). Real backend, built app, scripted model fake (no billed call). Browser parts skip without a build or a browser.
  */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -61,28 +61,28 @@ const lay = (d: Any) => Object.fromEntries(d.dashboard.widgets.map((w: Any) => [
 const chat = (id: string, body: Record<string, unknown>) => s.api("POST", `/api/v1/dashboards/${id}/chat`, body);
 
 describe("API: versions saved from a model answer close every empty row", () => {
-  it("generate: widgets at rows 0 and 3 are stored at 0 and 1; the response dashboard equals the stored one", async () => {
+  it("generate: widgets at rows 0 and 4 are stored at rows 0 and 2, each alone in a row (default sizes); the response dashboard equals the stored one", async () => {
     s.script([json({ ...doc([W("a", 0, 2), W("b", 4, 2, 3)]) })]);
     const r = await s.api("POST", "/api/v1/generate", { sourceId, request: "two cards" });
     expect(r.status, JSON.stringify(r.body).slice(0, 400)).toBe(200);
     const st = await latest(r.body.dashboardId);
     expect(rows(st)).toEqual({ a: 0, b: 2 });
-    expect(st.dashboard.widgets.find((w: Any) => w.id === "b").layout).toEqual({ col: 3, row: 2, w: 3, h: 2 });
+    expect(st.dashboard.widgets.find((w: Any) => w.id === "b").layout).toEqual({ col: 0, row: 2, w: 12, h: 2 });
     expect(r.body.dashboard).toEqual(st.dashboard);
   });
 
-  it("generate: a Filter-only row and a tall widget: rows covered by h count as occupied", async () => {
+  it("generate: a table at row 0 and widgets at rows 1 and 6: every row index is its own row, laid out by the default heights", async () => {
     s.script([json(doc([W("t", 0, 4, 0, 6), W("a", 1, 2, 6), W("b", 6, 2)]))]);
     const r = await s.api("POST", "/api/v1/generate", { sourceId, request: "x" });
-    expect(rows(await latest(r.body.dashboardId))).toEqual({ t: 0, a: 1, b: 4 });
+    expect(rows(await latest(r.body.dashboardId))).toEqual({ t: 0, a: 5, b: 7 });
   });
 
-  it("generate: a document with no empty row is stored as answered; a space beside a widget stays", async () => {
+  it("generate: a document with no empty row gets the default sizes (two KPI cards in a row share 12, a lone card is 12 wide)", async () => {
     const w = [W("a", 0, 2, 0), W("b", 0, 2, 6), W("c", 2, 2, 6)];
     s.script([json(doc(w))]);
     const r = await s.api("POST", "/api/v1/generate", { sourceId, request: "x" });
     const st = await latest(r.body.dashboardId);
-    expect(lay(st)).toEqual(Object.fromEntries(w.map((x) => [x.id, x.layout])));
+    expect(lay(st)).toEqual({ a: { col: 0, row: 0, w: 6, h: 2 }, b: { col: 6, row: 0, w: 6, h: 2 }, c: { col: 0, row: 2, w: 12, h: 2 } });
     expect(r.body.dashboard).toEqual(st.dashboard);
   });
 
@@ -108,7 +108,7 @@ describe("API: versions saved from a model answer close every empty row", () => 
     expect(rows(await latest(d.id))).toEqual({ a: 0, b: 6, c: 8 });
   });
 
-  it("chat changes: a replaced widget that leaves rows 2-3 empty with a table at row 4 stores the table at row 2, col/w/h unchanged", async () => {
+  it("chat changes: a replaced widget moved beside top leaves rows 2-3 empty: it joins the row of top at [6, 6] and the table row (default sizes) follows at row 2", async () => {
     const d = await newDash([W("top", 0, 2), W("mid", 2, 2, 0, 4), W("tbl", 4, 4, 2, 8)]);
     const mid = (await latest(d.id)).dashboard.widgets[1];
     // the model moves "mid" up beside "top": rows 2-3 become empty
@@ -116,7 +116,9 @@ describe("API: versions saved from a model answer close every empty row", () => 
     const r = await chat(d.id, { message: "move mid", baseVersion: d.version });
     expect(r.body.status, JSON.stringify(r.body).slice(0, 300)).toBe("ok");
     const st = await latest(d.id);
-    expect(lay(st).tbl).toEqual({ col: 2, row: 2, w: 8, h: 4 });
+    expect(lay(st).top).toEqual({ col: 0, row: 0, w: 6, h: 2 });
+    expect(lay(st).mid).toEqual({ col: 6, row: 0, w: 6, h: 2 });
+    expect(lay(st).tbl).toEqual({ col: 0, row: 2, w: 12, h: 5 });
     expect(r.body.dashboard).toEqual(st.dashboard);
   });
 

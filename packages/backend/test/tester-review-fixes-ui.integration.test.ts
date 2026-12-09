@@ -138,13 +138,13 @@ describe("review fixes in the browser", () => {
       expect(await inspector(page, KPI_TITLE).count()).toBe(0);
       await select();
       await settle(page); // the canvas narrows while the inspector opens
-      // a visible point of the empty canvas (a gap between the cards); the grid ends with the last card, so its corner is not empty
+      // a visible point of a gutter between the cards (widget-rows: the gutters are separators, no gap of class `canvas` is left); a click on it still clears the selection
       const spot = await page.evaluate(() => {
         const g = document.querySelector(".canvas")!.getBoundingClientRect();
         for (let y = g.top + 1; y < Math.min(g.bottom, innerHeight); y += 4)
           for (let x = g.left + 1; x < Math.min(g.right, innerWidth); x += 4) {
             const e = document.elementFromPoint(x, y);
-            if (e?.classList.contains("canvas") || e?.classList.contains("canvas-grid")) return { x, y };
+            if (e && e.closest(".canvas") && !e.closest("section, [role=complementary]")) return { x, y };
           }
         return null;
       });

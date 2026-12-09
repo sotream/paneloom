@@ -310,7 +310,8 @@ describe("replace-file-clarity in the browser", () => {
       const box = await w.boundingBox();
       const sc = await page.evaluate(() => ({ win: scrollY, main: document.querySelector("main")?.scrollTop, all: [...document.querySelectorAll("*")].filter((e) => e.scrollTop > 0).map((e) => e.tagName + "." + e.className + ":" + e.scrollTop) }));
       expect(box.y, `scrolled into the window ${JSON.stringify(sc)}`).toBeGreaterThanOrEqual(-1);
-      expect(box.y + box.height, `in the window ${JSON.stringify(sc)}`).toBeLessThanOrEqual(420 + 1);
+      // a chart row is 336 px (layout-rules "Row rules") and the scroll is smooth: give it time to finish
+      await expect.poll(async () => { const b = await w.boundingBox(); return b.y + b.height; }, { timeout: 700, message: `in the window ${JSON.stringify(sc)}` }).toBeLessThanOrEqual(420 + 1);
             expect(await w.locator("[data-selected]").first().getAttribute("data-selected")).toBe("false");
       expect(await hash(page)).toBe(`#/dashboards/${d.id}`);
       await page.waitForFunction(() => document.querySelector("[data-widget-id=chg] .pl-shell--peek") === null, undefined, { timeout: 3000 });

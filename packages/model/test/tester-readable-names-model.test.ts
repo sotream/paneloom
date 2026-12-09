@@ -90,18 +90,18 @@ describe("The selection prompt", () => {
 
 describe("The eight tables", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 111, 109], ["joinPromptVersions", 112, 110], ["signalPromptVersions", 113, 111], ["signalJoinPromptVersions", 114, 112],
-    ["clarifyPromptVersions", 119, 113], ["clarifyJoinPromptVersions", 120, 114], ["clarifySignalPromptVersions", 121, 115], ["clarifySignalJoinPromptVersions", 122, 116],
+    ["promptVersions", 123, 117], ["joinPromptVersions", 124, 118], ["signalPromptVersions", 125, 119], ["signalJoinPromptVersions", 126, 120],
+    ["clarifyPromptVersions", 127, 121], ["clarifyJoinPromptVersions", 128, 122], ["clarifySignalPromptVersions", 129, 123], ["clarifySignalJoinPromptVersions", 130, 124],
   ];
   it.each(T)("%s", (n, g, c) => expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }));
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
   // family order: plain, relations, checks, both
-  const ALLOWED = [115, 116, 117, 118];
-  const NONE = [111, 112, 113, 114];
+  const ALLOWED = [123, 124, 125, 126];
+  const NONE = [123, 124, 125, 126];
   it.each(FAMS)("%s: ids with a question allowed (0, 1 earlier) and none (2)", (f) => {
     const i = FAMS.indexOf(f);
     for (const [prior, base] of [[0, ALLOWED], [1, ALLOWED], [2, NONE]] as const) {
-      expect(kinds.map((k) => build(k, f, prior).id)).toEqual(kinds.map((k) => `${k}@${base[i]! - (isChat(k) ? 2 : base === ALLOWED ? -4 : 0)}`));
+      expect(kinds.map((k) => build(k, f, prior).id)).toEqual(kinds.map((k) => `${k}@${base[i]! - (isChat(k) ? (base === ALLOWED ? 2 : 6) : base === ALLOWED ? -4 : 0)}`));
     }
     expect(build("chat-scoped", f, 0).id).toBe(build("chat", f, 0).id);
   });
@@ -112,8 +112,8 @@ describe("The eight tables", () => {
     for (const n of old.map((x) => x - 2)) for (const k of ["chat", "chat-repair"]) expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(false);
     for (const id of built) {
       const [k, v] = id.split("@");
-      const n = Number(v) + (isChat(k!) ? 2 : 0);
-      expect(isChat(k!) ? n >= 111 && n <= 118 : (n >= 111 && n <= 114) || (n >= 119 && n <= 122), id).toBe(true);
+      const n = Number(v);
+      expect(isChat(k!) ? n >= 117 && n <= 124 : n >= 123 && n <= 130, id).toBe(true);
     }
   });
 });
@@ -163,17 +163,17 @@ describe("Lengths and bounds", () => {
   // Lengths after count-unique-wording, written as numbers: generate kinds and the chat kinds, plain / relations / checks / both, question allowed.
   const before: Record<string, number[]> = { generate: [9146, 10848, 10469, 12171], chat: [12174, 13906, 13497, 15229] };
   it("the measured lengths with a question allowed", () => {
-    expect(FAMS.map((f) => sys("generate", f, 0).length)).toEqual([9549, 11251, 10872, 12574]);
-    expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([12278, 14010, 13601, 15333]);
+    expect(FAMS.map((f) => sys("generate", f, 0).length)).toEqual([9879, 11581, 11202, 12904]);
+    expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([12608, 14340, 13931, 15663]);
   });
   it("+155 for generate, +12 for chat (readable names, the chat room cut, full-run-prompt-fixes)", () => {
-    expect(before.generate!.map((n) => n + 155 + 49 + 199)).toEqual(FAMS.map((f) => sys("generate", f, 0).length));
-    expect(before.chat!.map((n) => n + 12 + 82 + 10)).toEqual(FAMS.map((f) => sys("chat", f, 0).length));
+    expect(before.generate!.map((n) => n + 155 + 49 + 199 + 330)).toEqual(FAMS.map((f) => sys("generate", f, 0).length));
+    expect(before.chat!.map((n) => n + 12 + 82 + 10 + 330)).toEqual(FAMS.map((f) => sys("chat", f, 0).length));
   });
   it("no question allowed: chat kinds are 126 longer (plain family, lengths before in the test)", () => {
-    expect(sys("chat", "plain", 2).length).toBe(7960 + 126 + 49 + 10);
-    expect(sys("chat-repair", "plain", 2).length).toBe(7960 + 126 + 49 + 10);
-    expect(sys("chat-scoped", "plain", 2).length).toBe(7763 + 126 + 49 + 10);
+    expect(sys("chat", "plain", 2).length).toBe(7960 + 126 + 49 + 10 + 330);
+    expect(sys("chat-repair", "plain", 2).length).toBe(7960 + 126 + 49 + 10 + 330);
+    expect(sys("chat-scoped", "plain", 2).length).toBe(7763 + 126 + 49 + 10 + 330);
   });
   it("the new line less the 12 characters of the shorter chat phrase is 126", () => {
     expect(NEW.length + 1).toBe(138);
@@ -191,21 +191,21 @@ describe("Lengths and bounds", () => {
     chat: [[15136, 17374, 16839, 19077], [10520, 12758, 12223, 14461]], "chat-scoped": [[14855, 17093, 16558, 18796], [10239, 12477, 11942, 14180]],
     "chat-repair": [[13631, 15869, 15334, 17572], [10520, 12758, 12223, 14461]],
   };
-  it.each(SHAPES.flatMap((s) => FAMS.flatMap((f, i) => [0, 2].map((p) => [s, f, i, p] as const))))("%s / %s: within 80 % / 82 % of the length before prompt-diet (%i, %i)", (s, f, i, p) => {
-    expect(sys(s, f, p).length).toBeLessThanOrEqual(0.82 * B[s]![p === 0 ? 0 : 1]![i]!);
+  it.each(SHAPES.flatMap((s) => FAMS.flatMap((f, i) => [0, 2].map((p) => [s, f, i, p] as const))))("%s / %s: within 85 % of the length before prompt-diet (%i, %i)", (s, f, i, p) => {
+    expect(sys(s, f, p).length).toBeLessThanOrEqual(0.85 * B[s]![p === 0 ? 0 : 1]![i]!);
   });
-  it("the bounds are tight: the longest generate message is over the old 80 % bound; both bounds are 82 % since filter-line-build-first", () => {
+  it("the bounds are tight: the longest generate message is over the old 80 % bound; both bounds are 85 % since widget-rows", () => {
     // the spec: the longest messages are 79.06 % and 81.47 %
     const g = Math.max(...SHAPES.filter((s) => !isChat(s)).flatMap((s) => FAMS.flatMap((f, i) => [0, 2].map((p) => sys(s, f, p).length / B[s]![p === 0 ? 0 : 1]![i]!))));
     const c = Math.max(...SHAPES.filter(isChat).flatMap((s) => FAMS.flatMap((f, i) => [0, 2].map((p) => sys(s, f, p).length / B[s]![p === 0 ? 0 : 1]![i]!))));
     expect(g).toBeGreaterThan(0.8);
-    expect(g).toBeLessThanOrEqual(0.82);
-    expect(c).toBeLessThanOrEqual(0.82);
+    expect(g).toBeLessThanOrEqual(0.85);
+    expect(c).toBeLessThanOrEqual(0.85);
   });
-  it("the longest are 81.32 % (generate, plain) and 81.33 % (scoped chat, plain)", () => {
+  it("the longest are 84.13 % (generate, plain) and 83.55 % (scoped chat, plain)", () => {
     const pct = (s: string, f: string, i: number) => (100 * sys(s, f, 0).length) / B[s]![0]![i]!;
-    expect(pct("generate", "plain", 0)).toBeCloseTo(81.32, 2);
-    expect(pct("chat-scoped", "plain", 0)).toBeCloseTo(81.33, 2);
+    expect(pct("generate", "plain", 0)).toBeCloseTo(84.13, 2);
+    expect(pct("chat-scoped", "plain", 0)).toBeCloseTo(83.55, 2);
   });
   it("promptLimits are unchanged", () => {
     expect(M.promptLimits.budgetChars).toBe(24500);

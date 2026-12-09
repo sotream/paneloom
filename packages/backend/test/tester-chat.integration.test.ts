@@ -182,7 +182,11 @@ describe("versions, scope and undo", () => {
     expect(r.body.restored).toEqual([{ widgetId: target.id, paths: ["/props/title"] }]);
     const after = (await dashOf(d.id)).dashboard.widgets;
     expect(after.find((w: Any) => w.id === target.id).props.title).toBe(target.props.title);
-    expect(after.slice(1)).toEqual(cur.dashboard.widgets.slice(1));
+    // the fixture is not in rows (a KPI card of h 2 beside a chart of h 4; a bar chart of h 3 beside a table of h 4): the untouched widgets are laid out by the row rules (mergeLayout, widget-rows), everything but the layout is as before
+    const rowsOf = (w: Any) => ({ ...w, layout: undefined });
+    expect(after.slice(1).map(rowsOf)).toEqual(cur.dashboard.widgets.slice(1).map(rowsOf));
+    expect(after.slice(1).map((w: Any) => w.layout)).toEqual([{ col: 3, row: 0, w: 9, h: 4 }, { col: 0, row: 4, w: 6, h: 5 }, { col: 6, row: 4, w: 6, h: 5 }]);
+    expect(after[0].layout).toEqual({ col: 0, row: 0, w: 3, h: 4 });
     const t = await thread(d.id);
     expect(t.messages[0].widgetId).toBe(target.id);
   });

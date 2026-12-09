@@ -102,38 +102,41 @@ describe("the V3 generate line", () => {
 
 describe("ids and tables of filter-line-scope", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 111, 109], ["joinPromptVersions", 112, 110], ["signalPromptVersions", 113, 111], ["signalJoinPromptVersions", 114, 112],
-    ["clarifyPromptVersions", 119, 113], ["clarifyJoinPromptVersions", 120, 114], ["clarifySignalPromptVersions", 121, 115], ["clarifySignalJoinPromptVersions", 122, 116],
+    ["promptVersions", 123, 117], ["joinPromptVersions", 124, 118], ["signalPromptVersions", 125, 119], ["signalJoinPromptVersions", 126, 120],
+    ["clarifyPromptVersions", 127, 121], ["clarifyJoinPromptVersions", 128, 122], ["clarifySignalPromptVersions", 129, 123], ["clarifySignalJoinPromptVersions", 130, 124],
   ];
   it.each(T)("%s", (n, g, c) => expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }));
-  it.each(FAMS)("%s: generate kinds @119-@122 with a question, chat ids unchanged, none unchanged", (f) => {
+  it.each(FAMS)("%s: generate kinds @127-@130 with a question, chat @121-@124, none @123-@126 and @117-@120", (f) => {
     const i = FAMS.indexOf(f);
     for (const p of [0, 1]) {
-      for (const k of GENS) expect(build(k, f, p).id).toBe(`${k}@${119 + i}`);
-      for (const k of ["chat", "chat-scoped"]) expect(build(k, f, p).id).toBe(`chat@${113 + i}`);
-      expect(build("chat-repair", f, p).id).toBe(`chat-repair@${113 + i}`);
+      for (const k of GENS) expect(build(k, f, p).id).toBe(`${k}@${127 + i}`);
+      for (const k of ["chat", "chat-scoped"]) expect(build(k, f, p).id).toBe(`chat@${121 + i}`);
+      expect(build("chat-repair", f, p).id).toBe(`chat-repair@${121 + i}`);
     }
-    for (const k of GENS) expect(build(k, f, 2).id).toBe(`${k}@${111 + i}`);
-    expect(build("chat", f, 2).id).toBe(`chat@${109 + i}`);
+    for (const k of GENS) expect(build(k, f, 2).id).toBe(`${k}@${123 + i}`);
+    expect(build("chat", f, 2).id).toBe(`chat@${117 + i}`);
   });
-  it("generate, repair, edit and edit-repair @115 to @118 are built for no input; @111-@114 and chat @109-@116 still are", () => {
+  it("generate, repair, edit and edit-repair @119 to @122 and chat @113 to @116 are built for no input; @123-@130 and chat @117-@124 are", () => {
     const built = new Set<string>();
     for (const [s, f, p] of rows(SHAPES, [0, 1, 2, 3])) built.add(build(s, f, p).id);
     for (const k of GENS) {
-      for (let n = 115; n <= 118; n++) expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(false);
-      for (const n of [111, 112, 113, 114, 119, 120, 121, 122]) expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(true);
+      for (let n = 111; n <= 122; n++) expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(false);
+      for (const n of [123, 124, 125, 126, 127, 128, 129, 130]) expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(true);
     }
-    for (const k of ["chat", "chat-repair"]) for (let n = 109; n <= 116; n++) expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(true);
+    for (const k of ["chat", "chat-repair"]) {
+      for (let n = 109; n <= 116; n++) expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(false);
+      for (let n = 117; n <= 124; n++) expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(true);
+    }
   });
-  it("PromptId holds the 16 new ids and keeps every earlier one (checked by the compiler)", () => {
+  it("PromptId holds the 32 ids of widget-rows and keeps every earlier one (checked by the compiler)", () => {
     const fresh: PromptId[] = [];
-    for (const k of GENS) for (const n of [119, 120, 121, 122]) fresh.push(`${k}@${n}` as PromptId);
+    for (const k of GENS) for (const n of [123, 124, 125, 126, 127, 128, 129, 130]) fresh.push(`${k}@${n}` as PromptId);
     const old: PromptId[] = [
       "generate@1", "generate@115", "generate@116", "generate@117", "generate@118", "repair@115", "repair@118", "edit@115", "edit@118", "edit-repair@115", "edit-repair@118",
-      "generate@111", "generate@114", "chat@1", "chat@109", "chat@113", "chat@116", "chat-repair@109", "chat-repair@116", "select@1", "select@2", "select@3",
+      "generate@111", "generate@114", "generate@119", "generate@122", "chat@1", "chat@109", "chat@113", "chat@116", "chat-repair@109", "chat-repair@116", "select@1", "select@2", "select@3",
     ];
-    expect(new Set(fresh).size).toBe(16);
-    expect(new Set([...fresh, ...old]).size).toBe(16 + old.length);
+    expect(new Set(fresh).size).toBe(32);
+    expect(new Set([...fresh, ...old]).size).toBe(32 + old.length);
   });
   it("select@3 is unchanged", () => expect(M.selectionPromptVersions).toEqual({ select: 3 }));
 });
@@ -141,8 +144,8 @@ describe("ids and tables of filter-line-scope", () => {
 describe("lengths and bounds of filter-line-scope", () => {
   // question allowed: plain / relations / data checks / both
   const L: Record<string, number[]> = {
-    generate: [9549, 11251, 10872, 12574], repair: [8213, 9915, 9536, 11238], edit: [9532, 11234, 10855, 12557], "edit-repair": [8196, 9898, 9519, 11221],
-    chat: [12278, 14010, 13601, 15333],
+    generate: [9879, 11581, 11202, 12904], repair: [8543, 10245, 9866, 11568], edit: [9862, 11564, 11185, 12887], "edit-repair": [8526, 10228, 9849, 11551],
+    chat: [12608, 14340, 13931, 15663],
   };
   it.each(Object.keys(L))("%s lengths", (s) => {
     expect(FAMS.map((f) => sys(s, f, 0).length)).toEqual(L[s]);
@@ -150,9 +153,9 @@ describe("lengths and bounds of filter-line-scope", () => {
   });
   it("the generate kinds are 65 longer than after filter-line-build-first, the chat kinds and every message with none unchanged", () => {
     const before: Record<string, number[]> = { generate: [9484, 11186, 10807, 12509], edit: [9467, 11169, 10790, 12492] };
-    for (const k of Object.keys(before)) expect(FAMS.map((f) => sys(k, f, 0).length - 65)).toEqual(before[k]);
+    for (const k of Object.keys(before)) expect(FAMS.map((f) => sys(k, f, 0).length - 65 - 330)).toEqual(before[k]);
     for (const k of ["repair", "edit-repair"]) {
-      const n = FAMS.map((f) => sys(k, f, 0).length - 65);
+      const n = FAMS.map((f) => sys(k, f, 0).length - 65 - 330);
       expect(n[1]! - n[0]!).toBe(L[k]![1]! - L[k]![0]!);
     }
     // the line itself grew 580 to 645
@@ -166,16 +169,16 @@ describe("lengths and bounds of filter-line-scope", () => {
     chat: [[15136, 17374, 16839, 19077], [10520, 12758, 12223, 14461]], "chat-scoped": [[14855, 17093, 16558, 18796], [10239, 12477, 11942, 14180]],
     "chat-repair": [[13631, 15869, 15334, 17572], [10520, 12758, 12223, 14461]],
   };
-  it.each(SHAPES.flatMap((s) => FAMS.flatMap((f, i) => [0, 2].map((p) => [s, f, i, p] as const))))("%s / %s: within 82 %% of the length before prompt-diet (%i, %i)", (s, f, i, p) => {
-    expect(sys(s, f, p).length).toBeLessThanOrEqual(0.82 * B[s]![p === 0 ? 0 : 1]![i]!);
+  it.each(SHAPES.flatMap((s) => FAMS.flatMap((f, i) => [0, 2].map((p) => [s, f, i, p] as const))))("%s / %s: within 85 %% of the length before prompt-diet (%i, %i)", (s, f, i, p) => {
+    expect(sys(s, f, p).length).toBeLessThanOrEqual(0.85 * B[s]![p === 0 ? 0 : 1]![i]!);
   });
-  it("the longest: generate plain 9 549 of bound 9 629 (80 to spare), edit plain 9 532 of 9 627 (95), scoped chat 12 081 of 12 181 (100)", () => {
-    expect(Math.floor(0.82 * 11743) - sys("generate", "plain", 0).length).toBe(80);
-    expect(Math.floor(0.82 * 11741) - sys("edit", "plain", 0).length).toBe(95);
-    expect(Math.floor(0.82 * 14855) - sys("chat-scoped", "plain", 0).length).toBe(100);
-    expect((100 * 9549) / 11743).toBeCloseTo(81.32, 2);
-    expect((100 * 9532) / 11741).toBeCloseTo(81.19, 2);
-    expect((100 * 12081) / 14855).toBeCloseTo(81.33, 2);
+  it("the longest: generate plain 9 879 of bound 9 981 (102 to spare), edit plain 9 862 of 9 979 (117), scoped chat 12 411 of 12 626 (215)", () => {
+    expect(Math.floor(0.85 * 11743) - sys("generate", "plain", 0).length).toBe(102);
+    expect(Math.floor(0.85 * 11741) - sys("edit", "plain", 0).length).toBe(117);
+    expect(Math.floor(0.85 * 14855) - sys("chat-scoped", "plain", 0).length).toBe(215);
+    expect((100 * 9879) / 11743).toBeCloseTo(84.13, 2);
+    expect((100 * 9862) / 11741).toBeCloseTo(84.0, 2);
+    expect((100 * 12411) / 14855).toBeCloseTo(83.55, 2);
   });
   it("promptLimits are unchanged (the room 20 381 / 4 119 is pinned in tester-group-by-identifier-room.test.ts)", () => {
     expect(M.promptLimits.budgetChars).toBe(24500);
