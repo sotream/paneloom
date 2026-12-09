@@ -47,7 +47,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
   const [startText, setStartText] = useState(() => carried.text);
   // the first request was sent from the start screen: the page is in the panel layout from then on (until the person leaves it)
   const [started, setStarted] = useState(false);
-  const [first, setFirst] = useState<{ text: string; n: number }>();
+  const [first, setFirst] = useState<{ text: string; n: number; keep?: boolean }>();
   // the first request is running: the canvas stays empty and the meta row says so
   const [building, setBuilding] = useState(false);
   // what the Ask AI component knows of the conversation, for the choice of layout
@@ -402,10 +402,9 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
             washed={washed}
             filtersRef={chosenFilters}
             alertsLink={alerts}
-            sourceType={sources.state === "ok" ? list.find((x) => x.id === shown.sourceId)?.type : undefined}
-            onAsk={(widgetId, text) => {
+            onAsk={(widgetId, text, keep) => {
               setScopeId(widgetId);
-              setDraft((d) => ({ text, n: (d?.n ?? 0) + 1 }));
+              setDraft((d) => ({ text, n: (d?.n ?? 0) + 1, ...(keep && { keep }) }));
             }}
           />
         )}

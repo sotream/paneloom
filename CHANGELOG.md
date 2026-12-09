@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Ask AI to fix (`ask-ai-to-fix`, #947)
+
+- **Changed:** a widget with a missing or changed column, or a query too heavy, offers "Ask AI to fix" (ghost, size s, `sparkles`) instead of "Edit widget". It selects the widget, opens Ask AI and puts a request in the field without sending it (text already there stays); the inspector does not open. The error button of every widget is ghost, size s, with an icon (`rotate-cw` for Retry). The reason is at most two lines, then "…" with a tooltip. A widget 2 rows high or less shows no error code. The changed-column text is "“amount” is now text, not a number." for every source. No prompt change.
+
 ### Activity records settings, new sources and tokens (`privacy-activity`, #932)
 
 - **Added:** audit kind `settings` ("Settings changed" in Activity, last in the Event filter): a switched privacy setting ("Sample values: on"), a hidden or shown column ("Column email hidden", "Column email no longer hidden") and a new source ("Added source Shop (PostgreSQL)"; MariaDB reads "MariaDB"). Creating and revoking an API token write `access` entries ("Created token Grafana sync (editor)", "Revoked token ..."), never the value, the hash or the id. One migration (`0025`, rebuilds `audit_kind_check`, briefly locks `audit`); no backfill.
