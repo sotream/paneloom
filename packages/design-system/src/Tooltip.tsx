@@ -1,4 +1,5 @@
 import { usePresence } from "./presence.js";
+import { isScriptFocus } from "./scriptFocus.js";
 import { hasPopover } from "./popover.js";
 import { cloneElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 import { createPortal } from "react-dom";
@@ -92,7 +93,7 @@ export function Tooltip({ text, open: forced = false, anchor: keepAnchor = false
 
   // Focus that follows a pointer press is not keyboard focus: the hover rule applies there.
   const onFocus = () => {
-    if (pressed.current) return;
+    if (pressed.current || isScriptFocus()) return;
     clear();
     setOpen(true);
   };

@@ -30,6 +30,7 @@ import {
   suggestedSqlLabel,
   viewHintLine,
   setBy,
+  changeNote,
 } from "../messages.js";
 import type { Hints, RequestFilter, RunResult } from "../types.js";
 import { kpiValue } from "./money.js";
@@ -120,7 +121,7 @@ export function QueryTab({
                     size="s"
                     icon={<PencilIcon />}
                     aria-label={`${CHANGE_BUTTON}: ${row.text}`}
-                    onClick={() => (row.field === undefined || row.kind === "period" ? onChangeNote(`Change this: "${row.text}". Instead: `) : onChangeField(row.field))}
+                    onClick={() => (row.field === undefined || row.kind === "period" ? onChangeNote(changeNote(row.text)) : onChangeField(row.field))}
                   >
                     {CHANGE_BUTTON}
                   </Button>

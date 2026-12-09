@@ -4,7 +4,7 @@ import { UndoIcon } from "./icons.js";
 import { Tooltip } from "./Tooltip.js";
 
 export type VersionRowProps = {
-  /** What the version did; one line, cut with "…" when too long (the full text is then the tooltip). */
+  /** What the version did; up to two lines, cut with "…" when too long (the full text is then the tooltip). */
   text: string;
   /** "<actor> · HH:mm"; never cut. */
   meta: string;
@@ -18,13 +18,13 @@ export type VersionRowProps = {
   disabled?: boolean;
 };
 
-/** One version of a dashboard: 44 px high, text, meta and a fixed 84 px right area. */
+/** One version of a dashboard: 44 px high (64 px for two lines), text, meta and a fixed 84 px right area. */
 export function VersionRow({ text, meta, current = false, onRestore, restoring = false, disabled = false }: VersionRowProps) {
   const label = useRef<HTMLSpanElement>(null);
   const [cut, setCut] = useState(false);
   const measure = () => {
     const el = label.current;
-    if (el) setCut(el.scrollWidth > el.clientWidth);
+    if (el) setCut(el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth);
   };
   useLayoutEffect(measure); // the text, the room or the tooltip wrapper may have changed
   useEffect(() => {

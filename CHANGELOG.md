@@ -8,6 +8,16 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 - **Changed:** a widget with a missing or changed column, or a query too heavy, offers "Ask AI to fix" (ghost, size s, `sparkles`) instead of "Edit widget". It selects the widget, opens Ask AI and puts a request in the field without sending it (text already there stays); the inspector does not open. The error button of every widget is ghost, size s, with an icon (`rotate-cw` for Retry). The reason is at most two lines, then "…" with a tooltip. A widget 2 rows high or less shows no error code. The changed-column text is "“amount” is now text, not a number." for every source. No prompt change.
 
+### Version history on two lines (`version-history-two-lines`, #921)
+
+- **Changed:** a Version history row takes up to two lines of text (44 px for one, 64 px for two); the meta and "Restore" stay on the first line. A tooltip wraps a long text (240 px wide at most, 24 px high at least) instead of cutting it.
+- **Fixed:** the "Close" tooltip no longer opens by itself when a dialog opens or closes (`Tooltip` ignores focus a script moved; hover and Tab still open it). "Collapse Ask AI" has no fill at rest. A request made with "Change" is shown as the person typed it in History and Version history (the stored request is unchanged).
+
+### Ideas under an answer about the data (`chat-data-ideas`, #913)
+
+- **Added:** after a text answer to "what data this source has?" (a closed English list of phrases, matched in the frontend), up to three of the source's suggestions show under the answer as buttons, minus what the dashboard already shows; a click sends the idea. Only the latest answer, only for people who can edit, gone once a message is sent.
+- **Changed:** the source's name in the dashboard header's meta row links to its View data page (underlined on hover and focus); plain text where the person cannot open it. No API change, no prompt change, no model call.
+
 ### Activity records settings, new sources and tokens (`privacy-activity`, #932)
 
 - **Added:** audit kind `settings` ("Settings changed" in Activity, last in the Event filter): a switched privacy setting ("Sample values: on"), a hidden or shown column ("Column email hidden", "Column email no longer hidden") and a new source ("Added source Shop (PostgreSQL)"; MariaDB reads "MariaDB"). Creating and revoking an API token write `access` entries ("Created token Grafana sync (editor)", "Revoked token ..."), never the value, the hash or the id. One migration (`0025`, rebuilds `audit_kind_check`, briefly locks `audit`); no backfill.

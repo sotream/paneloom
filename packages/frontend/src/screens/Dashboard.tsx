@@ -277,6 +277,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
   const header = useDashboardHeader({
     record: id ? shown : null,
     sourceName,
+    ...(sources.state === "ok" && shown?.sourceId && sourceKnown && { sourceHref: `#/sources/${encodeURIComponent(shown.sourceId)}` }),
     hasUse,
     updatedAt: shown?.updatedAt,
     onRecord,
@@ -339,7 +340,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
             nested: true,
             titleSubtle: draftUntitled,
             ...(started && { back: { label: "Dashboards", href: lastDashboardsHash() } }),
-            ...(started && { meta: building ? `${draftSourceName ? `${draftSourceName} · ` : ""}${BUILDING_FIRST}` : draftSourceName }),
+            ...(started && { meta: building ? <>{draftSourceName && <><a href={`#/sources/${encodeURIComponent(draftPick)}`}>{draftSourceName}</a>{" · "}</>}{BUILDING_FIRST}</> : draftSourceName }),
             ...(editingTitle
               ? { titleEditor: <RenameField title={draftTitle} busy={false} placeholder={UNTITLED} onSave={(t) => { typedTitle(t); setEditingTitle(false); }} onCancel={() => setEditingTitle(false)} /> }
               : { titleAction: <IconButton icon={<PencilIcon />} aria-label="Rename dashboard" onClick={() => setEditingTitle(true)} />, onTitleClick: () => setEditingTitle(true) }),
