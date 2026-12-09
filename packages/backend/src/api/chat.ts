@@ -1,13 +1,14 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
+import { isDeepStrictEqual } from "node:util";
 import type pg from "pg";
-import { widgetTitle } from "@paneloom/catalog";
+import { widgetTitle, type Dashboard } from "@paneloom/catalog";
 import { chatTurn, ModelError, promptLimits, suggestPrompts, type ChatResult } from "@paneloom/model";
 import { laidOut } from "./model-layout.js";
 import { audit, introspect, wantsRelations } from "./access.js";
 import { modelTraceparent, reserveModelTokens, settleTokens } from "./budgets.js";
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
-import { addVersion, findDashboard, findSource, getSettings, readDocument, sourceOfAuthorized, type VersionActor } from "./store.js";
+import { addVersion, findDashboard, findSource, getSettings, readDocument, sourceOfAuthorized, UNTITLED_DASHBOARD, type VersionActor } from "./store.js";
 import { ApiError, actorOf, bodyObject, invalid, isUuid } from "./util.js";
 
 type Params = { id: string };
@@ -143,6 +144,17 @@ function abortOnClose(reply: FastifyReply): AbortSignal {
 /** The answer to a refusal with a widget selected: fixed text of the designer (#912), whatever the model said. */
 export const SCOPED_REFUSAL = "I can only change the selected widget. To add or change another one, clear the selection with × and ask again. To remove this one, use “Remove widget” in Edit.";
 
+/** The designer's text (#943) for a rename the server did not apply and that was all the answer would have changed. */
+export const RENAME_HINT = "To rename the dashboard, tell me the exact name, like “Rename this to Sales”, or use the pencil.";
+const bare = (s: string) => s.toLowerCase().replace(/["'“”‘’„«»]/g, "");
+
+/** Whether an unscoped answer's new title applies: the first widget of an unnamed dashboard, or a rename the person asked for and the answer says. */
+export function titleApplies(current: Dashboard, answer: Dashboard, added: boolean, message: string, text: string): boolean {
+  if (added && current.widgets.length === 0 && current.title === UNTITLED_DASHBOARD) return true;
+  const t = bare(answer.title);
+  return bare(message).includes(t) && bare(text).includes(t);
+}
+
 const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const REMOVE_VERBS = new Set(["delete", "remove", "hide", "drop", "get_rid_of"]);
 const FILLER = new Set(["please", "this", "it", "the", "selected", "widget"]);
@@ -227,7 +239,7 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       }
 
       const done = (status: string) =>
-        audit(deps, { kind: "chat", status, durationMs: performance.now() - started, ...entry, ...(!local && { model: result.trace.model, promptIds: result.trace.promptIds }) });
+        audit(deps, { kind: "chat", status, durationMs: performance.now() - started, ...entry, ...(!local && { model: result!.trace.model, promptIds: result!.trace.promptIds }) });
       if (result.status === "failed") {
         // nothing is stored: the panel shows the error and offers to send the message again
         await done("failed");
@@ -236,6 +248,13 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
 
       // a refusal (the scoped prompt tells the model to say the selection must be cleared) gets the fixed sentence; nothing else is replaced
       if (scope !== undefined && result.outcome === "message" && /\bselect(ed|ion)\b/i.test(result.text)) result.text = SCOPED_REFUSAL;
+
+      // AI names a dashboard once; any other title of the answer is dropped (#943)
+      if (result.outcome === "changes" && scope === undefined && result.dashboard.title !== d.document.title
+        && !titleApplies(d.document, result.dashboard, result.changes.some((c) => c.action === "added"), message, result.text)) {
+        if (isDeepStrictEqual(result.dashboard.widgets, d.document.widgets)) result = { status: "ok", outcome: "message", text: RENAME_HINT, trace: result.trace };
+        else result.dashboard = { ...result.dashboard, title: d.document.title };
+      }
 
       const actor = actorOf(req);
       const user: Pending = { role: "user", text: message, baseVersion: base as number, ...(scope !== undefined && { widgetId: scope as string }), ...(actor && { actor }) };

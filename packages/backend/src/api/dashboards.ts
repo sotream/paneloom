@@ -7,7 +7,7 @@ import { adapterFor, type ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { visibleDashboards, visibleJobs } from "./grants.js";
 import { validateDashboard, type ValidationIssue } from "@paneloom/catalog";
-import { addVersion, dashboardView, findDashboard, findSource, getSettings, hasHeldWidget, insertDashboard, layoutSummary, mayUseSourceOf, readDocument, saveLayout, standingRestore, sourceOfAuthorized, type DashboardRow, type VersionChange } from "./store.js";
+import { addVersion, dashboardView, findDashboard, findSource, getSettings, hasHeldWidget, insertDashboard, layoutSummary, mayUseSourceOf, readDocument, saveLayout, standingRestore, UNTITLED_DASHBOARD, sourceOfAuthorized, type DashboardRow, type VersionChange } from "./store.js";
 import { applyFilters, parseFilters } from "./dashboard-filters.js";
 import { affectedWidgets } from "./replace.js";
 import { callerOf, executeWidget } from "./execute-widget.js";
@@ -333,17 +333,26 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
   route("/api/v1/dashboards/:id/revert", {
     POST: async (req) => {
       const id = (req.params as Params).id;
-      const body = bodyObject(req.body, ["toVersion", "change"], ["toVersion"]);
+      const body = bodyObject(req.body, ["toVersion", "change", "undoTurn"], ["toVersion"]);
       const to = body["toVersion"];
+      const undoTurn = body["undoTurn"];
+      if (undoTurn !== undefined && typeof undoTurn !== "boolean") throw invalid([{ path: "/undoTurn", message: "Must be a boolean." }]);
       if (typeof to !== "number" || !Number.isInteger(to) || to < 1) throw invalid([{ path: "/toVersion", message: "Must be a positive integer." }]);
       for (let attempt = 0; attempt < 3; attempt++) {
         const d = await findDashboard(pool, id, { actor: req.actor, need: "edit" });
         const { rows } = await pool.query<{ document: unknown; created_at: Date }>("SELECT document, created_at FROM dashboard_versions WHERE dashboard_id = $1 AND version = $2", [id, to]);
         if (!rows[0]) throw new ApiError(404, "version_not_found", "No such version.");
-        const doc = readDocument(rows[0].document); // an old document is migrated, so the new version is written as version 2
+        const old = readDocument(rows[0].document); // an old document is migrated, so the new version is written as version 2
+        // a restore keeps the current name; the Undo of a chat turn takes back the earlier one, except the placeholder (AI's first name stays)
+        let title = d.document.title;
+        if (undoTurn === true && to === d.current_version - 1 && old.title !== UNTITLED_DASHBOARD) {
+          const cur = await pool.query<{ reason: string }>("SELECT reason FROM dashboard_versions WHERE dashboard_id = $1 AND version = $2", [id, d.current_version]);
+          if (cur.rows[0]?.reason === "edit") title = old.title;
+        }
+        const doc = { ...old, title };
         const change = readChange(body["change"], doc);
         // addVersion checks "just restored and unchanged" and writes (or replaces, or adds nothing) in one transaction
-        if (await addVersion(pool, id, d.current_version, doc, "revert", doc.title, undefined, change, actorOf(req), undefined, undefined, { version: to, at: rows[0].created_at })) break;
+        if (await addVersion(pool, id, d.current_version, doc, "revert", title, undefined, change, actorOf(req), undefined, undefined, { version: to, at: rows[0].created_at })) break;
         if (attempt === 2) throw conflict("The dashboard changed during the revert.", await findDashboard(pool, id, { actor: req.actor, need: "view" }));
       }
       return dashboardView(await findDashboard(pool, id, { actor: req.actor, need: "view" }));
