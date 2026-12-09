@@ -86,8 +86,8 @@ describe("VersionRow", () => {
   });
   it("a cut text gets a tooltip with the full text on hover; a whole text gets none", () => {
     vi.useFakeTimers();
-    const widths = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(300);
-    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(100);
+    const widths = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(300);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(100);
     const { container, unmount } = render(<VersionRow text="A very long request" meta="13:58" onRestore={() => undefined} />);
     fireEvent.pointerEnter(container.querySelector(".pl-tooltip-anchor") as HTMLElement);
     act(() => void vi.advanceTimersByTime(TOOLTIP_DELAY_MS));
@@ -101,9 +101,9 @@ describe("VersionRow", () => {
   it("the line, the 44 px height and the 84 px area are in the stylesheet, from tokens and named properties", () => {
     const css = readStyle("version-row.css");
     expect(css).toMatch(/--pl-version-row-end:\s*84px;/);
-    expect(css).toMatch(/height:\s*calc\(2 \* var\(--space-2\) \+ var\(--size-control-s\)\)/);
+    expect(css).toMatch(/min-height:\s*calc\(2 \* var\(--space-3\)/);
+    expect(css).toMatch(/-webkit-line-clamp:\s*2/);
     expect(css).toMatch(/:not\(:first-child\)[^{]*\{\s*border-top:\s*1px solid var\(--color-border-default\);/);
-    expect(css).toMatch(/text-overflow:\s*ellipsis/);
   });
   it("the button inside a row has 7/8 of space-2 of inline padding, scoped to the row, from tokens", () => {
     expect(readStyle("version-row.css")).toMatch(/\.pl-version-row \.pl-button--s\s*\{\s*padding:\s*0 calc\(var\(--space-2\) \* 7 \/ 8\);\s*\}/);
@@ -132,8 +132,9 @@ describe("contrast of the row's pairs on surface-sunken", () => {
 
 describe("a scrolling DialogBody with nothing focusable inside", () => {
   it("takes a tab stop (a list whose buttons are all disabled can still be scrolled by keyboard)", () => {
-    const own = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(500);
-    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(100);
+    const isBody = (el: HTMLElement) => el.classList.contains("pl-dialog__body");
+    const own = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(function (this: HTMLElement) { return isBody(this) ? 500 : 0; });
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function (this: HTMLElement) { return isBody(this) ? 100 : 0; });
     vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} });
     const { rerender } = render(<DialogBody><VersionRow text="a" meta="1" onRestore={() => undefined} /></DialogBody>);
     expect(document.querySelector(".pl-dialog__body")?.hasAttribute("tabindex")).toBe(false);

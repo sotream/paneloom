@@ -8,8 +8,8 @@ import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_NEW_PROMPT, CHAT_REMOVE_FAILED, CH
 import type { ChatMessageView, Dashboard, SourceView } from "../types.js";
 import { Notice } from "../ui/index.js";
 import { titleOf as canvasTitle } from "../canvas/index.js";
+import { VIEWS_HINT, VIEWS_HINT_FROM, asksAboutData, carried, dataIdeas, modelFailureOf, removalDone, removalRows, requestFailureOf, restoredLines, selectionLine, summaryRows, withoutWidgets, type Failure } from "./model.js";
 import { whenMotionDone } from "../screens/start-motion.js";
-import { VIEWS_HINT, VIEWS_HINT_FROM, carried, modelFailureOf, removalDone, removalRows, requestFailureOf, restoredLines, selectionLine, summaryRows, withoutWidgets, type Failure } from "./model.js";
 
 type Item = { key: string; m: ChatMessageView; fresh: boolean };
 /**
@@ -379,6 +379,19 @@ export function AskAi(p: AskAiProps) {
   const busy = !!id && !loaded;
   const running = turn?.status === "thinking";
 
+  // ideas under an answer about the data: read from mount, in parallel with the conversation, so they are there when the answer first paints (no buttons popping in after it)
+  const [suggested] = useLoad(
+    (s) => (p.editor && p.sourceId ? api.suggestions(p.sourceId, s).catch((e: unknown) => (isAbort(e) ? Promise.reject(e) : { suggestions: [] })) : Promise.resolve({ suggestions: [] })),
+    [p.sourceId, p.editor],
+  );
+  // the messages as stored, before the effect has copied them into state
+  const thread = messages.length > 0 ? messages.map((i) => i.m) : chat.state === "ok" && chat.data ? chat.data.messages : [];
+  const lastMsg = thread[thread.length - 1];
+  const dataAsked = lastMsg?.role === "assistant" && lastMsg.outcome === "message" && thread[thread.length - 2]?.role === "user" && asksAboutData(thread[thread.length - 2]!.text);
+  // the answer to a data question waits for the suggestions read (a reload shows the conversation once it is settled; a fresh answer shows as working until then)
+  const holding = p.editor && !!p.sourceId && !turn && dataAsked && suggested.state === "loading";
+  const ideas = suggested.state === "ok" && p.editor && dataAsked ? dataIdeas(suggested.data.suggestions, widgets.map(canvasTitle)) : [];
+
   // an open question: the field asks for the answer (wins over the selected widget's placeholder)
   const asking = !turn && last?.m.outcome === "clarify" && (last.m.detail?.options?.length ?? 0) > 0;
 
@@ -399,7 +412,10 @@ export function AskAi(p: AskAiProps) {
 
   // "A source change in the chat": under the latest answer when it is a question or a text, nothing runs, the dashboard never had a widget and there is a source to choose
   const sourceName = p.sources.find((x) => x.id === p.sourceId)?.name ?? "";
-  const showSource = p.editor && !p.sourceLocked && !turn && !!id && p.sources.some((x) => x.id === p.sourceId) && (p.sources.some((x) => x.id !== p.sourceId) || admin);
+  const mayShowSource = p.editor && !p.sourceLocked && (!!id || !!p.onStore) && p.sources.some((x) => x.id === p.sourceId) && (p.sources.some((x) => x.id !== p.sourceId) || admin);
+  const showSource = mayShowSource && !turn && !!id;
+  // while the answer is awaited its slot already holds the height of the line, so the answer does not push the conversation up when it arrives (no jump)
+  const sourceHold = mayShowSource ? <div className="chat-source chat-source--hold" aria-hidden="true" /> : null;
   const sourceChange = (
     <div className="chat-source">
       <ChatSourceLine text={sourceLine(sourceName)} title={sourceName}>
@@ -445,6 +461,7 @@ export function AskAi(p: AskAiProps) {
         )}
         {m.outcome === "changes" && actions(m)}
         {m.outcome === "clarify" && last?.m.id === m.id && !turn && p.editor && <ChatOptions options={m.detail?.options ?? []} onPick={(o) => void send(o, version, undefined, false, true)} />}
+        {m.outcome === "message" && last?.m.id === m.id && !turn && ideas.length > 0 && <ChatOptions options={ideas} onPick={(o) => void send(o, version, undefined, false, true)} />}
         {(m.outcome === "clarify" || m.outcome === "message") && last?.m.id === m.id && showSource && sourceChange}
         {m.outcome === "propose_remove" && (
           <>
@@ -466,7 +483,9 @@ export function AskAi(p: AskAiProps) {
     if (starts || groups.length === 0) groups.push({ key, nodes: [] });
     groups[groups.length - 1]!.nodes.push(node);
   };
-  for (const it of messages) {
+  // while holding, a fresh answer is shown as still working and a reloaded conversation is not shown yet
+  const shown = holding ? (messages[messages.length - 1]?.fresh ? messages.slice(0, -1) : []) : messages;
+  for (const it of shown) {
     if (it.m.role === "user")
       add(it.key, (
         <ChatMessage key={it.key} from="user" enter={it.fresh} {...(it.m.actor && !it.m.actor.you && it.m.actor.label && { author: serverTokenName(it.m.actor.label) })} {...(it.m.widget && { widget: it.m.widget })}>
@@ -475,12 +494,17 @@ export function AskAi(p: AskAiProps) {
       ), true);
     else add(it.key, answer(it), false);
   }
+  if (holding && messages[messages.length - 1]?.fresh)
+    add("holding", <ChatMessage key="holding" from="assistant"><ChatWorking local={provider === "ollama"} />{sourceHold}</ChatMessage>, false);
   if (turn) {
     add(turn.userKey, <ChatMessage key={turn.userKey} from="user" enter {...(turn.widget && { widget: turn.widget })}>{turn.text}</ChatMessage>, true);
     add(turn.userKey, (
       <ChatMessage key={turn.asKey} from="assistant" enter>
         {turn.status === "thinking" ? (
-          <ChatWorking local={provider === "ollama"} />
+          <>
+            <ChatWorking local={provider === "ollama"} />
+            {sourceHold}
+          </>
         ) : turn.status === "stopped" ? (
           <ChatEnded tone="stopped" onRetry={() => void send(turn.text, version, turn)}>{CHAT_STOPPED}</ChatEnded>
         ) : (

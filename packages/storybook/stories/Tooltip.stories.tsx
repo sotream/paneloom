@@ -23,3 +23,14 @@ export const EmptyText: Story = {
     </Tooltip>
   ),
 };
+
+/** A long text wraps inside 240 px, nothing is cut. */
+export const LongText: Story = {
+  render: () => (
+    <div style={{ paddingTop: "var(--space-8)" }}>
+      <Tooltip text="Created from “Show me monthly revenue by country for the last two years, split by product line and sales channel”" open>
+        <Button variant="secondary">Long text</Button>
+      </Tooltip>
+    </div>
+  ),
+};

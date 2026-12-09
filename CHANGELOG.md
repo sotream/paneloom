@@ -9,6 +9,16 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Added:** under the latest answer that is a question or a text, "Source: <name>" and the ghost button "Change source" (while the dashboard has never had a widget). `POST /api/v1/dashboards/{id}/source` moves the dashboard without a version and keeps the chat; the model sees only the messages sent after the change (`dashboards.chat_from_seq`, migration `0026_chat_cut.sql`; no prompt change). A restricted old source clears the chat and the start screen opens. Activity records "Changed the source of dashboard <title>".
 - **Changed:** on the start screen a source change clears the field only when it holds an unedited idea. This replaces "the source changes only on the start screen" (#523).
 
+### Version history on two lines (`version-history-two-lines`, #921)
+
+- **Changed:** a Version history row takes up to two lines of text (44 px for one, 64 px for two); the meta and "Restore" stay on the first line. A tooltip wraps a long text (240 px wide at most, 24 px high at least) instead of cutting it.
+- **Fixed:** the "Close" tooltip no longer opens by itself when a dialog opens or closes (`Tooltip` ignores focus a script moved; hover and Tab still open it). "Collapse Ask AI" has no fill at rest. A request made with "Change" is shown as the person typed it in History and Version history (the stored request is unchanged).
+
+### Ideas under an answer about the data (`chat-data-ideas`, #913)
+
+- **Added:** after a text answer to "what data this source has?" (a closed English list of phrases, matched in the frontend), up to three of the source's suggestions show under the answer as buttons, minus what the dashboard already shows; a click sends the idea. Only the latest answer, only for people who can edit, gone once a message is sent.
+- **Changed:** the source's name in the dashboard header's meta row links to its View data page (underlined on hover and focus); plain text where the person cannot open it. No API change, no prompt change, no model call.
+
 ### Activity records settings, new sources and tokens (`privacy-activity`, #932)
 
 - **Added:** audit kind `settings` ("Settings changed" in Activity, last in the Event filter): a switched privacy setting ("Sample values: on"), a hidden or shown column ("Column email hidden", "Column email no longer hidden") and a new source ("Added source Shop (PostgreSQL)"; MariaDB reads "MariaDB"). Creating and revoking an API token write `access` entries ("Created token Grafana sync (editor)", "Revoked token ..."), never the value, the hash or the id. One migration (`0025`, rebuilds `audit_kind_check`, briefly locks `audit`); no backfill.

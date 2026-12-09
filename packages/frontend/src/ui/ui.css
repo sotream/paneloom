@@ -209,6 +209,7 @@ code { font-family: var(--typography-code-font-family); }
 .chat-restored__line { display: block; }
 .chat-source { margin-top: var(--space-2); }
 .chat-source .pl-source-line { margin-top: 0; }
+.chat-source--hold { height: var(--size-control-s); visibility: hidden; }
 
 /* a button's wait: a ring that turns (the design system has none); still with reduced motion */
 .spinner { display: inline-block; width: var(--space-4); height: var(--space-4); box-sizing: border-box; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin calc(var(--motion-duration-slow) * 3) linear infinite; }
