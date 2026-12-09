@@ -9,6 +9,33 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Changed:** a Version history row takes up to two lines of text (44 px for one, 64 px for two); the meta and "Restore" stay on the first line. A tooltip wraps a long text (240 px wide at most, 24 px high at least) instead of cutting it.
 - **Fixed:** the "Close" tooltip no longer opens by itself when a dialog opens or closes (`Tooltip` ignores focus a script moved; hover and Tab still open it). "Collapse Ask AI" has no fill at rest. A request made with "Change" is shown as the person typed it in History and Version history (the stored request is unchanged).
 
+### Ideas under an answer about the data (`chat-data-ideas`, #913)
+
+- **Added:** after a text answer to "what data this source has?" (a closed English list of phrases, matched in the frontend), up to three of the source's suggestions show under the answer as buttons, minus what the dashboard already shows; a click sends the idea. Only the latest answer, only for people who can edit, gone once a message is sent.
+- **Changed:** the source's name in the dashboard header's meta row links to its View data page (underlined on hover and focus); plain text where the person cannot open it. No API change, no prompt change, no model call.
+
+### Activity records settings, new sources and tokens (`privacy-activity`, #932)
+
+- **Added:** audit kind `settings` ("Settings changed" in Activity, last in the Event filter): a switched privacy setting ("Sample values: on"), a hidden or shown column ("Column email hidden", "Column email no longer hidden") and a new source ("Added source Shop (PostgreSQL)"; MariaDB reads "MariaDB"). Creating and revoking an API token write `access` entries ("Created token Grafana sync (editor)", "Revoked token ..."), never the value, the hash or the id. One migration (`0025`, rebuilds `audit_kind_check`, briefly locks `audit`); no backfill.
+- **Changed:** Data & privacy says "this server" instead of "this machine". `GET /api/v1/runs?kind=settings` is accepted.
+
+### Remove a widget (`remove-widget`, #912)
+
+- **Added:** the last thing of the inspector's Edit tab, under a line, is the ghost button "Remove widget" (`trash-2`). It opens a confirm dialog `Remove “<title>”?` ("You can bring it back from Version history.", with "1 alert on this widget will stop working." first when it has alerts) and saves the dashboard without the widget through the chat's removal path (one `PUT` with `baseVersion`, no new endpoint).
+- **Changed:** with a widget selected, a message that is only "delete", "remove", "hide", "drop" or "get rid of" (with "please", "this", "it", "the", "selected", "widget" or the widget's title) gets the usual removal proposal from the chat route, with no model call. A refusal in that mode is a fixed sentence that points to × and to "Remove widget". A removal proposal shows only its rows and the button. No prompt change.
+
+### Activity, easier to read (`activity-readable`, #910)
+
+- **Changed:** the Event column of Activity is 400 px and wraps, no column fills, and the block and the line under the tabs are as wide as the table. The header and day rows have no fill; every cell starts on the line of the event's name (`body-strong`); the chevron points right and down; the line under the tabs starts where the table does (12 px left of the text line, at the border for a bordered table).
+- **Changed:** the details continue the row (same fill, full width, the line under them) from the Event column's left edge; a click anywhere on the row toggles it; the chevron has the tooltip "Show details" / "Hide details"; no "SQL" label; parameters read `$1 = month`, one per line; "Copy SQL" copies the query with the values filled in.
+- **Changed:** the static token reads "Server token" in Activity, Version history, the chat author and "Set by Server token" (display only; the stored label is unchanged).
+- **Added (API, additive, read-only):** `GET /api/v1/runs` entries with `sql` carry `copySql`. No migration, no write path to a source.
+
+### Not found, one designed screen (`not-found-screen`, #907)
+
+- **Changed:** a wrong address, a dashboard and a source the person cannot open show one `EmptyState` with the new illustration `paneloom-09` and a secondary button: "Page not found" / "Go to dashboards", "Can’t open this dashboard" / "Go to dashboards", "Can’t open this source" / "Go to sources". The second sentence is on its own line. "Deleted" and "no access" are one screen. A dashboard deleted while it is open shows the dashboard text.
+- **Added:** `paneloom-09.svg` (nine illustrations now) and the `Illustration` name.
+
 ### Report dialog: dashboards with KPI cards (`report-dialog-kpi-dashboards`, #873)
 
 - **Changed:** in a new report, Dashboard is a searchable select of the dashboards with at least one KPI card, newest change first, each row "name" with "<source> · <date>" (the time too for identical rows), the trigger "<name> · <source>", and the pinned line "Dashboards without KPI cards aren't listed.". With none, the field is read-only "No dashboards with KPI cards" and Create is disabled. A dashboard with no KPI card shows "This dashboard has no KPI cards. Add one to email this dashboard." in place of the cards (Create disabled; a saved report still saves).

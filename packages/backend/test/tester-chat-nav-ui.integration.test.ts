@@ -248,7 +248,7 @@ describe("the Ask AI panel", () => {
     s.script([json({ outcome: "propose_remove", widgetIds: [a.id, b.id], text: "These two can go." })]);
     const { page, context, requests } = await open(`#/dashboards/${d.id}`);
     await send(page, "Remove two");
-    await panel(page).getByText("These two can go.").waitFor();
+    await panel(page).getByRole("button", { name: /^Remove \d+ widgets?$/ }).waitFor();
     expect(await page.getByRole("group", { name: a.props.title }).count()).toBeGreaterThan(0);
     expect(requests.filter((r) => r.method === "PUT")).toHaveLength(0);
     const rows = panel(page).getByRole("list", { name: "Changes" }).getByRole("listitem");

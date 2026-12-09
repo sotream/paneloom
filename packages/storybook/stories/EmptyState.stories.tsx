@@ -76,9 +76,20 @@ export const Reports: Story = {
   ),
 };
 
-const all: IllustrationName[] = ["paneloom-01", "paneloom-02", "paneloom-03", "paneloom-04", "paneloom-05", "paneloom-06", "paneloom-07", "paneloom-08"];
+/** The not-found screens (issue 907): `paneloom-09`, the heading, the text with its second sentence on a new line, one secondary button. */
+export const NotFound: Story = {
+  name: "Not found",
+  render: () => (
+    <EmptyState illustration="paneloom-09" heading="Can’t open this dashboard" actions={<Button>Go to dashboards</Button>}>
+      <span style={{ display: "block" }}>It was deleted, or you don’t have access.</span>
+      <span style={{ display: "block" }}>Ask the person who shared the link.</span>
+    </EmptyState>
+  ),
+};
 
-/** The eight illustrations at their sizes (01 to 06 are 440 × 240, 07 720 × 320, 08 240 × 160); the toolbar's theme switches light and dark. */
+const all: IllustrationName[] = ["paneloom-01", "paneloom-02", "paneloom-03", "paneloom-04", "paneloom-05", "paneloom-06", "paneloom-07", "paneloom-08", "paneloom-09"];
+
+/** The nine illustrations at their sizes (01 to 06 and 09 are 440 × 240, 07 720 × 320, 08 240 × 160); the toolbar's theme switches light and dark. */
 export const Illustrations: Story = {
   render: () => (
     <Row>

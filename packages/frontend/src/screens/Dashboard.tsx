@@ -147,7 +147,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
       },
       (e: unknown) => {
         if (isAbort(e)) return;
-        if (e instanceof ApiError && e.code === "dashboard_not_found") setNotFound(true);
+        if (e instanceof ApiError && e.status === 404) setNotFound(true);
         else setLoadError(true);
       },
     );
@@ -277,6 +277,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
   const header = useDashboardHeader({
     record: id ? shown : null,
     sourceName,
+    ...(sources.state === "ok" && shown?.sourceId && sourceKnown && { sourceHref: `#/sources/${encodeURIComponent(shown.sourceId)}` }),
     hasUse,
     updatedAt: shown?.updatedAt,
     onRecord,
@@ -293,16 +294,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
   const panelKey = useRef({ id, key: id ?? "new" });
   if (panelKey.current.id !== id) panelKey.current = { id, key: panelKey.current.id === undefined && shown?.id === id ? panelKey.current.key : (id ?? "new") };
 
-  if (gone) return <NotFound />;
-  if (notFound) {
-    return (
-      <Screen title="Dashboard not found">
-        <p>
-          <a href="#/dashboards">Go to Dashboards</a>
-        </p>
-      </Screen>
-    );
-  }
+  if (gone || notFound) return <NotFound kind="dashboard" />;
 
   const scopeWidget = scopeId ? shown?.dashboard.widgets.find((w) => w.id === scopeId) : undefined;
   const sheet = !wide;
@@ -348,7 +340,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
             nested: true,
             titleSubtle: draftUntitled,
             ...(started && { back: { label: "Dashboards", href: lastDashboardsHash() } }),
-            ...(started && { meta: building ? `${draftSourceName ? `${draftSourceName} · ` : ""}${BUILDING_FIRST}` : draftSourceName }),
+            ...(started && { meta: building ? <>{draftSourceName && <><a href={`#/sources/${encodeURIComponent(draftPick)}`}>{draftSourceName}</a>{" · "}</>}{BUILDING_FIRST}</> : draftSourceName }),
             ...(editingTitle
               ? { titleEditor: <RenameField title={draftTitle} busy={false} placeholder={UNTITLED} onSave={(t) => { typedTitle(t); setEditingTitle(false); }} onCancel={() => setEditingTitle(false)} /> }
               : { titleAction: <IconButton icon={<PencilIcon />} aria-label="Rename dashboard" onClick={() => setEditingTitle(true)} />, onTitleClick: () => setEditingTitle(true) }),

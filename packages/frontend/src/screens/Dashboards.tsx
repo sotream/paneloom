@@ -4,6 +4,7 @@ import { ApiError } from "../api.js";
 import { useCan, useEnv } from "../env.js";
 import { ADD_DATA_LINE, useCopyLink } from "../copy.js";
 import { useLoad } from "../hooks.js";
+import { dashboardDeleteText, useCountsReaders, type JobCounts } from "../job-counts.js";
 import { NEUTRAL_SOURCE, SETTINGS_CONFLICT, errorText, fullTime, quoted, relativeTime } from "../messages.js";
 import { atLeast, type DashboardSummary } from "../types.js";
 import { NewDashboardButton } from "../new-dashboard.js";
@@ -55,7 +56,7 @@ export function Dashboards({ q = "", source: sourceParam, sort: sortParam }: { q
     view({ q: "", source: undefined });
     searchBox.current?.focus();
   };
-  const [target, setTarget] = useState<{ id: string; title: string }>();
+  const [target, setTarget] = useState<{ id: string; title: string; counts: JobCounts | null }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   // the card whose title is being edited, and the one whose action failed
@@ -181,7 +182,7 @@ export function Dashboards({ q = "", source: sourceParam, sort: sortParam }: { q
                       {relativeTime(new Date(d.updatedAt).getTime(), now())}
                     </time>
                   }
-                  menu={<CardMenu summary={d} editor={editor} onRename={() => setRenaming(d.id)} onDuplicate={() => void duplicate(d.id)} onDelete={() => setTarget({ id: d.id, title: d.title })} />}
+                  menu={<CardMenu summary={d} editor={editor} onRename={() => setRenaming(d.id)} onDuplicate={() => void duplicate(d.id)} onDelete={(counts) => setTarget({ id: d.id, title: d.title, counts })} />}
                   renaming={renaming === d.id ? <CardRename title={d.title} onSave={(t, byKey) => void rename(d.id, t, byKey)} onCancel={(byKey) => endRename(d.id, byKey)} /> : undefined}
                 />
               </li>
@@ -194,9 +195,7 @@ export function Dashboards({ q = "", source: sourceParam, sort: sortParam }: { q
       {target && (
         <ConfirmDelete
           title={`Delete ${quoted(target.title)}?`}
-          text={
-            "The dashboard and its version history will be deleted. This can’t be undone."
-          }
+          text={dashboardDeleteText(target.counts)}
           confirm="Delete dashboard"
           busy={busy}
           error={error}
@@ -237,12 +236,14 @@ function EmptyDashboards({ editor, admin, hasSources }: { editor: boolean; admin
 }
 
 /** The card's "⋯": a sibling of the card's link (a button inside a link is invalid), shown on hover and on focus within the card. */
-function CardMenu({ summary, editor, onRename, onDuplicate, onDelete }: { summary: DashboardSummary; editor: boolean; onRename: () => void; onDuplicate: () => void; onDelete: () => void }) {
+function CardMenu({ summary, editor, onRename, onDuplicate, onDelete }: { summary: DashboardSummary; editor: boolean; onRename: () => void; onDuplicate: () => void; onDelete: (counts: JobCounts | null) => void }) {
+  const { api } = useEnv();
   const { text, copy } = useCopyLink(summary.id);
+  const reader = useCountsReaders()(summary.id, () => api.dashboardJobCounts(summary.id));
   // the role is the ceiling, the row's level the filter (no level: an older server, the role alone); Duplicate makes the caller's own copy of what they can see
   const changes = editor && atLeast(summary.level === undefined ? undefined : { level: summary.level }, "edit");
   return (
-    <Menu label={`Actions for ${summary.title}`}>
+    <Menu label={`Actions for ${summary.title}`} onOpen={changes ? reader.start : undefined}>
       {changes && <MenuItem onSelect={onRename}>Rename</MenuItem>}
       {editor && <MenuItem onSelect={onDuplicate}>Duplicate</MenuItem>}
       <MenuItem icon={<LinkIcon />} keepOpen onSelect={copy}>
@@ -251,7 +252,7 @@ function CardMenu({ summary, editor, onRename, onDuplicate, onDelete }: { summar
       {changes && (
         <>
           <MenuDivider />
-          <MenuItem icon={<TrashIcon />} tone="danger" onSelect={onDelete}>
+          <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => reader.press(onDelete)}>
             Delete dashboard
           </MenuItem>
         </>

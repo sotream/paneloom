@@ -66,7 +66,7 @@ Without a token in `storage` under the key `paneloom.token` the app SHALL show t
 
 ### Requirement: Layout, navigation and routing
 
-Signed in, the app SHALL render a `nav` with the accessible name "Main" holding the links "Build" (`#/build`), "Dashboards" (`#/dashboards`), "Sources" (`#/sources`), "Settings" (`#/settings`) and the button "Sign out"; the link of the current screen has `aria-current="page"`. Each screen SHALL render exactly one `main` landmark with one `h1`; after a route change the `h1` SHALL receive focus (`tabIndex=-1`). An unknown hash SHALL show a screen with the heading "Page not found" and a link "Go to Build". `#/` and an empty hash SHALL go to `#/build`, or to `#/sources` when there is no source. A "Skip to content" link SHALL be the first focusable element and move focus to `main`.
+Signed in, the app SHALL render a `nav` with the accessible name "Main" holding the links "Build" (`#/build`), "Dashboards" (`#/dashboards`), "Sources" (`#/sources`), "Settings" (`#/settings`) and the button "Sign out"; the link of the current screen has `aria-current="page"`. Each screen SHALL render exactly one `main` landmark with one `h1`; after a route change the `h1` SHALL receive focus (`tabIndex=-1`). An unknown hash SHALL show the not-found screen of `app-navigation` "The not-found screens": the heading "Page not found" and a secondary button "Go to dashboards". `#/` and an empty hash SHALL go to `#/build`, or to `#/sources` when there is no source. A "Skip to content" link SHALL be the first focusable element and move focus to `main`.
 
 #### Scenario: Navigation
 
@@ -77,7 +77,7 @@ Signed in, the app SHALL render a `nav` with the accessible name "Main" holding 
 #### Scenario: Unknown route
 
 - **WHEN** `go("#/nope")`
-- **THEN** the heading "Page not found" and the link "Go to Build" are shown
+- **THEN** the heading "Page not found", the text "The link may be wrong or out of date." and the secondary button "Go to dashboards" are shown
 
 #### Scenario: Landmarks
 

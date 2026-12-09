@@ -115,7 +115,7 @@ The app SHALL serve `#/dashboards`, `#/dashboards/new`, `#/dashboards/<id>`, `#/
 #### Scenario: A tab the role may not see
 
 - **WHEN** a non-admin opens `#/settings/access-tokens`
-- **THEN** the app shows the not-found screen
+- **THEN** the app shows the not-found screen "Page not found" with "The link may be wrong or out of date." and "Go to dashboards"
 
 ### Requirement: Settings tabs
 
@@ -199,7 +199,7 @@ The Dashboards page SHALL follow "List page layout": no visible title, the visua
 
 ### Requirement: Dashboard page header
 
-The dashboard page SHALL have the nested page header of "Page header": a link back above the title (the `chevron-left` icon and "Dashboards", `control` and `text-muted`), the title, 8 px (`space-2`) after the end of the title a pencil button named "Rename dashboard", at the far right of the title row a ⋯ menu button named "Dashboard actions", and under it the meta row (source name, widget count, update time) in `label` and `text-subtle`. The meta row is the only place that names the dashboard's source (the Ask AI composer does not, `chat-panel` "Message box"). On the start screen (`dashboard-start-screen`, "When the start screen shows") the header SHALL show no meta row; it appears with the first request. When the caller's `level` on the dashboard is `view` (`access.level` of the dashboard view) and their role is `editor` or `admin` (a grant limits a role that could edit), the meta row SHALL end with " · You can view this dashboard but not edit it" (see "A view-only dashboard" of `access-screens`). On a draft (see "A new dashboard is a draft until its first request") the header SHALL show no ⋯ button and no back link, and the title SHALL be text like any title: the typed title, or "Untitled dashboard" in `text-subtle` while none is typed; the ⋯ button SHALL appear once the dashboard is stored. The pencil button SHALL be an `IconButton` with the `pencil` icon (`PencilIcon`, with its hover gesture), the accessible name and tooltip "Rename dashboard", always visible (not only on hover or focus, so that it works on touch), and present only where Rename is present (below). It SHALL turn the title into a text field, the same field that Rename opens; a click on the title itself SHALL open the same field wherever the pencil button is present (the pencil stays the way to it by keyboard and on touch, and the title is not a button or a tab stop): the whole text selected and focused, the title's limit, the accessible name "Dashboard title". Enter SHALL save, and so SHALL leaving the field (blur); Escape SHALL cancel and restore the previous title; an empty or whitespace-only value, and a value equal to the title, SHALL save nothing and keep the previous title. Saving SHALL be Rename's save, below. While the field is open the pencil button SHALL be hidden and, when the field closes, focus SHALL return to the title. The title SHALL take only the width of its text, so the pencil button sits 8 px after the last character; when the title is wider than the space it has, it SHALL be cut with an ellipsis on one line and the pencil button (right after the cut title) and the ⋯ button (at the far right) SHALL stay visible. The menu SHALL hold three groups, in order, with a divider between two groups that both have an item (the Designer's order of 2026-11-24, issue #586): Copy link, Copy for AI, Share… and Email report…; then Rename, Duplicate and Version history; then Delete dashboard (danger tone, last). Rename, Duplicate, Email report… and Delete dashboard SHALL be present for `editor` and `admin` only; an action the role may not use SHALL be absent. Rename, the pencil button, Email report… and Delete dashboard SHALL also be absent when the dashboard's `level` for the caller is below `edit` (a view-only dashboard: each of them needs `edit` on the server); a dashboard with no `level` follows the role alone. Share… SHALL be present only for a person's session (`GET /session` `actor.kind` is `user`) whose `level` on the dashboard is `manage` (the owner, a `manage` grantee, an admin); it is absent in `token` mode, for an API token, and for a dashboard with no `level`. Share… SHALL open the Share dialog of `access-screens`. On a draft the pencil button SHALL follow the role alone (the caller creates the dashboard); on a draft the field opens with the typed title, or empty with the placeholder "Untitled dashboard", and Enter, leaving the field or Escape close it and save nothing (the title is kept in the tab's memory until the first request stores it). Rename SHALL open the title field of the header, the one the pencil button opens (it is a second route to the same field, not a second field), and SHALL save the new title as a new version of the same dashboard. Duplicate SHALL create a new dashboard with the same source and content, titled "<title> (copy)", and open it. Copy link SHALL copy the dashboard's address. Email report… SHALL open the report dialog of `alerts-screens` for a new report with this dashboard chosen. Delete SHALL ask for confirmation as the Dashboards page does today.
+The dashboard page SHALL have the nested page header of "Page header": a link back above the title (the `chevron-left` icon and "Dashboards", `control` and `text-muted`), the title, 8 px (`space-2`) after the end of the title a pencil button named "Rename dashboard", at the far right of the title row a ⋯ menu button named "Dashboard actions", and under it the meta row (source name, widget count, update time) in `label` and `text-subtle`. The meta row is the only place that names the dashboard's source (the Ask AI composer does not, `chat-panel` "Message box"). The source's name in it ("Helpdesk · 2 widgets · …") SHALL be a link to that source's View data page (`#/sources/<id>`), underlined on hover and on keyboard focus (not at rest), in the colour of the row; for a person who cannot open that page (the source is not in the sources they can see: `GET /api/v1/sources` lists only those they have `use` on or that are open) it SHALL be plain text. The link's accessible name SHALL be the source's name, the same as its visible text (not "View data of <source>"). On the start screen (`dashboard-start-screen`, "When the start screen shows") the header SHALL show no meta row; it appears with the first request. When the caller's `level` on the dashboard is `view` (`access.level` of the dashboard view) and their role is `editor` or `admin` (a grant limits a role that could edit), the meta row SHALL end with " · You can view this dashboard but not edit it" (see "A view-only dashboard" of `access-screens`). On a draft (see "A new dashboard is a draft until its first request") the header SHALL show no ⋯ button and no back link, and the title SHALL be text like any title: the typed title, or "Untitled dashboard" in `text-subtle` while none is typed; the ⋯ button SHALL appear once the dashboard is stored. The pencil button SHALL be an `IconButton` with the `pencil` icon (`PencilIcon`, with its hover gesture), the accessible name and tooltip "Rename dashboard", always visible (not only on hover or focus, so that it works on touch), and present only where Rename is present (below). It SHALL turn the title into a text field, the same field that Rename opens; a click on the title itself SHALL open the same field wherever the pencil button is present (the pencil stays the way to it by keyboard and on touch, and the title is not a button or a tab stop): the whole text selected and focused, the title's limit, the accessible name "Dashboard title". Enter SHALL save, and so SHALL leaving the field (blur); Escape SHALL cancel and restore the previous title; an empty or whitespace-only value, and a value equal to the title, SHALL save nothing and keep the previous title. Saving SHALL be Rename's save, below. While the field is open the pencil button SHALL be hidden and, when the field closes, focus SHALL return to the title. The title SHALL take only the width of its text, so the pencil button sits 8 px after the last character; when the title is wider than the space it has, it SHALL be cut with an ellipsis on one line and the pencil button (right after the cut title) and the ⋯ button (at the far right) SHALL stay visible. The menu SHALL hold three groups, in order, with a divider between two groups that both have an item (the Designer's order of 2026-11-24, issue #586): Copy link, Copy for AI, Share… and Email report…; then Rename, Duplicate and Version history; then Delete dashboard (danger tone, last). Rename, Duplicate, Email report… and Delete dashboard SHALL be present for `editor` and `admin` only; an action the role may not use SHALL be absent. Rename, the pencil button, Email report… and Delete dashboard SHALL also be absent when the dashboard's `level` for the caller is below `edit` (a view-only dashboard: each of them needs `edit` on the server); a dashboard with no `level` follows the role alone. Share… SHALL be present only for a person's session (`GET /session` `actor.kind` is `user`) whose `level` on the dashboard is `manage` (the owner, a `manage` grantee, an admin); it is absent in `token` mode, for an API token, and for a dashboard with no `level`. Share… SHALL open the Share dialog of `access-screens`. On a draft the pencil button SHALL follow the role alone (the caller creates the dashboard); on a draft the field opens with the typed title, or empty with the placeholder "Untitled dashboard", and Enter, leaving the field or Escape close it and save nothing (the title is kept in the tab's memory until the first request stores it). Rename SHALL open the title field of the header, the one the pencil button opens (it is a second route to the same field, not a second field), and SHALL save the new title as a new version of the same dashboard. Duplicate SHALL create a new dashboard with the same source and content, titled "<title> (copy)", and open it. Copy link SHALL copy the dashboard's address. Email report… SHALL open the report dialog of `alerts-screens` for a new report with this dashboard chosen. Delete SHALL ask for confirmation as the Dashboards page does today.
 
 #### Scenario: A viewer
 
@@ -306,6 +306,16 @@ The dashboard page SHALL have the nested page header of "Page header": a link ba
 
 - **WHEN** the first request of a draft has stored the dashboard
 - **THEN** the header shows the ⋯ button "Dashboard actions" with the menu of the editor
+
+#### Scenario: The source is a link
+
+- **WHEN** an editor opens the dashboard "Support load" whose source is "Helpdesk"
+- **THEN** the meta row reads "Helpdesk · 2 widgets · …", "Helpdesk" is a link to `#/sources/<id>`, it is not underlined at rest and is underlined on hover and on focus
+
+#### Scenario: A person who cannot open the source
+
+- **WHEN** a viewer who has no `use` on the source opens the dashboard
+- **THEN** the source's name is plain text, not a link and not a tab stop
 
 ### Requirement: Widget header icon order
 
@@ -888,7 +898,7 @@ All text of a list page SHALL sit on one line, `layout-page-inset` from the left
 
 ### Requirement: A tabbed page is one block
 
-On Monitoring and Settings the tab bar and the content under it SHALL be one block, as wide as its content (the table), at least `layout-max-readable` (720 px) and at most `layout-max-page` (1200 px). The line under the tabs SHALL span the block, not the window. A tab with a fill column (Activity, the Event column) SHALL make the block 1200 px.
+On Monitoring and Settings the tab bar and the content under it SHALL be one block, as wide as its content (the table), at least `layout-max-readable` (720 px) and at most `layout-max-page` (1200 px). The line under the tabs SHALL span the block, not the window.
 
 #### Scenario: A table narrower than 720
 
@@ -908,7 +918,7 @@ On Monitoring and Settings the tab bar and the content under it SHALL be one blo
 #### Scenario: Activity
 
 - **WHEN** `#/settings/activity` is shown in a 1440 px window
-- **THEN** the block and the line under the tabs are 1200 px wide
+- **THEN** the block and the line under the tabs are as wide as the Activity table (its Event column is 400 px), and not always 1200 px
 
 ### Requirement: The tab bar
 
@@ -1043,3 +1053,82 @@ An `EmptyState` SHALL be centred in its block, not in the window. On a tabbed pa
 
 - **WHEN** the widgets are edited to fit or removed and the Dashboards page is shown again
 - **THEN** the card has no marker
+
+### Requirement: The not-found screens
+
+A wrong address, a dashboard the person cannot open and a source the person cannot open SHALL each show one screen built from `EmptyState` with the illustration `paneloom-09` (`illustrations`) and one secondary `Button` (not primary: "New dashboard" in the top bar is the primary action). The screen SHALL be centred as every `EmptyState` ("The empty state is centred in its block"), with the heading in the one `h1` of the screen, which takes focus after the route change. The text SHALL be:
+
+| Case | Heading | Text | Button, goes to |
+| --- | --- | --- | --- |
+| A wrong address, or a Settings tab the person cannot open (`#/settings/activity` and `#/settings/access-tokens` for a role that has no such tab) | Page not found | The link may be wrong or out of date. | Go to dashboards, `#/dashboards` |
+| A dashboard that was deleted or that the person cannot open | Can’t open this dashboard | It was deleted, or you don’t have access. Ask the person who shared the link. | Go to dashboards, `#/dashboards` |
+| A source that was deleted or that the person cannot open | Can’t open this source | It was deleted, or you don’t have access. Ask an admin. | Go to sources, `#/sources` |
+
+In the two texts with two sentences the second sentence SHALL start on a new line (a line break, not a wrap that depends on the width). "Deleted" and "no access" SHALL be one screen: nothing on it, in its text, its title or its markup, SHALL tell the two cases apart, and the API answers the same for both (`404`). There SHALL be no separate "No access" screen for a dashboard or a source. In the top bar no section SHALL be current for a wrong address (no link has `aria-current="page"`), Dashboards SHALL be current for the dashboard screen and Sources for the source screen. A dashboard that goes away while it is open (the page learns of it by a `404` of a later request) SHALL show the dashboard screen, not "Page not found".
+
+#### Scenario: A wrong address
+
+- **WHEN** the app opens `#/nope`
+- **THEN** `paneloom-09`, the heading "Page not found", the text "The link may be wrong or out of date." and a secondary "Go to dashboards" show, and no link of the top bar has `aria-current="page"`
+
+#### Scenario: A Settings tab the role cannot open
+
+- **WHEN** an editor opens `#/settings/access-tokens`
+- **THEN** the same screen as for a wrong address shows
+
+#### Scenario: A dashboard
+
+- **GIVEN** `GET /api/v1/dashboards/d1` answers `404`
+- **WHEN** `#/dashboards/d1` is opened
+- **THEN** the heading "Can’t open this dashboard", the text "It was deleted, or you don’t have access." and, on a new line, "Ask the person who shared the link.", and "Go to dashboards" show, and Dashboards is the current link of the top bar
+
+#### Scenario: A source
+
+- **GIVEN** `GET /api/v1/sources/s1` answers `404`
+- **WHEN** `#/sources/s1` is opened
+- **THEN** the heading "Can’t open this source", the text "It was deleted, or you don’t have access." and, on a new line, "Ask an admin.", and "Go to sources" show, and Sources is the current link of the top bar
+
+#### Scenario: Deleted and no access look the same
+
+- **GIVEN** one dashboard that was deleted and one that exists but the person has no access to
+- **WHEN** each is opened
+- **THEN** both screens have the same text and markup
+
+#### Scenario: A dashboard goes away while open
+
+- **GIVEN** a dashboard is open and is deleted by another person
+- **WHEN** the page learns of it
+- **THEN** the dashboard screen ("Can’t open this dashboard") shows, not "Page not found"
+
+#### Scenario: The button is secondary
+
+- **WHEN** any of the three screens is shown
+- **THEN** its one button is a secondary `Button` that goes to the address of its row, and the screen holds one illustration, `paneloom-09`, `aria-hidden`, and one `h1`
+
+### Requirement: The line under the tabs starts where the table does
+
+The line under the tabs of a tabbed page SHALL start at the left edge of the block, which is the left edge of the table or of the rows under it: for a borderless table (Alerts, Reports, Webhooks, Activity) and for the settings rows, 12 px to the left of the text line, where the row dividers start ("All text sits on one line"); for a table with a border (View data, Access tokens), at the table's border, on the text line. This SHALL hold on every tab of Monitoring and of Settings, except that below 640 px, where the tab list scrolls, a bordered table's line also starts 12 px left of the text line.
+
+#### Scenario: Activity and the other borderless tabs
+
+- **WHEN** each of Activity, Alerts, Reports, Webhooks and General settings is shown in a 1440 px window
+- **THEN** the line under the tabs and the first row's divider start at the same left edge, 12 px left of the text that is 40 px from the left edge of the window
+
+#### Scenario: Bordered tables
+
+- **WHEN** Access tokens is shown
+- **THEN** the line under the tabs starts at the left border of the table
+
+### Requirement: A header fill only on a bordered table
+
+A page table with a border (View data, Access tokens) SHALL keep the filled header row it has. A page table without a border (Activity, Alerts, Reports, Webhooks) SHALL have no fill on its header row, and Activity none on its day rows either; its header is the label row and a bottom line.
+
+#### Scenario: Borderless tables
+
+- **WHEN** Alerts, Reports, Webhooks and Activity are shown
+- **THEN** the header row of each has no background fill
+
+#### Scenario: Bordered tables
+
+- **WHEN** View data and Access tokens are shown
+- **THEN** their header rows keep the fill they have

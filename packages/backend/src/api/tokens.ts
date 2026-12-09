@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { isRole, rank } from "../auth/roles.js";
+import { inTransaction, insertAudit } from "./access.js";
 import { newApiToken } from "../auth/tokens.js";
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
@@ -40,8 +41,13 @@ export function tokenRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
       const cap = actor.expiresAt ?? null;
       const expires = typeof days === "number" ? new Date(Date.now() + days * DAY_MS) : cap;
       if (cap !== null && expires !== null && expires > cap) throw new ApiError(400, "expires_after_parent", "This token expires on " + cap.toISOString() + ", so it cannot create a token that lasts longer. Choose a shorter expiry.", { maxExpiresAt: cap.toISOString() });
-      const { rows } = await pool.query("INSERT INTO api_tokens (name, role, token_hash, created_by, expires_at) VALUES ($1, $2, $3, $4, $5) RETURNING *", [name, role, hash, actor.id, expires]);
-      deps.log.info({ tokenId: rows[0].id, actor: actor.id }, "api token created");
+      // the entry names the token and its role, never the value, the hash or the id
+      const rows = await inTransaction(pool, async (c) => {
+        const r = await c.query("INSERT INTO api_tokens (name, role, token_hash, created_by, expires_at) VALUES ($1, $2, $3, $4, $5) RETURNING *", [name, role, hash, actor.id, expires]);
+        await insertAudit(c, { kind: "access", status: "ok", durationMs: 0, sourceId: null, dashboardId: null, text: `Created token ${name} (${role})`, traceId: req.traceId, actor });
+        return r.rows;
+      });
+      deps.log.info({ role, actor: actor.id }, "api token created");
       return reply.code(201).send({ ...view(rows[0]), token });
     },
   });
@@ -50,9 +56,15 @@ export function tokenRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
     DELETE: async (req, reply) => {
       const id = (req.params as { id: string }).id;
       if (!isUuid(id)) throw new ApiError(404, "token_not_found", "No such token.");
-      const { rowCount } = await pool.query("UPDATE api_tokens SET revoked_at = COALESCE(revoked_at, now()) WHERE id = $1", [id]);
-      if (rowCount === 0) throw new ApiError(404, "token_not_found", "No such token.");
-      deps.log.info({ tokenId: id, actor: req.actor!.id }, "api token revoked");
+      await inTransaction(pool, async (c) => {
+        // the old value of revoked_at tells a first revoke from a repeated one (204 both, one entry)
+        const { rows } = await c.query("SELECT name, role, revoked_at FROM api_tokens WHERE id = $1 FOR UPDATE", [id]);
+        if (rows.length === 0) throw new ApiError(404, "token_not_found", "No such token.");
+        if (rows[0].revoked_at !== null) return;
+        await c.query("UPDATE api_tokens SET revoked_at = now() WHERE id = $1", [id]);
+        await insertAudit(c, { kind: "access", status: "ok", durationMs: 0, sourceId: null, dashboardId: null, text: `Revoked token ${rows[0].name} (${rows[0].role})`, traceId: req.traceId, actor: req.actor });
+      });
+      deps.log.info({ actor: req.actor!.id }, "api token revoked");
       return reply.code(204).send();
     },
   });
