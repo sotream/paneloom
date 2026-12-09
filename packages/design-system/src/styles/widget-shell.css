@@ -79,23 +79,27 @@
 
 .pl-shell__handle { position: absolute; right: 3px; bottom: 3px; box-sizing: border-box; width: 8px; height: 8px; background: var(--color-surface-default); border: 1px solid var(--color-text-default); border-radius: var(--radius-mark); }
 
-/* Move and resize (`canMove`, `canResize`). The grip sits in the left padding of the header, beside the title line, so the title never moves. It stays in the tab order
-   and is drawn in transparent ink until the header is hovered (pointer devices), it has the keyboard focus or the widget is dragged. */
+/* Move and resize (`canMove`, `canResize`). The grip sits in the left padding of the header, out of the flow beside the title line, so the title never moves when it
+   shows. It is invisible (opacity 0, still in the tab order) until the header is hovered (pointer devices), it has the keyboard focus or the widget is dragged.
+   On a touch screen only (no hover) there is no grip and no resize square at all. */
 .pl-shell__grip {
   position: absolute; top: var(--space-3); left: calc((var(--layout-widget-padding) - var(--size-icon)) / 2); z-index: 1;
   display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: var(--size-icon); height: calc(var(--typography-title-font-size) * var(--typography-title-line-height));
-  margin: 0; padding: 0; border: 0; border-radius: var(--radius-mark); background: none; color: transparent; cursor: grab; touch-action: none;
-  transition: color var(--motion-duration-hover) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
+  margin: 0; padding: 0; border: 0; border-radius: var(--radius-mark); background: none; color: var(--color-icon-muted); cursor: grab; touch-action: none;
+  opacity: 0; transition: opacity var(--motion-duration-hover) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
 }
-.pl-shell__grip:focus-visible { outline: none; color: var(--color-icon-muted); box-shadow: var(--pl-ring); }
-.pl-shell--dragging .pl-shell__grip { color: var(--color-icon-muted); }
+.pl-shell__grip:focus-visible { outline: none; opacity: 1; box-shadow: var(--pl-ring); }
+.pl-shell--dragging .pl-shell__grip { opacity: 1; }
 /* The resize square: shown when selected, and on hover for fine pointers. Its hit area is 16 x 16 px, grown up and left from the square so the shell does not clip it. */
 .pl-shell__handle--resize { display: none; touch-action: none; }
 .pl-shell__handle--resize::before { content: ""; position: absolute; top: -9px; left: -9px; right: -1px; bottom: -1px; }
 .pl-shell--selected > .pl-shell__handle--resize { display: block; }
 @media (hover: hover) {
   .pl-shell__header--movable { cursor: grab; }
-  .pl-shell__header--movable:hover .pl-shell__grip { color: var(--color-icon-muted); }
+  .pl-shell__header--movable:hover .pl-shell__grip { opacity: 1; }
+}
+@media (hover: none) {
+  .pl-shell__grip, .pl-shell--selected > .pl-shell__handle--resize { display: none; }
 }
 @media (hover: hover) and (pointer: fine) {
   .pl-shell:hover > .pl-shell__handle--resize { display: block; }

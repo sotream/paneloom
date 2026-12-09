@@ -62,14 +62,16 @@ describe("WidgetShell move grip (#922)", () => {
     expect(ref.current?.getAttribute("aria-label")).toBe("Move Revenue");
   });
 
-  it("dragging sets pl-shell--dragging; the grip shows on header hover (hover devices), focus and while dragged; it stays in the tab order (no display or visibility change)", () => {
+  it("dragging sets pl-shell--dragging; the grip is invisible when idle and shows on header hover (hover devices), focus and while dragged; it stays in the tab order; none on a touch screen", () => {
     render(<WidgetShell {...base} canMove dragging />);
     expect(root().classList.contains("pl-shell--dragging")).toBe(true);
-    expect(shellCss).toMatch(/\.pl-shell__grip \{[^}]*color: transparent/);
-    expect(shellCss).toMatch(/\.pl-shell__grip:focus-visible \{[^}]*color: var\(--color-icon-muted\)[^}]*box-shadow: var\(--pl-ring\)/);
-    expect(shellCss).toMatch(/\.pl-shell--dragging \.pl-shell__grip \{ color: var\(--color-icon-muted\)/);
-    expect(shellCss).toMatch(/@media \(hover: hover\) \{[^@]*\.pl-shell__header--movable:hover \.pl-shell__grip \{ color: var\(--color-icon-muted\)/);
-    expect(shellCss).not.toMatch(/\.pl-shell__grip[^{]*\{[^}]*(display: none|visibility)/);
+    expect(shellCss).toMatch(/\.pl-shell__grip \{[^}]*opacity: 0;/);
+    expect(shellCss).toMatch(/\.pl-shell__grip:focus-visible \{[^}]*opacity: 1;[^}]*box-shadow: var\(--pl-ring\)/);
+    expect(shellCss).toMatch(/\.pl-shell--dragging \.pl-shell__grip \{ opacity: 1; \}/);
+    expect(shellCss).toMatch(/@media \(hover: hover\) \{[^@]*\.pl-shell__header--movable:hover \.pl-shell__grip \{ opacity: 1; \}/);
+    // visibility would take it out of the tab order; only a touch screen (no hover) drops it
+    expect(shellCss).not.toMatch(/\.pl-shell__grip[^{]*\{[^}]*visibility/);
+    expect(shellCss).toMatch(/@media \(hover: none\) \{[^@]*\.pl-shell__grip, \.pl-shell--selected > \.pl-shell__handle--resize \{ display: none; \}/);
     // absolutely placed in the left padding: the title does not move
     expect(shellCss).toMatch(/\.pl-shell__grip \{[^}]*position: absolute/);
   });
