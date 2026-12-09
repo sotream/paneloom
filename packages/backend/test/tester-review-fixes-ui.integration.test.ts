@@ -370,7 +370,7 @@ describe("review fixes in the browser", () => {
         const panel = page.getByRole("tabpanel", { name: "Data & privacy" });
         await panel.getByRole("heading", { name: "What goes to the model" }).waitFor();
         const name = provider === "anthropic" ? "Anthropic" : "Ollama";
-        expect(((await panel.textContent()) ?? "")).toContain(`${text} through ${name}, on this machine`); // the mutation keeps location local
+        expect(((await panel.textContent()) ?? "")).toContain(`${text} through ${name}, on this server`); // the mutation keeps location local
         await context.close();
       }
     });

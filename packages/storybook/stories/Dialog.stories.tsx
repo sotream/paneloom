@@ -66,6 +66,28 @@ function DangerDialog({ close }: { close: () => void }) {
   );
 }
 
+/** The delete dialogs with the alerts and reports that go too (delete-dialog-counts); without counts the text is the one of `Danger`. */
+function CountsDialog({ close, source }: { close: () => void; source?: boolean }) {
+  const d = useId();
+  return (
+    <Dialog type="danger" title={source ? "Delete “CRM”?" : "Delete “Q3 sales”?"} describedBy={d} onClose={close}>
+      <p id={d}>
+        {source ? (
+          <>
+            2 dashboards use this source and will be deleted too: <strong>Q3 sales, Leads</strong>. Their 2 alerts and 1 report will be deleted too. This removes the connection. This can’t be undone.
+          </>
+        ) : (
+          "The dashboard, its version history, 2 alerts and 1 report will be deleted. This can’t be undone."
+        )}
+      </p>
+      <DialogFooter>
+        <Button onClick={close}>Cancel</Button>
+        <Button variant="danger" onClick={close}>{source ? "Delete source and 2 dashboards" : "Delete dashboard"}</Button>
+      </DialogFooter>
+    </Dialog>
+  );
+}
+
 function ConnectDialog({ close, result }: { close: () => void; result?: boolean }) {
   const [name, setName] = useState("");
   return (
@@ -193,6 +215,10 @@ const make = {
 export const Confirm: Story = { render: () => <Stage make={make.confirm} /> };
 /** `danger`: an alert dialog; the name in bold, "This can’t be undone.", Cancel first with focus, the `danger` button last. Esc and the scrim close it. */
 export const Danger: Story = { render: () => <Stage make={make.danger} /> };
+/** The dashboard delete dialog naming its alerts and reports. */
+export const DangerDashboardWithJobs: Story = { render: () => <Stage make={(close) => <CountsDialog close={close} />} /> };
+/** The source delete dialog with the job sentence after the dashboards. */
+export const DangerSourceWithJobs: Story = { render: () => <Stage make={(close) => <CountsDialog close={close} source />} /> };
 /** `connect`: a form, 480 px, focus on the first field, "Test connection" (ghost) at the left. Esc closes; the scrim closes it only while nothing is typed (type in Name, then click the scrim). */
 export const Connect: Story = { render: () => <Stage make={make.connect} /> };
 /** `connect` with the result of a test above the footer, as a `Notice`. */

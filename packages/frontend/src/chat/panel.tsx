@@ -3,12 +3,12 @@ import { Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOpt
 import { ApiError, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_NEW_PROMPT, CHAT_REMOVE_FAILED, CHAT_STALE, CHAT_STOPPED, CHAT_UNDO_FAILED, CHAT_WAIT_UNDO, REMOTE_ASK_ADMIN, REQUEST_VISIBLE, sourceErrors } from "../messages.js";
+import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_NEW_PROMPT, CHAT_REMOVE_FAILED, CHAT_STALE, CHAT_STOPPED, CHAT_UNDO_FAILED, CHAT_WAIT_UNDO, REMOTE_ASK_ADMIN, REQUEST_VISIBLE, serverTokenName, sourceErrors } from "../messages.js";
 import type { ChatMessageView, Dashboard } from "../types.js";
 import { Notice } from "../ui/index.js";
 import { titleOf as canvasTitle } from "../canvas/index.js";
+import { VIEWS_HINT, VIEWS_HINT_FROM, asksAboutData, carried, dataIdeas, modelFailureOf, removalDone, removalRows, requestFailureOf, restoredLines, selectionLine, summaryRows, withoutWidgets, type Failure } from "./model.js";
 import { whenMotionDone } from "../screens/start-motion.js";
-import { VIEWS_HINT, VIEWS_HINT_FROM, carried, modelFailureOf, removalDone, removalRows, requestFailureOf, restoredLines, selectionLine, summaryRows, withoutWidgets, type Failure } from "./model.js";
 
 type Item = { key: string; m: ChatMessageView; fresh: boolean };
 /**
@@ -32,8 +32,8 @@ export interface AskAiProps {
   /** The selected widget, which limits a message to it. */
   scope?: { id: string; title: string; type: string } | undefined;
   onClearScope: () => void;
-  /** Text put in the box (the sentence of "Change" on an assumption); a new `n` puts it again. */
-  draft?: { text: string; n: number } | undefined;
+  /** Text put in the box (the sentence of "Change" on an assumption); a new `n` puts it again. With `keep` (Ask AI to fix) text already in the box stays. */
+  draft?: { text: string; n: number; keep?: boolean } | undefined;
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
   /** Under 1024 px: a sheet opened by a button. */
@@ -154,7 +154,7 @@ export function AskAi(p: AskAiProps) {
   // "Change" on an assumption: the sentence goes in the box, with the caret at its end
   useEffect(() => {
     if (!p.draft) return;
-    setText(p.draft.text);
+    if (!(p.draft.keep && text.trim() !== "")) setText(p.draft.text);
     if (p.sheet) setOpen(true);
     else if (p.collapsed) p.onCollapsedChange(false);
     const t = window.setTimeout(() => {
@@ -320,6 +320,19 @@ export function AskAi(p: AskAiProps) {
   const busy = !!id && !loaded;
   const running = turn?.status === "thinking";
 
+  // ideas under an answer about the data: read from mount, in parallel with the conversation, so they are there when the answer first paints (no buttons popping in after it)
+  const [suggested] = useLoad(
+    (s) => (p.editor && p.sourceId ? api.suggestions(p.sourceId, s).catch((e: unknown) => (isAbort(e) ? Promise.reject(e) : { suggestions: [] })) : Promise.resolve({ suggestions: [] })),
+    [p.sourceId, p.editor],
+  );
+  // the messages as stored, before the effect has copied them into state
+  const thread = messages.length > 0 ? messages.map((i) => i.m) : chat.state === "ok" && chat.data ? chat.data.messages : [];
+  const lastMsg = thread[thread.length - 1];
+  const dataAsked = lastMsg?.role === "assistant" && lastMsg.outcome === "message" && thread[thread.length - 2]?.role === "user" && asksAboutData(thread[thread.length - 2]!.text);
+  // the answer to a data question waits for the suggestions read (a reload shows the conversation once it is settled; a fresh answer shows as working until then)
+  const holding = p.editor && !!p.sourceId && !turn && dataAsked && suggested.state === "loading";
+  const ideas = suggested.state === "ok" && p.editor && dataAsked ? dataIdeas(suggested.data.suggestions, widgets.map(canvasTitle)) : [];
+
   // an open question: the field asks for the answer (wins over the selected widget's placeholder)
   const asking = !turn && last?.m.outcome === "clarify" && (last.m.detail?.options?.length ?? 0) > 0;
 
@@ -345,7 +358,7 @@ export function AskAi(p: AskAiProps) {
     const picks = <ChatSummary rows={m.outcome === "changes" ? summaryRows(m, p.record?.dashboard, p.lowIds) : removalRows(m, p.record?.dashboard, done)} onHover={p.onHover} onActivate={p.onReveal} />;
     return (
       <ChatMessage key={key} from="assistant" enter={fresh}>
-        <span>{m.text}</span>
+        {m.outcome !== "propose_remove" && <span>{m.text}</span>}
         {(m.outcome === "changes" || m.outcome === "propose_remove") && picks}
         {m.outcome === "changes" && m.detail?.repaired && <ChatNote>Fixed an invalid answer before saving.</ChatNote>}
         {looked && (
@@ -368,6 +381,7 @@ export function AskAi(p: AskAiProps) {
         )}
         {m.outcome === "changes" && actions(m)}
         {m.outcome === "clarify" && last?.m.id === m.id && !turn && p.editor && <ChatOptions options={m.detail?.options ?? []} onPick={(o) => void send(o, version)} />}
+        {m.outcome === "message" && last?.m.id === m.id && !turn && ideas.length > 0 && <ChatOptions options={ideas} onPick={(o) => void send(o, version)} />}
         {m.outcome === "propose_remove" && (
           <>
             {!done && p.editor && last?.m.id === m.id && !turn && (
@@ -388,15 +402,19 @@ export function AskAi(p: AskAiProps) {
     if (starts || groups.length === 0) groups.push({ key, nodes: [] });
     groups[groups.length - 1]!.nodes.push(node);
   };
-  for (const it of messages) {
+  // while holding, a fresh answer is shown as still working and a reloaded conversation is not shown yet
+  const shown = holding ? (messages[messages.length - 1]?.fresh ? messages.slice(0, -1) : []) : messages;
+  for (const it of shown) {
     if (it.m.role === "user")
       add(it.key, (
-        <ChatMessage key={it.key} from="user" enter={it.fresh} {...(it.m.actor && !it.m.actor.you && it.m.actor.label && { author: it.m.actor.label })} {...(it.m.widget && { widget: it.m.widget })}>
+        <ChatMessage key={it.key} from="user" enter={it.fresh} {...(it.m.actor && !it.m.actor.you && it.m.actor.label && { author: serverTokenName(it.m.actor.label) })} {...(it.m.widget && { widget: it.m.widget })}>
           {it.m.text}
         </ChatMessage>
       ), true);
     else add(it.key, answer(it), false);
   }
+  if (holding && messages[messages.length - 1]?.fresh)
+    add("holding", <ChatMessage key="holding" from="assistant"><ChatWorking local={provider === "ollama"} /></ChatMessage>, false);
   if (turn) {
     add(turn.userKey, <ChatMessage key={turn.userKey} from="user" enter {...(turn.widget && { widget: turn.widget })}>{turn.text}</ChatMessage>, true);
     add(turn.userKey, (

@@ -500,7 +500,7 @@ describe("the audit and the log", () => {
     const log = (svc().proc.stdout() + svc().proc.stderr()).slice(start);
     for (const c of ["CANARY-ROW", "CANARY-TITLE", "CANARY-FILTER", ".csv", ".xlsx"]) expect(log, c).not.toContain(c);
     const unknown = await svc().api("GET", "/api/v1/runs?kind=nope");
-    expect(JSON.stringify(unknown.body)).toContain("Must be generate, edit, run, delete, chat, replace, export, alert, report, notify, job or access.");
+    expect(JSON.stringify(unknown.body)).toContain("Must be generate, edit, run, delete, chat, replace, export, alert, report, notify, job, access or settings.");
   });
 
   it("metrics count exports by kind and status", async () => {

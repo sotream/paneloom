@@ -1,31 +1,38 @@
 /* ActivityRow, ActivityDay, ActivityTable, ActivityCode (Figma "ActivityRow", kind=header | row). Only token variables;
-   column widths follow page-table-widths: Event fills, the others are as wide as their longest value (at most 280 px, then they wrap). */
+   column widths follow page-table-widths: Event is 400 px, the others are as wide as their longest value (at most 280 px, then they wrap). */
 
 .pl-activity-wrap { max-width: 100%; overflow-x: auto; }
-.pl-activity { width: 100%; table-layout: auto; border-collapse: separate; border-spacing: 0; color: var(--color-text-default); }
-.pl-activity__th { box-sizing: border-box; height: 32px; padding: 0 0 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); font-weight: inherit; text-align: start; vertical-align: middle; white-space: nowrap; color: var(--color-text-subtle); }
-.pl-activity__cell { box-sizing: border-box; height: 56px; padding: var(--space-2) 0 var(--space-2) var(--space-4); border-bottom: 1px solid var(--color-border-default); vertical-align: middle; }
+.pl-activity { width: auto; table-layout: auto; border-collapse: separate; border-spacing: 0; color: var(--color-text-default); }
+.pl-activity__th { box-sizing: border-box; background: transparent; height: 32px; padding: 0 0 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); font-weight: inherit; text-align: start; vertical-align: middle; white-space: nowrap; color: var(--color-text-subtle); }
+.pl-activity__cell { box-sizing: border-box; height: 56px; padding: var(--space-3) 0 var(--space-2) var(--space-4); border-bottom: 1px solid var(--color-border-default); vertical-align: top; }
 .pl-activity tr > :first-child { padding-left: var(--space-3); }
 /* a cell that is not Event shrinks to its content: 1% asks for the least, the content's own width (at most 280 px) is the floor */
-.pl-activity__col--time, .pl-activity__col--by, .pl-activity__col--dashboard, .pl-activity__col--status, .pl-activity__col--took { width: 1%; }
 .pl-activity__col--time, .pl-activity__col--took { white-space: nowrap; }
-.pl-activity__col--event > .pl-activity__inner { min-width: 120px; }
-.pl-activity__col--toggle { width: 1%; min-width: calc(var(--size-control-s) + var(--space-4) + var(--space-2)); padding: 0 var(--space-2) 0 var(--space-4); }
+.pl-activity__col--event { width: 400px; }
+.pl-activity__col--toggle { min-width: calc(var(--size-control-s) + var(--space-4) + var(--space-2)); padding: var(--space-2) var(--space-2) 0 var(--space-4); }
+.pl-activity__row { cursor: pointer; }
 .pl-activity__row:hover, .pl-activity__row[data-open] { background: var(--color-surface-hover); }
-.pl-activity__inner { display: flex; flex-direction: column; justify-content: center; }
+/* the details continue the row: no line between them, the line is under the details */
+.pl-activity__row[data-open] > .pl-activity__cell { border-bottom-color: transparent; }
+.pl-activity__inner { display: flex; flex-direction: column; }
 .pl-activity__primary, .pl-activity__secondary, .pl-activity__text { display: block; overflow-wrap: normal; }
+.pl-activity__col--event .pl-activity__primary, .pl-activity__col--event .pl-activity__secondary { overflow-wrap: anywhere; }
 .pl-activity__col--by > .pl-activity__text, .pl-activity__col--dashboard > .pl-activity__text, .pl-activity__col--status > .pl-activity__text { width: max-content; min-width: min-content; max-width: var(--pl-column-max); }
 .pl-activity__secondary { color: var(--color-text-subtle); }
 .pl-activity__text[data-muted] { color: var(--color-text-muted); }
 .pl-activity__text[data-error] { color: var(--color-status-error); }
-.pl-activity__toggle[aria-expanded="true"] .pl-icon { transform: rotate(180deg); }
+.pl-activity__toggle[aria-expanded="true"] .pl-icon { transform: rotate(90deg); }
 
-.pl-activity__day th { padding: var(--space-4) 0 var(--space-2) var(--space-3); text-align: start; font-weight: inherit; color: var(--color-text-subtle); }
+.pl-activity__day th { background: transparent; padding: var(--space-4) 0 var(--space-2) var(--space-3); text-align: start; font-weight: inherit; color: var(--color-text-subtle); }
+.pl-activity__details { background: var(--color-surface-hover); }
 .pl-activity__details > td { padding: 0 0 var(--space-3); border-bottom: 1px solid var(--color-border-default); }
-.pl-activity__panel { padding: var(--space-3); margin: 0 var(--space-2); background: var(--color-surface-sunken); border-radius: var(--radius-control); display: flex; flex-direction: column; gap: var(--space-3); }
+/* the lead cell sits under the Time column, so the content starts at the left edge of the Event column, on the text of its name */
+.pl-activity__details > td + td { padding-left: var(--space-4); padding-right: var(--space-2); }
+/* contain: the long SQL wraps in the panel and never widens the table */
+.pl-activity__panel { padding-top: var(--space-2); contain: inline-size; display: flex; flex-direction: column; gap: var(--space-3); }
+.pl-activity__panel .pl-run-details { padding: 0; background: none; border-radius: 0; }
+.pl-activity__panel .pl-run-detail dt { width: 80px; }
 
 .pl-activity-code { position: relative; }
 .pl-activity-code__text { box-sizing: border-box; margin: 0; padding: var(--space-3); padding-right: calc(var(--space-3) + 96px); background: var(--color-surface-popover); border: 1px solid var(--color-border-default); border-radius: 4px; color: var(--color-text-default); white-space: pre-wrap; overflow-wrap: anywhere; }
 .pl-activity-code__action { position: absolute; top: var(--space-1); right: var(--space-1); }
-/* the header background covers the whole row, the chevron column included */
-.pl-activity__head > * { background: var(--color-surface-sunken); }

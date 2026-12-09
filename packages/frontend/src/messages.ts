@@ -196,10 +196,13 @@ export const UNDO_FAILED = "The change could not be undone.";
 export const HISTORY_FAILED = "The history could not be loaded.";
 export const pinName = (field: string) => `Pin ${field}`;
 export const undoName = (entry: string) => `Undo: ${entry.charAt(0).toLowerCase()}${entry.slice(1)}`;
+/** What "Change" prefills in the Edit tab's AI field; the request is stored with it, the History list and Version history show only what the person typed after it. */
+export const changeNote = (sentence: string) => `Change this: "${sentence}". Instead: `;
+export const typedRequest = (request: string) => request.replace(/^Change this: ".*"\. Instead: /s, "");
 /** The entries of the History list (the text on the left of a row). */
 export const history = {
   created: (request: string) => `Created from "${request}"`,
-  aiEdit: (request: string) => `Refined: "${request}"`,
+  aiEdit: (request: string) => `Refined: "${typedRequest(request)}"`,
   set: (value: string) => `Set "${value}"`,
   changed: (field: string) => `Changed "${field}"`,
   pinned: (field: string) => `Pinned "${field}"`,
@@ -247,12 +250,16 @@ export const RESTORE_FAILED_TITLE = "Couldn’t restore this version";
 export const RESTORE_FAILED = "The dashboard wasn’t changed. Check your connection and try again.";
 export const CHANGE_BUTTON = "Change";
 
+/** The token set in the server's configuration is stored as "static token", which says nothing to a person: wherever an actor label is drawn it reads "Server token" (activity-log "The server token has one name"). A display mapping only. */
+export const SERVER_TOKEN = "Server token";
+export const serverTokenName = (label: string): string => (label === "static token" ? SERVER_TOKEN : label);
+
 // ---- the Query tab's Choices
 export const CHOICES_HEADING = "Choices";
 export const CHOICES_SUBTITLE = "What AI decided and what you set. Check these first.";
 export const CHOICES_EMPTY = "Nothing to check here.";
 /** The badge text of a choice another person made, and (`SET_MANUALLY`) when no author is known. */
-export const setBy = (label: string) => `Set by ${label}`;
+export const setBy = (label: string) => `Set by ${serverTokenName(label)}`;
 export const SET_MANUALLY = "Set manually";
 
 // ---- the empty state and the data notes

@@ -1130,21 +1130,33 @@ describe.skipIf(!built)("version-history-list: VersionRow stories", () => {
       await close(p);
     });
 
-    it(`long name: one line with an ellipsis, the row still 44 px, the meta whole, a tooltip with the full text on hover and on Restore focus (${theme})`, async () => {
+    it(`long name: two lines with an ellipsis, the row 64 px with 12 px above and below, the meta whole and Restore whole on the first line, a tooltip with the full text on hover and on Restore focus (${theme})`, async () => {
       const p = await open(findStory("VersionRow", ROW.long!), theme);
       const li = await p.evaluate(() => {
-        const els = [...document.querySelectorAll<HTMLElement>("#storybook-root *")].filter((e) => e.children.length === 0 && e.scrollWidth > e.clientWidth + 1);
+        // the cut text: a leaf whose content is taller than its box (two lines clamped)
+        const els = [...document.querySelectorAll<HTMLElement>("#storybook-root *")].filter((e) => e.children.length === 0 && e.scrollHeight > e.clientHeight + 1);
         const t = els[0];
         if (!t) return null;
         const cs = getComputedStyle(t);
         let row: HTMLElement | null = t;
-        while (row && row.getBoundingClientRect().height < 30) row = row.parentElement;
-        return { text: t.textContent, overflow: cs.textOverflow, ws: cs.whiteSpace, rowH: row?.getBoundingClientRect().height, h: t.getBoundingClientRect().height };
+        while (row && !row.querySelector("button")) row = row.parentElement; // the row: the first ancestor that holds the Restore button
+        const r = row!.getBoundingClientRect();
+        const tr = t.getBoundingClientRect();
+        const meta = [...row!.querySelectorAll<HTMLElement>("*")].find((e) => e.children.length === 0 && /·/.test(e.textContent ?? ""));
+        const mr = meta?.getBoundingClientRect();
+        return { text: t.textContent, clamp: cs.getPropertyValue("-webkit-line-clamp") || (cs as unknown as Record<string, string>)["webkitLineClamp"], lineH: parseFloat(cs.lineHeight), boxH: tr.height, scrollH: t.scrollHeight, rowH: r.height - parseFloat(getComputedStyle(row!).borderTopWidth), top: tr.top - r.top, bottom: r.bottom - tr.bottom, meta: meta ? { whole: meta.scrollWidth <= meta.clientWidth, ws: getComputedStyle(meta).whiteSpace, top: mr!.top - tr.top, h: mr!.height } : null };
       });
       expect(li, "a cut text exists").not.toBeNull();
-      expect(li!.overflow).toBe("ellipsis");
-      expect(li!.ws).toBe("nowrap");
-      expect(li!.rowH).toBe(44);
+      expect(li!.clamp).toBe("2");
+      expect(li!.boxH, "two lines of body text").toBeCloseTo(2 * li!.lineH, 0);
+      expect(li!.scrollH, "more text than two lines: it is cut").toBeGreaterThan(li!.boxH);
+      expect(li!.rowH).toBe(64);
+      expect(li!.top).toBe(12);
+      expect(li!.bottom).toBe(12);
+      expect(li!.meta, "the meta").not.toBeNull();
+      expect(li!.meta!.whole).toBe(true);
+      expect(li!.meta!.ws).toBe("nowrap");
+      expect(li!.meta!.top, "the meta is on the first line, not centred on the row").toBeLessThan(li!.lineH);
       const text = p.getByText(li!.text!, { exact: true }).first();
       await text.hover();
       const tip = p.getByRole("tooltip").first();
@@ -1154,7 +1166,7 @@ describe.skipIf(!built)("version-history-list: VersionRow stories", () => {
       await p.waitForTimeout(200);
       expect(await p.getByRole("tooltip").count()).toBe(0);
       const b = p.getByRole("button", { name: "Restore", exact: true }).first();
-      if (await b.count()) { await b.focus(); await p.getByRole("tooltip").first().waitFor({ timeout: 3000 }); }
+      if (await b.count()) { await b.focus(); await p.keyboard.press("Shift+Tab"); await p.keyboard.press("Tab"); await p.getByRole("tooltip").first().waitFor({ timeout: 3000 }); }
       await close(p);
     });
 
@@ -1226,14 +1238,15 @@ describe.skipIf(!built)("version-history-list: Dialog list, states A to D", () =
     }
 
   for (const theme of THEMES)
-    it(`a 375 px phone: the box is 343 px, nothing scrolls horizontally, rows keep one line (${theme})`, async () => {
+    it(`a 375 px phone: the box is 343 px, nothing scrolls horizontally, rows keep two lines at most (${theme})`, async () => {
       const p = await open(findStory("Dialog", /phone/i, /list/i), theme, true);
       const d = VH_DIALOG(p);
       await d.waitFor();
       expect(Math.round((await d.boundingBox())!.width)).toBe(343);
       expect(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-      const rows = await d.evaluate((e) => [...e.querySelectorAll("button")].filter((b) => /Restore/.test(b.textContent ?? "")).map((b) => { let n = b as HTMLElement; while (n.parentElement && n.getBoundingClientRect().height < 40) n = n.parentElement; return n.getBoundingClientRect().height; }));
-      for (const h of rows) expect(h).toBe(44);
+      const rows = await d.evaluate((e) => [...e.querySelectorAll("button")].filter((b) => /Restore/.test(b.textContent ?? "")).map((b) => { let n = b as HTMLElement; while (n.parentElement && n.getBoundingClientRect().height < 40) n = n.parentElement; return n.getBoundingClientRect().height - parseFloat(getComputedStyle(n).borderTopWidth); }));
+      expect(rows.length).toBeGreaterThan(0);
+      for (const h of rows) expect([44, 64], `row height ${h}`).toContain(h);
       await close(p);
     });
 

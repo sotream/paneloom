@@ -15,6 +15,7 @@ import {
   history,
   relativeTime,
   undoName,
+  SERVER_TOKEN,
   whoLabel,
 } from "../messages.js";
 import type { Dashboard, VersionEntry } from "../types.js";
@@ -54,7 +55,7 @@ const toggled = (e: VersionEntry | undefined) => (e?.change?.action === "pin" ||
  * What the list shows, newest first. A run of pin and unpin of one field is one row: the toggles cancel in pairs, so an odd run is its latest toggle and an even run (the field is
  * back where it was) is nothing. An undo that names a field says what it took back ("Undo: unpinned "Title""), by the entry before it.
  */
-export function historyRows(entries: readonly VersionEntry[], widget: Widget): { version: number; text: string; who: "you" | "ai"; at: string }[] {
+export function historyRows(entries: readonly VersionEntry[], widget: Widget): { version: number; text: string; who: "you" | "ai"; at: string; server?: true }[] {
   const rows: ReturnType<typeof historyRows> = [];
   for (let i = 0; i < entries.length; ) {
     const e = entries[i]!;
@@ -69,7 +70,7 @@ export function historyRows(entries: readonly VersionEntry[], widget: Widget): {
     }
     const earlier = entries[i + 1];
     const text = e.change?.action === "undo" && e.change.field && earlier ? `Undo: ${lower(entryText(earlier, widget).text)}` : entryText(e, widget).text;
-    rows.push({ version: e.version, text, who: entryText(e, widget).who, at: e.createdAt });
+    rows.push({ version: e.version, text, who: entryText(e, widget).who, at: e.createdAt, ...(entryText(e, widget).who === "you" && e.actor && !e.actor.you && e.actor.label === "static token" && { server: true as const }) });
     i = next;
   }
   return rows;
@@ -165,12 +166,12 @@ export function History({ dashboardId, version, dashboard, widget, onSaved, onCo
         <p className="help">{NO_HISTORY}</p>
       ) : (
         <ul className="history__list">
-          {shown.map(({ version: v, text, who, at }) => {
+          {shown.map(({ version: v, text, who, at, server }) => {
             const when = new Date(at);
             return (
               <li key={v}>
                 <span>{text}</span>
-                <span className="help" title={fullTime(when)}>{`${whoLabel[who]} · ${relativeTime(when.getTime(), now())}`}</span>
+                <span className="help" title={fullTime(when)}>{`${server ? SERVER_TOKEN : whoLabel[who]} · ${relativeTime(when.getTime(), now())}`}</span>
               </li>
             );
           })}

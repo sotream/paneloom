@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import type { PoolClient } from "pg";
 import { validateDashboard, type ValidationIssue } from "@paneloom/catalog";
 import { DataError, connectionReasons, toSourceSchema, type Connection, type Schema } from "@paneloom/data";
 import { decryptSecret } from "../crypto.js";
@@ -135,7 +136,7 @@ export async function checkDocument(deps: ApiDeps, source: SourceRow, doc: unkno
 }
 
 export type AuditEntry = {
-  kind: "generate" | "edit" | "run" | "delete" | "chat" | "replace" | "export" | "alert" | "report" | "notify" | "job" | "access";
+  kind: "generate" | "edit" | "run" | "delete" | "chat" | "replace" | "export" | "alert" | "report" | "notify" | "job" | "access" | "settings";
   status: string;
   durationMs: number;
   /** Null for an entry that has no source (a notification, a change of a job). */
@@ -170,10 +171,26 @@ export async function insertAudit(db: Db, e: AuditEntry): Promise<void> {
   );
 }
 
+/** Runs `work` in one transaction on its own client: COMMIT when it returns, ROLLBACK when it throws. */
+export async function inTransaction<T>(pool: ApiDeps["pool"], work: (c: PoolClient) => Promise<T>): Promise<T> {
+  const c = await pool.connect();
+  try {
+    await c.query("BEGIN");
+    const out = await work(c);
+    await c.query("COMMIT");
+    return out;
+  } catch (err) {
+    await c.query("ROLLBACK").catch(() => undefined);
+    throw err;
+  } finally {
+    c.release();
+  }
+}
+
 /** One audit row; a failure is logged without content and never changes the answer. */
 export async function audit(deps: ApiDeps, e: AuditEntry): Promise<void> {
   // a delivery or a change of a job is not a run: it has no query and no duration worth a series
-  if (e.kind !== "notify" && e.kind !== "job" && e.kind !== "access") deps.metrics.run(e.kind, e.status, e.durationMs / 1000);
+  if (e.kind !== "notify" && e.kind !== "job" && e.kind !== "access" && e.kind !== "settings") deps.metrics.run(e.kind, e.status, e.durationMs / 1000);
   try {
     await insertAudit(deps.pool, e);
   } catch (err) {

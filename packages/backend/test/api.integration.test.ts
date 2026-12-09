@@ -90,10 +90,10 @@ describe("auth and contract", () => {
     const { body } = await api("GET", "/api/v1/openapi.json", undefined, { token: null });
     expect(body.openapi).toMatch(/^3\.1/);
     expect(Object.keys(body.paths).sort()).toEqual([
-      "/api/v1/dashboards", "/api/v1/dashboards/{id}", "/api/v1/dashboards/{id}/chat", "/api/v1/dashboards/{id}/revert", "/api/v1/dashboards/{id}/versions",
+      "/api/v1/dashboards", "/api/v1/dashboards/{id}", "/api/v1/dashboards/{id}/chat", "/api/v1/dashboards/{id}/job-counts", "/api/v1/dashboards/{id}/revert", "/api/v1/dashboards/{id}/versions",
       "/api/v1/dashboards/{id}/versions/{version}", "/api/v1/dashboards/{id}/widgets/{widgetId}/choices", "/api/v1/dashboards/{id}/widgets/{widgetId}/copy", "/api/v1/dashboards/{id}/widgets/{widgetId}/edit", "/api/v1/dashboards/{id}/widgets/{widgetId}/export",
       "/api/v1/dashboards/{id}/widgets/{widgetId}/run", "/api/v1/generate", "/api/v1/openapi.json", "/api/v1/runs", "/api/v1/session",
-      "/api/v1/settings", "/api/v1/sources", "/api/v1/sources/csv", "/api/v1/sources/test", "/api/v1/sources/{id}", "/api/v1/sources/{id}/csv", "/api/v1/sources/{id}/csv/preview", "/api/v1/sources/{id}/schema", "/api/v1/sources/{id}/suggestions",
+      "/api/v1/settings", "/api/v1/sources", "/api/v1/sources/csv", "/api/v1/sources/test", "/api/v1/sources/{id}", "/api/v1/sources/{id}/csv", "/api/v1/sources/{id}/csv/preview", "/api/v1/sources/{id}/job-counts", "/api/v1/sources/{id}/schema", "/api/v1/sources/{id}/suggestions",
       // alerts, reports and webhook destinations
       "/api/v1/alerts", "/api/v1/alerts/{id}", "/api/v1/alerts/{id}/run", "/api/v1/alerts/{id}/runs", "/api/v1/alerts/{id}/test",
       "/api/v1/reports", "/api/v1/reports/{id}", "/api/v1/reports/{id}/run", "/api/v1/reports/{id}/runs", "/api/v1/reports/{id}/test",
@@ -742,7 +742,7 @@ describe("audit log", () => {
   it("records generate, edit, run and delete without sensitive content, and pages", async () => {
     const all = await api("GET", "/api/v1/runs?limit=200");
     const kinds = new Set(all.body.runs.map((r: { kind: string }) => r.kind));
-    expect([...kinds].sort()).toEqual(["access", "delete", "edit", "generate", "run"]);
+    expect([...kinds].sort()).toEqual(["access", "delete", "edit", "generate", "run", "settings"]);
     // the cross-source move of an earlier test (per-resource-access-corrections-5)
     expect(all.body.runs.find((r: { kind: string }) => r.kind === "access").text).toMatch(/^Cleared the chat of dashboard .* \(source changed\)$/);
     const gen = all.body.runs.find((r: { kind: string; status: string }) => r.kind === "generate" && r.status === "ok");

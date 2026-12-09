@@ -194,7 +194,7 @@ describe("versions, scope and undo", () => {
     const r = await chat(d.id, { message: "change it", baseVersion: d.version, widgetId: a.id });
     expect(r.body.status).toBe("failed");
     svc().script([json({ outcome: "propose_remove", widgetIds: [a.id], text: "x" })]);
-    expect((await chat(d.id, { message: "remove it", baseVersion: d.version, widgetId: a.id })).body.status).toBe("failed");
+    expect((await chat(d.id, { message: "remove it and add a table", baseVersion: d.version, widgetId: a.id })).body.status).toBe("failed"); // a bare "remove it" is answered by the route (remove-widget) and never reaches the model
     expect((await dashOf(d.id)).version).toBe(d.version);
   });
 

@@ -370,7 +370,7 @@ async function geo(page: Any): Promise<Geo> {
           rowLeft: tr ? R(tr).left : NaN,
         };
       }
-      const p = panel.querySelector(".webhooks-tab__head p, :scope > p") as HTMLElement | null;
+      const p = panel.querySelector(".webhooks-tab__head p, .tokens-tab > p, :scope > p") as HTMLElement | null;
       if (p) intro = { textLeft: textLeft(p), bottom: R(p).bottom };
     }
     return {
@@ -636,7 +636,7 @@ describe("page-layout-inset (issue #855)", () => {
       expect(blockOf(g)).toBeGreaterThanOrEqual(720);
       expect(blockOf(g)).toBeLessThanOrEqual(1200);
       near(g.tabs!.right, g.table!.right, 1.5, "block right = table right");
-      near(lineOf(g), blockOf(g), 1.5, "line spans the block");
+      near(lineOf(g), blockOf(g) + 12, 1.5, "line spans the block, plus the 12 px bleed of activity-readable");
       near(g.tabs!.left, 40, 1);
       await a.page.setViewportSize({ width: 1920, height: 900 });
       await settle(a.page);
@@ -653,7 +653,7 @@ describe("page-layout-inset (issue #855)", () => {
       const g = await geo(page);
       expect(g.table!.right - g.table!.left).toBeLessThan(720);
       near(blockOf(g), 720, 1.5);
-      near(lineOf(g), 720, 1.5);
+      near(lineOf(g), 732, 1.5, "720 plus the 12 px bleed of activity-readable");
       await context.close();
     });
 
@@ -665,7 +665,7 @@ describe("page-layout-inset (issue #855)", () => {
       const tw = g.table!.right - 28;
       expect(tw, "the fixture table is narrower than 720").toBeLessThan(720);
       near(blockOf(g), 720, 1.5, "block");
-      near(lineOf(g), 720, 1.5, "line under the tabs spans the block");
+      near(lineOf(g), 732, 1.5, "line under the tabs spans the block, plus the 12 px bleed of activity-readable");
       await context.close();
     });
 
@@ -677,7 +677,7 @@ describe("page-layout-inset (issue #855)", () => {
         const g = await geo(page);
         expect(blockOf(g), p).toBeGreaterThanOrEqual(719);
         expect(blockOf(g), p).toBeLessThanOrEqual(1201);
-        near(lineOf(g), blockOf(g), 1.5, `${p} line spans block`);
+        near(lineOf(g), blockOf(g) + (p === "/settings/access-tokens" ? 0 : 12), 1.5, `${p} line spans block (a bordered table starts at its border, the others 12 px left; activity-readable)`);
         await context.close();
       }
     });
@@ -690,18 +690,23 @@ describe("page-layout-inset (issue #855)", () => {
       await context.close();
     });
 
-    it("Activity is 1200 px, line included, at 1440 and 1920, starting at the inset", async () => {
+    it("Activity is as wide as its table (Event 400 px, activity-readable #910), line included, at 1440 and 1920, starting at the inset; never above 1200", async () => {
+      const widths: number[] = [];
       for (const w of [1440, 1920]) {
         const { page, context } = await open("/settings/activity", w);
         await page.getByRole("table").first().waitFor();
         await settle(page);
         const g = await geo(page);
-        near(blockOf(g), 1200, 1.5, `block at ${w}`);
-        near(lineOf(g), 1200, 1.5, `line at ${w}`);
+        const tw = g.table!.right - g.table!.left;
+        expect(lineOf(g), `line at ${w}`).toBeGreaterThanOrEqual(719);
+        expect(lineOf(g), `line at ${w}`).toBeLessThanOrEqual(1201);
+        near(lineOf(g), Math.min(Math.max(tw, 720), 1200), 2, `line is the table's width at ${w}`);
         near(g.tabs!.left, 40, 1, `left at ${w}`);
         expect(g.tabs!.action, "no action").toBeNull();
+        widths.push(lineOf(g));
         await context.close();
       }
+      near(widths[0]!, widths[1]!, 1.5, "1920 does not widen it");
     });
 
     it("the tab line is one line under the tabs and the action: tab list and action meet, nothing leaves a gap", async () => {
@@ -1032,7 +1037,7 @@ describe("page-layout-inset (issue #855)", () => {
       });
       expect(m.n).toBeGreaterThan(0);
       near(m.left, 40, 1);
-      expect(m.maxRight, "filters stay at the left").toBeLessThan(m.tbRight - 400);
+      expect(m.maxRight, "filters stay at the left").toBeLessThan(m.tbRight - 300);
       near(m.tTop - m.tbBottom, 24, 1.5);
       await context.close();
     });
@@ -1047,7 +1052,7 @@ describe("page-layout-inset (issue #855)", () => {
         const below = await page.evaluate(() => {
           const panel = document.querySelector(".pl-tabs__panel")!;
           const p = (
-            panel.querySelector(".webhooks-tab__head p, :scope > p") as HTMLElement
+            panel.querySelector(".webhooks-tab__head p, .tokens-tab > p, :scope > p") as HTMLElement
           ).getBoundingClientRect();
           const next = panel
             .querySelector(".jobs-table, ul.list, .pl-empty, table")!

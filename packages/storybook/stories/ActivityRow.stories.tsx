@@ -30,9 +30,9 @@ export const List: Story = {
         open time="17:20" event={{ title: "Query", subtitle: "Leads this month" }} dashboard={{ text: "Deleted dashboard", muted: true }}
         details={
           <>
+            <ActivityCode action={<CopyButton label="Copy SQL" variant="ghost" size="sm" getText={() => ""} />}>{"SELECT count(*) AS lead_count\nFROM crm.leads\nWHERE created_at >= $1"}</ActivityCode>
             <RunDetails>
-              <RunDetail label="SQL"><ActivityCode action={<CopyButton label="Copy SQL" variant="ghost" size="sm" getText={() => ""} />}>{"SELECT count(*) AS lead_count\nFROM crm.leads\nWHERE created_at >= $1"}</ActivityCode></RunDetail>
-              <RunDetail label="Parameters">2026-11-01</RunDetail>
+              <RunDetail label="Parameters">$1 = 2026-11-01</RunDetail>
               <RunDetail label="Widget">Leads this month</RunDetail>
               <RunDetail label="Trace id">4bf92f3577b34da6a3ce929d0e0e4736</RunDetail>
             </RunDetails>

@@ -18,12 +18,23 @@ export const Restorable: Story = { render: () => <Box><VersionGroup day="Today">
 export const Restoring: Story = { render: () => <Box><VersionGroup day="Today"><VersionRow text="Changed “Title”" meta="You · 13:58" onRestore={noop} restoring /></VersionGroup></Box> };
 /** Another row is restoring: the button stays "Restore" and is disabled. */
 export const Disabled: Story = { render: () => <Box><VersionGroup day="Today"><VersionRow text="Changed “Title”" meta="You · 13:58" onRestore={noop} disabled /></VersionGroup></Box> };
-/** A long name: one line with "…", the meta whole; hover or focus the row for the full text. */
+/** A long name: up to two lines with "…", the meta and Restore on the first line; hover or focus the row for the full text. */
 export const LongName: Story = {
   render: () => (
     <Box>
       <VersionGroup day="Today">
         <VersionRow text="Created from “Show me monthly revenue by country for the last two years, split by product line and sales channel”" meta="AI · 14:02" onRestore={noop} />
+        <VersionRow text="Saved" meta="Ana · 13:40" onRestore={noop} />
+      </VersionGroup>
+    </Box>
+  ),
+};
+/** One line (44 px) under two lines (64 px). */
+export const TwoLines: Story = {
+  render: () => (
+    <Box>
+      <VersionGroup day="Today">
+        <VersionRow text="Refined: “show without cancelled and returned, grouped by month”" meta="AI · 14:02" onRestore={noop} />
         <VersionRow text="Saved" meta="Ana · 13:40" onRestore={noop} />
       </VersionGroup>
     </Box>

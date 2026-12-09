@@ -246,7 +246,7 @@ describe("ask-ai-panel-scope: the scope chip", () => {
     const { page, context } = await open(`#/dashboards/${d.id}`);
     s.script([json({ outcome: "propose_remove", widgetIds: ["gone-kpi"], text: "This one can go." })]);
     await send(page, "remove the gone one");
-    await panel(page).getByText("This one can go.").waitFor();
+    await panel(page).getByRole("button", { name: /^Remove \d+ widgets?$/ }).waitFor();
     await select(page, "Gone KPI");
     await chip(page).waitFor();
     const before = await panel(page).locator(".pl-msg").count();
@@ -299,11 +299,11 @@ describe("ask-ai-panel-scope: the scope chip", () => {
 
   it("adding a widget while one is selected: the model's text and no extra button", async () => {
     const d = await newDash();
-    s.script([json({ outcome: "message", text: "I can only change the selected widget here." })]);
+    s.script([json({ outcome: "message", text: "I can only change the selected widget here." })]); // a refusal: shown as the fixed sentence of remove-widget
     const { page, context } = await open(`#/dashboards/${d.id}`);
     await select(page, W[0].props.title);
     await send(page, "add a new chart of revenue");
-    await panel(page).getByText("I can only change the selected widget here.").waitFor();
+    await panel(page).getByText("I can only change the selected widget. To add or change another one, clear the selection with × and ask again. To remove this one, use “Remove widget” in Edit.", { exact: true }).waitFor();
     const assistant = panel(page).locator(".pl-msg--assistant").last();
     expect(await assistant.getByRole("button").count()).toBe(0);
     expect(await panel(page).locator(".pl-turn").last().getByRole("button").count()).toBe(0);
@@ -665,7 +665,7 @@ describe("ask-ai-panel-scope: view only", () => {
     const d = await newDash();
     await apiTurn(d.id, { outcome: "propose_remove", widgetIds: [W[0].id, W[1].id], text: "These two can go." }, "remove two");
     const { page, context } = await open(`#/dashboards/${d.id}`, { role: "viewer" });
-    await panel(page).getByText("These two can go.").waitFor();
+    await panel(page).locator("ul[aria-label='Changes'] > li").first().waitFor();
     await panel(page).getByText(line).waitFor();
     expect(await panel(page).locator("ul[aria-label='Changes'] > li").count()).toBeGreaterThanOrEqual(2);
     await noActions(page);
