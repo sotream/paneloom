@@ -1,3 +1,4 @@
+import { ContractPage } from "./contract.js";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ChartTooltip, LegendItem, LineChart, WidgetShell, type LineChartProps, type LineSeriesData } from "@paneloom/design-system";
@@ -28,6 +29,9 @@ const shell = (title: string, cols: number, rows: number, chart: (size: { width:
   </Frame>
 );
 const chart = (over: Partial<LineChartProps> & Pick<LineChartProps, "series" | "ariaLabel">) => (size: { width: number; height: number }) => <LineChart {...base} {...size} {...over} />;
+
+/** The AI contract: what the model is told about this widget, read from the catalog entry, with the widget in its default state beside it. */
+export const Contract: Story = { render: () => <ContractPage name="LineChart"><WidgetShell title="New leads per week" period="Jan to Mar 2026" columns={4} body={<Sized>{chart({ series: [newLeads], ariaLabel: "New leads per week" })}</Sized>} /></ContractPage> };
 
 /** One series in the shell: dates, four gridlines, a dashed last week with a hollow point, the note under the plot. */
 export const InShell: Story = {

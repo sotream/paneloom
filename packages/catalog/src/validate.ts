@@ -17,7 +17,9 @@ export type WidgetValidationResult =
 
 const MAX_ISSUES = 50;
 /** Most rows a component's query may ask for, where the component is not made for more. */
-const MAX_LIMIT: Partial<Record<Widget["component"], number>> = { BarChart: 50 };
+/** Most categories a BarChart shows: a query limit above it is refused (use a DataTable). */
+export const BAR_CHART_MAX_CATEGORIES = 50;
+const MAX_LIMIT: Partial<Record<Widget["component"], number>> = { BarChart: BAR_CHART_MAX_CATEGORIES };
 const TYPES: ColumnType[] = ["number", "text", "boolean", "date", "timestamp"];
 const ORDERED: ColumnType[] = ["number", "date", "timestamp"];
 const MEASURE_TYPES: Record<string, ColumnType[]> = {
