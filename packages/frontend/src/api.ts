@@ -249,22 +249,12 @@ interface Options {
   token?: string;
 }
 
+/** The version a save is based on and the layout revision of it that the screen shows (absent: 0, a version no layout save has touched yet). */
+export type Base = { version: number; layoutRevision?: number | undefined };
+
 export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauthorized: () => void }) {
   /** Who wants to know that a dashboard answered the unknown-id 404 (hidden or deleted): the page that shows it. */
   const goneListeners = new Set<(dashboardId: string) => void>();
-  /**
-   * The layout revision of the version of each dashboard last seen in an answer (widget-rows): every save sends it, so a save never puts back a layout another
-   * editor saved. A version the app learned elsewhere (a chat turn stores a new one) is at revision 0.
-   */
-  const revisions = new Map<string, { version: number; layoutRevision: number }>();
-  const seen = (r: DashboardRecord): DashboardRecord => {
-    if (typeof r.layoutRevision === "number") revisions.set(r.id, { version: r.version, layoutRevision: r.layoutRevision });
-    return r;
-  };
-  const revisionOf = (id: string, version: number): number => {
-    const k = revisions.get(id);
-    return k?.version === version ? k.layoutRevision : 0;
-  };
   /** The CSRF value of a cookie session; unset for a token. Kept in memory only. */
   let csrf: string | undefined;
   /** One call with the app's headers (bearer or CSRF); a failed answer is thrown as an `ApiError`, a good one is returned unread. */
@@ -418,15 +408,15 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     listDashboards: (signal?: AbortSignal, sourceId?: string) =>
       request<{ dashboards: DashboardSummary[] }>("GET", "/dashboards", { query: { sourceId }, signal }),
     /** Stores a dashboard as a new one (version 1). */
-    createDashboard: (sourceId: string, dashboard: Dashboard) => request<DashboardRecord>("POST", "/dashboards", { body: { sourceId, dashboard } }).then(seen),
-    getDashboard: (id: string, signal?: AbortSignal) => request<DashboardRecord>("GET", `/dashboards/${enc(id)}`, { signal }).then(seen),
+    createDashboard: (sourceId: string, dashboard: Dashboard) => request<DashboardRecord>("POST", "/dashboards", { body: { sourceId, dashboard } }),
+    getDashboard: (id: string, signal?: AbortSignal) => request<DashboardRecord>("GET", `/dashboards/${enc(id)}`, { signal }),
     /** The alerts and reports a delete of the dashboard takes with it (edit needed). */
     dashboardJobCounts: (id: string) => request<{ alerts: number; reports: number }>("GET", `/dashboards/${enc(id)}/job-counts`),
     /** The alerts and reports of all dashboards of a source (admin). */
     sourceJobCounts: (id: string) => request<{ alerts: number; reports: number }>("GET", `/sources/${enc(id)}/job-counts`),
     deleteDashboard: (id: string) => request<void>("DELETE", `/dashboards/${enc(id)}`),
     revert: (id: string, toVersion: number, change?: VersionChange) =>
-      request<DashboardRecord>("POST", `/dashboards/${enc(id)}/revert`, { body: change ? { toVersion, change } : { toVersion } }).then(seen),
+      request<DashboardRecord>("POST", `/dashboards/${enc(id)}/revert`, { body: change ? { toVersion, change } : { toVersion } }),
     /** The versions of a dashboard, newest first; with `widgetId` only those that changed that widget and the generation that created it. */
     listVersions: (id: string, widgetId?: string, signal?: AbortSignal) =>
       request<{ versions: VersionEntry[] }>("GET", `/dashboards/${enc(id)}/versions`, { query: { widgetId }, signal }),
@@ -463,17 +453,20 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     /** The texts of a widget (`forAi`, `sql`, and `parts`: `forAi` in pieces, for a text of several widgets), built on the server for the current version. Nothing runs on the source. */
     copyTexts: (id: string, widgetId: string, signal?: AbortSignal, filters?: RequestFilter[]) =>
       request<CopyTexts>("POST", `/dashboards/${enc(id)}/widgets/${enc(widgetId)}/copy`, { signal, ...(filters && filters.length > 0 && { body: { filters } }) }),
-    /** Saves a new version; `409 version_conflict` when `baseVersion` (or the layout revision of that version the app last saw) is no longer current. */
-    saveDashboard: (id: string, baseVersion: number, dashboard: Dashboard, change?: VersionChange, appliesMessageId?: string) =>
+    /**
+     * Saves a new version; `409 version_conflict` when `base.version`, or `base.layoutRevision` (the layout revision the screen shows, widget-rows), is no longer
+     * current, so a save never puts back a layout another editor saved.
+     */
+    saveDashboard: (id: string, base: Base, dashboard: Dashboard, change?: VersionChange, appliesMessageId?: string) =>
       request<DashboardRecord>("PUT", `/dashboards/${enc(id)}`, {
-        body: { baseVersion, layoutRevision: revisionOf(id, baseVersion), dashboard, ...(change && { change }), ...(appliesMessageId && { appliesMessageId }) },
-      }).then(seen),
+        body: { baseVersion: base.version, layoutRevision: base.layoutRevision ?? 0, dashboard, ...(change && { change }), ...(appliesMessageId && { appliesMessageId }) },
+      }),
     /** Saves a move or a resize into the current version (no new version); `409 version_conflict` when the version or its layout revision changed. */
-    saveLayout: (id: string, baseVersion: number, layout: Record<string, Dashboard["widgets"][number]["layout"]>) =>
-      request<DashboardRecord>("PUT", `/dashboards/${enc(id)}/layout`, { body: { baseVersion, layoutRevision: revisionOf(id, baseVersion), layout } }).then(seen),
+    saveLayout: (id: string, base: Base, layout: Record<string, Dashboard["widgets"][number]["layout"]>) =>
+      request<DashboardRecord>("PUT", `/dashboards/${enc(id)}/layout`, { body: { baseVersion: base.version, layoutRevision: base.layoutRevision ?? 0, layout } }),
     /** Moves a dashboard that has never had a widget to another source (a save of its empty document); `409 source_locked` otherwise. */
-    moveDashboard: (id: string, baseVersion: number, dashboard: Dashboard, sourceId: string) =>
-      request<DashboardRecord>("PUT", `/dashboards/${enc(id)}`, { body: { baseVersion, layoutRevision: revisionOf(id, baseVersion), dashboard, sourceId } }).then(seen),
+    moveDashboard: (id: string, base: Base, dashboard: Dashboard, sourceId: string) =>
+      request<DashboardRecord>("PUT", `/dashboards/${enc(id)}`, { body: { baseVersion: base.version, layoutRevision: base.layoutRevision ?? 0, dashboard, sourceId } }),
     /** The conversation of a dashboard, oldest first. */
     getChat: (id: string, signal?: AbortSignal) => request<ChatHistory>("GET", `/dashboards/${enc(id)}/chat`, { signal }),
     /** One turn: `baseVersion` is the version the panel showed (`409 version_changed` when it is not current); `widgetId` is the selected widget. */

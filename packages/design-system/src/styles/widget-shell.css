@@ -88,7 +88,8 @@
   margin: 0; padding: 0; border: 0; border-radius: var(--radius-mark); background: none; color: var(--color-icon-muted); cursor: grab; touch-action: none;
   opacity: 0; transition: opacity var(--motion-duration-hover) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
 }
-.pl-shell__grip:focus-visible { outline: none; opacity: 1; box-shadow: var(--pl-ring); }
+/* keyboard focus shows it at once (no fade): the ring and the grip arrive together */
+.pl-shell__grip:focus-visible { outline: none; opacity: 1; box-shadow: var(--pl-ring); transition: box-shadow var(--motion-duration-fast) var(--motion-ease-standard); }
 .pl-shell--dragging .pl-shell__grip { opacity: 1; }
 /* The resize square: shown when selected, and on hover for fine pointers. Its hit area is 16 x 16 px, grown up and left from the square so the shell does not clip it. */
 .pl-shell__handle--resize { display: none; touch-action: none; }

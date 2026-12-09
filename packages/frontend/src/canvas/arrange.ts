@@ -65,7 +65,10 @@ export function dropPlaces(rows: readonly Row[], lines: readonly { row: number; 
     const bs = rows[r]!.ids.map(box).filter((b): b is Box => !!b);
     return { top: Math.min(...bs.map((b) => b.top)), bottom: Math.max(...bs.map((b) => b.bottom)) };
   };
+  // a widget alone in its row gets no flat line right above or below it: a new row there is the row it has (and the move would reset its size)
+  const lone = own >= 0 && rows[own]!.ids.length === 1;
   for (let i = 0; i <= rows.length; i++) {
+    if (lone && (i === own || i === own + 1)) continue;
     const y =
       i === 0 ? rowBox(0).top - GUTTER / 2 : i === rows.length ? rowBox(i - 1).bottom + GUTTER / 2 : (rowBox(i - 1).bottom + rowBox(i).top) / 2;
     out.push({ key: `new:${i}`, target: { newRow: i }, line: { x: 0, y: y - container.top - 2, w: container.right - container.left, h: 4 } });

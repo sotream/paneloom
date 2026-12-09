@@ -25,6 +25,8 @@ export const rowRules = freeze({
 });
 
 const COLUMNS = 12;
+/** The rows of the grid (`layoutRules.maxRows`). */
+const MAX_ROWS = 200;
 const GUTTER_PX = 16;
 /** A stored table may be this high (the catalog allowed it before the rows); by hand it can only be made lower. */
 const TABLE_MAX_H = 12;
@@ -145,11 +147,13 @@ export function toLayout<W extends RowWidget, F extends RowWidget = W>(rows: rea
   let row = line + lineH;
   for (const r of rows) {
     let c = 0;
+    // ponytail: past the grid's 200 rows a row is made lower to end at 200 (only reachable with many tables stored 12 high); the layout stays valid, the height is lost
+    const h = Math.max(1, Math.min(r.h, MAX_ROWS - row));
     r.widgets.forEach((x, i) => {
-      out.push({ ...x, layout: { col: c, row, w: r.w[i]!, h: r.h } });
+      out.push({ ...x, layout: { col: c, row: Math.min(row, MAX_ROWS - h), w: r.w[i]!, h } });
       c += r.w[i]!;
     });
-    row += r.h;
+    row += h;
   }
   return out;
 }

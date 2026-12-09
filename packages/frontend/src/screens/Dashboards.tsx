@@ -91,7 +91,7 @@ export function Dashboards({ q = "", source: sourceParam, sort: sortParam }: { q
     setActionError(undefined);
     try {
       const fresh = await api.getDashboard(id);
-      await api.saveDashboard(id, fresh.version, { ...fresh.dashboard, title });
+      await api.saveDashboard(id, fresh, { ...fresh.dashboard, title });
       set({ ...load.data, dashboards: load.data.dashboards.map((d) => (d.id === id ? { ...d, title, updatedAt: new Date(now()).toISOString() } : d)) });
     } catch (e) {
       setActionError(e instanceof ApiError && e.status === 409 ? SETTINGS_CONFLICT : errorText(e));

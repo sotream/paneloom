@@ -128,7 +128,7 @@ export function useDashboardHeader(p: {
     setBusy(true);
     setError(undefined);
     try {
-      const r = await api.saveDashboard(record.id, record.version, { ...record.dashboard, title });
+      const r = await api.saveDashboard(record.id, record, { ...record.dashboard, title });
       p.onRecord({ id: r.id, version: r.version, dashboard: r.dashboard });
       setRenaming(false);
     } catch (e) {

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Dashboard } from "@paneloom/catalog";
 import { D, fakeApi } from "./helpers.js";
 import { answerAll, renderCanvas, viewport } from "./canvas-helpers.js";
-import { keyTarget, placeText } from "../src/canvas/arrange.js";
+import { dropPlaces, keyTarget, placeText } from "../src/canvas/arrange.js";
 import { layoutRows } from "@paneloom/catalog/rows";
 import { thumbnailRows } from "../src/thumbnail-rows.js";
 
@@ -53,6 +53,14 @@ describe("moving by keyboard", () => {
     await act(() => new Promise((r) => setTimeout(r, 600)));
     expect(api.callsTo("PUT", LAYOUT)).toHaveLength(1);
     expect(api.callsTo("PUT", "/api/v1/dashboards/d1")).toHaveLength(0);
+  });
+
+  it("a widget alone in its row gets no flat drop line right above or below its row", () => {
+    const rows = layoutRows(ROWS.widgets.filter((w) => w.component !== "Filter"));
+    const box = () => ({ left: 0, top: 0, right: 10, bottom: 10 });
+    const keys = (id: string) => dropPlaces(rows, rows.map((r, row) => ({ row, ids: r.ids })), box, box(), id).filter((d) => "newRow" in d.target).map((d) => (d.target as { newRow: number }).newRow);
+    expect(keys("recent-leads")).toEqual([0]);
+    expect(keys("leads-total")).toEqual([0, 1, 2]);
   });
 
   it("the arrow rules: nothing at the ends; Up and Down make a new row or join the next one", () => {
@@ -170,5 +178,65 @@ describe("the thumbnail draws rows", () => {
       { x: 0, y: 0, w: 3, h: 1, type: "Filter" },
     ]);
     expect(cells.map((c) => [c.type, c.x, c.y, c.w, c.h])).toEqual([["KpiCard", 0, 0, 3, 4], ["LineChart", 3, 0, 9, 4]]);
+  });
+});
+
+describe("review fixes (#982)", () => {
+  const swapped = (): Dashboard => ({
+    ...ROWS,
+    widgets: ROWS.widgets.map((w) => (w.id === "leads-total" ? { ...w, layout: { col: 9, row: 0, w: 3, h: 4 } } : w.id === "leads-per-month" ? { ...w, layout: { col: 0, row: 0, w: 9, h: 4 } } : w)),
+  });
+
+  it("another editor's layout of the same version, read again by the page, replaces the canvas; the next move is based on it and sends its revision", async () => {
+    const api = fakeApi();
+    answerAll(api);
+    api.on("PUT", LAYOUT, (c) => saved((c.body as { layout: Record<string, object> }).layout, 2));
+    const { user, update } = renderCanvas(api, { dashboard: ROWS, layoutRevision: 0 });
+    expect(order()).toEqual(["Leads", "Leads per month", "Recent leads"]);
+    // the page read the dashboard again (a chat turn answered version_changed): the same version at revision 1, with the other editor's layout
+    update({ dashboard: swapped(), layoutRevision: 1 });
+    expect(order()).toEqual(["Leads per month", "Leads", "Recent leads"]);
+    screen.getByRole("button", { name: "Move Leads" }).focus();
+    await user.keyboard("{ArrowLeft}");
+    expect(order()).toEqual(["Leads", "Leads per month", "Recent leads"]);
+    const [call] = await api.waitForCalls("PUT", LAYOUT);
+    expect(call!.body).toMatchObject({ baseVersion: 3, layoutRevision: 1 });
+  });
+
+  it("a slow save does not step the layout back while a keyboard change waits for its 500 ms", async () => {
+    const api = fakeApi();
+    answerAll(api);
+    let release: () => void = () => {};
+    let n = 0;
+    api.on("PUT", LAYOUT, (c) => {
+      const layout = (c.body as { layout: Record<string, object> }).layout;
+      n++;
+      return n === 1 ? new Promise((r) => (release = () => r(saved(layout)))) : saved(layout, 2);
+    });
+    const { user } = renderCanvas(api, { dashboard: ROWS, layoutRevision: 0 });
+    screen.getByRole("button", { name: "Move Leads" }).focus();
+    await user.keyboard("{ArrowRight}");
+    await api.waitForCalls("PUT", LAYOUT);
+    // a second step while the first save is on its way
+    await user.keyboard("{ArrowDown}");
+    const grows = () => [...document.querySelectorAll(".canvas-grid > .widget")].map((e) => `${e.getAttribute("aria-label")}:${(e as HTMLElement).style.flexGrow}`);
+    const drawn = grows();
+    await act(async () => release());
+    expect(grows()).toEqual(drawn);
+    await api.waitForCalls("PUT", LAYOUT, 2);
+    expect(grows()).toEqual(drawn);
+  });
+
+  it("a press on a gutter with no movement is a click: it clears the selection as the empty canvas does", async () => {
+    const api = fakeApi();
+    answerAll(api);
+    const { user } = renderCanvas(api, { dashboard: ROWS });
+    await user.click(screen.getByRole("button", { name: "Show query for Leads" }));
+    expect(screen.getByRole("complementary")).toBeTruthy();
+    const gutter = screen.getByRole("separator", { name: "Height of row 1" });
+    fireEvent.pointerDown(gutter, { button: 0, pointerType: "mouse", clientX: 100, clientY: 100 });
+    fireEvent.pointerUp(window, { clientX: 100, clientY: 100 });
+    fireEvent.click(gutter);
+    await waitFor(() => expect(screen.queryByRole("complementary")).toBeNull());
   });
 });

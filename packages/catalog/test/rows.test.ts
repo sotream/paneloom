@@ -230,3 +230,12 @@ describe("mergeLayout", () => {
     expect([out.k1, out.k2, out.k3]).toEqual([[0, 0, 6, 4], [6, 0, 3, 4], [9, 0, 3, 4]]);
   });
 });
+
+describe("toLayout at the end of the grid", () => {
+  it("a row that would pass row 200 is made lower to end there (only many tables stored 12 high reach it)", () => {
+    const ws = Array.from({ length: 17 }, (_, i) => wd(`t${i}`, "DataTable", 0, i * 12, 12, 12));
+    const out = toLayout(layoutRows(ws));
+    expect(Math.max(...out.map((w) => w.layout.row + w.layout.h))).toBeLessThanOrEqual(200);
+    expect(out[16]!.layout).toEqual({ col: 0, row: 192, w: 12, h: 8 });
+  });
+});

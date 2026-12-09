@@ -29,7 +29,8 @@ import { useRuns, type WState } from "./runs.js";
 import { staggerSteps, useEnter, useHighlight } from "./motion.js";
 import { ViewSwap } from "./view-swap.js";
 
-type Rec = Pick<DashboardRecord, "id" | "version" | "dashboard">;
+type Rec = Pick<DashboardRecord, "id" | "version" | "dashboard" | "layoutRevision">;
+const rec = (r: DashboardRecord): Rec => ({ id: r.id, version: r.version, layoutRevision: r.layoutRevision ?? 0, dashboard: r.dashboard });
 type Card = Exclude<Widget, { component: "Filter" }>;
 /** The height of `h` rows with their gutters (canvas "Grid placement"). */
 const rowsHeight = (h: number) => `calc(var(--layout-row-unit) * ${h} + var(--layout-gutter) * ${h - 1})`;
@@ -81,8 +82,9 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
   const [cur, setCur] = useState<Rec>(record);
   /** The record last stored on the server, for a layout save to go back to when it fails. */
   const saved = useRef<Rec>(record);
-  // The parent passing another dashboard, or a newer version of this one, replaces what is shown.
-  if (record.id !== cur.id || record.version > cur.version) {
+  // The parent passing another dashboard, a newer version of this one, or a newer layout of the same version (another editor's layout save, read again after a
+  // conflict elsewhere) replaces what is shown: a move is then based on the layout the server has.
+  if (record.id !== cur.id || record.version > cur.version || (record.version === cur.version && (record.layoutRevision ?? 0) > (cur.layoutRevision ?? 0))) {
     saved.current = record;
     setCur(record);
   }
@@ -245,7 +247,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
   async function reload() {
     try {
       const r = await api.getDashboard(cur.id);
-      replace({ id: r.id, version: r.version, dashboard: r.dashboard });
+      replace(rec(r));
     } catch {
       // the next action will show the failure
     }
@@ -280,10 +282,13 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
     try {
       for (let doc: Dashboard | undefined = d; doc; ) {
         q.next = undefined;
-        const r = await api.saveLayout(cur.id, saved.current.version, layoutsOf(doc));
-        saved.current = { id: r.id, version: r.version, dashboard: r.dashboard };
+        const sent: Dashboard = doc;
+        const r = await api.saveLayout(cur.id, saved.current, layoutsOf(sent));
+        saved.current = rec(r);
         doc = q.next;
-        if (!doc) replace(saved.current);
+        // the answer is drawn only when nothing newer is on the screen (a keyboard step waiting for its 500 ms, or a change made while this save was on its way):
+        // drawing it then would step the layout back and forward again
+        if (!doc && later.current.timer === undefined && latest.current === sent) replace(saved.current);
       }
     } catch (e) {
       q.next = undefined;
@@ -299,6 +304,8 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
     }
   }
   const later = useRef<{ timer?: ReturnType<typeof setTimeout>; doc?: Dashboard }>({});
+  /** The layout last drawn by a move or a resize. */
+  const latest = useRef<Dashboard>(undefined);
   useEffect(() => () => {
     // a keyboard change still waiting for its 500 ms is saved when the canvas goes
     const l = later.current;
@@ -314,6 +321,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
     const by = new Map(toLayout(next, cur.dashboard.widgets.filter((w) => w.component === "Filter")).map((w) => [w.id, w.layout]));
     const dashboard = { ...cur.dashboard, widgets: cur.dashboard.widgets.map((w) => ({ ...w, layout: by.get(w.id) ?? w.layout })) as Widget[] };
     setCur({ ...cur, dashboard });
+    latest.current = dashboard;
     setNote(undefined);
     const l = later.current;
     if (l.timer !== undefined) clearTimeout(l.timer);
@@ -394,7 +402,11 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
     const d = lineOf.get(id);
     const heightOnly = by === "h" || !!d?.several || r.ids.indexOf(id) === r.ids.length - 1;
     let last = start;
+    // a press with no movement is a click (on a gutter it clears the selection, as the empty canvas does)
+    let moved = false;
     const move = (ev: PointerEvent) => {
+      if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 4) return;
+      moved = true;
       const { dw, dh } = dragSteps(ev.clientX - x0, ev.clientY - y0, width);
       const next = resizeWidget(start, id, { dw: heightOnly ? 0 : dw, dh: by === "w" ? 0 : dh });
       if (sameRows(next, last)) return;
@@ -406,6 +418,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", cancel);
       window.removeEventListener("keydown", esc, true);
+      if (!moved) return;
       noClick.current = true;
       setTimeout(() => (noClick.current = false));
       if (apply) commit(last, "now");
@@ -616,6 +629,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
       <WidgetInspector
         dashboardId={cur.id}
         version={cur.version}
+        layoutRevision={cur.layoutRevision}
         dashboard={cur.dashboard}
         title={titleOf(shownPanel.selected)}
         widget={shownPanel.selected}
@@ -631,7 +645,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
           if (mode === "sheet") close();
           onAsk?.(shownPanel.selected.id, text);
         }}
-        onSaved={(version, dashboard) => replace({ id: cur.id, version, dashboard })}
+        onSaved={(version, dashboard) => replace({ id: cur.id, version, layoutRevision: 0, dashboard })}
         onGone={() => void reload()}
         periodFocus={periodFocus}
         {...(jobs && {
