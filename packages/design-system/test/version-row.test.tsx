@@ -143,3 +143,11 @@ describe("a scrolling DialogBody with nothing focusable inside", () => {
     return new Promise<void>((done) => setTimeout(() => { expect(document.querySelector(".pl-dialog__body")?.getAttribute("tabindex")).toBe("0"); own.mockRestore(); vi.unstubAllGlobals(); done(); }, 10));
   });
 });
+
+describe("VersionRow restored", () => {
+  it("shows Restored in the right area in place of the button", () => {
+    render(<VersionGroup day="Today"><VersionRow text="Saved" meta="You · 14:02" restored onRestore={() => undefined} /></VersionGroup>);
+    expect(screen.getByText("Restored").className).toContain("pl-version-row__current");
+    expect(screen.queryByRole("button", { name: "Restore" })).toBeNull();
+  });
+});

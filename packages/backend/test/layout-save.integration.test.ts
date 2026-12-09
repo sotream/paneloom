@@ -132,4 +132,30 @@ describe("save the layout into the current version", () => {
     expect(now.layoutRevision).toBe(0);
     expect(layoutsOf(now.dashboard)).toEqual({ ...ROWS, "more-leads": { col: 0, row: 9, w: 12, h: 5 } });
   });
+
+  it("after a restore, a layout saved into it makes restoredUnchanged false and a repeat restore adds a new row", async () => {
+    const id = await create();
+    await svc.api("PUT", `/api/v1/dashboards/${id}`, { baseVersion: 1, layoutRevision: 0, dashboard: { ...clone(dash), title: "Two" } });
+    const r = await svc.api("POST", `/api/v1/dashboards/${id}/revert`, { toVersion: 1 });
+    expect(r.body.version).toBe(3);
+    const top = async () => (await svc.api("GET", `/api/v1/dashboards/${id}/versions`)).body.versions[0];
+    expect((await top()).restoredUnchanged).toBe(true);
+    expect((await put(id, { baseVersion: 3, layoutRevision: 0, layout: ROWS })).status).toBe(200);
+    expect((await top()).restoredUnchanged).toBe(false);
+    const again = await svc.api("POST", `/api/v1/dashboards/${id}/revert`, { toVersion: 1 });
+    expect([again.status, again.body.version]).toEqual([200, 4]);
+    expect(await versions(id)).toEqual([4, 3, 2, 1]);
+  });
+
+  it("a layout save racing a revert of the same version is never lost: the revert copies it, or the save is refused", async () => {
+    for (let i = 0; i < 5; i++) {
+      const id = await create();
+      // revert to the current version while a layout is saved into it
+      const [l, r] = await Promise.all([put(id, { baseVersion: 1, layoutRevision: 0, layout: ROWS }), svc.api("POST", `/api/v1/dashboards/${id}/revert`, { toVersion: 1 })]);
+      expect(r.status).toBe(200);
+      const now = (await svc.api("GET", `/api/v1/dashboards/${id}`)).body;
+      if (l.status === 200) expect(layoutsOf(now.dashboard), `run ${i}: the saved layout is kept`).toEqual(ROWS);
+      else expect([l.status, layoutsOf(now.dashboard)]).toEqual([409, layoutsOf(dash)]);
+    }
+  });
 });
