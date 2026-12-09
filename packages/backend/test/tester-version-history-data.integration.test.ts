@@ -136,10 +136,11 @@ describe("restoredFrom of a revert", () => {
     const d = await newDash("vh revert of revert");
     await save(d, 1, "second", ann());
     await revert(d, 1, ann()); // v3 restores 1
+    await save(d, 3, "third", ann()); // v4: a change in between, so the restore row stays (restore-once) and the next revert adds
     const r = await s.api("POST", `/api/v1/dashboards/${d}/revert`, { toVersion: 3 }, ann());
-    expect([r.status, r.body.version]).toEqual([200, 4]);
+    expect([r.status, r.body.version]).toEqual([200, 5]);
     const vs = await list(d, ann());
-    expect(at(vs, 4).restoredFrom).toMatchObject({ version: 3 });
+    expect(at(vs, 5).restoredFrom).toMatchObject({ version: 3 });
     expect(at(vs, 3).restoredFrom).toMatchObject({ version: 1 });
   });
 
