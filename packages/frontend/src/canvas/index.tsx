@@ -209,7 +209,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
     if (!marked) return;
     const onClick = (e: MouseEvent) => {
       const t = e.target;
-      if (t instanceof Element && EMPTY.some((c) => t.classList.contains(c))) {
+      if (!noClick.current && t instanceof Element && EMPTY.some((c) => t.classList.contains(c))) {
         onScope?.(undefined);
         close();
       }
@@ -471,7 +471,6 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
         onPointerDown={(e) => startResize(left.id, e, "w")}
         onDoubleClick={() => reset(left.id, { reset: "w" })}
         onKeyDown={(e) => keySize(left.id, e, "w")}
-        onClick={(e) => e.stopPropagation()}
       />
     );
   };
@@ -502,7 +501,6 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
           onPointerDown={(e) => startResize(r.ids[0]!, e, "h")}
           onDoubleClick={() => reset(r.ids[0]!, { reset: "h" })}
           onKeyDown={(e) => keySize(r.ids[0]!, e, "h")}
-          onClick={(e) => e.stopPropagation()}
         />,
       );
     } else if (n < drawn.length - 1) items.push(<div key={`b:${d.line.ids[0]}`} className="canvas-break" aria-hidden="true" />);
@@ -803,7 +801,7 @@ function WidgetFrame({
 }
 
 /** The elements that are the empty canvas when they are the target of a click: the canvas and its grid, and the page around them. */
-const EMPTY = ["canvas-layout", "canvas", "canvas-grid", "canvas-break", "screen", "dash-page", "shell", "route-view"];
+const EMPTY = ["canvas-layout", "canvas", "canvas-grid", "canvas-break", "canvas-gutter", "screen", "dash-page", "shell", "route-view"];
 
 /** A click on these does its own job (Retry, a filter, a sort, Show query, Edit); only the card itself switches the inspector. */
 const INTERACTIVE = "button, input, select, textarea, a, label, [role=tab], [role=option]";
