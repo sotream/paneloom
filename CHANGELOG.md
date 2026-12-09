@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Ideas under an answer about the data (`chat-data-ideas`, #913)
+
+- **Added:** after a text answer to "what data this source has?" (a closed English list of phrases, matched in the frontend), up to three of the source's suggestions show under the answer as buttons, minus what the dashboard already shows; a click sends the idea. Only the latest answer, only for people who can edit, gone once a message is sent.
+- **Changed:** the source's name in the dashboard header's meta row links to its View data page (underlined on hover and focus); plain text where the person cannot open it. No API change, no prompt change, no model call.
+
 ### Activity records settings, new sources and tokens (`privacy-activity`, #932)
 
 - **Added:** audit kind `settings` ("Settings changed" in Activity, last in the Event filter): a switched privacy setting ("Sample values: on"), a hidden or shown column ("Column email hidden", "Column email no longer hidden") and a new source ("Added source Shop (PostgreSQL)"; MariaDB reads "MariaDB"). Creating and revoking an API token write `access` entries ("Created token Grafana sync (editor)", "Revoked token ..."), never the value, the hash or the id. One migration (`0025`, rebuilds `audit_kind_check`, briefly locks `audit`); no backfill.
