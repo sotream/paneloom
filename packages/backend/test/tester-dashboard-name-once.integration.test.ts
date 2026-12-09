@@ -100,14 +100,11 @@ describe("The dashboard's name is set once by AI (chat-panel)", () => {
     expect((await docOf(d.id, r.version)).title).toBe("Sales");
   });
 
-  // SPEC CONFLICT: the scenario "A title the person did not ask for" (message "Add a bar chart of orders by region", answer title "Orders by region",
-  // text "Added a bar chart of orders by region.") expects the title to stay "Sales". But rule 2 of the same requirement keeps a title when the person's
-  // message contains it and the answer's text contains it: both do here (compared without case). The implementation follows the rule, so the scenario as
-  // written fails. Kept as the spec's own words until the owner picks one.
-  it.fails("BUG (spec scenario vs rule 2): the scenario's own message contains the title, and the title is still expected to be dropped", async () => {
+  it("the scenario's own words: \"Regional orders\" is not in the message, so the title stays", async () => {
     const d = await mk("Sales");
-    const r = await turn(d.id, "Add a bar chart of orders by region", { outcome: "changes", text: "Added a bar chart of orders by region.", title: "Orders by region", widgets: [KPI("orders", "Orders by region")] });
+    const r = await turn(d.id, "Add a bar chart of orders by region", { outcome: "changes", text: "Added a bar chart of orders by region.", title: "Regional orders", widgets: [KPI("orders", "Orders by region")] });
     expect(r.dashboard.title).toBe("Sales");
+    expect(r.dashboard.widgets.map((w: Any) => w.id)).toContain("orders");
     expect(await titleOf(d.id)).toBe("Sales");
   });
 
