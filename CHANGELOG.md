@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Ask AI to fix (`ask-ai-to-fix`, #947)
+
+- **Changed:** a widget with a missing or changed column, or a query too heavy, offers "Ask AI to fix" (ghost, size s, `sparkles`) instead of "Edit widget". It selects the widget, opens Ask AI and puts a request in the field without sending it (text already there stays); the inspector does not open. The error button of every widget is ghost, size s, with an icon (`rotate-cw` for Retry). The reason is at most two lines, then "…" with a tooltip. A widget 2 rows high or less shows no error code. The changed-column text is "“amount” is now text, not a number." for every source. No prompt change.
+
 ### Version history on two lines (`version-history-two-lines`, #921)
 
 - **Changed:** a Version history row takes up to two lines of text (44 px for one, 64 px for two); the meta and "Restore" stay on the first line. A tooltip wraps a long text (240 px wide at most, 24 px high at least) instead of cutting it.

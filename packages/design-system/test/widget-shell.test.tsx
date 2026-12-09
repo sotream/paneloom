@@ -203,10 +203,25 @@ describe("states", () => {
     expect(footer()?.className).toContain("pl-shell__footer--progress");
   });
 
-  it("footer actions are secondary Buttons; there is no primary button in a shell", () => {
-    const { container } = render(shell({ state: "error", errorCode: "E_SAMPLE", errorMessage: "x", onRetry: vi.fn() }));
-    expect(screen.getByRole("button", { name: "Retry" }).className).toContain("pl-button--secondary");
+  it("the error action is a ghost s Button with an icon, the others are secondary; there is no primary button in a shell", () => {
+    const { container, rerender } = render(shell({ state: "error", errorCode: "E_SAMPLE", errorMessage: "x", onRetry: vi.fn() }));
+    const retry = screen.getByRole("button", { name: "Retry" });
+    expect(retry.className).toContain("pl-button--ghost");
+    expect(retry.className).toContain("pl-button--s");
+    expect(retry.querySelector("svg.lucide-rotate-cw")).not.toBeNull();
+    rerender(shell({ state: "error", errorAction: { label: "Ask AI to fix", onClick: vi.fn() } }));
+    expect(screen.getByRole("button", { name: "Ask AI to fix" }).querySelector("svg.lucide-sparkles")).not.toBeNull();
+    rerender(shell({ state: "slow", onCancel: vi.fn() }));
+    expect(screen.getByRole("button", { name: "Cancel query" }).className).toContain("pl-button--secondary");
     expect(container.querySelector(".pl-button--primary")).toBeNull();
+  });
+
+  it("error: the reason is always in the alert, whole; it is focusable only when it is cut", () => {
+    render(shell({ state: "error", errorMessage: "A short reason." }));
+    const reason = screen.getByText("A short reason.");
+    expect(reason.className).toContain("pl-state__reason");
+    expect(reason.hasAttribute("tabindex")).toBe(false);
+    expect(screen.getByRole("alert").textContent).toContain("A short reason.");
   });
 
   it("error: title, the given code and message as given, one Retry action, no body", () => {
@@ -236,12 +251,12 @@ describe("states", () => {
   it("error: errorAction replaces Retry; null leaves the footer out", async () => {
     const user = userEvent.setup();
     const onClick = vi.fn();
-    const { rerender } = render(shell({ state: "error", errorAction: { label: "Edit widget", onClick }, onRetry: vi.fn() }));
+    const { rerender } = render(shell({ state: "error", errorAction: { label: "Ask AI to fix", onClick }, onRetry: vi.fn() }));
     expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
-    await user.click(screen.getByRole("button", { name: "Edit widget" }));
+    await user.click(screen.getByRole("button", { name: "Ask AI to fix" }));
     expect(onClick).toHaveBeenCalledOnce();
     rerender(shell({ state: "error", errorAction: null, onRetry: vi.fn() }));
-    expect(screen.queryByRole("button", { name: /Edit widget|Retry/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Ask AI to fix|Retry/ })).toBeNull();
     expect(document.querySelector(".pl-shell__footer")).toBeNull();
   });
 
