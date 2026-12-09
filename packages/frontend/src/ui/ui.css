@@ -207,9 +207,11 @@ code { font-family: var(--typography-code-font-family); }
 .chat-restored { margin: 0; }
 .chat-selection { margin: 0; }
 .chat-restored__line { display: block; }
-.chat-source { margin-top: var(--space-2); }
-.chat-source .pl-source-line { margin-top: 0; }
-.chat-source--hold { height: var(--size-control-s); visibility: hidden; }
+/* (the -6px is the flex gap of the answer, which would otherwise step in with the empty row) the line grows in with the settled answer (a step of its height would move the conversation in one frame); linear, so no frame moves it by more than a pixel or two, also with reduced motion (a layout reveal, not a decoration) */
+.chat-source { display: grid; grid-template-rows: 1fr; animation: chat-source-in var(--motion-duration-reveal) linear; }
+.chat-source__inner { min-height: 0; animation: chat-source-clip var(--motion-duration-reveal) linear; }
+@keyframes chat-source-in { from { grid-template-rows: 0fr; opacity: 0; margin-top: -6px; } to { grid-template-rows: 1fr; opacity: 1; margin-top: 0; } }
+@keyframes chat-source-clip { from, to { overflow: hidden; } }
 
 /* a button's wait: a ring that turns (the design system has none); still with reduced motion */
 .spinner { display: inline-block; width: var(--space-4); height: var(--space-4); box-sizing: border-box; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin calc(var(--motion-duration-slow) * 3) linear infinite; }

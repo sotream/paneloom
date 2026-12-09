@@ -412,12 +412,26 @@ export function AskAi(p: AskAiProps) {
 
   // "A source change in the chat": under the latest answer when it is a question or a text, nothing runs, the dashboard never had a widget and there is a source to choose
   const sourceName = p.sources.find((x) => x.id === p.sourceId)?.name ?? "";
-  const mayShowSource = p.editor && !p.sourceLocked && (!!id || !!p.onStore) && p.sources.some((x) => x.id === p.sourceId) && (p.sources.some((x) => x.id !== p.sourceId) || admin);
-  const showSource = mayShowSource && !turn && !!id;
-  // while the answer is awaited its slot already holds the height of the line, so the answer does not push the conversation up when it arrives (no jump)
-  const sourceHold = mayShowSource ? <div className="chat-source chat-source--hold" aria-hidden="true" /> : null;
+  const showSourceNow = p.editor && !p.sourceLocked && (!!id || !!p.onStore) && p.sources.some((x) => x.id === p.sourceId) && (p.sources.some((x) => x.id !== p.sourceId) || admin);
+  const showSource = showSourceNow && !turn && !!id;
+  // the line grows in; a log that scrolls stays at its end while it does (frame by frame, so the newest line never steps)
+  const sourceEl = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const log = sourceEl.current?.closest('[role="log"]');
+    if (!showSource || !log) return;
+    const end = performance.now() + 750;
+    let raf = 0;
+    const tick = () => {
+      log.scrollTop = log.scrollHeight;
+      if (performance.now() < end) raf = requestAnimationFrame(tick);
+    };
+    tick();
+    return () => cancelAnimationFrame(raf);
+  }, [showSource]);
+
   const sourceChange = (
-    <div className="chat-source">
+    <div className="chat-source" ref={sourceEl}>
+      <div className="chat-source__inner">
       <ChatSourceLine text={sourceLine(sourceName)} title={sourceName}>
         <SourceTrigger
           sources={p.sources}
@@ -428,6 +442,7 @@ export function AskAi(p: AskAiProps) {
         />
       </ChatSourceLine>
       {sourceError && <p className="field-error" role="alert">{sourceError}</p>}
+      </div>
     </div>
   );
 
@@ -495,16 +510,13 @@ export function AskAi(p: AskAiProps) {
     else add(it.key, answer(it), false);
   }
   if (holding && messages[messages.length - 1]?.fresh)
-    add("holding", <ChatMessage key="holding" from="assistant"><ChatWorking local={provider === "ollama"} />{sourceHold}</ChatMessage>, false);
+    add("holding", <ChatMessage key="holding" from="assistant"><ChatWorking local={provider === "ollama"} /></ChatMessage>, false);
   if (turn) {
     add(turn.userKey, <ChatMessage key={turn.userKey} from="user" enter {...(turn.widget && { widget: turn.widget })}>{turn.text}</ChatMessage>, true);
     add(turn.userKey, (
       <ChatMessage key={turn.asKey} from="assistant" enter>
         {turn.status === "thinking" ? (
-          <>
-            <ChatWorking local={provider === "ollama"} />
-            {sourceHold}
-          </>
+          <ChatWorking local={provider === "ollama"} />
         ) : turn.status === "stopped" ? (
           <ChatEnded tone="stopped" onRetry={() => void send(turn.text, version, turn)}>{CHAT_STOPPED}</ChatEnded>
         ) : (
