@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { IconButton, PencilIcon, TrashIcon, VersionGroup, VersionRow } from "@paneloom/design-system";
 import { ApiError } from "../api.js";
 import { useCopy, useCopyLink } from "../copy.js";
@@ -321,9 +321,24 @@ function VersionHistory({ id, dashboard, canRestore, onRecord, onClose }: { id: 
   const [load, reload, set] = useLoad((s) => api.listVersions(id, undefined, s), [id]);
   const [restoring, setRestoring] = useState<number>();
   const [failed, setFailed] = useState(false);
+  const anchor = useRef<{ version: number; top: number } | undefined>(undefined);
+  // after the refreshed list is drawn and before it is painted: put the anchor row back at its old place on screen
+  useLayoutEffect(() => {
+    const a = anchor.current;
+    anchor.current = undefined;
+    if (!a || load.state !== "ok") return;
+    const body = document.querySelector<HTMLElement>('[role="dialog"] .pl-dialog__body');
+    const row = body?.querySelectorAll(".pl-version-row")[load.data.versions.findIndex((v) => v.version === a.version)];
+    if (body && row) body.scrollTop += row.getBoundingClientRect().top - a.top;
+  }, [load]);
   async function restore(version: number) {
     setRestoring(version);
     setFailed(false);
+    // keep the place in the list without relying on CSS scroll anchoring (Safari has none): the pressed row stays where it is on screen, unless the list is at its top
+    const body = document.querySelector<HTMLElement>('[role="dialog"] .pl-dialog__body');
+    const idx = load.state === "ok" ? load.data.versions.findIndex((v) => v.version === version) : -1;
+    const row = idx >= 0 ? body?.querySelectorAll(".pl-version-row")[idx] : undefined;
+    anchor.current = body && row && body.scrollTop > 0 ? { version, top: row.getBoundingClientRect().top } : undefined;
     try {
       const r = await api.revert(id, version);
       onRecord({ id: r.id, version: r.version, dashboard: r.dashboard });

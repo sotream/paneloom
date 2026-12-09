@@ -449,6 +449,23 @@ describe("dashboards", () => {
     await api("DELETE", `/api/v1/dashboards/${did}`);
   });
 
+  it("restore once: the 500-version limit counts rows, so a chain of restores deletes no older version; reverting the current restore adds nothing", async () => {
+    const did = (await api("POST", "/api/v1/dashboards", { sourceId: srcId, dashboard: D })).body.id as string;
+    await withClient(async (c) => {
+      await c.query("INSERT INTO dashboard_versions (dashboard_id, version, reason, document) SELECT dashboard_id, g, 'save', document FROM dashboard_versions, generate_series(2, 500) g WHERE dashboard_id = $1 AND version = 1", [did]);
+      await c.query("UPDATE dashboards SET current_version = 500 WHERE id = $1", [did]);
+    });
+    const rows = () => withClient(async (c) => (await c.query("SELECT min(version)::int AS lo, count(*)::int AS n FROM dashboard_versions WHERE dashboard_id = $1", [did])).rows[0] as { lo: number; n: number });
+    expect((await api("POST", `/api/v1/dashboards/${did}/revert`, { toVersion: 2 })).body.version).toBe(501);
+    expect(await rows()).toEqual({ lo: 2, n: 500 }); // the 501st version pushes out version 1
+    const r = await api("POST", `/api/v1/dashboards/${did}/revert`, { toVersion: 3 });
+    expect([r.status, r.body.version]).toEqual([200, 502]);
+    expect(await rows()).toEqual({ lo: 2, n: 500 }); // 501 replaced: version 2 is kept, the numbers have a gap
+    const same = await api("POST", `/api/v1/dashboards/${did}/revert`, { toVersion: 502 });
+    expect([same.status, same.body.version, (await rows()).n]).toEqual([200, 502, 500]);
+    await api("DELETE", `/api/v1/dashboards/${did}`);
+  });
+
   it("records what a person changed, lists a widget's versions, and validates the change", async () => {
     const c = await api("POST", "/api/v1/dashboards", { sourceId: srcId, dashboard: D });
     const did = c.body.id as string;
