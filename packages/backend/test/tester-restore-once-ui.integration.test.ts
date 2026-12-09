@@ -670,7 +670,7 @@ describe("restore-once: Undo in the chat panel and Undo last change", () => {
     await panel(page).getByRole("button", { name: "Undo", exact: true }).click();
     await panel(page).getByText(/Undone/).waitFor();
     await settle(page);
-    expect(reverts(requests).map((r) => r.body)).toEqual([{ toVersion: 3 }]);
+    expect(reverts(requests).map((r) => r.body)).toEqual([{ toVersion: 3, undoTurn: true }]);
     expect(await nums(id)).toEqual([5, 4, 3, 2, 1]);
     expect(((await panel(page).locator(".pl-actions").textContent()) ?? "").replace(/\s+/g, " ").trim()).toBe("Version 4 · Undone");
     expect(await panel(page).getByRole("button", { name: "Undo", exact: true }).count()).toBe(0);
@@ -694,7 +694,7 @@ describe("restore-once: Undo in the chat panel and Undo last change", () => {
     await panel(page).getByRole("button", { name: "Undo", exact: true }).click();
     await panel(page).getByText(/Undone/).waitFor();
     await settle(page);
-    expect(reverts(requests).map((r) => r.body)).toEqual([{ toVersion: 2 }, { toVersion: 5 }]);
+    expect(reverts(requests).map((r) => r.body)).toEqual([{ toVersion: 2 }, { toVersion: 5, undoTurn: true }]);
     expect(await nums(id)).toEqual([7, 6, 5, 4, 3, 2, 1]);
     d = await openHistory(page);
     const rows = await rowsOf(d);

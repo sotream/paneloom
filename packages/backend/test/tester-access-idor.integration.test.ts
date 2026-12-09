@@ -293,7 +293,7 @@ describe("a dashboard grant runs what is saved; the schema needs the source gran
     expect(v2.status, JSON.stringify(v2.body).slice(0, 200)).toBe(200);
     const rv = await s.api("POST", `/api/v1/dashboards/${C}/revert`, { toVersion: 1 }, as("editor"));
     expect(rv.status, JSON.stringify(rv.body).slice(0, 200)).toBe(200);
-    expect((await s.api("GET", `/api/v1/dashboards/${C}`)).body.dashboard.title, "reverted").toBe("pt on hidden source 2");
+    expect((await s.api("GET", `/api/v1/dashboards/${C}`)).body.dashboard.title, "reverted: a restore keeps the current name").toBe("pt on hidden source 2 v2");
     expect((await s.api("DELETE", `/api/v1/dashboards/${C}`, undefined, as("editor"))).status).toBe(204);
     for (const [m, p, b] of [["DELETE", "", undefined], ["POST", "/revert", { toVersion: 1 }]] as const) {
       const r = await s.api(m, `/api/v1/dashboards/${B}${p}`, b, as("viewer"));
