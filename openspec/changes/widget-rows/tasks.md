@@ -61,7 +61,7 @@ Spec first. The code follows in pull requests after approval, one commit per tas
 ## 8. Close
 
 - [ ] 8.1 `pnpm -r typecheck`, `pnpm -r lint`, all unit tests, the Storybook build and the tester's black-box suite on `main` after the last pull request of the group
-- [ ] 8.2 Owner: approve or refuse one sentence for `docs/spec.md` (the layout of the current version is saved in place; every other change is a new version)
+- [x] 8.2 Owner: approve or refuse one sentence for `docs/spec.md` (the layout of the current version is saved in place; every other change is a new version)
 - [ ] 8.3 Orchestrator (not the implementer): one billed full eval run, Haiku and Sonnet (about 6 USD, approved by the owner on 7 Dec with this change), after group 6 is merged; include the chat cases that ask for a size or a place
 - [ ] 8.4 A root-cause analysis of every failure of that run, compared with the last full run; fixes as follow-up changes
 - [ ] 8.5 After merge: remove the worktree and the branch of each pull request

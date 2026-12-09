@@ -26,7 +26,7 @@ The wedge against "yet another BI": a dashboard built by conversation in minutes
 - Frontend: React + Vite SPA, plain CSS on the `design-system` components (no CSS framework), tokens from the designer's Figma Variables exported as CSS custom properties.
 - CSV: parsed and loaded into a dedicated sandbox schema of a separate PostgreSQL database (not the internal store), then queried through the same Postgres adapter as any other source. This removes a second engine from the stack. The user never gets a writable connection to anything.
 - Model provider: an interface with Ollama as the default and first provider; `openai-compatible` (any server that speaks `/chat/completions`) and `anthropic` are also built and chosen with `MODEL_PROVIDER`. A remote provider needs an explicit opt-in (`MODEL_ALLOW_REMOTE`) that states what leaves the machine (`packages/model/src/registry.ts`, `docs/model.md`).
-- Dashboards live as versioned JSON in the internal store, so undo/redo and "revert the last AI change" are plain version operations.
+- Dashboards live as versioned JSON in the internal store, so undo/redo and "revert the last AI change" are plain version operations. Moving or resizing a widget by hand saves the layout into the current version; every other change adds a new version.
 
 Decision D1 (default, changes only on the owner's word): CSV goes into Postgres. DuckDB is the alternative if large CSV analytics turn out slow.
 
@@ -69,7 +69,7 @@ A measure, dimension or filter may name a joined table (`table`, the join's `as`
 Open decision D2 (the most important one): should the model emit raw SQL or a structured `QuerySpec` that the backend compiles to SQL?
 Recommendation: `QuerySpec`. It makes read-only enforcement structural (the model cannot express a write), validation exact, and the "explain this number" view reliable. For analysts, show the compiled SQL read-only, and add an advanced raw-SQL mode later behind a single-SELECT parser check. Cost: less expressive queries in the MVP.
 
-Layout rules (owned by the designer, enforced by the validator): 12 columns, row unit 72 px, gutter 16, widget padding 20 (from the draft tokens), minimum sizes per component, allowed pairings.
+Layout rules (owned by the designer, enforced by the validator): 12 columns, row unit 72 px, gutter 16, widget padding 20 (from the draft tokens); widgets sit in rows of one to four that fill the 12 columns and share one height, with minimum sizes per component (and minimum widths in px, below which a row is drawn in two or more lines), allowed pairings.
 
 ## 5. Generation flow
 
