@@ -86,6 +86,8 @@ button.pl-summary__body:focus-visible { outline: none; }
 button.pl-actions__version { cursor: pointer; border-radius: var(--radius-control); }
 button.pl-actions__version:hover { text-decoration: underline; }
 button.pl-actions__version:focus-visible { outline: none; box-shadow: var(--pl-ring); }
+.pl-source-line { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); min-width: 0; margin-top: var(--space-2); }
+.pl-source-line__text { color: var(--color-text-subtle); min-width: 0; max-width: 100%; white-space: nowrap; overflow: hidden; }
 .pl-options { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 /* A long option wraps inside the panel: a multi-line button, at least 28 high, text on the left. */
 .pl-options .pl-button { height: auto; min-height: var(--size-control-s); max-width: 100%; padding-block: var(--space-1); white-space: normal; text-align: left; overflow-wrap: anywhere; }

@@ -56,8 +56,15 @@ export function columnProblemOf(body: Record<string, unknown> | undefined): Colu
   };
 }
 
-/** The title and text of a widget whose column is missing or changed (`csv`: the source is a CSV file, else "in the source"). */
-export function columnProblemText(p: ColumnProblem, csv: boolean): { title: string; text: string } {
+/** The title and text of a widget whose column is missing or changed (the same for every type of source). */
+export function columnProblemText(p: ColumnProblem): { title: string; text: string } {
   if (p.problem === "column_missing") return { title: "This column is missing", text: `The source has no “${p.column}” column.` };
-  return { title: "This column changed", text: `“${p.column}” is ${typeWords(p.received)} ${csv ? "in the new file" : "in the source"}. This widget needs ${typeWords(p.allowed?.[0])}.` };
+  return { title: "This column changed", text: `“${p.column}” is now ${typeWords(p.received)}, not ${typeWords(p.allowed?.[0])}.` };
+}
+
+/** The request "Ask AI to fix" puts in the chat field: by the error's type (a missing or changed column, a query too heavy). */
+export function fixRequest(p: ColumnProblem | undefined): string {
+  if (!p) return "This query is too heavy. Use a shorter period.";
+  if (p.problem === "column_missing") return `The source has no “${p.column}” column. Use another column.`;
+  return `The “${p.column}” column is now ${typeWords(p.received)}. Use another column.`;
 }

@@ -178,7 +178,7 @@ When the source the dashboard leaves is `restricted`, the server clears the chat
 #### Scenario: After a reload
 
 - **WHEN** the person reloads after changing the source
-- **THEN** the panel shows the same messages with no source-change mark and "Source: CRM"; a request that was put back into the box is not there (it lived only in the page's memory)
+- **THEN** the panel shows the same messages with no source-change mark and "Source: CRM"; a request that was put back into the box is not there (it lived only in the page's memory). The options of the latest answer are shown again after a reload, because removing them is page memory too (decision pending with the designer)
 
 #### Scenario: A restricted old source
 

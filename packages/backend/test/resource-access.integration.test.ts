@@ -61,6 +61,7 @@ const ROWS: Record<string, Row> = {
   [`DELETE ${P}/dashboards/:id`]: { need: "edit", path: (w) => `/dashboards/${w.dash}` },
   [`GET ${P}/dashboards/:id/job-counts`]: { need: "edit", path: (w) => `/dashboards/${w.dash}/job-counts` },
   [`POST ${P}/dashboards/:id/revert`]: { need: "edit", path: (w) => `/dashboards/${w.dash}/revert`, body: { toVersion: 1 } },
+  [`POST ${P}/dashboards/:id/source`]: { need: "edit", path: (w) => `/dashboards/${w.dash}/source`, body: { baseVersion: 1, sourceId: UNKNOWN } },
   [`POST ${P}/dashboards/:id/widgets/:widgetId/edit`]: { need: "edit", path: (w) => `/dashboards/${w.dash}/widgets/${w.widget}/edit`, body: { instruction: "x" } },
   [`POST ${P}/dashboards/:id/chat`]: { need: "edit", path: (w) => `/dashboards/${w.dash}/chat`, body: { message: "x", baseVersion: 1 } },
   [`GET ${P}/dashboards/:id/grants`]: { need: "manage", path: (w) => `/dashboards/${w.dash}/grants` },

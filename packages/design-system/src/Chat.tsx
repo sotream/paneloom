@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { Button } from "./Button.js";
 import { IconButton } from "./IconButton.js";
+import { MiddleText } from "./MiddleText.js";
 import { ArrowUpIcon, ChartBarIcon, ChartLineIcon, CircleAlertIcon, CloseIcon, FunnelIcon, HashIcon, LayoutGridIcon, PanelCloseIcon, RotateCcwIcon, SparklesIcon, Table2Icon, UndoIcon } from "./icons.js";
 
 export type ChatPanelProps = {
@@ -298,6 +299,18 @@ export function ChatOptions({ options, onPick, disabled }: { options: readonly s
           {o}
         </Button>
       ))}
+    </div>
+  );
+}
+
+/** The line under the latest answer that names the source ("Source: Shop") with the button that changes it (`children`). The text is cut in the middle when it does not fit; `title` is the whole name. */
+export function ChatSourceLine({ text, title, children }: { text: string; title: string; children?: ReactNode }) {
+  return (
+    <div className="pl-source-line">
+      <span className="pl-source-line__text pl-t-label" title={title}>
+        <MiddleText text={text} oneLine />
+      </span>
+      {children}
     </div>
   );
 }
