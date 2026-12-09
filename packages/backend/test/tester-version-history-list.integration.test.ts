@@ -521,7 +521,7 @@ describe("Version history, the list dialog", () => {
       "nothing else written",
     ).toBe(0);
     expect(await versionOf(d0.id)).toBe(3);
-    expect(await titleOf(d0.id)).toBe(`${d0.title} v1`);
+    expect(await titleOf(d0.id)).toBe(`${d0.title} v2`);
     // the list: three rows, the new one current on top, with the restored text
     expect(await d.getByText("Current", { exact: true }).count()).toBe(1);
     expect(await restoreBtns(d).count(), "restore-once: the restored row (v1) reads Restored, only v2 keeps its button").toBe(1);
@@ -539,7 +539,7 @@ describe("Version history, the list dialog", () => {
       expect(await b.isEnabled()).toBe(true);
     }
     // the dashboard behind shows the restored version
-    expect(await text(page.getByRole("heading", { level: 1 }))).toContain(`${d0.title} v1`);
+    expect(await text(page.getByRole("heading", { level: 1 }))).toContain(`${d0.title} v2`);
     await context.close();
   });
 
@@ -606,7 +606,7 @@ describe("Version history, the list dialog", () => {
       await page.waitForTimeout(1500);
       expect(reverts(requests).length).toBe(1);
       expect(await versionOf(d0.id), "the restore went through").toBe(3);
-      expect(await titleOf(d0.id)).toBe(`${d0.title} v1`);
+      expect(await titleOf(d0.id)).toBe(`${d0.title} v2`);
       await context.close();
     });
 

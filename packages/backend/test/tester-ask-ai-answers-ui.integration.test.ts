@@ -221,7 +221,7 @@ describe("ask-ai-panel-answers: the answer with changes", () => {
     await turn(page, await changeReply(d.id), "change things", "Done.");
     await panel(page).getByRole("button", { name: "Undo", exact: true }).click();
     await panel(page).getByText(/Undone/).waitFor();
-    expect(requests.find((r) => r.url.endsWith("/revert"))?.body).toEqual({ toVersion: d.version });
+    expect(requests.find((r) => r.url.endsWith("/revert"))?.body).toEqual({ toVersion: d.version, undoTurn: true });
     const line = panel(page).locator(".pl-actions");
     expect(((await line.textContent()) ?? "").replace(/\s+/g, " ").trim()).toBe(`Version ${d.version + 1} · Undone`);
     expect(await line.getByRole("button", { name: "Undo" }).count()).toBe(0);

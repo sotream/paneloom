@@ -241,7 +241,7 @@ describe("dashboard-versions", () => {
     expect((await put(id, 3, 2, { ...clone(base), title: "v4" })).status).toBe(200);
     const r = await s.api("POST", `/api/v1/dashboards/${id}/revert`, { toVersion: 3 });
     expect([r.status, r.body.version, r.body.layoutRevision]).toEqual([200, 5, 0]);
-    expect(r.body.dashboard).toEqual(v3.dashboard);
+    expect(r.body.dashboard).toEqual({ ...v3.dashboard, title: "v4" });
     expect(layoutsOf((await s.api("GET", `/api/v1/dashboards/${id}/versions/5`)).body.dashboard)).toEqual(B);
     expect((await versions(id))[0]).toMatchObject({ version: 5, restoredFrom: { version: 3 } });
   });

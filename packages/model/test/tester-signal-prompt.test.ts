@@ -56,18 +56,18 @@ const kinds = Object.keys(KINDS);
 
 describe("ids", () => {
   it("the version tables", () => {
-    expect(signalPromptVersions).toEqual({ generate: 125, repair: 125, edit: 125, "edit-repair": 125, chat: 119, "chat-repair": 119 });
-    expect(signalJoinPromptVersions).toEqual({ generate: 126, repair: 126, edit: 126, "edit-repair": 126, chat: 120, "chat-repair": 120 });
+    expect(signalPromptVersions).toEqual({ generate: 125, repair: 125, edit: 125, "edit-repair": 125, chat: 127, "chat-repair": 127 });
+    expect(signalJoinPromptVersions).toEqual({ generate: 126, repair: 126, edit: 126, "edit-repair": 126, chat: 128, "chat-repair": 128 });
   });
   it("data checks and no relation", () => {
-    expect(kinds.map((k) => build(k, HELPDESK).id)).toEqual(["generate@129", "repair@129", "edit@129", "edit-repair@129", "chat@123", "chat-repair@123"]);
+    expect(kinds.map((k) => build(k, HELPDESK).id)).toEqual(["generate@129", "repair@129", "edit@129", "edit-repair@129", "chat@131", "chat-repair@131"]);
   });
   it("data checks and a relation", () => {
-    expect(kinds.map((k) => build(k, withOwners(HELPDESK)).id)).toEqual(["generate@130", "repair@130", "edit@130", "edit-repair@130", "chat@124", "chat-repair@124"]);
+    expect(kinds.map((k) => build(k, withOwners(HELPDESK)).id)).toEqual(["generate@130", "repair@130", "edit@130", "edit-repair@130", "chat@132", "chat-repair@132"]);
   });
   it("no data checks keeps the old ids", () => {
-    expect(kinds.map((k) => build(k, NONE).id)).toEqual(["generate@127", "repair@127", "edit@127", "edit-repair@127", "chat@121", "chat-repair@121"]);
-    expect(kinds.map((k) => build(k, withOwners(NONE)).id)).toEqual(["generate@128", "repair@128", "edit@128", "edit-repair@128", "chat@122", "chat-repair@122"]);
+    expect(kinds.map((k) => build(k, NONE).id)).toEqual(["generate@127", "repair@127", "edit@127", "edit-repair@127", "chat@129", "chat-repair@129"]);
+    expect(kinds.map((k) => build(k, withOwners(NONE)).id)).toEqual(["generate@128", "repair@128", "edit@128", "edit-repair@128", "chat@130", "chat-repair@130"]);
   });
 });
 

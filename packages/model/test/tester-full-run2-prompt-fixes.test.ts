@@ -122,13 +122,13 @@ describe("P1: the widget key lists name assumptions", () => {
     },
   );
   it.each(rows(["chat", "chat-repair"], [0, 1, 2]))(
-    "%s / %s / %i: the unscoped changes line, 506 characters",
+    "%s / %s / %i: the unscoped changes line, 604 characters",
     (s, f, p) => {
       const t = sys(s, f, p);
       const l = lineOf(t, "- Changes:");
       expect(l).toHaveLength(1);
       expect(l[0]!.startsWith(CHANGES_START)).toBe(true);
-      expect(l[0]!.length).toBe(506);
+      expect(l[0]!.length).toBe(604);
       expect(count(t, '"confidence" }')).toBe(0);
     },
   );
@@ -263,14 +263,14 @@ describe("P3: the chat question carries its outcome in the prompt", () => {
 
 describe("the eight tables and the ids", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 123, 117],
-    ["joinPromptVersions", 124, 118],
-    ["signalPromptVersions", 125, 119],
-    ["signalJoinPromptVersions", 126, 120],
-    ["clarifyPromptVersions", 127, 121],
-    ["clarifyJoinPromptVersions", 128, 122],
-    ["clarifySignalPromptVersions", 129, 123],
-    ["clarifySignalJoinPromptVersions", 130, 124],
+    ["promptVersions", 123, 125],
+    ["joinPromptVersions", 124, 126],
+    ["signalPromptVersions", 125, 127],
+    ["signalJoinPromptVersions", 126, 128],
+    ["clarifyPromptVersions", 127, 129],
+    ["clarifyJoinPromptVersions", 128, 130],
+    ["clarifySignalPromptVersions", 129, 131],
+    ["clarifySignalJoinPromptVersions", 130, 132],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -289,7 +289,7 @@ describe("the eight tables and the ids", () => {
       [0, [123, 124, 125, 126]], [1, [123, 124, 125, 126]], [2, [123, 124, 125, 126]],
     ] as const) {
       expect(kinds.map((k) => build(k, f, prior).id)).toEqual(
-        kinds.map((k) => `${k}@${base[i]! - (isChat(k) ? (prior === 2 ? 6 : 2) : prior === 2 ? 0 : -4)}`),
+        kinds.map((k) => `${k}@${base[i]! - (isChat(k) ? (prior === 2 ? -2 : -6) : prior === 2 ? 0 : -4)}`),
       );
     }
     expect(build("chat-scoped", f, 0).id).toBe(build("chat", f, 0).id);
@@ -395,7 +395,7 @@ describe("lengths and bounds", () => {
   // with a question allowed: plain / relations / checks / both
   it("generate 9 879, 11 581, 11 202, 12 904 and unscoped chat 12 608, 14 340, 13 931, 15 663", () => {
     expect(FAMS.map((f) => sys("generate", f, 0).length)).toEqual([9879, 11581, 11202, 12904]);
-    expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([12608, 14340, 13931, 15663]);
+    expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([12706, 14438, 14029, 15761]);
   });
   it("growth: +183 generate and repair, +168 edit kinds, +92 chat with a question; +59 generate and repair, +44 edit kinds, +59 chat with none (from the lengths after full-run-prompt-fixes; filter-line-build-first added +134 / +10)", () => {
     // plain family before group-by-identifier (question allowed / none), then +151 (identifier line), readable-names-model (+138; chat +126 with none, -6 with a question),
@@ -412,7 +412,7 @@ describe("lengths and bounds", () => {
     for (const [s, [a, n]] of Object.entries(raw)) {
       const afterA = a + 151 + (isChat(s) ? -6 + 18 : 138 + 17);
       const afterN = n + 151 + (isChat(s) ? 126 : 138);
-      const add = isChat(s) ? [92 + 330, 59 + 330] : EDITS.includes(s) ? [168 + 65 + 330, 44 + 330] : [183 + 65 + 330, 59 + 330];
+      const add = isChat(s) ? s === "chat-scoped" ? [92 + 330, 59 + 330] : [92 + 330 + 98, 59 + 330 + 98] : EDITS.includes(s) ? [168 + 65 + 330, 44 + 330] : [183 + 65 + 330, 59 + 330];
       expect(sys(s, "plain", 0).length - afterA, `${s} allowed`).toBe(add[0]);
       expect(sys(s, "plain", 2).length - afterN, `${s} none`).toBe(add[1]);
     }

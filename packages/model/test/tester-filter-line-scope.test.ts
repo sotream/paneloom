@@ -102,19 +102,19 @@ describe("the V3 generate line", () => {
 
 describe("ids and tables of filter-line-scope", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 123, 117], ["joinPromptVersions", 124, 118], ["signalPromptVersions", 125, 119], ["signalJoinPromptVersions", 126, 120],
-    ["clarifyPromptVersions", 127, 121], ["clarifyJoinPromptVersions", 128, 122], ["clarifySignalPromptVersions", 129, 123], ["clarifySignalJoinPromptVersions", 130, 124],
+    ["promptVersions", 123, 125], ["joinPromptVersions", 124, 126], ["signalPromptVersions", 125, 127], ["signalJoinPromptVersions", 126, 128],
+    ["clarifyPromptVersions", 127, 129], ["clarifyJoinPromptVersions", 128, 130], ["clarifySignalPromptVersions", 129, 131], ["clarifySignalJoinPromptVersions", 130, 132],
   ];
   it.each(T)("%s", (n, g, c) => expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }));
   it.each(FAMS)("%s: generate kinds @127-@130 with a question, chat @121-@124, none @123-@126 and @117-@120", (f) => {
     const i = FAMS.indexOf(f);
     for (const p of [0, 1]) {
       for (const k of GENS) expect(build(k, f, p).id).toBe(`${k}@${127 + i}`);
-      for (const k of ["chat", "chat-scoped"]) expect(build(k, f, p).id).toBe(`chat@${121 + i}`);
-      expect(build("chat-repair", f, p).id).toBe(`chat-repair@${121 + i}`);
+      for (const k of ["chat", "chat-scoped"]) expect(build(k, f, p).id).toBe(`chat@${129 + i}`);
+      expect(build("chat-repair", f, p).id).toBe(`chat-repair@${129 + i}`);
     }
     for (const k of GENS) expect(build(k, f, 2).id).toBe(`${k}@${123 + i}`);
-    expect(build("chat", f, 2).id).toBe(`chat@${117 + i}`);
+    expect(build("chat", f, 2).id).toBe(`chat@${125 + i}`);
   });
   it("generate, repair, edit and edit-repair @119 to @122 and chat @113 to @116 are built for no input; @123-@130 and chat @117-@124 are", () => {
     const built = new Set<string>();
@@ -125,7 +125,7 @@ describe("ids and tables of filter-line-scope", () => {
     }
     for (const k of ["chat", "chat-repair"]) {
       for (let n = 109; n <= 116; n++) expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(false);
-      for (let n = 117; n <= 124; n++) expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(true);
+      for (let n = 125; n <= 132; n++) expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(true);
     }
   });
   it("PromptId holds the 32 ids of widget-rows and keeps every earlier one (checked by the compiler)", () => {
@@ -145,7 +145,7 @@ describe("lengths and bounds of filter-line-scope", () => {
   // question allowed: plain / relations / data checks / both
   const L: Record<string, number[]> = {
     generate: [9879, 11581, 11202, 12904], repair: [8543, 10245, 9866, 11568], edit: [9862, 11564, 11185, 12887], "edit-repair": [8526, 10228, 9849, 11551],
-    chat: [12608, 14340, 13931, 15663],
+    chat: [12706, 14438, 14029, 15761],
   };
   it.each(Object.keys(L))("%s lengths", (s) => {
     expect(FAMS.map((f) => sys(s, f, 0).length)).toEqual(L[s]);

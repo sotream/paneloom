@@ -46,6 +46,9 @@ const cases = SHAPES.flatMap((s) => Object.keys(FAM).flatMap((f) => [0, 1, 2].ma
 const hash = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 16);
 const count = (t: string, sub: string) => t.split(sub).length - 1;
 // the generate filter-only line before and after filter-line-build-first (only the hashes of the earlier text are pinned here)
+// dashboard-name-once: the Changes line sentence about the title, put back to the earlier text
+const NEW_TITLE_SENTENCE = 'Set "title" only when the dashboard has no widget yet and its title is "Untitled dashboard", or when the person asks to rename it; then say the new title in "text".';
+const OLD_TITLE_SENTENCE = 'Set "title" only for a dashboard built from nothing or when asked.';
 const OLD_GEN_LINE =
   '- When the request asks for nothing but a filter on a column with more than 50 distinct values (no measure and no other widget), reply with one clarification that says the column has more than 50 values and offers asking for one value in a chat message, such as "show only Dune". When it also asks for a measure or a widget, build that with no question and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.';
 const NEW_GEN_LINE =
@@ -113,15 +116,15 @@ describe("the three join lines", () => {
       // the data-check rows are pinned as the old text: put the old phrase back (count-unique-wording changes only that line)
       // full-run2-prompt-fixes: put its phrases back to the earlier text
       // filter-line-build-first: the generate filter-only line and the assumptions phrase are put back to the earlier text too
-      const back = (t: string) => undoRows(t).replace(NEW_GEN_LINE, OLD_GEN_LINE).replace('"confidence", "assumptions" }', '"confidence" }').replace("what is excluded, a Filter left out by the Filter rule below;", "what is excluded;").replace('reply instead with { "outcome": "clarification", "clarification"', 'reply instead with { "clarification"').replace("reply with a clarification.", "reply with a question.");
+      const back = (t: string) => undoRows(t).replace(NEW_TITLE_SENTENCE, OLD_TITLE_SENTENCE).replace(NEW_GEN_LINE, OLD_GEN_LINE).replace('"confidence", "assumptions" }', '"confidence" }').replace("what is excluded, a Filter left out by the Filter rule below;", "what is excluded;").replace('reply instead with { "outcome": "clarification", "clarification"', 'reply instead with { "clarification"').replace("reply with a clarification.", "reply with a question.");
       expect(hash(back(sys(s, f, Number(p))).replace("with \"unique\" use count, not count_distinct.", "with \"unique\" count rows, not count_distinct.")), k).toBe(v);
     }
   });
 });
 
 describe("ids", () => {
-  const T: [string, number, number][] = [["promptVersions", 123, 117], ["joinPromptVersions", 124, 118], ["signalPromptVersions", 125, 119], ["signalJoinPromptVersions", 126, 120],
-    ["clarifyPromptVersions", 127, 121], ["clarifyJoinPromptVersions", 128, 122], ["clarifySignalPromptVersions", 129, 123], ["clarifySignalJoinPromptVersions", 130, 124]];
+  const T: [string, number, number][] = [["promptVersions", 123, 125], ["joinPromptVersions", 124, 126], ["signalPromptVersions", 125, 127], ["signalJoinPromptVersions", 126, 128],
+    ["clarifyPromptVersions", 127, 129], ["clarifyJoinPromptVersions", 128, 130], ["clarifySignalPromptVersions", 129, 131], ["clarifySignalJoinPromptVersions", 130, 132]];
   it.each(T)("%s", (n, g, c) => expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }));
   it("selectionPromptVersions", () => expect(M.selectionPromptVersions).toEqual({ select: 3 }));
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
@@ -131,11 +134,11 @@ describe("ids", () => {
     const none = [123, 124, 125, 126][i]!;
     for (const p of [0, 1]) {
       const b = kinds.map((k) => build(k, f, p));
-      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${allowed - (k.startsWith("chat") ? 2 : -4)}`));
+      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${allowed - (k.startsWith("chat") ? -6 : -4)}`));
       expect(b.every((x) => x.clarificationAllowed)).toBe(true);
     }
     const n = kinds.map((k) => build(k, f, 2));
-    expect(n.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${none - (k.startsWith("chat") ? 6 : 0)}`));
+    expect(n.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${none - (k.startsWith("chat") ? -2 : 0)}`));
     expect(n.every((x) => x.clarificationAllowed === false)).toBe(true);
   });
   it("the scoped chat turn has the id of the unscoped one", () => {
@@ -156,7 +159,7 @@ describe("lengths and bounds", () => {
   it("the measured lengths with a question allowed", () => {
     const f = Object.keys(FAM);
     expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9879, 11581, 11202, 12904]);
-    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12608, 14340, 13931, 15663]);
+    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12706, 14438, 14029, 15761]);
     expect(sys("edit", "relations", 0).length).toBe(11001 + 34 + 199 + 330);
     expect(sys("chat-scoped", "plain", 0).length).toBe(12411);
   });

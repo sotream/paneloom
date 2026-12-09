@@ -90,8 +90,8 @@ describe("The selection prompt", () => {
 
 describe("The eight tables", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 123, 117], ["joinPromptVersions", 124, 118], ["signalPromptVersions", 125, 119], ["signalJoinPromptVersions", 126, 120],
-    ["clarifyPromptVersions", 127, 121], ["clarifyJoinPromptVersions", 128, 122], ["clarifySignalPromptVersions", 129, 123], ["clarifySignalJoinPromptVersions", 130, 124],
+    ["promptVersions", 123, 125], ["joinPromptVersions", 124, 126], ["signalPromptVersions", 125, 127], ["signalJoinPromptVersions", 126, 128],
+    ["clarifyPromptVersions", 127, 129], ["clarifyJoinPromptVersions", 128, 130], ["clarifySignalPromptVersions", 129, 131], ["clarifySignalJoinPromptVersions", 130, 132],
   ];
   it.each(T)("%s", (n, g, c) => expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }));
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
@@ -101,7 +101,7 @@ describe("The eight tables", () => {
   it.each(FAMS)("%s: ids with a question allowed (0, 1 earlier) and none (2)", (f) => {
     const i = FAMS.indexOf(f);
     for (const [prior, base] of [[0, ALLOWED], [1, ALLOWED], [2, NONE]] as const) {
-      expect(kinds.map((k) => build(k, f, prior).id)).toEqual(kinds.map((k) => `${k}@${base[i]! - (isChat(k) ? (base === ALLOWED ? 2 : 6) : base === ALLOWED ? -4 : 0)}`));
+      expect(kinds.map((k) => build(k, f, prior).id)).toEqual(kinds.map((k) => `${k}@${base[i]! - (isChat(k) ? (base === ALLOWED ? -6 : -2) : base === ALLOWED ? -4 : 0)}`));
     }
     expect(build("chat-scoped", f, 0).id).toBe(build("chat", f, 0).id);
   });
@@ -113,7 +113,7 @@ describe("The eight tables", () => {
     for (const id of built) {
       const [k, v] = id.split("@");
       const n = Number(v);
-      expect(isChat(k!) ? n >= 117 && n <= 124 : n >= 123 && n <= 130, id).toBe(true);
+      expect(isChat(k!) ? n >= 125 && n <= 132 : n >= 123 && n <= 130, id).toBe(true);
     }
   });
 });
@@ -164,15 +164,15 @@ describe("Lengths and bounds", () => {
   const before: Record<string, number[]> = { generate: [9146, 10848, 10469, 12171], chat: [12174, 13906, 13497, 15229] };
   it("the measured lengths with a question allowed", () => {
     expect(FAMS.map((f) => sys("generate", f, 0).length)).toEqual([9879, 11581, 11202, 12904]);
-    expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([12608, 14340, 13931, 15663]);
+    expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([12706, 14438, 14029, 15761]);
   });
   it("+155 for generate, +12 for chat (readable names, the chat room cut, full-run-prompt-fixes)", () => {
     expect(before.generate!.map((n) => n + 155 + 49 + 199 + 330)).toEqual(FAMS.map((f) => sys("generate", f, 0).length));
-    expect(before.chat!.map((n) => n + 12 + 82 + 10 + 330)).toEqual(FAMS.map((f) => sys("chat", f, 0).length));
+    expect(before.chat!.map((n) => n + 12 + 82 + 10 + 330 + 98)).toEqual(FAMS.map((f) => sys("chat", f, 0).length));
   });
   it("no question allowed: chat kinds are 126 longer (plain family, lengths before in the test)", () => {
-    expect(sys("chat", "plain", 2).length).toBe(7960 + 126 + 49 + 10 + 330);
-    expect(sys("chat-repair", "plain", 2).length).toBe(7960 + 126 + 49 + 10 + 330);
+    expect(sys("chat", "plain", 2).length).toBe(7960 + 126 + 49 + 10 + 330 + 98);
+    expect(sys("chat-repair", "plain", 2).length).toBe(7960 + 126 + 49 + 10 + 330 + 98);
     expect(sys("chat-scoped", "plain", 2).length).toBe(7763 + 126 + 49 + 10 + 330);
   });
   it("the new line less the 12 characters of the shorter chat phrase is 126", () => {
