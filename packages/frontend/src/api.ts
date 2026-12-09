@@ -407,6 +407,10 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     /** Stores a dashboard as a new one (version 1). */
     createDashboard: (sourceId: string, dashboard: Dashboard) => request<DashboardRecord>("POST", "/dashboards", { body: { sourceId, dashboard } }),
     getDashboard: (id: string, signal?: AbortSignal) => request<DashboardRecord>("GET", `/dashboards/${enc(id)}`, { signal }),
+    /** The alerts and reports a delete of the dashboard takes with it (edit needed). */
+    dashboardJobCounts: (id: string) => request<{ alerts: number; reports: number }>("GET", `/dashboards/${enc(id)}/job-counts`),
+    /** The alerts and reports of all dashboards of a source (admin). */
+    sourceJobCounts: (id: string) => request<{ alerts: number; reports: number }>("GET", `/sources/${enc(id)}/job-counts`),
     deleteDashboard: (id: string) => request<void>("DELETE", `/dashboards/${enc(id)}`),
     revert: (id: string, toVersion: number, change?: VersionChange) =>
       request<DashboardRecord>("POST", `/dashboards/${enc(id)}/revert`, { body: change ? { toVersion, change } : { toVersion } }),

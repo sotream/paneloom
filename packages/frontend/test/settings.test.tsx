@@ -31,7 +31,7 @@ describe("what goes to the model", () => {
   it("local: the heading, the intro and the rows with their help", async () => {
     renderApp(setup(), { hash: "#/settings/data-privacy" });
     expect(await screen.findByRole("heading", { name: "What goes to the model" })).toBeTruthy();
-    expect(screen.getByText("llama3.1:8b through Ollama, on this machine at 127.0.0.1:11434. Everything marked Sent stays on this machine.")).toBeTruthy();
+    expect(screen.getByText("llama3.1:8b through Ollama, on this server at 127.0.0.1:11434. Everything marked Sent stays on this server.")).toBeTruthy();
     for (const t of ["What you type in Ask AI.", "With column types, so the model can write queries.", "The model never sees the rows a query returns."]) expect(screen.getByText(t)).toBeTruthy();
     expect(screen.getAllByText("Always sent")).toHaveLength(2);
     expect(screen.getByText("Never sent")).toBeTruthy();

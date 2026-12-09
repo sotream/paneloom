@@ -399,7 +399,7 @@ describe("The Activity filters", () => {
     const opts = async () => (await page.getByRole("option").allTextContents()).map(norm);
     const all = await opts();
     const kinds = all.indexOf("All dashboards") < 0 ? all : all.slice(0, all.indexOf("All dashboards"));
-    expect(kinds).toEqual(["All events", "Generated", "Edited", "Query", "Deleted", "Chat", "File replaced", "Exported", "Alert check", "Report", "Notification", "Alert or report changed", "Access"]);
+    expect(kinds).toEqual(["All events", "Generated", "Edited", "Query", "Deleted", "Chat", "File replaced", "Exported", "Alert check", "Report", "Notification", "Alert or report changed", "Access", "Settings changed"]);
     await page.keyboard.press("Escape");
     await page.getByLabel("Dashboard", { exact: true }).first().click();
     const after = await opts();

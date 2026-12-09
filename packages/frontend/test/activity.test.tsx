@@ -5,8 +5,8 @@ import { fakeApi, renderApp } from "./helpers.js";
 
 describe("activity texts", () => {
   it("the kinds in words, an unknown kind as it is", () => {
-    expect(["generate", "edit", "run", "delete", "chat", "replace", "export", "alert", "report", "notify", "job", "access", "other"].map(kindText)).toEqual([
-      "Generated", "Edited", "Query", "Deleted", "Chat", "File replaced", "Exported", "Alert check", "Report", "Notification", "Alert or report changed", "Access", "other",
+    expect(["generate", "edit", "run", "delete", "chat", "replace", "export", "alert", "report", "notify", "job", "access", "settings", "other"].map(kindText)).toEqual([
+      "Generated", "Edited", "Query", "Deleted", "Chat", "File replaced", "Exported", "Alert check", "Report", "Notification", "Alert or report changed", "Access", "Settings changed", "other",
     ]);
   });
   it("By", () => {
@@ -144,7 +144,7 @@ describe("the Activity tab", () => {
       expect([q.get("kind"), q.get("dashboardId"), q.get("limit"), q.get("before")]).toEqual(["alert", "d1", "50", null]);
     });
     expect(within(screen.getByLabelText("Event")).getAllByRole("option").map((o) => o.textContent)).toEqual([
-      "All events", "Generated", "Edited", "Query", "Deleted", "Chat", "File replaced", "Exported", "Alert check", "Report", "Notification", "Alert or report changed", "Access",
+      "All events", "Generated", "Edited", "Query", "Deleted", "Chat", "File replaced", "Exported", "Alert check", "Report", "Notification", "Alert or report changed", "Access", "Settings changed",
     ]);
   });
 
