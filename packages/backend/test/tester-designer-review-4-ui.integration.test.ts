@@ -86,12 +86,12 @@ describe("designer-review-4 in the browser", () => {
   });
 
   describe("A widget too expensive to run", () => {
-    it("Rows: E_QUERY_TOO_EXPENSIVE, the sentence with its numbers, an Edit widget button and no Retry", async () => {
+    it("Rows: no code on a card h 2, the sentence with its numbers, an Ask AI to fix button and no Retry", async () => {
       const { page, context } = await open(`#/dashboards/${dashId}`, { refuse: { error: "query_too_expensive", reason: "rows", estimated: 12000000, limit: 5000000, message: "raw" } });
       await page.getByText(ROWS, { exact: true }).waitFor();
-      expect(await page.getByText("E_QUERY_TOO_EXPENSIVE").count()).toBeGreaterThan(0);
+      expect(await page.getByText("E_QUERY_TOO_EXPENSIVE").count(), "the KPI card is h 2: no code line (ask-ai-to-fix)").toBe(0);
       const w = card(page, KPI.props.title);
-      expect(await w.getByRole("button", { name: "Edit widget", exact: true }).count()).toBe(1);
+      expect(await w.getByRole("button", { name: "Ask AI to fix", exact: true }).count()).toBe(1);
       expect(await w.getByRole("button", { name: "Retry", exact: true }).count()).toBe(0);
       await context.close();
     });
@@ -104,26 +104,26 @@ describe("designer-review-4 in the browser", () => {
       await context.close();
     });
 
-    it("Edit widget opens the inspector on the Edit tab and sends no run; a viewer gets the text and no button", async () => {
+    it("Ask AI to fix opens Ask AI with the request, no inspector, sends no run; a viewer gets the text and no button", async () => {
       const refuse = { error: "query_too_expensive", reason: "cost", estimated: 1200000, limit: 1000000 };
       const ed = await open(`#/dashboards/${dashId}`, { refuse });
       await ed.page.getByText(COST, { exact: true }).waitFor();
       await ed.page.waitForTimeout(300);
       const before = ed.kpiRuns();
-      const btn = card(ed.page, KPI.props.title).getByRole("button", { name: "Edit widget", exact: true });
-      expect(await btn.evaluate((b: HTMLElement) => b.className)).toMatch(/secondary/);
+      const btn = card(ed.page, KPI.props.title).getByRole("button", { name: "Ask AI to fix", exact: true });
+      expect(await btn.evaluate((b: HTMLElement) => b.className)).toMatch(/ghost/);
       await btn.click();
-      const insp = ed.page.getByRole("complementary", { name: KPI.props.title });
-      await insp.waitFor();
-      const tab = insp.getByRole("tab", { name: "Edit", exact: true });
-      expect(await tab.getAttribute("aria-selected")).toBe("true");
+      const box = ed.page.getByRole("textbox", { name: "Message to Ask AI" });
+      await box.waitFor();
+      await expect.poll(() => box.inputValue()).toBe("This query is too heavy. Use a shorter period.");
+      expect(await ed.page.getByRole("complementary", { name: KPI.props.title }).count(), "the inspector stays closed").toBe(0);
       await ed.page.waitForTimeout(400);
       expect(ed.kpiRuns(), "no run is sent").toBe(before);
       await ed.context.close();
       const vw = await open(`#/dashboards/${dashId}`, { role: "viewer", refuse });
       await vw.page.getByText(COST, { exact: true }).waitFor();
       const v = card(vw.page, KPI.props.title);
-      expect(await v.getByRole("button", { name: "Edit widget", exact: true }).count()).toBe(0);
+      expect(await v.getByRole("button", { name: "Ask AI to fix", exact: true }).count()).toBe(0);
       expect(await v.getByRole("button", { name: "Retry", exact: true }).count()).toBe(0);
       await vw.context.close();
     });
