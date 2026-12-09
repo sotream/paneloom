@@ -45,7 +45,7 @@ The prompt SHALL be `buildPrompt({ kind: "edit", instruction, widget: <the widge
 
 ### Requirement: Validation of the replacement
 
-The replacement SHALL be accepted only if all of these hold, and the issues of everything that fails are collected (at most 50): `candidate.id` equals `widgetId` (otherwise the issue `{ code: "invalid_value", path: "/id", message, expected: <widgetId>, received: <candidate id> }`); `validateWidget(candidate, { schema: <SourceSchema of schema under source>, others: <the other widgets of the dashboard, complete> })` is `ok` (its issues have paths relative to the widget, as in group 2, for example `/layout`); and, when nothing failed so far, `validateDashboard(<dashboard with the replacement>, { schema })` is `ok` (its issues, which can concern other widgets, for example a `pairing` issue at the path of a `Filter` that targets the edited widget, are used as they are).
+The replacement SHALL be accepted only if all of these hold, and the issues of everything that fails are collected (at most 50): `candidate.id` equals `widgetId` (otherwise the issue `{ code: "invalid_value", path: "/id", message, expected: <widgetId>, received: <candidate id> }`); `validateWidget(candidate, { schema: <SourceSchema of schema under source>, others: <the other widgets of the dashboard, complete>, positions: "order" })` is `ok` (its issues have paths relative to the widget, as in group 2, for example `/layout`); and, when nothing failed so far, `validateDashboard(<dashboard with the replacement>, { schema, positions: "order" })` is `ok` (its issues, which can concern other widgets, for example a `pairing` issue at the path of a `Filter` that targets the edited widget, are used as they are). An overlap with another widget or a position outside the grid is not an issue (`dashboard-validation` "Model answers are checked without positions"): the stored layout is computed by `mergeLayout`.
 
 #### Scenario: The id must stay
 
@@ -55,9 +55,9 @@ The replacement SHALL be accepted only if all of these hold, and the issues of e
 
 #### Scenario: Layout is checked against the dashboard
 
-- **GIVEN** a scripted provider with `[json(edited(W2, { layout: { col: 0, row: 3, w: 6, h: 3 } })), json(W2)]`
+- **GIVEN** a scripted provider with `[json(edited(W2, { layout: { col: 0, row: 3, w: 6, h: 9 } })), json(W2)]`
 - **WHEN** `editWidget` is called for `leads-by-stage`
-- **THEN** the first issue list contains `{ code: "layout_overlap", path: "/layout", received: { overlapsWith: "leads-per-month" } }`, and the result is `status` `"ok"`
+- **THEN** the first issue list contains `{ code: "layout_too_large", path: "/layout" }` and no `layout_overlap` (the layout overlaps `leads-per-month`, which is not an issue in a model answer), and the result is `status` `"ok"` after one repair
 
 #### Scenario: Schema is checked
 
