@@ -29,7 +29,7 @@ Questions 1 and 3: yes.
    **Why:** after "Call it something shorter", the answer says "Renamed the dashboard to Sales", but the name stays the same.
    **Rejected:** keeping the AI's text when its name is dropped.
 
-The spec reads it so: when the server drops the title and the answer lists no widget, the answer is stored and returned as an `outcome` `message` with that text, and no version is written. When widgets are also in the answer, they are stored and the model's text stays (it describes the widgets).
+The spec reads it so: when the server drops the title and the answer changes no widget (its widgets equal the stored ones; a `changes` answer always lists at least one), the answer is stored and returned as an `outcome` `message` with that text, and no version is written. When widgets are also in the answer, they are stored and the model's text stays (it describes the widgets).
 
 ## What the code does today
 

@@ -85,7 +85,7 @@ describe("a repaired question and removal proposal", () => {
 
 describe("a turn that changes the dashboard", () => {
   it("builds an empty dashboard from the first message and keeps both messages with the version", async () => {
-    const id = await empty();
+    const id = await empty("Untitled dashboard");
     expect(await thread(id)).toEqual({ version: 1, messages: [] });
     svc.script([changes([total()], { title: "Leads" })]);
     const r = await chat(id, { message: "How many leads?", baseVersion: 1 });
@@ -255,7 +255,7 @@ describe("roles, audit and the cap", () => {
     svc.script([json({ outcome: "message", text: "CANARY-ANSWER" })]);
     await chat(id, { message: "CANARY-QUESTION", baseVersion: 1, widgetId: dash.widgets[0].id });
     const rows = await withClient(async (c) => (await c.query("SELECT status, text, widget_id, model, prompt_ids, actor_kind FROM audit WHERE kind = 'chat' AND dashboard_id = $1", [id])).rows);
-    expect(rows).toEqual([{ status: "ok", text: "CANARY-QUESTION", widget_id: dash.widgets[0].id, model: "m", prompt_ids: ["chat@123"], actor_kind: "static" }]);
+    expect(rows).toEqual([{ status: "ok", text: "CANARY-QUESTION", widget_id: dash.widgets[0].id, model: "m", prompt_ids: ["chat@131"], actor_kind: "static" }]);
     expect(JSON.stringify(rows)).not.toContain("CANARY-ANSWER");
     expect((await svc.api("GET", "/api/v1/runs?kind=chat")).body.runs.length).toBeGreaterThan(0);
     // a failed turn is audited too

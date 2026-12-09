@@ -415,8 +415,9 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     /** The alerts and reports of all dashboards of a source (admin). */
     sourceJobCounts: (id: string) => request<{ alerts: number; reports: number }>("GET", `/sources/${enc(id)}/job-counts`),
     deleteDashboard: (id: string) => request<void>("DELETE", `/dashboards/${enc(id)}`),
-    revert: (id: string, toVersion: number, change?: VersionChange) =>
-      request<DashboardRecord>("POST", `/dashboards/${enc(id)}/revert`, { body: change ? { toVersion, change } : { toVersion } }),
+    /** `undoTurn`: only the chat's Undo sends it, so the name a chat rename changed comes back (#943). */
+    revert: (id: string, toVersion: number, change?: VersionChange, undoTurn?: boolean) =>
+      request<DashboardRecord>("POST", `/dashboards/${enc(id)}/revert`, { body: { toVersion, ...(change && { change }), ...(undoTurn && { undoTurn }) } }),
     /** The versions of a dashboard, newest first; with `widgetId` only those that changed that widget and the generation that created it. */
     listVersions: (id: string, widgetId?: string, signal?: AbortSignal) =>
       request<{ versions: VersionEntry[] }>("GET", `/dashboards/${enc(id)}/versions`, { query: { widgetId }, signal }),

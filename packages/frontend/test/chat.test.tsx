@@ -597,7 +597,7 @@ describe("undo of a turn", () => {
     const { user } = renderApp(api, { hash: "#/dashboards/new" });
     await send(user, "Leads by stage");
     await user.click(await within(panel()).findByRole("button", { name: "Undo" }));
-    expect((await api.waitForCalls("POST", `/api/v1/dashboards/${EMPTY_ID}/revert`, 1))[0]?.body).toEqual({ toVersion: 1 });
+    expect((await api.waitForCalls("POST", `/api/v1/dashboards/${EMPTY_ID}/revert`, 1))[0]?.body).toEqual({ toVersion: 1, undoTurn: true });
     expect(await within(panel()).findByText("Undone")).toBeTruthy();
     expect(within(panel()).queryByRole("button", { name: "Undo" })).toBeNull();
     await waitFor(() => expect(screen.queryByRole("region", { name: "Leads" })).toBeNull());
