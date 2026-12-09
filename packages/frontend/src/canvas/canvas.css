@@ -92,3 +92,4 @@
 .edit-tab input[data-focus-ring]:focus, .edit-tab select[data-focus-ring]:focus, .edit-tab textarea[data-focus-ring]:focus { outline: none; box-shadow: 0 0 0 2px var(--color-surface-canvas), 0 0 0 4px var(--color-text-default); }
 /* the notes under a widget: the same spacing under every kind of widget */
 .data-notes { display: flex; flex-direction: column; padding: var(--space-2) 0; }
+.edit-tab__remove { border-top: 1px solid var(--color-border-default); padding-top: var(--space-4); }

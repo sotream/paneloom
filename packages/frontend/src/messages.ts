@@ -196,10 +196,13 @@ export const UNDO_FAILED = "The change could not be undone.";
 export const HISTORY_FAILED = "The history could not be loaded.";
 export const pinName = (field: string) => `Pin ${field}`;
 export const undoName = (entry: string) => `Undo: ${entry.charAt(0).toLowerCase()}${entry.slice(1)}`;
+/** What "Change" prefills in the Edit tab's AI field; the request is stored with it, the History list and Version history show only what the person typed after it. */
+export const changeNote = (sentence: string) => `Change this: "${sentence}". Instead: `;
+export const typedRequest = (request: string) => request.replace(/^Change this: ".*"\. Instead: /s, "");
 /** The entries of the History list (the text on the left of a row). */
 export const history = {
   created: (request: string) => `Created from "${request}"`,
-  aiEdit: (request: string) => `Refined: "${request}"`,
+  aiEdit: (request: string) => `Refined: "${typedRequest(request)}"`,
   set: (value: string) => `Set "${value}"`,
   changed: (field: string) => `Changed "${field}"`,
   pinned: (field: string) => `Pinned "${field}"`,
@@ -215,6 +218,8 @@ export const dayText = (iso: string): string => (Number.isFinite(Date.parse(iso)
 const calendarDays = (thenMs: number, nowMs: number): number => Math.round((Date.parse(isoDayOf(nowMs)) - Date.parse(isoDayOf(thenMs))) / 86_400_000);
 /** "15 Nov", "15 Nov 2025" (the year when it is not this one): the date of a day, never "Today". */
 export const dateLabel = (thenMs: number, nowMs: number): string => formatDay(isoDayOf(thenMs), { year: "unless-current", nowMs });
+/** "15 Nov, 14:30", "15 Nov 2025, 14:30" (the year when it is not this one): a date of a thing in the app with its time, in the viewer's time zone. */
+export const dateTimeLabel = (thenMs: number, nowMs: number): string => formatDayTime(thenMs, { year: "unless-current", nowMs });
 /** "just now", "20 min ago", "5 h ago", "Yesterday", "3 days ago", "12 Nov", "12 Nov 2025": local time zone, calendar days; the future is "just now". */
 export function relativeTime(thenMs: number, nowMs: number): string {
   const s = Math.max(0, Math.floor((nowMs - thenMs) / 1000));
@@ -245,12 +250,16 @@ export const RESTORE_FAILED_TITLE = "Couldn’t restore this version";
 export const RESTORE_FAILED = "The dashboard wasn’t changed. Check your connection and try again.";
 export const CHANGE_BUTTON = "Change";
 
+/** The token set in the server's configuration is stored as "static token", which says nothing to a person: wherever an actor label is drawn it reads "Server token" (activity-log "The server token has one name"). A display mapping only. */
+export const SERVER_TOKEN = "Server token";
+export const serverTokenName = (label: string): string => (label === "static token" ? SERVER_TOKEN : label);
+
 // ---- the Query tab's Choices
 export const CHOICES_HEADING = "Choices";
 export const CHOICES_SUBTITLE = "What AI decided and what you set. Check these first.";
 export const CHOICES_EMPTY = "Nothing to check here.";
 /** The badge text of a choice another person made, and (`SET_MANUALLY`) when no author is known. */
-export const setBy = (label: string) => `Set by ${label}`;
+export const setBy = (label: string) => `Set by ${serverTokenName(label)}`;
 export const SET_MANUALLY = "Set manually";
 
 // ---- the empty state and the data notes

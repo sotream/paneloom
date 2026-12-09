@@ -95,7 +95,7 @@ afterAll(async () => {
  * `displaySql` and `params` only, and the rest of the entry is checked like any other.
  */
 const ALLOWED_IN_QUERY_FIELDS: (string | RegExp)[] = ["CANARY-ROW", /\bSELECT\b/, /"notes"\./, "pt_n"];
-const QUERY_FIELDS = ["sql", "displaySql", "params"];
+const QUERY_FIELDS = ["sql", "displaySql", "params", "copySql"];
 const auditText = async () => {
   const parts: string[] = [];
   for (const kind of ["alert", "report", "notify", "job"]) {

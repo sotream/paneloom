@@ -5,15 +5,15 @@ import { fakeApi, renderApp } from "./helpers.js";
 
 describe("activity texts", () => {
   it("the kinds in words, an unknown kind as it is", () => {
-    expect(["generate", "edit", "run", "delete", "chat", "replace", "export", "alert", "report", "notify", "job", "access", "other"].map(kindText)).toEqual([
-      "Generated", "Edited", "Query", "Deleted", "Chat", "File replaced", "Exported", "Alert check", "Report", "Notification", "Alert or report changed", "Access", "other",
+    expect(["generate", "edit", "run", "delete", "chat", "replace", "export", "alert", "report", "notify", "job", "access", "settings", "other"].map(kindText)).toEqual([
+      "Generated", "Edited", "Query", "Deleted", "Chat", "File replaced", "Exported", "Alert check", "Report", "Notification", "Alert or report changed", "Access", "Settings changed", "other",
     ]);
   });
   it("By", () => {
     expect(byText({ kind: "token", label: "Grafana sync" })).toBe('Token "Grafana sync"');
     expect(byText({ kind: "job", label: "x" })).toBe("scheduler");
     expect(byText({ kind: "user", label: "Ariel" })).toBe("Ariel");
-    expect(byText({ kind: "static", label: "Static token" })).toBe("Static token");
+    expect(byText({ kind: "static", label: "Static token" })).toBe("Server token");
     expect(byText(null)).toBe("—");
   });
   it("Status: which are red", () => {
@@ -48,7 +48,7 @@ const NOW = () => new Date(2026, 10, 25, 12, 0).getTime();
 const SECRET = "tok-activity-secret";
 const DASHBOARDS = [{ id: "d1", title: "Shop sales" }, { id: "d2", title: "Leads" }];
 const ENTRIES = [
-  { id: "e1", at: at(25, 9, 12), kind: "run", status: "ok", durationMs: 340, dashboardId: "d1", widgetId: "w1", widgetTitle: "Leads this month", displaySql: "SELECT 1\nFROM t", params: ["a", 2], traceId: "trace-1", actor: { id: SECRET, kind: "token", label: "Grafana sync" } },
+  { id: "e1", at: at(25, 9, 12), kind: "run", status: "ok", durationMs: 340, dashboardId: "d1", widgetId: "w1", widgetTitle: "Leads this month", displaySql: "SELECT 1\nFROM t", copySql: "SELECT 1 FROM t WHERE a = 'a'", params: ["a", 2], traceId: "trace-1", actor: { id: SECRET, kind: "token", label: "Grafana sync" } },
   { id: "e2", at: at(25, 9, 3), kind: "generate", status: "ok", durationMs: 6200, dashboardId: null, text: "Show leads", model: "m1", promptIds: ["p1", "p2"], actor: { id: "u1", kind: "user", label: "Ariel" } },
   { id: "e3", at: at(24, 8, 45), kind: "alert", status: "timeout", durationMs: 0, dashboardId: "gone", actor: { id: "job", kind: "job", label: "scheduler" } },
   { id: "e4", at: at(20, 7, 0), kind: "run", status: "rejected", reason: "budget_exceeded", durationMs: 0, dashboardId: "d2", actor: null },
@@ -88,16 +88,41 @@ describe("the Activity tab", () => {
     const { user } = renderApp(api, { hash: "#/settings/activity", now: NOW });
     await user.click(await screen.findByRole("button", { name: "Details of the 09:12 Query" }));
     const table = screen.getByRole("table", { name: "Activity" });
-    for (const t of ["SQL", "Parameters", "Widget", "Trace id"]) expect(within(table).getByText(t)).toBeTruthy();
+    for (const t of ["Parameters", "Widget", "Trace id"]) expect(within(table).getByText(t)).toBeTruthy();
+    expect(within(table).queryByText("SQL")).toBeNull();
+    expect(within(table).getByText("$1 = a")).toBeTruthy();
+    expect(within(table).getByText("$2 = 2")).toBeTruthy();
     expect(within(table).getByText("trace-1")).toBeTruthy();
     expect(within(table).getAllByText("Leads this month").length).toBeGreaterThanOrEqual(1);
     await user.click(screen.getByRole("button", { name: "Copy SQL" }));
-    await waitFor(async () => expect(await navigator.clipboard.readText()).toBe("SELECT 1\nFROM t"));
+    await waitFor(async () => expect(await navigator.clipboard.readText()).toBe("SELECT 1 FROM t WHERE a = 'a'"));
     await user.click(screen.getByRole("button", { name: "Details of the 09:03 Generated" }));
     expect(within(table).getByText("Model")).toBeTruthy();
     expect(within(table).getByText("p1, p2")).toBeTruthy();
     expect(document.body.textContent).toContain("Grafana sync");
     expect(document.body.textContent).not.toContain(SECRET);
+  });
+
+  it("a click anywhere on the row toggles it, the chevron once", async () => {
+    const api = setup();
+    const { user } = renderApp(api, { hash: "#/settings/activity", now: NOW });
+    const chevron = await screen.findByRole("button", { name: "Details of the 09:12 Query" });
+    expect(chevron.getAttribute("aria-expanded")).toBe("false");
+    await user.click(screen.getByText("09:12"));
+    expect(chevron.getAttribute("aria-expanded")).toBe("true");
+    await user.click(screen.getByText("340 ms"));
+    expect(chevron.getAttribute("aria-expanded")).toBe("false");
+    await user.click(chevron);
+    expect(chevron.getAttribute("aria-expanded")).toBe("true");
+    chevron.focus();
+    await user.keyboard("{Enter}");
+    expect(chevron.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("a static token is Server token, old label included", () => {
+    expect(byText({ kind: "static", label: "static token" })).toBe("Server token");
+    expect(byText({ kind: "static", label: "Ops" })).toBe("Server token");
+    expect(byText({ kind: "user", label: "Ariel" })).toBe("Ariel");
   });
 
   it("filters send kind and dashboardId and start again from the first page; Clear filters resets", async () => {
@@ -119,7 +144,7 @@ describe("the Activity tab", () => {
       expect([q.get("kind"), q.get("dashboardId"), q.get("limit"), q.get("before")]).toEqual(["alert", "d1", "50", null]);
     });
     expect(within(screen.getByLabelText("Event")).getAllByRole("option").map((o) => o.textContent)).toEqual([
-      "All events", "Generated", "Edited", "Query", "Deleted", "Chat", "File replaced", "Exported", "Alert check", "Report", "Notification", "Alert or report changed", "Access",
+      "All events", "Generated", "Edited", "Query", "Deleted", "Chat", "File replaced", "Exported", "Alert check", "Report", "Notification", "Alert or report changed", "Access", "Settings changed",
     ]);
   });
 

@@ -195,7 +195,7 @@ A dialog SHALL appear and disappear as `widget-animations` says (the scrim fades
 
 A `danger` dialog SHALL be for something that deletes or revokes. Its title SHALL name the action and the thing in curly quotes, "Delete “<name>”?" or "Revoke “<name>”?" (U+201C and U+201D around the name as the person wrote it, never straight quotes). Its body SHALL be one paragraph in `body` text (13/20, `text-muted`) in which the name of what goes, when the body names it, is in `body-strong` (Medium 13/20) and `text-default`, set in a `strong` element, and SHALL end with the sentence "This can’t be undone." (U+2019). Its main button SHALL be the `danger` `Button` and SHALL say what happens ("Delete dashboard", "Revoke token", "Delete source and 2 dashboards"). The paragraph SHALL be what `aria-describedby` names. Focus starts on Cancel.
 
-- A dashboard: title "Delete “<title>”?", body "The dashboard and its version history will be deleted. This can’t be undone." (no name in it, so no `strong`), button "Delete dashboard".
+- A dashboard: title "Delete “<title>”?", body "The dashboard and its version history will be deleted. This can’t be undone." (no name in it, so no `strong`), button "Delete dashboard". When the dashboard has alerts or reports (`jobs-api`, "Job counts for the delete dialogs"), the first sentence SHALL name them after the version history: "The dashboard, its version history, 2 alerts and 1 report will be deleted." ("… its version history and 2 alerts will be deleted." or "… its version history and 1 report will be deleted." when only one kind exists; "1 alert", "2 alerts", "1 report", "2 reports"; a count of zero is left out). The app SHALL start reading the counts when the ⋯ menu that holds Delete dashboard opens (a card on the Dashboards page, the dashboard page), and after the click on Delete dashboard the dialog SHALL wait for them at most 500 ms. Once the dialog is shown its text SHALL NOT change: counts that arrive after it opened are dropped. With no alerts or reports, or when the read failed or had not arrived in 500 ms, the body is the sentence above unchanged.
 - An API token: title "Revoke “<name>”?", body "Apps and scripts using **<name>** will lose access immediately. This can’t be undone.", button "Revoke token".
 - A source: see `source-delete-cascade`.
 
@@ -203,6 +203,26 @@ A `danger` dialog SHALL be for something that deletes or revokes. Its title SHAL
 
 - **WHEN** the person opens the delete dialog of the dashboard "Q3 sales"
 - **THEN** it is an alert dialog named "Delete “Q3 sales”?", the paragraph reads "The dashboard and its version history will be deleted. This can’t be undone.", the footer holds "Cancel" then the `danger` button "Delete dashboard", and Cancel has focus
+
+#### Scenario: A dashboard with alerts and a report
+
+- **WHEN** the dashboard has 2 alerts and 1 report and the person opens its delete dialog
+- **THEN** the paragraph reads "The dashboard, its version history, 2 alerts and 1 report will be deleted. This can’t be undone."
+
+#### Scenario: A dashboard with one alert
+
+- **WHEN** the dashboard has 1 alert and no report
+- **THEN** the paragraph reads "The dashboard, its version history and 1 alert will be deleted. This can’t be undone."
+
+#### Scenario: The counts cannot be loaded
+
+- **WHEN** the count request fails, or has not answered 500 ms after the click on Delete dashboard
+- **THEN** the dialog opens with the paragraph "The dashboard and its version history will be deleted. This can’t be undone." and the delete works as before
+
+#### Scenario: Counts arrive late
+
+- **WHEN** the dialog opened at 500 ms with today’s text and the counts arrive a moment later
+- **THEN** the paragraph does not change
 
 #### Scenario: A token
 
@@ -408,7 +428,7 @@ A test SHALL read `dialog.css`, `notice.css` and the dialog and notice parts of 
 
 ### Requirement: The list dialog
 
-`Dialog` with `type="list"` SHALL be a dialog that shows a list the person can read and act on, used by Version history only. It SHALL be 480 px wide (the width of `connect`, never wider than the scrim's content box, so on a phone it is full width with 16 px margins), `role="dialog"`, `aria-modal="true"`, named by its title (`aria-labelledby`), with a header (the title "Version history" and the "Close" `IconButton`, the only button named "Close") and no footer. `onClose` is required. Escape and a click on the scrim SHALL close it (it has no `dirty` state), and the initial focus SHALL be on the "Close" button. Everything between the header and the bottom of the box SHALL be one `DialogBody` with a maximum height of 372 px (a named custom property in `dialog.css`: the number has no token); the body SHALL scroll when its content is taller, and the box SHALL never scroll as a whole ("Dialog shell"). Because there is no footer, no line is drawn at the end of the body.
+`Dialog` with `type="list"` SHALL be a dialog that shows a list the person can read and act on, used by Version history only. It SHALL be 480 px wide (the width of `connect`, never wider than the scrim's content box, so on a phone it is full width with 16 px margins), `role="dialog"`, `aria-modal="true"`, named by its title (`aria-labelledby`), with a header (the title "Version history" and the "Close" `IconButton`, the only button named "Close") and no footer. `onClose` is required. Escape and a click on the scrim SHALL close it (it has no `dirty` state), and the initial focus SHALL be on the "Close" button, which SHALL NOT open its tooltip (see `tooltip`, "A dialog’s focus moves do not open a tooltip"). Everything between the header and the bottom of the box SHALL be one `DialogBody` with a maximum height of 372 px (a named custom property in `dialog.css`: the number has no token); the body SHALL scroll when its content is taller, and the box SHALL never scroll as a whole ("Dialog shell"). Because there is no footer, no line is drawn at the end of the body.
 
 The body SHALL hold, top to bottom, `space-4` apart: an optional `Notice` (see "Restore"), then one group per day. A group SHALL be a column with `space-1` between its parts: the day label, then the rows. The day label SHALL be in the `label` text style in `text-subtle`: "Today", "Yesterday", then the date as "15 Nov" (the day, then the English short month), with the year ("15 Nov 2025") when the year is not the current one; the day is the day of the version's time in the viewer's time zone, the same zone as the time in the row's meta. The rows SHALL be on `surface-sunken` with `radius-control`, with `space-1` (4 px) padding above the first row and below the last. The groups SHALL be `space-4` apart. Days SHALL be newest first and the rows inside a day newest first. While the list loads the body SHALL show the `Skeleton`, and when it cannot be loaded the error `Notice` "The history could not be loaded." (both as today), with no rows.
 
@@ -454,7 +474,7 @@ In the light and the dark theme the dialog SHALL use tokens only: `surface-popov
 #### Scenario: A phone
 
 - **WHEN** the viewport is 375 px wide
-- **THEN** the box is 343 px wide, nothing scrolls horizontally, and every row keeps one line
+- **THEN** the box is 343 px wide, nothing scrolls horizontally, and every row keeps its text to two lines at most, with the meta and "Restore" whole on the first line
 
 #### Scenario: Both themes
 
@@ -463,15 +483,15 @@ In the light and the dark theme the dialog SHALL use tokens only: `surface-popov
 
 ### Requirement: Version row
 
-The design system SHALL provide `VersionRow` `{ text, meta, current?, onRestore?, restoring?, disabled? }`, one version of a dashboard in the `list` dialog. It SHALL be a row 44 px high, `space-3` at its sides and `space-2` above and below, its parts `space-2` apart and centred vertically. A 1 px `border-default` line SHALL be drawn on top of every row except the first in its group. The parts, left to right:
+The design system SHALL provide `VersionRow` `{ text, meta, current?, onRestore?, restoring?, disabled? }`, one version of a dashboard in the `list` dialog. It SHALL be a row at least 44 px high, `space-3` at its sides and 12 px (`space-3`) above and below, the same for one line and for two, its parts `space-2` apart. The meta and the right area SHALL stay on the first line of the text and be centred on it, so in a row of two lines they are at the top. A 1 px `border-default` line SHALL be drawn on top of every row except the first in its group. The parts, left to right:
 
-- the `text`, in `body` and `text-default`, taking the free width, on one line and ending with "…" when it does not fit (it SHALL NOT wrap, so the rows stay the same height). When it is cut, its full text is the tooltip, shown as `tooltip` defines it, on hover of the row and when focus is inside the row (the "Restore" button); a text that fits has no tooltip;
-- the `meta`, in `label` and `text-subtle`, never truncated;
+- the `text`, in `body` and `text-default`, taking the free width, on up to two lines and ending with "…" when it does not fit in two (the row grows with its text: it is 44 px high for one line and 64 px for two; the designer’s decision of #921, which replaces the one line of 21 Nov). When it is still cut, its full text is the tooltip, shown as `tooltip` defines it (a long text wraps there), on hover of the row and when focus the person moved is inside the row (the "Restore" button); a text that fits has no tooltip;
+- the `meta`, in `label` and `text-subtle`, never truncated and never wrapped;
 - at the right, a fixed-width area, the same width in every row: 84 px, the width of the Restore button (a named custom property). In it, right-aligned, there is either, when `current` is true, the word "Current" in `label` and `text-muted`, aligned to the right edge of the area with `space-2` of padding, or, when the row is not current and `onRestore` is given, a `ghost` `Button` of size `s` with the Lucide `undo-2` icon and the label "Restore", or, when the row is not current and has no `onRestore` (a holder below `edit`), nothing. The area keeps its width when it is empty, so the `meta` of every row ends at the same place, in one column, whatever the row has at the right.
 
 `restoring` SHALL make the button read "Restoring…", without the `undo-2` icon, and be disabled; the button SHALL then be 78 px wide, so it fits the 84 px right area; `disabled` SHALL disable the button. Exactly one row of a list is current: the newest. `VersionRow` SHALL use the tokens of "The list dialog" and no literal.
 
-The `meta` SHALL say who and when, "<actor> · HH:mm" (24-hour time in the viewer's time zone): the actor is "AI" for a version an AI request wrote (the reasons `generate` and `edit`), "You" for a version the viewer wrote, and otherwise the actor's label; a version with no actor shows only the time. The `text` SHALL be the version's `change` or `request` text, worded as the widget's History list words it (`history` in `messages.ts`), except for these two, which say what happened: a version whose `change` has `action` "undo" (a widget's Undo) reads `Undid "<field>"`, the field named as the History list names it ("Title" for `title`, "Sort" for `sort`, "Which change is good" for `polarity`, "Which change is good, <alias>" for `polarity:<alias>`), or `Undid the AI edit` when the `change` has no `field`; and a version made by the Restore button, a `revert`, reads "Restored the version from <date>, HH:mm", the date always written as a plain date ("15 Nov", with the year when it is not the current one, as the day label writes a date: "15 Nov 2025"), never "Today" or "Yesterday", or "Restored an earlier version" when the list does not say which version it restored. An Undo never reads "Restored the version from …". The meta of an Undo is the actor's, like any other version's ("You · HH:mm" for the viewer's own): "AI" is only for the reasons `generate` and `edit`.
+The `meta` SHALL say who and when, "<actor> · HH:mm" (24-hour time in the viewer's time zone): the actor is "AI" for a version an AI request wrote (the reasons `generate` and `edit`), "You" for a version the viewer wrote, and otherwise the actor's label; a version with no actor shows only the time. The `text` SHALL be the version's `change` or `request` text, worded as the widget's History list words it (`history` in `messages.ts`; for a request, what the person typed: see `widget-inspector`, "The history text of an AI refine"), except for these two, which say what happened: a version whose `change` has `action` "undo" (a widget's Undo) reads `Undid "<field>"`, the field named as the History list names it ("Title" for `title`, "Sort" for `sort`, "Which change is good" for `polarity`, "Which change is good, <alias>" for `polarity:<alias>`), or `Undid the AI edit` when the `change` has no `field`; and a version made by the Restore button, a `revert`, reads "Restored the version from <date>, HH:mm", the date always written as a plain date ("15 Nov", with the year when it is not the current one, as the day label writes a date: "15 Nov 2025"), never "Today" or "Yesterday", or "Restored an earlier version" when the list does not say which version it restored. An Undo never reads "Restored the version from …". The meta of an Undo is the actor's, like any other version's ("You · HH:mm" for the viewer's own): "AI" is only for the reasons `generate` and `edit`.
 
 #### Scenario: The parts
 
@@ -491,7 +511,7 @@ The `meta` SHALL say who and when, "<actor> · HH:mm" (24-hour time in the viewe
 #### Scenario: A long name
 
 - **WHEN** the `text` is longer than the room it has
-- **THEN** it stays on one line and ends with "…", the row is still 44 px high, the `meta` is whole, and the tooltip with the full text appears on hover and when the "Restore" button of that row has focus
+- **THEN** it takes up to two lines and ends with "…" when it needs more, the row grows to fit them (64 px for two lines, with the same 12 px above and below as a one-line row), the `meta` and the "Restore" button stay on the first line, the `meta` is whole, and the tooltip with the full text, wrapped, appears on hover and when the "Restore" button of that row has focus from the keyboard
 
 #### Scenario: The divider
 

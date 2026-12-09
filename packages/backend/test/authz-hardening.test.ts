@@ -121,7 +121,7 @@ describe("GET /api/v1/runs kind validation", () => {
     const { app, stop } = await appWith();
     const res = await app.inject({ method: "GET", url: "/api/v1/runs?kind=nope", headers: { authorization: `Bearer ${TOKEN}` } });
     expect(res.statusCode).toBe(400);
-    expect(JSON.stringify(res.json())).toContain("notify, job or access.");
+    expect(JSON.stringify(res.json())).toContain("notify, job, access or settings.");
     await stop();
   });
 });
