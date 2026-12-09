@@ -322,6 +322,8 @@ export interface VersionEntry {
   actor: { you: boolean; label: string } | null;
   /** The version a revert restored and that version's time; `null` for any other version. */
   restoredFrom: { version: number; createdAt: string } | null;
+  /** The newest entry only: it is a restore and the dashboard still equals the restored version (title left out). */
+  restoredUnchanged?: boolean;
   /** The request or instruction, cut to 80 characters (generation and AI edit only). */
   request?: string;
 }
