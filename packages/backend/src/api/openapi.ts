@@ -92,6 +92,7 @@ export const operations: Doc = {
     delete: { summary: "Delete a dashboard", codes: [204, 404, ...err] },
   },
   "/api/v1/dashboards/{id}/job-counts": { get: { summary: "The numbers of alerts and reports of a dashboard that the caller may list (edit needed), for the delete dialog: { alerts, reports }", codes: [200, 404, ...err] } },
+  "/api/v1/dashboards/{id}/source": { post: { summary: "Move a dashboard that has never had a widget to another source from the chat, without a version; the chat stays and the model sees only the messages after the change, unless the old source is restricted (then the chat is cleared); answers the dashboard and chatCleared. Needs edit on the dashboard and use on both sources", body: ["baseVersion", "sourceId"], codes: [200, 400, 404, 409, ...err] } },
   "/api/v1/dashboards/{id}/versions": { get: { summary: "List versions, each with the widget it changed, what a person changed, its actor ({ you, label } or null) and, for a revert, the version it restored (restoredFrom); widgetId limits the list to one widget", query: ["widgetId?", "limit?", "offset?"], codes: [200, 400, 404, ...err] } },
   "/api/v1/dashboards/{id}/versions/{version}": { get: { summary: "Get one version", codes: [200, 404, ...err] } },
   "/api/v1/dashboards/{id}/revert": {

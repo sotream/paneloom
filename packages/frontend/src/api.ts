@@ -456,6 +456,9 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     /** Moves a dashboard that has never had a widget to another source (a save of its empty document); `409 source_locked` otherwise. */
     moveDashboard: (id: string, baseVersion: number, dashboard: Dashboard, sourceId: string) =>
       request<DashboardRecord>("PUT", `/dashboards/${enc(id)}`, { body: { baseVersion, dashboard, sourceId } }),
+    /** A source change from the chat: no version; the chat is kept (`chatCleared: false`) or, for a restricted old source, cleared. */
+    changeDashboardSource: (id: string, baseVersion: number, sourceId: string) =>
+      request<DashboardRecord & { chatCleared: boolean }>("POST", `/dashboards/${enc(id)}/source`, { body: { baseVersion, sourceId } }),
     /** The conversation of a dashboard, oldest first. */
     getChat: (id: string, signal?: AbortSignal) => request<ChatHistory>("GET", `/dashboards/${enc(id)}/chat`, { signal }),
     /** One turn: `baseVersion` is the version the panel showed (`409 version_changed` when it is not current); `widgetId` is the selected widget. */
