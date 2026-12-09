@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import type pg from "pg";
 import { migrateDashboard, validateDashboard, type Dashboard } from "@paneloom/catalog";
 import { ApiError, isUuid } from "./util.js";
@@ -94,6 +95,13 @@ export function readDocument(stored: unknown): Dashboard {
   const v = m.ok ? validateDashboard(m.value) : undefined;
   if (!v?.ok) throw new ApiError(500, "migration_failed", "A stored version of this dashboard could not be read.");
   return v.value;
+}
+
+/** A restore still stands: the version restored `from` still exists and `doc` equals its document, leaving out the title (a restore keeps the name, #943). */
+export async function restoreStands(pool: pg.Pool, id: string, doc: Dashboard, from: number): Promise<boolean> {
+  const { rows } = await pool.query<{ document: unknown }>("SELECT document FROM dashboard_versions WHERE dashboard_id = $1 AND version = $2", [id, from]);
+  if (!rows[0]) return false;
+  return isDeepStrictEqual({ ...doc, title: "" }, { ...readDocument(rows[0].document), title: "" });
 }
 
 const NO_DASHBOARD = () => new ApiError(404, "dashboard_not_found", "No such dashboard.");

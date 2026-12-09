@@ -1,3 +1,4 @@
+import type pg from "pg";
 import { filterCompileOptions, filterRunQuery } from "./filter-run.js";
 import type { FastifyInstance } from "fastify";
 import { DataError, displaySql, mysqlDialect, postgresDialect, type Schema } from "@paneloom/data";
@@ -6,7 +7,7 @@ import { checkDocument, insertAudit, introspect, wantsRelations } from "./access
 import { adapterFor, type ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { visibleDashboards, visibleJobs } from "./grants.js";
-import { addVersion, dashboardView, findDashboard, findSource, getSettings, hasHeldWidget, insertDashboard, layoutSummary, mayUseSourceOf, readDocument, sourceOfAuthorized, type VersionChange } from "./store.js";
+import { addVersion, dashboardView, findDashboard, findSource, getSettings, hasHeldWidget, insertDashboard, layoutSummary, mayUseSourceOf, readDocument, restoreStands, sourceOfAuthorized, type VersionChange } from "./store.js";
 import { applyFilters, parseFilters } from "./dashboard-filters.js";
 import { affectedWidgets } from "./replace.js";
 import { callerOf, executeWidget } from "./execute-widget.js";
@@ -201,6 +202,8 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
         [d.id, wanted ?? null, page.limit + 1, page.offset],
       );
       const { rows, next } = pageRows(all, page);
+      const top = rows.find((r) => r.version === d.current_version);
+      const restoredUnchanged = top?.reason === "revert" && top.restored_from !== null && (await restoreStands(pool, d.id, d.document, top.restored_from));
       return {
         next,
         versions: rows.map((r) => ({
@@ -212,6 +215,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
           // the same shape and privacy as `by` in the choices route: no id, kind or email
           actor: r.actor_id === null ? null : { you: r.actor_id === req.actor?.id, label: r.actor_label ?? "" },
           restoredFrom: r.restored_from === null ? null : { version: r.restored_from, createdAt: (r.restored_from_at as Date).toISOString() },
+          ...(r === top && { restoredUnchanged }),
           ...(r.request !== null && { request: cut(r.request as string) }),
         })),
       };
@@ -241,7 +245,12 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
         if (!rows[0]) throw new ApiError(404, "version_not_found", "No such version.");
         const doc = readDocument(rows[0].document); // an old document is migrated, so the new version is written as version 2
         const change = readChange(body["change"], doc);
-        if (await addVersion(pool, id, d.current_version, doc, "revert", doc.title, undefined, change, actorOf(req), undefined, undefined, { version: to, at: rows[0].created_at })) break;
+        // just restored and unchanged since: the same revert adds nothing, another one replaces that restore row (same transaction, the version-based write below stays the lock)
+        const cur = (await pool.query<{ reason: string; restored_from: number | null }>("SELECT reason, restored_from FROM dashboard_versions WHERE dashboard_id = $1 AND version = $2", [id, d.current_version])).rows[0];
+        const standing = cur?.reason === "revert" && cur.restored_from !== null && (await restoreStands(pool, id, d.document, cur.restored_from));
+        if (standing && cur.restored_from === to) break;
+        const dropCurrent = standing ? async (c: pg.PoolClient) => void (await c.query("DELETE FROM dashboard_versions WHERE dashboard_id = $1 AND version = $2", [id, d.current_version])) : undefined;
+        if (await addVersion(pool, id, d.current_version, doc, "revert", doc.title, undefined, change, actorOf(req), dropCurrent, undefined, { version: to, at: rows[0].created_at })) break;
         if (attempt === 2) throw new ApiError(409, "version_conflict", "The dashboard changed during the revert.", { currentVersion: (await findDashboard(pool, id, { actor: req.actor, need: "view" })).current_version });
       }
       return dashboardView(await findDashboard(pool, id, { actor: req.actor, need: "view" }));

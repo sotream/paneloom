@@ -328,6 +328,8 @@ function VersionHistory({ id, dashboard, canRestore, onRecord, onClose }: { id: 
       const r = await api.revert(id, version);
       onRecord({ id: r.id, version: r.version, dashboard: r.dashboard });
       await api.listVersions(id).then(set, reload);
+      // the pressed button is gone: focus goes to Close (one dialog is open)
+      document.querySelector<HTMLElement>('[role="dialog"] .pl-dialog__close')?.focus();
     } catch {
       setFailed(true);
     }
@@ -342,6 +344,7 @@ function VersionHistory({ id, dashboard, canRestore, onRecord, onClose }: { id: 
     }
   }
   const newest = load.state === "ok" ? load.data.versions[0]?.version : undefined;
+  const restoredVersion = load.state === "ok" && load.data.versions[0]?.restoredUnchanged ? load.data.versions[0].restoredFrom?.version : undefined;
   return (
     <Dialog type="list" title="Version history" onClose={onClose}>
       <DialogBody>
@@ -363,6 +366,7 @@ function VersionHistory({ id, dashboard, canRestore, onRecord, onClose }: { id: 
                   text={versionText(v, dashboard, now())}
                   meta={`${who}${clock(new Date(v.createdAt).getTime())}`}
                   current={current}
+                  restored={v.version === restoredVersion}
                   onRestore={canRestore && !current ? () => void restore(v.version) : undefined}
                   restoring={restoring === v.version}
                   disabled={restoring !== undefined}
