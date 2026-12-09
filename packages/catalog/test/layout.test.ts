@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { catalog, componentNames, layoutRules, validateDashboard, validateWidget, type ValidationIssue } from "../src/index.js";
+import { catalog, componentNames, layoutRules, rowRules, validateDashboard, validateWidget, type ValidationIssue } from "../src/index.js";
 import { EXAMPLE, STAGE_FILTER, clone, mutate, withWidgets } from "./helpers.js";
 
 const errorsOf = (doc: unknown): ValidationIssue[] => {
@@ -72,8 +72,13 @@ describe("size limits of every component", () => {
     const r = validateWidget(w);
     return r.ok ? [] : r.errors;
   };
+  // a Filter's bounds are the catalog's; a row widget's are the row bounds (a stored table up to 12 high)
+  const bounds = (name: (typeof componentNames)[number]) =>
+    name === "Filter"
+      ? catalog.Filter.size
+      : { min: { w: rowRules.minW[name], h: rowRules.minH[name] }, max: { w: 12, h: name === "DataTable" ? 12 : rowRules.maxH } };
   it.each(componentNames)("%s: minimum and maximum pass, one step outside fails", (name) => {
-    const { min, max } = catalog[name].size;
+    const { min, max } = bounds(name);
     const at = (w: number, h: number) => widgetOf(name, { col: 0, row: 0, w, h });
     expect(issues(at(min.w, min.h)), "min").toEqual([]);
     expect(issues(at(max.w, max.h)), "max").toEqual([]);
@@ -95,12 +100,14 @@ describe("sizes", () => {
     ]);
   });
   it("too large", () => {
-    expect(errorsOf(mutate(["/widgets/0/layout/h", 4]))).toContainEqual(
-      expect.objectContaining({ code: "layout_too_large", path: "/widgets/0/layout", expected: { maxW: 4, maxH: 3 }, received: { w: 3, h: 4 } }),
+    expect(errorsOf(mutate(["/widgets/0/layout/h", 9]))).toContainEqual(
+      expect.objectContaining({ code: "layout_too_large", path: "/widgets/0/layout", expected: { maxW: 12, maxH: 8 }, received: { w: 3, h: 9 } }),
     );
+    // a KPI card as high as a chart beside it
+    expect(errorsOf(mutate(["/widgets/0/layout/h", 4])).filter((e) => e.code.startsWith("layout_too"))).toEqual([]);
   });
   it("both", () => {
-    const codes = errorsOf(mutate(["/widgets/0/layout", { col: 0, row: 0, w: 1, h: 5 }])).map((e) => e.code);
+    const codes = errorsOf(mutate(["/widgets/0/layout", { col: 0, row: 0, w: 1, h: 9 }])).map((e) => e.code);
     expect(codes).toContain("layout_too_small");
     expect(codes).toContain("layout_too_large");
   });
@@ -110,7 +117,7 @@ describe("sizes", () => {
     const second = { ...clone(q.measures[0]!), alias: "second" };
     const at = (h: number, measures: unknown[]) => errorsOf(mutate([`/widgets/${line}/query/measures`, measures], [`/widgets/${line}/layout`, { col: 0, row: 0, w: 6, h }]));
     const small = at(3, [q.measures[0], second]).filter((e) => e.code === "layout_too_small");
-    expect(small).toEqual([expect.objectContaining({ path: `/widgets/${line}/layout`, expected: { minW: 4, minH: 4 }, received: { w: 6, h: 3 } })]);
+    expect(small).toEqual([expect.objectContaining({ path: `/widgets/${line}/layout`, expected: { minW: 3, minH: 4 }, received: { w: 6, h: 3 } })]);
     expect(at(4, [q.measures[0], second]).filter((e) => e.code === "layout_too_small")).toEqual([]);
     expect(at(3, [q.measures[0]]).filter((e) => e.code === "layout_too_small")).toEqual([]);
   });
@@ -159,5 +166,21 @@ describe("pairings", () => {
     const explicit = { ...base, props: { ...base.props, targets: ["recent-leads"] } };
     expect(validateDashboard(withWidgets(explicit)).ok).toBe(true);
     expect(errorsOf(withWidgets(base))).toMatchObject([{ code: "pairing", path: "/widgets/4/layout/row", expected: 0, received: 3 }]);
+  });
+});
+
+describe("positions: order (a model answer)", () => {
+  it("an overlap and a position outside the grid are no issue; sizes still are", () => {
+    const overlap = mutate(["/widgets/2/layout", { col: 0, row: 3, w: 6, h: 3 }]);
+    expect(validateDashboard(overlap, { positions: "order" }).ok).toBe(true);
+    expect(errorsOf(overlap).map((e) => e.code)).toContain("layout_overlap");
+    expect(validateDashboard(mutate(["/widgets/1/layout/col", 4]), { positions: "order" }).ok).toBe(true);
+    const big = validateDashboard(mutate(["/widgets/0/layout/h", 9]), { positions: "order" });
+    expect(big.ok ? [] : big.errors.map((e) => e.code)).toContain("layout_too_large");
+    expect(validateDashboard(mutate(["/widgets/0/layout/h", 9]), { positions: "grid" }).ok).toBe(false);
+  });
+  it("validateWidget takes it too", () => {
+    const w = { ...clone(EXAMPLE.widgets[0]!), layout: { col: 10, row: 0, w: 3, h: 2 } };
+    expect(validateWidget(w, { others: clone(EXAMPLE.widgets).slice(1), positions: "order" }).ok).toBe(true);
   });
 });

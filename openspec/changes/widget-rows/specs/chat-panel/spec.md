@@ -2,22 +2,22 @@
 
 ### Requirement: Inspector overlay
 
-The inspector SHALL be on the right of the canvas and SHALL NOT have a Refine field; the widget's History SHALL stay. The inspector SHALL sit beside the canvas (the canvas shrinks by 400 and its rows are drawn again for the canvas width, `widget-inspector` "Grid by canvas width") while the canvas keeps at least 600 px with it: the window width, minus the Ask AI panel (340 px open, 48 px collapsed, nothing under 1024 px), up to the page's 1400 px maximum, minus the page's 32 px of padding, minus the inspector's 400 px, is 600 or more, which is a window of 1372 px with the panel open and 1080 px with it collapsed. Narrower, and from 640 px, the inspector SHALL overlay the canvas with `shadow-popover`, floating and not modal, and the canvas width SHALL NOT shrink for it. When the inspector sits beside the canvas and the rows have settled after it opened, the selected widget SHALL be scrolled into view (`block: "nearest"`, no more than it takes). The Ask AI panel SHALL NOT collapse by itself when the inspector opens.
+The inspector SHALL be on the right of the canvas and SHALL NOT have a Refine field; the widget's History SHALL stay. The inspector SHALL sit beside the canvas (the canvas shrinks by 400 and its rows are drawn again for the canvas width, `widget-inspector` "Grid by canvas width") while the canvas keeps at least 600 px with it: the window width, minus the Ask AI panel (340 px open, 48 px collapsed, nothing under 1024 px), up to the page's 1400 px maximum, minus the page's 48 px of padding, minus the inspector's 400 px, is 600 or more, which is a window of 1388 px with the panel open and 1096 px with it collapsed. Narrower, and from 640 px, the inspector SHALL overlay the canvas with `shadow-popover`, floating and not modal, and the canvas width SHALL NOT shrink for it. When the inspector sits beside the canvas and the rows have settled after it opened, the selected widget SHALL be scrolled into view (`block: "nearest"`, no more than it takes). The Ask AI panel SHALL NOT collapse by itself when the inspector opens.
 
 #### Scenario: A narrow desktop
 
 - **WHEN** the window is 1280 px wide with the panel open and the person opens the inspector
-- **THEN** the inspector floats over the canvas and the canvas keeps its width (1280 - 340 - 32 - 400 is 508, under 600)
+- **THEN** the inspector floats over the canvas and the canvas keeps its width (1280 - 340 - 48 - 400 is 492, under 600)
 
 #### Scenario: A desktop that has the room
 
 - **WHEN** the window is 1440 px wide with the panel open and the person opens the inspector
-- **THEN** the inspector sits beside the canvas, which is 700 px wide, a row of four KPI cards is drawn in two lines of two, and the panel stays open
+- **THEN** the inspector sits beside the canvas, which is 652 px wide, a row of four KPI cards is drawn in two lines of two, and the panel stays open
 
 #### Scenario: The edge
 
 - **WHEN** the person opens the inspector at the edge widths
-- **THEN** at 1372 px with the panel open, and at 1080 px with it collapsed, the inspector sits beside the canvas; one pixel less and it floats
+- **THEN** at 1388 px with the panel open, and at 1096 px with it collapsed, the inspector sits beside the canvas; one pixel less and it floats
 
 #### Scenario: The widget stays in view
 

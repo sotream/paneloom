@@ -157,6 +157,8 @@ export const NEEDS: Record<string, Need> = {
   [`POST ${P}/dashboards/:id/widgets/:widgetId/copy`]: D("view"),
   [`POST ${P}/dashboards/:id/widgets/:widgetId/export`]: D("view"),
   [`PUT ${P}/dashboards/:id`]: D("edit", true),
+  // a move or a resize reads no source (widget-rows)
+  [`PUT ${P}/dashboards/:id/layout`]: D("edit"),
   [`DELETE ${P}/dashboards/:id`]: D("edit"),
   [`GET ${P}/dashboards/:id/job-counts`]: D("edit"),
   [`POST ${P}/dashboards/:id/revert`]: D("edit"),

@@ -88,12 +88,14 @@ describe("the conversation helpers", () => {
     expect(withoutWidgets(D, ["leads-total", "leads-by-stage"]).widgets.map((w) => w.id)).toEqual(D.widgets.map((w) => w.id).filter((id) => id !== "leads-total" && id !== "leads-by-stage"));
   });
 
-  it("an applied removal closes every empty row, old gaps too, and keeps order and columns", () => {
-    const w = (id: string, col: number, row: number, h = 1) => ({ ...D.widgets[0]!, id, layout: { col, row, w: 3, h } });
-    const doc = { ...D, widgets: [w("k1", 0, 1), w("k2", 3, 1), w("c", 0, 2, 2), w("gone", 0, 4, 2), w("late", 0, 9)] };
-    const out = withoutWidgets(doc, ["gone"]);
-    expect(out.widgets.map((x) => [x.id, x.layout.col, x.layout.row])).toEqual([["k1", 0, 0], ["k2", 3, 0], ["c", 0, 1], ["late", 0, 3]]);
-    expect(withoutWidgets(doc, []).widgets.map((x) => x.layout.row)).toEqual([0, 0, 1, 3, 5]);
+  it("an applied removal lays the rows out: empty rows close, old gaps too, the order stays, a row that lost a widget takes the default widths", () => {
+    const w = (id: string, col: number, row: number, cw: number, h = 2) => ({ ...D.widgets[0]!, id, layout: { col, row, w: cw, h } });
+    // rows in row form: three KPI cards, one in the middle, a KPI card in a gap row
+    const doc = { ...D, widgets: [w("k1", 0, 1, 4), w("k2", 4, 1, 4), w("k3", 8, 1, 4), w("gone", 0, 3, 12), w("late", 0, 9, 12)] };
+    const out = withoutWidgets(doc, ["gone", "k2"]);
+    expect(out.widgets.map((x) => [x.id, x.layout.col, x.layout.row, x.layout.w, x.layout.h])).toEqual([["k1", 0, 0, 6, 2], ["k3", 6, 0, 6, 2], ["late", 0, 2, 12, 2]]);
+    // nothing removed: every row keeps its widths and height, the gaps close
+    expect(withoutWidgets(doc, []).widgets.map((x) => [x.layout.row, x.layout.w])).toEqual([[0, 4], [0, 4], [0, 4], [2, 12], [4, 12]]);
   });
 
   it("a Filter loses a removed target, and goes with its last one", () => {

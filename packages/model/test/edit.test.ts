@@ -67,9 +67,12 @@ describe("validation of the replacement", () => {
     expect(r.status === "ok" && r.widget).toEqual(W0);
   });
   it("layout is checked against the dashboard", async () => {
-    const p = scripted(json(edited(W2, { layout: { col: 0, row: 3, w: 6, h: 3 } })), json(W2));
+    const p = scripted(json(edited(W2, { layout: { col: 0, row: 3, w: 6, h: 9 } })), json(W2));
     const r = await run(p, "leads-by-stage");
-    expect(JSON.parse(blockOf(p.calls[1]!.messages[3]!.content, "issues"))).toContainEqual(expect.objectContaining({ code: "layout_overlap", path: "/layout", received: { overlapsWith: "leads-per-month" } }));
+    const issues = JSON.parse(blockOf(p.calls[1]!.messages[3]!.content, "issues")) as { code: string }[];
+    expect(issues).toContainEqual(expect.objectContaining({ code: "layout_too_large", path: "/layout" }));
+    // the layout overlaps leads-per-month, which is not an issue in a model answer
+    expect(issues.some((i) => i.code === "layout_overlap")).toBe(false);
     expect(r.status).toBe("ok");
   });
   it("schema is checked", async () => {
@@ -97,7 +100,7 @@ describe("repair, clarification and failures", () => {
     expect(p.calls).toHaveLength(2);
     expect(code(r)).toBe("invalid_widget");
     expect(r.status === "failed" && r.error.issues).toContainEqual(expect.objectContaining({ code: "unknown_column" }));
-    expect(r.trace.promptIds).toEqual(["edit@119", "edit-repair@119"]);
+    expect(r.trace.promptIds).toEqual(["edit@127", "edit-repair@127"]);
   });
   it("prose is repaired", async () => {
     const p = scripted("Here you go: " + json(W0), json(W0));
@@ -123,7 +126,7 @@ describe("repair, clarification and failures", () => {
     expect(r.trace.flow).toBe("edit");
     expect(r.trace.attempts.map((a) => a.outcome)).toEqual(["invalid", "valid"]);
     expect(events.map((e) => (e.type === "attempt_started" ? `started ${e.n} ${e.promptId}` : e.type === "attempt_finished" ? `finished ${e.n} ${e.outcome}` : e.type === "widget" ? `widget ${e.index} ${e.status}` : e.type === "done" ? `done ${e.status}` : e.type))).toEqual([
-      "started 1 edit@119", "finished 1 invalid", "started 2 edit-repair@119", "finished 2 valid", "widget 1 ok", "done ok",
+      "started 1 edit@127", "finished 1 invalid", "started 2 edit-repair@127", "finished 2 valid", "widget 1 ok", "done ok",
     ]);
     const text = JSON.stringify(r.trace);
     for (const s of ["Change it", "createdat", "leads-per-month"]) expect(text).not.toContain(s);

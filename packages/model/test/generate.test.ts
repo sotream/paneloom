@@ -126,14 +126,19 @@ describe("per-widget outcomes", () => {
     expect(r.widgets[1]!.issues).toContainEqual(expect.objectContaining({ code: "unknown_column", path: "/widgets/1/query/dimensions/0/field", widgetIndex: 1 }));
     expect(validateDashboard(r.dashboard, { schema: toSourceSchemaLike(SCHEMA, SOURCE) }).ok).toBe(true);
   });
-  it("overlap blames the later widget", async () => {
+  it("overlap blames the later widget: no overlap issue in a model answer, a size outside the bounds is", async () => {
     const d = clone(D);
     d.widgets[2]!.layout = { col: 0, row: 3, w: 6, h: 3 };
-    const r = await run(scripted(json(d), json(d)));
-    expect(r.status).toBe("partial");
-    if (r.status !== "partial") return;
-    expect(r.widgets.map((w) => w.status)).toEqual(["ok", "ok", "error", "ok"]);
-    expect(r.widgets[2]!.issues!.some((i) => i.code === "layout_overlap")).toBe(true);
+    const p = scripted(json(d), json(d));
+    const r = await run(p);
+    expect(r.status).toBe("ok");
+    expect(p.calls).toHaveLength(1);
+    d.widgets[2]!.layout = { col: 0, row: 3, w: 6, h: 9 };
+    const t = await run(scripted(json(d), json(d)));
+    expect(t.status).toBe("partial");
+    if (t.status !== "partial") return;
+    expect(t.widgets.map((w) => w.status)).toEqual(["ok", "ok", "error", "ok"]);
+    expect(t.widgets[2]!.issues!.some((i) => i.code === "layout_too_large")).toBe(true);
   });
   it("a filter loses its target", async () => {
     const filter = {
@@ -211,7 +216,7 @@ describe("provider errors, cancel and time limits", () => {
     const r = await run(p);
     expect(failedCode(r)).toBe("provider_unreachable");
     expect(p.calls).toHaveLength(1);
-    expect(r.trace.attempts).toEqual([expect.objectContaining({ n: 1, promptId: "generate@119", outcome: "provider_error", errorCode: "provider_unreachable" })]);
+    expect(r.trace.attempts).toEqual([expect.objectContaining({ n: 1, promptId: "generate@127", outcome: "provider_error", errorCode: "provider_unreachable" })]);
   });
   it("a failure during repair", async () => {
     const r = await run(scripted("nonsense", new ModelError("provider_timeout", "slow")));
@@ -267,10 +272,10 @@ describe("the trace", () => {
     const resp = (text: string): ChatResponse => ({ text, model: "scripted-model", finishReason: "stop", usage });
     let t = 0;
     const r = await run(scripted(resp(json(BAD_COLUMN(D))), resp(json(D))), { now: () => (t += 10) });
-    expect(r.trace).toMatchObject({ flow: "generate", provider: "scripted", model: "scripted-model", promptIds: ["generate@119", "repair@119"], promptTruncated: false });
-    expect(r.trace.attempts[0]).toMatchObject({ n: 1, promptId: "generate@119", outcome: "invalid", finishReason: "stop", usage });
+    expect(r.trace).toMatchObject({ flow: "generate", provider: "scripted", model: "scripted-model", promptIds: ["generate@127", "repair@127"], promptTruncated: false });
+    expect(r.trace.attempts[0]).toMatchObject({ n: 1, promptId: "generate@127", outcome: "invalid", finishReason: "stop", usage });
     expect(typeof r.trace.attempts[0]!.issueCount).toBe("number");
-    expect(r.trace.attempts[1]).toMatchObject({ n: 2, promptId: "repair@119", outcome: "valid" });
+    expect(r.trace.attempts[1]).toMatchObject({ n: 2, promptId: "repair@127", outcome: "valid" });
     expect(r.trace.totalMs).toBeGreaterThanOrEqual(0);
   });
   it("a deterministic clock", async () => {
@@ -320,7 +325,7 @@ describe("events", () => {
     const { events, onEvent } = record();
     await run(scripted(json(BAD_COLUMN(D)), json(D)), { onEvent });
     expect(events.map((e) => (e.type === "attempt_started" ? `started ${e.n} ${e.promptId}` : e.type === "attempt_finished" ? `finished ${e.n} ${e.outcome}` : e.type === "widget" ? `widget ${e.index} ${e.status}` : e.type === "done" ? `done ${e.status}` : e.type))).toEqual([
-      "started 1 generate@119", "finished 1 invalid", "started 2 repair@119", "finished 2 valid", "widget 0 ok", "widget 1 ok", "widget 2 ok", "widget 3 ok", "done ok",
+      "started 1 generate@127", "finished 1 invalid", "started 2 repair@127", "finished 2 valid", "widget 0 ok", "widget 1 ok", "widget 2 ok", "widget 3 ok", "done ok",
     ]);
   });
   it("partial and failed", async () => {

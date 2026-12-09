@@ -126,7 +126,8 @@ describe("a turn that changes the dashboard", () => {
     expect(r.body.restored).toEqual([{ widgetId: dash.widgets[0].id, paths: ["/props/title"] }]);
     expect(r.body.dashboard.widgets[0].props.title).toBe(dash.widgets[0].props.title);
     expect(r.body.dashboard.widgets[0].props.format).toBe("percent");
-    expect(r.body.dashboard.widgets.slice(1)).toEqual(dash.widgets.slice(1));
+    // the fixture is not in rows: the stored version is laid out by the row rules, the widgets are otherwise the same
+    expect(r.body.dashboard.widgets.slice(1).map((w: any) => ({ ...w, layout: null }))).toEqual(dash.widgets.slice(1).map((w: any) => ({ ...w, layout: null })));
     expect(r.body.user.widgetId).toBe(dash.widgets[0].id);
     expect(r.body.assistant.detail.restored).toEqual(r.body.restored);
     // the model got the widget and the ids of the others only
@@ -254,7 +255,7 @@ describe("roles, audit and the cap", () => {
     svc.script([json({ outcome: "message", text: "CANARY-ANSWER" })]);
     await chat(id, { message: "CANARY-QUESTION", baseVersion: 1, widgetId: dash.widgets[0].id });
     const rows = await withClient(async (c) => (await c.query("SELECT status, text, widget_id, model, prompt_ids, actor_kind FROM audit WHERE kind = 'chat' AND dashboard_id = $1", [id])).rows);
-    expect(rows).toEqual([{ status: "ok", text: "CANARY-QUESTION", widget_id: dash.widgets[0].id, model: "m", prompt_ids: ["chat@115"], actor_kind: "static" }]);
+    expect(rows).toEqual([{ status: "ok", text: "CANARY-QUESTION", widget_id: dash.widgets[0].id, model: "m", prompt_ids: ["chat@123"], actor_kind: "static" }]);
     expect(JSON.stringify(rows)).not.toContain("CANARY-ANSWER");
     expect((await svc.api("GET", "/api/v1/runs?kind=chat")).body.runs.length).toBeGreaterThan(0);
     // a failed turn is audited too
@@ -305,7 +306,7 @@ describe("roles, audit and the cap", () => {
     svc.script([json(D)]);
     const g = await svc.api("POST", "/api/v1/generate", { sourceId, request: "overview" });
     expect([g.body.status, g.body.version]).toEqual(["ok", 1]);
-    expect(g.body.trace.promptIds).toEqual(["generate@121"]);
+    expect(g.body.trace.promptIds).toEqual(["generate@129"]);
   });
 });
 

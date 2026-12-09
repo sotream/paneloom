@@ -6,6 +6,7 @@
   "types": "dist/index.d.ts",
   "exports": {
     ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    "./rows": { "types": "./dist/rows.d.ts", "default": "./dist/rows.js" },
     "./date-format": { "types": "./dist/date-format.d.ts", "default": "./dist/date-format.js" },
     "./schema/*": "./schema/*"
   },

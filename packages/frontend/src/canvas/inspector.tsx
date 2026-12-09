@@ -30,6 +30,7 @@ export const componentLabel = (c: Widget["component"]): string => LABEL[c];
 export function WidgetInspector({
   dashboardId,
   version,
+  layoutRevision,
   dashboard,
   title,
   widget,
@@ -49,6 +50,8 @@ export function WidgetInspector({
 }: {
   dashboardId: string;
   version: number;
+  /** The layout revision of `version` the canvas shows (widget-rows): a save sends it, so it never puts back a layout another editor saved. */
+  layoutRevision?: number | undefined;
   dashboard: Dashboard;
   title: string;
   widget: Widget;
@@ -100,6 +103,7 @@ export function WidgetInspector({
           <EditTab
             dashboardId={dashboardId}
             version={version}
+            layoutRevision={layoutRevision}
             dashboard={dashboard}
             widget={widget}
             title={title}

@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import type pg from "pg";
 import { widgetTitle } from "@paneloom/catalog";
 import { chatTurn, ModelError, promptLimits, suggestPrompts, type ChatResult } from "@paneloom/model";
-import { closed } from "./close.js";
+import { laidOut } from "./model-layout.js";
 import { audit, introspect, wantsRelations } from "./access.js";
 import { modelTraceparent, reserveModelTokens, settleTokens } from "./budgets.js";
 import type { ApiDeps } from "./context.js";
@@ -248,9 +248,10 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       let stored: Row[];
       let version = d.current_version;
       if (result.outcome === "changes") {
-        result.dashboard = closed(result.dashboard);
+        result.dashboard = laidOut(result.dashboard, d.document);
         const next = d.current_version + 1;
-        const ok = await addVersion(pool, d.id, d.current_version, result.dashboard, "edit", result.dashboard.title, { request: message, ...(scope !== undefined && { widgetId: scope as string }) }, undefined, actor, async (c) => {
+        // stored only while the layout revision is the one read when the turn began: a layout saved meanwhile answers version_changed
+        const ok = await addVersion(pool, d.id, { version: d.current_version, layoutRevision: d.layout_revision }, result.dashboard, "edit", result.dashboard.title, { request: message, ...(scope !== undefined && { widgetId: scope as string }) }, undefined, actor, async (c) => {
           stored = await append(c, d.id, [user, answer(next)]);
         });
         if (!ok) {

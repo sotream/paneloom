@@ -13,6 +13,8 @@ import { Settings, type FocusRequest } from "./settings.js";
 type Props = {
   dashboardId: string;
   version: number;
+  /** The layout revision of `version` the canvas shows (widget-rows): a save sends it, so it never puts back a layout another editor saved. */
+  layoutRevision?: number | undefined;
   dashboard: Dashboard;
   widget: Widget;
   focus?: FocusRequest | undefined;
@@ -29,7 +31,7 @@ const REMOVE_FAILED = "The widget was not removed. Try again.";
 const CHANGED = "The dashboard changed since you opened it. It was reloaded; try again.";
 
 /** "Remove widget" and its confirm dialog. The save is the chat's removal: `withoutWidgets`, one `PUT` with the base version, no `change`. */
-function RemoveWidget({ dashboardId, version, dashboard, widget, title, alerts, onSaved, onGone }: Props) {
+function RemoveWidget({ dashboardId, version, layoutRevision, dashboard, widget, title, alerts, onSaved, onGone }: Props) {
   const { api } = useEnv();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -41,7 +43,7 @@ function RemoveWidget({ dashboardId, version, dashboard, widget, title, alerts, 
     setBusy(true);
     setError(undefined);
     try {
-      const r = await api.saveDashboard(dashboardId, version, withoutWidgets(dashboard, [widget.id]));
+      const r = await api.saveDashboard(dashboardId, { version, layoutRevision }, withoutWidgets(dashboard, [widget.id]));
       // close the dialog first, so it is not still open when the inspector goes (no ghost of it fading out)
       setOpen(false);
       setBusy(false);
@@ -76,11 +78,11 @@ function RemoveWidget({ dashboardId, version, dashboard, widget, title, alerts, 
 
 /** The Edit tab, top to bottom: Settings, History (collapsed to its latest rows, so it does not push the settings down). A change in words is made in the Ask AI panel. */
 export function EditTab(p: Props) {
-  const { dashboardId, version, dashboard, widget, focus, onSaved, onGone } = p;
+  const { dashboardId, version, layoutRevision, dashboard, widget, focus, onSaved, onGone } = p;
   return (
     <div className="edit-tab">
-      <Settings dashboardId={dashboardId} version={version} dashboard={dashboard} widget={widget} focus={focus} onSaved={onSaved} onConflict={onGone} />
-      <History dashboardId={dashboardId} version={version} dashboard={dashboard} widget={widget} onSaved={onSaved} onConflict={onGone} />
+      <Settings dashboardId={dashboardId} version={version} layoutRevision={layoutRevision} dashboard={dashboard} widget={widget} focus={focus} onSaved={onSaved} onConflict={onGone} />
+      <History dashboardId={dashboardId} version={version} layoutRevision={layoutRevision} dashboard={dashboard} widget={widget} onSaved={onSaved} onConflict={onGone} />
       <RemoveWidget {...p} />
     </div>
   );

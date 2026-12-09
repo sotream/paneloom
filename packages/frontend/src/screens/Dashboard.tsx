@@ -18,7 +18,7 @@ import { NotFound } from "./NotFound.js";
 import { EmptyForViewer, IdeaCanvas, StartScreen } from "./start-screen.js";
 import { beginSwitch, cancelMotion, motionActive, reducedMotion, whenMotionDone } from "./start-motion.js";
 
-type Shown = Pick<DashboardRecord, "id" | "version" | "dashboard"> & { title: string; sourceId?: string; updatedAt?: string; sourceLocked?: boolean; access?: DashboardRecord["access"] };
+type Shown = Pick<DashboardRecord, "id" | "version" | "dashboard" | "layoutRevision"> & { title: string; sourceId?: string; updatedAt?: string; sourceLocked?: boolean; access?: DashboardRecord["access"] };
 
 const UNTITLED = "Untitled dashboard";
 
@@ -142,7 +142,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
     setLoadError(false);
     api.getDashboard(id, c.signal).then(
       (r) => {
-        setShown({ id: r.id, version: r.version, dashboard: r.dashboard, title: r.title, sourceId: r.sourceId, updatedAt: r.updatedAt, ...(r.sourceLocked !== undefined && { sourceLocked: r.sourceLocked }), ...(r.access && { access: r.access }) });
+        setShown({ id: r.id, version: r.version, layoutRevision: r.layoutRevision ?? 0, dashboard: r.dashboard, title: r.title, sourceId: r.sourceId, updatedAt: r.updatedAt, ...(r.sourceLocked !== undefined && { sourceLocked: r.sourceLocked }), ...(r.access && { access: r.access }) });
         setSourceId(r.sourceId);
       },
       (e: unknown) => {
@@ -172,7 +172,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
     const apply = () => {
       if (!mounted.current) return;
       setSourceId(sid);
-      setShown({ id: r.id, version: r.version, dashboard: r.dashboard, title: r.title, sourceId: sid, updatedAt: new Date(now()).toISOString() });
+      setShown({ id: r.id, version: r.version, layoutRevision: r.layoutRevision ?? 0, dashboard: r.dashboard, title: r.title, sourceId: sid, updatedAt: new Date(now()).toISOString() });
       replace(`#/dashboards/${encodeURIComponent(r.id)}`);
     };
     // the page takes the stored dashboard after the motion of the switch (the request itself is not held): the header must not change under a moving name
@@ -226,9 +226,9 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
     moving.current = true;
     setCreateError(undefined);
     try {
-      const r = await api.moveDashboard(shown.id, shown.version, shown.dashboard, sid);
+      const r = await api.moveDashboard(shown.id, shown, shown.dashboard, sid);
       setSourceId(sid);
-      setShown((s) => (s ? { ...s, id: r.id, version: r.version, dashboard: r.dashboard, title: r.title, sourceId: r.sourceId, updatedAt: new Date(now()).toISOString() } : s));
+      setShown((s) => (s ? { ...s, id: r.id, version: r.version, layoutRevision: r.layoutRevision ?? 0, dashboard: r.dashboard, title: r.title, sourceId: r.sourceId, updatedAt: new Date(now()).toISOString() } : s));
       moving.current = false;
       return true;
     } catch (e) {
@@ -260,7 +260,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
   };
 
   // a new version (a chat turn, an undo, an applied removal, a manual save, a rename) is dated now: the list answers with the server's time when the page is next opened
-  const onRecord = (r: Pick<DashboardRecord, "id" | "version" | "dashboard">, changed?: string[]) => {
+  const onRecord = (r: Pick<DashboardRecord, "id" | "version" | "dashboard" | "layoutRevision">, changed?: string[]) => {
     setShown((s) => (s ? { ...s, ...r, title: r.dashboard.title, updatedAt: new Date(now()).toISOString(), sourceLocked: s.sourceLocked || r.dashboard.widgets.length > 0 } : s));
     if (changed && changed.length > 0) setWashed({ ids: changed });
   };
@@ -268,7 +268,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
     if (!shown) return undefined;
     try {
       const r = await api.getDashboard(shown.id);
-      setShown((s) => (s ? { ...s, id: r.id, version: r.version, dashboard: r.dashboard, title: r.title, updatedAt: r.updatedAt, sourceLocked: (r.sourceLocked ?? s.sourceLocked ?? false) || r.dashboard.widgets.length > 0, ...(r.access && { access: r.access }) } : s));
+      setShown((s) => (s ? { ...s, id: r.id, version: r.version, layoutRevision: r.layoutRevision ?? 0, dashboard: r.dashboard, title: r.title, updatedAt: r.updatedAt, sourceLocked: (r.sourceLocked ?? s.sourceLocked ?? false) || r.dashboard.widgets.length > 0, ...(r.access && { access: r.access }) } : s));
       return r.version;
     } catch {
       return undefined;
@@ -332,7 +332,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
         <Side sheet={sheet} top={topbar} hidden={!panelShown}>
         <AskAi
           key={panelKey.current.key}
-          record={shown ? { id: shown.id, version: shown.version, dashboard: shown.dashboard } : null}
+          record={shown ? { id: shown.id, version: shown.version, layoutRevision: shown.layoutRevision, dashboard: shown.dashboard } : null}
           sourceId={id ? sourceId : draftPick}
           {...(!id && { onStore: store })}
           editor={canSend}

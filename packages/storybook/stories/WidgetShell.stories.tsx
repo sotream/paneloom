@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { BarChart, TableChartIcon, Hint, INSPECTOR_PANEL_ID, InspectorPanel, KpiCard, SegmentedControl, LineChart, ProgressBar, Skeleton, WidgetShell, barRatios, type ShellState } from "@paneloom/design-system";
+import { BarChart, TableChartIcon, Hint, INSPECTOR_PANEL_ID, InspectorPanel, KpiCard, SegmentedControl, LineChart, ProgressBar, Skeleton, WidgetDragChip, WidgetShell, barRatios, type ShellState } from "@paneloom/design-system";
 import { Frame, Row, Stack } from "./frame.js";
 
 const meta = { title: "Widgets/WidgetShell", id: "widgetshell", component: WidgetShell, parameters: { design: { figma: "WidgetShell" } } } satisfies Meta<typeof WidgetShell>;
@@ -344,4 +344,54 @@ export const TableChartIconStates: Story = {
       </Row>
     );
   },
+};
+
+/**
+ * Move and resize (`canMove`, `canResize`). The grip (`GripVerticalIcon`, 16 px, `icon-muted`) sits in the left padding beside the title, which does not move. It shows on
+ * header hover (pointer devices), on keyboard focus (with the ring) and while the widget is dragged; otherwise it is invisible but stays in the tab order (Tab into the first one).
+ * The corner square is the resize handle (16 x 16 px hit area), shown on hover. Hover and focus are forced here with classes, so they show without a pointer.
+ */
+export const MoveAndResize: Story = {
+  render: () => (
+    <>
+      <style>{`.force-hover .pl-shell__grip { color: var(--color-icon-muted); } .force-hover .pl-shell__handle--resize { display: block; } .force-focus .pl-shell__grip { color: var(--color-icon-muted); box-shadow: var(--pl-ring); }`}</style>
+      <Row>
+        {(
+          [
+            ["At rest", ""],
+            ["Header hover", "force-hover"],
+            ["Grip focus", "force-focus"],
+            ["Dragged", "dragging"],
+            ["Last in its row (height only)", "force-hover"],
+          ] as const
+        ).map(([label, mode]) => (
+          <Stack key={label}>
+            <p className="pl-t-caption">{label}</p>
+            <div className={mode === "dragging" ? undefined : mode} style={{ display: "contents" }}>
+              <Frame cols={4} rows={4}>
+                <WidgetShell {...base} title={`Leads: ${label}`} body={body} canMove moveLabel={`Move Leads: ${label}`} canResize dragging={mode === "dragging"} resizeCursor={label.startsWith("Last") ? "ns-resize" : "nwse-resize"} />
+              </Frame>
+            </div>
+          </Stack>
+        ))}
+      </Row>
+    </>
+  ),
+};
+
+/** `WidgetDragChip` (Figma 899:5359): what the pointer carries while a widget is moved, the type icon and the title on one line. It is hidden from assistive technology (the canvas announces the move). */
+export const DragChip: Story = {
+  render: () => (
+    <Stack>
+      <WidgetDragChip title="Revenue" component="KpiCard" />
+      <WidgetDragChip title="Signups over time" component="LineChart" />
+      <WidgetDragChip title="Deals by stage" component="BarChart" />
+      <WidgetDragChip title="Latest orders" component="DataTable" />
+    </Stack>
+  ),
+};
+
+/** A long title on the drag chip is cut with “…” at 240 px. */
+export const DragChipLongTitle: Story = {
+  render: () => <WidgetDragChip title="Monthly recurring revenue by plan and region over the last year" component="LineChart" />,
 };

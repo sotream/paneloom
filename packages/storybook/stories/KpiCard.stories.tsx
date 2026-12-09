@@ -88,3 +88,30 @@ export const TooLongForTheCard: Story = {
     </Row>
   ),
 };
+
+/** A widget whose card (the shell body inside its padding) is `card` px wide, `rows` grid rows high. */
+const sized = (title: string, body: ReactNode, card: number, rows: number) => (
+  <div key={title} style={{ width: `${card}px`, height: `calc(var(--layout-row-unit) * ${rows} + var(--layout-gutter) * ${rows - 1})` }}>
+    <WidgetShell title={title} period="Last 8 months" body={body} />
+  </div>
+);
+
+/**
+ * `inline` (2 rows, 160 px, a row of KPI cards): the value in kpi-m with the change under it, as compact, and the sparkline at their right. The sparkline is drawn only from a card
+ * width of 240 px (a container query) and with a series: at 220 px, or without a series, the card looks as compact.
+ */
+export const Inline: Story = {
+  render: () => (
+    <Row>
+      {sized("Leads (220 px)", <KpiCard variant="inline" value="1,284" current={61} previous={52} polarity="higher_is_better" comparison="vs Sep" series={series} />, 220, 2)}
+      {sized("Leads (280 px)", <KpiCard variant="inline" value="1,284" current={61} previous={52} polarity="higher_is_better" comparison="vs Sep" series={series} />, 280, 2)}
+      {sized("Disk used (280 px)", <KpiCard variant="inline" value="91%" current={91} threshold={{ limit: 80 }} series={series} />, 280, 2)}
+      {sized("Leads (no series)", <KpiCard variant="inline" value="1,284" current={61} previous={52} polarity="higher_is_better" comparison="vs Sep" />, 280, 2)}
+    </Row>
+  ),
+};
+
+/** `default` at 4 rows (336 px), as high as a line chart beside it: the sparkline takes the height left under the value and the change. */
+export const DefaultFourRows: Story = {
+  render: () => <Row>{card("Leads (4 rows)", <KpiCard value="1,284" current={61} previous={52} polarity="higher_is_better" comparison="vs Sep" series={series} />, 3, 4)}</Row>,
+};

@@ -249,6 +249,9 @@ interface Options {
   token?: string;
 }
 
+/** The version a save is based on and the layout revision of it that the screen shows (absent: 0, a version no layout save has touched yet). */
+export type Base = { version: number; layoutRevision?: number | undefined };
+
 export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauthorized: () => void }) {
   /** Who wants to know that a dashboard answered the unknown-id 404 (hidden or deleted): the page that shows it. */
   const goneListeners = new Set<(dashboardId: string) => void>();
@@ -450,12 +453,20 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     /** The texts of a widget (`forAi`, `sql`, and `parts`: `forAi` in pieces, for a text of several widgets), built on the server for the current version. Nothing runs on the source. */
     copyTexts: (id: string, widgetId: string, signal?: AbortSignal, filters?: RequestFilter[]) =>
       request<CopyTexts>("POST", `/dashboards/${enc(id)}/widgets/${enc(widgetId)}/copy`, { signal, ...(filters && filters.length > 0 && { body: { filters } }) }),
-    /** Saves a new version; `409 version_conflict` when `baseVersion` is no longer current. */
-    saveDashboard: (id: string, baseVersion: number, dashboard: Dashboard, change?: VersionChange, appliesMessageId?: string) =>
-      request<DashboardRecord>("PUT", `/dashboards/${enc(id)}`, { body: { baseVersion, dashboard, ...(change && { change }), ...(appliesMessageId && { appliesMessageId }) } }),
+    /**
+     * Saves a new version; `409 version_conflict` when `base.version`, or `base.layoutRevision` (the layout revision the screen shows, widget-rows), is no longer
+     * current, so a save never puts back a layout another editor saved.
+     */
+    saveDashboard: (id: string, base: Base, dashboard: Dashboard, change?: VersionChange, appliesMessageId?: string) =>
+      request<DashboardRecord>("PUT", `/dashboards/${enc(id)}`, {
+        body: { baseVersion: base.version, layoutRevision: base.layoutRevision ?? 0, dashboard, ...(change && { change }), ...(appliesMessageId && { appliesMessageId }) },
+      }),
+    /** Saves a move or a resize into the current version (no new version); `409 version_conflict` when the version or its layout revision changed. */
+    saveLayout: (id: string, base: Base, layout: Record<string, Dashboard["widgets"][number]["layout"]>) =>
+      request<DashboardRecord>("PUT", `/dashboards/${enc(id)}/layout`, { body: { baseVersion: base.version, layoutRevision: base.layoutRevision ?? 0, layout } }),
     /** Moves a dashboard that has never had a widget to another source (a save of its empty document); `409 source_locked` otherwise. */
-    moveDashboard: (id: string, baseVersion: number, dashboard: Dashboard, sourceId: string) =>
-      request<DashboardRecord>("PUT", `/dashboards/${enc(id)}`, { body: { baseVersion, dashboard, sourceId } }),
+    moveDashboard: (id: string, base: Base, dashboard: Dashboard, sourceId: string) =>
+      request<DashboardRecord>("PUT", `/dashboards/${enc(id)}`, { body: { baseVersion: base.version, layoutRevision: base.layoutRevision ?? 0, dashboard, sourceId } }),
     /** A source change from the chat: no version; the chat is kept (`chatCleared: false`) or, for a restricted old source, cleared. */
     changeDashboardSource: (id: string, baseVersion: number, sourceId: string) =>
       request<DashboardRecord & { chatCleared: boolean }>("POST", `/dashboards/${enc(id)}/source`, { body: { baseVersion, sourceId } }),

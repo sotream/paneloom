@@ -103,12 +103,12 @@ export async function editWidget(input: EditInput): Promise<EditResult> {
       const issues: ValidationIssue[] = [];
       if (candidate["id"] !== input.widgetId)
         issues.push({ code: "invalid_value", path: "/id", message: "The widget id must stay the same.", expected: input.widgetId, received: candidate["id"] as string });
-      const w = validateWidget(candidate, { schema, others, requireReason: true });
+      const w = validateWidget(candidate, { schema, others, requireReason: true, positions: "order" });
       if (!w.ok) issues.push(...w.errors);
       if (issues.length > 0) return { issues: issues.slice(0, 50) };
       const widget = (w as { ok: true; value: Widget }).value;
       const next: Dashboard = { ...dashboard, widgets: dashboard.widgets.map((x, i) => (i === index ? widget : x)) };
-      const v = validateDashboard(next, { schema });
+      const v = validateDashboard(next, { schema, positions: "order" });
       if (!v.ok) return { issues: v.errors };
       return { issues: [], success: v.value };
     },

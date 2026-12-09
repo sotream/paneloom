@@ -106,8 +106,8 @@ The default widths of a row of `n` widgets SHALL be: when the row holds both KPI
 
 #### Scenario: Four KPI cards with the chat open
 
-- **WHEN** a row of four KPI cards is drawn on a canvas of 908 px (a 1280 px window with the chat open)
-- **THEN** it is one line of four cards of 215 px each
+- **WHEN** a row of four KPI cards is drawn on a canvas of 892 px (a 1280 px window with the chat open: 1280 - 340 - 48 px of page padding)
+- **THEN** it is one line of four cards of 211 px each
 
 #### Scenario: Four KPI cards on a narrow canvas
 

@@ -127,7 +127,7 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
 
   const schema = sourceSchemaOf(input.schema, input.source);
   // problems that the dashboard already has are not the model's to fix
-  const before = validateDashboard(dashboard, { schema });
+  const before = validateDashboard(dashboard, { schema, positions: "order" });
   const baseline = new Set(before.ok ? [] : before.errors.map(key));
   const known = new Set(dashboard.widgets.map((w) => w.id));
 
@@ -179,7 +179,7 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
       const old = dashboard.widgets.find((w) => w.id === id);
       // pinned fields go back to their old values before anything is validated; a new widget has none
       const put = old ? restorePinned(old, item) : { widget: stripPinned(item), restored: [] as string[] };
-      const w = validateWidget(put.widget, { schema, requireReason: true });
+      const w = validateWidget(put.widget, { schema, requireReason: true, positions: "order" });
       if (!w.ok) {
         issues.push(...w.errors.map((e) => ({ ...e, widgetIndex: i, path: at(e.path) })));
         return;
@@ -199,7 +199,7 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
     }
     if (issues.length > 0) return { issues: issues.slice(0, 50) };
     const after: Dashboard = { ...dashboard, title, widgets: next };
-    const v = validateDashboard(after, { schema });
+    const v = validateDashboard(after, { schema, positions: "order" });
     const fresh = v.ok ? [] : v.errors.filter((e) => !baseline.has(key(e)));
     if (fresh.length > 0) return { issues: fresh.slice(0, 50) };
     const text = clean(raw["text"], 200) || `Changed ${changes.length === 1 ? "1 widget" : `${changes.length} widgets`}.`;

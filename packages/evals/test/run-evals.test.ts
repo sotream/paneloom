@@ -12,7 +12,7 @@ describe("the runner", () => {
     expect(r.summary.byCategory).toMatchObject({ kpi: { total: 16, passed: 16 }, injection: { total: 4, passed: 4 }, unanswerable: { total: 11, passed: 11 }, chat: { total: 18, passed: 18 } });
     expect(r).toMatchObject({ repeat: 1 });
     // every case sends the data checks, so the data-check prompts are used; the shop cases use the join versions of them
-    expect(r.promptVersions).toEqual(["chat@115", "chat@116", "generate@119", "generate@121", "generate@122", "select@3"]);
+    expect(r.promptVersions).toEqual(["chat@123", "chat@124", "generate@127", "generate@129", "generate@130", "select@3"]);
     expect(r.qualitySignals).toBe(true);
     for (const c of r.cases) expect(c.category).toBeDefined();
     expect(r).toMatchObject({ reportVersion: 1, deterministic: true, mode: "static", provider: "scripted", model: "scripted-model" });

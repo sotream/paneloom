@@ -39,14 +39,14 @@ const hash = (v: unknown): string => createHash("sha256").update(JSON.stringify(
 
 describe("the version tables", () => {
   it("are those of prompt-builder", () => {
-    expect(promptVersions).toEqual({ generate: 111, repair: 111, edit: 111, "edit-repair": 111, chat: 109, "chat-repair": 109 });
-    expect(joinPromptVersions).toEqual({ generate: 112, repair: 112, edit: 112, "edit-repair": 112, chat: 110, "chat-repair": 110 });
-    expect(signalPromptVersions).toEqual({ generate: 113, repair: 113, edit: 113, "edit-repair": 113, chat: 111, "chat-repair": 111 });
-    expect(signalJoinPromptVersions).toEqual({ generate: 114, repair: 114, edit: 114, "edit-repair": 114, chat: 112, "chat-repair": 112 });
-    expect(clarifyPromptVersions).toEqual({ generate: 119, repair: 119, edit: 119, "edit-repair": 119, chat: 113, "chat-repair": 113 });
-    expect(clarifyJoinPromptVersions).toEqual({ generate: 120, repair: 120, edit: 120, "edit-repair": 120, chat: 114, "chat-repair": 114 });
-    expect(clarifySignalPromptVersions).toEqual({ generate: 121, repair: 121, edit: 121, "edit-repair": 121, chat: 115, "chat-repair": 115 });
-    expect(clarifySignalJoinPromptVersions).toEqual({ generate: 122, repair: 122, edit: 122, "edit-repair": 122, chat: 116, "chat-repair": 116 });
+    expect(promptVersions).toEqual({ generate: 123, repair: 123, edit: 123, "edit-repair": 123, chat: 117, "chat-repair": 117 });
+    expect(joinPromptVersions).toEqual({ generate: 124, repair: 124, edit: 124, "edit-repair": 124, chat: 118, "chat-repair": 118 });
+    expect(signalPromptVersions).toEqual({ generate: 125, repair: 125, edit: 125, "edit-repair": 125, chat: 119, "chat-repair": 119 });
+    expect(signalJoinPromptVersions).toEqual({ generate: 126, repair: 126, edit: 126, "edit-repair": 126, chat: 120, "chat-repair": 120 });
+    expect(clarifyPromptVersions).toEqual({ generate: 127, repair: 127, edit: 127, "edit-repair": 127, chat: 121, "chat-repair": 121 });
+    expect(clarifyJoinPromptVersions).toEqual({ generate: 128, repair: 128, edit: 128, "edit-repair": 128, chat: 122, "chat-repair": 122 });
+    expect(clarifySignalPromptVersions).toEqual({ generate: 129, repair: 129, edit: 129, "edit-repair": 129, chat: 123, "chat-repair": 123 });
+    expect(clarifySignalJoinPromptVersions).toEqual({ generate: 130, repair: 130, edit: 130, "edit-repair": 130, chat: 124, "chat-repair": 124 });
   });
   it("skip 11 to 14 (chat 9 to 12)", () => {
     for (const [, , a, b] of FAMILIES)
@@ -114,12 +114,12 @@ describe("the lines", () => {
     expect(c("q", ["o".repeat(81), "b"])).toMatchObject({ ok: false, error: { code: "invalid_clarification" } });
   });
 
-  it("the selection prompt is select@3 (one line more), the catalog text is the one of catalog-top-when-asked", () => {
-    // select@3 (join-depth-and-names; select@2 recorded from main at a5dc93eb); the catalog text recorded from catalog-top-when-asked
+  it("the selection prompt is select@3 (one line more), the catalog text is the one of widget-rows", () => {
+    // select@3 (join-depth-and-names; select@2 recorded from main at a5dc93eb); the catalog text recorded from widget-rows (the rows layout line and sizes)
     const sel = buildSelectionPrompt({ request: "Leads per stage", schema: { tables: T, relations: REL }, source: "crm" });
     expect(sel.id).toBe("select@3");
     expect(hash(sel.messages)).toBe("279a5fae4aa76b6d");
-    expect(hash(describeCatalog())).toBe("e3d017a91858ddb7");
+    expect(hash(describeCatalog())).toBe("cfdee0062132df78");
   });
 
   it("a table cut by the longer text: omitted and said so, the family chosen from the tables that fit", () => {
@@ -132,7 +132,7 @@ describe("the lines", () => {
     expect(a.stats.tablesOmitted).toBe(0);
     expect(b.stats.tablesOmitted).toBeGreaterThan(0);
     expect(b.stats.truncated).toBe(true);
-    expect(b.id).toBe("generate@119");
+    expect(b.id).toBe("generate@127");
     expect(JSON.parse(b.messages[1]!.content.split("<schema>\n")[1]!.split("\n</schema>")[0]!).omittedTables).toBe(b.stats.tablesOmitted);
   });
 });

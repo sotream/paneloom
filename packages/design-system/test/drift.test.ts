@@ -40,8 +40,10 @@ describe("token drift", () => {
       const css = readStyle(f);
       expect(css, f).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
       expect(css, f).not.toMatch(/\brgba?\(/);
-      // an opacity inside a keyframe is the designer's fade or pulse (motion), not a state colour
-      expect(css.replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, ""), f).not.toMatch(/\bopacity\s*:/);
+      // an opacity inside a keyframe is the designer's fade or pulse (motion), not a state colour; the move grip's 0 and 1 hide and show it while it stays
+      // in the tab order (widget-shell "The move grip": visibility would take it out of the tab order)
+      const grip = /\.pl-shell__grip[^{]*\{[^{}]*\}/g;
+      expect(css.replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, "").replace(grip, (r) => r.replace(/\bopacity: [01];/g, "")), f).not.toMatch(/\bopacity\s*:/);
     }
   });
 });
