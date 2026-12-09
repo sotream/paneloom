@@ -1,8 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { CopyIcon, GrantRow, KeyRoundIcon, UserIcon, UsersIcon } from "@paneloom/design-system";
-import { Row } from "./frame.js";
+import { GrantRow } from "@paneloom/design-system";
 
-const meta = { title: "GrantRow", component: GrantRow, parameters: { design: { figma: "GrantRow" } } } satisfies Meta<typeof GrantRow>;
+const meta = { title: "Product/GrantRow", id: "grantrow", component: GrantRow, parameters: { design: { figma: "GrantRow" } } } satisfies Meta<typeof GrantRow>;
 export default meta;
 type Story = StoryObj;
 
@@ -47,6 +46,3 @@ export const Captions: Story = {
     </List>
   ),
 };
-
-/** The icons of the kinds, and the copy icon of "Copy link". */
-export const Icons: Story = { render: () => <Row><UserIcon /><UsersIcon /><KeyRoundIcon /><CopyIcon /></Row> };

@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { SegmentedControl, type SegmentedControlProps } from "@paneloom/design-system";
 import { Row, Stack } from "./frame.js";
 
-const meta = { title: "SegmentedControl", component: SegmentedControl, parameters: { design: { figma: "SegmentedControl" } } } satisfies Meta<typeof SegmentedControl>;
+const meta = { title: "Forms/SegmentedControl", id: "segmentedcontrol", component: SegmentedControl, parameters: { design: { figma: "SegmentedControl" } } } satisfies Meta<typeof SegmentedControl>;
 export default meta;
 type Story = StoryObj;
 

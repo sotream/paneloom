@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { DataNote } from "@paneloom/design-system";
 import { Stack } from "./frame.js";
 
-const meta = { title: "DataNote", component: DataNote, parameters: { design: { figma: "DataNote" } } } satisfies Meta<typeof DataNote>;
+const meta = { title: "Widgets/DataNote", id: "datanote", component: DataNote, parameters: { design: { figma: "DataNote" } } } satisfies Meta<typeof DataNote>;
 export default meta;
 type Story = StoryObj;
 

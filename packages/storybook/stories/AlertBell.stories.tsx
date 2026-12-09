@@ -3,7 +3,7 @@ import { useState } from "react";
 import { AlertBell, BellIcon, KpiCard, MailIcon, PauseIcon, PlayIcon, SendIcon, WebhookIcon, WidgetShell } from "@paneloom/design-system";
 import { Frame, Row, Stack } from "./frame.js";
 
-const meta = { title: "AlertBell", component: AlertBell, parameters: { design: { figma: "AlertBell" } } } satisfies Meta<typeof AlertBell>;
+const meta = { title: "Widgets/AlertBell", id: "alertbell", component: AlertBell, parameters: { design: { figma: "AlertBell" } } } satisfies Meta<typeof AlertBell>;
 export default meta;
 type Story = StoryObj;
 

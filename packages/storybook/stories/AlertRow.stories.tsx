@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AlertRow, JobTable, Menu, MenuDivider, MenuItem, ReportRow, TrashIcon, WebhookRow } from "@paneloom/design-system";
 
-const meta = { title: "AlertRow", component: AlertRow, parameters: { design: { figma: "AlertRow" } } } satisfies Meta<typeof AlertRow>;
+const meta = { title: "Product/AlertRow", id: "alertrow", component: AlertRow, parameters: { design: { figma: "AlertRow" } } } satisfies Meta<typeof AlertRow>;
 export default meta;
 type Story = StoryObj;
 

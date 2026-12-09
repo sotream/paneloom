@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CopyButton, InspectorPanel, Tabs } from "@paneloom/design-system";
 import { Row } from "./frame.js";
 
-const meta = { title: "InspectorPanel", component: InspectorPanel, parameters: { design: { figma: "InspectorPanel" } } } satisfies Meta<typeof InspectorPanel>;
+const meta = { title: "Product/InspectorPanel", id: "inspectorpanel", component: InspectorPanel, parameters: { design: { figma: "InspectorPanel" } } } satisfies Meta<typeof InspectorPanel>;
 export default meta;
 type Story = StoryObj;
 

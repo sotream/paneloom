@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { Combobox, ComboboxMenu, ComboboxOption, MenuMessage, MenuSection, PlusIcon, SearchIcon, UserIcon, UsersIcon } from "@paneloom/design-system";
+import { Combobox, ComboboxMenu, ComboboxOption, MenuMessage, MenuSection, PlusIcon, UserIcon, UsersIcon } from "@paneloom/design-system";
 import { Stack } from "./frame.js";
 
-const meta = { title: "Combobox", component: Combobox, parameters: { design: { figma: "Combobox" } } } satisfies Meta<typeof Combobox>;
+const meta = { title: "Forms/Combobox", id: "combobox", component: Combobox, parameters: { design: { figma: "Combobox" } } } satisfies Meta<typeof Combobox>;
 export default meta;
 type Story = StoryObj;
 
@@ -83,6 +83,3 @@ export const PeopleFailed: Story = {
     </Live>
   ),
 };
-
-/** The search icon alone, as the field draws it. */
-export const Icon: Story = { render: () => <SearchIcon /> };

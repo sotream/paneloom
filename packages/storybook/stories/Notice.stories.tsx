@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button, Dialog, DialogFooter, Notice, type NoticeTone } from "@paneloom/design-system";
 import { Stack } from "./frame.js";
 
-const meta = { title: "Notice", component: Notice, parameters: { design: { figma: "Notice" } } } satisfies Meta<typeof Notice>;
+const meta = { title: "Feedback/Notice", id: "notice", component: Notice, parameters: { design: { figma: "Notice" } } } satisfies Meta<typeof Notice>;
 export default meta;
 type Story = StoryObj;
 

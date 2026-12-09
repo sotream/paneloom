@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AccountButton, AppNav, Button, IconButton, MenuItem, MoonIcon, NavItem, PlusIcon, SunIcon } from "@paneloom/design-system";
 import { Stack } from "./frame.js";
 
-const meta = { title: "AppNav", component: AppNav, parameters: { design: { figma: "AppNav" } } } satisfies Meta<typeof AppNav>;
+const meta = { title: "Navigation/AppNav", id: "appnav", component: AppNav, parameters: { design: { figma: "AppNav" } } } satisfies Meta<typeof AppNav>;
 export default meta;
 type Story = StoryObj;
 

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { BanIcon, ColumnRow, SegmentedControl, SettingsRow, TokenRow } from "@paneloom/design-system";
 import { Row } from "./frame.js";
 
-const meta = { title: "SettingsRow", component: SettingsRow, parameters: { design: { figma: "SettingsRow" } } } satisfies Meta<typeof SettingsRow>;
+const meta = { title: "Product/SettingsRow", id: "settingsrow", component: SettingsRow, parameters: { design: { figma: "SettingsRow" } } } satisfies Meta<typeof SettingsRow>;
 export default meta;
 type Story = StoryObj;
 

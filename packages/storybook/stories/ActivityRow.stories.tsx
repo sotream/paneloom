@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ActivityCode, ActivityDay, ActivityRow, ActivityTable, CopyButton, RunDetail, RunDetails } from "@paneloom/design-system";
 
-const meta = { title: "ActivityRow", component: ActivityRow, parameters: { design: { figma: "ActivityRow" } } } satisfies Meta<typeof ActivityRow>;
+const meta = { title: "Product/ActivityRow", id: "activityrow", component: ActivityRow, parameters: { design: { figma: "ActivityRow" } } } satisfies Meta<typeof ActivityRow>;
 export default meta;
 type Story = StoryObj;
 

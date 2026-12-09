@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 import { VersionGroup, VersionRow } from "@paneloom/design-system";
 
-const meta = { title: "VersionRow", component: VersionRow, parameters: { design: { figma: "VersionRow" } } } satisfies Meta<typeof VersionRow>;
+const meta = { title: "Product/VersionRow", id: "versionrow", component: VersionRow, parameters: { design: { figma: "VersionRow" } } } satisfies Meta<typeof VersionRow>;
 export default meta;
 type Story = StoryObj;
 

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ChoiceSource } from "@paneloom/design-system";
 import { Row, Stack } from "./frame.js";
 
-const meta = { title: "ChoiceSource", component: ChoiceSource, parameters: { design: { figma: "ChoiceSource" } } } satisfies Meta<typeof ChoiceSource>;
+const meta = { title: "Product/ChoiceSource", id: "choicesource", component: ChoiceSource, parameters: { design: { figma: "ChoiceSource" } } } satisfies Meta<typeof ChoiceSource>;
 export default meta;
 type Story = StoryObj;
 

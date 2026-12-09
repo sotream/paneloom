@@ -27,7 +27,8 @@ export { resolveJoins, type ResolvedJoin, type JoinIssue, type ResolveJoinsResul
 export { describeQuery, queryDetails, periodOf, periodFilterIndex, emptyTitle, dataCoversText, dataSpanText, periodOutsideData, shortDateRange, shortDateSpan, humanField, inSentence, tableNoun, type QueryDetails } from "./describe-query.js";
 export { LOW_CONFIDENCE, directionLines, storedAssumptions, shownAssumptions, choiceRows, choiceGroups, currentSortText, sortLabel, aliasName, readableQueryDetails, CATEGORY_ORDER_LABEL, NOT_SORTED, type ChoiceRow } from "./reading.js";
 export { issueCodes, type IssueCode, type ValidationIssue } from "./issues.js";
-export { validateDashboard, validateWidget, type ValidationResult, type WidgetValidationResult } from "./validate.js";
+export { validateDashboard, validateWidget, BAR_CHART_MAX_CATEGORIES, FILTER_TARGET_RULE, type ValidationResult, type WidgetValidationResult } from "./validate.js";
+export { MAX_TABLE_COLUMNS } from "./props.js";
 export { DASHBOARD_VERSION, dashboardMigrations, migrateDashboard, type Migration, type MigrationResult } from "./migrate.js";
 export { deriveSourceKey } from "./source-key.js";
 export { displayOrder, readingNumber, formatReading, type Reading, naturalSort, compareNatural, compareText, largestFirst, type ValueColumn } from "./display-order.js";

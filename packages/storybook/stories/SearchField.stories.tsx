@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { SearchField } from "@paneloom/design-system";
 import { Box, Row } from "./frame.js";
 
-const meta = { title: "SearchField", component: SearchField, parameters: { design: { figma: "SearchField" } } } satisfies Meta<typeof SearchField>;
+const meta = { title: "Forms/SearchField", id: "searchfield", component: SearchField, parameters: { design: { figma: "SearchField" } } } satisfies Meta<typeof SearchField>;
 export default meta;
 type Story = StoryObj;
 

@@ -3,7 +3,7 @@ import { Button, Menu, MenuDivider, MenuItem, Notice, PlusIcon, SourceCard, Tras
 import { ForcedStates } from "./forced.js";
 import { Row } from "./frame.js";
 
-const meta = { title: "SourceCard", component: SourceCard, parameters: { design: { figma: "SourceCard" } } } satisfies Meta<typeof SourceCard>;
+const meta = { title: "Product/SourceCard", id: "sourcecard", component: SourceCard, parameters: { design: { figma: "SourceCard" } } } satisfies Meta<typeof SourceCard>;
 export default meta;
 type Story = StoryObj;
 

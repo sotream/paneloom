@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button, RunDetail, RunDetails, RunGroup, RunHistoryPanel, RunRow, RunTag, JobState } from "@paneloom/design-system";
 
-const meta = { title: "RunHistoryPanel", component: RunHistoryPanel, parameters: { design: { figma: "RunRow, RunGroup, RunTag" } } } satisfies Meta<typeof RunHistoryPanel>;
+const meta = { title: "Product/RunHistoryPanel", id: "runhistorypanel", component: RunHistoryPanel, parameters: { design: { figma: "RunRow, RunGroup, RunTag" } } } satisfies Meta<typeof RunHistoryPanel>;
 export default meta;
 type Story = StoryObj;
 

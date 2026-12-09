@@ -1,9 +1,10 @@
+import { ContractPage } from "./contract.js";
 import { useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { DataTable, TableCell, TableHeaderCell, WidgetShell, nextSort, sortRows, type Sort, type TableColumn } from "@paneloom/design-system";
 import { Frame, Row, Stack } from "./frame.js";
 
-const meta = { title: "DataTable", component: DataTable, parameters: { design: { figma: "DataTable" } } } satisfies Meta<typeof DataTable>;
+const meta = { title: "Widgets/DataTable", id: "datatable", component: DataTable, parameters: { design: { figma: "DataTable" } } } satisfies Meta<typeof DataTable>;
 export default meta;
 type Story = StoryObj;
 
@@ -58,6 +59,9 @@ const shell = (title: string, body: ReactNode, cols: number, rows: number) => (
     <WidgetShell title={title} period="Nov 2026" body={body} columns={cols} />
   </Frame>
 );
+
+/** The AI contract: what the model is told about this widget, read from the catalog entry, with the widget in its default state beside it. */
+export const Contract: Story = { render: () => <ContractPage name="DataTable"><WidgetShell title="Top accounts" period="Nov 2026" columns={4} body={<Sortable summary="5 of 3,412 · by MRR" />} /></ContractPage> };
 
 /** The wide table with every column, and the narrow one that drops the low-priority columns and says so in its note. Both measure their widget. Click a header to sort. */
 export const Sizes: Story = {

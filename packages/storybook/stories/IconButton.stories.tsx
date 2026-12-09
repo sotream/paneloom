@@ -3,7 +3,7 @@ import { useState } from "react";
 import { IconButton, MoonIcon, PencilIcon, PinFilledIcon, PinIcon, SortAscIcon, SortDescIcon, SunIcon, TrashIcon, UndoIcon } from "@paneloom/design-system";
 import { Row } from "./frame.js";
 
-const meta = { title: "IconButton", component: IconButton, parameters: { design: { figma: "IconButton" } } } satisfies Meta<typeof IconButton>;
+const meta = { title: "Actions/IconButton", id: "iconbutton", component: IconButton, parameters: { design: { figma: "IconButton" } } } satisfies Meta<typeof IconButton>;
 export default meta;
 type Story = StoryObj;
 
