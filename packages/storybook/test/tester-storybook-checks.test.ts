@@ -1089,7 +1089,7 @@ describe.skipIf(!built)("version-history-list: VersionRow stories", () => {
   const ROW: Record<string, RegExp> = { current: /current/i, restorable: /restorable|restore$|default/i, restoring: /restoring/i, disabled: /disabled/i, long: /long/i };
   for (const theme of THEMES) {
     it(`current row: 44 px high, the 84 px right area holds Current, no button (${theme})`, async () => {
-      const p = await open(findStory("VersionRow", ROW.current!), theme);
+      const p = await open(findStory("Product/VersionRow", ROW.current!), theme);
       const cur = p.getByText("Current", { exact: true }).first();
       await cur.waitFor();
       expect(await p.getByRole("button").count()).toBe(0);
@@ -1102,7 +1102,7 @@ describe.skipIf(!built)("version-history-list: VersionRow stories", () => {
     });
 
     it(`restorable row: ghost Restore with an icon, the area is 84 px, the row 44 px (${theme})`, async () => {
-      const p = await open(findStory("VersionRow", ROW.restorable!, /^(?!.*(restoring|disabled|long|current)).*$/i), theme, true);
+      const p = await open(findStory("Product/VersionRow", ROW.restorable!, /^(?!.*(restoring|disabled|long|current)).*$/i), theme, true);
       const b = p.getByRole("button", { name: "Restore", exact: true }).first();
       await b.waitFor();
       expect(await b.locator("svg").count()).toBe(1);
@@ -1114,7 +1114,7 @@ describe.skipIf(!built)("version-history-list: VersionRow stories", () => {
     });
 
     it(`restoring: Restoring… disabled, no svg icon, 78 px wide inside the 84 px area (${theme})`, async () => {
-      const p = await open(findStory("VersionRow", ROW.restoring!), theme);
+      const p = await open(findStory("Product/VersionRow", ROW.restoring!), theme);
       const b = p.getByRole("button", { name: "Restoring…", exact: true });
       await b.waitFor();
       expect(await b.isDisabled()).toBe(true);
@@ -1124,14 +1124,14 @@ describe.skipIf(!built)("version-history-list: VersionRow stories", () => {
     });
 
     it(`disabled: Restore disabled with its label (${theme})`, async () => {
-      const p = await open(findStory("VersionRow", ROW.disabled!), theme);
+      const p = await open(findStory("Product/VersionRow", ROW.disabled!), theme);
       const b = p.getByRole("button", { name: "Restore", exact: true }).first();
       expect(await b.isDisabled()).toBe(true);
       await close(p);
     });
 
     it(`long name: two lines with an ellipsis, the row 64 px with 12 px above and below, the meta whole and Restore whole on the first line, a tooltip with the full text on hover and on Restore focus (${theme})`, async () => {
-      const p = await open(findStory("VersionRow", ROW.long!), theme);
+      const p = await open(findStory("Product/VersionRow", ROW.long!), theme);
       const li = await p.evaluate(() => {
         // the cut text: a leaf whose content is taller than its box (two lines clamped)
         const els = [...document.querySelectorAll<HTMLElement>("#storybook-root *")].filter((e) => e.children.length === 0 && e.scrollHeight > e.clientHeight + 1);
@@ -1171,7 +1171,7 @@ describe.skipIf(!built)("version-history-list: VersionRow stories", () => {
     });
 
     it(`dividers: in a group of rows the first has no top border, the others a 1 px border-default (${theme})`, async () => {
-      const id = findStory("Dialog", /many days|\bB\b|scroll/i, /list|version|history/i);
+      const id = findStory("Product/Version history", /many days|\bB\b|scroll/i, /list|version|history/i);
       const p = await open(id, theme, true);
       await VH_DIALOG(p).waitFor();
       const t = await tokens(p, { color: ["color-border-default"] });
@@ -1194,7 +1194,7 @@ describe.skipIf(!built)("version-history-list: Dialog list, states A to D", () =
     for (const k of Object.keys(STATES)) {
       it(`state ${k}: a 480 px dialog named Version history, no footer, tokens in ${theme}`, async () => {
         const [n, x] = STATES[k]!;
-        const p = await open(findStory("Dialog", n, x), theme, true); // reduced motion: geometry is measured at rest, not during the scale-in
+        const p = await open(findStory("Product/Version history", n, x), theme, true); // reduced motion: geometry is measured at rest, not during the scale-in
         const d = VH_DIALOG(p);
         await d.waitFor();
         const m = await d.evaluate((e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return { w: r.width, h: r.height, bg: cs.backgroundColor, border: cs.borderTopColor, sh: e.scrollHeight - e.clientHeight, footer: !!e.querySelector("footer, [class*=footer]") }; });
@@ -1239,7 +1239,7 @@ describe.skipIf(!built)("version-history-list: Dialog list, states A to D", () =
 
   for (const theme of THEMES)
     it(`a 375 px phone: the box is 343 px, nothing scrolls horizontally, rows keep two lines at most (${theme})`, async () => {
-      const p = await open(findStory("Dialog", /phone/i, /list/i), theme, true);
+      const p = await open(findStory("Product/Version history", /phone/i, /list/i), theme, true);
       const d = VH_DIALOG(p);
       await d.waitFor();
       expect(Math.round((await d.boundingBox())!.width)).toBe(343);
@@ -1251,6 +1251,6 @@ describe.skipIf(!built)("version-history-list: Dialog list, states A to D", () =
     });
 
   it("no Dialog story at all lacks a theme: the list stories exist for the four states", () => {
-    for (const k of Object.keys(STATES)) expect(() => findStory("Dialog", ...STATES[k]!)).not.toThrow();
+    for (const k of Object.keys(STATES)) expect(() => findStory("Product/Version history", ...STATES[k]!)).not.toThrow();
   });
 });
