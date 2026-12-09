@@ -208,11 +208,11 @@ describe("alerts-review-448 browser", () => {
       await context.close();
     });
 
-    it("a 6x3 widget is 336 px high like any chart row (the stored size is not used): 6 summable categories all fit, no Other, no note", async () => {
+    it("a stored 6x3 widget in a row with a table is 424 px high (the row takes the largest default height of its types, the stored size is not used): 6 summable categories all fit, no Other, no note", async () => {
       const { page, context } = await openDash({ width: 1800 });
       const rows = rowsOf(page, "pt bars 6");
       await rows.first().waitFor();
-      expect(Math.round((await box(widget(page, "pt bars 6"))).height)).toBe(336);
+      expect(Math.round((await box(widget(page, "pt bars 6"))).height)).toBe(424);
       expect(await rows.count(), "all 6 rows").toBe(6);
       expect(await text(widget(page, "pt bars 6"))).not.toContain("Other");
       const frame = await box(widget(page, "pt bars 6"));

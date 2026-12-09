@@ -456,8 +456,8 @@ describe("The source's name in the header's meta row", () => {
   it("a person who cannot open the source (it is not in their sources) sees plain text: not a link, not a tab stop", async () => {
     const d = await newDash();
     const { page, context } = await open(`#/dashboards/${d.id}`, { role: "viewer", sources: "none" });
-    const text = (((await meta(page).textContent()) ?? "").replace(/\s+/g, " ")).trim();
-    expect(text).toMatch(/^(CRM|Another source) · 4 widgets · /); // a source the person cannot read is "Another source" (dashboards-toolbar)
+    // the source name arrives after the first paint, so poll
+    await expect.poll(async () => (((await meta(page).textContent()) ?? "").replace(/\s+/g, " ")).trim(), { timeout: 5000 }).toMatch(/^(CRM|Another source) · 4 widgets · /); // a source the person cannot read is "Another source" (dashboards-toolbar)
     expect(await page.locator("main").getByRole("link", { name: /CRM|Another source/ }).count()).toBe(0);
     const hit = await meta(page).evaluate((e: HTMLElement) => [...e.querySelectorAll("a, button, [tabindex]")].length);
     expect(hit, "nothing focusable in the meta row").toBe(0);
