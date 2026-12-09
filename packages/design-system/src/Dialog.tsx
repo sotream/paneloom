@@ -1,3 +1,4 @@
+import { focusByScript } from "./scriptFocus.js";
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { CopyButton } from "./CopyButton.js";
 import { CloseIcon } from "./icons.js";
@@ -107,10 +108,10 @@ export function Dialog({ type, title, describedBy, onClose, dirty = false, role,
   const closable = type !== "token" && type !== "webhook-secret";
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
-    if (box.current) initialFocus(box.current, type).focus();
+    if (box.current) focusByScript(initialFocus(box.current, type));
     const outer = scrim.current;
     return () => {
-      before?.focus();
+      focusByScript(before);
       if (outer) leave(outer);
     };
     // the type of a mounted dialog does not change
