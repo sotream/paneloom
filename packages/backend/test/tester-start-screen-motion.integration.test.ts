@@ -562,7 +562,8 @@ describe("the message list sits at the composer", () => {
     expect(r!.scrolls).toBe(true);
     expect(r!.atBottom, "scrolled to the newest").toBeLessThanOrEqual(2);
     expect(r!.lastBottomGap, "the newest message ends at the bottom of the list").toBeGreaterThanOrEqual(-1);
-    expect(r!.lastBottomGap).toBeLessThanOrEqual(48);
+    // change-source-in-chat: the "Source:" line and its button sit under the latest answer, so the gap grows by that line
+    expect(r!.lastBottomGap).toBeLessThanOrEqual(48 + 40);
     expect(r!.lastTopInside).toBe(true);
     expect(r!.firstVisibleAfterScroll, "the first message shows after scrolling to the top").toBe(true);
     await context.close();
@@ -580,7 +581,7 @@ describe("the message list sits at the composer", () => {
     await page.waitForTimeout(400);
     const g = await geometry(page, "Short 2");
     expect(g.last!.bottom, "the newest message is above the message box").toBeLessThanOrEqual(g.field.top);
-    expect(g.field.top - g.last!.bottom, "and next to it").toBeLessThanOrEqual(48);
+    expect(g.field.top - g.last!.bottom, "and next to it").toBeLessThanOrEqual(48 + 40);
     expect(g.first!.top - g.panel.top, "the space of a short history is above the first message").toBeGreaterThan(200);
     await context.close();
   });
