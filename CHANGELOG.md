@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Change the source in the chat (`change-source-in-chat`, #930)
+
+- **Added:** under the latest answer that is a question or a text, "Source: <name>" and the ghost button "Change source" (while the dashboard has never had a widget). `POST /api/v1/dashboards/{id}/source` moves the dashboard without a version and keeps the chat; the model sees only the messages sent after the change (`dashboards.chat_from_seq`, migration `0026_chat_cut.sql`; no prompt change). A restricted old source clears the chat and the start screen opens. Activity records "Changed the source of dashboard <title>".
+- **Changed:** on the start screen a source change clears the field only when it holds an unedited idea. This replaces "the source changes only on the start screen" (#523).
+
 ### Ask AI to fix (`ask-ai-to-fix`, #947)
 
 - **Changed:** a widget with a missing or changed column, or a query too heavy, offers "Ask AI to fix" (ghost, size s, `sparkles`) instead of "Edit widget". It selects the widget, opens Ask AI and puts a request in the field without sending it (text already there stays); the inspector does not open. The error button of every widget is ghost, size s, with an icon (`rotate-cw` for Retry). The reason is at most two lines, then "…" with a tooltip. A widget 2 rows high or less shows no error code. The changed-column text is "“amount” is now text, not a number." for every source. No prompt change.

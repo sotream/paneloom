@@ -150,6 +150,7 @@ describe("the table of needs", () => {
     expect(withUse).toEqual([
       "GET /api/v1/dashboards/:id/chat",
       "POST /api/v1/dashboards/:id/chat",
+      "POST /api/v1/dashboards/:id/source",
       "POST /api/v1/dashboards/:id/widgets/:widgetId/edit",
       "PUT /api/v1/dashboards/:id",
     ]);
