@@ -524,7 +524,7 @@ describe("Version history, the list dialog", () => {
     expect(await titleOf(d0.id)).toBe(`${d0.title} v1`);
     // the list: three rows, the new one current on top, with the restored text
     expect(await d.getByText("Current", { exact: true }).count()).toBe(1);
-    expect(await restoreBtns(d).count()).toBe(2);
+    expect(await restoreBtns(d).count(), "restore-once: the restored row (v1) reads Restored, only v2 keeps its button").toBe(1);
     const date = new Date(v1.createdAt);
     const day = `${date.getUTCDate()} ${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][date.getUTCMonth()]}${date.getUTCFullYear() !== new Date().getUTCFullYear() ? " " + date.getUTCFullYear() : ""}`;
     const hm = date.toLocaleTimeString("en-GB", {
@@ -578,7 +578,7 @@ describe("Version history, the list dialog", () => {
       expect(reverts(requests).length).toBe(1);
       release();
       await page.waitForTimeout(1000);
-      expect(await restoreBtns(d).count()).toBe(3);
+      expect(await restoreBtns(d).count(), "restore-once: the pressed row reads Restored").toBe(2);
       for (const b of await d.getByRole("button", { name: "Restore", exact: true }).all())
         expect(await b.isEnabled()).toBe(true);
       await context.close();
