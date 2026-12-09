@@ -33,8 +33,8 @@ export interface AskAiProps {
   /** The selected widget, which limits a message to it. */
   scope?: { id: string; title: string; type: string } | undefined;
   onClearScope: () => void;
-  /** Text put in the box (the sentence of "Change" on an assumption); a new `n` puts it again. */
-  draft?: { text: string; n: number; /** The text is an idea card's: the box holds an unedited idea until the person types. */ idea?: boolean } | undefined;
+  /** Text put in the box (the sentence of "Change" on an assumption); a new `n` puts it again. With `keep` (Ask AI to fix) text already in the box stays. */
+  draft?: { text: string; n: number; keep?: boolean; /** The text is an idea card's: the box holds an unedited idea until the person types. */ idea?: boolean } | undefined;
   collapsed: boolean;
   onCollapsedChange: (collapsed: boolean) => void;
   /** Under 1024 px: a sheet opened by a button. */
@@ -175,8 +175,11 @@ export function AskAi(p: AskAiProps) {
   // "Change" on an assumption: the sentence goes in the box, with the caret at its end
   useEffect(() => {
     if (!p.draft) return;
-    setText(p.draft.text);
-    ideaInBox.current = p.draft.idea === true;
+    const kept = p.draft.keep && text.trim() !== "";
+    if (!kept) {
+      setText(p.draft.text);
+      ideaInBox.current = p.draft.idea === true;
+    }
     if (p.sheet) setOpen(true);
     else if (p.collapsed) p.onCollapsedChange(false);
     const t = window.setTimeout(() => {

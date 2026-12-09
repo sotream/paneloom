@@ -235,16 +235,16 @@ describe("replace-file-clarity in the browser", () => {
       return { src, d };
     }
 
-    it("missing and changed: the title, the text, 'Edit widget' and no Retry or code; other widgets show data; a viewer has no action", async () => {
+    it("missing and changed: the title, the text, 'Ask AI to fix' and no Retry or code; other widgets show data; a viewer has no action", async () => {
       const { d } = await broken();
       const { page, context } = await openPage(`#/dashboards/${d.id}`);
       const miss = page.locator("[data-widget-id=miss]");
       await miss.getByText("This column is missing").waitFor();
       expect(flat(await miss.textContent())).toContain("The source has no “delivery_days” column.");
-      expect(await miss.getByRole("button", { name: "Edit widget" }).count()).toBe(1);
+      expect(await miss.getByRole("button", { name: "Ask AI to fix" }).count()).toBe(1);
       const chg = page.locator("[data-widget-id=chg]");
       await chg.getByText("This column changed").waitFor();
-      expect(flat(await chg.textContent())).toContain("“amount” is text in the new file. This widget needs a number.");
+      expect(flat(await chg.textContent())).toContain("“amount” is now text, not a number.");
       for (const w of [miss, chg]) {
         const t = flat(await w.textContent());
         expect(t).not.toContain("E_QUERY_REJECTED");
@@ -252,8 +252,8 @@ describe("replace-file-clarity in the browser", () => {
         expect(await w.getByRole("button", { name: "Retry" }).count()).toBe(0);
       }
       expect(flat(await page.locator("[data-widget-id=f0]").textContent())).toContain("Filler 02");
-      // Edit widget selects the widget and opens the inspector
-      await miss.getByRole("button", { name: "Edit widget" }).click();
+      // Ask AI to fix selects the widget (and opens Ask AI, not the inspector)
+      await miss.getByRole("button", { name: "Ask AI to fix" }).click();
       await page.waitForFunction(() => document.querySelector("[data-widget-id=miss] [data-selected=true], [data-widget-id=miss][data-selected=true]") !== null);
       await context.close();
       // a viewer (a real viewer token): the title and the text, no button
@@ -261,7 +261,7 @@ describe("replace-file-clarity in the browser", () => {
       const vm = v.page.locator("[data-widget-id=miss]");
       await vm.getByText("This column is missing").waitFor();
       expect(flat(await vm.textContent())).toContain("The source has no “delivery_days” column.");
-      for (const b of ["Edit widget", "Retry"]) expect(await vm.getByRole("button", { name: b }).count(), b).toBe(0);
+      for (const b of ["Ask AI to fix", "Edit widget", "Retry"]) expect(await vm.getByRole("button", { name: b }).count(), b).toBe(0);
       expect(flat(await vm.textContent())).not.toContain("E_QUERY_REJECTED");
       await v.context.close();
     });
@@ -274,14 +274,16 @@ describe("replace-file-clarity in the browser", () => {
       const w = page.locator("[data-widget-id=w]");
       await w.getByText("This column changed").waitFor();
       const t = flat(await w.textContent());
-      expect(t).toContain("“amount” is a yes/no value in the new file. This widget needs a number.");
+      expect(t).toContain("“amount” is now a yes/no value, not a number.");
       expect(t).not.toMatch(/boolean/i);
       await context.close();
     });
 
     it("another rejection keeps the general sentence, its code and Retry (a column hidden since the save)", async () => {
       const src = await upload(uniq("bwother"));
-      const d = await dash(src, "Other", [widget(src, "w", "Amount sum", SUM("amount"))]);
+      const wd = widget(src, "w", "Amount sum", SUM("amount"));
+      wd.layout.h = 3; // 2 rows or fewer show no code line (ask-ai-to-fix)
+      const d = await dash(src, "Other", [wd]);
       const cur = (await s.api("GET", "/api/v1/settings")).body;
       await s.api("PUT", "/api/v1/settings", { includeSamples: cur.includeSamples, redactColumns: ["amount"] });
       try {

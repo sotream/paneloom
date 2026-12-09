@@ -28,13 +28,15 @@ export type TooltipProps = {
   open?: boolean;
   /** The one element the tooltip describes. It gets `aria-describedby` while the tooltip is shown. */
   children: ReactElement<{ "aria-describedby"?: string }>;
+  /** With empty text, still render the anchor, so the child keeps its place in the tree when the text comes and goes (a reason that is cut only at some widths). */
+  anchor?: boolean;
 };
 
 /**
  * Shown above the trigger after 500 ms of hover, at once on keyboard focus; closed on leave, blur and Esc. The bubble is rendered in a portal in
  * `document.body` with `position: fixed`, so no clipping ancestor (the widget frame, a scroll box) can cut it; it follows the trigger on scroll and resize.
  */
-export function Tooltip({ text, open: forced = false, children }: TooltipProps) {
+export function Tooltip({ text, open: forced = false, anchor: keepAnchor = false, children }: TooltipProps) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const pressed = useRef(false);
@@ -87,7 +89,7 @@ export function Tooltip({ text, open: forced = false, children }: TooltipProps) 
   }, [clear]);
   useEffect(() => clear, [clear]);
 
-  if (text === "") return children;
+  if (text === "") return keepAnchor ? <span className="pl-tooltip-anchor">{children}</span> : children;
 
   // Focus that follows a pointer press is not keyboard focus: the hover rule applies there.
   const onFocus = () => {
