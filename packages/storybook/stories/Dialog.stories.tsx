@@ -384,7 +384,7 @@ const MANY: Day[] = [
   { day: "15 Nov 2025", rows: [["Created", "You · 10:00"], ["Saved", "You · 09:41"], ["Saved", "You · 09:30"]] },
 ];
 
-function List({ days, restoring, failed, close }: { days: Day[]; restoring?: number; failed?: boolean; close: () => void }) {
+function List({ days, restoring, restored, failed, close }: { days: Day[]; restoring?: number; restored?: number; failed?: boolean; close: () => void }) {
   let n = 0;
   return (
     <Dialog type="list" title="Version history" onClose={close}>
@@ -398,7 +398,7 @@ function List({ days, restoring, failed, close }: { days: Day[]; restoring?: num
           <VersionGroup key={d.day} day={d.day}>
             {d.rows.map(([text, meta]) => {
               const i = n++;
-              return <VersionRow key={i} text={text} meta={meta} current={i === 0} onRestore={i === 0 ? undefined : noop} restoring={restoring === i} disabled={restoring !== undefined} />;
+              return <VersionRow key={i} text={text} meta={meta} current={i === 0} restored={restored === i} onRestore={i === 0 ? undefined : noop} restoring={restoring === i} disabled={restoring !== undefined} />;
             })}
           </VersionGroup>
         ))}
@@ -416,6 +416,8 @@ export const ListManyDays: Story = { render: () => <Stage make={(close) => <List
 export const ListRestoring: Story = { render: () => <Stage make={(close) => <List days={MANY} restoring={2} close={close} />} /> };
 /** State D: the restore failed; the error Notice is the first block of the body. */
 export const ListRestoreFailed: Story = { render: () => <Stage make={(close) => <List days={MANY} failed close={close} />} /> };
+/** State F: the dashboard was just restored; the restored row reads "Restored" in place of the button. */
+export const ListRestored: Story = { render: () => <Stage make={(close) => <List days={MANY} restored={2} close={close} />} /> };
 /** A phone frame: a stage 375 px wide inside its 1 px border, so the box is 343 px (full width with 16 px margins) and every row keeps one line, at any viewport. */
 export const ListPhone: Story = {
   render: () => (

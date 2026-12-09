@@ -47,7 +47,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
   const [startText, setStartText] = useState(() => carried.text);
   // the first request was sent from the start screen: the page is in the panel layout from then on (until the person leaves it)
   const [started, setStarted] = useState(false);
-  const [first, setFirst] = useState<{ text: string; n: number; keep?: boolean }>();
+  const [first, setFirst] = useState<{ text: string; n: number; plain?: boolean; keep?: boolean }>();
   // the first request is running: the canvas stays empty and the meta row says so
   const [building, setBuilding] = useState(false);
   // what the Ask AI component knows of the conversation, for the choice of layout
@@ -87,7 +87,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
     replace(`#/dashboards/${encodeURIComponent(id)}`);
   }, [id, widget, shown?.id]);
   const [washed, setWashed] = useState<{ ids: string[] }>();
-  const [draft, setDraft] = useState<{ text: string; n: number }>();
+  const [draft, setDraft] = useState<{ text: string; n: number; idea?: boolean }>();
   const [collapsed, setCollapsedState] = useState(() => readStored(COLLAPSED_KEY) === "1");
   const setCollapsed = (c: boolean) => {
     setCollapsedState(c);
@@ -202,14 +202,14 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
     if (!id) carried.text = t;
   };
   // the first request, from the start screen: the page switches to the panel layout at once (no animation); the field is cleared and the panel sends it
-  const startFirst = (text: string) => {
+  const startFirst = (text: string, plain?: boolean) => {
     // the start content is copied to a layer first; the page then changes under it (at once, in this call), and the motion plays on the new layout
     const plan = beginSwitch(text, reducedMotion() || !wide || collapsed);
     flushSync(() => {
       typedStart("");
       setStarted(true);
       setBuilding(true);
-      setFirst((f) => ({ text, n: (f?.n ?? 0) + 1 }));
+      setFirst((f) => ({ text, n: (f?.n ?? 0) + 1, ...(plain && { plain }) }));
     });
     try {
       plan?.run();
@@ -221,19 +221,43 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
   };
 
   // the source of a dashboard with no widget: a save of its empty document with the new source (the server keeps it fixed once a widget has been)
-  async function changeSource(sid: string) {
-    if (!shown || moving.current || sid === sourceId) return;
+  async function changeSource(sid: string): Promise<boolean> {
+    if (!shown || moving.current || sid === sourceId) return false;
     moving.current = true;
     setCreateError(undefined);
     try {
       const r = await api.moveDashboard(shown.id, shown.version, shown.dashboard, sid);
       setSourceId(sid);
       setShown((s) => (s ? { ...s, id: r.id, version: r.version, dashboard: r.dashboard, title: r.title, sourceId: r.sourceId, updatedAt: new Date(now()).toISOString() } : s));
+      moving.current = false;
+      return true;
     } catch (e) {
       setCreateError(errorText(e, sourceErrors));
     }
     moving.current = false;
+    return false;
   }
+
+  // "A source change in the chat": the server moves the dashboard without a version; the page takes the new source at once (the line, the meta line and the ideas read it)
+  async function changeSourceInChat(sid: string): Promise<boolean> {
+    if (!shown) return false;
+    const r = await api.changeDashboardSource(shown.id, shown.version, sid);
+    setSourceId(r.sourceId);
+    setShown((s) => (s ? { ...s, sourceId: r.sourceId, ...(r.access && { access: r.access }) } : s));
+    return r.chatCleared;
+  }
+  // the chat was cleared with the change (a restricted old source): the start screen again, with the request in its field
+  const backToStart = (request: string) => {
+    // the panel's count is told in the same batch, so the first render is already the start screen
+    setConv((c) => c && { ...c, count: 0, turn: false });
+    setStarted(false);
+    setBuilding(false);
+    typedStart(request);
+  };
+  // a source stored from the chat's menu is listed here; the panel then chooses it
+  const addedToList = (s: SourceView) => {
+    if (sources.state === "ok") setSourceList({ ...sources.data, sources: [...sources.data.sources, { dashboardCount: 0, ...s }] });
+  };
 
   // a new version (a chat turn, an undo, an applied removal, a manual save, a rename) is dated now: the list answers with the server's time when the page is next opened
   const onRecord = (r: Pick<DashboardRecord, "id" | "version" | "dashboard">, changed?: string[]) => {
@@ -268,7 +292,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
   const startSourceId = id ? sourceId : draftPick;
   const draftSourceName = list.find((s) => s.id === draftPick)?.name ?? "";
   // an idea card on an emptied dashboard puts its text in the panel's box (the panel opens first)
-  const ideaToPanel = (text: string) => setDraft((d) => ({ text, n: (d?.n ?? 0) + 1 }));
+  const ideaToPanel = (text: string) => setDraft((d) => ({ text, n: (d?.n ?? 0) + 1, idea: true }));
   // the trigger of the start screen changes the source of a draft, or moves a stored dashboard that never had a widget (the server fixes it once one has been)
   const changeable = !id || (canSend && !shown?.sourceLocked && list.length > 0);
 
@@ -329,6 +353,11 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
           onReveal={reveal}
           onOpenHistory={header.openHistory}
           lowIds={lowIds}
+          sources={ordered}
+          sourceLocked={shown?.sourceLocked === true}
+          onChangeSource={changeSourceInChat}
+          onBackToStart={backToStart}
+          {...(admin && { onSourceAdded: addedToList })}
         />
         </Side>
       )}
@@ -383,7 +412,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
             changeable={changeable}
             text={startText}
             onText={typedStart}
-            onSource={(sid) => (id ? void changeSource(sid) : setDraftSource(sid))}
+            onSource={(sid) => (id ? changeSource(sid) : void setDraftSource(sid))}
             onAdded={admin ? (id ? addedToStored : addedSource) : undefined}
             onSend={startFirst}
           />

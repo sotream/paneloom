@@ -447,7 +447,7 @@ describe("no picker in the panel layout", () => {
     ok = await fresh();
   }, 240_000);
 
-  it("after the first request the panel and the page offer no source picker, chip or 'Source:' line; the source is only in the meta line", async (ctx) => {
+  it("after the first request the panel and the page offer no start-screen picker or chip; the source is in the meta line and, as the chat's own 'Source: <name>' line (change-source-in-chat, replaces #523), under the latest answer", async (ctx) => {
     if (!ok) ctx.skip();
     s!.script([{ content: JSON.stringify({ outcome: "message", text: "Done." }) }]);
     const { page, context } = await open("#/dashboards/new");
@@ -458,8 +458,9 @@ describe("no picker in the panel layout", () => {
     expect(await trigger(page).count()).toBe(0);
     expect(await page.locator("#ask-ai-source").count()).toBe(0);
     expect(await page.getByRole("combobox", { name: "Search sources" }).count()).toBe(0);
-    expect(await panel(page).getByText(/Source:/).count()).toBe(0);
-    expect(await panel(page).getByText("CRM", { exact: true }).count()).toBe(0);
+    // change-source-in-chat: a never-widget dashboard shows "Source: <name>" and "Change source" under the latest answer
+    expect(await panel(page).getByText(/^Source: CRM$/).count()).toBe(1);
+    expect(await panel(page).getByRole("button", { name: "Change source", exact: true }).count()).toBe(1);
     await page.getByText(/^CRM · /).first().waitFor();
     await context.close();
   });

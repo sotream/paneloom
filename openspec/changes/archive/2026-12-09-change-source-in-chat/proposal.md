@@ -26,4 +26,4 @@ None.
 
 ## Impact
 
-`packages/backend` (new route and its row in the permission and access tables, migration `0025_chat_cut.sql`, the history read in `api/chat.ts`, openapi), `packages/frontend` (panel, Dashboard, source picker, new-dashboard field, messages), `docs/api.md`, `docs/ui.md`, `CHANGELOG.md`. No model prompt text changes and no billed run.
+`packages/backend` (new route and its row in the permission and access tables, migration `0026_chat_cut.sql`, the history read in `api/chat.ts`, openapi), `packages/frontend` (panel, Dashboard, source picker, new-dashboard field, messages), `docs/api.md`, `docs/ui.md`, `CHANGELOG.md`. No model prompt text changes and no billed run.

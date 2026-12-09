@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 import type pg from "pg";
 import { migrateDashboard, validateDashboard, type Dashboard } from "@paneloom/catalog";
 import { ApiError, isUuid } from "./util.js";
@@ -94,6 +95,19 @@ export function readDocument(stored: unknown): Dashboard {
   const v = m.ok ? validateDashboard(m.value) : undefined;
   if (!v?.ok) throw new ApiError(500, "migration_failed", "A stored version of this dashboard could not be read.");
   return v.value;
+}
+
+/**
+ * The version a restore `version` of the dashboard restored, while it still stands: it is a revert, the restored version still exists and the document
+ * equals it, leaving out the title (a restore keeps the name, #943). Else undefined.
+ */
+export async function standingRestore(q: Pick<pg.Pool, "query">, id: string, version: number): Promise<number | undefined> {
+  const { rows } = await q.query<{ document: unknown; reason: string; restored_from: number | null }>("SELECT document, reason, restored_from FROM dashboard_versions WHERE dashboard_id = $1 AND version = $2", [id, version]);
+  const cur = rows[0];
+  if (cur?.reason !== "revert" || cur.restored_from === null) return undefined;
+  const from = (await q.query<{ document: unknown }>("SELECT document FROM dashboard_versions WHERE dashboard_id = $1 AND version = $2", [id, cur.restored_from])).rows[0];
+  if (!from) return undefined;
+  return isDeepStrictEqual({ ...readDocument(cur.document), title: "" }, { ...readDocument(from.document), title: "" }) ? cur.restored_from : undefined;
 }
 
 const NO_DASHBOARD = () => new ApiError(404, "dashboard_not_found", "No such dashboard.");
@@ -233,7 +247,7 @@ export async function addVersion(
   moveTo?: string,
   /** A revert: the version it restored and that version's creation time, copied so it survives the version's deletion. */
   restored?: { version: number; at: Date },
-): Promise<boolean> {
+): Promise<boolean | "unchanged"> {
   const c = await pool.connect();
   try {
     await c.query("BEGIN");
@@ -242,6 +256,24 @@ export async function addVersion(
       const src = (await c.query<{ access: string }>("SELECT access FROM sources WHERE id = $1 FOR SHARE", [moveTo])).rows[0];
       if (!src) throw NO_SOURCE();
       restrict = src.access === "restricted";
+    }
+    // the dashboard row is locked first, so the checks of a revert and its write see one state (a layout saved in place cannot land between them)
+    const locked = (await c.query<{ current_version: number }>("SELECT current_version FROM dashboards WHERE id = $1 FOR UPDATE", [id])).rows[0];
+    if (locked?.current_version !== base) {
+      await c.query("ROLLBACK");
+      return false;
+    }
+    let dropCurrent = false;
+    if (reason === "revert" && restored) {
+      // just restored and unchanged since: the same revert (or a revert of the current row) adds nothing, another one replaces that restore row
+      const standing = await standingRestore(c, id, base);
+      if (standing !== undefined) {
+        if (standing === restored.version || restored.version === base) {
+          await c.query("ROLLBACK");
+          return "unchanged";
+        }
+        dropCurrent = true;
+      }
     }
     const r = await c.query(
       "UPDATE dashboards SET current_version = current_version + 1, title = $3, updated_at = now(), source_id = COALESCE($4::uuid, source_id), access = CASE WHEN $5::boolean THEN 'restricted' ELSE access END WHERE id = $1 AND current_version = $2",
@@ -269,7 +301,9 @@ export async function addVersion(
       ],
     );
     // Audit L12: a dashboard keeps its newest VERSIONS_KEPT versions, so the history cannot grow without limit
-    await c.query("DELETE FROM dashboard_versions WHERE dashboard_id = $1 AND version <= $2", [id, base + 1 - VERSIONS_KEPT]);
+    // (rows, not numbers: a replaced restore row leaves a gap and does not use up the limit)
+    if (dropCurrent) await c.query("DELETE FROM dashboard_versions WHERE dashboard_id = $1 AND version = $2", [id, base]);
+    await c.query("DELETE FROM dashboard_versions WHERE dashboard_id = $1 AND version NOT IN (SELECT version FROM dashboard_versions WHERE dashboard_id = $1 ORDER BY version DESC LIMIT $2)", [id, VERSIONS_KEPT]);
     await inTx?.(c);
     await c.query("COMMIT");
     return true;

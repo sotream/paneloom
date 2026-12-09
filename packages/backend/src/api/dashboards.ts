@@ -6,7 +6,7 @@ import { checkDocument, insertAudit, introspect, wantsRelations } from "./access
 import { adapterFor, type ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { visibleDashboards, visibleJobs } from "./grants.js";
-import { addVersion, dashboardView, findDashboard, findSource, getSettings, hasHeldWidget, insertDashboard, layoutSummary, mayUseSourceOf, readDocument, sourceOfAuthorized, type VersionChange } from "./store.js";
+import { addVersion, dashboardView, findDashboard, findSource, getSettings, hasHeldWidget, insertDashboard, layoutSummary, mayUseSourceOf, readDocument, standingRestore, sourceOfAuthorized, type VersionChange } from "./store.js";
 import { applyFilters, parseFilters } from "./dashboard-filters.js";
 import { affectedWidgets } from "./replace.js";
 import { callerOf, executeWidget } from "./execute-widget.js";
@@ -175,6 +175,58 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
     },
   });
 
+  // A source change from the chat (change change-source-in-chat): no version; an open old source keeps the chat and cuts the model's history, a restricted one clears it
+  route("/api/v1/dashboards/:id/source", {
+    POST: async (req) => {
+      const id = (req.params as Params).id;
+      const body = bodyObject(req.body, ["baseVersion", "sourceId"], ["baseVersion", "sourceId"]);
+      const base = body["baseVersion"];
+      if (typeof base !== "number" || !Number.isInteger(base) || base < 1) throw invalid([{ path: "/baseVersion", message: "Must be a positive integer." }]);
+      const wanted = body["sourceId"];
+      if (!isUuid(wanted)) throw invalid([{ path: "/sourceId", message: "Must be a source id." }]);
+      const current = await findDashboard(pool, id, { actor: req.actor, need: "edit" });
+      const target = await findSource(pool, wanted, { actor: req.actor, need: "use" });
+      const old = await sourceOfAuthorized(pool, current, "use", req.actor);
+      if (base !== current.current_version) throw new ApiError(409, "version_conflict", "The dashboard changed since this version.", { currentVersion: current.current_version });
+      if (await hasHeldWidget(pool, id)) throw new ApiError(409, "source_locked", "The source of a dashboard that has had a widget cannot change.");
+      if (target.id === current.source_id) return { ...dashboardView(await findDashboard(pool, id, { actor: req.actor, need: "view" })), chatCleared: false };
+      let clears: boolean;
+      const c = await pool.connect();
+      try {
+        await c.query("BEGIN");
+        // both source rows are locked FOR SHARE, in id order (no deadlock), before the dashboard row; the old source's mode is read from the locked row
+        const modes = new Map<string, string>();
+        for (const sid of [old.id, target.id].sort()) {
+          const row = (await c.query<{ access: string }>("SELECT access FROM sources WHERE id = $1 FOR SHARE", [sid])).rows[0];
+          if (!row) throw new ApiError(404, "source_not_found", "No such source.");
+          modes.set(sid, row.access);
+        }
+        clears = modes.get(old.id) === "restricted";
+        const src = { access: modes.get(target.id) };
+        if (clears) await c.query("DELETE FROM dashboard_messages WHERE dashboard_id = $1", [id]);
+        const r = await c.query(
+          `UPDATE dashboards SET source_id = $3, access = CASE WHEN $4::boolean THEN 'restricted' ELSE access END,
+             chat_from_seq = ${clears ? "NULL" : "(SELECT COALESCE(max(seq), 0) FROM dashboard_messages WHERE dashboard_id = $1)"}
+           WHERE id = $1 AND current_version = $2`,
+          [id, base, target.id, src.access === "restricted"],
+        );
+        if (r.rowCount !== 1) {
+          await c.query("ROLLBACK");
+          const now = await findDashboard(pool, id, { actor: req.actor, need: "view" });
+          throw new ApiError(409, "version_conflict", "The dashboard changed since this version.", { currentVersion: now.current_version });
+        }
+        await insertAudit(c, { kind: "access", status: "ok", durationMs: 0, sourceId: target.id, dashboardId: id, text: clears ? `Cleared the chat of dashboard ${current.title} (source changed)` : `Changed the source of dashboard ${current.title}`, traceId: req.traceId, actor: req.actor });
+        await c.query("COMMIT");
+      } catch (err) {
+        await c.query("ROLLBACK").catch(() => undefined);
+        throw err;
+      } finally {
+        c.release();
+      }
+      return { ...dashboardView(await findDashboard(pool, id, { actor: req.actor, need: "view" })), chatCleared: clears };
+    },
+  });
+
   // the notice of the delete dialog: what `edit` on the dashboard may already list through `GET /alerts` and `GET /reports` (same predicate), read-only
   route("/api/v1/dashboards/:id/job-counts", {
     GET: async (req) => {
@@ -201,6 +253,8 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
         [d.id, wanted ?? null, page.limit + 1, page.offset],
       );
       const { rows, next } = pageRows(all, page);
+      const top = rows.find((r) => r.version === d.current_version);
+      const restoredUnchanged = top !== undefined && (await standingRestore(pool, d.id, top.version)) !== undefined;
       return {
         next,
         versions: rows.map((r) => ({
@@ -212,6 +266,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
           // the same shape and privacy as `by` in the choices route: no id, kind or email
           actor: r.actor_id === null ? null : { you: r.actor_id === req.actor?.id, label: r.actor_label ?? "" },
           restoredFrom: r.restored_from === null ? null : { version: r.restored_from, createdAt: (r.restored_from_at as Date).toISOString() },
+          ...(r === top && { restoredUnchanged }),
           ...(r.request !== null && { request: cut(r.request as string) }),
         })),
       };
@@ -241,6 +296,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
         if (!rows[0]) throw new ApiError(404, "version_not_found", "No such version.");
         const doc = readDocument(rows[0].document); // an old document is migrated, so the new version is written as version 2
         const change = readChange(body["change"], doc);
+        // addVersion checks "just restored and unchanged" and writes (or replaces, or adds nothing) in one transaction
         if (await addVersion(pool, id, d.current_version, doc, "revert", doc.title, undefined, change, actorOf(req), undefined, undefined, { version: to, at: rows[0].created_at })) break;
         if (attempt === 2) throw new ApiError(409, "version_conflict", "The dashboard changed during the revert.", { currentVersion: (await findDashboard(pool, id, { actor: req.actor, need: "view" })).current_version });
       }

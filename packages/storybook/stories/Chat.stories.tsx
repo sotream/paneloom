@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { ForcedStates } from "./forced.js";
 import { Stack } from "./frame.js";
-import { ArrowUpIcon, Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatSummary, ChatTurn, ChatWorking, ChatTypeIcon, ChatWorkingDots, ChatWorkingMark, CloseIcon, FunnelIcon, MessageBox, PanelCloseIcon, ScopeChip, SparklesIcon, SquareIcon } from "@paneloom/design-system";
+import { ArrowUpIcon, Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatSourceLine, ChatSummary, SearchableSelect, ChatTurn, ChatWorking, ChatTypeIcon, ChatWorkingDots, ChatWorkingMark, CloseIcon, FunnelIcon, MessageBox, PanelCloseIcon, ScopeChip, SparklesIcon, SquareIcon } from "@paneloom/design-system";
 
 const meta = { title: "Chat", component: ChatPanel, parameters: { design: { figma: "ChatPanel" } } } satisfies Meta<typeof ChatPanel>;
 export default meta;
@@ -85,6 +85,29 @@ export const ClarifyLongOption: Story = {
       <ChatMessage from="assistant">
         <span>Which one did you mean?</span>
         <ChatOptions options={["Count the leads that reached the qualified stage this quarter", "city", "channel"]} onPick={() => {}} />
+      </ChatMessage>
+    </div>
+  ),
+};
+
+const ChangeSource = () => <SearchableSelect label="Data source" options={[{ value: "a", label: "Shop" }]} value="a" onChange={() => {}} searchLabel="Search sources" noMatch="No sources" trigger="button" triggerName="Change source" valueText={() => "Change source"} />;
+
+/** The line under the latest answer: "Source: <name>" (cut in the middle when it does not fit) and the ghost `s` button "Change source" (the select with `trigger="button"`). */
+export const SourceLine: Story = {
+  render: () => (
+    <div style={{ width: 340, padding: "var(--space-4)" }}>
+      <ChatMessage from="assistant">
+        <span>There is no such data in this source.</span>
+        <ChatSourceLine text="Source: Shop" title="Shop">
+          <ChangeSource />
+        </ChatSourceLine>
+      </ChatMessage>
+      <ChatMessage from="assistant">
+        <span>Which one did you mean?</span>
+        <ChatOptions options={["city", "channel"]} onPick={() => {}} />
+        <ChatSourceLine text="Source: quarterly_revenue_export_all_regions_final_reviewed_by_finance_2024-Q3_v12.csv" title="quarterly_revenue_export_all_regions_final_reviewed_by_finance_2024-Q3_v12.csv">
+          <ChangeSource />
+        </ChatSourceLine>
       </ChatMessage>
     </div>
   ),

@@ -46,7 +46,7 @@ TBD - created by archiving change add-app-backend. Update Purpose after archive.
 
 ### Requirement: Versions and revert
 
-`GET /api/v1/dashboards/:id/versions` SHALL answer `200` `{ versions: [{ version, reason, createdAt }...] }`, newest first; `reason` is one of `create`, `generate`, `save`, `edit`, `revert`. `GET /api/v1/dashboards/:id/versions/:version` SHALL answer `200` `{ version, reason, createdAt, dashboard }` or `404` `version_not_found`. `POST /api/v1/dashboards/:id/revert` with `{ toVersion }` (an existing version number, no other key) SHALL create a new version whose document equals that of `toVersion`, with the reason `revert`, and answer `200` with the dashboard view; a document that no longer validates against the current schema of the source SHALL still be stored (history is not judged), and the view returned as is.
+`GET /api/v1/dashboards/:id/versions` SHALL answer `200` `{ versions: [{ version, reason, createdAt }...] }`, newest first; `reason` is one of `create`, `generate`, `save`, `edit`, `revert`. `GET /api/v1/dashboards/:id/versions/:version` SHALL answer `200` `{ version, reason, createdAt, dashboard }` or `404` `version_not_found`. `POST /api/v1/dashboards/:id/revert` with `{ toVersion }` (an existing version number, no other key) SHALL create a new version whose document equals that of `toVersion`, with the reason `revert`, and answer `200` with the dashboard view; a document that no longer validates against the current schema of the source SHALL still be stored (history is not judged), and the view returned as is. A revert SHALL add no version when the dashboard was just restored from that version and has not changed since: when the current version has the reason `revert`, its `restored_from` is `toVersion`, and its document still equals (deep equality, after `readDocument`, leaving out the title, see "The name" below) the document of `toVersion`. The answer is then `200` with the current dashboard view, and nothing is written: the version number, `updated_at` and the audit stay as they are, and a `change` in the body is validated but not stored. The body, the access level (`edit`) and the `404` are checked first, as for any revert. A save of the layout into the current version (issue 922) changes the document of the current version, so a layout change counts as a change, and a revert after it adds a version. When the current version has the reason `revert` and its document still equals the document of the version it restored, and `toVersion` is another version, the revert SHALL replace it instead of adding to it: in one transaction the current version is deleted and the new revert version is written with the next number, so the dashboard holds one restore row where it would have held two, and a chain of restores does not use the 500-version limit. "The name": the title SHALL be left out of every comparison of documents in this requirement, because a restore does not change the dashboard's name (issue 943, specced separately), so a dashboard renamed after a restore, or whose name differs from the restored version's, is still unchanged. Any other difference counts, the layout included. A current `revert` version whose restored version no longer exists, or whose document differs from it, is not replaced. Every other revert adds a version as before, including the Undo of a turn in the chat panel and "Undo last change" (their `toVersion` is the version before the change, which is never the version the current version restored). The check and the write SHALL be in the same transaction as the write of a revert today, so two requests for the same version at once add at most one version.
 
 #### Scenario: History
 
@@ -63,6 +63,40 @@ TBD - created by archiving change add-app-backend. Update Purpose after archive.
 
 - **WHEN** `GET .../versions/99` and a revert with `{ toVersion: 99 }` are sent
 - **THEN** both are `404` `version_not_found`
+
+#### Scenario: The same revert twice
+
+- **GIVEN** version 5 was current, and `POST .../revert` with `{ toVersion: 3 }` made version 6 (reason `revert`, restored from 3)
+- **WHEN** `POST .../revert` with `{ toVersion: 3 }` is sent again and the dashboard has not changed
+- **THEN** the answer is `200` with the view of version 6, no version is added, and the versions list is as it was
+
+#### Scenario: Two requests at once
+
+- **WHEN** two `POST .../revert` with the same `toVersion` arrive at the same time
+- **THEN** both answer `200` and exactly one version is added
+
+#### Scenario: Changed since the restore
+
+- **GIVEN** version 6 restored version 3, then a widget was moved (the layout saved into version 6, no new version)
+- **WHEN** `POST .../revert` with `{ toVersion: 3 }` is sent
+- **THEN** version 7 is added (reason `revert`, restored from 3), and version 6 stays in the list
+
+#### Scenario: A restore replaces the restore row
+
+- **GIVEN** version 6 (reason `revert`, restored from 3) is current and unchanged
+- **WHEN** `POST .../revert` with `{ toVersion: 2 }` is sent
+- **THEN** the answer is `200` with version 7 whose `dashboard` equals version 2's, version 6 is gone, and the list has 7 with `restoredFrom` version 2
+
+#### Scenario: A version in between
+
+- **GIVEN** version 6 restored version 3, and a save made version 7
+- **WHEN** `POST .../revert` with `{ toVersion: 2 }` is sent
+- **THEN** version 8 is added and versions 6 and 7 stay
+
+#### Scenario: A bad request still fails
+
+- **WHEN** the dashboard was just restored from version 3 and `POST .../revert` has `{ toVersion: 3, change: { widgetId: "nope", action: "undo" } }`, or is sent by a holder below `edit`
+- **THEN** the answer is `400` `invalid_request`, and `403` as for any revert, not `200`
 
 ### Requirement: Delete
 
@@ -439,3 +473,60 @@ Each item of `layout` in a row of `GET /api/v1/dashboards` SHALL carry `title`, 
 
 - **GIVEN** a widget whose last run timed out and whose columns exist
 - **THEN** it is not counted
+
+### Requirement: A source change keeps the conversation
+
+`POST /api/v1/dashboards/{id}/source` SHALL take `{ baseVersion, sourceId }` and move the dashboard to another source without saving a version. The role needed is `editor` (a row in the permission table of `roles`); the dashboard level needed is `edit`, and `use` is needed on the source the dashboard leaves and on the source it goes to, so that a person can only choose a source they can read (`resource-access`, "The route table is complete": the route SHALL have its row in the table of needs). Checks, in this order: the body (`400` `invalid_request`: `baseVersion` a positive integer, `sourceId` a source id); the dashboard and the sources through the access lookups (`404` `dashboard_not_found`, `404` `source_not_found`); `baseVersion` is the current version (`409` `version_conflict`); the dashboard has never held a widget in any version, by the helper of `sourceLocked` (otherwise `409` `source_locked`). A `sourceId` equal to the dashboard's own, after these checks, SHALL change nothing and answer `200`.
+
+On success, in one transaction, the route SHALL:
+
+- set `dashboards.source_id` to the new source, and restrict the dashboard when the new source is `restricted` (as "A restricted source is not exposed through a dashboard" says for a move); the dashboard's `current_version`, its versions and its `updatedAt` SHALL NOT change, and the dashboard SHALL gain no version;
+- when the source the dashboard leaves is `open`: keep every message of the chat and record the cut, `dashboards.chat_from_seq` (a new nullable column, migration `0026_chat_cut.sql`, no value for a dashboard that never changed its source) set to the highest `seq` of the dashboard's messages, or `0` when there is none; "The model sees only the messages after a source change" of `chat-panel` reads it;
+- when the source the dashboard leaves is `restricted`: delete every message of the chat (the removal proposals included), clear `chat_from_seq` (the chat is deleted as the move of `PUT` does it), exactly as the move of `PUT` does ("A dashboard's source can change until it has had a widget"), so that no text written against a source the readers of the dashboard may not read stays readable through `GET /dashboards/{id}/chat`;
+- write one `access` audit entry (`audit-log`, "Changes of access are recorded"; the owner decided on 7 Dec that the change is recorded in Activity): "Changed the source of dashboard <title>" when the chat is kept, "Cleared the chat of dashboard <title> (source changed)" when it is cleared.
+
+The answer is `200` with the dashboard view (`sourceId` the new source) and `chatCleared`, a boolean. `GET /dashboards/{id}/chat` SHALL return the kept messages as before and SHALL NOT mark the change; the cut lives only in the history the route sends to the model. The `PUT` move of the start screen ("A dashboard's source can change until it has had a widget") SHALL stay as it is: it stores a version and always clears the chat.
+
+#### Scenario: A move that keeps the chat
+
+- **GIVEN** a dashboard that never had a widget, version 1, on the open source A, with a chat of 4 messages, and an editor with `use` on A and B
+- **WHEN** `POST /dashboards/{id}/source` is sent with `{ baseVersion: 1, sourceId: B }`
+- **THEN** the answer is `200` with `sourceId` B and `chatCleared: false`, `version` is still `1`, `GET /dashboards/{id}/versions` lists no new version, `GET /dashboards/{id}/chat` returns the 4 messages unchanged, and one `access` audit entry reads "Changed the source of dashboard <title>"
+
+#### Scenario: A restricted old source clears the chat
+
+- **GIVEN** the same dashboard on a restricted source A
+- **WHEN** the editor, who has `use` on A and B, moves it to B
+- **THEN** the answer has `chatCleared: true`, `GET .../chat` has no message, and the audit entry reads "Cleared the chat of dashboard <title> (source changed)"
+
+#### Scenario: A source the caller cannot use
+
+- **WHEN** the caller has no `use` on B, or none on A
+- **THEN** the answer is `404` `source_not_found` and nothing changes
+
+#### Scenario: After a widget
+
+- **GIVEN** a dashboard that has had a widget, later removed
+- **WHEN** the route is called with another source
+- **THEN** the answer is `409` `source_locked` and nothing changes
+
+#### Scenario: A stale version
+
+- **WHEN** `baseVersion` is not the current version
+- **THEN** the answer is `409` `version_conflict` with `currentVersion`
+
+#### Scenario: The same source
+
+- **WHEN** `sourceId` is the dashboard's own
+- **THEN** the answer is `200`, the chat, `chat_from_seq` and the audit log are as before
+
+#### Scenario: A viewer
+
+- **WHEN** a `viewer`, or a person with `view` on the dashboard, calls the route
+- **THEN** the answer is `403` `forbidden`, as for `PUT`
+
+#### Scenario: A move onto a restricted source
+
+- **GIVEN** an open dashboard that never held a widget
+- **WHEN** an editor with `use` on both sources moves it to a restricted source with this route
+- **THEN** the dashboard is restricted afterwards, in the same transaction

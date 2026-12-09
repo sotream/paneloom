@@ -201,6 +201,17 @@ describe("the dashboard page header", () => {
     expect((within(d).getAllByRole("button", { name: "Restore" }) as HTMLButtonElement[]).every((b) => !b.disabled)).toBe(true);
   });
 
+  it("state F: the restored row reads Restored in place of the button, and focus goes to Close", async () => {
+    const api = setup();
+    api.on("POST", "/api/v1/dashboards/d1/revert", { body: { ...REC, version: 8 } });
+    const { user, d } = await openHistory(api, MANY);
+    api.on("GET", "/api/v1/dashboards/d1/versions", { body: { versions: [ENTRY(8, "revert", "2026-10-03T10:00:00.000Z", { restoredFrom: { version: 5, createdAt: "2026-10-02T10:00:00.000Z" }, restoredUnchanged: true }), ...MANY.map((e) => e)] } });
+    await user.click(within(d).getAllByRole("button", { name: "Restore" })[1]!);
+    await waitFor(() => expect(rowsOf(d)[0]?.[1]).toBe("Current"));
+    expect(rowsOf(d).filter((r) => r[1] === "Restored")).toHaveLength(1);
+    await waitFor(() => expect(document.activeElement).toBe(within(d).getByRole("button", { name: "Close" })));
+  });
+
   it("state D: a failed restore puts the error Notice first in the body, keeps the list usable, and the next restore removes it", async () => {
     const api = setup();
     api.on("POST", "/api/v1/dashboards/d1/revert", { status: 500, body: { error: "x" } });
