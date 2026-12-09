@@ -138,3 +138,5 @@ button.pl-chip__open:focus-visible { outline: none; box-shadow: var(--pl-ring); 
   /* the three working dots stay still */
   .pl-dots > i, .pl-dots > i:nth-child(2), .pl-dots > i:nth-child(3) { animation: none; }
 }
+/* "Collapse Ask AI" keeps aria-expanded="true" but has no fill at rest; hover and focus keep the IconButton fills. */
+.pl-chat__header .pl-icon-button[aria-expanded="true"]:not(:hover):not(:focus-visible) { background: transparent; color: var(--color-icon-muted); }

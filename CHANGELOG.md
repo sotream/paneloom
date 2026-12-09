@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Version history on two lines (`version-history-two-lines`, #921)
+
+- **Changed:** a Version history row takes up to two lines of text (44 px for one, 64 px for two); the meta and "Restore" stay on the first line. A tooltip wraps a long text (240 px wide at most, 24 px high at least) instead of cutting it.
+- **Fixed:** the "Close" tooltip no longer opens by itself when a dialog opens or closes (`Tooltip` ignores focus a script moved; hover and Tab still open it). "Collapse Ask AI" has no fill at rest. A request made with "Change" is shown as the person typed it in History and Version history (the stored request is unchanged).
+
 ### Ideas under an answer about the data (`chat-data-ideas`, #913)
 
 - **Added:** after a text answer to "what data this source has?" (a closed English list of phrases, matched in the frontend), up to three of the source's suggestions show under the answer as buttons, minus what the dashboard already shows; a click sends the idea. Only the latest answer, only for people who can edit, gone once a message is sent.
