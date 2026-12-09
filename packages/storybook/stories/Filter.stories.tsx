@@ -1,9 +1,10 @@
+import { ContractPage } from "./contract.js";
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Button, CheckIcon, ChevronDownIcon, CloseIcon, FilterBar, FilterMultiSelect, FilterOption, FilterSelect, FilterTrigger, MixedIcon, PencilIcon } from "@paneloom/design-system";
+import { Button, CloseIcon, FilterBar, FilterMultiSelect, FilterOption, FilterSelect, FilterTrigger } from "@paneloom/design-system";
 import { Row, Stack } from "./frame.js";
 
-const meta = { title: "Filter", parameters: { design: { figma: "FilterTrigger" } } } satisfies Meta;
+const meta = { title: "Widgets/Filter", id: "filter", parameters: { design: { figma: "FilterTrigger" } } } satisfies Meta;
 export default meta;
 type Story = StoryObj;
 
@@ -19,6 +20,9 @@ function Several({ initial = [], label = "Plan", note }: { initial?: string[]; l
   const [v, setV] = useState<string[]>(initial);
   return <FilterMultiSelect label={label} options={PLANS} value={v} onApply={setV} note={note} />;
 }
+
+/** The AI contract: what the model is told about this widget, read from the catalog entry, with the widget in its default state beside it. */
+export const Contract: Story = { render: () => <ContractPage name="Filter"><FilterTrigger label="Owner" value="All" /></ContractPage> };
 
 export const TriggerStates: Story = {
   render: () => (
@@ -71,17 +75,6 @@ export const Bar: Story = {
       <One initial="ann" />
       <Several initial={["Pro", "Team"]} />
     </FilterBar>
-  ),
-};
-
-export const Icons: Story = {
-  render: () => (
-    <Row>
-      <CheckIcon />
-      <ChevronDownIcon />
-      <MixedIcon />
-      <PencilIcon />
-    </Row>
   ),
 };
 

@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { TabAction, Tabs } from "@paneloom/design-system";
 
-const meta = { title: "Tabs", component: Tabs, parameters: { design: { figma: "Tabs" } } } satisfies Meta<typeof Tabs>;
+const meta = { title: "Navigation/Tabs", id: "tabs", component: Tabs, parameters: { design: { figma: "Tabs" } } } satisfies Meta<typeof Tabs>;
 export default meta;
 type Story = StoryObj;
 

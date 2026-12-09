@@ -432,6 +432,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
             washed={washed}
             filtersRef={chosenFilters}
             alertsLink={alerts}
+            sourceList={sources.state === "ok" ? list : undefined}
             onAsk={(widgetId, text, keep) => {
               setScopeId(widgetId);
               setDraft((d) => ({ text, n: (d?.n ?? 0) + 1, ...(keep && { keep }) }));

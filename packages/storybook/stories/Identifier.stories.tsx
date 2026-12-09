@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Identifier } from "@paneloom/design-system";
 
-const meta = { title: "Identifier", component: Identifier } satisfies Meta<typeof Identifier>;
+const meta = { title: "Product/Identifier", id: "identifier", component: Identifier } satisfies Meta<typeof Identifier>;
 export default meta;
 type Story = StoryObj;
 

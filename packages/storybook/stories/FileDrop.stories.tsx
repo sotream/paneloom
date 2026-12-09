@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, FileDrop, FormField } from "@paneloom/design-system";
 import { Box, Row } from "./frame.js";
 
-const meta = { title: "FileDrop", component: FileDrop, parameters: { design: { figma: "FileDrop" } } } satisfies Meta<typeof FileDrop>;
+const meta = { title: "Forms/FileDrop", id: "filedrop", component: FileDrop, parameters: { design: { figma: "FileDrop" } } } satisfies Meta<typeof FileDrop>;
 export default meta;
 type Story = StoryObj;
 

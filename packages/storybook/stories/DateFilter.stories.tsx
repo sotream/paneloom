@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Calendar, CalendarDay, ChevronLeftIcon, ChevronRightIcon, DateFilterPopover, DateRangeFilter, dates } from "@paneloom/design-system";
+import { Calendar, CalendarDay, DateFilterPopover, DateRangeFilter, dates } from "@paneloom/design-system";
 import { Row, Stack } from "./frame.js";
 
-const meta = { title: "DateFilter", parameters: { design: { figma: "DateFilterPopover" } } } satisfies Meta;
+const meta = { title: "Widgets/DateFilter", id: "datefilter", parameters: { design: { figma: "DateFilterPopover" } } } satisfies Meta;
 export default meta;
 type Story = StoryObj;
 
@@ -52,5 +52,3 @@ export const Triggers: Story = {
     </Stack>
   ),
 };
-
-export const MonthIcons: Story = { render: () => <Row><ChevronLeftIcon /><ChevronRightIcon /></Row> };

@@ -3,7 +3,7 @@ import { NavItem } from "@paneloom/design-system";
 import { ForcedStates } from "./forced.js";
 import { Row } from "./frame.js";
 
-const meta = { title: "NavItem", component: NavItem, parameters: { design: { figma: "NavItem" } } } satisfies Meta<typeof NavItem>;
+const meta = { title: "Navigation/NavItem", id: "navitem", component: NavItem, parameters: { design: { figma: "NavItem" } } } satisfies Meta<typeof NavItem>;
 export default meta;
 type Story = StoryObj;
 

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ShowQuery } from "@paneloom/design-system";
 import { Row } from "./frame.js";
 
-const meta = { title: "ShowQuery", component: ShowQuery, parameters: { design: { figma: "ShowQuery" } } } satisfies Meta<typeof ShowQuery>;
+const meta = { title: "Actions/ShowQuery", id: "showquery", component: ShowQuery, parameters: { design: { figma: "ShowQuery" } } } satisfies Meta<typeof ShowQuery>;
 export default meta;
 type Story = StoryObj;
 

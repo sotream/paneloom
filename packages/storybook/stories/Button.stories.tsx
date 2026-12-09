@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button, ChevronDownIcon, LoaderCircleIcon, PlusIcon, RotateCcwIcon } from "@paneloom/design-system";
 import { Row, Stack } from "./frame.js";
 
-const meta = { title: "Button", component: Button, parameters: { design: { figma: "Button" } } } satisfies Meta<typeof Button>;
+const meta = { title: "Actions/Button", id: "button", component: Button, parameters: { design: { figma: "Button" } } } satisfies Meta<typeof Button>;
 export default meta;
 type Story = StoryObj;
 

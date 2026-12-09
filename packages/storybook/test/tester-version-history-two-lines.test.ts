@@ -85,7 +85,7 @@ const measureRows = (p: Page) =>
 describe.skipIf(!built)("version-history-two-lines: VersionRow", () => {
   for (const theme of THEMES) {
     it(`a long name is cut at two lines: scrollHeight above clientHeight, 40 px box, row 64 px; a short one is 44 px (${theme})`, async () => {
-      const p = await open(findStory("VersionRow", /long/i), theme, { reduced: true });
+      const p = await open(findStory("Product/VersionRow", /long/i), theme, { reduced: true });
       const rows = await measureRows(p);
       expect(rows.length).toBeGreaterThanOrEqual(2);
       const long = rows[0]!;
@@ -102,7 +102,7 @@ describe.skipIf(!built)("version-history-two-lines: VersionRow", () => {
     });
 
     it(`the two-lines story: a text that fits in two lines is whole (not cut), the row 64 px or 44 px by its lines, no tooltip (${theme})`, async () => {
-      const p = await open(findStory("VersionRow", /two/i), theme, { reduced: true });
+      const p = await open(findStory("Product/VersionRow", /two/i), theme, { reduced: true });
       const rows = await measureRows(p);
       for (const r of rows) {
         const lines = Math.round(r.clientH / r.lineH);
@@ -119,7 +119,7 @@ describe.skipIf(!built)("version-history-two-lines: VersionRow", () => {
     });
 
     it(`the meta is whole and on the first line, the 84 px area is on the first line, Restore is 28 px high and not clipped (${theme})`, async () => {
-      const p = await open(findStory("VersionRow", /long/i), theme, { reduced: true });
+      const p = await open(findStory("Product/VersionRow", /long/i), theme, { reduced: true });
       const rows = await measureRows(p);
       const long = rows[0]!;
       expect(long.metaWhole).toBe(true);
@@ -158,7 +158,7 @@ describe.skipIf(!built)("version-history-two-lines: VersionRow", () => {
   }
 
   it("every row of the long-name story has its right area at the same x, whatever the line count", async () => {
-    const p = await open(findStory("VersionRow", /long/i), "light", { reduced: true });
+    const p = await open(findStory("Product/VersionRow", /long/i), "light", { reduced: true });
     const xs = await p.evaluate(() => [...document.querySelectorAll<HTMLElement>("#storybook-root button")].filter((b) => /Restor/.test(b.textContent ?? "")).map((b) => b.parentElement!.getBoundingClientRect().left));
     expect(xs.length).toBeGreaterThanOrEqual(2);
     expect(new Set(xs.map((x) => Math.round(x))).size).toBe(1);
@@ -169,7 +169,7 @@ describe.skipIf(!built)("version-history-two-lines: VersionRow", () => {
 describe.skipIf(!built)("version-history-two-lines: Version history dialog", () => {
   for (const theme of THEMES)
     it(`the list at 375 px: the box is 343 px, every row is 44 or 64 px, the cut text is two lines, nothing scrolls sideways (${theme})`, async () => {
-      const p = await open(findStory("Dialog", /list.*phone/i), theme, { reduced: true });
+      const p = await open(findStory("Product/Version history", /list.*phone/i), theme, { reduced: true });
       const d = p.getByRole("dialog", { name: "Version history" });
       await d.waitFor();
       expect(Math.round((await d.boundingBox())!.width)).toBe(343);
@@ -193,7 +193,7 @@ describe.skipIf(!built)("version-history-two-lines: Version history dialog", () 
     });
 
   it("no tooltip opens when the dialog opens and focus goes to Close; hover and Tab away and back still open it", async () => {
-    const p = await open(findStory("Dialog", /list.*many/i), "light", { reduced: true });
+    const p = await open(findStory("Product/Version history", /list.*many/i), "light", { reduced: true });
     const d = p.getByRole("dialog", { name: "Version history" });
     await d.waitFor();
     const close_ = d.getByRole("button", { name: "Close", exact: true });
@@ -217,7 +217,7 @@ describe.skipIf(!built)("version-history-two-lines: Tooltip wraps", () => {
   for (const width of [320, 375, 768, 1280])
     for (const theme of THEMES)
       it(`a long text wraps: at most 240 px wide, taller than 24 px, nothing cut, inside the viewport (${width} px, ${theme})`, async () => {
-        const p = await open(findStory("Tooltip", /long/i), theme, { reduced: true, width, height: 700 });
+        const p = await open(findStory("Feedback/Tooltip", /long/i), theme, { reduced: true, width, height: 700 });
         const trigger = p.locator("#storybook-root button").first();
         await trigger.hover();
         const tip = p.getByRole("tooltip").first();
@@ -241,7 +241,7 @@ describe.skipIf(!built)("version-history-two-lines: Tooltip wraps", () => {
       });
 
   it("a short text keeps the 24 px bubble", async () => {
-    const p = await open(findStory("Tooltip", /default/i), "light", { reduced: true });
+    const p = await open(findStory("Feedback/Tooltip", /default/i), "light", { reduced: true });
     await p.locator("#storybook-root button").first().hover();
     const tip = p.getByRole("tooltip").first();
     await tip.waitFor({ timeout: 3000 });
@@ -253,7 +253,7 @@ describe.skipIf(!built)("version-history-two-lines: Tooltip wraps", () => {
 describe.skipIf(!built)("version-history-two-lines: Collapse Ask AI", () => {
   for (const theme of THEMES)
     it(`at rest it has aria-expanded true and no fill; hover has a fill that goes with the pointer (${theme})`, async () => {
-      const p = await open(findStory("Chat", /^expanded$/i), theme, { reduced: true });
+      const p = await open(findStory("Product/Chat", /^expanded$/i), theme, { reduced: true });
       const b = p.getByRole("button", { name: /^(Collapse|Close) Ask AI$/ }).first();
       await b.waitFor();
       expect(await b.getAttribute("aria-expanded")).toBe("true");
@@ -272,7 +272,7 @@ describe.skipIf(!built)("version-history-two-lines: Collapse Ask AI", () => {
     });
 
   it("the strip's Open Ask AI keeps aria-expanded false", async () => {
-    const p = await open(findStory("Chat", /^collapsed$/i), "light", { reduced: true });
+    const p = await open(findStory("Product/Chat", /^collapsed$/i), "light", { reduced: true });
     const b = p.getByRole("button", { name: "Open Ask AI" }).first();
     await b.waitFor();
     expect(await b.getAttribute("aria-expanded")).toBe("false");

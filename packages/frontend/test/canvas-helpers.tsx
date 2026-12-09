@@ -4,7 +4,7 @@ import type { Dashboard } from "@paneloom/catalog";
 import { createApi } from "../src/api.js";
 import { DashboardCanvas } from "../src/canvas/index.js";
 import { EnvContext } from "../src/env.js";
-import type { Role, RunResult } from "../src/types.js";
+import type { Role, RunResult, SourceView } from "../src/types.js";
 import { D, fakeApi, memoryStorage, T, type Answer } from "./helpers.js";
 
 export const MONTHS = [1, 2, 3, 4, 5, 6].map((n) => ({ month: `2026-0${n}-01T00:00:00.000Z`, lead_count: n * 10 }));
@@ -46,7 +46,7 @@ export function viewport(width: number) {
   }) as unknown as typeof window.matchMedia;
 }
 
-type CanvasOptions = { dashboard?: Dashboard; version?: number; layoutRevision?: number; now?: () => number; onRecord?: (r: unknown) => void; onAsk?: (widgetId: string, text: string) => void; onScope?: (widgetId: string | undefined) => void; id?: string; role?: Role; heading?: boolean };
+type CanvasOptions = { dashboard?: Dashboard; version?: number; layoutRevision?: number; now?: () => number; onRecord?: (r: unknown) => void; onAsk?: (widgetId: string, text: string) => void; onScope?: (widgetId: string | undefined) => void; id?: string; role?: Role; heading?: boolean; sourceList?: SourceView[] };
 
 export function renderCanvas(api: ReturnType<typeof fakeApi>, o: CanvasOptions = {}) {
   const env = {
@@ -60,7 +60,7 @@ export function renderCanvas(api: ReturnType<typeof fakeApi>, o: CanvasOptions =
   const tree = (p: CanvasOptions) => (
     <EnvContext.Provider value={env}>
       {p.heading && <h1 tabIndex={-1}>Overview</h1>}
-      <DashboardCanvas record={{ id: p.id ?? "d1", version: p.version ?? 3, ...(p.layoutRevision !== undefined && { layoutRevision: p.layoutRevision }), dashboard: p.dashboard ?? D }} onRecord={p.onRecord} onAsk={p.onAsk} onScope={p.onScope} />
+      <DashboardCanvas record={{ id: p.id ?? "d1", version: p.version ?? 3, ...(p.layoutRevision !== undefined && { layoutRevision: p.layoutRevision }), dashboard: p.dashboard ?? D }} onRecord={p.onRecord} onAsk={p.onAsk} onScope={p.onScope} sourceList={p.sourceList} />
     </EnvContext.Provider>
   );
   const view = render(tree(o));

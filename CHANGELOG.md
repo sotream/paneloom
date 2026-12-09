@@ -17,6 +17,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Added:** `WidgetDragChip` (Figma 899:5359): the type icon and the title on one line, cut with “…” at 240 px, hidden from assistive technology. `GripVerticalIcon` with its icon-catalogue entry.
 - **Added:** `KpiCard` variant `inline`: as `compact`, with the sparkline at the right of the value and the change from a card width of 240 px (a container query) when there is a series.
 
+### Storybook structure (`storybook-structure`, #903)
+
+- **Added:** the Storybook sidebar has the seven groups of the design file after Introduction (Foundations, Actions, Forms, Navigation, Feedback, Widgets, Product). Foundations pages for Colors (light and dark side by side), Typography, Spacing & sizes and the motion tokens, all read from the token export. A Contract page first in KpiCard, LineChart, BarChart, DataTable and Filter, read from the catalog entry.
+- **Changed:** Share and Version history stories moved from Dialog to Product; the Checkbox story moved from AlertsPanel to Forms; the illustrations moved from EmptyState to Foundations. The icon-only stories of Chat, Filter, GrantRow, DateFilter and Combobox are removed (Foundations / Icons has every icon). Story ids are unchanged. No change to the prompt or to any catalog entry.
+
 ### Change the source in the chat (`change-source-in-chat`, #930)
 
 - **Added:** under the latest answer that is a question or a text, "Source: <name>" and the ghost button "Change source" (while the dashboard has never had a widget). `POST /api/v1/dashboards/{id}/source` moves the dashboard without a version and keeps the chat; the model sees only the messages sent after the change (`dashboards.chat_from_seq`, migration `0026_chat_cut.sql`; no prompt change). A restricted old source clears the chat and the start screen opens. Activity records "Changed the source of dashboard <title>".

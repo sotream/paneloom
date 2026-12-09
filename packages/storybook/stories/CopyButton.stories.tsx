@@ -3,7 +3,7 @@ import { useEffect, type ReactNode } from "react";
 import { CopyButton } from "@paneloom/design-system";
 import { Row } from "./frame.js";
 
-const meta = { title: "CopyButton", component: CopyButton, parameters: { design: { figma: "CopyButton" } } } satisfies Meta<typeof CopyButton>;
+const meta = { title: "Actions/CopyButton", id: "copybutton", component: CopyButton, parameters: { design: { figma: "CopyButton" } } } satisfies Meta<typeof CopyButton>;
 export default meta;
 type Story = StoryObj;
 

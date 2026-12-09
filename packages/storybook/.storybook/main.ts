@@ -41,6 +41,7 @@ const config: StorybookConfig = {
     const alias = [
       { find: "@paneloom/design-system/styles.css", replacement: path("../../design-system/src/styles.css") },
       { find: /^@paneloom\/catalog\/date-format$/, replacement: path("../../catalog/src/date-format.ts") },
+      { find: /^@paneloom\/catalog$/, replacement: path("../../catalog/src/index.ts") },
       { find: /^@paneloom\/design-system$/, replacement: path("../../design-system/src/index.ts") },
     ];
     config.resolve = { ...config.resolve, alias: [...(Array.isArray(config.resolve?.alias) ? config.resolve.alias : []), ...alias] };

@@ -3,7 +3,7 @@ import { DashboardCard, Menu, MenuDivider, MenuItem, TrashIcon, type ThumbnailWi
 import { ForcedStates } from "./forced.js";
 import { Row } from "./frame.js";
 
-const meta = { title: "DashboardCard", component: DashboardCard, parameters: { design: { figma: "DashboardCard" } } } satisfies Meta<typeof DashboardCard>;
+const meta = { title: "Product/DashboardCard", id: "dashboardcard", component: DashboardCard, parameters: { design: { figma: "DashboardCard" } } } satisfies Meta<typeof DashboardCard>;
 export default meta;
 type Story = StoryObj;
 

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CountBadge } from "@paneloom/design-system";
 import { Row } from "./frame.js";
 
-const meta = { title: "CountBadge", component: CountBadge, parameters: { design: { figma: "CountBadge" } } } satisfies Meta<typeof CountBadge>;
+const meta = { title: "Feedback/CountBadge", id: "countbadge", component: CountBadge, parameters: { design: { figma: "CountBadge" } } } satisfies Meta<typeof CountBadge>;
 export default meta;
 type Story = StoryObj;
 

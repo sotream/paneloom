@@ -3,7 +3,7 @@ import { ThresholdMeter } from "@paneloom/design-system";
 import { Frame } from "./frame.js";
 
 const meta = {
-  title: "ThresholdMeter",
+  title: "Widgets/ThresholdMeter", id: "thresholdmeter",
   component: ThresholdMeter,
   parameters: { design: { figma: "ThresholdMeter" } },
   decorators: [

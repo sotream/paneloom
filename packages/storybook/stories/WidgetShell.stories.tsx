@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { BarChart, TableChartIcon, Hint, INSPECTOR_PANEL_ID, InspectorPanel, KpiCard, SegmentedControl, LineChart, ProgressBar, Skeleton, WidgetShell, barRatios, type ShellState } from "@paneloom/design-system";
+import { BarChart, TableChartIcon, Hint, INSPECTOR_PANEL_ID, InspectorPanel, KpiCard, SegmentedControl, LineChart, ProgressBar, Skeleton, WidgetDragChip, WidgetShell, barRatios, type ShellState } from "@paneloom/design-system";
 import { Frame, Row, Stack } from "./frame.js";
 
-const meta = { title: "WidgetShell", component: WidgetShell, parameters: { design: { figma: "WidgetShell" } } } satisfies Meta<typeof WidgetShell>;
+const meta = { title: "Widgets/WidgetShell", id: "widgetshell", component: WidgetShell, parameters: { design: { figma: "WidgetShell" } } } satisfies Meta<typeof WidgetShell>;
 export default meta;
 type Story = StoryObj;
 
@@ -377,4 +377,21 @@ export const MoveAndResize: Story = {
       </Row>
     </>
   ),
+};
+
+/** `WidgetDragChip` (Figma 899:5359): what the pointer carries while a widget is moved, the type icon and the title on one line. It is hidden from assistive technology (the canvas announces the move). */
+export const DragChip: Story = {
+  render: () => (
+    <Stack>
+      <WidgetDragChip title="Revenue" component="KpiCard" />
+      <WidgetDragChip title="Signups over time" component="LineChart" />
+      <WidgetDragChip title="Deals by stage" component="BarChart" />
+      <WidgetDragChip title="Latest orders" component="DataTable" />
+    </Stack>
+  ),
+};
+
+/** A long title on the drag chip is cut with “…” at 240 px. */
+export const DragChipLongTitle: Story = {
+  render: () => <WidgetDragChip title="Monthly recurring revenue by plan and region over the last year" component="LineChart" />,
 };

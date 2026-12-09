@@ -54,7 +54,26 @@ const preview: Preview = {
       },
     },
   },
-  parameters: { layout: "fullscreen", controls: { disable: true }, actions: { disable: true }, options: { storySort: { order: ["Introduction", "Foundations"] } } },
+  parameters: {
+    layout: "fullscreen",
+    controls: { disable: true },
+    actions: { disable: true },
+    // The sidebar: Introduction, then the groups; each group lists its components in order (Storybook needs this inline).
+    options: {
+      storySort: {
+        order: [
+          "Introduction",
+          "Foundations", ["Colors", "Typography", "Spacing & sizes", "Motion", "Icons", "Logo", "Illustrations"],
+          "Actions", ["Button", "IconButton", "CopyButton", "ShowQuery", "Menu"],
+          "Forms", ["TextField", "SearchField", "PasswordField", "FormField", "SearchableSelect", "Combobox", "Checkbox", "Radio", "Switch", "SegmentedControl", "DayPicker", "RecipientsField", "FileDrop"],
+          "Navigation", ["AppNav", "NavItem", "PageHeader", "Tabs"],
+          "Feedback", ["Dialog", "Notice", "Tooltip", "EmptyState", "JobState", "CountBadge", "Disclosure"],
+          "Widgets", ["WidgetShell", "AlertBell", "KpiCard", "Delta", "Sparkline", "ThresholdMeter", "BarChart", "LineChart", "DataTable", "DataNote", "Filter", "DateFilter"],
+          "Product", ["Chat", "IdeaCard", "SourceChoiceCard", "InspectorPanel", "ChoiceSource", "DashboardCard", "LayoutThumbnail", "SourceCard", "AlertsPanel", "AlertRow", "RunHistoryPanel", "ActivityRow", "GrantRow", "LevelSelect", "Share", "VersionRow", "Version history", "SettingsRow", "Identifier"],
+        ],
+      },
+    },
+  },
 };
 
 export default preview;

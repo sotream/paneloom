@@ -1,9 +1,10 @@
+import { ContractPage } from "./contract.js";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { KpiCard, WidgetShell } from "@paneloom/design-system";
 import { Frame, Row } from "./frame.js";
 
-const meta = { title: "KpiCard", component: KpiCard, parameters: { design: { figma: "KpiCard" } } } satisfies Meta<typeof KpiCard>;
+const meta = { title: "Widgets/KpiCard", id: "kpicard", component: KpiCard, parameters: { design: { figma: "KpiCard" } } } satisfies Meta<typeof KpiCard>;
 export default meta;
 type Story = StoryObj;
 
@@ -13,6 +14,9 @@ const card = (title: string, body: ReactNode, cols = 3, rows = 3) => (
     <WidgetShell title={title} period="Last 8 months" body={body} columns={cols} />
   </Frame>
 );
+
+/** The AI contract: what the model is told about this widget, read from the catalog entry, with the widget in its default state beside it. */
+export const Contract: Story = { render: () => <ContractPage name="KpiCard"><WidgetShell title="Leads" period="Last 8 months" columns={2} body={<KpiCard value="1,284" current={61} previous={52} polarity="higher_is_better" comparison="vs Sep" />} /></ContractPage> };
 
 /** Both variants in a widget shell. */
 export const Variants: Story = {
