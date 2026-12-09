@@ -1,5 +1,4 @@
-import { execFileSync } from "node:child_process";
-import { resolve } from "node:path";
+import { buildPrompt, describeCatalog } from "@paneloom/model";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createFixtures, D, json, SRC_URL, startService, type Service } from "./api-harness.js";
 
@@ -263,18 +262,20 @@ describe("The rate limit counts a selected-widget removal as a message", () => {
   });
 });
 
-describe("The prompts did not change", () => {
-  // the change says "no prompt text, prompt id or golden prompt file SHALL change" (model-prompt); compared with the merge base on main
-  it("packages/model prompt sources, packages/evals and the eval prompt docs are byte-equal to main", () => {
-    const root = resolve(import.meta.dirname, "../../..");
-    const git = (...a: string[]) => execFileSync("git", a, { cwd: root, encoding: "utf8" }).trim();
-    let base: string;
-    try {
-      base = git("merge-base", "HEAD", "origin/main");
-    } catch {
-      return console.warn("tester-remove-widget: prompt check skipped, no origin/main");
-    }
-    const names = git("diff", "--name-only", base, "HEAD", "--", "packages/model", "packages/evals", "docs/model.md").split("\n").filter(Boolean);
-    expect(names, "files of the model, the evals or docs/model.md that differ from main").toEqual([]);
+describe("The prompts changed only by the catalog description", () => {
+  // remove-widget says "no prompt text, prompt id or golden prompt file SHALL change"; after widget-rows the only change is the catalog
+  // description (prompt-builder "The catalog description": 2 941 to 3 271 characters, so every system message is 330 characters longer).
+  it("the layout line names rows and the old layout line is gone; the description is 3 271 characters", () => {
+    const text = describeCatalog();
+    expect(text).toHaveLength(3271);
+    expect(text).toContain("Layout: widgets sit in rows of 1 to 4 that fill the 12 columns and share one height;");
+    expect(text).not.toContain("Layout: 12 columns, rows 0..199, sizes are columns x rows, widgets must not overlap, at most 24 widgets.");
+  });
+
+  it("a plain generate system message is 9 879 characters: the old length plus the 330 of the description and nothing else", () => {
+    const schema = { namespace: "s", tables: [{ name: "t", columns: [{ name: "a", type: "number" }] }, { name: "u", columns: [{ name: "b", type: "text" }] }] } as Any;
+    const built = buildPrompt({ kind: "generate", request: "x", schema, source: "s", priorClarifications: 0 } as Any);
+    expect(built.messages[0]!.content).toHaveLength(9879);
+    expect(built.messages[0]!.content).toContain(describeCatalog());
   });
 });

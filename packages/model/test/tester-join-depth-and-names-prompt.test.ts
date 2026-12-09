@@ -50,6 +50,17 @@ const OLD_GEN_LINE =
   '- When the request asks for nothing but a filter on a column with more than 50 distinct values (no measure and no other widget), reply with one clarification that says the column has more than 50 values and offers asking for one value in a chat message, such as "show only Dune". When it also asks for a measure or a widget, build that with no question and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.';
 const NEW_GEN_LINE =
   "- A filter on a column with more than 50 distinct values, asked for with a measure or a widget, gets no question of its own: build the rest with no Filter (follow the Filter rule above), and an assumption says the column has more than 50 values; leaving that Filter out needs no choice from the user (\"loans and a filter by book title\" is a KpiCard of loans), and every other reason to ask above still holds. When the request asks for nothing but such a filter (no measure and no other widget), reply with one clarification that says the column has more than 50 values and offers asking for one value in a chat message, such as \"show only Dune\".";
+// widget-rows changes only the catalog description: the layout line and the sizes of the row components (+330 characters); put the text of filter-line-scope back
+const NEW_LAYOUT =
+  'Layout: widgets sit in rows of 1 to 4 that fill the 12 columns and share one height; widgets with the same "row" are one row, in the order of "col"; w is a widget\'s share of the 12 columns and h its row\'s height in rows; the app sets the sizes, so change w or h, or move a widget, only when the request asks; a new widget goes below the others unless the request names a place, and joins a row by taking its "row"; at most 24 widgets.';
+const OLD_LAYOUT = "Layout: 12 columns, rows 0..199, sizes are columns x rows, widgets must not overlap, at most 24 widgets.";
+const SIZES: [string, string][] = [
+  ["  size 2x2 to 12x8; measures 1; dimensions 0 to 1", "  size 2x2 to 4x3; measures 1; dimensions 0 to 1"],
+  ["  size 3x3 to 12x8; measures 1 to 4;", "  size 4x3 to 12x8; measures 1 to 4;"],
+  ["  size 3x3 to 12x8; measures 1; dimensions 1 (no bucket)", "  size 4x3 to 12x8; measures 1; dimensions 1 (no bucket)"],
+  ["  size 3x3 to 12x8; measures 0 to 12;", "  size 4x3 to 12x12; measures 0 to 12;"],
+];
+const undoRows = (t: string) => SIZES.reduce((x, [n, o]) => x.replace(n, o), t.replace(NEW_LAYOUT, OLD_LAYOUT));
 const PIN: Record<string, string> = {"generate/plain/0":"e651a4dc17842161","generate/plain/2":"a802109c9462335f","generate/checks/0":"dabe9e6d3a1a2cd3","generate/checks/2":"f71c34600a247c3b","repair/plain/0":"da1586fb08272da6","repair/plain/2":"a802109c9462335f","repair/checks/0":"2df01698862cb79b","repair/checks/2":"f71c34600a247c3b","edit/plain/0":"9312c8da7feb4483","edit/plain/2":"8a56b1a138ad4c1f","edit/checks/0":"ec0ca0a617989528","edit/checks/2":"60bf8cae8ec7a158","edit-repair/plain/0":"fc36c18e2f164bf3","edit-repair/plain/2":"8a56b1a138ad4c1f","edit-repair/checks/0":"1159d7beadbc7d42","edit-repair/checks/2":"60bf8cae8ec7a158","chat/plain/0":"7d4532df34705ce6","chat/plain/2":"236daddb265694a5","chat/checks/0":"5bddf4877b429896","chat/checks/2":"9e2b5d4755e20caa","chat-scoped/plain/0":"2730b73b9a9c773c","chat-scoped/plain/2":"49477979ab351519","chat-scoped/checks/0":"58d18cb1a5f4ee43","chat-scoped/checks/2":"3048325879ab3b52","chat-repair/plain/0":"571b2445bb84c634","chat-repair/plain/2":"236daddb265694a5","chat-repair/checks/0":"591c91523eedff6e","chat-repair/checks/2":"9e2b5d4755e20caa","select/0":"0f32aa55407b4ec2","select/2":"6c01ecf63d23912d"};
 
 describe("the three join lines", () => {
@@ -89,6 +100,12 @@ describe("the three join lines", () => {
     expect(count(t, IDCOL)).toBe(FAM[f]!.rel ? 1 : 0);
     expect(t).not.toContain(OLDCOL);
   });
+  it("widget-rows changes only the layout line and the row sizes: 330 characters in every system message", () => {
+    for (const [s, f, p] of cases) {
+      const t = sys(s, f, p);
+      expect(undoRows(t).length, `${s}/${f}/${p}`).toBe(t.length - 330);
+    }
+  });
   it("the plain and data-check messages are the pinned hashes (recorded for readable-names-model: new line after the assumptions line, chat text line shortened, chat room cut)", () => {
     for (const [k, v] of Object.entries(PIN)) {
       if (k.startsWith("select/")) continue;
@@ -96,29 +113,29 @@ describe("the three join lines", () => {
       // the data-check rows are pinned as the old text: put the old phrase back (count-unique-wording changes only that line)
       // full-run2-prompt-fixes: put its phrases back to the earlier text
       // filter-line-build-first: the generate filter-only line and the assumptions phrase are put back to the earlier text too
-      const back = (t: string) => t.replace(NEW_GEN_LINE, OLD_GEN_LINE).replace('"confidence", "assumptions" }', '"confidence" }').replace("what is excluded, a Filter left out by the Filter rule below;", "what is excluded;").replace('reply instead with { "outcome": "clarification", "clarification"', 'reply instead with { "clarification"').replace("reply with a clarification.", "reply with a question.");
+      const back = (t: string) => undoRows(t).replace(NEW_GEN_LINE, OLD_GEN_LINE).replace('"confidence", "assumptions" }', '"confidence" }').replace("what is excluded, a Filter left out by the Filter rule below;", "what is excluded;").replace('reply instead with { "outcome": "clarification", "clarification"', 'reply instead with { "clarification"').replace("reply with a clarification.", "reply with a question.");
       expect(hash(back(sys(s, f, Number(p))).replace("with \"unique\" use count, not count_distinct.", "with \"unique\" count rows, not count_distinct.")), k).toBe(v);
     }
   });
 });
 
 describe("ids", () => {
-  const T: [string, number, number][] = [["promptVersions", 111, 109], ["joinPromptVersions", 112, 110], ["signalPromptVersions", 113, 111], ["signalJoinPromptVersions", 114, 112],
-    ["clarifyPromptVersions", 119, 113], ["clarifyJoinPromptVersions", 120, 114], ["clarifySignalPromptVersions", 121, 115], ["clarifySignalJoinPromptVersions", 122, 116]];
+  const T: [string, number, number][] = [["promptVersions", 123, 117], ["joinPromptVersions", 124, 118], ["signalPromptVersions", 125, 119], ["signalJoinPromptVersions", 126, 120],
+    ["clarifyPromptVersions", 127, 121], ["clarifyJoinPromptVersions", 128, 122], ["clarifySignalPromptVersions", 129, 123], ["clarifySignalJoinPromptVersions", 130, 124]];
   it.each(T)("%s", (n, g, c) => expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }));
   it("selectionPromptVersions", () => expect(M.selectionPromptVersions).toEqual({ select: 3 }));
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
   it.each(Object.keys(FAM))("%s: ids with 0, 1 and 2 earlier clarifications", (f) => {
     const i = FAM[f]!.i;
-    const allowed = [115, 116, 117, 118][i]!;
-    const none = [111, 112, 113, 114][i]!;
+    const allowed = [123, 124, 125, 126][i]!;
+    const none = [123, 124, 125, 126][i]!;
     for (const p of [0, 1]) {
       const b = kinds.map((k) => build(k, f, p));
       expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${allowed - (k.startsWith("chat") ? 2 : -4)}`));
       expect(b.every((x) => x.clarificationAllowed)).toBe(true);
     }
     const n = kinds.map((k) => build(k, f, 2));
-    expect(n.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${none - (k.startsWith("chat") ? 2 : 0)}`));
+    expect(n.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${none - (k.startsWith("chat") ? 6 : 0)}`));
     expect(n.every((x) => x.clarificationAllowed === false)).toBe(true);
   });
   it("the scoped chat turn has the id of the unscoped one", () => {
@@ -138,16 +155,16 @@ describe("ids", () => {
 describe("lengths and bounds", () => {
   it("the measured lengths with a question allowed", () => {
     const f = Object.keys(FAM);
-    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9549, 11251, 10872, 12574]);
-    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12278, 14010, 13601, 15333]);
-    expect(sys("edit", "relations", 0).length).toBe(11001 + 34 + 199);
-    expect(sys("chat-scoped", "plain", 0).length).toBe(12081);
+    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9879, 11581, 11202, 12904]);
+    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12608, 14340, 13931, 15663]);
+    expect(sys("edit", "relations", 0).length).toBe(11001 + 34 + 199 + 330);
+    expect(sys("chat-scoped", "plain", 0).length).toBe(12411);
   });
   it("bounds: generate relations 10 994, both 12 322, edit relations 10 992, chat relations 14 198", () => {
-    expect(sys("generate", "relations", 0).length).toBeLessThanOrEqual(11011 + 49 + 199);
-    expect(sys("generate", "both", 0).length).toBeLessThanOrEqual(12339 + 49 + 199);
-    expect(sys("edit", "relations", 0).length).toBeLessThanOrEqual(11009 + 34 + 199);
-    expect(sys("chat", "relations", 0).length).toBeLessThanOrEqual(14084 + 82 + 10);
+    expect(sys("generate", "relations", 0).length).toBeLessThanOrEqual(11011 + 49 + 199 + 330);
+    expect(sys("generate", "both", 0).length).toBeLessThanOrEqual(12339 + 49 + 199 + 330);
+    expect(sys("edit", "relations", 0).length).toBeLessThanOrEqual(11009 + 34 + 199 + 330);
+    expect(sys("chat", "relations", 0).length).toBeLessThanOrEqual(14084 + 82 + 10 + 330);
   });
   it.each(SHAPES.flatMap((s) => ["relations", "both"].map((f) => [s, f] as const)))("%s / %s: the relation message is the plain one plus its rows, 1 shorter than the empty-group length", (s, f) => {
     // The relation family adds the six join lines and the nulls variant; their size is the same as the plain+join text built with and without the three edits.

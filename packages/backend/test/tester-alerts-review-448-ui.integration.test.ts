@@ -208,13 +208,13 @@ describe("alerts-review-448 browser", () => {
       await context.close();
     });
 
-    it("6x3, 6 summable categories: 3 rows and Other with the note, none cut by the frame", async () => {
+    it("a 6x3 widget is 336 px high like any chart row (the stored size is not used): 6 summable categories all fit, no Other, no note", async () => {
       const { page, context } = await openDash({ width: 1800 });
       const rows = rowsOf(page, "pt bars 6");
       await rows.first().waitFor();
-      expect(await rows.count(), "3 rows and Other").toBe(4);
-      expect(await text(rows.last())).toContain("Other (3)");
-      expect(await text(widget(page, "pt bars 6"))).toContain("Top 3 of 6 categories; the rest summed as Other");
+      expect(Math.round((await box(widget(page, "pt bars 6"))).height)).toBe(336);
+      expect(await rows.count(), "all 6 rows").toBe(6);
+      expect(await text(widget(page, "pt bars 6"))).not.toContain("Other");
       const frame = await box(widget(page, "pt bars 6"));
       const last = await box(rows.last());
       expect(last.y + last.height).toBeLessThanOrEqual(frame.y + frame.height - 20);

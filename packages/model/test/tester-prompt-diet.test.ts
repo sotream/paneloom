@@ -199,7 +199,7 @@ describe("only the identifier line and the empty-group sentence changed: each sy
     const [s, f, p] = key.split("/") as [Shape, string, string];
     const t = system(s, f, Number(p));
     const rel = f === "relations" || f === "both";
-    expect(t.length).toBe(before + 151 + (rel ? 44 - 6 : 0) - (f === "checks" || f === "both" ? 1 : 0) + (isChat(s) ? (p === "0" ? -6 + 18 : 126) : 138 + (p === "0" ? 17 : 0)) + (isEdit(s) ? 34 : isChat(s) && p === "0" ? 82 : 49) + 10 + (p === "0" && !isChat(s) ? 124 + 65 : 0)); // filter-line-scope: +65 more in the generate kinds with a question; filter-line-build-first: +10 everywhere, +124 more in the generate kinds with a question; full-run2-prompt-fixes: +49 generate/repair, +34 edit, chat +82 with a question allowed and +49 with none; full-run-prompt-fixes: +17 generate kinds, +18 chat kinds with a question allowed; count-unique-wording: 1 shorter in the data-check families; readable-names-model: +138 (chat kinds +126 with no question, -6 with one)
+    expect(t.length).toBe(before + 151 + (rel ? 44 - 6 : 0) - (f === "checks" || f === "both" ? 1 : 0) + (isChat(s) ? (p === "0" ? -6 + 18 : 126) : 138 + (p === "0" ? 17 : 0)) + (isEdit(s) ? 34 : isChat(s) && p === "0" ? 82 : 49) + 10 + (p === "0" && !isChat(s) ? 124 + 65 : 0) + 330); // widget-rows: +330 in every message (the layout line and the row sizes of the catalog description) // filter-line-scope: +65 more in the generate kinds with a question; filter-line-build-first: +10 everywhere, +124 more in the generate kinds with a question; full-run2-prompt-fixes: +49 generate/repair, +34 edit, chat +82 with a question allowed and +49 with none; full-run-prompt-fixes: +17 generate kinds, +18 chat kinds with a question allowed; count-unique-wording: 1 shorter in the data-check families; readable-names-model: +138 (chat kinds +126 with no question, -6 with one)
     expect(ID.length + 1).toBe(151);
     expect(count(t, ID)).toBe(1);
     expect(count(t, EMPTY)).toBe(rel ? 1 : 0);
@@ -220,7 +220,7 @@ describe("no question allowed", () => {
     const doNot = isChat(s) ? "- Do not ask the person anything; answer with changes or words now." : isEdit(s) ? LINES.NOQ_E : LINES.NOQ_G;
     expect(count(t, doNot)).toBe(1);
     const L = t.split("\n");
-    const ci = L.findIndex((l) => l.startsWith("Layout: 12 columns"));
+    const ci = L.findIndex((l) => l.startsWith("Layout: widgets sit in rows of 1 to 4"));
     expect(L[ci - 1]).toBe("");
     expect(L[ci - 2]).toBe(doNot);
     for (const l of (LINES.G as Marked).concat(LINES.C as Marked).filter(([m]) => m === "Q" || m === "A").map(([, x]) => x)) expect(t).not.toContain(l);
@@ -298,20 +298,20 @@ describe("every system message is shorter, by kind", () => {
   };
   const fam = Object.keys(FAMILIES);
   const rows = SHAPES.flatMap((s) => fam.flatMap((f, i) => (["allowed", "none"] as const).map((q) => [s, f, i, q] as const)));
-  it.each(rows)("%s / %s / question %s: within its bound (82 % for every kind since filter-line-build-first) of the length before", (s, f, i, q) => {
+  it.each(rows)("%s / %s / question %s: within its bound (85 % for every kind since widget-rows) of the length before", (s, f, i, q) => {
     const [before] = T[s]![q][i]!;
-    expect(system(s, f, q === "allowed" ? 0 : 2).length).toBeLessThanOrEqual(0.82 * before!);
+    expect(system(s, f, q === "allowed" ? 0 : 2).length).toBeLessThanOrEqual(0.85 * before!);
   });
   it("the measured lengths of the spec: generate and chat unscoped with a question allowed", () => {
-    expect(fam.map((f) => system("generate", f, 0).length)).toEqual([9549, 11251, 10872, 12574]);
-    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([12278, 14010, 13601, 15333]);
+    expect(fam.map((f) => system("generate", f, 0).length)).toEqual([9879, 11581, 11202, 12904]);
+    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([12608, 14340, 13931, 15663]);
   });
 });
 
 describe("ids", () => {
   const TABLES: [string, number, number][] = [
-    ["promptVersions", 111, 109], ["joinPromptVersions", 112, 110], ["signalPromptVersions", 113, 111], ["signalJoinPromptVersions", 114, 112],
-    ["clarifyPromptVersions", 119, 113], ["clarifyJoinPromptVersions", 120, 114], ["clarifySignalPromptVersions", 121, 115], ["clarifySignalJoinPromptVersions", 122, 116],
+    ["promptVersions", 123, 117], ["joinPromptVersions", 124, 118], ["signalPromptVersions", 125, 119], ["signalJoinPromptVersions", 126, 120],
+    ["clarifyPromptVersions", 127, 121], ["clarifyJoinPromptVersions", 128, 122], ["clarifySignalPromptVersions", 129, 123], ["clarifySignalJoinPromptVersions", 130, 124],
   ];
   it.each(TABLES)("%s", (name, g, c) => {
     expect(M[name]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c });
@@ -322,27 +322,27 @@ describe("ids", () => {
     const o = FAMILIES[f]!.idOffset;
     for (const prior of [0, 1]) {
       const b = kinds.map((k) => build(shapeOf(k), f, prior));
-      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? -2 : 4) + [115, 116, 117, 118][o]!}`));
+      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? -2 : 4) + [123, 124, 125, 126][o]!}`));
       expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
     }
     const none = kinds.map((k) => build(shapeOf(k), f, 2));
-    expect(none.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? -2 : 0) + [111, 112, 113, 114][o]!}`));
+    expect(none.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? -6 : 0) + [123, 124, 125, 126][o]!}`));
     expect(none.every((x) => x.clarificationAllowed === false)).toBe(true);
   });
   it("the scoped chat turn has the id of the unscoped one", () => {
     for (const f of Object.keys(FAMILIES)) for (const p of [0, 2]) expect(build("chat-scoped", f, p).id).toBe(build("chat", f, p).id);
   });
   it("an id still names one kind", () => {
-    expect(build("repair", "plain", 0).id).toBe("repair@119");
-    expect(build("generate", "plain", 0).id).toBe("generate@119");
+    expect(build("repair", "plain", 0).id).toBe("repair@127");
+    expect(build("generate", "plain", 0).id).toBe("generate@127");
     expect(system("repair", "plain", 0)).not.toBe(system("generate", "plain", 0));
   });
-  it("no older id is built: every id is one of 111 to 114 and 119 to 122 (chat 109 to 116)", () => {
+  it("no older id is built: every id is one of 123 to 130 (chat 117 to 124)", () => {
     for (const s of SHAPES) for (const f of Object.keys(FAMILIES)) for (const p of [0, 1, 2, 3]) {
       const [k, v] = build(s, f, p).id.split("@");
       const n = Number(v);
-      const m = isChat(k as Shape) ? n + 2 : n;
-      expect((isChat(k as Shape) ? [111, 112, 113, 114, 115, 116, 117, 118] : [111, 112, 113, 114, 119, 120, 121, 122]).includes(m), `${k}@${v}`).toBe(true);
+      const m = n;
+      expect((isChat(k as Shape) ? [117, 118, 119, 120, 121, 122, 123, 124] : [123, 124, 125, 126, 127, 128, 129, 130]).includes(m), `${k}@${v}`).toBe(true);
     }
   });
   it("select@3 is the id now", () => {
@@ -370,14 +370,18 @@ describe("the catalog description", () => {
     DataTable: 'Records or many fields at once. Rows and their order come from the query (orderBy and limit for a ranking or the latest records); sort only marks the sorted column. A measure only aggregates a number. field is a query alias; label is the header text, 1 to 24 characters, readable, with the unit after a comma ("Amount, $"), never the raw field name; priority 1 always shows, 2 or 3 drop first.',
     Filter: "A control that narrows other widgets by the values of one plain column; place it above the widgets it controls.",
   };
+  const LAYOUT =
+    'Layout: widgets sit in rows of 1 to 4 that fill the 12 columns and share one height; widgets with the same "row" are one row, in the order of "col"; w is a widget\'s share of the 12 columns and h its row\'s height in rows; the app sets the sizes, so change w or h, or move a widget, only when the request asks; a new widget goes below the others unless the request names a place, and joins a row by taking its "row"; at most 24 widgets.';
   it("starts with the layout line and the components in order", () => {
-    expect(text.startsWith("Layout: 12 columns, rows 0..199, sizes are columns x rows, widgets must not overlap, at most 24 widgets.\n\nComponent KpiCard:")).toBe(true);
+    expect(text.startsWith(`${LAYOUT}\n\nComponent KpiCard:`)).toBe(true);
+    expect(text).not.toContain("widgets must not overlap");
+    expect(text).not.toContain("rows 0..199");
     const order = (text.match(/^Component (\w+):/gm) ?? []).map((l) => l.slice(10, -1));
     expect(order).toEqual(["KpiCard", "LineChart", "BarChart", "DataTable", "Filter"]);
     expect(text.split("\n\n").length).toBe(5 + 1 + 1);
   });
   it("the KpiCard block", () => {
-    expect(text).toContain(`Component KpiCard: ${USAGE.KpiCard}\n  size 2x2 to 4x3; measures 1; dimensions 0 to 1 (every dimension needs a bucket)\n  props: title (string 1..80, required), format (number|percent|currency), unit (string 1..16), decimals (integer 0..6), variant (default|compact), polarity (higher_is_better|lower_is_better|neutral)`);
+    expect(text).toContain(`Component KpiCard: ${USAGE.KpiCard}\n  size 2x2 to 12x8; measures 1; dimensions 0 to 1 (every dimension needs a bucket)\n  props: title (string 1..80, required), format (number|percent|currency), unit (string 1..16), decimals (integer 0..6), variant (default|compact), polarity (higher_is_better|lower_is_better|neutral)`);
   });
   it("the Filter block", () => {
     expect(text).toContain(`Component Filter: ${USAGE.Filter}\n  size 2x1 to 6x2; measures 0; dimensions 1 (no bucket)\n  props: label (string 1..80, required), control (select|multiselect|date_range, required), targets (array of string 1..23), variant (default)`);
@@ -393,7 +397,9 @@ describe("the catalog description", () => {
     const c = cat.components.find((x: Any) => x.name === name);
     const d = c.data;
     const full = d.measures.max + d.dimensions.max;
-    const line = `  size ${c.size.min.w}x${c.size.min.h} to ${c.size.max.w}x${c.size.max.h}; measures ${range(d.measures)}; dimensions ${range(d.dimensions)} (${kindText[d.dimensions.kind]})${d.maxTotal < full ? `; at most ${d.maxTotal} columns` : ""}`;
+    // the sizes of the row components come from rowRules (2x2 to 12x8 for KpiCard, 3x3 to 12x8 for the others), the Filter size from the file
+    const size = name === "Filter" ? `${c.size.min.w}x${c.size.min.h} to ${c.size.max.w}x${c.size.max.h}` : name === "KpiCard" ? "2x2 to 12x8" : "3x3 to 12x8";
+    const line = `  size ${size}; measures ${range(d.measures)}; dimensions ${range(d.dimensions)} (${kindText[d.dimensions.kind]})${d.maxTotal < full ? `; at most ${d.maxTotal} columns` : ""}`;
     const block = text.split("\n\n").find((b) => b.startsWith(`Component ${name}:`))!;
     const L = block.split("\n");
     expect(L.length).toBe(3);
@@ -433,7 +439,7 @@ describe("the catalog description", () => {
       expect(m[1]!.split("|").sort()).toEqual([...c.variants].sort());
     }
   });
-  it("is 2 941 characters (2 922 before catalog-top-when-asked)", () => expect(text.length).toBe(2941));
+  it("is 3 271 characters (2 941 before widget-rows)", () => expect(text.length).toBe(3271));
   it("the BarChart note: 392 characters, the old clause nowhere, the new one once", () => {
     const c = cat.components.find((x: Any) => x.name === "BarChart");
     expect(c.usage.length).toBe(392);

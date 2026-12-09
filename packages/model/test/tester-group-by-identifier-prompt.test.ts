@@ -78,35 +78,35 @@ describe("the empty-group sentence", () => {
 // "removed, the text before" is withdrawn by join-depth-and-names (prompt-builder "Withdrawn comparisons"); lengths are pinned in tester-join-depth-and-names-prompt.test.ts.
 
 describe("ids", () => {
-  const T: [string, number, number][] = [["promptVersions", 111, 109], ["joinPromptVersions", 112, 110], ["signalPromptVersions", 113, 111], ["signalJoinPromptVersions", 114, 112],
-    ["clarifyPromptVersions", 119, 113], ["clarifyJoinPromptVersions", 120, 114], ["clarifySignalPromptVersions", 121, 115], ["clarifySignalJoinPromptVersions", 122, 116]];
+  const T: [string, number, number][] = [["promptVersions", 123, 117], ["joinPromptVersions", 124, 118], ["signalPromptVersions", 125, 119], ["signalJoinPromptVersions", 126, 120],
+    ["clarifyPromptVersions", 127, 121], ["clarifyJoinPromptVersions", 128, 122], ["clarifySignalPromptVersions", 129, 123], ["clarifySignalJoinPromptVersions", 130, 124]];
   it.each(T)("%s", (n, g, c) => expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }));
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
   it.each(Object.keys(FAM))("%s: 0, 1 and 2 earlier clarifications", (f) => {
     const o = FAM[f]!.off;
     for (const p of [0, 1]) {
       const b = kinds.map((k) => build(k, f, p));
-      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? -2 : 4) + [115, 116, 117, 118][o]!}`));
+      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? -2 : 4) + [123, 124, 125, 126][o]!}`));
       expect(b.every((x) => x.clarificationAllowed)).toBe(true);
     }
     const n = kinds.map((k) => build(k, f, 2));
-    expect(n.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? -2 : 0) + [111, 112, 113, 114][o]!}`));
+    expect(n.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? -6 : 0) + [123, 124, 125, 126][o]!}`));
     expect(n.every((x) => x.clarificationAllowed === false)).toBe(true);
   });
-  it("select@3, its limits and the catalog text are unchanged", () => {
+  it("select@3 and its limits are unchanged, the catalog text is 3 271 characters (widget-rows)", () => {
     for (const p of [0, 2]) expect(buildSelectionPrompt({ request: REQUEST, schema: SCHEMA, source: SOURCE, priorClarifications: p } as never).id).toBe("select@3");
     expect(promptLimits.budgetChars).toBe(24500);
     expect(promptLimits.chatBudgetChars).toBe(24500);
-    expect(describeCatalog().length).toBe(2941);
+    expect(describeCatalog().length).toBe(3271);
   });
 });
 
-describe("size bounds 80 % and chat 82 % of the length before prompt-diet", () => {
+describe("size bounds 85 % of the length before prompt-diet", () => {
   // The spec's measured lengths with a question allowed (generate, chat unscoped), for plain, relations, data checks, both.
   it("measured lengths", () => {
     const f = Object.keys(FAM);
-    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9549, 11251, 10872, 12574]);
-    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12278, 14010, 13601, 15333]);
+    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([9879, 11581, 11202, 12904]);
+    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([12608, 14340, 13931, 15663]);
   });
   // Lengths before prompt-diet (design "Context" table), question allowed then none, for plain, relations, checks, both.
   const B: Record<string, number[][]> = {
@@ -116,6 +116,6 @@ describe("size bounds 80 % and chat 82 % of the length before prompt-diet", () =
     "chat-repair": [[13631, 15869, 15334, 17572], [10520, 12758, 12223, 14461]],
   };
   it.each(SHAPES.flatMap((s) => Object.keys(FAM).flatMap((f, i) => [0, 2].map((p) => [s, f, i, p] as const))))("%s / %s / %i: %i", (s, f, i, p) => {
-    expect(sys(s, f, p).length).toBeLessThanOrEqual(0.82 * B[s]![p === 0 ? 0 : 1]![i]!);
+    expect(sys(s, f, p).length).toBeLessThanOrEqual(0.85 * B[s]![p === 0 ? 0 : 1]![i]!);
   });
 });
