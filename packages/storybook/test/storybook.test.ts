@@ -27,7 +27,7 @@ function exportedComponents(): string[] {
 
 // Small parts shown in the story of the component they belong to, not in a file of their own.
 const SHOWN_IN: Record<string, string> = {
-  Illustration: "EmptyState",
+  Illustration: "Illustrations",
   SelectMenu: "SearchableSelect",
   MiddleText: "SearchableSelect",
   ChatSourceLine: "Chat",
@@ -35,18 +35,29 @@ const SHOWN_IN: Record<string, string> = {
   Calendar: "DateFilter",
   DateFilterPopover: "DateFilter",
   DateRangeFilter: "DateFilter",
-  ChevronLeftIcon: "DateFilter",
-  ChevronRightIcon: "DateFilter",
+  ChevronLeftIcon: "Icons",
+  ChevronRightIcon: "Icons",
   LoaderCircleIcon: "Button",
   FilterTrigger: "Filter",
   FilterSelect: "Filter",
   FilterMultiSelect: "Filter",
   FilterOption: "Filter",
   FilterBar: "Filter",
-  CheckIcon: "Filter",
-  ChevronDownIcon: "Filter",
-  MixedIcon: "Filter",
-  PencilIcon: "Filter",
+  CheckIcon: "Icons",
+  ChevronDownIcon: "Icons",
+  MixedIcon: "Icons",
+  PencilIcon: "Icons",
+  // The icon-only stories of Chat, Filter, GrantRow, DateFilter and Combobox are gone: Foundations / Icons shows every icon.
+  FunnelIcon: "Icons",
+  ArrowUpIcon: "Icons",
+  SquareIcon: "Icons",
+  PanelCloseIcon: "Icons",
+  CloseIcon: "Icons",
+  SearchIcon: "Icons",
+  UserIcon: "Icons",
+  UsersIcon: "Icons",
+  KeyRoundIcon: "Icons",
+  CopyIcon: "Icons",
   Hint: "WidgetShell",
   ProgressBar: "WidgetShell",
   Skeleton: "WidgetShell",
@@ -73,20 +84,15 @@ const SHOWN_IN: Record<string, string> = {
   ChatNote: "Chat",
   ChatActions: "Chat",
   ChatTurn: "Chat",
-  FunnelIcon: "Chat",
   ChatOptions: "Chat",
   ScopeChip: "Chat",
   MessageBox: "Chat",
-  ArrowUpIcon: "Chat",
-  SquareIcon: "Chat",
   ChatWorkingDots: "Chat",
   ChatWorkingMark: "Chat",
   ChatTypeIcon: "Chat",
   ChatWorking: "Chat",
   ChatEnded: "Chat",
   SparklesIcon: "Chat",
-  PanelCloseIcon: "Chat",
-  CloseIcon: "Chat",
   EyeIcon: "PasswordField",
   UploadIcon: "FileDrop",
   FileTextIcon: "FileDrop",
@@ -128,12 +134,7 @@ const SHOWN_IN: Record<string, string> = {
   ComboboxOption: "Combobox",
   MenuSection: "Combobox",
   MenuMessage: "Combobox",
-  SearchIcon: "Combobox",
-  UserIcon: "GrantRow",
-  UsersIcon: "GrantRow",
-  KeyRoundIcon: "GrantRow",
   LockIcon: "DashboardCard",
-  CopyIcon: "GrantRow",
   TableChartIcon: "WidgetShell",
   Table2Icon: "Motion",
   ChartColumnIcon: "Motion",
@@ -156,7 +157,9 @@ describe("stories", () => {
     const missing = exportedComponents().filter((name) => {
       const host = SHOWN_IN[name] ?? name;
       const file = join(pkgDir, "stories", `${host}.stories.tsx`);
-      return !existsSync(file) || (host !== name && !new RegExp(`\\b${name}\\b`).test(read(file)));
+      // Foundations / Icons lists the exports of icons.tsx by itself, so an icon is shown there, not by name in the file.
+      const source = host === "Icons" ? join(root, "packages/design-system/src/icons.tsx") : file;
+      return !existsSync(file) || (host !== name && !new RegExp(`\\b${name}\\b`).test(read(source)));
     });
     expect(missing, `components without a story: ${missing.join(", ")}`).toEqual([]);
   });

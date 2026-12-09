@@ -3,7 +3,7 @@ import { useState } from "react";
 import { DayPicker, DayToggle } from "@paneloom/design-system";
 import { Box, Column, Row } from "./frame.js";
 
-const meta = { title: "DayPicker", component: DayPicker, parameters: { design: { figma: "DayPicker" } } } satisfies Meta<typeof DayPicker>;
+const meta = { title: "Forms/DayPicker", id: "daypicker", component: DayPicker, parameters: { design: { figma: "DayPicker" } } } satisfies Meta<typeof DayPicker>;
 export default meta;
 type Story = StoryObj;
 

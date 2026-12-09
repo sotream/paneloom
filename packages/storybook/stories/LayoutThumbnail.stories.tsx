@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { LayoutThumbnail, type ThumbnailWidget } from "@paneloom/design-system";
 import { Row } from "./frame.js";
 
-const meta = { title: "LayoutThumbnail", component: LayoutThumbnail, parameters: { design: { figma: "LayoutThumbnail" } } } satisfies Meta<typeof LayoutThumbnail>;
+const meta = { title: "Product/LayoutThumbnail", id: "layoutthumbnail", component: LayoutThumbnail, parameters: { design: { figma: "LayoutThumbnail" } } } satisfies Meta<typeof LayoutThumbnail>;
 export default meta;
 type Story = StoryObj;
 

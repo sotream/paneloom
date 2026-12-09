@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { DataTable, TableCell, TableHeaderCell, WidgetShell, nextSort, sortRows, type Sort, type TableColumn } from "@paneloom/design-system";
 import { Frame, Row, Stack } from "./frame.js";
 
-const meta = { title: "DataTable", component: DataTable, parameters: { design: { figma: "DataTable" } } } satisfies Meta<typeof DataTable>;
+const meta = { title: "Widgets/DataTable", id: "datatable", component: DataTable, parameters: { design: { figma: "DataTable" } } } satisfies Meta<typeof DataTable>;
 export default meta;
 type Story = StoryObj;
 

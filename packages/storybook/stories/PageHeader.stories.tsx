@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button, IconButton, Menu, MenuDivider, MenuItem, PageHeader, PencilIcon, PlusIcon, TrashIcon } from "@paneloom/design-system";
 import { Stack } from "./frame.js";
 
-const meta = { title: "PageHeader", component: PageHeader, parameters: { design: { figma: "PageHeader" } } } satisfies Meta<typeof PageHeader>;
+const meta = { title: "Navigation/PageHeader", id: "pageheader", component: PageHeader, parameters: { design: { figma: "PageHeader" } } } satisfies Meta<typeof PageHeader>;
 export default meta;
 type Story = StoryObj;
 

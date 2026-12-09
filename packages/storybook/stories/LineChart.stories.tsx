@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ChartTooltip, LegendItem, LineChart, WidgetShell, type LineChartProps, type LineSeriesData } from "@paneloom/design-system";
 import { Frame, Row, Sized, Stack } from "./frame.js";
 
-const meta = { title: "LineChart", component: LineChart, parameters: { design: { figma: "LineChart" } } } satisfies Meta<typeof LineChart>;
+const meta = { title: "Widgets/LineChart", id: "linechart", component: LineChart, parameters: { design: { figma: "LineChart" } } } satisfies Meta<typeof LineChart>;
 export default meta;
 type Story = StoryObj;
 

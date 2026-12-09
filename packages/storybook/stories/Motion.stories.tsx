@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ArrowUpIcon, BarChart, BellIcon, BellRingIcon, Button, ChatPanel, ChevronDownIcon, CopyButton, IconButton, PinIcon, PlusIcon, SendIcon, ShowQuery, RotateCcwIcon, DownloadIcon, UndoIcon, KpiCard, LineChart, Menu, MenuDivider, MenuItem, MoonIcon, PencilIcon, SparklesIcon, SunIcon, TrashIcon, WidgetShell, barRatios, ChartColumnIcon, ChartLineIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, DatabaseIcon, FileTextIcon, LayoutGridIcon, LinkIcon, MailIcon, PasswordField, PauseIcon, PinFilledIcon, PlayIcon, PlugZapIcon, SortAscIcon, SortDescIcon, Table2Icon, UploadIcon, WebhookIcon } from "@paneloom/design-system";
 import { Frame, Row, Sized, Stack } from "./frame.js";
 
-const meta = { title: "Motion", parameters: { design: { figma: "WidgetShell" } } } satisfies Meta;
+const meta = { title: "Foundations/Motion", id: "motion", parameters: { design: { figma: "WidgetShell" } } } satisfies Meta;
 export default meta;
 type Story = StoryObj;
 

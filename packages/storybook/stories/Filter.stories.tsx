@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Button, CheckIcon, ChevronDownIcon, CloseIcon, FilterBar, FilterMultiSelect, FilterOption, FilterSelect, FilterTrigger, MixedIcon, PencilIcon } from "@paneloom/design-system";
+import { Button, CloseIcon, FilterBar, FilterMultiSelect, FilterOption, FilterSelect, FilterTrigger } from "@paneloom/design-system";
 import { Row, Stack } from "./frame.js";
 
-const meta = { title: "Filter", parameters: { design: { figma: "FilterTrigger" } } } satisfies Meta;
+const meta = { title: "Widgets/Filter", id: "filter", parameters: { design: { figma: "FilterTrigger" } } } satisfies Meta;
 export default meta;
 type Story = StoryObj;
 
@@ -71,17 +71,6 @@ export const Bar: Story = {
       <One initial="ann" />
       <Several initial={["Pro", "Team"]} />
     </FilterBar>
-  ),
-};
-
-export const Icons: Story = {
-  render: () => (
-    <Row>
-      <CheckIcon />
-      <ChevronDownIcon />
-      <MixedIcon />
-      <PencilIcon />
-    </Row>
   ),
 };
 

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { LevelSelect, type Level } from "@paneloom/design-system";
 import { Row } from "./frame.js";
 
-const meta = { title: "LevelSelect", component: LevelSelect, parameters: { design: { figma: "LevelSelect" } } } satisfies Meta<typeof LevelSelect>;
+const meta = { title: "Product/LevelSelect", id: "levelselect", component: LevelSelect, parameters: { design: { figma: "LevelSelect" } } } satisfies Meta<typeof LevelSelect>;
 export default meta;
 type Story = StoryObj;
 

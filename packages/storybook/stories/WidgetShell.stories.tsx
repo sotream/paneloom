@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { BarChart, TableChartIcon, Hint, INSPECTOR_PANEL_ID, InspectorPanel, KpiCard, SegmentedControl, LineChart, ProgressBar, Skeleton, WidgetShell, barRatios, type ShellState } from "@paneloom/design-system";
 import { Frame, Row, Stack } from "./frame.js";
 
-const meta = { title: "WidgetShell", component: WidgetShell, parameters: { design: { figma: "WidgetShell" } } } satisfies Meta<typeof WidgetShell>;
+const meta = { title: "Widgets/WidgetShell", id: "widgetshell", component: WidgetShell, parameters: { design: { figma: "WidgetShell" } } } satisfies Meta<typeof WidgetShell>;
 export default meta;
 type Story = StoryObj;
 

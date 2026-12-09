@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { KpiCard, WidgetShell } from "@paneloom/design-system";
 import { Frame, Row } from "./frame.js";
 
-const meta = { title: "KpiCard", component: KpiCard, parameters: { design: { figma: "KpiCard" } } } satisfies Meta<typeof KpiCard>;
+const meta = { title: "Widgets/KpiCard", id: "kpicard", component: KpiCard, parameters: { design: { figma: "KpiCard" } } } satisfies Meta<typeof KpiCard>;
 export default meta;
 type Story = StoryObj;
 

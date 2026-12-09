@@ -4,7 +4,7 @@ import { DatabaseIcon, Dialog, DialogBody, DialogFooter, FileTextIcon, FormField
 import { ForcedStates } from "./forced.js";
 import { Box, Column } from "./frame.js";
 
-const meta = { title: "SearchableSelect", component: SearchableSelect, parameters: { design: { figma: "Select · searchable" } } } satisfies Meta<typeof SearchableSelect>;
+const meta = { title: "Forms/SearchableSelect", id: "searchableselect", component: SearchableSelect, parameters: { design: { figma: "Select · searchable" } } } satisfies Meta<typeof SearchableSelect>;
 export default meta;
 type Story = StoryObj;
 

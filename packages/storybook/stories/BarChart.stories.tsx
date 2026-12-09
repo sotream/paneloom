@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { BarChart, BarRow, WidgetShell, barRatios, foldOther, visibleBarCount } from "@paneloom/design-system";
 import { Frame, Row, Stack } from "./frame.js";
 
-const meta = { title: "BarChart", component: BarChart, parameters: { design: { figma: "BarChart" } } } satisfies Meta<typeof BarChart>;
+const meta = { title: "Widgets/BarChart", id: "barchart", component: BarChart, parameters: { design: { figma: "BarChart" } } } satisfies Meta<typeof BarChart>;
 export default meta;
 type Story = StoryObj;
 

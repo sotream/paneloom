@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Logo } from "@paneloom/design-system";
 import { Row } from "./frame.js";
 
-const meta = { title: "Logo", component: Logo, parameters: { design: { figma: "Logo" } } } satisfies Meta<typeof Logo>;
+const meta = { title: "Foundations/Logo", id: "logo", component: Logo, parameters: { design: { figma: "Logo" } } } satisfies Meta<typeof Logo>;
 export default meta;
 type Story = StoryObj;
 

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Button, Tooltip, TOOLTIP_DELAY_MS } from "@paneloom/design-system";
 
-const meta = { title: "Tooltip", component: Tooltip, parameters: { design: { figma: "Tooltip" } } } satisfies Meta<typeof Tooltip>;
+const meta = { title: "Feedback/Tooltip", id: "tooltip", component: Tooltip, parameters: { design: { figma: "Tooltip" } } } satisfies Meta<typeof Tooltip>;
 export default meta;
 type Story = StoryObj;
 

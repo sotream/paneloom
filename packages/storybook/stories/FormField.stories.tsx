@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FormField, PasswordField, TextField } from "@paneloom/design-system";
 import { Box, Row } from "./frame.js";
 
-const meta = { title: "FormField", component: FormField, parameters: { design: { figma: "FormField" } } } satisfies Meta<typeof FormField>;
+const meta = { title: "Forms/FormField", id: "formfield", component: FormField, parameters: { design: { figma: "FormField" } } } satisfies Meta<typeof FormField>;
 export default meta;
 type Story = StoryObj;
 

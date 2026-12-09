@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Radio, RadioOption } from "@paneloom/design-system";
 import { Row, Stack } from "./frame.js";
 
-const meta = { title: "Radio", component: Radio, parameters: { design: { figma: "Radio" } } } satisfies Meta<typeof Radio>;
+const meta = { title: "Forms/Radio", id: "radio", component: Radio, parameters: { design: { figma: "Radio" } } } satisfies Meta<typeof Radio>;
 export default meta;
 type Story = StoryObj;
 
