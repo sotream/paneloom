@@ -5,9 +5,9 @@
 ## 2. Implementation (three pull requests)
 
 - [x] 2.1 Groups: titles with the group for every story file; `storySort.order` in full; `id` in each meta that keeps the old story ids; `Share` and `Version history` split out of `Dialog.stories.tsx`; the Checkbox story out of `AlertsPanel`; the illustrations out of `EmptyState` into Foundations / Illustrations; the icon-only stories removed where no test needs them; `Introduction` first; `SearchField` in Forms after `TextField`; the kept icon-only stories listed in the pull request. The tests that compare titles (`e.title === title` in `tester-storybook-checks.test.ts`) and any story-id lists in `packages/storybook/test`, `a11y/` and `layout/` follow. A test that a story has a group in the table. `pnpm -r typecheck`.
-- [ ] 2.2 Foundations: the shared token reader; Colors (both themes side by side), Typography, Spacing & sizes (with the layout tokens), the motion tokens above the Motion stories. Tokens only in the story files. `pnpm -r typecheck`.
-- [ ] 2.3 Contract: the story for `KpiCard`, `LineChart`, `BarChart`, `DataTable` and `Filter`, first in each, generated from `catalog[name]`; the props reader (design decision 2) and the limits outside the schema (a literal-only validator limit gets an exported constant in `@paneloom/catalog`, no prompt text change); the component in its default state next to it. No change to `packages/model` or any prompt text. `pnpm -r typecheck`.
-- [ ] 2.4 `docs/design-system.md` and `CHANGELOG.md` (the groups and the two new kinds of page); `pnpm check`; look for orphaned `cli.js serve` and Storybook processes after the run.
+- [x] 2.2 Foundations: the shared token reader; Colors (both themes side by side), Typography, Spacing & sizes (with the layout tokens), the motion tokens above the Motion stories. Tokens only in the story files. `pnpm -r typecheck`.
+- [x] 2.3 Contract: the story for `KpiCard`, `LineChart`, `BarChart`, `DataTable` and `Filter`, first in each, generated from `catalog[name]`; the props reader (design decision 2) and the limits outside the schema (a literal-only validator limit gets an exported constant in `@paneloom/catalog`, no prompt text change); the component in its default state next to it. No change to `packages/model` or any prompt text. `pnpm -r typecheck`.
+- [x] 2.4 `docs/design-system.md` and `CHANGELOG.md` (the groups and the two new kinds of page); `pnpm check`; look for orphaned `cli.js serve` and Storybook processes after the run.
 
 ## 3. Tests (tester agent, from the specs only)
 
