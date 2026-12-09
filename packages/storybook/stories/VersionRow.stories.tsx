@@ -14,6 +14,18 @@ const Box = ({ children }: { children: ReactNode }) => <div style={{ width: "cal
 export const Current: Story = { render: () => <Box><VersionGroup day="Today"><VersionRow text="Sorted “Revenue by country” largest first" meta="AI · 14:02" current /></VersionGroup></Box> };
 /** An older version: ghost `s` "Restore" with the undo icon. */
 export const Restorable: Story = { render: () => <Box><VersionGroup day="Today"><VersionRow text="Changed “Title”" meta="You · 13:58" onRestore={noop} /></VersionGroup></Box> };
+/** The version just restored, unchanged since: "Restored" in the 84 px area in place of the button (same style as "Current"). */
+export const Restored: Story = {
+  render: () => (
+    <Box>
+      <VersionGroup day="Today">
+        <VersionRow text="Restored the version from 14 Nov, 13:58" meta="You · 14:05" current />
+        <VersionRow text="Changed “Title”" meta="You · 13:58" restored />
+        <VersionRow text="Saved" meta="Ana · 13:40" onRestore={noop} />
+      </VersionGroup>
+    </Box>
+  ),
+};
 /** The restore runs: "Restoring…" without the icon, disabled. */
 export const Restoring: Story = { render: () => <Box><VersionGroup day="Today"><VersionRow text="Changed “Title”" meta="You · 13:58" onRestore={noop} restoring /></VersionGroup></Box> };
 /** Another row is restoring: the button stays "Restore" and is disabled. */

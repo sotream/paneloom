@@ -6,7 +6,7 @@ import { checkDocument, insertAudit, introspect, wantsRelations } from "./access
 import { adapterFor, type ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { visibleDashboards, visibleJobs } from "./grants.js";
-import { addVersion, dashboardView, findDashboard, findSource, getSettings, hasHeldWidget, insertDashboard, layoutSummary, mayUseSourceOf, readDocument, sourceOfAuthorized, type VersionChange } from "./store.js";
+import { addVersion, dashboardView, findDashboard, findSource, getSettings, hasHeldWidget, insertDashboard, layoutSummary, mayUseSourceOf, readDocument, standingRestore, sourceOfAuthorized, type VersionChange } from "./store.js";
 import { applyFilters, parseFilters } from "./dashboard-filters.js";
 import { affectedWidgets } from "./replace.js";
 import { callerOf, executeWidget } from "./execute-widget.js";
@@ -253,6 +253,8 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
         [d.id, wanted ?? null, page.limit + 1, page.offset],
       );
       const { rows, next } = pageRows(all, page);
+      const top = rows.find((r) => r.version === d.current_version);
+      const restoredUnchanged = top !== undefined && (await standingRestore(pool, d.id, top.version)) !== undefined;
       return {
         next,
         versions: rows.map((r) => ({
@@ -264,6 +266,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
           // the same shape and privacy as `by` in the choices route: no id, kind or email
           actor: r.actor_id === null ? null : { you: r.actor_id === req.actor?.id, label: r.actor_label ?? "" },
           restoredFrom: r.restored_from === null ? null : { version: r.restored_from, createdAt: (r.restored_from_at as Date).toISOString() },
+          ...(r === top && { restoredUnchanged }),
           ...(r.request !== null && { request: cut(r.request as string) }),
         })),
       };
@@ -293,6 +296,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
         if (!rows[0]) throw new ApiError(404, "version_not_found", "No such version.");
         const doc = readDocument(rows[0].document); // an old document is migrated, so the new version is written as version 2
         const change = readChange(body["change"], doc);
+        // addVersion checks "just restored and unchanged" and writes (or replaces, or adds nothing) in one transaction
         if (await addVersion(pool, id, d.current_version, doc, "revert", doc.title, undefined, change, actorOf(req), undefined, undefined, { version: to, at: rows[0].created_at })) break;
         if (attempt === 2) throw new ApiError(409, "version_conflict", "The dashboard changed during the revert.", { currentVersion: (await findDashboard(pool, id, { actor: req.actor, need: "view" })).current_version });
       }
