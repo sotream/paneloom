@@ -62,6 +62,9 @@ beforeAll(async () => {
   await mk("Lines UAH", uah, [
     widget(uah, "l1", "LineChart", "Revenue single", 0, { yFormat: "currency" }, byMonth()),
     { ...widget(uah, "l2", "LineChart", "Revenue pair", 4, { yFormat: "currency" }, byMonth([{ agg: "sum", field: "amount2", alias: "half" }, { agg: "avg", field: "amount", alias: "mean" }])), layout: { col: 0, row: 4, w: 4, h: 4 } },
+    // two neighbours in the row of the pair: three charts of 4 columns, so the body is under 560 px and the labels are a legend (frontend-components "LineChart" labels by width)
+    { ...widget(uah, "l2b", "LineChart", "Neighbour one", 4, { yFormat: "currency" }, byMonth()), layout: { col: 4, row: 4, w: 4, h: 4 } },
+    { ...widget(uah, "l2c", "LineChart", "Neighbour two", 4, { yFormat: "currency" }, byMonth()), layout: { col: 8, row: 4, w: 4, h: 4 } },
     widget(uah, "l3", "LineChart", "Revenue plain", 8, { yFormat: "number" }, byMonth()),
     widget(uah, "k1", "KpiCard", "Revenue total", 12, { format: "currency" }, { measures: [{ agg: "sum", field: "amount", alias: "revenue" }], limit: 1 }, 3),
   ]);

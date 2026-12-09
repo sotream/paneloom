@@ -5,13 +5,13 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { admin, createFixtures, D, SRC_URL, startService, type Service } from "./api-harness.js";
 
 /*
- * Black-box browser tests of canvas-row-height group 3 (3.1 and 3.2), written by the tester from
- * openspec/changes/canvas-row-height only. The real backend serves the built app; an editor signs in with an API token.
+ * Black-box browser tests of canvas-row-height group 3 (3.1 and 3.2), updated for widget-rows (#922: canvas "Grid placement", the 6-column
+ * grid is gone, a row of two charts of h 4 is drawn in one line, two lines or one column and is 336 px high in each). The real backend serves the built app; an editor signs in with an API token.
  * Skipped without a build or a browser (check the skipped count: A11Y_BROWSER must point at Chrome).
  *
  * Assumed:
  * - 3.3 (Storybook `Frame` 6x4) is not driven here: the stories are not read.
- * - The column count is read from the computed `grid-template-columns` of the grid that holds the widget sections.
+ * - The lines of the row are read from the positions: the second chart is lower than the first when the row is drawn in two lines.
  * - The canvas width is the width of the `.canvas` element; window sizes and the Ask AI panel (open or collapsed) are
  *   chosen so it falls in each band, and the test asserts the band before it asserts the height.
  */
@@ -39,8 +39,9 @@ const doc = () => ({
   ...D,
   title: "crh widgets",
   widgets: [
-    barWidget("b12", "crh bars 12", "crh_c12", { col: 0, row: 0, w: 6, h: 4 }),
-    { ...byId(KPI), layout: { col: 6, row: 0, w: 3, h: 2 } },
+    { ...byId(KPI), layout: { col: 0, row: 0, w: 12, h: 2 } },
+    barWidget("b12", "crh bars 12", "crh_c12", { col: 0, row: 2, w: 6, h: 4 }),
+    barWidget("b12b", "crh bars 12 b", "crh_c12", { col: 6, row: 2, w: 6, h: 4 }),
   ],
 });
 
@@ -88,52 +89,52 @@ async function open(width: number, collapsed = false) {
   return { page, context };
 }
 const canvasWidth = async (page: Any) => Math.round((await box(page.locator(".canvas"))).width);
-/** The number of grid columns, read from the grid that holds the widget section. */
-const columns = (page: Any): Promise<number> =>
-  widget(page, "crh bars 12").evaluate((el: HTMLElement) => getComputedStyle(el.parentElement!).gridTemplateColumns.split(" ").length);
+/** Whether the two charts of the row are drawn one under the other (two lines, or one column) and not side by side. */
+const stacked = async (page: Any) => (await box(widget(page, "crh bars 12 b"))).y > (await box(widget(page, "crh bars 12"))).y + 10;
 
 describe("canvas-row-height browser", () => {
   beforeEach((ctx) => {
     if (!ready) ctx.skip();
   });
 
-  describe("3.1 a 6x4 widget is 336 px high in every column mode", () => {
-    // [window width, panel collapsed, band of the canvas width, columns]
+  describe("3.1 a chart of h 4 is 336 px high in every line mode", () => {
+    // [window width, panel collapsed, band of the canvas width, drawn one under the other] (two charts of 300 px each need 616 px in one line)
     const cases = [
-      [1440, false, [960, 5000], 12],
-      [1280, true, [960, 5000], 12],
-      [1280, false, [600, 959], 6],
-      [880, false, [600, 959], 6],
-      [560, false, [300, 599], 1],
-      [500, false, [300, 599], 1],
+      [1440, false, [960, 5000], false],
+      [1280, true, [960, 5000], false],
+      [1280, false, [600, 959], false],
+      [880, false, [600, 959], false],
+      [656, false, [600, 615], true],
+      [560, false, [300, 599], true],
+      [500, false, [300, 599], true],
     ] as const;
-    for (const [w, collapsed, [lo, hi], cols] of cases) {
-      it(`window ${w}${collapsed ? " with the panel collapsed" : ""}: canvas ${lo}-${hi} px, ${cols} columns, 336 px high`, async () => {
+    for (const [w, collapsed, [lo, hi], under] of cases) {
+      it(`window ${w}${collapsed ? " with the panel collapsed" : ""}: canvas ${lo}-${hi} px, ${under ? "stacked" : "side by side"}, 336 px high`, async () => {
         const { page, context } = await open(w, collapsed);
         const cw = await canvasWidth(page);
         expect(cw, "canvas width").toBeGreaterThanOrEqual(lo);
         expect(cw, "canvas width").toBeLessThanOrEqual(hi);
-        expect(await columns(page), "columns").toBe(cols);
+        expect(await stacked(page), "stacked").toBe(under);
         expect(Math.round((await box(widget(page, "crh bars 12"))).height)).toBe(336);
+        expect(Math.round((await box(widget(page, "crh bars 12 b"))).height)).toBe(336);
         await context.close();
       });
     }
   });
 
   describe("3.2 the inspector open at 1440 px", () => {
-    it("the canvas is 6 columns and the 6x4 bar chart shows the same rows and Other as with the inspector closed", async () => {
+    it("the canvas is 600-959 px and the 6x4 bar chart (336 px high) shows the same rows and Other as with the inspector closed", async () => {
       const { page, context } = await open(1440);
       const rows = (p: Any) => widget(p, "crh bars 12").locator(".pl-bar-row").allInnerTexts();
       const norm = (a: string[]) => a.map((t) => t.replace(/\s+/g, " ").trim());
       const closed = norm(await rows(page));
-      expect(await columns(page), "closed: 12 columns").toBe(12);
+      expect(await stacked(page), "closed: side by side").toBe(false);
       await page.getByRole("button", { name: `Show query for ${KPI_TITLE}`, exact: true }).click();
       await page.getByRole("complementary", { name: KPI_TITLE }).waitFor();
       await settle(page, 800);
       const cw = await canvasWidth(page);
       expect(cw, "canvas width").toBeGreaterThanOrEqual(600);
       expect(cw, "canvas width").toBeLessThanOrEqual(959);
-      expect(await columns(page), "open: 6 columns").toBe(6);
       expect(Math.round((await box(widget(page, "crh bars 12"))).height)).toBe(336);
       const beside = norm(await rows(page));
       expect(beside).toEqual(closed);

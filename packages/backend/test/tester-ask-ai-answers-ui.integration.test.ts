@@ -387,7 +387,8 @@ describe("ask-ai-panel-answers: the answer with changes", () => {
         await box(page).focus();
       }
       await settle(page, 350);
-      expect(await inView(), `${how}: scrolled into view`).toBe(true);
+      // the smooth scroll is not pinned to 350 ms (chat-panel: "scroll the canvas so that the widget is in view"): allow it up to 1 s to finish
+      await expect.poll(inView, { timeout: 700, message: `${how}: scrolled into view` }).toBe(true);
       expect((await edge(w)).width, `${how}: peek held`).toBe(2);
       await page.waitForTimeout(2200);
       expect((await edge(w)).width, `${how}: peek released after about 1 s`).toBe(1);

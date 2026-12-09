@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, D, json, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
 
 /*
- * Black-box tests of grid-closes-after-removal (#820), written by the tester from the delta specs (chat-panel "One conversation builds and edits", canvas "The grid closes the rows a filter leaves"). The real backend serves the built app; the model is the
+ * Black-box tests of grid-closes-after-removal (#820), updated for widget-rows (#922): the removal stores rows (chat-panel "One conversation builds and edits"); written from the delta specs (chat-panel "One conversation builds and edits", canvas "The grid closes the rows a filter leaves"). The real backend serves the built app; the model is the
  * harness's scripted fake (no billed call). Skipped without a build or a browser.
  */
 
@@ -43,9 +43,9 @@ const FILTER = (id: string, row: number, h = 1) => ({
   query: Q({ dimensions: [{ field: "stage", alias: "stage" }] }),
 });
 const [, , , tableBase] = D.widgets as Any[];
-// KpiCard when it fits 2-4 x 2-3, else the harness DataTable
+// KpiCard up to 3 rows high, else the harness DataTable
 const W = (id: string, row: number, h: number, col = 0, w = 3) =>
-  w <= 4 && h <= 3
+  h <= 3
     ? { id, component: "KpiCard", props: { title: id }, confidence: 0.9, layout: { col, row, w, h }, query: Q({ measures: [{ agg: "count", alias: "n" }], limit: 1 }) }
     : { ...tableBase, id, props: { ...tableBase.props, title: id }, layout: { col, row, w, h } };
 let n = 0;
@@ -88,15 +88,18 @@ async function removeViaPanel(d: { id: string; version: number }, ids: string[])
   return { page, context };
 }
 
-describe("grid closes after a removal (Apply)", () => {
+const chart = (id: string, row: number, col: number, w: number, h: number) => ({ ...(D.widgets as Any[])[2], id, props: { ...(D.widgets as Any[])[2].props, title: id }, layout: { col, row, w, h } });
+const L = (id: string, w: Any) => w.dashboard.widgets.find((x: Any) => x.id === id).layout;
+
+describe("a removal stores the layout in rows (Apply)", () => {
   beforeEach((ctx) => {
     if (!ready) ctx.skip();
   });
 
-  it("the #820 case: table and the only Filter removed; KPIs at row 0, charts closed up, columns kept, stored, no band, Undo restores", async () => {
+  it("the #820 case: table and the only Filter removed; KPIs at row 0, charts at row 2, widths and heights kept, stored, no band, Undo restores", async () => {
     const kpis = [0, 3, 6, 9].map((c) => W(`k${c}`, 1, 2, c));
-    const charts = [3, 6, 9, 12].map((r) => W(`c${r}`, r, 3, 0, 6));
-    const d = await newDash([FILTER("flt", 0), ...kpis, ...charts, W("tbl", 15, 4, 0, 6)]);
+    const charts = [chart("c1", 3, 0, 6, 4), chart("c2", 3, 6, 6, 4)];
+    const d = await newDash([FILTER("flt", 0), ...kpis, ...charts, W("tbl", 7, 5, 0, 12)]);
     const before = lay(await latest(d.id));
     const { page, context } = await removeViaPanel(d, ["flt", "tbl"]);
     await page.reload();
@@ -104,31 +107,29 @@ describe("grid closes after a removal (Apply)", () => {
     const after = await latest(d.id);
     expect(after.version).toBe(d.version + 1);
     expect(after.dashboard.widgets.map((w: Any) => w.id)).toEqual([...kpis, ...charts].map((w) => w.id));
-    for (const k of kpis) expect(after.dashboard.widgets.find((w: Any) => w.id === k.id).layout).toEqual({ ...k.layout, row: 0 });
-    for (const c of charts) expect(after.dashboard.widgets.find((w: Any) => w.id === c.id).layout).toEqual({ ...c.layout, row: c.layout.row - 1 });
-    // canvas: the first KPI is at the top, rows evenly spaced (no empty band)
+    for (const k of kpis) expect(L(k.id, after)).toEqual({ ...k.layout, row: 0 });
+    for (const c of charts) expect(L(c.id, after)).toEqual({ ...c.layout, row: 2 });
+    // canvas: the first KPI is at the top and the charts follow one 160 px row and a gutter below (no empty band)
     const y = async (t: string) => (await page.getByRole("group", { name: t, exact: true }).first().boundingBox()).y;
-    const [yk, y2, y3] = [await y("k0"), await y("c3"), await y("c6")];
-    expect((y2 - yk) / 2, "no band: KPI rows (h 2) and chart rows (h 3) share one row pitch").toBeCloseTo((y3 - y2) / 3, -1);
+    const [yk, yc] = [await y("k0"), await y("c1")];
+    expect(yc - yk, "KPI row 160 px plus a 16 px gutter").toBeCloseTo(176, -1);
     expect(await page.getByRole("group", { name: "flt", exact: true }).count()).toBe(0);
-    // Undo (revert)
     expect((await s.api("POST", `/api/v1/dashboards/${d.id}/revert`, { toVersion: d.version })).status).toBe(200); // Undo is a revert (the panel offers none on a removal turn)
-    const undone = await latest(d.id);
-    expect(lay(undone)).toEqual(before);
+    expect(lay(await latest(d.id))).toEqual(before);
     await context.close();
   });
 
-  it("a widget removed from the middle: the one below moves up, col/w/h unchanged", async () => {
-    const d = await newDash([W("top", 0, 2), W("mid", 2, 2, 0, 4), W("low", 4, 3, 4, 5)]);
+  it("a widget removed from the middle: a chart alone in rows 2 to 5 goes, the table at row 6 is stored at row 2, its width and height unchanged", async () => {
+    const d = await newDash([W("top", 0, 2, 0, 12), chart("mid", 2, 0, 12, 4), { ...(D.widgets as Any[])[3], id: "low", layout: { col: 0, row: 6, w: 12, h: 5 } }]);
     const { context } = await removeViaPanel(d, ["mid"]);
     const a = await latest(d.id);
-    expect(lay(a).low).toEqual({ col: 4, row: 2, w: 5, h: 3 });
-    expect(lay(a).top).toEqual({ col: 0, row: 0, w: 3, h: 2 });
+    expect(L("low", a)).toEqual({ col: 0, row: 2, w: 12, h: 5 });
+    expect(L("top", a)).toEqual({ col: 0, row: 0, w: 12, h: 2 });
     await context.close();
   });
 
-  it("an old gap closes too: rows 4-5 empty, table at 8-9 removed, widgets below move up by four; Undo restores", async () => {
-    const d = await newDash([W("a", 0, 4, 0, 6), W("c", 6, 2), W("tbl", 8, 2), W("e", 10, 2)]);
+  it("an old gap closes too: rows 4-5 empty, a table at rows 8-12 removed, the widgets below move up; Undo restores", async () => {
+    const d = await newDash([chart("a", 0, 0, 12, 4), W("c", 6, 2, 0, 12), { ...(D.widgets as Any[])[3], id: "tbl", layout: { col: 0, row: 8, w: 12, h: 5 } }, W("e", 13, 2, 0, 12)]);
     const before = lay(await latest(d.id));
     const { context } = await removeViaPanel(d, ["tbl"]);
     const a = await latest(d.id);
@@ -138,12 +139,13 @@ describe("grid closes after a removal (Apply)", () => {
     await context.close();
   });
 
-  it("a removal that empties no row: a KPI beside another is removed, nothing moves", async () => {
-    const d = await newDash([W("l", 0, 2, 0), W("r", 0, 2, 6), W("below", 2, 2)]);
+  it("a removal that empties no row: one of three KPI cards goes, the two left share their row at 6 and 6, the other rows do not move", async () => {
+    const d = await newDash([W("l", 0, 2, 0, 4), W("m", 0, 2, 4, 4), W("r", 0, 2, 8, 4), W("below", 2, 2, 0, 12)]);
     const before = lay(await latest(d.id));
     const { context } = await removeViaPanel(d, ["r"]);
     const after = lay(await latest(d.id));
-    expect(after.l).toEqual(before.l);
+    expect(after.l).toEqual({ col: 0, row: 0, w: 6, h: 2 });
+    expect(after.m).toEqual({ col: 6, row: 0, w: 6, h: 2 });
     expect(after.below).toEqual(before.below);
     await context.close();
   });
