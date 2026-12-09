@@ -87,7 +87,7 @@ export const TooLongForTheCard: Story = {
 
 /** A widget whose card (the shell body inside its padding) is `card` px wide, `rows` grid rows high. */
 const sized = (title: string, body: ReactNode, card: number, rows: number) => (
-  <div key={title} style={{ width: `calc(${card}px + var(--layout-widget-padding) * 2 + 2px)`, height: `calc(var(--layout-row-unit) * ${rows} + var(--layout-gutter) * ${rows - 1})` }}>
+  <div key={title} style={{ width: `${card}px`, height: `calc(var(--layout-row-unit) * ${rows} + var(--layout-gutter) * ${rows - 1})` }}>
     <WidgetShell title={title} period="Last 8 months" body={body} />
   </div>
 );

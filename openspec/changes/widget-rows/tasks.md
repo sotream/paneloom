@@ -55,7 +55,7 @@ Spec first. The code follows in pull requests after approval, one commit per tas
 
 - [ ] 7.1 Catalog: the pure functions through their exports (rows, defaults, lines, moves, resizes, model layout, merge with sizes and places asked for), the validator bounds and the `positions` option
 - [ ] 7.2 API: the layout route and the conflict cases (two editors, a save after a new version, a document save after a layout save, a layout during a chat turn, revert, viewer, restricted, ids and rules), `layoutRevision` in the views
-- [ ] 7.3 Browser: rows at 1040, 908, 880, 760, 610 and 500 px; move by pointer and by keyboard; resize by corner, gutters and keyboard; Escape; viewer and touch; no new Version history row; the conflict and failure sentences; the thumbnail; light and dark; with `A11Y_BROWSER` set (the browser suites skip silently otherwise)
+- [ ] 7.3 Browser: rows at 1040, 892, 880, 760, 610 and 500 px; move by pointer and by keyboard; resize by corner, gutters and keyboard; Escape; viewer and touch; no new Version history row; the conflict and failure sentences; the thumbnail; light and dark; with `A11Y_BROWSER` set (the browser suites skip silently otherwise)
 - [ ] 7.4 A clean build before the browser runs, ALL backend `tester-` files run; `pnpm -r typecheck`; stop any service started and check `ps` for an orphan `cli.js serve` of the worktree
 
 ## 8. Close

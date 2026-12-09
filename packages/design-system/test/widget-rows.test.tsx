@@ -142,9 +142,9 @@ describe("KpiCard inline (#922)", () => {
     expect(a.replace("pl-kpi--inline", "pl-kpi--compact")).toBe(b);
   });
 
-  it("the sparkline shows only from a card width of 240 px (container query); compact is unchanged", () => {
+  it("the sparkline shows only from a card width of 240 px (a 198 px content box, container query); compact is unchanged", () => {
     expect(kpiCss).toMatch(/\.pl-kpi__inline > \.pl-spark \{ display: none; \}/);
-    expect(kpiCss).toMatch(/@container kpi \(min-width: 240px\) \{[^@]*\.pl-kpi__inline > \.pl-spark \{ display: block; flex: 1 1 0/);
+    expect(kpiCss).toMatch(/@container kpi \(min-width: 198px\) \{[^@]*\.pl-kpi__inline > \.pl-spark \{ display: block; flex: 1 1 0/);
     const { container } = render(<KpiCard {...props} variant="compact" series={[1, 2, 3]} />);
     expect(container.querySelector(".pl-spark")).toBeNull();
   });

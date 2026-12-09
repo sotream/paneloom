@@ -111,7 +111,9 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
   // Beside the canvas the rows are drawn again (the canvas narrows, a row may take two lines): once that has settled, the selected widget is brought into view, scrolling no more than it takes.
   useEffect(() => {
     if (!selection || mode !== "push") return;
-    const slow = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--motion-duration-slow")) || 0;
+    // the token is written in seconds (".32s") or milliseconds
+    const raw = getComputedStyle(document.documentElement).getPropertyValue("--motion-duration-slow").trim();
+    const slow = (parseFloat(raw) || 0) * (/\d\s*s$/.test(raw) && !raw.endsWith("ms") ? 1000 : 1);
     const id = selection.widgetId;
     const t = setTimeout(() => layoutRef.current?.querySelector<HTMLElement>(`[data-widget-id="${CSS.escape(id)}"]`)?.scrollIntoView?.({ block: "nearest" }), slow + 50);
     return () => clearTimeout(t);
