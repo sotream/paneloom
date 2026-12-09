@@ -1,9 +1,10 @@
+import { ContractPage } from "./contract.js";
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { BarChart, BarRow, WidgetShell, barRatios, foldOther, visibleBarCount } from "@paneloom/design-system";
 import { Frame, Row, Stack } from "./frame.js";
 
-const meta = { title: "BarChart", component: BarChart, parameters: { design: { figma: "BarChart" } } } satisfies Meta<typeof BarChart>;
+const meta = { title: "Widgets/BarChart", id: "barchart", component: BarChart, parameters: { design: { figma: "BarChart" } } } satisfies Meta<typeof BarChart>;
 export default meta;
 type Story = StoryObj;
 
@@ -35,6 +36,9 @@ const shell = (title: string, body: ReactNode, cols: number, rows: number) => (
 );
 
 const noop = () => undefined;
+
+/** The AI contract: what the model is told about this widget, read from the catalog entry, with the widget in its default state beside it. */
+export const Contract: Story = { render: () => <ContractPage name="BarChart"><WidgetShell title="MRR by country" period="Nov 2026" columns={4} body={<BarChart rows={toRows(top5)} />} /></ContractPage> };
 
 /** Seven countries and Other with the note that says what was folded; and five countries with nothing to note. */
 export const Folded: Story = {

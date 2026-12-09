@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Switch } from "@paneloom/design-system";
 import { Box, Row, Stack } from "./frame.js";
 
-const meta = { title: "Switch", component: Switch, parameters: { design: { figma: "Switch" } } } satisfies Meta<typeof Switch>;
+const meta = { title: "Forms/Switch", id: "switch", component: Switch, parameters: { design: { figma: "Switch" } } } satisfies Meta<typeof Switch>;
 export default meta;
 type Story = StoryObj;
 

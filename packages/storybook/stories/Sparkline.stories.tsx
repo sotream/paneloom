@@ -3,7 +3,7 @@ import { Sparkline } from "@paneloom/design-system";
 import { Frame } from "./frame.js";
 
 const meta = {
-  title: "Sparkline",
+  title: "Widgets/Sparkline", id: "sparkline",
   component: Sparkline,
   parameters: { design: { figma: "Sparkline" } },
   decorators: [

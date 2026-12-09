@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Disclosure, FormField, TextField } from "@paneloom/design-system";
 import { Box, Column } from "./frame.js";
 
-const meta = { title: "Disclosure", component: Disclosure, parameters: { design: { figma: "Disclosure" } } } satisfies Meta<typeof Disclosure>;
+const meta = { title: "Feedback/Disclosure", id: "disclosure", component: Disclosure, parameters: { design: { figma: "Disclosure" } } } satisfies Meta<typeof Disclosure>;
 export default meta;
 type Story = StoryObj;
 

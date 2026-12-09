@@ -3,7 +3,7 @@ import { useState } from "react";
 import { RECIPIENT_MESSAGES, RecipientChip, RecipientsField } from "@paneloom/design-system";
 import { Box, Column, Row } from "./frame.js";
 
-const meta = { title: "RecipientsField", component: RecipientsField, parameters: { design: { figma: "RecipientsField" } } } satisfies Meta<typeof RecipientsField>;
+const meta = { title: "Forms/RecipientsField", id: "recipientsfield", component: RecipientsField, parameters: { design: { figma: "RecipientsField" } } } satisfies Meta<typeof RecipientsField>;
 export default meta;
 type Story = StoryObj;
 

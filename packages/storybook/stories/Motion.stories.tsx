@@ -2,10 +2,22 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ArrowUpIcon, BarChart, BellIcon, BellRingIcon, Button, ChatPanel, ChevronDownIcon, CopyButton, IconButton, PinIcon, PlusIcon, SendIcon, ShowQuery, RotateCcwIcon, DownloadIcon, UndoIcon, KpiCard, LineChart, Menu, MenuDivider, MenuItem, MoonIcon, PencilIcon, SparklesIcon, SunIcon, TrashIcon, WidgetShell, barRatios, ChartColumnIcon, ChartLineIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, DatabaseIcon, FileTextIcon, LayoutGridIcon, LinkIcon, MailIcon, PasswordField, PauseIcon, PinFilledIcon, PlayIcon, PlugZapIcon, SortAscIcon, SortDescIcon, Table2Icon, UploadIcon, WebhookIcon } from "@paneloom/design-system";
 import { Frame, Row, Sized, Stack } from "./frame.js";
+import { motionLeaves, TokenLine, valueText } from "./tokens.js";
 
-const meta = { title: "Motion", parameters: { design: { figma: "WidgetShell" } } } satisfies Meta;
+const meta = { title: "Foundations/Motion", id: "motion", parameters: { design: { figma: "WidgetShell" } } } satisfies Meta;
 export default meta;
 type Story = StoryObj;
+
+/** The motion tokens of the export (durations, easings, stagger) with their names and values; the stories below use them. */
+export const Tokens: Story = {
+  render: () => (
+    <div style={{ maxWidth: 960 }}>
+      {motionLeaves.map((leaf) => (
+        <TokenLine key={leaf.path} name={leaf.name} value={valueText(leaf.value)} description={leaf.description} />
+      ))}
+    </div>
+  ),
+};
 
 /**
  * Every story is at rest when it opens and plays on the button, so a screenshot or an accessibility check never catches it half way.

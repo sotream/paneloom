@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { DatabaseIcon, FileTextIcon, SourceChoiceCard } from "@paneloom/design-system";
 
-const meta = { title: "SourceChoiceCard", component: SourceChoiceCard } satisfies Meta<typeof SourceChoiceCard>;
+const meta = { title: "Product/SourceChoiceCard", id: "sourcechoicecard", component: SourceChoiceCard } satisfies Meta<typeof SourceChoiceCard>;
 export default meta;
 type Story = StoryObj;
 

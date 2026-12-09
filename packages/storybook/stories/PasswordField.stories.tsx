@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { PasswordField } from "@paneloom/design-system";
 import { Box, Row } from "./frame.js";
 
-const meta = { title: "PasswordField", component: PasswordField, parameters: { design: { figma: "PasswordField" } } } satisfies Meta<typeof PasswordField>;
+const meta = { title: "Forms/PasswordField", id: "passwordfield", component: PasswordField, parameters: { design: { figma: "PasswordField" } } } satisfies Meta<typeof PasswordField>;
 export default meta;
 type Story = StoryObj;
 

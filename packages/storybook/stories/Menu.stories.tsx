@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { DatabaseIcon, FileTextIcon, LinkIcon, Menu, MenuDivider, MenuItem, PencilIcon, PlusIcon, TrashIcon } from "@paneloom/design-system";
 import { Row } from "./frame.js";
 
-const meta = { title: "Menu", component: Menu, parameters: { design: { figma: "Menu" } } } satisfies Meta<typeof Menu>;
+const meta = { title: "Actions/Menu", id: "menu", component: Menu, parameters: { design: { figma: "Menu" } } } satisfies Meta<typeof Menu>;
 export default meta;
 type Story = StoryObj;
 

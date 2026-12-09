@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ChartBarIcon, HashIcon, IdeaCard, type IdeaType } from "@paneloom/design-system";
 import { Stack } from "./frame.js";
 
-const meta = { title: "IdeaCard", component: IdeaCard } satisfies Meta<typeof IdeaCard>;
+const meta = { title: "Product/IdeaCard", id: "ideacard", component: IdeaCard } satisfies Meta<typeof IdeaCard>;
 export default meta;
 type Story = StoryObj;
 

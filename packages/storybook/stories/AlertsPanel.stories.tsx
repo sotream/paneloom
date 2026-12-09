@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState, type ReactNode } from "react";
 import { AlertItem, AlertsPanel, Disclosure, FormField, Menu, MenuDivider, MenuItem, Notice, RecipientsField, SegmentedControl, TextField, TrashIcon } from "@paneloom/design-system";
 
-const meta = { title: "AlertsPanel", component: AlertsPanel, parameters: { design: { figma: "AlertsPanel" } } } satisfies Meta<typeof AlertsPanel>;
+const meta = { title: "Product/AlertsPanel", id: "alertspanel", component: AlertsPanel, parameters: { design: { figma: "AlertsPanel" } } } satisfies Meta<typeof AlertsPanel>;
 export default meta;
 type Story = StoryObj;
 
@@ -138,21 +138,6 @@ export const EmailOff: Story = {
         <FormField label="Name">{(c) => <TextField {...c} defaultValue="Orders today below 100" />}</FormField>
         <Notice role="none">Email isn't set up on this server. An admin can turn it on.</Notice>
       </AlertsPanel>
-    </Inspector>
-  ),
-};
-
-/** The 16 px checkbox: unchecked, checked, focus (forced) and disabled. A native `input type="checkbox"` with the class `pl-check`. */
-export const Checkbox: Story = {
-  render: () => (
-    <Inspector>
-      <style>{`.force-focus .pl-check { box-shadow: var(--effect-focus-ring-surface); }`}</style>
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
-        <label className="pl-check-row pl-t-label"><input type="checkbox" className="pl-check" /><span>Ops channel</span><span className="pl-check-row__meta">hooks.example.test</span></label>
-        <label className="pl-check-row pl-t-label"><input type="checkbox" className="pl-check" defaultChecked /><span>Incident bot</span><span className="pl-check-row__meta">alerts.example.test:8443</span></label>
-        <label className="pl-check-row pl-t-label force-focus"><input type="checkbox" className="pl-check" /><span>Focus</span></label>
-        <label className="pl-check-row pl-t-label"><input type="checkbox" className="pl-check" disabled /><span>Disabled</span></label>
-      </div>
     </Inspector>
   ),
 };

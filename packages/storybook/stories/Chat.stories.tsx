@@ -2,9 +2,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { ForcedStates } from "./forced.js";
 import { Stack } from "./frame.js";
-import { ArrowUpIcon, Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatSourceLine, ChatSummary, SearchableSelect, ChatTurn, ChatWorking, ChatTypeIcon, ChatWorkingDots, ChatWorkingMark, CloseIcon, FunnelIcon, MessageBox, PanelCloseIcon, ScopeChip, SparklesIcon, SquareIcon } from "@paneloom/design-system";
+import { Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatSourceLine, ChatSummary, SearchableSelect, ChatTurn, ChatWorking, ChatTypeIcon, ChatWorkingDots, ChatWorkingMark, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
 
-const meta = { title: "Chat", component: ChatPanel, parameters: { design: { figma: "ChatPanel" } } } satisfies Meta<typeof ChatPanel>;
+const meta = { title: "Product/Chat", id: "chat", component: ChatPanel, parameters: { design: { figma: "ChatPanel" } } } satisfies Meta<typeof ChatPanel>;
 export default meta;
 type Story = StoryObj;
 
@@ -176,20 +176,6 @@ export const LongMessage: Story = {
   render: () => (
     <div style={{ width: 340 }}>
       <Box value={Array.from({ length: 10 }, (_, i) => `Line ${i + 1}`).join("\n")} />
-    </div>
-  ),
-};
-
-/** The icons of the panel (Lucide `sparkles`, `panel-left-close`, `arrow-up`, `square`, `x`, and `funnel`, the mark of a Filter in a change row). */
-export const Icons: Story = {
-  render: () => (
-    <div style={{ display: "flex", gap: "var(--layout-gutter)", color: "var(--color-icon-default)" }}>
-      <SparklesIcon />
-      <PanelCloseIcon />
-      <ArrowUpIcon />
-      <SquareIcon />
-      <CloseIcon />
-      <FunnelIcon />
     </div>
   ),
 };
