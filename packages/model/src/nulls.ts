@@ -9,13 +9,18 @@ const omit = (o: Obj, key: string): Obj => {
 /**
  * What a model writes for "nothing" is read as no key: `"table": null` on a measure, a dimension or a condition, `"bucket": null` on a
  * dimension, `"field": null` on a measure, `"value": null` on an `is_null` or `is_not_null` condition, and `"joins": []` or
- * `"joins": null` on a query. Any other value is left for the validator. A copy is returned when something changed, the same value otherwise.
+ * `"joins": null` on a query, and `"via": null` on a join (a join without `via` is the same as one with `"via": null`: no name is given). Any other value is left for the validator. A copy is returned when something changed, the same value otherwise.
  */
 export function nullsOut<T>(widget: T): T {
   const q = isObj(widget) ? widget["query"] : undefined;
   if (!isObj(q)) return widget;
   let query = q;
   if (query["joins"] === null || (Array.isArray(query["joins"]) && query["joins"].length === 0)) query = omit(query, "joins");
+  if (Array.isArray(query["joins"])) {
+    const joins = query["joins"];
+    const next = joins.map((j: unknown) => (isObj(j) && j["via"] === null ? omit(j, "via") : j));
+    if (next.some((x, i) => x !== joins[i])) query = { ...query, joins: next };
+  }
   for (const key of ["measures", "dimensions", "filters"] as const) {
     const list = query[key];
     if (!Array.isArray(list)) continue;
