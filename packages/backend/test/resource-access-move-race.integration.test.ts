@@ -42,11 +42,11 @@ describe("a source move races a restriction of its target source", () => {
   it("a move that read the target open commits before the restriction takes its lock; the restriction then restricts the moved dashboard", async () => {
     const [from, to] = [await newSource("mv1_from"), await newSource("mv1_to")];
     const id = await newDash(from);
-    // the barrier: the dashboard row is held, so the move waits at its UPDATE with the target source row already read (open) and share-locked.
+    // the barrier: the dashboard row is held, so the move waits at its row lock (restore-once: the row is locked with SELECT ... FOR UPDATE inside the transaction, before the UPDATE) with the target source row already read (open) and share-locked.
     // (The UPDATE itself takes a key-share lock on the target through the foreign key, so only a barrier before it tells the explicit lock apart.)
     const h = await hold([`SELECT 1 FROM dashboards WHERE id = '${id}' FOR UPDATE`]);
     const mv = move(id, to);
-    await blocked("UPDATE dashboards SET current_version");
+    await blocked("SELECT current_version FROM dashboards WHERE id = $1 FOR UPDATE");
     const patch = svc.api("PATCH", `/api/v1/sources/${to}/access`, { mode: "restricted", restrictDashboards: true });
     await blocked("FROM sources WHERE id = $1 FOR UPDATE"); // the restriction waits for the move's share lock
     await h.release();
