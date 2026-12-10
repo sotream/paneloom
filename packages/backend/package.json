@@ -21,7 +21,7 @@
     "@paneloom/data": "workspace:*",
     "@paneloom/model": "workspace:*",
     "fastify": "5.12.8",
-    "nodemailer": "10.6.1",
+    "nodemailer": "10.6.2",
     "pg": "8.23.1",
     "pino": "10.4.0"
   },
