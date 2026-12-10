@@ -4,6 +4,17 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Dashboard name set once (`dashboard-name-once`, #943)
+
+- **Changed:** a title in a chat answer renames the dashboard only for the first widget of an "Untitled dashboard", or when both the person's message and the answer contain the new name. Otherwise the title is dropped and the stored name stays. An answer that only changes the name is shown as a message with a fixed sentence, and no version is stored.
+- **Changed:** a restore keeps the dashboard's current name. The chat's Undo sends `undoTurn: true` on `POST /api/v1/dashboards/{id}/revert`; it brings back the earlier name only when the undone turn was a rename in the chat.
+- **Changed (prompt):** one sentence in the unscoped chat and chat-repair messages says when `title` is set. The chat tables move to `chat` 125 to 132; `generate` and `edit` do not change, and the room bounds move by 98 characters.
+
+### Restore once (`restore-once`, #926)
+
+- **Changed:** restoring the version that the dashboard was just restored from adds no version. Restoring another version replaces the restore row at the top when the dashboard has not changed, so the list holds one restore row. The row reads "Restored" until the dashboard changes, including a move or a resize of a widget.
+- **Added:** `GET /api/v1/dashboards/{id}/versions` returns `restoredUnchanged` on the newest entry. `VersionRow` has a `restored` state ("Restored" in the 84 px area, where "Restore" was). After a restore the focus goes to Close and the list keeps its scroll position.
+
 ### Widget rows (`widget-rows`, #922)
 
 - **Changed:** widgets sit in rows of one to four, of one height, filling the width; the 6-column grid between 600 and 959 px is gone. A row whose widgets do not fit their minimum widths (KPI card 200 px, charts 300, table 320) is drawn in two or more lines; a KPI card on a line of its own is 160 px high. Saved dashboards are read by the same rules (a row not stored in row form gets the default sizes); reading never changes them. The Dashboards thumbnail draws the same rows.
@@ -57,6 +68,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Changed:** the details continue the row (same fill, full width, the line under them) from the Event column's left edge; a click anywhere on the row toggles it; the chevron has the tooltip "Show details" / "Hide details"; no "SQL" label; parameters read `$1 = month`, one per line; "Copy SQL" copies the query with the values filled in.
 - **Changed:** the static token reads "Server token" in Activity, Version history, the chat author and "Set by Server token" (display only; the stored label is unchanged).
 - **Added (API, additive, read-only):** `GET /api/v1/runs` entries with `sql` carry `copySql`. No migration, no write path to a source.
+
+### Stop while the first dashboard is saved (#867)
+
+- **Fixed:** while a draft's first dashboard is saved, Stop is disabled (focusable, the tooltip "Saving the dashboard", clicks and Enter ignored) instead of a button that does nothing. It becomes active once the dashboard exists and the chat request is in flight.
 
 ### Not found, one designed screen (`not-found-screen`, #907)
 
