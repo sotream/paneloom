@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:26-trixie-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc AS deps
+FROM node:26-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS deps
 ENV PNPM_HOME=/pnpm-store-home
 ENV PATH="${PNPM_HOME}:${PATH}"
 RUN --mount=type=cache,target=/root/.npm npm install --global pnpm@12.15.0
