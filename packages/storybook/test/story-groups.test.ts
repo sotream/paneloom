@@ -32,8 +32,8 @@ describe("story groups", () => {
     expect(bad).toEqual([]);
   });
 
-  it("the sidebar order in preview.ts is Introduction, then the table's groups with their components in order", () => {
-    const text = read(join(pkgDir, ".storybook/preview.ts"));
+  it("the sidebar order in main.ts (storySorts) is Introduction, then the table's groups with their components in order", () => {
+    const text = read(join(pkgDir, ".storybook/main.ts"));
     const body = text.match(/order: (\[[\s\S]*?\n\s*\])/);
     expect(body).not.toBeNull();
     const order = JSON.parse(body![1]!.replace(/,(\s*[\]])/g, "$1")) as (string | string[])[];
