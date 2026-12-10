@@ -315,8 +315,9 @@ describe("ask-ai-to-fix in the browser", () => {
   });
 
   describe("the reason is always visible, two lines at most", () => {
+    // widget-rows (layout-rules "Row rules", canvas "Grid placement"): a widget alone in its row fills the canvas, so the card is small only on a narrow one (320 px, one column)
     it("a long reason in a small card: two lines with an ellipsis, the whole text in the DOM and a tooltip on hover and focus", async () => {
-      const { page, context } = await open(`#/dashboards/${dashId}`, { runs: { ...RUNS, heavy: ROWS } });
+      const { page, context } = await open(`#/dashboards/${dashId}`, { runs: { ...RUNS, heavy: ROWS }, width: 320 });
       const w = page.locator("[data-widget-id=heavy]");
       const full = "This query is expected to sort or group about 12 million rows. The limit is 5 million. Narrow the period or add a filter.";
       const reason = w.getByText(full, { exact: true });
