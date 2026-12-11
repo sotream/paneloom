@@ -3,7 +3,7 @@
  * and the text of their notes. Pure: no React, no DOM.
  */
 import type { Widget } from "@paneloom/catalog";
-import { foldOther, sortRows, visibleBarCount, visibleRowCount, type BarChartRow, type CellValue, type Priority, type Sort, type TableColumn } from "@paneloom/design-system";
+import { foldOther, sortRows, visibleBarCount, visibleRowCount, type BarChartRow, type CellValue, type MergedMarkerProps, type Priority, type Sort, type TableColumn } from "@paneloom/design-system";
 import { naturalSort } from "./value-order.js";
 import { isMidnightUtc, formatTimestamp, isTimestamp, timestampMs } from "@paneloom/catalog/date-format";
 import { categoryText, formatCell, formatCompact, formatValue, hasFraction, isBlank, type NumberFormat } from "../charts/format.js";
@@ -26,6 +26,9 @@ export type Note = { summary: string; actionLabel?: string };
 
 export type BarModel = { rows: BarChartRow[]; note?: Note };
 
+/** The marker of a value a merge rule made: given the text a widget shows for a value of the dimension (or text column) `alias`, the data of its popover, or undefined. */
+export type MergedLookup = (alias: string, text: string) => MergedMarkerProps | undefined;
+
 /** One format for a whole chart or column of money: no fraction digits when the largest absolute value is 1,000 or more, else the currency's own. */
 const chartFraction = (values: readonly number[]): "full" | "none" => (values.some((v) => Math.abs(v) >= 1000) ? "none" : "full");
 
@@ -35,7 +38,7 @@ const chartFraction = (values: readonly number[]): "full" | "none" => (values.so
  * `options.height` is the measured height of the widget's body: only the rows that fit are shown ("Bars that fit"). `null` (not measured yet)
  * cuts a value-ordered chart at `top` (`DEFAULT_TOP`) and shows every row of a natural-ordered one.
  */
-export function barChartModel(widget: Of<"BarChart">, result: RunResult, options: { height: number | null } = { height: null }): BarModel {
+export function barChartModel(widget: Of<"BarChart">, result: RunResult, options: { height: number | null; merged?: MergedLookup } = { height: null }): BarModel {
   const p = widget.props;
   const dim = result.columns.find((c) => c.kind === "dimension");
   const measure = result.columns.find((c) => c.kind === "measure");
@@ -49,6 +52,10 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult, options
     value: measure ? (num(r[measure.alias]) ?? Number.NaN) : Number.NaN,
   }));
   const n = items.length;
+  const mark = (category: string, empty: boolean) => {
+    const m = dim && !empty ? options.merged?.(dim.alias, category) : undefined;
+    return m ? { merged: m } : {};
+  };
   // a height that is not measured, or has no room for even one row (a body that is 0 px or hidden), is as good as unknown: no "Top 0 of N"
   const height = options.height !== null && visibleBarCount(options.height, Math.max(n, 1)) >= 1 ? options.height : null;
   const format = (p.yFormat as NumberFormat | undefined) ?? "number";
@@ -67,7 +74,7 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult, options
     const fit = height === null ? n : visibleBarCount(height, n);
     const shown = ordered.slice(0, fit);
     return {
-      rows: shown.map((i) => ({ category: i.category, ...fmt(i.raw), amount: i.value, ...(i.empty && { empty: true }) })),
+      rows: shown.map((i) => ({ category: i.category, ...fmt(i.raw), amount: i.value, ...(i.empty && { empty: true }), ...mark(i.category, i.empty) })),
       ...(fit < n && { note: { summary: `${fit} of ${n} categories`, actionLabel: "Show all" } }),
     };
   }
@@ -85,7 +92,7 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult, options
   const rows: BarChartRow[] = folded.map((f) => {
     const item = byKey.get(f.category);
     if (f.kind === "other") return { category: f.category, ...fmt(f.value), amount: f.value, kind: "other" };
-    return { category: item?.category ?? "", ...(item ? fmt(item.raw) : { value: "–" }), amount: f.value, ...(item?.empty && { empty: true }) };
+    return { category: item?.category ?? "", ...(item ? fmt(item.raw) : { value: "–" }), amount: f.value, ...(item?.empty && { empty: true }), ...(item ? mark(item.category, item.empty) : {}) };
   });
   if (n <= top) return { rows };
   return {
@@ -95,7 +102,7 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult, options
 }
 
 /** Every fetched row of a bar or line chart as a table ("Show all", "Show as table"): the columns of the run result, the alias as header ("Week of" for a week bucket), every measure in the chart's `yFormat`. */
-export function allRowsModel(widget: Of<"BarChart"> | Of<"LineChart">, result: RunResult): TableModel {
+export function allRowsModel(widget: Of<"BarChart"> | Of<"LineChart">, result: RunResult, merged?: MergedLookup): TableModel {
   const yFormat = (widget.props.yFormat as NumberFormat | undefined) ?? "number";
   const columns: TableColumn[] = result.columns.map((c) => {
     const bucket = c.kind === "dimension" ? widget.query.dimensions.find((d) => d.alias === c.alias)?.bucket : undefined;
@@ -111,7 +118,8 @@ export function allRowsModel(widget: Of<"BarChart"> | Of<"LineChart">, result: R
         const v = r[c.alias];
         if (c.kind === "dimension") {
           const text = chartDimensionText(v, widget.query.dimensions.find((d) => d.alias === c.alias)?.bucket, c.alias);
-          return [c.alias, isBlank(v) ? { text, muted: true } : text];
+          const m = isBlank(v) ? undefined : merged?.(c.alias, text);
+          return [c.alias, isBlank(v) ? { text, muted: true } : m ? { text, merged: m } : text];
         }
         if (missing(v)) return [c.alias, null];
         return [c.alias, formatValue(v, yFormat, { currency: result.currency, fraction })];
@@ -136,7 +144,7 @@ function sortKey(columns: readonly Column[], row: Row, field: string): number | 
   return missing(row[field]) ? null : String(row[field]);
 }
 
-function cell(widget: Of<"DataTable">, col: Column, row: Row, currency?: string | null, fraction?: "full" | "none", dayOnly = false): CellValue {
+function cell(widget: Of<"DataTable">, col: Column, row: Row, currency?: string | null, fraction?: "full" | "none", dayOnly = false, merged?: MergedLookup): CellValue {
   const v = row[col.field];
   if (col.type === "delta") {
     const current = num(v);
@@ -159,7 +167,8 @@ function cell(widget: Of<"DataTable">, col: Column, row: Row, currency?: string 
     const n = num(v);
     if (n !== null && (t.direction === "above" ? n > t.value : n < t.value)) return { text, threshold: true, ...(tooltip !== undefined && { tooltip }) };
   }
-  return tooltip === undefined ? text : { text, tooltip };
+  const m = col.type === "text" ? merged?.(col.field, text) : undefined;
+  return tooltip === undefined && !m ? text : { text, ...(tooltip !== undefined && { tooltip }), ...(m && { merged: m }) };
 }
 
 export type TableModel = {
@@ -179,7 +188,7 @@ export type TableModel = {
 export function dataTableModel(
   widget: Of<"DataTable">,
   result: RunResult,
-  options: { sort: Sort | null; height: number | null; showAll: boolean },
+  options: { sort: Sort | null; height: number | null; showAll: boolean; merged?: MergedLookup },
 ): TableModel {
   const cols = widget.props.columns;
   const columns: TableColumn[] = cols.map((c) => ({ field: c.field, label: c.label, type: c.type, priority: c.priority as Priority, ...(c.polarity && { polarity: c.polarity }) }));
@@ -201,7 +210,7 @@ export function dataTableModel(
       })
       .map((c) => c.field),
   );
-  const rows = onScreen.map((r) => Object.fromEntries(cols.map((c) => [c.field, cell(widget, c, r, result.currency, fractions.get(c.field), dayOnly.has(c.field))])));
+  const rows = onScreen.map((r) => Object.fromEntries(cols.map((c) => [c.field, cell(widget, c, r, result.currency, fractions.get(c.field), dayOnly.has(c.field), options.merged)])));
   const sort = options.sort;
   const label = sort ? (cols.find((c) => c.field === sort.field)?.label ?? sort.field) : "";
   const sortText = sort ? ` · sorted by ${label}, ${sort.direction === "desc" ? "highest" : "lowest"} first` : "";

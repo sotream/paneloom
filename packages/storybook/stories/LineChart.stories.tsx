@@ -48,6 +48,19 @@ export const Legend: Story = {
   render: () => shell("Leads by channel", 6, 4, chart({ series: [linkedin, website, referral], labels: "legend", ariaLabel: "Leads by channel per week" })),
 };
 
+const KYIV_RULE = { spellings: [{ value: "Kyiv", rows: 5 }, { value: "kyiv", rows: 3 }, { value: "KYIV", rows: 2 }, { value: "Kyiv ", rows: 1 }] };
+const merged = (s: LineSeriesData): LineSeriesData => ({ ...s, merged: KYIV_RULE });
+
+/** A series whose name a merge rule made carries the (i) marker after it in the legend. With end labels (SVG text) the marker sits in a legend line of the merged series only; one series has no legend and no marker. */
+export const MergedValue: Story = {
+  render: () => (
+    <Row>
+      {shell("Leads by city", 6, 4, chart({ series: [merged({ ...linkedin, name: "Kyiv" }), website, referral], labels: "legend", ariaLabel: "Leads by city per week" }))}
+      {shell("Leads by city (end labels)", 6, 4, chart({ series: [merged({ ...linkedin, name: "Kyiv" }), website, referral], labels: "end", ariaLabel: "Leads by city per week" }))}
+    </Row>
+  ),
+};
+
 /** A threshold: hatch above the limit, a dashed line with its label, and a ringed dot where the line goes beyond it. */
 export const Threshold: Story = {
   render: () =>

@@ -51,9 +51,9 @@
 .pl-skeleton.pl-leave { inset: var(--space-2) var(--layout-widget-padding) var(--layout-widget-padding); width: auto; height: auto; z-index: 1; }
 
 /* Menus and popovers open below their trigger: they start at the trigger and come to their place. */
-.pl-filter-menu, .pl-filter-popover, .pl-date-popover-anchor, .pl-menu__popover, .pl-select-menu { --pl-enter-y: -4px; }
-.pl-filter-menu[data-state="open"], .pl-filter-popover[data-state="open"], .pl-date-popover-anchor[data-state="open"], .pl-menu__popover[data-state="open"], .pl-select-menu[data-state="open"] { animation: pl-in-rise var(--motion-duration-base) var(--motion-ease-enter) backwards; }
-.pl-filter-menu[data-state="closed"], .pl-filter-popover[data-state="closed"], .pl-date-popover-anchor[data-state="closed"], .pl-menu__popover[data-state="closed"], .pl-select-menu[data-state="closed"] { pointer-events: none; animation: pl-out-fade var(--motion-duration-fast) var(--motion-ease-exit) forwards; }
+.pl-filter-menu, .pl-filter-popover, .pl-date-popover-anchor, .pl-menu__popover, .pl-popover, .pl-select-menu { --pl-enter-y: -4px; }
+.pl-filter-menu[data-state="open"], .pl-filter-popover[data-state="open"], .pl-date-popover-anchor[data-state="open"], .pl-menu__popover[data-state="open"], .pl-popover[data-state="open"], .pl-select-menu[data-state="open"] { animation: pl-in-rise var(--motion-duration-base) var(--motion-ease-enter) backwards; }
+.pl-filter-menu[data-state="closed"], .pl-filter-popover[data-state="closed"], .pl-date-popover-anchor[data-state="closed"], .pl-menu__popover[data-state="closed"], .pl-popover[data-state="closed"], .pl-select-menu[data-state="closed"] { pointer-events: none; animation: pl-out-fade var(--motion-duration-fast) var(--motion-ease-exit) forwards; }
 .pl-tooltip[data-state="open"] { animation: pl-in-fade var(--motion-duration-base) var(--motion-ease-enter) backwards; }
 .pl-tooltip[data-state="closed"] { animation: pl-out-fade var(--motion-duration-fast) var(--motion-ease-exit) forwards; }
 
@@ -76,7 +76,7 @@
   .pl-appear { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
   .pl-appear--fade { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
   .pl-leave { animation: pl-out-fade var(--motion-duration-fast) var(--motion-ease-exit) forwards; }
-  .pl-filter-menu[data-state="open"], .pl-filter-popover[data-state="open"], .pl-date-popover-anchor[data-state="open"], .pl-menu__popover[data-state="open"], .pl-select-menu[data-state="open"] { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-enter) backwards; }
+  .pl-filter-menu[data-state="open"], .pl-filter-popover[data-state="open"], .pl-date-popover-anchor[data-state="open"], .pl-menu__popover[data-state="open"], .pl-popover[data-state="open"], .pl-select-menu[data-state="open"] { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-enter) backwards; }
   .pl-tooltip[data-state="open"] { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-enter) backwards; }
   .pl-lc--draw .pl-lc__series { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
   .pl-bar-chart--grow .pl-bar-row__bar { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }

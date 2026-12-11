@@ -20,6 +20,8 @@ export type WidgetShellProps = {
   /** A chat summary row about this widget has the pointer or keyboard focus: a 2 px border-strong border. `selected` wins over it; it wins over hover. No ARIA. */
   peek?: boolean;
   title: string;
+  /** Next to the title: the `MergedMarker` of a widget that shows no per-value label (a KPI whose query filters on a merged value). */
+  marker?: ReactNode;
   /** The heading level of the title, 2 to 4. Default 2. */
   titleLevel?: 2 | 3 | 4;
   period?: string;
@@ -179,7 +181,14 @@ export function WidgetShell(p: WidgetShellProps) {
           </button>
         )}
         <div className={cx("pl-shell__heading", p.filterNote && !assembling && "pl-shell__heading--note")}>
-          <Title className="pl-shell__title pl-t-title">{p.title}</Title>
+          {p.marker ? (
+            <div className="pl-shell__title-row">
+              <Title className="pl-shell__title pl-t-title">{p.title}</Title>
+              {p.marker}
+            </div>
+          ) : (
+            <Title className="pl-shell__title pl-t-title">{p.title}</Title>
+          )}
           {assembling ? (
             <div className="pl-shell__period-slot">
               <Skeleton shape="bar" />

@@ -7,6 +7,8 @@ import type {
   VersionEntry,
   ChatHistory,
   ChatResponse,
+  FindingPickResult,
+  ValueRuleView,
   ReplacePreview,
   ReplaceResponse,
   RequestFilter,
@@ -476,6 +478,13 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     /** One turn: `baseVersion` is the version the panel showed (`409 version_changed` when it is not current); `widgetId` is the selected widget. */
     sendChat: (id: string, body: { message: string; baseVersion: number; widgetId?: string }, signal?: AbortSignal) =>
       request<ChatResponse>("POST", `/dashboards/${enc(id)}/chat`, { body, signal }),
+    /** A pick on a finding of the chat (`merge`, `keep` or `add`; `groups` the indexes, default every pending one; `names` a name per index). `409 finding_decided` when another pick got there first. */
+    pickFinding: (id: string, body: { messageId: string; action: "merge" | "keep" | "add"; groups?: number[]; names?: Record<number, string> }) =>
+      request<FindingPickResult>("POST", `/dashboards/${enc(id)}/chat/finding`, { body }),
+    /** The rules of a source that merge spellings of one text column; any role that can use the source. */
+    valueRules: (sourceId: string, signal?: AbortSignal) => request<{ rules: ValueRuleView[] }>("GET", `/sources/${enc(sourceId)}/value-rules`, { signal }),
+    renameValueRule: (sourceId: string, ruleId: string, name: string) => request<ValueRuleView>("PATCH", `/sources/${enc(sourceId)}/value-rules/${enc(ruleId)}`, { body: { name } }),
+    removeValueRule: (sourceId: string, ruleId: string) => request<void>("DELETE", `/sources/${enc(sourceId)}/value-rules/${enc(ruleId)}`),
     /** Who has access to a dashboard (`manage`; `403` otherwise, `404` when hidden). */
     getDashboardGrants: (id: string, signal?: AbortSignal) => request<GrantList>("GET", `/dashboards/${enc(id)}/grants`, { signal }),
     /** Grants `level` to a principal (`201`, or `200` when it changed the principal's grant). */

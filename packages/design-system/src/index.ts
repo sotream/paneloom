@@ -26,7 +26,7 @@ export { MAX_PAGE_COLUMN_WIDTH, identifierParts, pageColumnWidths, type PageColu
 export { Identifier } from "./Identifier.js";
 export { TableChartIcon, type TableChartIconProps } from "./TableChartIcon.js";
 export { CopyButton, COPIED_MS, COPY_FAILED, type CopyButtonProps } from "./CopyButton.js";
-export { PinIcon, PinFilledIcon, LoaderCircleIcon, UndoIcon, SortDescIcon, SortAscIcon, type IconProps, type ThemeIconProps, type MorphIconProps } from "./icons.js";
+export { InfoIcon, PinIcon, PinFilledIcon, LoaderCircleIcon, UndoIcon, SortDescIcon, SortAscIcon, type IconProps, type ThemeIconProps, type MorphIconProps } from "./icons.js";
 export { SegmentedControl, type SegmentedControlProps, type SegmentedOption } from "./SegmentedControl.js";
 export { ChoiceSource, type ChoiceSourceProps } from "./ChoiceSource.js";
 export { FilterTrigger, type FilterTriggerProps } from "./FilterTrigger.js";
@@ -75,7 +75,7 @@ export { SourceChoiceCard, type SourceChoiceCardProps } from "./SourceChoiceCard
 export { EmptyState, type EmptyStateProps } from "./EmptyState.js";
 export { DashboardCard, dashboardMeta, type DashboardCardProps } from "./DashboardCard.js";
 export { SourceCard, SOURCE_TYPES, sourceTypeLabel, type SourceCardProps, type SourceTypeEntry } from "./SourceCard.js";
-export { ChatPanel, ChatLog, ChatMessage, ChatSummary, ChatNote, ChatActions, ChatTurn, ChatOptions, ChatSourceLine, ScopeChip, MessageBox, sendDisabledReason, MAX_LINES, ChatWorkingDots, ChatWorkingMark, ChatTypeIcon, ChatWorking, ChatEnded, formatElapsed, WORKING_COUNTER_FROM, WORKING_LOCAL_FROM, type ChatWorkingProps, type ChatEndedProps, type ChatPanelProps, type ChatChangeRow, type MessageBoxProps } from "./Chat.js";
+export { ChatPanel, ChatLog, ChatMessage, ChatSummary, ChatNote, ChatActions, ChatTurn, ChatOptions, ChatRemoveRow, ChatSourceLine, ScopeChip, MessageBox, sendDisabledReason, MAX_LINES, ChatWorkingDots, ChatWorkingMark, ChatTypeIcon, ChatWorking, ChatEnded, formatElapsed, WORKING_COUNTER_FROM, WORKING_LOCAL_FROM, type ChatWorkingProps, type ChatEndedProps, type ChatPanelProps, type ChatChangeRow, type MessageBoxProps } from "./Chat.js";
 export { JobState, JOB_STATE_WORDS, type JobStateKind, type JobStateProps } from "./JobState.js";
 export { AlertBell, type AlertBellProps } from "./AlertBell.js";
 export { Disclosure, type DisclosureProps } from "./Disclosure.js";
@@ -86,3 +86,7 @@ export { AlertRow, ReportRow, WebhookRow, JobTable, sendsToWords, type AlertRowP
 export { ActivityRow, ActivityDay, ActivityTable, ActivityCode, type ActivityRowProps, type ActivityTableProps } from "./ActivityRow.js";
 export { RunTag, RunRow, RunDetails, RunDetail, RunGroup, RunHistoryPanel, type RunChannel, type RunRowProps, type RunGroupProps, type RunHistoryPanelProps } from "./RunHistory.js";
 export { SettingsRow, ColumnRow, TokenRow, type SettingsRowProps, type ColumnRowProps, type TokenRowProps } from "./SettingsRows.js";
+export { Popover, type PopoverProps } from "./PopoverPanel.js";
+export { MergedMarker, MERGED_POPOVER_MAX, type MergedMarkerProps } from "./MergedMarker.js";
+export { FindingCard, FindingSummary, FindingActions, FindingLine, FINDING_CHIPS_MAX, type FindingCardProps, type FindingEdit, type FindingSummaryProps } from "./FindingCard.js";
+export { differenceNote, hasInvisibleDifference, spellingText, groupedCount, type Spelling } from "./spellings.js";

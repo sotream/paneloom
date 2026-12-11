@@ -4,6 +4,7 @@ import type { Dashboard } from "@paneloom/catalog";
 import { createApi } from "../src/api.js";
 import { DashboardCanvas } from "../src/canvas/index.js";
 import { EnvContext } from "../src/env.js";
+import { NO_RULES, ValueRulesContext, type ValueRulesState } from "../src/value-rules.js";
 import type { Role, RunResult, SourceView } from "../src/types.js";
 import { D, fakeApi, memoryStorage, T, type Answer } from "./helpers.js";
 
@@ -46,7 +47,7 @@ export function viewport(width: number) {
   }) as unknown as typeof window.matchMedia;
 }
 
-type CanvasOptions = { dashboard?: Dashboard; version?: number; layoutRevision?: number; now?: () => number; onRecord?: (r: unknown) => void; onAsk?: (widgetId: string, text: string) => void; onScope?: (widgetId: string | undefined) => void; id?: string; role?: Role; heading?: boolean; sourceList?: SourceView[] };
+type CanvasOptions = { dashboard?: Dashboard; version?: number; layoutRevision?: number; now?: () => number; onRecord?: (r: unknown) => void; onAsk?: (widgetId: string, text: string) => void; onScope?: (widgetId: string | undefined) => void; id?: string; role?: Role; heading?: boolean; sourceList?: SourceView[]; rules?: ValueRulesState };
 
 export function renderCanvas(api: ReturnType<typeof fakeApi>, o: CanvasOptions = {}) {
   const env = {
@@ -60,7 +61,9 @@ export function renderCanvas(api: ReturnType<typeof fakeApi>, o: CanvasOptions =
   const tree = (p: CanvasOptions) => (
     <EnvContext.Provider value={env}>
       {p.heading && <h1 tabIndex={-1}>Overview</h1>}
-      <DashboardCanvas record={{ id: p.id ?? "d1", version: p.version ?? 3, ...(p.layoutRevision !== undefined && { layoutRevision: p.layoutRevision }), dashboard: p.dashboard ?? D }} onRecord={p.onRecord} onAsk={p.onAsk} onScope={p.onScope} sourceList={p.sourceList} />
+      <ValueRulesContext.Provider value={p.rules ?? NO_RULES}>
+        <DashboardCanvas record={{ id: p.id ?? "d1", version: p.version ?? 3, ...(p.layoutRevision !== undefined && { layoutRevision: p.layoutRevision }), dashboard: p.dashboard ?? D }} onRecord={p.onRecord} onAsk={p.onAsk} onScope={p.onScope} sourceList={p.sourceList} />
+      </ValueRulesContext.Provider>
     </EnvContext.Provider>
   );
   const view = render(tree(o));

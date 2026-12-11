@@ -290,6 +290,11 @@ export function ChatTurn({ children }: { children: ReactNode }) {
   return <div className="pl-turn">{children}</div>;
 }
 
+/** The row of a removal proposal's one button ("Remove 2 widgets"), aligned to the right of the panel: the main action last, as in the app's dialogs. The options of a question stay on the left (`ChatOptions`). */
+export function ChatRemoveRow({ children }: { children: ReactNode }) {
+  return <div className="pl-remove-row">{children}</div>;
+}
+
 /** The answers a clarifying question offers: 2 or 3 buttons. */
 export function ChatOptions({ options, onPick, disabled }: { options: readonly string[]; onPick(option: string): void; disabled?: boolean }) {
   return (

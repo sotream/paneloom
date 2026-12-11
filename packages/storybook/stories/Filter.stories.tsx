@@ -99,3 +99,15 @@ export const PopoverFocus: Story = {
 export const EnumOrder: Story = {
   render: () => <div style={{ minHeight: 220 }}><One label="Stage" options={["new", "qualified", "won", "lost"].map((v) => ({ value: v, label: v }))} /></div>,
 };
+
+const KYIV_SPELLINGS = [{ value: "Kyiv", rows: 5 }, { value: "kyiv", rows: 3 }, { value: "KYIV", rows: 2 }, { value: "Kyiv ", rows: 1 }];
+
+/** A row of the multi-select whose label a merge rule made: the (i) marker follows the label, beside the row's checkbox button (a button cannot hold a button). */
+export const MergedOption: Story = {
+  render: () => (
+    <div style={{ width: 280, padding: "var(--space-1) 0", background: "var(--color-surface-popover)", border: "1px solid var(--color-border-strong)", borderRadius: "var(--radius-widget)" }}>
+      <FilterOption label="Kyiv" checked merged={{ spellings: KYIV_SPELLINGS }} onToggle={() => {}} />
+      <FilterOption label="Lviv" checked={false} onToggle={() => {}} />
+    </div>
+  ),
+};

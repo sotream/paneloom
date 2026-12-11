@@ -49,7 +49,7 @@ afterAll(async () => {
 });
 
 describe("a finding after a turn", () => {
-  it("is made after a message turn, with the groups in its detail; a viewer's thread has no detail of it", async () => {
+  it("is made after a message turn, with the groups in its detail; a viewer's thread has the same detail (the column is not hidden)", async () => {
     svc.script([say("Sorted.")]);
     const r = await send("sort by city");
     expect(r.status).toBe(200);
@@ -61,7 +61,7 @@ describe("a finding after a turn", () => {
     expect(d.groups[0].values).toEqual([{ value: "Kyiv", rows: 5 }, { value: "kyiv", rows: 3 }, { value: "KYIV", rows: 2 }, { value: "Kyiv ", rows: 1 }]);
     const asViewer = (await svc.api("GET", `/api/v1/dashboards/${dashId}/chat`, undefined, { token: viewer })).body.messages.at(-1);
     expect(asViewer.outcome).toBe("propose_merge");
-    expect(JSON.stringify(asViewer)).not.toContain("kyiv");
+    expect(asViewer.detail.groups[0].values).toEqual(d.groups[0].values);
   });
 
   it("is not made again while the same finding is undecided", async () => {
@@ -168,6 +168,21 @@ describe("a new spelling after a rule", () => {
     expect(a.body.assistant.text).toBe("Added 1 spelling to “Kyiv”.");
     expect((await rules())[0].values.map((v: any) => v.value)).toEqual(["Kyiv", "kyiv", "KYIV", "Kyiv ", "KYIV "]);
     expect((await versions())[0].reason).toBe("merge");
+    // the column is hidden afterwards: neither the text nor the detail of any message about it holds a spelling or the rule's name, for a viewer or an editor
+    const own = async (token: string) => (await svc.api("GET", `/api/v1/dashboards/${dashId}/chat`, undefined, { token })).body.messages.filter((m: any) => m.outcome === "propose_merge" || m.outcome === "merged" || /^(Add|Merge|Keep)/.test(m.text));
+    expect(JSON.stringify(await own(viewer))).toContain("Add to");
+    await svc.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: ["dirty.city"] });
+    try {
+      for (const token of [viewer, editor]) {
+        const msgs = await own(token);
+        expect(JSON.stringify(msgs.map((m: any) => [m.text, m.detail]))).not.toMatch(/Kyiv|KYIV|kyiv/);
+        expect(msgs.map((m: any) => m.text)).toContain("Your rule for “city” still applies. 1 new spelling appeared.");
+        expect(msgs.map((m: any) => m.text)).toContain("Merged 1 spelling of “city”.");
+        expect(msgs.map((m: any) => m.text)).toContain("Add");
+      }
+    } finally {
+      await svc.api("PUT", "/api/v1/settings", { includeSamples: true, redactColumns: [] });
+    }
     // Undo takes the added spelling back out of the rule
     const cur = (await versions())[0].version;
     await svc.api("POST", `/api/v1/dashboards/${dashId}/revert`, { toVersion: cur - 1, undoTurn: true }, { token: editor });
@@ -263,13 +278,27 @@ describe("review fixes", () => {
     await withClient((c) => c.query("DELETE FROM value_rules"));
   });
 
-  it("a viewer's thread carries no detail of a code-made message beyond the flag", async () => {
+  it("a viewer's thread keeps the detail, and loses the spellings of a hidden column for every caller", async () => {
     await withClient((c) => c.query("DELETE FROM value_rules"));
     await hand("treat Kiev and Київ as Kyiv");
-    const all = (await svc.api("GET", `/api/v1/dashboards/${dashId}/chat`, undefined, { token: viewer })).body.messages as any[];
-    const merged = all.findLast((m) => m.outcome === "merged");
-    expect(merged.detail).toEqual({ codeMade: true });
-    expect(all.filter((m) => m.detail && m.detail.codeMade && Object.keys(m.detail).length > 1)).toEqual([]);
+    const thread = async (token: string) => (await svc.api("GET", `/api/v1/dashboards/${dashId}/chat`, undefined, { token })).body.messages as any[];
+    const merged = (await thread(viewer)).findLast((m) => m.outcome === "merged");
+    expect(merged.detail).toMatchObject({ codeMade: true, table: "dirty", column: "city", spellings: 2 });
+    expect(merged.detail.added ?? merged.detail.moves ?? {}).toBeDefined();
+    const found = (await thread(viewer)).findLast((m) => m.outcome === "propose_merge");
+    expect(found.detail.groups[0].values.length).toBeGreaterThan(0);
+    await svc.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: ["dirty.city"] });
+    try {
+      for (const token of [viewer, editor]) {
+        const hiddenThread = await thread(token);
+        const f = hiddenThread.findLast((m) => m.outcome === "propose_merge");
+        expect(f.detail).toEqual({ codeMade: true, kind: "merge", table: "dirty", column: "city" });
+        // every detail about the hidden column has lost its spellings (the thread also holds other columns, whose values stay)
+        expect(JSON.stringify(hiddenThread.map((m) => m.detail).filter((d) => d?.column === "city"))).not.toMatch(/Kiev|"values"|"added"|"moves"/);
+      }
+    } finally {
+      await svc.api("PUT", "/api/v1/settings", { includeSamples: true, redactColumns: [] });
+    }
     await withClient((c) => c.query("DELETE FROM value_rules"));
   });
 
