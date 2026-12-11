@@ -28,14 +28,16 @@ it("the new-source wash is accent-wash, in SourceCard (the design system), and h
   expect(ui).not.toContain("list-item--new");
 });
 
-it("a long SQL line scrolls sideways and never breaks mid-word, with an edge shadow", () => {
+it("the SQL block is framed by border-default, soft-wraps at spaces, never breaks mid-word, scrolls sideways only for a single token and has thin scrollbars without gradients (#1023)", () => {
   const rule = canvas.match(/\.query-tab__sql \{[^}]*\}/)![0];
-  expect(rule).toMatch(/white-space: pre;/);
+  expect(rule).toMatch(/border: 1px solid var\(--color-border-default\)/);
+  expect(rule).toMatch(/white-space: pre-wrap;/);
   expect(rule).toMatch(/overflow-x: auto/);
   expect(rule).toMatch(/overflow-wrap: normal/);
-  expect(rule).not.toMatch(/anywhere|break-all|break-word|pre-wrap/);
-  expect(rule).toMatch(/no-repeat local/);
-  expect(rule).toMatch(/no-repeat scroll/);
+  expect(rule).not.toMatch(/anywhere|break-all|break-word/);
+  expect(rule).toMatch(/scrollbar-width: thin;/);
+  expect(rule).toMatch(/scrollbar-color: var\(--color-border-strong\) transparent;/);
+  expect(rule).not.toMatch(/gradient/);
 });
 
 it("the list pages start at layout-page-inset, are not centred and have the page plus 2 * the inset as max-width; the canvas keeps space-6", () => {
