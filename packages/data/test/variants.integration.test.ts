@@ -27,10 +27,20 @@ afterAll(async () => {
   await adminQuery("DROP SCHEMA IF EXISTS vv CASCADE");
 });
 
+describe("readValues on PostgreSQL", () => {
+  it("the distinct raw values of one column with their counts, as stored; undefined over the caps or for a column that is not there", async () => {
+    const got = await adapter.readValues!(conn, "t", "city");
+    expect(got?.sort((a, b) => a.value.localeCompare(b.value))).toEqual([{ value: "", rows: 1 }, { value: "\u00a0", rows: 1 }, { value: "Anna", rows: 2 }, { value: "anna", rows: 1 }].sort((a, b) => a.value.localeCompare(b.value)));
+    expect(await adapter.readValues!(conn, "t", "over")).toBeUndefined(); // 1 005 distinct values
+    expect(await adapter.readValues!(conn, "t", "longv")).toBeUndefined(); // a value of 101 characters
+    expect(await adapter.readValues!(conn, "t", "nope")).toBeUndefined();
+  });
+});
+
 describe("value variants on PostgreSQL", () => {
   it("groups by key, keeps the raw strings, reads PERSONAL names, skips hidden, unique, view and number columns", async () => {
     const s = await adapter.introspect(conn, { variants: true, redactColumns: [] });
-    expect(col(s, "t", "city").variants).toEqual({ groups: [{ name: "Anna", rows: 3, values: [{ value: "Anna", rows: 2 }, { value: "anna", rows: 1 }] }] });
+    expect(col(s, "t", "city").variants).toEqual({ rows: 5, groups: [{ name: "Anna", rows: 3, values: [{ value: "Anna", rows: 2 }, { value: "anna", rows: 1 }] }] });
     expect(col(s, "t", "first_name").variants?.groups[0]).toMatchObject({ name: "Anna" });
     expect(col(s, "t", "password_hint")).not.toHaveProperty("variants"); // hidden by the default pattern
     expect(col(s, "t", "password_hint").redacted).toBe(true);
@@ -66,6 +76,7 @@ describe("value variants on PostgreSQL", () => {
       try {
         const s = await adapter.introspect(c, { variants: true });
         expect(s.tables[0]!.columns.find((x) => x.name === "city")!.variants).toEqual({
+          rows: 30,
           groups: [{ name: "Kyiv", rows: 11, values: [{ value: "Kyiv", rows: 5 }, { value: "kyiv", rows: 3 }, { value: "KYIV", rows: 2 }, { value: "Kyiv ", rows: 1 }] }],
         });
       } finally {

@@ -41,7 +41,7 @@ for (const server of servers) {
       const c = await adapter.connect({ url: url(), schema: DB });
       try {
         const s = await adapter.introspect(c, { variants: true });
-        expect(col(s, "t", "city").variants).toEqual({ groups: [{ name: "Kyiv", rows: 4, values: [{ value: "Kyiv", rows: 2 }, { value: "Kyiv ", rows: 1 }, { value: "kyiv", rows: 1 }] }] });
+        expect(col(s, "t", "city").variants).toEqual({ rows: 6, groups: [{ name: "Kyiv", rows: 4, values: [{ value: "Kyiv", rows: 2 }, { value: "Kyiv ", rows: 1 }, { value: "kyiv", rows: 1 }] }] });
         expect(col(s, "t", "first_name").variants?.groups[0]).toMatchObject({ name: "Anna", rows: 2 });
         for (const name of ["password_hint", "id", "n"]) expect(col(s, "t", name)).not.toHaveProperty("variants");
         expect(col(s, "vw", "city")).not.toHaveProperty("variants");
@@ -51,11 +51,46 @@ for (const server of servers) {
       }
     });
 
+    it("a value rule is a CASE over the exact raw values: a case-insensitive pad-space collation never captures what the rule does not list (value-rules)", async () => {
+      const c = await adapter.connect({ url: url(), schema: DB });
+      try {
+        const schema = await adapter.introspect(c);
+        const limits = { timeoutMs: 10000, maxRows: 100 };
+        const count = async (values: string[], name: string, op: "eq" | "in" = "eq") => {
+          const spec = { source: "x", table: "t", measures: [{ agg: "count", alias: "n" }], dimensions: [], filters: [{ field: "city", op, value: op === "eq" ? name : [name] }], orderBy: [], limit: 1 };
+          const compiled = adapter.compile(spec, { ...schema, valueRules: [{ table: "t", column: "city", name, values }] });
+          expect(compiled.sql).toContain("AS BINARY");
+          return Number((await adapter.execute(c, compiled, limits)).rows[0]!["n"]);
+        };
+        // Kyiv (2 rows) is listed; kyiv and "Kyiv " are not, so they are not read as the name
+        expect(await count(["Kyiv"], "K")).toBe(2);
+        expect(await count(["Kyiv", "kyiv", "Kyiv "], "K")).toBe(4);
+        expect(await count(["kyiv"], "K")).toBe(1);
+        // grouped dimension: the merged name and the rows of its values, a null stays a null
+        const by = adapter.compile({ source: "x", table: "t", measures: [{ agg: "count", alias: "n" }], dimensions: [{ field: "city", alias: "city" }], filters: [], orderBy: [{ by: "n", dir: "desc" }], limit: 10 }, { ...schema, valueRules: [{ table: "t", column: "city", name: "Київ", values: ["Київ", "Kiev"] }] });
+        const rows = (await adapter.execute(c, by, limits)).rows;
+        expect(rows.find((r) => r["city"] === "Київ")?.["n"]).toBe(2);
+      } finally {
+        await c.close();
+      }
+    });
+
+    it("readValues gives the distinct raw values by binary value, with counts", async () => {
+      const c = await adapter.connect({ url: url(), schema: DB });
+      try {
+        const got = (await adapter.readValues!(c, "t", "city"))!.sort((a, b) => a.value.localeCompare(b.value));
+        expect(got).toEqual([{ value: "Kiev", rows: 1 }, { value: "Kyiv", rows: 2 }, { value: "Kyiv ", rows: 1 }, { value: "kyiv", rows: 1 }, { value: "Київ", rows: 1 }].sort((a, b) => a.value.localeCompare(b.value)));
+        expect(await adapter.readValues!(c, "t", "nope")).toBeUndefined();
+      } finally {
+        await c.close();
+      }
+    });
+
     it("a latin1 column comes back as UTF-8: the raw values keep their letters", async () => {
       const c = await adapter.connect({ url: url(), schema: DB });
       try {
         const s = await adapter.introspect(c, { variants: true });
-        expect(col(s, "l1", "city").variants).toEqual({ groups: [{ name: "Malmö", rows: 4, values: [{ value: "Malmö", rows: 2 }, { value: "MALMÖ", rows: 1 }, { value: "malmö", rows: 1 }] }] });
+        expect(col(s, "l1", "city").variants).toEqual({ rows: 4, groups: [{ name: "Malmö", rows: 4, values: [{ value: "Malmö", rows: 2 }, { value: "MALMÖ", rows: 1 }, { value: "malmö", rows: 1 }] }] });
       } finally {
         await c.close();
       }

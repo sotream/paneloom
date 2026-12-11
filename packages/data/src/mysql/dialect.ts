@@ -48,6 +48,9 @@ export const mysqlDialect: Dialect = Object.freeze<Dialect>({
   },
   // the validated integer is written into the text: `LIMIT ?` through a prepared statement is refused by MySQL 8.0.22+ for a JavaScript number
   limit: (n) => `LIMIT ${Math.trunc(n)}`,
+  // by binary value, as the variants read groups them: a case-insensitive or pad-space collation never merges what the rule does not list
+  valueCase: (column, rules, param) =>
+    `CASE ${rules.map((r) => `WHEN CAST(${column} AS BINARY) IN (${r.values.map((v) => `CAST(${param(v)} AS BINARY)`).join(", ")}) THEN ${param(r.name)}`).join(" ")} ELSE ${column} END`,
   groupDistinct: true,
   dateValue,
   literal,

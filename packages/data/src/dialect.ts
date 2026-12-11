@@ -23,6 +23,8 @@ export interface Dialect {
    */
   orderItem(column: string, alias: string, dir: "asc" | "desc", expression?: string): string;
   limit(n: number, param: AddParam): string;
+  /** A text column read through value rules (`value-rules`): a `CASE` over the exact raw values; values and names go through `param`, never into the text. `NULL` and any other value stay as they are. */
+  valueCase(column: string, rules: readonly { values: readonly string[]; name: string }[], param: AddParam): string;
   /** `true`: a query of dimensions and no measure is written `GROUP BY` the dimensions; `false`: `SELECT DISTINCT`. */
   readonly groupDistinct: boolean;
   /** The form in which a date or timestamp filter value is bound. */
@@ -53,6 +55,7 @@ export const postgresDialect: Dialect = Object.freeze<Dialect>({
   textMatch: (column, pattern, param) => `${column} ILIKE ${param(pattern)}`,
   orderItem: (column, _alias, dir) => `${column} ${dir === "asc" ? "ASC" : "DESC"} NULLS LAST`,
   limit: (n, param) => `LIMIT ${param(n)}`,
+  valueCase: (column, rules, param) => `CASE ${rules.map((r) => `WHEN ${column} = ANY(${param([...r.values])}) THEN ${param(r.name)}`).join(" ")} ELSE ${column} END`,
   groupDistinct: false,
   dateValue: (iso) => iso,
   literal,

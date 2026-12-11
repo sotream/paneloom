@@ -38,7 +38,8 @@ export type SchemaColumn = {
 };
 /** `values` are the raw strings as stored with their row counts; `name` is the suggested name (the value with the most rows); `rows` is the sum over all values of the group. */
 export type VariantGroup = { name: string; rows: number; values: { value: string; rows: number }[]; more?: true };
-export type VariantsOfColumn = { groups: VariantGroup[]; more?: true; partial?: true };
+/** `rows` is the non-null rows read of the column (at most 100 001): the denominator of every count in `groups`. */
+export type VariantsOfColumn = { groups: VariantGroup[]; rows: number; more?: true; partial?: true };
 export type SchemaTable = {
   name: string;
   kind: "table" | "view" | "materialized_view";
@@ -50,7 +51,9 @@ export type SchemaTable = {
 };
 /** A foreign key: `from` holds the key, `to` is the referenced table; `columns` pairs the key columns in constraint order. Read from the database, never from a spec. */
 export type SchemaRelation = { name: string; from: string; to: string; columns: { from: string; to: string }[]; childIndexed: boolean };
-export type Schema = { namespace: string; tables: SchemaTable[]; truncated: boolean; relations?: SchemaRelation[] };
+/** An active value rule of the source (`value-rules`): the exact raw `values` of a text column that are read as `name`. Put on the schema by the caller, never by introspection. */
+export type SchemaValueRule = { table: string; column: string; name: string; values: readonly string[] };
+export type Schema = { namespace: string; tables: SchemaTable[]; truncated: boolean; relations?: SchemaRelation[]; valueRules?: readonly SchemaValueRule[] };
 
 export type IntrospectOptions = {
   samples?: number; values?: boolean; distinct?: boolean; redactColumns?: string[]; redactDefaults?: boolean; relations?: boolean;
@@ -152,5 +155,11 @@ export interface DataSourceAdapter<Config = unknown> {
   /** The account check and diagnostics of a session. An adapter without it cannot be checked, and a source of its type is refused. */
   describeSession?(connection: Connection): Promise<SessionInfo>;
   /** Plans the query without running it. An adapter without it is simply not guarded. */
+  /**
+   * The distinct raw values of one text column with their row counts, by the same bounded read as the value variants (the first 100 001 non-null rows, exact stored value,
+   * binary on MySQL; read-only; `timeoutMs` default 2 000): for a person's merge by hand and the counts of a rule. Undefined when the read fails, times out, or the column has
+   * more than 1 000 distinct values or a value over 100 characters. The caller has checked that the table and column exist and are not hidden.
+   */
+  readValues?(connection: Connection, table: string, column: string, options?: { timeoutMs?: number }): Promise<{ value: string; rows: number }[] | undefined>;
   estimate?(connection: Connection, compiled: Compiled, options: EstimateOptions): Promise<Estimate>;
 }

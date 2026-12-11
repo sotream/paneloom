@@ -124,6 +124,13 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
   for (const j of joins) instances.set(j.name, tableOf(j.table)!);
   const refName = (ref: { table?: string | undefined }) => ref.table ?? q.table;
   const info = (ref: { table?: string | undefined }, field: string) => instances.get(refName(ref))?.columns.find((c) => c.name === field);
+  // a text column of the base table that a value rule names is read through its `CASE` wherever it is a value (never a join key, which is written by `fromClause`); a call adds the parameters, so it is made once per use, in the order of the text
+  const rulesFor = (ref: { table?: string | undefined }, field: string, type: LogicalType): { values: readonly string[]; name: string }[] =>
+    type !== "text" || refName(ref) !== q.table ? [] : (schema.valueRules ?? []).filter((r) => r.table === q.table && r.column === field);
+  const valueCol = (ref: { table?: string | undefined }, field: string, type: LogicalType, addParam: AddParam): string => {
+    const rules = rulesFor(ref, field, type);
+    return rules.length === 0 ? qcol(ref, field) : dialect.valueCase(qcol(ref, field), rules, addParam);
+  };
   // a column is written qualified only when the query has joins, so a query without them is byte-equal to what it always was
   const qcol = (ref: { table?: string | undefined }, field: string) => (joined ? `${quote(refName(ref))}.${quote(field)}` : quote(field));
   // a hidden column is never read, whatever asks for it (a measure, a dimension, a filter); the schema carries the flag, see `introspect`
@@ -193,15 +200,16 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
   const selectExpr = new Map<string, string>(); // alias -> the expression it names, for the dialect that must not order by a bare alias inside an expression
   const out: ResultColumn[] = [];
   q.dimensions.forEach((d, k) => {
-    const col = qcol(d, d.field);
+    const col = valueCol(d, d.field, types.dimensions[k]!, param);
     const expr = d.bucket !== undefined ? dialect.bucket(d.bucket, col, param) : col;
     select.push(`${expr} AS ${quote(d.alias)}`);
-    selectExpr.set(d.alias, expr);
+    // ponytail: a ruled dimension is left out, so ORDER BY names its alias; on MySQL with joins and an alias that is also a column name this can be ambiguous (error 1052), the expression would need its parameters twice
+    if (rulesFor(d, d.field, types.dimensions[k]!).length === 0) selectExpr.set(d.alias, expr);
     const labels = d.bucket === undefined ? info(d, d.field)?.enumValues : undefined;
     out.push({ alias: d.alias, kind: "dimension", type: d.bucket !== undefined ? "timestamp" : types.dimensions[k]!, ...(labels && { enumOrder: [...labels] }) });
   });
   q.measures.forEach((m: Measure, k) => {
-    const col = m.field === undefined ? "*" : qcol(m, m.field);
+    const col = m.field === undefined ? "*" : m.agg === "count_distinct" ? valueCol(m, m.field, types.measures[k]!, param) : qcol(m, m.field);
     const expr = m.agg === "count_distinct" ? `count(DISTINCT ${col})` : `${m.agg === "count" ? "count" : m.agg}(${col})`;
     select.push(`${expr} AS ${quote(m.alias)}`);
     selectExpr.set(m.alias, expr);
@@ -216,7 +224,7 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
   const distinct = options.distinct === true && q.dimensions.length > 0 && q.measures.length === 0;
   const groupAll = distinct && dialect.groupDistinct;
   let sql = `SELECT ${distinct && !groupAll ? "DISTINCT " : ""}${select.join(", ")} FROM ${fromClause(dialect, schema.namespace, q.table, steps)}`;
-  if (q.filters.length > 0) sql += " WHERE " + q.filters.map((f: Condition, k) => condition(f, qcol(f, f.field), param, types.filters[k]!, dialect)).join(" AND ");
+  if (q.filters.length > 0) sql += " WHERE " + q.filters.map((f: Condition, k) => condition(f, valueCol(f, f.field, types.filters[k]!, param), param, types.filters[k]!, dialect)).join(" AND ");
   if ((q.measures.length > 0 && q.dimensions.length > 0) || groupAll) sql += " GROUP BY " + q.dimensions.map((_, i) => String(i + 1)).join(", ");
   if (q.orderBy.length > 0) sql += " ORDER BY " + q.orderBy.map((o) => dialect.orderItem(quote(o.by), o.by, o.dir, joined && collides(o.by) ? selectExpr.get(o.by) : undefined)).join(", ");
   sql += " " + dialect.limit(options.extraRow === true ? q.limit + 1 : q.limit, param);

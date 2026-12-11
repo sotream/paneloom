@@ -4,7 +4,7 @@ import {
   DISTINCT_MAX_COLUMNS, DISTINCT_TOTAL_MS, MAX_COLUMNS, SIGNAL_MAX_TABLES, SIGNAL_ROWS, signalBudget, applySignals, markCatalogUnique, signalPlan, type ColumnRead, MAX_ENUM_LABELS, MAX_TABLES, PERSONAL, SAMPLE_CHARS, SAMPLE_ROWS, SENSITIVE,
   isHidden, markHidden, resolveOptions, type Resolved,
 } from "../introspect-shared.js";
-import { VARIANT_MAX_TABLES, VARIANT_ROWS, VARIANT_MAX_DISTINCT, variantBudget, variantPlan, variantsOfRead } from "../variants.js";
+import { VARIANT_COLUMN_MS, VARIANT_MAX_CHARS, VARIANT_MAX_TABLES, VARIANT_ROWS, VARIANT_MAX_DISTINCT, variantBudget, variantPlan, variantsOfRead } from "../variants.js";
 import { filterRelations, type RawRelation } from "../relations.js";
 import type { IntrospectOptions, LogicalType, Schema, SchemaColumn, SchemaTable } from "../types.js";
 import { assertOpen, mapPgError, namespaceOf, withTransaction, type PostgresConnection } from "./connection.js";
@@ -330,5 +330,23 @@ async function valueVariants(client: pg.PoolClient, namespace: string, listed: {
         await client.query("RELEASE SAVEPOINT variants");
       }
     }
+  }
+}
+
+/** The distinct raw values of one column with their counts (`DataSourceAdapter.readValues`): the read of `valueVariants`, alone. */
+export async function readValues(conn: PostgresConnection, table: string, column: string, timeoutMs = VARIANT_COLUMN_MS): Promise<{ value: string; rows: number }[] | undefined> {
+  assertOpen(conn);
+  try {
+    return await withTransaction(conn, "READ ONLY", async (client) => {
+      await client.query(`SELECT set_config('statement_timeout', '${Math.max(1, Math.trunc(timeoutMs))}', true)`);
+      const col = quote(column);
+      const res = await client.query<{ v: string; n: string }>(
+        `SELECT v, count(*)::text AS n FROM (SELECT ${col}::text AS v FROM ${quote(namespaceOf(conn))}.${quote(table)} WHERE ${col} IS NOT NULL LIMIT ${VARIANT_ROWS + 1}) AS s GROUP BY v LIMIT ${VARIANT_MAX_DISTINCT + 1}`,
+      );
+      const rows = res.rows.map((r) => ({ value: r.v, rows: Number(r.n) }));
+      return rows.length > VARIANT_MAX_DISTINCT || rows.some((r) => [...r.value].length > VARIANT_MAX_CHARS) ? undefined : rows;
+    });
+  } catch {
+    return undefined;
   }
 }
