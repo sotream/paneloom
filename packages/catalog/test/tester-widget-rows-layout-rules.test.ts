@@ -1,13 +1,13 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import * as api from "../dist/index.js";
-import * as rowsApi from "../dist/rows.js";
+import * as api from "../src/index.js";
+import * as rowsApi from "../src/rows.js";
 import { EXAMPLE, clone, mutate, read } from "./helpers.js";
 
 /*
  * Black-box tests written by the tester from openspec/changes/widget-rows (layout-rules, dashboard-validation) only,
- * against the built public API (dist). Not fitted to the implementation.
+ * against the public API (src entry points). Not fitted to the implementation.
  */
 
 const { catalog, defaultHeight, defaultWidths, layoutRows, mergeLayout, modelLayout, moveWidget, resizeWidget, rowLines, rowRules, toLayout, validateDashboard, validateWidget } = api;
