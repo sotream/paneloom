@@ -1,0 +1,214 @@
+import type { FastifyInstance } from "fastify";
+import type { PoolClient } from "pg";
+import type { Schema, SchemaValueRule } from "@paneloom/data";
+import { insertAudit, inTransaction, introspect, withSource } from "./access.js";
+import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
+import type { Route } from "./sources.js";
+import { findSource, getSettings } from "./store.js";
+import { ApiError, bodyObject, invalid, isUuid, publicLabel, type Issue } from "./util.js";
+import type { Actor } from "../auth/roles.js";
+
+/** The limits of `value-rules`: rules per column, records per source, values per rule and characters per value or name. */
+export const RULE_LIMITS = { perColumn: 50, perSource: 500, values: 100, chars: 100 } as const;
+
+export type RuleRecord = {
+  id: string;
+  kind: "merge" | "kept";
+  table_name: string;
+  column_name: string;
+  name: string | null;
+  values: string[];
+  actor_id: string | null;
+  actor_kind: string | null;
+  actor_label: string | null;
+  dashboard_id: string | null;
+  version: number | null;
+  created_at: Date;
+};
+
+type Q = Pick<PoolClient, "query">;
+
+export async function loadRecords(db: Q, sourceId: string): Promise<RuleRecord[]> {
+  return (await db.query<RuleRecord>('SELECT id, kind, table_name, column_name, name, "values", actor_id, actor_kind, actor_label, dashboard_id, version, created_at FROM value_rules WHERE source_id = $1 ORDER BY created_at, id', [sourceId])).rows;
+}
+
+// eslint-disable-next-line no-control-regex
+const CONTROL = new RegExp("[\\u0000-\\u001F\\u007F]");
+const len = (s: string): number => [...s].length;
+
+/** The name of a rule: trimmed, 1 to 100 characters, no control character; any other character is allowed. Returns the trimmed name or the issue. */
+export function ruleName(v: unknown, path = "/name"): { name: string } | { issue: Issue } {
+  const name = typeof v === "string" ? v.trim() : "";
+  if (typeof v !== "string" || len(name) < 1 || len(name) > RULE_LIMITS.chars || CONTROL.test(name))
+    return { issue: { path, message: "Must be a string of 1 to 100 characters without control characters." } };
+  return { name };
+}
+
+/** The values of a rule: 1 to 100 distinct strings of 1 to 100 characters, kept exactly as given. */
+export const validValues = (values: readonly string[]): boolean =>
+  values.length >= 1 && values.length <= RULE_LIMITS.values && new Set(values).size === values.length && values.every((v) => len(v) >= 1 && len(v) <= RULE_LIMITS.chars);
+
+export type NewRecord = { kind: "merge" | "kept"; table: string; column: string; name?: string; values: string[] };
+
+/**
+ * Stores records of one source inside the caller's transaction. A raw string that another rule of the column holds moves (a rule left with no value is deleted),
+ * then the limits are checked on the result: `422 limit_reached`, and the caller's rollback leaves nothing stored. Serialised per source by a row lock.
+ */
+export type Move = { ruleId: string; values: string[]; deleted?: Omit<RuleRecord, "values"> };
+
+export async function addRecords(c: PoolClient, sourceId: string, recs: readonly NewRecord[], by: { actor: Actor | null; dashboardId: string | null; version: number | null }): Promise<{ ids: string[]; moves: Move[] }> {
+  await c.query("SELECT 1 FROM sources WHERE id = $1 FOR UPDATE", [sourceId]);
+  const ids: string[] = [];
+  const moves: Move[] = [];
+  for (const r of recs) {
+    if (r.kind === "merge") {
+      if (r.values.length > RULE_LIMITS.values) throw new ApiError(422, "limit_reached", "The limit of value rules is reached.");
+      const held = (await c.query<RuleRecord>('SELECT id, kind, table_name, column_name, name, "values", actor_id, actor_kind, actor_label, dashboard_id, version, created_at FROM value_rules WHERE source_id = $1 AND kind = \'merge\' AND table_name = $2 AND column_name = $3', [sourceId, r.table, r.column])).rows;
+      const mine = new Set(r.values);
+      for (const h of held) {
+        const left = h.values.filter((v) => !mine.has(v));
+        if (left.length === h.values.length) continue;
+        // what moved is kept for the Undo of this version: the values, and the whole row when the rule was left empty and deleted
+        const { values: _all, ...row } = h; void _all;
+        moves.push({ ruleId: h.id, values: h.values.filter((v) => mine.has(v)), ...(left.length === 0 && { deleted: row }) });
+        if (left.length === 0) await c.query("DELETE FROM value_rules WHERE id = $1", [h.id]);
+        else await c.query('UPDATE value_rules SET "values" = $2 WHERE id = $1', [h.id, JSON.stringify(left)]);
+      }
+    }
+    const { rows } = await c.query<{ id: string }>(
+      `INSERT INTO value_rules (source_id, kind, table_name, column_name, name, "values", actor_id, actor_kind, actor_label, dashboard_id, version)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
+      [sourceId, r.kind, r.table, r.column, r.name ?? null, JSON.stringify(r.values), by.actor?.id ?? null, by.actor?.kind ?? null, by.actor ? publicLabel(by.actor.label) : null, by.dashboardId, by.version],
+    );
+    ids.push(rows[0]!.id);
+  }
+  const cols = new Set(recs.filter((r) => r.kind === "merge").map((r) => `${r.table}\0${r.column}`));
+  const counts = (await c.query<{ table_name: string; column_name: string; n: string }>("SELECT table_name, column_name, count(*) AS n FROM value_rules WHERE source_id = $1 AND kind = 'merge' GROUP BY 1, 2", [sourceId])).rows;
+  const total = (await c.query<{ n: string }>("SELECT count(*) AS n FROM value_rules WHERE source_id = $1", [sourceId])).rows[0]!.n;
+  if (Number(total) > RULE_LIMITS.perSource || counts.some((x) => cols.has(`${x.table_name}\0${x.column_name}`) && Number(x.n) > RULE_LIMITS.perColumn))
+    throw new ApiError(422, "limit_reached", "The limit of value rules is reached.");
+  return { ids, moves };
+}
+
+/** Whether the schema still has the column of a rule as a text column of a table or materialized view (else the rule is inactive). */
+export function ruleActive(schema: Schema, r: Pick<RuleRecord, "table_name" | "column_name">): boolean {
+  const t = schema.tables.find((x) => x.name === r.table_name);
+  return t !== undefined && t.kind !== "view" && t.columns.some((c) => c.name === r.column_name && c.type === "text");
+}
+
+/** The schema with the active rules of the source on it, for the compiler (`value-rules`, "Every run of the source applies its rules"): read at the time of the run. */
+export async function withValueRules(deps: ApiDeps, source: Pick<SourceRow, "id">, schema: Schema): Promise<Schema> {
+  const rules = (await loadRecords(deps.pool, source.id)).filter((r) => r.kind === "merge" && r.name !== null && ruleActive(schema, r));
+  if (rules.length === 0) return schema;
+  const valueRules: SchemaValueRule[] = rules.map((r) => ({ table: r.table_name, column: r.column_name, name: r.name!, values: r.values }));
+  return { ...schema, valueRules };
+}
+
+const audited = (c: Q, source: SourceRow, actor: Actor | null, traceId: string | undefined, dashboardId: string | null, text: string) =>
+  insertAudit(c as never, { kind: "settings", status: "ok", durationMs: 0, sourceId: source.id, dashboardId, text, ...(traceId !== undefined && { traceId }), actor });
+
+/** The one audit row of a change of a rule: the words of `value-rules`, the column's name the only data word; no spelling, no rule name, no count of rows. */
+export const ruleAudit = {
+  added: (column: string, source: string, n: number, groups = 1) =>
+    groups > 1 ? `Value rules added: ${groups} groups, ${n} spellings in “${column}” (${source})` : `Value rule added: ${n} spellings merged in “${column}” (${source})`,
+  renamed: (column: string, source: string) => `Value rule renamed in “${column}” (${source})`,
+  removed: (column: string, source: string) => `Value rule removed in “${column}” (${source})`,
+  kept: (column: string, source: string, groups: number) => `Kept separate: ${groups} groups in “${column}” (${source})`,
+  undone: (column: string, source: string) => `Value rule undone in “${column}” (${source})`,
+};
+export { audited as auditRule };
+
+const ruleView = (r: RuleRecord, active: boolean, counts: Map<string, number>) => ({
+  id: r.id,
+  table: r.table_name,
+  column: r.column_name,
+  name: r.name,
+  values: r.values.map((value) => ({ value, rows: counts.get(`${r.table_name}\0${r.column_name}\0${value}`) ?? 0 })),
+  active,
+  actor: r.actor_id === null ? null : { id: r.actor_id, kind: r.actor_kind, label: r.actor_label },
+  createdAt: r.created_at.toISOString(),
+});
+
+/** The rows that hold each string of each rule, by one bounded read per column (`readValues`); 0 for a string not found, a hidden column or a read that was not possible. */
+async function rowCounts(deps: ApiDeps, source: SourceRow, schema: Schema | undefined, rules: RuleRecord[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  const adapter = adapterFor(deps, source);
+  const read = adapter.readValues;
+  if (!schema || !read) return out;
+  const cols = [...new Set(rules.filter((r) => ruleActive(schema, r)).map((r) => `${r.table_name}\0${r.column_name}`))];
+  const hidden = (t: string, c: string) => schema.tables.find((x) => x.name === t)?.columns.find((x) => x.name === c)?.redacted === true;
+  const todo = cols.map((k) => k.split("\0") as [string, string]).filter(([t, c]) => !hidden(t, c));
+  if (todo.length === 0) return out;
+  try {
+    await withSource(deps, source, async (conn) => {
+      const started = Date.now();
+      for (const [t, c] of todo) {
+        const left = 5000 - (Date.now() - started);
+        if (left <= 0) return;
+        const got = await read.call(adapter, conn, t, c, { timeoutMs: Math.min(2000, left) });
+        for (const g of got ?? []) out.set(`${t}\0${c}\0${g.value}`, g.rows);
+      }
+    });
+  } catch {
+    /* a source that cannot be read leaves the counts at 0 */
+  }
+  return out;
+}
+
+export function valueRuleRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): void {
+  const { pool } = deps;
+  const ruleOf = async (sourceId: string, ruleId: string): Promise<RuleRecord> => {
+    const r = isUuid(ruleId) ? (await pool.query<RuleRecord>('SELECT id, kind, table_name, column_name, name, "values", actor_id, actor_kind, actor_label, dashboard_id, version, created_at FROM value_rules WHERE id = $1 AND source_id = $2 AND kind = \'merge\'', [ruleId, sourceId])).rows[0] : undefined;
+    if (!r) throw new ApiError(404, "rule_not_found", "No such rule.");
+    return r;
+  };
+  // a source that cannot be read: every rule is shown as active with no counts
+  const views = async (source: SourceRow, rules: RuleRecord[]) => {
+    let schema: Schema | undefined;
+    try {
+      schema = await introspect(deps, source, { redactColumns: (await getSettings(pool)).redactColumns });
+    } catch {
+      schema = undefined;
+    }
+    const counts = await rowCounts(deps, source, schema, rules);
+    // a hidden column keeps its rule but lists no spelling
+    const hidden = (r: RuleRecord) => schema?.tables.find((t) => t.name === r.table_name)?.columns.find((c) => c.name === r.column_name)?.redacted === true;
+    return rules.map((r) => (hidden(r) ? { ...ruleView({ ...r, values: [] }, schema === undefined || ruleActive(schema, r), counts) } : ruleView(r, schema === undefined || ruleActive(schema, r), counts)));
+  };
+
+  route("/api/v1/sources/:id/value-rules", {
+    GET: async (req) => {
+      const source = await findSource(pool, (req.params as { id: string }).id, { actor: req.actor, need: "use" });
+      const rules = (await loadRecords(pool, source.id)).filter((r) => r.kind === "merge");
+      if (rules.length === 0) return { rules: [] };
+      return { rules: await views(source, rules) };
+    },
+  });
+
+  route("/api/v1/sources/:id/value-rules/:ruleId", {
+    PATCH: async (req) => {
+      const p = req.params as { id: string; ruleId: string };
+      const source = await findSource(pool, p.id, { actor: req.actor, need: "use" });
+      const rule = await ruleOf(source.id, p.ruleId);
+      const body = bodyObject(req.body, ["name"], ["name"]);
+      const n = ruleName(body["name"]);
+      if ("issue" in n) throw invalid([n.issue]);
+      await inTransaction(pool, async (c) => {
+        await c.query("UPDATE value_rules SET name = $2 WHERE id = $1", [rule.id, n.name]);
+        await audited(c, source, req.actor, req.traceId, null, ruleAudit.renamed(rule.column_name, source.name));
+      });
+      const now = { ...rule, name: n.name };
+      return (await views(source, [now]))[0];
+    },
+    DELETE: async (req, reply) => {
+      const p = req.params as { id: string; ruleId: string };
+      const source = await findSource(pool, p.id, { actor: req.actor, need: "use" });
+      const rule = await ruleOf(source.id, p.ruleId);
+      await inTransaction(pool, async (c) => {
+        await c.query("DELETE FROM value_rules WHERE id = $1", [rule.id]);
+        await audited(c, source, req.actor, req.traceId, null, ruleAudit.removed(rule.column_name, source.name));
+      });
+      return reply.code(204).send();
+    },
+  });
+}

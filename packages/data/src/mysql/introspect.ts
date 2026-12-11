@@ -3,7 +3,7 @@ import {
   DISTINCT_MAX_COLUMNS, DISTINCT_TOTAL_MS, MAX_COLUMNS, SIGNAL_MAX_TABLES, SIGNAL_ROWS, signalBudget, applySignals, markCatalogUnique, signalPlan, type ColumnRead, MAX_ENUM_LABELS, MAX_TABLES, PERSONAL, SAMPLE_CHARS, SAMPLE_ROWS,
   isHidden, markHidden, resolveOptions, type Resolved,
 } from "../introspect-shared.js";
-import { VARIANT_MAX_TABLES, VARIANT_ROWS, VARIANT_MAX_DISTINCT, variantBudget, variantPlan, variantsOfRead } from "../variants.js";
+import { VARIANT_COLUMN_MS, VARIANT_MAX_CHARS, VARIANT_MAX_TABLES, VARIANT_ROWS, VARIANT_MAX_DISTINCT, variantBudget, variantPlan, variantsOfRead } from "../variants.js";
 import { filterRelations, type RawRelation } from "../relations.js";
 import type { IntrospectOptions, LogicalType, Schema, SchemaColumn, SchemaTable } from "../types.js";
 import { SESSION_HARD_MS, inReadSession, type MysqlConnection, type Reader } from "./connection.js";
@@ -330,5 +330,20 @@ async function valueVariants(r: Reader, database: string, tables: SchemaTable[],
       const variants = variantsOfRead(rows.map((x) => ({ value: text(x["v"]), rows: Number(x["n"]) })));
       if (variants) t.columns.find((c) => c.name === name)!.variants = variants;
     }
+  }
+}
+
+/** The distinct raw values of one column with their counts (`DataSourceAdapter.readValues`): the read of `valueVariants`, alone, by binary value. */
+export async function readValues(conn: MysqlConnection, table: string, column: string, timeoutMs = VARIANT_COLUMN_MS): Promise<{ value: string; rows: number }[] | undefined> {
+  try {
+    return await inReadSession(conn, SESSION_HARD_MS, async (r, database) => {
+      await r.statementTime(Math.max(1, Math.trunc(timeoutMs)));
+      const col = quote(column);
+      const got = await r.run(`SELECT v, count(*) AS n FROM (SELECT CAST(CONVERT(${col} USING utf8mb4) AS BINARY) AS v FROM ${quote(database)}.${quote(table)} WHERE ${col} IS NOT NULL LIMIT ${VARIANT_ROWS + 1}) AS s GROUP BY v LIMIT ${VARIANT_MAX_DISTINCT + 1}`);
+      const rows = got.map((x) => ({ value: text(x["v"]), rows: Number(x["n"]) }));
+      return rows.length > VARIANT_MAX_DISTINCT || rows.some((x) => [...x.value].length > VARIANT_MAX_CHARS) ? undefined : rows;
+    });
+  } catch {
+    return undefined;
   }
 }

@@ -10,20 +10,20 @@ Rules for every group:
 
 ## 1. Data, store and compiler
 
-- [ ] 1.1 `packages/data/src/variants.ts`: the tie rule (clean spelling first, then byte order) and `variants.rows`; types; unit tests of the three new scenarios.
-- [ ] 1.2 Migration `value_rules` (next number), `dashboard_messages.outcome` allows `propose_merge` and `merged`, `dashboard_versions.reason` allows `merge`; the upgrade fixture of the store before it, its README paragraph and test; every test that lists the applied migrations.
-- [ ] 1.3 `Schema.valueRules` and the `CASE` in the PostgreSQL and MySQL compilers (parameters, `= ANY`, `CAST ... AS BINARY`, no join key, no null change), with unit tests and the injection corpus with a rule; the SQL check accepts the `CASE`.
-- [ ] 1.4 Backend: the rules store, `GET|PATCH|DELETE /api/v1/sources/:id/value-rules`, the rules put on the schema everywhere a query is compiled (runs, filter options, exports, alerts and reports, cost guard, Show query, Copy for AI), the Activity rows of kind `settings`, the limits, the cascade with the source; the OpenAPI document and `docs/` lines.
-- [ ] 1.5 Inactive rules (column missing or not text) and Replace file keeping the rules and dropping the variants cache.
-- [ ] 1.6 `pnpm -r typecheck`, `pnpm lint`, unit and integration tests (PostgreSQL, MySQL, CSV), `pnpm storybook` build.
+- [x] 1.1 `packages/data/src/variants.ts`: the tie rule (clean spelling first, then byte order) and `variants.rows`; types; unit tests of the three new scenarios.
+- [x] 1.2 Migration `value_rules` (next number), `dashboard_messages.outcome` allows `propose_merge` and `merged`, `dashboard_versions.reason` allows `merge`; the upgrade fixture of the store before it, its README paragraph and test; every test that lists the applied migrations.
+- [x] 1.3 `Schema.valueRules` and the `CASE` in the PostgreSQL and MySQL compilers (parameters, `= ANY`, `CAST ... AS BINARY`, no join key, no null change), with unit tests and the injection corpus with a rule; the SQL check accepts the `CASE`.
+- [x] 1.4 Backend: the rules store, `GET|PATCH|DELETE /api/v1/sources/:id/value-rules`, the rules put on the schema everywhere a query is compiled (runs, filter options, exports, alerts and reports, cost guard, Show query, Copy for AI), the Activity rows of kind `settings`, the limits, the cascade with the source; the OpenAPI document and `docs/` lines.
+- [x] 1.5 Inactive rules (column missing or not text) and Replace file keeping the rules and dropping the variants cache.
+- [x] 1.6 `pnpm -r typecheck`, `pnpm lint`, unit and integration tests (PostgreSQL, MySQL, CSV), `pnpm storybook` build.
 
 ## 2. Findings, picks and the guard (backend)
 
-- [ ] 2.1 The finding after a turn (`propose_merge`, the detail, the denominators, the sets), kept records, new-spelling findings, the Replace-file text.
-- [ ] 2.2 `POST /api/v1/dashboards/:id/chat/finding` (merge, keep, add; names; `409 finding_decided`), the version of reason `merge`, the composed answers, the audit rows; the Undo of a merge version (`undoTurn`) deleting its rules.
-- [ ] 2.3 Part 3: the grammar, the lookup of values in the text columns with its bounds, the one-card answer, the clarify for several columns, the “couldn’t find” texts.
-- [ ] 2.4 The guard of “A reply about merging is composed from what was applied” (code only) and the exclusion of findings and picks from the model's conversation. Check, with a diff of the prompt text of `generate`, `edit` and `chat`, that no prompt changed.
-- [ ] 2.5 `pnpm -r typecheck`, `pnpm lint`, unit and integration tests, `pnpm storybook` build.
+- [x] 2.1 The finding after a turn (`propose_merge`, the detail, the denominators, the sets), kept records, new-spelling findings, the Replace-file text.
+- [x] 2.2 `POST /api/v1/dashboards/:id/chat/finding` (merge, keep, add; names; `409 finding_decided`), the version of reason `merge`, the composed answers, the audit rows; the Undo of a merge version (`undoTurn`) deleting its rules.
+- [x] 2.3 Part 3: the grammar, the lookup of values in the text columns with its bounds, the one-card answer, the clarify for several columns, the “couldn’t find” texts.
+- [x] 2.4 The guard of “A reply about merging is composed from what was applied” (code only) and the exclusion of findings and picks from the model's conversation. Check, with a diff of the prompt text of `generate`, `edit` and `chat`, that no prompt changed.
+- [x] 2.5 `pnpm -r typecheck`, `pnpm lint`, unit and integration tests, `pnpm storybook` build.
 
 ## 3. Design system and frontend
 

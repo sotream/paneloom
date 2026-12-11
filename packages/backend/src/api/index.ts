@@ -10,12 +10,14 @@ import { csvRoute, sourceRoutes, type Handler, type Route } from "./sources.js";
 import { dashboardRoutes } from "./dashboards.js";
 import { exportRoutes } from "./export.js";
 import { chatRoutes } from "./chat.js";
+import { findingRoutes } from "./findings.js";
 import { generateRoutes } from "./generate.js";
 import { openapi } from "./openapi.js";
 import { runRoutes } from "./runs.js";
 import { alertRoutes } from "./alerts.js";
 import { reportRoutes } from "./reports.js";
 import { grantRoutes } from "./grants-routes.js";
+import { valueRuleRoutes } from "./value-rules.js";
 import { webhookRoutes } from "./webhooks.js";
 
 export const packageVersion = (): string =>
@@ -127,11 +129,13 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): string[] {
     });
     tokenRoutes(api, deps, route);
     sourceRoutes(api, deps, route);
+    valueRuleRoutes(api, deps, route);
     dashboardRoutes(api, deps, route);
     grantRoutes(api, deps, route);
     exportRoutes(api, deps, route);
     generateRoutes(api, deps, route);
     chatRoutes(api, deps, route);
+    findingRoutes(api, deps, route);
     runRoutes(api, deps, route);
     webhookRoutes(api, deps, route);
     alertRoutes(api, deps, route);

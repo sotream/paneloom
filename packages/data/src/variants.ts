@@ -15,8 +15,17 @@ export const VARIANT_TOTAL_MS = 10000;
 /** The normalized key of a raw value: NFKC, every run of white space (Unicode `White_Space` and U+FEFF) one space, trimmed, then `toLowerCase()` (never a locale function). */
 export const variantKey = (value: string): string => value.normalize("NFKC").replace(/[\p{White_Space}\uFEFF]+/gu, " ").trim().toLowerCase();
 
+/** Trimmed and single-spaced: no white space at either end, every white-space run one U+0020. */
+const clean = (v: string): boolean => !/^[\p{White_Space}\uFEFF]|[\p{White_Space}\uFEFF]$|[^\S ]| {2}/u.test(v);
 const bytes = (a: string, b: string): number => Buffer.compare(Buffer.from(a), Buffer.from(b));
 const byRowsThenBytes = <T>(rows: (x: T) => number, name: (x: T) => string) => (a: T, b: T): number => rows(b) - rows(a) || bytes(name(a), name(b));
+
+/** The suggested name of a group of raw values: the one with the most rows; on a tie a trimmed, single-spaced one, then the first in UTF-8 byte order. `values` is sorted largest first, ties by bytes (as `groupVariants` does). */
+export function suggestName(values: readonly { value: string; rows: number }[]): string {
+  const sorted = [...values].sort(byRowsThenBytes((x) => x.rows, (x) => x.value));
+  const top = sorted.filter((x) => x.rows === sorted[0]!.rows);
+  return (top.find((x) => clean(x.value)) ?? top[0]!).value;
+}
 
 /**
  * Groups raw values (each with its row count) by `variantKey`: a group has at least 2 distinct raw values; a value with an empty key is left out. Groups and values
@@ -33,12 +42,12 @@ export function groupVariants(rows: readonly { value: string; rows: number }[]):
     .filter((vs) => vs.length >= 2)
     .map((vs) => {
       const values = [...vs].sort(byRowsThenBytes((x) => x.rows, (x) => x.value));
-      return { name: values[0]!.value, rows: values.reduce((n, x) => n + x.rows, 0), values: values.slice(0, VARIANT_MAX_VALUES).map((x) => ({ value: x.value, rows: x.rows })), ...(values.length > VARIANT_MAX_VALUES && { more: true as const }) };
+      return { name: suggestName(values), rows: values.reduce((n, x) => n + x.rows, 0), values: values.slice(0, VARIANT_MAX_VALUES).map((x) => ({ value: x.value, rows: x.rows })), ...(values.length > VARIANT_MAX_VALUES && { more: true as const }) };
     })
     .sort(byRowsThenBytes((g) => g.rows, (g) => g.name));
   if (groups.length === 0) return undefined;
   const total = rows.reduce((n, r) => n + r.rows, 0);
-  return { groups: groups.slice(0, VARIANT_MAX_GROUPS), ...(groups.length > VARIANT_MAX_GROUPS && { more: true as const }), ...(total > VARIANT_ROWS && { partial: true as const }) };
+  return { groups: groups.slice(0, VARIANT_MAX_GROUPS), rows: total, ...(groups.length > VARIANT_MAX_GROUPS && { more: true as const }), ...(total > VARIANT_ROWS && { partial: true as const }) };
 }
 
 /** What an adapter does with the rows of one column read: the distinct and length caps (a column over either gets nothing), then the groups. */

@@ -135,7 +135,7 @@ A group of `variants` that holds all the values of one rule and others that are 
 
 ### Requirement: Part 3, a merge by hand
 
-A person's message that matches the grammar `<verb> <values> [as|into|to <name>]` SHALL be handled by code, with no model call: `verb` one of `treat`, `merge`, `combine`, `unify`, `count`, `join`, `<values>` two or more values separated by commas, `and`, `&` or `+`, each a bare phrase or in straight or curly quotes, `name` a bare phrase or quoted (default: the value with the most rows). Examples: “treat Kiev and Київ as Kyiv”, “merge Kyiv, kyiv and KYIV”. Any other phrasing goes to the model as before, and the guard of "A reply about merging" applies to its answer. The server SHALL look for the values in the text columns that a finding reads (the bounds and roles of `value-variants`, a read of the distinct raw values of each candidate column, at most 40 tables, 20 columns per table, 2 s per statement and 10 s in all, a match by exact string, then, when none, by the normalized key of `value-variants`): found in exactly one column, the answer is the same one-group card as a finding (`propose_merge` with that one group, the typed values with their rows, the name typed or the default), marked as the person's request, and nothing is merged until the person presses `Merge`; found in several columns, a clarifying question with the columns as options (“city”, “location”) after which the card follows; found in none, a message composed by code, “I couldn’t find those values in a text column of this source.”; a value found in none while the others are found, “I couldn’t find “<value>”.” and no card. A merge by hand is the same rule type, kind `merge`, with the same limits, version and Undo; its Choices line is the one of a merge from a finding, and the rule is marked as a person's decision as every rule is (“You”).
+A person's message that matches the grammar `<verb> <values> [as|into|to <name>]` SHALL be handled by code, with no model call: `verb` one of `treat`, `merge`, `combine`, `unify`, `count`, `join` (`count` and `join` are everyday words, so with them the grammar applies only when every value is in quotes), `<values>` two or more values separated by commas, `and`, `&` or `+`, each a bare phrase or in straight or curly quotes, `name` a bare phrase or quoted (default: the value with the most rows). Examples: “treat Kiev and Київ as Kyiv”, “merge Kyiv, kyiv and KYIV”. Any other phrasing goes to the model as before, and the guard of "A reply about merging" applies to its answer. The server SHALL look for the values in the text columns that a finding reads (the bounds and roles of `value-variants`, a read of the distinct raw values of each candidate column, at most 40 tables, 20 columns per table, 2 s per statement and 10 s in all, a match by exact string, then, when none, by the normalized key of `value-variants`): found in exactly one column, the answer is the same one-group card as a finding (`propose_merge` with that one group, the typed values with their rows, the name typed or the default), marked as the person's request, and nothing is merged until the person presses `Merge`; found in several columns, a clarifying question with the columns as options (“city”, “location”) after which the card follows; found in none, or the read failing, the request is not a merge by hand and goes to the model as any other message; a value found in none while others are found, “I couldn’t find “<value>”.” and no card. A merge by hand is the same rule type, kind `merge`, with the same limits, version and Undo; its Choices line is the one of a merge from a finding, and the rule is marked as a person's decision as every rule is (“You”).
 
 #### Scenario: Kiev and Київ
 
@@ -150,8 +150,13 @@ A person's message that matches the grammar `<verb> <values> [as|into|to <name>]
 
 #### Scenario: Not found
 
-- **WHEN** the person writes “treat Foo and Bar as Baz” and no text column holds them
-- **THEN** the answer reads “I couldn’t find those values in a text column of this source.” and no card and no rule are made
+- **WHEN** the person writes “treat Foo and Bar as Baz” and no text column holds any of the values
+- **THEN** the request goes to the model as any other message and no card and no rule are made by code
+
+#### Scenario: Count orders by status and region
+
+- **WHEN** the person writes “count orders by status and region”
+- **THEN** the request goes to the model, since `count` starts a merge by hand only with quoted values
 
 #### Scenario: Two columns
 

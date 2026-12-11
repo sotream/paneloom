@@ -53,9 +53,10 @@ describe("permission table", () => {
     ].sort());
     expect(by("editor")).toEqual([
       ...jobs("editor"),
-      "DELETE /api/v1/dashboards/:id", "GET /api/v1/dashboards/:id/job-counts", "POST /api/v1/dashboards", "POST /api/v1/dashboards/:id/chat", "POST /api/v1/dashboards/:id/revert", "POST /api/v1/dashboards/:id/source", "POST /api/v1/dashboards/:id/widgets/:widgetId/edit",
+      "DELETE /api/v1/dashboards/:id", "GET /api/v1/dashboards/:id/job-counts", "POST /api/v1/dashboards", "POST /api/v1/dashboards/:id/chat", "POST /api/v1/dashboards/:id/chat/finding", "POST /api/v1/dashboards/:id/revert", "POST /api/v1/dashboards/:id/source", "POST /api/v1/dashboards/:id/widgets/:widgetId/edit",
       "POST /api/v1/generate", "PUT /api/v1/dashboards/:id", "PUT /api/v1/dashboards/:id/layout",
       "DELETE /api/v1/dashboards/:id/grants/:grantId", "GET /api/v1/dashboards/:id/grants", "POST /api/v1/dashboards/:id/grants", "PATCH /api/v1/dashboards/:id/access", "GET /api/v1/people",
+      "DELETE /api/v1/sources/:id/value-rules/:ruleId", "PATCH /api/v1/sources/:id/value-rules/:ruleId",
     ].sort());
     // the table of jobs is merged: five admin rows (the destinations) and eighteen editor rows, none for a viewer
     expect([jobs("admin").length, jobs("editor").length, jobs("viewer").length]).toEqual([5, 18, 0]);

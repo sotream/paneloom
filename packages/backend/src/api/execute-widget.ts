@@ -9,6 +9,7 @@ import { getSettings, sourceOfAuthorized, type DashboardRow } from "./store.js";
 import type { Runnable } from "./grants.js";
 import { applyFilters, type ParsedFilter } from "./dashboard-filters.js";
 import { countRefusedExtras, guardLimits, refusal } from "./cost-guard.js";
+import { withValueRules } from "./value-rules.js";
 import { runExtras, type RunFacts } from "./run-extras.js";
 import { joinHints, type JoinHints } from "./join-hints.js";
 import type { Actor } from "../auth/roles.js";
@@ -124,7 +125,8 @@ export async function executeWidget(
       const { result, facts } = await withRunDeadline(ac, deps.config.queryTimeoutMs + RUN_GRACE_MS, async () => {
         const settings = await getSettings(pool);
         // the flag on a hidden column: the compiler refuses a query that touches one (column_hidden)
-        const schema = await introspect(deps, source, { redactColumns: settings.redactColumns, relations: wantsRelations(deps) });
+        // the active value rules of the source, read now, so a rule added or removed changes the next run (value-rules)
+        const schema = await withValueRules(deps, source, await introspect(deps, source, { redactColumns: settings.redactColumns, relations: wantsRelations(deps) }));
         const limits = { timeoutMs: deps.config.queryTimeoutMs, maxRows: deps.config.queryMaxRows, signal: ac.signal, ...guardLimits(deps, source.id) };
         const mainLimits = hinting ? { ...limits, ...guardLimits(deps, source.id, (nodes) => void (planNodes ??= nodes)) } : limits;
         // the widget's own query plus the dashboard filters that apply to it; the stored widget is not changed

@@ -245,7 +245,7 @@ export async function addVersion(
   id: string,
   baseOf: number | { version: number; layoutRevision?: number | undefined },
   doc: unknown,
-  reason: "save" | "edit" | "revert",
+  reason: "save" | "edit" | "revert" | "merge",
   title: string,
   made?: VersionRequest,
   change?: VersionChange,

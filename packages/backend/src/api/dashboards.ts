@@ -11,6 +11,8 @@ import { addVersion, dashboardView, findDashboard, findSource, getSettings, hasH
 import { applyFilters, parseFilters } from "./dashboard-filters.js";
 import { affectedWidgets } from "./replace.js";
 import { callerOf, executeWidget } from "./execute-widget.js";
+import { withValueRules } from "./value-rules.js";
+import { undoMerge } from "./findings.js";
 import { ApiError, actorOf, bodyObject, invalid, isRecord, isUuid, pageOf, pageRows } from "./util.js";
 
 type Params = { id: string; widgetId?: string; version?: string };
@@ -351,8 +353,11 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
         }
         const doc = { ...old, title };
         const change = readChange(body["change"], doc);
+        // the Undo of a version of reason `merge` also takes back the rules that version made, in the same transaction (value-merge-chat "A pick is applied by code")
+        const undoesMerge = undoTurn === true && to === d.current_version - 1 && (await pool.query("SELECT 1 FROM dashboard_versions WHERE dashboard_id = $1 AND version = $2 AND reason = 'merge'", [id, d.current_version])).rowCount === 1;
+        const mergeSource = undoesMerge ? await sourceOfAuthorized(pool, d, "use", req.actor) : undefined;
         // addVersion checks "just restored and unchanged" and writes (or replaces, or adds nothing) in one transaction
-        if (await addVersion(pool, id, d.current_version, doc, "revert", title, undefined, change, actorOf(req), undefined, undefined, { version: to, at: rows[0].created_at })) break;
+        if (await addVersion(pool, id, d.current_version, doc, "revert", title, undefined, change, actorOf(req), mergeSource ? (c) => undoMerge(c, mergeSource, id, d.current_version, req.actor, req.traceId) : undefined, undefined, { version: to, at: rows[0].created_at })) break;
         if (attempt === 2) throw conflict("The dashboard changed during the revert.", await findDashboard(pool, id, { actor: req.actor, need: "view" }));
       }
       return dashboardView(await findDashboard(pool, id, { actor: req.actor, need: "view" }));
@@ -400,7 +405,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const filters = parseFilters(req.body, d.document.widgets);
       const source = await sourceOfAuthorized(pool, d, "run");
       const settings = await getSettings(pool);
-      const full = await introspect(deps, source, { redactColumns: settings.redactColumns, relations: wantsRelations(deps) });
+      const full = await withValueRules(deps, source, await introspect(deps, source, { redactColumns: settings.redactColumns, relations: wantsRelations(deps) }));
       // without `use` the schema is cut to the tables of the widget's query before anything is built from it (design 4)
       const schema = (await mayUseSourceOf(pool, d, req.actor)) ? full : cutSchema(full, [widget.query.table, ...(widget.query.joins ?? []).map((j) => j.table)]);
       const effective = applyFilters(widget, filters, schema, settings.redactColumns);

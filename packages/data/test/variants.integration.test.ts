@@ -16,6 +16,8 @@ beforeAll(async () => {
     INSERT INTO vv.t VALUES ('a', 'Anna', 'Anna', 'x', 1, 'v0', 'short', 'Lviv'), ('A', 'anna', 'anna', 'X', 2, 'v1', 'short', 'lviv'), ('b', 'Anna', 'Bo', 'y', 3, 'v2', 'short', 'Lviv'),
       ('c', '', ' ', 'y', 4, 'v3', repeat('y', 101), 'lviv'), ('d', E'\\u00a0', NULL, 'y', 5, 'v4', 'SHORT', 'lviv');
     INSERT INTO vv.t SELECT 'g' || g, NULL, NULL, NULL, g, 'w' || g, NULL, NULL FROM generate_series(1, 1000) g;
+    CREATE TYPE vv.mood AS ENUM ('happy', 'sad'); CREATE TABLE vv.e (m vv.mood, u uuid);
+    INSERT INTO vv.e VALUES ('happy', '11111111-1111-4111-8111-111111111111'), ('sad', '22222222-2222-4222-8222-222222222222'), ('happy', NULL), (NULL, NULL);
     CREATE VIEW vv.v AS SELECT city FROM vv.t;
     CREATE TABLE vv.big (c text);
     INSERT INTO vv.big SELECT CASE WHEN g % 2 = 0 THEN 'Kyiv' ELSE 'kyiv' END FROM generate_series(1, 100500) g;
@@ -27,10 +29,35 @@ afterAll(async () => {
   await adminQuery("DROP SCHEMA IF EXISTS vv CASCADE");
 });
 
+describe("a value rule on an enum and a uuid column (PostgreSQL)", () => {
+  it("compiles and runs: the name is text, not the column's type; unlisted values and NULL stay", async () => {
+    const schema = await adapter.introspect(conn);
+    const run = async (column: string, values: string[], name: string) => {
+      const compiled = adapter.compile(
+        { source: "x", table: "e", measures: [{ agg: "count", alias: "n" }], dimensions: [{ field: column, alias: "v" }], filters: [], orderBy: [{ by: "n", dir: "desc" }], limit: 10 },
+        { ...schema, valueRules: [{ table: "e", column, name, values }] },
+      );
+      return (await adapter.execute(conn, compiled, { timeoutMs: 10000, maxRows: 100 })).rows.map((r) => [r["v"], Number(r["n"])]);
+    };
+    expect(await run("m", ["happy", "sad"], "Mood")).toEqual([["Mood", 3], [null, 1]]);
+    expect(await run("u", ["11111111-1111-4111-8111-111111111111"], "One")).toEqual([[null, 2], ["One", 1], ["22222222-2222-4222-8222-222222222222", 1]].sort((a, b) => Number(b[1]) - Number(a[1])));
+  });
+});
+
+describe("readValues on PostgreSQL", () => {
+  it("the distinct raw values of one column with their counts, as stored; undefined over the caps or for a column that is not there", async () => {
+    const got = await adapter.readValues!(conn, "t", "city");
+    expect(got?.sort((a, b) => a.value.localeCompare(b.value))).toEqual([{ value: "", rows: 1 }, { value: "\u00a0", rows: 1 }, { value: "Anna", rows: 2 }, { value: "anna", rows: 1 }].sort((a, b) => a.value.localeCompare(b.value)));
+    expect(await adapter.readValues!(conn, "t", "over")).toBeUndefined(); // 1 005 distinct values
+    expect(await adapter.readValues!(conn, "t", "longv")).toBeUndefined(); // a value of 101 characters
+    expect(await adapter.readValues!(conn, "t", "nope")).toBeUndefined();
+  });
+});
+
 describe("value variants on PostgreSQL", () => {
   it("groups by key, keeps the raw strings, reads PERSONAL names, skips hidden, unique, view and number columns", async () => {
     const s = await adapter.introspect(conn, { variants: true, redactColumns: [] });
-    expect(col(s, "t", "city").variants).toEqual({ groups: [{ name: "Anna", rows: 3, values: [{ value: "Anna", rows: 2 }, { value: "anna", rows: 1 }] }] });
+    expect(col(s, "t", "city").variants).toEqual({ rows: 5, groups: [{ name: "Anna", rows: 3, values: [{ value: "Anna", rows: 2 }, { value: "anna", rows: 1 }] }] });
     expect(col(s, "t", "first_name").variants?.groups[0]).toMatchObject({ name: "Anna" });
     expect(col(s, "t", "password_hint")).not.toHaveProperty("variants"); // hidden by the default pattern
     expect(col(s, "t", "password_hint").redacted).toBe(true);
@@ -66,6 +93,7 @@ describe("value variants on PostgreSQL", () => {
       try {
         const s = await adapter.introspect(c, { variants: true });
         expect(s.tables[0]!.columns.find((x) => x.name === "city")!.variants).toEqual({
+          rows: 30,
           groups: [{ name: "Kyiv", rows: 11, values: [{ value: "Kyiv", rows: 5 }, { value: "kyiv", rows: 3 }, { value: "KYIV", rows: 2 }, { value: "Kyiv ", rows: 1 }] }],
         });
       } finally {
