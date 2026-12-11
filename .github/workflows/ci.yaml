@@ -134,7 +134,7 @@ jobs:
           --health-cmd "mysqladmin ping -h 127.0.0.1 -pci-test-password"
           --health-interval 3s --health-timeout 5s --health-retries 40
       mariadb:
-        image: mariadb:11.8@sha256:d36f18d65a0459510b8b0f643b226a6d299e3206486e2b64ff20754a6d291707
+        image: mariadb:11.8@sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
         env:
           MARIADB_ROOT_PASSWORD: ci-test-password
         options: >-
@@ -342,7 +342,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.a11y == 'true'
     runs-on: ubuntu-24.04
-    container: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+    container: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
     steps:
       - name: Checkout
         env:
