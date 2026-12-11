@@ -6,7 +6,7 @@ import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { dayText } from "../messages.js";
 import { clock, dayHeading } from "../job-texts.js";
-import { Button, CopyButton, NativeSelect, Notice, Skeleton } from "../ui/index.js";
+import { Button, CopyButton, Notice, PlainSelect, Skeleton } from "../ui/index.js";
 
 /** Settings · Activity (activity-log): the audit log for an admin, read only. It sends only `GET` requests and shows a fixed set of fields, never `actor.id`. */
 export function Activity() {
@@ -24,12 +24,12 @@ export function Activity() {
     <section aria-label="Activity" className="activity-tab">
       <div className="screen-toolbar">
         <div className="activity-filters">
-          <NativeSelect aria-label="Event" value={kind} onChange={(e) => setKind(e.target.value)}>
+          <PlainSelect label="Event" value={kind} onChange={setKind}>
             <option value="">All events</option>
             {KIND_WORDS.map(([k, word]) => (
               <option key={k} value={k}>{word}</option>
             ))}
-          </NativeSelect>
+          </PlainSelect>
           <SearchableSelect
             label="Dashboard"
             value={dashboardId}

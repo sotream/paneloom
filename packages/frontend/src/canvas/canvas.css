@@ -88,9 +88,9 @@
 .query-details dt { color: var(--color-text-muted); }
 .query-details dd { margin: 0; overflow-wrap: anywhere; }
 .setting__sort { display: flex; align-items: center; gap: var(--space-2); }
-.setting__sort select { flex: 1 1 auto; min-width: 0; }
+.setting__sort .pl-searchable { flex: 1 1 auto; min-width: 0; }
 /* focus moved by the code ("Change" on a row that points at a field): the same ring as :focus-visible, for the Edit tab's own fields */
-.edit-tab input[data-focus-ring]:focus, .edit-tab select[data-focus-ring]:focus, .edit-tab textarea[data-focus-ring]:focus { outline: none; box-shadow: 0 0 0 2px var(--color-surface-canvas), 0 0 0 4px var(--color-text-default); }
+.edit-tab input[data-focus-ring]:focus, .edit-tab .pl-searchable__trigger[data-focus-ring]:focus, .edit-tab textarea[data-focus-ring]:focus { outline: none; box-shadow: 0 0 0 2px var(--color-surface-canvas), 0 0 0 4px var(--color-text-default); }
 /* the notes under a widget: the same spacing under every kind of widget */
 .data-notes { display: flex; flex-direction: column; padding: var(--space-2) 0; }
 .edit-tab__remove { border-top: 1px solid var(--color-border-default); padding-top: var(--space-4); }

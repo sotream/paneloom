@@ -80,3 +80,7 @@
 .pl-option[aria-disabled="true"] { cursor: not-allowed; color: var(--color-text-subtle); }
 .pl-option[aria-disabled="true"]:hover { background: none; }
 .pl-option[aria-disabled="true"] .pl-option__name { color: var(--color-text-subtle); }
+
+/* The plain menu (SelectMenu content plain, search false): no search row and no 8-row cap; the menu is as tall as the window allows (popover.ts sets max-height, opening upward when that fits better) and its list scrolls in a ScrollArea. */
+.pl-select-menu--plain .pl-scroll { flex: 1 1 auto; --scroll-fade: var(--color-surface-popover); }
+.pl-select-menu--plain .pl-select-menu__list { max-height: none; scrollbar-gutter: auto; }

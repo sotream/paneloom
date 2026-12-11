@@ -286,7 +286,7 @@ export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = fals
               </div>
             )}
             {frequency === "monthly" && (
-              <SelectInput label="Day of month" error={err("dayOfMonth")} value={String(dayOfMonth)} onChange={(e) => touch(setDayOfMonth)(e.target.value === "last" ? "last" : Number(e.target.value))}>
+              <SelectInput label="Day of month" error={err("dayOfMonth")} value={String(dayOfMonth)} onChange={(v) => touch(setDayOfMonth)(v === "last" ? "last" : Number(v))}>
                 {Array.from({ length: 28 }, (_, i) => (
                   <option key={i + 1} value={i + 1}>
                     {ordinal(i + 1)}

@@ -632,28 +632,6 @@ describe("form.css has no literals", () => {
   });
 });
 
-describe("the native select (.pl-select)", () => {
-  const css = readStyle("form.css");
-  it("takes the browser arrow off, makes room for the chevron and draws it in icon-subtle, space-3 from the right edge", () => {
-    expect(css).toMatch(/\.pl-select > select \{ appearance: none; padding-right: calc\(var\(--space-3\) \+ var\(--size-icon\) \+ var\(--space-2\)\); \}/);
-    expect(css).toMatch(/\.pl-select > \.pl-icon \{[^}]*right: var\(--space-3\);[^}]*color: var\(--color-icon-subtle\);[^}]*pointer-events: none;/);
-    expect(css).toMatch(/\.pl-select:has\(> select:disabled\) > \.pl-icon \{ color: var\(--color-text-subtle\); \}/);
-  });
-  it("styles the open list like the Menu in one @supports (appearance: base-select) block", () => {
-    const m = /@supports \(appearance: base-select\) \{([\s\S]*?)\n\}/.exec(css);
-    expect(m).not.toBeNull();
-    const block = m![1]!;
-    expect(block).toContain("::picker(select)");
-    expect(block).toMatch(/background: var\(--color-surface-popover\); border: 1px solid var\(--color-border-strong\); border-radius: var\(--radius-widget\); box-shadow: var\(--effect-shadow-popover\)/);
-    expect(block).toMatch(/option \{[^}]*height: var\(--size-control-m\); padding: 0 var\(--space-3\);[^}]*color: var\(--color-text-default\)/);
-    expect(block).toMatch(/option:hover, [^{]*option:focus-visible \{ background: var\(--color-surface-hover\)/);
-    expect(block).toMatch(/option:checked \{ background: var\(--color-accent-wash\); \}/);
-    expect(block).toContain("::picker-icon { display: none; }");
-    expect(block).toContain("option::checkmark { display: none; }");
-    expect(css.match(/@supports/g)).toHaveLength(1);
-  });
-});
-
 describe("the read-only select (.pl-field-native--readonly)", () => {
   it("is the surface-sunken fill with no border, no hover change, in token variables, and the input has the field height", () => {
     const css = readStyle("form.css");

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { D, fakeApi, renderApp, SRC } from "./helpers.js";
 import { RUN, viewport } from "./canvas-helpers.js";
 import { ApiError } from "../src/api.js";
+import { pick } from "./plain-select.js";
 import {
   DISABLED_REASONS, ERROR_CLASSES, bellOf, canResume, checkOptions, checksText, nextCell, conditionText, jobNotice, lastSentCell, lastValueCell, retryText, rowResult, runNowText, scheduleText, serverErrors, testResultLines,
   toStored, toTyped, usedByText,
@@ -211,7 +212,7 @@ describe("the dashboard and the Alerts tab", () => {
     await user.click(within(panel).getByRole("button", { name: "New alert" }));
     expect(within(panel).queryByRole("button", { name: "Run now" })).toBeNull();
     expect(api.callsTo("POST", "/api/v1/alerts/a1/run")).toHaveLength(0);
-    await user.selectOptions(within(panel).getByLabelText("Operator"), "lt");
+    await pick(user, within(panel).getByRole("button", { name: /^Operator/ }), "is below");
     await user.type(within(panel).getByLabelText("Threshold"), "100");
     await user.type(within(panel).getByPlaceholderText("Add email address"), "ops@example.test{Enter}");
     await user.click(within(panel).getByRole("button", { name: "Create alert" }));

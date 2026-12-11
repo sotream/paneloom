@@ -19,7 +19,7 @@ import {
   sortDirectionName,
 } from "../messages.js";
 import type { Dashboard, VersionChange } from "../types.js";
-import { Notice } from "../ui/index.js";
+import { Notice, PlainSelect } from "../ui/index.js";
 import {
   directionOf,
   directionText,
@@ -75,7 +75,7 @@ export function Settings({ dashboardId, version, layoutRevision, dashboard, widg
   useEffect(() => {
     if (!focus || focus.widgetId !== widget.id) return;
     const row = root.current?.querySelector(`[data-setting="${CSS.escape(focus.field)}"]`);
-    const target = row?.querySelector<HTMLElement>('[role="radio"][tabindex="0"], input, select');
+    const target = row?.querySelector<HTMLElement>('[role="radio"][tabindex="0"], input, select, .pl-searchable__trigger');
     if (!target) return;
     // the focus is moved by the code, so a mouse click before it leaves :focus-visible unmatched: mark it to show the ring
     target.setAttribute("data-focus-ring", "");
@@ -254,7 +254,7 @@ function SortField({ field, widget, busy, pin, onPick, onFlip }: { field: Field;
         {pin}
       </div>
       <div className="setting__sort">
-        <select id={id} value={value} disabled={busy} onChange={(e) => onPick(e.target.value)}>
+        <PlainSelect label={field.label} id={id} value={value} disabled={busy} onChange={onPick}>
           {value === "" && (
             <option value="" disabled>
               {NOT_SORTED}
@@ -265,7 +265,7 @@ function SortField({ field, widget, busy, pin, onPick, onFlip }: { field: Field;
               {o.label}
             </option>
           ))}
-        </select>
+        </PlainSelect>
         {word !== undefined && (
           <IconButton icon={dir === "desc" ? <SortDescIcon /> : <SortAscIcon />} aria-label={sortDirectionName(word)} tooltip={word} disabled={busy} quietAfterPress onClick={onFlip} />
         )}
