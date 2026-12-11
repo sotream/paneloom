@@ -187,13 +187,13 @@ async function setUp(c: Session, flavor: Flavor, statementMs: number): Promise<v
   await Promise.all(statements.map((s) => c.query(s)));
 }
 
-/** `KILL QUERY` on a second connection with the same settings; the thread id is the integer the driver reports. Best effort. */
+/** `KILL QUERY` on a second connection with the same settings (it only runs `query`, which prepares nothing); the thread id is the integer the driver reports. Best effort. */
 async function killQuery(st: State, threadId: number): Promise<void> {
   if (!Number.isInteger(threadId) || threadId < 1) return;
   let c: mysql.Connection | undefined;
   const giveUp = setTimeout(() => c?.destroy(), CLEANUP_MS);
   try {
-    c = await mysql.createConnection({ ...st.options, connectionLimit: undefined, maxPreparedStatements: 0 } as mysql.ConnectionOptions);
+    c = await mysql.createConnection({ ...st.options, connectionLimit: undefined } as mysql.ConnectionOptions);
     c.on("error", () => undefined);
     await c.query(`KILL QUERY ${threadId}`);
   } catch {
