@@ -1,0 +1,198 @@
+# value-merge-chat Specification
+
+## Purpose
+TBD - created by archiving change value-merge-rules. Update Purpose after archive.
+
+## Requirements
+
+### Requirement: A finding is a chat message made by code
+
+A finding is an assistant message of the new outcome `propose_merge` (and a pick's result the outcome `merged`; the migration extends the `outcome` check of `dashboard_messages`), made by the backend in code, with no model, from the variants of the dashboard's source (`value-variants`) and the rules and kept records of `value-rules`. After a chat turn of an `editor` or an `admin` who can edit the dashboard has ended with the outcome `changes` or `message` (never after `clarify`, `propose_remove` or a failed turn), the server SHALL look at the text columns that the dashboard's widgets read as a dimension or a filter field, in widget order, and SHALL store at most one finding for the first such column that has a group that is not decided: a group of `variants` of the column, none of whose raw values is held by a rule or by a kept record of the same group. The read is the cached one of `value-variants`; a source that cannot be read, a column with no group, and a viewer produce no finding and no error. A group is decided when all its listed values are held by one rule or by a `kept` record; a group with a value not held (a new spelling) comes back, see "A new spelling of a merged value". The text of the message SHALL be “In “<column>” I found <n> spellings of one value. Merge them?” for one group (<n> its values), and “In “<column>” I found <g> groups of spellings of one value. Merge them?” for more. The stored `detail` holds the table, the column, the groups (`name`, `values` with their rows, the share data below, a status `pending`, `merged` or `kept`) and the denominator `rows` of the variants. The finding and its picks are not part of the conversation that the model receives (see "The model never sees a finding").
+
+#### Scenario: A finding after a turn
+
+- **GIVEN** a bar chart of orders by `city` and the dirty cities source, and an editor whose request "sort by revenue" ended as `changes`
+- **WHEN** the turn is stored
+- **THEN** a second assistant message of outcome `propose_merge` follows with “In “city” I found 4 spellings of one value. Merge them?” and one group named `Kyiv`
+
+#### Scenario: Nothing to find
+
+- **WHEN** the same turn is run for a viewer, for a dashboard that reads no text column with a group, or for a source whose variants read fails
+- **THEN** no finding is stored and the turn's answer is the same as without this feature
+
+#### Scenario: Decided groups
+
+- **GIVEN** the `Kyiv` group is held by a rule, and `status` has a group held by a `kept` record
+- **THEN** neither is a finding
+
+#### Scenario: A clarifying question
+
+- **WHEN** the turn's outcome is `clarify`
+- **THEN** no finding is stored after it, so that the options of the question stay under the latest answer
+
+### Requirement: What a finding card shows
+
+A finding in the panel SHALL be a card per group (`FindingCard`, design system): a header “<n> spellings → “<name>”” with the group's `rows` (“50 rows”), one chip per spelling with its row count (at most 5 chips on the card, then “and <k> more”), and one note line. A spelling with white space at either end, a run of two or more white-space characters, a non-breaking space or other Unicode space SHALL be written in straight double quotes inside its chip, in the monospace style (`"Kyiv "`; the double space of `"New  York"` shows as a wider gap), and no `␣` glyph and no tooltip-only hint SHALL be used. The note line names the difference, in the first of these that applies to any spelling of the group (the singular for one spelling, “Some spellings …” for more): “One spelling ends with a space.”, “One spelling starts with a space.”, “One spelling has a double space.”, “One spelling has a non-breaking space.”, “One spelling uses a different Unicode form of the same letters.” (a spelling whose NFKC form differs from itself, for example the ligature `ﬁ`); and for a group that differs only in capital letters, “Spellings differ in capital letters.”. These words are proposals for the designer's review. The share line and the group lists of large sets are in "Large findings". The name is the group's `name` (`value-variants`, so a tie prefers a clean spelling). `Edit name` replaces the header's name by a field “Name shown on charts”, prefilled with the name, with `Cancel` and `Merge`, inside the card, with no dialog; the name follows the name rule of `value-rules`, an invalid name keeps `Merge` disabled and shows the error line of the field.
+
+#### Scenario: Four spellings with a trailing space
+
+- **GIVEN** the group `Kyiv` (5 rows), `kyiv` (3), `KYIV` (2) and `Kyiv ` (1)
+- **THEN** the header reads “4 spellings → “Kyiv”” with “11 rows”, the chips read `Kyiv` 5, `kyiv` 3, `KYIV` 2 and `"Kyiv "` 1 (the last in quotes, monospace), and the note reads “One spelling ends with a space.”
+
+#### Scenario: A double space
+
+- **GIVEN** the group `New York`, `New  York`
+- **THEN** the second chip reads `"New  York"` and the note “One spelling has a double space.”
+
+#### Scenario: Edit name
+
+- **WHEN** the person presses `Edit name` and types `Kyiv city`
+- **THEN** the card shows the field “Name shown on charts” with `Cancel` and `Merge`, the header is unchanged until `Merge`, and `Merge` makes the rule with the name `Kyiv city`
+
+### Requirement: Findings of many groups
+
+The number of groups of one finding is the number of undecided groups of the column. With 1 to 3 groups the panel SHALL show one full card per group, each with its own `Keep separate`, `Edit name` and `Merge`, and, for 2 or 3, under them `Merge all <N>` (a 340 px panel shows three cards without scrolling). With 4 to 20 groups it SHALL show compact cards (header and chips, no per-group buttons), sorted by the rows that change (the rows whose spelling is not the proposed name), the largest first, the line “<k> more groups · <r> rows to change” when not all fit, and the actions `Keep separate`, `Review each`, `Merge all <N>`. With more than 20 groups it SHALL show one summary card: “<N> groups · <rows> rows · <share>%” (the sum of the groups' `rows`, and that sum over `variants.rows`, rounded to a whole percent and “<1%” below one), the three largest groups, “and <N − 3> more”, an honest line of the limit (below), and the actions `Keep separate`, `Review top 5`, `Merge all <N>`. When `variants.more` is set (the engine's cap of 50 groups) the summary says “50+ groups” and “<share>% of the rows read”, and its limit line says that the numbers are for the groups read. When `variants.partial` is set the limit line says that the column was read over its first 100 000 rows. The 20-group step and the 5 of `Review top 5` are constants of the code, not settings (`VALUE_FINDING_COMPACT_MAX = 20`, `VALUE_FINDING_REVIEW_TOP = 5`). `Merge all <N>` SHALL merge every group of the finding with its proposed name, and for a group whose values were cut by the engine (`more` on the group) only the listed values. There is no “Show all”.
+
+#### Scenario: Three groups
+
+- **GIVEN** a column with three groups
+- **THEN** three full cards each with `Keep separate`, `Edit name`, `Merge`, and `Merge all 3` under them
+
+#### Scenario: Twelve groups
+
+- **GIVEN** 12 groups, 74 rows to change in the 9 that do not fit
+- **THEN** compact cards without per-group buttons, “9 more groups · 74 rows to change”, and `Keep separate`, `Review each`, `Merge all 12`
+
+#### Scenario: Forty-seven groups
+
+- **GIVEN** 47 groups of 1 204 rows in a column of 9 262 rows read
+- **THEN** one summary card “47 groups · 1,204 rows · 13%”, the three largest groups, “and 44 more”, a limit line, and `Keep separate`, `Review top 5`, `Merge all 47`
+
+#### Scenario: The engine's cap
+
+- **GIVEN** `variants.more` is set
+- **THEN** the card says “50+ groups” and its share is of the groups read
+
+### Requirement: Review each and Review top 5
+
+`Review each` and `Review top 5` SHALL turn the finding into a conversation: the first group (largest first) appears as a full card; each pick of `Keep separate`, `Edit name` + `Merge` or `Merge` leaves one quiet line (“Merged 4 spellings as “Kyiv”.” or “Kept “status” spellings separate.” in `label`, `text-muted`, no card) and the next group appears under it as a full card. `Review top 5` stops after 5 groups and shows how many are left (“<k> groups left, <r> rows to change”) with `Merge the rest` and `Keep separate`. `Review each` ends with the last group. The groups' states persist in the message `detail`, so a reload shows the same line and the next card. Every pick that merges stores its own version and rules (so that Undo undoes that group only); `Keep separate` stores kept records and no version.
+
+#### Scenario: Review top 5
+
+- **GIVEN** 47 groups
+- **WHEN** the person presses `Review top 5` and merges the first, keeps the second apart and merges the rest of the five
+- **THEN** after the fifth, a line says “42 groups left, <r> rows to change” with `Merge the rest` and `Keep separate`, and four versions exist
+
+#### Scenario: A reload
+
+- **WHEN** the page is reloaded in the middle of a review
+- **THEN** the quiet result lines and the pending card are the same
+
+### Requirement: A pick is applied by code and the answer is composed from the result
+
+A pick SHALL be sent as `POST /api/v1/dashboards/:id/chat/finding` with `{ messageId, action, groups?, names? }` (`action` one of `merge`, `keep`, `add`; `groups` the indexes of the finding's groups, default all pending; `names` a name per index for `Edit name`; no other key; a viewer or a caller who cannot edit the dashboard is `403`; an unknown message or one that is not a `propose_merge` is `400` `invalid_request`; a pick of a group already decided is `409` `finding_decided`). The server SHALL store the pick as a user message (the label of the button pressed, “Merge”, “Keep separate”, “Merge all 3”, “Add to “Kyiv””), validate every group against the finding's stored detail, create the rules (`value-rules`) and a dashboard version of the reason `merge` (the document as it is, the actor the caller, so that “Version N” and Undo are as for any change) in one transaction with the audit rows, and then store the answer as an assistant message of outcome `merged` with the version. The text of the answer, and the rows it shows, SHALL be composed by the code from what was stored: a change row “<column> · <n> spellings — merged” for a rule (“<column> · <g> groups — merged” for a bulk merge) and, for the text, “Merged <n> spellings of “<column>” as “<name>”.” (“Merged <g> groups in “<column>”, <n> spellings in all.”); for `keep` “Kept <g> groups in “<column>” separate.”. The model SHALL NOT be called by a pick, and nothing the model wrote SHALL reach the answer. The Undo of the latest change of the dashboard, when it is such a version, SHALL be the usual `revert` with `undoTurn` to the version before it, and the server SHALL, in the same transaction, delete the rules and kept records that the version created (`created version` of `value-rules`) and write the audit row “Value rule undone …”; the chat shows “Version N · Undone” as for any change. The version of `merge` is the only version a rule makes; `PATCH` and `DELETE` of a rule make none.
+
+#### Scenario: Merge
+
+- **WHEN** the editor presses `Merge` on the card of the dirty cities
+- **THEN** a user message “Merge” and an assistant message “Merged 4 spellings of “city” as “Kyiv”.” follow, with the change row “city · 4 spellings — merged”, “Version 7” and Undo, the rule exists, and the widget on `city`, when run, shows one `Kyiv`
+
+#### Scenario: Merge all
+
+- **WHEN** the editor presses `Merge all 3` of a finding with three groups
+- **THEN** one version and three rules are stored, and the text reads “Merged 3 groups in “status”, 8 spellings in all.”
+
+#### Scenario: Undo
+
+- **WHEN** the editor presses Undo on that message
+- **THEN** the request is `{ toVersion: 6, undoTurn: true }`, the rule is gone, the line reads “Version 7 · Undone”, and the finding can be made again
+
+#### Scenario: Keep separate
+
+- **WHEN** the editor presses `Keep separate`
+- **THEN** a `kept` record is stored, no version is stored, and the same group is not offered again
+
+#### Scenario: A decided group
+
+- **WHEN** a pick names a group that is already merged
+- **THEN** the answer is `409` `finding_decided` and nothing is stored
+
+#### Scenario: Another person merged meanwhile
+
+- **GIVEN** the same finding is open for two editors
+- **WHEN** the second presses `Merge` after the first has
+- **THEN** the answer is `409` `finding_decided` and the panel shows the result line of the first
+
+### Requirement: A new spelling of a merged value
+
+A group of `variants` that holds all the values of one rule and others that are not held by it SHALL be a finding of one group of the new values: the card's header “<k> new spelling(s) → “<name>”” with the new values as chips, `Keep separate` and `Add to “<name>”` (action `add`: the new values join the rule, one version of reason `merge`, answer “Added <k> spelling(s) to “<name>”.”). The message text SHALL be “Your rule for “<column>” still applies. <k> new spelling(s) appeared: “<value>” (<rows> rows)” (“spellings” and the values joined by commas for more than one), and, when the latest audit row of kind `replace` of the source is newer than the rule, it SHALL begin with “You replaced the file. ”. A new spelling kept separate is recorded as `kept` for that value and is not offered again.
+
+#### Scenario: After Replace file
+
+- **GIVEN** a rule for `city` made before the file was replaced, and a new file in which `KYIV ` (upper case, trailing space) has 3 rows
+- **WHEN** the next finding is made after a chat turn
+- **THEN** the text reads “You replaced the file. Your rule for “city” still applies. 1 new spelling appeared: “KYIV ” (3 rows)”, with `Keep separate` and `Add to “Kyiv”`
+
+#### Scenario: Add
+
+- **WHEN** the editor presses `Add to “Kyiv”`
+- **THEN** the rule holds five values, a version of reason `merge` is stored, and the answer reads “Added 1 spelling to “Kyiv”.”
+
+### Requirement: Part 3, a merge by hand
+
+A person's message that matches the grammar `<verb> <values> [as|into|to <name>]` SHALL be handled by code, with no model call: `verb` one of `treat`, `merge`, `combine`, `unify`, `count`, `join` (`count` and `join` are everyday words, so with them the grammar applies only when every value is in quotes), `<values>` two or more values separated by commas, `and`, `&` or `+`, each a bare phrase or in straight or curly quotes, `name` a bare phrase or quoted (default: the value with the most rows). Examples: “treat Kiev and Київ as Kyiv”, “merge Kyiv, kyiv and KYIV”. Any other phrasing goes to the model as before, and the guard of "A reply about merging" applies to its answer. The server SHALL look for the values in the text columns that a finding reads (the bounds and roles of `value-variants`, a read of the distinct raw values of each candidate column, at most 40 tables, 20 columns per table, 2 s per statement and 10 s in all, a match by exact string, then, when none, by the normalized key of `value-variants`): found in exactly one column, the answer is the same one-group card as a finding (`propose_merge` with that one group, the typed values with their rows, the name typed or the default), marked as the person's request, and nothing is merged until the person presses `Merge`; found in several columns, a clarifying question with the columns as options (“city”, “location”) after which the card follows; found in none, or the read failing, the request is not a merge by hand and goes to the model as any other message; a value found in none while others are found, “I couldn’t find “<value>”.” and no card. A merge by hand is the same rule type, kind `merge`, with the same limits, version and Undo; its Choices line is the one of a merge from a finding, and the rule is marked as a person's decision as every rule is (“You”).
+
+#### Scenario: Kiev and Київ
+
+- **GIVEN** `city` holds `Kiev` (4 rows), `Київ` (6) and `Kyiv` (11)
+- **WHEN** the person writes “treat Kiev and Київ as Kyiv”
+- **THEN** a card follows: “2 spellings → “Kyiv””, chips `Kiev` 4 and `Київ` 6, `Keep separate`, `Edit name`, `Merge`, and no rule exists until `Merge` is pressed
+
+#### Scenario: No name
+
+- **WHEN** the person writes “merge Lviv and lviv”
+- **THEN** the card's name is the one of the two with the most rows (a tie: the clean spelling, then byte order)
+
+#### Scenario: Not found
+
+- **WHEN** the person writes “treat Foo and Bar as Baz” and no text column holds any of the values
+- **THEN** the request goes to the model as any other message and no card and no rule are made by code
+
+#### Scenario: Count orders by status and region
+
+- **WHEN** the person writes “count orders by status and region”
+- **THEN** the request goes to the model, since `count` starts a merge by hand only with quoted values
+
+#### Scenario: Two columns
+
+- **WHEN** the values are in `city` and in `ship_city`
+- **THEN** a clarifying question with the options “city” and “ship_city” is shown, and the picked column gets the card
+
+### Requirement: A reply about merging is composed from what was applied
+
+When a person's message asks to merge, combine, deduplicate or fix the spelling of values (the words `merge`, `combine`, `unify`, `dedupe`, `duplicate`, `typo`, `misspell`, `spelling`, `same value`, `normalize`, `normalise`, case-insensitively, as whole words) and the turn applied no rule and produced no card, the answer's text SHALL be replaced by the code with a fixed one, “I can’t merge values like that yet. I can merge spellings that differ only in case or spaces when I find them, or you can write “treat Kiev and Київ as Kyiv”.” (for review by the designer), whatever the model wrote; the rows of widget changes the turn made stay and are not replaced. A reply of the chat SHALL never state that values were merged, counted as one, deduplicated or corrected unless a rule was created in that turn: the only texts that say so are those composed by the code in this capability. The guard is code only and SHALL NOT change any prompt, the model's request or its schema.
+
+#### Scenario: The 11 December case
+
+- **WHEN** the person writes “merge Kyiv and kyiv” and the grammar finds no such values (or the model answers “Merged the spelling variants of Kyiv …”)
+- **THEN** the panel shows only a text of the code: the card of the values when found, otherwise “I couldn’t find …” or the fixed text, never the model's claim, and no widget SQL changed
+
+#### Scenario: An unsupported request
+
+- **WHEN** the person writes “remove duplicates” or “fix typos”
+- **THEN** the answer is the fixed “I can’t merge values like that yet. …” text
+
+#### Scenario: Not about values
+
+- **WHEN** the person writes “merge these two widgets”
+- **THEN** the guard replaces the text only when the turn changed no widget; a change that the model made is shown with its own text (the word list is a heuristic and the guard errs toward the fixed text only for a turn that changed nothing)
+
+### Requirement: The model never sees a finding
+
+The messages of outcome `propose_merge` and `merged`, and the person's picks, SHALL NOT be part of the conversation that `chat`, `generate` or `edit` send to the model, as the messages before a source change are not (`chat-panel`, "The model sees only the messages after a source change"). A person's message handled by the code of "Part 3, a merge by hand" SHALL NOT be sent either. No prompt text SHALL change in this capability.
+
+#### Scenario: History for the model
+
+- **GIVEN** a conversation with a finding, a pick and a later request
+- **WHEN** the request is sent to the model
+- **THEN** the messages sent hold the request and the earlier model turns, and none of the finding, the pick or their text

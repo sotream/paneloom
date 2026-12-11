@@ -171,7 +171,7 @@ TBD - created by archiving change add-app-frontend. Update Purpose after archive
 - **Hide from model, editor and viewer.** The column is headed "Hidden from model", there is no switch, and only a hidden row shows a label, "Hidden".
 - **A hidden row** has a muted column name and, in place of its sample values, the word "Hidden".
 - **Hidden by the built-in pattern** (`hiddenBy` `pattern`, always on): an admin sees the switch on and disabled; an editor or viewer sees the label "Always hidden". The reason "Always hidden: the name looks like a password, token or card number." shows in the "Sample values" cell; while sample values are off it shows in a `Tooltip` on the label (on the disabled switch's wrapper for an admin, which also describes the switch for assistive technology).
-- **Show sample values.** A compact `Switch` "Show sample values" (default off) SHALL sit above the tables for an `admin` and an `editor`, and SHALL NOT be shown to a `viewer`. It requests the schema again with `samples=3` and adds the column "Sample values" with up to 3 values (long text cut at 40 characters with an ellipsis); with it off the request carries no `samples` parameter. When `includeSamples` of `GET /api/v1/settings` is false it SHALL be off and disabled, with a hint beside it: for an admin "Turn on Sample values in Data & privacy to see them here." ("Data & privacy" is a link to `#/settings/data-privacy`), for an editor "Sample values are off on this server. An admin can turn them on in Data & privacy." The old text "Shown to editors and administrators, and only while "Send sample values" is on in Settings; hidden columns never show values." is gone.
+- **Show sample values.** A compact `Switch` "Show sample values" (default off) SHALL sit above the tables for an `admin` and an `editor`, and SHALL NOT be shown to a `viewer`. It requests the schema again with `samples=3` and adds the column "Sample values" with up to 3 values (long text cut at 40 characters with an ellipsis), written with `, ` between them, except that a value with white space at either end, a run of two or more white-space characters, or a non-breaking space SHALL be shown in quotes in the monospace style (`\"Kyiv \"`, so that `"Kyiv ", kyiv, lviv` no longer reads as a typo) and every other value as before; with it off the request carries no `samples` parameter. When `includeSamples` of `GET /api/v1/settings` is false it SHALL be off and disabled, with a hint beside it: for an admin "Turn on Sample values in Data & privacy to see them here." ("Data & privacy" is a link to `#/settings/data-privacy`), for an editor "Sample values are off on this server. An admin can turn them on in Data & privacy." The old text "Shown to editors and administrators, and only while "Send sample values" is on in Settings; hidden columns never show values." is gone.
 - If `truncated` is true the note "The list is cut: the source has more tables than are shown." SHALL show. A `404 source_not_found` shows the screen of `app-navigation` "The not-found screens" for a source: the heading "Can’t open this source" and the button "Go to sources"; a `502` shows `role="alert"` "The data source could not be reached." with "Try again".
 
 **Hiding a column from View data.** Turning a switch on SHALL call `PUT /api/v1/settings` with the saved `{ includeSamples, categoryValues, qualitySignals }` and `redactColumns` extended with `<table>.<column>` (unless already in it); turning it off SHALL send `redactColumns` without the entries `<column>`, `<table>.<column>` and `*.<column>`. The switch shows its new state at once. On `200` the schema is requested again (with the same `samples`) and the row takes its state from it. On failure the switch goes back and a second row with `colspan` over all columns, starting at the column name, runs under the failed row with the error line of `SettingsRow` (circle-alert, `status-error`): "The setting was not saved and is unchanged. Use the switch to try again." (a `400`: "The setting was not saved and is unchanged."); it works with or without the "Sample values" column. While the retry runs the line goes away; on success nothing shows. A toggle made while a save is in flight is ignored. No call writes to the source: the list is a Paneloom setting.
@@ -241,6 +241,12 @@ TBD - created by archiving change add-app-frontend. Update Purpose after archive
 
 - **GIVEN** the schema answers `502`
 - **THEN** the alert "The data source could not be reached." and "Try again" are shown
+
+#### Scenario: A value with a trailing space
+
+- **GIVEN** `includeSamples` is true and the samples of `city` are `Kyiv `, `kyiv` and `lviv`
+- **WHEN** the column "Sample values" shows them
+- **THEN** the first is in quotes in the monospace style (`"Kyiv "`), the others are plain, and the cell does not read `Kyiv , kyiv, lviv`
 
 ### Requirement: The Connect form says when the role can change data, the list when it can create tables
 
@@ -731,3 +737,32 @@ The Notice SHALL have no close button. The success Notice SHALL be gone when the
 
 - **WHEN** the window is 360 px wide
 - **THEN** the Notice is under the "Add source" button, as wide as the page allows, with no horizontal scroll
+
+### Requirement: The Value rules list
+
+`#/sources/<id>` SHALL show, under the tables and only when the source has at least one rule, a section “Value rules” that lists every rule of `GET /api/v1/sources/<id>/value-rules`, grouped by column (the table and column name as the heading of a group; for a CSV source the column name only), each rule as one row: its name in `label`, its spellings (`"Kyiv "` in the monospace style for an invisible difference, at most 5, then “and <k> more”) with their row counts, and, for an `editor` or an `admin`, `Edit name` (the field “Name shown on charts” inside the row with `Cancel` and `Save`, a `PATCH`) and `Remove` (a `DELETE`, no confirmation, as the change is also in Activity and the finding comes back; the row goes at once and returns with an error line of `SettingsRow` when the call fails). A rule with `active: false` SHALL be greyed (`text-muted`), marked “column not in the file” (CSV) or “column not in the source”, and have `Remove` only. A viewer SHALL see the list with no button. A link “Show” of a Choices row opens this page scrolled to the column's group. The section is a Paneloom setting: no call writes to the source.
+
+#### Scenario: Two columns
+
+- **GIVEN** one rule on `city` and two on `status`
+- **THEN** two groups, `city` with one row and `status` with two, each row with its spellings and counts, and `Edit name` and `Remove` for an editor
+
+#### Scenario: A rule whose column is gone
+
+- **GIVEN** a rule on `city` and a file with no `city`
+- **THEN** the row is greyed, reads “column not in the file”, and has `Remove` only
+
+#### Scenario: Remove
+
+- **WHEN** an editor presses `Remove`
+- **THEN** a `DELETE` is sent, the row is gone, and the widgets that used the rule change on their next run
+
+#### Scenario: No rule
+
+- **WHEN** the source has no rule
+- **THEN** the section is not shown
+
+#### Scenario: A viewer
+
+- **WHEN** a viewer opens the source page
+- **THEN** the list shows and no `Edit name` or `Remove` does
