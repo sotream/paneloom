@@ -62,10 +62,11 @@ const newDash = async (title = `Board ${++n}`, widgets: Any[] = D.widgets, src =
   return r.body as { id: string; version: number };
 };
 type Req = { method: string; url: string; body: Any };
-async function open(hash: string, opts: { width?: number; role?: string; settings?: (b: Any) => void } = {}) {
+async function open(hash: string, opts: { width?: number; theme?: string; role?: string; settings?: (b: Any) => void } = {}) {
   const context = await browser.newContext({ viewport: { width: opts.width ?? 1440, height: 900 } });
   const page = await context.newPage();
   await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  if (opts.theme) await page.addInitScript((t: string) => localStorage.setItem("paneloom.theme", t), opts.theme);
   if (opts.role)
     await page.route("**/api/v1/session", async (route: Any) => {
       const res = await route.fetch();
@@ -263,26 +264,73 @@ describe("review fixes in the browser", () => {
   });
 
   describe("the Query tab SQL", () => {
-    it("a long line does not wrap: a focusable pre region named Query text scrolls sideways and keeps the line breaks", async () => {
-      // review-fixes-3-corrections: white-space pre, sideways scroll, an edge shadow, <pre role="region" tabindex="0">
-      // a 60-character alias gives one line of about 80 characters (an IN list compiles to = ANY($1), so values make no long line)
-      const longTitle = { ...(D.widgets[0] as Any), query: { ...(D.widgets[0] as Any).query, measures: [{ agg: "count", alias: "a_rather_long_alias_name_that_makes_one_long_line_of_sql_x60".slice(0, 60) }] } };
-      const d = await newDash(`Long ${++n}`, [longTitle, ...D.widgets.slice(1)]);
-      const { page, context } = await open(`#/dashboards/${d.id}`);
-      await page.getByRole("button", { name: `Show query for ${KPI_TITLE}`, exact: true }).click();
-      const sql = inspector(page, KPI_TITLE).getByRole("region", { name: "Query text", exact: true });
+    // 60 characters: one token wider than the inspector's SQL block; 35 characters: a line wider than the block made of shorter tokens
+    const ALIAS = "a_rather_long_alias_name_that_makes_one_long_line_of_sql_x60".slice(0, 60);
+    const MID = "a_rather_long_alias_name_that_makes".slice(0, 35);
+    const widgetWith = (alias: string) => ({ ...(D.widgets[0] as Any), query: { ...(D.widgets[0] as Any).query, measures: [{ agg: "count", alias }] } });
+    const openSql = async (alias: string, opts: { width?: number; theme?: string }) => {
+      const d = await newDash(`Long ${++n}`, [widgetWith(alias), ...D.widgets.slice(1)]);
+      const o = await open(`#/dashboards/${d.id}`, opts);
+      await o.page.getByRole("button", { name: `Show query for ${KPI_TITLE}`, exact: true }).click();
+      const sql = inspector(o.page, KPI_TITLE).getByRole("region", { name: "Query text", exact: true });
       await sql.waitFor();
-      const full = inspector(page, KPI_TITLE).getByRole("button", { name: /Show full query/ });
+      const full = inspector(o.page, KPI_TITLE).getByRole("button", { name: /Show full query/ });
       if (await full.count()) await full.first().click();
-      const m = await sql.evaluate((el: HTMLElement) => ({ tag: el.tagName, tab: el.getAttribute("tabindex"), ws: getComputedStyle(el).whiteSpace, ox: getComputedStyle(el).overflowX, sw: el.scrollWidth, cw: el.clientWidth, lines: (el.textContent ?? "").split("\n").length }));
-      expect([m.tag, m.tab, m.ws]).toEqual(["PRE", "0", "pre"]);
-      expect(["auto", "scroll"]).toContain(m.ox);
-      expect(m.sw, "the long line scrolls sideways").toBeGreaterThan(m.cw);
-      expect(m.lines).toBeGreaterThan(1);
-      await sql.focus();
-      expect(await sql.evaluate((el: HTMLElement) => el === document.activeElement), "the region takes focus").toBe(true);
-      await context.close();
-    });
+      return { ...o, sql };
+    };
+    const probeBorder = (page: Any) =>
+      page.evaluate(() => {
+        const p = document.createElement("div");
+        p.style.cssText = "border-top: 1px solid var(--color-border-default); position: absolute";
+        document.body.append(p);
+        const c = getComputedStyle(p).borderTopColor;
+        p.remove();
+        return c;
+      });
+    const frame = (el: HTMLElement) => {
+      const c = getComputedStyle(el);
+      return { tag: el.tagName, tab: el.getAttribute("tabindex"), ws: c.whiteSpace, bw: c.borderTopWidth, bc: c.borderTopColor, bs: c.borderTopStyle, shadow: c.boxShadow, bg: c.backgroundImage, sw: el.scrollWidth, cw: el.clientWidth, lines: (el.textContent ?? "").split("\n").length, ox: c.overflowX };
+    };
+
+    for (const theme of ["light", "dark"]) {
+      it(`${theme}: a long line wraps at spaces so its end is visible; a border-default frame, no edge shadow or gradient; the panel does not scroll sideways`, async () => {
+        const { page, context, sql } = await openSql(MID, { theme });
+        expect(await page.evaluate(() => document.documentElement.getAttribute("data-theme") ?? "light")).toBe(theme === "dark" ? "dark" : "light");
+        const m = await sql.evaluate(frame);
+        expect(m.tab).toBe("0");
+        expect(["pre-wrap", "pre-line", "break-spaces"], "wraps at spaces, keeps line breaks").toContain(m.ws);
+        expect(m.sw, "the end of the line is visible without scrolling").toBeLessThanOrEqual(m.cw + 1);
+        expect(m.lines).toBeGreaterThan(1);
+        // the line is really longer than the block: the same text on one line would be wider
+        expect(await sql.evaluate((el: HTMLElement) => { const r = document.createRange(); r.selectNodeContents(el); return Math.max(...[...r.getClientRects()].map((q) => q.width)); }), "a line made of lines").toBeLessThanOrEqual(m.cw);
+        expect([m.bw, m.bs]).toEqual(["1px", "solid"]);
+        expect(m.bc).toBe(await probeBorder(page));
+        expect(m.shadow, "no edge shadow").toBe("none");
+        expect(m.bg, "no gradient").toBe("none");
+        // the identifier is never split: the alias is still in the text whole
+        expect(await sql.textContent()).toContain(MID);
+        const pg = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+        expect(pg.sw, "the page does not scroll sideways").toBeLessThanOrEqual(pg.cw);
+        const insp = await inspector(page, KPI_TITLE).evaluate((el: HTMLElement) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
+        expect(insp.sw, "the panel does not scroll sideways").toBeLessThanOrEqual(insp.cw);
+        await sql.focus();
+        expect(await sql.evaluate((el: HTMLElement) => el === document.activeElement), "the region takes focus").toBe(true);
+        await context.close();
+      });
+
+      it(`${theme}: a single token longer than the block scrolls inside the block and the panel does not scroll`, async () => {
+        const { page, context, sql } = await openSql(ALIAS, { theme });
+        const m = await sql.evaluate(frame);
+        expect(["auto", "scroll"]).toContain(m.ox);
+        expect(m.sw, "the token scrolls sideways inside the block").toBeGreaterThan(m.cw);
+        expect(await sql.textContent()).toContain(ALIAS);
+        const pg = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+        expect(pg.sw, "the page does not scroll sideways").toBeLessThanOrEqual(pg.cw);
+        const insp = await inspector(page, KPI_TITLE).evaluate((el: HTMLElement) => ({ sw: el.scrollWidth, cw: el.clientWidth }));
+        expect(insp.sw, "the panel does not scroll sideways").toBeLessThanOrEqual(insp.cw);
+        await context.close();
+      });
+    }
   });
 
   describe("the dashboard card's menu", () => {
