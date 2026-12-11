@@ -80,7 +80,7 @@ export function ContractPage({ name, children }: { name: ComponentName; children
           </ul>
         </div>
       </div>
-      <div style={{ flex: "none" }}>
+      <div style={{ flex: "none", maxWidth: "100%" }}>
         <Frame cols={e.size.min.w} rows={e.size.min.h}>{children}</Frame>
       </div>
     </div>
