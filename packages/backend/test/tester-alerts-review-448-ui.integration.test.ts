@@ -333,7 +333,7 @@ describe("alerts-review-448 browser", () => {
     });
   });
 
-  describe("7.6 the native select", () => {
+  describe("7.6 the select (was native, now the plain menu)", () => {
     async function formOf(page: Any) {
       await page.getByRole("button", { name: "Show query for Leads", exact: true }).click();
       await page.getByRole("tab", { name: "Alerts" }).click();
@@ -342,60 +342,15 @@ describe("alerts-review-448 browser", () => {
       return panel;
     }
 
-    it("no browser arrow, a 16 px chevron space-3 from the right edge, right padding space-3 + 16 + space-2, the chevron does not catch the click", async () => {
+    // select-plain-menu (#1029) removes "The native select": the chevron/appearance/base-select checks no longer apply (Migration)
+    it("choosing an option by clicking sets the value, in the plain custom menu", async () => {
       const { page, context } = await openDash();
       const form = await formOf(page);
-      const sel = form.getByRole("combobox", { name: "Operator" });
-      await sel.waitFor();
-      const wrap = await sel.evaluate((e: HTMLElement) => ({ parent: e.parentElement?.className ?? "", next: e.nextElementSibling?.tagName.toLowerCase() ?? "", hidden: e.nextElementSibling?.getAttribute("aria-hidden"), appearance: getComputedStyle(e).appearance, pr: getComputedStyle(e).paddingRight }));
-      expect(wrap.parent).toContain("pl-select");
-      expect(wrap.next).toBe("svg");
-      expect(wrap.hidden).toBe("true");
-      expect(wrap.appearance, "none, or base-select where supported").toMatch(/^(none|base-select)$/);
-      const t = await probe(page, "width: calc(var(--space-3) + 16px + var(--space-2))");
-      expect(wrap.pr).toBe(t.width);
-      const chev = sel.locator("xpath=following-sibling::*[1]");
-      const sb = await box(sel);
-      const cb = await box(chev);
-      const gap = await probe(page, "width: var(--space-3)");
-      expect(Math.round(cb.width)).toBe(16);
-      expect(`${Math.round(sb.x + sb.width - (cb.x + cb.width))}px`, "space-3 from the right edge").toBe(gap.width);
-      expect(await chev.evaluate((e: Element) => getComputedStyle(e).color)).toBe((await probe(page, "color: var(--color-icon-subtle)")).color);
-      expect(await chev.evaluate((e: Element) => getComputedStyle(e).pointerEvents)).toBe("none");
-      const hit = await page.evaluate(([x, y]: number[]) => document.elementFromPoint(x!, y!)?.tagName.toLowerCase(), [cb.x + cb.width / 2, cb.y + cb.height / 2]);
-      expect(hit, "the select receives the click").toBe("select");
-      await context.close();
-    });
-
-    it("choosing an option sets the value (native list, or the styled one where base-select is supported)", async () => {
-      const { page, context } = await openDash();
-      const form = await formOf(page);
-      const sel = form.getByRole("combobox", { name: "Operator" });
-      await sel.selectOption({ label: "is below" });
-      expect(await sel.evaluate((e: HTMLSelectElement) => e.selectedOptions[0]?.textContent)).toBe("is below");
-      await context.close();
-    });
-
-    it("where base-select is supported the picker looks like the Menu; elsewhere nothing to check", async (ctx) => {
-      const { page, context } = await openDash();
-      const form = await formOf(page);
-      const sel = form.getByRole("combobox", { name: "Operator" });
-      await sel.waitFor();
-      if (!(await page.evaluate(() => CSS.supports("appearance", "base-select")))) {
-        await context.close();
-        return ctx.skip();
-      }
-      const pop = await probe(page, "background: var(--color-surface-popover); border-radius: var(--radius-widget); border-top-color: var(--color-border-strong)");
-      const got = await sel.evaluate((e: HTMLSelectElement) => {
-        const c = getComputedStyle(e, "::picker(select)");
-        const o = getComputedStyle(e.options[0]!);
-        return { ap: getComputedStyle(e).appearance, bg: c.backgroundColor, radius: c.borderTopLeftRadius, shadow: c.boxShadow, optH: o.height, picker: c.appearance };
-      });
-      expect(got.ap).toBe("base-select");
-      expect(got.bg).toBe(pop.bg);
-      expect(got.radius).toBe(pop.radius);
-      expect(got.shadow).not.toBe("none");
-      expect(got.optH).toBe((await probe(page, "width: var(--size-control-m)")).width);
+      expect(await form.locator("select").count(), "no native select").toBe(0);
+      const sel = form.getByRole("button", { name: /^Operator/ });
+      await sel.click();
+      await page.getByRole("option", { name: "is below", exact: true }).click();
+      expect(await sel.textContent()).toContain("is below");
       await context.close();
     });
   });
