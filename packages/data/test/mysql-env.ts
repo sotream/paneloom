@@ -33,7 +33,7 @@ export const ACCOUNT = (s: Server, name: string, db = "fx") => urlFor(s, name, P
 
 export async function adminConnection(server: Server): Promise<mysql.Connection> {
   const u = new URL(server.admin);
-  return mysql.createConnection({ host: u.hostname, port: Number(u.port || 3306), user: decodeURIComponent(u.username), password: decodeURIComponent(u.password), multipleStatements: false });
+  return mysql.createConnection({ host: u.hostname, port: Number(u.port || 3306), user: decodeURIComponent(u.username), password: decodeURIComponent(u.password), multipleStatements: false, allowPublicKeyRetrieval: true /* test servers on loopback */ });
 }
 
 const lit = (s: string) => `'${s.replace(/\\/g, "\\\\").replace(/'/g, "''")}'`;

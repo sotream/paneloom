@@ -125,6 +125,17 @@ describe("the driver's options", () => {
     expect(o["flags"]).toContain("-LOCAL_FILES");
     for (const k of ["uri", "infileStreamFactory", "socketPath", "localInfile", "stream"]) expect(o, k).not.toHaveProperty(k);
   });
+  it("allowPublicKeyRetrieval only with sslmode disable (or none) on a loopback host", () => {
+    for (const h of ["localhost", "127.0.0.1", "[::1]"]) {
+      expect(poolOptions(`mysql://u:p@${h}/db?sslmode=disable`, undefined, 1)).toMatchObject({ allowPublicKeyRetrieval: true });
+      expect(poolOptions(`mysql://u:p@${h}/db`, undefined, 1)).toMatchObject({ allowPublicKeyRetrieval: true });
+      for (const m of ["no-verify", "verify-full"]) expect(poolOptions(`mysql://u:p@${h}/db?sslmode=${m}`, undefined, 1)).not.toHaveProperty("allowPublicKeyRetrieval");
+    }
+    for (const h of ["db.example.com", "10.0.0.5", "127.0.0.2", "localhost.example.com"]) {
+      expect(poolOptions(`mysql://u:p@${h}/db?sslmode=disable`, undefined, 1)).not.toHaveProperty("allowPublicKeyRetrieval");
+      expect(poolOptions(`mysql://u:p@${h}/db`, undefined, 1)).not.toHaveProperty("allowPublicKeyRetrieval");
+    }
+  });
   it("no ssl without a sslmode, verification with verify-full and a CA only with verify-full", () => {
     expect(poolOptions("mysql://u:p@h/db", undefined, 1)).not.toHaveProperty("ssl");
     expect(poolOptions("mysql://u:p@h/db?sslmode=disable", undefined, 1)).not.toHaveProperty("ssl");

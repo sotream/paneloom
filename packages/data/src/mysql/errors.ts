@@ -42,6 +42,7 @@ export function connectionReason(err: unknown): ConnectionReason {
   if (n !== undefined && AUTH_ERRNOS.has(n)) return "auth_failed";
   if (n === 1049) return "database_missing";
   if (n === 3159) return "ssl_required";
+  if (code === "PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED") return "ssl_required";
   if (code === "HANDSHAKE_NO_SSL_SUPPORT") return "ssl_unsupported";
   if (code !== undefined) {
     if (CERTIFICATE_CODES.has(code)) return "certificate_untrusted";

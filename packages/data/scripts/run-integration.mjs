@@ -68,7 +68,7 @@ async function startServer(service) {
   const deadline = Date.now() + 120_000;
   for (let ready = 0; ready < 2; ) {
     try {
-      const c = await mysql.createConnection({ host: "127.0.0.1", port: Number(port), user: "root", password, connectTimeout: 2000 });
+      const c = await mysql.createConnection({ host: "127.0.0.1", port: Number(port), user: "root", password, connectTimeout: 2000, allowPublicKeyRetrieval: true /* loopback only */ });
       await c.query("SELECT 1");
       await c.end();
       ready++;
