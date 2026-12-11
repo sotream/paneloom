@@ -77,4 +77,42 @@ describe("the plain select (search false)", () => {
     await user.keyboard(" ");
     expect(picked).toEqual(["generated"]);
   });
+
+  it("a scroll inside the open menu does not place it again (that reset its max-height and the list lost its scroll), a scroll of the page does", async () => {
+    const proto = HTMLElement.prototype as unknown as { showPopover?: () => void };
+    const matches = Element.prototype.matches;
+    proto.showPopover = () => undefined;
+    Element.prototype.matches = function (this: Element, q: string) {
+      return q === ":popover-open" ? true : matches.call(this, q);
+    } as typeof Element.prototype.matches;
+    try {
+      const user = userEvent.setup();
+      render(<Plain />);
+      await user.click(screen.getByRole("button", { name: "Event All events" }));
+      const menu = document.querySelector<HTMLElement>(".pl-select-menu")!;
+      const list = screen.getByRole("listbox", { hidden: true });
+      menu.style.maxHeight = "123px";
+      list.dispatchEvent(new Event("scroll"));
+      expect(menu.style.maxHeight).toBe("123px");
+      document.dispatchEvent(new Event("scroll"));
+      expect(menu.style.maxHeight).toBe("");
+    } finally {
+      delete proto.showPopover;
+      Element.prototype.matches = matches;
+    }
+  });
+
+  it("the fade state is right when the menu opens: data-more is true on the first reading, not after a later resize", async () => {
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", { configurable: true, get: () => 500 });
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => 100 });
+    try {
+      const user = userEvent.setup();
+      render(<Plain />);
+      await user.click(screen.getByRole("button", { name: "Event All events" }));
+      expect(screen.getByRole("listbox").closest("[data-more]")?.getAttribute("data-more")).toBe("true");
+    } finally {
+      delete (HTMLElement.prototype as unknown as Record<string, unknown>)["scrollHeight"];
+      delete (HTMLElement.prototype as unknown as Record<string, unknown>)["clientHeight"];
+    }
+  });
 });
