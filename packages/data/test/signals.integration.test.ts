@@ -38,7 +38,7 @@ describe("data checks on PostgreSQL", () => {
     expect(col(s, "big", "amount")).toMatchObject({ hasNegative: true });
     expect(col(s, "big", "amount")).not.toHaveProperty("hasZero");
     // personal-looking and hidden columns get none
-    for (const c of ["salary", "hidden_n"]) expect(Object.keys(col(s, "big", c)).sort()).toEqual(["name", "nativeType", "nullable", "type", ...(c === "hidden_n" ? ["redacted"] : [])].sort());
+    for (const c of ["salary", "hidden_n"]) expect(Object.keys(col(s, "big", c)).sort()).toEqual(["name", "nativeType", "nullable", "type", ...(c === "hidden_n" ? ["hiddenBy", "redacted"] : [])].sort());
   });
   it("a unique key, a view and zero", async () => {
     const s = await adapter.introspect(conn, { signals: true });
