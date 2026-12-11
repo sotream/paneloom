@@ -43,7 +43,7 @@ export function groupVariants(rows: readonly { value: string; rows: number }[]):
 
 /** What an adapter does with the rows of one column read: the distinct and length caps (a column over either gets nothing), then the groups. */
 export function variantsOfRead(rows: readonly { value: string; rows: number }[]): VariantsOfColumn | undefined {
-  if (rows.length > VARIANT_MAX_DISTINCT || rows.some((r) => r.value.length > VARIANT_MAX_CHARS)) return undefined;
+  if (rows.length > VARIANT_MAX_DISTINCT || rows.some((r) => [...r.value].length > VARIANT_MAX_CHARS)) return undefined;
   return groupVariants(rows);
 }
 

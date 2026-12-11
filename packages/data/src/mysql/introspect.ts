@@ -324,7 +324,7 @@ async function valueVariants(r: Reader, database: string, tables: SchemaTable[],
       if (!(await r.statementTime(ms).then(() => true, () => false))) continue;
       const col = quote(name);
       const rows = await tolerate(() =>
-        r.run(`SELECT v, count(*) AS n FROM (SELECT CAST(${col} AS BINARY) AS v FROM ${quote(database)}.${quote(t.name)} WHERE ${col} IS NOT NULL LIMIT ${VARIANT_ROWS + 1}) AS s GROUP BY v LIMIT ${VARIANT_MAX_DISTINCT + 1}`),
+        r.run(`SELECT v, count(*) AS n FROM (SELECT CAST(CONVERT(${col} USING utf8mb4) AS BINARY) AS v FROM ${quote(database)}.${quote(t.name)} WHERE ${col} IS NOT NULL LIMIT ${VARIANT_ROWS + 1}) AS s GROUP BY v LIMIT ${VARIANT_MAX_DISTINCT + 1}`),
       );
       if (rows === undefined) continue;
       const variants = variantsOfRead(rows.map((x) => ({ value: text(x["v"]), rows: Number(x["n"]) })));

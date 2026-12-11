@@ -20,6 +20,8 @@ for (const server of servers) {
           "CREATE TABLE t (id varchar(10) PRIMARY KEY, city varchar(20) COLLATE utf8mb4_general_ci, first_name varchar(20), password_hint varchar(20), n int) DEFAULT CHARSET utf8mb4",
           "INSERT INTO t VALUES ('a','Kyiv','Anna','x',1),('b','kyiv','anna','x',2),('c','Kyiv ','Bo','x',3),('d','Kyiv','Bo','x',4),('e','Київ','',NULL,5),('f','Kiev',NULL,NULL,6)",
           "CREATE VIEW vw AS SELECT city FROM t",
+          "CREATE TABLE l1 (id int PRIMARY KEY, city varchar(20) CHARACTER SET latin1 COLLATE latin1_swedish_ci) DEFAULT CHARSET latin1",
+          "INSERT INTO l1 VALUES (1,'Malmö'),(2,'malmö'),(3,'MALMÖ'),(4,'Malmö')",
           "GRANT SELECT ON `fx_var`.* TO 'fx_reader'@'%'",
         ]) await a.query(s);
       } finally {
@@ -44,6 +46,16 @@ for (const server of servers) {
         for (const name of ["password_hint", "id", "n"]) expect(col(s, "t", name)).not.toHaveProperty("variants");
         expect(col(s, "vw", "city")).not.toHaveProperty("variants");
         expect(JSON.stringify(await adapter.introspect(c))).not.toContain('"variants"');
+      } finally {
+        await c.close();
+      }
+    });
+
+    it("a latin1 column comes back as UTF-8: the raw values keep their letters", async () => {
+      const c = await adapter.connect({ url: url(), schema: DB });
+      try {
+        const s = await adapter.introspect(c, { variants: true });
+        expect(col(s, "l1", "city").variants).toEqual({ groups: [{ name: "Malmö", rows: 4, values: [{ value: "Malmö", rows: 2 }, { value: "MALMÖ", rows: 1 }, { value: "malmö", rows: 1 }] }] });
       } finally {
         await c.close();
       }
