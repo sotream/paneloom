@@ -261,7 +261,7 @@ export interface FindingGroupView {
   add?: string;
 }
 
-/** The `detail` of a message of outcome `propose_merge`, made by the server's code (an editor's read; a viewer's has only `codeMade`). */
+/** The `detail` of a message of outcome `propose_merge`, made by the server's code (every caller reads it; for a column that is hidden, the groups are dropped). */
 export interface FindingDetailView {
   codeMade: true;
   kind: "merge" | "add";

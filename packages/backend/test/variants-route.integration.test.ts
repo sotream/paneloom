@@ -30,7 +30,7 @@ describe("the schema route with variants", () => {
   it("an editor (and an admin) reads the group; no other key is added; hidden columns never", async () => {
     const r = await variants(csv);
     expect(r.status).toBe(200);
-    expect(city(r.body, table).variants).toEqual({ groups: [{ name: "Kyiv", rows: 5, values: [{ value: "Kyiv", rows: 2 }, { value: "KYIV", rows: 1 }, { value: "Kyiv ", rows: 1 }, { value: "kyiv", rows: 1 }] }] });
+    expect(city(r.body, table).variants).toEqual({ rows: 7, groups: [{ name: "Kyiv", rows: 5, values: [{ value: "Kyiv", rows: 2 }, { value: "KYIV", rows: 1 }, { value: "Kyiv ", rows: 1 }, { value: "kyiv", rows: 1 }] }] });
     const plain = (await svc.api("GET", `/api/v1/sources/${csv}/schema`)).body;
     expect(JSON.stringify(plain)).not.toContain("variants");
     const strip = (b: typeof r.body) => JSON.stringify(b, (k, v) => (k === "variants" ? undefined : v));

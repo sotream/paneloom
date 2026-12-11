@@ -112,26 +112,43 @@ export function useValueRulesState(sourceId: string | undefined, read: (sourceId
     const t = window.setTimeout(() => setLate(sourceId), RULES_WAIT_MS);
     return () => window.clearTimeout(t);
   }, [sourceId]);
+  // the revision of a column counts a change that the re-read list already has: the widgets run again after it, so the result and the markers change in one paint
+  // (a re-read that fails, or takes longer than RULES_WAIT_MS, does not hold them)
   const revisions = useRef(new Map<string, number>());
+  const waiting = useRef<string[]>([]);
+  const [tick, setTick] = useState(0);
+  const flush = useCallback(() => {
+    if (waiting.current.length === 0) return;
+    for (const k of waiting.current) revisions.current.set(k, (revisions.current.get(k) ?? 0) + 1);
+    waiting.current = [];
+    setTick((n) => n + 1);
+  }, []);
   const fn = useRef(read);
   fn.current = read;
   useEffect(() => {
     if (!sourceId) return;
     const ctl = new AbortController();
     fn.current(sourceId, ctl.signal).then(
-      (r) => !ctl.signal.aborted && setRules({ sourceId, list: r.rules }),
+      (r) => {
+        if (ctl.signal.aborted) return;
+        setRules({ sourceId, list: r.rules });
+        flush();
+      },
       (e: unknown) => {
-        if (!ctl.signal.aborted && !isAbort(e)) setRules({ sourceId, list: [] });
+        if (ctl.signal.aborted || isAbort(e)) return;
+        // the last good list stays; with none, there are no rules
+        setRules((prev) => (prev?.sourceId === sourceId ? prev : { sourceId, list: [] }));
+        flush();
       },
     );
     return () => ctl.abort();
   }, [sourceId, again]);
   const changed = useCallback((table: string, column: string) => {
-    const k = columnKey(table, column);
-    revisions.current.set(k, (revisions.current.get(k) ?? 0) + 1);
+    waiting.current.push(columnKey(table, column));
+    window.setTimeout(flush, RULES_WAIT_MS);
     setAgain((n) => n + 1);
-  }, []);
+  }, [flush]);
   const list = rules && rules.sourceId === sourceId ? rules.list : NO_RULES.rules;
   const ready = !sourceId || (rules !== undefined && rules.sourceId === sourceId) || late === sourceId;
-  return useMemo(() => ({ sourceId, rules: list, ready, changed, revision: (t: string, c: string) => revisions.current.get(columnKey(t, c)) ?? 0 }), [sourceId, list, ready, changed, again]);
+  return useMemo(() => ({ sourceId, rules: list, ready, changed, revision: (t: string, c: string) => revisions.current.get(columnKey(t, c)) ?? 0 }), [sourceId, list, ready, changed, tick]);
 }

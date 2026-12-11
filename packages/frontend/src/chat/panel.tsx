@@ -514,7 +514,7 @@ export function AskAi(p: AskAiProps) {
 
   function finding(m: ChatMessageView): ReactNode {
     const d = m.detail as unknown as FindingDetailView;
-    // a viewer's read has no groups (`{ codeMade: true }`): the text only
+    // the detail of a column that is hidden now has no groups (the server dropped them for every caller): the text only
     if (!Array.isArray(d.groups)) return null;
     const canAct = p.editor && !turn && latestFinding === m.id;
     const blocks = layoutOf(d, { canAct, reviewing: reviewing.has(m.id) });

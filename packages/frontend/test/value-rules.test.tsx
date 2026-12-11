@@ -165,6 +165,22 @@ describe("markers on the canvas", () => {
     }
   });
 
+  it("a change counts for the widgets only when the re-read list has it, so the marker goes with the value", async () => {
+    const read = vi.fn(async () => ({ rules: [RULE] }));
+    const h = renderHook(() => useValueRulesState("s1", read));
+    await waitFor(() => expect(h.result.current.rules).toHaveLength(1));
+    let release = () => {};
+    read.mockImplementationOnce(() => new Promise((r) => (release = () => r({ rules: [] }))));
+    act(() => h.result.current.changed("leads", "stage"));
+    // the read is on its way: the widgets are not told to run again, and the marker still stands
+    expect(h.result.current.revision("leads", "stage")).toBe(0);
+    expect(h.result.current.rules).toHaveLength(1);
+    await act(async () => release());
+    // one render has both the list without the rule and the new revision
+    expect(h.result.current.rules).toEqual([]);
+    expect(h.result.current.revision("leads", "stage")).toBe(1);
+  });
+
   it("the Choices row of a merged column has Undo, which removes the rules and tells the page", async () => {
     const api = fakeApi();
     answerAll(api);

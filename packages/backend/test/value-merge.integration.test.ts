@@ -168,6 +168,21 @@ describe("a new spelling after a rule", () => {
     expect(a.body.assistant.text).toBe("Added 1 spelling to “Kyiv”.");
     expect((await rules())[0].values.map((v: any) => v.value)).toEqual(["Kyiv", "kyiv", "KYIV", "Kyiv ", "KYIV "]);
     expect((await versions())[0].reason).toBe("merge");
+    // the column is hidden afterwards: neither the text nor the detail of any message about it holds a spelling or the rule's name, for a viewer or an editor
+    const own = async (token: string) => (await svc.api("GET", `/api/v1/dashboards/${dashId}/chat`, undefined, { token })).body.messages.filter((m: any) => m.outcome === "propose_merge" || m.outcome === "merged" || /^(Add|Merge|Keep)/.test(m.text));
+    expect(JSON.stringify(await own(viewer))).toContain("Add to");
+    await svc.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: ["dirty.city"] });
+    try {
+      for (const token of [viewer, editor]) {
+        const msgs = await own(token);
+        expect(JSON.stringify(msgs.map((m: any) => [m.text, m.detail]))).not.toMatch(/Kyiv|KYIV|kyiv/);
+        expect(msgs.map((m: any) => m.text)).toContain("Your rule for “city” still applies. 1 new spelling appeared.");
+        expect(msgs.map((m: any) => m.text)).toContain("Merged 1 spelling of “city”.");
+        expect(msgs.map((m: any) => m.text)).toContain("Add");
+      }
+    } finally {
+      await svc.api("PUT", "/api/v1/settings", { includeSamples: true, redactColumns: [] });
+    }
     // Undo takes the added spelling back out of the rule
     const cur = (await versions())[0].version;
     await svc.api("POST", `/api/v1/dashboards/${dashId}/revert`, { toVersion: cur - 1, undoTurn: true }, { token: editor });
