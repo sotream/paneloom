@@ -16,6 +16,7 @@ export { BarChart, BarRow, type BarChartProps, type BarChartRow, type BarRowProp
 export { LineChart, LegendItem, ChartTooltip, type LineChartProps, type LineSeriesData, type LegendItemProps, type ChartTooltipProps } from "./LineChart.js";
 export { niceScale, labelWidth, xLabelPlan, segmentsOf, placeTooltip, endLabelYs, breaches, breachNote, nearestIndex, xOf, MAX_SERIES, type LineSize } from "./line-chart.js";
 export { BAR_NOTE_HEIGHT, barReserve, BAR_ROW_HEIGHT, barRatios, foldOther, visibleBarCount, type BarItem, type BarKind } from "./bars.js";
+export { ScrollArea, type ScrollAreaProps, type ScrollAreaState } from "./ScrollArea.js";
 export { DataTable, TableCell, TableHeaderCell, type CellValue, type DataTableProps, type DeltaValue, type TableCellProps, type TableHeaderCellProps } from "./DataTable.js";
 export { MAX_COLUMNS, columnAlign, columnWidths, nextSort, sortRows, visibleRowCount, type ColumnLayout, type ColumnType, type Priority, type Sort, type SortDirection, type TableColumn } from "./table.js";
 export { computeDelta, computeMeter, sparklineGeometry, type Polarity, type DeltaResult, type MeterResult } from "./kpi.js";

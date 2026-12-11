@@ -118,7 +118,7 @@ export function allRowsModel(widget: Of<"BarChart"> | Of<"LineChart">, result: R
       }),
     ),
   );
-  return { columns, rows, summary: `All ${grouped(result.rows.length)} rows` };
+  return { columns, rows, summary: `All ${grouped(result.rows.length)} rows`, partial: (k) => `${grouped(k)} of ${grouped(result.rows.length)} rows` };
 }
 
 type Column = Of<"DataTable">["props"]["columns"][number];
@@ -165,7 +165,10 @@ function cell(widget: Of<"DataTable">, col: Column, row: Row, currency?: string 
 export type TableModel = {
   columns: TableColumn[];
   rows: Record<string, CellValue>[];
+  /** The note at the end of the rows (all of them are in view). */
   summary: string;
+  /** Rows that scroll (every row is shown): the note while more follow below, with the number of rows in view. */
+  partial?: (inView: number) => string;
   actionLabel?: string;
 };
 
@@ -202,7 +205,9 @@ export function dataTableModel(
   const sort = options.sort;
   const label = sort ? (cols.find((c) => c.field === sort.field)?.label ?? sort.field) : "";
   const sortText = sort ? ` · sorted by ${label}, ${sort.direction === "desc" ? "highest" : "lowest"} first` : "";
+  if (fit >= n) return { columns, rows, summary: `${grouped(shown)} of ${grouped(n)} rows${sortText}` };
+  // every row shown: they scroll, and the note says "k of n rows" until the end is in view, then "All n rows" (`table-scroll-cue`)
+  if (options.showAll) return { columns, rows, summary: `All ${grouped(n)} rows${sortText}`, partial: (k) => `${grouped(k)} of ${grouped(n)} rows${sortText}`, actionLabel: "Show fewer" };
   const summary = `${grouped(shown)} of ${grouped(n)} rows${sortText}`;
-  if (fit >= n) return { columns, rows, summary };
   return { columns, rows, summary, actionLabel: options.showAll ? "Show fewer" : "Show all" };
 }
