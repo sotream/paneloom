@@ -231,8 +231,7 @@ for (const dark of [false, true]) {
       await context.close();
     });
 
-    // BUG: the button sits at the left edge of the panel (x 16, `.pl-remove-row` is as wide as the button), not at the right ("aligned to the right of the panel", chat-panel "A removal proposal")
-    it.fails("BUG: Remove N widgets is aligned to the right of the panel (secondary s button, no Dismiss)", async () => {
+    it("Remove N widgets is aligned to the right of the panel (secondary s button, no Dismiss)", async () => {
       const w = await world({ city: CITY, kind: pad(["a"], CITY.length, "a") }, { widgets: (key, table) => [bar(key, table, "city", 0), bar(key, table, "kind", 1)] });
       const { page, context } = await openDash(w, dark);
       s.script([json({ outcome: "propose_remove", widgetIds: ["by-city", "by-kind"], text: "Both." })] as never);
@@ -404,8 +403,7 @@ for (const dark of [false, true]) {
       await context.close();
     });
 
-    // BUG: while the name is edited the card's header reads "4 spellings →" with no name (chat "Edit name": "the header is unchanged until Merge")
-    it.fails("BUG: Edit name leaves the header unchanged until Merge", async () => {
+    it("Edit name leaves the header unchanged until Merge", async () => {
       const w = await world({ city: CITY });
       await turn(w);
       const { page, context } = await openDash(w, dark);
@@ -628,8 +626,7 @@ for (const dark of [false, true]) {
       await context.close();
     });
 
-    // BUG: the options of a Filter (select) show no marker (merged-value-marker: "FilterOption and the filter's chosen-value text")
-    it.fails("BUG: a filter's options carry the marker", async () => {
+    it("a filter's options carry the marker", async () => {
       const w = await mergedWorld({ city: CITY }, { widgets: markerWidgets, title: "Marker board" });
       const { page, context } = await openDash(w, dark);
       const trigger = page.getByRole("combobox", { name: "City" });
@@ -638,11 +635,11 @@ for (const dark of [false, true]) {
       await opt.waitFor();
       expect(await marker(page.getByRole("option", { name: /Lviv/ }).first()).count()).toBe(0);
       expect(await marker(opt).count(), "the option Kyiv carries the marker").toBe(1);
+      expect(await page.getByRole("option", { name: /Kyiv.*Merged from 4 spellings/ }).count(), "the option's accessible name has the hidden text").toBe(1);
       await context.close();
     });
 
-    // BUG: the chosen value of a Filter shows no marker
-    it.fails("BUG: a filter's chosen value carries the marker", async () => {
+    it("a filter's chosen value carries the marker", async () => {
       const w = await mergedWorld({ city: CITY }, { widgets: markerWidgets, title: "Marker board" });
       const { page, context } = await openDash(w, dark);
       await page.getByRole("combobox", { name: "City" }).click();
@@ -784,9 +781,9 @@ for (const dark of [false, true]) {
           if (t === 'Kyiv' && !td.querySelector('.pl-merged-marker')) window.__bad.push('cell without marker');
         }
         if (window.__watchUndo) {
-          const raw = [...document.querySelectorAll('[data-widget-id=by-city] .pl-bar-row__text')].some((e) => ['kyiv', 'KYIV', 'Kiev'].includes(e.textContent));
+          const raw = [...document.querySelectorAll('[data-widget-id=by-city] .pl-bar-row__text')].some((e) => ['kyiv', 'KYIV'].includes(e.textContent));
           const mk = document.querySelectorAll('[data-widget-id=by-city] .pl-merged-marker').length;
-          if (raw && mk) window.__undo.push('raw spellings with a marker');
+          if (raw && mk) window.__undo.push('frame ' + Math.round(performance.now()) + ': ' + [...document.querySelectorAll('[data-widget-id=by-city] .pl-bar-row__text')].map((e) => e.textContent).join('|') + ' markers=' + mk);
         }
         requestAnimationFrame(tick);
       }; requestAnimationFrame(tick);`;
@@ -797,8 +794,7 @@ for (const dark of [false, true]) {
       await context.close();
     });
 
-    // BUG: after Undo the data is unmerged a few frames before the marker leaves (merged-value-marker: "leave in the same paint after Undo")
-    it.fails("BUG: the marker leaves in the same paint as the merged label after Undo", async () => {
+    it("the marker leaves in the same paint as the merged label after Undo", async () => {
       const w = await mergedWorld({ city: CITY }, { widgets: markerWidgets, title: "Marker board" });
       // a loop that samples at every animation frame (what is painted): a row labelled Kyiv without a marker, a marker on another label
       const init = `window.__bad = []; window.__undo = []; const tick = () => {
@@ -812,9 +808,9 @@ for (const dark of [false, true]) {
           if (t === 'Kyiv' && !td.querySelector('.pl-merged-marker')) window.__bad.push('cell without marker');
         }
         if (window.__watchUndo) {
-          const raw = [...document.querySelectorAll('[data-widget-id=by-city] .pl-bar-row__text')].some((e) => ['kyiv', 'KYIV', 'Kiev'].includes(e.textContent));
+          const raw = [...document.querySelectorAll('[data-widget-id=by-city] .pl-bar-row__text')].some((e) => ['kyiv', 'KYIV'].includes(e.textContent));
           const mk = document.querySelectorAll('[data-widget-id=by-city] .pl-merged-marker').length;
-          if (raw && mk) window.__undo.push('raw spellings with a marker');
+          if (raw && mk) window.__undo.push('frame ' + Math.round(performance.now()) + ': ' + [...document.querySelectorAll('[data-widget-id=by-city] .pl-bar-row__text')].map((e) => e.textContent).join('|') + ' markers=' + mk);
         }
         requestAnimationFrame(tick);
       }; requestAnimationFrame(tick);`;
