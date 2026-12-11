@@ -1,0 +1,289 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- response bodies are loose JSON */
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { admin, createFixtures, crmBody, json, startService, type Service } from "./api-harness.js";
+import { withClient } from "./helpers.js";
+
+// value-merge-chat (backend): the finding after a turn, the pick, Undo, a merge by hand and the guard on the model's words.
+let svc: Service;
+let editor: string;
+let viewer: string;
+let srcId: string;
+let dashId: string;
+const q = (over: Record<string, unknown> = {}) => ({ source: "crm", table: "dirty", measures: [{ agg: "count", alias: "n" }], dimensions: [{ field: "city", alias: "city" }], filters: [], orderBy: [{ by: "city", dir: "asc" }], limit: 20, ...over });
+const send = async (message: string, token?: string) => {
+  const v = (await svc.api("GET", `/api/v1/dashboards/${dashId}`)).body.version;
+  return svc.api("POST", `/api/v1/dashboards/${dashId}/chat`, { message, baseVersion: v }, token ? { token } : {});
+};
+const pick = (body: unknown, token?: string) => svc.api("POST", `/api/v1/dashboards/${dashId}/chat/finding`, body, token ? { token } : {});
+const thread = async () => (await svc.api("GET", `/api/v1/dashboards/${dashId}/chat`)).body.messages as any[];
+const rules = async () => (await svc.api("GET", `/api/v1/sources/${srcId}/value-rules`)).body.rules as any[];
+const run = async () => Object.fromEntries((await svc.api("POST", `/api/v1/dashboards/${dashId}/widgets/by-city/run`)).body.rows.map((x: any) => [x.city, x.n]));
+const versions = async () => (await svc.api("GET", `/api/v1/dashboards/${dashId}/versions`)).body.versions as any[];
+const modelCalls = () => svc.fake.requests.filter((r) => r.path === "/api/chat").length;
+const say = (text: string) => json({ outcome: "message", text });
+const dropCache = () => svc.api("GET", `/api/v1/sources/${srcId}/schema`);
+const texts = async () => ((await svc.api("GET", "/api/v1/runs?kind=settings&limit=200")).body.runs as any[]).map((r) => r.text);
+
+beforeAll(async () => {
+  await createFixtures();
+  await admin(
+    `CREATE TABLE crm.dirty (id serial PRIMARY KEY, city text, ship_city text);
+     INSERT INTO crm.dirty (city) SELECT 'Kyiv' FROM generate_series(1, 5);
+     INSERT INTO crm.dirty (city) SELECT 'kyiv' FROM generate_series(1, 3);
+     INSERT INTO crm.dirty (city) SELECT 'KYIV' FROM generate_series(1, 2);
+     INSERT INTO crm.dirty (city) VALUES ('Kyiv '), ('Kiev'), ('Kiev'), ('Kiev'), ('Kiev'), ('Київ'), ('Lviv'), (NULL);
+     GRANT SELECT ON crm.dirty TO pa_reader`,
+    "pa_src",
+  );
+  svc = await startService();
+  editor = (await svc.api("POST", "/api/v1/tokens", { name: "ed", role: "editor" })).body.token;
+  viewer = (await svc.api("POST", "/api/v1/tokens", { name: "vw", role: "viewer" })).body.token;
+  srcId = (await svc.api("POST", "/api/v1/sources", crmBody)).body.id;
+  const widgets = [{ id: "by-city", component: "BarChart", props: { title: "By city" }, query: q(), layout: { col: 0, row: 0, w: 6, h: 3 }, confidence: 0.9 }];
+  const d = await svc.api("POST", "/api/v1/dashboards", { sourceId: srcId, dashboard: { version: 2, title: "Cities", widgets } });
+  expect(d.status).toBe(201);
+  dashId = d.body.id;
+});
+afterAll(async () => {
+  await svc?.stop();
+});
+
+describe("a finding after a turn", () => {
+  it("is made after a message turn, with the groups in its detail; a viewer's thread has no detail of it", async () => {
+    svc.script([say("Sorted.")]);
+    const r = await send("sort by city");
+    expect(r.status).toBe(200);
+    expect(r.body.finding).toMatchObject({ role: "assistant", outcome: "propose_merge", text: "In “city” I found 4 spellings of one value. Merge them?" });
+    const d = r.body.finding.detail;
+    expect(d).toMatchObject({ kind: "merge", table: "dirty", column: "city", rows: 17 });
+    expect(d.groups).toHaveLength(1);
+    expect(d.groups[0]).toMatchObject({ name: "Kyiv", rows: 11, status: "pending" });
+    expect(d.groups[0].values).toEqual([{ value: "Kyiv", rows: 5 }, { value: "kyiv", rows: 3 }, { value: "KYIV", rows: 2 }, { value: "Kyiv ", rows: 1 }]);
+    const asViewer = (await svc.api("GET", `/api/v1/dashboards/${dashId}/chat`, undefined, { token: viewer })).body.messages.at(-1);
+    expect(asViewer.outcome).toBe("propose_merge");
+    expect(JSON.stringify(asViewer)).not.toContain("kyiv");
+  });
+
+  it("is not made again while the same finding is undecided", async () => {
+    svc.script([say("Fine.")]);
+    const r = await send("anything");
+    expect(r.body.finding).toBeUndefined();
+  });
+
+  it("is not sent to the model", async () => {
+    svc.script([say("Fine.")]);
+    await send("and again");
+    const last = JSON.stringify(svc.fake.requests.filter((x) => x.path === "/api/chat").at(-1));
+    expect(last).not.toContain("spellings of one value");
+  });
+});
+
+describe("a pick", () => {
+  it("Merge with an edited name: rules, a version of reason merge, the composed answer, the audit row", async () => {
+    const f = (await thread()).findLast((m) => m.outcome === "propose_merge");
+    const before = (await versions())[0].version;
+    expect((await pick({ messageId: f.id, action: "merge", names: { 0: "Kyiv city" } }, viewer)).status).toBe(403);
+    const calls = modelCalls();
+    const r = await pick({ messageId: f.id, action: "merge", groups: [0], names: { 0: "Kyiv city" } }, editor);
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(modelCalls()).toBe(calls);
+    expect(r.body.user.text).toBe("Merge");
+    expect(r.body.assistant).toMatchObject({ outcome: "merged", text: "Merged 4 spellings of “city” as “Kyiv city”.", version: before + 1 });
+    expect(r.body.assistant.detail.rows).toEqual(["city · 4 spellings — merged"]);
+    expect(r.body.finding.detail.groups[0].status).toBe("merged");
+    const v = await versions();
+    expect(v[0]).toMatchObject({ version: before + 1, reason: "merge" });
+    const docs = await Promise.all([before, before + 1].map(async (n) => (await svc.api("GET", `/api/v1/dashboards/${dashId}/versions/${n}`)).body.dashboard));
+    expect(docs[1]).toEqual(docs[0]);
+    expect(await rules()).toHaveLength(1);
+    expect((await rules())[0]).toMatchObject({ name: "Kyiv city", column: "city", active: true });
+    expect(await run()).toMatchObject({ "Kyiv city": 11, Kiev: 4 });
+    expect(await texts()).toContain("Value rule added: 4 spellings merged in “city” (CRM)");
+    const dump = JSON.stringify((await svc.api("GET", "/api/v1/runs?kind=settings&limit=200")).body);
+    expect(dump).not.toMatch(/Kyiv city|KYIV|kyiv/);
+  });
+
+  it("a decided group is 409 finding_decided and stores nothing", async () => {
+    const f = (await thread()).findLast((m) => m.outcome === "propose_merge");
+    const n = (await versions()).length;
+    const r = await pick({ messageId: f.id, action: "merge" }, editor);
+    expect([r.status, r.body.error]).toEqual([409, "finding_decided"]);
+    expect((await versions()).length).toBe(n);
+  });
+
+  it("the usual Undo of the merge version deletes its rules and the finding can be made again", async () => {
+    const cur = (await versions())[0];
+    expect(cur.reason).toBe("merge");
+    const r = await svc.api("POST", `/api/v1/dashboards/${dashId}/revert`, { toVersion: cur.version - 1, undoTurn: true }, { token: editor });
+    expect(r.status).toBe(200);
+    expect(await rules()).toEqual([]);
+    expect(await run()).toMatchObject({ Kyiv: 5, kyiv: 3 });
+    expect(await texts()).toContain("Value rule undone in “city” (CRM)");
+    svc.script([say("ok")]);
+    const again = await send("hello");
+    expect(again.body.finding?.outcome).toBe("propose_merge");
+  });
+
+  it("Keep separate stores a kept record and no version; the group is not offered again", async () => {
+    const f = (await thread()).findLast((m) => m.outcome === "propose_merge");
+    const n = (await versions()).length;
+    const r = await pick({ messageId: f.id, action: "keep" }, editor);
+    expect(r.status).toBe(200);
+    expect(r.body.assistant.text).toBe("Kept 1 group in “city” separate.");
+    expect((await versions()).length).toBe(n);
+    expect(await rules()).toEqual([]);
+    expect((await withClient((c) => c.query("SELECT kind FROM value_rules"))).rows).toEqual([{ kind: "kept" }]);
+    expect(await texts()).toContain("Kept separate: 1 groups in “city” (CRM)");
+    svc.script([say("ok")]);
+    expect((await send("hello again")).body.finding).toBeUndefined();
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+  });
+
+  it("a bad body is 400 at its path", async () => {
+    const f = (await thread()).findLast((m) => m.outcome === "propose_merge");
+    for (const [body, path] of [[{ messageId: "x", action: "merge" }, "/messageId"], [{ messageId: f.id, action: "nope" }, "/action"], [{ messageId: f.id, action: "merge", names: { 0: "" } }, "/names/0"], [{ messageId: f.id, action: "merge", groups: [] }, "/groups"]] as const) {
+      const r = await pick(body, editor);
+      expect([r.status, r.body.issues[0].path]).toEqual([400, path]);
+    }
+    expect((await pick({ messageId: f.id, action: "merge", groups: [7] }, editor)).status).toBe(400);
+    expect((await pick({ messageId: (await thread())[0].id, action: "merge" }, editor)).status).toBe(400);
+  });
+});
+
+describe("a new spelling after a rule", () => {
+  it("comes back as an add finding, and Add puts it in the rule", async () => {
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+    svc.script([say("ok")]);
+    await send("x");
+    const f = (await thread()).findLast((m) => m.outcome === "propose_merge");
+    expect((await pick({ messageId: f.id, action: "merge" }, editor)).status).toBe(200);
+    await admin("INSERT INTO crm.dirty (city) VALUES ('KYIV '), ('KYIV '), ('KYIV '), ('Kyiv.')", "pa_src");
+    await dropCache();
+    svc.script([say("ok")]);
+    const r = await send("once more");
+    expect(r.body.finding.text).toBe("Your rule for “city” still applies. 1 new spelling appeared: “KYIV ” (3 rows)");
+    expect(r.body.finding.detail.kind).toBe("add");
+    const a = await pick({ messageId: r.body.finding.id, action: "add" }, editor);
+    expect(a.status, JSON.stringify(a.body)).toBe(200);
+    expect(a.body.assistant.text).toBe("Added 1 spelling to “Kyiv”.");
+    expect((await rules())[0].values.map((v: any) => v.value)).toEqual(["Kyiv", "kyiv", "KYIV", "Kyiv ", "KYIV "]);
+    expect((await versions())[0].reason).toBe("merge");
+    // Undo takes the added spelling back out of the rule
+    const cur = (await versions())[0].version;
+    await svc.api("POST", `/api/v1/dashboards/${dashId}/revert`, { toVersion: cur - 1, undoTurn: true }, { token: editor });
+    expect((await rules())[0].values.map((v: any) => v.value)).toEqual(["Kyiv", "kyiv", "KYIV", "Kyiv "]);
+  });
+});
+
+describe("part 3, a merge by hand", () => {
+  it("treat Kiev and Київ as Kyiv: a card, no model call, nothing merged until Merge", async () => {
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+    const calls = modelCalls();
+    const r = await send("treat Kiev and Київ as Kyiv");
+    expect(modelCalls()).toBe(calls);
+    expect(r.body.outcome).toBe("propose_merge");
+    expect(r.body.assistant.text).toBe("In “city” I found 2 spellings of one value. Merge them?");
+    const g = r.body.assistant.detail.groups[0];
+    expect(g).toMatchObject({ name: "Kyiv", values: [{ value: "Kiev", rows: 4 }, { value: "Київ", rows: 1 }] });
+    expect(r.body.assistant.detail.requested).toBe(true);
+    expect(await rules()).toEqual([]);
+    const m = await pick({ messageId: r.body.assistant.id, action: "merge" }, editor);
+    expect(m.body.assistant.text).toBe("Merged 2 spellings of “city” as “Kyiv”.");
+    expect(await run()).toMatchObject({ Kyiv: 10 });
+    // the same text is not sent to the model later
+    svc.script([say("ok")]);
+    await send("hi");
+    expect(JSON.stringify(svc.fake.requests.filter((x) => x.path === "/api/chat").at(-1))).not.toContain("Київ");
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+  });
+
+  it("no name: the one with the most rows; a missing value; none found", async () => {
+    await admin("INSERT INTO crm.dirty (city) VALUES ('lviv')", "pa_src");
+    const l = await send("merge lviv and Lviv");
+    expect(l.body.assistant.detail.groups[0].name).toBe("Lviv");
+    const a = await send("merge Kiev and Zzz");
+    expect(a.body.assistant.text).toBe("I couldn’t find “Zzz”.");
+    // none found: not a merge by hand, the model answers
+    svc.script([say("model answer")]);
+    const b = await send("treat Foo and Bar as Baz");
+    expect(b.body.assistant.text).toBe("model answer");
+    const c = await send("merge Kiev and Kyiv");
+    expect(c.body.assistant.detail.groups[0].name).toBe("Kyiv");
+    expect(await rules()).toEqual([]);
+  });
+
+  it("values in two columns: a question with the columns as options, then the card of the picked one", async () => {
+    await admin("UPDATE crm.dirty SET ship_city = city WHERE city IN ('Kiev', 'Lviv')", "pa_src");
+    const r = await send("treat Kiev and Lviv as Kyiv");
+    expect(r.body.outcome).toBe("clarify");
+    expect(r.body.assistant.detail.options.sort()).toEqual(["city", "ship_city"]);
+    const next = await send("ship_city");
+    expect(next.body.outcome).toBe("propose_merge");
+    expect(next.body.assistant.detail.column).toBe("ship_city");
+  });
+});
+
+describe("the guard", () => {
+  it("a request to merge that the model answered in words gets the fixed text, whatever the model wrote", async () => {
+    svc.script([say("Merged the spelling variants of Kyiv, counting orders from either spelling as one city.")]);
+    const r = await send("remove duplicates");
+    expect(r.body.assistant.text).toBe("I can’t merge values like that yet. I can merge spellings that differ only in case or spaces when I find them, or you can write “treat Kiev and Київ as Kyiv”.");
+    expect(JSON.stringify(r.body)).not.toContain("Merged the spelling");
+    svc.script([say("Hello there.")]);
+    expect((await send("hello")).body.assistant.text).toBe("Hello there.");
+  });
+});
+
+describe("review fixes", () => {
+  const hand = async (text: string) => {
+    const r = await send(text);
+    expect(r.body.outcome, JSON.stringify(r.body)).toBe("propose_merge");
+    const m = await pick({ messageId: r.body.assistant.id, action: "merge" }, editor);
+    expect(m.status, JSON.stringify(m.body)).toBe(200);
+    return m;
+  };
+
+  it("Undo gives back the spellings a merge took from another rule, and a rule it emptied", async () => {
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+    await hand("treat Kiev and Київ as Kyiv");
+    await hand("treat Kiev and kyiv as Other");
+    const names = async () => Object.fromEntries((await rules()).map((r: any) => [r.name, r.values.map((v: any) => v.value).sort()]));
+    expect(await names()).toEqual({ Kyiv: ["Київ"], Other: ["Kiev", "kyiv"] });
+    const cur = (await versions())[0].version;
+    await svc.api("POST", `/api/v1/dashboards/${dashId}/revert`, { toVersion: cur - 1, undoTurn: true }, { token: editor });
+    expect(await names()).toEqual({ Kyiv: ["Kiev", "Київ"] });
+    // a rule left empty by a move comes back whole
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+    await hand("treat Kiev and Київ as Kyiv");
+    await hand("treat Kiev, Київ and kyiv as Other");
+    expect(await names()).toEqual({ Other: ["Kiev", "kyiv", "Київ"] });
+    const cur2 = (await versions())[0].version;
+    await svc.api("POST", `/api/v1/dashboards/${dashId}/revert`, { toVersion: cur2 - 1, undoTurn: true }, { token: editor });
+    expect(await names()).toEqual({ Kyiv: ["Kiev", "Київ"] });
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+  });
+
+  it("a viewer's thread carries no detail of a code-made message beyond the flag", async () => {
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+    await hand("treat Kiev and Київ as Kyiv");
+    const all = (await svc.api("GET", `/api/v1/dashboards/${dashId}/chat`, undefined, { token: viewer })).body.messages as any[];
+    const merged = all.findLast((m) => m.outcome === "merged");
+    expect(merged.detail).toEqual({ codeMade: true });
+    expect(all.filter((m) => m.detail && m.detail.codeMade && Object.keys(m.detail).length > 1)).toEqual([]);
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+  });
+
+  it("a column hidden since the finding is refused at the pick, and its rule view has no values", async () => {
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+    const r = await send("treat Kiev and Київ as Kyiv");
+    await svc.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: ["dirty.city"] });
+    try {
+      const m = await pick({ messageId: r.body.assistant.id, action: "merge" }, editor);
+      expect(m.status).toBe(422);
+      expect(m.body.error).toBe("column_hidden");
+      expect((await rules()).every((x: any) => x.values.length === 0)).toBe(true);
+    } finally {
+      await svc.api("PUT", "/api/v1/settings", { includeSamples: true, redactColumns: [] });
+    }
+  });
+});

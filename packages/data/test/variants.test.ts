@@ -21,7 +21,7 @@ describe("variantKey", () => {
 describe("groupVariants", () => {
   it("the dirty cities: one group, Kiev and Київ in none", () => {
     const g = groupVariants([r("Kyiv", 5), r("kyiv", 3), r("KYIV", 2), r("Kyiv ", 1), r("Kiev", 4), r("Київ", 6), r("Lviv", 2)]);
-    expect(g).toEqual({ groups: [{ name: "Kyiv", rows: 11, values: [r("Kyiv", 5), r("kyiv", 3), r("KYIV", 2), r("Kyiv ", 1)] }] });
+    expect(g).toEqual({ rows: 23, groups: [{ name: "Kyiv", rows: 11, values: [r("Kyiv", 5), r("kyiv", 3), r("KYIV", 2), r("Kyiv ", 1)] }] });
   });
   it("a tie names the first in byte order", () => {
     expect(groupVariants([r("lviv", 3), r("Lviv", 3)])!.groups[0]!.name).toBe("Lviv");
@@ -50,6 +50,17 @@ describe("groupVariants", () => {
     expect(g.partial).toBe(true);
     expect(g.groups.map((x) => x.name)).toEqual(["a", "B"]);
     expect(groupVariants([r("a", 100000), r("A", 0)])).not.toHaveProperty("partial");
+  });
+});
+
+describe("the suggested name and rows read", () => {
+  it("a tie prefers a clean spelling, more rows wins over it", () => {
+    const g = groupVariants([r("New  York", 3), r("New York", 3), r("Lviv ", 2), r("Lviv", 2)])!;
+    expect(g.groups.map((x) => x.name).sort()).toEqual(["Lviv", "New York"]);
+    expect(groupVariants([r("New  York", 4), r("New York", 3)])!.groups[0]!.name).toBe("New  York");
+  });
+  it("rows is the sum of the rows read", () => {
+    expect(groupVariants([r("a", 30), r("A", 5), r("b", 5)])!.rows).toBe(40);
   });
 });
 

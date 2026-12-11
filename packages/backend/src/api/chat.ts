@@ -4,53 +4,23 @@ import type pg from "pg";
 import { widgetTitle, type Dashboard } from "@paneloom/catalog";
 import { chatTurn, ModelError, promptLimits, suggestPrompts, type ChatResult } from "@paneloom/model";
 import { laidOut } from "./model-layout.js";
-import { audit, introspect, wantsRelations } from "./access.js";
+import { append, COLUMNS, MAX_MESSAGES, view, type Pending, type Row } from "./chat-messages.js";
+import { asksToMerge, findingAfterTurn, handMerge, MERGE_NOT_SUPPORTED } from "./findings.js";
+import { rank } from "../auth/roles.js";
+export { MAX_MESSAGES };
+import { audit, inTransaction, introspect, wantsRelations } from "./access.js";
 import { modelTraceparent, reserveModelTokens, settleTokens } from "./budgets.js";
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
-import { addVersion, findDashboard, findSource, getSettings, readDocument, sourceOfAuthorized, UNTITLED_DASHBOARD, type VersionActor } from "./store.js";
+import { addVersion, findDashboard, findSource, getSettings, readDocument, sourceOfAuthorized, UNTITLED_DASHBOARD } from "./store.js";
 import { ApiError, actorOf, bodyObject, invalid, isUuid } from "./util.js";
 
 type Params = { id: string };
 
-/** Messages kept per dashboard; the model sees the last `promptLimits.historyTurns` of them. */
-export const MAX_MESSAGES = 500;
 const WIDGET_ID = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 // the same characters the prompt refuses in a request; a tab and a line break are allowed (Shift+Enter)
 // eslint-disable-next-line no-control-regex -- rejecting control characters is the point
 const FORBIDDEN = new RegExp("[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F\\u200B-\\u200D\\u202A-\\u202E\\u2066-\\u2069\\uFEFF]");
-
-type Row = {
-  id: string;
-  role: "user" | "assistant";
-  text: string;
-  outcome: string | null;
-  widget_id: string | null;
-  version: number | null;
-  base_version: number | null;
-  detail: unknown;
-  actor_id: string | null;
-  actor_label: string | null;
-  at: Date;
-};
-
-/** A message as the panel draws it. No actor id leaves the server: `you` and the label, as for `choices`. */
-const view = (r: Row, me: string | undefined, widget?: { title: string; type: string }) => ({
-  id: r.id,
-  role: r.role,
-  text: r.text,
-  at: r.at.toISOString(),
-  ...(r.widget_id !== null && { widgetId: r.widget_id }),
-  ...(widget && { widget }),
-  ...(r.outcome !== null && { outcome: r.outcome }),
-  ...(r.version !== null && { version: r.version }),
-  ...(r.detail !== null && { detail: r.detail }),
-  ...(r.role === "user" && r.actor_id !== null && { actor: { you: r.actor_id === me, label: r.actor_label ?? "" } }),
-});
-
-const COLUMNS = "id, role, text, outcome, widget_id, version, base_version, detail, actor_id, actor_label, at";
-
-type Pending = { role: "user" | "assistant"; text: string; outcome?: string; widgetId?: string; version?: number; baseVersion?: number; detail?: unknown; actor?: VersionActor };
 
 type Doc = { widgets: { id: string; component: unknown; props: unknown }[] };
 
@@ -87,27 +57,6 @@ async function widgetsOf(pool: pg.Pool, dashboardId: string, current: Doc, rows:
     const doc = v === undefined ? undefined : read.get(v);
     if (doc) find(doc, r);
   }
-  return out;
-}
-
-/** Appends messages and drops the oldest ones beyond the cap, in the transaction of `c`. Returns the stored rows. */
-async function append(c: pg.PoolClient, dashboardId: string, messages: Pending[]): Promise<Row[]> {
-  const out: Row[] = [];
-  // one writer per dashboard at a time: concurrent turns would otherwise each trim against a snapshot that lacks the others' rows
-  await c.query("SELECT id FROM dashboards WHERE id = $1 FOR UPDATE", [dashboardId]);
-  for (const m of messages) {
-    const r = await c.query<Row>(
-      `INSERT INTO dashboard_messages (dashboard_id, role, text, outcome, widget_id, version, base_version, detail, actor_id, actor_kind, actor_label)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING ${COLUMNS}`,
-      [dashboardId, m.role, m.text, m.outcome ?? null, m.widgetId ?? null, m.version ?? null, m.baseVersion ?? null, m.detail === undefined ? null : JSON.stringify(m.detail), m.actor?.id ?? null, m.actor?.kind ?? null, m.actor?.label ?? null],
-    );
-    out.push(r.rows[0]!);
-  }
-  await c.query(
-    `DELETE FROM dashboard_messages WHERE id IN (
-       SELECT id FROM (SELECT id, row_number() OVER (ORDER BY seq DESC) rn FROM dashboard_messages WHERE dashboard_id = $1) t WHERE rn > ${MAX_MESSAGES})`,
-    [dashboardId],
-  );
   return out;
 }
 
@@ -180,7 +129,11 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       await sourceOfAuthorized(pool, d, "use", req.actor);
       const { rows } = await pool.query<Row>(`SELECT ${COLUMNS} FROM dashboard_messages WHERE dashboard_id = $1 ORDER BY seq LIMIT ${MAX_MESSAGES}`, [d.id]);
       const widgets = await widgetsOf(pool, d.id, d.document, rows);
-      return { version: d.current_version, messages: rows.map((r) => view(r, req.actor?.id, widgets.get(r.id))) };
+      // a pending finding lists raw spellings that only an editor may read (the groups of the variants); a viewer sees its text
+      const mayRead = req.actor !== null && rank(req.actor.role) >= rank("editor");
+      // any code-made message whose detail carries more than the mark (spellings of a finding, the candidates of a question, the spellings a pick added or moved)
+      const secret = (r: Row) => !mayRead && typeof r.detail === "object" && r.detail !== null && (r.detail as Record<string, unknown>)["codeMade"] === true && Object.keys(r.detail).some((k) => k !== "codeMade");
+      return { version: d.current_version, messages: rows.map((r) => view(secret(r) ? { ...r, detail: { codeMade: true } } : r, req.actor?.id, widgets.get(r.id))) };
     },
 
     POST: async (req, reply) => {
@@ -201,8 +154,24 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       if (scope !== undefined && !d.document.widgets.some((w) => w.id === scope)) throw new ApiError(404, "widget_not_found", "No such widget.");
       const entry = { sourceId: source.id, dashboardId: d.id, ...(scope !== undefined && { widgetId: scope as string }), text: message, traceId: req.traceId, actor: req.actor };
 
+      // a merge by hand (value-merge-chat part 3), or the column picked after its question: answered by code, no model call, nothing of it is sent to the model later
+      if (scope === undefined) {
+        const lastMessage = (await pool.query<Row>(`SELECT ${COLUMNS} FROM dashboard_messages WHERE dashboard_id = $1 ORDER BY seq DESC LIMIT 1`, [d.id])).rows[0];
+        const started = performance.now();
+        const hand = await handMerge(deps, source, message, lastMessage);
+        if (hand) {
+          const actor = actorOf(req);
+          const stored = await inTransaction(pool, (c) => append(c, d.id, [{ role: "user", text: message, baseVersion: base as number, detail: { codeMade: true }, ...(actor && { actor }) }, hand]));
+          await audit(deps, { kind: "chat", status: hand.outcome === "clarify" ? "clarification" : "ok", durationMs: performance.now() - started, ...entry });
+          return {
+            status: "ok", outcome: hand.outcome, version: d.current_version, user: view(stored[0]!, req.actor?.id), assistant: view(stored[1]!, req.actor?.id),
+            trace: { flow: "chat", provider: "", model: "", promptIds: [], attempts: [], totalMs: 0, promptTruncated: false },
+          };
+        }
+      }
+
       // the last turns after the dashboard's last source change (`chat_from_seq`), oldest first; a question that was answered by a question twice in a row is the last one allowed
-      const recent = await pool.query<Row>(`SELECT ${COLUMNS} FROM dashboard_messages WHERE dashboard_id = $1 AND seq > COALESCE((SELECT chat_from_seq FROM dashboards WHERE id = $1), 0) ORDER BY seq DESC LIMIT ${promptLimits.historyTurns}`, [d.id]);
+      const recent = await pool.query<Row>(`SELECT ${COLUMNS} FROM dashboard_messages WHERE dashboard_id = $1 AND seq > COALESCE((SELECT chat_from_seq FROM dashboards WHERE id = $1), 0) AND COALESCE(detail->>'codeMade', '') <> 'true' ORDER BY seq DESC LIMIT ${promptLimits.historyTurns}`, [d.id]);
       const rows = recent.rows.reverse();
       const history = rows.map((r) => ({ role: r.role, text: r.text }));
       let prior = 0;
@@ -249,6 +218,9 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       // a refusal (the scoped prompt tells the model to say the selection must be cleared) gets the fixed sentence; nothing else is replaced
       if (scope !== undefined && result.outcome === "message" && /\bselect(ed|ion)\b/i.test(result.text)) result.text = SCOPED_REFUSAL;
 
+      // a reply about merging is composed from what was applied: a model turn applies no rule, so a request to merge that changed no widget gets the fixed text (the 11 December case)
+      if (result.outcome === "message" && asksToMerge(message)) result.text = MERGE_NOT_SUPPORTED;
+
       // AI names a dashboard once; any other title of the answer is dropped (#943)
       if (result.outcome === "changes" && scope === undefined && result.dashboard.title !== d.document.title
         && !titleApplies(d.document, result.dashboard, result.changes.some((c) => c.action === "added"), message, result.text)) {
@@ -294,7 +266,10 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       await done(result.outcome === "clarify" ? "clarification" : "ok");
       const [u, a] = stored!;
       const widgets = await widgetsOf(pool, d.id, result.outcome === "changes" ? result.dashboard : d.document, [u!]);
+      // after a turn that ended as changes or a message, a finding of spellings of one value for a column the widgets read (code, no model)
+      const found = result.outcome === "changes" || result.outcome === "message" ? await findingAfterTurn(deps, d, result.outcome === "changes" ? result.dashboard : d.document, source) : undefined;
       return {
+        ...(found && { finding: view(found, req.actor?.id) }),
         status: "ok", outcome: result.outcome, version, user: view(u!, req.actor?.id, widgets.get(u!.id)), assistant: view(a!, req.actor?.id),
         ...(result.outcome === "changes" && { dashboard: result.dashboard, changes: result.changes, restored: result.restored }),
         ...(result.selection && { selection: result.selection }),

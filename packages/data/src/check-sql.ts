@@ -1,7 +1,7 @@
 import { DataError } from "./errors.js";
 
 const KEYWORDS = new Set(
-  "SELECT FROM WHERE AND GROUP BY ORDER ASC DESC NULLS LAST LIMIT AS DISTINCT IS NOT NULL ILIKE ANY ALL BETWEEN TEXT LEFT JOIN ON".split(" "),
+  "SELECT FROM WHERE AND GROUP BY ORDER ASC DESC NULLS LAST LIMIT AS DISTINCT IS NOT NULL ILIKE ANY ALL BETWEEN TEXT LEFT JOIN ON CASE WHEN THEN ELSE END".split(" "),
 );
 const FUNCTIONS = new Set(["count", "sum", "avg", "min", "max", "date_trunc"]);
 const MAX_LENGTH = 100_000;
@@ -133,7 +133,7 @@ export function assertSingleSelect(sql: unknown, dialect: "postgres" | "mysql" =
 }
 
 const MYSQL_KEYWORDS = new Set(
-  "SELECT FROM WHERE AND GROUP BY ORDER ASC DESC LIMIT AS DISTINCT IS NOT NULL LIKE IN BETWEEN CAST DATETIME INTERVAL DAY HOUR MONTH LEFT JOIN ON".split(" "),
+  "SELECT FROM WHERE AND GROUP BY ORDER ASC DESC LIMIT AS DISTINCT IS NOT NULL LIKE IN BETWEEN CAST DATETIME INTERVAL DAY HOUR MONTH LEFT JOIN ON CASE WHEN THEN ELSE END BINARY".split(" "),
 );
 const MYSQL_FUNCTIONS = new Set("count sum avg min max lower isnull date date_sub date_add weekday dayofmonth year quarter hour makedate".split(" "));
 

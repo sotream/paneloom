@@ -63,6 +63,10 @@ export const PERMISSIONS: Record<string, Role> = {
   "GET /api/v1/sources": V,
   "GET /api/v1/sources/:id": V,
   "GET /api/v1/sources/:id/schema": V,
+  // the spellings of a rule are on a widget's popover, so a viewer reads them; changing a rule needs an editor
+  "GET /api/v1/sources/:id/value-rules": V,
+  "PATCH /api/v1/sources/:id/value-rules/:ruleId": E,
+  "DELETE /api/v1/sources/:id/value-rules/:ruleId": E,
   "GET /api/v1/settings": V,
   "GET /api/v1/dashboards": V,
   "GET /api/v1/dashboards/:id": V,
@@ -84,6 +88,7 @@ export const PERMISSIONS: Record<string, Role> = {
   "POST /api/v1/dashboards/:id/source": E,
   "POST /api/v1/dashboards/:id/widgets/:widgetId/edit": E,
   "POST /api/v1/dashboards/:id/chat": E,
+  "POST /api/v1/dashboards/:id/chat/finding": E,
   "POST /api/v1/generate": E,
   // the grants of a dashboard need `manage` on it by the table of needs (grants.ts); a source's are admin only; the role is checked first
   "GET /api/v1/dashboards/:id/grants": E,
