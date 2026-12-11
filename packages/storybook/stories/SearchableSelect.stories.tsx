@@ -252,3 +252,15 @@ export const ActionsLongList: Story = {
     </div>
   ),
 };
+
+const EVENTS: SelectOption[] = ["All events", "Generated", "Edited", "Query", "Deleted", "Chat", "File replaced", "Exported", "Alert check", "Report", "Notification", "Alert or report changed", "Access", "Settings changed"].map((label) => ({ value: label, label }));
+function PlainField({ defaultOpen = false, initial = "All events" }: { defaultOpen?: boolean; initial?: string }) {
+  const [v, setV] = useState(initial);
+  return <SearchableSelect search={false} label="Event" options={EVENTS} value={v} onChange={setV} defaultOpen={defaultOpen} />;
+}
+
+/** A select without search opens the same menu as the searchable ones (`SelectMenu` content `plain`): `surface-popover`, `border-strong`, `radius-widget`, `shadow-popover`, no search row, 32 px rows, the check on the right of the chosen one, `surface-hover` on the hovered row, as wide as the trigger and at least 280 px. All 14 rows show: there is no 8-row cap. Typing jumps to a row; it never filters. */
+export const PlainOpen: Story = { render: () => <div style={{ width: 240, minHeight: 520 }}><PlainField defaultOpen initial="Exported" /></div> };
+
+/** The plain menu closed. */
+export const PlainClosed: Story = { render: () => <div style={{ width: 240 }}><PlainField /></div> };

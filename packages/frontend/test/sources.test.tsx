@@ -5,6 +5,7 @@ import { SOURCE_TYPES } from "@paneloom/design-system";
 import { fakeApi, never, renderApp, SRC } from "./helpers.js";
 import { connectReason } from "../src/messages.js";
 import { forgetDraftMemory } from "../src/new-dashboard.js";
+import { optionTexts, pick } from "./plain-select.js";
 
 // the tab keeps a card's source for the next draft: each test starts without one
 afterEach(() => forgetDraftMemory());
@@ -286,7 +287,7 @@ describe("connect PostgreSQL", () => {
     await openAdvanced(user);
     expect(advanced().open).toBe(true);
     await fill(user, { schema: "sales" });
-    await user.selectOptions(screen.getByLabelText("SSL mode"), "Verify full");
+    await pick(user, screen.getByLabelText("SSL mode"), "Verify full");
     await user.click(screen.getByLabelText("CA certificate (optional)"));
     await user.paste(PEM);
     await user.click(screen.getByLabelText(/Show money values in/));
@@ -302,26 +303,26 @@ describe("connect PostgreSQL", () => {
     const api = setup();
     api.on("POST", S, { status: 422, body: { error: "source_unreachable", reason: "other" } });
     const { user } = await openConnect(api);
-    const ssl = screen.getByLabelText("SSL mode") as HTMLSelectElement;
-    expect([...ssl.options].map((o) => [o.textContent, o.value])).toEqual([["Default", ""], ["Verify full", "verify-full"], ["Encrypt without verifying", "no-verify"], ["Disable", "disable"]]);
+    const ssl = screen.getByLabelText("SSL mode");
+    expect(await optionTexts(user, ssl)).toEqual(["Default", "Verify full", "Encrypt without verifying", "Disable"]);
     const hint = () => document.getElementById(ssl.getAttribute("aria-describedby")!)!.textContent;
     expect(hint()).toBe("Verifies the server for remote hosts. No encryption for localhost.");
-    await user.selectOptions(ssl, "no-verify");
+    await pick(user, ssl, "Encrypt without verifying");
     expect(hint()).toBe("Encrypts, but does not check who the server is. Does not stop a man-in-the-middle.");
-    await user.selectOptions(ssl, "disable");
+    await pick(user, ssl, "Disable");
     expect(hint()).toBe("Sends the password and the data without encryption. Does not stop a man-in-the-middle.");
     expect(screen.queryByLabelText("CA certificate (optional)")).toBeNull();
-    await user.selectOptions(ssl, "Default");
+    await pick(user, ssl, "Default");
     const ca = screen.getByLabelText("CA certificate (optional)") as HTMLTextAreaElement;
     expect(ca.tagName).toBe("TEXTAREA");
     expect(ca.rows).toBe(6);
     await user.click(ca);
     await user.paste(PEM);
     await fill(user, GOOD);
-    await user.selectOptions(ssl, "disable");
+    await pick(user, ssl, "Disable");
     await user.click(connect());
     await screen.findByRole("alert");
-    await user.selectOptions(ssl, "Default");
+    await pick(user, ssl, "Default");
     expect((screen.getByLabelText("CA certificate (optional)") as HTMLTextAreaElement).value).toBe(PEM);
     await user.type(input("Password"), "pw");
     await user.click(connect());
@@ -535,7 +536,7 @@ describe("Test connection", () => {
     api.on("POST", T, { body: { ok: true, tables: 12 } });
     const { user } = await openConnect(api);
     await fill(user, { host: "db", database: "crm", user: "paneloom_reader", password: "pw" });
-    await user.selectOptions(screen.getByLabelText("SSL mode"), "Disable");
+    await pick(user, screen.getByLabelText("SSL mode"), "Disable");
     await user.click(testButton());
     const note = await screen.findByRole("status");
     expect(note.textContent).toBe("Connectedpaneloom_reader can read 12 tables. Nothing was changed in the database.");
@@ -614,7 +615,7 @@ describe("Test connection", () => {
     expect(screen.queryByRole("status")).toBeNull();
     await user.click(testButton());
     await screen.findByRole("status");
-    await user.selectOptions(screen.getByLabelText("SSL mode"), "Disable");
+    await pick(user, screen.getByLabelText("SSL mode"), "Disable");
     expect(screen.queryByRole("status")).toBeNull();
   });
 });
@@ -717,7 +718,7 @@ describe("a failed Test or Connect", () => {
     await user.click(testButton());
     expect((await screen.findByRole("alert")).textContent).toMatch(/where Paneloom runs\. From inside Docker, localhost is the container, not your computer\.$/);
     await openAdvanced(user);
-    await user.selectOptions(screen.getByLabelText("SSL mode"), "Verify full");
+    await pick(user, screen.getByLabelText("SSL mode"), "Verify full");
     await user.click(screen.getByLabelText("CA certificate (optional)"));
     await user.paste(PEM);
     await user.type(input("Password"), "pw");

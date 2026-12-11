@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Dashboard } from "@paneloom/catalog";
 import { D, fakeApi } from "./helpers.js";
 import { answerAll, renderCanvas, viewport } from "./canvas-helpers.js";
+import { optionTexts, pick } from "./plain-select.js";
 
 const real = window.matchMedia;
 beforeEach(() => viewport(1280));
@@ -191,7 +192,7 @@ describe("the Edit tab", () => {
     const { user, api } = setup({ dashboard: withOrder, answer: (a) => a.on("PUT", put, { body: saved(D) }) });
     const panel = await openEdit(user, "Leads by stage");
     expect(within(panel).getByRole("button", { name: "Sort direction: Highest first" })).toBeTruthy();
-    await user.selectOptions(within(panel).getByLabelText("Sort by"), "natural");
+    await pick(user, within(panel).getByLabelText("Sort by"), "Natural order");
     await waitFor(() => expect(api.callsTo("PUT", put)).toHaveLength(1));
     const b = body(api);
     const w = widgetOf(b, "leads-by-stage");
@@ -234,11 +235,12 @@ describe("the Edit tab", () => {
     delete (dash.widgets[3] as unknown as W).props["sort"];
     const { user, api } = setup({ dashboard: dash, answer: (a) => a.on("PUT", put, { body: saved(dash) }) });
     const panel = await openEdit(user, "Recent leads");
-    const select = within(panel).getByLabelText("Sort by") as HTMLSelectElement;
-    expect([...select.options].map((o) => o.textContent)).toContain("Created");
-    expect([...select.options].map((o) => o.textContent)).not.toContain("Natural order");
+    const select = within(panel).getByLabelText("Sort by");
+    const names = await optionTexts(user, select);
+    expect(names).toContain("Created");
+    expect(names).not.toContain("Natural order");
     expect(within(panel).queryByRole("button", { name: /^Sort direction/ })).toBeNull();
-    await user.selectOptions(select, "created");
+    await pick(user, select, "Created");
     await waitFor(() => expect(api.callsTo("PUT", put)).toHaveLength(1));
     const w = widgetOf(body(api), "recent-leads");
     expect(w.query.orderBy).toEqual([{ by: "created", dir: "asc" }]);
