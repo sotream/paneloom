@@ -35,14 +35,14 @@ export const CATEGORY_ROWS = 10000;
 export const CATEGORY_COLUMN_MS = 5000;
 export const CATEGORY_TOTAL_MS = 20000;
 
-export type Resolved = { samples: number; values: boolean; distinct: boolean; redactColumns: string[]; redactDefaults: boolean; relations: boolean; signals: boolean };
+export type Resolved = { samples: number; values: boolean; distinct: boolean; redactColumns: string[]; redactDefaults: boolean; relations: boolean; signals: boolean; variants: boolean };
 
 export function resolveOptions(options: unknown): Resolved {
   const bad = () => new DataError("invalid_config", "The introspection options are not valid.");
-  if (options === undefined) return { samples: 0, values: false, distinct: false, redactColumns: [], redactDefaults: true, relations: false, signals: false };
+  if (options === undefined) return { samples: 0, values: false, distinct: false, redactColumns: [], redactDefaults: true, relations: false, signals: false, variants: false };
   if (typeof options !== "object" || options === null || Array.isArray(options)) throw bad();
   const o = options as Record<string, unknown>;
-  for (const k of Object.keys(o)) if (!["samples", "values", "distinct", "redactColumns", "redactDefaults", "relations", "signals"].includes(k)) throw bad();
+  for (const k of Object.keys(o)) if (!["samples", "values", "distinct", "redactColumns", "redactDefaults", "relations", "signals", "variants"].includes(k)) throw bad();
   const samples = o["samples"] ?? 0;
   if (typeof samples !== "number" || !Number.isInteger(samples) || samples < 0 || samples > 10) throw bad();
   const values = o["values"] ?? false;
@@ -57,7 +57,9 @@ export function resolveOptions(options: unknown): Resolved {
   if (typeof relations !== "boolean") throw bad();
   const signals = o["signals"] ?? false;
   if (typeof signals !== "boolean") throw bad();
-  return { samples, values, distinct, redactColumns: rc as string[], redactDefaults: rd, relations, signals };
+  const variants = o["variants"] ?? false;
+  if (typeof variants !== "boolean") throw bad();
+  return { samples, values, distinct, redactColumns: rc as string[], redactDefaults: rd, relations, signals, variants };
 }
 
 /** A column is hidden when `redactColumns` lists it as `column` (in every table), `table.column` or `*.column`, or when the default pattern matches (unless `redactDefaults` is off). */

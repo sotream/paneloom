@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Value variants (`value-variants`, dirty data part 1)
+
+- **Added:** `GET /api/v1/sources/{id}/schema?variants=1` (editor or admin) adds `variants` to a text column of a PostgreSQL, MySQL/MariaDB or CSV source: groups of raw values that differ only in case, white space or Unicode form (`Kyiv`, `kyiv`, `KYIV`, `"Kyiv "`), each with its row count and a suggested name. `Kiev` and `Київ` are not grouped. Nothing is shown in the app and nothing is merged yet.
+- **Added:** `IntrospectOptions.variants` in `@paneloom/data`. The groups are found in code, kept in memory for 5 minutes beside the data checks, never stored, logged or sent to a model; the prompts do not change.
+
 ### Dashboard name set once (`dashboard-name-once`, #943)
 
 - **Changed:** a title in a chat answer renames the dashboard only for the first widget of an "Untitled dashboard", or when both the person's message and the answer contain the new name. Otherwise the title is dropped and the stored name stays. An answer that only changes the name is shown as a message with a fixed sentence, and no version is stored.

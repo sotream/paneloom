@@ -6,7 +6,7 @@ import { DataError, dropDataset, loadCsv, type Connection, type SessionInfo } fr
 import { encryptSecret } from "../crypto.js";
 import { rank, SAMPLES_ROLE, type Actor } from "../auth/roles.js";
 import { parseAllowedHosts } from "../notify/url.js";
-import { audit, inTransaction, insertAudit, introspect, pluginOf, reasonOf, withSource, type Unreachable } from "./access.js";
+import { audit, inTransaction, insertAudit, introspect, introspectWithVariants, pluginOf, reasonOf, withSource, type Unreachable } from "./access.js";
 import { signalCache } from "./signals-cache.js";
 import { readConnection } from "./connection.js";
 import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
@@ -312,17 +312,24 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
   route("/api/v1/sources/:id/schema", {
     GET: async (req) => {
       const source = await findSource(deps.pool, (req.params as { id: string }).id, { actor: req.actor, need: "use" });
-      const raw = (req.query as Record<string, unknown>)["samples"];
+      const query = req.query as Record<string, unknown>;
+      const raw = query["samples"];
       let samples = 0;
       if (raw !== undefined) {
         if (typeof raw !== "string" || !/^[0-9]$/.test(raw) || Number(raw) > 5) throw invalid([{ path: "/samples", message: "Must be an integer from 0 to 5." }]);
         samples = Number(raw);
       }
-      // sample values are raw rows: an editor or an admin only, and only when "send samples" is on, as for the model; hidden columns never
-      if (samples > 0 && rank(req.actor!.role) < rank(SAMPLES_ROLE)) throw new ApiError(403, "forbidden");
-      signalCache.drop(source.id); // the refresh of the source screen
+      // `variants=1` (value-variants): groups of raw values, read from the same cache as the data checks; the value of the parameter is 1 or nothing
+      const variants = query["variants"] !== undefined;
+      if (variants && query["variants"] !== "1") throw invalid([{ path: "/variants", message: "Must be 1." }]);
+      // sample values and variants are raw rows: an editor or an admin only, and the samples only when "send samples" is on, as for the model; hidden columns never
+      if ((samples > 0 || variants) && rank(req.actor!.role) < rank(SAMPLES_ROLE)) throw new ApiError(403, "forbidden");
       const settings = await getSettings(deps.pool);
-      return introspect(deps, source, { samples: settings.includeSamples ? samples : 0, redactColumns: settings.redactColumns });
+      if (!variants) {
+        signalCache.drop(source.id); // the refresh of the source screen
+        return introspect(deps, source, { samples: settings.includeSamples ? samples : 0, redactColumns: settings.redactColumns });
+      }
+      return introspectWithVariants(deps, source, { samples: settings.includeSamples ? samples : 0, redactColumns: settings.redactColumns });
     },
   });
 

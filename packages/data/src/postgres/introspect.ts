@@ -4,6 +4,7 @@ import {
   DISTINCT_MAX_COLUMNS, DISTINCT_TOTAL_MS, MAX_COLUMNS, SIGNAL_MAX_TABLES, SIGNAL_ROWS, signalBudget, applySignals, markCatalogUnique, signalPlan, type ColumnRead, MAX_ENUM_LABELS, MAX_TABLES, PERSONAL, SAMPLE_CHARS, SAMPLE_ROWS, SENSITIVE,
   isHidden, markHidden, resolveOptions, type Resolved,
 } from "../introspect-shared.js";
+import { VARIANT_MAX_TABLES, VARIANT_ROWS, VARIANT_MAX_DISTINCT, variantBudget, variantPlan, variantsOfRead } from "../variants.js";
 import { filterRelations, type RawRelation } from "../relations.js";
 import type { IntrospectOptions, LogicalType, Schema, SchemaColumn, SchemaTable } from "../types.js";
 import { assertOpen, mapPgError, namespaceOf, withTransaction, type PostgresConnection } from "./connection.js";
@@ -96,6 +97,7 @@ export async function introspect(conn: PostgresConnection, options?: IntrospectO
       if (opts.values) await categoryValues(client, namespaceOf(conn), out, opts);
       if (opts.distinct) await distinctCounts(client, namespaceOf(conn), listed, out, opts);
       if (opts.signals) await qualitySignals(client, namespaceOf(conn), listed, out, opts);
+      if (opts.variants) await valueVariants(client, namespaceOf(conn), listed, out, opts);
       return { namespace: namespaceOf(conn), tables: out, truncated, ...(relations && { relations }) };
     });
   } catch (err) {
@@ -237,13 +239,9 @@ async function distinctCounts(client: pg.PoolClient, namespace: string, listed: 
   }
 }
 
-/**
- * The data checks (`quality-signals`). First the unique keys from `pg_index` (valid, not partial, one key column, no expression), no table read. Then, for
- * each table or materialized view (never a view, at most 40, 8 s in all), one bounded query in its own savepoint under a 2 s statement timeout:
- * `count(*)`, and for the id-like columns `count(c)` and `count(DISTINCT c)`, for the other number columns `bool_or(c < 0)` and `bool_or(c = 0)`, all over
- * `LIMIT 100001`. A table that fails or times out keeps what the catalog gave. No planner estimate is read; only counts and booleans leave the table.
- */
-async function qualitySignals(client: pg.PoolClient, namespace: string, listed: { oid: string; relkind: string }[], tables: SchemaTable[], opts: Resolved): Promise<void> {
+
+/** The columns that are the only column of a valid, non-partial unique index, per table oid (catalog only, no table read); a failed read gives none. */
+async function catalogKeys(client: pg.PoolClient, listed: { oid: string }[]): Promise<Map<string, string[]>> {
   const keys = new Map<string, string[]>();
   await client.query("SAVEPOINT signal_keys");
   try {
@@ -260,6 +258,17 @@ async function qualitySignals(client: pg.PoolClient, namespace: string, listed: 
     await client.query("ROLLBACK TO SAVEPOINT signal_keys");
     await client.query("RELEASE SAVEPOINT signal_keys");
   }
+  return keys;
+}
+
+/**
+ * The data checks (`quality-signals`). First the unique keys from `pg_index` (valid, not partial, one key column, no expression), no table read. Then, for
+ * each table or materialized view (never a view, at most 40, 8 s in all), one bounded query in its own savepoint under a 2 s statement timeout:
+ * `count(*)`, and for the id-like columns `count(c)` and `count(DISTINCT c)`, for the other number columns `bool_or(c < 0)` and `bool_or(c = 0)`, all over
+ * `LIMIT 100001`. A table that fails or times out keeps what the catalog gave. No planner estimate is read; only counts and booleans leave the table.
+ */
+async function qualitySignals(client: pg.PoolClient, namespace: string, listed: { oid: string; relkind: string }[], tables: SchemaTable[], opts: Resolved): Promise<void> {
+  const keys = await catalogKeys(client, listed);
   tables.forEach((t, i) => markCatalogUnique(t, keys.get(listed[i]!.oid) ?? [], opts));
   const started = Date.now();
   let read = 0;
@@ -286,6 +295,40 @@ async function qualitySignals(client: pg.PoolClient, namespace: string, listed: 
     } catch {
       await client.query("ROLLBACK TO SAVEPOINT signals");
       await client.query("RELEASE SAVEPOINT signals");
+    }
+  }
+}
+
+/**
+ * The value variants (`value-variants`): for each text column that is not hidden and not unique by the catalog (the `PERSONAL` list does not apply: nothing goes to a
+ * model), of a table or materialized view (at most 40, 20 columns each, 2 s per statement, 10 s in all), one read in its own savepoint: the non-null values of at most the
+ * first 100 001 rows grouped by the exact stored value, at most 1 001 groups. A failed or timed-out column gets nothing. Grouping by key is done in code.
+ */
+async function valueVariants(client: pg.PoolClient, namespace: string, listed: { oid: string }[], tables: SchemaTable[], opts: Resolved): Promise<void> {
+  const keys = await catalogKeys(client, listed);
+  const started = Date.now();
+  let read = 0;
+  for (const [i, t] of tables.entries()) {
+    const plan = variantPlan(t, opts, new Set(keys.get(listed[i]!.oid) ?? []));
+    if (plan.length === 0) continue;
+    if (read++ >= VARIANT_MAX_TABLES) return;
+    for (const name of plan) {
+      const ms = variantBudget(started);
+      if (ms <= 0) return;
+      const col = quote(name);
+      await client.query("SAVEPOINT variants");
+      try {
+        await client.query(`SELECT set_config('statement_timeout', '${ms}', true)`);
+        const res = await client.query<{ v: string; n: string }>(
+          `SELECT v, count(*)::text AS n FROM (SELECT ${col}::text AS v FROM ${quote(namespace)}.${quote(t.name)} WHERE ${col} IS NOT NULL LIMIT ${VARIANT_ROWS + 1}) AS s GROUP BY v LIMIT ${VARIANT_MAX_DISTINCT + 1}`,
+        );
+        await client.query("RELEASE SAVEPOINT variants");
+        const variants = variantsOfRead(res.rows.map((r) => ({ value: r.v, rows: Number(r.n) })));
+        if (variants) t.columns.find((c) => c.name === name)!.variants = variants;
+      } catch {
+        await client.query("ROLLBACK TO SAVEPOINT variants");
+        await client.query("RELEASE SAVEPOINT variants");
+      }
     }
   }
 }

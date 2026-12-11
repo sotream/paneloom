@@ -9,13 +9,13 @@ Rules for every part:
 
 ## 1. Implementation
 
-- [ ] 1.1 `packages/data`: `variantKey(value)` (design 2) and `groupVariants(rows)` (design 4: groups, order, caps, `more`, `partial`) as pure functions with unit tests (Kyiv, NBSP, double space, NFKC `ﬁ`, empty key, tie by bytes, 51 groups, 21 values).
-- [ ] 1.2 `introspect-shared.ts`: the constants of design 3, `IntrospectOptions.variants?: boolean` (default `false`, another type is `invalid_config`), `SchemaColumn.variants`. The PostgreSQL and MySQL introspection read per column as design 3 says (MySQL by `CAST(... AS BINARY)`), skip hidden, unique, non-text, view columns, respect the budgets and tolerate a failed read. CSV uses the PostgreSQL path.
-- [ ] 1.3 `packages/backend/src/api/signals-cache.ts`: the variants part of an entry (store, take, drop with the source, clear with the settings), never applied to a prompt schema.
-- [ ] 1.4 `packages/backend/src/api/sources.ts`: `?variants=1` on the schema route, `403` for a viewer, `400` for another value, cache read and store as design 6 says.
-- [ ] 1.5 Check that `SchemaInput`, the prompt builder, `toSourceSchema` and the three prompt-building callers do not read `variants`. No prompt text changes.
-- [ ] 1.6 Fixture `orders_dirty_cities.csv` for the tests (13 groups before, 4 cities after) and the helpdesk seed unchanged. `docs/` line for the schema route and a `CHANGELOG.md` entry.
-- [ ] 1.7 `pnpm -r typecheck`, `pnpm lint`, unit tests, `pnpm storybook` build (nothing changes in it; it must still pass).
+- [x] 1.1 `packages/data`: `variantKey(value)` (design 2) and `groupVariants(rows)` (design 4: groups, order, caps, `more`, `partial`) as pure functions with unit tests (Kyiv, NBSP, double space, NFKC `ﬁ`, empty key, tie by bytes, 51 groups, 21 values).
+- [x] 1.2 `introspect-shared.ts`: the constants of design 3, `IntrospectOptions.variants?: boolean` (default `false`, another type is `invalid_config`), `SchemaColumn.variants`. The PostgreSQL and MySQL introspection read per column as design 3 says (MySQL by `CAST(... AS BINARY)`), skip hidden, unique, non-text, view columns, respect the budgets and tolerate a failed read. CSV uses the PostgreSQL path.
+- [x] 1.3 `packages/backend/src/api/signals-cache.ts`: the variants part of an entry (store, take, drop with the source, clear with the settings), never applied to a prompt schema.
+- [x] 1.4 `packages/backend/src/api/sources.ts`: `?variants=1` on the schema route, `403` for a viewer, `400` for another value, cache read and store as design 6 says.
+- [x] 1.5 Check that `SchemaInput`, the prompt builder, `toSourceSchema` and the three prompt-building callers do not read `variants`. No prompt text changes.
+- [x] 1.6 Fixture `orders_dirty_cities.csv` for the tests (13 groups before, 4 cities after) and the helpdesk seed unchanged. `docs/` line for the schema route and a `CHANGELOG.md` entry.
+- [x] 1.7 `pnpm -r typecheck`, `pnpm lint`, unit tests, `pnpm storybook` build (nothing changes in it; it must still pass).
 
 ## 2. Tester (black-box, from the specs only)
 
