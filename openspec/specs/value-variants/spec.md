@@ -13,7 +13,7 @@ The normalized key of a raw value is: the value in Unicode NFKC, every run of wh
 
 A column is read when its logical type is `text`, it is not hidden (`redactColumns`, the hidden-columns setting and the default pattern; the `PERSONAL` list does not apply, because the read runs in code and sends nothing to the model, the owner's decision of 2026-11-16), it is not unique by the catalog, and it belongs to a table or materialized view (never a view). Each column SHALL be read by one read-only query in the introspection transaction (PostgreSQL in its own savepoint): its non-null values from at most the first 100 001 rows, grouped by the exact stored value, at most 1 001 groups of raw values. MySQL and MariaDB SHALL group by the binary value (`CAST(<column> AS BINARY)`), so that case and trailing spaces are not merged by a collation. The bounds are: at most 40 tables in schema order, at most 20 text columns per table in schema order, 2 seconds per statement and 10 seconds in all. A column with more than 1 000 distinct raw values, or a raw value longer than 100 characters, SHALL get no `variants`. A column whose query fails or times out, and every column after the budget is spent, SHALL get no `variants`, and the introspection SHALL NOT fail because of it. Without `variants`, no query of this requirement SHALL run and no `variants` field SHALL be present.
 
-`variants` SHALL be `{ groups, more?, partial? }`, with `groups` a non-empty array and no `variants` on a column with no group. A group SHALL be `{ name, rows, values, more? }`: `values` are `{ value, rows }`, the raw string exactly as stored (a trailing space or an NBSP is kept) and the number of rows that hold it among the rows read; `rows` is the sum over all raw values of the group; `name` is the suggested name, the raw value with the most rows, and on a tie the first in UTF-8 byte order. At most 50 groups SHALL be kept per column, the ones with the most rows first (ties by `name` in byte order), and `more: true` is set on `variants` when others were cut. At most 20 values SHALL be kept per group, the ones with the most rows first (ties by byte order), and `more: true` is set on the group when others were cut. `partial: true` is set when the column had more than 100 000 non-null rows, which means that the counts are over the first 100 001 rows read. No value SHALL be logged or written to the application database.
+`variants` SHALL be `{ groups, rows, more?, partial? }`, with `rows` the number of non-null rows read for the column (at most 100 001; every count of the answer is over them, so a person's share of rows affected is `sum(group.rows) / rows` and no client computes it from anything else) and `groups` a non-empty array and no `variants` on a column with no group. A group SHALL be `{ name, rows, values, more? }`: `values` are `{ value, rows }`, the raw string exactly as stored (a trailing space or an NBSP is kept) and the number of rows that hold it among the rows read; `rows` is the sum over all raw values of the group; `name` is the suggested name, the raw value with the most rows; on a tie, a value that is already trimmed and single-spaced (no white space at either end, every white-space run one U+0020) is preferred, and among equals the first in UTF-8 byte order. At most 50 groups SHALL be kept per column, the ones with the most rows first (ties by `name` in byte order), and `more: true` is set on `variants` when others were cut. At most 20 values SHALL be kept per group, the ones with the most rows first (ties by byte order), and `more: true` is set on the group when others were cut. `partial: true` is set when the column had more than 100 000 non-null rows, which means that the counts are over the first 100 001 rows read. No value SHALL be logged or written to the application database.
 
 #### Scenario: The dirty cities
 
@@ -89,6 +89,21 @@ A column is read when its logical type is `text`, it is not hidden (`redactColum
 - **WHEN** introspection runs without `variants`
 - **THEN** no column has `variants` and the queries sent are the ones sent before this change
 
+#### Scenario: A tie prefers a clean spelling
+
+- **WHEN** a column holds `New  York` (two spaces) and `New York`, 3 rows each, and `Lviv ` (trailing space) and `Lviv`, 2 rows each
+- **THEN** the names are `New York` and `Lviv` (the clean spelling wins the tie)
+
+#### Scenario: More rows wins over a clean spelling
+
+- **WHEN** a column holds `New  York` with 4 rows and `New York` with 3
+- **THEN** the name is `New  York`
+
+#### Scenario: The rows read
+
+- **WHEN** the dirty cities column of 40 non-null rows (and 5 null rows) is introspected with `variants: true`
+- **THEN** `city.variants.rows` is `40`
+
 ### Requirement: Variants are cached and read through the schema route
 
 The variants of a source SHALL be kept in the per-source cache of "The data checks are cached per source" of `quality-signals`, as a separate part of the entry, in memory only: the same 5 minutes, the same key (the hidden-column list and the redaction defaults), the same limit of 200 sources and the same invalidation. The entry SHALL be dropped when the source is changed, its CSV is replaced (`PUT /api/v1/sources/:id/csv`, so that "Replace file" is followed by new variants), the source is deleted, or the schema is read without `variants`; and every entry SHALL be dropped when `PUT /api/v1/settings` changes `qualitySignals`, `redactColumns` or `categoryValues`. The variants part does not depend on `qualitySignals`.
@@ -146,7 +161,7 @@ The variants of a source SHALL be kept in the per-source cache of "The data chec
 
 ### Requirement: Variants never reach the model
 
-The variants SHALL NOT be sent to a model, in any form. `SchemaInput` SHALL NOT accept `variants`, the prompt builder SHALL NOT read it, and `sourceSchemaOf` and `toSourceSchema` SHALL NOT carry it. No introspection that builds a prompt (generate, edit, chat) SHALL pass `variants`, and the cache SHALL NOT merge the variants part onto the schema of a prompt. No prompt of `generate`, `edit` or `chat` SHALL change by this capability, and no setting, egress category or Settings text is added. The variants SHALL NOT be written to the logs, the audit log or the store.
+The variants SHALL NOT be sent to a model, in any form. `SchemaInput` SHALL NOT accept `variants`, the prompt builder SHALL NOT read it, and `sourceSchemaOf` and `toSourceSchema` SHALL NOT carry it. No introspection that builds a prompt (generate, edit, chat) SHALL pass `variants`, and the cache SHALL NOT merge the variants part onto the schema of a prompt. No prompt of `generate`, `edit` or `chat` SHALL change by this capability, and no setting, egress category or Settings text is added. The variants (the groups read from the data) SHALL NOT be written to the logs, the audit log or the store. A value rule that a person accepted (`value-rules`) is the person's own decision and is stored with the source; it holds the spellings the person merged and the name, never the groups, counts or other values of the read, and it is sent to no model either.
 
 #### Scenario: The prompt is byte-identical
 
@@ -163,3 +178,9 @@ The variants SHALL NOT be sent to a model, in any form. `SchemaInput` SHALL NOT 
 
 - **WHEN** `GET /api/v1/settings` is read before and after this change
 - **THEN** `model.categories` has the same keys
+
+#### Scenario: A stored rule is not a stored variant
+
+- **GIVEN** a person merged four spellings of `city` in one group of fifty
+- **WHEN** the store is dumped
+- **THEN** it holds the rule of that one group, and no other group, count or value of the variants read
