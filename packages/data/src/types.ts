@@ -33,7 +33,12 @@ export type SchemaColumn = {
   hasNegative?: true;
   /** A value equal to 0 was found among the first 100 000 rows of a number column. Absent, never `false`. Present only with `signals: true`; only a boolean is read, never a value. */
   hasZero?: true;
+  /** Groups of raw values that differ only in case, white space or Unicode form (`value-variants`). Present only with `variants: true`; raw values, so for a person who may see values, never sent to a model. */
+  variants?: VariantsOfColumn;
 };
+/** `values` are the raw strings as stored with their row counts; `name` is the suggested name (the value with the most rows); `rows` is the sum over all values of the group. */
+export type VariantGroup = { name: string; rows: number; values: { value: string; rows: number }[]; more?: true };
+export type VariantsOfColumn = { groups: VariantGroup[]; more?: true; partial?: true };
 export type SchemaTable = {
   name: string;
   kind: "table" | "view" | "materialized_view";
@@ -51,6 +56,8 @@ export type IntrospectOptions = {
   samples?: number; values?: boolean; distinct?: boolean; redactColumns?: string[]; redactDefaults?: boolean; relations?: boolean;
   /** Read row counts, id uniqueness and negative or zero flags (counts and booleans only). Default `false`. */
   signals?: boolean;
+  /** Read the groups of raw values that differ only in case, white space or Unicode form (`value-variants`). Default `false`. */
+  variants?: boolean;
 };
 
 /** `enumOrder`: a dimension on an enum column carries its labels in declaration order, the natural order of its values. */
