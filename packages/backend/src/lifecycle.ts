@@ -108,7 +108,7 @@ export async function serve(config: Config, handlers?: JobHandlers): Promise<voi
     await app.ready();
     await new Promise<void>((resolve, reject) => {
       app.server.once("error", reject);
-      app.server.listen({ host: "0.0.0.0", port: config.port }, () => {
+      app.server.listen({ host: config.host, port: config.port }, () => {
         app.server.off("error", reject);
         resolve();
       });
@@ -117,14 +117,14 @@ export async function serve(config: Config, handlers?: JobHandlers): Promise<voi
     log.fatal({ err: { name: (err as Error).name, code: (err as { code?: string }).code } }, "cannot listen");
     process.exit(1);
   }
-  log.info({ port: config.port }, "listening");
+  log.info({ host: config.host, port: config.port }, "listening");
   if (metricsListener && config.metricsPort) {
     await new Promise<void>((resolve) => {
       metricsListener.once("error", (err) => {
         log.fatal({ err: { name: err.name, code: (err as { code?: string }).code } }, "cannot listen on the metrics port");
         process.exit(1);
       });
-      metricsListener.listen({ host: "0.0.0.0", port: config.metricsPort }, resolve);
+      metricsListener.listen({ host: config.host, port: config.metricsPort }, resolve);
     });
     log.info({ port: config.metricsPort }, "metrics listening");
   }
