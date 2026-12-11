@@ -11,16 +11,16 @@
 [![TypeScript, strict](https://img.shields.io/badge/typescript-strict-4a4943?style=flat-square&labelColor=17181a)](docs/support.md)
 [![PostgreSQL 19](https://img.shields.io/badge/postgresql-19-4a4943?style=flat-square&labelColor=17181a)](docs/support.md)
 
-Prompt-to-dashboard for your own data. Connect PostgreSQL or upload a CSV, describe the dashboard you want in words, and an AI model assembles it from a fixed catalog of components. The model never draws UI: it answers with a structured description, a validator lets only catalog-conformant output through, and the app renders it. Every number can be traced to the query behind it, and Paneloom only ever reads your data.
+Prompt-to-dashboard for your own data. Connect PostgreSQL, MySQL or MariaDB, or upload a CSV, describe the dashboard you want in words, and an AI model assembles it from a fixed catalog of components. The model never draws UI: it answers with a structured description, a validator lets only catalog-conformant output through, and the app renders it. Every number can be traced to the query behind it, and Paneloom only ever reads your data.
 
 **Status: private, early version.** It is licensed under Apache-2.0 (see [`LICENSE`](LICENSE)), no container image is published (you build it from this repository), and by default it has one shared access token. Sign-in through an OpenID Connect provider with roles is built (`AUTH_MODE=oidc`, see [`docs/security.md`](docs/security.md)) but has not been tried with a real provider yet. The screens are drawn with the design-system components (see [`docs/design-system.md`](docs/design-system.md)). See [`docs/release-checklist.md`](docs/release-checklist.md) for what is done and what is open. What must be true before production is in [`docs/go-live.md`](docs/go-live.md).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
-  <img src="docs/images/dashboard-light.png" alt="A Paneloom dashboard called Support desk: three KPI cards (tickets, average resolution time, chat tickets, each with its change from the month before) and a channel filter above a line chart of resolution time per week (fastest, average and slowest), a bar chart of tickets by channel, a phone-tickets card and a table of recent slow tickets.">
+  <img src="docs/images/dashboard-light.png" alt="The Paneloom app showing a dashboard called Support desk. A chat panel, Ask AI, with two questions and answers is on the left. The dashboard has a channel filter, three KPI cards (tickets, average resolution time, chat tickets, each with its change from the month before), a line chart of resolution time per week (fastest, average and slowest), a bar chart of tickets by channel and a table of recent slow tickets.">
 </picture>
 
-The dashboard above is the helpdesk seed of the eval suite ([`docs/model.md`](docs/model.md)) read through a read-only role; the widgets were placed through the API, so no model was involved.
+The screenshot is the whole page of the built app: the top bar, the chat panel and the dashboard. The data is the helpdesk seed of the eval suite ([`docs/model.md`](docs/model.md)) read through a read-only role; the widgets were placed through the API and the two chat turns were written into the throwaway database by hand, so no model was involved.
 
 ## Run it
 
@@ -42,7 +42,7 @@ For development: `pnpm install && pnpm check` (lint, typecheck, unit tests; no D
 
 - Builds dashboards by conversation and edits them one widget at a time; asks a question when the request is ambiguous.
 - Shows the SQL behind every widget and lets you undo an AI change.
-- Reads PostgreSQL through a read-only path, or a CSV you upload into a separate sandbox database.
+- Reads PostgreSQL, MySQL or MariaDB through a read-only path, or a CSV you upload into a separate sandbox database.
 - Shows what leaves your machine: only the request text and table and column names go to the model, sample values only if you turn them on, query results never. See [`docs/security.md`](docs/security.md).
 - Runs as one hardened container (non-root, read-only filesystem) that fits Kubernetes, ECS and plain Docker.
 
