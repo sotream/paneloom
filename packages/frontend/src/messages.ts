@@ -87,7 +87,7 @@ export const connectReason: Record<string, string> = {
   auth_failed: "The user or password was refused. Check them and try again.",
   database_missing: "The server has no database with this name, or the user may not open it. Check the database name.",
   schema_missing: "The schema was not found, or the user cannot read it. Check the schema under Advanced and the user's rights.",
-  ssl_required: "The server requires an encrypted connection. Open Advanced and set SSL mode to Verify full.",
+  ssl_required: "The server requires an encrypted connection. Open Advanced and set SSL mode to Verify full, or to No verify for a self-signed certificate.",
   ssl_unsupported: "The server does not support an encrypted connection. Choose SSL mode: Disable under Advanced if you trust the network.",
   certificate_untrusted:
     "The server's certificate could not be verified. Paste its CA certificate under Advanced, or choose Encrypt without verifying if you trust the network.",

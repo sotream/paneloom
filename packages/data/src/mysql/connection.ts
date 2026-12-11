@@ -6,7 +6,7 @@ import type { Compiled, Connection, Estimate, EstimateOptions, Guard, GuardEvent
 import { parseMysqlEstimate } from "./estimate.js";
 import { mapMysqlError } from "./errors.js";
 import { GrantsUnreadable, mariadbRole, mysqlRoles, quoteIdent, readGrants } from "./grants.js";
-import { parseMysqlUrl, sslOption, validateCaCertificate } from "./tls.js";
+import { isLoopbackHost, parseMysqlUrl, sslOption, validateCaCertificate } from "./tls.js";
 import { mapValue } from "./values.js";
 
 /** `maxConnections` bounds the sessions the pool opens (1 to 100, default 4); `ca` is a CA certificate (PEM) for `verify-full`. `schema`, when given, is the database of the URL. */
@@ -49,6 +49,8 @@ export function poolOptions(url: string, ca: string | undefined, max: number): O
     password: p.password,
     database: p.database,
     ...(ssl === false ? {} : { ssl }),
+    // caching_sha2_password over plain TCP needs the server key: only over loopback, where nothing can swap it; elsewhere the driver refuses (ssl_required)
+    ...(ssl === false && isLoopbackHost(p.host) ? { allowPublicKeyRetrieval: true } : {}),
     multipleStatements: false,
     flags: ["-LOCAL_FILES", "-IGNORE_SPACE"],
     namedPlaceholders: false,
@@ -185,13 +187,13 @@ async function setUp(c: Session, flavor: Flavor, statementMs: number): Promise<v
   await Promise.all(statements.map((s) => c.query(s)));
 }
 
-/** `KILL QUERY` on a second connection with the same settings; the thread id is the integer the driver reports. Best effort. */
+/** `KILL QUERY` on a second connection with the same settings (it only runs `query`, which prepares nothing); the thread id is the integer the driver reports. Best effort. */
 async function killQuery(st: State, threadId: number): Promise<void> {
   if (!Number.isInteger(threadId) || threadId < 1) return;
   let c: mysql.Connection | undefined;
   const giveUp = setTimeout(() => c?.destroy(), CLEANUP_MS);
   try {
-    c = await mysql.createConnection({ ...st.options, connectionLimit: undefined, maxPreparedStatements: 0 } as mysql.ConnectionOptions);
+    c = await mysql.createConnection({ ...st.options, connectionLimit: undefined } as mysql.ConnectionOptions);
     c.on("error", () => undefined);
     await c.query(`KILL QUERY ${threadId}`);
   } catch {

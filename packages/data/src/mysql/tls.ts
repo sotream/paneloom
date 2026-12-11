@@ -6,6 +6,8 @@ export { sslOption, validateCaCertificate };
 const fail = (problem: UrlProblem | "param" | "database" | "sslmode" | "password", message: string) => new DataError("invalid_config", message, { details: { problem } });
 
 const MODES = new Set(["disable", "no-verify", "verify-full"]);
+/** The hosts that are this machine: over them there is no network path on which a server's public key could be substituted. */
+export const isLoopbackHost = (host: string): boolean => host === "localhost" || host === "127.0.0.1" || host === "::1";
 const hasControl = (s: string) => /[\u0000-\u001F\u007F]/.test(s); // eslint-disable-line no-control-regex
 
 /**
