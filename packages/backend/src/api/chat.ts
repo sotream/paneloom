@@ -131,7 +131,9 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       const widgets = await widgetsOf(pool, d.id, d.document, rows);
       // a pending finding lists raw spellings that only an editor may read (the groups of the variants); a viewer sees its text
       const mayRead = req.actor !== null && rank(req.actor.role) >= rank("editor");
-      return { version: d.current_version, messages: rows.map((r) => view(r.outcome === "propose_merge" && !mayRead ? { ...r, detail: { codeMade: true } } : r, req.actor?.id, widgets.get(r.id))) };
+      // any code-made message whose detail carries more than the mark (spellings of a finding, the candidates of a question, the spellings a pick added or moved)
+      const secret = (r: Row) => !mayRead && typeof r.detail === "object" && r.detail !== null && (r.detail as Record<string, unknown>)["codeMade"] === true && Object.keys(r.detail).some((k) => k !== "codeMade");
+      return { version: d.current_version, messages: rows.map((r) => view(secret(r) ? { ...r, detail: { codeMade: true } } : r, req.actor?.id, widgets.get(r.id))) };
     },
 
     POST: async (req, reply) => {

@@ -13,6 +13,12 @@ const variants = (groups: { name: string; values: { value: string; rows: number 
 const KYIV = { name: "Kyiv", values: [v("Kyiv", 5), v("kyiv", 3), v("KYIV", 2), v("Kyiv ", 1)] };
 
 describe("parseMerge (part 3)", () => {
+  it("count and join need quoted values", () => {
+    expect(parseMerge("count orders by status and region")).toBeUndefined();
+    expect(parseMerge("join orders and customers")).toBeUndefined();
+    expect(parseMerge('join "Kiev" and "Kyiv"')).toEqual({ values: ["Kiev", "Kyiv"] });
+  });
+
   it("treat A and B as C", () => {
     expect(parseMerge("treat Kiev and Київ as Kyiv")).toEqual({ values: ["Kiev", "Київ"], name: "Kyiv" });
   });

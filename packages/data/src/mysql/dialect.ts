@@ -42,9 +42,10 @@ export const mysqlDialect: Dialect = Object.freeze<Dialect>({
   inList: (column, values, not, param) => `${column} ${not ? "NOT IN" : "IN"} (${values.map((v) => param(v)).join(", ")})`,
   textMatch: (column, pattern, param) => `LOWER(${column}) LIKE LOWER(${param(pattern)})`,
   // with joins the select expression, qualified, because a bare `id` inside ISNULL() is read as a column and is ambiguous when a joined table has an `id` (error 1052)
-  orderItem: (column, _alias, dir, expression) => {
+  // `keepAlias`: a ruled dimension; only the ISNULL operand is the raw column, the sort key stays the alias (the merged value)
+  orderItem: (column, _alias, dir, expression, keepAlias) => {
     const key = expression ?? column;
-    return dir === "asc" ? `ISNULL(${key}), ${key} ASC` : `${column} DESC`;
+    return dir === "asc" ? `ISNULL(${key}), ${keepAlias ? column : key} ASC` : `${column} DESC`;
   },
   // the validated integer is written into the text: `LIMIT ?` through a prepared statement is refused by MySQL 8.0.22+ for a JavaScript number
   limit: (n) => `LIMIT ${Math.trunc(n)}`,

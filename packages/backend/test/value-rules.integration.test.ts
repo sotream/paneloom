@@ -59,7 +59,7 @@ describe("every run applies the rules of the source", () => {
     await rule();
     const r = await run("by-city");
     expect(byCity(r)).toEqual({ Kyiv: 11, Kiev: 2, null: 2 });
-    expect(r.body.sql).toContain('CASE WHEN "city" = ANY($1) THEN $2 ELSE "city" END');
+    expect(r.body.sql).toContain('CASE WHEN "city"::text = ANY($1) THEN $2 ELSE "city"::text END');
     expect(r.body.sql).not.toContain("kyiv");
     expect(r.body.params[0]).toEqual(SPELLINGS);
     const copy = await svc.api("POST", `/api/v1/dashboards/${dashId}/widgets/by-city/copy`, undefined, { token: viewer });

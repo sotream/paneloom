@@ -197,14 +197,19 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
   const params: CompiledParam[] = [];
   const param: AddParam = (v) => dialect.placeholder(params.push(v));
   const select: string[] = [];
+  const ruled = new Set<string>(); // aliases of dimensions read through a value rule
   const selectExpr = new Map<string, string>(); // alias -> the expression it names, for the dialect that must not order by a bare alias inside an expression
   const out: ResultColumn[] = [];
   q.dimensions.forEach((d, k) => {
     const col = valueCol(d, d.field, types.dimensions[k]!, param);
     const expr = d.bucket !== undefined ? dialect.bucket(d.bucket, col, param) : col;
     select.push(`${expr} AS ${quote(d.alias)}`);
-    // ponytail: a ruled dimension is left out, so ORDER BY names its alias; on MySQL with joins and an alias that is also a column name this can be ambiguous (error 1052), the expression would need its parameters twice
+    // a ruled dimension: ORDER BY puts NULL last through the raw column (NULL stays NULL under the CASE), as MAX() of it when the query groups (the bare column is refused by ONLY_FULL_GROUP_BY); the sort key stays the alias, the merged value
     if (rulesFor(d, d.field, types.dimensions[k]!).length === 0) selectExpr.set(d.alias, expr);
+    else {
+      selectExpr.set(d.alias, qcol(d, d.field));
+      ruled.add(d.alias);
+    }
     const labels = d.bucket === undefined ? info(d, d.field)?.enumValues : undefined;
     out.push({ alias: d.alias, kind: "dimension", type: d.bucket !== undefined ? "timestamp" : types.dimensions[k]!, ...(labels && { enumOrder: [...labels] }) });
   });
@@ -226,7 +231,13 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
   let sql = `SELECT ${distinct && !groupAll ? "DISTINCT " : ""}${select.join(", ")} FROM ${fromClause(dialect, schema.namespace, q.table, steps)}`;
   if (q.filters.length > 0) sql += " WHERE " + q.filters.map((f: Condition, k) => condition(f, valueCol(f, f.field, types.filters[k]!, param), param, types.filters[k]!, dialect)).join(" AND ");
   if ((q.measures.length > 0 && q.dimensions.length > 0) || groupAll) sql += " GROUP BY " + q.dimensions.map((_, i) => String(i + 1)).join(", ");
-  if (q.orderBy.length > 0) sql += " ORDER BY " + q.orderBy.map((o) => dialect.orderItem(quote(o.by), o.by, o.dir, joined && collides(o.by) ? selectExpr.get(o.by) : undefined)).join(", ");
+  const grouped = (q.measures.length > 0 && q.dimensions.length > 0) || groupAll;
+  const orderExpression = (o: { by: string }): string | undefined => {
+    if (!joined || !collides(o.by)) return undefined;
+    const e = selectExpr.get(o.by);
+    return e !== undefined && ruled.has(o.by) && grouped ? `MAX(${e})` : e;
+  };
+  if (q.orderBy.length > 0) sql += " ORDER BY " + q.orderBy.map((o) => dialect.orderItem(quote(o.by), o.by, o.dir, orderExpression(o), ruled.has(o.by))).join(", ");
   sql += " " + dialect.limit(options.extraRow === true ? q.limit + 1 : q.limit, param);
   return freezeCompiled(sql, params, out);
 }

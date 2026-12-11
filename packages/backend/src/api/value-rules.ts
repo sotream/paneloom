@@ -54,16 +54,22 @@ export type NewRecord = { kind: "merge" | "kept"; table: string; column: string;
  * Stores records of one source inside the caller's transaction. A raw string that another rule of the column holds moves (a rule left with no value is deleted),
  * then the limits are checked on the result: `422 limit_reached`, and the caller's rollback leaves nothing stored. Serialised per source by a row lock.
  */
-export async function addRecords(c: PoolClient, sourceId: string, recs: readonly NewRecord[], by: { actor: Actor | null; dashboardId: string | null; version: number | null }): Promise<string[]> {
+export type Move = { ruleId: string; values: string[]; deleted?: Omit<RuleRecord, "values"> };
+
+export async function addRecords(c: PoolClient, sourceId: string, recs: readonly NewRecord[], by: { actor: Actor | null; dashboardId: string | null; version: number | null }): Promise<{ ids: string[]; moves: Move[] }> {
   await c.query("SELECT 1 FROM sources WHERE id = $1 FOR UPDATE", [sourceId]);
   const ids: string[] = [];
+  const moves: Move[] = [];
   for (const r of recs) {
     if (r.kind === "merge") {
-      const held = (await c.query<{ id: string; values: string[] }>("SELECT id, \"values\" FROM value_rules WHERE source_id = $1 AND kind = 'merge' AND table_name = $2 AND column_name = $3", [sourceId, r.table, r.column])).rows;
+      const held = (await c.query<RuleRecord>('SELECT id, kind, table_name, column_name, name, "values", actor_id, actor_kind, actor_label, dashboard_id, version, created_at FROM value_rules WHERE source_id = $1 AND kind = \'merge\' AND table_name = $2 AND column_name = $3', [sourceId, r.table, r.column])).rows;
       const mine = new Set(r.values);
       for (const h of held) {
         const left = h.values.filter((v) => !mine.has(v));
         if (left.length === h.values.length) continue;
+        // what moved is kept for the Undo of this version: the values, and the whole row when the rule was left empty and deleted
+        const { values: _all, ...row } = h; void _all;
+        moves.push({ ruleId: h.id, values: h.values.filter((v) => mine.has(v)), ...(left.length === 0 && { deleted: row }) });
         if (left.length === 0) await c.query("DELETE FROM value_rules WHERE id = $1", [h.id]);
         else await c.query('UPDATE value_rules SET "values" = $2 WHERE id = $1', [h.id, JSON.stringify(left)]);
       }
@@ -80,7 +86,7 @@ export async function addRecords(c: PoolClient, sourceId: string, recs: readonly
   const total = (await c.query<{ n: string }>("SELECT count(*) AS n FROM value_rules WHERE source_id = $1", [sourceId])).rows[0]!.n;
   if (Number(total) > RULE_LIMITS.perSource || counts.some((x) => cols.has(`${x.table_name}\0${x.column_name}`) && Number(x.n) > RULE_LIMITS.perColumn))
     throw new ApiError(422, "limit_reached", "The limit of value rules is reached.");
-  return ids;
+  return { ids, moves };
 }
 
 /** Whether the schema still has the column of a rule as a text column of a table or materialized view (else the rule is inactive). */
@@ -134,8 +140,11 @@ async function rowCounts(deps: ApiDeps, source: SourceRow, schema: Schema | unde
   if (todo.length === 0) return out;
   try {
     await withSource(deps, source, async (conn) => {
+      const started = Date.now();
       for (const [t, c] of todo) {
-        const got = await read.call(adapter, conn, t, c);
+        const left = 5000 - (Date.now() - started);
+        if (left <= 0) return;
+        const got = await read.call(adapter, conn, t, c, { timeoutMs: Math.min(2000, left) });
         for (const g of got ?? []) out.set(`${t}\0${c}\0${g.value}`, g.rows);
       }
     });
@@ -161,7 +170,9 @@ export function valueRuleRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       schema = undefined;
     }
     const counts = await rowCounts(deps, source, schema, rules);
-    return rules.map((r) => ruleView(r, schema === undefined || ruleActive(schema, r), counts));
+    // a hidden column keeps its rule but lists no spelling
+    const hidden = (r: RuleRecord) => schema?.tables.find((t) => t.name === r.table_name)?.columns.find((c) => c.name === r.column_name)?.redacted === true;
+    return rules.map((r) => (hidden(r) ? { ...ruleView({ ...r, values: [] }, schema === undefined || ruleActive(schema, r), counts) } : ruleView(r, schema === undefined || ruleActive(schema, r), counts)));
   };
 
   route("/api/v1/sources/:id/value-rules", {

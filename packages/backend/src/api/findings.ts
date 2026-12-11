@@ -7,7 +7,7 @@ import { append, COLUMNS, view, type Pending, type Row } from "./chat-messages.j
 import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
 import type { Route } from "./sources.js";
 import { addVersion, findDashboard, getSettings, sourceOfAuthorized } from "./store.js";
-import { addRecords, auditRule, loadRecords, ruleAudit, ruleName, validValues, RULE_LIMITS, type RuleRecord } from "./value-rules.js";
+import { addRecords, auditRule, loadRecords, ruleAudit, ruleName, validValues, RULE_LIMITS, type Move, type RuleRecord } from "./value-rules.js";
 import { ApiError, actorOf, bodyObject, invalid, isRecord, isUuid, type Issue } from "./util.js";
 import type { Actor } from "../auth/roles.js";
 
@@ -106,12 +106,19 @@ export function findingText(d: FindingDetail, replaced = false): string {
  * Stored as an assistant message of outcome `propose_merge`; undefined (and no error) for a source that cannot be read, a column with no group, or when the latest finding of the
  * dashboard is the same column and is still undecided (it is not repeated).
  */
-export async function findingAfterTurn(deps: ApiDeps, d: { id: string }, doc: Dashboard, source: SourceRow): Promise<Row | undefined> {
+export const FINDING_DEADLINE_MS = 2500;
+
+export async function findingAfterTurn(deps: ApiDeps, d: { id: string }, doc: Dashboard, source: SourceRow, deadlineMs = FINDING_DEADLINE_MS): Promise<Row | undefined> {
   try {
     const wanted = columnsRead(doc);
     if (wanted.length === 0) return undefined;
     const settings = await getSettings(deps.pool);
-    const schema = await introspectWithVariants(deps, source, { redactColumns: settings.redactColumns });
+    // a cold cache reads every text column (up to 10 s): past the deadline the turn answers with no finding and the read goes on filling the cache for the next one
+    const reading = introspectWithVariants(deps, source, { redactColumns: settings.redactColumns });
+    reading.catch(() => undefined);
+    let timer: NodeJS.Timeout | undefined;
+    const schema = await Promise.race([reading, new Promise<undefined>((resolve) => { timer = setTimeout(() => resolve(undefined), deadlineMs); })]).finally(() => clearTimeout(timer));
+    if (!schema) return undefined;
     const records = await loadRecords(deps.pool, source.id);
     for (const w of wanted) {
       const col = schema.tables.find((t) => t.name === w.table)?.columns.find((c) => c.name === w.column);
@@ -155,10 +162,14 @@ export function parseMerge(message: string): { values: string[]; name?: string }
   const head = VERBS.exec(text);
   if (!head) return undefined;
   const values: string[] = [];
+  let bare = false; // a value that was not in quotes
   let name: string | undefined;
   let item: { from: number; to: number } | undefined;
   const flush = () => {
-    if (item) values.push(text.slice(item.from, item.to));
+    if (item) {
+      values.push(text.slice(item.from, item.to));
+      bare = true;
+    }
     item = undefined;
   };
   let i = head[0].length;
@@ -197,6 +208,8 @@ export function parseMerge(message: string): { values: string[]; name?: string }
     i = j;
   }
   flush();
+  // `count` and `join` are everyday words ("count orders by status and region"): they start a merge only when every value is quoted
+  if (/^(?:please\s+)?(?:count|join)\s/i.test(text) && bare) return undefined;
   const distinct = [...new Set(values.filter((v) => v !== ""))];
   if (distinct.length < 2 || distinct.some((v) => [...v].length > RULE_LIMITS.chars)) return undefined;
   if (name !== undefined) {
@@ -214,7 +227,7 @@ export type CodeAnswer = { role: "assistant"; text: string; outcome: "propose_me
 const cardOf = (c: Candidate): FindingDetail => ({ codeMade: true, kind: "merge", table: c.table, column: c.column, rows: sum(c.values), requested: true, groups: [groupOf(c.name, c.values)] });
 
 /** The lookup of a merge by hand in the text columns of the source (the bounds of the variants read: 40 tables, 20 columns each, 2 s per statement, 10 s in all). */
-async function lookup(deps: ApiDeps, source: SourceRow, items: string[], name: string | undefined): Promise<CodeAnswer> {
+async function lookup(deps: ApiDeps, source: SourceRow, items: string[], name: string | undefined): Promise<CodeAnswer | undefined> {
   const settings = await getSettings(deps.pool);
   const schema: Schema = await introspect(deps, source, { redactColumns: settings.redactColumns });
   const read = adapterFor(deps, source).readValues;
@@ -241,7 +254,8 @@ async function lookup(deps: ApiDeps, source: SourceRow, items: string[], name: s
   });
   const missing = items.filter((_, i) => matches[i]!.length === 0);
   const say = (text: string): CodeAnswer => ({ role: "assistant", text, outcome: "message", detail: { codeMade: true } });
-  if (missing.length === items.length) return say(NOT_FOUND);
+  // none of the values is in a text column: it was not a merge, the model answers (and the guard covers its words)
+  if (missing.length === items.length) return undefined;
   if (missing.length > 0) return say(missing.map((v) => `I couldn’t find “${v}”.`).join(" "));
   const candidates: Candidate[] = [];
   for (const f of found.values()) {
@@ -277,7 +291,7 @@ export async function handMerge(deps: ApiDeps, source: SourceRow, message: strin
   try {
     return await lookup(deps, source, parsed.values, parsed.name);
   } catch {
-    return { role: "assistant", text: NOT_FOUND, outcome: "message", detail: { codeMade: true } };
+    return undefined;
   }
 }
 
@@ -332,6 +346,10 @@ export function findingRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route
         if ((pick.action === "add") !== (detail.kind === "add") && pick.action !== "keep") throw invalid([{ path: "/action", message: detail.kind === "add" ? "A new spelling is added or kept." : "A group is merged or kept." }]);
         for (const i of pick.names.keys()) if (!targets.includes(i)) throw invalid([{ path: `/names/${i}`, message: "Not a group of this pick." }]);
 
+        // a column hidden since the finding was made is not merged (its spellings are not to be stored); an unreadable source does not block a pick
+        const hiddenNow = await introspect(deps, source, { redactColumns: (await getSettings(pool)).redactColumns }).then((sc) => sc.tables.find((t) => t.name === detail.table)?.columns.find((c) => c.name === detail.column)?.redacted === true, () => false);
+        if (hiddenNow) throw new ApiError(422, "column_hidden", "The column is hidden, so its values cannot be merged.");
+
         const picked = targets.map((i) => ({ i, g: detail.groups[i]!, name: pick.names.get(i) ?? detail.groups[i]!.name }));
         const n = sum(picked.map((p) => ({ rows: p.g.values.length })));
         const label =
@@ -353,8 +371,9 @@ export function findingRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route
           const by = { actor: req.actor, dashboardId: d.id, version };
           const next = structuredClone(locked.detail);
           let added: { ruleId: string; values: string[] } | undefined;
+          let moves: Move[] = [];
           if (pick.action === "keep") {
-            const ids = await addRecords(c, source.id, picked.map((p) => ({ kind: "kept" as const, table: detail.table, column: detail.column, values: p.g.values.map((v) => v.value) })), by);
+            const { ids } = await addRecords(c, source.id, picked.map((p) => ({ kind: "kept" as const, table: detail.table, column: detail.column, values: p.g.values.map((v) => v.value) })), by);
             picked.forEach((p, k) => { next.groups[p.i]!.status = "kept"; next.groups[p.i]!.ruleId = ids[k]!; });
             await auditRule(c, source, req.actor, req.traceId, d.id, ruleAudit.kept(detail.column, source.name, picked.length));
           } else if (pick.action === "add") {
@@ -366,9 +385,12 @@ export function findingRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route
             if (!validValues(all)) throw new ApiError(422, "limit_reached", "The limit of value rules is reached.");
             // a string that another rule of the column holds moves here
             await c.query("SELECT 1 FROM sources WHERE id = $1 FOR UPDATE", [source.id]);
-            for (const o of (await c.query<{ id: string; values: string[] }>('SELECT id, "values" FROM value_rules WHERE source_id = $1 AND kind = \'merge\' AND table_name = $2 AND column_name = $3 AND id <> $4', [source.id, detail.table, detail.column, rule.id])).rows) {
+            for (const o of (await c.query<RuleRecord>('SELECT id, kind, table_name, column_name, name, "values", actor_id, actor_kind, actor_label, dashboard_id, version, created_at FROM value_rules WHERE source_id = $1 AND kind = \'merge\' AND table_name = $2 AND column_name = $3 AND id <> $4', [source.id, detail.table, detail.column, rule.id])).rows) {
               const left = o.values.filter((v) => !fresh.includes(v));
               if (left.length === o.values.length) continue;
+              const { values: _all, ...row } = o;
+              void _all;
+              moves.push({ ruleId: o.id, values: o.values.filter((v) => fresh.includes(v)), ...(left.length === 0 && { deleted: row }) });
               if (left.length === 0) await c.query("DELETE FROM value_rules WHERE id = $1", [o.id]);
               else await c.query('UPDATE value_rules SET "values" = $2 WHERE id = $1', [o.id, JSON.stringify(left)]);
             }
@@ -378,14 +400,16 @@ export function findingRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route
             added = { ruleId: rule.id, values: fresh };
             await auditRule(c, source, req.actor, req.traceId, d.id, ruleAudit.added(detail.column, source.name, fresh.length));
           } else {
-            const ids = await addRecords(c, source.id, picked.map((p) => ({ kind: "merge" as const, table: detail.table, column: detail.column, name: p.name, values: p.g.values.map((v) => v.value) })), by);
+            const made = await addRecords(c, source.id, picked.map((p) => ({ kind: "merge" as const, table: detail.table, column: detail.column, name: p.name, values: p.g.values.map((v) => v.value) })), by);
+            moves = made.moves;
+            const ids = made.ids;
             picked.forEach((p, k) => { next.groups[p.i]!.status = "merged"; next.groups[p.i]!.ruleId = ids[k]!; if (p.name !== p.g.name) next.groups[p.i]!.name = p.name; });
             await auditRule(c, source, req.actor, req.traceId, d.id, ruleAudit.added(detail.column, source.name, n, picked.length));
           }
           await c.query("UPDATE dashboard_messages SET detail = $2 WHERE id = $1", [msg.id, JSON.stringify(next)]);
           const stored = await append(c, d.id, [user, {
             role: "assistant", text, outcome: "merged", ...(version !== null && { version }),
-            detail: { codeMade: true, finding: msg.id, action: pick.action, table: detail.table, column: detail.column, groups: picked.length, spellings: n, rows: row === undefined ? [] : [row], ...(added && { added }) },
+            detail: { codeMade: true, finding: msg.id, action: pick.action, table: detail.table, column: detail.column, groups: picked.length, spellings: n, rows: row === undefined ? [] : [row], ...(added && { added }), ...(moves.length > 0 && { moves }) },
           }]);
           const finding = (await c.query<Row>(`SELECT ${COLUMNS} FROM dashboard_messages WHERE id = $1`, [msg.id])).rows[0]!;
           return { finding, user: stored[0]!, assistant: stored[1]! };
@@ -410,16 +434,32 @@ export function findingRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route
 /** The Undo of a version of reason `merge` (`undoTurn`): in the revert's transaction, deletes the rules the version made, takes back what it added to a rule and writes the audit row. */
 export async function undoMerge(c: pg.PoolClient, source: Pick<SourceRow, "id" | "name">, dashboardId: string, version: number, actor: Actor | null, traceId?: string): Promise<void> {
   const rules = (await c.query<{ id: string; column_name: string }>("DELETE FROM value_rules WHERE source_id = $1 AND dashboard_id = $2 AND version = $3 RETURNING id, column_name", [source.id, dashboardId, version])).rows;
-  const added = (await c.query<{ detail: { added?: { ruleId: string; values: string[] }; column: string } }>("SELECT detail FROM dashboard_messages WHERE dashboard_id = $1 AND version = $2 AND outcome = 'merged'", [dashboardId, version])).rows;
+  type Made = { added?: { ruleId: string; values: string[] }; moves?: Move[]; column: string; table: string };
+  const made = (await c.query<{ detail: Made }>("SELECT detail FROM dashboard_messages WHERE dashboard_id = $1 AND version = $2 AND outcome = 'merged'", [dashboardId, version])).rows;
   const columns = new Set(rules.map((r) => r.column_name));
-  for (const m of added) {
-    if (!m.detail?.added) continue;
-    const r = (await c.query<{ values: string[] }>('SELECT "values" FROM value_rules WHERE id = $1 FOR UPDATE', [m.detail.added.ruleId])).rows[0];
-    if (!r) continue;
-    const left = r.values.filter((v) => !m.detail.added!.values.includes(v));
-    await c.query('UPDATE value_rules SET "values" = $2 WHERE id = $1', [m.detail.added.ruleId, JSON.stringify(left)]);
-    columns.add(m.detail.column);
+  for (const m of made) {
+    const d = m.detail;
+    if (d?.added) {
+      const r = (await c.query<{ values: string[] }>('SELECT "values" FROM value_rules WHERE id = $1 FOR UPDATE', [d.added.ruleId])).rows[0];
+      if (r) await c.query('UPDATE value_rules SET "values" = $2 WHERE id = $1', [d.added.ruleId, JSON.stringify(r.values.filter((v) => !d.added!.values.includes(v)))]);
+      columns.add(d.column);
+    }
+    // what the pick took from other rules goes back: to the rule, or to the rule as it was when it was left empty and deleted; never a value another rule holds now
+    for (const mv of d?.moves ?? []) {
+      const held = new Set((await c.query<{ values: string[] }>("SELECT \"values\" FROM value_rules WHERE source_id = $1 AND kind = 'merge' AND table_name = $2 AND column_name = $3", [source.id, d.table, d.column])).rows.flatMap((x) => x.values));
+      const back = mv.values.filter((v) => !held.has(v));
+      if (back.length === 0) continue;
+      const r = (await c.query<{ values: string[] }>('SELECT "values" FROM value_rules WHERE id = $1 FOR UPDATE', [mv.ruleId])).rows[0];
+      if (r) await c.query('UPDATE value_rules SET "values" = $2 WHERE id = $1', [mv.ruleId, JSON.stringify([...r.values, ...back])]);
+      else if (mv.deleted) {
+        const o = mv.deleted;
+        await c.query(
+          'INSERT INTO value_rules (id, source_id, kind, table_name, column_name, name, "values", actor_id, actor_kind, actor_label, dashboard_id, version, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)',
+          [mv.ruleId, source.id, o.kind, o.table_name, o.column_name, o.name, JSON.stringify(back), o.actor_id, o.actor_kind, o.actor_label, o.dashboard_id, o.version, o.created_at],
+        );
+      }
+      columns.add(d.column);
+    }
   }
   for (const column of columns) await insertAudit(c, { kind: "settings", status: "ok", durationMs: 0, sourceId: source.id, dashboardId, text: ruleAudit.undone(column, source.name), ...(traceId !== undefined && { traceId }), actor });
 }
-

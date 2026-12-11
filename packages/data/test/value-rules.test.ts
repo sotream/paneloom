@@ -14,7 +14,7 @@ describe("value rules in the compiled query", () => {
   it("PostgreSQL: a grouped dimension is a CASE with parameters, no spelling in the text", () => {
     const c = pg.compile(byKind, withRules);
     const k = '"kind"';
-    expect(c.sql).toBe(`SELECT CASE WHEN ${k} = ANY($1) THEN $2 ELSE ${k} END AS "kind", count(*) AS "n" FROM "fx"."events" GROUP BY 1 ORDER BY "kind" ASC NULLS LAST LIMIT $3`);
+    expect(c.sql).toBe(`SELECT CASE WHEN ${k}::text = ANY($1) THEN $2 ELSE ${k}::text END AS "kind", count(*) AS "n" FROM "fx"."events" GROUP BY 1 ORDER BY "kind" ASC NULLS LAST LIMIT $3`);
     expect(c.params).toEqual([["Kyiv", "kyiv", "Kyiv "], "Kyiv", 100]);
     expect(c.sql).not.toContain("kyiv");
     expect(() => assertSingleSelect(c.sql)).not.toThrow();
@@ -34,11 +34,11 @@ describe("value rules in the compiled query", () => {
   });
   it("count_distinct reads the CASE too", () => {
     const c = pg.compile(spec({ measures: [{ agg: "count_distinct", field: "kind", alias: "n" }] }), withRules);
-    expect(c.sql).toContain('count(DISTINCT CASE WHEN "kind" = ANY($1)');
+    expect(c.sql).toContain('count(DISTINCT CASE WHEN "kind"::text = ANY($1)');
   });
   it("two rules of one column are two WHEN branches", () => {
     const c = pg.compile(byKind, { ...FX_SCHEMA, valueRules: [rule, { ...rule, name: "Lviv", values: ["Lviv", "lviv"] }] });
-    expect(c.sql).toContain('CASE WHEN "kind" = ANY($1) THEN $2 WHEN "kind" = ANY($3) THEN $4 ELSE "kind" END');
+    expect(c.sql).toContain('CASE WHEN "kind"::text = ANY($1) THEN $2 WHEN "kind"::text = ANY($3) THEN $4 ELSE "kind"::text END');
   });
   it("no rule, a rule for another column or table: the same SQL and params as before", () => {
     const base = pg.compile(byKind, FX_SCHEMA);

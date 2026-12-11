@@ -203,9 +203,10 @@ describe("part 3, a merge by hand", () => {
     expect(l.body.assistant.detail.groups[0].name).toBe("Lviv");
     const a = await send("merge Kiev and Zzz");
     expect(a.body.assistant.text).toBe("I couldn’t find “Zzz”.");
+    // none found: not a merge by hand, the model answers
+    svc.script([say("model answer")]);
     const b = await send("treat Foo and Bar as Baz");
-    expect(b.body.assistant.text).toBe("I couldn’t find those values in a text column of this source.");
-    expect(b.body.outcome).toBe("message");
+    expect(b.body.assistant.text).toBe("model answer");
     const c = await send("merge Kiev and Kyiv");
     expect(c.body.assistant.detail.groups[0].name).toBe("Kyiv");
     expect(await rules()).toEqual([]);
@@ -230,5 +231,59 @@ describe("the guard", () => {
     expect(JSON.stringify(r.body)).not.toContain("Merged the spelling");
     svc.script([say("Hello there.")]);
     expect((await send("hello")).body.assistant.text).toBe("Hello there.");
+  });
+});
+
+describe("review fixes", () => {
+  const hand = async (text: string) => {
+    const r = await send(text);
+    expect(r.body.outcome, JSON.stringify(r.body)).toBe("propose_merge");
+    const m = await pick({ messageId: r.body.assistant.id, action: "merge" }, editor);
+    expect(m.status, JSON.stringify(m.body)).toBe(200);
+    return m;
+  };
+
+  it("Undo gives back the spellings a merge took from another rule, and a rule it emptied", async () => {
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+    await hand("treat Kiev and Київ as Kyiv");
+    await hand("treat Kiev and kyiv as Other");
+    const names = async () => Object.fromEntries((await rules()).map((r: any) => [r.name, r.values.map((v: any) => v.value).sort()]));
+    expect(await names()).toEqual({ Kyiv: ["Київ"], Other: ["Kiev", "kyiv"] });
+    const cur = (await versions())[0].version;
+    await svc.api("POST", `/api/v1/dashboards/${dashId}/revert`, { toVersion: cur - 1, undoTurn: true }, { token: editor });
+    expect(await names()).toEqual({ Kyiv: ["Kiev", "Київ"] });
+    // a rule left empty by a move comes back whole
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+    await hand("treat Kiev and Київ as Kyiv");
+    await hand("treat Kiev, Київ and kyiv as Other");
+    expect(await names()).toEqual({ Other: ["Kiev", "kyiv", "Київ"] });
+    const cur2 = (await versions())[0].version;
+    await svc.api("POST", `/api/v1/dashboards/${dashId}/revert`, { toVersion: cur2 - 1, undoTurn: true }, { token: editor });
+    expect(await names()).toEqual({ Kyiv: ["Kiev", "Київ"] });
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+  });
+
+  it("a viewer's thread carries no detail of a code-made message beyond the flag", async () => {
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+    await hand("treat Kiev and Київ as Kyiv");
+    const all = (await svc.api("GET", `/api/v1/dashboards/${dashId}/chat`, undefined, { token: viewer })).body.messages as any[];
+    const merged = all.findLast((m) => m.outcome === "merged");
+    expect(merged.detail).toEqual({ codeMade: true });
+    expect(all.filter((m) => m.detail && m.detail.codeMade && Object.keys(m.detail).length > 1)).toEqual([]);
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+  });
+
+  it("a column hidden since the finding is refused at the pick, and its rule view has no values", async () => {
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+    const r = await send("treat Kiev and Київ as Kyiv");
+    await svc.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: ["dirty.city"] });
+    try {
+      const m = await pick({ messageId: r.body.assistant.id, action: "merge" }, editor);
+      expect(m.status).toBe(422);
+      expect(m.body.error).toBe("column_hidden");
+      expect((await rules()).every((x: any) => x.values.length === 0)).toBe(true);
+    } finally {
+      await svc.api("PUT", "/api/v1/settings", { includeSamples: true, redactColumns: [] });
+    }
   });
 });

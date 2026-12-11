@@ -5,6 +5,7 @@ CREATE TABLE value_rules (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   source_id uuid NOT NULL REFERENCES sources (id) ON DELETE CASCADE,
   kind text NOT NULL CHECK (kind IN ('merge', 'kept')),
+  CHECK (kind <> 'merge' OR name IS NOT NULL),
   table_name text NOT NULL,
   column_name text NOT NULL,
   name text,

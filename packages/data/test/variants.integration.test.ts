@@ -16,6 +16,8 @@ beforeAll(async () => {
     INSERT INTO vv.t VALUES ('a', 'Anna', 'Anna', 'x', 1, 'v0', 'short', 'Lviv'), ('A', 'anna', 'anna', 'X', 2, 'v1', 'short', 'lviv'), ('b', 'Anna', 'Bo', 'y', 3, 'v2', 'short', 'Lviv'),
       ('c', '', ' ', 'y', 4, 'v3', repeat('y', 101), 'lviv'), ('d', E'\\u00a0', NULL, 'y', 5, 'v4', 'SHORT', 'lviv');
     INSERT INTO vv.t SELECT 'g' || g, NULL, NULL, NULL, g, 'w' || g, NULL, NULL FROM generate_series(1, 1000) g;
+    CREATE TYPE vv.mood AS ENUM ('happy', 'sad'); CREATE TABLE vv.e (m vv.mood, u uuid);
+    INSERT INTO vv.e VALUES ('happy', '11111111-1111-4111-8111-111111111111'), ('sad', '22222222-2222-4222-8222-222222222222'), ('happy', NULL), (NULL, NULL);
     CREATE VIEW vv.v AS SELECT city FROM vv.t;
     CREATE TABLE vv.big (c text);
     INSERT INTO vv.big SELECT CASE WHEN g % 2 = 0 THEN 'Kyiv' ELSE 'kyiv' END FROM generate_series(1, 100500) g;
@@ -25,6 +27,21 @@ beforeAll(async () => {
 afterAll(async () => {
   await conn.close();
   await adminQuery("DROP SCHEMA IF EXISTS vv CASCADE");
+});
+
+describe("a value rule on an enum and a uuid column (PostgreSQL)", () => {
+  it("compiles and runs: the name is text, not the column's type; unlisted values and NULL stay", async () => {
+    const schema = await adapter.introspect(conn);
+    const run = async (column: string, values: string[], name: string) => {
+      const compiled = adapter.compile(
+        { source: "x", table: "e", measures: [{ agg: "count", alias: "n" }], dimensions: [{ field: column, alias: "v" }], filters: [], orderBy: [{ by: "n", dir: "desc" }], limit: 10 },
+        { ...schema, valueRules: [{ table: "e", column, name, values }] },
+      );
+      return (await adapter.execute(conn, compiled, { timeoutMs: 10000, maxRows: 100 })).rows.map((r) => [r["v"], Number(r["n"])]);
+    };
+    expect(await run("m", ["happy", "sad"], "Mood")).toEqual([["Mood", 3], [null, 1]]);
+    expect(await run("u", ["11111111-1111-4111-8111-111111111111"], "One")).toEqual([[null, 2], ["One", 1], ["22222222-2222-4222-8222-222222222222", 1]].sort((a, b) => Number(b[1]) - Number(a[1])));
+  });
 });
 
 describe("readValues on PostgreSQL", () => {

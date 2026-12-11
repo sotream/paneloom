@@ -22,6 +22,10 @@ for (const server of servers) {
           "CREATE VIEW vw AS SELECT city FROM t",
           "CREATE TABLE l1 (id int PRIMARY KEY, city varchar(20) CHARACTER SET latin1 COLLATE latin1_swedish_ci) DEFAULT CHARSET latin1",
           "INSERT INTO l1 VALUES (1,'Malmö'),(2,'malmö'),(3,'MALMÖ'),(4,'Malmö')",
+          "CREATE TABLE jt (id int PRIMARY KEY, city varchar(20)) DEFAULT CHARSET utf8mb4",
+          "CREATE TABLE jc (id int PRIMARY KEY, jt_id int, city varchar(20), FOREIGN KEY (jt_id) REFERENCES jt (id)) DEFAULT CHARSET utf8mb4",
+          "INSERT INTO jt VALUES (1,'x'),(2,'y')",
+          "INSERT INTO jc VALUES (1,1,'kyiv'),(2,1,'Kyiv'),(3,2,'Lviv'),(4,2,NULL),(5,1,'Kyiv')",
           "GRANT SELECT ON `fx_var`.* TO 'fx_reader'@'%'",
         ]) await a.query(s);
       } finally {
@@ -70,6 +74,21 @@ for (const server of servers) {
         const by = adapter.compile({ source: "x", table: "t", measures: [{ agg: "count", alias: "n" }], dimensions: [{ field: "city", alias: "city" }], filters: [], orderBy: [{ by: "n", dir: "desc" }], limit: 10 }, { ...schema, valueRules: [{ table: "t", column: "city", name: "Київ", values: ["Київ", "Kiev"] }] });
         const rows = (await adapter.execute(c, by, limits)).rows;
         expect(rows.find((r) => r["city"] === "Київ")?.["n"]).toBe(2);
+      } finally {
+        await c.close();
+      }
+    });
+
+    it("a ruled dimension with a join, a same-named column in the joined table and ASC order runs (no error 1052) and sorts by the merged value, NULL last", async () => {
+      const c = await adapter.connect({ url: url(), schema: DB });
+      try {
+        const schema = await adapter.introspect(c, { relations: true });
+        const spec = { source: "x", table: "jc", joins: [{ table: "jt" }], measures: [{ agg: "count", alias: "n" }], dimensions: [{ field: "city", alias: "city" }], filters: [], orderBy: [{ by: "city", dir: "asc" }], limit: 10 };
+        const compiled = adapter.compile(spec, { ...schema, valueRules: [{ table: "jc", column: "city", name: "Kyiv", values: ["kyiv", "Kyiv"] }] }, { maxJoins: 2 });
+        expect(compiled.sql).toContain("ISNULL(MAX(`jc`.`city`))");
+        expect(compiled.sql).toContain("), `city` ASC");
+        const rows = (await adapter.execute(c, compiled, { timeoutMs: 10000, maxRows: 100 })).rows;
+        expect(rows.map((r) => [r["city"], Number(r["n"])])).toEqual([["Kyiv", 3], ["Lviv", 1], [null, 1]]);
       } finally {
         await c.close();
       }

@@ -21,7 +21,7 @@ export interface Dialect {
    * One `ORDER BY` key with `NULL` last; `column` is the quoted alias, `alias` the raw one. `expression` is the select expression the alias names, given
    * only when the query has joins: a dialect that reads a bare name inside an expression as a column (MySQL, error 1052 when two tables have it) writes it.
    */
-  orderItem(column: string, alias: string, dir: "asc" | "desc", expression?: string): string;
+  orderItem(column: string, alias: string, dir: "asc" | "desc", expression?: string, keepAlias?: boolean): string;
   limit(n: number, param: AddParam): string;
   /** A text column read through value rules (`value-rules`): a `CASE` over the exact raw values; values and names go through `param`, never into the text. `NULL` and any other value stay as they are. */
   valueCase(column: string, rules: readonly { values: readonly string[]; name: string }[], param: AddParam): string;
@@ -55,7 +55,7 @@ export const postgresDialect: Dialect = Object.freeze<Dialect>({
   textMatch: (column, pattern, param) => `${column} ILIKE ${param(pattern)}`,
   orderItem: (column, _alias, dir) => `${column} ${dir === "asc" ? "ASC" : "DESC"} NULLS LAST`,
   limit: (n, param) => `LIMIT ${param(n)}`,
-  valueCase: (column, rules, param) => `CASE ${rules.map((r) => `WHEN ${column} = ANY(${param([...r.values])}) THEN ${param(r.name)}`).join(" ")} ELSE ${column} END`,
+  valueCase: (column, rules, param) => `CASE ${rules.map((r) => `WHEN ${column}::text = ANY(${param([...r.values])}) THEN ${param(r.name)}`).join(" ")} ELSE ${column}::text END`,
   groupDistinct: false,
   dateValue: (iso) => iso,
   literal,
