@@ -125,13 +125,11 @@ describe.each(targets)("value rules in the compiled query (%s)", (_n, make) => {
     const cd = Q({ measures: [{ agg: "count_distinct", field: "city", alias: "d" }] });
     expect(Number((await run(cd, [rule()]))[0]!.d)).toBe(3); // Kyiv, Kiev, Lviv (a NULL is not counted)
   });
-  // min and max of a text column are refused by the compiler with or without a rule ("The column type does not fit the aggregation"), so no scenario can run
   it("ORDER BY on a dimension with another alias sorts the merged value", async () => {
     const ord = Q({ measures: [COUNT], dimensions: [{ field: "city", alias: "town" }], filters: [{ field: "city", op: "is_not_null" }], orderBy: [{ by: "town", dir: "asc" }] });
     expect((await run(ord, [rule({ name: "Zzz" })])).map((x) => x.town)).toEqual(["Kiev", "Lviv", "Zzz"]);
   });
-  // BUG (MySQL 8.4, ONLY_FULL_GROUP_BY): the same query without a rule runs, with a rule the statement is rejected (the ORDER BY name reads the stored column, not the CASE)
-  (T.label === "mysql" ? it.fails : it)("BUG: ORDER BY on a dimension whose alias is the column's name runs and sorts the merged value (every query that compiles runs)", async () => {
+  it("ORDER BY on a dimension whose alias is the column's name runs and sorts the merged value (every query that compiles runs)", async () => {
     const ord = Q({ measures: [COUNT], dimensions: [{ field: "city", alias: "city" }], filters: [{ field: "city", op: "is_not_null" }], orderBy: [{ by: "city", dir: "asc" }] });
     expect((await run(ord, [])).map((x) => x.city).length).toBeGreaterThan(0); // no rule: runs
     expect((await run(ord, [rule({ name: "Zzz" })])).map((x) => x.city)).toEqual(["Kiev", "Lviv", "Zzz"]);

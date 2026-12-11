@@ -670,8 +670,7 @@ describe("hidden columns and decided groups", () => {
         expect(r.status).toBe(200);
         expect(r.body.rules).toHaveLength(1);
         expect(r.body.rules[0].name).toBe("Kyiv");
-        // docs/api.md: rows are 0 for a hidden column; the service goes further and lists no values (an empty list); both read as "no count of a hidden column"
-        expect(r.body.rules[0].values.every((x: Any) => x.rows === 0)).toBe(true);
+        expect(r.body.rules[0].values).toEqual([]); // a hidden column lists no values
       }
       const ran = await run(w, "by-city");
       expect(ran.status).toBe(422);
@@ -749,8 +748,7 @@ describe("value rules: limits", () => {
     expect((await pick(w, { messageId: f100.id, action: "merge" })).status).toBe(200);
     expect((await rulesOf(w))[0].values).toHaveLength(100);
   }, 120_000);
-  // BUG: the pick of a card of 101 values answers 200 and stores a rule of 101 values; value-rules: "values (1 to 100 distinct strings ...)", "a request over a limit is 422 limit_reached"
-  it.fails("BUG: 101 values in a rule are refused with 422 limit_reached and nothing is stored", async () => {
+  it("101 values in a rule are refused with 422 limit_reached and nothing is stored", async () => {
     const { vals, q, w: pw } = manyW();
     const w = await pw;
     await turn(w, q(vals));
