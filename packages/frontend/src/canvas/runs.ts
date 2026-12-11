@@ -15,6 +15,8 @@ export interface WState {
   status: "loading" | "ready" | "error" | "cancelled";
   /** Set when the call started; queued widgets have none. */
   startedAt?: number;
+  /** The value-rule revision the widget's run started with: a result of an older one is not shown (the rules changed after it was asked for). */
+  rev?: number;
   slow?: boolean;
   /** A cancelled run: how long it had been going, so the card can say "You stopped it after 4 s.". Absent when it had not started. */
   elapsedMs?: number;
@@ -82,6 +84,8 @@ export function useRuns(dashboardId: string, widgets: Widget[], filters: readonl
       entry.ctl = ctl;
       const g = gen.current;
       active.current++;
+      const w0 = latest.current.widgets.find((x) => x.id === id);
+      const rev = w0 ? revised.current(w0) : 0;
       patch(id, { status: "loading", startedAt: latest.current.now() });
       latest.current.api
         .runWidget(latest.current.dashboardId, id, ctl.signal, requestFilters(applied.current))
@@ -92,7 +96,7 @@ export function useRuns(dashboardId: string, widgets: Widget[], filters: readonl
             skips.current.set(id, structuralSkips(result.dashboardFilters));
             const w = latest.current.widgets.find((x) => x.id === id);
             if (w && entry) entry.key = runKey(w);
-            patch(id, { status: "ready", result, ...(result.dashboardFilters && { filtersInfo: result.dashboardFilters }) });
+            patch(id, { status: "ready", result, rev, ...(result.dashboardFilters && { filtersInfo: result.dashboardFilters }) });
           },
           (e: unknown) => {
             if (g !== gen.current || live.current.get(id)?.ctl !== ctl || isAbort(e)) return;

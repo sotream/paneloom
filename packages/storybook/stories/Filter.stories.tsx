@@ -111,3 +111,12 @@ export const MergedOption: Story = {
     </div>
   ),
 };
+
+/** The select filter: a merged option shows the (i) as a picture (an option holds no control) and says merged in its name; the chosen merged value has the marker beside the trigger. */
+export const MergedChoice: Story = {
+  render: () => (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+      <FilterSelect label="City" options={[{ value: "Kyiv", label: "Kyiv", merged: { spellings: KYIV_SPELLINGS } }, { value: "Lviv", label: "Lviv" }]} value="Kyiv" onChange={() => {}} />
+    </div>
+  ),
+};

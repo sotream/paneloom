@@ -128,7 +128,11 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
   const rules = useValueRules();
   const { states: runStates, retry, cancel } = useRuns(cur.id, widgets, active, (w) => columnsRead(w.query).reduce((n, c) => n + rules.revision(c.table, c.column), 0));
   // the runs start with the page, at once; what they answered paints when the rules are known too, so no marker comes to a value that was already shown
-  const states = useMemo(() => (rules.ready ? runStates : Object.fromEntries(Object.entries(runStates).map(([k, s]) => [k, s.status === "ready" ? { status: "loading" as const, ...(s.startedAt !== undefined && { startedAt: s.startedAt }) } : s]))), [runStates, rules.ready]);
+  // a result of an older revision (the rules changed after it was asked for) is not painted either: the person never sees the old values without their marker
+  const states = useMemo(() => {
+    const revOf = (id: string) => { const w = widgets.find((x) => x.id === id); return w ? columnsRead(w.query).reduce((n, c) => n + rules.revision(c.table, c.column), 0) : 0; };
+    return Object.fromEntries(Object.entries(runStates).map(([k, s]) => [k, s.status === "ready" && (!rules.ready || (s.rev !== undefined && s.rev !== revOf(k))) ? { status: "loading" as const, ...(s.startedAt !== undefined && { startedAt: s.startedAt }) } : s]));
+  }, [runStates, rules, widgets]);
   if (filtersRef) filtersRef.current = requestFilters(active);
   useEffect(() => () => void (filtersRef && (filtersRef.current = [])), [filtersRef]);
 
