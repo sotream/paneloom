@@ -75,6 +75,7 @@ export function DataTable({ widget, result }: { widget: Of<"DataTable">; result:
           sort={sort}
           onSortChange={setSort}
           summary={m.summary}
+          {...(showAll && m.partial && { scrollLabel: `${widget.props.title ?? "Table"} table`, moreSummary: m.partial })}
           {...(m.actionLabel && { action: { label: m.actionLabel, onClick: () => setShowAll(!showAll) } })}
         />
       </div>
@@ -117,7 +118,7 @@ export function ChartTableView({ widget, result }: { widget: Of<"BarChart"> | Of
   return (
     <div className="chart-table">
       <div className="data-table data-table--all">
-        <DsDataTable columns={m.columns} rows={m.rows} summary={m.summary} scrollLabel={`${widget.props.title ?? (widget.component === "LineChart" ? "Line chart" : "Bar chart")} table`} />
+        <DsDataTable columns={m.columns} rows={m.rows} summary={m.summary} {...(m.partial && { moreSummary: m.partial })} scrollLabel={`${widget.props.title ?? (widget.component === "LineChart" ? "Line chart" : "Bar chart")} table`} />
       </div>
     </div>
   );

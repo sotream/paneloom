@@ -29,6 +29,7 @@ function exportedComponents(): string[] {
 const SHOWN_IN: Record<string, string> = {
   Illustration: "Illustrations",
   SelectMenu: "SearchableSelect",
+  ScrollArea: "DataTable",
   MiddleText: "SearchableSelect",
   ChatSourceLine: "Chat",
   CalendarDay: "DateFilter",

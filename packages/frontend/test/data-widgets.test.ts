@@ -219,7 +219,8 @@ describe("dataTableModel sort, fit and note", () => {
     expect(cut.actionLabel).toBe("Show all");
     const all = dataTableModel(w, rr, { sort: null, height: h, showAll: true });
     expect(all.rows).toHaveLength(25);
-    expect(all.summary).toBe("25 of 25 rows");
+    expect(all.summary).toBe("All 25 rows");
+    expect(all.partial?.(6)).toBe("6 of 25 rows");
     expect(all.actionLabel).toBe("Show fewer");
   });
   it("no action when every row fits, even after Show all", () => {

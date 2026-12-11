@@ -1,8 +1,8 @@
 import { ContractPage } from "./contract.js";
 import { useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { DataTable, TableCell, TableHeaderCell, WidgetShell, nextSort, sortRows, type Sort, type TableColumn } from "@paneloom/design-system";
-import { Frame, Row, Stack } from "./frame.js";
+import { DataTable, ScrollArea, TableCell, TableHeaderCell, WidgetShell, nextSort, sortRows, type Sort, type TableColumn } from "@paneloom/design-system";
+import { Box, Frame, Row, Stack } from "./frame.js";
 
 const meta = { title: "Widgets/DataTable", id: "datatable", component: DataTable, parameters: { design: { figma: "DataTable" } } } satisfies Meta<typeof DataTable>;
 export default meta;
@@ -99,5 +99,32 @@ export const Parts: Story = {
         </tbody>
       </table>
     </Stack>
+  ),
+};
+
+const many = Array.from({ length: 13 }, (_, i) => data[i % data.length]!);
+
+/** "Show all" in a fixed-height widget: the rows scroll in a `ScrollArea` (thin scrollbar in its own track, a soft fade over the bottom edge while more follows). The note reads "6 of 13 rows" until the last row is in view, then "All 13 rows"; a table that fits has no scrollbar and no fade. */
+export const Scrolling: Story = {
+  render: () => (
+    <Row>
+      <Frame cols={6} rows={4}>
+        <WidgetShell title="Top accounts" period="Nov 2026" columns={6} body={<DataTable columns={columns} rows={asRows(many)} summary="All 13 rows" moreSummary={(k) => `${k} of 13 rows`} scrollLabel="Top accounts table" />} />
+      </Frame>
+      <Frame cols={6} rows={4}>
+        <WidgetShell title="Top accounts" period="Nov 2026" columns={6} body={<DataTable columns={columns} rows={asRows(data.slice(0, 3))} summary="All 3 rows" moreSummary={(k) => `${k} of 3 rows`} scrollLabel="Top accounts table" />} />
+      </Frame>
+    </Row>
+  ),
+};
+
+/** `ScrollArea` on its own, the box of tables, the SQL block and long lists: a bounded height, the same cue. */
+export const ScrollAreaBox: Story = {
+  render: () => (
+    <Box>
+      <ScrollArea role="region" tabIndex={0} aria-label="Long list" style={{ maxHeight: 120 }}>
+        {Array.from({ length: 12 }, (_, i) => <p key={i} style={{ margin: 0, height: 32 }}>Row {i + 1}</p>)}
+      </ScrollArea>
+    </Box>
   ),
 };
