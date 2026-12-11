@@ -1,0 +1,112 @@
+## ADDED Requirements
+
+### Requirement: A value rule is stored with its source
+
+A value rule SHALL be a decision of a person that the spellings listed in it are one value, stored in the internal store with the source it belongs to (a new table `value_rules` and its migration, the next number after the latest, with an upgrade fixture of the store before it, as the migrations before it). A rule SHALL hold: the source, the table and the column (names as the schema of the source reports them), the `name` (1 to 100 characters, trimmed, no control character, any other character allowed, so `Київ` and `New York` are valid), `values` (the exact raw strings it merges: 1 to 100 distinct strings of 1 to 100 characters, kept exactly as stored, with their spaces), the actor who made it (id and label, as every version records its actor), its time and the dashboard version that made it (`merge` of `dashboards-api`). A rule SHALL be about one text column of a table or materialized view. A second kind of record, "kept separate" (`kind` `kept`), SHALL hold the spellings of a group the person chose to keep apart, so that the same finding is not made again for that group. A column SHALL have at most 50 rules and a source at most 500 records of both kinds; a request over a limit is `422` `limit_reached`. A rule SHALL be stored in the application database only (never in the source), shall be deleted with its source (`ON DELETE CASCADE`), and SHALL NOT be written to a log; it SHALL be sent to no model. Two rules of one column SHALL NOT hold the same raw string: adding a string that another rule holds moves it, and a rule left with no value is deleted.
+
+Rules are not part of a dashboard's document: a restore of an old dashboard version does not change them, and a dashboard's export or copy does not carry them.
+
+#### Scenario: A stored rule
+
+- **WHEN** a person merges `Kyiv`, `kyiv`, `KYIV` and `Kyiv ` (trailing space) of `orders.city` as `Kyiv`
+- **THEN** the store has one rule with those four strings exactly (the trailing space kept), the name `Kyiv`, the actor and the version
+
+#### Scenario: A string moves
+
+- **GIVEN** a rule that holds `kyiv`
+- **WHEN** a second rule is made for `orders.city` that holds `kyiv` and `Kiev`
+- **THEN** the first rule no longer holds `kyiv`, and when it was left with no value it is gone
+
+#### Scenario: A limit
+
+- **WHEN** a person adds a 51st rule to a column
+- **THEN** the answer is `422` `limit_reached` and nothing is stored
+
+#### Scenario: The source goes away
+
+- **WHEN** the source is deleted
+- **THEN** its rules are deleted with it
+
+### Requirement: The routes of the rules
+
+`GET /api/v1/sources/:id/value-rules` SHALL answer `200` `{ rules: [...] }` with, per rule, `id`, `table`, `column`, `name`, `values` (`{ value, rows }`: `rows` the number of rows that hold the string, from the variants read of that column, the cache of `value-variants` or a fresh read of that one column with its bounds, and `0` when the string is not found or no read was possible), `active` (false when the column is missing, see below), `actor`, `createdAt`. Records of kind `kept` are not returned. It SHALL be open to every caller who can use the source, a `viewer` included, because a widget's popover (`merged-value-marker`) shows the spellings; it carries no value that the rules do not hold. `PATCH /api/v1/sources/:id/value-rules/:ruleId` with `{ name }` (the name rule above; no other key) and `DELETE /api/v1/sources/:id/value-rules/:ruleId` SHALL need the role `editor` or `admin` and the access to use the source (`use`, or open), and answer `200` with the rule and `204`; an unknown rule or source is `404` `rule_not_found` / `source_not_found`, the same for a caller who cannot see the source. There is no route that creates a rule: a rule is made only through a finding of the chat (`value-merge-chat`), so that every rule has its version and its message. Each `PATCH` and `DELETE` SHALL write one audit row (next requirement).
+
+#### Scenario: Read as a viewer
+
+- **WHEN** a viewer sends `GET /api/v1/sources/<id>/value-rules` for a source with one rule of four spellings
+- **THEN** the answer is `200` with the rule, its four values with their row counts, and `active: true`
+
+#### Scenario: Rename and remove
+
+- **WHEN** an editor sends `PATCH` with `{ name: "Kyiv city" }` and then `DELETE`
+- **THEN** the answers are `200` with the new name and `204`, and a later `GET` has no such rule
+
+#### Scenario: A viewer cannot change
+
+- **WHEN** a viewer sends `PATCH` or `DELETE`
+- **THEN** each is `403` `forbidden` and the rule is unchanged
+
+#### Scenario: A bad name
+
+- **WHEN** `PATCH` carries `{ name: "" }`, a name of 101 characters, or a name with a control character
+- **THEN** each is `400` `invalid_request` with the issue at `/name`
+
+### Requirement: Every run of the source applies its rules
+
+Wherever the backend compiles a query for a source (a widget run, a filter's options, an export, an alert or report check, the cost guard's check, Show query and Copy for AI, the dashboard checks that read a result), it SHALL put the active rules of the source on the schema it gives the compiler (`valueRules`, see `query-compiler`), in the same way it puts the relations of the source there. A run SHALL read the rules at the time it is made, so that a rule that was added, renamed or removed changes the widgets on their next run, and nothing stored in a widget or a dashboard version changes. A result that is already on the screen stays until the widget is run again. The compiled SQL and the parameters that Show query and the run history keep SHALL be those with the rules applied.
+
+#### Scenario: A run after a merge
+
+- **GIVEN** a bar chart of orders by `city` and a rule that merges `Kyiv`, `kyiv`, `KYIV` and `Kyiv ` as `Kyiv`
+- **WHEN** the widget is run
+- **THEN** the result has one category `Kyiv` with the rows of the four spellings, and Show query shows a `CASE` over the four strings
+
+#### Scenario: After Remove
+
+- **GIVEN** the same chart and a rule that was then removed
+- **WHEN** the widget is run again
+- **THEN** the four spellings are four categories as before, and the dashboard's versions are unchanged
+
+#### Scenario: A filter's options
+
+- **WHEN** the options of a dashboard filter on `city` are read
+- **THEN** they hold `Kyiv` once, and choosing it matches the rows of all four spellings
+
+### Requirement: A rule whose column is gone is inactive
+
+A rule whose table or column is no longer in the schema of the source, or whose column is no longer of the logical type `text`, SHALL be `active: false`: the compiler SHALL ignore it (a query on a missing column fails as it does today) and it SHALL NOT be counted in a Choices row. It SHALL stay in the store and in the list "Value rules" of the source, greyed and marked "column not in the file" for a CSV source and "column not in the source" for any other, with `Remove` only. When the column comes back (a later file has it again), the rule is active again with its values. A column that is hidden from the model by `redactColumns` keeps its rule, and the compiler's refusal of a hidden column of "A hidden column is refused" applies as before.
+
+#### Scenario: Replace file without the column
+
+- **GIVEN** a rule on `city` and a new file that has no `city`
+- **WHEN** the file is replaced and `GET .../value-rules` is read
+- **THEN** the rule has `active: false`, the list shows it greyed with "column not in the file" and `Remove`, and no widget query carries a `CASE` for it
+
+#### Scenario: The column returns
+
+- **WHEN** a later file has `city` again
+- **THEN** the rule is `active: true` and applies
+
+### Requirement: The rule survives Replace file and new spellings return as a finding
+
+"Replace file" (`source-replace`) SHALL NOT change, remove or deactivate a rule whose column is still in the new file; a replacement SHALL still drop the variants cache of the source, so that the next finding is made from the new rows. A spelling in the new file that belongs to the key of a rule's values but is not in the rule SHALL come back as a one-row finding (`value-merge-chat`, "A new spelling of a merged value"). The comparison of a replacement (`source-replace`) SHALL NOT mention rules.
+
+#### Scenario: A file with one new spelling
+
+- **GIVEN** a rule on `city` that holds `Kyiv`, `kyiv`, `KYIV` and `Kyiv `, and a replacement file that also has `Kyiv.` (with a full stop) in 3 rows and `KYIV ` (trailing space) in 1 row
+- **WHEN** the next finding is made
+- **THEN** `KYIV ` (same key as the rule) is offered to the rule, `Kyiv.` is not (a different key), and the rule is unchanged until the person accepts
+
+### Requirement: Every change of a rule is in Activity
+
+A merge, a rename (`PATCH`), a removal (`DELETE`), a "kept separate" decision and an Undo of a merge SHALL each write one audit row of kind `settings` (no new kind and no migration of `audit`), with the actor, `source_id` the source, `dashboard_id` the dashboard of the chat for a merge, a kept decision and an Undo, and `null` for `PATCH` and `DELETE`. The `text` SHALL be, in these words: "Value rule added: <n> spellings merged in “<column>” (<source name>)" ("Value rules added: <g> groups, <n> spellings in “<column>” …" for a bulk merge), "Value rule renamed in “<column>” (<source name>)", "Value rule removed in “<column>” (<source name>)", "Kept separate: <g> groups in “<column>” (<source name>)" and "Value rule undone in “<column>” (<source name>)". The row SHALL hold no spelling, no name of a rule and no count of rows; the column's name is the only data word in it. The Activity tab reads it as any `settings` entry ("The event column").
+
+#### Scenario: A merge
+
+- **WHEN** an editor merges four spellings of `city` of the source "Shop orders" in the chat
+- **THEN** `GET /api/v1/runs?kind=settings` has a row with the text "Value rule added: 4 spellings merged in “city” (Shop orders)", the actor and the dashboard, and the serialised row contains none of the four strings
+
+#### Scenario: Remove
+
+- **WHEN** an admin removes the rule
+- **THEN** a row "Value rule removed in “city” (Shop orders)" with `dashboardId` `null` exists
