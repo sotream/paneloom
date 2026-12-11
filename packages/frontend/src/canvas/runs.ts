@@ -39,7 +39,7 @@ const keyOf = (w: Widget) => JSON.stringify([w.component, w.props, w.query]);
  * Runs the widgets of a dashboard, at most MAX_RUNS at a time in the order given, each with its own state.
  * A widget whose definition is unchanged keeps its state when the widget list changes; a new id aborts all.
  */
-export function useRuns(dashboardId: string, widgets: Widget[], filters: readonly ActiveFilter[] = []) {
+export function useRuns(dashboardId: string, widgets: Widget[], filters: readonly ActiveFilter[] = [], revision: (w: Widget) => number = () => 0) {
   const { api, now } = useEnv();
   const [states, setStates] = useState<Record<string, WState>>({});
   const live = useRef(new Map<string, { key: string; ctl?: AbortController }>());
@@ -48,6 +48,9 @@ export function useRuns(dashboardId: string, widgets: Widget[], filters: readonl
   const gen = useRef(0);
   const latest = useRef({ dashboardId, widgets, api, now });
   latest.current = { dashboardId, widgets, api, now };
+  // how many times a value rule of a column the widget reads changed: a rule is not in the widget, so its change is a reason to run it again
+  const revised = useRef(revision);
+  revised.current = revision;
 
   // The filters widgets run with: the choices, after the last change has been quiet for FILTER_DEBOUNCE_MS (the first value at once).
   const filtersKey = JSON.stringify(filters);
@@ -63,7 +66,7 @@ export function useRuns(dashboardId: string, widgets: Widget[], filters: readonl
   /** Per widget: the filters it is known to skip whatever the value (no column, hidden). */
   const skips = useRef(new Map<string, Set<string>>());
   /** What a widget's run depends on: its definition and the settled filters that apply to it. */
-  const runKey = (w: Widget) => JSON.stringify([keyOf(w), relevantFilters(w.id, w.component === "Filter", applied.current, skips.current.get(w.id) ?? new Set()).map((f) => [f.filterId, f.value])]);
+  const runKey = (w: Widget) => JSON.stringify([keyOf(w), revised.current(w), relevantFilters(w.id, w.component === "Filter", applied.current, skips.current.get(w.id) ?? new Set()).map((f) => [f.filterId, f.value])]);
 
   const patch = useCallback((id: string, p: WState | ((s: WState | undefined) => WState)) => {
     setStates((s) => ({ ...s, [id]: typeof p === "function" ? p(s[id]) : p }));

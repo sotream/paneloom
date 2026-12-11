@@ -27,11 +27,11 @@ Rules for every group:
 
 ## 3. Design system and frontend
 
-- [ ] 3.1 `InfoIcon`; `Popover`; `MergedMarker`; `FindingCard` (full, compact, summary, quotes in monospace, note lines, `Edit name` inside the card); stories for each state of frames 1 to 12 in light and dark, and the a11y checks of the design system.
-- [ ] 3.2 The marker in `BarChart`, `LineChart` legend, `DataTable` text cells, `FilterOption`, and next to the title in `WidgetShell` for a KPI; the frontend supplies the rules and the merged labels; the caption of 16 Nov is gone.
-- [ ] 3.3 `ChatPanel`: the finding cards and the buttons (ghost left, secondary right), the result lines and rows, Review each and Review top 5, 409 handling; `Remove N widgets` moved right; 16 px above the composer divider.
-- [ ] 3.4 Choices rows for rules (`Undo`, `Show`, `Change`), rule rows first, the model's lines unchanged below; the source page “Value rules” list, Sample values quoting.
-- [ ] 3.5 `pnpm -r typecheck`, `pnpm lint`, unit tests, `pnpm storybook` build, and the tester's browser suites with `A11Y_BROWSER`.
+- [x] 3.1 `InfoIcon`; `Popover`; `MergedMarker`; `FindingCard` (full, compact, summary, quotes in monospace, note lines, `Edit name` inside the card); stories for each state of frames 1 to 12 in light and dark, and the a11y checks of the design system.
+- [x] 3.2 The marker in `BarChart`, `LineChart` legend, `DataTable` text cells, `FilterOption`, and next to the title in `WidgetShell` for a KPI; the frontend supplies the rules and the merged labels; the caption of 16 Nov is gone.
+- [x] 3.3 `ChatPanel`: the finding cards and the buttons (ghost left, secondary right), the result lines and rows, Review each and Review top 5, 409 handling; `Remove N widgets` moved right; 16 px above the composer divider.
+- [x] 3.4 Choices rows for rules (`Undo`, `Show`, `Change`), rule rows first, the model's lines unchanged below; the source page “Value rules” list, Sample values quoting.
+- [x] 3.5 `pnpm -r typecheck`, `pnpm lint`, unit tests, `pnpm storybook` build, and the tester's browser suites with `A11Y_BROWSER`.
 
 ## 4. A prompt change, only if the designer or the owner asks for it later
 

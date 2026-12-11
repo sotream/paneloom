@@ -7,6 +7,7 @@ import { allRowsModel, barChartModel, dataTableModel } from "./data-widgets.js";
 import type { RunResult } from "../types.js";
 import type { FilterValue } from "./dashboard-filters.js";
 import { useDrawOnce } from "./motion.js";
+import { mergedLookup, useValueRules } from "../value-rules.js";
 
 export type { FilterValue };
 
@@ -65,7 +66,8 @@ export function DataTable({ widget, result }: { widget: Of<"DataTable">; result:
   const [showAll, setShowAll] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const height = useBox(ref)?.height ?? null;
-  const m = dataTableModel(widget, result, { sort, height, showAll });
+  const { rules } = useValueRules();
+  const m = dataTableModel(widget, result, { sort, height, showAll, merged: mergedLookup(widget.query, rules) });
   return (
     <div className="table-fill" ref={ref}>
       <div className={showAll ? "data-table data-table--all" : "data-table"}>
@@ -94,7 +96,8 @@ export function BarChart({ widget, result, table, onTable, drawn }: { widget: Of
   // the body is measured as the table's is: a box that takes the widget's height, out of the flow ("Bars that fit")
   const ref = useRef<HTMLDivElement>(null);
   const height = useBox(ref, table)?.height ?? null;
-  const { rows, note } = barChartModel(widget, result, { height });
+  const { rules } = useValueRules();
+  const { rows, note } = barChartModel(widget, result, { height, merged: mergedLookup(widget.query, rules) });
   if (table) return <ChartTableView widget={widget} result={result} />;
   return (
     <div className="table-fill" ref={ref}>
@@ -114,7 +117,8 @@ export function BarChart({ widget, result, table, onTable, drawn }: { widget: Of
  * height (it scrolls), with the note "All <n> rows" and no action: the way back is the header's toggle ("Show as chart").
  */
 export function ChartTableView({ widget, result }: { widget: Of<"BarChart"> | Of<"LineChart">; result: RunResult }) {
-  const m = allRowsModel(widget, result);
+  const { rules } = useValueRules();
+  const m = allRowsModel(widget, result, mergedLookup(widget.query, rules));
   return (
     <div className="chart-table">
       <div className="data-table data-table--all">

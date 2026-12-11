@@ -2,11 +2,11 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import { isDeepStrictEqual } from "node:util";
 import type pg from "pg";
 import { widgetTitle, type Dashboard } from "@paneloom/catalog";
+import { isHiddenColumn } from "@paneloom/data";
 import { chatTurn, ModelError, promptLimits, suggestPrompts, type ChatResult } from "@paneloom/model";
 import { laidOut } from "./model-layout.js";
 import { append, COLUMNS, MAX_MESSAGES, view, type Pending, type Row } from "./chat-messages.js";
 import { asksToMerge, findingAfterTurn, handMerge, MERGE_NOT_SUPPORTED } from "./findings.js";
-import { rank } from "../auth/roles.js";
 export { MAX_MESSAGES };
 import { audit, inTransaction, introspect, wantsRelations } from "./access.js";
 import { modelTraceparent, reserveModelTokens, settleTokens } from "./budgets.js";
@@ -119,6 +119,44 @@ export function isRemovalRequest(message: string, title: string): boolean {
 
 const versionChanged = (currentVersion: number): ApiError => new ApiError(409, "version_changed", "The dashboard changed since this message was written.", { currentVersion });
 
+const spellingsOf = (n: number) => `${n} ${n === 1 ? "spelling" : "spellings"}`;
+
+/**
+ * The thread as a reader may see it: a code-made message about a hidden column (the Settings list or the default pattern) loses the spellings, and the rule name, from its detail
+ * and its text, for every caller, a viewer included. A finding or a result keeps what names it (kind, table, column); a question keeps the candidates, and the options, of the columns
+ * that are not hidden. The pick's own message ("Add to “Kyiv”") before such a result is only "Add".
+ */
+export function withoutHiddenSpellings<T extends { role: string; text: string; detail: unknown }>(rows: T[], hidden: string[]): T[] {
+  const gone = (t: unknown, c: unknown) => typeof t === "string" && typeof c === "string" && isHiddenColumn(t, c, hidden);
+  const code = (r: T): Record<string, unknown> | undefined => (typeof r.detail === "object" && r.detail !== null && (r.detail as Record<string, unknown>)["codeMade"] === true ? (r.detail as Record<string, unknown>) : undefined);
+  return rows.map((r, i) => {
+    const d = code(r);
+    if (!d) return r;
+    if (r.role === "user") {
+      const next = rows[i + 1] && code(rows[i + 1]!);
+      return next && gone(next["table"], next["column"]) && r.text.startsWith("Add to “") ? { ...r, text: "Add" } : r;
+    }
+    if (gone(d["table"], d["column"])) {
+      const column = d["column"] as string;
+      const groups = d["groups"];
+      const values = Array.isArray(groups) ? (groups as { values?: unknown[] }[]).reduce((n, g) => n + (g.values?.length ?? 0), 0) : 0;
+      const text =
+        d["kind"] === "add" && Array.isArray(groups) ? `Your rule for “${column}” still applies. ${values} new ${values === 1 ? "spelling" : "spellings"} appeared.`
+        : typeof groups === "number" && groups === 1 && (d["action"] === "merge" || d["action"] === "add") ? `Merged ${spellingsOf(typeof d["spellings"] === "number" ? d["spellings"] : 0)} of “${column}”.`
+        : r.text;
+      return { ...r, text, detail: { codeMade: true, ...(d["kind"] !== undefined && { kind: d["kind"] }), table: d["table"], column, ...(d["action"] !== undefined && { action: d["action"] }), ...(Array.isArray(d["rows"]) && { rows: d["rows"] }), ...(typeof groups === "number" && { groups }) } };
+    }
+    const hand = d["hand"];
+    if (typeof hand === "object" && hand !== null && Array.isArray((hand as { candidates?: unknown }).candidates)) {
+      const h = hand as { candidates: { label?: unknown; table?: unknown; column?: unknown }[] };
+      const kept = h.candidates.filter((c) => !gone(c.table, c.column));
+      const labels = new Set(kept.map((c) => c.label));
+      return { ...r, detail: { ...d, hand: { ...h, candidates: kept }, ...(Array.isArray(d["options"]) && { options: (d["options"] as unknown[]).filter((o) => labels.has(o)) }) } };
+    }
+    return r;
+  });
+}
+
 export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): void {
   const pool = deps.pool;
 
@@ -129,11 +167,10 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       await sourceOfAuthorized(pool, d, "use", req.actor);
       const { rows } = await pool.query<Row>(`SELECT ${COLUMNS} FROM dashboard_messages WHERE dashboard_id = $1 ORDER BY seq LIMIT ${MAX_MESSAGES}`, [d.id]);
       const widgets = await widgetsOf(pool, d.id, d.document, rows);
-      // a pending finding lists raw spellings that only an editor may read (the groups of the variants); a viewer sees its text
-      const mayRead = req.actor !== null && rank(req.actor.role) >= rank("editor");
-      // any code-made message whose detail carries more than the mark (spellings of a finding, the candidates of a question, the spellings a pick added or moved)
-      const secret = (r: Row) => !mayRead && typeof r.detail === "object" && r.detail !== null && (r.detail as Record<string, unknown>)["codeMade"] === true && Object.keys(r.detail).some((k) => k !== "codeMade");
-      return { version: d.current_version, messages: rows.map((r) => view(secret(r) ? { ...r, detail: { codeMade: true } } : r, req.actor?.id, widgets.get(r.id))) };
+      // a code-made message lists raw spellings of a column (a finding's groups, a pick's added and moved values, the candidates of a question): for every caller,
+      // a viewer included, they go for a column that is hidden (the Settings list or the default pattern), as in `value-rules`; the rest of the detail stays
+      const hidden = (await getSettings(pool)).redactColumns;
+      return { version: d.current_version, messages: withoutHiddenSpellings(rows, hidden).map((r) => view(r, req.actor?.id, widgets.get(r.id))) };
     },
 
     POST: async (req, reply) => {

@@ -297,7 +297,7 @@ function Screens({ route }: { route: Route }) {
     case "sources":
       return <Sources />;
     case "source":
-      return <SourceOverview id={route.id} key={route.id} />;
+      return <SourceOverview id={route.id} key={route.id} rules={route.rules} />;
     case "new":
       return <Dashboard />;
     case "dashboard":

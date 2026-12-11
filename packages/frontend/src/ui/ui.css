@@ -282,3 +282,10 @@ code { font-family: var(--typography-code-font-family); }
 @media (max-width: 639px) {
   .screen-toolbar:has(.replace-result) > div:first-child { order: 1; flex: 1 1 100%; max-width: none; }
 }
+
+/* the Value rules list of a source page: one row per rule, its buttons under the spellings; a rule whose column is gone is muted */
+.value-rules__column { margin-block-end: var(--space-4); }
+.value-rule[data-inactive] .pl-settings-row__label,
+.value-rule[data-inactive] .pl-settings-row__line { color: var(--color-text-muted); }
+.value-rule__actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.value-rule__edit { display: flex; flex-direction: column; gap: var(--space-3); }

@@ -149,6 +149,14 @@ const SHOWN_IN: Record<string, string> = {
   BanIcon: "SettingsRow",
   GripVerticalIcon: "WidgetShell",
   WidgetDragChip: "WidgetShell",
+  Popover: "Tooltip",
+  MergedMarker: "WidgetShell",
+  InfoIcon: "Icons",
+  ChatRemoveRow: "Chat",
+  FindingCard: "Chat",
+  FindingSummary: "Chat",
+  FindingActions: "Chat",
+  FindingLine: "Chat",
 };
 
 describe("stories", () => {

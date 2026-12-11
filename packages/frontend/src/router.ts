@@ -4,7 +4,8 @@ export type SettingsTab = (typeof SETTINGS_TABS)[number];
 export type Route =
   | { name: "root" }
   | { name: "sources" }
-  | { name: "source"; id: string }
+  /** `#/sources/<id>?table=&column=[&edit=1]`: the Value rules list scrolled to a column (with its first rule's name field open). */
+  | { name: "source"; id: string; rules?: { table: string; column: string; edit?: true } }
   /** `#/dashboards?q=&source=&sort=name`: the search text, the source id (or `~other`) and the sort; each only when it is not its default. */
   | { name: "dashboards"; q?: string; source?: string; sort?: "name" }
   /** What Build was: a new dashboard (the chat change replaces its body). */
@@ -50,7 +51,12 @@ export function parseHash(hash: string): Route {
     return { name: "dashboard", id: b, alerts: { widgetId: more[1], ...(more[2] !== undefined && { alertId: more[2] }) } };
   if (more.length) return { name: "notfound" };
   if (a === "alerts") return b === undefined ? { name: "alerts", tab: "alerts" } : b === "reports" ? { name: "alerts", tab: "reports" } : { name: "notfound" };
-  if (a === "sources") return b === undefined ? { name: "sources" } : { name: "source", id: b };
+  if (a === "sources" && b !== undefined) {
+    const p = new URLSearchParams(hash.split("?")[1] ?? "");
+    const table = p.get("table"), column = p.get("column");
+    return { name: "source", id: b, ...(table && column && { rules: { table, column, ...(p.get("edit") === "1" && { edit: true as const }) } }) };
+  }
+  if (a === "sources") return { name: "sources" };
   if (a === "dashboards" && b === undefined) {
     const p = new URLSearchParams(hash.split("?")[1] ?? "");
     const q = p.get("q"), source = p.get("source");

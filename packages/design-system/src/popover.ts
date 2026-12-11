@@ -5,10 +5,10 @@ export const hasPopover = () => typeof HTMLElement !== "undefined" && typeof HTM
 
 /**
  * Puts an open popup in the browser's top layer (`popover="manual"` on the element) and places it from its anchor's box with `position: fixed`, `space-1` below it
- * (above when it does not fit and there is more room there), following scroll and resize. `fit`: as wide as the anchor and under its left edge; `end`: its right edge
+ * (above when it does not fit and there is more room there), following scroll and resize. `fit`: as wide as the anchor and under its left edge; `start`: its own width, left edges lined up; `end`: its right edge
  * lines up with the anchor's right edge. `margin` keeps that many px between the popup and each side of the window. Like `Menu`, which does the same for its list.
  */
-export function useTopLayer(popup: RefObject<HTMLElement | null>, anchor: RefObject<HTMLElement | null>, align: "fit" | "end", active = true, margin = 0) {
+export function useTopLayer(popup: RefObject<HTMLElement | null>, anchor: RefObject<HTMLElement | null>, align: "fit" | "start" | "end", active = true, margin = 0) {
   useLayoutEffect(() => {
     const el = popup.current;
     if (!active || !el || typeof el.showPopover !== "function") return;

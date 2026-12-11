@@ -14,7 +14,7 @@ import { isAlertable, type ThresholdPreview } from "./alerts-tab.js";
 import { useMedia, useTopbarHeight, useWidth } from "../hooks.js";
 import { pushFrom } from "../chat/model.js";
 import type { DashboardRecord, RequestFilter, RunResult, SourceView } from "../types.js";
-import { DataNote, INSPECTOR_PANEL_ID, WidgetDragChip, WidgetShell, usePresence, type PanelMode, type ShellState } from "@paneloom/design-system";
+import { DataNote, INSPECTOR_PANEL_ID, MergedMarker, WidgetDragChip, WidgetShell, usePresence, type PanelMode, type ShellState } from "@paneloom/design-system";
 import { columnProblemText, fixRequest, widgetErrorCode } from "./error-codes.js";
 import { BarChart, DataTable, KpiCard } from "./widgets.js";
 import { CanvasFilters } from "./filter-bar.js";
@@ -28,6 +28,7 @@ import { WidgetInspector, type InspectorTab, type Selection } from "./inspector.
 import { useRuns, type WState } from "./runs.js";
 import { staggerSteps, useEnter, useHighlight } from "./motion.js";
 import { ViewSwap } from "./view-swap.js";
+import { columnsRead, filteredRule, markerOf, useValueRules } from "../value-rules.js";
 
 type Rec = Pick<DashboardRecord, "id" | "version" | "dashboard" | "layoutRevision">;
 const rec = (r: DashboardRecord): Rec => ({ id: r.id, version: r.version, layoutRevision: r.layoutRevision ?? 0, dashboard: r.dashboard });
@@ -124,7 +125,10 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
   const widgets = [...cur.dashboard.widgets].sort(byPosition);
   const filterWidgets = widgets.filter((w): w is Extract<Widget, { component: "Filter" }> => w.component === "Filter");
   const active = activeFilters(filterWidgets, filters);
-  const { states, retry, cancel } = useRuns(cur.id, widgets, active);
+  const rules = useValueRules();
+  const { states: runStates, retry, cancel } = useRuns(cur.id, widgets, active, (w) => columnsRead(w.query).reduce((n, c) => n + rules.revision(c.table, c.column), 0));
+  // the runs start with the page, at once; what they answered paints when the rules are known too, so no marker comes to a value that was already shown
+  const states = useMemo(() => (rules.ready ? runStates : Object.fromEntries(Object.entries(runStates).map(([k, s]) => [k, s.status === "ready" ? { status: "loading" as const, ...(s.startedAt !== undefined && { startedAt: s.startedAt }) } : s]))), [runStates, rules.ready]);
   if (filtersRef) filtersRef.current = requestFilters(active);
   useEffect(() => () => void (filtersRef && (filtersRef.current = [])), [filtersRef]);
 
@@ -741,12 +745,15 @@ function WidgetFrame({
 }) {
   const title = titleOf(widget);
   const editor = useCanEdit();
+  const { rules } = useValueRules();
   const [table, setTable] = useState(false);
   // view state, not stored: has the first draw of this widget's chart played
   const drawn = useRef(false);
   const result = state?.status === "ready" ? state.result : undefined;
   const low = widget.component !== "Filter" && widget.confidence !== undefined && widget.confidence < LOW_CONFIDENCE;
   const cancelled = state?.status === "cancelled";
+  // a card that shows a number only has no per-value label: the marker sits next to its title when its query filters on a value a rule made
+  const kpiMarker = widget.component === "KpiCard" && result && !cancelled ? markerOf(filteredRule(widget.query, rules)) : undefined;
   const failure = state?.status === "error" ? widgetErrorCode(state.code, state.httpStatus, state.tooExpensive) : undefined;
   // a column that is missing or changed says so, with "Ask AI to fix" for who may edit and no action for who may not; every other failure keeps the general state
   const column = state?.status === "error" && state.columnProblem ? columnProblemText(state.columnProblem) : undefined;
@@ -787,6 +794,7 @@ function WidgetFrame({
         {...hand}
         state={shell}
         title={title}
+        {...(kpiMarker && { marker: <MergedMarker {...kpiMarker} /> })}
         {...((widget.component === "LineChart" || widget.component === "BarChart") && result && !empty && !cancelled && { tableToggle: { table, chart: widget.component, onClick: () => setTable(!table) } })}
         {...(period && widget.component !== "Filter" && { period: periodText(shown) })}
         {...(note && { filterNote: note })}

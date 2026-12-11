@@ -12,6 +12,7 @@ export type IconInfo = { lucide: string; kind: IconKind; gesture: string };
 export const ICON_CATALOGUE: Readonly<Record<string, IconInfo>> = {
   // actions
   UndoIcon: { lucide: "undo-2", kind: "action", gesture: "The arrow tilts back and returns." },
+  InfoIcon: { lucide: "info", kind: "action", gesture: "The i hops and returns (the merged-value marker)." },
   PlugZapIcon: { lucide: "plug-zap", kind: "action", gesture: "The plug pushes in and the bolt flashes once." },
   RotateCcwIcon: { lucide: "rotate-ccw", kind: "action", gesture: "One turn counter-clockwise." },
   RotateCwIcon: { lucide: "rotate-cw", kind: "action", gesture: "One turn clockwise." },

@@ -3,6 +3,7 @@ import { animates, useReducedMotion } from "./presence.js";
 import { barRatios, barReserve, type BarKind } from "./bars.js";
 import { DataNote, type DataNoteProps } from "./DataNote.js";
 import { Tooltip } from "./Tooltip.js";
+import { MergedMarker, type MergedMarkerProps } from "./MergedMarker.js";
 
 export type BarRowProps = {
   category: string;
@@ -15,10 +16,12 @@ export type BarRowProps = {
   empty?: boolean;
   /** The exact value, given when `value` is shortened: shown in a Tooltip on the value and kept in the accessible text. */
   exact?: string;
+  /** The category is a name a merge rule made: the (i) marker follows it, outside the cut text, so a long name cuts and the marker stays. */
+  merged?: MergedMarkerProps;
 };
 
 /** One category: label, axis, bar, value. 28 px high; the bar is decorative. */
-export function BarRow({ category, value, ratio, kind = "default", empty = false, exact }: BarRowProps) {
+export function BarRow({ category, value, ratio, kind = "default", empty = false, exact, merged }: BarRowProps) {
   const style = { "--pl-bar-ratio": String(Math.min(1, Math.max(0, ratio))) } as CSSProperties;
   return (
     <li className={`pl-bar-row pl-bar-row--${kind}${empty ? " pl-bar-row--empty" : ""}`} style={style} data-kind={kind} aria-label={`${category}, ${exact ?? value}`}>
@@ -26,6 +29,7 @@ export function BarRow({ category, value, ratio, kind = "default", empty = false
         <Tooltip text={category}>
           <span className="pl-bar-row__text">{category}</span>
         </Tooltip>
+        {merged && <MergedMarker {...merged} />}
       </span>
       <span className="pl-bar-row__track">
         <span className="pl-bar-row__bar" aria-hidden="true" />
@@ -41,7 +45,7 @@ export function BarRow({ category, value, ratio, kind = "default", empty = false
   );
 }
 
-export type BarChartRow = { category: string; value: string; amount: number; kind?: BarKind; empty?: boolean; exact?: string };
+export type BarChartRow = { category: string; value: string; amount: number; kind?: BarKind; empty?: boolean; exact?: string; merged?: MergedMarkerProps };
 
 export type BarChartProps = {
   /** Already sorted largest first with the `other` row last (see `foldOther`). */
@@ -124,7 +128,7 @@ export function BarChart({ rows, note, draw = false }: BarChartProps) {
         }}
       >
         {shown.map((r, i) => (
-          <BarRow key={keys[i]} category={r.category} value={r.value} ratio={ratios[i] ?? 0} {...(r.kind !== undefined && { kind: r.kind })} {...(r.empty && { empty: true })} {...(r.exact !== undefined && { exact: r.exact })} />
+          <BarRow key={keys[i]} category={r.category} value={r.value} ratio={ratios[i] ?? 0} {...(r.kind !== undefined && { kind: r.kind })} {...(r.empty && { empty: true })} {...(r.exact !== undefined && { exact: r.exact })} {...(r.merged && { merged: r.merged })} />
         ))}
       </ul>
       {note && (
