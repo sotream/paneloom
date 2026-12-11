@@ -1,0 +1,65 @@
+// Value variants of the MySQL adapter on each configured server (value-variants): the grouping is by the binary value, so a case-insensitive, pad-space collation does not merge raw values. Skipped when no server is set.
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createMysqlAdapter, type Schema } from "../src/index.js";
+import { adminConnection, seedFixture, servers, urlFor } from "./mysql-env.js";
+
+const adapter = createMysqlAdapter();
+const DB = "fx_var";
+const table = (s: Schema, name: string) => s.tables.find((t) => t.name === name)!;
+const col = (s: Schema, t: string, c: string) => table(s, t).columns.find((x) => x.name === c)!;
+
+for (const server of servers) {
+  describe(`value variants on ${server.label}`, () => {
+    const url = () => urlFor(server, "fx_reader", "test-only-fx-reader", DB);
+    beforeAll(async () => {
+      await seedFixture(server);
+      const a = await adminConnection(server);
+      try {
+        for (const s of [
+          `DROP DATABASE IF EXISTS \`${DB}\``, `CREATE DATABASE \`${DB}\``, `USE \`${DB}\``,
+          "CREATE TABLE t (id varchar(10) PRIMARY KEY, city varchar(20) COLLATE utf8mb4_general_ci, first_name varchar(20), password_hint varchar(20), n int) DEFAULT CHARSET utf8mb4",
+          "INSERT INTO t VALUES ('a','Kyiv','Anna','x',1),('b','kyiv','anna','x',2),('c','Kyiv ','Bo','x',3),('d','Kyiv','Bo','x',4),('e','Київ','',NULL,5),('f','Kiev',NULL,NULL,6)",
+          "CREATE VIEW vw AS SELECT city FROM t",
+          "CREATE TABLE l1 (id int PRIMARY KEY, city varchar(20) CHARACTER SET latin1 COLLATE latin1_swedish_ci) DEFAULT CHARSET latin1",
+          "INSERT INTO l1 VALUES (1,'Malmö'),(2,'malmö'),(3,'MALMÖ'),(4,'Malmö')",
+          "GRANT SELECT ON `fx_var`.* TO 'fx_reader'@'%'",
+        ]) await a.query(s);
+      } finally {
+        await a.end();
+      }
+    });
+    afterAll(async () => {
+      const a = await adminConnection(server);
+      try {
+        await a.query(`DROP DATABASE IF EXISTS \`${DB}\``);
+      } finally {
+        await a.end();
+      }
+    });
+
+    it("three raw values of one group under a case-insensitive pad-space collation; hidden, unique, number and view columns get none", async () => {
+      const c = await adapter.connect({ url: url(), schema: DB });
+      try {
+        const s = await adapter.introspect(c, { variants: true });
+        expect(col(s, "t", "city").variants).toEqual({ groups: [{ name: "Kyiv", rows: 4, values: [{ value: "Kyiv", rows: 2 }, { value: "Kyiv ", rows: 1 }, { value: "kyiv", rows: 1 }] }] });
+        expect(col(s, "t", "first_name").variants?.groups[0]).toMatchObject({ name: "Anna", rows: 2 });
+        for (const name of ["password_hint", "id", "n"]) expect(col(s, "t", name)).not.toHaveProperty("variants");
+        expect(col(s, "vw", "city")).not.toHaveProperty("variants");
+        expect(JSON.stringify(await adapter.introspect(c))).not.toContain('"variants"');
+      } finally {
+        await c.close();
+      }
+    });
+
+    it("a latin1 column comes back as UTF-8: the raw values keep their letters", async () => {
+      const c = await adapter.connect({ url: url(), schema: DB });
+      try {
+        const s = await adapter.introspect(c, { variants: true });
+        expect(col(s, "l1", "city").variants).toEqual({ groups: [{ name: "Malmö", rows: 4, values: [{ value: "Malmö", rows: 2 }, { value: "MALMÖ", rows: 1 }, { value: "malmö", rows: 1 }] }] });
+      } finally {
+        await c.close();
+      }
+    });
+  });
+}
+if (servers.length === 0) it.skip("MySQL value variants: set MYSQL_TEST_URL and/or MARIADB_TEST_URL to run (see mysql-env.ts)", () => undefined);

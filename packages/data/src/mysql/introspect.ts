@@ -3,6 +3,7 @@ import {
   DISTINCT_MAX_COLUMNS, DISTINCT_TOTAL_MS, MAX_COLUMNS, SIGNAL_MAX_TABLES, SIGNAL_ROWS, signalBudget, applySignals, markCatalogUnique, signalPlan, type ColumnRead, MAX_ENUM_LABELS, MAX_TABLES, PERSONAL, SAMPLE_CHARS, SAMPLE_ROWS,
   isHidden, markHidden, resolveOptions, type Resolved,
 } from "../introspect-shared.js";
+import { VARIANT_MAX_TABLES, VARIANT_ROWS, VARIANT_MAX_DISTINCT, variantBudget, variantPlan, variantsOfRead } from "../variants.js";
 import { filterRelations, type RawRelation } from "../relations.js";
 import type { IntrospectOptions, LogicalType, Schema, SchemaColumn, SchemaTable } from "../types.js";
 import { SESSION_HARD_MS, inReadSession, type MysqlConnection, type Reader } from "./connection.js";
@@ -101,6 +102,7 @@ export async function introspect(conn: MysqlConnection, options?: IntrospectOpti
     if (opts.values) await categoryValues(r, database, out, opts);
     if (opts.distinct) await distinctCounts(r, database, out, opts);
     if (opts.signals) await qualitySignals(r, database, out, opts);
+    if (opts.variants) await valueVariants(r, database, out, opts);
     return { namespace: database, tables: out, truncated, ...(relations && { relations }) };
   });
 }
@@ -246,13 +248,8 @@ async function distinctCounts(r: Reader, database: string, tables: SchemaTable[]
   }
 }
 
-/**
- * The data checks (`quality-signals`). First the unique keys from `STATISTICS` (`NON_UNIQUE = 0`, one column, no prefix, no expression), no table read. Then,
- * for each base table (never a view, at most 40, 8 s in all), one bounded query under a 2 s statement time: `count(*)`, and for the id-like columns `count(c)`
- * and `count(DISTINCT c)`, for the other number columns `max(c < 0)` and `max(c = 0)`, all over `LIMIT 100001`. A table that fails or times out keeps what the
- * catalog gave. `TABLE_ROWS` is never read; only counts and booleans leave the table.
- */
-async function qualitySignals(r: Reader, database: string, tables: SchemaTable[], opts: Resolved): Promise<void> {
+/** The columns that are the only column of a unique index (no prefix, no expression), per table name, from `STATISTICS`: catalog only, no table read. */
+async function catalogKeys(r: Reader, database: string): Promise<Map<string, string[]>> {
   const stats = await tolerate(() =>
     r.run(
       `SELECT TABLE_NAME AS t, INDEX_NAME AS i, SEQ_IN_INDEX AS s, COLUMN_NAME AS c, SUB_PART AS sp, INDEX_TYPE AS ty
@@ -273,6 +270,17 @@ async function qualitySignals(r: Reader, database: string, tables: SchemaTable[]
     const only = p.cols[0];
     if (p.plain && p.cols.length === 1 && only) keys.set(p.table, [...(keys.get(p.table) ?? []), only]);
   }
+  return keys;
+}
+
+/**
+ * The data checks (`quality-signals`). First the unique keys from `STATISTICS` (`NON_UNIQUE = 0`, one column, no prefix, no expression), no table read. Then,
+ * for each base table (never a view, at most 40, 8 s in all), one bounded query under a 2 s statement time: `count(*)`, and for the id-like columns `count(c)`
+ * and `count(DISTINCT c)`, for the other number columns `max(c < 0)` and `max(c = 0)`, all over `LIMIT 100001`. A table that fails or times out keeps what the
+ * catalog gave. `TABLE_ROWS` is never read; only counts and booleans leave the table.
+ */
+async function qualitySignals(r: Reader, database: string, tables: SchemaTable[], opts: Resolved): Promise<void> {
+  const keys = await catalogKeys(r, database);
   for (const t of tables) markCatalogUnique(t, keys.get(t.name) ?? [], opts);
   const started = Date.now();
   let read = 0;
@@ -294,5 +302,33 @@ async function qualitySignals(r: Reader, database: string, tables: SchemaTable[]
     ids.forEach((c, i) => reads.set(c, { nn: Number(row[`nn${i}`]), d: Number(row[`d${i}`]) }));
     numbers.forEach((c, i) => reads.set(c, { negative: Number(row[`neg${i}`]) === 1, zero: Number(row[`zero${i}`]) === 1 }));
     applySignals(t, Number(row["n"]), reads);
+  }
+}
+
+/**
+ * The value variants (`value-variants`): for each text column that is not hidden and not unique by the catalog (the `PERSONAL` list does not apply), of a base table (at most 40,
+ * 20 columns each, 2 s per statement, 10 s in all), one read: the non-null values of at most the first 100 001 rows grouped by the binary value, so that a case-insensitive or
+ * pad-space collation does not merge `Kyiv`, `kyiv` and `Kyiv ` before the code sees them, at most 1 001 groups; the bytes are decoded as UTF-8. A failed or timed-out column gets nothing.
+ */
+async function valueVariants(r: Reader, database: string, tables: SchemaTable[], opts: Resolved): Promise<void> {
+  const keys = await catalogKeys(r, database);
+  const started = Date.now();
+  let read = 0;
+  for (const t of tables) {
+    const plan = variantPlan(t, opts, new Set(keys.get(t.name) ?? []));
+    if (plan.length === 0) continue;
+    if (read++ >= VARIANT_MAX_TABLES) return;
+    for (const name of plan) {
+      const ms = variantBudget(started);
+      if (ms <= 0) return;
+      if (!(await r.statementTime(ms).then(() => true, () => false))) continue;
+      const col = quote(name);
+      const rows = await tolerate(() =>
+        r.run(`SELECT v, count(*) AS n FROM (SELECT CAST(CONVERT(${col} USING utf8mb4) AS BINARY) AS v FROM ${quote(database)}.${quote(t.name)} WHERE ${col} IS NOT NULL LIMIT ${VARIANT_ROWS + 1}) AS s GROUP BY v LIMIT ${VARIANT_MAX_DISTINCT + 1}`),
+      );
+      if (rows === undefined) continue;
+      const variants = variantsOfRead(rows.map((x) => ({ value: text(x["v"]), rows: Number(x["n"]) })));
+      if (variants) t.columns.find((c) => c.name === name)!.variants = variants;
+    }
   }
 }

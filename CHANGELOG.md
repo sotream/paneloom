@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Value variants (`value-variants`, dirty data part 1)
+
+- **Added:** `GET /api/v1/sources/{id}/schema?variants=1` (editor or admin) adds `variants` to a text column of a PostgreSQL, MySQL/MariaDB or CSV source: groups of raw values that differ only in case, white space or Unicode form (`Kyiv`, `kyiv`, `KYIV`, `"Kyiv "`), each with its row count and a suggested name. `Kiev` and `Київ` are not grouped. Nothing is shown in the app and nothing is merged yet.
+- **Added:** `IntrospectOptions.variants` in `@paneloom/data`. The groups are found in code, kept in memory for 5 minutes beside the data checks, never stored, logged or sent to a model; the prompts do not change.
+
 ### MySQL without TLS on loopback (`mysql-key-retrieval`)
 
 - **Fixed:** with `mysql2` 3.26 a MySQL 8.4 source with `sslmode=disable` could not log in (`caching_sha2_password` full authentication refuses a connection without TLS). The adapter now sets `allowPublicKeyRetrieval` only for `sslmode=disable` on `localhost`, `127.0.0.1` or `::1`. On any other host with `sslmode=disable` the driver's `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED` is `reason: ssl_required`, and the form text says to use SSL mode Verify full or No verify. The test runner and test helpers set the option for their loopback admin connections.

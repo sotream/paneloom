@@ -98,7 +98,21 @@ export async function introspect(deps: ApiDeps, source: SourceRow, opts: Introsp
   return schema;
 }
 
-function readSchema(deps: ApiDeps, source: SourceRow, opts: IntrospectOpts, onUnreachable?: Unreachable): Promise<Schema> {
+/**
+ * The schema of the source screen with the value variants (`value-variants`, `?variants=1`): a fresh variants part of the cache is merged by table and column name
+ * (no variants query is sent), otherwise they are read with the schema and kept. Not `introspect`: nothing that builds a prompt can ask for them, and a prompt schema never gets them.
+ */
+export async function introspectWithVariants(deps: ApiDeps, source: SourceRow, opts: Pick<IntrospectOpts, "samples" | "redactColumns">, onUnreachable?: Unreachable): Promise<Schema> {
+  const key = SignalCache.key(opts.redactColumns);
+  const snap = signalCache.takeVariants(source.id, key);
+  const stamp = signalCache.stamp(source.id);
+  const schema = await readSchema(deps, source, { ...opts, variants: !snap }, onUnreachable);
+  if (snap) signalCache.applyVariants(snap, schema);
+  else signalCache.storeVariants(source.id, key, schema, stamp);
+  return schema;
+}
+
+function readSchema(deps: ApiDeps, source: SourceRow, opts: IntrospectOpts & { variants?: boolean }, onUnreachable?: Unreachable): Promise<Schema> {
   return withSource(
     deps,
     source,
@@ -111,6 +125,7 @@ function readSchema(deps: ApiDeps, source: SourceRow, opts: IntrospectOpts, onUn
           ...(opts.distinct ? { distinct: true } : {}),
           ...(opts.relations ? { relations: true } : {}),
           ...(opts.signals ? { signals: true } : {}),
+          ...(opts.variants ? { variants: true } : {}),
           // a bare name redacts that column in every table; `table.column` redacts one
           ...(opts.redactColumns?.length ? { redactColumns: opts.redactColumns.map((c) => (c.includes(".") ? c : `*.${c}`)) } : {}),
         });
