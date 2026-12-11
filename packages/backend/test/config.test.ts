@@ -26,6 +26,26 @@ describe("defaults", () => {
   });
 });
 
+describe("HOST (serve only)", () => {
+  it("defaults to all interfaces", () => {
+    expect(loadConfig({ DATABASE_URL: URL_OK, ...SECRETS }, "serve").host).toBe("0.0.0.0");
+    expect(loadConfig({ DATABASE_URL: URL_OK, ...SECRETS, HOST: "" }, "serve").host).toBe("0.0.0.0");
+  });
+
+  it.each(["127.0.0.1", "::1", "10.0.0.7"])("accepts the IP address %s", (host) => {
+    expect(loadConfig({ DATABASE_URL: URL_OK, ...SECRETS, HOST: host }, "serve").host).toBe(host);
+  });
+
+  it.each(["localhost", "abc", "127.0.0.1:8080", "[::1]"])("rejects %s with the message", (host) => {
+    expect(problems({ DATABASE_URL: URL_OK, ...SECRETS, HOST: host }).format()).toContain("  HOST: must be an IP address");
+  });
+
+  it("is not read by migrate or healthcheck", () => {
+    expect(() => loadConfig({ DATABASE_URL: URL_OK, HOST: "abc" }, "migrate")).not.toThrow();
+    expect(() => loadConfig({ HOST: "abc" }, "healthcheck")).not.toThrow();
+  });
+});
+
 describe("validation", () => {
   it.each([
     ["PORT", "abc"], ["PORT", "0"], ["PORT", "65536"], ["PORT", "-1"], ["PORT", "8080.5"], ["PORT", "0x50"], ["PORT", "1e3"], ["PORT", " 80"], ["PORT", "+80"],
