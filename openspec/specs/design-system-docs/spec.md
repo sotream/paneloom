@@ -108,7 +108,7 @@ The story documents `AlertRow` and `DayPicker` SHALL say "hover for `surface-hov
 
 ### Requirement: Story groups
 
-Every story title in `packages/storybook/stories` SHALL start with one of seven groups, and the sidebar SHALL show "Introduction" first and then the groups in this order, each with its stories in the order of the table (the sort is `storySort.order` in `.storybook/preview.ts`, written out in full). Only the group is added to a title; the component's own name SHALL NOT change.
+Every story title in `packages/storybook/stories` SHALL start with one of seven groups, and the sidebar SHALL show "Introduction" first and then the groups in this order, each with its stories in the order of the table (the sort is `storySorts[0].order` in `.storybook/main.ts`, written out in full). Only the group is added to a title; the component's own name SHALL NOT change.
 
 | Group | Stories, in order |
 | --- | --- |

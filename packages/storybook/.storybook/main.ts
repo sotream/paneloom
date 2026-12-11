@@ -35,6 +35,19 @@ const config: StorybookConfig = {
   stories: ["../stories/*.stories.tsx"],
   framework: "@storybook/react-vite",
   addons: [],
+  // The sidebar: Introduction, then the groups; each group lists its components in order (Storybook 11 reads this here, not in preview).
+  storySorts: [{
+    order: [
+      "Introduction",
+      "Foundations", ["Colors", "Typography", "Spacing & sizes", "Motion", "Icons", "Logo", "Illustrations"],
+      "Actions", ["Button", "IconButton", "CopyButton", "ShowQuery", "Menu"],
+      "Forms", ["TextField", "SearchField", "PasswordField", "FormField", "SearchableSelect", "Combobox", "Checkbox", "Radio", "Switch", "SegmentedControl", "DayPicker", "RecipientsField", "FileDrop"],
+      "Navigation", ["AppNav", "NavItem", "PageHeader", "Tabs"],
+      "Feedback", ["Dialog", "Notice", "Tooltip", "EmptyState", "JobState", "CountBadge", "Disclosure"],
+      "Widgets", ["WidgetShell", "AlertBell", "KpiCard", "Delta", "Sparkline", "ThresholdMeter", "BarChart", "LineChart", "DataTable", "DataNote", "Filter", "DateFilter"],
+      "Product", ["Chat", "IdeaCard", "SourceChoiceCard", "InspectorPanel", "ChoiceSource", "DashboardCard", "LayoutThumbnail", "SourceCard", "AlertsPanel", "AlertRow", "RunHistoryPanel", "ActivityRow", "GrantRow", "LevelSelect", "Share", "VersionRow", "Version history", "SettingsRow", "Identifier"],
+    ],
+  }],
   core: { disableTelemetry: true, enableCrashReports: false, disableWhatsNewNotifications: true },
   viteFinal(config) {
     config.plugins = [...(config.plugins ?? []), tokens];
