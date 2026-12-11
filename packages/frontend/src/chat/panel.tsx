@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatSourceLine, ChatSummary, ChatTurn, ChatWorking, ChatWorkingMark, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
+import { Button, ChatActions, ChatRemoveRow, ChevronRightIcon, CloseIcon, FindingActions, FindingCard, FindingLine, FindingSummary, PencilIcon, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatSourceLine, ChatSummary, ChatTurn, ChatWorking, ChatWorkingMark, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
 import { ApiError, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
+import { useValueRules } from "../value-rules.js";
+import { layoutOf, nameError, type FindingBlock, type FindingButton } from "./findings.js";
 import { SourceTrigger } from "./source-picker.js";
-import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_NEW_PROMPT, CHAT_REMOVE_FAILED, CHAT_STALE, CHAT_STOPPED, CHAT_UNDO_FAILED, CHAT_WAIT_UNDO, REMOTE_ASK_ADMIN, REQUEST_VISIBLE, errorText, serverTokenName, sourceErrors, sourceLine } from "../messages.js";
-import type { ChatMessageView, Dashboard, SourceView } from "../types.js";
+import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_NEW_PROMPT, CHAT_PICK_FAILED, CHAT_REMOVE_FAILED, CHAT_STALE, CHAT_STOPPED, CHAT_UNDO_FAILED, CHAT_WAIT_UNDO, REMOTE_ASK_ADMIN, REQUEST_VISIBLE, errorText, serverTokenName, sourceErrors, sourceLine } from "../messages.js";
+import type { ChatMessageView, Dashboard, FindingDetailView, SourceView } from "../types.js";
 import { Notice } from "../ui/index.js";
 import { titleOf as canvasTitle } from "../canvas/index.js";
 import { VIEWS_HINT, VIEWS_HINT_FROM, asksAboutData, carried, dataIdeas, modelFailureOf, removalDone, removalRows, requestFailureOf, restoredLines, selectionLine, summaryRows, withoutWidgets, type Failure } from "./model.js";
@@ -89,6 +91,11 @@ export function AskAi(p: AskAiProps) {
   const [undone, setUndone] = useState<ReadonlySet<string>>(new Set());
   const [note, setNote] = useState<string>();
   const [working, setWorking] = useState(false);
+  const rules = useValueRules();
+  // a pick of a finding is in flight (the row is disabled); the name field open in a card; the findings in a review
+  const [picking, setPicking] = useState(false);
+  const [editing, setEditing] = useState<{ id: string; index: number; value: string }>();
+  const [reviewing, setReviewing] = useState<ReadonlySet<string>>(new Set());
   // the model's provider, from the settings, asked once when a first turn starts: a local one (`ollama`) gets its second working line
   const [provider, setProvider] = useState<string>();
   const asked = useRef(false);
@@ -254,7 +261,7 @@ export function AskAi(p: AskAiProps) {
         if (hiddenNow.current) setUnread(true);
         return;
       }
-      setMessages((ms) => [...ms, { key: t.userKey, m: r.user, fresh: true }, { key: t.asKey, m: r.assistant, fresh: true }]);
+      setMessages((ms) => [...ms, { key: t.userKey, m: r.user, fresh: true }, { key: t.asKey, m: r.assistant, fresh: true }, ...(r.finding ? [{ key: r.finding.id, m: r.finding, fresh: true }] : [])]);
       setTurn(undefined);
       if (r.outcome === "changes" && r.dashboard) p.onRecord({ id: target.id, version: r.version, layoutRevision: 0, dashboard: r.dashboard }, r.assistant.detail?.changes?.map((c) => c.id) ?? []);
       if (hiddenNow.current) setUnread(true);
@@ -356,10 +363,44 @@ export function AskAi(p: AskAiProps) {
       const r = await api.revert(id, m.version - 1, undefined, true);
       setUndone((s) => new Set(s).add(m.id));
       p.onRecord({ id: r.id, version: r.version, layoutRevision: r.layoutRevision ?? 0, dashboard: r.dashboard });
+      // the server deleted the rules of that version: the widgets that read the column run again without them
+      if (m.outcome === "merged" && m.detail?.table && m.detail.column) rules.changed(m.detail.table, m.detail.column);
     } catch {
       setNote(CHAT_UNDO_FAILED);
     }
     setWorking(false);
+  }
+
+  /** A button of a finding: `Edit name` and the reviews only change what is shown; the others are a pick, applied by the server's code. */
+  async function pick(m: ChatMessageView, b: FindingButton, name?: string) {
+    if (!id || picking) return;
+    const d = m.detail as unknown as FindingDetailView;
+    if (b.act === "edit") return setEditing({ id: m.id, index: b.groups[0]!, value: d.groups[b.groups[0]!]!.name });
+    if (b.act === "review" || b.act === "reviewTop") return setReviewing((s) => new Set(s).add(m.id));
+    const action = b.act === "keep" ? "keep" : b.act === "add" ? "add" : "merge";
+    setPicking(true);
+    setNote(undefined);
+    try {
+      const r = await api.pickFinding(id, { messageId: m.id, action, groups: b.groups, ...(name !== undefined && { names: { [b.groups[0]!]: name } }) });
+      if (!live.current) return;
+      setEditing(undefined);
+      setMessages((ms) => [...ms.map((i) => (i.m.id === m.id ? { ...i, m: r.finding } : i)), { key: r.user.id, m: r.user, fresh: true }, { key: r.assistant.id, m: r.assistant, fresh: true }]);
+      if (action !== "keep") {
+        p.onRecord({ id, version: r.version, layoutRevision: 0, dashboard: latest.current.record!.dashboard });
+        rules.changed(d.table, d.column);
+      }
+    } catch (e) {
+      if (!live.current) return;
+      if (e instanceof ApiError && e.code === "finding_decided") {
+        // another pick got there first: the conversation shows its result
+        const h = await api.getChat(id).catch(() => undefined);
+        if (!live.current) return;
+        if (h) setMessages(h.messages.map((x) => ({ key: x.id, m: x, fresh: false })));
+        setEditing(undefined);
+        rules.changed(d.table, d.column);
+      } else setNote(CHAT_PICK_FAILED);
+    }
+    setPicking(false);
   }
 
   async function apply(m: ChatMessageView) {
@@ -449,7 +490,79 @@ export function AskAi(p: AskAiProps) {
     </div>
   );
 
+  // the latest finding takes the buttons, while the conversation after it is only the picks it made
+  const latestFinding = (() => {
+    let at = -1;
+    messages.forEach((i, k) => i.m.outcome === "propose_merge" && (at = k));
+    if (at < 0) return undefined;
+    const after = messages.slice(at + 1);
+    return after.every((i, k) => (i.m.role === "assistant" ? i.m.outcome === "merged" : after[k + 1]?.m.outcome === "merged")) ? messages[at]!.m.id : undefined;
+  })();
+
+  const buttonsOf = (m: ChatMessageView, list: FindingButton[]) =>
+    list.map((b) =>
+      b.act === "keep" ? (
+        <Button key={b.id} variant="ghost" size="s" icon={<CloseIcon />} disabled={picking} onClick={() => void pick(m, b)}>{b.label}</Button>
+      ) : b.act === "edit" ? (
+        <Button key={b.id} variant="ghost" size="s" icon={<PencilIcon />} disabled={picking} onClick={() => void pick(m, b)}>{b.label}</Button>
+      ) : b.act === "review" || b.act === "reviewTop" ? (
+        <Button key={b.id} variant="ghost" size="s" icon={<ChevronRightIcon />} disabled={picking} onClick={() => void pick(m, b)}>{b.label}</Button>
+      ) : (
+        <Button key={b.id} size="s" disabled={picking} onClick={() => void pick(m, b)}>{b.label}</Button>
+      ),
+    );
+
+  function finding(m: ChatMessageView): ReactNode {
+    const d = m.detail as unknown as FindingDetailView;
+    // a viewer's read has no groups (`{ codeMade: true }`): the text only
+    if (!Array.isArray(d.groups)) return null;
+    const canAct = p.editor && !turn && latestFinding === m.id;
+    const blocks = layoutOf(d, { canAct, reviewing: reviewing.has(m.id) });
+    return blocks.map((b: FindingBlock) => {
+      if (b.kind === "line") return <FindingLine key={b.key}>{b.text}</FindingLine>;
+      if (b.kind === "actions") return <FindingActions key={b.key}>{buttonsOf(m, b.buttons)}</FindingActions>;
+      if (b.kind === "summary")
+        return (
+          <FindingSummary key={b.key} headline={b.headline} top={b.top} {...(b.more && { more: b.more })} {...(b.limit && { limit: b.limit })}>
+            {b.buttons.length > 0 && <FindingActions>{buttonsOf(m, b.buttons)}</FindingActions>}
+          </FindingSummary>
+        );
+      const open = editing?.id === m.id && editing.index === b.index ? editing : undefined;
+      const error = open ? nameError(open.value) : undefined;
+      const edit = open && {
+        value: open.value,
+        onChange: (value: string) => setEditing({ ...open, value }),
+        onCancel: () => setEditing(undefined),
+        onSubmit: () => void pick(m, { id: "merge", act: "merge", label: "Merge", groups: [b.index] }, open.value.trim()),
+        disabled: picking,
+        ...(error && { error }),
+      };
+      return (
+        <FindingCard key={b.key} lead={b.lead} name={b.name} rows={b.rows} spellings={b.spellings} variant={b.variant} note={b.note} {...(edit && { edit })}>
+          {b.buttons.length > 0 && <FindingActions>{buttonsOf(m, b.buttons)}</FindingActions>}
+        </FindingCard>
+      );
+    });
+  }
+
   function answer({ key, m, fresh }: Item): ReactNode {
+    if (m.outcome === "propose_merge")
+      return (
+        <ChatMessage key={key} from="assistant" enter={fresh}>
+          <span>{m.text}</span>
+          {finding(m)}
+        </ChatMessage>
+      );
+    if (m.outcome === "merged") {
+      const rows = (Array.isArray(m.detail?.rows) ? m.detail.rows : []).map((t) => ({ id: `${m.id}:${t}`, title: t, inert: true }));
+      return (
+        <ChatMessage key={key} from="assistant" enter={fresh}>
+          <span>{m.text}</span>
+          {rows.length > 0 && <ChatSummary rows={rows} />}
+          {actions(m)}
+        </ChatMessage>
+      );
+    }
     const lines = m.outcome === "changes" ? restoredLines(m, titleOf) : [];
     const looked = selectionLine(m.detail?.selection);
     const done = m.outcome === "propose_remove" && removalDone(m, p.record?.dashboard);
@@ -484,9 +597,11 @@ export function AskAi(p: AskAiProps) {
         {m.outcome === "propose_remove" && (
           <>
             {!done && p.editor && last?.m.id === m.id && !turn && (
-              <Button size="s" disabled={working} onClick={() => void apply(m)}>
-                Remove {(m.detail?.widgets?.length ?? 0) === 1 ? "1 widget" : `${m.detail?.widgets?.length ?? 0} widgets`}
-              </Button>
+              <ChatRemoveRow>
+                <Button size="s" disabled={working} onClick={() => void apply(m)}>
+                  Remove {(m.detail?.widgets?.length ?? 0) === 1 ? "1 widget" : `${m.detail?.widgets?.length ?? 0} widgets`}
+                </Button>
+              </ChatRemoveRow>
             )}
             {done && actions(m)}
           </>

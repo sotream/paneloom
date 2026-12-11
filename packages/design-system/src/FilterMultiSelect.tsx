@@ -109,7 +109,7 @@ export function FilterMultiSelect({ label, options, value, onApply, unavailable,
             <FilterOption kind="selectAll" label="Select all" checked={all ? true : draft.length > 0 ? "mixed" : false} tabIndex={stop === 0 ? 0 : -1} onToggle={toggleAll} onFocus={() => setStop(0)} />
             <div className="pl-filter-popover__divider" role="separator" />
             {options.map((o, i) => (
-              <FilterOption key={o.value} label={o.label} checked={draft.includes(o.value)} tabIndex={stop === i + 1 ? 0 : -1} onToggle={() => toggle(o.value)} onFocus={() => setStop(i + 1)} />
+              <FilterOption key={o.value} label={o.label} checked={draft.includes(o.value)} tabIndex={stop === i + 1 ? 0 : -1} merged={o.merged} onToggle={() => toggle(o.value)} onFocus={() => setStop(i + 1)} />
             ))}
           </div>
           {note && <div id={`${uid}-note`} className="pl-filter-note pl-t-caption">{note}</div>}

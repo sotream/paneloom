@@ -1,4 +1,5 @@
 import { CheckIcon, MixedIcon } from "./icons.js";
+import { MergedMarker, type MergedMarkerProps } from "./MergedMarker.js";
 
 export type FilterOptionProps = {
   label: string;
@@ -12,11 +13,13 @@ export type FilterOptionProps = {
   onToggle(): void;
   onFocus?(): void;
   id?: string;
+  /** The label is a name a merge rule made: the (i) marker follows it, beside the row's button (a button cannot hold a button). */
+  merged?: MergedMarkerProps | undefined;
 };
 
 /** One row of a `FilterPopover`: a 16 px box, the text and, when asked for, a count. A button with `role="checkbox"`. */
-export function FilterOption({ label, checked, kind = "value", count, showCount = false, tabIndex = -1, onToggle, onFocus, id }: FilterOptionProps) {
-  return (
+export function FilterOption({ label, checked, kind = "value", count, showCount = false, tabIndex = -1, onToggle, onFocus, id, merged }: FilterOptionProps) {
+  const option = (
     <button
       type="button"
       id={id}
@@ -35,5 +38,13 @@ export function FilterOption({ label, checked, kind = "value", count, showCount 
       <span className="pl-filter-option__label">{label}</span>
       {showCount && count !== undefined && <span className="pl-filter-option__count">{count}</span>}
     </button>
+  );
+  return merged ? (
+    <div className="pl-filter-option-row">
+      {option}
+      <MergedMarker {...merged} />
+    </div>
+  ) : (
+    option
   );
 }

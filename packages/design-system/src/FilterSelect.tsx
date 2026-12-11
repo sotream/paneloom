@@ -3,8 +3,9 @@ import { FilterTrigger } from "./FilterTrigger.js";
 import { CheckIcon } from "./icons.js";
 import { MENU_ROWS } from "./filter.js";
 import { usePresence } from "./presence.js";
+import type { MergedMarkerProps } from "./MergedMarker.js";
 
-export type FilterChoice = { value: string; label: string };
+export type FilterChoice = { value: string; label: string; /** The label is a name a merge rule made (see `MergedMarker`): a multi-select row shows the marker; the page may show it beside a single-select trigger. */ merged?: MergedMarkerProps };
 
 export type FilterSelectProps = {
   /** A chat change row about this filter has the pointer or focus: the trigger shows a 2 px border in its own `border-control`. */

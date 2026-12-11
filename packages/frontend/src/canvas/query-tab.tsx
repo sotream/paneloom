@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { humanField } from "@paneloom/catalog/describe-query";
 import { choiceRows, readableQueryDetails } from "@paneloom/catalog/reading";
-import { Button, ChevronDownIcon, ChoiceSource, CloseIcon, CopyButton, DownloadIcon, Notice, PencilIcon, ScrollArea } from "@paneloom/design-system";
+import { Button, ChevronDownIcon, ChevronRightIcon, ChoiceSource, CloseIcon, CopyButton, DownloadIcon, Notice, PencilIcon, ScrollArea, UndoIcon } from "@paneloom/design-system";
 import { isAbort, type ExportedFile } from "../api.js";
 import { useCanEdit, useEnv } from "../env.js";
+import { columnsRead, mine, ruleLine, rulesOf, useValueRules } from "../value-rules.js";
 import { useLoad } from "../hooks.js";
 import {
   CHANGE_BUTTON,
@@ -70,8 +71,10 @@ export function QueryTab({
   /** The sources the page already loaded: with it the Source row is final at once and the tab reads nothing. */
   sourceList?: SourceView[];
 }) {
-  const { api } = useEnv();
+  const { api, me, navigate } = useEnv();
   const editor = useCanEdit();
+  const valueRules = useValueRules();
+  const [undoing, setUndoing] = useState<string>();
   const [read] = useLoad(async (signal) => (sourceList ? { sources: sourceList } : api.listSources(signal)), [sourceList]);
   const sources = sourceList ? ({ state: "ok", data: { sources: sourceList } } as const) : read;
   const shown = withAppliedPeriod(widget, result);
@@ -103,6 +106,27 @@ export function QueryTab({
     return <ChoiceSource who="you" label={by ? setBy(by.label) : SET_MANUALLY} />;
   }
 
+  // one row per column the widget reads that has active rules, before the other rows; the model's own lines stay below it unchanged
+  const ruleRows = columnsRead(widget.query).flatMap((c) => {
+    const list = rulesOf(valueRules.rules, c.table, c.column);
+    if (list.length === 0) return [];
+    const newest = list.reduce((a, b) => (b.createdAt > a.createdAt ? b : a));
+    return [{ ...c, list, newest }];
+  });
+  async function undoRules(c: { table: string; column: string; list: { id: string }[] }) {
+    const sid = valueRules.sourceId;
+    if (!sid || undoing) return;
+    setUndoing(`${c.table}.${c.column}`);
+    try {
+      for (const r of c.list) await api.removeValueRule(sid, r.id);
+    } catch {
+      // the list is read again below: what was removed is gone, the rest stays
+    }
+    valueRules.changed(c.table, c.column);
+    setUndoing(undefined);
+  }
+  const toSource = (c: { table: string; column: string }, edit: boolean) => valueRules.sourceId && navigate(`#/sources/${encodeURIComponent(valueRules.sourceId)}?table=${encodeURIComponent(c.table)}&column=${encodeURIComponent(c.column)}${edit ? "&edit=1" : ""}`);
+
   return (
     <div className="query-tab" ref={root}>
       <div className="actions">
@@ -112,10 +136,33 @@ export function QueryTab({
       <section aria-labelledby="qt-choices">
         <h3 id="qt-choices">{CHOICES_HEADING}</h3>
         <p className="help">{CHOICES_SUBTITLE}</p>
-        {rows.length === 0 ? (
+        {rows.length === 0 && ruleRows.length === 0 ? (
           <p>{CHOICES_EMPTY}</p>
         ) : (
           <ul className="choices__list">
+            {ruleRows.map((c) => (
+              <li key={`rule-${c.table}.${c.column}`} data-choice="value-rule">
+                <span>{ruleLine(c.column, c.list)}</span>
+                <ChoiceSource who="you" {...(!mine(c.newest, me) && { label: setBy(c.newest.actor?.label ?? "") })} />
+                {editor && (
+                  <>
+                    {c.list.length >= 2 && (
+                      <Button variant="ghost" size="s" icon={<ChevronRightIcon />} aria-label={`Show: ${ruleLine(c.column, c.list)}`} onClick={() => toSource(c, false)}>
+                        Show
+                      </Button>
+                    )}
+                    {c.list.length >= 2 && (
+                      <Button variant="ghost" size="s" icon={<PencilIcon />} aria-label={`${CHANGE_BUTTON}: ${ruleLine(c.column, c.list)}`} onClick={() => toSource(c, true)}>
+                        {CHANGE_BUTTON}
+                      </Button>
+                    )}
+                    <Button variant="ghost" size="s" icon={<UndoIcon />} disabled={undoing !== undefined} aria-label={`Undo: ${ruleLine(c.column, c.list)}`} onClick={() => void undoRules(c)}>
+                      Undo
+                    </Button>
+                  </>
+                )}
+              </li>
+            ))}
             {rows.map((row, i) => (
               <li key={`${row.kind}-${row.field ?? ""}-${i}`} data-choice={row.kind} tabIndex={row.kind === "period" ? -1 : undefined}>
                 <span>{row.text}</span>

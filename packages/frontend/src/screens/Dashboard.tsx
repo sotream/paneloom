@@ -12,6 +12,7 @@ import { BUILDING_FIRST, NEUTRAL_SOURCE, errorText, sourceErrors } from "../mess
 import { byNameNatural } from "../chat/source-picker.js";
 import { clearDraftSource, draftSourceFromCard } from "../new-dashboard.js";
 import { atLeast, type DashboardRecord, type RequestFilter, type SourceView } from "../types.js";
+import { ValueRulesContext, useValueRulesState } from "../value-rules.js";
 import { Button, Notice, Screen, Skeleton } from "../ui/index.js";
 import { RenameField, useDashboardHeader } from "./dashboard-header.js";
 import { NotFound } from "./NotFound.js";
@@ -53,6 +54,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
   // what the Ask AI component knows of the conversation, for the choice of layout
   const [conv, setConv] = useState<{ id: string | undefined; settled: boolean; count: number; turn: boolean }>();
   const [reloadKey, setReloadKey] = useState(0);
+  const valueRules = useValueRulesState(id ? shown?.sourceId : undefined, (sid, signal) => api.valueRules(sid, signal));
   const [scopeId, setScopeId] = useState<string>();
   const [hoverId, setHoverId] = useState<string>();
   const [lowIds, setLowIds] = useState<ReadonlySet<string>>(new Set());
@@ -327,6 +329,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
 
   return (
     <AccessContext.Provider value={shown?.access}>
+    <ValueRulesContext.Provider value={valueRules}>
     <div className="dash-page" style={{ "--pl-topbar": `${topbar}px` } as React.CSSProperties}>
       {(shown || (!id && editor)) && (
         <Side sheet={sheet} top={topbar} hidden={!panelShown}>
@@ -441,6 +444,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
         )}
       </Screen>
     </div>
+    </ValueRulesContext.Provider>
     </AccessContext.Provider>
   );
 }

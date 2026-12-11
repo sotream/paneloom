@@ -245,7 +245,49 @@ export interface Selection {
   total: number;
 }
 
-export type ChatOutcome = "changes" | "clarify" | "message" | "propose_remove";
+export type ChatOutcome = "changes" | "clarify" | "message" | "propose_remove" | "propose_merge" | "merged";
+
+/** One group of spellings of a finding (`value-merge-chat`): what a merge of it would make. */
+export interface FindingGroupView {
+  name: string;
+  rows: number;
+  values: { value: string; rows: number }[];
+  /** More spellings than the engine listed (its cut): only the listed ones are merged. */
+  more?: true;
+  /** The rows whose spelling is not the proposed name: what a merge changes. */
+  changeRows: number;
+  status: "pending" | "merged" | "kept";
+  /** A new-spelling group: the id of the rule its values join. */
+  add?: string;
+}
+
+/** The `detail` of a message of outcome `propose_merge`, made by the server's code (an editor's read; a viewer's has only `codeMade`). */
+export interface FindingDetailView {
+  codeMade: true;
+  kind: "merge" | "add";
+  table: string;
+  column: string;
+  /** The non-null rows read of the column: the denominator of every share. */
+  rows: number;
+  more?: true;
+  partial?: true;
+  /** A merge by hand: the person asked for it. */
+  requested?: true;
+  groups: FindingGroupView[];
+}
+
+/** A rule of a source that merges spellings of one text column (`GET /sources/{id}/value-rules`). */
+export interface ValueRuleView {
+  id: string;
+  table: string;
+  column: string;
+  name: string;
+  values: { value: string; rows: number }[];
+  /** False when the column is no longer a text column of the source. */
+  active: boolean;
+  actor: { id: string; kind: string; label: string } | null;
+  createdAt: string;
+}
 
 /** A message of the conversation as `GET /dashboards/{id}/chat` gives it. */
 export interface ChatMessageView {
@@ -269,6 +311,20 @@ export interface ChatMessageView {
     widgets?: { id: string; title: string; type?: string }[];
     /** The tables the model looked at on a large source (`table-selection`). */
     selection?: Selection;
+    /** Made by the server's code, not the model (a finding, a pick's result, a hand merge). */
+    codeMade?: true;
+    /** `propose_merge`: the groups and the rest of `FindingDetailView`; `merged`: how many groups the pick took. */
+    groups?: FindingGroupView[] | number;
+    kind?: "merge" | "add";
+    table?: string;
+    column?: string;
+    more?: true;
+    partial?: true;
+    requested?: true;
+    /** `propose_merge`: the rows read; `merged`: the change rows as text ("city · 4 spellings — merged"). */
+    rows?: number | string[];
+    /** `merged`: how many spellings the pick took. */
+    spellings?: number;
   };
   /** A user message: who wrote it (`you`, and a label with no id). */
   actor?: { you: boolean; label: string };
@@ -280,8 +336,17 @@ export interface ChatHistory {
 }
 
 export type ChatResponse =
-  | { status: "ok"; outcome: ChatOutcome; version: number; user: ChatMessageView; assistant: ChatMessageView; dashboard?: Dashboard; trace: Trace }
+  | { status: "ok"; outcome: ChatOutcome; version: number; user: ChatMessageView; assistant: ChatMessageView; /** A finding of spellings that follows the turn (made by code). */ finding?: ChatMessageView; dashboard?: Dashboard; trace: Trace }
   | { status: "failed"; error: { code: string; message?: string; issues?: unknown[] }; trace: Trace };
+
+/** The answer of a pick on a finding: the person's message, the composed answer, the finding with its groups marked, and the version (the same as before for `keep`). */
+export interface FindingPickResult {
+  status: "ok";
+  version: number;
+  user: ChatMessageView;
+  assistant: ChatMessageView;
+  finding: ChatMessageView;
+}
 
 export type Role = "viewer" | "editor" | "admin";
 export const ROLE_ORDER: Role[] = ["viewer", "editor", "admin"];

@@ -360,6 +360,7 @@ export const CHAT_WIDGET_GONE = "That widget no longer exists.";
 export const CHAT_WAIT_UNDO = "Wait for the answer";
 export const CHAT_FAILED = "The model could not give a valid answer. Nothing was changed. Try again, or say it another way.";
 export const CHAT_UNDO_FAILED = "The change could not be undone.";
+export const CHAT_PICK_FAILED = "The choice could not be saved. Try again.";
 export const CHAT_REMOVE_FAILED = "The widgets could not be removed.";
 export const CHAT_LOAD_FAILED = "The conversation could not be loaded.";
 

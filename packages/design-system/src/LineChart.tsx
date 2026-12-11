@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type AnimationEvent, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { DataNote, type DataNoteProps } from "./DataNote.js";
 import { animates } from "./presence.js";
+import { MergedMarker, type MergedMarkerProps } from "./MergedMarker.js";
 import {
   BASELINE_GAP, CAPTION_BLOCK, END_LABEL_GAP, END_NARROW, LEGEND_BLOCK, MAX_SERIES, NOTE_BLOCK, PLOT_TOP, TOOLTIP_MIN_WIDTH,
   axisTexts, breachNote, breaches, endLabelYs, nearestIndex, niceScale, plotLeftFor, textWidth, placeTooltip, segmentsOf, xAxisPlan, xOf, seriesSlot, type LineSize, type Pt,
@@ -8,14 +9,15 @@ import {
 
 const seriesVar = (n: number): CSSProperties => ({ "--pl-series": `var(--data-series-${n})` }) as CSSProperties;
 
-export type LegendItemProps = { name: string; /** The colour slot: `data-series-N`, 1 to 5 (a chart with a threshold uses 1, 3, 4, 5). */ series: number };
+export type LegendItemProps = { name: string; /** The colour slot: `data-series-N`, 1 to 5 (a chart with a threshold uses 1, 3, 4, 5). */ series: number; /** The name is a name a merge rule made: the (i) marker follows it. */ merged?: MergedMarkerProps };
 
 /** One series in a legend: a 12 × 2 px line swatch in the series colour and its name. */
-export function LegendItem({ name, series }: LegendItemProps) {
+export function LegendItem({ name, series, merged }: LegendItemProps) {
   return (
     <li className="pl-lc-legend__item" style={seriesVar(series)}>
       <span className="pl-lc-legend__swatch" aria-hidden="true" />
       <span className="pl-lc-legend__name pl-t-label">{name}</span>
+      {merged && <MergedMarker {...merged} />}
     </li>
   );
 }
@@ -58,6 +60,8 @@ export type LineSeriesData = {
   values: readonly (number | null)[];
   /** The value of each point as text, already formatted by the caller. */
   texts: readonly string[];
+  /** The name is a name a merge rule made. The legend shows the (i) marker after it; the end labels are SVG text and carry none, so a chart with `labels: "end"` gets a legend line of its merged series only. */
+  merged?: MergedMarkerProps;
 };
 
 export type LineChartProps = {
@@ -107,8 +111,10 @@ export function LineChart(props: LineChartProps) {
   const series = props.series.slice(0, compact ? 1 : MAX_SERIES);
   const partial = props.partial ?? NO_PARTIAL;
   const n = xLabels.length;
-  const legend = labels === "legend" && series.length > 1 && !compact;
   const ends = labels === "end" && series.length > 1 && !compact;
+  // with end labels, a legend line holds only the merged series (their marker cannot sit in SVG text)
+  const legendSeries = labels === "legend" ? series : series.filter((s) => s.merged);
+  const legend = ((labels === "legend" && series.length > 1) || (ends && legendSeries.length > 0)) && !compact;
   const showThreshold = threshold !== undefined;
   const slot = (k: number) => seriesSlot(k, showThreshold);
 
@@ -227,9 +233,7 @@ export function LineChart(props: LineChartProps) {
     <div className={props.draw ? "pl-lc pl-lc--draw" : "pl-lc"} style={{ width, height }}>
       {legend && (
         <ul className="pl-lc-legend">
-          {series.map((s, k) => (
-            <LegendItem key={k} name={s.name} series={slot(k)} />
-          ))}
+          {series.map((s, k) => (labels === "legend" || s.merged ? <LegendItem key={k} name={s.name} series={slot(k)} {...(s.merged && { merged: s.merged })} /> : null))}
         </ul>
       )}
       {caption && (

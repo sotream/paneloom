@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { BarChart, TableChartIcon, Hint, INSPECTOR_PANEL_ID, InspectorPanel, KpiCard, SegmentedControl, LineChart, ProgressBar, Skeleton, WidgetDragChip, WidgetShell, barRatios, type ShellState } from "@paneloom/design-system";
+import { BarChart, DataTable, MergedMarker, TableChartIcon, Hint, INSPECTOR_PANEL_ID, InspectorPanel, KpiCard, SegmentedControl, LineChart, ProgressBar, Skeleton, WidgetDragChip, WidgetShell, barRatios, type ShellState } from "@paneloom/design-system";
 import { Frame, Row, Stack } from "./frame.js";
 
 const meta = { title: "Widgets/WidgetShell", id: "widgetshell", component: WidgetShell, parameters: { design: { figma: "WidgetShell" } } } satisfies Meta<typeof WidgetShell>;
@@ -394,4 +394,74 @@ export const DragChip: Story = {
 /** A long title on the drag chip is cut with “…” at 240 px. */
 export const DragChipLongTitle: Story = {
   render: () => <WidgetDragChip title="Monthly recurring revenue by plan and region over the last year" component="LineChart" />,
+};
+
+const KYIV = [{ value: "Kyiv", rows: 5 }, { value: "kyiv", rows: 3 }, { value: "KYIV", rows: 2 }, { value: "Kyiv ", rows: 1 }];
+
+/**
+ * The marker (i) after a merged value, in a bar chart label, a table cell and next to the title of a card that shows no per-value label (a KPI whose query filters on a merged
+ * value). It is a focusable button named “Merged from 4 spellings”; hover, focus or a press opens the popover in the top layer, so the widget's `overflow` does not clip it.
+ */
+export const MergedValues: Story = {
+  render: () => (
+    <Row>
+      <Frame cols={4} rows={3}>
+        <WidgetShell
+          title="Orders by city"
+          period="Nov 2026"
+          columns={4}
+          body={<BarChart rows={[{ category: "Kyiv", value: "$58,420", amount: 1, merged: { spellings: KYIV } }, { category: "Lviv", value: "$26,910", amount: 0.46 }, { category: "Odesa", value: "$19,870", amount: 0.34 }]} />}
+        />
+      </Frame>
+      <Frame cols={4} rows={3}>
+        <WidgetShell
+          title="Orders from Kyiv"
+          period="Nov 2026"
+          columns={4}
+          marker={<MergedMarker spellings={KYIV} />}
+          body={<KpiCard value="1,284" current={61} previous={52} polarity="higher_is_better" comparison="vs Sep" />}
+        />
+      </Frame>
+      <Frame cols={6} rows={3}>
+        <WidgetShell
+          title="Customers"
+          period="Nov 2026"
+          columns={6}
+          body={
+            <DataTable
+              columns={[{ field: "city", label: "City", type: "text", priority: 1 }, { field: "customers", label: "Customers", type: "number", priority: 1 }]}
+              rows={[{ city: { text: "Kyiv", merged: { spellings: KYIV } }, customers: "412" }, { city: "Lviv", customers: "208" }, { city: "Odesa", customers: "177" }]}
+              summary="3 of 3 rows"
+            />
+          }
+        />
+      </Frame>
+    </Row>
+  ),
+};
+
+const SEVEN = Array.from({ length: 7 }, (_, i) => ({ value: i === 6 ? "Kyiv " : i === 5 ? "KYIV" : `kyiv${i}`, rows: 10 - i }));
+
+/** The popover open: the title, up to five spellings (the largest first, each in the monospace style with its rows at the right, an invisible difference in quotes), “and 2 more” for seven, and whose decision it is. */
+export const MergedPopoverOpen: Story = {
+  render: () => (
+    <Row>
+      <div style={{ minHeight: 200, minWidth: 260 }}><MergedMarker spellings={KYIV} defaultOpen /></div>
+      <div style={{ minHeight: 260, minWidth: 260 }}><MergedMarker spellings={SEVEN} defaultOpen /></div>
+    </Row>
+  ),
+};
+
+/** The popover of a marker at the bottom of a widget whose body hides its overflow: it is fully visible over the next widget, and opens above the marker when there is no room below. */
+export const MergedPopoverNotClipped: Story = {
+  render: () => (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--layout-gutter)", width: "calc(var(--layout-row-unit) * 4)" }}>
+      <Frame cols={4} rows={2}>
+        <WidgetShell title="Orders from Kyiv" period="Nov 2026" columns={4} marker={<MergedMarker spellings={KYIV} />} body={<KpiCard variant="compact" value="1,284" />} />
+      </Frame>
+      <Frame cols={4} rows={2}>
+        <WidgetShell title="Orders from Lviv" period="Nov 2026" columns={4} body={<KpiCard variant="compact" value="208" />} />
+      </Frame>
+    </div>
+  ),
 };

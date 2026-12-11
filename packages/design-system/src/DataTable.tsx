@@ -4,6 +4,7 @@ import { SortedAscIcon, SortedDescIcon, TriangleAlertIcon } from "./icons.js";
 import { DataNote, type DataNoteProps } from "./DataNote.js";
 import { Delta } from "./Delta.js";
 import { Tooltip } from "./Tooltip.js";
+import { MergedMarker, type MergedMarkerProps } from "./MergedMarker.js";
 import { columnAlign, columnWidths, nextSort, type Sort, type SortDirection, type TableColumn } from "./table.js";
 
 export type TableHeaderCellProps = {
@@ -32,7 +33,7 @@ export function TableHeaderCell({ label, align = "start", sorted, onSort }: Tabl
 /** A delta cell value: no `previous` shows a `none` delta. */
 export type DeltaValue = { current?: number | undefined; previous?: number | null | undefined };
 /** A cell: text, nothing, text with a mark (`threshold`: past the limit; `muted`: a placeholder such as "(No owner)", in the subtle colour) or a delta. */
-export type CellValue = string | null | undefined | { text: string; threshold?: boolean; muted?: boolean; tooltip?: string } | DeltaValue;
+export type CellValue = string | null | undefined | { text: string; threshold?: boolean; muted?: boolean; tooltip?: string; merged?: MergedMarkerProps } | DeltaValue;
 
 export type TableCellProps = {
   type: "text" | "number" | "threshold" | "missing" | "delta";
@@ -44,20 +45,23 @@ export type TableCellProps = {
   muted?: boolean;
   /** The tooltip, when it is not the text itself (the full value of a shortened or reformatted cell). */
   tooltip?: string;
+  /** The text is a name a merge rule made: the (i) marker follows it (the cell keeps its tooltip). */
+  merged?: MergedMarkerProps;
 };
 
-const cellText = (type: TableCellProps["type"], className: string, text: string, muted = false, tooltip?: string) => (
+const cellText = (type: TableCellProps["type"], className: string, text: string, muted = false, tooltip?: string, merged?: MergedMarkerProps) => (
   <td className={`pl-td pl-td--${type}${muted ? " pl-td--subtle" : ""}`}>
     <div className="pl-td__inner">
       <Tooltip text={tooltip ?? text}>
         <span className={`pl-td__text ${className}`}>{text}</span>
       </Tooltip>
+      {merged && <MergedMarker {...merged} />}
     </div>
   </td>
 );
 
 /** One body cell, 32 px, one line. Long text is cut and its full value is in a Tooltip. */
-export function TableCell({ type, children = "", delta, muted = false, tooltip }: TableCellProps) {
+export function TableCell({ type, children = "", delta, muted = false, tooltip, merged }: TableCellProps) {
   switch (type) {
     case "missing":
       return (
@@ -87,9 +91,9 @@ export function TableCell({ type, children = "", delta, muted = false, tooltip }
         </td>
       );
     case "number":
-      return cellText(type, "pl-t-data", children, muted, tooltip);
+      return cellText(type, "pl-t-data", children, muted, tooltip, merged);
     default:
-      return cellText(type, "pl-t-label", children, muted, tooltip);
+      return cellText(type, "pl-t-label", children, muted, tooltip, merged);
   }
 }
 
@@ -183,7 +187,7 @@ export function DataTable({ columns, rows, sort, onSortChange, width, summary, a
               if (typeof v === "object" && "text" in v && v.threshold) return <TableCell key={c.field} type="threshold" {...(v.tooltip !== undefined && { tooltip: v.tooltip })}>{text}</TableCell>;
               const type = c.type === "text" ? "text" : "number";
               return (
-                <TableCell key={c.field} type={type} {...(typeof v === "object" && "text" in v && v.muted && { muted: true })} {...(typeof v === "object" && "text" in v && v.tooltip !== undefined && { tooltip: v.tooltip })}>
+                <TableCell key={c.field} type={type} {...(typeof v === "object" && "text" in v && v.muted && { muted: true })} {...(typeof v === "object" && "text" in v && v.tooltip !== undefined && { tooltip: v.tooltip })} {...(typeof v === "object" && "text" in v && v.merged && { merged: v.merged })}>
                   {text}
                 </TableCell>
               );

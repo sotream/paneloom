@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ForcedStates } from "./forced.js";
 import { Stack } from "./frame.js";
-import { Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatSourceLine, ChatSummary, SearchableSelect, ChatTurn, ChatWorking, ChatTypeIcon, ChatWorkingDots, ChatWorkingMark, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
+import { Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatRemoveRow, ChatSourceLine, ChatSummary, SearchableSelect, ChatTurn, ChatWorking, ChatTypeIcon, ChatWorkingDots, ChatWorkingMark, CloseIcon, ChevronRightIcon, FindingActions, FindingCard, FindingLine, FindingSummary, MessageBox, PencilIcon, ScopeChip, SparklesIcon, differenceNote } from "@paneloom/design-system";
 
 const meta = { title: "Product/Chat", id: "chat", component: ChatPanel, parameters: { design: { figma: "ChatPanel" } } } satisfies Meta<typeof ChatPanel>;
 export default meta;
@@ -113,14 +113,16 @@ export const SourceLine: Story = {
   ),
 };
 
-/** A removal proposal: rows with no action word and the secondary button; an older one keeps its rows and has no button. */
+/** A removal proposal: rows with no action word and the secondary button at the right of the panel (the main action last, as in the app's dialogs); an older one keeps its rows and has no button. */
 export const Removal: Story = {
   render: () => (
     <div style={{ width: 340, padding: "var(--space-4)" }}>
       <ChatMessage from="assistant">
         <span>I can remove these two widgets.</span>
         <ChatSummary rows={[{ id: "a", title: "Revenue by month", type: "LineChart" }, { id: "b", title: "Top customers", type: "DataTable" }]} />
-        <Button size="s">Remove 2 widgets</Button>
+        <ChatRemoveRow>
+          <Button size="s">Remove 2 widgets</Button>
+        </ChatRemoveRow>
       </ChatMessage>
     </div>
   ),
@@ -256,6 +258,207 @@ export const Ended: Story = {
         <ChatEnded tone="error">Remote models are not allowed. Allow them in <a href="#/settings">Settings</a>.</ChatEnded>
         <ChatEnded tone="error" action={<Button size="s" variant="secondary">Send again</Button>}>The dashboard changed meanwhile, so your message was not sent. It’s back in the field.</ChatEnded>
       </Stack>
+    </div>
+  ),
+};
+
+// ---- findings of spellings of one value (value-merge-chat): the cards, the buttons, the result and the review ----
+const KYIV = [{ value: "Kyiv", rows: 5 }, { value: "kyiv", rows: 3 }, { value: "KYIV", rows: 2 }, { value: "Kyiv ", rows: 1 }];
+const NEW_YORK = [{ value: "New York", rows: 9 }, { value: "New  York", rows: 2 }];
+const STATUS_A = [{ value: "Open", rows: 6 }, { value: "open", rows: 2 }];
+const STATUS_B = [{ value: "Closed", rows: 4 }, { value: "CLOSED", rows: 1 }];
+const STATUS_C = [{ value: "Won", rows: 8 }, { value: "won ", rows: 1 }];
+const rowsText = (n: number) => `${n} rows`;
+const panel = (children: ReactNode) => <div style={{ width: 340, padding: "var(--space-4)" }}>{children}</div>;
+
+/** The three buttons of a full card: `Keep separate` and `Edit name` as ghost buttons on the left, the main action `Merge` last, at the right (secondary). */
+const Buttons = ({ main = "Merge" }: { main?: string }) => (
+  <FindingActions>
+    <Button variant="ghost" size="s" icon={<CloseIcon />}>Keep separate</Button>
+    <Button variant="ghost" size="s" icon={<PencilIcon />}>Edit name</Button>
+    <Button size="s">{main}</Button>
+  </FindingActions>
+);
+
+/** Frame 1. One group: the header with its rows, a chip per spelling with its count (the one with a trailing space in quotes, monospace), one note line and the row of buttons. */
+export const Finding: Story = {
+  render: () => panel(
+    <ChatMessage from="assistant">
+      <span>In “city” I found 4 spellings of one value. Merge them?</span>
+      <FindingCard lead="4 spellings" name="Kyiv" rows={rowsText(11)} spellings={KYIV} note={differenceNote(KYIV.map((v) => v.value))}>
+        <Buttons />
+      </FindingCard>
+    </ChatMessage>,
+  ),
+};
+
+/** The double space of “New  York” shows as a wider gap inside the quotes. The note names the one difference. */
+export const FindingInvisible: Story = {
+  render: () => panel(
+    <ChatMessage from="assistant">
+      <span>In “city” I found 2 spellings of one value. Merge them?</span>
+      <FindingCard lead="2 spellings" name="New York" rows={rowsText(11)} spellings={NEW_YORK} note={differenceNote(NEW_YORK.map((v) => v.value))}>
+        <Buttons />
+      </FindingCard>
+    </ChatMessage>,
+  ),
+};
+
+/** Frame 2. Three groups fit in the panel: one card each with its own buttons, then `Merge all 3`. */
+export const FindingThreeGroups: Story = {
+  render: () => panel(
+    <ChatMessage from="assistant">
+      <span>In “status” I found 3 groups of spellings of one value. Merge them?</span>
+      {[["Open", STATUS_A], ["Closed", STATUS_B], ["Won", STATUS_C]].map(([name, v]) => (
+        <FindingCard key={name as string} lead="2 spellings" name={name as string} rows={rowsText((v as typeof STATUS_A).reduce((n, x) => n + x.rows, 0))} spellings={v as typeof STATUS_A} note={differenceNote((v as typeof STATUS_A).map((x) => x.value))}>
+          <Buttons />
+        </FindingCard>
+      ))}
+      <FindingActions><Button size="s">Merge all 3</Button></FindingActions>
+    </ChatMessage>,
+  ),
+};
+
+/** Frame 8. `Edit name` opens the field “Name shown on charts” inside the card, prefilled, with `Cancel` and `Merge`; there is no dialog. An invalid name keeps `Merge` disabled. */
+export const FindingEditName: Story = {
+  render: () => (
+    <Stack>
+      {panel(
+        <FindingCard lead="4 spellings" name="Kyiv" rows={rowsText(11)} spellings={KYIV} note={differenceNote(KYIV.map((v) => v.value))} edit={{ value: "Kyiv", onChange: () => {}, onCancel: () => {}, onSubmit: () => {} }} />,
+      )}
+      {panel(
+        <FindingCard lead="4 spellings" name="Kyiv" rows={rowsText(11)} spellings={KYIV} edit={{ value: "", error: "Enter a name of 1 to 100 characters.", onChange: () => {}, onCancel: () => {}, onSubmit: () => {} }} />,
+      )}
+    </Stack>
+  ),
+};
+
+/** Frames 3 and 7. 4 to 20 groups: compact cards with no per-group buttons, “9 more groups · 74 rows to change”, and `Keep separate`, `Review each`, `Merge all 12`. */
+export const FindingCompact: Story = {
+  render: () => panel(
+    <ChatMessage from="assistant">
+      <span>In “status” I found 12 groups of spellings of one value. Merge them?</span>
+      {[["Open", STATUS_A], ["Closed", STATUS_B], ["Won", STATUS_C]].map(([name, v]) => (
+        <FindingCard key={name as string} variant="compact" lead="2 spellings" name={name as string} rows={rowsText((v as typeof STATUS_A).reduce((n, x) => n + x.rows, 0))} spellings={v as typeof STATUS_A} />
+      ))}
+      <FindingLine>9 more groups · 74 rows to change</FindingLine>
+      <FindingActions>
+        <Button variant="ghost" size="s" icon={<CloseIcon />}>Keep separate</Button>
+        <Button variant="ghost" size="s" icon={<ChevronRightIcon />}>Review each</Button>
+        <Button size="s">Merge all 12</Button>
+      </FindingActions>
+    </ChatMessage>,
+  ),
+};
+
+/** Frames 9 and 10. More than 20 groups: one summary card with the share of rows affected, the three largest groups, “and 44 more”, the limit line, and `Keep separate`, `Review top 5`, `Merge all 47`. With the engine's cap: “50+ groups”. */
+export const FindingSummaryCard: Story = {
+  render: () => (
+    <Stack>
+      {panel(
+        <FindingSummary headline="47 groups · 1,204 rows · 13%" top={[{ title: "“Kyiv”", meta: "4 spellings · 50 rows" }, { title: "“Lviv”", meta: "3 spellings · 41 rows" }, { title: "“Odesa”", meta: "3 spellings · 37 rows" }]} more="and 44 more" limit="Counted over the groups found in the first 100,000 rows.">
+          <FindingActions>
+            <Button variant="ghost" size="s" icon={<CloseIcon />}>Keep separate</Button>
+            <Button variant="ghost" size="s" icon={<ChevronRightIcon />}>Review top 5</Button>
+            <Button size="s">Merge all 47</Button>
+          </FindingActions>
+        </FindingSummary>,
+      )}
+      {panel(
+        <FindingSummary headline="50+ groups · 2,310 rows · 25% of the rows read" top={[{ title: "“Kyiv”", meta: "4 spellings · 50 rows" }]} more="and 47 more" limit="The numbers are for the 50 groups read, not for the whole column." />,
+      )}
+    </Stack>
+  ),
+};
+
+/** The review: each pick leaves a quiet line (`label`, `text-muted`, no card) and the next group appears under it as a full card; `Review top 5` ends with what is left and `Merge the rest` / `Keep separate`. */
+export const FindingReview: Story = {
+  render: () => (
+    <Stack>
+      {panel(
+        <ChatMessage from="assistant">
+          <FindingLine>Merged 4 spellings as “Kyiv”.</FindingLine>
+          <FindingLine>Kept “status” spellings separate.</FindingLine>
+          <FindingCard lead="2 spellings" name="Lviv" rows={rowsText(11)} spellings={NEW_YORK} note={differenceNote(NEW_YORK.map((v) => v.value))}>
+            <Buttons />
+          </FindingCard>
+        </ChatMessage>,
+      )}
+      {panel(
+        <ChatMessage from="assistant">
+          <FindingLine>Merged 4 spellings as “Kyiv”.</FindingLine>
+          <FindingLine>42 groups left, 530 rows to change.</FindingLine>
+          <FindingActions>
+            <Button variant="ghost" size="s" icon={<CloseIcon />}>Keep separate</Button>
+            <Button size="s">Merge the rest</Button>
+          </FindingActions>
+        </ChatMessage>,
+      )}
+    </Stack>
+  ),
+};
+
+/** Frames 4 and 6. A pick is the person's message; the answer is composed from what was applied, with a change row that has no widget behind it (inert), then Version N and Undo as for any change. */
+export const FindingResult: Story = {
+  render: () => panel(
+    <ChatTurn>
+      <ChatMessage from="user">Merge</ChatMessage>
+      <ChatMessage from="assistant">
+        <span>Merged 4 spellings of “city” as “Kyiv”.</span>
+        <ChatSummary rows={[{ id: "r", title: "city · 4 spellings — merged", inert: true }]} />
+        <ChatActions version={7} onVersion={() => {}} onUndo={() => {}} />
+      </ChatMessage>
+    </ChatTurn>,
+  ),
+};
+
+/** Frame 5. After Replace file a new spelling comes back as a one-row finding with `Keep separate` and `Add to “Kyiv”`. */
+export const FindingNewSpelling: Story = {
+  render: () => panel(
+    <ChatMessage from="assistant">
+      <span>You replaced the file. Your rule for “city” still applies. 1 new spelling appeared: “KYIV ” (3 rows)</span>
+      <FindingCard lead="1 new spelling" name="Kyiv" rows={rowsText(3)} spellings={[{ value: "KYIV ", rows: 3 }]} note={differenceNote(["KYIV "])}>
+        <FindingActions>
+          <Button variant="ghost" size="s" icon={<CloseIcon />}>Keep separate</Button>
+          <Button size="s">Add to “Kyiv”</Button>
+        </FindingActions>
+      </FindingCard>
+    </ChatMessage>,
+  ),
+};
+
+/** A viewer, or an older finding: the card shows and has no buttons. */
+export const FindingNoButtons: Story = {
+  render: () => panel(
+    <ChatMessage from="assistant">
+      <span>In “city” I found 4 spellings of one value. Merge them?</span>
+      <FindingCard lead="4 spellings" name="Kyiv" rows={rowsText(11)} spellings={KYIV} note={differenceNote(KYIV.map((v) => v.value))} />
+    </ChatMessage>,
+  ),
+};
+
+/** The panel with a finding last: its row of buttons keeps 16 px (`space-4`) above the divider of the message box. */
+export const FindingInPanel: Story = {
+  render: () => (
+    <div style={{ height: "calc(var(--layout-row-unit) * 6)" }}>
+      <ChatPanel
+        collapsed={false}
+        onCollapsedChange={() => {}}
+        footer={<MessageBox label="Message to Ask AI" placeholder="Ask for a change" value="" onChange={() => {}} onSend={() => {}} caption="Visible to everyone with access to this dashboard." />}
+      >
+        <ChatLog scrollKey={0}>
+          <ChatTurn>
+            <ChatMessage from="user">Sort by revenue</ChatMessage>
+            <ChatMessage from="assistant"><span>Sorted by revenue.</span></ChatMessage>
+          </ChatTurn>
+          <ChatMessage from="assistant">
+            <span>In “city” I found 4 spellings of one value. Merge them?</span>
+            <FindingCard lead="4 spellings" name="Kyiv" rows={rowsText(11)} spellings={KYIV} note={differenceNote(KYIV.map((v) => v.value))}>
+              <Buttons />
+            </FindingCard>
+          </ChatMessage>
+        </ChatLog>
+      </ChatPanel>
     </div>
   ),
 };

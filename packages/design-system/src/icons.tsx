@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { Funnel, GripVertical, ArrowDown, Ban, Download, ArrowDownWideNarrow, ArrowRight, CircleDashed, Code, Ellipsis, RotateCw, ChartBar, ChartColumn, ChartLine, Hash, Table2, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, Database, FileText, KeyRound, LayoutGrid, Link, LoaderCircle, Lock, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Search, Send, Sparkles, Square, Sun, Trash2, TriangleAlert, Undo2, Upload, User, Users, Webhook, X } from "lucide-react";
+import { Funnel, GripVertical, ArrowDown, Ban, Download, ArrowDownWideNarrow, ArrowRight, CircleDashed, Code, Ellipsis, RotateCw, ChartBar, ChartColumn, ChartLine, Hash, Info, Table2, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, Database, FileText, KeyRound, LayoutGrid, Link, LoaderCircle, Lock, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Search, Send, Sparkles, Square, Sun, Trash2, TriangleAlert, Undo2, Upload, User, Users, Webhook, X } from "lucide-react";
 
 export type IconProps = { size?: number; className?: string };
 
@@ -16,6 +16,9 @@ export const PinFilledIcon = ({ size = 16, className = "pl-icon" }: IconProps) =
 
 /** The undo arrow (Lucide `undo-2`). */
 export const UndoIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Undo2 size={size} className={withGesture(className, "undo")} aria-hidden="true" />;
+
+/** Lucide `info`: the marker of a merged value (`MergedMarker`). The i hops once when the button around it is hovered or focused. */
+export const InfoIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Info size={size} className={withGesture(className, "info")} aria-hidden="true" />;
 
 /** Lucide `plug-zap`: Test connection. The plug pushes in and the bolt flashes once. */
 export const PlugZapIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <PlugZap size={size} className={withGesture(className, "plug-zap")} aria-hidden="true" />;

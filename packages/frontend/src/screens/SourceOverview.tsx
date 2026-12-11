@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { ColumnRow, Identifier, pageColumnWidths } from "@paneloom/design-system";
+import { ColumnRow, Identifier, pageColumnWidths, hasInvisibleDifference, spellingText } from "@paneloom/design-system";
+import { ValueRules } from "./value-rules-list.js";
 import { ApiError } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
@@ -14,6 +15,17 @@ const cut = (v: unknown) => {
   return s.length > 40 ? `${s.slice(0, 40)}…` : s;
 };
 
+/** The sample values of a column: `, ` between them; a value with an invisible difference is in quotes and the monospace style, so `"Kyiv ", kyiv` does not read as a typo. */
+function sampleCells(values: readonly unknown[]) {
+  if (!values.some((v) => hasInvisibleDifference(String(v)))) return values.map(cut).join(", ");
+  return values.map((v, i) => (
+    <span key={i}>
+      {i > 0 && ", "}
+      {hasInvisibleDifference(String(v)) ? <span className="pl-t-code">{spellingText(cut(v))}</span> : cut(v)}
+    </span>
+  ));
+}
+
 /** Why a column the built-in pattern hides is hidden (the pattern also catches names like `card_type`). */
 const PATTERN_REASON = "Always hidden: the name looks like a password, token or card number.";
 
@@ -27,7 +39,7 @@ export function nextHidden(list: readonly string[], table: string, column: strin
   return list.filter((e) => e !== column && e !== entry && e !== `*.${column}`);
 }
 
-export function SourceOverview({ id }: { id?: string }) {
+export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column=`: the Value rules list is scrolled to that column (and `edit` opens its first rule). */ rules?: { table: string; column: string; edit?: true } | undefined }) {
   const { api, me } = useEnv();
   const sid = id ?? "";
   const admin = me?.role === "admin";
@@ -106,7 +118,7 @@ export function SourceOverview({ id }: { id?: string }) {
         {...(hidden && { hiddenBy })}
         showSamples={samples}
         disabled={settings.state !== "ok"}
-        samples={(c.samples ?? []).map(cut).join(", ")}
+        samples={sampleCells(c.samples ?? [])}
         hiddenReason={PATTERN_REASON}
         {...(failed?.key === key && { error: failed.text })}
         onToggle={(hide) => void toggle(table, c.name, hide)}
@@ -161,6 +173,7 @@ export function SourceOverview({ id }: { id?: string }) {
               <Table caption={csv ? t.name : undefined} head={head} widths={widths} {...(samples && { fill: 3 })} body={t.columns.map((c) => row(t.name, c))} />
             </section>
           ))}
+          <ValueRules sourceId={sid} csv={csv} focus={rules} />
         </>
       )}
     </Screen>
