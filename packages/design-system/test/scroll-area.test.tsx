@@ -59,8 +59,12 @@ describe("DataTable note with a scroll", () => {
   it("reads k of n rows while more follows and All n rows at the end", () => {
     patch({ scrollHeight: 460, clientHeight: 100 });
     // jsdom has no layout: the rows in view are counted from offsets, so give every row a 32 px box under a 32 px header
-    Object.defineProperty(proto, "offsetTop", { configurable: true, get() { return 32 + 32 * Array.from((this as HTMLElement).parentElement?.children ?? []).indexOf(this as HTMLElement); } });
-    Object.defineProperty(proto, "offsetHeight", { configurable: true, get: () => 32 });
+    const rect = proto.getBoundingClientRect;
+    proto.getBoundingClientRect = function (this: HTMLElement) {
+      const i = this.tagName === "TR" ? Array.from(this.parentElement?.children ?? []).indexOf(this) : -1;
+      const top = i < 0 ? 0 : 32 + 32 * i;
+      return { top, bottom: i < 0 ? 100 : top + 32, left: 0, right: 0, width: 0, height: 0, x: 0, y: top, toJSON: () => ({}) };
+    };
     try {
       const { container } = render(<DataTable columns={columns} rows={rows} width={300} summary="All 13 rows" scrollLabel="Leads table" moreSummary={more} />);
       expect(container.querySelector(".pl-note")?.textContent).toBe("2 of 13 rows");
@@ -69,8 +73,7 @@ describe("DataTable note with a scroll", () => {
       act(() => void region.dispatchEvent(new Event("scroll")));
       expect(container.querySelector(".pl-note")?.textContent).toBe("All 13 rows");
     } finally {
-      delete (proto as unknown as Record<string, unknown>)["offsetTop"];
-      delete (proto as unknown as Record<string, unknown>)["offsetHeight"];
+      proto.getBoundingClientRect = rect;
     }
   });
 

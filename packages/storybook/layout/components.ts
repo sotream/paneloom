@@ -252,6 +252,13 @@ try {
     if (!top.scrollable || top.fade !== "block" || top.pointer !== "none" || top.width !== "thin" || top.gutter !== "stable" || !/^\d+ of 13 rows/.test(top.note)) problems.push(`[${theme}] a scrolling table at the top: ${JSON.stringify({ ...top, view: undefined })}`);
     await scrolls.nth(0).locator(".pl-scroll__view").evaluate((v) => { v.scrollTop = v.scrollHeight; });
     await tp.waitForFunction(() => document.querySelector(".pl-table .pl-note")?.textContent?.startsWith("All 13 rows") === true);
+    const track = await scrolls.nth(0).evaluate((t) => {
+      const view = t.querySelector<HTMLElement>(".pl-scroll__view")!;
+      const v = view.getBoundingClientRect();
+      const f = t.querySelector(".pl-scroll__fade")!.getBoundingClientRect();
+      return { track: view.offsetWidth - view.clientWidth, viewRight: v.right, fadeRight: f.right };
+    });
+    if (track.track > 0 && track.fadeRight > track.viewRight - track.track + 0.5) problems.push(`[${theme}] the fade covers the scrollbar: ${JSON.stringify(track)}`);
     const end = await state(0);
     if (end.fade !== "none") problems.push(`[${theme}] a scrolling table at the end still has its fade`);
     const fits = await state(1);

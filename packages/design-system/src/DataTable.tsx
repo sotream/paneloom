@@ -142,7 +142,8 @@ export function DataTable({ columns, rows, sort, onSortChange, width, summary, a
   const [more, setMore] = useState<number | null>(null);
   // the rows in view are counted from the top (the sticky header is in the height): the number does not change while the person scrolls
   const onState = ({ more: m, el }: ScrollAreaState) => {
-    const inView = m ? Array.from(el.querySelectorAll<HTMLElement>("tbody tr")).filter((r) => r.offsetTop + r.offsetHeight <= el.clientHeight).length : null;
+    const top = el.getBoundingClientRect().top - el.scrollTop;
+    const inView = m ? Math.max(1, Array.from(el.querySelectorAll<HTMLElement>("tbody tr")).filter((r) => r.getBoundingClientRect().bottom - top <= el.clientHeight + 1).length) : null;
     setMore((prev) => (prev === inView ? prev : inView));
   };
   const ref = useRef<HTMLDivElement>(null);
