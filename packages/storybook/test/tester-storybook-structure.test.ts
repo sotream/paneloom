@@ -224,6 +224,33 @@ const hexToRgb = (h: string) => {
   return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
 };
 
+/** Tokens of one theme's colour and data files, keyed by their dotted path with dots as dashes (the CSS name: color.text-default -> color-text-default). */
+function tokenValues(theme: string): Map<string, unknown> {
+  const out = new Map<string, unknown>();
+  const walk = (n: Tree, path: string) => {
+    if ("$value" in n) return void out.set(path.replace(/\./g, "-"), n["$value"]);
+    for (const [k, v] of Object.entries(n)) if (!k.startsWith("$") && v && typeof v === "object") walk(v as Tree, `${path}.${k}`);
+  };
+  for (const f of [`color.${theme}.json`, `data.${theme}.json`]) for (const [k, v] of Object.entries(readJson(f))) walk(v as Tree, k);
+  return out;
+}
+/** What a colour token shows in a theme: its value, an alias (`{color.x}`) followed to the colour it resolves to, `alias` = the CSS name it points to. Dark falls back to light for a token the dark file does not set. */
+function shownValue(theme: "light" | "dark", name: string): { value: unknown; alias?: string } {
+  const own = tokenValues(theme);
+  const light = tokenValues("light");
+  const get = (key: string) => (own.has(key) ? own.get(key) : light.get(key));
+  let value: unknown = get(name);
+  let alias: string | undefined;
+  for (let hops = 0; typeof value === "string" && /^\{.+\}$/.test(value) && hops < 10; hops++) {
+    const key = value.slice(1, -1).replace(/\./g, "-");
+    const next = get(key);
+    if (next === undefined) break;
+    alias ??= key;
+    value = next;
+  }
+  return { value, alias };
+}
+
 describe.skipIf(!built)("old ids open", () => {
   for (const id of ["dialog--confirm", "dialog--share-restricted", "dialog--list-many-days", "button--disabled"])
     it(`${id} renders`, async () => {
@@ -263,14 +290,17 @@ describe.skipIf(!built)("Foundations / Colors", () => {
       }, sel);
       let total = 0;
       for (const [prefix, g] of groups)
-        for (const [name, tok] of g) {
+        for (const [name] of g) {
           total++;
           const full = name.startsWith(`${prefix}-`) ? name : `${prefix}-${name}`;
           expect(ls.filter((l) => l === full).length, `${theme} ${full} listed once`).toBe(1);
-          expect(after(ls, full), `${theme} ${full} value`).toBe(String(tok.value));
-          const rgb = typeof tok.value === "string" ? hexToRgb(tok.value) : null;
+          const shown_ = shownValue(theme, full);
+          const text = `${String(shown_.value)}${shown_.alias !== undefined ? ` (alias of ${shown_.alias})` : ""}`;
+          expect(after(ls, full), `${theme} ${full} value`).toBe(text);
+          const rgb = typeof shown_.value === "string" ? hexToRgb(shown_.value) : null;
           if (rgb) expect(swatches[full], `${theme} ${full} swatch`).toContain(rgb);
         }
+      expect(ls.filter((l) => l.includes("{color.")), `${theme} raw alias reference shown`).toEqual([]);
       expect(total).toBeGreaterThan(40);
     }
     await close(p);
