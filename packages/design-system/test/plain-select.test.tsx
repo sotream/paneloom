@@ -66,4 +66,15 @@ describe("the plain select (search false)", () => {
     await user.keyboard("{Home}");
     expect(now()).toBe("All events");
   });
+
+  it("the typed text expires after 700 ms: a space after a pause chooses the active row instead of being typed", async () => {
+    const user = userEvent.setup();
+    const picked: string[] = [];
+    render(<Plain onChange={(v) => picked.push(v)} />);
+    await user.click(screen.getByRole("button", { name: "Event All events" }));
+    await user.keyboard("g");
+    await new Promise((r) => setTimeout(r, 750));
+    await user.keyboard(" ");
+    expect(picked).toEqual(["generated"]);
+  });
 });

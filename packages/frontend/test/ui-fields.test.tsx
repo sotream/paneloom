@@ -65,7 +65,7 @@ describe("the field wrappers of ui", () => {
     expect(el.readOnly).toBe(true);
     expect(el.value).toBe("Shop sales");
     expect(el.className).toContain("pl-field-native--readonly");
-    expect(container.querySelector("select, svg, .pl-select")).toBeNull();
+    expect(container.querySelector("select, svg")).toBeNull();
   });
 
   it("TextArea is a native element in the field style and SelectInput the plain select, both with the same wiring and no state attribute", () => {

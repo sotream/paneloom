@@ -239,7 +239,7 @@ const optionsFrom = (children: ReactNode): PlainOption[] =>
       : [],
   );
 
-type PlainProps = { label: string; value: string; onChange: (value: string) => void; children: ReactNode; id?: string | undefined; name?: string | undefined; disabled?: boolean; className?: string | undefined; "aria-describedby"?: string | undefined; "aria-invalid"?: boolean | "true" | undefined };
+type PlainProps = { label: string; value: string; onChange: (value: string) => void; children: ReactNode; id?: string | undefined; name?: string | undefined; disabled?: boolean; className?: string | undefined; "aria-describedby"?: string | undefined; "aria-invalid"?: boolean | "true" | undefined; "aria-required"?: boolean | "true" | undefined };
 /**
  * A select with no search: the design system's `SearchableSelect` with `search={false}`, the plain menu (SelectMenu `plain`), so it follows the theme and looks like
  * the searchable ones. The options are `<option>` children; `onChange` gets the value. There is no native select in the app.
@@ -275,7 +275,7 @@ export function SelectInput<O extends SelectOption = SelectOption>(props: Native
         readOnly ? (
           <input type="text" readOnly value={readOnlyText ?? optionText(children, rest.value) ?? ""} {...aria(c)} className={["pl-field-native", "pl-field-native--readonly", "pl-t-control", className].filter(Boolean).join(" ")} />
         ) : (
-          <PlainSelect label={label} {...(name !== undefined && { name })} value={rest.value ?? ""} onChange={onChange ?? (() => {})} id={c.id} aria-describedby={c["aria-describedby"]} aria-invalid={c["aria-invalid"]} {...(rest.disabled && { disabled: true })} {...(className && { className })}>{children}</PlainSelect>
+          <PlainSelect label={label} {...(name !== undefined && { name })} value={rest.value ?? ""} onChange={onChange ?? (() => {})} id={c.id} aria-describedby={c["aria-describedby"]} aria-invalid={c["aria-invalid"]} aria-required={c["aria-required"]} {...(rest.disabled && { disabled: true })} {...(className && { className })}>{children}</PlainSelect>
         )
       }
     </FormField>
@@ -292,7 +292,7 @@ function SearchableInput<O extends SelectOption>({ label, help, error, required,
           const text = readOnlyText ?? (chosen ? (rest.valueText ?? ((o: O) => o.label))(chosen) : "");
           return <input type="text" readOnly value={text} {...aria(c)} className="pl-field-native pl-field-native--readonly pl-t-control" />;
         }
-        return <SearchableSelect {...rest} label={label} id={c.id} aria-describedby={c["aria-describedby"]} aria-invalid={c["aria-invalid"]} />;
+        return <SearchableSelect {...rest} label={label} id={c.id} aria-describedby={c["aria-describedby"]} aria-invalid={c["aria-invalid"]} aria-required={c["aria-required"]} />;
       }}
     </FormField>
   );

@@ -40,7 +40,7 @@ export function useFormPolicy<K extends string>(rules: Partial<Record<K, Rule>>,
     if (ask === 0 || !el) return;
     const invalid = el.querySelector<HTMLElement>('[aria-invalid="true"]');
     if (invalid) invalid.focus();
-    else if (!el.contains(document.activeElement)) el.querySelector<HTMLElement>("input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])")?.focus();
+    else if (!el.contains(document.activeElement)) el.querySelector<HTMLElement>("input:not([disabled]), textarea:not([disabled]), button:not([disabled])")?.focus();
   }, [ask]);
 
   const set = (k: K, value: string) => {

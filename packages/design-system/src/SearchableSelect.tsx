@@ -49,10 +49,12 @@ export type SearchableSelectProps<O extends SelectOption = SelectOption> = {
   /** Default: case-insensitively, the label, the value or a term contains the query. */
   match?: (option: O, query: string) => boolean;
   id?: string | undefined;
-  /** On the trigger (a form can find the field by it). */
+  /** On the trigger button, only so that code can find the field (`[name=...]`); it is a button, so nothing is submitted and there is no hidden input. */
   name?: string | undefined;
   "aria-describedby"?: string | undefined;
   "aria-invalid"?: boolean | "true" | undefined;
+  /** Put on the combobox of the open menu (a button cannot carry it). */
+  "aria-required"?: boolean | "true" | undefined;
   disabled?: boolean;
   className?: string | undefined;
   /** Present on the trigger: a `Dialog` starts focus on it. */
@@ -89,6 +91,7 @@ const defaultMatch = (o: SelectOption, q: string) => {
 
 export type SelectMenuProps<O extends SelectOption = SelectOption> = Pick<SearchableSelectProps<O>, "label" | "options" | "value" | "leading" | "suggested" | "sectionLabels" | "searchLabel" | "noMatch" | "defaultQuery" | "actions" | "note" | "search"> & {
   match: (option: O, query: string) => boolean;
+  required?: boolean | "true" | undefined;
   /** The id of the list (the trigger's `aria-controls`). */
   listId: string;
   /** The element the menu is placed under (the trigger). */
@@ -121,7 +124,7 @@ function List({ plain, children, ...rest }: ListProps) {
  * The popup of a `SearchableSelect`: in the top layer under the trigger, a search row (the ARIA `combobox`, focus stays in it), a divider and a list of at most 8 rows. With `search` false it is the plain menu: no search row, no 8-row cap, the list is as tall as the window allows and scrolls.
  * The query is local, so each opening starts empty.
  */
-export function SelectMenu<O extends SelectOption = SelectOption>({ listId, label, options, value, leading, suggested, sectionLabels, searchLabel = label, noMatch = "No match", defaultQuery = "", actions, note, search = true, match, anchor, open, onChoose, onClose, menuRef, state, onAnimationEnd }: SelectMenuProps<O>) {
+export function SelectMenu<O extends SelectOption = SelectOption>({ listId, label, options, value, leading, suggested, sectionLabels, searchLabel = label, noMatch = "No match", defaultQuery = "", actions, note, search = true, required, match, anchor, open, onChoose, onClose, menuRef, state, onAnimationEnd }: SelectMenuProps<O>) {
   const [query, setQuery] = useState(defaultQuery);
   const noteId = `${listId}-note`;
   const input = useRef<HTMLInputElement>(null);
@@ -171,14 +174,14 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
     };
     if (e.key === "Home") return go(rows[0]);
     if (e.key === "End") return go(rows[rows.length - 1]);
+    if (e.timeStamp - typed.current.at > 700) typed.current = { text: "", at: typed.current.at };
     if (e.key === " " && typed.current.text === "") {
       if (keys.active) document.getElementById(keys.active)?.click();
       e.preventDefault();
       return true;
     }
     if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return false;
-    const now = e.timeStamp;
-    typed.current = { text: (now - typed.current.at > 700 ? "" : typed.current.text) + e.key.toLowerCase(), at: now };
+    typed.current = { text: typed.current.text + e.key.toLowerCase(), at: e.timeStamp };
     const text = typed.current.text;
     const start = Math.max(0, rows.findIndex((r) => r.id === keys.active));
     // one repeated letter cycles through the rows that start with it
@@ -217,6 +220,7 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
           aria-autocomplete="list"
           aria-activedescendant={keys.active}
           aria-describedby={note ? noteId : undefined}
+          aria-required={required}
           autoComplete="off"
           spellCheck={false}
           className="pl-combobox__input pl-t-control"
@@ -354,6 +358,7 @@ export function SearchableSelect<O extends SelectOption = SelectOption>({ label,
           sectionLabels={sectionLabels}
           searchLabel={searchLabel}
           search={search}
+          required={aria["aria-required"]}
           noMatch={noMatch}
           actions={actions}
           note={note}
