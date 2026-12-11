@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { BarRow, DataTable, FilterOption, FindingActions, FindingCard, FindingSummary, InfoIcon, MergedMarker, TableCell, WidgetShell, differenceNote, hasInvisibleDifference, spellingText } from "../src/index.js";
+import { BarRow, DataTable, FilterOption, FilterSelect, FindingActions, FindingCard, FindingSummary, InfoIcon, MergedMarker, TableCell, WidgetShell, differenceNote, hasInvisibleDifference, spellingText } from "../src/index.js";
 
 const SPELLINGS = [
   { value: "Kyiv", rows: 5 },
@@ -169,7 +169,7 @@ describe("FindingCard", () => {
     render(<FindingCard lead="4 spellings" name="Kyiv" rows="11 rows" spellings={SPELLINGS} edit={{ value: "Kyiv city", onChange, onCancel, onSubmit }} />);
     const field = screen.getByRole("textbox", { name: "Name shown on charts" });
     expect((field as HTMLInputElement).value).toBe("Kyiv city");
-    expect(screen.getByText("4 spellings →")).toBeTruthy();
+    expect(screen.getByText("4 spellings → “Kyiv”")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Merge" }));
     expect(onSubmit).toHaveBeenCalled();
     await user.click(screen.getByRole("button", { name: "Cancel" }));
@@ -187,5 +187,26 @@ describe("FindingCard", () => {
     expect(screen.getByText("47 groups · 1,204 rows · 13%")).toBeTruthy();
     expect(screen.getByText("and 44 more")).toBeTruthy();
     expect(screen.getByText("Counted over the first 100,000 rows.")).toBeTruthy();
+  });
+});
+
+describe("a single-select filter with a merged value", () => {
+  const options = [{ value: "Kyiv", label: "Kyiv", merged: { spellings: SPELLINGS } }, { value: "Lviv", label: "Lviv" }];
+
+  it("an option shows the picture of the marker and says merged in its name; it holds no focusable control", async () => {
+    const user = userEvent.setup();
+    render(<FilterSelect label="City" options={options} value={undefined} onChange={() => {}} />);
+    await user.click(screen.getByRole("combobox", { name: "City" }));
+    const kyiv = screen.getByRole("option", { name: "Kyiv Merged from 4 spellings" });
+    const mark = kyiv.querySelector("button.pl-merged-marker")!;
+    expect(mark.getAttribute("aria-hidden")).toBe("true");
+    expect(mark.hasAttribute("disabled") && mark.getAttribute("tabindex") === "-1").toBe(true);
+    expect(screen.getByRole("option", { name: "Lviv" }).querySelector(".pl-merged-marker")).toBeNull();
+  });
+
+  it("the chosen merged value has the real marker beside the trigger, inside the filter", () => {
+    const { container } = render(<FilterSelect label="City" options={options} value="Kyiv" onChange={() => {}} />);
+    expect(container.querySelectorAll(".pl-filter > .pl-merged button.pl-merged-marker")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Merged from 4 spellings" })).toBeTruthy();
   });
 });

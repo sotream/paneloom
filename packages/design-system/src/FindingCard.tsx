@@ -24,7 +24,7 @@ export type FindingEdit = {
 export type FindingCardProps = {
   /** "4 spellings", "1 new spelling": before the arrow of the header. */
   lead: string;
-  /** The proposed name after the arrow, written in curly quotes by the card. Hidden while `edit` is open (the field takes its place). */
+  /** The proposed name after the arrow, written in curly quotes by the card. Stays in the header while `edit` is open. */
   name: string;
   /** "50 rows". */
   rows: string;
@@ -48,7 +48,8 @@ export type FindingCardProps = {
 export function FindingCard({ lead, name, rows, spellings, more = 0, note, variant = "full", edit, children }: FindingCardProps) {
   const shown = spellings.slice(0, FINDING_CHIPS_MAX);
   const left = Math.max(0, spellings.length - shown.length) + more;
-  const head = edit ? `${lead} →` : `${lead} → “${name}”`;
+  // the header stays as it is while the name is edited: the field is where the new name is typed, the header changes when Merge made the rule
+  const head = `${lead} → “${name}”`;
   return (
     <div className="pl-finding" data-variant={variant} role="group" aria-label={head}>
       <div className="pl-finding__head">

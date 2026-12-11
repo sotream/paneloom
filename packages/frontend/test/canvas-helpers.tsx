@@ -1,10 +1,12 @@
+import type { ReactNode } from "react";
 import { render } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import type { Dashboard } from "@paneloom/catalog";
 import { createApi } from "../src/api.js";
 import { DashboardCanvas } from "../src/canvas/index.js";
 import { EnvContext } from "../src/env.js";
-import { NO_RULES, ValueRulesContext, type ValueRulesState } from "../src/value-rules.js";
+import { NO_RULES, ValueRulesContext, useValueRulesState, type ValueRulesState } from "../src/value-rules.js";
+import type { ValueRuleView } from "../src/types.js";
 import type { Role, RunResult, SourceView } from "../src/types.js";
 import { D, fakeApi, memoryStorage, T, type Answer } from "./helpers.js";
 
@@ -47,7 +49,13 @@ export function viewport(width: number) {
   }) as unknown as typeof window.matchMedia;
 }
 
-type CanvasOptions = { dashboard?: Dashboard; version?: number; layoutRevision?: number; now?: () => number; onRecord?: (r: unknown) => void; onAsk?: (widgetId: string, text: string) => void; onScope?: (widgetId: string | undefined) => void; id?: string; role?: Role; heading?: boolean; sourceList?: SourceView[]; rules?: ValueRulesState };
+function RulesProvider({ read, onRules, children }: { read: () => Promise<{ rules: ValueRuleView[] }>; onRules?: ((s: ValueRulesState) => void) | undefined; children: ReactNode }) {
+  const state = useValueRulesState("s1", read);
+  onRules?.(state);
+  return <ValueRulesContext.Provider value={state}>{children}</ValueRulesContext.Provider>;
+}
+
+type CanvasOptions = { dashboard?: Dashboard; version?: number; layoutRevision?: number; now?: () => number; onRecord?: (r: unknown) => void; onAsk?: (widgetId: string, text: string) => void; onScope?: (widgetId: string | undefined) => void; id?: string; role?: Role; heading?: boolean; sourceList?: SourceView[]; rules?: ValueRulesState; /** The rules as the page reads them (the Dashboard's own hook, with `rules` of the given list); `onRules` gets its state at every render. */ read?: () => Promise<{ rules: ValueRuleView[] }>; onRules?: (s: ValueRulesState) => void };
 
 export function renderCanvas(api: ReturnType<typeof fakeApi>, o: CanvasOptions = {}) {
   const env = {
@@ -61,9 +69,15 @@ export function renderCanvas(api: ReturnType<typeof fakeApi>, o: CanvasOptions =
   const tree = (p: CanvasOptions) => (
     <EnvContext.Provider value={env}>
       {p.heading && <h1 tabIndex={-1}>Overview</h1>}
-      <ValueRulesContext.Provider value={p.rules ?? NO_RULES}>
-        <DashboardCanvas record={{ id: p.id ?? "d1", version: p.version ?? 3, ...(p.layoutRevision !== undefined && { layoutRevision: p.layoutRevision }), dashboard: p.dashboard ?? D }} onRecord={p.onRecord} onAsk={p.onAsk} onScope={p.onScope} sourceList={p.sourceList} />
-      </ValueRulesContext.Provider>
+      {p.read ? (
+        <RulesProvider read={p.read} onRules={p.onRules}>
+          <DashboardCanvas record={{ id: p.id ?? "d1", version: p.version ?? 3, ...(p.layoutRevision !== undefined && { layoutRevision: p.layoutRevision }), dashboard: p.dashboard ?? D }} onRecord={p.onRecord} onAsk={p.onAsk} onScope={p.onScope} sourceList={p.sourceList} />
+        </RulesProvider>
+      ) : (
+        <ValueRulesContext.Provider value={p.rules ?? NO_RULES}>
+          <DashboardCanvas record={{ id: p.id ?? "d1", version: p.version ?? 3, ...(p.layoutRevision !== undefined && { layoutRevision: p.layoutRevision }), dashboard: p.dashboard ?? D }} onRecord={p.onRecord} onAsk={p.onAsk} onScope={p.onScope} sourceList={p.sourceList} />
+        </ValueRulesContext.Provider>
+      )}
     </EnvContext.Provider>
   );
   const view = render(tree(o));

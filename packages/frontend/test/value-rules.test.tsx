@@ -181,6 +181,39 @@ describe("markers on the canvas", () => {
     expect(h.result.current.revision("leads", "stage")).toBe(1);
   });
 
+  it("after an Undo the marker and the merged label go in one paint: no frame shows a marker with the plain spellings, or the merged label without its marker", async () => {
+    const api = fakeApi();
+    let undone = false;
+    // the server's answers: with the rule the stage is `won`, after the Undo the raw spellings `WON` and `Won`
+    api.on("POST", "/api/v1/dashboards/d1/widgets/leads-by-stage/run", () => ({
+      body: { columns: [{ alias: "stage", kind: "dimension", type: "text" }, { alias: "lead_count", kind: "measure", type: "number" }], rows: undone ? [{ stage: "WON", lead_count: 3 }, { stage: "Won", lead_count: 2 }] : [{ stage: "won", lead_count: 5 }], rowCount: 1, truncated: false, durationMs: 1, sql: "SELECT 2", params: [] },
+    }));
+    for (const id of ["leads-total", "leads-per-month", "recent-leads"]) api.on("POST", `/api/v1/dashboards/d1/widgets/${id}/run`, () => ({ status: 500, body: { error: "x" } }));
+    let list = [{ ...RULE, name: "won" }];
+    let state!: ValueRulesState;
+    renderCanvas(api, { read: async () => ({ rules: [...list] }), onRules: (s) => (state = s) });
+    const chart = await screen.findByRole("region", { name: "Leads by stage" });
+    await waitFor(() => expect(chart.querySelectorAll(".pl-merged-marker")).toHaveLength(1));
+    // every change of the DOM is a frame the person could see
+    const bad: string[] = [];
+    const look = () => {
+      const labels = [...chart.querySelectorAll(".pl-bar-row__text")].map((e) => e.textContent);
+      const markers = chart.querySelectorAll(".pl-merged-marker").length;
+      if (markers > 0 && labels.some((l) => l === "WON" || l === "Won")) bad.push(`marker with ${labels}`);
+      if (labels.includes("won") && markers === 0) bad.push("merged label without marker");
+    };
+    const watch = new MutationObserver(look);
+    watch.observe(chart, { subtree: true, childList: true, characterData: true, attributes: true });
+    // what the server does at the revert: the rule is gone, then the page is told
+    undone = true;
+    list = [];
+    act(() => state.changed("leads", "stage"));
+    await waitFor(() => expect(chart.textContent).toContain("WON"));
+    watch.disconnect();
+    expect(chart.querySelectorAll(".pl-merged-marker")).toHaveLength(0);
+    expect(bad).toEqual([]);
+  });
+
   it("the Choices row of a merged column has Undo, which removes the rules and tells the page", async () => {
     const api = fakeApi();
     answerAll(api);
