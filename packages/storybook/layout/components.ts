@@ -238,6 +238,32 @@ try {
       if (Math.abs(acc.h - 28) > 0.5 || acc.avatar.some((v) => Math.abs(v - 24) > 0.5)) problems.push(`[${theme}] ${width} px the account control: ${JSON.stringify(acc)}; it should be 28 high with a 24 px circle`);
       await ctx.close();
     }
+    // the table that scrolls (table-scroll-cue): a thin scrollbar in its own track, the fade and "6 of 13 rows" at the top, "All 13 rows" and no fade at the end; a table that fits has neither
+    const tp = await (await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width: 1280, height: 900 }, colorScheme: theme })).newPage();
+    await open(tp, "datatable--scrolling", theme);
+    const scrolls = tp.locator(".pl-table");
+    const state = (i: number) => scrolls.nth(i).evaluate((t) => {
+      const view = t.querySelector<HTMLElement>(".pl-scroll__view")!;
+      const fade = t.querySelector(".pl-scroll__fade")!;
+      const cs = getComputedStyle(view);
+      return { note: t.querySelector(".pl-note")?.textContent ?? "", fade: getComputedStyle(fade).display, pointer: getComputedStyle(fade).pointerEvents, width: cs.scrollbarWidth, gutter: cs.scrollbarGutter, scrollable: view.scrollHeight > view.clientHeight + 1, view };
+    });
+    const top = await state(0);
+    if (!top.scrollable || top.fade !== "block" || top.pointer !== "none" || top.width !== "thin" || top.gutter !== "stable" || !/^\d+ of 13 rows/.test(top.note)) problems.push(`[${theme}] a scrolling table at the top: ${JSON.stringify({ ...top, view: undefined })}`);
+    await scrolls.nth(0).locator(".pl-scroll__view").evaluate((v) => { v.scrollTop = v.scrollHeight; });
+    await tp.waitForFunction(() => document.querySelector(".pl-table .pl-note")?.textContent?.startsWith("All 13 rows") === true);
+    const track = await scrolls.nth(0).evaluate((t) => {
+      const view = t.querySelector<HTMLElement>(".pl-scroll__view")!;
+      const v = view.getBoundingClientRect();
+      const f = t.querySelector(".pl-scroll__fade")!.getBoundingClientRect();
+      return { track: view.offsetWidth - view.clientWidth, viewRight: v.right, fadeRight: f.right };
+    });
+    if (track.track > 0 && track.fadeRight > track.viewRight - track.track + 0.5) problems.push(`[${theme}] the fade covers the scrollbar: ${JSON.stringify(track)}`);
+    const end = await state(0);
+    if (end.fade !== "none") problems.push(`[${theme}] a scrolling table at the end still has its fade`);
+    const fits = await state(1);
+    if (fits.scrollable || fits.fade !== "none" || !fits.note.startsWith("All 3 rows")) problems.push(`[${theme}] a table that fits: ${JSON.stringify({ ...fits, view: undefined })}`);
+    await tp.context().close();
   }
 } finally {
   await browser.close();

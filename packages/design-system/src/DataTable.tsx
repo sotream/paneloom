@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { ScrollArea, type ScrollAreaState } from "./ScrollArea.js";
 import { SortedAscIcon, SortedDescIcon, TriangleAlertIcon } from "./icons.js";
 import { DataNote, type DataNoteProps } from "./DataNote.js";
 import { Delta } from "./Delta.js";
@@ -110,6 +111,8 @@ export type DataTableProps = {
    * and the scroll area is a focusable region named by this text, so a keyboard can reach every row. Without it the rows are cut, as before.
    */
   scrollLabel?: string;
+  /** With `scrollLabel`: the note while more rows follow below (the number is the rows in view), in place of `summary`, which is shown from the end of the scroll on. */
+  moreSummary?: (inView: number) => string;
 };
 
 const isDelta = (v: CellValue): v is DeltaValue => typeof v === "object" && v !== null && !("text" in v);
@@ -135,55 +138,70 @@ function useMeasuredWidth(ref: React.RefObject<HTMLElement | null>, enabled: boo
 }
 
 /** The body of a WidgetShell: a header row, body rows and a note that is always there. */
-export function DataTable({ columns, rows, sort, onSortChange, width, summary, action, scrollLabel }: DataTableProps) {
+export function DataTable({ columns, rows, sort, onSortChange, width, summary, action, scrollLabel, moreSummary }: DataTableProps) {
+  const [more, setMore] = useState<number | null>(null);
+  // the rows in view are counted from the top (the sticky header is in the height): the number does not change while the person scrolls
+  const onState = ({ more: m, el }: ScrollAreaState) => {
+    const top = el.getBoundingClientRect().top - el.scrollTop;
+    const inView = m ? Math.max(1, Array.from(el.querySelectorAll<HTMLElement>("tbody tr")).filter((r) => r.getBoundingClientRect().bottom - top <= el.clientHeight + 1).length) : null;
+    setMore((prev) => (prev === inView ? prev : inView));
+  };
   const ref = useRef<HTMLDivElement>(null);
   const measured = useMeasuredWidth(ref, width === undefined);
   const { columns: shown, widths, hidden } = columnWidths(columns, rows, width ?? measured ?? Number.NaN);
-  const note = hidden > 0 ? `${summary} · ${hidden} ${hidden === 1 ? "column" : "columns"} hidden` : summary;
+  const text = more !== null && moreSummary ? moreSummary(more) : summary;
+  const note = hidden > 0 ? `${text} · ${hidden} ${hidden === 1 ? "column" : "columns"} hidden` : text;
   const tableWidth = widths.reduce((s, w) => s + w, 0);
+  const grid = (
+    <table className="pl-table__table" style={{ width: tableWidth }}>
+      <colgroup>
+        {shown.map((c, i) => (
+          <col key={c.field} style={{ width: widths[i] }} />
+        ))}
+      </colgroup>
+      <thead>
+        <tr>
+          {shown.map((c) => (
+            <TableHeaderCell
+              key={c.field}
+              label={c.label}
+              align={columnAlign(c.type)}
+              {...(sort?.field === c.field && { sorted: sort.direction })}
+              onSort={() => onSortChange?.(nextSort(sort, c.field))}
+            />
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row, i) => (
+          <tr key={i}>
+            {shown.map((c) => {
+              const v = row[c.field];
+              if (c.type === "delta") return <TableCell key={c.field} type="delta" delta={{ ...(isDelta(v) ? v : {}), ...(c.polarity !== undefined && { polarity: c.polarity }) }} />;
+              if (v === null || v === undefined || v === "") return <TableCell key={c.field} type="missing" />;
+              const text = typeof v === "string" ? v : "text" in v ? v.text : "";
+              if (typeof v === "object" && "text" in v && v.threshold) return <TableCell key={c.field} type="threshold" {...(v.tooltip !== undefined && { tooltip: v.tooltip })}>{text}</TableCell>;
+              const type = c.type === "text" ? "text" : "number";
+              return (
+                <TableCell key={c.field} type={type} {...(typeof v === "object" && "text" in v && v.muted && { muted: true })} {...(typeof v === "object" && "text" in v && v.tooltip !== undefined && { tooltip: v.tooltip })}>
+                  {text}
+                </TableCell>
+              );
+            })}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
   return (
     <div className="pl-table" ref={ref}>
-      <div className={scrollLabel === undefined ? "pl-table__scroll" : "pl-table__scroll pl-table__scroll--auto"} {...(scrollLabel !== undefined && { role: "region", tabIndex: 0, "aria-label": scrollLabel })}>
-        <table className="pl-table__table" style={{ width: tableWidth }}>
-          <colgroup>
-            {shown.map((c, i) => (
-              <col key={c.field} style={{ width: widths[i] }} />
-            ))}
-          </colgroup>
-          <thead>
-            <tr>
-              {shown.map((c) => (
-                <TableHeaderCell
-                  key={c.field}
-                  label={c.label}
-                  align={columnAlign(c.type)}
-                  {...(sort?.field === c.field && { sorted: sort.direction })}
-                  onSort={() => onSortChange?.(nextSort(sort, c.field))}
-                />
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row, i) => (
-              <tr key={i}>
-                {shown.map((c) => {
-                  const v = row[c.field];
-                  if (c.type === "delta") return <TableCell key={c.field} type="delta" delta={{ ...(isDelta(v) ? v : {}), ...(c.polarity !== undefined && { polarity: c.polarity }) }} />;
-                  if (v === null || v === undefined || v === "") return <TableCell key={c.field} type="missing" />;
-                  const text = typeof v === "string" ? v : "text" in v ? v.text : "";
-                  if (typeof v === "object" && "text" in v && v.threshold) return <TableCell key={c.field} type="threshold" {...(v.tooltip !== undefined && { tooltip: v.tooltip })}>{text}</TableCell>;
-                  const type = c.type === "text" ? "text" : "number";
-                  return (
-                    <TableCell key={c.field} type={type} {...(typeof v === "object" && "text" in v && v.muted && { muted: true })} {...(typeof v === "object" && "text" in v && v.tooltip !== undefined && { tooltip: v.tooltip })}>
-                      {text}
-                    </TableCell>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      {scrollLabel === undefined ? (
+        <div className="pl-table__scroll">{grid}</div>
+      ) : (
+        <ScrollArea className="pl-table__scroll pl-table__scroll--auto" role="region" tabIndex={0} aria-label={scrollLabel} onState={onState}>
+          {grid}
+        </ScrollArea>
+      )}
       <div className="pl-table__note">
         <DataNote summary={note} {...(action !== undefined && { action })} />
       </div>

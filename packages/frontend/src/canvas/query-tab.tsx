@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { humanField } from "@paneloom/catalog/describe-query";
 import { choiceRows, readableQueryDetails } from "@paneloom/catalog/reading";
-import { Button, ChevronDownIcon, ChoiceSource, CloseIcon, CopyButton, DownloadIcon, Notice, PencilIcon } from "@paneloom/design-system";
+import { Button, ChevronDownIcon, ChoiceSource, CloseIcon, CopyButton, DownloadIcon, Notice, PencilIcon, ScrollArea } from "@paneloom/design-system";
 import { isAbort, type ExportedFile } from "../api.js";
 import { useCanEdit, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
@@ -192,7 +192,7 @@ function CheaperSection({ hints, tables }: { hints: Hints; tables: string[] }) {
     <div className="query-tab__hint" key={key}>
       <p>{line}</p>
       <p className="help">{why}</p>
-      <pre className="query-tab__sql" role="region" tabIndex={0} aria-label={suggestedSqlLabel(line)}><code>{sql}</code></pre>
+      <ScrollArea as="pre" className="query-tab__sql" role="region" tabIndex={0} aria-label={suggestedSqlLabel(line)}><code>{sql}</code></ScrollArea>
       <CopyButton label={label} size="sm" getText={() => sql} />
     </div>
   );
@@ -299,7 +299,7 @@ function Sql({ sql }: { sql: string }) {
   const long = lines.length > COLLAPSED;
   return (
     <>
-      <pre className="query-tab__sql" role="region" tabIndex={0} aria-label="Query text">{long && !open ? lines.slice(0, COLLAPSED).join("\n") : sql}</pre>
+      <ScrollArea as="pre" className="query-tab__sql" role="region" tabIndex={0} aria-label="Query text">{long && !open ? lines.slice(0, COLLAPSED).join("\n") : sql}</ScrollArea>
       {long && (
         <Button
           variant="ghost"

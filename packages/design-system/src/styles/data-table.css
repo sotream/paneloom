@@ -1,7 +1,8 @@
 /* DataTable, TableHeaderCell, TableCell. Computed column widths, one line per cell, token variables only. */
 .pl-table { display: flex; flex-direction: column; box-sizing: border-box; width: 100%; height: 100%; min-width: 0; }
 .pl-table__scroll { flex: 0 1 auto; min-height: 0; overflow: clip; }
-.pl-table__scroll--auto { overflow-y: auto; }
+.pl-table__scroll--auto { overflow-x: clip; overflow-y: auto; }
+.pl-table .pl-scroll { --scroll-fade: var(--color-surface-default); }
 .pl-table__scroll--auto:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-text-default); }
 .pl-table__scroll--auto .pl-th { position: sticky; top: 0; z-index: 1; background: var(--color-surface-sunken); }
 .pl-table__note { flex: none; margin-top: auto; padding-top: var(--space-2); }

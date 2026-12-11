@@ -641,7 +641,7 @@ describe("components", () => {
       expect(within(s).getAllByRole("row")).toHaveLength(8);
       await user.click(within(s).getByRole("button", { name: "Show all" }));
       expect(within(s).getAllByRole("row")).toHaveLength(26);
-      expect(within(s).getByText("25 of 25 rows · sorted by Created, highest first")).toBeTruthy();
+      expect(within(s).getByText("All 25 rows · sorted by Created, highest first")).toBeTruthy();
       await user.click(within(s).getByRole("button", { name: "Show fewer" }));
       expect(within(s).getAllByRole("row")).toHaveLength(8);
     });
