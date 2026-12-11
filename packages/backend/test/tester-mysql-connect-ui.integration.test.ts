@@ -222,7 +222,7 @@ describe("the Connect dialog offers a database type", () => {
     await d.getByRole("textbox", { name: "User" }).fill(USER);
     await d.getByRole("textbox", { name: "Password" }).fill(PW);
     await openAdvanced(d);
-    await d.getByRole("combobox", { name: "SSL mode" }).selectOption({ label: "Disable" });
+    await pickOption(page, d, "SSL mode", "Disable");
     const before = await s.api("GET", "/api/v1/sources");
     await d.getByRole("button", { name: "Test connection" }).click();
     const status = d.getByRole("status").filter({ hasText: "Connected" });
@@ -266,7 +266,7 @@ describe("the Connect dialog offers a database type", () => {
     await d.getByRole("textbox", { name: "Password" }).fill(decodeURIComponent(u.password));
     await openAdvanced(d);
     await d.getByRole("textbox", { name: /^Schema/ }).fill("crm");
-    await d.getByRole("combobox", { name: "SSL mode" }).selectOption({ label: "Disable" });
+    await pickOption(page, d, "SSL mode", "Disable");
     await d.getByRole("button", { name: "Test connection" }).click();
     const status = d.getByRole("status").filter({ hasText: "Connected" });
     await status.waitFor({ timeout: 20_000 });
@@ -285,7 +285,7 @@ describe("the Connect dialog offers a database type", () => {
     await d.getByRole("textbox", { name: "User" }).fill(USER);
     await d.getByRole("textbox", { name: "Password" }).fill(PW);
     await openAdvanced(d);
-    await d.getByRole("combobox", { name: "SSL mode" }).selectOption({ label: "Disable" });
+    await pickOption(page, d, "SSL mode", "Disable");
     await d.getByRole("button", { name: "Connect", exact: true }).click();
     await d.waitFor({ state: "detached", timeout: 20_000 });
     const sent = reqs.find((r) => r.path === "/api/v1/sources")!.body;
@@ -319,3 +319,9 @@ describe("the Connect dialog offers a database type", () => {
         await context.close();
       });
 });
+
+// select-plain-menu (#1029): a Select is a button (aria-haspopup=listbox) that opens a custom menu; pick an option by clicking
+const pickOption = async (page: Any, scope: Any, label: string, option: string) => {
+  await scope.getByRole("button", { name: new RegExp(`^${label}`) }).click();
+  await page.getByRole("option", { name: option, exact: true }).click();
+};

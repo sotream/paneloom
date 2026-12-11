@@ -487,13 +487,11 @@ describe("alerts-ui screens", () => {
         "on the card. The server reads the widget without dashboard filters, so its number can differ.",
       );
       await form.getByRole("textbox", { name: "Name" }).fill("pt orders under 100");
-      await form.getByRole("combobox", { name: "Operator" }).selectOption({ label: "is below" });
+      await pickOption(page, form, "Operator", "is below");
       await form.getByRole("textbox", { name: "Threshold" }).fill("100");
       expect(
-        await form
-          .getByRole("combobox", { name: "Check every" })
-          .evaluate((e: HTMLSelectElement) => e.selectedOptions[0]?.textContent),
-      ).toBe("15 minutes");
+        await form.getByRole("button", { name: /^Check every/ }).textContent(),
+      ).toContain("15 minutes");
       await form.getByRole("textbox", { name: "Email" }).fill("ops@example.test");
       await page.keyboard.press("Enter");
       expect(
@@ -524,15 +522,9 @@ describe("alerts-ui screens", () => {
       const { page, context } = await openDash("E");
       await page.getByRole("button", { name: "Alerts: 1 can't be checked" }).click();
       await panel(page).getByRole("button", { name: "New alert" }).click();
-      const opts = await panel(page)
-        .getByRole("combobox", { name: "Check every" })
-        .locator("option")
-        .allTextContents();
+      const opts = (await menuRows(page, panel(page), "Check every")).map((r) => r.t);
       expect(opts).toEqual(["5 minutes", "15 minutes", "30 minutes", "1 hour", "6 hours", "1 day"]);
-      const ops = await panel(page)
-        .getByRole("combobox", { name: "Operator" })
-        .locator("option")
-        .allTextContents();
+      const ops = (await menuRows(page, panel(page), "Operator")).map((r) => r.t);
       expect(ops).toEqual([
         "is above",
         "is at or above",
@@ -549,9 +541,7 @@ describe("alerts-ui screens", () => {
       await page.getByRole("button", { name: "Alerts: 1 triggered" }).click();
       await panel(page).getByRole("button", { name: "New alert" }).click();
       await panel(page).getByRole("textbox", { name: "Name" }).fill("pt refund above 3");
-      await panel(page)
-        .getByRole("combobox", { name: "Operator" })
-        .selectOption({ label: "is above" });
+      await pickOption(page, panel(page), "Operator", "is above");
       await panel(page).getByRole("textbox", { name: "Threshold" }).fill("3");
       await panel(page).getByRole("textbox", { name: "Email" }).fill("ops@example.test");
       await page.keyboard.press("Enter");
@@ -576,7 +566,7 @@ describe("alerts-ui screens", () => {
         "The last point can still be filling up. The previous point is the last complete one.",
       );
       expect(await text(form)).toMatch(/When .+ \(previous point\)/);
-      await form.getByRole("combobox", { name: "Operator" }).selectOption({ label: "is above" });
+      await pickOption(page, form, "Operator", "is above");
       await form.getByRole("textbox", { name: "Threshold" }).fill("24");
       const chart = page.getByRole("region", { name: "New leads per week" });
       await chart.getByText("Alert: above 24").waitFor({ timeout: 5_000 });
@@ -621,9 +611,9 @@ describe("alerts-ui screens", () => {
       await form.getByRole("textbox", { name: "Email" }).fill("ops@example.test");
       await page.keyboard.press("Enter");
       await form.getByRole("button", { name: "Create alert" }).click();
-      const remind = form.getByRole("combobox", { name: "Remind while triggered" });
+      const remind = form.getByRole("button", { name: /^Remind while triggered/ });
       await page.waitForFunction(
-        () => document.querySelector('[role="tabpanel"] select[aria-invalid="true"]') !== null,
+        () => document.querySelector('[role="tabpanel"] button[aria-haspopup="listbox"][aria-invalid="true"]') !== null,
         undefined,
         { timeout: 10_000 },
       );
@@ -642,7 +632,7 @@ describe("alerts-ui screens", () => {
       expect(said.length, "the message is tied to Remind while triggered").toBeGreaterThan(0);
       for (const other of ["Trigger after", "Quiet time after a notice"])
         expect(
-          await form.getByRole("combobox", { name: other }).getAttribute("aria-invalid"),
+          await form.getByRole("button", { name: new RegExp(`^${other}`) }).getAttribute("aria-invalid"),
           other,
         ).not.toBe("true");
       await context.close();
@@ -656,8 +646,7 @@ describe("alerts-ui screens", () => {
       expect(await adv.getAttribute("aria-expanded"), "collapsed on a new alert").toBe("false");
       expect(await adv.textContent()).toContain("1 check · quiet for 1 h · no data is an error");
       await adv.click();
-      const quiet = panel(page).getByRole("combobox", { name: "Quiet time after a notice" });
-      expect(await quiet.locator("option").allTextContents()).toEqual([
+      expect((await menuRows(page, panel(page), "Quiet time after a notice")).map((r) => r.t)).toEqual([
         "Off",
         "15 minutes",
         "1 hour",
@@ -665,11 +654,10 @@ describe("alerts-ui screens", () => {
         "1 day",
         "1 week",
       ]);
-      await quiet.selectOption({ label: "1 day" });
-      const remind = panel(page).getByRole("combobox", { name: "Remind while triggered" });
-      const state = await remind
-        .locator("option")
-        .evaluateAll((os: HTMLOptionElement[]) => os.map((o) => `${o.textContent}:${o.disabled}`));
+      await pickOption(page, panel(page), "Quiet time after a notice", "1 day");
+      const state = (await menuRows(page, panel(page), "Remind while triggered")).map(
+        (r) => `${r.t}:${r.disabled}`,
+      );
       expect(state).toEqual([
         "Off:false",
         "Every hour:true",
@@ -1539,3 +1527,26 @@ describe("alerts-ui screens", () => {
       }, 120_000);
   });
 });
+
+// select-plain-menu (#1029): a Select is a button (aria-haspopup=listbox) that opens a custom menu; pick an option by clicking
+const pickOption = async (page: Any, scope: Any, label: string, option: string) => {
+  await scope.getByRole("button", { name: new RegExp(`^${label}`) }).click();
+  await page.getByRole("option", { name: option, exact: true }).click();
+};
+// opens a Select's menu, reads its rows (text, disabled), closes it with Escape
+const menuRows = async (page: Any, scope: Any, label: string) => {
+  await scope.getByRole("button", { name: new RegExp(`^${label}`) }).click();
+  const lb = page.getByRole("listbox");
+  await lb.waitFor();
+  const rows: { t: string; disabled: boolean }[] = await lb
+    .getByRole("option")
+    .evaluateAll((os: HTMLElement[]) =>
+      os.map((o) => ({
+        t: (o.innerText ?? "").replace(/\s+/g, " ").trim(),
+        disabled: o.getAttribute("aria-disabled") === "true",
+      })),
+    );
+  await page.keyboard.press("Escape");
+  await lb.waitFor({ state: "detached" });
+  return rows;
+};
