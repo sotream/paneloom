@@ -1,9 +1,9 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { FindingDetailView, FindingGroupView, ValueRuleView } from "../src/types.js";
 import { layoutOf, nameError } from "../src/chat/findings.js";
 import { columnsRead, filteredRule, markerOf, ruleLine, rulesOf } from "../src/value-rules.js";
-import type { ValueRulesState } from "../src/value-rules.js";
+import { useValueRulesState, type ValueRulesState } from "../src/value-rules.js";
 import { D, EMPTY_ID, emptyDashboardApi, fakeApi, renderApp, SRC } from "./helpers.js";
 import { answerAll, renderCanvas, viewport } from "./canvas-helpers.js";
 
@@ -122,7 +122,7 @@ describe("the rules of a widget", () => {
   });
 });
 
-const state = (rules: ValueRuleView[], changed = vi.fn()): ValueRulesState => ({ sourceId: "s1", rules, changed, revision: () => 0 });
+const state = (rules: ValueRuleView[], changed = vi.fn()): ValueRulesState => ({ sourceId: "s1", rules, ready: true, changed, revision: () => 0 });
 
 describe("markers on the canvas", () => {
   it("a bar of a merged value has the marker, an unmerged one has none", async () => {
@@ -133,6 +133,36 @@ describe("markers on the canvas", () => {
     await waitFor(() => expect(chart.querySelector('[data-state="ready"]')).toBeTruthy());
     // the fixture's stages are new, qualified, won, lost: only `won` is a name that a rule made
     expect(chart.querySelectorAll(".pl-merged-marker")).toHaveLength(1);
+  });
+
+  it("results do not paint before the rules are known, and then paint with their markers", async () => {
+    const api = fakeApi();
+    answerAll(api);
+    const rules = { ...state([{ ...RULE, name: "won" }]), ready: false };
+    const { update } = renderCanvas(api, { rules });
+    await api.waitForCalls("POST", "/api/v1/dashboards/d1/widgets/leads-by-stage/run");
+    const chart = await screen.findByRole("region", { name: "Leads by stage" });
+    // the run has answered, the rules have not: no data on screen, so no marker can come later
+    await new Promise((r) => setTimeout(r, 50));
+    expect(chart.querySelector('[data-state="ready"]')).toBeNull();
+    update({ rules: { ...rules, ready: true } });
+    await waitFor(() => expect(chart.querySelector('[data-state="ready"]')).toBeTruthy());
+    expect(chart.querySelectorAll(".pl-merged-marker")).toHaveLength(1);
+  });
+
+  it("a failed read of the rules is ready with none, and a slow one stops holding the results", async () => {
+    const failed = renderHook(() => useValueRulesState("s1", () => Promise.reject(new Error("x"))));
+    await waitFor(() => expect(failed.result.current.ready).toBe(true));
+    expect(failed.result.current.rules).toEqual([]);
+    vi.useFakeTimers();
+    try {
+      const slow = renderHook(() => useValueRulesState("s1", () => new Promise(() => {})));
+      expect(slow.result.current.ready).toBe(false);
+      await act(async () => { await vi.advanceTimersByTimeAsync(2600); });
+      expect(slow.result.current.ready).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("the Choices row of a merged column has Undo, which removes the rules and tells the page", async () => {

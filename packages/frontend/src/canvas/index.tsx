@@ -126,7 +126,9 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
   const filterWidgets = widgets.filter((w): w is Extract<Widget, { component: "Filter" }> => w.component === "Filter");
   const active = activeFilters(filterWidgets, filters);
   const rules = useValueRules();
-  const { states, retry, cancel } = useRuns(cur.id, widgets, active, (w) => columnsRead(w.query).reduce((n, c) => n + rules.revision(c.table, c.column), 0));
+  const { states: runStates, retry, cancel } = useRuns(cur.id, widgets, active, (w) => columnsRead(w.query).reduce((n, c) => n + rules.revision(c.table, c.column), 0));
+  // the runs start with the page, at once; what they answered paints when the rules are known too, so no marker comes to a value that was already shown
+  const states = useMemo(() => (rules.ready ? runStates : Object.fromEntries(Object.entries(runStates).map(([k, s]) => [k, s.status === "ready" ? { status: "loading" as const, ...(s.startedAt !== undefined && { startedAt: s.startedAt }) } : s]))), [runStates, rules.ready]);
   if (filtersRef) filtersRef.current = requestFilters(active);
   useEffect(() => () => void (filtersRef && (filtersRef.current = [])), [filtersRef]);
 

@@ -11,13 +11,15 @@ import type { Me, ValueRuleView } from "./types.js";
 export type ValueRulesState = {
   sourceId: string | undefined;
   rules: readonly ValueRuleView[];
+  /** The list has been read (or failed, or took too long): results may paint, so a marker is never added to a value that was already on screen. */
+  ready: boolean;
   /** The rules are read again, and the widgets that read `column` of `table` run again. */
   changed(table: string, column: string): void;
   /** How many times a rule of this column changed since the page opened: part of what a run depends on. */
   revision(table: string, column: string): number;
 };
 
-export const NO_RULES: ValueRulesState = { sourceId: undefined, rules: [], changed: () => undefined, revision: () => 0 };
+export const NO_RULES: ValueRulesState = { sourceId: undefined, rules: [], ready: true, changed: () => undefined, revision: () => 0 };
 export const ValueRulesContext = createContext<ValueRulesState>(NO_RULES);
 export const useValueRules = () => useContext(ValueRulesContext);
 
@@ -93,6 +95,9 @@ export function mergedLookup(q: Query, rules: readonly ValueRuleView[]): ((alias
   };
 }
 
+/** How long the results wait for the rules before they paint without them. */
+export const RULES_WAIT_MS = 2500;
+
 /**
  * The state the Dashboard provides: the source's rules (the last good list stays on screen while it is read again, an error reads as no rules) and the revision counters.
  * The read starts with the page, before any widget has an answer, so a marker is there when the values are.
@@ -100,6 +105,13 @@ export function mergedLookup(q: Query, rules: readonly ValueRuleView[]): ((alias
 export function useValueRulesState(sourceId: string | undefined, read: (sourceId: string, signal: AbortSignal) => Promise<{ rules: ValueRuleView[] }>): ValueRulesState {
   const [rules, setRules] = useState<{ sourceId: string; list: readonly ValueRuleView[] }>();
   const [again, setAgain] = useState(0);
+  // a read that does not answer in time does not hold the results: they paint without markers
+  const [late, setLate] = useState<string>();
+  useEffect(() => {
+    if (!sourceId) return;
+    const t = window.setTimeout(() => setLate(sourceId), RULES_WAIT_MS);
+    return () => window.clearTimeout(t);
+  }, [sourceId]);
   const revisions = useRef(new Map<string, number>());
   const fn = useRef(read);
   fn.current = read;
@@ -120,5 +132,6 @@ export function useValueRulesState(sourceId: string | undefined, read: (sourceId
     setAgain((n) => n + 1);
   }, []);
   const list = rules && rules.sourceId === sourceId ? rules.list : NO_RULES.rules;
-  return useMemo(() => ({ sourceId, rules: list, changed, revision: (t: string, c: string) => revisions.current.get(columnKey(t, c)) ?? 0 }), [sourceId, list, changed, again]);
+  const ready = !sourceId || (rules !== undefined && rules.sourceId === sourceId) || late === sourceId;
+  return useMemo(() => ({ sourceId, rules: list, ready, changed, revision: (t: string, c: string) => revisions.current.get(columnKey(t, c)) ?? 0 }), [sourceId, list, ready, changed, again]);
 }
