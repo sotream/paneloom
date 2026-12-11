@@ -9,6 +9,7 @@ and prints `paneloom: invalid configuration` followed by one line per problem on
 | `DATABASE_URL` | yes | for `serve` and `migrate` | none | `postgres://` or `postgresql://` URL with a host (or a `host` query parameter for a unix socket) |
 | `DATABASE_URL_FILE` | yes (path) | alternative to `DATABASE_URL` | none | path of a file containing the URL; surrounding whitespace is trimmed |
 | `PORT` | no | no | `8080` | integer 1 to 65535 |
+| `HOST` | no | no | `0.0.0.0` | IP address serve listens on (default 0.0.0.0, all interfaces). Set 127.0.0.1 to keep a local run off the network. |
 | `SHUTDOWN_TIMEOUT` | no | no | `30` | integer seconds, 1 to 600 |
 | `LOG_LEVEL` | no | no | `info` | `fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent` |
 | `AUTO_MIGRATE` | no | no | `false` | exactly `true` or `false` |

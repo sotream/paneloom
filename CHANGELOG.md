@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### HOST sets the listen address (`serve-host`)
+
+- **Added:** `HOST` (an IP address, IPv6 without brackets; default `0.0.0.0`) is the address `serve` listens on, for the API port and the metrics port. A value that is not an IP address fails the configuration with `HOST: must be an IP address`. `healthcheck` and `migrate` ignore it. Docker and the deploy files are unchanged.
+
 ### Value variants (`value-variants`, dirty data part 1)
 
 - **Added:** `GET /api/v1/sources/{id}/schema?variants=1` (editor or admin) adds `variants` to a text column of a PostgreSQL, MySQL/MariaDB or CSV source: groups of raw values that differ only in case, white space or Unicode form (`Kyiv`, `kyiv`, `KYIV`, `"Kyiv "`), each with its row count and a suggested name. `Kiev` and `Київ` are not grouped. Nothing is shown in the app and nothing is merged yet.

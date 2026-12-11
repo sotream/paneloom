@@ -15,6 +15,7 @@ export const ENV_VARS = [
   "DATABASE_URL",
   "DATABASE_URL_FILE",
   "PORT",
+  "HOST",
   "SHUTDOWN_TIMEOUT",
   "LOG_LEVEL",
   "AUTO_MIGRATE",
@@ -111,6 +112,8 @@ export interface Config {
   publicUrl?: string;
   databaseUrl: string;
   port: number;
+  /** The IP address `serve` listens on (`HOST`; `0.0.0.0` is all interfaces). */
+  host: string;
   shutdownTimeout: number;
   logLevel: LogLevel;
   autoMigrate: boolean;
@@ -416,6 +419,7 @@ export function loadConfig(env: Env, command: Command): Config {
   const problems: string[] = [];
   const uses = {
     port: command === "serve" || command === "healthcheck",
+    host: command === "serve",
     shutdown: command === "serve",
     level: command === "serve" || command === "migrate",
     migrate: command === "serve",
@@ -428,6 +432,13 @@ export function loadConfig(env: Env, command: Command): Config {
     const n = intInRange(rawPort, 1, 65535);
     if (n === undefined) problems.push("PORT: must be an integer from 1 to 65535");
     else port = n;
+  }
+
+  let host = "0.0.0.0";
+  const rawHost = get(env, "HOST");
+  if (uses.host && rawHost !== undefined) {
+    if (isIP(rawHost) === 0) problems.push("HOST: must be an IP address");
+    else host = rawHost;
   }
 
   let shutdownTimeout = 30;
@@ -623,5 +634,5 @@ export function loadConfig(env: Env, command: Command): Config {
   }
 
   if (problems.length > 0) throw new ConfigError(problems);
-  return { databaseUrl, port, shutdownTimeout, logLevel, autoMigrate, authMode, resourceAccessDefault, ...(oidc ? { oidc } : {}), ...(publicUrl ? { publicUrl } : {}), authToken, secretKey, ...(sandbox ? { sandbox } : {}), queryTimeoutMs, queryMaxRows, queryGuard, queryJoins, model, ...(staticDir ? { staticDir } : {}), limits, sourcePoolSize, budgets, ...(metricsPort ? { metricsPort } : {}), jobs };
+  return { databaseUrl, port, host, shutdownTimeout, logLevel, autoMigrate, authMode, resourceAccessDefault, ...(oidc ? { oidc } : {}), ...(publicUrl ? { publicUrl } : {}), authToken, secretKey, ...(sandbox ? { sandbox } : {}), queryTimeoutMs, queryMaxRows, queryGuard, queryJoins, model, ...(staticDir ? { staticDir } : {}), limits, sourcePoolSize, budgets, ...(metricsPort ? { metricsPort } : {}), jobs };
 }
