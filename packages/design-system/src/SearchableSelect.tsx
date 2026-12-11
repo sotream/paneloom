@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from "react";
-import { Combo, ComboboxOption, useComboKeys } from "./Combobox.js";
+import { Combo, ComboboxOption, optionsOf, useComboKeys } from "./Combobox.js";
 import { ChevronDownIcon, SearchIcon } from "./icons.js";
 import { MenuDivider } from "./Menu.js";
 import { MenuMessage, MenuSection } from "./MenuParts.js";
 import { hasPopover, useTopLayer } from "./popover.js";
 import { MiddleText } from "./MiddleText.js";
+import { ScrollArea } from "./ScrollArea.js";
 import { usePresence } from "./presence.js";
 
 export type SelectOption = {
@@ -41,13 +42,15 @@ export type SearchableSelectProps<O extends SelectOption = SelectOption> = {
   /** Values shown first, in a section, while there is no query. */
   suggested?: string[];
   sectionLabels?: { suggested: string; rest: string };
-  /** The placeholder and the accessible name of the search field. */
-  searchLabel: string;
+  /** The placeholder and the accessible name of the search field (default `label`). */
+  searchLabel?: string;
   /** The text of an empty result; a function gets the trimmed query. */
-  noMatch: string | ((query: string) => string);
+  noMatch?: string | ((query: string) => string);
   /** Default: case-insensitively, the label, the value or a term contains the query. */
   match?: (option: O, query: string) => boolean;
   id?: string | undefined;
+  /** On the trigger (a form can find the field by it). */
+  name?: string | undefined;
   "aria-describedby"?: string | undefined;
   "aria-invalid"?: boolean | "true" | undefined;
   disabled?: boolean;
@@ -72,7 +75,10 @@ export type SearchableSelectProps<O extends SelectOption = SelectOption> = {
   defaultOpen?: boolean;
   /** With `defaultOpen`: the text the search field starts with (a story of the results). */
   defaultQuery?: string;
-  /** `false`: a plain select for a short list. The menu shows no search row (the field stays, visually hidden, for the keys and the screen reader). */
+  /**
+   * `false`: the plain menu (`SelectMenu` content `plain`): no search row; typing jumps to the first row that starts with what was typed (as a native select does) and
+   * never filters; the list is as tall as the window allows and scrolls in a `ScrollArea`. The field stays, visually hidden, for the keys and the screen reader.
+   */
   search?: boolean;
 };
 
@@ -97,11 +103,25 @@ export type SelectMenuProps<O extends SelectOption = SelectOption> = Pick<Search
   onAnimationEnd: (e: React.AnimationEvent) => void;
 };
 
+type ListProps = { plain: boolean; id: string; role: "listbox" | undefined; "aria-label": string | undefined; style: CSSProperties | undefined; children: ReactNode };
+/** The scrolling list of a menu: the plain one is a `ScrollArea` (the same cue as a table), the searchable one a `div` of at most 8 rows. */
+function List({ plain, children, ...rest }: ListProps) {
+  return plain ? (
+    <ScrollArea {...rest} className="pl-select-menu__list">
+      {children}
+    </ScrollArea>
+  ) : (
+    <div {...rest} className="pl-select-menu__list">
+      {children}
+    </div>
+  );
+}
+
 /**
- * The popup of a `SearchableSelect`: in the top layer under the trigger, a search row (the ARIA `combobox`, focus stays in it), a divider and a list of at most 8 rows.
+ * The popup of a `SearchableSelect`: in the top layer under the trigger, a search row (the ARIA `combobox`, focus stays in it), a divider and a list of at most 8 rows. With `search` false it is the plain menu: no search row, no 8-row cap, the list is as tall as the window allows and scrolls.
  * The query is local, so each opening starts empty.
  */
-export function SelectMenu<O extends SelectOption = SelectOption>({ listId, label, options, value, leading, suggested, sectionLabels, searchLabel, noMatch, defaultQuery = "", actions, note, search = true, match, anchor, open, onChoose, onClose, menuRef, state, onAnimationEnd }: SelectMenuProps<O>) {
+export function SelectMenu<O extends SelectOption = SelectOption>({ listId, label, options, value, leading, suggested, sectionLabels, searchLabel = label, noMatch = "No match", defaultQuery = "", actions, note, search = true, match, anchor, open, onChoose, onClose, menuRef, state, onAnimationEnd }: SelectMenuProps<O>) {
   const [query, setQuery] = useState(defaultQuery);
   const noteId = `${listId}-note`;
   const input = useRef<HTMLInputElement>(null);
@@ -113,6 +133,8 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
   const first = suggested?.length && !q ? suggested.flatMap((v) => options.filter((o) => o.value === v)) : []; // in the order of `suggested`
   const sections = first.length > 0 && sectionLabels !== undefined;
   const rest = sections ? options.filter((o) => !first.includes(o)) : found;
+  const plain = !search;
+  const typed = useRef({ text: "", at: 0 });
   const keys = useComboKeys({
     listId,
     open,
@@ -136,8 +158,39 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
       {leading.label}
     </ComboboxOption>
   ) : null;
+  // a plain menu: Home and End, and typeahead (the first row that starts with the typed text, the text kept for 700 ms); a space with nothing typed chooses
+  function plainKey(e: KeyboardEvent<HTMLInputElement>): boolean {
+    const rows = optionsOf(document.getElementById(listId));
+    const go = (to: HTMLElement | undefined) => {
+      if (to) {
+        keys.setActive(to.id);
+        to.scrollIntoView?.({ block: "nearest" });
+      }
+      e.preventDefault();
+      return true;
+    };
+    if (e.key === "Home") return go(rows[0]);
+    if (e.key === "End") return go(rows[rows.length - 1]);
+    if (e.key === " " && typed.current.text === "") {
+      if (keys.active) document.getElementById(keys.active)?.click();
+      e.preventDefault();
+      return true;
+    }
+    if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return false;
+    const now = e.timeStamp;
+    typed.current = { text: (now - typed.current.at > 700 ? "" : typed.current.text) + e.key.toLowerCase(), at: now };
+    const text = typed.current.text;
+    const start = Math.max(0, rows.findIndex((r) => r.id === keys.active));
+    // one repeated letter cycles through the rows that start with it
+    const same = [...text].every((c) => c === text[0]);
+    const from = same && text.length > 1 ? start + 1 : start;
+    const order = [...rows.slice(from), ...rows.slice(0, from)];
+    const key = same && text.length > 1 ? text[0]! : text;
+    return go(order.find((r) => (r.textContent ?? "").trim().toLowerCase().startsWith(key)) ?? undefined);
+  }
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
     if (e.key === "Tab") onClose(true); // focus is on the trigger before the browser moves it on
+    else if (plain && plainKey(e)) return;
     else keys.onKeyDown(e);
   }
 
@@ -148,7 +201,7 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
       data-state={state}
       inert={!open}
       onAnimationEnd={onAnimationEnd}
-      className="pl-listbox pl-select-menu"
+      className={plain ? "pl-listbox pl-select-menu pl-select-menu--plain" : "pl-listbox pl-select-menu"}
       // a press on the menu must not take focus from the search field
       onMouseDown={(e) => e.preventDefault()}
     >
@@ -168,8 +221,8 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
           spellCheck={false}
           className="pl-combobox__input pl-t-control"
           placeholder={searchLabel}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          value={plain ? "" : query}
+          onChange={(e) => !plain && setQuery(e.target.value)}
           onKeyDown={onKeyDown}
         />
       </div>
@@ -181,11 +234,11 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
       )}
       <Combo.Provider value={{ menuId: listId, activeId: keys.active, setActive: keys.setActive, anchor: anchor as RefObject<HTMLDivElement | null> }}>
         {/* a listbox must hold an option: while there is only the message it is a plain region. The options scroll; the actions stay in the listbox but are pinned (`position: sticky`) at its bottom, so they never scroll out of sight. */}
-        <div
+        <List
+          plain={plain}
           id={listId}
           role={none && !actions?.length ? undefined : "listbox"}
           aria-label={none && !actions?.length ? undefined : label}
-          className="pl-select-menu__list"
           style={actions?.length ? ({ "--pl-select-actions": `calc(${actions.length} * var(--size-control-m) + var(--space-2) + 1px)` } as CSSProperties) : undefined}
         >
           {none ? (
@@ -214,7 +267,7 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
               </div>
             </div>
           )}
-        </div>
+        </List>
       </Combo.Provider>
     </div>
   );
@@ -224,7 +277,7 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
  * A select for one value from a long list (a time zone): the trigger looks like the closed native select; it opens a `SelectMenu` with a search field. ARIA: the trigger is a
  * `button` (`aria-haspopup="listbox"`), the search field is the one `combobox`. Typing filters and never changes the value; Enter or a click chooses.
  */
-export function SearchableSelect<O extends SelectOption = SelectOption>({ label, options, value, onChange, valueText, leading, suggested, sectionLabels, searchLabel, noMatch, actions, note, placeholder, truncate = "end", trigger: triggerKind, leadingIcon, triggerName, match = defaultMatch as (option: O, query: string) => boolean, id, disabled = false, className, defaultOpen = false, defaultQuery, search = true, ...aria }: SearchableSelectProps<O>) {
+export function SearchableSelect<O extends SelectOption = SelectOption>({ label, options, value, onChange, valueText, leading, suggested, sectionLabels, searchLabel = label, noMatch = "No match", actions, note, placeholder, truncate = "end", trigger: triggerKind, leadingIcon, triggerName, match = defaultMatch as (option: O, query: string) => boolean, id, name, disabled = false, className, defaultOpen = false, defaultQuery, search = true, ...aria }: SearchableSelectProps<O>) {
   const uid = useId();
   const [open, setOpen] = useState(defaultOpen);
   const root = useRef<HTMLDivElement>(null);
@@ -264,6 +317,7 @@ export function SearchableSelect<O extends SelectOption = SelectOption>({ label,
         ref={trigger}
         type="button"
         id={id}
+        name={name}
         disabled={disabled}
         aria-labelledby={triggerName === undefined ? `${uid}-name ${uid}-value` : undefined}
         aria-label={triggerName}

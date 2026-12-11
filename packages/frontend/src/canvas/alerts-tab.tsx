@@ -11,7 +11,7 @@ import {
   withStored,
 } from "../job-texts.js";
 import type { JobsSettings, RunResult } from "../types.js";
-import { ConfirmDelete, NativeSelect, Notice, SelectInput, Skeleton, Button } from "../ui/index.js";
+import { ConfirmDelete, Notice, PlainSelect, SelectInput, Skeleton, Button } from "../ui/index.js";
 import { kpiValue } from "./money.js";
 
 type Alertable = Extract<Widget, { component: "KpiCard" | "LineChart" }>;
@@ -366,7 +366,7 @@ function AlertForm({ dashboardId, widget, title, result, alert, jobs, webhooks, 
 
   const err = (f: string) => errors.fields[f];
   const select = (opts: [number, string][], value: number, set: (v: number) => void, l: string, help?: string, field?: string, disabled?: (v: number) => boolean) => (
-    <SelectInput label={l} help={help} error={field && err(field)} value={String(value)} onChange={(e) => set(Number(e.target.value))}>
+    <SelectInput label={l} help={help} error={field && err(field)} value={String(value)} onChange={(v) => set(Number(v))}>
       {opts.map(([v, t]) => (
         <option key={v} value={v} disabled={disabled?.(v)}>
           {t}
@@ -412,7 +412,7 @@ function AlertForm({ dashboardId, widget, title, result, alert, jobs, webhooks, 
         </FormField>
         {line && (
           <>
-            <SelectInput label="Value" error={err("measure")} value={measure} onChange={(e) => setMeasure(e.target.value)}>
+            <SelectInput label="Value" error={err("measure")} value={measure ?? ""} onChange={setMeasure}>
               {measuresOf(widget).map((m) => (
                 <option key={m.alias} value={m.alias}>
                   {m.label}
@@ -428,13 +428,13 @@ function AlertForm({ dashboardId, widget, title, result, alert, jobs, webhooks, 
         <FormField label={`When ${measureText(label, line ? point : undefined)}`} help={alert ? RESET_HINT : nowHint(now)} error={err("threshold")}>
           {(c) => (
             <div className="alert-condition">
-              <NativeSelect aria-label="Operator" value={operator} onChange={(e) => setOperator(e.target.value as Operator)}>
+              <PlainSelect label="Operator" value={operator} onChange={(v) => setOperator(v as Operator)}>
                 {OPERATORS.map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.words}
                   </option>
                 ))}
-              </NativeSelect>
+              </PlainSelect>
               <div className="alert-condition__value">
                 <TextField {...c} aria-label="Threshold" inputMode="decimal" value={threshold} onChange={(e) => setThreshold(e.target.value)} />
               </div>

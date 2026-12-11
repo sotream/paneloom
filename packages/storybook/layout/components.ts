@@ -155,6 +155,30 @@ try {
       });
       if (Math.abs(m.w - 280) > 1 || Math.abs(m.gap - 4) > 1 || m.list > 256.5 || !m.scrolls || !m.aligned || m.cut) problems.push(`[${theme}] ${id}: ${JSON.stringify(m)}; it should be 280 wide, 4 px under the trigger, a list of at most 256 px that scrolls, trailing texts in one column and whole`);
     }
+    // the plain menu (select-plain-menu): at least 280 px under a 240 px trigger, rows of 32 px, no visible search row, the check on the right, every row (no 8-row cap) in a tall window;
+    // in a short one it stays inside the window and its list scrolls with the fade over the bottom edge
+    await open(sl, "searchableselect--plain-open", theme);
+    const plain = await sl.evaluate(() => {
+      const menu = document.querySelector<HTMLElement>(".pl-select-menu")!;
+      const m = menu.getBoundingClientRect();
+      const trigger = document.querySelector(".pl-searchable__trigger")!.getBoundingClientRect();
+      const rows = [...menu.querySelectorAll<HTMLElement>('[role="option"]')];
+      const search = menu.querySelector(".pl-select-menu__search")!.getBoundingClientRect();
+      const sel = menu.querySelector('[aria-selected="true"]')!;
+      const check = sel.querySelector(".pl-option__check svg")?.getBoundingClientRect();
+      return { w: m.width, gap: m.top - trigger.bottom, rows: rows.length, heights: [...new Set(rows.map((r) => Math.round(r.getBoundingClientRect().height)))], searchH: search.width * search.height, checkRight: check ? Math.round(sel.getBoundingClientRect().right - check.right) : null, inWindow: m.bottom <= window.innerHeight };
+    });
+    if (Math.abs(plain.w - 280) > 1 || Math.abs(plain.gap - 4) > 1 || plain.rows !== 14 || plain.heights.join() !== "32" || plain.searchH > 4 || plain.checkRight === null || plain.checkRight > 16 || !plain.inWindow) problems.push(`[${theme}] the plain menu: ${JSON.stringify(plain)}; 280 wide, 4 px under the trigger, 14 rows of 32 px, no search row, the check at the right, inside the window`);
+    await sl.setViewportSize({ width: 1280, height: 320 });
+    await open(sl, "searchableselect--plain-open", theme);
+    const lowWin = await sl.evaluate(() => {
+      const menu = document.querySelector<HTMLElement>(".pl-select-menu")!;
+      const m = menu.getBoundingClientRect();
+      const view = menu.querySelector<HTMLElement>(".pl-scroll__view")!;
+      return { top: m.top, bottom: m.bottom, h: window.innerHeight, scrolls: view.scrollHeight > view.clientHeight + 1, fade: getComputedStyle(menu.querySelector(".pl-scroll__fade")!).display };
+    });
+    if (lowWin.top < 0 || lowWin.bottom > lowWin.h + 0.5 || !lowWin.scrolls || lowWin.fade !== "block") problems.push(`[${theme}] the plain menu in a 320 px window: ${JSON.stringify(lowWin)}; it stays inside the window, scrolls and shows the fade`);
+    await sl.setViewportSize({ width: 1280, height: 900 });
     await sel.close();
     const selPhone = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width: 375, height: 667 }, colorScheme: theme });
     const sph = await selPhone.newPage();

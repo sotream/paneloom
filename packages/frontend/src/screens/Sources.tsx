@@ -539,7 +539,7 @@ function ConnectForm({ engine, keys, onDone, onCancel }: { engine: Engine; keys:
             <summary className="pl-t-control">Advanced</summary>
             <div className="advanced__fields">
               {pg && <TextInput label="Schema" optional help={SCHEMA_HINT} {...field("schema")} />}
-              <SelectInput label="SSL mode" help={sslHint} name="sslmode" value={ssl} onChange={(e) => (setResult(undefined), setSsl(e.target.value))}>
+              <SelectInput label="SSL mode" help={sslHint} name="sslmode" value={ssl} onChange={(v) => (setResult(undefined), setSsl(v))}>
                 {SSL_MODES.map((m) => (
                   <option key={m.value} value={m.value}>
                     {m.label}

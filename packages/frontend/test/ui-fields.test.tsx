@@ -41,20 +41,16 @@ describe("the field wrappers of ui", () => {
     expect(input.type).toBe("password");
   });
 
-  it("SelectInput draws the chevron after the select, hidden from assistive technology, inside span.pl-select", () => {
-    render(
-      <SelectInput label="Role">
-        <option>Viewer</option>
+  it("SelectInput is the plain custom select: a button with the chevron, named by its label and value, no native select", () => {
+    const { container } = render(
+      <SelectInput label="Role" value="v">
+        <option value="v">Viewer</option>
       </SelectInput>,
     );
-    const sel = screen.getByLabelText("Role");
-    const wrap = sel.parentElement!;
-    expect(wrap.tagName).toBe("SPAN");
-    expect(wrap.className).toBe("pl-select");
-    const chevron = sel.nextElementSibling!;
-    expect(chevron.tagName.toLowerCase()).toBe("svg");
-    expect(chevron.getAttribute("aria-hidden")).toBe("true");
-    expect(chevron.getAttribute("width")).toBe("16");
+    const trigger = screen.getByRole("button", { name: "Role Viewer" });
+    expect(trigger.getAttribute("aria-haspopup")).toBe("listbox");
+    expect(trigger.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    expect(container.querySelector("select")).toBeNull();
   });
 
   it("SelectInput readOnly renders a focusable readonly input with the option's text: no select, no chevron", () => {
@@ -72,12 +68,12 @@ describe("the field wrappers of ui", () => {
     expect(container.querySelector("select, svg, .pl-select")).toBeNull();
   });
 
-  it("TextArea and SelectInput are native elements in the field style, with the same wiring and no state attribute", () => {
+  it("TextArea is a native element in the field style and SelectInput the plain select, both with the same wiring and no state attribute", () => {
     render(
       <>
         <TextArea label="Columns to hide" help="One per line." error="Too many." />
-        <SelectInput label="Role" help="Pick one.">
-          <option>Viewer</option>
+        <SelectInput label="Role" help="Pick one." value="v">
+          <option value="v">Viewer</option>
         </SelectInput>
       </>,
     );
@@ -86,11 +82,10 @@ describe("the field wrappers of ui", () => {
     expect(ta.className).toContain("pl-field-native");
     expect(ta.getAttribute("aria-invalid")).toBe("true");
     expect(ta.hasAttribute("state")).toBe(false);
-    const sel = screen.getByLabelText("Role");
-    expect(sel.tagName).toBe("SELECT");
+    const sel = screen.getByRole("button", { name: "Role Viewer" });
     expect(sel.className).toContain("pl-field-native");
     expect(sel.getAttribute("aria-invalid")).toBeNull();
-    expect(sel.getAttribute("aria-required")).toBeNull();
+    expect(sel.hasAttribute("state")).toBe(false);
     expect(screen.getByText("Pick one.")).toBeTruthy();
   });
 

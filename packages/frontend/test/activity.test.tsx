@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { byText, dashboardCell, eventLines, kindText, statusView, tookText } from "../src/activity-texts.js";
 import { fakeApi, renderApp } from "./helpers.js";
+import { optionTexts, pick } from "./plain-select.js";
 
 describe("activity texts", () => {
   it("the kinds in words, an unknown kind as it is", () => {
@@ -130,20 +131,20 @@ describe("the Activity tab", () => {
     const { user } = renderApp(api, { hash: "#/settings/activity", now: NOW });
     await screen.findByRole("table", { name: "Activity" });
     const dash = () => screen.getByRole("button", { name: /^Dashboard/ });
-    await user.selectOptions(screen.getByLabelText("Event"), "export");
+    await pick(user, screen.getByRole("button", { name: /^Event/ }), "Exported");
     expect(await screen.findByText("No events match these filters")).toBeTruthy();
     expect(api.callsTo("GET", "/api/v1/runs").at(-1)!.query.get("kind")).toBe("export");
     await user.click(screen.getByRole("button", { name: "Clear filters" }));
     await screen.findByRole("table", { name: "Activity" });
-    expect((screen.getByLabelText("Event") as HTMLSelectElement).value).toBe("");
-    await user.selectOptions(screen.getByLabelText("Event"), "alert");
+    expect(screen.getByRole("button", { name: /^Event/ }).textContent).toBe("All events");
+    await pick(user, screen.getByRole("button", { name: /^Event/ }), "Alert check");
     await user.click(dash());
     await user.click(screen.getByRole("option", { name: /Shop sales/ }));
     await waitFor(() => {
       const q = api.callsTo("GET", "/api/v1/runs").at(-1)!.query;
       expect([q.get("kind"), q.get("dashboardId"), q.get("limit"), q.get("before")]).toEqual(["alert", "d1", "50", null]);
     });
-    expect(within(screen.getByLabelText("Event")).getAllByRole("option").map((o) => o.textContent)).toEqual([
+    expect(await optionTexts(user, screen.getByRole("button", { name: /^Event/ }))).toEqual([
       "All events", "Generated", "Edited", "Query", "Deleted", "Chat", "File replaced", "Exported", "Alert check", "Report", "Notification", "Alert or report changed", "Access", "Settings changed",
     ]);
   });
