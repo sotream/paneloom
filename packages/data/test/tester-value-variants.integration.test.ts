@@ -35,12 +35,16 @@ const rep = (v: string, n: number): string[] => Array.from({ length: n }, () => 
 const cities = [...rep("Kyiv", 5), ...rep("kyiv", 3), ...rep("KYIV", 2), "Kyiv ", ...rep("Kiev", 4), ...rep("Київ", 6), "Lviv", "Odesa", "Kharkiv", "Dnipro", "Poltava", "Sumy", "Lutsk"];
 const firstNames = cities.map((_, i) => (i === 0 || i === 1 ? "Anna" : i === 2 ? "anna" : `u${i}`));
 const hints = cities.map((_, i) => (i % 2 ? "Kyiv" : "kyiv"));
-const small: Record<string, string[]> = {
+const small: Record<string, (string | null)[]> = {
   ties: [...rep("Lviv", 3), ...rep("lviv", 3)],
   spaces: ["New York", "New  York", `New${NBSP}York`],
   ligature: ["ﬁnance", "Finance"],
   blanks: ["", " ", NBSP],
   plain: ["Anna", "anna"],
+  // value-merge-rules: "A tie prefers a clean spelling", "More rows wins over a clean spelling", "The rows read"
+  tie_clean: [...rep("New  York", 3), ...rep("New York", 3), ...rep("Lviv ", 2), ...rep("Lviv", 2)],
+  more_rows: [...rep("New  York", 4), ...rep("New York", 3)],
+  nulls: [...rep("Kyiv", 3), ...rep("kyiv", 2), null, null, null, null, null],
   coll: ["Kyiv", "kyiv", "Kyiv "],
   // 21 raw values of one key ("kyiv" and 0..20 trailing spaces), the value with n spaces on 21 - n rows
   many_values: Array.from({ length: 21 }, (_, n) => rep(`kyiv${" ".repeat(n)}`, 21 - n)).flat(),
@@ -63,7 +67,7 @@ const insert = (table: string, cols: string[], rows: string[][]) => {
   return out.join("\n");
 };
 const smallInserts = () =>
-  Object.entries(small).map(([t, vs]) => insert(t, ["id", "c"], vs.map((v, i) => [String(i + 1), lit(v)]))).join("\n") +
+  Object.entries(small).map(([t, vs]) => insert(t, ["id", "c"], vs.map((v, i) => [String(i + 1), v === null ? "NULL" : lit(v)]))).join("\n") +
   "\n" + insert("cities", ["id", "city", "first_name", "password_hint", "n"], cities.map((c, i) => [String(i + 1), lit(c), lit(firstNames[i]!), lit(hints[i]!), String(i)])) +
   "\n" + insert("caps", ["id", "many", "edge", "long101", "long100"], capsRows.map((r, i) => [String(i + 1), lit(r.many), lit(r.edge), lit(r.long101), lit(r.long100)])) +
   "\n" + insert("keyed", ["code", "n"], [[lit("Kyiv"), "1"], [lit("kyiv"), "2"]]);
@@ -182,7 +186,22 @@ describe.each(targets)("value variants in introspection (%s)", (_name, make) => 
     expect(g[0].rows).toBe(3);
     expect(g[0].values.map((x: Any) => x.value).sort(bytes)).toEqual(["New York", "New  York", `New${NBSP}York`].sort(bytes));
     for (const x of g[0].values) expect(x.rows).toBe(1);
-    expect(g[0].name).toBe("New  York"); // a 3-way tie: byte order, 0x20 (second space) before 0x59 (Y) and before NBSP
+    expect(g[0].name).toBe("New York"); // a 3-way tie: the clean spelling (single-spaced, trimmed) wins over the double-space and the NBSP ones (value-merge-rules)
+  });
+  it("a tie prefers a clean spelling: New  York / New York and Lviv  / Lviv", () => {
+    const g = v("tie_clean").groups;
+    expect(g.map((x: Any) => x.name).sort(bytes)).toEqual(["Lviv", "New York"]);
+    expect(g.find((x: Any) => x.name === "New York").values.map((x: Any) => x.value).sort(bytes)).toEqual(["New  York", "New York"]);
+    expect(g.find((x: Any) => x.name === "Lviv").values.map((x: Any) => x.value).sort(bytes)).toEqual(["Lviv", "Lviv "]);
+  });
+  it("more rows wins over a clean spelling", () => {
+    expect(v("more_rows").groups).toEqual([{ name: "New  York", rows: 7, values: [{ value: "New  York", rows: 4 }, { value: "New York", rows: 3 }] }]);
+  });
+  it("variants.rows is the number of non-null rows read", () => {
+    expect(v("nulls").rows).toBe(5);
+    expect(v("nulls").groups).toEqual([{ name: "Kyiv", rows: 5, values: [{ value: "Kyiv", rows: 3 }, { value: "kyiv", rows: 2 }] }]);
+    expect(colOf(s, "cities", "city").variants.rows).toBe(cities.length);
+    expect(v("ties").rows).toBe(6);
   });
   it("a different Unicode form: the ligature and Finance are one group", () => {
     const g = v("ligature").groups;
