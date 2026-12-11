@@ -39,10 +39,14 @@ export function useTopLayer(popup: RefObject<HTMLElement | null>, anchor: RefObj
       el.style.left = `${Math.max(margin, Math.min(left, window.innerWidth - w - margin))}px`;
     };
     place();
-    window.addEventListener("scroll", place, true);
+    // a scroll inside the popup (its own list) must not place it again: that resets its max-height and the list loses its scroll position
+    const onScroll = (e: Event) => {
+      if (!(e.target instanceof Node && el.contains(e.target))) place();
+    };
+    window.addEventListener("scroll", onScroll, true);
     window.addEventListener("resize", place);
     return () => {
-      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("resize", place);
     };
   }, [popup, anchor, align, active, margin]);

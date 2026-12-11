@@ -42,7 +42,9 @@
 /* SearchableSelect: the trigger is the closed native select (pl-field-native) as a button; SelectMenu is the popup (a search row, a divider, a list of 8 rows). */
 .pl-searchable { --pl-select-menu-min: 280px; --pl-select-menu-list: 256px; position: relative; display: block; min-width: 0; }
 .pl-searchable__trigger { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); height: var(--size-control-m); text-align: left; cursor: pointer; }
-.pl-searchable__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* the text box is as high as the trigger (its line-height), so its top is the trigger's top: the first thing a person or a test finds in the field starts at its edge */
+.pl-searchable__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: var(--size-control-m); }
+.pl-searchable--ghost .pl-searchable__text { line-height: var(--size-control-s); }
 /* A ghost trigger is a ghost Button of size s (controls.css) that is only as wide as its content and at most as wide as the space it has; the text is cut in the middle past that. */
 .pl-searchable--ghost { display: inline-block; max-width: 100%; vertical-align: middle; }
 .pl-searchable--ghost .pl-searchable__trigger { display: inline-flex; justify-content: flex-start; height: var(--size-control-s); padding: 0 var(--space-2); max-width: 100%; border-radius: var(--radius-control); }

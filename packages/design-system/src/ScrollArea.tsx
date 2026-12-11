@@ -63,14 +63,18 @@ export function ScrollArea({
       else cb.current?.({ more, el });
     };
     const onScroll = () => read(true);
+    // a caller that sized or placed the box after this effect asks for a new reading, so the first paint is right
+    const onAsk = () => read(false);
     read(false);
     el.addEventListener("scroll", onScroll, { passive: true });
-    if (typeof ResizeObserver === "undefined") return () => el.removeEventListener("scroll", onScroll);
+    el.addEventListener("pl-scroll-read", onAsk);
+    if (typeof ResizeObserver === "undefined") return () => (el.removeEventListener("scroll", onScroll), el.removeEventListener("pl-scroll-read", onAsk));
     const observer = new ResizeObserver(onScroll);
     observer.observe(el);
     for (const child of Array.from(el.children)) observer.observe(child);
     return () => {
       el.removeEventListener("scroll", onScroll);
+      el.removeEventListener("pl-scroll-read", onAsk);
       observer.disconnect();
     };
   }, [as, setView]);

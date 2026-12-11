@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { Combo, ComboboxOption, optionsOf, useComboKeys } from "./Combobox.js";
 import { ChevronDownIcon, SearchIcon } from "./icons.js";
 import { MenuDivider } from "./Menu.js";
@@ -130,6 +130,10 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
   const input = useRef<HTMLInputElement>(null);
   const q = query.trim();
   useTopLayer(menuRef, anchor, "fit", true, 16); // space-4 from each side of the window
+  // the popup is placed and sized by the effect above, after the scroll area read its first state: it reads again, still before the first paint (no flash of a missing fade)
+  useLayoutEffect(() => {
+    menuRef.current?.querySelector(".pl-scroll__view")?.dispatchEvent(new Event("pl-scroll-read"));
+  }, [menuRef]);
   useEffect(() => input.current?.focus({ preventScroll: true }), []);
 
   const found = q ? options.filter((o) => match(o, q)) : options;
