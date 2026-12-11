@@ -233,9 +233,10 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
   if ((q.measures.length > 0 && q.dimensions.length > 0) || groupAll) sql += " GROUP BY " + q.dimensions.map((_, i) => String(i + 1)).join(", ");
   const grouped = (q.measures.length > 0 && q.dimensions.length > 0) || groupAll;
   const orderExpression = (o: { by: string }): string | undefined => {
-    if (!joined || !collides(o.by)) return undefined;
     const e = selectExpr.get(o.by);
-    return e !== undefined && ruled.has(o.by) && grouped ? `MAX(${e})` : e;
+    // a ruled dimension of a grouped query is sorted by MAX of the stored column (functionally dependent on the group; MySQL reads a bare column in ORDER BY expressions as the stored one)
+    if (e !== undefined && ruled.has(o.by) && grouped) return `MAX(${e})`;
+    return !joined || !collides(o.by) ? undefined : e;
   };
   if (q.orderBy.length > 0) sql += " ORDER BY " + q.orderBy.map((o) => dialect.orderItem(quote(o.by), o.by, o.dir, orderExpression(o), ruled.has(o.by))).join(", ");
   sql += " " + dialect.limit(options.extraRow === true ? q.limit + 1 : q.limit, param);

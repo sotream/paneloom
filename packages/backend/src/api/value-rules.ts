@@ -62,6 +62,7 @@ export async function addRecords(c: PoolClient, sourceId: string, recs: readonly
   const moves: Move[] = [];
   for (const r of recs) {
     if (r.kind === "merge") {
+      if (r.values.length > RULE_LIMITS.values) throw new ApiError(422, "limit_reached", "The limit of value rules is reached.");
       const held = (await c.query<RuleRecord>('SELECT id, kind, table_name, column_name, name, "values", actor_id, actor_kind, actor_label, dashboard_id, version, created_at FROM value_rules WHERE source_id = $1 AND kind = \'merge\' AND table_name = $2 AND column_name = $3', [sourceId, r.table, r.column])).rows;
       const mine = new Set(r.values);
       for (const h of held) {

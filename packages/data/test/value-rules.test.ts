@@ -21,7 +21,7 @@ describe("value rules in the compiled query", () => {
   });
   it("MySQL: compares bytes, in the order of the text", () => {
     const c = my.compile(byKind, withRules);
-    expect(c.sql).toBe("SELECT CASE WHEN CAST(`kind` AS BINARY) IN (CAST(? AS BINARY), CAST(? AS BINARY), CAST(? AS BINARY)) THEN ? ELSE `kind` END AS `kind`, count(*) AS `n` FROM `fx`.`events` GROUP BY 1 ORDER BY ISNULL(`kind`), `kind` ASC LIMIT 100");
+    expect(c.sql).toBe("SELECT CASE WHEN CAST(`kind` AS BINARY) IN (CAST(? AS BINARY), CAST(? AS BINARY), CAST(? AS BINARY)) THEN ? ELSE `kind` END AS `kind`, count(*) AS `n` FROM `fx`.`events` GROUP BY 1 ORDER BY ISNULL(MAX(`kind`)), `kind` ASC LIMIT 100");
     expect(c.params).toEqual(["Kyiv", "kyiv", "Kyiv ", "Kyiv"]);
     expect(() => assertSingleSelect(c.sql, "mysql")).not.toThrow();
   });
