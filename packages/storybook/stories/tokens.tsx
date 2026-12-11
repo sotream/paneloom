@@ -27,12 +27,27 @@ function leavesOf(tree: unknown, path: string[] = [], out: Leaf[] = []): Leaf[] 
 }
 
 const light = leavesOf(base);
+const lightByPath = new Map(light.map((l) => [l.path, l] as const));
 const darkByPath = new Map(leavesOf(dark).map((l) => [l.path, l] as const));
 
-/** The value of a token in the dark theme (its light value when the dark file does not set it). */
-export function darkValue(leaf: Leaf): unknown {
-  return darkByPath.get(leaf.path)?.value ?? leaf.value;
+/** A token's value in one theme with aliases (`{color.text-muted}`) followed to the colour they point at; `alias` is the CSS name of the token it points to. The dark file falls back to the light one for a token it does not set. */
+function resolveIn(theme: "light" | "dark", leaf: Leaf): { value: unknown; alias?: string } {
+  const own = theme === "dark" ? darkByPath : lightByPath;
+  let value = (own.get(leaf.path) ?? leaf).value;
+  let alias: string | undefined;
+  for (let hops = 0; typeof value === "string" && /^\{.+\}$/.test(value) && hops < 10; hops++) {
+    const target = own.get(value.slice(1, -1)) ?? lightByPath.get(value.slice(1, -1));
+    if (target === undefined) break;
+    alias ??= target.name;
+    value = target.value;
+  }
+  return { value, alias };
 }
+
+/** The value of a token in the light theme, aliases resolved. */
+export const lightValue = (leaf: Leaf) => resolveIn("light", leaf);
+/** The value of a token in the dark theme, aliases resolved. */
+export const darkValue = (leaf: Leaf) => resolveIn("dark", leaf);
 
 const under = (prefix: string) => light.filter((l) => l.path.startsWith(`${prefix}.`));
 
