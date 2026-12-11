@@ -1,5 +1,5 @@
 import type { Widget } from "@paneloom/catalog";
-import { DateRangeFilter, FilterBar, FilterMultiSelect, FilterSelect, IconButton, MergedMarker, PencilIcon, dates, type DateRangeValue, type FilterChoice } from "@paneloom/design-system";
+import { DateRangeFilter, FilterBar, FilterMultiSelect, FilterSelect, IconButton, PencilIcon, dates, type DateRangeValue, type FilterChoice } from "@paneloom/design-system";
 import { dataSpanText } from "@paneloom/catalog/describe-query";
 import { noCategory, valuesCutNote } from "../messages.js";
 import { useCanEdit, useEnv } from "../env.js";
@@ -75,15 +75,8 @@ function One({ widget, state, value, onChange, today, peek }: { peek: boolean; w
   const note = cutNote(widget, state);
   const unavailable = !state || state.status === "loading" ? "Loading" : !options || options.length === 0 ? "No values" : undefined;
   if (control === "select") {
-    const chosen = typeof value === "string" && value !== "" ? value : undefined;
-    // the chosen value's text sits in the trigger, a button: its marker follows the trigger
-    const merged = chosen === undefined ? undefined : options?.find((o) => o.value === chosen)?.merged;
-    return (
-      <>
-        <FilterSelect label={label} options={options ?? []} value={chosen} onChange={(v) => onChange(v ?? "")} note={note} peek={peek} {...(unavailable && { unavailable })} />
-        {merged && <MergedMarker {...merged} />}
-      </>
-    );
+    // the marker of a merged chosen value sits beside the trigger (inside the filter), and the merged options show its picture: both are the design system's
+    return <FilterSelect label={label} options={options ?? []} value={typeof value === "string" && value !== "" ? value : undefined} onChange={(v) => onChange(v ?? "")} note={note} peek={peek} {...(unavailable && { unavailable })} />;
   }
   return <FilterMultiSelect label={label} options={options ?? []} value={Array.isArray(value) ? value : []} onApply={onChange} note={note} peek={peek} {...(unavailable && { unavailable })} />;
 }

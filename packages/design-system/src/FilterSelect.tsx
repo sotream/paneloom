@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { FilterTrigger } from "./FilterTrigger.js";
-import { CheckIcon } from "./icons.js";
+import { CheckIcon, InfoIcon } from "./icons.js";
 import { MENU_ROWS } from "./filter.js";
 import { usePresence } from "./presence.js";
-import type { MergedMarkerProps } from "./MergedMarker.js";
+import { MergedMarker, type MergedMarkerProps } from "./MergedMarker.js";
 
-export type FilterChoice = { value: string; label: string; /** The label is a name a merge rule made (see `MergedMarker`): a multi-select row shows the marker; the page may show it beside a single-select trigger. */ merged?: MergedMarkerProps };
+export type FilterChoice = { value: string; label: string; /** The label is a name a merge rule made (see `MergedMarker`): a multi-select row shows the marker; a single-select row shows it as a picture (no control inside an option), and the trigger has the marker beside it while that value is chosen. */ merged?: MergedMarkerProps };
 
 export type FilterSelectProps = {
   /** A chat change row about this filter has the pointer or focus: the trigger shows a 2 px border in its own `border-control`. */
@@ -43,6 +43,7 @@ export function FilterSelect({ label, options, value, onChange, unavailable, not
   const current = Math.max(0, items.findIndex((o) => (o.value === "" ? value === undefined : o.value === value)));
   const shown = value === undefined ? "All" : (options.find((o) => o.value === value)?.label ?? value);
   const optId = (i: number) => `${uid}-o${i}`;
+  const chosenMerged = value === undefined ? undefined : options.find((o) => o.value === value)?.merged;
 
   const show = () => { setHi(current); setOpen(true); };
   const choose = (i: number) => {
@@ -105,6 +106,7 @@ export function FilterSelect({ label, options, value, onChange, unavailable, not
         onKeyDown={onKeyDown}
         onBlur={() => setOpen(false)}
       />
+      {chosenMerged && <MergedMarker {...chosenMerged} />}
       {presence.mounted && (
         <div className="pl-filter-menu" ref={presence.ref} data-state={presence.state} onAnimationEnd={presence.onAnimationEnd} onMouseDown={(e) => e.preventDefault()}>
           <div
@@ -126,6 +128,17 @@ export function FilterSelect({ label, options, value, onChange, unavailable, not
                 onClick={() => choose(i)}
               >
                 <span className="pl-filter-menu-item__label">{o.label}</span>
+                {o.merged && (
+                  <>
+                    {/* a picture of the marker: an option holds no control, so the words are part of the option's name */}
+                    <button type="button" className="pl-merged-marker" disabled aria-hidden="true" tabIndex={-1}>
+                      <InfoIcon />
+                    </button>
+                    <span className="pl-sr">
+                      Merged from {o.merged.count ?? o.merged.spellings.length} {(o.merged.count ?? o.merged.spellings.length) === 1 ? "spelling" : "spellings"}
+                    </span>
+                  </>
+                )}
                 {i === current && <CheckIcon />}
               </div>
             ))}

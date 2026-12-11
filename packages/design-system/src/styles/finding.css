@@ -53,3 +53,7 @@
 .pl-filter-option-row { display: flex; align-items: center; min-width: 0; padding-right: var(--space-3); }
 .pl-filter-option-row .pl-filter-option { flex: 1 1 0; width: auto; min-width: 0; }
 .pl-filter-option-row:hover { background: var(--color-surface-hover); }
+/* the marker beside a single-select trigger, and its picture in an option */
+.pl-filter > .pl-merged { margin-left: var(--space-2); }
+.pl-filter-menu-item .pl-merged-marker { cursor: inherit; }
+.pl-filter:has(> .pl-merged) { display: inline-flex; align-items: center; }
