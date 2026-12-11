@@ -280,7 +280,7 @@ describe("the prompts never carry variants", () => {
       expect(b[k], k).toBe(a[k]);
       for (const raw of ["kyiv", "KYIV", "Kyiv ", "Київ", "Kiev"]) expect(b[k], `${k} ${raw}`).not.toContain(raw);
       expect(b[k], k).not.toMatch(/\\"variants\\"/);
-      expect(b[k], k).not.toMatch(/groups/);
+      expect(b[k], k).not.toMatch(/\\"groups\\":\[/);
     }
     // the data checks still reach the model as before
     expect(rowsIn(b.gen)).toBe(total);

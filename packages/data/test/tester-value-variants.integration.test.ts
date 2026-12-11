@@ -182,7 +182,7 @@ describe.each(targets)("value variants in introspection (%s)", (_name, make) => 
     expect(g[0].rows).toBe(3);
     expect(g[0].values.map((x: Any) => x.value).sort(bytes)).toEqual(["New York", "New  York", `New${NBSP}York`].sort(bytes));
     for (const x of g[0].values) expect(x.rows).toBe(1);
-    expect(g[0].name).toBe("New York"); // a 3-way tie: the first in byte order (0x20 < 0xC2)
+    expect(g[0].name).toBe("New  York"); // a 3-way tie: byte order, 0x20 (second space) before 0x59 (Y) and before NBSP
   });
   it("a different Unicode form: the ligature and Finance are one group", () => {
     const g = v("ligature").groups;
