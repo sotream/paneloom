@@ -103,7 +103,7 @@ for (const server of servers) {
         await a.query("CREATE TABLE `fx`.`scratch` (`a` int)");
         const u = new URL(OWNER(server));
         const { default: mysql } = await import("mysql2/promise");
-        const plain = await mysql.createConnection({ host: u.hostname, port: Number(u.port || 3306), user: "fx_owner", password: decodeURIComponent(u.password), database: "fx" });
+        const plain = await mysql.createConnection({ host: u.hostname, port: Number(u.port || 3306), user: "fx_owner", password: decodeURIComponent(u.password), database: "fx", allowPublicKeyRetrieval: true /* loopback test server */ });
         await plain.query("START TRANSACTION READ WRITE");
         await plain.query("INSERT INTO `scratch` VALUES (1)");
         await plain.query("COMMIT");

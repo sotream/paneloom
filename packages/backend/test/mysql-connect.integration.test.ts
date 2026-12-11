@@ -22,7 +22,7 @@ const USERS = { reader: "pa_g3_reader", writer: "pa_g3_writer", creator: "pa_g3_
 
 const adminConn = async (admin: string) => {
   const u = new URL(admin);
-  return mysql.createConnection({ host: u.hostname, port: Number(u.port || 3306), user: decodeURIComponent(u.username), password: decodeURIComponent(u.password) });
+  return mysql.createConnection({ host: u.hostname, port: Number(u.port || 3306), user: decodeURIComponent(u.username), password: decodeURIComponent(u.password), allowPublicKeyRetrieval: true /* loopback test server */ });
 };
 const adminCredentials = (admin: string) => ({ user: decodeURIComponent(new URL(admin).username), password: decodeURIComponent(new URL(admin).password) });
 const parts = (admin: string) => {

@@ -6,7 +6,7 @@ import type { Compiled, Connection, Estimate, EstimateOptions, Guard, GuardEvent
 import { parseMysqlEstimate } from "./estimate.js";
 import { mapMysqlError } from "./errors.js";
 import { GrantsUnreadable, mariadbRole, mysqlRoles, quoteIdent, readGrants } from "./grants.js";
-import { parseMysqlUrl, sslOption, validateCaCertificate } from "./tls.js";
+import { isLoopbackHost, parseMysqlUrl, sslOption, validateCaCertificate } from "./tls.js";
 import { mapValue } from "./values.js";
 
 /** `maxConnections` bounds the sessions the pool opens (1 to 100, default 4); `ca` is a CA certificate (PEM) for `verify-full`. `schema`, when given, is the database of the URL. */
@@ -49,6 +49,8 @@ export function poolOptions(url: string, ca: string | undefined, max: number): O
     password: p.password,
     database: p.database,
     ...(ssl === false ? {} : { ssl }),
+    // caching_sha2_password over plain TCP needs the server key: only over loopback, where nothing can swap it; elsewhere the driver refuses (ssl_required)
+    ...(ssl === false && isLoopbackHost(p.host) ? { allowPublicKeyRetrieval: true } : {}),
     multipleStatements: false,
     flags: ["-LOCAL_FILES", "-IGNORE_SPACE"],
     namedPlaceholders: false,

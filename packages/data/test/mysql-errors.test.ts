@@ -11,6 +11,7 @@ describe("connection reasons", () => {
     ["auth_failed", e(1045, "ER_ACCESS_DENIED_ERROR")], ["auth_failed", e(1044, "ER_DBACCESS_DENIED_ERROR")], ["auth_failed", e(1130, "ER_HOST_NOT_PRIVILEGED")], ["auth_failed", e(1698, "ER_ACCESS_DENIED_NO_PASSWORD_ERROR")],
     ["database_missing", e(1049, "ER_BAD_DB_ERROR")],
     ["ssl_required", e(3159, "ER_SECURE_TRANSPORT_REQUIRED")],
+    ["ssl_required", e(undefined, "PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED")],
     ["ssl_unsupported", e(undefined, "HANDSHAKE_NO_SSL_SUPPORT")],
     ...["DEPTH_ZERO_SELF_SIGNED_CERT", "SELF_SIGNED_CERT_IN_CHAIN", "UNABLE_TO_VERIFY_LEAF_SIGNATURE", "UNABLE_TO_GET_ISSUER_CERT", "UNABLE_TO_GET_ISSUER_CERT_LOCALLY", "CERT_HAS_EXPIRED", "CERT_NOT_YET_VALID", "CERT_UNTRUSTED", "CERT_REVOKED", "ERR_TLS_CERT_ALTNAME_INVALID"]
       .map((c): [string, unknown] => ["certificate_untrusted", e(undefined, c)]),
