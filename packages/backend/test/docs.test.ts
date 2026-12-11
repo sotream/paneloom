@@ -172,7 +172,8 @@ describe("repository files", () => {
     "SECURITY.md",
     "CONTRIBUTING.md",
     "CODE_OF_CONDUCT.md",
-    ...filesUnder("docs"),
+    // Images are compressed binary: a random byte run can look like an address.
+    ...filesUnder("docs").filter((f) => !/\.(png|jpe?g|gif|webp)$/i.test(f)),
   ].filter((f) => existsSync(join(root, f)));
 
   it("hold no email address, private key header or cloud key shape", () => {
