@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### MySQL without TLS on loopback (`mysql-key-retrieval`)
+
+- **Fixed:** with `mysql2` 3.26 a MySQL 8.4 source with `sslmode=disable` could not log in (`caching_sha2_password` full authentication refuses a connection without TLS). The adapter now sets `allowPublicKeyRetrieval` only for `sslmode=disable` on `localhost`, `127.0.0.1` or `::1`. On any other host with `sslmode=disable` the driver's `PUBLIC_KEY_RETRIEVAL_NOT_ALLOWED` is `reason: ssl_required`, and the form text says to use SSL mode Verify full or No verify. The test runner and test helpers set the option for their loopback admin connections.
+
 ### Dashboard name set once (`dashboard-name-once`, #943)
 
 - **Changed:** a title in a chat answer renames the dashboard only for the first widget of an "Untitled dashboard", or when both the person's message and the answer contain the new name. Otherwise the title is dropped and the stored name stays. An answer that only changes the name is shown as a message with a fixed sentence, and no version is stored.

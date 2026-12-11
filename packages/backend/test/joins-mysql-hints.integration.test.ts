@@ -18,7 +18,7 @@ const PLAN_WORDS = /\bALL\b|eq_ref|query_block|access_type|using_filesort|rows_e
 
 const admin = async (url: string) => {
   const u = new URL(url);
-  return mysql.createConnection({ host: u.hostname, port: Number(u.port || 3306), user: decodeURIComponent(u.username), password: decodeURIComponent(u.password) });
+  return mysql.createConnection({ host: u.hostname, port: Number(u.port || 3306), user: decodeURIComponent(u.username), password: decodeURIComponent(u.password), allowPublicKeyRetrieval: true /* loopback test server */ });
 };
 const WIDGET = {
   id: "revenue", component: "DataTable", confidence: 0.9, layout: { col: 0, row: 0, w: 4, h: 3 },
