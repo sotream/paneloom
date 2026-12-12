@@ -4,7 +4,7 @@ import { compileQuery } from "../compile.js";
 import { DataError } from "../errors.js";
 import type { Capabilities, CompileOptions, Compiled, Connection, DataSourceAdapter, Estimate, EstimateOptions, IntrospectOptions, Limits, QueryResult, Schema } from "../types.js";
 import { CONNECT_CHECK_MS, clientConfig, destroySocket, estimateQuery, executeOn, isPostgresConnection, mapPgError, PostgresConnection, trackedPool, type PostgresConfig } from "./connection.js";
-import { introspect, readValues } from "./introspect.js";
+import { introspect, readValues, uniqueColumns } from "./introspect.js";
 
 const DEFAULT_MAX_CONNECTIONS = 4;
 
@@ -80,7 +80,8 @@ export function createPostgresAdapter(options?: { capabilities?: Capabilities })
       return new PostgresConnection(pool, schema, cfg, clients);
     },
     introspect: (conn: Connection, opts?: IntrospectOptions): Promise<Schema> => introspect(own(conn), opts),
-    readValues: (conn, table, column, options) => readValues(own(conn), table, column, options?.timeoutMs),
+    uniqueColumns: (conn, table) => uniqueColumns(own(conn), table),
+    readValues: (conn, table, column, options) => readValues(own(conn), table, column, options?.timeoutMs, options?.rows),
     compile: (spec: unknown, schema: Schema, options?: CompileOptions): Compiled => compileQuery(spec, schema, capabilities, options),
     execute: (conn: Connection, compiled: Compiled, limits: Limits): Promise<QueryResult> => executeOn(own(conn), compiled, limits),
     describeSession: (conn: Connection) => own(conn).describeSession(),

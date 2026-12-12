@@ -59,6 +59,9 @@ function noteOf(g: FindingGroupView): string | undefined {
   return g.more ? [base, "Only the 20 spellings listed are merged."].filter(Boolean).join(" ") : base;
 }
 
+/** The note line of a suggestion of a model (`value-merge-chat`, "A suggestion is a finding that a person confirms"; for review by the designer): a judgement, not a mechanical match. */
+export const AI_NOTE = "Suggested by AI. These may be the same place.";
+
 function cardOf(d: FindingDetailView, i: number, variant: "full" | "compact", buttons: boolean): FindingBlock {
   const g = d.groups[i]!;
   const add = d.kind === "add";
@@ -73,7 +76,7 @@ function cardOf(d: FindingDetailView, i: number, variant: "full" | "compact", bu
     rows: rowsText(g.rows),
     spellings: g.values,
     more: 0,
-    note: noteOf(g),
+    note: d.origin === "ai" ? AI_NOTE : noteOf(g),
     buttons: !buttons || variant === "compact" ? [] : add ? [KEEP([i]), { id: "add", act: "add", label: `Add to “${g.name}”`, groups: [i], main: true }] : [KEEP([i]), { id: "edit", act: "edit", label: "Edit name", groups: [i] }, { id: "merge", act: "merge", label: "Merge", groups: [i], main: true }],
   };
 }

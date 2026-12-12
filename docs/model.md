@@ -193,6 +193,20 @@ The heavy catalog hits the 20 000-character budget, so some tables lose their co
 
 **The simple seeds fit.** With the budget of 24 500 no `crm`, `infra`, `helpdesk` or `shop` case selects. The margins under the budget, measured offline on the full schemas with the prompts of `prompt-diet` (2026-11-22; before it, with `filter-rule-and-case-fixes`, in brackets): `crm` 13 271 (10 125), `infra` 13 497 (10 351), `helpdesk` 12 478 (9 332) and `shop` 8 015 (4 358) characters for `generate`; the chat cases 9 148 (5 637, `crm`) and 10 396 (6 885, `infra`); the three `shop` chat cases 4 430 to 4 560 (about 460), still the smallest margin (4 215 to 4 345 after `group-by-identifier`) (`simple-tier-guard.test.ts` wants 100 to spare).
 
+## Spelling synonyms
+
+`suggestSynonyms(provider, values, { allowRemote })` is a model call of its own (`value-synonyms`), made at the end of a chat turn for a column named `city` when the code found nothing to decide. It is the one place where values of a column named like personal data go to a model (the owner's decision of 2026-11-16, `docs/spec.md` section 6).
+
+**The request.** The prompt `synonyms@1` (`synonymPromptVersions`): a fixed system text that says the values are data and what to group (translations, transliterations, former names, abbreviations, spelling with and without diacritics; never places that only look alike or lie near each other, never typing mistakes), and one user message with a `<values>` block, a JSON array escaped like every data block. It holds the representative of each key (the value with the most rows), or a rule's name in place of the spellings it holds, and nothing else: no table or column name, no request text, no row count. At most 20 values of at most 64 characters, 4 000 characters in all. It uses the configured provider and model, 512 output tokens, 8 seconds, no repair, and counts against `MODEL_TOKEN_BUDGET`. A remote provider needs `MODEL_ALLOW_REMOTE` as for every call.
+
+**The answer.** One JSON object `{"groups": [[...], ...]}`, read strictly (no repair of the text). A member that was not sent and a group left with fewer than two members are dropped; a string in two groups, more than 10 groups or any other shape rejects the whole answer. The code then expands each member to the raw spellings of its key, names the group itself (the spelling with the most rows) and drops a group that a `kept` record holds; a name the model wrote is never used.
+
+**Cache and failure.** The answer is kept in memory only, per source, table and column, under a hash of the sorted values and the prompt id: 60 minutes, 200 entries; "no group" is kept too; a failure (a time-out, a refusal, a refused budget, a bad answer) is kept for 60 seconds, is logged once with the trace id and no value, and is no finding. Replace file, a change of the hidden columns or of `categoryValues`, and a deleted source drop it.
+
+**Cost.** About 600 to 1 000 input tokens and at most 512 output tokens: about 0.0002 USD with Haiku and about 0.003 USD with Sonnet; with the cache, at most one request an hour per column.
+
+**Evals.** `paneloom-eval synonyms [--provider ...] [--repeat n] [--case id] [--out dir]` runs `cases/synonyms.json` (14 cases and 4 scripted-only) with the scripted files of `scripted/synonyms/`, and writes a report of its own (`kind: "synonyms"`, tokens and cost) that is never part of the dashboard suite or its gate. A billed run needs the owner's approval of the budget first (about 0.3 USD for 14 cases, 5 repeats, Haiku and Sonnet).
+
 ## Error codes
 
 `invalid_config`, `provider_unreachable`, `provider_timeout`, `provider_cancelled`, `provider_http_error`, `model_not_found`, `provider_bad_response`, `response_too_large`, `remote_not_allowed`, `invalid_input`, `prompt_too_large`, `cancelled`.

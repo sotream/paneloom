@@ -334,17 +334,30 @@ async function valueVariants(client: pg.PoolClient, namespace: string, listed: {
 }
 
 /** The distinct raw values of one column with their counts (`DataSourceAdapter.readValues`): the read of `valueVariants`, alone. */
-export async function readValues(conn: PostgresConnection, table: string, column: string, timeoutMs = VARIANT_COLUMN_MS): Promise<{ value: string; rows: number }[] | undefined> {
+export async function readValues(conn: PostgresConnection, table: string, column: string, timeoutMs = VARIANT_COLUMN_MS, rowLimit = VARIANT_ROWS + 1): Promise<{ value: string; rows: number }[] | undefined> {
   assertOpen(conn);
   try {
     return await withTransaction(conn, "READ ONLY", async (client) => {
       await client.query(`SELECT set_config('statement_timeout', '${Math.max(1, Math.trunc(timeoutMs))}', true)`);
       const col = quote(column);
       const res = await client.query<{ v: string; n: string }>(
-        `SELECT v, count(*)::text AS n FROM (SELECT ${col}::text AS v FROM ${quote(namespaceOf(conn))}.${quote(table)} WHERE ${col} IS NOT NULL LIMIT ${VARIANT_ROWS + 1}) AS s GROUP BY v LIMIT ${VARIANT_MAX_DISTINCT + 1}`,
+        `SELECT v, count(*)::text AS n FROM (SELECT ${col}::text AS v FROM ${quote(namespaceOf(conn))}.${quote(table)} WHERE ${col} IS NOT NULL LIMIT ${Math.max(1, Math.trunc(rowLimit))}) AS s GROUP BY v LIMIT ${VARIANT_MAX_DISTINCT + 1}`,
       );
       const rows = res.rows.map((r) => ({ value: r.v, rows: Number(r.n) }));
       return rows.length > VARIANT_MAX_DISTINCT || rows.some((r) => [...r.value].length > VARIANT_MAX_CHARS) ? undefined : rows;
+    });
+  } catch {
+    return undefined;
+  }
+}
+
+/** The columns of one table that are the only column of a valid unique index (`DataSourceAdapter.uniqueColumns`): catalog only, no table read. Undefined when the table is not found or the read fails. */
+export async function uniqueColumns(conn: PostgresConnection, table: string): Promise<string[] | undefined> {
+  assertOpen(conn);
+  try {
+    return await withTransaction(conn, "READ ONLY", async (client) => {
+      const oid = (await client.query<{ o: string | null }>("SELECT to_regclass($1)::oid::text AS o", [`${quote(namespaceOf(conn))}.${quote(table)}`])).rows[0]?.o;
+      return oid ? (await catalogKeys(client, [{ oid }])).get(oid) ?? [] : undefined;
     });
   } catch {
     return undefined;

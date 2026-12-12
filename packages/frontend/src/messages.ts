@@ -164,7 +164,10 @@ export const QUALITY_SIGNALS_HELP =
   "How many rows each table has, whether an id column repeats, and whether a number column has negative or zero values. Counts and yes or no only, never a value. Never from hidden columns or columns that look personal.";
 
 /** What category values are, under "Where your data goes" and as the help of the admin switch. */
-export const CATEGORY_VALUES_HELP = "The distinct values of columns that hold at most 20 short values, such as a status. Never from hidden columns or columns that look personal.";
+export const CATEGORY_VALUES_HELP = "The distinct values of columns that hold at most 20 short values, such as a status. Never from hidden columns or columns that look personal, except city names (below).";
+
+/** The line under category values (`value-synonyms`; for review by the designer): it follows the same setting, there is no second switch. */
+export const CITY_NAMES_HELP = "The values of a column named city, only to suggest that two spellings are the same place, in a separate small request. You confirm every merge.";
 
 /** Under the message box of the Ask AI panel: the message is kept with the dashboard and shown in "Copy for AI" to every role. */
 export const REQUEST_VISIBLE = "Visible to everyone with access to this dashboard.";

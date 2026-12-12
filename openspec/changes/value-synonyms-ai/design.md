@@ -65,3 +65,18 @@ Defaults chosen, for the designer's review:
 6. The copy: “Suggested by AI. These may be the same place.”, “City names: sent”, the sentence of the Settings line, “(suggested by AI)” in Activity.
 7. Typos are not grouped (they are not synonyms; “fix typos” keeps the honest “not supported yet” reply).
 8. A suggestion that includes a rule's name is offered as `Add to “<name>”`.
+
+## After the first billed run (12 December)
+
+Haiku 70/70, Sonnet 63/70. Two separate things, found by root cause (owner rule):
+
+### Code fix: the answer may have prose around the JSON
+
+Sonnet wraps the JSON object in an explanation although the prompt forbids it (for example an explanation before `{"groups": ...}`, or a "Wait, ..." after it), so a strict whole-text parse returned `invalid`. The prompt is not changed (a prompt change needs a new estimate); `parseSynonyms` now accepts exactly one top-level JSON object with the single key `groups` inside surrounding text (zero or several is invalid). Member, duplicate, group-count and shape checks are as strict as before.
+
+### Eval-case fix: two cases were unfair
+
+- `syn-typos-left-alone`: `Lviw` is a plausible transliteration, not a typo, so grouping it with `Lviv` is defensible. Replaced by `Lvib`, an unambiguous typing mistake. `Lvvi` stays.
+- `syn-abbreviation`: `New York` is ambiguous (the city or the state), so leaving it out of the group is right. The values are now `NYC`, `New York City`, `Boston` and the expected group is `NYC`, `New York City`.
+
+These change the cases, not the prompt or the pass criteria; the earlier runs of those two cases are not comparable with the new ones.
