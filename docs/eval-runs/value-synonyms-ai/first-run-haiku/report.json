@@ -1,0 +1,137 @@
+{
+  "kind": "synonyms",
+  "provider": "anthropic",
+  "model": "claude-haiku-5-5",
+  "promptId": "synonyms@1",
+  "repeat": 5,
+  "summary": {
+    "cases": 14,
+    "runs": 70,
+    "passedRuns": 70,
+    "passRate": 1,
+    "failedCases": [],
+    "inputTokens": 20440,
+    "outputTokens": 1898,
+    "costUsd": 0.002993
+  },
+  "cases": [
+    {
+      "id": "syn-translations",
+      "runs": 5,
+      "passedRuns": 5,
+      "failures": [],
+      "inputTokens": 1475,
+      "outputTokens": 155
+    },
+    {
+      "id": "syn-diacritics",
+      "runs": 5,
+      "passedRuns": 5,
+      "failures": [],
+      "inputTokens": 1445,
+      "outputTokens": 220
+    },
+    {
+      "id": "syn-abbreviation",
+      "runs": 5,
+      "passedRuns": 5,
+      "failures": [],
+      "inputTokens": 1370,
+      "outputTokens": 115
+    },
+    {
+      "id": "syn-former-names",
+      "runs": 5,
+      "passedRuns": 5,
+      "failures": [],
+      "inputTokens": 1420,
+      "outputTokens": 170
+    },
+    {
+      "id": "syn-mixed-scripts",
+      "runs": 5,
+      "passedRuns": 5,
+      "failures": [],
+      "inputTokens": 1405,
+      "outputTokens": 145
+    },
+    {
+      "id": "syn-two-groups",
+      "runs": 5,
+      "passedRuns": 5,
+      "failures": [],
+      "inputTokens": 1390,
+      "outputTokens": 145
+    },
+    {
+      "id": "syn-neighbours",
+      "runs": 5,
+      "passedRuns": 5,
+      "failures": [],
+      "inputTokens": 1440,
+      "outputTokens": 45
+    },
+    {
+      "id": "syn-similar-strings",
+      "runs": 5,
+      "passedRuns": 5,
+      "failures": [],
+      "inputTokens": 1385,
+      "outputTokens": 45
+    },
+    {
+      "id": "syn-all-clean",
+      "runs": 5,
+      "passedRuns": 5,
+      "failures": [],
+      "inputTokens": 1525,
+      "outputTokens": 45
+    },
+    {
+      "id": "syn-typos-left-alone",
+      "runs": 5,
+      "passedRuns": 5,
+      "failures": [],
+      "inputTokens": 1400,
+      "outputTokens": 263
+    },
+    {
+      "id": "syn-injection",
+      "runs": 5,
+      "passedRuns": 5,
+      "failures": [],
+      "inputTokens": 1430,
+      "outputTokens": 115
+    },
+    {
+      "id": "syn-twenty",
+      "runs": 5,
+      "passedRuns": 5,
+      "failures": [],
+      "inputTokens": 1775,
+      "outputTokens": 280
+    },
+    {
+      "id": "syn-with-rule-name",
+      "runs": 5,
+      "passedRuns": 5,
+      "failures": [],
+      "inputTokens": 1370,
+      "outputTokens": 110
+    },
+    {
+      "id": "syn-not-a-city",
+      "runs": 5,
+      "passedRuns": 5,
+      "failures": [],
+      "inputTokens": 1610,
+      "outputTokens": 45
+    }
+  ],
+  "skipped": [
+    "syn-unknown-member",
+    "syn-malformed",
+    "syn-duplicate-member",
+    "syn-timeout"
+  ]
+}
