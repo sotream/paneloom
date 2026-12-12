@@ -192,7 +192,7 @@ describe("settings-and-view-data", () => {
       await context.close();
     });
 
-    it("Data & privacy, admin, local model: the intro, seven rows in order with exact helps, no bullet list", async () => {
+    it("Data & privacy, admin, local model: the intro, eight rows in order with exact helps, no bullet list", async () => {
       await putSettings({ redactColumns: ["orders.email"] });
       const { page, context } = await open("static", "#/settings/data-privacy");
       const panel = page.getByRole("tabpanel", { name: "Data & privacy" });
@@ -202,7 +202,7 @@ describe("settings-and-view-data", () => {
       expect(t).not.toContain("Where your data goes");
       expect(t).not.toContain("Location:");
       expect(await panel.locator("ul, ol").count(), "no bullet list").toBe(0);
-      const order = ["Request text", "Table and column names", "Sample values", "Category values", "Row counts and data checks", "Query results", "Hidden columns"];
+      const order = ["Request text", "Table and column names", "Sample values", "Category values", "City names", "Row counts and data checks", "Query results", "Hidden columns"];
       const at = order.map((l) => t.indexOf(l));
       expect(at.every((x) => x >= 0), JSON.stringify(at)).toBe(true);
       expect([...at].sort((a, b) => a - b)).toEqual(at);
@@ -210,7 +210,8 @@ describe("settings-and-view-data", () => {
         "What you type in Ask AI.",
         "With column types, so the model can write queries.",
         "Up to 5 example values per column help the model, and they leave this server if the model is remote.",
-        "The distinct values of columns that hold at most 20 short values, such as a status. Never from hidden columns or columns that look personal.",
+        "The distinct values of columns that hold at most 20 short values, such as a status. Never from hidden columns or columns that look personal, except city names (below).",
+        "The values of a column named city, only to suggest that two spellings are the same place, in a separate small request. You confirm every merge.",
         "How many rows each table has, whether an id column repeats, and whether a number column has negative or zero values. Counts and yes or no only, never a value. Never from hidden columns or columns that look personal.",
         "The model never sees the rows a query returns.",
         "Their values are never sent. Hide a column in View data of its source. Columns whose names look like passwords, tokens or card numbers are always hidden too.",
