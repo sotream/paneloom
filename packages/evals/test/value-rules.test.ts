@@ -30,7 +30,8 @@ describe("no_spelling_assumption and spelling_assumption_has_column", () => {
     expect(await run(no, widget({ assumptions: [bad] }))).toBe("failed");
     expect(await run(no, widget({ assumptions: ["Counts leads.", bad], spellings: [{ assumption: 1, column: "stage" }] }))).toBe("passed");
     expect(await run(no, widget({ assumptions: ["Counts leads."] }))).toBe("passed");
-    expect(await run(no, widget({ assumptions: ["Spellings of the city are merged."] }))).toBe("passed"); // another column
+    expect(await run(no, widget({ assumptions: ["Spelling variants are merged."] }))).toBe("failed"); // names no column: still about the rule's column
+    expect(await run(no, widget({ assumptions: ["Spelling variants are merged."], spellings: [{ assumption: 0, column: "stage" }] }))).toBe("passed");
   });
   it("every assumption about spellings needs an entry", async () => {
     expect(await run(has, widget({ assumptions: [bad] }))).toBe("failed");

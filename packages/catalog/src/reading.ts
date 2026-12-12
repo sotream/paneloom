@@ -95,6 +95,8 @@ export const sortPaths = (w: Pick<Widget, "component">): string[] =>
 
 export type ChoiceRow = {
   kind: "assumption" | "direction" | "pinned" | "period";
+  /** An assumption row: its index in the widget's stored `assumptions` (what a `spellings` entry points at). */
+  index?: number;
   /** The Settings field a "Change" opens: `polarity`, `polarity:<alias>`, `title` or `sort`; none for an assumption. */
   field?: string;
   text: string;
@@ -108,7 +110,7 @@ export type ChoiceRow = {
  */
 export function choiceRows(w: Choosable, options: { period?: boolean } = {}): ChoiceRow[] {
   const pinned = new Set(w.pinned ?? []);
-  const rows: ChoiceRow[] = storedAssumptions(w).map((text) => ({ kind: "assumption", text, who: "ai" }));
+  const rows: ChoiceRow[] = (w.assumptions ?? []).flatMap((text, index) => (storedAssumptions({ component: w.component, assumptions: [text] }).length > 0 ? [{ kind: "assumption" as const, text, who: "ai" as const, index }] : []));
   const lines = directionLines(w);
   if (w.component === "KpiCard") rows.push({ kind: "direction", field: "polarity", text: lines[0]!, who: pinned.has("/props/polarity") ? "you" : "ai" });
   else if (w.component === "DataTable") {

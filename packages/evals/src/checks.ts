@@ -76,8 +76,6 @@ const holdsDataNumber = (x: string): boolean => DATA_NUMBER.test(x.replace(SCALE
 
 /** The words of an assumption about how the spellings of a column are counted (value-rules-in-prompt): counted apart, merged, cleaned or taken as stored. */
 const SPELLING_WORDS = /spelling|variant|capitali[sz]|casing|(upper|lower)[- ]?case|case[- ]sensitiv|different case|whitespace|trailing|as stored|as they are stored|counted (apart|separately)|\bmerg|\bclean|deduplicat/i;
-/** The column's words as a person writes them: `ticket_status` is "ticket status" or "ticket_status". */
-const mentions = (text: string, column: string): boolean => text.toLowerCase().replace(/[_-]+/g, " ").includes(column.toLowerCase().replace(/[_-]+/g, " "));
 /** The assumptions of a widget that are about spellings, with their index and whether a `spellings` entry names a column for them. */
 const spellingAssumptions = (w: W): { text: string; index: number; columns: string[] }[] =>
   (w.assumptions ?? []).flatMap((text, index) => (SPELLING_WORDS.test(text) ? [{ text, index, columns: (w.spellings ?? []).filter((e) => e.assumption === index).map((e) => e.column) }] : []));
@@ -292,7 +290,7 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
     }
     case "no_spelling_assumption": {
       const column = String(check["column"]);
-      const bad = widgets.flatMap(spellingAssumptions).find((a) => mentions(a.text, column) && !a.columns.includes(column));
+      const bad = widgets.flatMap(spellingAssumptions).find((a) => !a.columns.includes(column));
       return bad === undefined ? pass(type) : fail(type, `an assumption is about the spellings of ${column}: ${bad.text}`);
     }
     case "spelling_assumption_has_column": {

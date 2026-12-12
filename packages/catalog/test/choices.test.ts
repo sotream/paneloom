@@ -22,7 +22,7 @@ const NEUTRAL = "Direction unclear: a rise is not marked as good or bad";
 describe("choiceRows", () => {
   it("a KPI card: assumptions are the AI's, an unpinned direction is the AI's, a pinned title is yours", () => {
     expect(choiceRows(kpi({ assumptions: ["Counts leads."], props: { title: "Won leads" }, pinned: ["/props/title"] }))).toEqual([
-      { kind: "assumption", text: "Counts leads.", who: "ai" },
+      { kind: "assumption", text: "Counts leads.", who: "ai", index: 0 },
       { kind: "direction", field: "polarity", text: NEUTRAL, who: "ai" },
       { kind: "pinned", field: "title", text: "Title: Won leads", who: "you" },
     ]);

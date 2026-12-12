@@ -2,7 +2,7 @@
 
 ### Requirement: The data block carries merged names
 
-`SchemaColumnInput` SHALL accept `merged?: string[] | true` and `mergedMore?: true` (a malformed value, a non-string in the array, more than 20 names or a name over 64 characters is `invalid_input`, as for `values`), and the data block SHALL write them after `values` and before the data checks, only for a column that is not redacted. `sourceSchemaOf` and `toSourceSchema` SHALL carry them from the rules the backend puts on the schema for the prompt; the backend SHALL set the array only for a column that carries `values` in that prompt, `true` for any other column with an active rule, and nothing for a hidden or inactive one. A schema without them builds the same text as before.
+`SchemaColumnInput` SHALL accept `merged?: string[] | true` and `mergedMore?: true` (a malformed value, a non-string in the array, more than 20 names or a name over 64 characters is `invalid_input`, as for `values`), and the data block SHALL write them right after `values` (the data checks come before `values` in the block, so a schema with no rule stays byte for byte as before), only for a column that is not redacted. `buildPrompt` reads them from its `input.schema`; `sourceSchemaOf` and `toSourceSchema` (the catalog's `SourceSchema` for validation) do not carry them, as nothing there reads them. The backend puts them on the schema for the prompt (`withPromptRules` of `@paneloom/data`, which also drops the rules' spellings) and SHALL set the array only for a column that carries `values` in that prompt, `true` for any other column with an active rule, and nothing for a hidden or inactive one. A schema without them builds the same text as before.
 
 #### Scenario: Written after values
 
