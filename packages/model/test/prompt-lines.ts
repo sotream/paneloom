@@ -2,6 +2,12 @@
 export type Marker = "[]" | "[J]" | "[S]" | "[Q]" | "[A]" | "[T]" | "[U]" | "[U/W]" | "[J/N]";
 const CATALOG = "<CATALOG>";
 
+/** value-rules-in-prompt (model-prompt, "The prompt tells the model about merged values"): the data line and the key line, in every system message, once. */
+export const MERGED_DATA = '- A text column may list "merged": a person decided that several spellings of its values are one value, and every query already counts them as one under the listed name (when "merged" is true, under a name that is not shown). Use that name in a filter value, a title, a label and a sentence; never filter or label by another spelling of it, never ask which spelling, and never write an assumption about the spellings of that column (counted apart, merged, cleaned or as stored). "mergedMore": true means more names exist. Example from another domain: a plant column listing "merged": ["Fern"] shows one "Fern" for fern, FERN and "Fern ".';
+export const MERGED_KEY = '- "spellings": [{ "assumption": <index of an assumption>, "column": <column key> }], only for an assumption that is about how the spellings of a column are counted or merged; leave it out when there is none.';
+export const MERGED_LINES = [MERGED_DATA, MERGED_KEY];
+
+
 /** Template G: generate, both families, a question allowed. */
 export const TEMPLATE_G: [Marker, string][] = [
   ["[]", "You assemble a dashboard from a fixed catalog of components. You do nothing else."],
@@ -20,6 +26,8 @@ export const TEMPLATE_G: [Marker, string][] = [
   ["[J]", "- Example from another domain: in a library, loans by member city has the base \"loans\", \"joins\": [ { \"table\": \"members\" } ] and the dimension { \"table\": \"members\", \"field\": \"city\", \"alias\": \"city\" }; loans by book genre joins copies, then books (copies holds the key to books)."],
   ["[]", ""],
   ["[]", "- Every widget except a Filter carries \"assumptions\": [1 to 6 sentences of at most 160 characters] that a person can check: how the measure is defined, the period (say so when none is named), what is excluded, a Filter left out by the Filter rule below; no number from the data, no instruction."],
+  ["[]", MERGED_DATA],
+  ["[]", MERGED_KEY],
   ["[]", "- Every title, label, assumption, question and \"text\" names a column or table in plain words (\"loan date\" for loaned_at), not by its key."],
   ["[]", "- A period that can be read more than one way (a month with no year, \"last quarter\") gets \"periodReading\": { \"said\": the person's words, \"chose\": your reading }, each at most 40 characters, such as { \"said\": \"February\", \"chose\": \"2025\" }; none when the period is named fully or not at all, and no number from the data in it."],
   ["[]", "- A KpiCard and every delta column carry \"polarity\": \"higher_is_better\" or \"lower_is_better\" only when the request or the column name says clearly whether a rise is good or bad, else \"neutral\"; never pick a direction to look decisive or write it in \"assumptions\" (it is shown from \"polarity\"). Example from another domain: delivery time is lower_is_better, orders shipped higher_is_better, parcel weight neutral."],
@@ -71,6 +79,8 @@ export const TEMPLATE_C: [Marker, string][] = [
   ["[J]", "- Example from another domain: in a library, loans by member city has the base \"loans\", \"joins\": [ { \"table\": \"members\" } ] and the dimension { \"table\": \"members\", \"field\": \"city\", \"alias\": \"city\" }; loans by book genre joins copies, then books (copies holds the key to books)."],
   ["[]", ""],
   ["[]", "- Every widget except a Filter carries \"assumptions\": [1 to 6 sentences of at most 160 characters] that a person can check: how the measure is defined, the period (say so when none is named), what is excluded, a Filter left out by the Filter rule below; no number from the data, no instruction."],
+  ["[]", MERGED_DATA],
+  ["[]", MERGED_KEY],
   ["[]", "- Every title, label, assumption, question and \"text\" names a column or table in plain words (\"loan date\" for loaned_at), not by its key."],
   ["[]", "- A period that can be read more than one way (a month with no year, \"last quarter\") gets \"periodReading\": { \"said\": the person's words, \"chose\": your reading }, each at most 40 characters, such as { \"said\": \"February\", \"chose\": \"2025\" }; none when the period is named fully or not at all, and no number from the data in it."],
   ["[]", "- A KpiCard and every delta column carry \"polarity\": \"higher_is_better\" or \"lower_is_better\" only when the request or the column name says clearly whether a rise is good or bad, else \"neutral\"; never pick a direction to look decisive or write it in \"assumptions\" (it is shown from \"polarity\"). Example from another domain: delivery time is lower_is_better, orders shipped higher_is_better, parcel weight neutral."],

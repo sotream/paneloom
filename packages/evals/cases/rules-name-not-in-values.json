@@ -1,0 +1,37 @@
+{
+  "id": "rules-name-not-in-values",
+  "dataset": "helpdesk",
+  "category": "filters",
+  "title": "A person-typed name that is not a value of the column: the filter uses the name",
+  "prompt": "Show only the unresolved tickets.",
+  "valueRules": [
+    {
+      "table": "tickets",
+      "column": "status",
+      "name": "Unresolved",
+      "values": [
+        "open",
+        "new"
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "value_filter_uses_name",
+      "column": "status",
+      "name": "Unresolved"
+    },
+    {
+      "type": "result_scalar",
+      "component": "KpiCard",
+      "value": 80
+    }
+  ]
+}

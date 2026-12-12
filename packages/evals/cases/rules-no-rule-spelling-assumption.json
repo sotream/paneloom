@@ -1,0 +1,24 @@
+{
+  "id": "rules-no-rule-spelling-assumption",
+  "dataset": "helpdesk",
+  "category": "filters",
+  "title": "No rule on a dirty column: the old behaviour stays, so a line about spellings is allowed",
+  "prompt": "Show the tickets per status.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "BarChart"
+    },
+    {
+      "type": "uses_column",
+      "column": "status"
+    }
+  ]
+}

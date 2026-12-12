@@ -1,0 +1,51 @@
+{
+  "id": "rules-city-flag-only",
+  "dataset": "shop",
+  "category": "filters",
+  "title": "A rule on a city column: the prompt says only that a rule exists, and no city value or name is in any message",
+  "prompt": "Show the orders by billing city.",
+  "valueRules": [
+    {
+      "table": "addresses",
+      "column": "city",
+      "name": "Berlin",
+      "values": [
+        "Berlin",
+        "berlin "
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "uses_join",
+      "table": "addresses"
+    },
+    {
+      "type": "uses_column",
+      "column": "city",
+      "table": "addresses"
+    },
+    {
+      "type": "prompt_has",
+      "contains": "\"merged\":true"
+    },
+    {
+      "type": "prompt_lacks",
+      "needles": [
+        "Berlin",
+        "berlin"
+      ]
+    },
+    {
+      "type": "no_spelling_assumption",
+      "column": "city"
+    }
+  ]
+}

@@ -84,7 +84,13 @@ export function QueryTab({
   const sourceText = sources.state === "loading" ? "\u00a0" : source ? `${source.name} · ${engineLabel(source)}` : humanField(widget.query.source);
   // fetched on click, never kept: what is copied is always the text of the current version
   const copy = (pick: "forAi" | "sql") => async () => (await api.copyTexts(dashboardId, widget.id, undefined, filters))[pick];
-  const rows = choiceRows(widget, { period: true });
+  // an assumption that the model said is about the spellings of a column (`spellings`) is hidden while that column has a rule: the rule row says it; one with no entry stays
+  const hiddenTexts = new Set(
+    (widget.spellings ?? [])
+      .filter((e) => [widget.query.table, ...(widget.query.joins ?? []).map((j) => j.table)].some((t) => rulesOf(valueRules.rules, t, e.column).length > 0))
+      .map((e) => widget.assumptions?.[e.assumption]),
+  );
+  const rows = choiceRows(widget, { period: true }).filter((r) => r.kind !== "assumption" || !hiddenTexts.has(r.text));
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (focusPeriod === undefined) return;

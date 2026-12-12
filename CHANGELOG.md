@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### The prompt knows the value rules (`value-rules-in-prompt`, #1017, dirty data part 5)
+
+- **Changed (prompt):** a text column with an active value rule carries `"merged"` in the data block: the names of its rules where the prompt also carries the column's `values`, otherwise `true` (so a `city` or any other personal-looking column leaks no name). Two lines in every system message tell the model to use that name in a filter, a title, a label and a sentence, never to write an assumption about the spellings of such a column, and to name the column of one it writes anyway. The spellings of a rule are never sent. All eight tables move to `generate` 131 to 138 and chat 133 to 140; every system message is 846 characters longer, nothing was cut, and the size bounds moved (92 %, room 21 844 and 2 756). A full Haiku and Sonnet run is pending.
+- **Added:** the optional widget key `spellings` (`[{ assumption, column }]`, at most 6), written by the model only for an assumption about spellings.
+- **Changed:** Choices hides an assumption that has a `spellings` entry while its column has an active rule; it returns when the rule is removed. Assumptions stored before this change stay listed below the rule row.
+- **Added (evals):** `valueRules` on a case, the checks `value_filter_uses_name`, `no_spelling_assumption`, `spelling_assumption_has_column`, `prompt_has` and `prompt_lacks`, and eight `rules-*` cases (126 cases in all).
+
 ### HOST sets the listen address (`serve-host`)
 
 - **Added:** `HOST` (an IP address, IPv6 without brackets; default `0.0.0.0`) is the address `serve` listens on, for the API port and the metrics port. A value that is not an IP address fails the configuration with `HOST: must be an IP address`. `healthcheck` and `migrate` ignore it. Docker and the deploy files are unchanged.

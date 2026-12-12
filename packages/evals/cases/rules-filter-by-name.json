@@ -1,0 +1,46 @@
+{
+  "id": "rules-filter-by-name",
+  "dataset": "helpdesk",
+  "category": "filters",
+  "title": "A request for open tickets filters by the name of the merged value, not by one raw spelling",
+  "prompt": "Show only the open tickets.",
+  "valueRules": [
+    {
+      "table": "tickets",
+      "column": "status",
+      "name": "Open",
+      "values": [
+        "Open",
+        "open",
+        "OPEN "
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "KpiCard"
+    },
+    {
+      "type": "value_filter_uses_name",
+      "column": "status",
+      "name": "Open"
+    },
+    {
+      "type": "no_spelling_assumption",
+      "column": "status"
+    },
+    {
+      "type": "result_scalar",
+      "component": "KpiCard",
+      "value": 160
+    }
+  ]
+}

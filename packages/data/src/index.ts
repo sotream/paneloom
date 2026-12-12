@@ -16,6 +16,7 @@ export type {
   DataSourceAdapter, CompileOptions, Connection, Capabilities, Schema, SchemaTable, SchemaColumn, Compiled, Limits, QueryResult,
   ResultColumn, JsonValue, IntrospectOptions, SessionInfo, SchemaRelation, SchemaValueRule, Guard, GuardEvent, Estimate, EstimateOptions, PlanNode, IndexAdvice, VariantGroup, VariantsOfColumn,
 } from "./types.js";
+export { withPromptRules } from "./prompt-rules.js";
 export { indexAdvice } from "./advice.js";
 export { suggestIndexSql, suggestViewSql } from "./suggest.js";
 export { postgresDialect } from "./dialect.js";

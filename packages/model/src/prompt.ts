@@ -2,18 +2,18 @@ import { DEFAULT_CAPABILITIES, describeCatalog } from "./catalog-description.js"
 import { ModelError } from "./errors.js";
 import type { Capabilities, ChatMessage, PromptId, SchemaInput } from "./types.js";
 
-/** The versions of dashboard-name-once: the unscoped chat and chat-repair messages carry the new title sentence; only the chat tables move, to chat 125 to 132; chat 117 to 124 are no longer built (generate, repair, edit and edit-repair stay 123 to 130). The versions of widget-rows: the catalog description says that widgets sit in rows (the layout line) and gives the sizes of the rows; all eight tables move to generate 123 to 130 and chat 117 to 124; generate 111 to 114, 119 to 122 and chat 109 to 116 are no longer built. The versions of filter-line-scope: the generate filter-only line has the Filter as its subject ("gets no question of its own: build the rest") and says every other reason to ask still holds; only generate, repair, edit and edit-repair of the four question-allowed tables move, to 119 to 122 (chat stays 113 to 116); generate, repair, edit and edit-repair 115 to 118 are no longer built. The versions of filter-line-build-first: the generate filter-only line gives the build branch first ("is built with no question", leaving the Filter out needs no choice) and the assumptions line names "a Filter left out by the Filter rule below"; all eight tables move to generate 111 to 118 and chat 109 to 116; generate 103 to 110 and chat 101 to 108 are no longer built. The versions of full-run2-prompt-fixes: the key lists name "assumptions", the assumptions line names a Filter asked for but not built, and the chat question shows its outcome; all eight tables move to generate 103 to 110 and chat 101 to 108; generate 91 to 94, 99 to 102 and chat 89 to 92, 97 to 100 are no longer built. The versions of full-run-prompt-fixes: the four question-allowed tables move to generate 99 to 102 and chat 97 to 100 (the filter-only line of generate says "with no question"; the chat words line says "only in case (3)"); generate 95 to 98 and chat 93 to 96 are no longer built. The versions of readable-names-model: the eight tables move to generate 91 to 98 and chat 89 to 96 (the new line "names a column or table in plain words"; the chat text line names a widget only); generate 87 to 90 and chat 85 to 88 are no longer built. The versions of count-unique-wording: the four data-check tables move to generate 87 to 90 and chat 85 to 88 (the data-check line says "use count"); generate 73, 77, 84, 86 and chat 71, 75, 82, 84 are no longer built. The versions of join-depth-and-names: the relation families' join and signal-join tables move to generate 79 to 82 and chat 77 to 80, and after its amendment (the id of a joined table carries its table) to generate 83 to 86 and chat 81 to 84; generate 72, 74, 76, 78, 79 to 82 and chat 70, 72, 74, 76, 77 to 80 are no longer built. The versions of group-by-identifier after its measurement (the wording "recorded person or item" with a library example; generate 63 to 70 and chat 61 to 68 are the first wording, no longer built) (the shortened text with the top rule and the identifier rule, every kind and family). generate 55 to 62 and chat 53 to 60 (catalog-top-when-asked) and generate 47 to 54 and chat 45 to 52 (prompt-diet) are no longer built. Every older id (generate 1 to 46, chat 1 to 44; 27 to 46 and chat 25 to 44 named texts measured in the billed runs of prompt-diet before the final wording) stays in `PromptId` for traces and reports and is never built again; 11 to 14 (chat 9 to 12) are skipped (an unmerged first plan built them with another text). */
-export const promptVersions = { generate: 123, repair: 123, edit: 123, "edit-repair": 123, chat: 125, "chat-repair": 125 } as const;
+/** The versions of value-rules-in-prompt: two lines in every system message (the data line about "merged" and the key line for "spellings"); all eight tables move to generate 131 to 138 and chat 133 to 140; generate 123 to 130 and chat 125 to 132 are no longer built. The versions of dashboard-name-once: the unscoped chat and chat-repair messages carry the new title sentence; only the chat tables move, to chat 125 to 132; chat 117 to 124 are no longer built (generate, repair, edit and edit-repair stay 123 to 130). The versions of widget-rows: the catalog description says that widgets sit in rows (the layout line) and gives the sizes of the rows; all eight tables move to generate 123 to 130 and chat 117 to 124; generate 111 to 114, 119 to 122 and chat 109 to 116 are no longer built. The versions of filter-line-scope: the generate filter-only line has the Filter as its subject ("gets no question of its own: build the rest") and says every other reason to ask still holds; only generate, repair, edit and edit-repair of the four question-allowed tables move, to 119 to 122 (chat stays 113 to 116); generate, repair, edit and edit-repair 115 to 118 are no longer built. The versions of filter-line-build-first: the generate filter-only line gives the build branch first ("is built with no question", leaving the Filter out needs no choice) and the assumptions line names "a Filter left out by the Filter rule below"; all eight tables move to generate 111 to 118 and chat 109 to 116; generate 103 to 110 and chat 101 to 108 are no longer built. The versions of full-run2-prompt-fixes: the key lists name "assumptions", the assumptions line names a Filter asked for but not built, and the chat question shows its outcome; all eight tables move to generate 103 to 110 and chat 101 to 108; generate 91 to 94, 99 to 102 and chat 89 to 92, 97 to 100 are no longer built. The versions of full-run-prompt-fixes: the four question-allowed tables move to generate 99 to 102 and chat 97 to 100 (the filter-only line of generate says "with no question"; the chat words line says "only in case (3)"); generate 95 to 98 and chat 93 to 96 are no longer built. The versions of readable-names-model: the eight tables move to generate 91 to 98 and chat 89 to 96 (the new line "names a column or table in plain words"; the chat text line names a widget only); generate 87 to 90 and chat 85 to 88 are no longer built. The versions of count-unique-wording: the four data-check tables move to generate 87 to 90 and chat 85 to 88 (the data-check line says "use count"); generate 73, 77, 84, 86 and chat 71, 75, 82, 84 are no longer built. The versions of join-depth-and-names: the relation families' join and signal-join tables move to generate 79 to 82 and chat 77 to 80, and after its amendment (the id of a joined table carries its table) to generate 83 to 86 and chat 81 to 84; generate 72, 74, 76, 78, 79 to 82 and chat 70, 72, 74, 76, 77 to 80 are no longer built. The versions of group-by-identifier after its measurement (the wording "recorded person or item" with a library example; generate 63 to 70 and chat 61 to 68 are the first wording, no longer built) (the shortened text with the top rule and the identifier rule, every kind and family). generate 55 to 62 and chat 53 to 60 (catalog-top-when-asked) and generate 47 to 54 and chat 45 to 52 (prompt-diet) are no longer built. Every older id (generate 1 to 46, chat 1 to 44; 27 to 46 and chat 25 to 44 named texts measured in the billed runs of prompt-diet before the final wording) stays in `PromptId` for traces and reports and is never built again; 11 to 14 (chat 9 to 12) are skipped (an unmerged first plan built them with another text). */
+export const promptVersions = { generate: 131, repair: 131, edit: 131, "edit-repair": 131, chat: 133, "chat-repair": 133 } as const;
 /** The versions used instead when the schema lists at least one relation the model may use (the join lines). */
-export const joinPromptVersions = { generate: 124, repair: 124, edit: 124, "edit-repair": 124, chat: 126, "chat-repair": 126 } as const;
+export const joinPromptVersions = { generate: 132, repair: 132, edit: 132, "edit-repair": 132, chat: 134, "chat-repair": 134 } as const;
 /** The versions used when the schema block carries at least one data check (row counts, unique or repeated identifiers, negative or zero values), without and with relations. */
-export const signalPromptVersions = { generate: 125, repair: 125, edit: 125, "edit-repair": 125, chat: 127, "chat-repair": 127 } as const;
-export const signalJoinPromptVersions = { generate: 126, repair: 126, edit: 126, "edit-repair": 126, chat: 128, "chat-repair": 128 } as const;
+export const signalPromptVersions = { generate: 133, repair: 133, edit: 133, "edit-repair": 133, chat: 135, "chat-repair": 135 } as const;
+export const signalJoinPromptVersions = { generate: 134, repair: 134, edit: 134, "edit-repair": 134, chat: 136, "chat-repair": 136 } as const;
 /** The versions used instead of the four above when a question is allowed (`priorClarifications` below 2): the same text with the question lines instead of the "Do not ask" line. */
-export const clarifyPromptVersions = { generate: 127, repair: 127, edit: 127, "edit-repair": 127, chat: 129, "chat-repair": 129 } as const;
-export const clarifyJoinPromptVersions = { generate: 128, repair: 128, edit: 128, "edit-repair": 128, chat: 130, "chat-repair": 130 } as const;
-export const clarifySignalPromptVersions = { generate: 129, repair: 129, edit: 129, "edit-repair": 129, chat: 131, "chat-repair": 131 } as const;
-export const clarifySignalJoinPromptVersions = { generate: 130, repair: 130, edit: 130, "edit-repair": 130, chat: 132, "chat-repair": 132 } as const;
+export const clarifyPromptVersions = { generate: 135, repair: 135, edit: 135, "edit-repair": 135, chat: 137, "chat-repair": 137 } as const;
+export const clarifyJoinPromptVersions = { generate: 136, repair: 136, edit: 136, "edit-repair": 136, chat: 138, "chat-repair": 138 } as const;
+export const clarifySignalPromptVersions = { generate: 137, repair: 137, edit: 137, "edit-repair": 137, chat: 139, "chat-repair": 139 } as const;
+export const clarifySignalJoinPromptVersions = { generate: 138, repair: 138, edit: 138, "edit-repair": 138, chat: 140, "chat-repair": 140 } as const;
 /** At most this many relations are listed in a prompt. */
 const RELATIONS_MAX = 60;
 /** A constraint name the model may be told (as `via`): letters, digits, "_", "$" and "-" only, so a name cannot carry words that read as an order. */
@@ -105,7 +105,12 @@ export function checkSchemaAndSource(rawSchema: unknown, source: unknown): Schem
   if (!isObject(schema) || !Array.isArray(schema.tables) || schema.tables.length === 0) throw invalid("schema needs a non-empty tables array.");
   for (const t of schema.tables) {
     if (!isObject(t) || typeof t.name !== "string" || !Array.isArray(t.columns)) throw invalid("Every table needs a name and a columns array.");
-    for (const c of t.columns) if (!isObject(c) || typeof c.name !== "string" || typeof c.type !== "string") throw invalid("Every column needs a name and a type.");
+    for (const c of t.columns) {
+      if (!isObject(c) || typeof c.name !== "string" || typeof c.type !== "string") throw invalid("Every column needs a name and a type.");
+      const m = c.merged as unknown;
+      if (m !== undefined && m !== true && !(Array.isArray(m) && m.length <= promptLimits.valuesPerColumn && m.every((x) => typeof x === "string" && x.length <= promptLimits.valueChars))) throw invalid("merged must be true or at most 20 names of at most 64 characters.");
+      if (c.mergedMore !== undefined && c.mergedMore !== true) throw invalid("mergedMore must be true.");
+    }
   }
   if (typeof source !== "string" || source.length < 1 || source.length > 128) throw invalid("source must be a string of 1 to 128 characters.");
   return schema;
@@ -138,6 +143,11 @@ const SIZE_RULE = "- A question is at most 200 characters and each option at mos
 /** The clarification shape of generate, edit and their repairs, with the limits `parseModelOutput` applies (main's opening "cannot be given without a choice"). */
 const CLARIFY_RULE =
   '- If the answer cannot be given without a choice from the user, reply instead with { "clarification": { "question": <at most 200 characters>, "options": [<2 to 4 strings of at most 80 characters, each one choice in a few words that does not explain it>] } }. Ask when the request names no measure or criterion that the schema can answer (for example "the best ones" without saying best by what); otherwise do not ask.';
+/** value-rules-in-prompt: the data line (what "merged" says) and the key line (which column an assumption about spellings is about). */
+const MERGED_RULES = [
+  '- A text column may list "merged": a person decided that several spellings of its values are one value, and every query already counts them as one under the listed name (when "merged" is true, under a name that is not shown). Use that name in a filter value, a title, a label and a sentence; never filter or label by another spelling of it, never ask which spelling, and never write an assumption about the spellings of that column (counted apart, merged, cleaned or as stored). "mergedMore": true means more names exist. Example from another domain: a plant column listing "merged": ["Fern"] shows one "Fern" for fern, FERN and "Fern ".',
+  '- "spellings": [{ "assumption": <index of an assumption>, "column": <column key> }], only for an assumption that is about how the spellings of a column are counted or merged; leave it out when there is none.',
+];
 const VIEW_RULE = '- A table of "kind" "view" is a stored query: when a view holds every column and row the request needs, query the view, not its base tables.';
 const TABLE_RULES = [
   '- A delta column shows the change of its field against "previous" (an alias that needs no column of its own), not the value; its alias gets no second, plain column.',
@@ -155,6 +165,7 @@ function sharedRules(edit: boolean, join: boolean, sig: boolean): string[] {
     ...(join ? JOIN_RULES : []),
     "",
     `- ${edit ? "The replacement widget" : "Every widget except a Filter"} carries "assumptions": [1 to 6 sentences of at most 160 characters] that a person can check: how the measure is defined, the period (say so when none is named), what is excluded, a Filter left out by the Filter rule below; no number from the data, no instruction.`,
+    ...MERGED_RULES,
     '- Every title, label, assumption, question and "text" names a column or table in plain words ("loan date" for loaned_at), not by its key.',
     '- A period that can be read more than one way (a month with no year, "last quarter") gets "periodReading": { "said": the person\'s words, "chose": your reading }, each at most 40 characters, such as { "said": "February", "chose": "2025" }; none when the period is named fully or not at all, and no number from the data in it.',
     '- A KpiCard and every delta column carry "polarity": "higher_is_better" or "lower_is_better" only when the request or the column name says clearly whether a rise is good or bad, else "neutral"; never pick a direction to look decisive or write it in "assumptions" (it is shown from "polarity"). Example from another domain: delivery time is lower_is_better, orders shipped higher_is_better, parcel weight neutral.',
@@ -250,7 +261,16 @@ function chatSystemMessage(scoped: boolean, allowed: boolean, capabilities: Capa
   return lines.join("\n");
 }
 
-type Table = { name: string; kind?: string; rows?: unknown; rowsMore?: unknown; columns: { name: string; type: string; nullable?: boolean; distinct?: number; samples?: unknown[]; values?: unknown[]; redacted?: boolean; unique?: unknown; duplicates?: unknown; hasNegative?: unknown; hasZero?: unknown }[] };
+type Table = { name: string; kind?: string; rows?: unknown; rowsMore?: unknown; columns: { name: string; type: string; nullable?: boolean; distinct?: number; samples?: unknown[]; values?: unknown[]; redacted?: boolean; unique?: unknown; duplicates?: unknown; hasNegative?: unknown; hasZero?: unknown; merged?: unknown; mergedMore?: unknown }[] };
+
+/** The names of a column's value rules, written after its `values` (the caller has checked that they are well-formed): never a spelling. */
+function mergedOf(c: Table["columns"][number], col: Record<string, unknown>): void {
+  if (c.merged === undefined) return;
+  if (Array.isArray(c.merged)) {
+    col["merged"] = c.merged;
+    if (c.mergedMore === true) col["mergedMore"] = true;
+  } else col["merged"] = true;
+}
 
 export function buildPrompt(input: BuildPromptInput): BuiltPrompt {
   if (!isObject(input)) throw invalid("The input must be an object.");
@@ -354,12 +374,15 @@ export function buildPrompt(input: BuildPromptInput): BuiltPrompt {
         const taken = all.slice(0, promptLimits.valuesPerColumn).map((v) => v.slice(0, promptLimits.valueChars));
         if (taken.length < all.length || all.some((v, k) => k < taken.length && v.length > promptLimits.valueChars)) truncated = true;
         col["values"] = taken;
+        mergedOf(c, col);
       } else if (includeSamples && c.redacted !== true && Array.isArray(c.samples) && c.samples.length > 0) {
         const taken = c.samples.slice(0, promptLimits.samplesPerColumn).map((s) => (typeof s === "string" ? s.slice(0, promptLimits.sampleChars) : s));
         if (taken.length < c.samples.length || c.samples.some((s, k) => k < taken.length && typeof s === "string" && s.length > promptLimits.sampleChars)) truncated = true;
         col["samples"] = taken;
         samplesIn.set(i, taken.length);
       }
+      // the names of the rules go only where the column's values do; any other column with a rule gets the bare fact
+      if (c.redacted !== true && c.merged !== undefined && !("values" in col)) col["merged"] = true;
       return col;
     });
     const columns = build(false);

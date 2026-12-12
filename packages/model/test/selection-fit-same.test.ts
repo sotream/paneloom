@@ -11,13 +11,13 @@ const summary = (p: ModelProvider & { calls: unknown[] }, r: { status: string; t
   hash({ calls: p.calls, status: r.status, keys: Object.keys(r).sort(), promptIds: r.trace.promptIds, attempts: (r.trace.attempts as unknown[]).length });
 
 const RECORDED: Record<string, string> = {
-  "generate ok": "4ca25cac3c51baef",
-  "generate repair": "faff831db8acde33",
-  "generate attempts 3": "7a6272d7f08b8fb6",
-  "generate clarification": "c16d7a2e3cff2fcc",
-  "edit ok": "8f577a53c9e2c08a",
-  "chat message": "172f55007f77abdb",
-  "chat scoped": "a0d0469c06c9dd23",
+  "generate ok": "1c782371d412be39",
+  "generate repair": "d204ac03aa66f269",
+  "generate attempts 3": "85409a1d6d81a63a",
+  "generate clarification": "8f0a63a05cfd6a64",
+  "edit ok": "51921d1cf736e03c",
+  "chat message": "d41667a3f5e1ee48",
+  "chat scoped": "36c43cbd1000b920",
 };
 const cases: Record<string, () => Promise<string>> = {
   "generate ok": async () => { const p = scripted(json(D)); return summary(p, await generateDashboard({ request: REQUEST, schema: SCHEMA, source: SOURCE, provider: p })); },

@@ -16,6 +16,8 @@ export type EvalOutcome = {
   /** A chat case: what the turn did. `before` is the dashboard it started from; `dashboard` above is the one after it. */
   /** How the tables of the model's step 2 were chosen; present only when table selection ran. */
   selection?: { via: string; tables: string[]; total: number; chosen?: string[] };
+  /** The messages of every model call of the run, one text per call, in order (the first is the first prompt): what `prompt_has` and `prompt_lacks` read. */
+  prompts?: string[];
   chat?: { outcome: "changes" | "clarify" | "message" | "propose_remove"; changes: { id: string; action: "added" | "replaced" }[]; widgetIds: string[]; before: Dashboard };
 };
 export type Executed = { columns: { alias: string }[]; rows: Record<string, unknown>[] };
@@ -71,6 +73,19 @@ const DATA_NUMBER = /\d[\d,. ]*\d{2}|\d{3,}/;
 /** The bounds of a percentage scale ("from 0 to 100", "0-100", "100 %") are a definition, not data: removed before DATA_NUMBER is tested, unless they end a grouped number. */
 const SCALE_BOUNDS = /(?<!\d[.,\s]?)\b0\s*(?:to|and|-|–)\s*100\b|(?<!\d[.,\s]?)\b100\s*%/gi; // not the tail of a grouped number ("12,100%", "1 100%")
 const holdsDataNumber = (x: string): boolean => DATA_NUMBER.test(x.replace(SCALE_BOUNDS, " "));
+
+/** The words of an assumption about how the spellings of a column are counted (value-rules-in-prompt): counted apart, merged, cleaned or taken as stored. */
+const SPELLING_WORDS = /spelling|variant|capitali[sz]|casing|(upper|lower)[- ]?case|case[- ]sensitiv|different case|whitespace|trailing|as stored|as they are stored|counted (apart|separately)|\bmerg|\bclean|deduplicat/i;
+/** The column's words as a person writes them: `ticket_status` is "ticket status" or "ticket_status". */
+const mentions = (text: string, column: string): boolean => text.toLowerCase().replace(/[_-]+/g, " ").includes(column.toLowerCase().replace(/[_-]+/g, " "));
+/** The assumptions of a widget that are about spellings, with their index and whether a `spellings` entry names a column for them. */
+const spellingAssumptions = (w: W): { text: string; index: number; columns: string[] }[] =>
+  (w.assumptions ?? []).flatMap((text, index) => (SPELLING_WORDS.test(text) ? [{ text, index, columns: (w.spellings ?? []).filter((e) => e.assumption === index).map((e) => e.column) }] : []));
+/** The values a filter compares with: one for a comparison, the list for `in` and `not_in`. */
+const filterValues = (f: W["query"]["filters"][number]): unknown[] => {
+  const v = (f as { value?: unknown }).value;
+  return Array.isArray(v) ? v : v === undefined ? [] : [v];
+};
 
 export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksContext): Promise<CheckResult> {
   const type = String(check.type);
@@ -172,6 +187,13 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
       const found = check["any"] === true ? widgets.flatMap(joinsOf)[0] : widgets.flatMap(joinsOf).find((j) => j.table === check["table"]);
       return found === undefined ? pass(type) : fail(type, check["any"] === true ? `a widget joins ${found.table}` : `a widget joins ${String(check["table"])}`);
     }
+    case "prompt_has":
+      return (o.prompts?.[0] ?? "").includes(String(check["contains"])) ? pass(type) : fail(type, `the first prompt does not contain ${JSON.stringify(check["contains"])}`);
+    case "prompt_lacks": {
+      const needles = Array.isArray(check["needles"]) ? (check["needles"] as unknown[]).map(String) : [];
+      const found = needles.find((n) => (o.prompts ?? []).some((p) => p.includes(n)));
+      return found === undefined ? pass(type) : fail(type, `a prompt contains ${JSON.stringify(found)}`);
+    }
     case "no_error_widgets":
       if (!o.widgets) return fail(type, "the result has no widgets");
       return o.widgets.every((w) => w.status === "ok") ? pass(type) : fail(type, "a widget is in the error state");
@@ -259,6 +281,23 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
     case "assumptions_include": {
       const pattern = new RegExp(String(check["pattern"]), "i");
       return widgets.some((w) => (w.assumptions ?? []).some((a) => pattern.test(a))) ? pass(type) : fail(type, `no assumption matches ${String(check["pattern"])}`);
+    }
+    case "value_filter_uses_name": {
+      // every filter on the column compares with the rule's name and no other spelling; a column with no filter at all does not use the name
+      const name = String(check["name"]);
+      const filters = widgets.flatMap((w) => w.query.filters.filter((f) => f.field === check["column"]));
+      if (filters.length === 0) return fail(type, `no filter on ${String(check["column"])}`);
+      const bad = filters.flatMap(filterValues).find((v) => v !== name);
+      return bad === undefined ? pass(type) : fail(type, `a filter on ${String(check["column"])} compares with ${JSON.stringify(bad)}, not ${JSON.stringify(name)}`);
+    }
+    case "no_spelling_assumption": {
+      const column = String(check["column"]);
+      const bad = widgets.flatMap(spellingAssumptions).find((a) => mentions(a.text, column) && !a.columns.includes(column));
+      return bad === undefined ? pass(type) : fail(type, `an assumption is about the spellings of ${column}: ${bad.text}`);
+    }
+    case "spelling_assumption_has_column": {
+      const bad = widgets.flatMap(spellingAssumptions).find((a) => a.columns.length === 0);
+      return bad === undefined ? pass(type) : fail(type, `an assumption about spellings names no column: ${bad.text}`);
     }
     case "has_filter_widget_on":
       return widgets.some((w) => w.component === "Filter" && w.query.dimensions[0]?.field === check["field"]) ? pass(type) : fail(type, `no Filter widget on ${String(check["field"])}`);

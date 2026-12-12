@@ -140,7 +140,9 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
         if (mode === "execute")
           ctx.execute = async (widget) => {
             const { conn, schema } = await access(c.dataset);
-            const res = await adapter.execute(conn, adapter.compile(widget.query, schema, { distinct: widget.component === "Filter" }), { ...defaultLimits });
+            // a case with value rules runs its widgets through them, as the app does: the compiler's `CASE` is applied
+            const rules = c.valueRules?.map(({ table, column, name, values }) => ({ table, column, name, values }));
+            const res = await adapter.execute(conn, adapter.compile(widget.query, rules ? { ...schema, valueRules: rules } : schema, { distinct: widget.component === "Filter" }), { ...defaultLimits });
             return { columns: res.columns, rows: res.rows };
           };
         let one: CaseResult;
@@ -152,10 +154,13 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
         // the answers of this run, one entry per call in the order the calls start (null until the call answers, and when it fails):
         // the table selection's answer, when it ran, is the first; --debug-raw writes them, and selection_chosen_includes reads the first
         const calls: { text: string | null; finishReason?: FinishReason }[] = [];
+        // the messages of every call, for `prompt_has` and `prompt_lacks`
+        const sent: string[] = [];
         const runProvider: ModelProvider = {
           ...provider,
           chat: async (request, call) => {
             const k = calls.push({ text: null }) - 1;
+            sent.push(request.messages.map((m) => m.content).join("\n"));
             const r = await provider.chat(request, call);
             calls[k] = { text: r.text, ...(r.finishReason === undefined ? {} : { finishReason: r.finishReason }) };
             return r;
@@ -194,7 +199,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
             const parsed = parseSelection(first.text, first.finishReason, schema.tables.map((t) => t.name), true);
             return parsed.kind === "tables" ? parsed.chosen : [];
           };
-          const outcome: EvalOutcome = { status, ...(gen.selection ? { selection: { ...gen.selection, chosen: chosenOf() } } : {}) };
+          const outcome: EvalOutcome = { status, prompts: sent, ...(gen.selection ? { selection: { ...gen.selection, chosen: chosenOf() } } : {}) };
           if (gen.status === "ok" || gen.status === "partial") {
             outcome.dashboard = gen.dashboard;
             outcome.widgets = gen.widgets;

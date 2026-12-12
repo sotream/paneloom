@@ -73,7 +73,7 @@ function categoryValuesOf(dataset: EvalCase["dataset"], table: string): string[]
 /** Every string that a check holds as a value: `value`, `anyOf` values, `options_among` values and `pattern` (a pattern holds what it matches). */
 function heldBy(checks: Check[], word: string): boolean {
   return flat(checks).some((k) => {
-    const values: unknown[] = [...asArray(k["value"]), ...(Array.isArray(k["anyOf"]) ? (k["anyOf"] as { value?: unknown }[]).flatMap((a) => asArray(a.value)) : []), ...(k.type === "options_among" ? asArray(k["values"]) : [])];
+    const values: unknown[] = [...asArray(k["value"]), ...asArray(k["name"]), ...(Array.isArray(k["anyOf"]) ? (k["anyOf"] as { value?: unknown }[]).flatMap((a) => asArray(a.value)) : []), ...(k.type === "options_among" ? asArray(k["values"]) : [])];
     if (values.some((v) => typeof v === "string" && norm(v) === word)) return true;
     return typeof k["pattern"] === "string" && new RegExp(k["pattern"], "i").test(word);
   });

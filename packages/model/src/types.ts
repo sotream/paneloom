@@ -42,6 +42,10 @@ export type SchemaColumnInput = {
   duplicates?: number;
   hasNegative?: true;
   hasZero?: true;
+  /** The names of the column's active value rules (the prompt lists them only where the column carries `values`), or `true` for the bare fact. Never a spelling. */
+  merged?: string[] | true;
+  /** More names exist than `merged` lists. */
+  mergedMore?: true;
 };
 export type SchemaTableInput = { name: string; kind?: string; /** Row count; `rowsMore` means "more than `rows`". */ rows?: number; rowsMore?: true; columns: SchemaColumnInput[] };
 /** `relations`: the foreign keys a join may use, for the validator and for the join prompts (which list `from` and `to`, and the name only where a pair needs a `via`); a relation names no column. */
@@ -179,6 +183,22 @@ export type PromptId = "generate@1" | "repair@1" | "edit@1" | "edit-repair@1" | 
   | "chat@130" | "chat-repair@130"
   | "chat@131" | "chat-repair@131"
   | "chat@132" | "chat-repair@132"
+  | "generate@131" | "repair@131" | "edit@131" | "edit-repair@131"
+  | "generate@132" | "repair@132" | "edit@132" | "edit-repair@132"
+  | "generate@133" | "repair@133" | "edit@133" | "edit-repair@133"
+  | "generate@134" | "repair@134" | "edit@134" | "edit-repair@134"
+  | "generate@135" | "repair@135" | "edit@135" | "edit-repair@135"
+  | "generate@136" | "repair@136" | "edit@136" | "edit-repair@136"
+  | "generate@137" | "repair@137" | "edit@137" | "edit-repair@137"
+  | "generate@138" | "repair@138" | "edit@138" | "edit-repair@138"
+  | "chat@133" | "chat-repair@133"
+  | "chat@134" | "chat-repair@134"
+  | "chat@135" | "chat-repair@135"
+  | "chat@136" | "chat-repair@136"
+  | "chat@137" | "chat-repair@137"
+  | "chat@138" | "chat-repair@138"
+  | "chat@139" | "chat-repair@139"
+  | "chat@140" | "chat-repair@140"
   | "select@1" | "select@2" | "select@3";
 
 export type WidgetOutcome = {

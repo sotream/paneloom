@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { PoolClient } from "pg";
-import type { Schema, SchemaValueRule } from "@paneloom/data";
+import { withPromptRules, type Schema, type SchemaValueRule } from "@paneloom/data";
 import { insertAudit, inTransaction, introspect, withSource } from "./access.js";
 import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
 import type { Route } from "./sources.js";
@@ -98,10 +98,16 @@ export function ruleActive(schema: Schema, r: Pick<RuleRecord, "table_name" | "c
 
 /** The schema with the active rules of the source on it, for the compiler (`value-rules`, "Every run of the source applies its rules"): read at the time of the run. */
 export async function withValueRules(deps: ApiDeps, source: Pick<SourceRow, "id">, schema: Schema): Promise<Schema> {
-  const rules = (await loadRecords(deps.pool, source.id)).filter((r) => r.kind === "merge" && r.name !== null && ruleActive(schema, r));
-  if (rules.length === 0) return schema;
-  const valueRules: SchemaValueRule[] = rules.map((r) => ({ table: r.table_name, column: r.column_name, name: r.name!, values: r.values }));
-  return { ...schema, valueRules };
+  const valueRules = await activeRules(deps, source, schema);
+  return valueRules.length === 0 ? schema : { ...schema, valueRules };
+}
+
+const activeRules = async (deps: ApiDeps, source: Pick<SourceRow, "id">, schema: Schema): Promise<SchemaValueRule[]> =>
+  (await loadRecords(deps.pool, source.id)).filter((r) => r.kind === "merge" && r.name !== null && ruleActive(schema, r)).map((r) => ({ table: r.table_name, column: r.column_name, name: r.name!, values: r.values }));
+
+/** The schema of a model prompt (`value-rules-in-prompt`): the names of the active rules on columns that carry `values`, `merged: true` on any other, never a spelling. */
+export async function withPromptRulesOf(deps: ApiDeps, source: Pick<SourceRow, "id">, schema: Schema): Promise<Schema> {
+  return withPromptRules(schema, await activeRules(deps, source, schema));
 }
 
 const audited = (c: Q, source: SourceRow, actor: Actor | null, traceId: string | undefined, dashboardId: string | null, text: string) =>
