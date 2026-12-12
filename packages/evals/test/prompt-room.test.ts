@@ -3,7 +3,7 @@ import { promptLimits, type ChatRequest } from "@paneloom/model";
 import { evalCases, runEvals, scriptedProviderForCase, tierOf } from "../src/index.js";
 
 /** prompt-builder, "Room for the schema after widget-rows": the three shop chat cases are at most 20 900 characters (were 20 500), and every simple-tier case fits its budget with at least 3 700 characters to spare (was 4 000): the catalog description grew by 330. Measured: chat-join-add-widget 20 581, chat-join-replace-selected 20 711, chat-join-add-by-market 20 581 (RECORD=1 prints every case). */
-describe("room for the schema (prompt-builder, Size bounds after value-rules-in-prompt: the room bounds moved by the 846 characters of its two lines, 20 998 to 21 844 and 3 602 to 2 756)", () => {
+describe("room for the schema (prompt-builder, Size bounds after value-rules-in-prompt: the room bounds moved by the 895 characters of its two lines, 20 998 to 21 893 and 3 602 to 2 707)", () => {
   it("the shop chat cases and the simple tier keep their room", async () => {
     const first = new Map<string, ChatRequest>();
     await runEvals({
@@ -17,11 +17,11 @@ describe("room for the schema (prompt-builder, Size bounds after value-rules-in-
     const chars = (id: string) => first.get(id)!.messages.reduce((a, m) => a + m.content.length, 0);
     if (process.env["RECORD"]) console.log("ROOM", JSON.stringify(Object.fromEntries([...first.keys()].map((id) => [id, chars(id)]))));
     for (const id of ["chat-join-replace-selected", "chat-join-add-widget", "chat-join-add-by-market"]) {
-      expect(chars(id), id).toBeLessThanOrEqual(21844);
+      expect(chars(id), id).toBeLessThanOrEqual(21893);
     }
     for (const c of evalCases.filter((x) => tierOf(x.dataset) === "simple")) {
       const budget = c.chat ? promptLimits.chatBudgetChars : promptLimits.budgetChars;
-      expect(budget - chars(c.id), c.id).toBeGreaterThanOrEqual(2756);
+      expect(budget - chars(c.id), c.id).toBeGreaterThanOrEqual(2707);
     }
   });
 });

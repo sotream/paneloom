@@ -21,12 +21,12 @@
 
 ### Requirement: Prompt versions of value-rules-in-prompt
 
-The two new lines are in every system message, so every kind of all eight tables SHALL move to the next free numbers after `dashboard-name-once` and `widget-rows`, in the family order of “Prompt versions of the shortened text”: `generate` 131 to 138 and chat 133 to 140 for the first placement and, after the A/B that measured a Haiku regression on polarity (the lines moved after every other widget rule), `generate` 139 to 146 and chat 141 to 148. `PromptId` SHALL gain the new ids and keep every earlier id. `select@3` is unchanged, and so is `synonyms@1` if `value-synonyms-ai` is built (that change adds an id of its own and no table here). `docs/model.md` SHALL say what changed and why.
+The two new lines are in every system message, so every kind of all eight tables SHALL move to the next free numbers after `dashboard-name-once` and `widget-rows`, in the family order of “Prompt versions of the shortened text”: `generate` 131 to 138 and chat 133 to 140 for the first placement and, after the A/B that measured a Haiku regression on polarity (the lines moved after every other widget rule), `generate` 139 to 146 and chat 141 to 148 and, after the second A/B (the merged lines between the table rules and the signal rules, and the words "a key of the widget that carries the assumption" in the key line), `generate` 147 to 154 and chat 149 to 156. `PromptId` SHALL gain the new ids and keep every earlier id. `select@3` is unchanged, and so is `synonyms@1` if `value-synonyms-ai` is built (that change adds an id of its own and no table here). `docs/model.md` SHALL say what changed and why.
 
 #### Scenario: The eight tables
 
 - **WHEN** the version tables are read
-- **THEN** `promptVersions` is `generate` 139 and chat 141, `joinPromptVersions` 140 and 142, `signalPromptVersions` 141 and 143, `signalJoinPromptVersions` 142 and 144, `clarifyPromptVersions` 143 and 145, `clarifyJoinPromptVersions` 144 and 146, `clarifySignalPromptVersions` 145 and 147, `clarifySignalJoinPromptVersions` 146 and 148, and `repair`, `edit` and `edit-repair` take the `generate` number, `chat-repair` the chat number
+- **THEN** `promptVersions` is `generate` 147 and chat 149, `joinPromptVersions` 148 and 150, `signalPromptVersions` 149 and 151, `signalJoinPromptVersions` 150 and 152, `clarifyPromptVersions` 151 and 153, `clarifyJoinPromptVersions` 152 and 154, `clarifySignalPromptVersions` 153 and 155, `clarifySignalJoinPromptVersions` 154 and 156, and `repair`, `edit` and `edit-repair` take the `generate` number, `chat-repair` the chat number
 
 #### Scenario: Another prompt change came first
 
