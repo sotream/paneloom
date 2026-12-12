@@ -1,0 +1,63 @@
+## Context
+
+- `value-merge-rules` (archived 11 Dec) stores a rule per text column, applies it as a `CASE` over the exact raw values in every query that reads the column as a value (a filter compares the `CASE` with the filter's value, so a filter `Open` matches every spelling, and a filter `open` matches none), and keeps all prompt text unchanged (“Any prompt change … is task group 4 and needs the owner's OK and a full eval run”, task 4.1: “Needs owner OK + full eval run … a full Haiku and Sonnet run (about 6 USD)”).
+- A stored assumption is a bare string of at most 160 characters (`widget-assumptions`) with no column and no kind. Choices keeps the model's old line below the rule row (`widget-inspector`).
+- Category `values` already go to the model, on by default, for a text column of at most 20 values that is not hidden and does not look personal (`category-values`). `city` is on the personal list, so a city column carries no `values`.
+- The prompt has eight system tables (`promptVersions` and the join, signal, clarify families), 56 recorded hashes and a size bound of 85 % of the length before `prompt-diet` (`prompt-builder`, “Size bounds after widget-rows”).
+
+## Decisions
+
+### 1. The model gets the names, never the spellings, and only where it already gets the values
+
+A rule's name is something a person typed or chose from a column's values. To keep the egress where it is, `"merged"` lists names only for a column that carries `values` in the same prompt: the model already sees every value of that column, so a name adds nothing new but a person-typed string. Any other column with an active rule gets `"merged": true`: the model learns that a rule exists, which is enough for the two lines it must follow (never write a spelling assumption; name the column), not enough to filter by the name. A request that names the value (“only Kyiv”) still works, because the compiler's filter matches the name (`query-compiler`, “A filter”). Spellings are never sent.
+
+The consequence for `city`: a city column gets `true`, so the model cannot be told the name “Kyiv”. The owner's decision of 2026-11-16 says “Generate, edit, chat unchanged: city values still never go to the model”. This design respects it. If the owner wants the names of city rules in the prompt as well, it is one rule in the backend and a new egress decision (owner decision 2).
+
+### 2. The assumption column is a field of the widget, not a changed assumption
+
+Options considered:
+
+- An assumption as an object `{ text, column }`: changes the shape of a list that every reader (Copy for AI, exports, the frontend, validators, stored dashboards) reads as strings.
+- A prefix or a fixed phrase in the sentence (“[city] …”): it is the word matching the designer ruled out, moved into the model.
+- A separate optional `spellings` list of `{ assumption, column }` (chosen): old dashboards and readers are unchanged; the code hides an assumption only when the model said which column it is about and a rule exists for it.
+
+The cost: a new optional widget key in the catalog and the model's key list. It is written only when the assumption is about spellings, and checked by the validator (index in range, once, at most 6).
+
+### 3. Hide, do not strike
+
+The designer's answer (#1018, 2): hide while a rule exists; if hiding cannot be reliable for old widgets, keep the old line below, not struck out. Now: hidden for a widget that has the entry; old widgets keep their line. The assumption stays stored and returns when the rule is removed; Copy for AI and exports are unchanged. A line about spellings that the model writes without an entry stays visible (an honest line is not worse than a hidden dishonest one).
+
+### 4. The lines are in every table
+
+The two lines go in the system text of all eight tables, as `widget-rows` did, so that `generate`, `edit` and `chat` behave the same and the recorded hashes are one set. The cost is about 650 characters in every system message (measured when the text is final) and a full run. The alternative, a ninth to sixteenth table used only when a rule exists, leaves every case without a rule byte-identical, so the existing eval could not regress for them, but it doubles the tables and the hashes (56 more) and makes the rule-aware text a path that real runs rarely take. Default: all tables, the precedent; owner decision 3.
+
+The bound rule is the owner's: never cut existing wording for room; the bounds move (85 % to the next whole percent that holds the new lengths; the room bounds by the added characters).
+
+### 5. The example and the wording rules
+
+Lines are for the owner's review. The example is a plant column (`Fern`), a domain no eval case uses (`eval-measurement`); no table or column name or wording from a dataset where the problem was found. The eval cases use the helpdesk `status` and the shop `market` columns, which are in the cases already, not in the prompt.
+
+## Eval and cost
+
+The rule of `eval-measurement` applies: a run record under `docs/eval-runs/value-rules-in-prompt/` with `--repeat 5`, measured baseline and result on the same suite, `paneloom-eval compare --min-repeat 5 --require-gain --current`, no case below its baseline, the overall rate not lower. The last full run (`docs/eval-runs/widget-rows-name-once`, 116 cases, 580 runs per model): Haiku 0.339 USD, Sonnet 4.880 USD, 5.219 USD in all, at 0.10/0.50 (Haiku) and 2/10 (Sonnet) USD per million input/output tokens.
+
+- Result run: all tiers (simple and shop 93, new 11, AdventureWorks 12, plus the 8 new cases = 124 cases), `--repeat 5`, `--execute`, Haiku 5.5 and Sonnet 5.5: about 620 runs per model, 5.2 USD scaled by 7 % more cases and about 650 characters more per prompt: about 5.7 USD.
+- Baseline of the 8 new cases on the old prompt (the earlier record covers the others): 40 runs per model, about 0.4 USD.
+- In all about 6 USD, and a ceiling of 8 USD with one targeted rerun of failed cases. Each failure gets a root cause (owner rule), and a prompt text change after the first run needs its own full run and budget.
+
+The run is started by the orchestrator after the owner's OK; an implementer never runs it.
+
+## Open questions
+
+Owner decisions (security, prompt, budget):
+
+1. **Prompt change.** Approve the two lines (data line, key line) and the all-tables placement. Default: yes, as drafted in `model-prompt`.
+2. **Egress.** Rule names go to the model only for a column that already carries `values`; all other columns, including `city`, get `"merged": true`. Do you want the names of city rules in the prompt too? It extends the decision of 2026-11-16 (“city values still never go to the model”). Default: no.
+3. **Placement.** All eight tables (default) or a rule-only family (16 tables, existing cases byte-identical).
+4. **Catalog change.** A new optional widget key `spellings` (default), or leave the old line visible and only fix the filter (then the designer's “hide the line” stays unmet).
+5. **Budget.** About 6 USD for the full Haiku and Sonnet run (ceiling 8 USD with one rerun); the baseline of the 8 new cases included.
+
+Defaults chosen, for the designer:
+
+6. Choices hides only an assumption with a `spellings` entry; old widgets keep the old line below the rule row.
+7. The assumption stays stored, and returns when the rule is removed.
