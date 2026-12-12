@@ -57,7 +57,29 @@ describe("parseSynonyms", () => {
     expect(parseSynonyms('{"groups":[["Kyiv","Kiev"],["Kyiv","Київ"]]}', reps)).toEqual({ ok: false, code: "duplicate" });
     const many = JSON.stringify({ groups: Array.from({ length: 11 }, () => ["a", "b"]) });
     expect(parseSynonyms(many, reps)).toEqual({ ok: false, code: "too_many" });
-    for (const bad of ["not json", "[]", '{"groups":"x"}', '{"groups":[["a",1]]}', '{"groups":[],"extra":1}', '{"other":[]}', 'Here: {"groups":[]}', '```json\n{"groups":[]}\n```', "null"]) expect(parseSynonyms(bad, reps).ok, bad).toBe(false);
+    for (const bad of ["not json", "[]", '{"groups":"x"}', '{"groups":[["a",1]]}', '{"groups":[],"extra":1}', '{"other":[]}', "null", '{"groups":[]} {"groups":[]}', "no object here"]) expect(parseSynonyms(bad, reps).ok, bad).toBe(false);
+  });
+});
+
+describe("parseSynonyms: prose around one object", () => {
+  const sent = ["Lviv", "Lvov", "Lviw", "Lvvi", "NYC", "New York City", "New York"];
+  it("an explanation before the object (the Sonnet answer)", () => {
+    const raw = 'Lviv (Ukrainian/English), Lvov ... "Lvvi" looks like a typing mistake, so it stays out.\n\n{"groups": [["Lviv","Lvov","Lviw"]]}';
+    expect(parseSynonyms(raw, sent)).toEqual({ ok: true, groups: [["Lviv", "Lvov", "Lviw"]] });
+  });
+  it("an explanation after the object, with a brace and a quote in it", () => {
+    const raw = '{"groups": [["NYC","New York City"]]}\n\nWait—"New York" can refer to the city or the state {see note}...';
+    expect(parseSynonyms(raw, sent)).toEqual({ ok: true, groups: [["NYC", "New York City"]] });
+  });
+  it("a code fence is prose too", () => {
+    expect(parseSynonyms('```json\n{"groups":[]}\n```', sent)).toEqual({ ok: true, groups: [] });
+  });
+  it("two objects with groups are invalid, whatever they say", () => {
+    expect(parseSynonyms('{"groups":[["NYC","New York City"]]} then {"groups":[]}', sent)).toEqual({ ok: false, code: "invalid" });
+  });
+  it("the member and duplicate checks stay strict inside prose", () => {
+    expect(parseSynonyms('ok {"groups":[["NYC","New York"],["NYC","New York City"]]}', sent)).toEqual({ ok: false, code: "duplicate" });
+    expect(parseSynonyms('ok {"groups":[["NYC","Gotham"]]}', sent)).toEqual({ ok: true, groups: [] });
   });
 });
 

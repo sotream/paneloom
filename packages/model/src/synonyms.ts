@@ -35,19 +35,50 @@ export function buildSynonymPrompt(values: readonly string[]): SynonymPrompt {
 
 export type ParsedSynonyms = { ok: true; groups: string[][] } | { ok: false; code: "invalid" | "duplicate" | "too_many" };
 
+const isGroupsObject = (v: unknown): v is { groups: unknown } => typeof v === "object" && v !== null && !Array.isArray(v) && Object.keys(v).length === 1 && "groups" in v;
+
+/** The end index of the balanced `{...}` that starts at `from` (strings and escapes respected), or -1. */
+function balancedEnd(t: string, from: number): number {
+  let depth = 0;
+  let inString = false;
+  for (let i = from; i < t.length; i++) {
+    const c = t[i]!;
+    if (inString) {
+      if (c === "\\") i++;
+      else if (c === '"') inString = false;
+    } else if (c === '"') inString = true;
+    else if (c === "{") depth++;
+    else if (c === "}" && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/** The one top-level JSON object with the single key `groups` in the answer, with prose around it allowed (a model sometimes explains itself); none or several is undefined. */
+function groupsObject(answer: string): { groups: unknown } | undefined {
+  const found: { groups: unknown }[] = [];
+  for (let i = 0; i < answer.length; i++) {
+    if (answer[i] !== "{") continue;
+    const end = balancedEnd(answer, i);
+    if (end < 0) continue;
+    try {
+      const v: unknown = JSON.parse(answer.slice(i, end + 1));
+      if (isGroupsObject(v)) found.push(v);
+      i = end;
+    } catch {
+      // not JSON: a brace of the prose, look further
+    }
+  }
+  return found.length === 1 ? found[0] : undefined;
+}
+
 /**
- * The strict reading of the answer: one JSON object with only the key `groups`, an array of at most 10 arrays of strings. A member that was not sent and a group left with fewer
- * than two members are dropped; a string in two groups, too many groups or any other shape rejects the whole answer. Never throws.
+ * The reading of the answer: exactly one JSON object with only the key `groups` (surrounding prose is ignored; two such objects, or none, is invalid), an array of at most 10 arrays of strings.
+ * A member that was not sent and a group left with fewer than two members are dropped; a string in two groups, too many groups or any other shape rejects the whole answer. Never throws.
  */
 export function parseSynonyms(answer: string, sent: readonly string[]): ParsedSynonyms {
-  let v: unknown;
-  try {
-    v = JSON.parse(answer.trim());
-  } catch {
-    return { ok: false, code: "invalid" };
-  }
-  if (typeof v !== "object" || v === null || Array.isArray(v) || Object.keys(v).length !== 1) return { ok: false, code: "invalid" };
-  const groups = (v as { groups?: unknown }).groups;
+  const v = groupsObject(answer);
+  if (!v) return { ok: false, code: "invalid" };
+  const groups = v.groups;
   if (!Array.isArray(groups) || !groups.every((g) => Array.isArray(g) && g.every((x) => typeof x === "string"))) return { ok: false, code: "invalid" };
   if (groups.length > synonymLimits.maxGroups) return { ok: false, code: "too_many" };
   const seen = new Set<string>();
