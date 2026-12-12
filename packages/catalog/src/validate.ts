@@ -123,6 +123,13 @@ function semantic(w: Widget, env: Env): ValidationIssue[] {
       { expected: "1 to 6 assumptions", received: 0 },
     );
 
+  const used = new Set<number>();
+  w.spellings?.forEach((e, k) => {
+    if (e.assumption >= (w.assumptions ?? []).length) add("invalid_value", `/spellings/${k}/assumption`, `"assumption" is the index of one of the assumptions, below ${(w.assumptions ?? []).length}.`, { received: e.assumption });
+    else if (used.has(e.assumption)) add("duplicate_value", `/spellings/${k}/assumption`, `Assumption ${e.assumption} already has an entry.`, { received: e.assumption });
+    used.add(e.assumption);
+  });
+
   if (w.component === "Filter" && w.periodReading !== undefined) add("invalid_value", "/periodReading", "A Filter has no period to read.", { received: "periodReading" });
 
   // a Filter lists the values of one column of its own table; a count of rows has no column to name a table for
@@ -352,6 +359,11 @@ function schemaAware(w: Widget, env: Env): ValidationIssue[] {
   }
   // a Filter's table is already refused above; its column is then read in the base table
   const of = (ref: string | undefined) => (ref === undefined ? undefined : byName.get(ref)) ?? byName.get(table.name)!;
+  // a spelling entry names a column of one of the widget's tables
+  w.spellings?.forEach((e, k) => {
+    if (![...byName.values()].some((t) => t.cols.has(e.column)))
+      add("unknown_column", `/spellings/${k}/column`, `Unknown column "${e.column}".`, { allowed: [...new Set([...byName.values()].flatMap((t) => t.names))], received: e.column });
+  });
   const column = (field: string, rel: string, ref: string | undefined): ColumnType | undefined => {
     const { cols, names } = of(ref);
     const t = cols.get(field);

@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\":2,\"title\":\"Tickets by status and priority\",\"widgets\":[{\"id\":\"by-status-priority\",\"component\":\"DataTable\",\"props\":{\"title\":\"Tickets by status and priority\",\"columns\":[{\"field\":\"status\",\"label\":\"Status\",\"type\":\"text\",\"priority\":1},{\"field\":\"priority\",\"label\":\"Priority\",\"type\":\"text\",\"priority\":1},{\"field\":\"n\",\"label\":\"Tickets\",\"type\":\"number\",\"priority\":1}]},\"query\":{\"source\":\"helpdesk\",\"table\":\"tickets\",\"measures\":[{\"agg\":\"count\",\"alias\":\"n\"}],\"dimensions\":[{\"field\":\"status\",\"alias\":\"status\"},{\"field\":\"priority\",\"alias\":\"priority\"}],\"filters\":[],\"orderBy\":[],\"limit\":50},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":5},\"confidence\":0.9,\"assumptions\":[\"Counts every ticket once for each status and priority.\"]}]}"
+  ]
+}

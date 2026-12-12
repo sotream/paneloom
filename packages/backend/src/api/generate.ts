@@ -6,6 +6,7 @@ import { modelTraceparent, reserveModelTokens, settleTokens } from "./budgets.js
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { addVersion, findDashboard, findSource, getSettings, insertDashboard, sourceOfAuthorized } from "./store.js";
+import { withPromptRulesOf } from "./value-rules.js";
 import { ApiError, actorOf, bodyObject, invalid, isUuid, type Issue } from "./util.js";
 
 type Params = { id: string; widgetId: string };
@@ -56,7 +57,7 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
         const settings = await getSettings(pool);
         const signal = abortOnClose(reply);
         // `distinct`: how many values each column has, for the rule that a list filter is only for a column with at most 50 (a generation only: a stored dashboard is not re-judged by it)
-        const schema = await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, values: settings.categoryValues, signals: settings.qualitySignals, distinct: true, redactColumns: settings.redactColumns, relations: wantsRelations(deps) });
+        const schema = await withPromptRulesOf(deps, source, await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, values: settings.categoryValues, signals: settings.qualitySignals, distinct: true, redactColumns: settings.redactColumns, relations: wantsRelations(deps) }));
         result = await generateDashboard({
           request: body["request"] as string,
           schema,
@@ -96,7 +97,7 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
       try {
         const settings = await getSettings(pool);
         const signal = abortOnClose(reply);
-        const schema = await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, values: settings.categoryValues, signals: settings.qualitySignals, redactColumns: settings.redactColumns, relations: wantsRelations(deps) });
+        const schema = await withPromptRulesOf(deps, source, await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, values: settings.categoryValues, signals: settings.qualitySignals, redactColumns: settings.redactColumns, relations: wantsRelations(deps) }));
         result = await editWidget({
           dashboard: d.document,
           widgetId: p.widgetId,

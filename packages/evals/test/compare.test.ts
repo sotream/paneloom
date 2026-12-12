@@ -301,14 +301,14 @@ describe("paneloom-eval compare", () => {
   it("--current checks the prompt versions and the case ids of the checkout", async () => {
     const all = evalCases.map((c): Row => [c.id, 5, 5]);
     const before = put(report(all));
-    const good = put(report(all, { promptVersions: ["generate@123"] }));
+    const good = put(report(all, { promptVersions: ["generate@163"] }));
     expect((await cli(["compare", before, good, "--current"])).code).toBe(0);
     expect((await cli(["compare", before, put(report(all, { promptVersions: ["generate@1"] })), "--current"])).code).toBe(2);
-    expect((await cli(["compare", before, put(report(all.slice(1), { promptVersions: ["generate@123"] })), "--current"])).code).toBe(2);
+    expect((await cli(["compare", before, put(report(all.slice(1), { promptVersions: ["generate@163"] })), "--current"])).code).toBe(2);
     // a real run uses several families and the selection prompt: every id the code builds counts (prompt-rules-mixed-value-and-entities)
-    expect((await cli(["compare", before, put(report(all, { promptVersions: ["chat@131", "chat@132", "generate@127", "generate@129", "generate@130", "select@3"] })), "--current"])).code).toBe(0);
-    expect((await cli(["compare", before, put(report(all, { promptVersions: ["generate@127", "generate@6"] })), "--current"])).code).toBe(2);
-    expect((await cli(["compare", before, put(report(all, { promptVersions: ["chat@131"] })), "--current"])).code).toBe(2);
+    expect((await cli(["compare", before, put(report(all, { promptVersions: ["chat@171", "chat@172", "generate@167", "generate@169", "generate@170", "select@3"] })), "--current"])).code).toBe(0);
+    expect((await cli(["compare", before, put(report(all, { promptVersions: ["generate@167", "generate@6"] })), "--current"])).code).toBe(2);
+    expect((await cli(["compare", before, put(report(all, { promptVersions: ["chat@171"] })), "--current"])).code).toBe(2);
   });
   it("usage errors and unreadable reports are exit 2 and name the usage", async () => {
     for (const args of [["compare"], ["compare", "x"], ["compare", "a", "b", "--nope"], ["compare", "a", "b", "--min-repeat", "0"], ["compare", "a", "b", "--min-repeat"], ["compare", "a", "b", "--across-models", "--require-gain"]]) {

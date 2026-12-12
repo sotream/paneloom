@@ -11,23 +11,23 @@ Rules for every group:
 
 ## 1. Catalog and model
 
-- [ ] 1.1 `packages/catalog`: the optional widget key `spellings` and its validation (`widget-assumptions`, “Spelling entries name the column of an assumption”); the exported JSON schema; tests of the five scenarios.
-- [ ] 1.2 `packages/model`: `SchemaColumnInput.merged` and `mergedMore`, the data block, the validators of `prompt-builder`, “The data block carries merged names”; the two lines of `model-prompt` in all eight system tables; the version tables, `PromptId`, the 56 hashes, the moved size and room bounds; `docs/model.md`.
-- [ ] 1.3 The parser and the repair messages accept and name `spellings` issues.
+- [x] 1.1 `packages/catalog`: the optional widget key `spellings` and its validation (`widget-assumptions`, “Spelling entries name the column of an assumption”); the exported JSON schema; tests of the five scenarios.
+- [x] 1.2 `packages/model`: `SchemaColumnInput.merged` and `mergedMore`, the data block, the validators of `prompt-builder`, “The data block carries merged names”; the two lines of `model-prompt` in all eight system tables; the version tables, `PromptId`, the 56 hashes, the moved size and room bounds; `docs/model.md`.
+- [x] 1.3 The parser and the repair messages accept and name `spellings` issues.
 
 ## 2. Backend
 
-- [ ] 2.1 `generate`, `edit` and `chat` put the active rules on the schema of the prompt: names for a column with `values`, `true` for any other, nothing for hidden or inactive columns; no spelling in any message (a test builds the prompts and searches them).
-- [ ] 2.2 Unit and integration tests of the scenarios of `model-prompt` and `prompt-builder` with a scripted provider; a no-rule schema builds the same text as before.
+- [x] 2.1 `generate`, `edit` and `chat` put the active rules on the schema of the prompt: names for a column with `values`, `true` for any other, nothing for hidden or inactive columns; no spelling in any message (a test builds the prompts and searches them).
+- [x] 2.2 Unit and integration tests of the scenarios of `model-prompt` and `prompt-builder` with a scripted provider; a no-rule schema builds the same text as before.
 
 ## 3. Frontend
 
-- [ ] 3.1 Choices (`widget-inspector`): hide an assumption with a `spellings` entry whose column has an active rule; list it again after Remove or Undo; stories and the a11y checks.
+- [x] 3.1 Choices (`widget-inspector`): hide an assumption with a `spellings` entry whose column has an active rule; list it again after Remove or Undo; stories and the a11y checks.
 
 ## 4. Evals (offline)
 
-- [ ] 4.1 `packages/evals`: `valueRules` on a case, the three checks, the eight cases and their scripted files, the helpdesk and shop seed additions; the offline run passes all, and the cases without rules are byte-identical in their prompts to the run before.
-- [ ] 4.2 Docs: `docs/catalog.md` (`spellings`), `CHANGELOG.md`.
+- [x] 4.1 `packages/evals`: `valueRules` on a case, the three checks, the eight cases and their scripted files, the helpdesk and shop seed additions; the offline run passes all, and the cases without rules are byte-identical in their prompts to the run before.
+- [x] 4.2 Docs: `docs/catalog.md` (`spellings`), `CHANGELOG.md`.
 
 ## 5. Full eval run (billed; needs the owner's OK of the budget first)
 

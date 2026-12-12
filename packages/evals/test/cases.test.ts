@@ -61,19 +61,19 @@ describe("cases", () => {
     expect(evalCases.find((c) => c.id === "crm-total-leads")!.prompt).toBe("How many leads do we have?");
     expect(evalCases.find((c) => c.id === "crm-ambiguous")!.prompt).toBe("Show me the best ones.");
   });
-  it("118 cases in eleven categories, files and ids agree", () => {
-    expect(evalCases).toHaveLength(118);
-    expect(caseIds).toHaveLength(118);
-    expect(new Set(caseIds).size).toBe(118);
+  it("126 cases in eleven categories, files and ids agree", () => {
+    expect(evalCases).toHaveLength(126);
+    expect(caseIds).toHaveLength(126);
+    expect(new Set(caseIds).size).toBe(126);
     // the hand-written SQL, the known alternatives and the known wrong answers sit beside the case and scripted files (eval-case-fairness)
     // the synonym suite (value-synonyms-ai) has its own case file and scripted folder, not dashboard cases
     const own = (f: string) => !/\.(sql|alternatives\.json|wrong\.json)$/.test(f) && f !== "synonyms.json" && f !== "synonyms";
     expect(readdirSync(new URL("../cases", import.meta.url)).filter(own).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
     expect(readdirSync(new URL("../scripted", import.meta.url)).filter(own).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
     const count = (f: (c: (typeof evalCases)[number]) => string) => Object.fromEntries([...new Set(evalCases.map(f))].sort().map((k) => [k, evalCases.filter((c) => f(c) === k).length]));
-    expect(count((c) => c.dataset)).toEqual({ adventureworks: 12, crm: 44, enterprise: 7, erp: 6, helpdesk: 15, infra: 18, shop: 16 });
+    expect(count((c) => c.dataset)).toEqual({ adventureworks: 12, crm: 44, enterprise: 7, erp: 6, helpdesk: 21, infra: 18, shop: 18 });
     // shop-segment-category-matrix is a comparison since eval-case-fairness (it was mixed_quantities)
-    expect(count((c) => c.category)).toEqual({ ambiguous: 7, chat: 18, comparison: 25, filters: 12, injection: 4, kpi: 16, messy: 4, mixed_quantities: 5, table: 9, trend: 7, unanswerable: 11 });
+    expect(count((c) => c.category)).toEqual({ ambiguous: 7, chat: 19, comparison: 25, filters: 19, injection: 4, kpi: 16, messy: 4, mixed_quantities: 5, table: 9, trend: 7, unanswerable: 11 });
     for (const c of evalCases) expect(categories as readonly string[]).toContain(c.category);
   });
   it("the original cases only gained a category", () => {
@@ -165,7 +165,7 @@ describe("the chat cases", () => {
   const checkTypesOf = (c: (typeof evalCases)[number]) => c.checks.map((k) => k.type);
   it("cover add, replace the selected widget, clarify, refuse and propose_remove", () => {
     const by = (id: string) => chatCases.find((c) => c.id === id)!;
-    expect(chatCases).toHaveLength(18);
+    expect(chatCases).toHaveLength(19);
     expect(by("chat-add-first-message").chat!.dashboard.widgets).toEqual([]);
     expect(checkTypesOf(by("chat-add-to-existing"))).toEqual(expect.arrayContaining(["chat_outcome", "widgets_added", "replaced"]));
     expect(by("chat-replace-selected").chat!.widgetId).toBe("leads-total");

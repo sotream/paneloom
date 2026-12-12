@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"outcome\":\"changes\",\"text\":\"Added orders per market.\",\"widgets\":[{\"id\":\"orders-by-market\",\"component\":\"BarChart\",\"props\":{\"title\":\"Orders per market\"},\"query\":{\"source\":\"shop\",\"table\":\"orders\",\"joins\":[{\"table\":\"customers\"},{\"table\":\"regions\"}],\"measures\":[{\"agg\":\"count\",\"alias\":\"n\"}],\"dimensions\":[{\"table\":\"regions\",\"field\":\"market\",\"alias\":\"market\"}],\"filters\":[],\"orderBy\":[{\"by\":\"n\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":3,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"Orders are counted by the market of the customer's region.\"]}]}"
+  ]
+}

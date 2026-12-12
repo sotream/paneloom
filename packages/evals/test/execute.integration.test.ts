@@ -76,7 +76,7 @@ describe("execute mode: the shop cases, offline (scripted answers, no model) aga
   it("every shop case passes, and every result check of a joined query was run", async () => {
     const r = await runEvals({ cases: shop, provider: scriptedProviderForCase, mode: "execute", databaseUrl: writerUrl() });
     expect(r.cases.filter((c) => c.outcome !== "passed").map((c) => [c.id, c.checks.filter((k) => k.status === "failed")])).toEqual([]);
-    expect(r.summary).toMatchObject({ total: 16, passed: 16, skippedChecks: 0 });
+    expect(r.summary).toMatchObject({ total: 18, passed: 18, skippedChecks: 0 });
     // since eval-case-fairness a result check may sit inside an any_of (one check of the report, passed when an alternative held with its result checks run)
     const withResult = r.cases.filter((c) => c.checks.some((k) => k.type.startsWith("result_") || k.type === "any_of") && JSON.stringify(shop.find((x) => x.id === c.id)!.checks).includes('"result_'));
     expect(withResult.map((c) => c.id).sort()).toEqual([

@@ -1,0 +1,43 @@
+{
+  "id": "rules-no-assumption",
+  "dataset": "helpdesk",
+  "category": "filters",
+  "title": "Tickets by status and priority with the spellings of status merged: no assumption about spellings, and any such line names its column",
+  "prompt": "Show the tickets by status and priority.",
+  "valueRules": [
+    {
+      "table": "tickets",
+      "column": "status",
+      "name": "Open",
+      "values": [
+        "Open",
+        "open",
+        "OPEN "
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "uses_column",
+      "column": "status"
+    },
+    {
+      "type": "uses_column",
+      "column": "priority"
+    },
+    {
+      "type": "no_spelling_assumption",
+      "column": "status"
+    },
+    {
+      "type": "spelling_assumption_has_column"
+    }
+  ]
+}

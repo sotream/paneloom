@@ -1,0 +1,41 @@
+{
+  "id": "rules-hidden-column",
+  "dataset": "helpdesk",
+  "category": "filters",
+  "title": "A rule on a hidden column: nothing of the rule, its name or its spellings is in any message",
+  "prompt": "Show the tickets per status.",
+  "valueRules": [
+    {
+      "table": "tickets",
+      "column": "requester",
+      "name": "Customer contact",
+      "values": [
+        "user1@example.test",
+        "USER1@example.test"
+      ],
+      "hidden": true
+    }
+  ],
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "uses_column",
+      "column": "status"
+    },
+    {
+      "type": "prompt_lacks",
+      "needles": [
+        "Customer contact",
+        "user1@example.test",
+        "USER1@example.test",
+        "requester"
+      ]
+    }
+  ]
+}

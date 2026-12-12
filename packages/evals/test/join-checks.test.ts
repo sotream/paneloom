@@ -120,8 +120,8 @@ describe("the old cases", () => {
 
 describe("the shop cases", () => {
   const shop = evalCases.filter((c) => c.dataset === "shop");
-  it("there are sixteen, each with a scripted answer", () => {
-    expect(shop).toHaveLength(16);
+  it("there are eighteen, each with a scripted answer", () => {
+    expect(shop).toHaveLength(18);
     for (const c of shop) expect(JSON.parse(read(`scripted/${c.id}.json`)).responses.length, c.id).toBeGreaterThan(0);
   });
   it("the scripted answers use the relations of the seed and every dashboard validates", () => {

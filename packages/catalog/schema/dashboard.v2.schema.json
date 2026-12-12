@@ -546,6 +546,31 @@
                   "chose"
                 ],
                 "additionalProperties": false
+              },
+              "spellings": {
+                "maxItems": 6,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "assumption": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "column": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[^\\u0000-\\u001F\\u007F\\u2028\\u2029\\u200B-\\u200D\\uFEFF\\u202A-\\u202E\\u2066-\\u2069]*$"
+                    }
+                  },
+                  "required": [
+                    "assumption",
+                    "column"
+                  ],
+                  "additionalProperties": false
+                }
               }
             },
             "required": [
@@ -1065,6 +1090,31 @@
                   "chose"
                 ],
                 "additionalProperties": false
+              },
+              "spellings": {
+                "maxItems": 6,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "assumption": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "column": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[^\\u0000-\\u001F\\u007F\\u2028\\u2029\\u200B-\\u200D\\uFEFF\\u202A-\\u202E\\u2066-\\u2069]*$"
+                    }
+                  },
+                  "required": [
+                    "assumption",
+                    "column"
+                  ],
+                  "additionalProperties": false
+                }
               }
             },
             "required": [
@@ -1589,6 +1639,31 @@
                   "chose"
                 ],
                 "additionalProperties": false
+              },
+              "spellings": {
+                "maxItems": 6,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "assumption": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "column": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[^\\u0000-\\u001F\\u007F\\u2028\\u2029\\u200B-\\u200D\\uFEFF\\u202A-\\u202E\\u2066-\\u2069]*$"
+                    }
+                  },
+                  "required": [
+                    "assumption",
+                    "column"
+                  ],
+                  "additionalProperties": false
+                }
               }
             },
             "required": [
@@ -2201,6 +2276,31 @@
                   "chose"
                 ],
                 "additionalProperties": false
+              },
+              "spellings": {
+                "maxItems": 6,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "assumption": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "column": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[^\\u0000-\\u001F\\u007F\\u2028\\u2029\\u200B-\\u200D\\uFEFF\\u202A-\\u202E\\u2066-\\u2069]*$"
+                    }
+                  },
+                  "required": [
+                    "assumption",
+                    "column"
+                  ],
+                  "additionalProperties": false
+                }
               }
             },
             "required": [
@@ -2729,6 +2829,31 @@
                   "chose"
                 ],
                 "additionalProperties": false
+              },
+              "spellings": {
+                "maxItems": 6,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "assumption": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "column": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64,
+                      "pattern": "^[^\\u0000-\\u001F\\u007F\\u2028\\u2029\\u200B-\\u200D\\uFEFF\\u202A-\\u202E\\u2066-\\u2069]*$"
+                    }
+                  },
+                  "required": [
+                    "assumption",
+                    "column"
+                  ],
+                  "additionalProperties": false
+                }
               }
             },
             "required": [
