@@ -25,13 +25,21 @@ describe("value_filter_uses_name", () => {
 describe("no_spelling_assumption and spelling_assumption_has_column", () => {
   const no = { type: "no_spelling_assumption", column: "stage" };
   const has = { type: "spelling_assumption_has_column" };
-  const bad = "Stage names are used as stored.";
+  const bad = "Stage spellings are counted apart.";
   it("an assumption about the spellings of the column fails, unless its entry names the column", async () => {
     expect(await run(no, widget({ assumptions: [bad] }))).toBe("failed");
     expect(await run(no, widget({ assumptions: ["Counts leads.", bad], spellings: [{ assumption: 1, column: "stage" }] }))).toBe("passed");
     expect(await run(no, widget({ assumptions: ["Counts leads."] }))).toBe("passed");
-    expect(await run(no, widget({ assumptions: ["Spelling variants are merged."] }))).toBe("failed"); // names no column: still about the rule's column
+    expect(await run(no, widget({ assumptions: ["Spelling variants are merged."] }))).toBe("passed"); // names no column of the rule: not about it
+    expect(await run(no, widget({ assumptions: ["Stage spelling variants are merged."] }))).toBe("failed");
+    expect(await run(no, widget({ assumptions: ["City spelling variants are merged."], spellings: [{ assumption: 0, column: "city" }] }))).toBe("passed"); // an entry for another column
     expect(await run(no, widget({ assumptions: ["Spelling variants are merged."], spellings: [{ assumption: 0, column: "stage" }] }))).toBe("passed");
+  });
+  it("row and priority sentences are not about spellings; a sentence naming the rule's value is", async () => {
+    const status = { type: "no_spelling_assumption", column: "status", name: "Open" };
+    expect(await run(status, widget({ assumptions: ["Each row is one ticket as stored."] }))).toBe("passed");
+    expect(await run(status, widget({ assumptions: ["Priority is shown as stored."] }))).toBe("passed");
+    expect(await run(status, widget({ assumptions: ["Counts tickets, including every spelling counted as Open."] }))).toBe("failed");
   });
   it("every assumption about spellings needs an entry", async () => {
     expect(await run(has, widget({ assumptions: [bad] }))).toBe("failed");

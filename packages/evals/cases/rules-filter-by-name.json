@@ -3,7 +3,7 @@
   "dataset": "helpdesk",
   "category": "filters",
   "title": "A request for open tickets filters by the name of the merged value, not by one raw spelling",
-  "prompt": "Show only the open tickets.",
+  "prompt": "How many open tickets are there?",
   "valueRules": [
     {
       "table": "tickets",
@@ -35,7 +35,8 @@
     },
     {
       "type": "no_spelling_assumption",
-      "column": "status"
+      "column": "status",
+      "name": "Open"
     },
     {
       "type": "result_scalar",

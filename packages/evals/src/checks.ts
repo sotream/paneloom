@@ -75,7 +75,7 @@ const SCALE_BOUNDS = /(?<!\d[.,\s]?)\b0\s*(?:to|and|-|–)\s*100\b|(?<!\d[.,\s]?
 const holdsDataNumber = (x: string): boolean => DATA_NUMBER.test(x.replace(SCALE_BOUNDS, " "));
 
 /** The words of an assumption about how the spellings of a column are counted (value-rules-in-prompt): counted apart, merged, cleaned or taken as stored. */
-const SPELLING_WORDS = /spelling|variant|capitali[sz]|casing|(upper|lower)[- ]?case|case[- ]sensitiv|different case|whitespace|trailing|as stored|as they are stored|counted (apart|separately)|\bmerg|\bclean|deduplicat/i;
+const SPELLING_WORDS = /spelling|variant|capitali[sz]|casing|(upper|lower)[- ]?case|case[- ]sensitiv|different case|whitespace|trailing|counted (apart|separately)|\bmerg|\bclean|deduplicat/i;
 /** The assumptions of a widget that are about spellings, with their index and whether a `spellings` entry names a column for them. */
 const spellingAssumptions = (w: W): { text: string; index: number; columns: string[] }[] =>
   (w.assumptions ?? []).flatMap((text, index) => (SPELLING_WORDS.test(text) ? [{ text, index, columns: (w.spellings ?? []).filter((e) => e.assumption === index).map((e) => e.column) }] : []));
@@ -290,7 +290,10 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
     }
     case "no_spelling_assumption": {
       const column = String(check["column"]);
-      const bad = widgets.flatMap(spellingAssumptions).find((a) => !a.columns.includes(column));
+      // column-aware: an entry naming another column is not about this one; without an entry the text must mention the column, its readable name or the rule's name (optional `name`)
+      const words = [column, column.replace(/[_-]+/g, " "), ...(check["name"] === undefined ? [] : [String(check["name"])])].map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+      const about = new RegExp(`\\b(${words.join("|")})\\b`, "i");
+      const bad = widgets.flatMap(spellingAssumptions).find((a) => (a.columns.length > 0 ? false : about.test(a.text)));
       return bad === undefined ? pass(type) : fail(type, `an assumption is about the spellings of ${column}: ${bad.text}`);
     }
     case "spelling_assumption_has_column": {

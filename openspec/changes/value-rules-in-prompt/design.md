@@ -61,3 +61,10 @@ Defaults chosen, for the designer:
 
 6. Choices hides only an assumption with a `spellings` entry; old widgets keep the old line below the rule row.
 7. The assumption stays stored, and returns when the rule is removed.
+
+## Eval-case and check fixes after the first billed run (not a prompt change)
+
+Root-cause analysis of the full run found faults in the cases and the check, none in the prompt; `prompt.ts` is unchanged by this fix.
+
+- **Case fault:** `rules-filter-by-name` and `rules-name-not-in-values` asked "Show only the open/unresolved tickets.", which a DataTable answers fairly, while the cases demanded a KpiCard and `result_scalar`. The prompts are now "How many open tickets are there?" and "How many unresolved tickets are there?"; the filter check and the expected values (160 and 80) stay.
+- **Check fault:** `no_spelling_assumption` matched the bare phrases "as stored" and "as they are stored", which also hit row and priority sentences ("Each row is one ticket as stored", "Priority is shown as stored"). The phrases are removed. The check is now column-aware: an assumption whose `spellings` entry names a column is skipped (the other check, `spelling_assumption_has_column`, still requires the entry), and without an entry it is flagged only when its text mentions the rule's column word, its readable name, or the rule's name (optional `name` on the check, set on the two cases above).

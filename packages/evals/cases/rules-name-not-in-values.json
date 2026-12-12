@@ -3,7 +3,7 @@
   "dataset": "helpdesk",
   "category": "filters",
   "title": "A person-typed name that is not a value of the column: the filter uses the name",
-  "prompt": "Show only the unresolved tickets.",
+  "prompt": "How many unresolved tickets are there?",
   "valueRules": [
     {
       "table": "tickets",
