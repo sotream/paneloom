@@ -272,10 +272,10 @@ describe("The prompts changed only by the catalog description", () => {
     expect(text).not.toContain("Layout: 12 columns, rows 0..199, sizes are columns x rows, widgets must not overlap, at most 24 widgets.");
   });
 
-  it("a plain generate system message is 9 879 characters: the old length plus the 330 of the description and nothing else", () => {
+  it("a plain generate system message is 10 889 characters: the old length plus the 330 of the description (and the 1 010 of the two lines of value-rules-in-prompt) and nothing else", () => {
     const schema = { namespace: "s", tables: [{ name: "t", columns: [{ name: "a", type: "number" }] }, { name: "u", columns: [{ name: "b", type: "text" }] }] } as Any;
     const built = buildPrompt({ kind: "generate", request: "x", schema, source: "s", priorClarifications: 0 } as Any);
-    expect(built.messages[0]!.content).toHaveLength(9879);
+    expect(built.messages[0]!.content).toHaveLength(10889);
     expect(built.messages[0]!.content).toContain(describeCatalog());
   });
 });

@@ -43,8 +43,8 @@ describe("tier and byTier.real", () => {
 });
 
 describe("the 12 aw-* cases", () => {
-  it("exist with these ids, dataset adventureworks, none offlineOnly; the set is 118", () => {
-    expect(evalCases).toHaveLength(118);
+  it("exist with these ids, dataset adventureworks, none offlineOnly; the set is 126 (118 and the 8 rules-* cases of value-rules-in-prompt)", () => {
+    expect(evalCases).toHaveLength(126);
     expect(aw.map((c) => c.id).sort()).toEqual([...IDS].sort());
     for (const c of aw) expect((c as { offlineOnly?: boolean }).offlineOnly, c.id).not.toBe(true);
   });

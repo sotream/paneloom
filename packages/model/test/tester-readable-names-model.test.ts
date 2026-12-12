@@ -90,14 +90,14 @@ describe("The selection prompt", () => {
 
 describe("The eight tables", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 123, 125], ["joinPromptVersions", 124, 126], ["signalPromptVersions", 125, 127], ["signalJoinPromptVersions", 126, 128],
-    ["clarifyPromptVersions", 127, 129], ["clarifyJoinPromptVersions", 128, 130], ["clarifySignalPromptVersions", 129, 131], ["clarifySignalJoinPromptVersions", 130, 132],
+    ["promptVersions", 163, 165], ["joinPromptVersions", 164, 166], ["signalPromptVersions", 165, 167], ["signalJoinPromptVersions", 166, 168],
+    ["clarifyPromptVersions", 167, 169], ["clarifyJoinPromptVersions", 168, 170], ["clarifySignalPromptVersions", 169, 171], ["clarifySignalJoinPromptVersions", 170, 172],
   ];
   it.each(T)("%s", (n, g, c) => expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }));
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
   // family order: plain, relations, checks, both
-  const ALLOWED = [123, 124, 125, 126];
-  const NONE = [123, 124, 125, 126];
+  const ALLOWED = [163, 164, 165, 166];
+  const NONE = [163, 164, 165, 166];
   it.each(FAMS)("%s: ids with a question allowed (0, 1 earlier) and none (2)", (f) => {
     const i = FAMS.indexOf(f);
     for (const [prior, base] of [[0, ALLOWED], [1, ALLOWED], [2, NONE]] as const) {
@@ -113,7 +113,7 @@ describe("The eight tables", () => {
     for (const id of built) {
       const [k, v] = id.split("@");
       const n = Number(v);
-      expect(isChat(k!) ? n >= 125 && n <= 132 : n >= 123 && n <= 130, id).toBe(true);
+      expect(isChat(k!) ? n >= 165 && n <= 172 : n >= 163 && n <= 170, id).toBe(true);
     }
   });
 });
@@ -163,17 +163,17 @@ describe("Lengths and bounds", () => {
   // Lengths after count-unique-wording, written as numbers: generate kinds and the chat kinds, plain / relations / checks / both, question allowed.
   const before: Record<string, number[]> = { generate: [9146, 10848, 10469, 12171], chat: [12174, 13906, 13497, 15229] };
   it("the measured lengths with a question allowed", () => {
-    expect(FAMS.map((f) => sys("generate", f, 0).length)).toEqual([9879, 11581, 11202, 12904]);
-    expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([12706, 14438, 14029, 15761]);
+    expect(FAMS.map((f) => sys("generate", f, 0).length)).toEqual([10889, 12591, 12212, 13914]);
+    expect(FAMS.map((f) => sys("chat", f, 0).length)).toEqual([13716, 15448, 15039, 16771]);
   });
   it("+155 for generate, +12 for chat (readable names, the chat room cut, full-run-prompt-fixes)", () => {
-    expect(before.generate!.map((n) => n + 155 + 49 + 199 + 330)).toEqual(FAMS.map((f) => sys("generate", f, 0).length));
-    expect(before.chat!.map((n) => n + 12 + 82 + 10 + 330 + 98)).toEqual(FAMS.map((f) => sys("chat", f, 0).length));
+    expect(before.generate!.map((n) => n + 155 + 49 + 199 + 330 + 1010)).toEqual(FAMS.map((f) => sys("generate", f, 0).length));
+    expect(before.chat!.map((n) => n + 12 + 82 + 10 + 330 + 98 + 1010)).toEqual(FAMS.map((f) => sys("chat", f, 0).length));
   });
   it("no question allowed: chat kinds are 126 longer (plain family, lengths before in the test)", () => {
-    expect(sys("chat", "plain", 2).length).toBe(7960 + 126 + 49 + 10 + 330 + 98);
-    expect(sys("chat-repair", "plain", 2).length).toBe(7960 + 126 + 49 + 10 + 330 + 98);
-    expect(sys("chat-scoped", "plain", 2).length).toBe(7763 + 126 + 49 + 10 + 330);
+    expect(sys("chat", "plain", 2).length).toBe(7960 + 126 + 49 + 10 + 330 + 98 + 1010);
+    expect(sys("chat-repair", "plain", 2).length).toBe(7960 + 126 + 49 + 10 + 330 + 98 + 1010);
+    expect(sys("chat-scoped", "plain", 2).length).toBe(7763 + 126 + 49 + 10 + 330 + 1010);
   });
   it("the new line less the 12 characters of the shorter chat phrase is 126", () => {
     expect(NEW.length + 1).toBe(138);
@@ -191,21 +191,21 @@ describe("Lengths and bounds", () => {
     chat: [[15136, 17374, 16839, 19077], [10520, 12758, 12223, 14461]], "chat-scoped": [[14855, 17093, 16558, 18796], [10239, 12477, 11942, 14180]],
     "chat-repair": [[13631, 15869, 15334, 17572], [10520, 12758, 12223, 14461]],
   };
-  it.each(SHAPES.flatMap((s) => FAMS.flatMap((f, i) => [0, 2].map((p) => [s, f, i, p] as const))))("%s / %s: within 85 % of the length before prompt-diet (%i, %i)", (s, f, i, p) => {
-    expect(sys(s, f, p).length).toBeLessThanOrEqual(0.85 * B[s]![p === 0 ? 0 : 1]![i]!);
+  it.each(SHAPES.flatMap((s) => FAMS.flatMap((f, i) => [0, 2].map((p) => [s, f, i, p] as const))))("%s / %s: within 93.5 % (value-rules-in-prompt) of the length before prompt-diet (%i, %i)", (s, f, i, p) => {
+    expect(sys(s, f, p).length).toBeLessThanOrEqual(0.935 * B[s]![p === 0 ? 0 : 1]![i]!);
   });
   it("the bounds are tight: the longest generate message is over the old 80 % bound; both bounds are 85 % since widget-rows", () => {
     // the spec: the longest messages are 79.06 % and 81.47 %
     const g = Math.max(...SHAPES.filter((s) => !isChat(s)).flatMap((s) => FAMS.flatMap((f, i) => [0, 2].map((p) => sys(s, f, p).length / B[s]![p === 0 ? 0 : 1]![i]!))));
     const c = Math.max(...SHAPES.filter(isChat).flatMap((s) => FAMS.flatMap((f, i) => [0, 2].map((p) => sys(s, f, p).length / B[s]![p === 0 ? 0 : 1]![i]!))));
     expect(g).toBeGreaterThan(0.8);
-    expect(g).toBeLessThanOrEqual(0.85);
-    expect(c).toBeLessThanOrEqual(0.85);
+    expect(g).toBeLessThanOrEqual(0.935);
+    expect(c).toBeLessThanOrEqual(0.935);
   });
-  it("the longest are 84.13 % (generate, plain) and 83.55 % (scoped chat, plain)", () => {
+  it("the longest are 92.73 % (generate, plain) and 90.35 % (scoped chat, plain)", () => {
     const pct = (s: string, f: string, i: number) => (100 * sys(s, f, 0).length) / B[s]![0]![i]!;
-    expect(pct("generate", "plain", 0)).toBeCloseTo(84.13, 2);
-    expect(pct("chat-scoped", "plain", 0)).toBeCloseTo(83.55, 2);
+    expect(pct("generate", "plain", 0)).toBeCloseTo(92.73, 2);
+    expect(pct("chat-scoped", "plain", 0)).toBeCloseTo(90.35, 2);
   });
   it("promptLimits are unchanged", () => {
     expect(M.promptLimits.budgetChars).toBe(24500);

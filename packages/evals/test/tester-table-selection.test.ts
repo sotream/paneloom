@@ -91,7 +91,7 @@ describe("tiers", () => {
     expect(tierOf("enterprise" as never)).toBe("heavy");
   });
   it("the set grows by exactly the thirteen cases and keeps the 89", () => {
-    expect(evalCases).toHaveLength(118); // 102, chat-join-add-by-market (eval-and-parse-fixes), two of prompt-rules-mixed-value-and-entities, one of filter-rule-and-case-fixes, 12 of real-schema-adventureworks
+    expect(evalCases).toHaveLength(126); // 102, the 8 rules-* cases of value-rules-in-prompt, chat-join-add-by-market (eval-and-parse-fixes), two of prompt-rules-mixed-value-and-entities, one of filter-rule-and-case-fixes, 12 of real-schema-adventureworks
     const ids = new Set(evalCases.map((c) => c.id));
     for (const id of NEW) { expect(ids.has(id), id).toBe(true); expect(evalCases.find((c) => c.id === id)!.dataset).toBe(dsOf(id)); }
     expect(evalCases.filter((c) => c.dataset === "erp")).toHaveLength(6);
@@ -163,17 +163,17 @@ describe("checks", () => {
 describe("the offline run", () => {
   it("simple tier: nothing selects, no selection key, no select@3", async () => {
     const r = await scriptedRun(evalCases.filter((c) => tierOf(c.dataset) === "simple"));
-    expect(r.summary).toMatchObject({ total: 93, passed: 93 }); // the 89, chat-join-add-by-market, the two of prompt-rules-mixed-value-and-entities and hd-filter-by-ticket-number
+    expect(r.summary).toMatchObject({ total: 101, passed: 101 }); // the 89, chat-join-add-by-market, the two of prompt-rules-mixed-value-and-entities and hd-filter-by-ticket-number
     for (const c of r.cases) expect(c, c.id).not.toHaveProperty("selection");
     expect(r.promptVersions).not.toContain("select@3");
-    expect(r.summary.byTier).toMatchObject({ simple: { total: 93, passed: 93 }, medium: { total: 0, passed: 0 }, heavy: { total: 0, passed: 0 } });
+    expect(r.summary.byTier).toMatchObject({ simple: { total: 101, passed: 101 }, medium: { total: 0, passed: 0 }, heavy: { total: 0, passed: 0 } });
   });
-  it("all 118 cases pass; the new ones selected; the fallback ones used the filter; fast", async () => {
+  it("all 126 cases pass; the new ones selected; the fallback ones used the filter; fast", async () => {
     const t0 = Date.now();
     const r = await scriptedRun();
     expect(Date.now() - t0).toBeLessThan(25_000); // the timeout case does not wait 30 s
-    expect(r.summary).toMatchObject({ total: 118, passed: 118, failed: 0, errored: 0 });
-    expect(r.summary.byTier).toMatchObject({ simple: { total: 93, passed: 93 }, medium: { total: 6, passed: 6 }, heavy: { total: 7, passed: 7 }, real: { total: 12, passed: 12 } });
+    expect(r.summary).toMatchObject({ total: 126, passed: 126, failed: 0, errored: 0 });
+    expect(r.summary.byTier).toMatchObject({ simple: { total: 101, passed: 101 }, medium: { total: 6, passed: 6 }, heavy: { total: 7, passed: 7 }, real: { total: 12, passed: 12 } });
     expect(r.promptVersions).toContain("select@3");
     for (const c of r.cases) {
       if (NEW.includes(c.id) || c.id.startsWith("aw-")) expect(c.selection, c.id).toBeDefined();
@@ -212,7 +212,7 @@ describe("the offline run", () => {
     const md = toMarkdown(a as never);
     expect(md).toMatch(/Tier medium: 6\/6, catalog up to \d+ chars \(~\d+ tokens of 8192, the smallest local context the selection prompt must fit\)/);
     expect(md).toMatch(/Tier heavy: 7\/7, catalog up to \d+ chars \(~\d+ tokens of 8192, the smallest local context the selection prompt must fit\)/);
-    expect(md).toMatch(/Tier simple: 93\/93/);
+    expect(md).toMatch(/Tier simple: 101\/101/);
     for (const n of NAMES) { expect(JSON.stringify(a), n).not.toContain(n); expect(md, n).not.toContain(n); }
   });
   it("selection tokens are in the case's tokens", async () => {

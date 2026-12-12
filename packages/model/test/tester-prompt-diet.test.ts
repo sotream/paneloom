@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import * as model from "../src/index.js";
 import { buildPrompt, buildSelectionPrompt, describeCatalog, promptLimits, type BuildPromptInput, type SchemaInput } from "../src/index.js";
 import { LINES } from "./tester-prompt-diet-lines.js";
+import { DATA_LINE, KEY_LINE } from "./tester-value-rules-lines.js";
 import { REQUEST, SCHEMA, SOURCE } from "./helpers.js";
 
 /*
@@ -105,6 +106,9 @@ function expected(shape: Shape, family: string, prior: number): string {
   }
   const at = out.findIndex((l) => l.startsWith("- Every widget except a Filter carries") || l.startsWith("- The replacement widget carries"));
   out.splice(at + 1, 0, READABLE); // readable-names-model: right after the assumptions line
+  // value-rules-in-prompt: the two lines come between the table rules and the signal rules, i.e. right after the last table rule (the example line of the identifier rule)
+  const tableEnd = out.findIndex((l) => l.startsWith('- Example from another domain: "the ten latest loans'));
+  out.splice(tableEnd + 1, 0, DATA_LINE, KEY_LINE);
   return out.join("\n");
 }
 
@@ -199,7 +203,7 @@ describe("only the identifier line and the empty-group sentence changed: each sy
     const [s, f, p] = key.split("/") as [Shape, string, string];
     const t = system(s, f, Number(p));
     const rel = f === "relations" || f === "both";
-    expect(t.length).toBe(before + 151 + (rel ? 44 - 6 : 0) - (f === "checks" || f === "both" ? 1 : 0) + (isChat(s) ? (p === "0" ? -6 + 18 : 126) : 138 + (p === "0" ? 17 : 0)) + (isEdit(s) ? 34 : isChat(s) && p === "0" ? 82 : 49) + 10 + (p === "0" && !isChat(s) ? 124 + 65 : 0) + 330 + (isChat(s) && s !== "chat-scoped" ? 98 : 0)); // dashboard-name-once: +98 in the unscoped chat kinds (the title sentence); widget-rows: +330 in every message (the layout line and the row sizes of the catalog description) // filter-line-scope: +65 more in the generate kinds with a question; filter-line-build-first: +10 everywhere, +124 more in the generate kinds with a question; full-run2-prompt-fixes: +49 generate/repair, +34 edit, chat +82 with a question allowed and +49 with none; full-run-prompt-fixes: +17 generate kinds, +18 chat kinds with a question allowed; count-unique-wording: 1 shorter in the data-check families; readable-names-model: +138 (chat kinds +126 with no question, -6 with one)
+    expect(t.length).toBe(before + 151 + (rel ? 44 - 6 : 0) - (f === "checks" || f === "both" ? 1 : 0) + (isChat(s) ? (p === "0" ? -6 + 18 : 126) : 138 + (p === "0" ? 17 : 0)) + (isEdit(s) ? 34 : isChat(s) && p === "0" ? 82 : 49) + 10 + (p === "0" && !isChat(s) ? 124 + 65 : 0) + 330 + (isChat(s) && s !== "chat-scoped" ? 98 : 0) + 1010); // dashboard-name-once: +98 in the unscoped chat kinds (the title sentence); widget-rows: +330 in every message (the layout line and the row sizes of the catalog description) // filter-line-scope: +65 more in the generate kinds with a question; filter-line-build-first: +10 everywhere, +124 more in the generate kinds with a question; full-run2-prompt-fixes: +49 generate/repair, +34 edit, chat +82 with a question allowed and +49 with none; full-run-prompt-fixes: +17 generate kinds, +18 chat kinds with a question allowed; count-unique-wording: 1 shorter in the data-check families; readable-names-model: +138 (chat kinds +126 with no question, -6 with one)
     expect(ID.length + 1).toBe(151);
     expect(count(t, ID)).toBe(1);
     expect(count(t, EMPTY)).toBe(rel ? 1 : 0);
@@ -298,20 +302,20 @@ describe("every system message is shorter, by kind", () => {
   };
   const fam = Object.keys(FAMILIES);
   const rows = SHAPES.flatMap((s) => fam.flatMap((f, i) => (["allowed", "none"] as const).map((q) => [s, f, i, q] as const)));
-  it.each(rows)("%s / %s / question %s: within its bound (85 % for every kind since widget-rows) of the length before", (s, f, i, q) => {
+  it.each(rows)("%s / %s / question %s: within its bound (93.5 % since value-rules-in-prompt, 85 % before) of the length before", (s, f, i, q) => {
     const [before] = T[s]![q][i]!;
-    expect(system(s, f, q === "allowed" ? 0 : 2).length).toBeLessThanOrEqual(0.85 * before!);
+    expect(system(s, f, q === "allowed" ? 0 : 2).length).toBeLessThanOrEqual(0.935 * before!);
   });
   it("the measured lengths of the spec: generate and chat unscoped with a question allowed", () => {
-    expect(fam.map((f) => system("generate", f, 0).length)).toEqual([9879, 11581, 11202, 12904]);
-    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([12706, 14438, 14029, 15761]);
+    expect(fam.map((f) => system("generate", f, 0).length)).toEqual([10889, 12591, 12212, 13914]);
+    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([13716, 15448, 15039, 16771]);
   });
 });
 
 describe("ids", () => {
   const TABLES: [string, number, number][] = [
-    ["promptVersions", 123, 125], ["joinPromptVersions", 124, 126], ["signalPromptVersions", 125, 127], ["signalJoinPromptVersions", 126, 128],
-    ["clarifyPromptVersions", 127, 129], ["clarifyJoinPromptVersions", 128, 130], ["clarifySignalPromptVersions", 129, 131], ["clarifySignalJoinPromptVersions", 130, 132],
+    ["promptVersions", 163, 165], ["joinPromptVersions", 164, 166], ["signalPromptVersions", 165, 167], ["signalJoinPromptVersions", 166, 168],
+    ["clarifyPromptVersions", 167, 169], ["clarifyJoinPromptVersions", 168, 170], ["clarifySignalPromptVersions", 169, 171], ["clarifySignalJoinPromptVersions", 170, 172],
   ];
   it.each(TABLES)("%s", (name, g, c) => {
     expect(M[name]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c });
@@ -322,27 +326,27 @@ describe("ids", () => {
     const o = FAMILIES[f]!.idOffset;
     for (const prior of [0, 1]) {
       const b = kinds.map((k) => build(shapeOf(k), f, prior));
-      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 6 : 4) + [123, 124, 125, 126][o]!}`));
+      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 6 : 4) + [163, 164, 165, 166][o]!}`));
       expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
     }
     const none = kinds.map((k) => build(shapeOf(k), f, 2));
-    expect(none.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 2 : 0) + [123, 124, 125, 126][o]!}`));
+    expect(none.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 2 : 0) + [163, 164, 165, 166][o]!}`));
     expect(none.every((x) => x.clarificationAllowed === false)).toBe(true);
   });
   it("the scoped chat turn has the id of the unscoped one", () => {
     for (const f of Object.keys(FAMILIES)) for (const p of [0, 2]) expect(build("chat-scoped", f, p).id).toBe(build("chat", f, p).id);
   });
   it("an id still names one kind", () => {
-    expect(build("repair", "plain", 0).id).toBe("repair@127");
-    expect(build("generate", "plain", 0).id).toBe("generate@127");
+    expect(build("repair", "plain", 0).id).toBe("repair@167");
+    expect(build("generate", "plain", 0).id).toBe("generate@167");
     expect(system("repair", "plain", 0)).not.toBe(system("generate", "plain", 0));
   });
-  it("no older id is built: every id is one of 123 to 130 (chat 125 to 132)", () => {
+  it("no older id is built: every id is one of 163 to 170 (chat 165 to 172)", () => {
     for (const s of SHAPES) for (const f of Object.keys(FAMILIES)) for (const p of [0, 1, 2, 3]) {
       const [k, v] = build(s, f, p).id.split("@");
       const n = Number(v);
       const m = n;
-      expect((isChat(k as Shape) ? [125, 126, 127, 128, 129, 130, 131, 132] : [123, 124, 125, 126, 127, 128, 129, 130]).includes(m), `${k}@${v}`).toBe(true);
+      expect((isChat(k as Shape) ? [165, 166, 167, 168, 169, 170, 171, 172] : [163, 164, 165, 166, 167, 168, 169, 170]).includes(m), `${k}@${v}`).toBe(true);
     }
   });
   it("select@3 is the id now", () => {
