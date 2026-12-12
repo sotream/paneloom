@@ -1,13 +1,14 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { deriveSourceKey } from "@paneloom/catalog";
-import { describeEgress, modelNameOf } from "@paneloom/model";
+import { describeEgress, describeSynonymEgress, modelNameOf } from "@paneloom/model";
 import { DataError, dropDataset, loadCsv, type Connection, type SessionInfo } from "@paneloom/data";
 import { encryptSecret } from "../crypto.js";
 import { rank, SAMPLES_ROLE, type Actor } from "../auth/roles.js";
 import { parseAllowedHosts } from "../notify/url.js";
 import { audit, inTransaction, insertAudit, introspect, introspectWithVariants, pluginOf, reasonOf, withSource, type Unreachable } from "./access.js";
 import { signalCache } from "./signals-cache.js";
+import { synonymCache } from "./synonyms.js";
 import { readConnection } from "./connection.js";
 import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
 import { visibleDashboards, visibleJobs, visibleSources } from "./grants.js";
@@ -287,6 +288,7 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
       }
       await deps.pools.drop(source.id);
       signalCache.drop(source.id);
+      synonymCache.drop(source.id);
       // after the commit and idempotent: a failure leaves an orphan dataset, never a dashboard without data
       if (source.type === "csv" && datasetId && deps.config.sandbox) {
         await dropDataset(deps.config.sandbox.writerUrl, datasetId).catch((err: unknown) => {
@@ -367,6 +369,7 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
       });
       // the cached data checks hold for the settings they were computed with
       if (after.qualitySignals !== before.qualitySignals || after.categoryValues !== before.categoryValues || JSON.stringify(after.redactColumns) !== JSON.stringify(before.redactColumns)) signalCache.clear();
+      if (after.categoryValues !== before.categoryValues || JSON.stringify(after.redactColumns) !== JSON.stringify(before.redactColumns)) synonymCache.clear();
       return settingsBody(deps, req.actor);
     },
   });
@@ -396,6 +399,8 @@ async function settingsBody(deps: ApiDeps, actor: Actor | null) {
     // the count for every role, never the names (those are an admin's): `*.email` is one entry, the built-in pattern adds none
     redactColumnsCount: s.redactColumns.length,
     categoryValues: s.categoryValues,
+    // the line "City names" follows the category-values setting (`value-synonyms`); what the synonym request sends and where is its own description, `describeEgress` is unchanged
+    cityNames: { sent: s.categoryValues, ...describeSynonymEgress(deps.provider) },
     qualitySignals: s.qualitySignals,
     model: {
       provider: egress.provider,

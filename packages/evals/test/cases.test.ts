@@ -66,7 +66,8 @@ describe("cases", () => {
     expect(caseIds).toHaveLength(118);
     expect(new Set(caseIds).size).toBe(118);
     // the hand-written SQL, the known alternatives and the known wrong answers sit beside the case and scripted files (eval-case-fairness)
-    const own = (f: string) => !/\.(sql|alternatives\.json|wrong\.json)$/.test(f);
+    // the synonym suite (value-synonyms-ai) has its own case file and scripted folder, not dashboard cases
+    const own = (f: string) => !/\.(sql|alternatives\.json|wrong\.json)$/.test(f) && f !== "synonyms.json" && f !== "synonyms";
     expect(readdirSync(new URL("../cases", import.meta.url)).filter(own).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
     expect(readdirSync(new URL("../scripted", import.meta.url)).filter(own).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
     const count = (f: (c: (typeof evalCases)[number]) => string) => Object.fromEntries([...new Set(evalCases.map(f))].sort().map((k) => [k, evalCases.filter((c) => f(c) === k).length]));

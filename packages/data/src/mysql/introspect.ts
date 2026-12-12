@@ -334,15 +334,24 @@ async function valueVariants(r: Reader, database: string, tables: SchemaTable[],
 }
 
 /** The distinct raw values of one column with their counts (`DataSourceAdapter.readValues`): the read of `valueVariants`, alone, by binary value. */
-export async function readValues(conn: MysqlConnection, table: string, column: string, timeoutMs = VARIANT_COLUMN_MS): Promise<{ value: string; rows: number }[] | undefined> {
+export async function readValues(conn: MysqlConnection, table: string, column: string, timeoutMs = VARIANT_COLUMN_MS, rowLimit = VARIANT_ROWS + 1): Promise<{ value: string; rows: number }[] | undefined> {
   try {
     return await inReadSession(conn, SESSION_HARD_MS, async (r, database) => {
       await r.statementTime(Math.max(1, Math.trunc(timeoutMs)));
       const col = quote(column);
-      const got = await r.run(`SELECT v, count(*) AS n FROM (SELECT CAST(CONVERT(${col} USING utf8mb4) AS BINARY) AS v FROM ${quote(database)}.${quote(table)} WHERE ${col} IS NOT NULL LIMIT ${VARIANT_ROWS + 1}) AS s GROUP BY v LIMIT ${VARIANT_MAX_DISTINCT + 1}`);
+      const got = await r.run(`SELECT v, count(*) AS n FROM (SELECT CAST(CONVERT(${col} USING utf8mb4) AS BINARY) AS v FROM ${quote(database)}.${quote(table)} WHERE ${col} IS NOT NULL LIMIT ${Math.max(1, Math.trunc(rowLimit))}) AS s GROUP BY v LIMIT ${VARIANT_MAX_DISTINCT + 1}`);
       const rows = got.map((x) => ({ value: text(x["v"]), rows: Number(x["n"]) }));
       return rows.length > VARIANT_MAX_DISTINCT || rows.some((x) => [...x.value].length > VARIANT_MAX_CHARS) ? undefined : rows;
     });
+  } catch {
+    return undefined;
+  }
+}
+
+/** The columns of one table that are the only column of a unique index (`DataSourceAdapter.uniqueColumns`): catalog only, no table read. Undefined when the read fails. */
+export async function uniqueColumns(conn: MysqlConnection, table: string): Promise<string[] | undefined> {
+  try {
+    return await inReadSession(conn, SESSION_HARD_MS, async (r, database) => (await catalogKeys(r, database)).get(table) ?? []);
   } catch {
     return undefined;
   }

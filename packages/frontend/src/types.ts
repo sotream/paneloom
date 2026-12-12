@@ -132,6 +132,8 @@ export interface SettingsView {
   /** The number of entries of the hidden-column list, for every role (names only for an admin). */
   redactColumnsCount: number;
   categoryValues: boolean;
+  /** The line "City names": follows `categoryValues` (`value-synonyms`). */
+  cityNames?: { sent: boolean };
   qualitySignals: boolean;
   model: {
     provider: string;
@@ -273,6 +275,8 @@ export interface FindingDetailView {
   partial?: true;
   /** A merge by hand: the person asked for it. */
   requested?: true;
+  /** A group that a model suggested (`value-synonyms`): one group, the card says so. */
+  origin?: "ai";
   groups: FindingGroupView[];
 }
 
@@ -321,6 +325,7 @@ export interface ChatMessageView {
     more?: true;
     partial?: true;
     requested?: true;
+    origin?: "ai";
     /** `propose_merge`: the rows read; `merged`: the change rows as text ("city · 4 spellings — merged"). */
     rows?: number | string[];
     /** `merged`: how many spellings the pick took. */

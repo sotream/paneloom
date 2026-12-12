@@ -7,7 +7,7 @@ import {
 } from "./connection.js";
 import { mysqlDialect } from "./dialect.js";
 import { mapMysqlError } from "./errors.js";
-import { introspect, readValues } from "./introspect.js";
+import { introspect, readValues, uniqueColumns } from "./introspect.js";
 import { parseMysqlUrl } from "./tls.js";
 
 const DEFAULT_MAX_CONNECTIONS = 4;
@@ -68,7 +68,8 @@ export function createMysqlAdapter(options?: { capabilities?: Capabilities }): D
       }
     },
     introspect: (conn: Connection, opts?: IntrospectOptions): Promise<Schema> => introspect(own(conn), opts),
-    readValues: (conn, table, column, options) => readValues(own(conn), table, column, options?.timeoutMs),
+    uniqueColumns: (conn, table) => uniqueColumns(own(conn), table),
+    readValues: (conn, table, column, options) => readValues(own(conn), table, column, options?.timeoutMs, options?.rows),
     compile: (spec: unknown, schema: Schema, opts?: CompileOptions): Compiled => compileQuery(spec, schema, capabilities, opts, mysqlDialect),
     execute: (conn: Connection, compiled: Compiled, limits: Limits): Promise<QueryResult> => executeOn(own(conn), compiled, limits),
     describeSession: (conn: Connection) => own(conn).describeSession(),
