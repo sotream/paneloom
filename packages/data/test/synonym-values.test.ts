@@ -13,6 +13,15 @@ describe("isCityName: whole words, as PERSONAL splits", () => {
   });
 });
 
+describe("isCityName: city only, nothing personal beside it", () => {
+  it("city, city_name, billing_city and shipping_city qualify", () => {
+    for (const n of ["city", "city_name", "billing_city", "shipping_city", "City Name", "ship-city"]) expect(isCityName(n), n).toBe(true);
+  });
+  it("a personal word beside city never qualifies", () => {
+    for (const n of ["city_email", "city_phone", "city_address", "home_city_street", "city_notes", "city_description", "city_zip", "first_name_city", "customer_name_city", "city_owner", "city_lat", "city_comment"]) expect(isCityName(n), n).toBe(false);
+  });
+});
+
 describe("synonymColumn: which column may be read", () => {
   it("a text city column of a table qualifies", () => {
     expect(synonymColumn(table([]), col("city"))).toBe(true);

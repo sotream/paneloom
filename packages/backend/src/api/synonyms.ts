@@ -46,7 +46,8 @@ export class SynonymCache {
 }
 export const synonymCache = new SynonymCache();
 
-export type Item = { sent: string; raws: { value: string; rows: number }[]; rule?: RuleRecord };
+/** `fresh`: for a rule's item, the spellings of a key whose representative is the rule's name and that the rule does not hold yet (offered in `Add to`). */
+export type Item = { sent: string; raws: { value: string; rows: number }[]; rule?: RuleRecord; fresh?: { value: string; rows: number }[] };
 const bytes = (a: string, b: string): number => Buffer.compare(Buffer.from(a), Buffer.from(b));
 const sum = (xs: readonly { rows: number }[]): number => xs.reduce((n, x) => n + x.rows, 0);
 
@@ -66,7 +67,7 @@ export function itemsOf(keys: readonly CityKey[], rules: readonly RuleRecord[]):
     if (left.length === 0) continue;
     const sent = suggestName(left);
     const at = items.find((i) => i.sent === sent);
-    if (at) at.raws.push(...left);
+    if (at) (at.rule ? (at.fresh ??= []) : at.raws).push(...left);
     else items.push({ sent, raws: left });
   }
   if (items.length > SYNONYM_MAX_KEYS || items.some((i) => [...i.sent].length > SYNONYM_MAX_CHARS)) return undefined;
@@ -91,7 +92,7 @@ export function expand(groups: readonly (readonly string[])[], items: readonly I
     const members = g.map((s) => by.get(s)).filter((i): i is Item => i !== undefined);
     const rules = members.filter((m) => m.rule !== undefined);
     if (members.length < 2 || rules.length > 1) continue;
-    const fresh = members.filter((m) => m.rule === undefined).flatMap((m) => m.raws);
+    const fresh = members.flatMap((m) => (m.rule === undefined ? m.raws : (m.fresh ?? [])));
     const values = [...fresh].sort((a, b) => b.rows - a.rows || bytes(a.value, b.value));
     if (values.length === 0 || values.length > RULE_LIMITS.values || heldByKept(values.map((v) => v.value), kept)) continue;
     const rule = rules[0]?.rule;
@@ -119,9 +120,32 @@ export const cityColumnsRead = (schema: Schema, wanted: readonly { table: string
  * widgets read and that passes the cap, at most one model request, or the cached answer. A failure of any kind is undefined (no finding, no message). `skip` says that the column's
  * latest finding is still undecided (it is not repeated).
  */
+export const SYNONYM_STEP_MS = 8000;
+type Ctx = { dashboardId?: string; traceId?: string; actor?: Actor | null; skip?: (table: string, column: string) => Promise<boolean>; deadlineMs?: number };
+
+/** The whole step (reads, the call, the latest-finding read) has one total deadline of 8 s (`SYNONYM_STEP_MS`): past it the turn gets no finding, nothing is cached as failed, and the turn's answer is unaffected. */
 export async function synonymFinding(
-  deps: ApiDeps, source: SourceRow, schema: Schema, wanted: readonly { table: string; column: string }[], settings: SettingsRow, records: readonly RuleRecord[],
-  ctx: { dashboardId?: string; traceId?: string; actor?: Actor | null; skip?: (table: string, column: string) => Promise<boolean> } = {},
+  deps: ApiDeps, source: SourceRow, schema: Schema, wanted: readonly { table: string; column: string }[], settings: SettingsRow, records: readonly RuleRecord[], ctx: Ctx = {},
+): Promise<FindingDetail | undefined> {
+  const ctl = new AbortController();
+  let timer: NodeJS.Timeout | undefined;
+  const limit = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => {
+      ctl.abort();
+      resolve(undefined);
+    }, ctx.deadlineMs ?? SYNONYM_STEP_MS);
+  });
+  const run = step(deps, source, schema, wanted, settings, records, ctx, ctl.signal);
+  run.catch(() => undefined);
+  try {
+    return await Promise.race([run, limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function step(
+  deps: ApiDeps, source: SourceRow, schema: Schema, wanted: readonly { table: string; column: string }[], settings: SettingsRow, records: readonly RuleRecord[], ctx: Ctx, signal: AbortSignal,
 ): Promise<FindingDetail | undefined> {
   if (!settings.categoryValues || wanted.length === 0) return undefined;
   // `schema` was read with the hidden columns marked (`redactColumns`, the default pattern); the unique keys are asked of the catalog by `readCityKeys`
@@ -139,7 +163,9 @@ export async function synonymFinding(
     const key = SynonymCache.key(source.id, w.table, w.column, sent);
     let groups = synonymCache.get(key);
     if (groups === undefined) {
-      groups = await ask(deps, source, sent, ctx.dashboardId ?? null, ctx.traceId, ctx.actor ?? null);
+      groups = await ask(deps, source, sent, ctx.dashboardId ?? null, ctx.traceId, ctx.actor ?? null, signal);
+      // not cached: a refused budget, a remote provider not allowed, or a step that ran out of time
+      if (groups === undefined || signal.aborted) return undefined;
       synonymCache.set(key, groups);
     }
     if (groups === "failed") return undefined;
@@ -150,23 +176,31 @@ export async function synonymFinding(
   return undefined;
 }
 
-/** The one request: reserved against the token budget, bounded by the model package (512 tokens, 8 s, no repair), settled with what the provider reports. Never throws. */
-async function ask(deps: ApiDeps, source: SourceRow, sent: string[], dashboardId: string | null, traceId: string | undefined, actor: Actor | null): Promise<string[][] | "failed"> {
+/** What is no failure of the call and is never cached as one: the request was not made, or was cut off by the caller. */
+const NOT_A_CALL_FAILURE = new Set(["remote_not_allowed", "cancelled", "invalid_input", "prompt_too_large"]);
+
+/**
+ * The one request: reserved against the token budget, bounded by the model package (512 tokens, 8 s, no repair), settled with what the provider reports. Never throws. Undefined: no
+ * answer and nothing to cache (a refused budget, a remote provider not allowed, a cut-off); `"failed"`: the provider or the call failed (cached for 60 seconds).
+ */
+async function ask(deps: ApiDeps, source: SourceRow, sent: string[], dashboardId: string | null, traceId: string | undefined, actor: Actor | null, signal: AbortSignal): Promise<string[][] | "failed" | undefined> {
   let reservation: Awaited<ReturnType<typeof reserveModelTokens>> | undefined;
   try {
     reservation = await reserveModelTokens(deps, { kind: "chat", sourceId: source.id, dashboardId, text: "suggest synonyms", ...(traceId !== undefined && { traceId }), actor });
-    const r = await suggestSynonyms(deps.provider, sent, { allowRemote: deps.config.model.allowRemote });
+    const r = await suggestSynonyms(deps.provider, sent, { allowRemote: deps.config.model.allowRemote, signal });
     const used = r.usage;
     await deps.limits.budgets.record("model_tokens", reservation.actorId, (used?.inputTokens ?? 0) + (used?.outputTokens ?? 0) - reservation.amount);
     reservation = undefined;
     deps.metrics.modelTokens(used?.inputTokens ?? 0, used?.outputTokens ?? 0);
     if (r.type === "groups") return r.groups;
     deps.log.warn({ traceId, code: r.code }, "synonym request failed");
+    if (NOT_A_CALL_FAILURE.has(r.code)) return undefined;
+    return "failed";
   } catch (err) {
     // a refused budget or a failed count: no finding. Counts and codes only, never a value
     deps.log.warn({ traceId, code: (err as { code?: string }).code ?? "error" }, "synonym request failed");
   }
   if (reservation) await deps.limits.budgets.record("model_tokens", reservation.actorId, -reservation.amount).catch(() => undefined);
-  return "failed";
+  return undefined;
 }
 

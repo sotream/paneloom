@@ -1,4 +1,5 @@
 import type { DataSourceAdapter, Connection, SchemaColumn, SchemaTable } from "./types.js";
+import { PERSONAL } from "./introspect-shared.js";
 import { suggestName, variantKey } from "./variants.js";
 
 /** The cap and bounds of the values sent for synonyms (`value-synonyms`): the cap of category values, at most 20 keys of at most 64 characters, the first 10 000 rows, 5 s. */
@@ -7,8 +8,19 @@ export const SYNONYM_MAX_CHARS = 64;
 export const SYNONYM_ROWS = 10000;
 export const SYNONYM_READ_MS = 5000;
 
-/** The one exception to the personal-data list: the word `city`, split as `PERSONAL` splits (whole words, `_` and `-` separate). No other word, no content test. */
-export const isCityName = (name: string): boolean => /(^|[^a-z])city($|[^a-z])/i.test(name);
+const WORD = (w: string) => new RegExp(`(?<![a-z])${w}(?![a-z])`, "gi");
+const PERSON_NAME = /(first|last|middle|full|sur|user|display|customer|contact|requester|author|reviewer)[-_]?name/i;
+
+/**
+ * The one exception to the personal-data list: a column named `city`. The word `city` (and a lone `name` word, as in `city_name`) is taken out of the name and what is left must match
+ * nothing in `PERSONAL`: `city`, `city_name`, `billing_city` qualify; `city_email`, `home_city_street`, `city_notes`, `first_name_city` do not. No content test.
+ */
+export function isCityName(name: string): boolean {
+  if (!WORD("city").test(name)) return false;
+  const rest = name.replace(WORD("city"), " ");
+  if (PERSON_NAME.test(rest)) return false;
+  return !PERSONAL.test(rest.replace(WORD("name"), " "));
+}
 
 /** A column whose values may be read for synonyms by its schema entry: a city column of text type, of a table or materialized view, not hidden. Uniqueness is asked of the catalog in `readCityKeys` (the `unique` flag skips the personal-data names, so it is not set for a city). */
 export const synonymColumn = (t: Pick<SchemaTable, "kind">, c: SchemaColumn): boolean =>

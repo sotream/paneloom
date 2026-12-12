@@ -16,6 +16,13 @@ describe("itemsOf: what is sent", () => {
     const items = itemsOf(keys(dirty), [rec("merge", ["Kyiv", "kyiv", "Kyiv "], "Kyiv city")])!;
     expect(items.map((i) => i.sent).sort()).toEqual(["Kiev", "Kyiv city", "Lviv", "Київ"]);
   });
+  it("a key whose representative is a rule's name: its spellings are offered in Add to, not lost", () => {
+    const items = itemsOf(keys([r("Kyiv", 5), r("Kyiv "), r("Lviv"), r("Kiev")]), [rec("merge", ["Kyiv "], "Kyiv")])!;
+    expect(items.find((i) => i.rule)!.fresh!.map((v) => v.value)).toEqual(["Kyiv"]);
+    const [g] = expand([["Kyiv", "Kiev"]], items, []);
+    expect(g).toMatchObject({ name: "Kyiv", add: "r1" });
+    expect(g!.values.map((v) => v.value).sort()).toEqual(["Kiev", "Kyiv"]);
+  });
   it("over the cap (a rule name of 65 characters) gives nothing", () => {
     expect(itemsOf(keys(dirty), [rec("merge", ["Kyiv"], "x".repeat(65))])).toBeUndefined();
   });
