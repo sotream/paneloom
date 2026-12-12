@@ -6,10 +6,12 @@ import { compareReports, readReport, type CompareOptions } from "./compare.js";
 import { passRateLine, toJson, toMarkdown } from "./report.js";
 import { runEvals, type RunOptions } from "./runner.js";
 import { scriptedProviderForCase } from "./scripted.js";
+import { runSynonyms, scriptedForSynonymCase, synonymCases, synonymsMarkdown } from "./synonyms.js";
 
 const RUN_USAGE = "usage: paneloom-eval run [--provider scripted|ollama|openai-compatible|anthropic] [--repeat <1-20>] [--out <dir>] [--case <id>]... [--dataset <name>]... [--execute] [--no-category-values] [--no-quality-signals] [--debug-raw]";
 const COMPARE_USAGE = "       paneloom-eval compare <before-dir> <after-dir> [--out <dir>] [--min-repeat <n>] [--require-gain] [--current] [--rerun <dir>] [--across-models]";
-const USAGE = `${RUN_USAGE}\n${COMPARE_USAGE}`;
+const SYNONYMS_USAGE = "       paneloom-eval synonyms [--provider scripted|ollama|openai-compatible|anthropic] [--repeat <1-20>] [--out <dir>] [--case <id>]...";
+const USAGE = `${RUN_USAGE}\n${COMPARE_USAGE}\n${SYNONYMS_USAGE}`;
 /** The file of `--debug-raw` in the `--out` directory; it is in .gitignore and is never part of a record. */
 export const DEBUG_RAW_FILE = "debug-raw.jsonl";
 export type CliIo = { out(text: string): void; err(text: string): void };
@@ -62,6 +64,56 @@ function compareCommand(argv: string[], io: CliIo, usage: (message: string) => n
   }
 }
 
+/**
+ * `synonyms` (`eval-harness`, "Cases for spelling synonyms"): the synonym suite, which tests the request of `value-synonyms` alone, with a report of its own (`kind: "synonyms"`) that never joins the
+ * dashboard suite's summary or gate. Exit 0 all runs passed, 1 a run failed, 2 usage or configuration. A billed provider is the app's configuration (ANTHROPIC_* or OPENAI_COMPAT_* variables).
+ */
+async function synonymsCommand(argv: string[], env: Record<string, string | undefined>, io: CliIo, usage: (message: string) => number): Promise<number> {
+  let provider = "scripted";
+  let out = "eval-report";
+  let repeat = 1;
+  const selected: string[] = [];
+  for (let i = 1; i < argv.length; i++) {
+    const a = argv[i]!;
+    if ((a === "--provider" || a === "--out" || a === "--case" || a === "--repeat") && argv[i + 1] === undefined) return usage(`${a} needs a value`);
+    if (a === "--provider") provider = argv[++i]!;
+    else if (a === "--out") out = argv[++i]!;
+    else if (a === "--case") selected.push(argv[++i]!);
+    else if (a === "--repeat") {
+      const v = argv[++i]!;
+      if (!/^[0-9]{1,2}$/.test(v) || Number(v) < 1 || Number(v) > 20) return usage("--repeat must be an integer from 1 to 20");
+      repeat = Number(v);
+    } else return usage(`unknown option ${a}`);
+  }
+  if (provider !== "scripted" && provider !== "ollama" && provider !== "openai-compatible" && provider !== "anthropic") return usage(`unknown provider ${provider}`);
+  for (const id of selected) if (!synonymCases.some((c) => c.id === id)) return usage(`unknown case ${id}`);
+  let make: ModelProvider | ((c: (typeof synonymCases)[number]) => ModelProvider);
+  let allowRemote = false;
+  if (provider === "openai-compatible" || provider === "anthropic") {
+    const config = loadModelConfig({ ...env, MODEL_PROVIDER: provider });
+    if (!config.ok) {
+      io.err(`${formatConfigErrors(config.errors)}\n`);
+      return 2;
+    }
+    make = createProviderFromConfig(config.config);
+    allowRemote = config.config.allowRemote;
+  } else if (provider === "ollama") {
+    const config = loadModelConfig(env);
+    if (!config.ok) {
+      io.err(`${formatConfigErrors(config.errors)}\n`);
+      return 2;
+    }
+    make = createOllamaProvider(config.config.ollama);
+  } else make = scriptedForSynonymCase;
+  const report = await runSynonyms({ cases: selected.length === 0 ? synonymCases : synonymCases.filter((c) => selected.includes(c.id)), provider: make, repeat, allowRemote });
+  mkdirSync(resolve(out), { recursive: true });
+  writeFileSync(resolve(out, "report.json"), `${JSON.stringify(report, null, 2)}\n`);
+  writeFileSync(resolve(out, "report.md"), synonymsMarkdown(report));
+  const s = report.summary;
+  io.out(`${report.cases.map((c) => `${c.id}: ${c.passedRuns}/${c.runs}`).join("\n")}\nModel ${report.model}: pass rate ${(s.passRate * 100).toFixed(1)}% (${s.passedRuns}/${s.runs} runs)\n`);
+  return s.passedRuns === s.runs ? 0 : 1;
+}
+
 /** The command line of paneloom-eval. Returns the exit code: 0 all passed, 1 a case failed, 2 usage or configuration error. */
 export async function runCli(argv: string[], env: Record<string, string | undefined>, io: CliIo): Promise<number> {
   const usage = (message: string): number => {
@@ -69,6 +121,7 @@ export async function runCli(argv: string[], env: Record<string, string | undefi
     return 2;
   };
   if (argv[0] === "compare") return compareCommand(argv, io, usage);
+  if (argv[0] === "synonyms") return synonymsCommand(argv, env, io, usage);
   if (argv[0] !== "run") return usage(`unknown command ${argv[0] ?? ""}`.trim());
   let provider = "scripted";
   let out = "eval-report";

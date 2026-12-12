@@ -161,9 +161,11 @@ export interface DataSourceAdapter<Config = unknown> {
   /** Plans the query without running it. An adapter without it is simply not guarded. */
   /**
    * The distinct raw values of one text column with their row counts, by the same bounded read as the value variants (the first 100 001 non-null rows, exact stored value,
-   * binary on MySQL; read-only; `timeoutMs` default 2 000): for a person's merge by hand and the counts of a rule. Undefined when the read fails, times out, or the column has
+   * binary on MySQL; read-only; `timeoutMs` default 2 000; `rows` is the row limit, default 100 001): for a person's merge by hand and the counts of a rule. Undefined when the read fails, times out, or the column has
    * more than 1 000 distinct values or a value over 100 characters. The caller has checked that the table and column exist and are not hidden.
    */
-  readValues?(connection: Connection, table: string, column: string, options?: { timeoutMs?: number }): Promise<{ value: string; rows: number }[] | undefined>;
+  /** The columns of a table that are the only column of a unique index, from the catalog (no table read); undefined when it cannot be told. */
+  uniqueColumns?(connection: Connection, table: string): Promise<string[] | undefined>;
+  readValues?(connection: Connection, table: string, column: string, options?: { timeoutMs?: number; rows?: number }): Promise<{ value: string; rows: number }[] | undefined>;
   estimate?(connection: Connection, compiled: Compiled, options: EstimateOptions): Promise<Estimate>;
 }

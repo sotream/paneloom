@@ -115,8 +115,8 @@ const audited = (c: Q, source: SourceRow, actor: Actor | null, traceId: string |
 
 /** The one audit row of a change of a rule: the words of `value-rules`, the column's name the only data word; no spelling, no rule name, no count of rows. */
 export const ruleAudit = {
-  added: (column: string, source: string, n: number, groups = 1) =>
-    groups > 1 ? `Value rules added: ${groups} groups, ${n} spellings in “${column}” (${source})` : `Value rule added: ${n} spellings merged in “${column}” (${source})`,
+  added: (column: string, source: string, n: number, groups = 1, ai = false) =>
+    (groups > 1 ? `Value rules added: ${groups} groups, ${n} spellings in “${column}” (${source})` : `Value rule added: ${n} spellings merged in “${column}” (${source})`) + (ai ? " (suggested by AI)" : ""),
   renamed: (column: string, source: string) => `Value rule renamed in “${column}” (${source})`,
   removed: (column: string, source: string) => `Value rule removed in “${column}” (${source})`,
   kept: (column: string, source: string, groups: number) => `Kept separate: ${groups} groups in “${column}” (${source})`,

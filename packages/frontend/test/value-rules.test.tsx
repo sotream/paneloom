@@ -35,6 +35,13 @@ describe("the layout of a finding", () => {
     expect(labels(finding([group("Kyiv", 11)]))).toEqual(["card Kyiv", "Keep separate", "Edit name", "Merge"]);
   });
 
+  it("a suggestion of a model: one card with the AI note in place of the difference note, no bulk buttons", () => {
+    const l = layoutOf(finding([group("Kyiv", 11)], { origin: "ai" }), { canAct: true, reviewing: false });
+    const c = l[0]!;
+    expect(c.kind === "card" && c.note).toBe("Suggested by AI. These may be the same place.");
+    expect(labels(finding([group("Kyiv", 11)], { origin: "ai" }))).toEqual(["card Kyiv", "Keep separate", "Edit name", "Merge"]);
+  });
+
   it("three groups: three cards and Merge all 3", () => {
     expect(labels(finding(many(3)))).toEqual(["card G0", "Keep separate", "Edit name", "Merge", "card G1", "Keep separate", "Edit name", "Merge", "card G2", "Keep separate", "Edit name", "Merge", "Merge all 3"]);
   });

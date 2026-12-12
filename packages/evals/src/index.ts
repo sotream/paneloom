@@ -10,3 +10,4 @@ export { lintCases, checkRules, checkKnownAnswers, checkExpectedSql, sqlStatemen
 export { runCli, DEBUG_RAW_FILE, type CliIo } from "./run-cli.js";
 export { compareReports, readReport, type CompareOptions, type CompareResult } from "./compare.js";
 export { generateSeed, generatedSeedNames, type GeneratedSeed, type GeneratedSeedName } from "./generated-seeds.js";
+export { synonymCases, runSynonyms, runSynonymCase, evaluateSynonymCheck, synonymsMarkdown, scriptedForSynonymCase, type SynonymCase, type SynonymCheck, type SynonymReport } from "./synonyms.js";

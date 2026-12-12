@@ -7,6 +7,7 @@ import { append, COLUMNS, view, type Pending, type Row } from "./chat-messages.j
 import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
 import type { Route } from "./sources.js";
 import { addVersion, findDashboard, getSettings, sourceOfAuthorized } from "./store.js";
+import { synonymFinding } from "./synonyms.js";
 import { addRecords, auditRule, loadRecords, ruleAudit, ruleName, validValues, RULE_LIMITS, type Move, type RuleRecord } from "./value-rules.js";
 import { ApiError, actorOf, bodyObject, invalid, isRecord, isUuid, type Issue } from "./util.js";
 import type { Actor } from "../auth/roles.js";
@@ -43,6 +44,8 @@ export type FindingDetail = {
   partial?: true;
   /** A merge by hand: the person asked for it. */
   requested?: true;
+  /** A group that a model suggested (`value-synonyms`): the card says so and the Activity text ends with "(suggested by AI)". */
+  origin?: "ai";
   groups: FindingGroup[];
 };
 
@@ -108,7 +111,7 @@ export function findingText(d: FindingDetail, replaced = false): string {
  */
 export const FINDING_DEADLINE_MS = 2500;
 
-export async function findingAfterTurn(deps: ApiDeps, d: { id: string }, doc: Dashboard, source: SourceRow, deadlineMs = FINDING_DEADLINE_MS): Promise<Row | undefined> {
+export async function findingAfterTurn(deps: ApiDeps, d: { id: string }, doc: Dashboard, source: SourceRow, deadlineMs = FINDING_DEADLINE_MS, ctx: { traceId?: string; actor?: Actor | null } = {}): Promise<Row | undefined> {
   try {
     const wanted = columnsRead(doc);
     if (wanted.length === 0) return undefined;
@@ -135,6 +138,13 @@ export async function findingAfterTurn(deps: ApiDeps, d: { id: string }, doc: Da
       }
       return await inTransaction(deps.pool, async (c) => (await append(c, d.id, [{ role: "assistant", text: findingText(detail, replaced), outcome: "propose_merge", detail }]))[0]!);
     }
+    // the code found nothing to decide: a model's suggestion of synonyms for a city column, one group (`value-synonyms`); a failure is no finding
+    const latest = async (table: string, column: string): Promise<boolean> => {
+      const last = (await deps.pool.query<{ detail: FindingDetail | null }>("SELECT detail FROM dashboard_messages WHERE dashboard_id = $1 AND outcome = 'propose_merge' ORDER BY seq DESC LIMIT 1", [d.id])).rows[0]?.detail;
+      return !!last && !last.requested && last.table === table && last.column === column && last.groups.every((g) => g.status === "pending");
+    };
+    const ai = await synonymFinding(deps, source, schema, wanted, settings, records, { dashboardId: d.id, actor: ctx.actor ?? null, skip: latest, ...(ctx.traceId !== undefined && { traceId: ctx.traceId }) });
+    if (ai) return await inTransaction(deps.pool, async (c) => (await append(c, d.id, [{ role: "assistant", text: findingText(ai), outcome: "propose_merge", detail: ai }]))[0]!);
   } catch (err) {
     deps.log.warn({ err: { name: (err as Error).name } }, "finding not made");
   }
@@ -398,13 +408,13 @@ export function findingRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route
             next.groups[picked[0]!.i]!.status = "merged";
             next.groups[picked[0]!.i]!.ruleId = rule.id;
             added = { ruleId: rule.id, values: fresh };
-            await auditRule(c, source, req.actor, req.traceId, d.id, ruleAudit.added(detail.column, source.name, fresh.length));
+            await auditRule(c, source, req.actor, req.traceId, d.id, ruleAudit.added(detail.column, source.name, fresh.length, 1, detail.origin === "ai"));
           } else {
             const made = await addRecords(c, source.id, picked.map((p) => ({ kind: "merge" as const, table: detail.table, column: detail.column, name: p.name, values: p.g.values.map((v) => v.value) })), by);
             moves = made.moves;
             const ids = made.ids;
             picked.forEach((p, k) => { next.groups[p.i]!.status = "merged"; next.groups[p.i]!.ruleId = ids[k]!; if (p.name !== p.g.name) next.groups[p.i]!.name = p.name; });
-            await auditRule(c, source, req.actor, req.traceId, d.id, ruleAudit.added(detail.column, source.name, n, picked.length));
+            await auditRule(c, source, req.actor, req.traceId, d.id, ruleAudit.added(detail.column, source.name, n, picked.length, detail.origin === "ai"));
           }
           await c.query("UPDATE dashboard_messages SET detail = $2 WHERE id = $1", [msg.id, JSON.stringify(next)]);
           const stored = await append(c, d.id, [user, {

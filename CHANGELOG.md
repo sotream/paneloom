@@ -4,6 +4,14 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Synonyms of spellings by a model (`value-synonyms-ai`, dirty data part 4, #1017)
+
+- **Added:** after a chat turn that found nothing to decide, a model may suggest that spellings of a city column name the same place (`Kyiv`, `Kiev`, `Київ`). The suggestion is a finding of one group, with the same card, buttons and pick as a code finding, the note "Suggested by AI. These may be the same place.", no `Merge all`, and "(suggested by AI)" at the end of the Activity text; nothing is merged before a person picks, and `Keep separate` is remembered.
+- **Added (egress, owner's decision of 2026-11-16):** the one exception to the personal-data list. The values of a text column named `city` go to the model in a request of their own (prompt `synonyms@1`, 512 output tokens, 8 seconds, no repair): only when category values are on, only for a column of at most 20 distinct values (grouped by case, spaces and Unicode form) of at most 64 characters, never from a hidden column, a view or a column unique by the catalog, and with no table name, column name, request text or row count. The answer is read strictly and checked against what was sent; the answers are kept in memory for 60 minutes; a failure is no finding. `docs/spec.md` section 6 names the exception.
+- **Added:** `GET /api/v1/settings` returns `cityNames`; Settings shows the line "City names: sent / not sent" that follows the category-values switch (no second switch), and the category-values sentence names the exception. `describeEgress` is unchanged.
+- **Added:** `paneloom-eval synonyms`, a suite of 14 cases (and 4 scripted-only) with a report of its own (`kind: "synonyms"`) outside the dashboard gate; `readValues` takes a row limit and the adapters an `uniqueColumns` catalog read.
+- **No change of the generate, edit, chat, repair and select prompts.**
+
 ### The prompt knows the value rules (`value-rules-in-prompt`, #1017, dirty data part 5)
 
 - **Changed (prompt):** a text column with an active value rule carries `"merged"` in the data block: the names of its rules where the prompt also carries the column's `values`, otherwise `true` (so a `city` or any other personal-looking column leaks no name). Two lines in every system message tell the model to use that name in a filter, a title, a label and a sentence, never to write an assumption about the spellings of such a column, and to name the column of one it writes anyway. The spellings of a rule are never sent. All eight tables move to `generate` 131 to 138 and chat 133 to 140; every system message is 846 characters longer, nothing was cut, and the size bounds moved (92 %, room 21 844 and 2 756). A full Haiku and Sonnet run is pending.

@@ -199,7 +199,8 @@ export type PromptId = "generate@1" | "repair@1" | "edit@1" | "edit-repair@1" | 
   | "chat@138" | "chat-repair@138"
   | "chat@139" | "chat-repair@139"
   | "chat@140" | "chat-repair@140"
-  | "select@1" | "select@2" | "select@3";
+  | "select@1" | "select@2" | "select@3"
+  | "synonyms@1";
 
 export type WidgetOutcome = {
   index: number;
