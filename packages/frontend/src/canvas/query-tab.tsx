@@ -84,7 +84,16 @@ export function QueryTab({
   const sourceText = sources.state === "loading" ? "\u00a0" : source ? `${source.name} · ${engineLabel(source)}` : humanField(widget.query.source);
   // fetched on click, never kept: what is copied is always the text of the current version
   const copy = (pick: "forAi" | "sql") => async () => (await api.copyTexts(dashboardId, widget.id, undefined, filters))[pick];
-  const rows = choiceRows(widget, { period: true });
+  // an assumption that the model said is about the spellings of a column (`spellings`) is hidden while that column has a rule: the rule row says it; one with no entry stays
+  // by index, so two equal sentences are not both hidden; until the rules are read a widget with entries shows neither those rows nor the rule rows, so nothing is swapped after the first paint
+  const waiting = (widget.spellings ?? []).length > 0 && !valueRules.ready;
+  const hiddenIndexes = new Set(
+    (widget.spellings ?? [])
+      .filter((e) => [widget.query.table, ...(widget.query.joins ?? []).map((j) => j.table)].some((t) => rulesOf(valueRules.rules, t, e.column).length > 0))
+      .map((e) => e.assumption),
+  );
+  const spellingIndexes = new Set((widget.spellings ?? []).map((e) => e.assumption));
+  const rows = choiceRows(widget, { period: true }).filter((r) => r.kind !== "assumption" || r.index === undefined || !(waiting ? spellingIndexes : hiddenIndexes).has(r.index));
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (focusPeriod === undefined) return;
@@ -107,7 +116,7 @@ export function QueryTab({
   }
 
   // one row per column the widget reads that has active rules, before the other rows; the model's own lines stay below it unchanged
-  const ruleRows = columnsRead(widget.query).flatMap((c) => {
+  const ruleRows = waiting ? [] : columnsRead(widget.query).flatMap((c) => {
     const list = rulesOf(valueRules.rules, c.table, c.column);
     if (list.length === 0) return [];
     const newest = list.reduce((a, b) => (b.createdAt > a.createdAt ? b : a));
@@ -137,7 +146,7 @@ export function QueryTab({
         <h3 id="qt-choices">{CHOICES_HEADING}</h3>
         <p className="help">{CHOICES_SUBTITLE}</p>
         {rows.length === 0 && ruleRows.length === 0 ? (
-          <p>{CHOICES_EMPTY}</p>
+          waiting ? null : <p>{CHOICES_EMPTY}</p>
         ) : (
           <ul className="choices__list">
             {ruleRows.map((c) => (

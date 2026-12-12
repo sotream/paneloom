@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { withPromptRules, type Schema } from "@paneloom/data";
 import type { SchemaInput } from "@paneloom/model";
 import { generateSeed } from "./generated-seeds.js";
 
@@ -279,13 +280,13 @@ export const seedSignals: Record<DatasetName, { rows: Record<string, number>; co
  * The schema given to the model for a case: the plain schema, plus the category values the way the app sends them (on by default;
  * `categoryValues: false` is the schema before that feature), plus the data checks (on by default; `qualitySignals: false` is the schema before that feature), plus sample values when the case asks for them. A column with values has no samples.
  */
-export function schemaForCase(c: { dataset: DatasetName; includeSamples?: boolean }, options: { categoryValues?: boolean; qualitySignals?: boolean } = {}): SchemaInput {
+export function schemaForCase(c: { dataset: DatasetName; includeSamples?: boolean; valueRules?: { table: string; column: string; name: string; values: string[]; hidden?: boolean }[] }, options: { categoryValues?: boolean; qualitySignals?: boolean } = {}): SchemaInput {
   const base = seedSchemas[c.dataset];
   const values = options.categoryValues === false ? {} : seedCategoryValues[c.dataset];
   const samples = c.includeSamples && c.dataset === "helpdesk" ? helpdeskSamples : {};
   const distinct = seedDistinct[c.dataset];
   const signals = options.qualitySignals === false ? undefined : seedSignals[c.dataset];
-  return {
+  const schema: SchemaInput = {
     ...base,
     tables: base.tables.map((t) => ({
       ...t,
@@ -298,4 +299,16 @@ export function schemaForCase(c: { dataset: DatasetName; includeSamples?: boolea
       }),
     })),
   };
+  return c.valueRules ? withRules(schema, c.valueRules) : schema;
+}
+
+/**
+ * The schema of a prompt with the rules of a case on it, as the backend puts them (`withPromptRules`): the name only for a column that carries `values`, else `merged: true`,
+ * nothing for a hidden column (`hidden` marks one here), never a spelling.
+ */
+function withRules(schema: SchemaInput, rules: { table: string; column: string; name: string; values: string[]; hidden?: boolean }[]): SchemaInput {
+  const hide = (t: string, c: string) => rules.some((r) => r.hidden === true && r.table === t && r.column === c);
+  const hidden: SchemaInput = { ...schema, tables: schema.tables.map((t) => ({ ...t, columns: t.columns.map((c) => (hide(t.name, c.name) ? { ...c, redacted: true } : c)) })) };
+  // ponytail: the harness schema is the model's SchemaInput; withPromptRules reads the same fields as the data package's Schema, so the cast is by shape
+  return withPromptRules({ ...hidden, truncated: false, namespace: schema.namespace ?? "" } as unknown as Schema, rules.map(({ table, column, name, values }) => ({ table, column, name, values }))) as unknown as SchemaInput;
 }

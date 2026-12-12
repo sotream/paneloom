@@ -238,6 +238,40 @@ describe("markers on the canvas", () => {
     expect(api.callsTo("DELETE", "/api/v1/sources/s1/value-rules/r1")).toHaveLength(1);
   });
 
+  it("an assumption with a spellings entry is hidden while its column has a rule, and listed again without it (value-rules-in-prompt)", async () => {
+    const bar = D.widgets.find((w) => w.id === "leads-by-stage")!;
+    const dashboard = { ...D, widgets: D.widgets.map((w) => (w.id === bar.id ? { ...w, assumptions: ["Counts leads per stage", "Stage names are used as stored", "Old line about spellings"], spellings: [{ assumption: 1, column: "stage" }] } : w)) } as typeof D;
+    for (const [rules, shown] of [[[RULE], false], [[], true], [[{ ...RULE, column: "other" }], true]] as const) {
+      const api = fakeApi();
+      answerAll(api);
+      const { user, unmount } = renderCanvas(api, { role: "editor", dashboard, rules: state([...rules]) });
+      await waitFor(() => expect(screen.getByRole("region", { name: "Leads by stage" }).querySelector('[data-state="ready"]')).toBeTruthy());
+      await user.click(screen.getByRole("button", { name: "Show query for Leads by stage" }));
+      const panel = within(screen.getByRole("complementary", { name: "Leads by stage" }));
+      expect(panel.getByText("Counts leads per stage")).toBeTruthy();
+      expect(panel.getByText("Old line about spellings")).toBeTruthy();
+      expect(panel.queryByText("Stage names are used as stored") !== null).toBe(shown);
+      unmount();
+    }
+  });
+
+  it("hides by index and waits for the rules: two equal sentences are not both hidden, and nothing is shown then removed (value-rules-in-prompt)", async () => {
+    const bar = D.widgets.find((w) => w.id === "leads-by-stage")!;
+    const same = "Stage names are used as stored";
+    const dashboard = { ...D, widgets: D.widgets.map((w) => (w.id === bar.id ? { ...w, assumptions: [same, "Counts leads", same], spellings: [{ assumption: 0, column: "stage" }] } : w)) } as typeof D;
+    for (const ready of [true, false]) {
+      const api = fakeApi();
+      answerAll(api);
+      const { user, unmount } = renderCanvas(api, { role: "editor", dashboard, rules: { ...state([RULE]), ready } });
+      if (ready) await waitFor(() => expect(screen.getByRole("region", { name: "Leads by stage" }).querySelector('[data-state="ready"]')).toBeTruthy());
+      await user.click(screen.getByRole("button", { name: "Show query for Leads by stage" }));
+      const panel = within(screen.getByRole("complementary", { name: "Leads by stage" }));
+      expect(panel.queryAllByText(same)).toHaveLength(1); // index 0 has the entry (hidden, or held back while waiting); index 2 is the same sentence with no entry and stays
+      expect(panel.queryByText("“stage”: 2 spellings merged as “Won”.") !== null).toBe(ready);
+      unmount();
+    }
+  });
+
   it("a viewer sees the row and no button", async () => {
     const api = fakeApi();
     answerAll(api);

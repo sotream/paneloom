@@ -4,7 +4,7 @@ import {
   buildPrompt, buildSelectionPrompt, clarifyJoinPromptVersions, clarifyPromptVersions, clarifySignalJoinPromptVersions, clarifySignalPromptVersions, describeCatalog,
   joinPromptVersions, parseModelOutput, promptVersions, signalJoinPromptVersions, signalPromptVersions, type BuildPromptInput, type SchemaInput,
 } from "../src/index.js";
-import { ASK_LINES, CHAT_CLARIFY_LINE, CHAT_SIZE_LINE, CHAT_FILTER_ONLY_LINE, CHAT_FORECAST_LINE, CHAT_MISSING, CLARIFY_LINE, FILTER_LINE, FILTER_ONLY_LINE, FORECAST_LINE, SIGNAL_LINES, TABLE_LINES, VIEW_LINE } from "./prompt-lines.js";
+import { ASK_LINES, MERGED_LINES, CHAT_CLARIFY_LINE, CHAT_SIZE_LINE, CHAT_FILTER_ONLY_LINE, CHAT_FORECAST_LINE, CHAT_MISSING, CLARIFY_LINE, FILTER_LINE, FILTER_ONLY_LINE, FORECAST_LINE, SIGNAL_LINES, TABLE_LINES, VIEW_LINE } from "./prompt-lines.js";
 
 /** The question lines (with the size of a question in the clarification shape), and the view and DataTable lines, with their ids (prompt-diet texts). */
 const widget = { id: "w1", component: "BarChart", props: {}, query: { source: "s", table: "t", measures: [], dimensions: [], filters: [], orderBy: [], limit: 10 } };
@@ -39,14 +39,14 @@ const hash = (v: unknown): string => createHash("sha256").update(JSON.stringify(
 
 describe("the version tables", () => {
   it("are those of prompt-builder", () => {
-    expect(promptVersions).toEqual({ generate: 123, repair: 123, edit: 123, "edit-repair": 123, chat: 125, "chat-repair": 125 });
-    expect(joinPromptVersions).toEqual({ generate: 124, repair: 124, edit: 124, "edit-repair": 124, chat: 126, "chat-repair": 126 });
-    expect(signalPromptVersions).toEqual({ generate: 125, repair: 125, edit: 125, "edit-repair": 125, chat: 127, "chat-repair": 127 });
-    expect(signalJoinPromptVersions).toEqual({ generate: 126, repair: 126, edit: 126, "edit-repair": 126, chat: 128, "chat-repair": 128 });
-    expect(clarifyPromptVersions).toEqual({ generate: 127, repair: 127, edit: 127, "edit-repair": 127, chat: 129, "chat-repair": 129 });
-    expect(clarifyJoinPromptVersions).toEqual({ generate: 128, repair: 128, edit: 128, "edit-repair": 128, chat: 130, "chat-repair": 130 });
-    expect(clarifySignalPromptVersions).toEqual({ generate: 129, repair: 129, edit: 129, "edit-repair": 129, chat: 131, "chat-repair": 131 });
-    expect(clarifySignalJoinPromptVersions).toEqual({ generate: 130, repair: 130, edit: 130, "edit-repair": 130, chat: 132, "chat-repair": 132 });
+    expect(promptVersions).toEqual({ generate: 163, repair: 163, edit: 163, "edit-repair": 163, chat: 165, "chat-repair": 165 });
+    expect(joinPromptVersions).toEqual({ generate: 164, repair: 164, edit: 164, "edit-repair": 164, chat: 166, "chat-repair": 166 });
+    expect(signalPromptVersions).toEqual({ generate: 165, repair: 165, edit: 165, "edit-repair": 165, chat: 167, "chat-repair": 167 });
+    expect(signalJoinPromptVersions).toEqual({ generate: 166, repair: 166, edit: 166, "edit-repair": 166, chat: 168, "chat-repair": 168 });
+    expect(clarifyPromptVersions).toEqual({ generate: 167, repair: 167, edit: 167, "edit-repair": 167, chat: 169, "chat-repair": 169 });
+    expect(clarifyJoinPromptVersions).toEqual({ generate: 168, repair: 168, edit: 168, "edit-repair": 168, chat: 170, "chat-repair": 170 });
+    expect(clarifySignalPromptVersions).toEqual({ generate: 169, repair: 169, edit: 169, "edit-repair": 169, chat: 171, "chat-repair": 171 });
+    expect(clarifySignalJoinPromptVersions).toEqual({ generate: 170, repair: 170, edit: 170, "edit-repair": 170, chat: 172, "chat-repair": 172 });
   });
   it("skip 11 to 14 (chat 9 to 12)", () => {
     for (const [, , a, b] of FAMILIES)
@@ -70,7 +70,7 @@ describe.each(FAMILIES)("%s", (_name, schema, noAsk, ask) => {
       expect(s).toContain(TABLE_LINES.join("\n"));
       for (const l of TABLE_LINES) expect(count(s, l)).toBe(1);
       expect(lineBefore(s, TABLE_LINES[0]!)).toBe(FILTER_LINE);
-      if (schema.tables[0]!.rows !== undefined) expect(lineBefore(s, SIGNAL_LINES[0]!)).toBe(TABLE_LINES[3]);
+      if (schema.tables[0]!.rows !== undefined) { expect(lineBefore(s, SIGNAL_LINES[0]!)).toBe(MERGED_LINES[1]); expect(lineBefore(s, MERGED_LINES[0]!)).toBe(TABLE_LINES[3]); }
       // the question lines only where a question is allowed
       if (allowed) {
         expect(count(s, chat ? CHAT_CLARIFY_LINE : CLARIFY_LINE)).toBe(1);
@@ -132,7 +132,7 @@ describe("the lines", () => {
     expect(a.stats.tablesOmitted).toBe(0);
     expect(b.stats.tablesOmitted).toBeGreaterThan(0);
     expect(b.stats.truncated).toBe(true);
-    expect(b.id).toBe("generate@127");
+    expect(b.id).toBe("generate@167");
     expect(JSON.parse(b.messages[1]!.content.split("<schema>\n")[1]!.split("\n</schema>")[0]!).omittedTables).toBe(b.stats.tablesOmitted);
   });
 });

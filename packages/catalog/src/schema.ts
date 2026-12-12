@@ -80,6 +80,10 @@ const assumptionsSchema = z.array(text(1, 160)).max(MAX_ASSUMPTIONS);
 export const MAX_PERIOD_READING = 40;
 const periodReadingSchema = z.strictObject({ said: text(1, MAX_PERIOD_READING), chose: text(1, MAX_PERIOD_READING) });
 
+/** Most spelling entries a widget can carry: each says which column an assumption about spellings is about. Only a model writes them; the code checks the index and the column. */
+export const MAX_SPELLINGS = 6;
+const spellingsSchema = z.array(z.strictObject({ assumption: z.number().int().min(0), column: text(1, 64) })).max(MAX_SPELLINGS);
+
 const widgetOf = <C extends string, P extends z.ZodType>(component: C, props: P) =>
   z.strictObject({
     id: z.string().regex(WIDGET_ID),
@@ -91,6 +95,7 @@ const widgetOf = <C extends string, P extends z.ZodType>(component: C, props: P)
     pinned: pinnedSchema.optional(),
     assumptions: assumptionsSchema.optional(),
     periodReading: periodReadingSchema.optional(),
+    spellings: spellingsSchema.optional(),
   });
 
 export const widgetSchema = z.discriminatedUnion("component", [

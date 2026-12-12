@@ -22,9 +22,14 @@ export type ChatSetup = { dashboard: Dashboard; widgetId?: string; history?: { r
  * no table or column name holds an `absent` word, and `gap` marks a sentence that is known to be ambiguous or not to cover the case. `checkRules` (guards.ts) checks it.
  */
 export type CaseRule = { quote: string; names?: string[]; absent?: string[]; gap?: boolean };
+/**
+ * A value rule of the case's source (`value-rules`): the exact raw `values` of a text column that are read as `name`. The runner puts it on the schema of the prompt as the backend does
+ * (the name only where the column carries `values`, else `merged: true`) and, in execute mode, on the schema given to the compiler. `hidden` marks the column as hidden (redacted) in the prompt's schema.
+ */
+export type CaseValueRule = { table: string; column: string; name: string; values: string[]; hidden?: boolean };
 export type EvalCase = { id: string; dataset: Dataset; category: Category; title: string; prompt: string; includeSamples?: boolean; rule?: CaseRule;
   /** The case tests a scripted failure (an invalid selection answer, a timeout) that a real model does not make: a run with another provider skips it. */
-  offlineOnly?: boolean; chat?: ChatSetup; checks: Check[] };
+  offlineOnly?: boolean; chat?: ChatSetup; /** The value rules of the source; a case without them builds the prompt it built before. */ valueRules?: CaseValueRule[]; checks: Check[] };
 
 export const caseIds = [
   "crm-total-leads", "crm-won-amount", "crm-avg-won-amount", "crm-lost-leads-count", "crm-largest-deal", "crm-won-leads-count",
@@ -52,6 +57,8 @@ export const caseIds = [
   // the real tier: AdventureWorks, downloaded at test time (scripts/adventureworks.mjs); offline the cases read seeds/adventureworks.schema.json
   "aw-order-count-smoke", "aw-revenue-by-territory", "aw-top-subcategories-units", "aw-units-by-category-too-deep", "aw-headcount-by-department", "aw-avg-list-price-by-product-line",
   "aw-orders-by-status-ambiguous", "aw-unanswerable-web-traffic", "aw-chat-add-scrap-by-reason", "aw-top-vendors-by-spend", "aw-online-orders-per-month-2024", "aw-inventory-by-location",
+  // value-rules-in-prompt: the source has value rules; the prompt carries the names, never the spellings
+  "rules-filter-by-name", "rules-group-by-column", "rules-no-assumption", "rules-chat-add-widget", "rules-no-rule-spelling-assumption", "rules-city-flag-only", "rules-hidden-column", "rules-name-not-in-values",
 ] as const;
 
 export const checkTypes = [
@@ -62,6 +69,7 @@ export const checkTypes = [
   "period_reading_set", "period_reading_absent", "no_filter_widget_on", "assumptions_include",
   "chat_outcome", "options_among", "widgets_added", "replaced", "proposes_removal", "pinned_kept", "any_of", "added_groups_by",
   "uses_join", "not_uses_join", "join_via", "selection_includes", "selection_via", "selection_chosen_includes",
+  "value_filter_uses_name", "no_spelling_assumption", "spelling_assumption_has_column", "prompt_has", "prompt_lacks",
 ] as const;
 
 /** The checks whose `component` may be a list (any of them matches); every other check names one component. */
@@ -101,9 +109,14 @@ export function checkTables(c: { id: string; dataset: string; checks: Check[] })
 
 const isStrings = (v: unknown): boolean => Array.isArray(v) && v.every((x) => typeof x === "string");
 /** The parameters that only some checks take (`anyColumnOrder`, a boolean) and the case field `rule`, which are refused when malformed. */
-export function checkShape(c: { id: string; checks: Check[]; rule?: unknown }): void {
+export function checkShape(c: { id: string; checks: Check[]; rule?: unknown; valueRules?: unknown }): void {
   for (const k of flat(c.checks)) if (k.type === "result_values" && "anyColumnOrder" in k && typeof k["anyColumnOrder"] !== "boolean") throw new Error(`The case ${c.id} has a result_values check whose anyColumnOrder is not a boolean.`);
   for (const k of flat(c.checks)) if (k.type === "result_values" && "extraColumns" in k && (typeof k["extraColumns"] !== "boolean" || (k["extraColumns"] && k["anyColumnOrder"] !== true))) throw new Error(`The case ${c.id} has a result_values check whose extraColumns is not a boolean or is set without anyColumnOrder.`);
+  const rules = c.valueRules;
+  if (rules !== undefined) {
+    const ok = (r: unknown) => typeof r === "object" && r !== null && ["table", "column", "name"].every((k) => typeof (r as Record<string, unknown>)[k] === "string") && isStrings((r as Record<string, unknown>)["values"]) && ((r as { values: unknown[] }).values.length > 0);
+    if (!Array.isArray(rules) || rules.length === 0 || !rules.every(ok)) throw new Error(`The case ${c.id} has valueRules that are not a list of { table, column, name, values }.`);
+  }
   if (c.rule === undefined) return;
   const r = c.rule as Record<string, unknown>;
   const bad = (why: string) => new Error(`The case ${c.id} has a rule that ${why}.`);

@@ -1,0 +1,46 @@
+{
+  "id": "rules-group-by-column",
+  "dataset": "helpdesk",
+  "category": "filters",
+  "title": "Tickets per status with the spellings merged: grouped by status, and no assumption about the spellings",
+  "prompt": "Show the tickets per status.",
+  "valueRules": [
+    {
+      "table": "tickets",
+      "column": "status",
+      "name": "Open",
+      "values": [
+        "Open",
+        "open",
+        "OPEN "
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "BarChart"
+    },
+    {
+      "type": "uses_column",
+      "column": "status"
+    },
+    {
+      "type": "no_spelling_assumption",
+      "column": "status"
+    },
+    {
+      "type": "result_row_count",
+      "component": "BarChart",
+      "min": 4,
+      "max": 4
+    }
+  ]
+}

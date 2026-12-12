@@ -2,6 +2,12 @@
 export type Marker = "[]" | "[J]" | "[S]" | "[Q]" | "[A]" | "[T]" | "[U]" | "[U/W]" | "[J/N]";
 const CATALOG = "<CATALOG>";
 
+/** value-rules-in-prompt (model-prompt, "The prompt tells the model about merged values"): the data line and the key line, in every system message, once. */
+export const MERGED_DATA = '- A text column may list "merged": a person decided that several spellings of its values are one value, and every query already counts them as one under the listed name (when "merged" is true, under a name that is not shown). Use that name in a filter value, a title, a label and a sentence; never filter or label by another spelling of it, never ask which spelling, and write no assumption about the spellings of that column at all, not even one saying they are merged: the reader is shown the merge on its own, so an assumption such as "all spellings of Fern are one value" is wrong. "mergedMore": true means more names exist. Example from another domain: a plant column listing "merged": ["Fern"] shows one "Fern" for fern, FERN and "Fern ".';
+export const MERGED_KEY = '- "spellings": [{ "assumption": <index of an assumption>, "column": <column key> }], a key of the widget that carries the assumption, one entry for every assumption that is about how the spellings of a column are counted or merged; leave it out when there is none.';
+export const MERGED_LINES = [MERGED_DATA, MERGED_KEY];
+
+
 /** Template G: generate, both families, a question allowed. */
 export const TEMPLATE_G: [Marker, string][] = [
   ["[]", "You assemble a dashboard from a fixed catalog of components. You do nothing else."],
@@ -28,6 +34,8 @@ export const TEMPLATE_G: [Marker, string][] = [
   ["[]", "- A list of records (a DataTable with no measure, a dimension per column) shows a date as stored, with no \"bucket\": a bucket groups rows by period for counts and totals, not to show when one record happened."],
   ["[]", "- A table per recorded person or item groups by its id and shows its name beside it, as two can share a name: loans per member has member_id and name."],
   ["[]", "- Example from another domain: \"the ten latest loans with title and date\" has the dimensions title and loaned_at (no bucket), ordered by loaned_at desc, limit 10; \"late days against the average late days, per branch\" has one delta column (field late_days, \"previous\" avg_late_days) and no other column late_days."],
+  ["[]", MERGED_DATA],
+  ["[]", MERGED_KEY],
   ["[S]", "- A table may list \"rows\" (\"rowsMore\": true when there are more); an identifier column \"unique\": true or \"duplicates\": <n>, the rows that repeat a value of another row. To count the things a table records (\"how many bookings\"), count them by the column that identifies them, one named after the thing (booking_no) before a plain id, which counts rows: with \"duplicates\" use count_distinct and an assumption that a repeated value is counted once; with \"unique\" use count, not count_distinct."],
   ["[S]", "- A number column may list \"hasNegative\" or \"hasZero\". To sum or average a \"hasNegative\" column that cannot be below 0 by its meaning (a duration, age, quantity, price, amount paid, count), filter it gte 0 with an assumption that negative values are left out as placeholders or errors; one that can (a balance, profit, change, temperature) is kept whole, with an assumption that negative values are included. To average a \"hasZero\" column, an assumption says whether rows with 0 are included. Never leave rows out without an assumption."],
   ["[S]", "- Example from another domain: \"how many loans?\" with loan_ref \"duplicates\": 12 is count_distinct of loan_ref (\"A loan reference that appears twice is counted once.\"); \"average days late\" with days_late \"hasNegative\" filters days_late gte 0 (\"Negative days late are left out as placeholders.\")."],
@@ -79,6 +87,8 @@ export const TEMPLATE_C: [Marker, string][] = [
   ["[]", "- A list of records (a DataTable with no measure, a dimension per column) shows a date as stored, with no \"bucket\": a bucket groups rows by period for counts and totals, not to show when one record happened."],
   ["[]", "- A table per recorded person or item groups by its id and shows its name beside it, as two can share a name: loans per member has member_id and name."],
   ["[]", "- Example from another domain: \"the ten latest loans with title and date\" has the dimensions title and loaned_at (no bucket), ordered by loaned_at desc, limit 10; \"late days against the average late days, per branch\" has one delta column (field late_days, \"previous\" avg_late_days) and no other column late_days."],
+  ["[]", MERGED_DATA],
+  ["[]", MERGED_KEY],
   ["[S]", "- A table may list \"rows\" (\"rowsMore\": true when there are more); an identifier column \"unique\": true or \"duplicates\": <n>, the rows that repeat a value of another row. To count the things a table records (\"how many bookings\"), count them by the column that identifies them, one named after the thing (booking_no) before a plain id, which counts rows: with \"duplicates\" use count_distinct and an assumption that a repeated value is counted once; with \"unique\" use count, not count_distinct."],
   ["[S]", "- A number column may list \"hasNegative\" or \"hasZero\". To sum or average a \"hasNegative\" column that cannot be below 0 by its meaning (a duration, age, quantity, price, amount paid, count), filter it gte 0 with an assumption that negative values are left out as placeholders or errors; one that can (a balance, profit, change, temperature) is kept whole, with an assumption that negative values are included. To average a \"hasZero\" column, an assumption says whether rows with 0 are included. Never leave rows out without an assumption."],
   ["[S]", "- Example from another domain: \"how many loans?\" with loan_ref \"duplicates\": 12 is count_distinct of loan_ref (\"A loan reference that appears twice is counted once.\"); \"average days late\" with days_late \"hasNegative\" filters days_late gte 0 (\"Negative days late are left out as placeholders.\")."],

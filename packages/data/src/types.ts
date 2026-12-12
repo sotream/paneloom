@@ -35,6 +35,10 @@ export type SchemaColumn = {
   hasZero?: true;
   /** Groups of raw values that differ only in case, white space or Unicode form (`value-variants`). Present only with `variants: true`; raw values, so for a person who may see values, never sent to a model. */
   variants?: VariantsOfColumn;
+  /** The names of the column's active value rules, or `true` for the bare fact; put on a prompt's schema by `withPromptRules` (`value-rules-in-prompt`), never by introspection. Never a spelling. */
+  merged?: string[] | true;
+  /** More names exist than `merged` lists. */
+  mergedMore?: true;
 };
 /** `values` are the raw strings as stored with their row counts; `name` is the suggested name (the value with the most rows); `rows` is the sum over all values of the group. */
 export type VariantGroup = { name: string; rows: number; values: { value: string; rows: number }[]; more?: true };
