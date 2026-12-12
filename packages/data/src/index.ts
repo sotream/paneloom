@@ -35,3 +35,4 @@ export type CompiledColumn = import("./types.js").ResultColumn;
 export { isHiddenColumn } from "./hidden.js";
 export { idLikeColumns, MAX_ID_COLUMNS } from "./id-like.js";
 export { variantKey, groupVariants, suggestName } from "./variants.js";
+export { SYNONYM_MAX_KEYS, SYNONYM_MAX_CHARS, SYNONYM_ROWS, SYNONYM_READ_MS, isCityName, synonymColumn, cityKeysOf, readCityKeys, type CityKey } from "./synonym-values.js";

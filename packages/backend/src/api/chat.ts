@@ -304,7 +304,7 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       const [u, a] = stored!;
       const widgets = await widgetsOf(pool, d.id, result.outcome === "changes" ? result.dashboard : d.document, [u!]);
       // after a turn that ended as changes or a message, a finding of spellings of one value for a column the widgets read (code, no model)
-      const found = result.outcome === "changes" || result.outcome === "message" ? await findingAfterTurn(deps, d, result.outcome === "changes" ? result.dashboard : d.document, source) : undefined;
+      const found = result.outcome === "changes" || result.outcome === "message" ? await findingAfterTurn(deps, d, result.outcome === "changes" ? result.dashboard : d.document, source, undefined, { traceId: req.traceId, actor: req.actor }) : undefined;
       return {
         ...(found && { finding: view(found, req.actor?.id) }),
         status: "ok", outcome: result.outcome, version, user: view(u!, req.actor?.id, widgets.get(u!.id)), assistant: view(a!, req.actor?.id),

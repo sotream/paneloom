@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useCan, useEnv, useJobs } from "../env.js";
 import { useLoad, type Load } from "../hooks.js";
 import { ApiError } from "../api.js";
-import { CATEGORY_VALUES_HELP, QUALITY_SIGNALS_HELP, SETTING_NOT_SAVED, SETTINGS_INVALID } from "../messages.js";
+import { CATEGORY_VALUES_HELP, CITY_NAMES_HELP, QUALITY_SIGNALS_HELP, SETTING_NOT_SAVED, SETTINGS_INVALID } from "../messages.js";
 import type { SettingsView, TokenView } from "../types.js";
 import type { SettingsTab } from "../router.js";
 import { modelName, providerName } from "../model-name.js";
@@ -205,6 +205,7 @@ function SettingsBody({ initial }: { initial: SettingsView }) {
         <SettingsRow control="status" label="Table and column names" help="With column types, so the model can write queries." value="Always sent" />
         {privacy("includeSamples", m.categories.samples)}
         {privacy("categoryValues", m.categories.categoryValues)}
+        {shown.cityNames && <SettingsRow control="status" label="City names" help={CITY_NAMES_HELP} value={shown.cityNames.sent ? "Sent" : "Not sent"} />}
         {privacy("qualitySignals", m.categories.qualitySignals)}
         <SettingsRow control="status" label="Query results" help="The model never sees the rows a query returns." value="Never sent" />
         <SettingsRow

@@ -39,7 +39,19 @@ describe("what goes to the model", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("heading", { name: "Where your data goes" })).toBeNull();
     expect(document.querySelector("ul")).toBeNull();
-    expect(screen.getByText("The distinct values of columns that hold at most 20 short values, such as a status. Never from hidden columns or columns that look personal.")).toBeTruthy();
+    expect(screen.getByText("The distinct values of columns that hold at most 20 short values, such as a status. Never from hidden columns or columns that look personal, except city names (below).")).toBeTruthy();
+  });
+
+  it("City names follows the category-values setting, with its sentence and no switch of its own", async () => {
+    const city = (sent: boolean) => ({ ...SET, categoryValues: sent, cityNames: { sent }, model: { ...SET.model, categories: { ...SET.model.categories, categoryValues: sent } } });
+    const { unmount } = renderApp(setup(city(true)), { hash: "#/settings/data-privacy" });
+    expect(await screen.findByText("City names")).toBeTruthy();
+    expect(screen.getByText("The values of a column named city, only to suggest that two spellings are the same place, in a separate small request. You confirm every merge.")).toBeTruthy();
+    expect(document.querySelector('[data-setting="cityNames"]')).toBeNull();
+    unmount();
+    renderApp(setup(city(false)), { hash: "#/settings/data-privacy" });
+    expect(await screen.findByText("City names")).toBeTruthy();
+    expect(screen.getByText("Not sent")).toBeTruthy();
   });
 
   it("remote, not allowed", async () => {

@@ -292,6 +292,18 @@ export const Finding: Story = {
   ),
 };
 
+/** A suggestion of a model (value-synonyms): the same card and buttons, the note line says it is a judgement (for review by the designer). */
+export const FindingSuggested: Story = {
+  render: () => panel(
+    <ChatMessage from="assistant">
+      <span>In “city” I found 3 spellings of one value. Merge them?</span>
+      <FindingCard lead="3 spellings" name="Kyiv" rows={rowsText(7)} spellings={[{ value: "Kyiv", rows: 3 }, { value: "Kiev", rows: 2 }, { value: "Київ", rows: 2 }]} note="Suggested by AI. These may be the same place.">
+        <Buttons />
+      </FindingCard>
+    </ChatMessage>,
+  ),
+};
+
 /** The double space of “New  York” shows as a wider gap inside the quotes. The note names the one difference. */
 export const FindingInvisible: Story = {
   render: () => panel(
