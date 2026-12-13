@@ -9,9 +9,11 @@ Settings as in `widget-rows-name-once`: `--provider anthropic`, `GENERATE_ATTEMP
 | Model | simple (505) | new (55) | AdventureWorks (60) | Total | USD |
 | --- | --- | --- | --- | --- | --- |
 | Haiku | 503 | 55 | 60 | 618 / 620 (99.7 %) | 0.37 |
-| Sonnet | 503 | 55 | 59 | 617 / 620 (99.5 %) | 5.18 |
+| Sonnet | 500 | 55 | 59 | 614 / 620 (99.0 %) | 5.18 |
 
-No errored run. `paneloom-eval compare` before to after accepts all six tiers: Haiku `hd-tickets-by-channel` and Sonnet `hd-sla-by-priority-unit` 5/5 to 4/5 (tolerated, one run); Sonnet `aw-orders-by-status-ambiguous` 2/5 to 4/5 (a gain). The eight `rules-*` cases are new (not counted as a drop): Haiku 40/40, Sonnet 39/40.
+No errored run. `paneloom-eval compare` before to after accepts all six tiers: Haiku `hd-tickets-by-channel` and Sonnet `hd-sla-by-priority-unit` 5/5 to 4/5 (tolerated, one run); Sonnet `aw-orders-by-status-ambiguous` 2/5 to 4/5 (a gain). The eight `rules-*` cases are new (not counted as a drop): Haiku 40/40, Sonnet 36/40.
+
+Scoring correction: the committed `report.json` files were scored before `no_spelling_assumption` and `spelling_assumption_has_column` counted "as stored" as a spelling word, as the eval-harness spec says ("counted apart, merged, cleaned or taken as stored"). Rescored from `debug-raw.jsonl` with the corrected check, Haiku is unchanged and Sonnet `rules-no-assumption` drops from 4/5 to 1/5 (runs 0, 2 and 4 newly fail), so the Sonnet simple tier is 500/505, not the 503 in `full-s-s/report.json`. The other numbers in the reports stand.
 
 ## Failed runs and root causes
 
@@ -20,7 +22,7 @@ No errored run. `paneloom-eval compare` before to after accepts all six tiers: H
 | Haiku | `hd-tickets-by-channel` | 4/5 | Model miss: `count` instead of `count_distinct` on the repeated `ticket_no` (signal rule). 19/20 in a ×20 A/B on both `2717162c` and `29d58d1d`, so not caused by the merged lines. |
 | Haiku | `crm-won-amount-per-customer` | 4/5 | Model miss, as in earlier records: reads "customer" as a won lead and builds a table instead of asking. Old prompt (main) 6/10, this branch 8/10 in a ×10 A/B. |
 | Sonnet | `hd-sla-by-priority-unit` | 4/5 | Model asked which unit to show the SLA in (hours or minutes); the case expects a dashboard. No merged column in the case. |
-| Sonnet | `rules-no-assumption` | 4/5 | Wrote an allowed assumption about the unmerged `priority` ("shown as stored") without a `spellings` entry. The assumption is shown, only not tied to the column. |
+| Sonnet | `rules-no-assumption` | 1/5 | Wrote an assumption about how the unmerged `priority` is taken ("Priority values are shown as stored", "one combination of status and priority, as stored") without a `spellings` entry, in 4 of 5 runs. The assumption is shown to the reader, only not tied to its column; today nothing hides an assumption of a column without a rule, so the reader sees no difference. An earlier wording that listed "as stored" made Sonnet tag most of these lines. Follow-up #1051: a prompt change needs its own full run. |
 | Sonnet | `aw-orders-by-status-ambiguous` | 4/5 | Known case fault (the choice of table is not named in an assumptions line); 2/5 before. |
 
 ## How the wording got here
