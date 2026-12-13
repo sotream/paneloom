@@ -40,6 +40,8 @@ describe("no_spelling_assumption and spelling_assumption_has_column", () => {
     expect(await run(status, widget({ assumptions: ["Each row is one ticket as stored."] }))).toBe("passed");
     expect(await run(status, widget({ assumptions: ["Priority is shown as stored."] }))).toBe("passed");
     expect(await run(status, widget({ assumptions: ["Counts tickets, including every spelling counted as Open."] }))).toBe("failed");
+    expect(await run(status, widget({ assumptions: ["Status values are used as stored."] }))).toBe("failed"); // taken as stored
+    expect(await run({ type: "spelling_assumption_has_column" }, widget({ assumptions: ["Priority is shown as stored."] }))).toBe("failed");
   });
   it("every assumption about spellings needs an entry", async () => {
     expect(await run(has, widget({ assumptions: [bad] }))).toBe("failed");

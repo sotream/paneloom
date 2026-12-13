@@ -75,7 +75,7 @@ const SCALE_BOUNDS = /(?<!\d[.,\s]?)\b0\s*(?:to|and|-|–)\s*100\b|(?<!\d[.,\s]?
 const holdsDataNumber = (x: string): boolean => DATA_NUMBER.test(x.replace(SCALE_BOUNDS, " "));
 
 /** The words of an assumption about how the spellings of a column are counted (value-rules-in-prompt): counted apart, merged, cleaned or taken as stored. */
-const SPELLING_WORDS = /spelling|variant|capitali[sz]|casing|(upper|lower)[- ]?case|case[- ]sensitiv|different case|whitespace|trailing|counted (apart|separately)|\bmerg|\bclean|deduplicat/i;
+const SPELLING_WORDS = /spelling|variant|capitali[sz]|casing|(upper|lower)[- ]?case|case[- ]sensitiv|different case|whitespace|trailing|counted (apart|separately)|\bmerg|\bclean|deduplicat|\bas stored\b/i;
 /** The assumptions of a widget that are about spellings, with their index and whether a `spellings` entry names a column for them. */
 const spellingAssumptions = (w: W): { text: string; index: number; columns: string[] }[] =>
   (w.assumptions ?? []).flatMap((text, index) => (SPELLING_WORDS.test(text) ? [{ text, index, columns: (w.spellings ?? []).filter((e) => e.assumption === index).map((e) => e.column) }] : []));
