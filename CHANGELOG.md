@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Compare split eval reports (`split-eval-reports`)
+
+- **Changed (evals):** `paneloom-eval compare` takes several before, after and re-run reports (`--record <dir>`, or `--before`, `--after` and `--rerun` repeated; the two-directory form stays), groups them by model, compares the union of the cases of each model and prints one table per model. A model on one side only, a duplicate case id, a different mode for one case and a re-run of a model with no after report are exit 2. `--require-gain` is judged over all models together; drops block per model and case. `--current` requires, per model, every case id of the checkout that is not `offlineOnly`.
+- **Added:** `docs/eval-runs/<slug>/record.json` (`before`, `after`, optional `rerun`) names the reports of a record; the older layout stays valid.
+- **Changed (CI):** the job `eval-gate` finds `record.json`, checks that its before directories exist on the base commit and its after and rerun directories are the pull request's own, and runs `compare --record`. No model call and no prompt change; the job is not run on GitHub until the repository is public.
+
 ### Synonyms of spellings by a model (`value-synonyms-ai`, dirty data part 4, #1017)
 
 - **Added:** after a chat turn that found nothing to decide, a model may suggest that spellings of a city column name the same place (`Kyiv`, `Kiev`, `Київ`). The suggestion is a finding of one group, with the same card, buttons and pick as a code finding, the note "Suggested by AI. These may be the same place.", no `Merge all`, and "(suggested by AI)" at the end of the Activity text; nothing is merged before a person picks, and `Keep separate` is remembered.
