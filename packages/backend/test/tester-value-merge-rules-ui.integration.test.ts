@@ -147,8 +147,15 @@ const box = (page: Any) => page.getByRole("textbox", { name: "Message to Ask AI"
 const btn = (scope: Any, name: string) => scope.getByRole("button", { name, exact: true });
 const flat = (t: string | null) => (t ?? "").replace(/\s+/g, " ").trim();
 const send = async (page: Any, text: string) => {
+  // While the conversation loads the send button is aria-disabled and Enter sends nothing (chat-panel spec, "Message box"): wait until it is ready, then send once.
   await box(page).fill(text);
+  await page.waitForFunction(() => {
+    const b = document.querySelector(".pl-msgbox button");
+    return !!b && b.getAttribute("aria-disabled") !== "true";
+  });
+  const left = page.waitForRequest((r: Any) => r.method() === "POST" && /\/chat$/.test(r.url()), { timeout: 10_000 });
   await box(page).press("Enter");
+  await left;
 };
 const settle = (page: Any, ms = 700) => page.waitForTimeout(ms);
 const logText = async (page: Any) => flat(await panel(page).getByRole("log").innerText());

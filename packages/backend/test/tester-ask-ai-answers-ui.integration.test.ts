@@ -92,8 +92,15 @@ const rowBtn = (page: Any, title: string) => row(page, title).getByRole("button"
 const settle = (page: Any, ms = 450) => page.waitForTimeout(ms);
 const ptext = async (page: Any) => ((await panel(page).textContent()) ?? "").replace(/\s+/g, " ");
 async function send(page: Any, text: string) {
+  // While the conversation loads the send button is aria-disabled and Enter sends nothing (chat-panel spec, "Message box"): wait until it is ready, then send once.
   await box(page).fill(text);
+  await page.waitForFunction(() => {
+    const b = document.querySelector(".pl-msgbox button");
+    return !!b && b.getAttribute("aria-disabled") !== "true";
+  });
+  const left = page.waitForRequest((r: Any) => r.method() === "POST" && /\/chat$/.test(r.url()), { timeout: 10_000 });
   await box(page).press("Enter");
+  await left;
 }
 /** Sends a message and waits until the answer's text is shown. */
 async function turn(page: Any, reply: Any, text: string, wait: string) {
