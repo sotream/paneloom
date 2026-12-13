@@ -319,10 +319,33 @@ jobs:
       - name: The pull request adds a run record
         run: |
           added=$(git diff --name-only --diff-filter=A "$BASE_SHA" HEAD)
-          slug=$(printf '%s\n' "$added" | sed -nE 's#^docs/eval-runs/([^/]+)/before/report\.json$#\1#p' | head -1)
-          if [ -z "$slug" ] || ! printf '%s\n' "$added" | grep -qx "docs/eval-runs/$slug/after/report.json"; then
-            echo "The prompt text changed: add docs/eval-runs/<slug>/before/report.json and after/report.json (docs/model.md, Changing a prompt)."
-            exit 1
+          slug=$(printf '%s\n' "$added" | sed -nE 's#^docs/eval-runs/([A-Za-z0-9._-]+)/record\.json$#\1#p' | head -1)
+          if [ -n "$slug" ]; then
+            # record.json names the before (directories already merged) and the after (this pull request's own): the file is data of the pull request,
+            # so every path is checked against a pattern before it reaches a command line
+            node -e '
+              const [slug, added, base] = process.argv.slice(1);
+              const { execFileSync } = require("node:child_process");
+              const own = new Set(added.split("\n"));
+              const rec = JSON.parse(require("node:fs").readFileSync(`docs/eval-runs/${slug}/record.json`, "utf8"));
+              const ok = /^docs\/eval-runs\/[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)+$/;
+              const fail = (m) => { console.error(m); process.exit(1); };
+              for (const k of ["before", "after", "rerun"]) {
+                for (const d of rec[k] ?? []) {
+                  if (typeof d !== "string" || !ok.test(d) || d.split("/").includes("..")) fail(`record.json: ${k} path ${d} must be a directory under docs/eval-runs/ without ..`);
+                  if (k === "before") {
+                    try { execFileSync("git", ["cat-file", "-e", `${base}:${d}/report.json`], { stdio: "ignore" }); }
+                    catch { fail(`record.json: the before directory ${d} has no report.json on the base commit (the before is an earlier merged record).`); }
+                  } else if (!d.startsWith(`docs/eval-runs/${slug}/`) || !own.has(`${d}/report.json`)) fail(`record.json: the ${k} directory ${d} must be under docs/eval-runs/${slug}/ and added by this pull request.`);
+                }
+              }
+            ' "$slug" "$added" "$BASE_SHA"
+          else
+            slug=$(printf '%s\n' "$added" | sed -nE 's#^docs/eval-runs/([^/]+)/before/report\.json$#\1#p' | head -1)
+            if [ -z "$slug" ] || ! printf '%s\n' "$added" | grep -qx "docs/eval-runs/$slug/after/report.json"; then
+              echo "The prompt text changed: add docs/eval-runs/<slug>/record.json, or before/report.json and after/report.json (docs/model.md, Changing a prompt)."
+              exit 1
+            fi
           fi
           echo "$slug" > /tmp/slug
       - run: npm install --global pnpm@12.15.0
@@ -331,9 +354,13 @@ jobs:
       - name: No blocking drop
         run: |
           slug=$(cat /tmp/slug)
-          rerun=""
-          [ -f "docs/eval-runs/$slug/rerun/report.json" ] && rerun="--rerun docs/eval-runs/$slug/rerun"
-          node packages/evals/dist/cli.js compare "docs/eval-runs/$slug/before" "docs/eval-runs/$slug/after" --min-repeat 5 --require-gain --current $rerun
+          if [ -f "docs/eval-runs/$slug/record.json" ]; then
+            node packages/evals/dist/cli.js compare --record "docs/eval-runs/$slug" --min-repeat 5 --require-gain --current
+          else
+            rerun=""
+            [ -f "docs/eval-runs/$slug/rerun/report.json" ] && rerun="--rerun docs/eval-runs/$slug/rerun"
+            node packages/evals/dist/cli.js compare "docs/eval-runs/$slug/before" "docs/eval-runs/$slug/after" --min-repeat 5 --require-gain --current $rerun
+          fi
 
   # axe-core over every Storybook story, light and dark, in the Playwright image of the playwright-core version (a test keeps the two equal), then the layout
   # check of the built canvas (every widget is exactly its grid height and nothing sticks out, at four widths, light and dark).

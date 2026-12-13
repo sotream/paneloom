@@ -26,6 +26,11 @@ describe("the workflow", () => {
     expect(gate).toContain("node packages/evals/dist/cli.js compare");
     expect(gate).toContain("--min-repeat 5 --require-gain --current");
     expect(gate).toMatch(/docs\/eval-runs\//);
+    // split records: the gate reads record.json, checks the before paths on the base commit and the own paths of the pull request
+    expect(gate).toContain("--record");
+    expect(gate).toContain("record.json");
+    expect(gate).toMatch(/git", \["cat-file", "-e", `\$\{base\}:/);
+    expect(gate).toContain('"$BASE_SHA"');
     expect(gate).toContain("needs.scope.outputs.evalgate == 'true'");
     expect(gate).toContain("github.event_name == 'pull_request'");
     expect(gate).not.toMatch(/continue-on-error|\|\| true/);

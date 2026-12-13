@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { categories } from "./cases.js";
 import { percent, type CaseResult, type EvalReport } from "./report.js";
 
@@ -53,43 +53,64 @@ function checkRuns(label: string, r: EvalReport, minRepeat: number): string | un
   return few ? `The ${label} report has a case with fewer than ${minRepeat} runs (${few.id}); --min-repeat ${minRepeat} is not met.` : undefined;
 }
 
-function checkCurrent(r: EvalReport, current: NonNullable<CompareOptions["current"]>, label: string): string | undefined {
-  const named = r.promptVersions;
-  if (!named || named.length === 0) return `The ${label} report does not name its prompt versions, so it cannot be tied to this code (--current).`;
-  // the report must have used at least one generate prompt the code builds (one run uses several families)
+type Named = { report: EvalReport; name: string };
+type Entry = { c: CaseResult; r: EvalReport };
+type Row = { id: string; category: string; b?: Counts; a?: Counts; drop: boolean; tolerated?: { reason: string; after: Counts } };
+export type RecordOptions = CompareOptions & { names?: { before?: string[]; after?: string[]; rerun?: string[] } };
+
+/** The names of the reports of one side: the directories if given, else the side (numbered when there are several). */
+const nameAll = (side: string, reports: EvalReport[], names: string[] | undefined): Named[] =>
+  reports.map((report, i) => ({ report, name: names?.[i] ? `${side} ${names[i]}` : reports.length > 1 ? `${side} #${i + 1}` : side }));
+
+const byModel = (list: Named[]): Map<string, Named[]> => {
+  const m = new Map<string, Named[]>();
+  for (const n of list) m.set(n.report.model, [...(m.get(n.report.model) ?? []), n]);
+  return m;
+};
+
+/** The cases of one side and model by id; a duplicate id is a refusal message. */
+function union(model: string, side: string, list: Named[]): Map<string, Entry> | string {
+  const m = new Map<string, Entry>();
+  for (const { report: r } of list)
+    for (const c of r.cases) {
+      if (m.has(c.id)) return `The ${side} reports of ${model} hold the case ${c.id} twice, so the comparison is ambiguous.`;
+      m.set(c.id, { c, r });
+    }
+  return m;
+}
+
+function checkCurrent(model: string, after: Named[], current: NonNullable<CompareOptions["current"]>): string | undefined {
+  for (const { report: r, name } of after) {
+    const named = r.promptVersions;
+    if (!named || named.length === 0) return `The ${name} report (${model}) does not name its prompt versions, so it cannot be tied to this code (--current).`;
+    const stale = named.filter((v) => !current.promptVersions.includes(v));
+    if (stale.length > 0) return `The ${name} report (${model}) lists ${stale.join(", ")}, which the code does not have (--current).`;
+  }
+  // the reports of a model together must have used at least one generate prompt the code builds (one run uses several families; a tier group may have none of its own)
   const generate = current.promptVersions.filter((v) => v.startsWith("generate@"));
-  if (generate.length > 0 && !named.some((v) => generate.includes(v))) return `The ${label} report lists ${named.join(", ")} but the code is at ${current.promptVersions.join(", ")} (--current).`;
-  const stale = named.filter((v) => !current.promptVersions.includes(v));
-  if (stale.length > 0) return `The ${label} report lists ${stale.join(", ")}, which the code does not have (--current).`;
-  const have = new Set(r.cases.map((c) => c.id));
+  const all = after.flatMap((n) => n.report.promptVersions ?? []);
+  if (generate.length > 0 && !all.some((v) => generate.includes(v))) return `The after reports of ${model} list ${all.join(", ")} but the code is at ${current.promptVersions.join(", ")} (--current).`;
+  const have = new Set(after.flatMap((n) => n.report.cases.map((c) => c.id)));
   const missing = current.caseIds.filter((id) => !have.has(id));
-  if (missing.length > 0) return `The ${label} report lacks ${missing.length} case id(s) of the checkout, such as ${missing[0]} (--current).`;
+  if (missing.length > 0) return `The after reports of ${model} lack ${missing.length} case id(s) of the checkout, such as ${missing[0]} (--current).`;
   return undefined;
 }
 
-/** Compares two reports. Pure: it reads nothing and prints nothing. */
+/** Compares two reports (the one-report case of compareRecord). Pure: it reads nothing and prints nothing. */
 export function compareReports(before: EvalReport, after: EvalReport, options: CompareOptions = {}): CompareResult {
-  const minRepeat = options.minRepeat ?? 1;
-  const reports: [string, EvalReport][] = [["before", before], ["after", after], ...(options.rerun ? ([["re-run", options.rerun]] as [string, EvalReport][]) : [])];
-  for (const [label, r] of reports) {
-    if (r.mode !== before.mode || r.deterministic !== before.deterministic) return refuse(`The ${label} report differs from the before report in mode or deterministic, so they cannot be compared.`);
-    const few = checkRuns(label, r, minRepeat);
-    if (few) return refuse(few);
-  }
-  if (options.acrossModels) return acrossModels(before, after);
-  if (options.current) {
-    const bad = checkCurrent(after, options.current, "after") ?? (options.rerun ? checkCurrent(options.rerun, { ...options.current, caseIds: [] }, "re-run") : undefined);
-    if (bad) return refuse(bad);
-  }
+  return compareRecord([before], [after], options.rerun ? [options.rerun] : [], options);
+}
 
-  const beforeBy = new Map(before.cases.map((c) => [c.id, c]));
-  const afterBy = new Map(after.cases.map((c) => [c.id, c]));
-  type Row = { id: string; category: string; b?: Counts; a?: Counts; drop: boolean; tolerated?: { reason: string; after: Counts } };
+type ModelOut = { text: string[]; markdown: string[]; rows: Row[]; added: CaseResult[]; dropped: number; tolerated: number };
+
+/** One model: the cases of its before union against those of its after union (the rules of two reports). A string is a refusal. */
+function judgeModel(model: string, beforeBy: Map<string, Entry>, afterBy: Map<string, Entry>, rerunBy: Map<string, Entry>, hasRerun: boolean): ModelOut | string {
   const rows: Row[] = [];
-  for (const [id, c] of beforeBy) {
+  for (const [id, { c }] of beforeBy) {
     const b = counts(c)!;
-    const a = counts(afterBy.get(id));
-    const row: Row = { id, category: afterBy.get(id)?.category ?? c.category ?? "", b, ...(a ? { a } : {}), drop: a === undefined || lower(a, b) };
+    const af = afterBy.get(id);
+    const a = counts(af?.c);
+    const row: Row = { id, category: af?.c.category ?? c.category ?? "", b, ...(a ? { a } : {}), drop: a === undefined || lower(a, b) };
     const reason = a !== undefined && row.drop ? tolerance(b, a) : undefined;
     if (reason !== undefined && a !== undefined) {
       row.drop = false;
@@ -97,18 +118,17 @@ export function compareReports(before: EvalReport, after: EvalReport, options: C
     }
     rows.push(row);
   }
-  const added = after.cases.filter((c) => !beforeBy.has(c.id));
+  const added = [...afterBy].filter(([id]) => !beforeBy.has(id)).map(([, e]) => e.c);
 
   // the one re-run: only a case that would block may be in it, and a removed case cannot be saved by it
-  const rerunBy = new Map((options.rerun?.cases ?? []).map((c) => [c.id, counts(c)!]));
   const notes = new Map<string, string>();
   let held = 0;
-  if (options.rerun) {
+  if (hasRerun) {
     const blockingIds = new Set(rows.filter((r) => r.drop && r.a !== undefined).map((r) => r.id));
     const stray = [...rerunBy.keys()].filter((id) => !blockingIds.has(id));
-    if (stray.length > 0) return refuse(`The re-run holds only the cases that would block; ${stray.join(", ")} did not (or were removed, or were tolerated).`);
+    if (stray.length > 0) return `The re-run of ${model} holds only the cases that would block; ${stray.join(", ")} did not (or were removed, or were tolerated).`;
     for (const row of rows) {
-      const again = rerunBy.get(row.id);
+      const again = counts(rerunBy.get(row.id)?.c);
       if (!row.drop || row.a === undefined || again === undefined) continue;
       if (!lower(again, row.b!)) {
         row.drop = false;
@@ -125,43 +145,117 @@ export function compareReports(before: EvalReport, after: EvalReport, options: C
       }
     }
   }
-  const dropped = rows.filter((r) => r.drop);
+  const dropped = rows.filter((r) => r.drop).length;
   const tolerated = rows.filter((r) => r.tolerated !== undefined);
-
   const common = rows.filter((r) => r.a !== undefined);
-  const overallBefore = sum(common.map((r) => r.b!));
-  const overallAfter = sum(common.map((r) => r.a!));
-  const gain = overallAfter.passed * overallBefore.runs > overallBefore.passed * overallAfter.runs;
-
   const body = rows.map((r) => [r.id, r.category, show(r.b), show(r.a), notes.get(r.id) ?? (r.drop ? "DROP" : r.tolerated ? `tolerated (${r.tolerated.reason})` : "")]);
-  const t = table(["Case", "Category", "Before", "After", ""], [...body, ["Overall", "", pct(overallBefore), pct(overallAfter), ""]]);
+  const t = table(["Case", "Category", "Before", "After", ""], [...body, ["Overall", "", pct(sum(common.map((r) => r.b!))), pct(sum(common.map((r) => r.a!))), ""]]);
   const tail: string[] = [];
   if (added.length > 0) tail.push(`new in after: ${added.length} case${added.length === 1 ? "" : "s"} (not counted as a drop)`);
   if (held > 0) tail.push(`${held} case${held === 1 ? "" : "s"} dropped and held in the one re-run.`);
-  const toleratedLines = tolerated.map((r) => `${r.id}: ${show(r.b)} to ${show(r.tolerated!.after)} (${r.tolerated!.reason})`);
+  if (dropped > 0) tail.push(`${dropped} case${dropped === 1 ? "" : "s"} dropped. Not accepted.`);
+  if (tolerated.length > 0) tail.push(`${tolerated.length} tolerated drop${tolerated.length === 1 ? "" : "s"} (one run lost at the same repeat, or a case that was at most 1 of 5 before); read them.`);
+  const lines = tolerated.map((r) => `${r.id}: ${show(r.b)} to ${show(r.tolerated!.after)} (${r.tolerated!.reason})`);
+  return {
+    rows, added, dropped, tolerated: tolerated.length,
+    text: [model, t.text, ...(lines.length > 0 ? ["", "Tolerated drops:", ...lines.map((l) => `  ${l}`)] : []), "", ...tail, ""],
+    markdown: [`## ${model}`, "", t.markdown, "", ...(lines.length > 0 ? ["**Tolerated drops**", "", ...lines.map((l) => `- ${l}`), ""] : []), ...tail.map((l) => `- ${l}`), ""],
+  };
+}
+
+/**
+ * Compares split reports: the reports of each side are grouped by model, the cases of a model are the union over its reports (by case id), each model is judged on its own
+ * (the rules of two reports) and the verdict is combined: 2 if a check refuses, else 1 if any model blocks (or there is no gain over all models together), else 0.
+ */
+export function compareRecord(before: EvalReport[], after: EvalReport[], rerun: EvalReport[], options: RecordOptions = {}): CompareResult {
+  const minRepeat = options.minRepeat ?? 1;
+  const b = nameAll("before", before, options.names?.before);
+  const a = nameAll("after", after, options.names?.after);
+  const rr = nameAll("re-run", rerun, options.names?.rerun);
+  if (options.acrossModels) {
+    if (b.length !== 1 || a.length !== 1 || rr.length > 0) return refuse("--across-models compares exactly two reports.");
+    const x = b[0]!.report;
+    for (const n of [b[0]!, a[0]!]) {
+      if (n.report.mode !== x.mode || n.report.deterministic !== x.deterministic) return refuse(`The ${n.name} report differs from the before report in mode or deterministic, so they cannot be compared.`);
+      const few = checkRuns(n.name, n.report, minRepeat);
+      if (few) return refuse(few);
+    }
+    return acrossModels(x, a[0]!.report);
+  }
+  for (const n of [...b, ...a, ...rr]) {
+    const few = checkRuns(n.name, n.report, minRepeat);
+    if (few) return refuse(few);
+  }
+  const [bm, am, rm] = [byModel(b), byModel(a), byModel(rr)];
+  for (const m of am.keys()) if (!bm.has(m)) return refuse(`The model ${m} is in the after reports but in no before report.`);
+  for (const m of bm.keys()) if (!am.has(m)) return refuse(`The model ${m} is in the before reports but in no after report.`);
+  for (const m of rm.keys()) if (!am.has(m)) return refuse(`The re-run names the model ${m}, which has no after report.`);
+  const models = [...bm.keys()].sort();
+
+  const maps = new Map<string, { b: Map<string, Entry>; a: Map<string, Entry>; r: Map<string, Entry> }>();
+  for (const m of models) {
+    const ub = union(m, "before", bm.get(m)!);
+    const ua = union(m, "after", am.get(m)!);
+    const ur = union(m, "re-run", rm.get(m) ?? []);
+    if (typeof ub === "string") return refuse(ub);
+    if (typeof ua === "string") return refuse(ua);
+    if (typeof ur === "string") return refuse(ur);
+    maps.set(m, { b: ub, a: ua, r: ur });
+    // mode and deterministic must match for the cases that are compared with each other
+    for (const side of [ua, ur]) {
+      for (const [id, e] of side) {
+        const o = ub.get(id);
+        if (o && (o.r.mode !== e.r.mode || o.r.deterministic !== e.r.deterministic)) return refuse(`The case ${id} of ${m} differs between the before report and the after or re-run report in mode or deterministic, so they cannot be compared.`);
+      }
+    }
+  }
+  if (options.current) {
+    const cur = options.current;
+    for (const m of models) {
+      const bad = checkCurrent(m, am.get(m)!, cur);
+      if (bad) return refuse(bad);
+      for (const { report: r, name } of rm.get(m) ?? []) {
+        const stale = (r.promptVersions ?? []).filter((v) => !cur.promptVersions.includes(v));
+        if (stale.length > 0) return refuse(`The ${name} report (${m}) lists ${stale.join(", ")}, which the code does not have (--current).`);
+      }
+    }
+  }
+
+  const outs: ModelOut[] = [];
+  const addedAll: { model: string; c: CaseResult }[] = [];
+  for (const m of models) {
+    const x = maps.get(m)!;
+    const o = judgeModel(m, x.b, x.a, x.r, rr.length > 0);
+    if (typeof o === "string") return refuse(o);
+    outs.push(o);
+    for (const c of o.added) addedAll.push({ model: m, c });
+  }
+  const many = outs.length > 1;
+  const common = outs.flatMap((o) => o.rows.filter((r) => r.a !== undefined));
+  const overallBefore = sum(common.map((r) => r.b!));
+  const overallAfter = sum(common.map((r) => r.a!));
+  const gain = overallAfter.passed * overallBefore.runs > overallBefore.passed * overallAfter.runs;
+  const tolerated = outs.reduce((n, o) => n + o.tolerated, 0);
+  const tag = (x: { model: string; c: CaseResult }) => `${many ? `${x.model} ` : ""}${x.c.id} ${show(counts(x.c))}`;
+  const tail: string[] = [];
   let code: 0 | 1 = 0;
-  if (dropped.length > 0) {
-    code = 1;
-    tail.push(`${dropped.length} case${dropped.length === 1 ? "" : "s"} dropped. Not accepted.`);
-  } else if (options.requireGain && !gain && added.length > 0) {
-    // new behaviour with new cases: no gain on the common cases is needed when every new case passes at least 4 of 5 runs
-    const weak = added.filter((c) => !newCasePasses(counts(c)!));
+  if (many) tail.push(`Overall on the common cases of all models: ${pct(overallBefore)} to ${pct(overallAfter)}.`);
+  if (outs.some((o) => o.dropped > 0)) code = 1;
+  else if (options.requireGain && !gain && addedAll.length > 0) {
+    // new behaviour with new cases: no gain on the common cases is needed when every new case passes at least 4 of 5 runs, on each model that ran it
+    const weak = addedAll.filter((x) => !newCasePasses(counts(x.c)!));
     if (weak.length > 0) {
       code = 1;
-      tail.push(`No case dropped and no gain on the common cases (${pct(overallBefore)} to ${pct(overallAfter)}), and a new case passes fewer than 4 of 5 runs: ${weak.map((c) => `${c.id} ${show(counts(c))}`).join(", ")}. Not accepted.`);
-    } else {
-      tail.push(`No gain on the common cases (${pct(overallBefore)} to ${pct(overallAfter)}); accepted as a change with new cases: every new case passes at least 4 of 5 runs (${added.map((c) => `${c.id} ${show(counts(c))}`).join(", ")}).${tolerated.length > 0 ? " No case dropped beyond the tolerance." : ""}`);
-    }
+      tail.push(`No case dropped and no gain on the common cases (${pct(overallBefore)} to ${pct(overallAfter)}), and a new case passes fewer than 4 of 5 runs: ${weak.map(tag).join(", ")}. Not accepted.`);
+    } else tail.push(`No gain on the common cases (${pct(overallBefore)} to ${pct(overallAfter)}); accepted as a change with new cases: every new case passes at least 4 of 5 runs (${addedAll.map(tag).join(", ")}).${tolerated > 0 ? " No case dropped beyond the tolerance." : ""}`);
   } else if (options.requireGain && !gain) {
     code = 1;
     tail.push(`No case dropped, but the overall pass rate did not rise (${pct(overallBefore)} to ${pct(overallAfter)}); --require-gain. Not accepted.`);
-  } else tail.push(tolerated.length > 0 ? "No case dropped beyond the tolerance. Accepted." : "No case dropped. Accepted.");
-  if (tolerated.length > 0) tail.push(`${tolerated.length} tolerated drop${tolerated.length === 1 ? "" : "s"} (one run lost at the same repeat, or a case that was at most 1 of 5 before); read them.`);
-  const block = toleratedLines.length > 0;
+  } else tail.push(tolerated > 0 ? "No case dropped beyond the tolerance. Accepted." : "No case dropped. Accepted.");
   return {
     code,
-    text: [t.text, ...(block ? ["", "Tolerated drops:", ...toleratedLines.map((l) => `  ${l}`)] : []), "", ...tail].join("\n") + "\n",
-    markdown: [t.markdown, "", ...(block ? ["**Tolerated drops**", "", ...toleratedLines.map((l) => `- ${l}`), ""] : []), ...tail.map((l) => `- ${l}`)].join("\n") + "\n",
+    text: [...outs.flatMap((o) => o.text), ...tail].join("\n") + "\n",
+    markdown: [...outs.flatMap((o) => o.markdown), ...tail.map((l) => `- ${l}`)].join("\n") + "\n",
   };
 }
 
@@ -221,4 +315,36 @@ export function readReport(dir: string): EvalReport {
     throw new Error(`${dir}/report.json is not an eval report of version 1.`);
   }
   return r as EvalReport;
+}
+
+export type RecordFile = { before: string[]; after: string[]; rerun: string[] };
+const RECORD_PATH = /^docs\/eval-runs\/[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)+$/;
+
+/** Reads `<dir>/record.json` (only before, after, rerun; paths from the repository root); the older layout (before/, after/, rerun/) is one pair. Throws a message fit to print. */
+export function readRecord(dir: string): RecordFile {
+  const file = resolve(dir, "record.json");
+  if (!existsSync(file)) {
+    if (existsSync(resolve(dir, "before/report.json")) && existsSync(resolve(dir, "after/report.json"))) {
+      return { before: [join(dir, "before")], after: [join(dir, "after")], rerun: existsSync(resolve(dir, "rerun/report.json")) ? [join(dir, "rerun")] : [] };
+    }
+    throw new Error(`Cannot read ${dir}/record.json, and ${dir} has no before/ and after/ reports.`);
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    throw new Error(`${dir}/record.json is not valid JSON.`);
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) throw new Error(`${dir}/record.json must be an object with before, after and optionally rerun.`);
+  const rec = parsed as Record<string, unknown>;
+  const unknown = Object.keys(rec).filter((k) => !["before", "after", "rerun"].includes(k));
+  if (unknown.length > 0) throw new Error(`${dir}/record.json has an unknown key: ${unknown.join(", ")}.`);
+  const list = (key: "before" | "after" | "rerun", required: boolean): string[] => {
+    const v = rec[key];
+    if (v === undefined && !required) return [];
+    if (!Array.isArray(v) || (required && v.length === 0) || v.some((x) => typeof x !== "string" || x === "")) throw new Error(`${dir}/record.json: ${key} must be ${required ? "a non-empty " : "an "}array of non-empty strings.`);
+    for (const x of v as string[]) if (!RECORD_PATH.test(x) || x.split("/").includes("..")) throw new Error(`${dir}/record.json: ${key} path ${x} must be a directory under docs/eval-runs/ without "..".`);
+    return v as string[];
+  };
+  return { before: list("before", true), after: list("after", true), rerun: list("rerun", false) };
 }

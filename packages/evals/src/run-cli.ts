@@ -2,14 +2,18 @@ import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createOllamaProvider, createProviderFromConfig, formatConfigErrors, loadModelConfig, promptVersions, joinPromptVersions, signalPromptVersions, signalJoinPromptVersions, clarifyPromptVersions, clarifyJoinPromptVersions, clarifySignalPromptVersions, clarifySignalJoinPromptVersions, selectionPromptVersions, type ModelProvider } from "@paneloom/model";
 import { caseIds, datasets, evalCases, type EvalCase } from "./cases.js";
-import { compareReports, readReport, type CompareOptions } from "./compare.js";
+import { compareRecord, readRecord, readReport, type CompareOptions } from "./compare.js";
 import { passRateLine, toJson, toMarkdown } from "./report.js";
 import { runEvals, type RunOptions } from "./runner.js";
 import { scriptedProviderForCase } from "./scripted.js";
 import { runSynonyms, scriptedForSynonymCase, synonymCases, synonymsMarkdown } from "./synonyms.js";
 
 const RUN_USAGE = "usage: paneloom-eval run [--provider scripted|ollama|openai-compatible|anthropic] [--repeat <1-20>] [--out <dir>] [--case <id>]... [--dataset <name>]... [--execute] [--no-category-values] [--no-quality-signals] [--debug-raw]";
-const COMPARE_USAGE = "       paneloom-eval compare <before-dir> <after-dir> [--out <dir>] [--min-repeat <n>] [--require-gain] [--current] [--rerun <dir>] [--across-models]";
+const COMPARE_USAGE = [
+  "       paneloom-eval compare <before-dir> <after-dir> [--out <dir>] [--min-repeat <n>] [--require-gain] [--current] [--rerun <dir>] [--across-models]",
+  "       paneloom-eval compare --record <dir> [--out <dir>] [--min-repeat <n>] [--require-gain] [--current]",
+  "       paneloom-eval compare --before <dir>... --after <dir>... [--rerun <dir>...] [--out <dir>] [--min-repeat <n>] [--require-gain] [--current]",
+].join("\n");
 const SYNONYMS_USAGE = "       paneloom-eval synonyms [--provider scripted|ollama|openai-compatible|anthropic] [--repeat <1-20>] [--out <dir>] [--case <id>]...";
 const USAGE = `${RUN_USAGE}\n${COMPARE_USAGE}\n${SYNONYMS_USAGE}`;
 /** The file of `--debug-raw` in the `--out` directory; it is in .gitignore and is never part of a record. */
@@ -19,39 +23,49 @@ export type CliIo = { out(text: string): void; err(text: string): void };
 /** `compare`: exit 0 no case dropped, 1 a drop (or no gain with --require-gain, unless the new cases all pass at least 4 of 5), 2 usage, an unreadable or incomparable report. */
 function compareCommand(argv: string[], io: CliIo, usage: (message: string) => number): number {
   const dirs: string[] = [];
+  const lists: Record<"--before" | "--after" | "--rerun", string[]> = { "--before": [], "--after": [], "--rerun": [] };
   const options: CompareOptions = {};
   let out: string | undefined;
-  let rerunDir: string | undefined;
+  let record: string | undefined;
   for (let i = 1; i < argv.length; i++) {
     const a = argv[i]!;
-    if (a === "--out" || a === "--min-repeat" || a === "--rerun") {
+    if (a === "--out" || a === "--min-repeat" || a === "--record" || Object.hasOwn(lists, a)) {
       if (argv[i + 1] === undefined) return usage(`${a} needs a value`);
       const v = argv[++i]!;
       if (a === "--out") out = v;
-      else if (a === "--rerun") rerunDir = v;
-      else {
+      else if (a === "--record") {
+        if (record !== undefined) return usage("--record is given once");
+        record = v;
+      } else if (a === "--min-repeat") {
         if (!/^[0-9]{1,3}$/.test(v) || Number(v) < 1) return usage("--min-repeat must be an integer from 1 to 999");
         options.minRepeat = Number(v);
-      }
+      } else lists[a as keyof typeof lists].push(v);
     } else if (a === "--require-gain") options.requireGain = true;
     else if (a === "--across-models") options.acrossModels = true;
     else if (a === "--current") options.current = { promptVersions: [], caseIds: [] };
     else if (a.startsWith("--")) return usage(`unknown option ${a}`);
     else dirs.push(a);
   }
-  if (dirs.length !== 2) return usage("compare needs a before directory and an after directory");
-  if (options.acrossModels && (options.requireGain || rerunDir !== undefined || options.current)) return usage("--across-models cannot be combined with --require-gain, --rerun or --current");
+  const byHand = lists["--before"].length > 0 || lists["--after"].length > 0;
+  if (dirs.length > 0 && (record !== undefined || byHand)) return usage("compare takes two directories, or --record, or --before and --after: not a mix");
+  if (record !== undefined && (byHand || lists["--rerun"].length > 0)) return usage("--record cannot be combined with --before, --after or --rerun (the record names them)");
+  if (dirs.length === 2) {
+    lists["--before"].push(dirs[0]!);
+    lists["--after"].push(dirs[1]!);
+  } else if (record === undefined && !(lists["--before"].length > 0 && lists["--after"].length > 0)) {
+    return usage(dirs.length > 0 ? "compare needs a before directory and an after directory" : "compare needs two directories, --record <dir>, or --before and --after");
+  } else if (dirs.length > 0) return usage("compare needs a before directory and an after directory");
+  if (options.acrossModels && (options.requireGain || options.current || record !== undefined || byHand || lists["--rerun"].length > 0)) return usage("--across-models takes two directories and cannot be combined with --require-gain, --rerun, --current, --record, --before or --after");
   if (options.current) {
     // every id the code can build: the eight version tables of the six kinds and the selection prompt
     const tables = [promptVersions, joinPromptVersions, signalPromptVersions, signalJoinPromptVersions, clarifyPromptVersions, clarifyJoinPromptVersions, clarifySignalPromptVersions, clarifySignalJoinPromptVersions, selectionPromptVersions];
     const ids = [...new Set(tables.flatMap((t) => (Object.entries(t) as [string, number][]).map(([k, v]) => `${k}@${v}`)))];
-    options.current = { promptVersions: ids, caseIds: [...caseIds] };
+    // the cases a billed report can hold: an offlineOnly case is never required
+    options.current = { promptVersions: ids, caseIds: evalCases.filter((c) => !c.offlineOnly).map((c) => c.id) };
   }
   try {
-    const before = readReport(dirs[0]!);
-    const after = readReport(dirs[1]!);
-    if (rerunDir !== undefined) options.rerun = readReport(rerunDir);
-    const result = compareReports(before, after, options);
+    const dirsOf = record !== undefined ? readRecord(record) : { before: lists["--before"], after: lists["--after"], rerun: lists["--rerun"] };
+    const result = compareRecord(dirsOf.before.map(readReport), dirsOf.after.map(readReport), dirsOf.rerun.map(readReport), { ...options, names: dirsOf });
     (result.code === 2 ? io.err : io.out)(result.text);
     if (out !== undefined) {
       mkdirSync(resolve(out), { recursive: true });
