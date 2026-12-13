@@ -29,7 +29,7 @@ function compareCommand(argv: string[], io: CliIo, usage: (message: string) => n
   let record: string | undefined;
   for (let i = 1; i < argv.length; i++) {
     const a = argv[i]!;
-    if (a === "--out" || a === "--min-repeat" || a === "--record" || a in lists) {
+    if (a === "--out" || a === "--min-repeat" || a === "--record" || Object.hasOwn(lists, a)) {
       if (argv[i + 1] === undefined) return usage(`${a} needs a value`);
       const v = argv[++i]!;
       if (a === "--out") out = v;
