@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { buildPrompt, describeEgress, createScriptedProvider, type BuildPromptInput, type SchemaInput } from "../src/index.js";
+import {
+  buildPrompt,
+  describeEgress,
+  createScriptedProvider,
+  type BuildPromptInput,
+  type SchemaInput,
+} from "../src/index.js";
 
 /*
  * Black-box tests of schema-quality-signals (prompt-builder "Prompt versions for schemas with data checks", model-prompt "The prompt uses
@@ -17,7 +23,9 @@ const HELPDESK: SchemaInput = {
   namespace: "hd",
   tables: [
     {
-      name: "tickets", kind: "table", rows: 400,
+      name: "tickets",
+      kind: "table",
+      rows: 400,
       columns: [
         { name: "id", type: "number", nullable: false, unique: true },
         { name: "ticket_no", type: "number", nullable: false, duplicates: 20 },
@@ -27,20 +35,77 @@ const HELPDESK: SchemaInput = {
     },
   ],
 } as Any;
-const NONE: SchemaInput = { namespace: "hd", tables: [{ name: "tickets", kind: "table", columns: [{ name: "id", type: "number" }, { name: "ticket_no", type: "number" }, { name: "resolution_minutes", type: "number" }, { name: "subject", type: "text" }] }] };
+const NONE: SchemaInput = {
+  namespace: "hd",
+  tables: [
+    {
+      name: "tickets",
+      kind: "table",
+      columns: [
+        { name: "id", type: "number" },
+        { name: "ticket_no", type: "number" },
+        { name: "resolution_minutes", type: "number" },
+        { name: "subject", type: "text" },
+      ],
+    },
+  ],
+};
 const REL = { relations: [{ name: "t_o_fk", from: "tickets", to: "owners" }] };
-const withOwners = (s: SchemaInput): SchemaInput => ({ ...s, tables: [...s.tables, { name: "owners", kind: "table", columns: [{ name: "id", type: "number" }] }], ...REL }) as Any;
+const withOwners = (s: SchemaInput): SchemaInput =>
+  ({
+    ...s,
+    tables: [
+      ...s.tables,
+      { name: "owners", kind: "table", columns: [{ name: "id", type: "number" }] },
+    ],
+    ...REL,
+  }) as Any;
 
-const widget = { id: "w1", component: "BarChart", props: { title: "T" }, query: { source: "hd", table: "tickets", measures: [], dimensions: [], filters: [], orderBy: [], limit: 10 } };
+const widget = {
+  id: "w1",
+  component: "BarChart",
+  props: { title: "T" },
+  query: {
+    source: "hd",
+    table: "tickets",
+    measures: [],
+    dimensions: [],
+    filters: [],
+    orderBy: [],
+    limit: 10,
+  },
+};
 const others = [{ id: "w2", component: "KpiCard", layout: { col: 0, row: 4, w: 3, h: 2 } }];
-const repair = { previousOutput: '{"x":1}', issues: [{ code: "unknown_column", path: "/widgets/0/query/measures/0/field", message: "No such column." }] };
+const repair = {
+  previousOutput: '{"x":1}',
+  issues: [
+    {
+      code: "unknown_column",
+      path: "/widgets/0/query/measures/0/field",
+      message: "No such column.",
+    },
+  ],
+};
 const KINDS: Record<string, Partial<BuildPromptInput>> = {
   generate: { kind: "generate", request: "Tickets per month" },
   repair: { kind: "repair", request: "Tickets per month", ...repair },
   edit: { kind: "edit", instruction: "Rename it", widget, others },
   "edit-repair": { kind: "edit-repair", instruction: "Rename it", widget, others, ...repair },
-  chat: { kind: "chat", request: "Add a chart", history: [], dashboardTitle: "D", widgets: [widget] },
-  "chat-repair": { kind: "chat-repair", request: "Add a chart", history: [], dashboardTitle: "D", widgets: [widget], ...repair },
+  chat: {
+    kind: "chat",
+    request: "Add a chart",
+    history: [],
+    dashboardTitle: "D",
+    widgets: [widget],
+  },
+  "chat-repair": {
+    kind: "chat-repair",
+    request: "Add a chart",
+    history: [],
+    dashboardTitle: "D",
+    widgets: [widget],
+    ...repair,
+  },
 };
 const build = (kind: string, schema: SchemaInput, over: Partial<BuildPromptInput> = {}) =>
   buildPrompt({ ...KINDS[kind]!, schema, source: "hd", ...over } as BuildPromptInput);
@@ -56,24 +121,74 @@ const kinds = Object.keys(KINDS);
 
 describe("ids", () => {
   it("the version tables", () => {
-    expect(signalPromptVersions).toEqual({ generate: 125, repair: 125, edit: 125, "edit-repair": 125, chat: 127, "chat-repair": 127 });
-    expect(signalJoinPromptVersions).toEqual({ generate: 126, repair: 126, edit: 126, "edit-repair": 126, chat: 128, "chat-repair": 128 });
+    expect(signalPromptVersions).toEqual({
+      generate: 165,
+      repair: 165,
+      edit: 165,
+      "edit-repair": 165,
+      chat: 167,
+      "chat-repair": 167,
+    });
+    expect(signalJoinPromptVersions).toEqual({
+      generate: 166,
+      repair: 166,
+      edit: 166,
+      "edit-repair": 166,
+      chat: 168,
+      "chat-repair": 168,
+    });
   });
   it("data checks and no relation", () => {
-    expect(kinds.map((k) => build(k, HELPDESK).id)).toEqual(["generate@129", "repair@129", "edit@129", "edit-repair@129", "chat@131", "chat-repair@131"]);
+    expect(kinds.map((k) => build(k, HELPDESK).id)).toEqual([
+      "generate@169",
+      "repair@169",
+      "edit@169",
+      "edit-repair@169",
+      "chat@171",
+      "chat-repair@171",
+    ]);
   });
   it("data checks and a relation", () => {
-    expect(kinds.map((k) => build(k, withOwners(HELPDESK)).id)).toEqual(["generate@130", "repair@130", "edit@130", "edit-repair@130", "chat@132", "chat-repair@132"]);
+    expect(kinds.map((k) => build(k, withOwners(HELPDESK)).id)).toEqual([
+      "generate@170",
+      "repair@170",
+      "edit@170",
+      "edit-repair@170",
+      "chat@172",
+      "chat-repair@172",
+    ]);
   });
   it("no data checks keeps the old ids", () => {
-    expect(kinds.map((k) => build(k, NONE).id)).toEqual(["generate@127", "repair@127", "edit@127", "edit-repair@127", "chat@129", "chat-repair@129"]);
-    expect(kinds.map((k) => build(k, withOwners(NONE)).id)).toEqual(["generate@128", "repair@128", "edit@128", "edit-repair@128", "chat@130", "chat-repair@130"]);
+    expect(kinds.map((k) => build(k, NONE).id)).toEqual([
+      "generate@167",
+      "repair@167",
+      "edit@167",
+      "edit-repair@167",
+      "chat@169",
+      "chat-repair@169",
+    ]);
+    expect(kinds.map((k) => build(k, withOwners(NONE)).id)).toEqual([
+      "generate@168",
+      "repair@168",
+      "edit@168",
+      "edit-repair@168",
+      "chat@170",
+      "chat-repair@170",
+    ]);
   });
 });
 
 describe("the system message", () => {
   const baseOf = (k: string, rel: boolean) => build(k, rel ? withOwners(NONE) : NONE);
-  it.each(kinds.flatMap((k) => [[k, false], [k, true]] as const))("%s (relations %s): the lines once, equal to the base otherwise", (k, rel) => {
+  it.each(
+    kinds.flatMap(
+      (k) =>
+        [
+          [k, false],
+          [k, true],
+        ] as const,
+    ),
+  )("%s (relations %s): the lines once, equal to the base otherwise", (k, rel) => {
     const b = build(k, rel ? withOwners(HELPDESK) : HELPDESK);
     const base = baseOf(k, rel);
     expect(b.messages[0]!.role).toBe("system");
@@ -85,26 +200,41 @@ describe("the system message", () => {
     let i = 0;
     for (const line of n) if (i < a.length && line === a[i]) i++;
     expect(i).toBe(a.length);
-    // the added text is one contiguous run directly after the last shared rule (the table example)
+    // the added text is one contiguous run directly after the last shared rule (the "spellings" key line since value-rules-in-prompt, else the table example)
     let first = 0;
     while (n[first] === a[first]) first++;
     const added = n.length - a.length;
     expect(n.slice(0, first).concat(n.slice(first + added))).toEqual(a);
-    expect(n.slice(Math.max(0, first - 1), first).join("\n")).toMatch(/^- Example from another domain: "the ten latest loans/);
+    expect(n.slice(Math.max(0, first - 1), first).join("\n")).toMatch(
+      /^- "spellings": \[\{ "assumption"/,
+    ); // value-rules-in-prompt: the two merged lines sit between the table rules and the signal rules, so the added signal lines follow the key line
   });
   it("names the fields and the example once", () => {
     for (const k of kinds) {
       const s = sys(build(k, HELPDESK));
-      for (const w of ["rowsMore", "duplicates", "hasNegative", "hasZero", "count_distinct", "loan_ref", "days_late"]) expect(s, `${k} ${w}`).toContain(w);
+      for (const w of [
+        "rowsMore",
+        "duplicates",
+        "hasNegative",
+        "hasZero",
+        "count_distinct",
+        "loan_ref",
+        "days_late",
+      ])
+        expect(s, `${k} ${w}`).toContain(w);
       expect(s.split("loan_ref").length - 1, k).toBeGreaterThanOrEqual(1);
       expect(s).toMatch(/gte 0/);
     }
   });
   it("is general: no seed name", () => {
-    for (const k of kinds) expect(sys(build(k, HELPDESK))).not.toMatch(/ticket|resolution|helpdesk|\bshop\b|\bcrm\b|\binfra\b/i);
+    for (const k of kinds)
+      expect(sys(build(k, HELPDESK))).not.toMatch(
+        /ticket|resolution|helpdesk|\bshop\b|\bcrm\b|\binfra\b/i,
+      );
   });
   it("is the same text for a relation prompt apart from the relation lines", () => {
-    for (const k of kinds) expect(sys(build(k, withOwners(HELPDESK))).includes("loan_ref")).toBe(true);
+    for (const k of kinds)
+      expect(sys(build(k, withOwners(HELPDESK))).includes("loan_ref")).toBe(true);
   });
 });
 
@@ -114,7 +244,9 @@ describe("the schema block", () => {
     const raw = block(b, "schema");
     expect(raw).toContain('"rows":400');
     const t = tablesOf(b)[0];
-    expect(Object.keys(t).slice(0, 4)).toEqual(["name", "kind", "rows", "columns"].filter((k) => k in t));
+    expect(Object.keys(t).slice(0, 4)).toEqual(
+      ["name", "kind", "rows", "columns"].filter((k) => k in t),
+    );
     expect(Object.keys(t).indexOf("rows")).toBeGreaterThan(Object.keys(t).indexOf("kind"));
     expect(Object.keys(t).indexOf("rows")).toBeLessThan(Object.keys(t).indexOf("columns"));
     const cols = Object.fromEntries(t.columns.map((c: Any) => [c.name, c]));
@@ -127,7 +259,28 @@ describe("the schema block", () => {
     expect(keys.indexOf("nullable")).toBeLessThan(keys.indexOf("hasNegative"));
   });
   it("rowsMore after rows, hasZero after hasNegative, unique and duplicates never both", () => {
-    const s = { namespace: "hd", tables: [{ name: "t", kind: "table", rows: 100000, rowsMore: true, columns: [{ name: "n", type: "number", nullable: false, distinct: 30, hasNegative: true, hasZero: true }, { name: "u", type: "number", unique: true, duplicates: 3 }] }] } as Any;
+    const s = {
+      namespace: "hd",
+      tables: [
+        {
+          name: "t",
+          kind: "table",
+          rows: 100000,
+          rowsMore: true,
+          columns: [
+            {
+              name: "n",
+              type: "number",
+              nullable: false,
+              distinct: 30,
+              hasNegative: true,
+              hasZero: true,
+            },
+            { name: "u", type: "number", unique: true, duplicates: 3 },
+          ],
+        },
+      ],
+    } as Any;
     const b = build("generate", s);
     const t = tablesOf(b)[0];
     expect(t.rows).toBe(100000);
@@ -138,19 +291,63 @@ describe("the schema block", () => {
     expect("unique" in t.columns[1] && "duplicates" in t.columns[1]).toBe(false);
   });
   it("sits before values and samples", () => {
-    const s = { namespace: "hd", tables: [{ name: "t", kind: "table", columns: [{ name: "n", type: "number", distinct: 3, hasNegative: true, values: ["a", "b"], samples: ["a"] }] }] } as Any;
+    const s = {
+      namespace: "hd",
+      tables: [
+        {
+          name: "t",
+          kind: "table",
+          columns: [
+            {
+              name: "n",
+              type: "number",
+              distinct: 3,
+              hasNegative: true,
+              values: ["a", "b"],
+              samples: ["a"],
+            },
+          ],
+        },
+      ],
+    } as Any;
     const k = Object.keys(tablesOf(build("generate", s, { includeSamples: true }))[0].columns[0]);
     expect(k.indexOf("hasNegative")).toBeLessThan(k.indexOf("values"));
     if (k.includes("samples")) expect(k.indexOf("hasNegative")).toBeLessThan(k.indexOf("samples"));
   });
   it("bad input is not sent", () => {
-    const s = { namespace: "hd", tables: [{ name: "t", kind: "table", rows: 5, columns: [{ name: "a", type: "number", hasNegative: false, duplicates: -3, unique: "yes", hasZero: false }, { name: "b", type: "number", duplicates: 2.5 }, { name: "c", type: "number", duplicates: "4" }] }] } as Any;
+    const s = {
+      namespace: "hd",
+      tables: [
+        {
+          name: "t",
+          kind: "table",
+          rows: 5,
+          columns: [
+            {
+              name: "a",
+              type: "number",
+              hasNegative: false,
+              duplicates: -3,
+              unique: "yes",
+              hasZero: false,
+            },
+            { name: "b", type: "number", duplicates: 2.5 },
+            { name: "c", type: "number", duplicates: "4" },
+          ],
+        },
+      ],
+    } as Any;
     const cols = tablesOf(build("generate", s))[0].columns;
-    for (const c of cols) for (const key of ["unique", "duplicates", "hasNegative", "hasZero"]) expect(key in c, `${c.name}.${key}`).toBe(false);
+    for (const c of cols)
+      for (const key of ["unique", "duplicates", "hasNegative", "hasZero"])
+        expect(key in c, `${c.name}.${key}`).toBe(false);
   });
   it("bad table values are not sent", () => {
     for (const bad of [{ rows: -1 }, { rows: 1.5 }, { rows: "7" }, { rowsMore: false, rows: 3 }]) {
-      const s = { namespace: "hd", tables: [{ name: "t", kind: "table", ...bad, columns: [{ name: "a", type: "number" }] }] } as Any;
+      const s = {
+        namespace: "hd",
+        tables: [{ name: "t", kind: "table", ...bad, columns: [{ name: "a", type: "number" }] }],
+      } as Any;
       const t = tablesOf(build("generate", s))[0];
       if ("rows" in bad && bad.rows === 3) expect(t.rows).toBe(3);
       else expect("rows" in t).toBe(false);
@@ -158,8 +355,40 @@ describe("the schema block", () => {
     }
   });
   it("a redacted column carries none and its count is nowhere; the old version is used", () => {
-    const s = { namespace: "hd", tables: [{ name: "t", kind: "table", columns: [{ name: "email_secret_col", type: "number", redacted: true, duplicates: 5, hasNegative: true, hasZero: true, unique: true }, { name: "ok", type: "text" }] }] } as Any;
-    const same = { namespace: "hd", tables: [{ name: "t", kind: "table", columns: [{ name: "email_secret_col", type: "number", redacted: true }, { name: "ok", type: "text" }] }] } as Any;
+    const s = {
+      namespace: "hd",
+      tables: [
+        {
+          name: "t",
+          kind: "table",
+          columns: [
+            {
+              name: "email_secret_col",
+              type: "number",
+              redacted: true,
+              duplicates: 5,
+              hasNegative: true,
+              hasZero: true,
+              unique: true,
+            },
+            { name: "ok", type: "text" },
+          ],
+        },
+      ],
+    } as Any;
+    const same = {
+      namespace: "hd",
+      tables: [
+        {
+          name: "t",
+          kind: "table",
+          columns: [
+            { name: "email_secret_col", type: "number", redacted: true },
+            { name: "ok", type: "text" },
+          ],
+        },
+      ],
+    } as Any;
     for (const k of kinds) {
       const b = build(k, s);
       expect(b.id).toBe(build(k, same).id);
@@ -173,26 +402,72 @@ describe("the schema block", () => {
   });
   it("sourceSchemaOf and toSourceSchema do not carry the fields", () => {
     const f = (model as Any).sourceSchemaOf;
-    if (typeof f === "function") expect(JSON.stringify(f(HELPDESK, "hd"))).not.toMatch(/rows|unique|duplicates|hasNegative|hasZero/);
+    if (typeof f === "function")
+      expect(JSON.stringify(f(HELPDESK, "hd"))).not.toMatch(
+        /rows|unique|duplicates|hasNegative|hasZero/,
+      );
   });
 });
 
 describe("the budget decides the tables first", () => {
-  const wide = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `t${i}`, kind: "table", columns: [{ name: "id", type: "number" }, { name: "label", type: "text" }] }));
-  const big = { name: "big", kind: "table", rows: 9, columns: Array.from({ length: 60 }, (_, i) => ({ name: `column_with_a_long_name_${i}`, type: "text", duplicates: 2, values: Array.from({ length: 20 }, (_, v) => `value number ${v} of ${i}`) })) };
+  const wide = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({
+      name: `t${i}`,
+      kind: "table",
+      columns: [
+        { name: "id", type: "number" },
+        { name: "label", type: "text" },
+      ],
+    }));
+  const big = {
+    name: "big",
+    kind: "table",
+    rows: 9,
+    columns: Array.from({ length: 60 }, (_, i) => ({
+      name: `column_with_a_long_name_${i}`,
+      type: "text",
+      duplicates: 2,
+      values: Array.from({ length: 20 }, (_, v) => `value number ${v} of ${i}`),
+    })),
+  };
   it("a cut table with the only data checks keeps the old version and no field", () => {
     const withChecks = { tables: [...wide(40), big] } as Any;
-    const bare = { tables: [...wide(40), { ...big, rows: undefined, columns: big.columns.map((c) => { const { duplicates, ...r } = c; void duplicates; return r; }) }] } as Any;
+    const bare = {
+      tables: [
+        ...wide(40),
+        {
+          ...big,
+          rows: undefined,
+          columns: big.columns.map((c) => {
+            const { duplicates, ...r } = c;
+            void duplicates;
+            return r;
+          }),
+        },
+      ],
+    } as Any;
     const a = buildPrompt({ kind: "generate", request: "x", schema: withChecks, source: "s" });
     const b = buildPrompt({ kind: "generate", request: "x", schema: bare, source: "s" });
     expect(a.stats.tablesOmitted).toBeGreaterThan(0);
-    expect(a.id).toBe("generate@127");
+    expect(a.id).toBe("generate@167");
     expect(a.messages).toEqual(b.messages);
     expect(a.messages[1]!.content).not.toContain('"rows"');
     expect(a.messages[1]!.content).not.toContain('"duplicates"');
   });
   it("the fields count toward the budget", () => {
-    const mk = (flag: boolean) => ({ tables: Array.from({ length: 50 }, (_, i) => ({ name: `t${i}`, kind: "table", ...(flag ? { rows: 123456 } : {}), columns: Array.from({ length: 12 }, (_, c) => ({ name: `col_${c}`, type: "number", ...(flag ? { duplicates: 12, hasNegative: true, hasZero: true } : {}) })) })) }) as Any;
+    const mk = (flag: boolean) =>
+      ({
+        tables: Array.from({ length: 50 }, (_, i) => ({
+          name: `t${i}`,
+          kind: "table",
+          ...(flag ? { rows: 123456 } : {}),
+          columns: Array.from({ length: 12 }, (_, c) => ({
+            name: `col_${c}`,
+            type: "number",
+            ...(flag ? { duplicates: 12, hasNegative: true, hasZero: true } : {}),
+          })),
+        })),
+      }) as Any;
     const withF = buildPrompt({ kind: "generate", request: "x", schema: mk(true), source: "s" });
     const without = buildPrompt({ kind: "generate", request: "x", schema: mk(false), source: "s" });
     // the fields take room, so at least as many tables are cut with them as without
@@ -202,16 +477,41 @@ describe("the budget decides the tables first", () => {
 
 describe("describeEgress", () => {
   it("defaults", () => {
-    expect(describeEgress(createScriptedProvider({ responses: [] }))).toEqual({ provider: "scripted", location: "local", target: "scripted", categories: { schema: true, request: true, samples: false, categoryValues: false, qualitySignals: false } });
+    expect(describeEgress(createScriptedProvider({ responses: [] }))).toEqual({
+      provider: "scripted",
+      location: "local",
+      target: "scripted",
+      categories: {
+        schema: true,
+        request: true,
+        samples: false,
+        categoryValues: false,
+        qualitySignals: false,
+      },
+    });
   });
   it("with category values and data checks", () => {
-    const e = describeEgress(createScriptedProvider({ responses: [] }), { categoryValues: true, qualitySignals: true });
-    expect(e.categories).toEqual({ schema: true, request: true, samples: false, categoryValues: true, qualitySignals: true });
+    const e = describeEgress(createScriptedProvider({ responses: [] }), {
+      categoryValues: true,
+      qualitySignals: true,
+    });
+    expect(e.categories).toEqual({
+      schema: true,
+      request: true,
+      samples: false,
+      categoryValues: true,
+      qualitySignals: true,
+    });
   });
   it("only a literal true counts", () => {
     const p = createScriptedProvider({ responses: [] });
     expect(describeEgress(p, { qualitySignals: false }).categories.qualitySignals).toBe(false);
-    expect(describeEgress(p, { qualitySignals: "yes" as Any }).categories.qualitySignals).toBe(false);
-    expect(describeEgress(p, { includeSamples: true }).categories).toMatchObject({ samples: true, qualitySignals: false });
+    expect(describeEgress(p, { qualitySignals: "yes" as Any }).categories.qualitySignals).toBe(
+      false,
+    );
+    expect(describeEgress(p, { includeSamples: true }).categories).toMatchObject({
+      samples: true,
+      qualitySignals: false,
+    });
   });
 });
