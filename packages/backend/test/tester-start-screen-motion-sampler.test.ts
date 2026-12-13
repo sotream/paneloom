@@ -33,4 +33,16 @@ describe("jumps", () => {
   it("a still element is no step", () => {
     expect(jumps(frames([0, 100], [16, 101], [32, 101]), ["k"])).toEqual([]);
   });
+  it("an element hidden by its mask (100) and then drawn through the mask is not a pop", () => {
+    const f = frames([0, 100], [16, 100]);
+    f[0]!.r.k![0]!.mask = 100;
+    f[1]!.r.k![0]!.mask = 60;
+    expect(jumps(f, ["k"])).toEqual([]);
+  });
+  it("an element hidden by its mask that is drawn whole in one frame is a pop", () => {
+    const f = frames([0, 100], [16, 100]);
+    f[0]!.r.k![0]!.mask = 100;
+    f[1]!.r.k![0]!.mask = 0;
+    expect(jumps(f, ["k"])).toHaveLength(1);
+  });
 });

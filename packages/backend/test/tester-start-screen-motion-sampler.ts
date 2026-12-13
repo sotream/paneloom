@@ -238,8 +238,18 @@ export function jumps(
   VW = 1440,
   VH = 900,
 ): string[] {
+  // a fully masked element (mask position 100: the heading and line text are hidden by mask-position, not by opacity) is not visible
   const vis = (r: Rec) =>
-    r.found && r.shown && r.op > 0.05 && r.x + r.w > 0 && r.y + r.h > 0 && r.x < VW && r.y < VH;
+    r.found &&
+    r.shown &&
+    (r.mask ?? 0) < 99 &&
+    r.op > 0.05 &&
+    r.x + r.w > 0 &&
+    r.y + r.h > 0 &&
+    r.x < VW &&
+    r.y < VH;
+  // partly drawn by a mask animation: appearing or leaving through the mask is the animation, not a pop
+  const revealing = (r: Rec) => r.mask !== null && r.mask > 0 && r.mask < 99;
   const num = (n: number, d = 1) => Number(n.toFixed(d));
   const out: string[] = [];
   const near = (a: Rec, b: Rec) => Math.abs(a.x - b.x) <= 3 && Math.abs(a.y - b.y) <= 3;
@@ -266,6 +276,7 @@ export function jumps(
         } else if (
           r.op >= 0.5 &&
           !r.moving &&
+          !revealing(r) &&
           !A.some((q) => q.id !== r.id && near(q, r) && q.op >= r.op * 0.5)
         )
           out.push(
@@ -277,6 +288,7 @@ export function jumps(
           !inB.has(p.id) &&
           p.op >= 0.5 &&
           !p.moving &&
+          !revealing(p) &&
           !B.some((r) => r.id !== p.id && near(p, r) && r.op >= p.op * 0.5)
         )
           out.push(

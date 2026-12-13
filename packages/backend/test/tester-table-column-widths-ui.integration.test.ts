@@ -523,45 +523,34 @@ describe("Table column widths (page-table-widths)", () => {
       if (samples) {
         await o.page.getByRole("switch", { name: "Show sample values" }).click();
         await o.page.getByRole("columnheader", { name: "Sample values" }).first().waitFor();
-        // the tables are replaced after the toggle (see the BUG test below): measure only once the DOM has been quiet for 300 ms
-        await o.page.evaluate(
-          () =>
-            new Promise<void>((done) => {
-              let t = setTimeout(done, 300);
-              new MutationObserver(() => {
-                clearTimeout(t);
-                t = setTimeout(done, 300);
-              }).observe(document.body, { childList: true, subtree: true });
-            }),
-        );
       }
       return o;
     };
-    // BUG: toggling "Show sample values" removes both tables and shows "Loading..." (a visible swap) instead of keeping them mounted; observed 2 -> 0 tables, then 0 -> 2 new ones, ~15 ms after the click
-    it.fails(
-      "toggling 'Show sample values' keeps the tables mounted (no swap to Loading...)",
-      async () => {
-        const { page, context } = await view(src2Id);
-        await page
-          .locator("table")
-          .first()
-          .evaluate((t: HTMLElement) => ((window as any).__first = t));
-        await page.getByRole("switch", { name: "Show sample values" }).click();
-        await page.getByRole("columnheader", { name: "Sample values" }).first().waitFor();
-        await page.waitForTimeout(800);
-        const same = await page.evaluate(
-          () => (window as any).__first === document.querySelector("table"),
-        );
-        await api("PUT", "/settings", {
-          includeSamples: false,
-          redactColumns: [],
-          categoryValues: true,
-        });
-        await context.close();
-        expect(same, "the first table is the same element after the toggle").toBe(true);
-      },
-      60_000,
-    );
+    it("toggling 'Show sample values' keeps the tables mounted (no swap to Loading...)", async () => {
+      await api("PUT", "/settings", {
+        includeSamples: true,
+        redactColumns: [],
+        categoryValues: true,
+      });
+      const { page, context } = await view(src2Id);
+      await page
+        .locator("table")
+        .first()
+        .evaluate((t: HTMLElement) => ((window as any).__first = t));
+      await page.getByRole("switch", { name: "Show sample values" }).click();
+      await page.getByRole("columnheader", { name: "Sample values" }).first().waitFor();
+      await page.waitForTimeout(800);
+      const same = await page.evaluate(
+        () => (window as any).__first === document.querySelector("table"),
+      );
+      await api("PUT", "/settings", {
+        includeSamples: false,
+        redactColumns: [],
+        categoryValues: true,
+      });
+      await context.close();
+      expect(same, "the first table is the same element after the toggle").toBe(true);
+    }, 60_000);
 
     it("samples off: three columns, as wide as their content, the table is not stretched and sits at the content's left edge", async () => {
       const { page, context } = await view(srcId);

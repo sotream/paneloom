@@ -147,20 +147,15 @@ const box = (page: Any) => page.getByRole("textbox", { name: "Message to Ask AI"
 const btn = (scope: Any, name: string) => scope.getByRole("button", { name, exact: true });
 const flat = (t: string | null) => (t ?? "").replace(/\s+/g, " ").trim();
 const send = async (page: Any, text: string) => {
-  // The panel ignores Enter until its conversation has loaded (found under load: Enter pressed before the GET of /chat answered sent nothing and the text was dropped).
-  // So: fill, Enter, and if no POST of /chat left within 1.5 s, fill and press again (at most 4 tries).
-  for (let n = 0; n < 4; n++) {
-    await box(page).fill(text);
-    const left = page.waitForRequest((r: Any) => r.method() === "POST" && /\/chat$/.test(r.url()), { timeout: 1500 });
-    await box(page).press("Enter");
-    try {
-      await left;
-      return;
-    } catch {
-      /* not sent: the panel was not ready */
-    }
-  }
-  throw new Error(`"${text}" was not sent: no POST /chat after 4 tries`);
+  // While the conversation loads the send button is aria-disabled and Enter sends nothing (chat-panel spec, "Message box"): wait until it is ready, then send once.
+  await box(page).fill(text);
+  await page.waitForFunction(() => {
+    const b = document.querySelector(".pl-msgbox button");
+    return !!b && b.getAttribute("aria-disabled") !== "true";
+  });
+  const left = page.waitForRequest((r: Any) => r.method() === "POST" && /\/chat$/.test(r.url()), { timeout: 10_000 });
+  await box(page).press("Enter");
+  await left;
 };
 const settle = (page: Any, ms = 700) => page.waitForTimeout(ms);
 const logText = async (page: Any) => flat(await panel(page).getByRole("log").innerText());
