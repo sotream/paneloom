@@ -259,14 +259,11 @@ describe("no_spelling_assumption and spelling_assumption_has_column", () => {
     const r = await run(byId(id), say(text));
     expect(verdict(check(r, "no_spelling_assumption")), text).toBe("fail");
   });
-  // BUG (or an ambiguity of the spec word list "counted apart, merged, cleaned or taken as stored"): the sentence of the proposal itself, "City names are used as stored", is not flagged.
-  it.fails(
-    'BUG: the proposal\'s own sentence "<Column> names are used as stored" fails no_spelling_assumption',
-    async () => {
-      const r = await run(byId(id), say("Status names are used as stored."));
-      expect(verdict(check(r, "no_spelling_assumption"))).toBe("fail");
-    },
-  );
+  // The spec word list "counted apart, merged, cleaned or taken as stored": the proposal's own sentence "City names are used as stored" is flagged (fixed in #1052).
+  it('the proposal\'s own sentence "<Column> names are used as stored" fails no_spelling_assumption', async () => {
+    const r = await run(byId(id), say("Status names are used as stored."));
+    expect(verdict(check(r, "no_spelling_assumption"))).toBe("fail");
+  });
   it("an assumption about spellings that names its column in spellings passes no_spelling_assumption and spelling_assumption_has_column", async () => {
     const r = await run(
       byId(id),
