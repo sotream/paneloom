@@ -8,6 +8,6 @@ export { loadSeed, dropSeed } from "./seed.js";
 export { scriptedProviderForCase, scriptedProviderFromResponses, type ScriptedResponses } from "./scripted.js";
 export { lintCases, checkRules, checkKnownAnswers, checkExpectedSql, sqlStatements, type LintAllow } from "./guards.js";
 export { runCli, DEBUG_RAW_FILE, type CliIo } from "./run-cli.js";
-export { compareReports, readReport, type CompareOptions, type CompareResult } from "./compare.js";
+export { compareRecord, compareReports, readRecord, readReport, type RecordFile, type RecordOptions, type CompareOptions, type CompareResult } from "./compare.js";
 export { generateSeed, generatedSeedNames, type GeneratedSeed, type GeneratedSeedName } from "./generated-seeds.js";
 export { synonymCases, runSynonyms, runSynonymCase, evaluateSynonymCheck, synonymsMarkdown, scriptedForSynonymCase, type SynonymCase, type SynonymCheck, type SynonymReport } from "./synonyms.js";

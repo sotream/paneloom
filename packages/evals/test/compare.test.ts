@@ -1,8 +1,9 @@
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { vi } from "vitest";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
-import { compareReports, evalCases, runCli, type CompareOptions, type EvalReport } from "../src/index.js";
+import { afterEach, describe, expect, it } from "vitest";
+import { compareRecord, compareReports, evalCases, runCli, type CompareOptions, type EvalReport, type RecordOptions } from "../src/index.js";
 
 type Row = [id: string, passed: number, runs: number, category?: string];
 const report = (rows: Row[], extra: Partial<EvalReport> = {}): EvalReport => {
@@ -249,6 +250,107 @@ describe("tolerated drops", () => {
   });
 });
 
+describe("compareRecord (split reports)", () => {
+  const m = (model: string, rows: Row[], extra: Partial<EvalReport> = {}) => report(rows, { model, ...extra });
+  const rec = (before: EvalReport[], after: EvalReport[], rerun: EvalReport[] = [], options: RecordOptions = {}) => compareRecord(before, after, rerun, options);
+  const pv = { promptVersions: ["generate@5"] };
+
+  it("two models, three tiers each: the cases are the union per model, one table per model", () => {
+    const before = [m("h", [["s1", 5, 5]]), m("h", [["n1", 5, 5]]), m("h", [["aw1", 5, 5]]), m("s", [["s1", 5, 5]]), m("s", [["n1", 5, 5]])];
+    const r = rec(before, before.map((x) => ({ ...x })));
+    expect(r.code).toBe(0);
+    expect(r.text).toMatch(/^h$/m);
+    expect(r.text).toMatch(/^s$/m);
+    expect(r.text).toContain("aw1");
+    expect(r.markdown).toContain("## h");
+    expect(r.markdown).toContain("## s");
+    expect(r.text).toContain("Overall on the common cases of all models");
+  });
+  it("--current: the union of three after reports of one model holds the ids; offlineOnly ids are never required", () => {
+    const current = { promptVersions: ["generate@5", "select@3"], caseIds: ["a", "b", "c"] };
+    const base = [m("h", [["a", 5, 5], ["b", 5, 5], ["c", 5, 5]])];
+    const after = [m("h", [["a", 5, 5]], pv), m("h", [["b", 5, 5]], { promptVersions: ["select@3"] }), m("h", [["c", 5, 5]], { promptVersions: ["select@3"] })];
+    expect(rec(base, after, [], { current }).code).toBe(0);
+  });
+  it("--current: a missing tier is exit 2 naming the model and the first missing id", () => {
+    const r = rec([m("h", [["a", 5, 5], ["b", 5, 5]])], [m("h", [["a", 5, 5]], pv)], [], { current: { promptVersions: ["generate@5"], caseIds: ["a", "b"] } });
+    expect(r.code).toBe(2);
+    expect(r.text).toContain("h");
+    expect(r.text).toContain("such as b");
+  });
+  it("--current: an unknown prompt version in one of several reports is exit 2 and names the directory", () => {
+    const r = rec([m("h", [["a", 5, 5]])], [m("h", [["a", 5, 5]], pv), m("h", [["z", 5, 5]], { promptVersions: ["generate@1"] })], [], {
+      current: { promptVersions: ["generate@5"], caseIds: ["a"] }, names: { after: ["docs/eval-runs/x/full-h-s", "docs/eval-runs/x/full-h-n"] },
+    });
+    expect(r.code).toBe(2);
+    expect(r.text).toContain("docs/eval-runs/x/full-h-n");
+  });
+  it("--current: a model with no generate@ id of the code in any report is exit 2", () => {
+    const r = rec([m("h", [["a", 5, 5]])], [m("h", [["a", 5, 5]], { promptVersions: ["select@3"] })], [], { current: { promptVersions: ["generate@5", "select@3"], caseIds: ["a"] } });
+    expect(r.code).toBe(2);
+  });
+  it("a model only in after, and only in before, is exit 2", () => {
+    expect(rec([m("h", [["a", 5, 5]])], [m("h", [["a", 5, 5]]), m("s", [["a", 5, 5]])]).code).toBe(2);
+    expect(rec([m("h", [["a", 5, 5]]), m("s", [["a", 5, 5]])], [m("h", [["a", 5, 5]])]).code).toBe(2);
+  });
+  it("a case id twice in one side of one model is exit 2; the same id on two models is fine", () => {
+    expect(rec([m("h", [["a", 5, 5]])], [m("h", [["a", 5, 5]]), m("h", [["a", 5, 5]])]).code).toBe(2);
+    expect(rec([m("h", [["a", 5, 5]]), m("s", [["a", 5, 5]])], [m("h", [["a", 5, 5]]), m("s", [["a", 5, 5]])]).code).toBe(0);
+  });
+  it("mode differing for one case is exit 2; static on one tier and execute on another is fine", () => {
+    expect(rec([m("h", [["a", 5, 5]])], [m("h", [["a", 5, 5]], { mode: "execute" })]).code).toBe(2);
+    expect(rec([m("h", [["a", 5, 5]]), m("h", [["b", 5, 5]], { mode: "execute" })], [m("h", [["a", 5, 5]]), m("h", [["b", 5, 5]], { mode: "execute" })]).code).toBe(0);
+  });
+  it("a case lost with its tier is a drop; a tolerated drop and a new case work across split reports", () => {
+    const before = [m("h", [["a", 5, 5]]), m("h", [["b", 5, 5]])];
+    const lost = rec(before, [m("h", [["a", 5, 5]])]);
+    expect(lost.code).toBe(1);
+    expect(lost.text).toMatch(/b\s+5\/5\s+missing\s+DROP/);
+    const ok = rec(before, [m("h", [["a", 4, 5]]), m("h", [["b", 5, 5], ["n", 0, 5]])]);
+    expect(ok.code).toBe(0);
+    expect(ok.text).toContain("a: 5/5 to 4/5 (one run)");
+    expect(ok.text).toContain("new in after: 1 case");
+  });
+  it("a drop on one model blocks while the other is clean", () => {
+    const r = rec([m("h", [["a", 5, 5]]), m("s", [["a", 5, 5]])], [m("h", [["a", 5, 5]]), m("s", [["a", 3, 5]])]);
+    expect(r.code).toBe(1);
+    expect(r.text).toMatch(/a\s+5\/5\s+3\/5\s+DROP/);
+    expect(r.text).toContain("1 case dropped. Not accepted.");
+  });
+  it("a re-run per model: the case that held is no drop, a stray case or a model without after is exit 2", () => {
+    const before = [m("h", [["a", 5, 5]]), m("s", [["a", 5, 5]])];
+    const after = [m("h", [["a", 5, 5]]), m("s", [["a", 3, 5]])];
+    expect(rec(before, after, [m("s", [["a", 5, 5]])]).code).toBe(0);
+    expect(rec(before, after, [m("s", [["a", 2, 5]])]).code).toBe(1);
+    expect(rec(before, after, [m("h", [["a", 5, 5]]), m("s", [["a", 5, 5]])]).code).toBe(2);
+    expect(rec(before, after, [m("x", [["a", 5, 5]])]).code).toBe(2);
+  });
+  it("--require-gain is judged over all models together: Haiku at 100 % and Sonnet gaining passes; no gain anywhere fails", () => {
+    const before = [m("h", [["a", 5, 5]]), m("s", [["a", 3, 5]])];
+    expect(rec(before, [m("h", [["a", 5, 5]]), m("s", [["a", 5, 5]])], [], { requireGain: true }).code).toBe(0);
+    expect(rec(before, before, [], { requireGain: true }).code).toBe(1);
+  });
+  it("--require-gain with new cases: every new case must pass 4 of 5 on every model that ran it", () => {
+    const before = [m("h", [["a", 5, 5]]), m("s", [["a", 3, 5]])];
+    const mk = (sn: number) => [m("h", [["a", 5, 5], ["n", 5, 5]]), m("s", [["a", 3, 5], ["n", sn, 5]])];
+    expect(rec(before, mk(4), [], { requireGain: true }).code).toBe(0);
+    const weak = rec(before, mk(2), [], { requireGain: true });
+    expect(weak.code).toBe(1);
+    expect(weak.text).toContain("s n 2/5");
+  });
+  it("--min-repeat in one report only is exit 2 and names it", () => {
+    const r = rec([m("h", [["a", 5, 5]])], [m("h", [["a", 5, 5]]), m("h", [["b", 1, 1]])], [], { minRepeat: 5, names: { after: ["d1", "d2"] } });
+    expect(r.code).toBe(2);
+    expect(r.text).toContain("d2");
+  });
+  it("one report per side is the same as compareReports", () => {
+    const b = report([["a", 5, 5], ["b", 5, 5]]);
+    const a = report([["a", 5, 5], ["b", 3, 5]]);
+    expect(rec([b], [a]).code).toBe(compareReports(b, a).code);
+    expect(rec([b], [a]).text).toBe(compareReports(b, a).text);
+  });
+});
+
 describe("paneloom-eval compare", () => {
   const dir = () => mkdtempSync(join(tmpdir(), "pa-compare-"));
   const put = (r: EvalReport) => {
@@ -324,6 +426,104 @@ describe("paneloom-eval compare", () => {
     const wrong = dir();
     writeFileSync(join(wrong, "report.json"), JSON.stringify({ reportVersion: 2, cases: [] }));
     expect((await cli(["compare", wrong, put(report(rows(1, 1)))])).code).toBe(2);
+  });
+  describe("a record of split reports", () => {
+    afterEach(() => vi.restoreAllMocks());
+    /** A repository root in a temp directory (the record paths are from the root); returns a writer of report directories. */
+    const repo = () => {
+      const root = dir();
+      vi.spyOn(process, "cwd").mockReturnValue(root);
+      const put2 = (rel: string, r: EvalReport) => {
+        mkdirSync(join(root, rel), { recursive: true });
+        writeFileSync(join(root, rel, "report.json"), JSON.stringify(r));
+      };
+      const rec = (slug: string, body: unknown) => {
+        mkdirSync(join(root, "docs/eval-runs", slug), { recursive: true });
+        writeFileSync(join(root, "docs/eval-runs", slug, "record.json"), typeof body === "string" ? body : JSON.stringify(body));
+      };
+      return { root, put2, rec };
+    };
+    const r2 = (model: string, id: string, passed: number) => report([[id, passed, 5]], { model });
+
+    it("--record reads before and after from record.json: two tables, --out writes a section per model", async () => {
+      const { root, put2, rec } = repo();
+      for (const [d, p] of [["old", 5], ["new", 5]] as const) {
+        put2(`docs/eval-runs/${d}/h-s`, r2("h", "x", p));
+        put2(`docs/eval-runs/${d}/s-n`, r2("s", "y", p));
+      }
+      rec("new", { before: ["docs/eval-runs/old/h-s", "docs/eval-runs/old/s-n"], after: ["docs/eval-runs/new/h-s", "docs/eval-runs/new/s-n"] });
+      const out = join(root, "o");
+      const r = await cli(["compare", "--record", "docs/eval-runs/new", "--min-repeat", "5", "--out", out]);
+      expect(r.code).toBe(0);
+      expect(r.out).toMatch(/^h$/m);
+      expect(r.out).toMatch(/^s$/m);
+      const md = readFileSync(join(out, "compare.md"), "utf8");
+      expect(md).toContain("## h");
+      expect(md).toContain("## s");
+    });
+    it("a drop on one model is exit 1; --rerun works with the record's rerun key", async () => {
+      const { put2, rec } = repo();
+      put2("docs/eval-runs/old/h", r2("h", "x", 5));
+      put2("docs/eval-runs/new/h", r2("h", "x", 3));
+      rec("new", { before: ["docs/eval-runs/old/h"], after: ["docs/eval-runs/new/h"] });
+      expect((await cli(["compare", "--record", "docs/eval-runs/new"])).code).toBe(1);
+      put2("docs/eval-runs/new/again", r2("h", "x", 5));
+      rec("new", { before: ["docs/eval-runs/old/h"], after: ["docs/eval-runs/new/h"], rerun: ["docs/eval-runs/new/again"] });
+      expect((await cli(["compare", "--record", "docs/eval-runs/new"])).code).toBe(0);
+    });
+    it("the older layout is a record of one pair", async () => {
+      const { put2 } = repo();
+      put2("docs/eval-runs/old/before", r2("h", "x", 5));
+      put2("docs/eval-runs/old/after", r2("h", "x", 5));
+      expect((await cli(["compare", "--record", "docs/eval-runs/old"])).code).toBe(0);
+    });
+    it("a bad record.json is exit 2 and says why", async () => {
+      const { put2, rec } = repo();
+      put2("docs/eval-runs/old/h", r2("h", "x", 5));
+      const ok = ["docs/eval-runs/old/h"];
+      const bad: [unknown, RegExp][] = [
+        ["{not json", /not valid JSON/],
+        [{ before: ok, after: ok, extra: 1 }, /unknown key: extra/],
+        [{ before: ok, after: [] }, /after must be a non-empty/],
+        [{ before: ok }, /after must be a non-empty/],
+        [{ before: ok, after: ["docs/eval-runs/old/../x"] }, /without "\.\."/],
+        [{ before: ok, after: ["other/dir"] }, /under docs\/eval-runs/],
+        [{ before: ok, after: ok, rerun: [3] }, /rerun must be an array/],
+        [[], /must be an object/],
+      ];
+      for (const [body, re] of bad) {
+        rec("new", body);
+        const r = await cli(["compare", "--record", "docs/eval-runs/new"]);
+        expect(r.code, JSON.stringify(body)).toBe(2);
+        expect(r.err).toMatch(re);
+      }
+      expect((await cli(["compare", "--record", "docs/eval-runs/nothing"])).code).toBe(2);
+    });
+    it("--before and --after by hand, repeatable", async () => {
+      const a = put(r2("h", "x", 5));
+      const b = put(r2("h", "y", 5));
+      const r = await cli(["compare", "--before", a, "--before", b, "--after", a, "--after", b]);
+      expect(r.code).toBe(0);
+      expect(r.out).toContain("y");
+    });
+    it("mixed forms are exit 2", async () => {
+      const a = put(r2("h", "x", 5));
+      for (const args of [["compare", a, a, "--record", "docs/eval-runs/x"], ["compare", a, a, "--before", a], ["compare", "--record", "docs/eval-runs/x", "--after", a], ["compare", "--record", "docs/eval-runs/x", "--rerun", a], ["compare", "--before", a], ["compare", a, a, "--across-models", "--after", a], ["compare", "--across-models", "--before", a, "--after", a]]) {
+        const r = await cli(args);
+        expect(r.code, args.join(" ")).toBe(2);
+        expect(r.err).toContain("usage: paneloom-eval");
+      }
+    });
+    it("--current across split reports: offlineOnly cases are not required", async () => {
+      const ids = evalCases.filter((c) => !c.offlineOnly).map((c): Row => [c.id, 5, 5]);
+      const half = Math.floor(ids.length / 2);
+      const pv = { promptVersions: ["generate@163"] };
+      const before = put(report(ids));
+      const x = put(report(ids.slice(0, half), pv));
+      const y = put(report(ids.slice(half), pv));
+      expect((await cli(["compare", "--before", before, "--after", x, "--after", y, "--current"])).code).toBe(0);
+      expect((await cli(["compare", "--before", before, "--after", x, "--current"])).code).toBe(2);
+    });
   });
   it("the usage text of run lists compare", async () => {
     const r = await cli(["bogus"]);
