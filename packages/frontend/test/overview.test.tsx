@@ -94,6 +94,25 @@ describe("data overview", () => {
     expect(screen.getByText(`${"x".repeat(40)}…`)).toBeTruthy();
   });
 
+  it("toggling sample values keeps the tables mounted until the new data arrives (no Loading swap)", async () => {
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    const api = setup(async (req: { query: URLSearchParams }) => {
+      if (req.query.get("samples")) await gate;
+      return { body: SCHEMA };
+    });
+    const { user } = renderApp(api, { hash: "#/sources/s1" });
+    await screen.findByRole("heading", { name: "leads" });
+    const table = screen.getAllByRole("table")[0];
+    await user.click(screen.getByRole("switch", { name: "Show sample values" }));
+    await waitFor(() => expect(api.callsTo("GET", `${P}/schema`).at(-1)?.query.get("samples")).toBe("3"));
+    expect(screen.getAllByRole("table")[0]).toBe(table);
+    expect(screen.queryByRole("columnheader", { name: "Sample values" })).toBeNull();
+    release();
+    expect(await screen.findByRole("columnheader", { name: "Sample values" })).toBeTruthy();
+    expect(screen.getAllByRole("table")[0]).toBe(table);
+  });
+
   it("sample values off in Settings: the switch is off and disabled with a hint, by role", async () => {
     renderApp(setup(SCHEMA, { settings: { includeSamples: false } }), { hash: "#/sources/s1" });
     const toggle = (await screen.findByRole("switch", { name: "Show sample values" })) as HTMLInputElement;
