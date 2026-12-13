@@ -231,10 +231,11 @@ type Info = {
 };
 /** Per column of every table matching `sel` (the first `tableIndex`): the width of its header cell, its padding, the widest nowrap text of its cells, and whether a cell wraps. */
 async function measure(page: Any, sel = "table", tableIndex = 0): Promise<Info> {
-  await page.locator(sel).nth(tableIndex).waitFor();
-  return page.evaluate(
-    ([sel, idx]: [string, number]) => {
-      const table = document.querySelectorAll(sel)[idx] as HTMLElement;
+  // atomic: the element is resolved and measured in one step (a two-step wait + querySelectorAll raced with the tables being replaced)
+  return page
+    .locator(sel)
+    .nth(tableIndex)
+    .evaluate((table: HTMLElement) => {
       const box = (e: Element) => {
         const r = e.getBoundingClientRect();
         return { x: r.left, w: r.width, right: r.right };
@@ -317,9 +318,7 @@ async function measure(page: Any, sel = "table", tableIndex = 0): Promise<Info> 
         pageScrolls: document.documentElement.scrollWidth > document.documentElement.clientWidth,
         wrapScrolls: wrapEl.scrollWidth > wrapEl.clientWidth,
       };
-    },
-    [sel, tableIndex],
-  );
+    });
 }
 const fits = (c: Col, max = 281) => {
   // text columns: no text runs out of its cell (overflow), at most 280 px, and not wider than the content plus padding
@@ -377,10 +376,15 @@ describe("Table column widths (page-table-widths)", () => {
         const r = (document.querySelector(".pl-tabs") as HTMLElement).getBoundingClientRect();
         return { x: r.left, w: r.width, right: r.right };
       });
-      expect(Math.abs(m.table.x - 28), "starts on the inset line less the 12 px bleed").toBeLessThanOrEqual(1.5);
+      expect(
+        Math.abs(m.table.x - 28),
+        "starts on the inset line less the 12 px bleed",
+      ).toBeLessThanOrEqual(1.5);
       expect(Math.abs(block.x - 40), "the block starts on the inset line").toBeLessThanOrEqual(1);
       expect(m.table.w, "does not stretch to the content area").toBeLessThanOrEqual(1200 + 12);
-      expect(m.table.right, "the table does not outgrow its block").toBeLessThanOrEqual(block.right + 1);
+      expect(m.table.right, "the table does not outgrow its block").toBeLessThanOrEqual(
+        block.right + 1,
+      );
       expect(
         Math.abs(block.w - Math.min(1200, Math.max(720, m.table.right - 40))),
         "the block is the table's width clamped to 720..1200",
@@ -519,9 +523,46 @@ describe("Table column widths (page-table-widths)", () => {
       if (samples) {
         await o.page.getByRole("switch", { name: "Show sample values" }).click();
         await o.page.getByRole("columnheader", { name: "Sample values" }).first().waitFor();
+        // the tables are replaced after the toggle (see the BUG test below): measure only once the DOM has been quiet for 300 ms
+        await o.page.evaluate(
+          () =>
+            new Promise<void>((done) => {
+              let t = setTimeout(done, 300);
+              new MutationObserver(() => {
+                clearTimeout(t);
+                t = setTimeout(done, 300);
+              }).observe(document.body, { childList: true, subtree: true });
+            }),
+        );
       }
       return o;
     };
+    // BUG: toggling "Show sample values" removes both tables and shows "Loading..." (a visible swap) instead of keeping them mounted; observed 2 -> 0 tables, then 0 -> 2 new ones, ~15 ms after the click
+    it.fails(
+      "toggling 'Show sample values' keeps the tables mounted (no swap to Loading...)",
+      async () => {
+        const { page, context } = await view(src2Id);
+        await page
+          .locator("table")
+          .first()
+          .evaluate((t: HTMLElement) => ((window as any).__first = t));
+        await page.getByRole("switch", { name: "Show sample values" }).click();
+        await page.getByRole("columnheader", { name: "Sample values" }).first().waitFor();
+        await page.waitForTimeout(800);
+        const same = await page.evaluate(
+          () => (window as any).__first === document.querySelector("table"),
+        );
+        await api("PUT", "/settings", {
+          includeSamples: false,
+          redactColumns: [],
+          categoryValues: true,
+        });
+        await context.close();
+        expect(same, "the first table is the same element after the toggle").toBe(true);
+      },
+      60_000,
+    );
+
     it("samples off: three columns, as wide as their content, the table is not stretched and sits at the content's left edge", async () => {
       const { page, context } = await view(srcId);
       const m = await measure(page);
@@ -545,7 +586,12 @@ describe("Table column widths (page-table-widths)", () => {
       });
       const { page, context } = await view(srcId, 1440, true);
       const m = await measure(page);
-      expect(m.cols.map((c) => c.head)).toEqual(["Column", "Hide from model", "Type", "Sample values"]);
+      expect(m.cols.map((c) => c.head)).toEqual([
+        "Column",
+        "Hide from model",
+        "Type",
+        "Sample values",
+      ]);
       for (const c of m.cols.slice(0, 3)) fits(c);
       const sum = m.cols.reduce((a, c) => a + c.w, 0);
       expect(
