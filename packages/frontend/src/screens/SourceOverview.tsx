@@ -6,7 +6,7 @@ import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { errorText, SETTING_NOT_SAVED, SETTINGS_INVALID } from "../messages.js";
 import { sourceMeta } from "../source-meta.js";
-import type { SchemaColumn, SettingsView } from "../types.js";
+import type { SchemaColumn, SchemaView, SettingsView } from "../types.js";
 import { Button, Notice, Screen, Skeleton, Switch, Table } from "../ui/index.js";
 import { NotFound } from "./NotFound.js";
 
@@ -53,6 +53,12 @@ export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column
     (s) => api.getSchema(sid, samples, s),
     [sid, samples],
   );
+  // a switch of "Show sample values" loads again: the tables stay as they were (data and columns) until the new ones arrive, so nothing swaps to "Loading..." and back
+  const kept = useRef<{ sid: string; data: SchemaView; samples: boolean } | undefined>(undefined);
+  // (the render of the toggle still holds the old answer: `samples` is taken with new data only)
+  if (schema.state === "ok" && kept.current?.data !== schema.data) kept.current = { sid, data: schema.data, samples };
+  if (schema.state === "error") kept.current = undefined;
+  const shown = kept.current?.sid === sid ? kept.current : undefined;
   const gone = [source, schema].some((l) => l.state === "error" && l.error instanceof ApiError && l.error.status === 404);
   // the switch of a column that is being saved shows its new state at once; a failed one shows the error row until the next try
   const [pending, setPending] = useState<{ key: string; hide: boolean }>();
@@ -92,9 +98,10 @@ export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column
 
   const csv = source.state === "ok" && source.data.type === "csv";
   // the tables of a source share their column widths, from the longest value across all of them; Samples fills when it is shown
-  const columns = schema.state === "ok" ? schema.data.tables.flatMap((t) => t.columns) : [];
+  const columns = shown ? shown.data.tables.flatMap((t) => t.columns) : [];
+  const shownSamples = shown?.samples ?? samples;
   const hideHead = admin ? "Hide from model" : "Hidden from model";
-  const head = samples ? ["Column", hideHead, "Type", "Sample values"] : ["Column", hideHead, "Type"];
+  const head = shownSamples ? ["Column", hideHead, "Type", "Sample values"] : ["Column", hideHead, "Type"];
   const widths = pageColumnWidths(
     head.map((header, i) => ({
       header,
@@ -116,7 +123,7 @@ export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column
         admin={admin}
         hidden={hidden}
         {...(hidden && { hiddenBy })}
-        showSamples={samples}
+        showSamples={shownSamples}
         disabled={settings.state !== "ok"}
         samples={sampleCells(c.samples ?? [])}
         hiddenReason={PATTERN_REASON}
@@ -151,17 +158,17 @@ export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column
           })}
         />
       )}
-      {(schema.state === "loading" || source.state === "loading") && <Skeleton />}
+      {((schema.state === "loading" && !shown) || source.state === "loading") && <Skeleton />}
       {schema.state === "error" && (
         <>
           <Notice tone="error">{errorText(schema.error, { "502": "The data source could not be reached." })}</Notice>
           <Button onClick={reload}>Try again</Button>
         </>
       )}
-      {schema.state === "ok" && source.state !== "loading" && (
+      {shown && source.state !== "loading" && (
         <>
-          {schema.data.truncated && <Notice role="none">The list is cut: the source has more tables than are shown.</Notice>}
-          {schema.data.tables.map((t) => (
+          {shown.data.truncated && <Notice role="none">The list is cut: the source has more tables than are shown.</Notice>}
+          {shown.data.tables.map((t) => (
             <section key={t.name} aria-labelledby={csv ? undefined : `t-${t.name}`}>
               {/* a CSV has one table and no heading above it; the table keeps its name for assistive technology */}
               {!csv && (
@@ -170,7 +177,7 @@ export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column
                   {t.kind === "view" && <span className="view-mark">{" view"}</span>}
                 </h2>
               )}
-              <Table caption={csv ? t.name : undefined} head={head} widths={widths} {...(samples && { fill: 3 })} body={t.columns.map((c) => row(t.name, c))} />
+              <Table caption={csv ? t.name : undefined} head={head} widths={widths} {...(shownSamples && { fill: 3 })} body={t.columns.map((c) => row(t.name, c))} />
             </section>
           ))}
           <ValueRules sourceId={sid} csv={csv} focus={rules} />
