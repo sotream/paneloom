@@ -193,7 +193,12 @@ describe("P2: the assumptions checklist names a Filter that is not built", () =>
     expect(count(t, "build that and follow the Filter rule above")).toBe(1);
     const g = sys("generate", "plain", 0);
     expect(count(g, "and an assumption says the column has more than 50 values")).toBe(1);
-    expect(count(g, "gets no question of its own: build the rest with no Filter (follow the Filter rule above)")).toBe(1);
+    expect(
+      count(
+        g,
+        "gets no question of its own: build the rest with no Filter (follow the Filter rule above)",
+      ),
+    ).toBe(1);
   });
   it("names no seed word", () => {
     const l = ASSUME.toLowerCase();
@@ -286,10 +291,14 @@ describe("the eight tables and the ids", () => {
   it.each(FAMS)("%s: ids built with a question allowed (0 and 1 earlier) and none (2)", (f) => {
     const i = FAMS.indexOf(f);
     for (const [prior, base] of [
-      [0, [163, 164, 165, 166]], [1, [163, 164, 165, 166]], [2, [163, 164, 165, 166]],
+      [0, [163, 164, 165, 166]],
+      [1, [163, 164, 165, 166]],
+      [2, [163, 164, 165, 166]],
     ] as const) {
       expect(kinds.map((k) => build(k, f, prior).id)).toEqual(
-        kinds.map((k) => `${k}@${base[i]! - (isChat(k) ? (prior === 2 ? -2 : -6) : prior === 2 ? 0 : -4)}`),
+        kinds.map(
+          (k) => `${k}@${base[i]! - (isChat(k) ? (prior === 2 ? -2 : -6) : prior === 2 ? 0 : -4)}`,
+        ),
       );
     }
     expect(build("chat-scoped", f, 0).id).toBe(build("chat", f, 0).id);
@@ -412,7 +421,15 @@ describe("lengths and bounds", () => {
     for (const [s, [a, n]] of Object.entries(raw)) {
       const afterA = a + 151 + (isChat(s) ? -6 + 18 : 138 + 17);
       const afterN = n + 151 + (isChat(s) ? 126 : 138);
-      const add = (isChat(s) ? s === "chat-scoped" ? [92 + 330, 59 + 330] : [92 + 330 + 98, 59 + 330 + 98] : EDITS.includes(s) ? [168 + 65 + 330, 44 + 330] : [183 + 65 + 330, 59 + 330]).map((x) => x + 1010); // value-rules-in-prompt: +1 010 in every message
+      const add = (
+        isChat(s)
+          ? s === "chat-scoped"
+            ? [92 + 330, 59 + 330]
+            : [92 + 330 + 98, 59 + 330 + 98]
+          : EDITS.includes(s)
+            ? [168 + 65 + 330, 44 + 330]
+            : [183 + 65 + 330, 59 + 330]
+      ).map((x) => x + 1010); // value-rules-in-prompt: +1 010 in every message
       expect(sys(s, "plain", 0).length - afterA, `${s} allowed`).toBe(add[0]);
       expect(sys(s, "plain", 2).length - afterN, `${s} none`).toBe(add[1]);
     }

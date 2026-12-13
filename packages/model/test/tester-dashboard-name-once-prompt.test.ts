@@ -10,9 +10,16 @@ type Any = any;
 const M = model as Any;
 
 const OLD = 'Set "title" only for a dashboard built from nothing or when asked.';
-const NEW = 'Set "title" only when the dashboard has no widget yet and its title is "Untitled dashboard", or when the person asks to rename it; then say the new title in "text".';
+const NEW =
+  'Set "title" only when the dashboard has no widget yet and its title is "Untitled dashboard", or when the person asks to rename it; then say the new title in "text".';
 
-const PLAIN: SchemaInput = { namespace: "s", tables: [{ name: "t", columns: [{ name: "a", type: "number" }] }, { name: "u", columns: [{ name: "b", type: "text" }] }] } as Any;
+const PLAIN: SchemaInput = {
+  namespace: "s",
+  tables: [
+    { name: "t", columns: [{ name: "a", type: "number" }] },
+    { name: "u", columns: [{ name: "b", type: "text" }] },
+  ],
+} as Any;
 const SIG = [{ ...PLAIN.tables[0]!, rows: 5 }, PLAIN.tables[1]!];
 const REL = [{ name: "t_u_fk", from: "t", to: "u" }];
 const FAM: Record<string, SchemaInput> = {
@@ -22,7 +29,22 @@ const FAM: Record<string, SchemaInput> = {
   both: { ...PLAIN, tables: SIG, relations: REL } as Any,
 };
 const FAMS = Object.keys(FAM);
-const widget = { id: "w1", component: "BarChart", props: { title: "x" }, query: { source: "s", table: "t", measures: [], dimensions: [], filters: [], orderBy: [], limit: 10 }, layout: { col: 0, row: 0, w: 4, h: 3 }, confidence: 1 };
+const widget = {
+  id: "w1",
+  component: "BarChart",
+  props: { title: "x" },
+  query: {
+    source: "s",
+    table: "t",
+    measures: [],
+    dimensions: [],
+    filters: [],
+    orderBy: [],
+    limit: 10,
+  },
+  layout: { col: 0, row: 0, w: 4, h: 3 },
+  confidence: 1,
+};
 const rep = { previousOutput: "{}", issues: [] };
 const INPUT: Record<string, Partial<BuildPromptInput>> = {
   generate: { kind: "generate", request: "x" },
@@ -31,58 +53,99 @@ const INPUT: Record<string, Partial<BuildPromptInput>> = {
   "edit-repair": { kind: "edit-repair", instruction: "x", widget, others: [], ...rep },
   chat: { kind: "chat", request: "x", history: [], dashboardTitle: "D", widgets: [] },
   "chat-scoped": { kind: "chat", request: "x", history: [], widget, others: [] },
-  "chat-repair": { kind: "chat-repair", request: "x", history: [], dashboardTitle: "D", widgets: [], ...rep },
+  "chat-repair": {
+    kind: "chat-repair",
+    request: "x",
+    history: [],
+    dashboardTitle: "D",
+    widgets: [],
+    ...rep,
+  },
 };
-const build = (s: string, f: string, p: number) => buildPrompt({ ...INPUT[s], schema: FAM[f]!, source: "s", priorClarifications: p } as BuildPromptInput);
+const build = (s: string, f: string, p: number) =>
+  buildPrompt({
+    ...INPUT[s],
+    schema: FAM[f]!,
+    source: "s",
+    priorClarifications: p,
+  } as BuildPromptInput);
 const sys = (s: string, f: string, p: number) => build(s, f, p).messages[0]!.content;
 const count = (t: string, sub: string) => t.split(sub).length - 1;
-const ROWS = (shapes: string[]) => shapes.flatMap((s) => FAMS.flatMap((f) => [0, 1, 2].map((p) => [s, f, p] as const)));
+const ROWS = (shapes: string[]) =>
+  shapes.flatMap((s) => FAMS.flatMap((f) => [0, 1, 2].map((p) => [s, f, p] as const)));
 
 describe("the unscoped chat line", () => {
-  it.each(ROWS(["chat", "chat-repair"]))("%s / %s / %i: the new sentence once, in the Changes line, the old one nowhere", (s, f, p) => {
-    const t = sys(s, f, p);
-    expect(count(t, NEW)).toBe(1);
-    expect(count(t, OLD)).toBe(0);
-    const line = t.split("\n").find((l) => l.startsWith("- Changes:"))!;
-    expect(line.endsWith(NEW)).toBe(true);
-  });
+  it.each(ROWS(["chat", "chat-repair"]))(
+    "%s / %s / %i: the new sentence once, in the Changes line, the old one nowhere",
+    (s, f, p) => {
+      const t = sys(s, f, p);
+      expect(count(t, NEW)).toBe(1);
+      expect(count(t, OLD)).toBe(0);
+      const line = t.split("\n").find((l) => l.startsWith("- Changes:"))!;
+      expect(line.endsWith(NEW)).toBe(true);
+    },
+  );
   it("the sentence names no table, column, value, database or dialect of a seed", () => {
-    for (const w of ["postgres", "mysql", "sql", "orders", "customers", "sales", "revenue"]) expect(NEW.toLowerCase(), w).not.toContain(w);
+    for (const w of ["postgres", "mysql", "sql", "orders", "customers", "sales", "revenue"])
+      expect(NEW.toLowerCase(), w).not.toContain(w);
   });
 });
 
 describe("the other kinds do not carry the sentence", () => {
-  it.each(ROWS(["generate", "repair", "edit", "edit-repair", "chat-scoped"]))("%s / %s / %i", (s, f, p) => {
-    const t = sys(s, f, p);
-    expect(t).not.toContain(NEW);
-    expect(t).not.toContain(OLD);
-  });
+  it.each(ROWS(["generate", "repair", "edit", "edit-repair", "chat-scoped"]))(
+    "%s / %s / %i",
+    (s, f, p) => {
+      const t = sys(s, f, p);
+      expect(t).not.toContain(NEW);
+      expect(t).not.toContain(OLD);
+    },
+  );
 });
 
 describe("prompt versions of dashboard-name-once", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 163, 165], ["joinPromptVersions", 164, 166], ["signalPromptVersions", 165, 167], ["signalJoinPromptVersions", 166, 168],
-    ["clarifyPromptVersions", 167, 169], ["clarifyJoinPromptVersions", 168, 170], ["clarifySignalPromptVersions", 169, 171], ["clarifySignalJoinPromptVersions", 170, 172],
+    ["promptVersions", 163, 165],
+    ["joinPromptVersions", 164, 166],
+    ["signalPromptVersions", 165, 167],
+    ["signalJoinPromptVersions", 166, 168],
+    ["clarifyPromptVersions", 167, 169],
+    ["clarifyJoinPromptVersions", 168, 170],
+    ["clarifySignalPromptVersions", 169, 171],
+    ["clarifySignalJoinPromptVersions", 170, 172],
   ];
-  it.each(T)("%s: generate, repair, edit, edit-repair stay, chat and chat-repair move by 8", (n, g, c) => {
-    expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c });
-  });
-  it.each(FAMS)("%s: chat and chat-repair ids are the new ones, the scoped chat has the id of the chat", (f) => {
-    const i = FAMS.indexOf(f);
-    for (const p of [0, 1]) {
-      expect(build("chat", f, p).id).toBe(`chat@${169 + i}`);
-      expect(build("chat-scoped", f, p).id).toBe(`chat@${169 + i}`);
-      expect(build("chat-repair", f, p).id).toBe(`chat-repair@${169 + i}`);
-      expect(build("generate", f, p).id).toBe(`generate@${167 + i}`);
-    }
-    expect(build("chat", f, 2).id).toBe(`chat@${165 + i}`);
-    expect(build("chat-repair", f, 2).id).toBe(`chat-repair@${165 + i}`);
-    expect(build("generate", f, 2).id).toBe(`generate@${163 + i}`);
-  });
+  it.each(T)(
+    "%s: generate, repair, edit, edit-repair stay, chat and chat-repair move by 8",
+    (n, g, c) => {
+      expect(M[n]).toEqual({
+        generate: g,
+        repair: g,
+        edit: g,
+        "edit-repair": g,
+        chat: c,
+        "chat-repair": c,
+      });
+    },
+  );
+  it.each(FAMS)(
+    "%s: chat and chat-repair ids are the new ones, the scoped chat has the id of the chat",
+    (f) => {
+      const i = FAMS.indexOf(f);
+      for (const p of [0, 1]) {
+        expect(build("chat", f, p).id).toBe(`chat@${169 + i}`);
+        expect(build("chat-scoped", f, p).id).toBe(`chat@${169 + i}`);
+        expect(build("chat-repair", f, p).id).toBe(`chat-repair@${169 + i}`);
+        expect(build("generate", f, p).id).toBe(`generate@${167 + i}`);
+      }
+      expect(build("chat", f, 2).id).toBe(`chat@${165 + i}`);
+      expect(build("chat-repair", f, 2).id).toBe(`chat-repair@${165 + i}`);
+      expect(build("generate", f, 2).id).toBe(`generate@${163 + i}`);
+    },
+  );
   it("the earlier chat ids @117 to @124 are no longer built", () => {
     const built = new Set<string>();
     for (const [s, f, p] of ROWS(Object.keys(INPUT))) built.add(build(s, f, p).id);
-    for (const k of ["chat", "chat-repair"]) for (let n = 109; n <= 124; n++) expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(false);
+    for (const k of ["chat", "chat-repair"])
+      for (let n = 109; n <= 124; n++) expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(false);
   });
 });
 
