@@ -6,7 +6,7 @@ import { useLoad } from "../hooks.js";
 import { useValueRules } from "../value-rules.js";
 import { layoutOf, nameError, type FindingBlock, type FindingButton } from "./findings.js";
 import { SourceTrigger } from "./source-picker.js";
-import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_NEW_PROMPT, CHAT_PICK_FAILED, CHAT_REMOVE_FAILED, CHAT_STALE, CHAT_STOPPED, CHAT_UNDO_FAILED, CHAT_WAIT_UNDO, REMOTE_ASK_ADMIN, REQUEST_VISIBLE, errorText, serverTokenName, sourceErrors, sourceLine } from "../messages.js";
+import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_NEW_PROMPT, CHAT_PICK_FAILED, CHAT_REMOVE_FAILED, CHAT_STALE, CHAT_STOPPED, CHAT_UNDO_FAILED, CHAT_WAIT_UNDO, REMOTE_ASK_ADMIN, REQUEST_VISIBLE, errorText, readFailures, serverTokenName, sourceErrors, sourceLine } from "../messages.js";
 import type { ChatMessageView, Dashboard, FindingDetailView, SourceView } from "../types.js";
 import { Notice } from "../ui/index.js";
 import { titleOf as canvasTitle } from "../canvas/index.js";
@@ -283,7 +283,7 @@ export function AskAi(p: AskAiProps) {
         putBack(message);
         if (hiddenNow.current) setUnread(true);
       } else {
-        setTurn({ ...t, status: "error", kind: "failed", failure: requestFailureOf(e, id ? {} : sourceErrors) });
+        setTurn({ ...t, status: "error", kind: "failed", failure: requestFailureOf(e, id ? readFailures : sourceErrors) });
         putBack(message);
         if (hiddenNow.current) setUnread(true);
       }

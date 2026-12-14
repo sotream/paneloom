@@ -156,6 +156,14 @@ export async function executeWidget(
         await done("unreachable", extra);
         throw err;
       }
+      if (err instanceof ApiError && err.code === "query_timeout") {
+        await done("timeout", extra);
+        throw err;
+      }
+      if (err instanceof ApiError && err.code === "source_error") {
+        await done("rejected", extra);
+        throw err;
+      }
       if (err instanceof DataError) {
         if (err.code === "timeout") {
           await done("timeout", extra);

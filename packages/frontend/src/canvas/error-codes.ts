@@ -4,6 +4,7 @@ import { typeWords } from "../replace-model.js";
 const KNOWN: Record<string, { code: string; sentence: string }> = {
   query_timeout: { code: "E_QUERY_TIMEOUT", sentence: "The query took too long." },
   source_unreachable: { code: "E_SOURCE_UNREACHABLE", sentence: "The data source could not be reached." },
+  source_error: { code: "E_SOURCE_ERROR", sentence: "The data source returned an error. Ask an admin to check that its database user can read the tables." },
   query_rejected: { code: "E_QUERY_REJECTED", sentence: "This query can't be run on the source as it is. Try editing the widget." },
 };
 
