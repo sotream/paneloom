@@ -91,8 +91,11 @@ export type Service = {
   metricsPort: number;
   proc: Proc;
   fake: FakeOllama;
-  /** Answers of the fake model, in order; the last one repeats. */
-  script: (replies: FakeReply[]) => void;
+  /**
+   * Answers of the fake model, in order; the last one repeats. With a `marker`, only requests whose body contains it take these answers:
+   * a request of an earlier test that reaches the fake late (a slow machine) then cannot take the first answer of this one.
+   */
+  script: (replies: FakeReply[], marker?: string) => void;
   api: (method: string, path: string, body?: unknown, init?: { token?: string | null; headers?: Record<string, string>; raw?: string }) => Promise<{ status: number; body: Any; headers: Headers }>;
   stop: () => Promise<void>;
 };
@@ -106,7 +109,14 @@ export async function startService(env: Record<string, string | undefined> = {},
   if (opts.reset !== false) await resetDatabase();
   let queue: FakeReply[] = [json(D)];
   let calls = 0;
-  const fake = await startFakeOllama({ reply: () => queue[Math.min(calls++, queue.length - 1)]! });
+  const marked = new Map<string, { replies: FakeReply[]; calls: number }>();
+  const fake = await startFakeOllama({
+    reply: (rec) => {
+      const body = JSON.stringify(rec.body);
+      for (const [marker, m] of marked) if (body.includes(marker)) return m.replies[Math.min(m.calls++, m.replies.length - 1)]!;
+      return queue[Math.min(calls++, queue.length - 1)]!;
+    },
+  });
   let port = 0;
   let metricsPort = 0;
   const wantsMetrics = Object.values(env).some((v) => v?.includes("{metricsPort}"));
@@ -161,7 +171,8 @@ export async function startService(env: Record<string, string | undefined> = {},
   };
   return {
     port, metricsPort, proc, fake, api,
-    script: (replies) => {
+    script: (replies, marker) => {
+      if (marker) return void marked.set(marker, { replies, calls: 0 });
       queue = replies;
       calls = 0;
     },
