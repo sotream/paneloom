@@ -56,7 +56,8 @@ const ANSWER = "This source has the table leads with the columns id, stage and a
 let n = 0;
 const newDash = async (widgets: Any[] = W) => {
   const r = await s.api("POST", "/api/v1/dashboards", { sourceId, dashboard: { ...D, title: `Ideas ${++n}`, widgets } });
-  expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(201);
+  // a 502 here has come from the source, not from this test: the server log tells which request of the source failed
+  expect(r.status, JSON.stringify(r.body).slice(0, 300) + (r.status === 502 ? `\nserver log tail: ${s.proc.stdout().slice(-1500)}` : "")).toBe(201);
   return r.body as { id: string; version: number };
 };
 const curVersion = async (id: string) => (await s.api("GET", `/api/v1/dashboards/${id}`)).body.version as number;
