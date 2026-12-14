@@ -257,15 +257,18 @@ export async function withTransaction<T>(
   }
 }
 
-async function cancelBackend(st: State, pid: number): Promise<void> {
+/** True when the server ran the cancel; false when it failed or gave up (the cancel may still land later). */
+async function cancelBackend(st: State, pid: number): Promise<boolean> {
   const c = new pg.Client(st.cancelConfig);
   c.on("error", () => undefined);
   const giveUp = setTimeout(() => destroySocket(c), CLEANUP_MS);
   try {
     await c.connect();
     await c.query("SELECT pg_cancel_backend($1)", [pid]);
+    return true;
   } catch {
     // best effort: the statement timeout still applies
+    return false;
   } finally {
     await c.end().catch(() => undefined);
     clearTimeout(giveUp);
@@ -291,14 +294,33 @@ async function readSession<T>(conn: unknown, signal: AbortSignal | undefined, so
   return withTransaction(conn, "READ ONLY", async (client) => {
     const pid = (client as unknown as { processID: number }).processID;
     let abortKill: NodeJS.Timeout | undefined;
+    // a cancel runs on its own connection and can land after the statement ended: the session goes back to the pool only once every cancel has completed
+    const cancels = new Set<Promise<void>>();
+    let cut!: () => void;
+    const cutOff = new Promise<void>((r) => (cut = r)); // the session was destroyed: it never returns to the pool, so no cancel can reach a later query
+    const cancel = () => {
+      // a cancel that was not confirmed may still land: the session is cut off instead of going back to the pool
+      const p: Promise<void> = cancelBackend(st, pid)
+        .then((ok) => {
+          if (!ok) {
+            destroySocket(client);
+            cut();
+          }
+        })
+        .finally(() => cancels.delete(p));
+      cancels.add(p);
+    };
     const onAbort = () => {
       aborted = true;
-      void cancelBackend(st, pid);
+      cancel();
       // a server that does not confirm the cancel is cut off: the query then ends as cancelled
-      abortKill = setTimeout(() => destroySocket(client), ABORT_GRACE_MS);
+      abortKill = setTimeout(() => {
+        destroySocket(client);
+        cut();
+      }, ABORT_GRACE_MS);
     };
     signal?.addEventListener("abort", onAbort, { once: true });
-    const backstop = setTimeout(() => void cancelBackend(st, pid), softMs + 3000);
+    const backstop = setTimeout(cancel, softMs + 3000);
     try {
       return await fn(client);
     } catch (err) {
@@ -306,8 +328,9 @@ async function readSession<T>(conn: unknown, signal: AbortSignal | undefined, so
       throw mapPgError(err);
     } finally {
       clearTimeout(backstop);
-      clearTimeout(abortKill);
       signal?.removeEventListener("abort", onAbort);
+      await Promise.race([Promise.all(cancels), cutOff]); // each cancel is bounded by CLEANUP_MS, and `abortKill` cuts a session that does not answer
+      clearTimeout(abortKill);
     }
   }, false, hardMs);
 }
