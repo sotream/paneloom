@@ -257,15 +257,18 @@ export async function withTransaction<T>(
   }
 }
 
-async function cancelBackend(st: State, pid: number): Promise<void> {
+/** True when the server ran the cancel; false when it failed or gave up (the cancel may still land later). */
+async function cancelBackend(st: State, pid: number): Promise<boolean> {
   const c = new pg.Client(st.cancelConfig);
   c.on("error", () => undefined);
   const giveUp = setTimeout(() => destroySocket(c), CLEANUP_MS);
   try {
     await c.connect();
     await c.query("SELECT pg_cancel_backend($1)", [pid]);
+    return true;
   } catch {
     // best effort: the statement timeout still applies
+    return false;
   } finally {
     await c.end().catch(() => undefined);
     clearTimeout(giveUp);
@@ -296,7 +299,15 @@ async function readSession<T>(conn: unknown, signal: AbortSignal | undefined, so
     let cut!: () => void;
     const cutOff = new Promise<void>((r) => (cut = r)); // the session was destroyed: it never returns to the pool, so no cancel can reach a later query
     const cancel = () => {
-      const p: Promise<void> = cancelBackend(st, pid).finally(() => cancels.delete(p));
+      // a cancel that was not confirmed may still land: the session is cut off instead of going back to the pool
+      const p: Promise<void> = cancelBackend(st, pid)
+        .then((ok) => {
+          if (!ok) {
+            destroySocket(client);
+            cut();
+          }
+        })
+        .finally(() => cancels.delete(p));
       cancels.add(p);
     };
     const onAbort = () => {
