@@ -895,7 +895,7 @@ A failed turn SHALL keep the person's bubble and show under it the `CircleAlertI
 
 ### Requirement: Retry only where trying again can help
 
-A failed turn SHALL show the Retry `IconButton` (as in "Stop ends the turn") for an invalid answer, `provider_unreachable`, `provider_timeout`, a network failure (the request did not reach the server or the connection dropped), a server error (5xx) and `source_unreachable`. It SHALL NOT show it for `answer_cut_off`, `widget_not_found`, `remote_not_allowed` and the other source errors (a hidden column, a rejected query, a query that is too expensive): their message says what to change.
+A failed turn SHALL show the Retry `IconButton` (as in "Stop ends the turn") for an invalid answer, `provider_unreachable`, `provider_timeout`, a network failure (the request did not reach the server or the connection dropped), a server error (5xx, except `source_error`) and `source_unreachable`. It SHALL NOT show it for `answer_cut_off`, `widget_not_found`, `remote_not_allowed` `source_error` and the other source errors (a hidden column, a rejected query, a query that is too expensive): their message says what to change.
 
 #### Scenario: Provider errors that can be retried
 
@@ -909,8 +909,8 @@ A failed turn SHALL show the Retry `IconButton` (as in "Stop ends the turn") for
 
 #### Scenario: Source errors
 
-- **WHEN** a turn fails with `source_unreachable`, and another with a hidden column, a rejected query or a query that is too expensive
-- **THEN** the first shows a Retry icon button; the others show their message with the red icon and no Retry
+- **WHEN** a turn fails with `source_unreachable`, another with `source_error`, and another with a hidden column, a rejected query or a query that is too expensive
+- **THEN** the first shows a Retry icon button; the others (the `source_error` sentence of “Source read failure texts” among them) show their message with the red icon and no Retry
 
 #### Scenario: Answer cut off
 
