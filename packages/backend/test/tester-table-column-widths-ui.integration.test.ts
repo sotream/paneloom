@@ -536,12 +536,16 @@ describe("Table column widths (page-table-widths)", () => {
       await page
         .locator("table")
         .first()
-        .evaluate((t: HTMLElement) => ((window as any).__first = t));
+        .evaluate(
+          (t: HTMLElement) => ((window as unknown as { __first?: HTMLElement }).__first = t),
+        );
       await page.getByRole("switch", { name: "Show sample values" }).click();
       await page.getByRole("columnheader", { name: "Sample values" }).first().waitFor();
       await page.waitForTimeout(800);
       const same = await page.evaluate(
-        () => (window as any).__first === document.querySelector("table"),
+        () =>
+          (window as unknown as { __first?: HTMLElement }).__first ===
+          document.querySelector("table"),
       );
       await api("PUT", "/settings", {
         includeSamples: false,
