@@ -137,9 +137,7 @@ describe.each(KINDS)("$name", (k) => {
     await context.close();
   });
 
-  // BUG (implementation fails the spec "Source read failure texts"): the sources screen shows "The data source could not be reached." for source_error and "Something went wrong. Try again." for query_timeout
-  const onSourceScreen = k.name === "source_unreachable" ? it : it.fails;
-  onSourceScreen(`${k.name === "source_unreachable" ? "" : "BUG: "}the source screen shows the sentence where its schema read fails`, async (ctx) => {
+  it("the source screen shows the sentence where its schema read fails", async (ctx) => {
     if (!ready) return ctx.skip();
     const c = await setup();
     fake.mode(k.fail[0], k.fail[1]);
