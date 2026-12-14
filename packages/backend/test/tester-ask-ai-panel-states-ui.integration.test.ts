@@ -62,10 +62,12 @@ afterAll(async () => {
 });
 
 let n = 0;
+// the replies go to the requests of the latest dashboard only (its title is in the prompt): a request of the test before that reaches the fake late, under load, must not take them
+const script = (replies: Any[]) => s.script(replies, `#${n}#`);
 const newDash = async () => {
   const r = await s.api("POST", "/api/v1/dashboards", {
     sourceId,
-    dashboard: { ...D, title: `States ${++n}` },
+    dashboard: { ...D, title: `States #${++n}#` },
   });
   expect(r.status).toBe(201);
   return r.body as { id: string; version: number };
@@ -207,7 +209,7 @@ describe("ask-ai-panel-states", () => {
 
   it("the working line: three dots, 'Working on your request' in label and text-muted, no counter at first, no steps", async () => {
     const d = await newDash();
-    s.script([later({ outcome: "message", text: "Done." }, 3000)]);
+    script([later({ outcome: "message", text: "Done." }, 3000)]);
     const { page, context } = await open(`#/dashboards/${d.id}`);
     await send(page, "hello");
     await working(page).waitFor();
@@ -240,7 +242,7 @@ describe("ask-ai-panel-states", () => {
 
   it("reduced motion: the three dots are drawn and do not animate", async () => {
     const d = await newDash();
-    s.script([later({ outcome: "message", text: "Done." }, 2500)]);
+    script([later({ outcome: "message", text: "Done." }, 2500)]);
     const { page, context } = await open(`#/dashboards/${d.id}`, { reduced: true });
     await send(page, "hello");
     await working(page).waitFor();
@@ -262,7 +264,7 @@ describe("ask-ai-panel-states", () => {
 
   it("the counter: none before 5 s, '· 5 s' from 5 s in text-subtle and aria-hidden, '· 1 min 5 s' from a minute", async () => {
     const d = await newDash();
-    s.script([later({ outcome: "message", text: "Done." }, 20_000)]);
+    script([later({ outcome: "message", text: "Done." }, 20_000)]);
     const { page, context } = await open(`#/dashboards/${d.id}`, { clock: true });
     await send(page, "slow one");
     await working(page).waitFor();
@@ -290,7 +292,7 @@ describe("ask-ai-panel-states", () => {
 
   it("the local model line: only with provider ollama, only from about 10 s, caption and text-subtle", async () => {
     const d = await newDash();
-    s.script([later({ outcome: "message", text: "Done." }, 30_000)]);
+    script([later({ outcome: "message", text: "Done." }, 30_000)]);
     const local = await open(`#/dashboards/${d.id}`, { clock: true, provider: "ollama" });
     await send(local.page, "slow one");
     await working(local.page).waitFor();
@@ -306,7 +308,7 @@ describe("ask-ai-panel-states", () => {
     expect(parseFloat(st.fontSize)).toBeLessThan(parseFloat(body.fontSize));
     await local.context.close();
 
-    s.script([later({ outcome: "message", text: "Done." }, 30_000)]);
+    script([later({ outcome: "message", text: "Done." }, 30_000)]);
     const api = await open(`#/dashboards/${d.id}`, { clock: true, provider: "anthropic" });
     await send(api.page, "slow one");
     await working(api.page).waitFor();
@@ -318,7 +320,7 @@ describe("ask-ai-panel-states", () => {
 
   it("Stop: aria-label and tooltip, the 8 px square, shown with an empty field; Enter does nothing, Shift+Enter adds a line; the field is one draft", async () => {
     const d = await newDash();
-    s.script([later({ outcome: "message", text: "Done." }, 3000)]);
+    script([later({ outcome: "message", text: "Done." }, 3000)]);
     const { page, context, requests } = await open(`#/dashboards/${d.id}`);
     await send(page, "revenue by plan");
     await stopBtn(page).waitFor();
@@ -385,7 +387,7 @@ describe("ask-ai-panel-states", () => {
 
   it("Stop aborts the request: nothing is stored, 'Stopped. Nothing changed.' with Retry, the request is back in the field with the cursor at its end", async () => {
     const d = await newDash();
-    s.script([
+    script([
       later(
         { outcome: "changes", text: "Added.", widgets: [KPI("stopped-kpi", "Stopped KPI")] },
         2500,
@@ -426,7 +428,7 @@ describe("ask-ai-panel-states", () => {
 
   it("Stop with text typed meanwhile: the field keeps it", async () => {
     const d = await newDash();
-    s.script([later({ outcome: "message", text: "Done." }, 3000)]);
+    script([later({ outcome: "message", text: "Done." }, 3000)]);
     const { page, context } = await open(`#/dashboards/${d.id}`);
     await send(page, "revenue by plan");
     await stopBtn(page).waitFor();
@@ -439,7 +441,7 @@ describe("ask-ai-panel-states", () => {
 
   it("Retry after Stop sends the bubble's request even when the field was edited; the field stays as it is", async () => {
     const d = await newDash();
-    s.script([
+    script([
       later({ outcome: "message", text: "Done." }, 3000),
       later({ outcome: "message", text: "Second answer." }, 1500),
     ]);
@@ -458,7 +460,7 @@ describe("ask-ai-panel-states", () => {
 
   it("Retry when the field still holds the request: sent from the bubble and the field is cleared", async () => {
     const d = await newDash();
-    s.script([
+    script([
       later({ outcome: "message", text: "Done." }, 3000),
       later({ outcome: "message", text: "Second answer." }, 1500),
     ]);
@@ -476,7 +478,7 @@ describe("ask-ai-panel-states", () => {
 
   it("Undo is disabled with the tooltip 'Wait for the answer' while the AI works", async () => {
     const d = await newDash();
-    s.script([
+    script([
       json({ outcome: "changes", text: "Added a count.", widgets: [KPI("undo-kpi", "Undo KPI")] }),
       later({ outcome: "message", text: "Later." }, 3000),
     ]);
@@ -540,7 +542,7 @@ describe("ask-ai-panel-states", () => {
 
   it("an invalid answer: the red icon, Retry, the request back in the field", async () => {
     const d = await newDash();
-    s.script([{ content: "not json" }]);
+    script([{ content: "not json" }]);
     const { page, context } = await open(`#/dashboards/${d.id}`);
     await send(page, "break it");
     await retryBtn(page).waitFor({ timeout: 15_000 });
@@ -578,7 +580,7 @@ describe("ask-ai-panel-states", () => {
     await retryBtn(page).waitFor();
     await box(page).fill("edited text");
     await page.unroute("**/api/v1/dashboards/*/chat");
-    s.script([json({ outcome: "message", text: "Fine now." })]);
+    script([json({ outcome: "message", text: "Fine now." })]);
     await retryBtn(page).click();
     await panel(page).getByText("Fine now.").waitFor();
     const posts = chatPosts(requests);
@@ -593,9 +595,9 @@ describe("ask-ai-panel-states", () => {
     const cur = (await s.api("GET", `/api/v1/dashboards/${d.id}`)).body;
     await s.api("PUT", `/api/v1/dashboards/${d.id}`, {
       baseVersion: cur.version,
-      dashboard: { ...cur.dashboard, title: "Changed elsewhere" },
+      dashboard: { ...cur.dashboard, title: `Changed elsewhere #${n}#` },
     });
-    s.script([json({ outcome: "message", text: "Now on the new version." })]);
+    script([json({ outcome: "message", text: "Now on the new version." })]);
     await send(page, "Do it");
     await panel(page)
       .getByText(
@@ -624,9 +626,9 @@ describe("ask-ai-panel-states", () => {
     const cur = (await s.api("GET", `/api/v1/dashboards/${d.id}`)).body;
     await s.api("PUT", `/api/v1/dashboards/${d.id}`, {
       baseVersion: cur.version,
-      dashboard: { ...cur.dashboard, title: "Changed again" },
+      dashboard: { ...cur.dashboard, title: `Changed again #${n}#` },
     });
-    s.script([later({ outcome: "message", text: "Done." }, 2000)]);
+    script([later({ outcome: "message", text: "Done." }, 2000)]);
     await send(page, "Do it");
     await panel(page).getByRole("button", { name: "Send again" }).click();
     await working(page).waitFor();
