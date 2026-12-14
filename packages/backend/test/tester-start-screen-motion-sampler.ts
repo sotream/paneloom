@@ -37,13 +37,19 @@ export async function install(
 ): Promise<void> {
   await page.evaluate(
     ([d, arm]: [Record<string, Def>, string]) => {
-      const S: Any = ((window as Any).__S = { t0: null, frames: [], defs: d, stop: false });
+      const S: Any = ((window as Any).__S = {
+        t0: null,
+        seen: null,
+        frames: [],
+        defs: d,
+        stop: false,
+      });
       // "anim:<text>": time zero is the start of the first script animation on an element containing the text
       if (!arm.startsWith("anim:"))
         document.addEventListener(
           arm,
           () => {
-            if (S.t0 === null) S.t0 = performance.now();
+            if (S.t0 === null) S.t0 = S.seen = performance.now();
           },
           true,
         );
@@ -55,7 +61,11 @@ export async function install(
             el &&
             (el.textContent ?? "").includes(arm.slice(5))
           ) {
-            S.t0 = a.startTime ?? performance.now() - (a.currentTime ?? 0);
+            // A pending animation has no start time yet: it starts at the next frame the browser draws, up to a frame (more under load) after
+            // the moment it is first seen. Time zero is its real start, so wait for it.
+            S.seen ??= performance.now();
+            if (a.startTime === null) return;
+            S.t0 = a.startTime;
             return;
           }
         }
@@ -88,12 +98,14 @@ export async function install(
             ty += m.m42;
           }
         }
-        // a running animation of the element or an ancestor that changes where or how big it is
+        // a running animation (script, CSS animation or transition) that changes where or how big the element is: its own or an ancestor's, or one
+        // in the subtree of its three nearest ancestors (a sibling that grows pushes it: the source line under the answer opens by grid rows)
         const GEO =
-          /^(transform|translate|scale|width|height|top|left|right|bottom|margin|padding|inset|maxHeight|maxWidth)/;
+          /^(transform|translate|scale|width|height|top|left|right|bottom|margin|padding|inset|maxHeight|maxWidth|gridTemplate)/;
         let moving = false;
-        for (let a: Element | null = e; a && !moving; a = a.parentElement)
-          for (const an of a.getAnimations() as Any[]) {
+        let up = 0;
+        for (let a: Element | null = e; a && !moving; a = a.parentElement, up++)
+          for (const an of a.getAnimations({ subtree: up > 0 && up <= 3 }) as Any[]) {
             if (an.playState === "finished" || an.playState === "idle" || !an.effect) continue;
             if (
               (an.effect.getKeyframes() as Any[]).some((k) =>
@@ -207,8 +219,9 @@ export const rec = (frames: Frame[], k: string, t: number, tol?: number): Rec =>
   at(frames, t, tol).r[k]![0]!;
 export const within = (frames: Frame[], a: number, b: number): Frame[] =>
   frames.filter((f) => f.t >= a && f.t <= b);
-/** Time zero of the sampler in the page clock, for matching entries of the page's own logs. */
-export const zero = (page: Any): Promise<number> => page.evaluate(() => (window as Any).__S.t0);
+/** Time zero of the sampler in the page clock, for matching entries of the page's own logs: for a script animation the moment the sampler first saw it (a frame before its real start, which is the time zero of the frames). */
+export const zero = (page: Any): Promise<number> =>
+  page.evaluate(() => (window as Any).__S.seen ?? (window as Any).__S.t0);
 
 /** The first frame at or after `t` ms. */
 export function from(frames: Frame[], t: number): Frame {
