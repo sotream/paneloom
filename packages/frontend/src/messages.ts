@@ -28,9 +28,16 @@ export const modelFailure: Record<string, string> = {
 };
 export const modelFailureDefault = "The model could not build a valid dashboard. Try rephrasing your request.";
 
+/** The two read failures of any source, for screens that map no other source code. */
+export const readFailures: Record<string, string> = {
+  source_error: "The data source returned an error. Ask an admin to check that its database user can read the tables.",
+  query_timeout: "The data source took too long to answer. Try again.",
+};
+
 export const sourceErrors: Record<string, string> = {
   source_not_found: "That data source no longer exists.",
   source_unreachable: "The data source could not be reached.",
+  ...readFailures,
   source_locked: "This dashboard has had a widget, so its source can no longer change.",
   version_conflict: "The dashboard changed meanwhile. Reload the page and try again.",
 };

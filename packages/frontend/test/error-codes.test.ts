@@ -5,6 +5,7 @@ describe("widgetErrorCode", () => {
   it.each([
     ["query_timeout", "E_QUERY_TIMEOUT", "The query took too long."],
     ["source_unreachable", "E_SOURCE_UNREACHABLE", "The data source could not be reached."],
+    ["source_error", "E_SOURCE_ERROR", "The data source returned an error. Ask an admin to check that its database user can read the tables."],
     ["query_rejected", "E_QUERY_REJECTED", "This query can't be run on the source as it is. Try editing the widget."],
   ])("maps %s", (c, code, sentence) => {
     expect(widgetErrorCode(c)).toEqual({ code, sentence });
@@ -48,5 +49,14 @@ describe("widgetErrorCode", () => {
       [1_200_000, "1.2 million"], [1_299_999, "1.2 million"], [5_000_000, "5 million"], [12_000_000, "12 million"], [1_500_000_000, "1.5 billion"],
     ];
     for (const [n, text] of cases) expect(words(n), String(n)).toBe(text);
+  });
+});
+
+describe("source read failure texts", () => {
+  it("source_error and query_timeout have a sentence, never 'could not be reached'", async () => {
+    const { sourceErrors, readFailures } = await import("../src/messages.js");
+    expect(sourceErrors["source_error"]).toBe("The data source returned an error. Ask an admin to check that its database user can read the tables.");
+    expect(sourceErrors["query_timeout"]).toBe("The data source took too long to answer. Try again.");
+    expect(readFailures).toEqual({ source_error: sourceErrors["source_error"], query_timeout: sourceErrors["query_timeout"] });
   });
 });

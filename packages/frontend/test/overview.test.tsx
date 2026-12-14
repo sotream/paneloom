@@ -246,4 +246,13 @@ describe("data overview", () => {
     await user.click(screen.getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(api.callsTo("GET", `${P}/schema`)).toHaveLength(2));
   });
+
+  it.each([
+    [502, "source_error", "The data source returned an error. Ask an admin to check that its database user can read the tables."],
+    [504, "query_timeout", "The data source took too long to answer. Try again."],
+  ])("read failure %i %s has its own sentence", async (status, error, text) => {
+    const api = setup(() => ({ status, body: { error } }));
+    renderApp(api, { hash: "#/sources/s1" });
+    expect((await screen.findByRole("alert")).textContent).toBe(text);
+  });
 });
