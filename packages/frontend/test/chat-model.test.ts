@@ -156,3 +156,16 @@ describe("ideas under an answer about the data", () => {
     expect(dataIdeas(s.slice(0, 1), ["Total mrr"])).toEqual([]);
   });
 });
+
+describe("Retry after a source failure", () => {
+  it("is shown for source_unreachable and query_timeout, not for source_error or a rejected query", async () => {
+    const { requestFailureOf } = await import("../src/chat/model.js");
+    const { ApiError } = await import("../src/api.js");
+    const f = (status: number, code: string) => requestFailureOf(new ApiError(status, code), {}).retry;
+    expect(f(502, "source_unreachable")).toBe(true);
+    expect(f(504, "query_timeout")).toBe(true);
+    expect(f(502, "source_error")).toBe(false);
+    expect(f(422, "query_rejected")).toBe(false);
+    expect(f(500, "internal")).toBe(true);
+  });
+});

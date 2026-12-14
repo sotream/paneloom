@@ -4,7 +4,7 @@ import { ValueRules } from "./value-rules-list.js";
 import { ApiError } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { errorText, SETTING_NOT_SAVED, SETTINGS_INVALID } from "../messages.js";
+import { errorText, readFailures, SETTING_NOT_SAVED, SETTINGS_INVALID } from "../messages.js";
 import { sourceMeta } from "../source-meta.js";
 import type { SchemaColumn, SchemaView, SettingsView } from "../types.js";
 import { Button, Notice, Screen, Skeleton, Switch, Table } from "../ui/index.js";
@@ -161,7 +161,7 @@ export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column
       {((schema.state === "loading" && !shown) || source.state === "loading") && <Skeleton />}
       {schema.state === "error" && (
         <>
-          <Notice tone="error">{errorText(schema.error, { "502": "The data source could not be reached." })}</Notice>
+          <Notice tone="error">{errorText(schema.error, { ...readFailures, "502": "The data source could not be reached." })}</Notice>
           <Button onClick={reload}>Try again</Button>
         </>
       )}

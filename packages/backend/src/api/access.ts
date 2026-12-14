@@ -112,6 +112,16 @@ export async function introspectWithVariants(deps: ApiDeps, source: SourceRow, o
   return schema;
 }
 
+/** A failed schema read by its code (`sources-api`, Schema read failures); a caller with its own `onUnreachable` (registration, test) gets every code there. */
+export function readFailure(deps: Pick<ApiDeps, "log">, source: Pick<SourceRow, "id">, err: DataError, onUnreachable?: Unreachable): unknown {
+  if (onUnreachable) return onUnreachable(reasonOf(err), pluginOf(err));
+  if (err.code === "cancelled") return err;
+  deps.log.warn({ code: err.code, sourceId: source.id }, "schema read failed");
+  if (err.code === "connection_failed" || err.code === "connection_closed") return unreachable();
+  if (err.code === "timeout") return new ApiError(504, "query_timeout", "The query took too long.");
+  return new ApiError(502, "source_error", "The data source returned an error.");
+}
+
 function readSchema(deps: ApiDeps, source: SourceRow, opts: IntrospectOpts & { variants?: boolean }, onUnreachable?: Unreachable): Promise<Schema> {
   return withSource(
     deps,
@@ -130,7 +140,7 @@ function readSchema(deps: ApiDeps, source: SourceRow, opts: IntrospectOpts & { v
           ...(opts.redactColumns?.length ? { redactColumns: opts.redactColumns.map((c) => (c.includes(".") ? c : `*.${c}`)) } : {}),
         });
       } catch (err) {
-        if (err instanceof DataError) throw (onUnreachable ?? unreachable)(reasonOf(err), pluginOf(err));
+        if (err instanceof DataError) throw readFailure(deps, source, err, onUnreachable);
         throw err;
       }
     },
