@@ -3,7 +3,7 @@
 | Route or job | Today, a non-connection `DataError` of the read | After |
 | --- | --- | --- |
 | `GET /sources/:id/schema` (with and without `variants`) | `502 source_unreachable` | by code (below) |
-| `GET /sources/:id/suggestions`, findings (`introspectWithVariants`, `introspect`) | `502 source_unreachable` | by code |
+| findings and value-rule routes (`introspectWithVariants`, `introspect`) | `502 source_unreachable` | by code |
 | `POST /generate`, `/dashboards/:id/widgets/:id/edit`, chat (`introspect` for the prompt) | `502 source_unreachable` | by code |
 | `POST /dashboards` and `PUT` (`checkDocument`), value rules | `502 source_unreachable` | by code |
 | `POST .../widgets/:id/run` (`executeWidget`, audit `unreachable`) | `502 source_unreachable` | `query_timeout` audited `timeout`; `source_error` audited `rejected` without `reason` |
