@@ -62,3 +62,6 @@ for (const server of servers) {
     }, 30_000);
   });
 }
+
+// vitest needs a suite in the file: with no server configured this one is reported as skipped
+if (servers.length === 0) it.skip("a MySQL abort while waiting for a session: set MYSQL_TEST_URL and/or MARIADB_TEST_URL to run (see mysql-env.ts)", () => undefined);
