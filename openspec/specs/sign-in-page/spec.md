@@ -51,7 +51,7 @@ Below 840 px (839 and narrower) the screen SHALL use the compact view:
 - the dark canvas (16 px margin, radius 20) SHALL stay as the background, with the card in the middle;
 - the card SHALL be the full width and at most 440 wide, with padding 32 (`space-7`) and radius 12;
 - the page SHALL have margins of 48 at the top and bottom and 32 at the sides;
-- the card SHALL open with a block: the `Logo` 20 px high (dark parts `text-default`), 12 px (`space-3`) under it "Every number, traceable." in `page-title`; the subtitle SHALL be shown under the heading, as in the full view; the block SHALL be 32 px above the form;
+- the card SHALL open with a block: the `Logo` 20 px high (its word `icon-muted`, the tips `#FA6006`), 12 px (`space-3`) under it "Every number, traceable." in `page-title`; the subtitle SHALL be shown under the heading, as in the full view; the block SHALL be 32 px above the form;
 - "Sign in" in the form SHALL be the `title` style (14/20);
 - only the form elements SHALL appear in motion, the logo block first.
 
@@ -321,19 +321,19 @@ The text SHALL come only from the client table: no provider or server text SHALL
 
 ### Requirement: The Logo
 
-The design system SHALL export `Logo` with `type="full" | "mark"`, drawn from the designer's SVG (`paneloom-logo-light.svg`, `paneloom-logo-dark.svg`):
+The design system SHALL export `Logo` with `type="full" | "mark"`, drawn from the designer's handwritten wordmark and mark (`paneloom-wordmark.svg`, `paneloom-mark.svg` of #1075):
 
-- the dark parts SHALL be `currentColor` and the page SHALL set them to `text-default`; the red part SHALL be `#D4401A` in both themes. One component serves both themes, with no second file;
-- `full` is the mark and the word "Paneloom"; `mark` is the P only;
+- `full` SHALL have the viewBox `0 0 104 28` and hold the word as one `path` with `fill="currentColor"` and the two tips in `#FA6006`; `mark` SHALL have the viewBox `0 0 27 28` and hold one `path` with `fill="#FA6006"`. The orange SHALL be `#FA6006` (250, 96, 6) in both themes and SHALL NOT be a token (brand colour, not a UI role). The word's colour comes from the page: the wrapper of the `Logo` in the top bar and in the sign-in card SHALL set `icon-muted` (the colour of an unselected nav item: `#514741` light, `#B9B6AE` dark), not `text-default`. One component serves both themes, with no second file;
+- `full` is the word "Paneloom" with its two orange tips; `mark` is the handwritten P alone;
 - the accessible name SHALL be "Paneloom": `role="img"` and `aria-label="Paneloom"` (one name, no duplicated text), unless the `Logo` is given `aria-hidden` by a parent that carries the name;
-- it SHALL carry no `id`, no `<style>` and no `style` attribute, and make no request. Its height SHALL be set by the caller (the header and the compact card pass their own).
+- it SHALL carry no `id`, no `<style>` and no `style` attribute, and make no request. Its height SHALL be set by the caller (the header passes 28 px, so its width is about 104 px; the compact card passes its own).
 
-The app header SHALL show `Logo type="full"` in place of `BrandP` and the text "Paneloom". `BrandP` SHALL be removed from the frontend.
+The app header SHALL show `Logo type="full"` in place of `BrandP` and the text "Paneloom", 28 px high. `BrandP` SHALL be removed from the frontend.
 
 #### Scenario: Colours in both themes
 
 - **WHEN** the `Logo` is drawn in the light and the dark theme
-- **THEN** its dark parts compute to the theme's `text-default` and its red part to `#D4401A` in both
+- **THEN** the word's `path` fill is `currentColor`, and with the wrapper's `icon-muted` it computes to `#514741` in light and `#B9B6AE` in dark, while the two tips are `#FA6006` in both
 
 #### Scenario: Name
 
@@ -343,12 +343,12 @@ The app header SHALL show `Logo type="full"` in place of `BrandP` and the text "
 #### Scenario: Types
 
 - **WHEN** `type="mark"` and `type="full"` are drawn
-- **THEN** `mark` has the P shapes only and `full` has the P and the word
+- **THEN** `mark` has the viewBox `0 0 27 28` and one `path` of `#FA6006`, and `full` has the viewBox `0 0 104 28`, the word as one `path` of `currentColor` and the two tips of `#FA6006`
 
 #### Scenario: The header
 
 - **WHEN** a screen with the top bar is rendered
-- **THEN** `header.topbar` holds the `Logo`, no `.brand-p` and no `BrandP`
+- **THEN** `header.topbar` holds the `Logo` 28 px high in a wrapper of `icon-muted`, no `.brand-p` and no `BrandP`
 
 ### Requirement: Design-system sizes and hover
 
