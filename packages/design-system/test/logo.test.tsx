@@ -9,22 +9,23 @@ describe("Logo", () => {
     expect(container.querySelector("[id], style, [style]")).toBeNull();
   });
 
-  it("the dark parts are currentColor and the red part is #D4401A, whatever the theme", () => {
+  it("the word is currentColor and the orange is #FA6006, whatever the theme", () => {
     for (const type of ["full", "mark"] as const) {
       const { container, unmount } = render(<Logo type={type} />);
       const fills = [...container.querySelectorAll("[fill]")].map((e) => e.getAttribute("fill"));
-      expect(new Set(fills)).toEqual(new Set(["currentColor", "#D4401A"]));
-      expect(fills.filter((f) => f === "#D4401A")).toHaveLength(2);
+      expect(new Set(fills)).toEqual(new Set(type === "full" ? ["currentColor", "#FA6006"] : ["#FA6006"]));
+      expect(fills.filter((f) => f === "#FA6006")).toHaveLength(type === "full" ? 2 : 1);
       unmount();
     }
   });
 
-  it("mark is the P shapes only; full adds the word", () => {
+  it("mark is one path and the viewBox is 0 0 27 28; full is 0 0 104 28 with the word and two tips", () => {
     const mark = render(<Logo type="mark" />).container;
-    expect(mark.querySelectorAll("path, rect")).toHaveLength(6);
+    expect(mark.querySelectorAll("path")).toHaveLength(1);
+    expect(mark.querySelector("svg")!.getAttribute("viewBox")).toBe("0 0 27 28");
     const full = render(<Logo type="full" />).container;
-    expect(full.querySelectorAll("path").length).toBeGreaterThan(mark.querySelectorAll("path").length);
-    expect(full.querySelector("svg")!.getAttribute("viewBox")).toBe("0 0 593.209 112.612");
+    expect(full.querySelectorAll("path")).toHaveLength(3);
+    expect(full.querySelector("svg")!.getAttribute("viewBox")).toBe("0 0 104 28");
   });
 
   it("takes aria-hidden from a parent that carries the name", () => {

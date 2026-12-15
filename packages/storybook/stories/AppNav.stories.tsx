@@ -1,11 +1,18 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { AccountButton, AppNav, Button, IconButton, MenuItem, MoonIcon, NavItem, PlusIcon, SunIcon } from "@paneloom/design-system";
+import { AccountButton, AppNav, Button, IconButton, MenuItem, MoonIcon, Logo, NavItem, PlusIcon, SunIcon } from "@paneloom/design-system";
 import { Stack } from "./frame.js";
 
 const meta = { title: "Navigation/AppNav", id: "appnav", component: AppNav, parameters: { design: { figma: "AppNav" } } } satisfies Meta<typeof AppNav>;
 export default meta;
 type Story = StoryObj;
+
+/** The brand as the app draws it: the wrapper sets `icon-muted` (the word is `currentColor`), 28 px high. */
+const brand = (
+  <span style={{ display: "inline-flex", color: "var(--color-icon-muted)", height: 28 }}>
+    <Logo type="full" height="100%" />
+  </span>
+);
 
 type Section = "dashboards" | "sources" | undefined;
 
@@ -16,7 +23,7 @@ function Bar({ section, dark, onPick }: { section: Section; dark?: boolean; onPi
   };
   return (
     <AppNav
-      logo={<span>Paneloom</span>}
+      logo={brand}
       links={
         <>
           <NavItem href="#/dashboards" selected={section === "dashboards"} onClick={pick("dashboards")}>
@@ -41,7 +48,7 @@ function Bar({ section, dark, onPick }: { section: Section; dark?: boolean; onPi
   );
 }
 
-/** The three bars the designer drew: Dashboards current, Sources current, and none (Settings: no line). The bar is a `banner` 56 px high on `surface-default` with a 1 px `border-default` bottom line and `layout-page-inset` at its sides; the logo, a 32 px gap, the links, a 32 px gap, the primary New dashboard (`primary`), then at the right the theme toggle (moon in light, sun in dark) and the account control. The logo here is plain text: the static P is the app's. */
+/** The three bars the designer drew: Dashboards current, Sources current, and none (Settings: no line). The bar is a `banner` 56 px high on `surface-default` with a 1 px `border-default` bottom line and `layout-page-inset` at its sides; the logo, a 32 px gap, the links, a 32 px gap, the primary New dashboard (`primary`), then at the right the theme toggle (moon in light, sun in dark) and the account control. The logo is the design-system `Logo` in a wrapper that sets `icon-muted`, as the app does. */
 export const Sections: Story = {
   render: () => (
     <Stack>
@@ -70,7 +77,7 @@ export const Counts: Story = {
     <Stack>
       <div style={{ width: "100%" }}>
         <AppNav
-          logo={<span>Paneloom</span>}
+          logo={brand}
           links={
             <>
               <NavItem href="#/dashboards" selected>Dashboards</NavItem>
@@ -82,7 +89,7 @@ export const Counts: Story = {
       </div>
       <div style={{ width: "100%" }}>
         <AppNav
-          logo={<span>Paneloom</span>}
+          logo={brand}
           links={
             <>
               <NavItem href="#/dashboards">Dashboards</NavItem>
