@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { useReducedMotion } from "./presence.js";
 
 export type AppNavProps = {
-  /** The brand: the static P and "Paneloom" in `title`. */
+  /** The brand: the design-system `Logo` (`type="full"`, 28 px) in a wrapper that sets `icon-muted`. */
   logo: ReactNode;
   /** The `NavItem`s. The one with `selected` gets the moving line. Leave it out and no navigation is drawn (the app shows the links elsewhere, for example in a menu on a narrow window). */
   links?: ReactNode;

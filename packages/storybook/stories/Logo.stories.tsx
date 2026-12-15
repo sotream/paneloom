@@ -6,13 +6,12 @@ const meta = { title: "Foundations/Logo", id: "logo", component: Logo, parameter
 export default meta;
 type Story = StoryObj;
 
-/** The designer's logo, one component for both themes (switch the theme in the toolbar). `full` is the mark and the word, `mark` the P only. The dark parts are `currentColor` (here `text-default`); the red part is the brand red in both themes. The caller sets the height: 20 px in the bar and in the compact sign-in card. The accessible name is "Paneloom". */
+/** The designer's handwritten logo, one component for both themes (switch the theme in the toolbar). `full` is the word with its two orange tips, `mark` the P alone. The word is `currentColor`: the wrapper sets `icon-muted` (a warm grey in both themes). The orange is FA6006 (250, 96, 6) in both themes and is not a token. The caller sets the height: 28 px in the top bar; the compact sign-in card passes 20 px. The accessible name is "Paneloom". */
 export const Types: Story = {
   render: () => (
     <Row>
-      <div style={{ color: "var(--color-text-default)", height: 20 }}><Logo type="full" height="100%" /></div>
-      <div style={{ color: "var(--color-text-default)", height: 20 }}><Logo type="mark" height="100%" /></div>
-      <div style={{ color: "var(--color-text-default)", height: 40 }}><Logo type="full" height="100%" /></div>
+      <div style={{ color: "var(--color-icon-muted)", height: 28 }}><Logo type="full" height="100%" /></div>
+      <div style={{ color: "var(--color-icon-muted)", height: 28 }}><Logo type="mark" height="100%" /></div>
     </Row>
   ),
 };
