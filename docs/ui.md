@@ -287,9 +287,11 @@ The designer's nine empty-state drawings (#745 and, for 09, #907; `paneloom-01` 
 
 ## The logo
 
-The designer's animated P (her message of 2026-11-17) is the README's only: the README shows it through a `<picture>` of `docs/images/paneloom-p-animated-light.svg` and `-dark.svg` (committed as she made them, in an `<img>` the page's CSP does not apply to). The app does not draw it (owner decision, 27 Nov, with the designer's empty-state illustrations): no in-page copy, no stylesheet, no `#paneloom-p` on any route. If it ever comes back it is an `<img>` with its own `alt` and the light/dark pair, with a new requirement.
+The designer's handwritten wordmark and mark (issue #1075). The app draws them in one place, the design-system `Logo` (`type="full"`, viewBox `0 0 104 28`; `type="mark"`, `0 0 27 28`). The word is `currentColor`; the wrapper sets `icon-muted` (`#514741` light, `#B9B6AE` dark), in the top bar (28 px high) and in the compact sign-in card (20 px). The tips and the mark are `#FA6006` in both themes; it is the brand colour, not a token.
 
-- **The static P and the favicon** (her files of 2026-11-17, committed byte for byte, SHA-256 in `openspec/specs/animated-logo`). The top bar no longer uses `paneloom-p.svg` (it stays in the repository for its hash): it shows the design-system `Logo` (`type="full"`, her `paneloom-logo-*.svg` as one component, dark parts `currentColor`, red `#D4401A`), one image named "Paneloom". The favicon is `public/favicon.svg`; its inline `<style>` follows the browser's light/dark, and the static server sends no CSP on `/favicon.svg`, so it works (checked in a browser). `docs/images/paneloom-p-light.svg` and `-dark.svg` are for a place that needs an `<img>`. Her `xmlns:c2pa` attribute and `<metadata>` stay in the files.
+- **The favicon** (`packages/frontend/public/favicon.svg`, her file byte for byte): the mark alone in `#FA6006`, one file, the same in a light and a dark browser (no `<style>`, no `prefers-color-scheme`, no `.ink`).
+- **The README** shows the static wordmark through a `<picture>` of `docs/images/paneloom-light.svg` and `-dark.svg` (her files byte for byte, `width="208"`). The SHA-256 of the three files is pinned in `packages/frontend/test/static-logo.test.tsx`.
+- **The animated P is retired** until a new animation exists (a separate issue, after the repository is public). The app never draws an animated logo.
 
 ## Security rules for the build
 

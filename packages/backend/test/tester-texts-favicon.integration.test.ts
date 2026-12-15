@@ -24,11 +24,10 @@ const style = (iso: string) => {
 };
 
 describe("the designer's files", () => {
-  it("the four files are hers, byte for byte", () => {
-    expect(sha("packages/frontend/src/assets/logo/paneloom-p.svg")).toBe("246a39a0fbf3f5a1d7a90f4efb386add607264dc6336bfa40a6e598c4f2cfb56");
-    expect(sha("packages/frontend/public/favicon.svg")).toBe("44d2d9cafb4f7c36ded176ba9a6601e4388a9f09457bd362897935d00e08c83a");
-    expect(sha("docs/images/paneloom-p-light.svg")).toBe("475045f4a1c47eb6e515d3d72b35551bfcc9f2c2801da57ac158db2cf4cbbb87");
-    expect(sha("docs/images/paneloom-p-dark.svg")).toBe("7bfa5be4cbe77bda6fb4a65731481e9da396526210b8e9f750a846523ad7100b");
+  it("the three files are hers, byte for byte", () => {
+    expect(sha("packages/frontend/public/favicon.svg")).toBe("d4561b7e0b802b8c4c8ef887a121a9a894b31031a7c253d295419fad201e5d05");
+    expect(sha("docs/images/paneloom-light.svg")).toBe("738415ca2baa54b22fb168f11ae675772e568cf545f2e6735b6e82f47612ba0d");
+    expect(sha("docs/images/paneloom-dark.svg")).toBe("a66aa73ecb577ecb404ef6aaf69cb510a0344c5022eae5df1ea05e9a730cc959");
   });
 
   const builtUrls = () => {
@@ -347,12 +346,12 @@ describe("in the browser", () => {
         expect(r.headers.get("cache-control")).toBe("public, max-age=86400");
         if (method === "GET") expect(Buffer.from(await r.arrayBuffer()).equals(readFileSync(resolve(dist, "favicon.svg")))).toBe(true);
       }
-      expect(sha("packages/frontend/dist/favicon.svg")).toBe("44d2d9cafb4f7c36ded176ba9a6601e4388a9f09457bd362897935d00e08c83a");
+      expect(sha("packages/frontend/dist/favicon.svg")).toBe("d4561b7e0b802b8c4c8ef887a121a9a894b31031a7c253d295419fad201e5d05");
       const html = await (await fetch(`http://127.0.0.1:${s.port}/`)).text();
       expect(html).toMatch(/<link[^>]+rel="icon"[^>]+href="\/favicon\.svg"|<link[^>]+href="\/favicon\.svg"[^>]+rel="icon"/);
     });
 
-    it("the favicon drawn in an img follows the scheme: ink #17181A in light, #ECEAE4 in dark", async () => {
+    it("the favicon drawn in an img is the same in both schemes: #FA6006", async () => {
       const inks: Record<string, string[]> = {};
       for (const scheme of ["light", "dark"] as const) {
         const context = await browser.newContext({ colorScheme: scheme, viewport: { width: 200, height: 200 } });
@@ -377,10 +376,9 @@ describe("in the browser", () => {
         }, `http://127.0.0.1:${s.port}/favicon.svg`);
         await context.close();
       }
-      expect(inks.light, JSON.stringify(inks)).toContain("#17181A");
-      expect(inks.dark, JSON.stringify(inks)).toContain("#ECEAE4");
-      expect(inks.light).not.toContain("#ECEAE4");
-      expect(inks.dark).not.toContain("#17181A");
+      expect(inks.light, JSON.stringify(inks)).toContain("#FA6006");
+      expect(inks.dark, JSON.stringify(inks)).toContain("#FA6006");
+      expect(inks.light).toEqual(inks.dark);
     });
   });
 });

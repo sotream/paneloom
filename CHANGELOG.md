@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### The handwritten logo (`handwritten-logo`, #1075)
+
+- **Changed:** the design-system `Logo` draws the designer's handwritten wordmark and mark (`full` viewBox `0 0 104 28`, `mark` `0 0 27 28`); the word is `currentColor`, the tips and the mark `#FA6006`. The top bar shows it 28 px high and the top bar and the compact sign-in card set `icon-muted` on its wrapper.
+- **Changed:** the favicon is the orange mark alone, one file with no light/dark rule. The README shows the static wordmark (`docs/images/paneloom-light.svg`, `-dark.svg`).
+- **Removed:** the Geist P files, the animated P of the README and their hash pins; a new animation is a later change.
+
 ### Compare split eval reports (`split-eval-reports`)
 
 - **Changed (evals):** `paneloom-eval compare` takes several before, after and re-run reports (`--record <dir>`, or `--before`, `--after` and `--rerun` repeated; the two-directory form stays), groups them by model, compares the union of the cases of each model and prints one table per model. A model on one side only, a duplicate case id, a different mode for one case and a re-run of a model with no after report are exit 2. `--require-gain` is judged over all models together; drops block per model and case. `--current` requires, per model, every case id of the checkout that is not `offlineOnly`.
