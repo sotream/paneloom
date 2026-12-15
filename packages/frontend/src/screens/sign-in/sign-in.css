@@ -81,7 +81,7 @@
 .signin[data-compact="true"] .signin-threads { left: 50%; top: 50%; transform: translate(calc(var(--signin-center-x) * var(--signin-scale) * -1), calc(var(--signin-bundle-mid) * var(--signin-scale) * -1)); }
 .signin-block { display: flex; flex-direction: column; gap: var(--space-3); }
 .signin-block .signin-headline { margin: 0; }
-.signin-block .signin-logo-img { display: block; height: var(--space-5); width: auto; align-self: flex-start; }
+.signin-block .signin-logo-img { display: block; height: var(--space-5); width: auto; align-self: flex-start; color: var(--color-icon-muted); }
 
 @media (prefers-reduced-motion: reduce) {
   .signin-line--error { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }

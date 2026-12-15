@@ -1,8 +1,8 @@
 # Paneloom
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/images/paneloom-p-animated-dark.svg">
-  <img src="docs/images/paneloom-p-animated-light.svg" alt="Paneloom" width="114">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/paneloom-dark.svg">
+  <img src="docs/images/paneloom-light.svg" alt="Paneloom" width="208">
 </picture>
 
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-4a4943?style=flat-square&labelColor=17181a)](LICENSE)

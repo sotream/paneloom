@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -12,10 +12,9 @@ const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
 
 // the designer's files, committed byte for byte (her c2pa attribute and metadata stay)
 const HERS: Record<string, string> = {
-  [join(pkg, "src/assets/logo/paneloom-p.svg")]: "246a39a0fbf3f5a1d7a90f4efb386add607264dc6336bfa40a6e598c4f2cfb56",
-  [join(pkg, "public/favicon.svg")]: "44d2d9cafb4f7c36ded176ba9a6601e4388a9f09457bd362897935d00e08c83a",
-  [join(root, "docs/images/paneloom-p-light.svg")]: "475045f4a1c47eb6e515d3d72b35551bfcc9f2c2801da57ac158db2cf4cbbb87",
-  [join(root, "docs/images/paneloom-p-dark.svg")]: "7bfa5be4cbe77bda6fb4a65731481e9da396526210b8e9f750a846523ad7100b",
+  [join(pkg, "public/favicon.svg")]: "d4561b7e0b802b8c4c8ef887a121a9a894b31031a7c253d295419fad201e5d05",
+  [join(root, "docs/images/paneloom-light.svg")]: "738415ca2baa54b22fb168f11ae675772e568cf545f2e6735b6e82f47612ba0d",
+  [join(root, "docs/images/paneloom-dark.svg")]: "a66aa73ecb577ecb404ef6aaf69cb510a0344c5022eae5df1ea05e9a730cc959",
 };
 
 describe("the static logo files", () => {
@@ -23,8 +22,21 @@ describe("the static logo files", () => {
   it("holds nothing that loads or runs", () => {
     for (const f of Object.keys(HERS)) expect(file(f).toString(), f).not.toMatch(/<script|\son[a-z]+=|href|url\(|<filter|foreignObject|@import/);
   });
-  it("the favicon's only style is its light/dark ink rule", () => {
-    expect(file(join(pkg, "public/favicon.svg")).toString()).toContain("<style>.ink{fill:#17181A}@media (prefers-color-scheme: dark){.ink{fill:#ECEAE4}}</style>");
+  it("the favicon is the orange mark alone, with no theme rule", () => {
+    const text = file(join(pkg, "public/favicon.svg")).toString();
+    expect(text).not.toMatch(/<style|prefers-color-scheme|\.ink/);
+    expect([...text.matchAll(/fill="([^"]+)"/g)].map((m) => m[1]).filter((f) => f !== "none")).toEqual(["#FA6006"]);
+  });
+  it("the old logo files are gone", () => {
+    expect(existsSync(join(pkg, "src/assets/logo/paneloom-p.svg"))).toBe(false);
+    for (const f of ["paneloom-p-light", "paneloom-p-dark", "paneloom-p-animated-light", "paneloom-p-animated-dark"]) expect(existsSync(join(root, `docs/images/${f}.svg`)), f).toBe(false);
+  });
+});
+
+describe("the logo wrappers", () => {
+  it("the top bar and the compact sign-in card set icon-muted", () => {
+    expect(readFileSync(join(pkg, "src/ui/ui.css"), "utf8")).toMatch(/\.brand-logo \{[^}]*color: var\(--color-icon-muted\)/);
+    expect(readFileSync(join(pkg, "src/screens/sign-in/sign-in.css"), "utf8")).toMatch(/\.signin-block \.signin-logo-img \{[^}]*color: var\(--color-icon-muted\)/);
   });
 });
 
@@ -42,7 +54,7 @@ describe("the Logo in the top bar", () => {
     expect(logo.querySelector("svg")!.getAttribute("role")).toBe("img");
     expect(logo.querySelector("svg")!.getAttribute("aria-label")).toBe("Paneloom");
     expect(logo.textContent).toBe("");
-    expect([...logo.querySelectorAll("[fill]")].map((e) => e.getAttribute("fill"))).toContain("#D4401A");
+    expect([...logo.querySelectorAll("[fill]")].map((e) => e.getAttribute("fill"))).toContain("#FA6006");
     expect(document.querySelector("#paneloom-p")).toBeNull();
   });
 });

@@ -1167,7 +1167,7 @@ describe("oidc mode", () => {
 
 describe("the header Logo", () => {
   for (const scheme of ["light", "dark"] as const)
-    it(`${scheme}: one image named 'Paneloom', dark parts the theme's text colour, the red part #D4401A, no id, style or request, no .brand-p`, async () => {
+    it(`${scheme}: one image named 'Paneloom', the word icon-muted, the tips #FA6006, no id, style or request, no .brand-p`, async () => {
       const o = await open({ scheme, stored: true, path: "/#/settings/general", reduced: true });
       await o.page.getByRole("banner").first().waitFor();
       await o.page.waitForTimeout(800);
@@ -1202,7 +1202,7 @@ describe("the header Logo", () => {
       expect(info.role).toBe("img");
       expect(info.name).toBe("Paneloom");
       expect(info.hidden).toBe(false);
-      expect(info.fills.sort()).toEqual([info.ink, "rgb(212, 64, 26)"].sort());
+      expect(info.fills.sort()).toEqual([scheme === "light" ? "rgb(81, 71, 65)" : "rgb(185, 182, 174)", "rgb(250, 96, 6)"].sort());
       expect(info.ids).toBe(0);
       expect(info.styles).toBe(0);
       expect(info.brandP).toBe(0);
@@ -1223,8 +1223,8 @@ describe("the header Logo", () => {
       fills[scheme] = await o.page.evaluate(() => Array.from(new Set(Array.from(document.querySelectorAll("header [role='img'] path, header [role='img'] rect")).map((p) => getComputedStyle(p).fill))));
       await close(o);
     }
-    expect(fills.light).toContain("rgb(212, 64, 26)");
-    expect(fills.dark).toContain("rgb(212, 64, 26)");
-    expect(fills.light.filter((x: string) => x !== "rgb(212, 64, 26)")).not.toEqual(fills.dark.filter((x: string) => x !== "rgb(212, 64, 26)"));
+    expect(fills.light).toContain("rgb(250, 96, 6)");
+    expect(fills.dark).toContain("rgb(250, 96, 6)");
+    expect(fills.light.filter((x: string) => x !== "rgb(250, 96, 6)")).not.toEqual(fills.dark.filter((x: string) => x !== "rgb(250, 96, 6)"));
   });
 });
