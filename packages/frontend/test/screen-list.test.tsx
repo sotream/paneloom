@@ -19,10 +19,10 @@ describe("Screen in list mode", () => {
     expect(container.querySelector(".pl-page-header")).toBeNull();
     expect(container.querySelector(".screen-toolbar")).toBeNull();
   });
-  it("draws the toolbar row only when it has a part", () => {
-    const { container, rerender } = render(<Screen title="T" list toolbar={{ right: false }}>x</Screen>);
+  it("draws the toolbar row only when it has an item", () => {
+    const { container, rerender } = render(<Screen title="T" list toolbar={false}>x</Screen>);
     expect(container.querySelector(".screen-toolbar")).toBeNull();
-    rerender(<Screen title="T" list toolbar={{ right: <button>Go</button> }}>x</Screen>);
+    rerender(<Screen title="T" list toolbar={<button>Go</button>}>x</Screen>);
     expect(container.querySelector(".screen-toolbar button")).not.toBeNull();
   });
 });
