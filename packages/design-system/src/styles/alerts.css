@@ -7,6 +7,8 @@
   --pl-rchip-height: 24px; /* a RecipientChip */
   --pl-rchip-remove: 20px; /* its remove button's hit box; the x is 12 */
   --pl-jobs-head: 32px; /* the header row of a list page */
+  --pl-table-min: 560px; /* a page table's frame: at least this wide (so the toolbar row fits above it) ... */
+  --pl-table-max: 960px; /* ... and at most this wide; a wider table scrolls inside it (the designer's measures, no token) */
   --pl-jobs-row: 56px; /* a body row */
   --pl-column-max: 280px; /* the widest a page-table column grows before its text wraps (page-table-widths) */
   --pl-recipients-inset: 3px;
@@ -128,10 +130,22 @@
 
 /* AlertRow, ReportRow, WebhookRow and JobTable. The header row is 32 px with labels in label / text-subtle; a body row is 56 px, space-3 at the left, space-2 at the right
    (the ⋯), a space-4 gap between the cells, a 1 px border-default line below, surface-hover on hover. The name cell's link is stretched over the row; the ⋯ sits above it. */
-.pl-jobs-wrap { max-width: 100%; overflow-x: auto; }
+/* One table look for every page table (app-navigation "One table look", #1081): Alerts, Reports, Webhooks (`pl-jobs-wrap`), Activity (`pl-activity-wrap`) and the frontend's Access tokens and View data tables (`pl-table-frame`).
+   A 1 px border-default frame with radius-widget (the scroll box clips the corners), a compact header band on surface-sunken, body rows with no fill, no divider under the last row.
+   The frame is as wide as its table, at least 560 px (so the toolbar row fits) and at most 960 px; a wider table scrolls inside it. 560 and 960 are the designer's measures, no token carries them. */
+.pl-jobs-wrap, .pl-activity-wrap, .pl-table-frame {
+  box-sizing: border-box; width: fit-content; min-width: min(var(--pl-table-min), 100%); max-width: min(var(--pl-table-max), 100%);
+  overflow-x: auto; border: 1px solid var(--color-border-default); border-radius: var(--radius-widget);
+}
+.pl-jobs-wrap > table, .pl-activity-wrap > table, .pl-table-frame > table { min-width: 100%; }
+/* A table narrower than the frame's 560 px gives the spare width to the column before ⋯ (Secret in Webhooks): every column has a width of 1 px, which its content (at most 280 px) lifts to its own width,
+   and only that column stays auto, so it is the one that takes the rest. The explicit widths of the Event and ⋯ columns win (they are classes). */
+:where(.pl-jobs, .pl-activity) :is(th, td) { width: 1px; }
+:where(.pl-jobs, .pl-activity) tr > :nth-last-child(2) { width: auto; }
+.pl-jobs tbody tr:last-child > *, .pl-activity tbody tr:last-child > *, .pl-table-frame tbody tr:last-child > * { border-bottom: 0; }
 /* No column fills (page-table-widths): the table is as wide as its columns and sits at the start; a column is as wide as its longest value, at most 280 px, then it wraps. */
 .pl-jobs { width: auto; table-layout: auto; border-collapse: separate; border-spacing: 0; color: var(--color-text-default); }
-.pl-jobs__th { box-sizing: border-box; background: transparent; height: var(--pl-jobs-head); padding: 0 0 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); font-weight: inherit; text-align: start; vertical-align: middle; white-space: nowrap; color: var(--color-text-subtle); }
+.pl-jobs__th { box-sizing: border-box; background: var(--color-surface-sunken); height: var(--pl-jobs-head); padding: 0 0 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); font-weight: inherit; text-align: start; vertical-align: middle; white-space: nowrap; color: var(--color-text-subtle); }
 .pl-jobs__cell { box-sizing: border-box; height: var(--pl-jobs-row); padding: var(--space-2) 0 var(--space-2) var(--space-4); border-bottom: 1px solid var(--color-border-default); vertical-align: middle; }
 .pl-jobs tr > :first-child { padding-left: var(--space-3); }
 /* The cells are border-box (the 32 and 56 px heights include the line), so a column's width is the drawn width plus its left padding. */
