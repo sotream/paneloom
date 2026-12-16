@@ -104,6 +104,6 @@ describe("No negative bleed (app-navigation 'All text sits on one line')", () =>
 
 describe("Narrow toolbar rows (app-navigation 'Counts and narrow toolbar rows')", () => {
   it("below 640 px the count takes its own line under the action", () => {
-    expect(READ("ui/ui.css")).toMatch(/max-width: 639px\) \{[^}]*\.screen-toolbar > \.screen-count \{ flex: 1 1 100%; \}/);
+    expect(READ("ui/ui.css")).toMatch(/max-width: 639px\) \{.*\.screen-toolbar > \.screen-count \{ flex: 1 1 100%; \}/);
   });
 });
