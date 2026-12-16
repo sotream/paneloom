@@ -37,6 +37,7 @@ describe("the logo wrappers", () => {
   it("the top bar and the compact sign-in card set icon-muted", () => {
     expect(readFileSync(join(pkg, "src/ui/ui.css"), "utf8")).toMatch(/\.brand-logo \{[^}]*color: var\(--color-icon-muted\)/);
     expect(readFileSync(join(pkg, "src/screens/sign-in/sign-in.css"), "utf8")).toMatch(/\.signin-block \.signin-logo-img \{[^}]*color: var\(--color-icon-muted\)/);
+    expect(readFileSync(join(pkg, "src/screens/sign-in/sign-in.css"), "utf8")).toMatch(/\.signin-logo \{[^}]*color: var\(--color-icon-muted\)/);
   });
 });
 
