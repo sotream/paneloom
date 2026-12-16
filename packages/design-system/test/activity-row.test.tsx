@@ -62,7 +62,7 @@ describe("activity.css", () => {
   it("has one fixed column width (Event, 400 px), status-error and text-muted, and no colour of its own", () => {
     const css = readStyle("activity.css");
     for (const w of ["104px", "200px", "180px", "140px"]) expect(css).not.toContain(w);
-    expect(css).toMatch(/\.pl-activity \{ width: auto; table-layout: auto;/);
+    expect(css).toMatch(/\.pl-activity \{ width: max-content; table-layout: auto;/);
     expect(css).toMatch(/\.pl-activity__col--event \{ width: 400px;/);
     expect(css).toContain("var(--color-status-error)");
     expect(css).toContain("var(--color-text-muted)");
