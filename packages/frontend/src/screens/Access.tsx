@@ -1,11 +1,12 @@
 import { useId, useState, type FormEvent } from "react";
-import { EmptyState, TokenRow, pageColumnWidths } from "@paneloom/design-system";
+import { EmptyState, PlusIcon, TokenRow, pageColumnWidths } from "@paneloom/design-system";
 import { useEnv } from "../env.js";
 import type { Load } from "../hooks.js";
 import { useFormPolicy } from "../forms.js";
 import { dayText, errorText, quoted, relativeTime, TOKEN_NAME_EMPTY, TOKEN_NAME_HELP } from "../messages.js";
+import { tokensCount } from "../job-counts.js";
 import type { Role, TokenView } from "../types.js";
-import { Button, ConfirmDelete, focusTabAction, Dialog, DialogBody, DialogFooter, Name, Notice, RadioOption, SelectInput, Skeleton, Table, TextInput, TokenValue } from "../ui/index.js";
+import { Button, ConfirmDelete, Count, focusToolbarAction, Dialog, DialogBody, DialogFooter, Name, Notice, RadioOption, SelectInput, Skeleton, Table, TextInput, TokenValue } from "../ui/index.js";
 
 const DAY_MS = 86_400_000;
 
@@ -17,7 +18,7 @@ export function AccessTokens(p: TokensProps) {
   return me === undefined ? <Skeleton /> : <Tokens {...p} />;
 }
 
-/** The list is read by Settings (its tab bar shows "Create token" only while the list has a token); `creating` is the request of the tab bar's button for the dialog. */
+/** The list is read by Settings; `creating` is the request of the toolbar row's "Create token" for the dialog. */
 export type TokensProps = { load: Load<{ tokens: TokenView[] }>; reload: () => void; creating: boolean; onCreate: () => void; onCreateClose: () => void };
 
 function Tokens({ load, reload, creating, onCreate, onCreateClose }: TokensProps) {
@@ -47,6 +48,7 @@ function Tokens({ load, reload, creating, onCreate, onCreateClose }: TokensProps
           <Button onClick={reload}>Try again</Button>
         </>
       )}
+      {load.state === "ok" && load.data.tokens.length > 0 && <TokensToolbar tokens={load.data.tokens} onCreate={onCreate} />}
       {load.state === "ok" &&
         (load.data.tokens.length === 0 ? (
           <EmptyState heading="No access tokens yet" actions={<Button variant="primary" onClick={onCreate}>Create token</Button>}>
@@ -60,7 +62,7 @@ function Tokens({ load, reload, creating, onCreate, onCreateClose }: TokensProps
           {...created}
           onDone={() => {
             setCreated(undefined);
-            focusTabAction();
+            focusToolbarAction();
           }}
         />
       )}
@@ -86,6 +88,18 @@ function Tokens({ load, reload, creating, onCreate, onCreateClose }: TokensProps
   );
 }
 
+/** The toolbar row of the tab: "Create token", then "5 tokens · 3 active" (active: not revoked and not expired). */
+function TokensToolbar({ tokens, onCreate }: { tokens: TokenView[]; onCreate: () => void }) {
+  const { now } = useEnv();
+  const nowMs = now();
+  return (
+    <div className="screen-toolbar">
+      <Button variant="secondary" icon={<PlusIcon />} onClick={onCreate}>Create token</Button>
+      <Count>{tokensCount(tokens.length, tokens.filter((t) => !isEnded(t, nowMs)).length)}</Count>
+    </div>
+  );
+}
+
 /** Live tokens first, then the ended ones (revoked or expired), each group in the order of the API. */
 const isEnded = (t: TokenView, nowMs: number) => t.revokedAt !== null || (t.expiresAt !== null && Date.parse(t.expiresAt) <= nowMs);
 
@@ -95,6 +109,9 @@ function expiresText(t: TokenView, nowMs: number): string {
   if (t.expiresAt === null) return "Never";
   return Date.parse(t.expiresAt) <= nowMs ? `Expired ${day(t.expiresAt)}` : day(t.expiresAt);
 }
+
+/** The width of the Revoke column: the 16 px cell padding, the small ghost button with its icon (about 84 px) and space-2. */
+const REVOKE_COLUMN = 108;
 
 function TokenTable({ tokens, onRevoke }: { tokens: TokenView[]; onRevoke: (t: TokenView) => void }) {
   const { now } = useEnv();
@@ -109,11 +126,14 @@ function TokenTable({ tokens, onRevoke }: { tokens: TokenView[]; onRevoke: (t: T
     { header: "Last used", lines: cells.map((c) => c.lastUsed) },
     { header: "Revoke", lines: ["Revoke"] },
   ]);
+  // the ghost "Revoke" button (icon, label, padding; about 84 px) is wider than its word: the column holds it inside the frame, with the cell's 16 px at the left and space-2 at the right (as the ⋯ column)
+  widths[4] = Math.max(widths[4] ?? 0, REVOKE_COLUMN);
   return (
     <Table
       caption="Access tokens"
       head={head}
       widths={widths}
+      fill={3}
       body={cells.map(({ t, created, expires, lastUsed }) => (
         <TokenRow
           key={t.id}

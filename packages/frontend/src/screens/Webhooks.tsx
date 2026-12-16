@@ -1,22 +1,23 @@
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { EmptyState, FormField, JobTable, PlusIcon, TextField, TrashIcon, WebhookRow } from "@paneloom/design-system";
 import { ApiError, type WebhookView } from "../api.js";
 import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { DELETE_WEBHOOK, IN_USE_LEAD, IN_USE_TITLE, ROTATED_TITLE, hostText, oldSecretLine, refusalText, rowResult, secretText, serverErrors, testResultLines, usedByText, webhooksOffBody, WEBHOOKS_OFF_TITLE, NO_WEBHOOKS, noWebhooksText } from "../job-texts.js";
 import type { JobsSettings } from "../types.js";
-import { Button, ConfirmDelete, focusTabAction, Dialog, DialogBody, DialogFooter, Menu, MenuDivider, MenuItem, Notice, Skeleton, TokenValue } from "../ui/index.js";
+import { destinationsCount } from "../job-counts.js";
+import { Button, ConfirmDelete, focusToolbarAction, Count, Dialog, DialogBody, DialogFooter, Menu, MenuDivider, MenuItem, Notice, Skeleton, TokenValue } from "../ui/index.js";
 import { RowResult, named, type RowNote } from "./Alerts.js";
 
 type Secret = { title: string; secret: string; name: string; host: string; until?: string | null };
 
 /** Settings · Webhooks (settings-screen "The Webhooks tab"): the list for an editor and an admin; only an admin adds and changes destinations. Never a URL. */
-export function Webhooks({ jobs, adding, onAdd, onAddClose, onHideAction }: { jobs: JobsSettings | undefined; adding: boolean; onAdd: () => void; onAddClose: () => void; onHideAction: (hide: boolean) => void }) {
+export function Webhooks({ jobs, adding, onAdd, onAddClose }: { jobs: JobsSettings | undefined; adding: boolean; onAdd: () => void; onAddClose: () => void }) {
   const { api, now } = useEnv();
   const admin = useCan("admin");
   const [load, reload] = useLoad((s) => api.listWebhooks(s), []);
   const [own, setOwn] = useState<{ mode: "rename" | "url"; hook: WebhookView }>();
-  // "Add webhook" is the action of the tab bar (Settings holds the button), so its request comes in as `adding`
+  // "Add webhook" is the first item of the toolbar row; the dialog is Settings' to open and close, so its request comes in as `adding`
   const form: { mode: "add" } | { mode: "rename" | "url"; hook: WebhookView } | undefined = own ?? (adding ? { mode: "add" } : undefined);
   const setForm = (f: typeof own) => setOwn(f);
   const closeForm = () => {
@@ -71,18 +72,18 @@ export function Webhooks({ jobs, adding, onAdd, onAddClose, onHideAction }: { jo
 
   const rows = load.state === "ok" ? [...load.data.webhooks].sort((a, b) => a.name.localeCompare(b.name)) : [];
   const empty = load.state === "ok" && rows.length === 0 && !off;
-  // the tab bar shows its action once there is a list to add to: not while it loads, and with the empty state shown the action is in that only
-  const hideAction = load.state === "loading" || empty;
-  useEffect(() => {
-    onHideAction(hideAction);
-    return () => onHideAction(true);
-  }, [hideAction]);
   return (
     <section aria-labelledby="webhooks-heading" className="webhooks-tab">
       <div className="webhooks-tab__head">
         <h2 id="webhooks-heading" tabIndex={-1} className="pl-sr">Webhooks</h2>
         <p className="tab-intro">{`Alerts and reports can post to these addresses. Each request is signed with the destination's secret.${off ? "" : ` Only these hosts are allowed on this server: ${hosts}.`}`}</p>
       </div>
+      {load.state === "ok" && rows.length > 0 && !off && (
+        <div className="screen-toolbar">
+          {admin && jobs?.webhooks.available && <Button icon={<PlusIcon />} onClick={onAdd}>Add webhook</Button>}
+          <Count>{destinationsCount(rows.length)}</Count>
+        </div>
+      )}
       {off && (
         <Notice tone="info" role="none" title={WEBHOOKS_OFF_TITLE}>
           {webhooksOffBody(admin)}
@@ -147,7 +148,7 @@ export function Webhooks({ jobs, adding, onAdd, onAddClose, onHideAction }: { jo
           s={secret}
           onDone={() => {
             setSecret(undefined);
-            focusTabAction();
+            focusToolbarAction();
           }}
         />
       )}

@@ -15,6 +15,16 @@ export function jobParts(c: JobCounts | null | undefined): string[] {
   ];
 }
 
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** The counts of a list page's toolbar row (app-navigation "Counts and narrow toolbar rows"): "1 report", "5 tokens · 3 active"; a part of zero after the first is left out. */
+export const reportsCount = (n: number) => plural(n, "report", "reports");
+export const destinationsCount = (n: number) => plural(n, "destination", "destinations");
+export const sourcesCount = (n: number) => plural(n, "source", "sources");
+export const alertsCount = (n: number, triggered: number, failing: number) =>
+  [plural(n, "alert", "alerts"), ...(triggered > 0 ? [`${triggered} triggered`] : []), ...(failing > 0 ? [`${failing} failing`] : [])].join(" · ");
+export const tokensCount = (n: number, active: number) => [plural(n, "token", "tokens"), ...(active > 0 ? [`${active} active`] : [])].join(" · ");
+
 /** The dashboard dialog's text: "The dashboard, its version history, 2 alerts and 1 report will be deleted. This can’t be undone." */
 export function dashboardDeleteText(c: JobCounts | null | undefined): string {
   const [a, b] = jobParts(c);
