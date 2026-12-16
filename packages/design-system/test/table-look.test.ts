@@ -28,3 +28,11 @@ describe("One table look (app-navigation \"One table look\", \"Table width\", \"
     for (const f of ["settings-rows.css", "alerts.css", "activity.css", "data-table.css", "inspector.css"]) expect(readStyle(f)).not.toMatch(/calc\(-1 \* var\(--space-3\)\)|-12px/);
   });
 });
+
+describe("Activity last row", () => {
+  it("drops the divider under the last visible row, whether the details row after it is hidden or open", () => {
+    const css = readStyle("alerts.css");
+    expect(css).toContain(".pl-activity tbody tr:last-child:not([hidden]) > *");
+    expect(css).toContain(".pl-activity tbody tr:nth-last-child(2):has(+ tr[hidden]) > *");
+  });
+});

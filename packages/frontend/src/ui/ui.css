@@ -51,7 +51,8 @@ a { color: var(--color-accent-text); }
 .screen-toolbar { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: var(--space-4); min-height: var(--size-control-m); margin-bottom: var(--pl-toolbar-gap); }
 /* the count of a list (label, text-muted); nothing in a toolbar row is aligned right */
 .screen-count { margin: 0; color: var(--color-text-muted); white-space: nowrap; }
-@media (max-width: 639px) { .screen-toolbar { gap: var(--space-2); } }
+/* below 640 px the row wraps on purpose: items space-2 apart, the count on its own line under the action, both from the inset line */
+@media (max-width: 639px) { .screen-toolbar { gap: var(--space-2); } .screen-toolbar > .screen-count { flex: 1 1 100%; } }
 /* the Dashboards toolbar row, from the inset line: search (320), Source, the count, then Sort; below 640 px three lines: the search, then Source and Sort side by side, then the count.
    The DOM order is the focus order (search, Source, Sort, count); `order` puts the count before Sort on a wide row. Nothing is aligned right. */
 .screen-toolbar--dashboards { gap: var(--space-2); }
