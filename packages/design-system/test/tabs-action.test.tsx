@@ -24,10 +24,13 @@ describe("The tab bar holds the tabs only (app-navigation 'The tab bar holds the
     expect(screen.queryByRole("button")).toBeNull();
     expect(document.querySelector(".pl-tabs__action")).toBeNull();
     screen.getByRole("tab", { name: "One" }).focus();
-    await user.keyboard("{ArrowRight}{ArrowRight}");
+    await user.keyboard("{ArrowRight}");
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Two" }));
+    await user.keyboard("{ArrowRight}");
     expect(document.activeElement).toBe(screen.getByRole("tab", { name: "One" }));
+    // one tab stop: Tab leaves the tablist (nothing else in the bar to stop at)
     await user.tab();
-    expect(document.activeElement).not.toBe(screen.getByRole("tab", { name: "Two" }));
+    expect(document.activeElement?.getAttribute("role")).not.toBe("tab");
   });
 
   it("draws the bar's line across the full width, drops the first tab's left padding and has no action rules; below 640 px the tabs scroll", () => {
