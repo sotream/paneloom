@@ -10,6 +10,7 @@ type Story = StoryObj;
 const width = { width: 384, maxWidth: "100%" } as const;
 const menu = (name: string, csv: boolean) => (
   <Menu label={`Actions for ${name}`}>
+    <MenuItem>Rename</MenuItem>
     <MenuItem>Currency</MenuItem>
     {csv && <MenuItem>Replace file</MenuItem>}
     <MenuDivider />
@@ -44,6 +45,17 @@ export const States: Story = {
       <div style={width}>{postgres()}</div>
       <div style={width} className="force-hover">{postgres()}</div>
       <div style={width}>{postgres({ isNew: true })}</div>
+    </Row>
+  ),
+};
+
+const field = (name: string) => <input aria-label="Source name" defaultValue={name} style={{ flex: 1, minWidth: 0 }} />;
+/** Renaming in place (issue 1080; Figma `state=renaming`): the name is an input in the link's place, and the "⋯" stays visible while it has focus, as on hover. */
+export const Renaming: Story = {
+  render: () => (
+    <Row>
+      <div style={width} className="force-hover">{csv({ renaming: field("Shop orders") })}</div>
+      <div style={width} className="force-hover">{postgres({ renaming: field("Sales CRM") })}</div>
     </Row>
   ),
 };

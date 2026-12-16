@@ -550,6 +550,7 @@ describe("the app-shell pages in the browser", () => {
       const ad = await open("#/sources");
       await ad.page.getByRole("button", { name: `Actions for ${SHOP}` }).click();
       expect(await menuItems(ad.page)).toEqual([
+        "Rename",
         "Currency…",
         "Replace file",
         "---",
@@ -558,7 +559,7 @@ describe("the app-shell pages in the browser", () => {
       await ad.page.keyboard.press("Escape");
       await ad.page.getByRole("menu").waitFor({ state: "detached" });
       await ad.page.getByRole("button", { name: "Actions for CRM" }).click();
-      expect(await menuItems(ad.page)).toEqual(["Currency…", "---", "Delete source"]);
+      expect(await menuItems(ad.page)).toEqual(["Rename", "Currency…", "---", "Delete source"]);
       await ad.context.close();
       for (const role of ["editor", "viewer"]) {
         const o = await open("#/sources", { role });
@@ -660,13 +661,11 @@ describe("the app-shell pages in the browser", () => {
       await page.getByRole("button", { name: "Add source" }).click();
       await page.getByRole("menuitem", { name: "CSV file", exact: true }).click();
       const d = page.getByRole("dialog", { name: "Upload CSV" });
-      await d
-        .locator("input[type=file]")
-        .setInputFiles({
-          name: `fresh_${++n}.csv`,
-          mimeType: "text/csv",
-          buffer: Buffer.from("id,a\n1,2\n"),
-        });
+      await d.locator("input[type=file]").setInputFiles({
+        name: `fresh_${++n}.csv`,
+        mimeType: "text/csv",
+        buffer: Buffer.from("id,a\n1,2\n"),
+      });
       await d.getByRole("button", { name: "Upload" }).click();
       await d.waitFor({ state: "detached" });
       const card = cardOf(page, `View data of Fresh ${n}`);

@@ -116,8 +116,8 @@ describe("Replace file in the browser", () => {
       await page.getByRole("menu").waitFor({ state: "detached" });
       return out.filter(Boolean);
     };
-    expect(await items(name)).toEqual(["Currency…", "Replace file", "---", "Delete source"]);
-    expect(await items("Pg menu")).toEqual(["Currency…", "---", "Delete source"]);
+    expect(await items(name)).toEqual(["Rename", "Currency…", "Replace file", "---", "Delete source"]);
+    expect(await items("Pg menu")).toEqual(["Rename", "Currency…", "---", "Delete source"]);
     await context.close();
   });
 

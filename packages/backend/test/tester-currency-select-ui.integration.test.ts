@@ -990,7 +990,7 @@ describe("currency select in the browser", () => {
             )
             .filter(Boolean),
         );
-      expect(items).toEqual(["Currency…", "Replace file", "---", "Delete source"]);
+      expect(items).toEqual(["Rename", "Currency…", "Replace file", "---", "Delete source"]);
       await context.close();
     });
     it("PATCH: 403 for an editor and a viewer, 200 for an admin, and the stored value is unchanged after a refusal", async () => {

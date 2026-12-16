@@ -296,6 +296,16 @@ describe("SourceCard", () => {
     expect(container.querySelector(".pl-scard--new")).toBeNull();
   });
 
+  it("renaming takes the place of the link and marks the card; without it the card is as before", () => {
+    const { container, rerender } = render(<SourceCard {...props} type="csv" renaming={<input aria-label="Source name" defaultValue="Shop orders" />} menu={<Menu label="Actions for Shop orders"><MenuItem>Rename</MenuItem></Menu>} />);
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Source name" })).toBeTruthy();
+    expect(container.querySelector(".pl-scard--renaming")).not.toBeNull();
+    rerender(<SourceCard {...props} type="csv" />);
+    expect(screen.getByRole("link").textContent).toBe("Shop orders");
+    expect(container.querySelector(".pl-scard--renaming")).toBeNull();
+  });
+
   it("the type map gives the label and the icon (csv, postgres, mysql), and an unknown one shows the database icon and its own name", () => {
     expect([sourceTypeLabel("csv"), sourceTypeLabel("postgres"), sourceTypeLabel("duckdb")]).toEqual(["CSV", "PostgreSQL", "duckdb"]);
     const tile = (type: string) => render(<SourceCard {...props} type={type} />).container.querySelector(".pl-scard__tile svg")!.getAttribute("class");
