@@ -420,7 +420,7 @@ describe("in the browser", () => {
   describe("the sign-in screen", () => {
     for (const scheme of ["light", "dark"] as const)
       for (const w of [839, 390, 320])
-        it(`compact ${w} px, ${scheme}: Logo 20 px high, word icon-muted, tips rgb(250, 96, 6), named Paneloom`, async () => {
+        it(`compact ${w} px, ${scheme}: Logo 28 px high, word icon-muted, tips rgb(250, 96, 6), named Paneloom`, async () => {
           const o = await open({ scheme, w });
           await o.page.getByRole("heading", { name: "Sign in" }).waitFor();
           await o.page.waitForTimeout(300);
@@ -441,7 +441,7 @@ describe("in the browser", () => {
             return !!n;
           });
           expect(card).toBe(true);
-          const l = (await logos(o.page, "body")).filter((x: Any) => Math.abs(x.h - 20) < 1);
+          const l = (await logos(o.page, "body")).filter((x: Any) => Math.abs(x.h - 28) < 1);
           expect(l.length).toBe(1);
           const g = l[0];
           expect(g.viewBox).toBe("0 0 104 28");
