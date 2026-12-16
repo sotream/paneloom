@@ -5,25 +5,6 @@ TBD - created by archiving change settings-activity-log. Update Purpose after ar
 
 ## Requirements
 
-### Requirement: The Activity tab
-
-This requirement extends `app-navigation` "Settings tabs" and "Routes and old links" and `settings-screen` "The Webhooks tab" without restating them. Settings SHALL have a last tab in its tab bar (`app-navigation` "Settings tabs"), "Activity" (`#/settings/activity`), after Webhooks, for `admin` only. Another role SHALL NOT see the tab, and for them `#/settings/activity` SHALL show the not-found screen and send no `GET /api/v1/runs` (the route is `admin` only, `roles`). The tab SHALL show, top to bottom, the toolbar row of `app-navigation` "List page layout" with the filters at its left and no action at its right, then, `space-6` (24 px, `app-navigation` "List page layout") below it, the list of events. The tab bar SHALL show no action on this tab, and the block of the tab is as wide as the table, at least `layout-max-readable` (720 px) and at most `layout-max-page` (1200 px) (`app-navigation` "A tabbed page is one block"). No column fills: the Event column is 400 px (`page-table-widths`).
-
-#### Scenario: An admin
-
-- **WHEN** an admin opens Settings
-- **THEN** the tabs end with "Activity", and choosing it sets the address to `#/settings/activity` and reads `GET /api/v1/runs?limit=50`
-
-#### Scenario: Not an admin
-
-- **WHEN** an editor opens Settings, and then `#/settings/activity`
-- **THEN** there is no Activity tab, the address shows the not-found screen, and no request goes to `/api/v1/runs`
-
-#### Scenario: Activity is 1200 px wide
-
-- **WHEN** an admin opens `#/settings/activity` in a 1920 px window
-- **THEN** the tab bar has no action, and the line under the tabs and the list of events are as wide as the table (not stretched to 1200 px, and not more than 1200 px), starting where the table starts, 12 px left of the text line that is 40 px from the left edge of the window
-
 ### Requirement: The Activity filters
 
 The toolbar row SHALL hold two `Select`s, each 200 px wide (the second is the design-system `Select`, the first stays native), labelled for assistive technology "Event" and "Dashboard". The first SHALL offer "All events" and then the kinds in the words of "The event column", in this order: generate, edit, run, delete, chat, replace, export, alert, report, notify, job, access, settings. The second SHALL be the design-system `Select` and offer "All dashboards" and then the dashboards by title, from all pages of `GET /api/v1/dashboards`; when two or more dashboards have the same title, each of those options SHALL show secondary (`trailing`) text, its creation date ("4 Mar 2026"), and an option with a unique title shows none. A choice SHALL be sent as the query parameter `kind` or `dashboardId` of `GET /api/v1/runs` (none for "All …"), and SHALL read the list again from its first page. When no entry matches the filters, the list SHALL be replaced by "No events match these filters" and a ghost button "Clear filters", which sets both to "All …". With no filter and no entry at all, the list SHALL read "No events yet.".
@@ -211,3 +192,36 @@ Wherever a person sees the name of the actor that is the token set in the server
 
 - **WHEN** the same static token appears in Activity (By) and in Version history
 - **THEN** both read "Server token"
+
+### Requirement: The Activity tab and its framed table (1 of 3)
+
+This requirement extends `app-navigation` "Settings tabs" and "Routes and old links" and `settings-screen` "The Webhooks tab and its toolbar row" without restating them.
+
+Settings SHALL have a last tab in its tab bar (`app-navigation` "Settings tabs"), "Activity" (`#/settings/activity`), after Webhooks, for `admin` only.
+
+#### Scenario: An admin
+
+- **WHEN** an admin opens Settings
+- **THEN** the tabs end with "Activity", and choosing it sets the address to `#/settings/activity` and reads `GET /api/v1/runs?limit=50`
+
+### Requirement: The Activity tab and its framed table (2 of 3)
+
+Another role SHALL NOT see the tab, and for them `#/settings/activity` SHALL show the not-found screen and send no `GET /api/v1/runs` (the route is `admin` only, `roles`).
+
+The tab SHALL show, top to bottom, the toolbar row of `app-navigation` "List page layout" with the filters at its left and no action at its right, then, `space-3` (12 px, `app-navigation` "Spacing of a list page") below it, the list of events.
+
+#### Scenario: Not an admin
+
+- **WHEN** an editor opens Settings, and then `#/settings/activity`
+- **THEN** there is no Activity tab, the address shows the not-found screen, and no request goes to `/api/v1/runs`
+
+### Requirement: The Activity tab and its framed table (3 of 3)
+
+The tab bar SHALL show no action on this tab, and the table is framed and at most 960 px wide (`app-navigation` "One table look", "Page widths"), the line under the tabs running inset to inset (`app-navigation` "The tab bar holds the tabs only").
+
+No column fills: the Event column is 400 px (`page-table-widths`).
+
+#### Scenario: Activity is at most 960 px wide
+
+- **WHEN** an admin opens `#/settings/activity` in a 1920 px window
+- **THEN** the tab bar has no action, the line under the tabs runs from 40 px to 1880 px, and the framed table of events is as wide as its columns (the Event column is 400 px) and at most 960 px, its left border 40 px from the left edge of the window

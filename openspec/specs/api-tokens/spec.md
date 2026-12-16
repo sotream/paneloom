@@ -51,7 +51,7 @@ An `admin` SHALL create a token with `POST /api/v1/tokens` `{ name, role, expire
 
 ### Requirement: The token form defaults to 90 days
 
-The create form of Settings -> Access tokens SHALL be the dialog that "Create token is the action of the Access tokens tab" opens (the entry points are specced there; the fields are in "The create-token dialog" below), whose "Expires" `Select` SHALL offer, in this order, "30 days", "90 days", "1 year" (365 days) and "No expiration". It SHALL show "90 days" when the dialog opens and each time it is opened again. The request SHALL carry `expiresInDays` of 30, 90 or 365 for the first three, and no `expiresInDays` for "No expiration". Under the select the dialog SHALL show the exact date of the choice, "Expires on 4 Mar 2027." (day, short English month, 4-digit year, no leading zero on the day), and "Never expires. Revoke it when it's no longer needed." for "No expiration". When a deployment refuses a token with no expiry, the dialog SHALL show the server's refusal in its error Notice.
+The create form of Settings -> Access tokens SHALL be the dialog that "Create token is the first item of the Access tokens toolbar row" opens (the entry points are specced there; the fields are in "The create-token dialog" below), whose "Expires" `Select` SHALL offer, in this order, "30 days", "90 days", "1 year" (365 days) and "No expiration". It SHALL show "90 days" when the dialog opens and each time it is opened again. The request SHALL carry `expiresInDays` of 30, 90 or 365 for the first three, and no `expiresInDays` for "No expiration". Under the select the dialog SHALL show the exact date of the choice, "Expires on 4 Mar 2027." (day, short English month, 4-digit year, no leading zero on the day), and "Never expires. Revoke it when it's no longer needed." for "No expiration". When a deployment refuses a token with no expiry, the dialog SHALL show the server's refusal in its error Notice.
 
 #### Scenario: Default and order
 
@@ -175,29 +175,9 @@ An OIDC bearer JWT SHALL carry its `exp` as the expiry of its actor, and a token
 - **WHEN** `GET /api/v1/tokens?limit=2` is sent, then `?limit=2&offset=2`
 - **THEN** the pages have 2 and 1 tokens, `next` is `2` and then `null`
 
-### Requirement: Create token is the action of the Access tokens tab
-
-For an `admin`, the Access tokens tab SHALL show "Create token" in the tab bar (`app-navigation` "The tab bar"). It SHALL open the form of "The token form defaults to 90 days" in a `Dialog` titled "Create token" with "Cancel" and "Create token"; the fields, defaults, validation and request are unchanged, and the dialog of "The created dialog shows the role and the expiry" follows a success. With no token, the `EmptyState` holds the one action.
-
-#### Scenario: Create token opens the form
-
-- **WHEN** an admin presses "Create token" in the tab bar of `#/settings/access-tokens`
-- **THEN** a dialog "Create token" opens with Token name, Role and Expires ("90 days"), and "Create token" with an empty name shows the error under "Token name" and sends nothing
-
-#### Scenario: Empty list
-
-- **GIVEN** no token exists
-- **WHEN** an admin opens the tab
-- **THEN** the empty state holds "Create token" and the tab bar holds no action
-
-#### Scenario: The table is bordered
-
-- **WHEN** the tab lists tokens
-- **THEN** the table's border is on the text line of "All text sits on one line"
-
 ### Requirement: The create-token dialog
 
-The `Dialog` titled "Create token" (opened as "Create token is the action of the Access tokens tab" says) SHALL hold, in order: a text field "Token name" (required, at most 80 characters) with the help "So you can tell tokens apart later, e.g. "Nightly export"."; "Role" as a `fieldset` of three `RadioOption`s with these descriptions (from `roles.ts`; the Share dialog has none to copy): Viewer "Opens dashboards and runs their widgets, exports included. Changes nothing.", Editor "Also creates, changes and shares dashboards, and manages alerts and reports.", Admin "Everything, including sources, settings, Activity and access tokens."; and "Expires" as a `Select` with the exact date under it. The footer has "Cancel" and the primary "Create token". After a successful create the dialog "Access token created" follows as today.
+The `Dialog` titled "Create token" (opened as "Create token is the first item of the Access tokens toolbar row" says) SHALL hold, in order: a text field "Token name" (required, at most 80 characters) with the help "So you can tell tokens apart later, e.g. "Nightly export"."; "Role" as a `fieldset` of three `RadioOption`s with these descriptions (from `roles.ts`; the Share dialog has none to copy): Viewer "Opens dashboards and runs their widgets, exports included. Changes nothing.", Editor "Also creates, changes and shares dashboards, and manages alerts and reports.", Admin "Everything, including sources, settings, Activity and access tokens."; and "Expires" as a `Select` with the exact date under it. The footer has "Cancel" and the primary "Create token". After a successful create the dialog "Access token created" follows as today.
 
 #### Scenario: The fields
 
@@ -237,3 +217,29 @@ The tab SHALL say "access tokens" wherever it names them: the intro line reads "
 
 - **WHEN** an admin opens the tab with and without tokens
 - **THEN** no text on the page contains "API tokens"
+
+### Requirement: Create token is the first item of the Access tokens toolbar row (1 of 2)
+
+For an `admin`, the Access tokens tab SHALL show "Create token" as the first item of the toolbar row, followed by the count "5 tokens · 3 active" (`app-navigation` "The toolbar row of a list page"); the tab bar holds the tabs only.
+
+#### Scenario: Create token opens the form
+
+- **WHEN** an admin presses "Create token" in the toolbar row of `#/settings/access-tokens`
+- **THEN** a dialog "Create token" opens with Token name, Role and Expires ("90 days"), and "Create token" with an empty name shows the error under "Token name" and sends nothing
+
+#### Scenario: Empty list
+
+- **GIVEN** no token exists
+- **WHEN** an admin opens the tab
+- **THEN** the empty state holds "Create token" and there is no toolbar row
+
+### Requirement: Create token is the first item of the Access tokens toolbar row (2 of 2)
+
+It SHALL open the form of "The token form defaults to 90 days" in a `Dialog` titled "Create token" with "Cancel" and "Create token"; the fields, defaults, validation and request are unchanged, and the dialog of "The created dialog shows the role and the expiry" follows a success.
+
+With no token, the `EmptyState` holds the one action.
+
+#### Scenario: The table is framed
+
+- **WHEN** the tab lists tokens
+- **THEN** the table has the frame of "One table look", its border on the inset line, and the Revoke buttons are inside it
