@@ -455,6 +455,55 @@ describe("in the browser", () => {
           await o.context.close();
         });
 
+    // SPEC MISMATCH: in the light app scheme the canvas Logo's word computes to #514741 (light icon-muted), not the dark theme's #B9B6AE.
+    for (const scheme of ["light", "dark"] as const)
+      for (const w of [840, 1440])
+        (scheme === "light" ? it.fails : it)(
+          `${w} px, app scheme ${scheme}: the canvas Logo is 28 px high, word dark icon-muted #B9B6AE, tips #FA6006`,
+          async () => {
+            const o = await open({ scheme, w });
+            await o.page.getByRole("heading", { name: "Sign in" }).waitFor();
+            await o.page.waitForTimeout(300);
+            const l = await logos(o.page, "body");
+            expect(l.length).toBe(1);
+            const g = l[0];
+            expect(g.h).toBeCloseTo(28, 1);
+            expect(g.w).toBeCloseTo(104, 0);
+            const word = g.paths.filter((p: Any) => p.attr === "currentColor");
+            expect(word.length).toBe(1);
+            expect(word[0].fill).toBe(MUTED.dark);
+            const tips = g.paths.filter((p: Any) => /^#fa6006$/i.test(p.attr ?? ""));
+            expect(tips.length).toBe(2);
+            for (const t of tips) expect(t.fill).toBe(ORANGE);
+            await o.context.close();
+          },
+        );
+
+    for (const w of [390, 320])
+      it(`compact ${w} px: 12 px from the Logo to "Every number, traceable.", 32 px from the block to what follows`, async () => {
+        const o = await open({ w });
+        await o.page.getByRole("heading", { name: "Sign in" }).waitFor();
+        await o.page.waitForTimeout(300);
+        const m = await o.page.evaluate(() => {
+          const svg = document.querySelector("svg[role=img][aria-label=Paneloom]")!;
+          const tag = Array.from(document.querySelectorAll("h1,h2,h3,p,div,span")).find(
+            (e) =>
+              e.children.length === 0 &&
+              (e.textContent ?? "").trim() === "Every number, traceable.",
+          )!;
+          const block = tag.closest("[data-form-item]")!;
+          return {
+            logoBottom: svg.getBoundingClientRect().bottom,
+            tagTop: tag.getBoundingClientRect().top,
+            blockBottom: block.getBoundingClientRect().bottom,
+            nextTop: block.nextElementSibling!.getBoundingClientRect().top,
+          };
+        });
+        expect(m.tagTop - m.logoBottom).toBeCloseTo(12, 0);
+        expect(m.nextTop - m.blockBottom).toBeCloseTo(32, 0);
+        await o.context.close();
+      });
+
     it("840 px: the full layout; every visible Logo has its tips rgb(250, 96, 6)", async () => {
       const o = await open({ w: 840 });
       await o.page.getByRole("heading", { name: "Sign in" }).waitFor();
