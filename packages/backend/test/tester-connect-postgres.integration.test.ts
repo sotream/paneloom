@@ -862,11 +862,14 @@ describe("the derived key", () => {
     expect((await make("K", { key: "k".repeat(32) })).status).toBe(201);
   });
 
-  it("the key never changes: PATCH accepts currency only", async () => {
+  it("the key never changes: PATCH accepts name and currency, a key is 400", async () => {
     const r = await make("Immutable");
     const id = r.body.id;
     expect((await s.api("PATCH", `/api/v1/sources/${id}`, { key: "other" })).status).toBe(400);
-    expect((await s.api("PATCH", `/api/v1/sources/${id}`, { name: "Other" })).status).toBe(400);
+    expect((await s.api("PATCH", `/api/v1/sources/${id}`, { name: "Other", key: "other" })).status).toBe(400);
+    const n = await s.api("PATCH", `/api/v1/sources/${id}`, { name: "Other" });
+    expect(n.status).toBe(200);
+    expect(n.body.key).toBe("immutable");
     const c = await s.api("PATCH", `/api/v1/sources/${id}`, { currency: "EUR" });
     expect(c.status).toBe(200);
     expect(c.body.key).toBe("immutable");
