@@ -59,7 +59,7 @@ A table SHALL have at most one fill column, and only where the content is long r
 
 ### Requirement: A table without a fill column does not stretch
 
-A table without a fill column SHALL be as wide as its columns and SHALL sit at the start of the content, at its left edge, and SHALL NOT stretch to the container.
+A table without a fill column SHALL be as wide as its columns and SHALL sit at the start of the content, at its left edge, and SHALL NOT stretch to the container. Its width is at least 560 px and at most 960 px ("Table width" of `app-navigation`).
 
 #### Scenario: View data without samples
 

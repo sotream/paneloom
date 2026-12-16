@@ -7,7 +7,7 @@ TBD - created by archiving change add-app-frontend. Update Purpose after archive
 
 ### Requirement: Sources list and first run
 
-`#/sources` SHALL follow `app-navigation` "List page layout" (no visible title, the visually hidden `h1` "Sources") and, while loading `GET /api/v1/sources`, an element `role="status"` with "Loading sources...". With sources it SHALL show a grid of source cards ("A source card"; the grid of "Page frame and grid") and, for an admin, the toolbar row with "Add source" at its right. With no source it SHALL show the empty state of "The empty Sources page" and no toolbar row. A failed load SHALL show `role="alert"` "The sources could not be loaded." with the button "Try again".
+`#/sources` SHALL follow `app-navigation` "List page layout" (no visible title, the visually hidden `h1` "Sources") and, while loading `GET /api/v1/sources`, an element `role="status"` with "Loading sources...". With sources it SHALL show a grid of source cards ("A source card"; the grid of "Page frame and grid") and the toolbar row: for an admin "Add source" first, then the count "2 sources"; for another role the count only (`app-navigation` "The toolbar row of a list page"). With no source it SHALL show the empty state of "The empty Sources page" and no toolbar row. A failed load SHALL show `role="alert"` "The sources could not be loaded." with the button "Try again".
 
 #### Scenario: First run
 
@@ -536,7 +536,7 @@ Each source SHALL be a card with `surface-default`, a 1 px `border-default`, `ra
 
 ### Requirement: Add source
 
-For an admin the Sources page SHALL show one action at the right of the toolbar row (`app-navigation` "List page layout"), a secondary `m` button "Add source" with the `plus` icon before the label and the `chevron-down` icon after it, while there is at least one source. It SHALL open a menu of three items in this order, each with a 16 px leading icon in `icon-muted`: "CSV file" (`file-text`), "PostgreSQL" (`database`) and "MySQL or MariaDB" (`database`). "CSV file" SHALL open the Upload CSV form (title "Upload CSV"); "PostgreSQL" and "MySQL or MariaDB" SHALL open the Connect form with that type already chosen ("The Connect dialog offers a database type"). The buttons of the first-run state are unchanged. Neither an editor nor a viewer SHALL see the action.
+For an admin the Sources page SHALL show one action, the first item of the toolbar row at its left, on the inset line (`app-navigation` "List page layout"), a secondary `m` button "Add source" with the `plus` icon before the label and the `chevron-down` icon after it, while there is at least one source. It SHALL open a menu of three items in this order, each with a 16 px leading icon in `icon-muted`: "CSV file" (`file-text`), "PostgreSQL" (`database`) and "MySQL or MariaDB" (`database`). "CSV file" SHALL open the Upload CSV form (title "Upload CSV"); "PostgreSQL" and "MySQL or MariaDB" SHALL open the Connect form with that type already chosen ("The Connect dialog offers a database type"). The buttons of the first-run state are unchanged. Neither an editor nor a viewer SHALL see the action.
 
 #### Scenario: Add a CSV
 
@@ -699,7 +699,7 @@ The footer SHALL hold, in this order: "Choose another file" (`ghost`, at the lef
 
 ### Requirement: The result of a replacement stays on the Sources page
 
-After a replacement succeeds (`200`) the Sources page SHALL show a `Notice` in the row of the "Add source" button: at the left of it, under it on a narrow window, at most 720 px wide. It replaces the `role="status"` paragraph the flow showed before. The Notice SHALL be `role="status"` and be one of:
+After a replacement succeeds (`200`) the Sources page SHALL show a `Notice` in the toolbar row, after the "Add source" button and the count, under them on a narrow window, at most 720 px wide. It replaces the `role="status"` paragraph the flow showed before. The Notice SHALL be `role="status"` and be one of:
 
 - nothing broke (`changes.widgetsAffected` is 0): a `success` `Notice` with the text "Replaced the file of <source name>. <rows> rows, <columns> columns.";
 - widgets broke: a `warning` `Notice` titled "File replaced. <n> widgets stopped working" ("1 widget stopped working"), with the text "Open a dashboard to fix them:" and under it one line per dashboard of the `dashboards` of the `200`: `<dashboard title>: <widget titles, joined by ", ">` ("Shop sales: Revenue, Revenue by category"). The dashboard's title SHALL be a link to `#/dashboards/<id>?widget=<widgetId>` where `widgetId` is the first affected widget of that dashboard (`canvas`, "A link can open a dashboard at a widget"). The lines scroll inside the Notice past 240 px.
