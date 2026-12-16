@@ -297,8 +297,8 @@ describe("the compact view", () => {
         expect(m.cardPad).toEqual(["32px", "32px"]);
         expect(m.canvasRadius).toBe("20px");
         expect(m.canvas!.x).toBeCloseTo(16, 0);
-        // the block: the Logo 20 high, 12 under it the headline, 24 to the form
-        expect(m.logo!.h).toBeCloseTo(20, 0);
+        // the block: the Logo 28 high, 12 under it the headline, 24 to the form
+        expect(m.logo!.h).toBeCloseTo(28, 0);
         expect(m.blockText).toBe("Every number, traceable.");
         expect(m.block!.y - m.logo!.b).toBeCloseTo(12, 0);
         expect(m.h1.y - m.block!.b).toBeGreaterThan(0);
