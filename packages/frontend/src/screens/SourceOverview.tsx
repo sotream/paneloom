@@ -177,7 +177,7 @@ export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column
                   {t.kind === "view" && <span className="view-mark">{" view"}</span>}
                 </h2>
               )}
-              <Table caption={csv ? t.name : undefined} head={head} widths={widths} {...(shownSamples && { fill: 3 })} body={t.columns.map((c) => row(t.name, c))} />
+              <Table caption={csv ? t.name : undefined} head={head} widths={widths} {...(shownSamples ? { fill: 3, wide: true } : { fill: 2 })} body={t.columns.map((c) => row(t.name, c))} />
             </section>
           ))}
           <ValueRules sourceId={sid} csv={csv} focus={rules} />

@@ -1,6 +1,10 @@
 /* SettingsRow, ColumnRow, TokenRow. Only token variables; the 88 px control column has no token and is a named property. */
 .pl-settings-row { --pl-settings-control: 88px; display: flex; align-items: flex-start; gap: var(--space-4); box-sizing: border-box; width: 100%; min-width: 0; padding: var(--space-4) var(--space-3); border-bottom: 1px solid var(--color-border-default); border-radius: var(--radius-widget); color: var(--color-text-default); }
 .pl-settings-row[data-control="switch"] { cursor: pointer; }
+/* A list of SettingsRows in one frame (app-navigation "Framed settings lists"): 1 px border-default, radius-widget, no header band, no divider under the last row, at most 720 px (the designer's measure, no token);
+   the rows sit inside it by their own paddings, with no negative margin. */
+.pl-settings-list { display: flex; flex-direction: column; box-sizing: border-box; width: 100%; max-width: 720px; overflow: hidden; border: 1px solid var(--color-border-default); border-radius: var(--radius-widget); }
+.pl-settings-list > :last-child, .pl-settings-list > :last-child > .pl-settings-row:last-child { border-bottom: 0; }
 @media (hover: hover) {
   .pl-settings-row[data-control="switch"]:hover { background: var(--color-surface-hover); }
 }
@@ -30,4 +34,4 @@
 .pl-tokenrow__name { display: flex; flex-direction: column; }
 .pl-tokenrow__secondary { color: var(--color-text-subtle); }
 .pl-tokenrow[data-ended] > .pl-jobs__cell, .pl-tokenrow[data-ended] .pl-tokenrow__secondary { color: var(--color-text-subtle); }
-.pl-tokenrow__action { width: 1%; white-space: nowrap; }
+.pl-tokenrow__action { width: 1%; padding-right: var(--space-2); white-space: nowrap; }

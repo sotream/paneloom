@@ -20,7 +20,7 @@ export { ScrollArea, type ScrollAreaProps, type ScrollAreaState } from "./Scroll
 export { DataTable, TableCell, TableHeaderCell, type CellValue, type DataTableProps, type DeltaValue, type TableCellProps, type TableHeaderCellProps } from "./DataTable.js";
 export { MAX_COLUMNS, columnAlign, columnWidths, nextSort, sortRows, visibleRowCount, type ColumnLayout, type ColumnType, type Priority, type Sort, type SortDirection, type TableColumn } from "./table.js";
 export { computeDelta, computeMeter, sparklineGeometry, type Polarity, type DeltaResult, type MeterResult } from "./kpi.js";
-export { Tabs, TabAction, type TabItem, type TabsProps } from "./Tabs.js";
+export { Tabs, type TabItem, type TabsProps } from "./Tabs.js";
 export { INSPECTOR_PANEL_ID, InspectorPanel, type InspectorPanelProps, type PanelMode } from "./InspectorPanel.js";
 export { MAX_PAGE_COLUMN_WIDTH, identifierParts, pageColumnWidths, type PageColumn } from "./page-table.js";
 export { Identifier } from "./Identifier.js";

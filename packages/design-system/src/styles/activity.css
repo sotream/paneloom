@@ -1,9 +1,9 @@
 /* ActivityRow, ActivityDay, ActivityTable, ActivityCode (Figma "ActivityRow", kind=header | row). Only token variables;
    column widths follow page-table-widths: Event is 400 px, the others are as wide as their longest value (at most 280 px, then they wrap). */
 
-.pl-activity-wrap { max-width: 100%; overflow-x: auto; }
+/* the frame of the wrap is the shared table look (alerts.css) */
 .pl-activity { width: auto; table-layout: auto; border-collapse: separate; border-spacing: 0; color: var(--color-text-default); }
-.pl-activity__th { box-sizing: border-box; background: transparent; height: 32px; padding: 0 0 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); font-weight: inherit; text-align: start; vertical-align: middle; white-space: nowrap; color: var(--color-text-subtle); }
+.pl-activity__th { box-sizing: border-box; background: var(--color-surface-sunken); height: 32px; padding: 0 0 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); font-weight: inherit; text-align: start; vertical-align: middle; white-space: nowrap; color: var(--color-text-subtle); }
 .pl-activity__cell { box-sizing: border-box; height: 56px; padding: var(--space-3) 0 var(--space-2) var(--space-4); border-bottom: 1px solid var(--color-border-default); vertical-align: top; }
 .pl-activity tr > :first-child { padding-left: var(--space-3); }
 /* a cell that is not Event shrinks to its content: 1% asks for the least, the content's own width (at most 280 px) is the floor */

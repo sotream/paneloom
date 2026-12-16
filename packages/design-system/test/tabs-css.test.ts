@@ -24,11 +24,10 @@ const block = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
   .join("\n");
 
 describe("Tabs row and indicator (tabs-row-indicator)", () => {
-  it("draws the row: no gap and one 1 px border-default line under the list, continued under the action", () => {
+  it("draws the row: no gap and one 1 px border-default line under the list", () => {
     const list = rule(".pl-tabs__list");
     expect(list).not.toMatch(/\bgap\s*:/);
     expect(list).toContain("border-bottom: 1px solid var(--color-border-default)");
-    expect(rule(".pl-tabs__action")).toContain("border-bottom: 1px solid var(--color-border-default)");
   });
 
   it("gives the tab space-3 padding, 40 px height (48 px with 16 px vertical padding on a page bar) and no negative margin, so the line is not under the hover fill", () => {

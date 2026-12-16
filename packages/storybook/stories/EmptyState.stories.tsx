@@ -95,3 +95,15 @@ export const NoResults: Story = {
     </EmptyState>
   ),
 };
+
+/** On a page the state is centred between the insets, not in a 960 px frame or a block as wide as a table: here a wide container with the 40 px inset at each side. */
+export const CentredInAWideContainer: Story = {
+  name: "Centred in a wide container",
+  render: () => (
+    <div style={{ width: "100%", boxSizing: "border-box", paddingInline: 40 }}>
+      <EmptyState illustration="paneloom-06" heading="No reports yet" actions={<Button icon={<PlusIcon />}>New report</Button>}>
+        A report emails a dashboard&apos;s KPI cards on a schedule. Start one here or from a dashboard: ⋯ → Email report.
+      </EmptyState>
+    </div>
+  ),
+};

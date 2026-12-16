@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { aliasName } from "@paneloom/catalog/reading";
-import { AlertRow, CloseIcon, EmptyState, IconButton, JobTable, PlusIcon, ReportRow, TabAction, TrashIcon } from "@paneloom/design-system";
+import { AlertRow, CloseIcon, EmptyState, IconButton, JobTable, PlusIcon, ReportRow, TrashIcon } from "@paneloom/design-system";
 import type { AlertView, ReportView } from "../api.js";
 import { useCan, useEnv, useJobs } from "../env.js";
 import { useLoad } from "../hooks.js";
@@ -9,7 +9,8 @@ import {
   DELETE_ALERT, DELETE_REPORT, REPORTS_EMPTY_LINE, byAlertOrder, byReportOrder, canResume, checksText, conditionText, errorClassText, jobState, lastSentCell,
   lastValueCell, measureText, nextCell, refusalText, rowResult, runNowText, scheduleText, testResultLines,
 } from "../job-texts.js";
-import { Button, ConfirmDelete, Menu, MenuDivider, MenuItem, Notice, Screen, Skeleton } from "../ui/index.js";
+import { Button, ConfirmDelete, Count, Menu, MenuDivider, MenuItem, Notice, Screen, Skeleton } from "../ui/index.js";
+import { alertsCount, reportsCount } from "../job-counts.js";
 import { NotFound } from "./NotFound.js";
 import { ReportDialog } from "./report-dialog.js";
 import { RunHistory } from "./run-history.js";
@@ -112,6 +113,19 @@ function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
   const toggle = (j: AlertView | ReportView, kind: "alert" | "report") =>
     (j.enabled || canResume(j, admin)) && <MenuItem onSelect={() => void act(j, kind, "toggle")}>{j.enabled ? "Pause" : "Resume"}</MenuItem>;
 
+  // the toolbar row, only while the open tab has an item: the Alerts tab its count (alerts start from a widget, so no action), the Reports tab "New report" and its count
+  const toolbar =
+    load.state !== "ok" ? undefined : tab === "alerts" ? (
+      load.data.alerts.length > 0 && <Count>{alertsCount(load.data.alerts.length, load.data.alerts.filter((a) => jobState(a) === "triggered").length, load.data.alerts.filter((a) => jobState(a) === "error").length)}</Count>
+    ) : (
+      load.data.reports.length > 0 && (
+        <>
+          <Button icon={<PlusIcon />} onClick={() => setDialog({})}>New report</Button>
+          <Count>{reportsCount(load.data.reports.length)}</Count>
+        </>
+      )
+    );
+
   return (
     <Screen
       title="Monitoring"
@@ -125,9 +139,8 @@ function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
         ],
         value: tab,
         onChange: (id) => replace(id === "reports" ? "#/alerts/reports" : "#/alerts"),
-        // the tab's action is in the tab bar while the list has a report; the Alerts tab has none (alerts start from a widget)
-        ...(tab === "reports" && load.state === "ok" && load.data.reports.length > 0 && { action: <TabAction label="New report" onClick={() => setDialog({})} /> }),
       }}
+      toolbar={toolbar}
     >
         {note && <RowResult note={note} onClose={() => setNote(undefined)} />}
         {load.state === "loading" && <Skeleton />}

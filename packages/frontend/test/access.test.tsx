@@ -418,13 +418,14 @@ describe("Access tokens screen", () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Token name")));
   });
 
-  it("Create token is the action of the tab bar when a token exists, opens a dialog, and the tab has no inline form", async () => {
+  it("Create token is the first item of the toolbar row when a token exists, opens a dialog, and the tab has no inline form", async () => {
     const a = api("admin", (x) => x.on("GET", "/api/v1/tokens", { body: { tokens: TOKENS } }));
     const { user } = renderApp(a, { hash: "#/settings/access-tokens" });
     await screen.findByText("nightly");
     expect(screen.queryByLabelText("Token name")).toBeNull();
     const action = screen.getByRole("button", { name: "Create token" });
-    expect(action.closest(".pl-tabs__action")).not.toBeNull();
+    expect(action.closest(".screen-toolbar")).not.toBeNull();
+    expect(action.closest(".pl-tabs__bar")).toBeNull();
     await user.click(action);
     const form = await screen.findByRole("dialog", { name: "Create token" });
     expect(within(form).getByLabelText("Token name")).toBeTruthy();
@@ -433,12 +434,12 @@ describe("Access tokens screen", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("with no token the empty state holds the one Create token and the tab bar holds none", async () => {
+  it("with no token the empty state holds the one Create token and the page has no toolbar row", async () => {
     const a = api("admin", (x) => x.on("GET", "/api/v1/tokens", { body: { tokens: [] } }));
     renderApp(a, { hash: "#/settings/access-tokens" });
     await screen.findByText("No access tokens yet");
     expect(screen.getAllByRole("button", { name: "Create token" })).toHaveLength(1);
-    expect(document.querySelector(".pl-tabs__action")).toBeNull();
+    expect(document.querySelector(".screen-toolbar")).toBeNull();
   });
 
   const NEW_ROW = { id: "t3", name: "ci", role: "viewer", createdBy: "u", createdAt: "2026-10-03T10:00:00.000Z", expiresAt: null, lastUsedAt: null, revokedAt: null };
@@ -453,7 +454,7 @@ describe("Access tokens screen", () => {
     });
   };
 
-  it("after Create token and Done the list stays (no skeleton) and focus is on the tab bar's action", async () => {
+  it("after Create token and Done the list stays (no skeleton) and focus is on the toolbar row's action", async () => {
     const { user } = renderApp(creating(TOKENS.slice(0, 1)), { hash: "#/settings/access-tokens" });
     await screen.findByText("nightly");
     const form = await openCreate(user);
@@ -465,11 +466,12 @@ describe("Access tokens screen", () => {
     expect(screen.getByText("nightly")).toBeTruthy();
     expect(document.querySelector(".skeleton")).toBeNull();
     const action = screen.getByRole("button", { name: "Create token" });
-    expect(action.closest(".pl-tabs__action")).not.toBeNull();
+    expect(action.closest(".screen-toolbar")).not.toBeNull();
+    expect(action.closest(".pl-tabs__bar")).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(action));
   });
 
-  it("from the empty state: the first token appears, the tab bar gets the action and takes focus", async () => {
+  it("from the empty state: the first token appears, the toolbar row gets the action and takes focus", async () => {
     const { user } = renderApp(creating([]), { hash: "#/settings/access-tokens" });
     const form = await openCreate(user);
     await user.type(within(form).getByLabelText("Token name"), "ci");
@@ -478,7 +480,8 @@ describe("Access tokens screen", () => {
     await user.click(within(dialog).getByRole("button", { name: "Done" }));
     await screen.findByText("ci");
     const action = await screen.findByRole("button", { name: "Create token" });
-    expect(action.closest(".pl-tabs__action")).not.toBeNull();
+    expect(action.closest(".screen-toolbar")).not.toBeNull();
+    expect(action.closest(".pl-tabs__bar")).toBeNull();
     await waitFor(() => expect(document.activeElement).toBe(action));
   });
 
