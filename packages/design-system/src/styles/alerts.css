@@ -142,7 +142,9 @@
    and only that column stays auto, so it is the one that takes the rest. The explicit widths of the Event and ⋯ columns win (they are classes). */
 :where(.pl-jobs, .pl-activity) :is(th, td) { width: 1px; }
 :where(.pl-jobs, .pl-activity) tr > :nth-last-child(2) { width: auto; }
-.pl-jobs tbody tr:last-child > *, .pl-activity tbody tr:last-child > *, .pl-table-frame tbody tr:last-child > * { border-bottom: 0; }
+.pl-jobs tbody tr:last-child > *, .pl-table-frame tbody tr:last-child > * { border-bottom: 0; }
+/* Activity: each event is a row and a details row, hidden while closed; the last visible row is the last event's row (closed) or its details (open) */
+.pl-activity tbody tr:last-child:not([hidden]) > *, .pl-activity tbody tr:nth-last-child(2):has(+ tr[hidden]) > * { border-bottom: 0; }
 /* No column fills (page-table-widths): the table is as wide as its columns and sits at the start; a column is as wide as its longest value, at most 280 px, then it wraps. */
 .pl-jobs { width: auto; table-layout: auto; border-collapse: separate; border-spacing: 0; color: var(--color-text-default); }
 .pl-jobs__th { box-sizing: border-box; background: var(--color-surface-sunken); height: var(--pl-jobs-head); padding: 0 0 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); font-weight: inherit; text-align: start; vertical-align: middle; white-space: nowrap; color: var(--color-text-subtle); }
