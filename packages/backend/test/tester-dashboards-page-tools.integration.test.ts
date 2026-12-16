@@ -25,13 +25,18 @@ const src: Record<string, string> = {}; // source name -> id
 const PH = "Search dashboards and widgets";
 
 const all = JSON.parse(
-  readFileSync(resolve(import.meta.dirname, "../../catalog/fixtures/v2/all-components.json"), "utf8"),
+  readFileSync(
+    resolve(import.meta.dirname, "../../catalog/fixtures/v2/all-components.json"),
+    "utf8",
+  ),
 ) as { widgets: Any[] };
 const base = (c: string) => (D.widgets as Any[]).find((w) => w.component === c)!;
 type W = [component: "KpiCard" | "LineChart" | "BarChart" | "DataTable" | "Filter", title?: string];
 function widgets(key: string, ws: W[]) {
   return ws.map(([c, title], i) => {
-    const w = JSON.parse(JSON.stringify(c === "Filter" ? all.widgets.find((x) => x.component === "Filter") : base(c)));
+    const w = JSON.parse(
+      JSON.stringify(c === "Filter" ? all.widgets.find((x) => x.component === "Filter") : base(c)),
+    );
     w.id = `w${i}`;
     w.query.source = key;
     w.layout = { col: 0, row: 1 + i * 4, w: c === "KpiCard" ? 4 : 12, h: c === "KpiCard" ? 3 : 4 };
@@ -44,7 +49,13 @@ function widgets(key: string, ws: W[]) {
   });
 }
 const mkSource = async (name: string, key: string) => {
-  const r = await s.api("POST", "/api/v1/sources", { name, key, type: "postgres", url: SRC_URL, schema: "crm" });
+  const r = await s.api("POST", "/api/v1/sources", {
+    name,
+    key,
+    type: "postgres",
+    url: SRC_URL,
+    schema: "crm",
+  });
   expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(201);
   src[name] = r.body.id;
   return key;
@@ -59,7 +70,7 @@ const mkDash = async (title: string, source: string, key: string, ws: W[]) => {
 };
 const listAll = async () => {
   const out: Any[] = [];
-  for (let off: number | null = 0; off !== null; ) {
+  for (let off: number | null = 0; off !== null;) {
     const r = await s.api("GET", `/api/v1/dashboards?limit=200&offset=${off}`);
     out.push(...r.body.dashboards);
     off = r.body.next;
@@ -69,7 +80,9 @@ const listAll = async () => {
 
 beforeAll(async () => {
   if (!existsSync(resolve(dist, "index.html")))
-    return console.warn("tester-dashboards-page-tools: skipped, packages/frontend/dist is not built");
+    return console.warn(
+      "tester-dashboards-page-tools: skipped, packages/frontend/dist is not built",
+    );
   await createFixtures();
   s = await startService({ STATIC_DIR: dist });
   const shop = await mkSource("Shop DB", "shop_db");
@@ -78,23 +91,47 @@ beforeAll(async () => {
   await mkSource("Unused CRM", "unused_crm");
   // created oldest first: the default order (newest first) is the reverse
   await mkDash("Zeta report", "Hidden DB", hid, [["DataTable"]]);
-  await mkDash("Support", "Sales CRM", crm, [["BarChart", "Tickets by tag"], ["DataTable"], ["Filter", "Region"]]);
+  await mkDash("Support", "Sales CRM", crm, [
+    ["BarChart", "Tickets by tag"],
+    ["DataTable"],
+    ["Filter", "Region"],
+  ]);
   await mkDash("alpha 2", "Shop DB", shop, []);
-  await mkDash("Alpha", "Sales CRM", crm, [["LineChart", "Revenue by month"], ["KpiCard", "Revenue"]]);
+  await mkDash("Alpha", "Sales CRM", crm, [
+    ["LineChart", "Revenue by month"],
+    ["KpiCard", "Revenue"],
+  ]);
   await mkDash("beta", "Shop DB", shop, [["LineChart", "Trend"]]);
-  await mkDash("Open invoices", "Shop DB", shop, [["DataTable", "Invoices list"], ["KpiCard", "Overdue"]]);
-  await mkDash("Sales overview", "Shop DB", shop, [["KpiCard", "Revenue"], ["KpiCard", "Orders"], ["LineChart", "Margin"], ["BarChart", "Sales by region"]]);
-  await mkDash("Pipeline", "Sales CRM", crm, [["LineChart", "Revenue by month"], ["LineChart", "Win rate"]]);
+  await mkDash("Open invoices", "Shop DB", shop, [
+    ["DataTable", "Invoices list"],
+    ["KpiCard", "Overdue"],
+  ]);
+  await mkDash("Sales overview", "Shop DB", shop, [
+    ["KpiCard", "Revenue"],
+    ["KpiCard", "Orders"],
+    ["LineChart", "Margin"],
+    ["BarChart", "Sales by region"],
+  ]);
+  await mkDash("Pipeline", "Sales CRM", crm, [
+    ["LineChart", "Revenue by month"],
+    ["LineChart", "Win rate"],
+  ]);
   await mkDash("Ops", "Sales CRM", crm, [["KpiCard", "Uptime"]]);
   ready = true;
   try {
     pw = await import(
-      pathToFileURL(resolve(import.meta.dirname, "../../storybook/node_modules/playwright-core/index.mjs")).href
+      pathToFileURL(
+        resolve(import.meta.dirname, "../../storybook/node_modules/playwright-core/index.mjs"),
+      ).href
     );
-    browser = await pw.chromium.launch(process.env.A11Y_BROWSER ? { executablePath: process.env.A11Y_BROWSER } : {});
+    browser = await pw.chromium.launch(
+      process.env.A11Y_BROWSER ? { executablePath: process.env.A11Y_BROWSER } : {},
+    );
     browserOk = true;
   } catch (e) {
-    console.warn(`tester-dashboards-page-tools: browser tests skipped, no browser (${String(e).split("\n")[0]})`);
+    console.warn(
+      `tester-dashboards-page-tools: browser tests skipped, no browser (${String(e).split("\n")[0]})`,
+    );
   }
 }, 180_000);
 afterAll(async () => {
@@ -102,14 +139,42 @@ afterAll(async () => {
   await s?.stop();
 });
 
-const NEWEST = ["Ops", "Pipeline", "Sales overview", "Open invoices", "beta", "Alpha", "alpha 2", "Support", "Zeta report"];
-const BY_NAME = ["Alpha", "alpha 2", "beta", "Open invoices", "Ops", "Pipeline", "Sales overview", "Support", "Zeta report"];
+const NEWEST = [
+  "Ops",
+  "Pipeline",
+  "Sales overview",
+  "Open invoices",
+  "beta",
+  "Alpha",
+  "alpha 2",
+  "Support",
+  "Zeta report",
+];
+const BY_NAME = [
+  "Alpha",
+  "alpha 2",
+  "beta",
+  "Open invoices",
+  "Ops",
+  "Pipeline",
+  "Sales overview",
+  "Support",
+  "Zeta report",
+];
 
 async function open(
   hash = "#/dashboards",
-  o: { width?: number; height?: number; hideSource?: string; oneSource?: boolean; role?: string } = {},
+  o: {
+    width?: number;
+    height?: number;
+    hideSource?: string;
+    oneSource?: boolean;
+    role?: string;
+  } = {},
 ) {
-  const context = await browser.newContext({ viewport: { width: o.width ?? 1440, height: o.height ?? 900 } });
+  const context = await browser.newContext({
+    viewport: { width: o.width ?? 1440, height: o.height ?? 900 },
+  });
   const page = await context.newPage();
   page.setDefaultTimeout(6000);
   await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
@@ -134,15 +199,22 @@ async function open(
   return { page, context };
 }
 const search = (page: Any) => page.getByPlaceholder(PH);
-const countEl = (page: Any) => page.getByRole("main").getByRole("status").filter({ hasText: /dashboard/ }).first();
+const countEl = (page: Any) =>
+  page
+    .getByRole("main")
+    .getByRole("status")
+    .filter({ hasText: /dashboard/ })
+    .first();
 const countText = async (page: Any) => ((await countEl(page).textContent()) ?? "").trim();
 const cards = (page: Any) => page.getByRole("main").getByRole("listitem");
 const titles = (page: Any): Promise<string[]> =>
   cards(page).evaluateAll((els: HTMLElement[]) =>
     els.map((li) => (li.querySelector("a")?.textContent ?? "").trim()).filter(Boolean),
   );
-const card = (page: Any, title: string) => cards(page).filter({ has: page.getByRole("link", { name: title, exact: true }) });
-const trig = (page: Any, label: string) => page.getByRole("main").getByRole("combobox", { name: new RegExp(`^${label}: `) });
+const card = (page: Any, title: string) =>
+  cards(page).filter({ has: page.getByRole("link", { name: title, exact: true }) });
+const trig = (page: Any, label: string) =>
+  page.getByRole("main").getByRole("combobox", { name: new RegExp(`^${label}: `) });
 async function choose(page: Any, label: string, option: string) {
   await trig(page, label).click();
   const item = page.getByRole("option").filter({ hasText: new RegExp(`^${option}$`) });
@@ -164,15 +236,34 @@ const type = async (page: Any, text: string) => {
 };
 const near = (a: number, b: number, tol = 1, msg = "") =>
   expect(Math.abs(a - b), `${msg} ${a} vs ${b}`).toBeLessThanOrEqual(tol);
-const box = (loc: Any): Promise<{ left: number; right: number; top: number; bottom: number; width: number; height: number }> =>
+const box = (
+  loc: Any,
+): Promise<{
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  width: number;
+  height: number;
+}> =>
   loc.evaluate((e: HTMLElement) => {
     const r = e.getBoundingClientRect();
-    return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, width: r.width, height: r.height };
+    return {
+      left: r.left,
+      right: r.right,
+      top: r.top,
+      bottom: r.bottom,
+      width: r.width,
+      height: r.height,
+    };
   });
 const hashOf = (page: Any) => new URL(page.url()).hash;
 const matchLine = async (page: Any, title: string) => {
   const t: string = await card(page, title).innerText();
-  return t.split("\n").map((x) => x.trim()).filter(Boolean);
+  return t
+    .split("\n")
+    .map((x) => x.trim())
+    .filter(Boolean);
 };
 
 describe("dashboards-api: a list row carries its widgets' titles", () => {
@@ -193,11 +284,14 @@ describe("dashboards-api: a list row carries its widgets' titles", () => {
     expect(sup.find((x: Any) => x.type === "Filter").title).toBe("Region");
     const table = sup.find((x: Any) => x.type === "DataTable");
     expect("title" in table, "no title key for a table without a title").toBe(false);
-    for (const x of sup) for (const k of ["x", "y", "w", "h", "type"]) expect(x, k).toHaveProperty(k);
+    for (const x of sup)
+      for (const k of ["x", "y", "w", "h", "type"]) expect(x, k).toHaveProperty(k);
     expect(row("Zeta report").layout).toHaveLength(1);
     expect(row("Zeta report").widgetCount).toBe(1);
     // never a type name or an id as a title
-    for (const r of rows) for (const x of r.layout) if (x.title !== undefined) expect(x.title).not.toMatch(/^(w\d|KpiCard|Table|Filter)$/);
+    for (const r of rows)
+      for (const x of r.layout)
+        if (x.title !== undefined) expect(x.title).not.toMatch(/^(w\d|KpiCard|Table|Filter)$/);
   });
   it("limit, offset and next are unchanged; the order is newest change first", async () => {
     const a = await s.api("GET", "/api/v1/dashboards?limit=4");
@@ -212,7 +306,9 @@ describe("dashboards-api: a list row carries its widgets' titles", () => {
   it("a caller who cannot view a dashboard does not get its row or its titles", async () => {
     const t = await s.api("POST", "/api/v1/tokens", { name: "dpt-viewer", role: "viewer" });
     expect(t.status).toBe(201);
-    const p = await s.api("PATCH", `/api/v1/dashboards/${ids["Zeta report"]}/access`, { mode: "restricted" });
+    const p = await s.api("PATCH", `/api/v1/dashboards/${ids["Zeta report"]}/access`, {
+      mode: "restricted",
+    });
     expect(p.status, JSON.stringify(p.body).slice(0, 200)).toBeLessThan(300);
     const asViewer = await s.api("GET", "/api/v1/dashboards", undefined, { token: t.body.token });
     expect(asViewer.body.dashboards.map((d: Any) => d.title)).not.toContain("Zeta report");
@@ -220,7 +316,9 @@ describe("dashboards-api: a list row carries its widgets' titles", () => {
     const asAdmin = await s.api("GET", "/api/v1/dashboards");
     const z = asAdmin.body.dashboards.find((d: Any) => d.title === "Zeta report");
     expect(z.restricted).toBe(true);
-    const o = await s.api("PATCH", `/api/v1/dashboards/${ids["Zeta report"]}/access`, { mode: "open" });
+    const o = await s.api("PATCH", `/api/v1/dashboards/${ids["Zeta report"]}/access`, {
+      mode: "open",
+    });
     expect(o.status).toBeLessThan(300);
   });
 });
@@ -230,7 +328,7 @@ describe("Dashboards toolbar in the browser", () => {
     if (!ready || !browserOk) ctx.skip();
   });
 
-  it("the row: 320 px search 32 px high, Source at its right 8 px, count and Sort at the right 16 px apart, grid 24 px under, row 32 under the top bar", async () => {
+  it("the row: 320 px search 32 px high, Source at its right 8 px, then the count and Sort each 16 px after the one before, from the inset line, grid 24 px under, row 32 under the top bar", async () => {
     const { page, context } = await open();
     expect(await titles(page)).toEqual(NEWEST);
     const se = await box(search(page));
@@ -241,11 +339,20 @@ describe("Dashboards toolbar in the browser", () => {
     near(se.height, 32, 1, "search height");
     near(so.left - se.right, 8, 1, "search to Source");
     near(sr.left - ct.right, 16, 1.5, "count to Sort");
-    expect(ct.left).toBeGreaterThan(so.right);
-    near(sr.right, 40 + 1200, 2, "Sort at the right edge of the 1200 block");
+    near(ct.left - so.right, 16, 1.5, "Source to count");
+    near(se.left, 40, 1, "search on the inset line");
+    expect(
+      sr.right,
+      "nothing aligned right: Sort ends well before the 1200 block's right edge",
+    ).toBeLessThan(40 + 1200 - 400);
     const bar = await page.getByRole("navigation", { name: "Main" }).evaluate((n: HTMLElement) => {
       let el: HTMLElement = n;
-      while (el.parentElement && !el.parentElement.querySelector("main") && el.parentElement !== document.body) el = el.parentElement;
+      while (
+        el.parentElement &&
+        !el.parentElement.querySelector("main") &&
+        el.parentElement !== document.body
+      )
+        el = el.parentElement;
       return el.getBoundingClientRect().bottom;
     });
     near(se.top - bar, 32, 1, "row under the top bar");
@@ -257,7 +364,11 @@ describe("Dashboards toolbar in the browser", () => {
     });
     near((await box(cards(page).first())).top - rowBottom, 24, 1, "row to grid");
     expect(await countText(page)).toBe("9 dashboards");
-    expect(await trig(page, "Source").getAttribute("aria-label").then((v: string | null) => v ?? "")).toMatch(/^(Source: All)?$/);
+    expect(
+      await trig(page, "Source")
+        .getAttribute("aria-label")
+        .then((v: string | null) => v ?? ""),
+    ).toMatch(/^(Source: All)?$/);
     expect(await trig(page, "Source").count()).toBe(1);
     await page.getByRole("combobox", { name: "Source: All", exact: true }).waitFor();
     await page.getByRole("combobox", { name: "Sort: Last updated", exact: true }).waitFor();
@@ -291,13 +402,25 @@ describe("Dashboards toolbar in the browser", () => {
     for (const l of ["Source", "Sort"]) {
       const rest = await trig(page, l).evaluate((e: HTMLElement) => {
         const c = getComputedStyle(e);
-        return { bg: c.backgroundColor, bw: [c.borderTopWidth, c.borderRightWidth, c.borderBottomWidth, c.borderLeftWidth], bs: c.borderTopStyle, bc: [c.borderTopColor, c.borderRightColor, c.borderBottomColor, c.borderLeftColor] };
+        return {
+          bg: c.backgroundColor,
+          bw: [c.borderTopWidth, c.borderRightWidth, c.borderBottomWidth, c.borderLeftWidth],
+          bs: c.borderTopStyle,
+          bc: [c.borderTopColor, c.borderRightColor, c.borderBottomColor, c.borderLeftColor],
+        };
       });
       expect(["rgba(0, 0, 0, 0)", "transparent"], `${l} fill at rest`).toContain(rest.bg);
-      expect(rest.bw.every((w: string) => w === "0px") || rest.bs === "none" || rest.bc.every((x: string) => /^rgba\(\d+, \d+, \d+, 0\)$|^transparent$/.test(x)), `${l} border at rest (none or transparent)`).toBe(true);
+      expect(
+        rest.bw.every((w: string) => w === "0px") ||
+          rest.bs === "none" ||
+          rest.bc.every((x: string) => /^rgba\(\d+, \d+, \d+, 0\)$|^transparent$/.test(x)),
+        `${l} border at rest (none or transparent)`,
+      ).toBe(true);
       await trig(page, l).hover();
       await page.waitForTimeout(250);
-      const hov = await trig(page, l).evaluate((e: HTMLElement) => getComputedStyle(e).backgroundColor);
+      const hov = await trig(page, l).evaluate(
+        (e: HTMLElement) => getComputedStyle(e).backgroundColor,
+      );
       expect(["rgba(0, 0, 0, 0)", "transparent"], `${l} fill on hover`).not.toContain(hov);
       await page.mouse.move(5, 500);
     }
@@ -311,7 +434,9 @@ describe("Dashboards toolbar in the browser", () => {
     await page.waitForTimeout(150);
     expect(await countText(page), "filters while typing, no button").toMatch(/of 9 dashboards$/);
     await type(page, "SALES");
-    expect((await titles(page)).sort()).toEqual(["Alpha", "Ops", "Pipeline", "Sales overview", "Support"].sort()); // name, or source "Sales CRM"
+    expect((await titles(page)).sort()).toEqual(
+      ["Alpha", "Ops", "Pipeline", "Sales overview", "Support"].sort(),
+    ); // name, or source "Sales CRM"
     await type(page, "  sales  ");
     expect(await titles(page)).toHaveLength(5);
     await type(page, "invoices");
@@ -332,7 +457,10 @@ describe("Dashboards toolbar in the browser", () => {
     await type(page, "filter");
     expect(await titles(page)).toEqual(["Support"]);
     await type(page, "region");
-    expect((await titles(page)).sort(), "a Filter's label and a bar title").toEqual(["Sales overview", "Support"]);
+    expect((await titles(page)).sort(), "a Filter's label and a bar title").toEqual([
+      "Sales overview",
+      "Support",
+    ]);
     await type(page, "data table");
     expect(await titles(page), "'Data table' is not a type name any more").toEqual([]);
     await context.close();
@@ -341,7 +469,12 @@ describe("Dashboards toolbar in the browser", () => {
   it("the match line: types and titles grouped, ' · ' between types in first-appearance order, none when the name or source matched alone, none without a search", async () => {
     const { page, context } = await open();
     for (const t of NEWEST)
-      expect((await matchLine(page, t)).filter((l) => /^(KPI|Line chart|Bar chart|Table|Filter)\b/.test(l)), `${t} with no search: no match line`).toEqual([]);
+      expect(
+        (await matchLine(page, t)).filter((l) =>
+          /^(KPI|Line chart|Bar chart|Table|Filter)\b/.test(l),
+        ),
+        `${t} with no search: no match line`,
+      ).toEqual([]);
     await type(page, "kpi");
     expect(await titles(page)).toEqual(["Ops", "Sales overview", "Open invoices", "Alpha"]);
     const so = await matchLine(page, "Sales overview");
@@ -354,7 +487,10 @@ describe("Dashboards toolbar in the browser", () => {
     expect(await matchLine(page, "Pipeline")).toContain("Line chart: Revenue by month");
     expect(await matchLine(page, "Sales overview")).toContain("KPI: Revenue");
     await type(page, "sales");
-    expect((await matchLine(page, "Sales overview")).join(" "), "name matched: no line though a widget is 'Sales by region'").not.toMatch(/Sales by region/);
+    expect(
+      (await matchLine(page, "Sales overview")).join(" "),
+      "name matched: no line though a widget is 'Sales by region'",
+    ).not.toMatch(/Sales by region/);
     expect((await matchLine(page, "Ops")).join(" "), "source matched: no line").not.toMatch(/KPI/);
     await type(page, "table");
     expect(await matchLine(page, "Zeta report"), "no title: the type alone").toContain("Table");
@@ -370,12 +506,25 @@ describe("Dashboards toolbar in the browser", () => {
   it("a long match line stays one line with an ellipsis", async () => {
     const long = Array.from({ length: 12 }, (_, i) => `Revenue figure number ${i} of the quarter`);
     const key = "shop_db";
-    await mkDash("Long match", "Shop DB", key, long.map((t) => ["KpiCard", t] as W));
+    await mkDash(
+      "Long match",
+      "Shop DB",
+      key,
+      long.map((t) => ["KpiCard", t] as W),
+    );
     const { page, context } = await open("#/dashboards?q=revenue");
     const m = await card(page, "Long match").evaluate((li: HTMLElement) => {
-      const el = Array.from(li.querySelectorAll<HTMLElement>("*")).find((e) => e.children.length === 0 && /^KPI: /.test(e.textContent ?? ""))!;
+      const el = Array.from(li.querySelectorAll<HTMLElement>("*")).find(
+        (e) => e.children.length === 0 && /^KPI: /.test(e.textContent ?? ""),
+      )!;
       const c = getComputedStyle(el);
-      return { overflow: c.textOverflow, ws: c.whiteSpace, clipped: el.scrollWidth > el.clientWidth, h: el.getBoundingClientRect().height, lh: parseFloat(c.lineHeight) };
+      return {
+        overflow: c.textOverflow,
+        ws: c.whiteSpace,
+        clipped: el.scrollWidth > el.clientWidth,
+        h: el.getBoundingClientRect().height,
+        lh: parseFloat(c.lineHeight),
+      };
     });
     expect(m.overflow).toBe("ellipsis");
     expect(m.ws).toBe("nowrap");
@@ -400,7 +549,10 @@ describe("Dashboards toolbar in the browser", () => {
     await type(page, "invoices");
     await clear.click();
     expect(await search(page).inputValue()).toBe("");
-    expect(await page.evaluate(() => document.activeElement?.getAttribute("placeholder")), "focus stays in the field").toBe(PH);
+    expect(
+      await page.evaluate(() => document.activeElement?.getAttribute("placeholder")),
+      "focus stays in the field",
+    ).toBe(PH);
     await page.keyboard.press("Escape");
     expect(await page.evaluate(() => document.activeElement?.getAttribute("placeholder"))).toBe(PH);
     expect(await titles(page)).toHaveLength(9);
@@ -414,9 +566,17 @@ describe("Dashboards toolbar in the browser", () => {
     const g = await search(page).evaluate((e: HTMLElement) => {
       const ic = e.parentElement!.querySelector("svg")!.getBoundingClientRect();
       const r = e.getBoundingClientRect();
-      return { iconRight: ic.right, textLeft: r.left + parseFloat(getComputedStyle(e).paddingLeft) + parseFloat(getComputedStyle(e).borderLeftWidth) };
+      return {
+        iconRight: ic.right,
+        textLeft:
+          r.left +
+          parseFloat(getComputedStyle(e).paddingLeft) +
+          parseFloat(getComputedStyle(e).borderLeftWidth),
+      };
     });
-    expect(g.textLeft, "the typed text starts after the search icon").toBeGreaterThanOrEqual(g.iconRight);
+    expect(g.textLeft, "the typed text starts after the search icon").toBeGreaterThanOrEqual(
+      g.iconRight,
+    );
     await context.close();
   });
 
@@ -431,7 +591,11 @@ describe("Dashboards toolbar in the browser", () => {
     const checked: Any[][] = await page
       .getByRole("option")
       .evaluateAll((els: HTMLElement[]) =>
-        els.map((e) => [(e.textContent ?? "").trim(), e.getAttribute("aria-selected"), !!e.querySelector("svg")]),
+        els.map((e) => [
+          (e.textContent ?? "").trim(),
+          e.getAttribute("aria-selected"),
+          !!e.querySelector("svg"),
+        ]),
       );
     expect(checked.find((c: Any[]) => c[0] === "Name A–Z")!.slice(1)).toEqual(["true", true]);
     expect(checked.find((c: Any[]) => c[0] === "Last updated")!.slice(1)).toEqual(["false", false]);
@@ -447,7 +611,9 @@ describe("Dashboards toolbar in the browser", () => {
     expect(await menuOptions(page, "Source")).toEqual(["All", "Hidden DB", "Sales CRM", "Shop DB"]);
     await choose(page, "Source", "Shop DB");
     await page.getByRole("combobox", { name: "Source: Shop DB", exact: true }).waitFor();
-    expect((await titles(page)).sort()).toEqual(["Open invoices", "Sales overview", "alpha 2", "beta"].sort());
+    expect((await titles(page)).sort()).toEqual(
+      ["Open invoices", "Sales overview", "alpha 2", "beta"].sort(),
+    );
     expect(await countText(page)).toBe("4 of 9 dashboards");
     expect(hashOf(page)).toBe(`#/dashboards?source=${src["Shop DB"]}`);
     await type(page, "sales");
@@ -463,7 +629,12 @@ describe("Dashboards toolbar in the browser", () => {
 
   it("sources the person cannot read are one choice, Other sources, last; it lists them and their cards say Another source", async () => {
     const { page, context } = await open("#/dashboards", { hideSource: "Hidden DB" });
-    expect(await menuOptions(page, "Source")).toEqual(["All", "Sales CRM", "Shop DB", "Other sources"]);
+    expect(await menuOptions(page, "Source")).toEqual([
+      "All",
+      "Sales CRM",
+      "Shop DB",
+      "Other sources",
+    ]);
     await choose(page, "Source", "Other sources");
     expect(await titles(page)).toEqual(["Zeta report"]);
     expect(await countText(page)).toBe("1 of 9 dashboards");
@@ -483,23 +654,31 @@ describe("Dashboards toolbar in the browser", () => {
     const { page, context } = await open();
     await type(page, "  invoicez ");
     await page.getByRole("heading", { name: "No dashboards found" }).waitFor();
-    await page.getByText("Nothing matches “invoicez”. Try another word or a widget name.", { exact: true }).waitFor();
+    await page
+      .getByText("Nothing matches “invoicez”. Try another word or a widget name.", { exact: true })
+      .waitFor();
     expect(await countText(page)).toBe("0 of 9 dashboards");
     expect(await search(page).count(), "toolbar stays").toBe(1);
     const clear = page.getByRole("main").getByRole("button", { name: "Clear search", exact: true });
-    expect(await clear.count(), "the text button; the field's x has the same name").toBeGreaterThanOrEqual(1);
-    const info = await page.getByRole("heading", { name: "No dashboards found" }).evaluate((h: HTMLElement) => {
-      let el: HTMLElement = h;
-      while (el.parentElement && el.parentElement.getBoundingClientRect().width <= 441) el = el.parentElement;
-      const r = el.getBoundingClientRect();
-      const grid = document.querySelector("main ul, main ol");
-      return {
-        centre: Math.round(r.left + r.width / 2),
-        top: Math.round(r.top),
-        art: el.querySelectorAll("img, svg:not(button svg), picture, canvas").length,
-        grid: !!grid && grid.children.length,
-      };
-    });
+    expect(
+      await clear.count(),
+      "the text button; the field's x has the same name",
+    ).toBeGreaterThanOrEqual(1);
+    const info = await page
+      .getByRole("heading", { name: "No dashboards found" })
+      .evaluate((h: HTMLElement) => {
+        let el: HTMLElement = h;
+        while (el.parentElement && el.parentElement.getBoundingClientRect().width <= 441)
+          el = el.parentElement;
+        const r = el.getBoundingClientRect();
+        const grid = document.querySelector("main ul, main ol");
+        return {
+          centre: Math.round(r.left + r.width / 2),
+          top: Math.round(r.top),
+          art: el.querySelectorAll("img, svg:not(button svg), picture, canvas").length,
+          grid: !!grid && grid.children.length,
+        };
+      });
     near(info.centre, 40 + 600, 3, "centred in the 1200 area");
     expect(info.art, "no illustration").toBe(0);
     expect(info.grid || 0).toBe(0);
@@ -515,7 +694,9 @@ describe("Dashboards toolbar in the browser", () => {
     const { page, context } = await open();
     await choose(page, "Source", "Shop DB");
     await type(page, "zzz");
-    await page.getByText("Nothing matches “zzz”. Try another word or a widget name.", { exact: true }).waitFor();
+    await page
+      .getByText("Nothing matches “zzz”. Try another word or a widget name.", { exact: true })
+      .waitFor();
     const b = page.getByRole("button", { name: "Clear search and source", exact: true });
     expect(await b.count()).toBe(1);
     await b.click();
@@ -540,9 +721,16 @@ describe("Dashboards toolbar in the browser", () => {
     const want = `#/dashboards?q=invoices&source=${src["Shop DB"]}&sort=name`;
     const h = hashOf(page);
     const u = new URLSearchParams(h.split("?")[1]);
-    expect([u.get("q"), u.get("source"), u.get("sort")]).toEqual(["invoices", src["Shop DB"], "name"]);
+    expect([u.get("q"), u.get("source"), u.get("sort")]).toEqual([
+      "invoices",
+      src["Shop DB"],
+      "name",
+    ]);
     expect(h.split("?")[0] + "?").toBe(want.split("?")[0] + "?");
-    expect(await page.evaluate(() => history.length), "typing and choosing add no history entry").toBe(h0);
+    expect(
+      await page.evaluate(() => history.length),
+      "typing and choosing add no history entry",
+    ).toBe(h0);
     const restored = async (p: Any) => {
       expect(await search(p).inputValue()).toBe("invoices");
       await p.getByRole("combobox", { name: "Source: Shop DB", exact: true }).waitFor();
@@ -561,10 +749,19 @@ describe("Dashboards toolbar in the browser", () => {
     await restored(page);
     await page.getByRole("link", { name: "Open invoices", exact: true }).click();
     await page.waitForURL(/#\/dashboards\/[0-9a-f-]{36}/);
-    await page.getByRole("main").getByRole("link", { name: /Dashboards/ }).first().click();
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: /Dashboards/ })
+      .first()
+      .click();
     await page.waitForTimeout(500);
     await restored(page);
-    expect(await page.evaluate(() => [Object.keys(localStorage), Object.keys(sessionStorage).filter((k) => !/token/.test(k))])).toEqual([[], []]);
+    expect(
+      await page.evaluate(() => [
+        Object.keys(localStorage),
+        Object.keys(sessionStorage).filter((k) => !/token/.test(k)),
+      ]),
+    ).toEqual([[], []]);
     await context.close();
   });
 
@@ -572,7 +769,9 @@ describe("Dashboards toolbar in the browser", () => {
     const { page, context } = await open(`#/dashboards?q=sales&source=${src["Shop DB"]}&sort=name`);
     expect(await search(page).inputValue()).toBe("sales");
     expect(await titles(page)).toEqual(["Sales overview"]);
-    await page.goto(`http://127.0.0.1:${s.port}/#/dashboards?source=00000000-0000-4000-8000-000000000000&sort=bogus`);
+    await page.goto(
+      `http://127.0.0.1:${s.port}/#/dashboards?source=00000000-0000-4000-8000-000000000000&sort=bogus`,
+    );
     await page.reload();
     await page.waitForTimeout(600);
     await page.getByRole("combobox", { name: "Source: All", exact: true }).waitFor();
@@ -582,12 +781,15 @@ describe("Dashboards toolbar in the browser", () => {
     await page.goto(`http://127.0.0.1:${s.port}/#/sources?q=zzz&source=${src["Shop DB"]}`);
     await page.reload();
     await page.waitForTimeout(600);
-    expect(await cards(page).count(), "Sources lists its sources whatever the query says").toBeGreaterThanOrEqual(4);
+    expect(
+      await cards(page).count(),
+      "Sources lists its sources whatever the query says",
+    ).toBeGreaterThanOrEqual(4);
     expect(await page.getByPlaceholder(PH).count()).toBe(0);
     await context.close();
   });
 
-  it("below 640 px: search at full width, Source left and Sort right on one line, count on its own line; 8 px apart; focus order search, Source, Sort", async () => {
+  it("below 640 px: search at full width, Source and Sort side by side from the left on one line, count on its own line; 8 px apart; focus order search, Source, Sort", async () => {
     const { page, context } = await open("#/dashboards", { width: 390 });
     const se = await box(search(page));
     const so = await box(trig(page, "Source"));
@@ -597,14 +799,23 @@ describe("Dashboards toolbar in the browser", () => {
     near(se.right, 390 - 16, 1.5, "search as wide as the content");
     near(so.top, sr.top, 1.5, "Source and Sort on one line");
     near(so.left, 16, 1.5);
-    near(sr.right, 390 - 16, 1.5);
+    near(sr.left - so.right, 8, 1.5, "Sort next to Source, from the left");
+    expect(sr.right, "Sort is no longer right-aligned").toBeLessThan(390 - 16 - 40);
     near(so.top - se.bottom, 8, 1.5, "lines 8 px apart");
     expect(ct.top, "count under them").toBeGreaterThanOrEqual(Math.max(so.bottom, sr.bottom) - 1);
     near(ct.top - Math.max(so.bottom, sr.bottom), 8, 2, "count line 8 px under");
-    expect(ct.left).toBeLessThan(sr.left);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    near(ct.left, 16, 1.5, "count on its own line from the inset line");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
     await search(page).focus();
-    const active = () => page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.getAttribute("placeholder") ?? document.activeElement?.textContent?.trim());
+    const active = () =>
+      page.evaluate(
+        () =>
+          document.activeElement?.getAttribute("aria-label") ??
+          document.activeElement?.getAttribute("placeholder") ??
+          document.activeElement?.textContent?.trim(),
+      );
     await page.keyboard.press("Tab");
     expect(await active()).toMatch(/^Source: All$|^Source/);
     await page.keyboard.press("Tab");
@@ -651,7 +862,9 @@ describe("the list after a change (data-changing tests, last)", () => {
     const t = await titles(page);
     expect(t[2], "same third place").toBe("Zulu board");
     expect(t).toHaveLength(9);
-    expect(await page.evaluate(() => document.activeElement?.textContent?.trim())).toBe("Zulu board");
+    expect(await page.evaluate(() => document.activeElement?.textContent?.trim())).toBe(
+      "Zulu board",
+    );
     await choose(page, "Sort", "Name A–Z");
     await choose(page, "Sort", "Last updated");
     expect((await titles(page))[0], "after a sort change it is the newest").toBe("Zulu board");
@@ -685,7 +898,10 @@ describe("the list after a change (data-changing tests, last)", () => {
   it("delete takes the card out of the list and the count", async () => {
     const { page, context } = await open();
     await rowMenu(page, "Ops", "Delete dashboard");
-    await page.getByRole("alertdialog").getByRole("button", { name: /^Delete/ }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: /^Delete/ })
+      .click();
     await page.waitForTimeout(800);
     expect(await titles(page)).not.toContain("Ops");
     expect(await countText(page)).toBe("8 dashboards");
@@ -696,7 +912,10 @@ describe("the list after a change (data-changing tests, last)", () => {
     const { page, context } = await open("#/dashboards?q=pipeline");
     expect(await titles(page)).toEqual(["Pipeline"]);
     await rowMenu(page, "Pipeline", "Delete dashboard");
-    await page.getByRole("alertdialog").getByRole("button", { name: /^Delete/ }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: /^Delete/ })
+      .click();
     await page.getByRole("heading", { name: "No dashboards found" }).waitFor();
     expect(await countText(page)).toBe("0 of 7 dashboards");
     await context.close();
@@ -706,11 +925,19 @@ describe("the list after a change (data-changing tests, last)", () => {
     const { page, context } = await open(`#/dashboards?source=${src["Hidden DB"]}`);
     expect(await titles(page)).toEqual(["Zeta report"]);
     await rowMenu(page, "Zeta report", "Delete dashboard");
-    await page.getByRole("alertdialog").getByRole("button", { name: /^Delete/ }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: /^Delete/ })
+      .click();
     await page.getByRole("heading", { name: "No dashboards found" }).waitFor();
     await page.getByText("This source has no dashboards.", { exact: true }).waitFor();
     expect(await countText(page)).toBe("0 of 6 dashboards");
-    expect(await page.getByRole("main").getByRole("button", { name: "Clear source", exact: true }).count()).toBe(1);
+    expect(
+      await page
+        .getByRole("main")
+        .getByRole("button", { name: "Clear source", exact: true })
+        .count(),
+    ).toBe(1);
     expect(await page.getByRole("button", { name: /Clear search/ }).count()).toBe(0);
     await page.getByRole("button", { name: "Clear source", exact: true }).click();
     await page.waitForTimeout(300);
@@ -720,15 +947,25 @@ describe("the list after a change (data-changing tests, last)", () => {
   });
 
   it("deleting the last dashboard of the page: the empty page, no toolbar row", async () => {
-    for (const r of await listAll()) if (r.title !== "Support") await s.api("DELETE", `/api/v1/dashboards/${r.id}`);
+    for (const r of await listAll())
+      if (r.title !== "Support") await s.api("DELETE", `/api/v1/dashboards/${r.id}`);
     const { page, context } = await open();
     expect(await titles(page)).toEqual(["Support"]);
     expect(await countText(page)).toBe("1 dashboard");
     await rowMenu(page, "Support", "Delete dashboard");
-    await page.getByRole("alertdialog").getByRole("button", { name: /^Delete/ }).click();
+    await page
+      .getByRole("alertdialog")
+      .getByRole("button", { name: /^Delete/ })
+      .click();
     await page.getByText("Build your first dashboard").waitFor();
     expect(await search(page).count()).toBe(0);
-    expect(await page.getByRole("main").getByRole("status").filter({ hasText: /dashboard/ }).count()).toBe(0);
+    expect(
+      await page
+        .getByRole("main")
+        .getByRole("status")
+        .filter({ hasText: /dashboard/ })
+        .count(),
+    ).toBe(0);
     await context.close();
   });
 
@@ -747,7 +984,8 @@ describe("the list after a change (data-changing tests, last)", () => {
       await p.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
       const reads: string[] = [];
       p.on("request", (r: Any) => {
-        if (/\/api\/v1\/dashboards\?/.test(r.url()) && r.method() === "GET") reads.push(new URL(r.url()).search);
+        if (/\/api\/v1\/dashboards\?/.test(r.url()) && r.method() === "GET")
+          reads.push(new URL(r.url()).search);
       });
       (p as Any).reads = reads;
       await p.goto(`http://127.0.0.1:${s.port}/#/dashboards`);
@@ -776,7 +1014,13 @@ describe("the list after a change (data-changing tests, last)", () => {
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
       const p = await ctx.newPage();
       await p.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
-      await p.route(/\/api\/v1\/dashboards\?.*offset=200/, (r: Any) => r.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "boom" }) }));
+      await p.route(/\/api\/v1\/dashboards\?.*offset=200/, (r: Any) =>
+        r.fulfill({
+          status: 500,
+          contentType: "application/json",
+          body: JSON.stringify({ error: "boom" }),
+        }),
+      );
       await p.goto(`http://127.0.0.1:${s.port}/#/dashboards`);
       await p.waitForTimeout(1500);
       return { page: p, context: ctx };
