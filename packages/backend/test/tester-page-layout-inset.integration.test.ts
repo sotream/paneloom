@@ -318,7 +318,7 @@ async function geo(page: Any): Promise<Geo> {
             !e.classList.contains("pl-sr") &&
             e.children.length === 0 &&
             !!e.textContent?.trim()) ||
-          (e.matches("svg, table, ul.list, .pl-empty, select, input, .pl-settings-row") &&
+          (e.matches("svg, table, ul.list, .pl-empty, select, input, .pl-settings-list, .screen-toolbar") &&
             R(e).height > 0),
       );
       const lastRight = Math.max(
@@ -462,7 +462,7 @@ describe("page-layout-inset (issue #855)", () => {
 
   describe("list pages: inset line, 1200 max, not centred", () => {
     for (const w of [1920, 1440, 800, 390]) {
-      it(`Sources, Dashboards, Alerts and Settings start ${inset(w)} px from the left at ${w} px, at most 1200 wide, no horizontal scroll`, async () => {
+      it(`Sources, Dashboards, Alerts and Settings start ${inset(w)} px from the left at ${w} px, Sources and Dashboards at most 1200 wide, no horizontal scroll`, async () => {
         for (const p of [
           "/sources",
           "/dashboards",
@@ -488,7 +488,7 @@ describe("page-layout-inset (issue #855)", () => {
                 !e.classList.contains("pl-settings-row") &&
                 !e.classList.contains("settings-list"),
             );
-            const rows = Array.from(main.querySelectorAll(".pl-settings-row, .settings-list")).map(
+            const rows = Array.from(main.querySelectorAll(".pl-settings-list")).map(
               (e) => e.getBoundingClientRect().left,
             );
             const leftmost = els.reduce((a, b) =>
@@ -504,8 +504,9 @@ describe("page-layout-inset (issue #855)", () => {
           });
           near(m.left, inset(w), 1, `${p} left at ${w} (${m.who})`);
           for (const r of m.rows)
-            near(r, inset(w) - 12, 1, `${p} settings row bleeds 12 px at ${w}`);
-          expect(m.right - m.left, `${p} width at ${w}`).toBeLessThanOrEqual(1201);
+            near(r, inset(w), 1, `${p} the framed settings list starts on the inset line, no bleed, at ${w}`);
+          // Dashboards and Sources keep 1200; on Monitoring and Settings the tab line runs inset to inset (list-page-layout-2 "Page widths")
+          expect(m.right - m.left, `${p} width at ${w}`).toBeLessThanOrEqual(p === "/sources" || p === "/dashboards" ? 1201 : w - 2 * inset(w) + 1);
           if (w === 1920) expect(m.left, `${p} not centred`).toBeLessThan(100);
           expect(m.scrolls, `${p} horizontal scroll at ${w}`).toBe(false);
           await context.close();
@@ -513,7 +514,7 @@ describe("page-layout-inset (issue #855)", () => {
       }, 120_000);
     }
 
-    it("no horizontal scroll at 320 px on a list page, the 12 px bleed stays inside", async () => {
+    it("no horizontal scroll at 320 px on a list page", async () => {
       for (const p of [
         "/alerts",
         "/alerts/reports",
@@ -539,18 +540,26 @@ describe("page-layout-inset (issue #855)", () => {
   });
 
   describe("all text sits on one line", () => {
-    it("Webhooks: brand, first tab, intro line and Destination text are 40 px from the left; the row, its hover and the tab indicator stick out 12 px", async () => {
+    it("Webhooks: brand, first tab, intro line, toolbar row and the table's left border are 40 px from the left; the Destination text is inside by the cell padding; nothing bleeds", async () => {
       const { page, context } = await open("/settings/webhooks", 1440);
       await page.getByRole("table", { name: "Webhooks" }).waitFor();
       await settle(page);
       const g = await geo(page);
       near(g.brandLeft, 40, 1, "brand");
       near(g.tabs!.tabTextLeft, 40, 1, "first tab text");
+      near(g.tabs!.tabLeft, 40, 1, "first tab box, no left padding");
       near(g.intro!.textLeft, 40, 1, "intro text");
-      near(g.table!.textLeft, 40, 1.5, "Destination text");
-      near(g.table!.rowLeft, 28, 1.5, "row divider / hover starts 12 px left");
-      near(g.tabs!.tabLeft, 28, 1.5, "tab starts 12 px left");
-      // hover background starts at the row's left edge
+      const m = await page.evaluate(() => {
+        const R = (e: Element) => e.getBoundingClientRect();
+        const tb = document.querySelector(".pl-tabs__panel .screen-toolbar")!;
+        const wrap = document.querySelector(".pl-tabs__panel table")!.closest(".pl-jobs-wrap")!;
+        return { tb: R(tb.firstElementChild!).left, frame: R(wrap).left };
+      });
+      near(m.tb, 40, 1, "toolbar row");
+      near(m.frame, 40, 1, "left border of the table");
+      expect(g.table!.textLeft, "Destination text inside by the cell padding").toBeGreaterThan(40 + 4);
+      expect(g.table!.textLeft).toBeLessThanOrEqual(40 + 32);
+      near(g.table!.rowLeft, 41, 1.5, "rows start inside the 1 px frame, not 12 px out");
       const row = page.getByRole("table", { name: "Webhooks" }).locator("tbody tr").first();
       await row.hover();
       await settle(page);
@@ -561,34 +570,35 @@ describe("page-layout-inset (issue #855)", () => {
         );
         return cands.length ? Math.min(...cands.map((e) => e.getBoundingClientRect().left)) : NaN;
       });
-      near(bg, 28, 1.5, "hover background left");
+      expect(bg, "hover background stays inside the frame").toBeGreaterThanOrEqual(40);
       await context.close();
     });
 
-    it("the tab indicator of the first tab sticks out 12 px left of its text (General settings)", async () => {
+    it("the tab indicator of the first tab starts on the inset line, under its text (General settings)", async () => {
       const { page, context } = await open("/settings/general", 1440);
       await page.getByRole("tab", { name: "General settings" }).waitFor();
       await settle(page);
       const g = await geo(page);
-      near(g.tabs!.indicatorLeft, 28, 1.5, "indicator");
+      near(g.tabs!.indicatorLeft, 40, 1.5, "indicator");
       near(g.tabs!.tabTextLeft, 40, 1, "tab text");
       await context.close();
     });
 
-    it("Alerts and Activity: first-column text on the line, row edges 12 px out", async () => {
+    it("Alerts, Activity and Reports: the frame on the line, first-column text inside it by the cell padding, no bleed", async () => {
       for (const p of ["/alerts", "/settings/activity", "/alerts/reports"]) {
         const { page, context } = await open(p, 1440);
         await page.getByRole("table").first().waitFor();
         await settle(page);
         const g = await geo(page);
-        near(g.table!.textLeft, 40, 1.5, `${p} first column text`);
-        near(g.table!.rowLeft, 28, 1.5, `${p} row left`);
+        expect(g.table!.textLeft, `${p} first column text inside the frame by the cell padding`).toBeGreaterThan(40 + 4);
+        expect(g.table!.textLeft, `${p} cell padding`).toBeLessThanOrEqual(40 + 32);
+        near(g.table!.rowLeft, 41, 1.5, `${p} row left: inside the frame, no 12 px bleed`);
         near(g.tabs!.tabTextLeft, 40, 1, `${p} tab text`);
         await context.close();
       }
     });
 
-    it("Settings: General and Data & privacy text on the line (labels, headings, switches); the rows bleed 12 px", async () => {
+    it("Settings: General and Data & privacy: the heading and the frame on the line, nothing left of it", async () => {
       for (const t of ["General settings", "Data & privacy"]) {
         const { page, context } = await open("/settings/general", 1440);
         await page.getByRole("tab", { name: t }).click();
@@ -604,12 +614,13 @@ describe("page-layout-inset (issue #855)", () => {
           return out;
         });
         expect(lefts.length).toBeGreaterThan(0);
-        expect(lefts[0], t).toBe(40);
+        expect(Math.min(...lefts), `${t}: nothing sticks out left of the inset line`).toBeGreaterThanOrEqual(40);
+        if (t === "Data & privacy") expect(lefts[0], t).toBe(40);
         await context.close();
       }
     });
 
-    it("Access tokens: the bordered table has its border on the 40 px line", async () => {
+    it("Access tokens: the table frame has its border on the 40 px line", async () => {
       const { page, context } = await open("/settings/access-tokens", 1440);
       await page.getByRole("table").filter({ hasText: "pt-admin" }).first().waitFor();
       const l = await page
@@ -622,107 +633,8 @@ describe("page-layout-inset (issue #855)", () => {
     });
   });
 
-  describe("a tabbed page is one block", () => {
-    const widths: [string, (g: Geo) => void][] = [];
-    void widths;
-    const blockOf = (g: Geo) => g.tabs!.right - g.tabs!.left;
-    const lineOf = (g: Geo) => g.tabs!.lineRight - g.tabs!.lineLeft;
-
-    it("Alerts: the block is as wide as the table (between 720 and 1200), the line spans it and starts at the same left point; 1920 does not widen it", async () => {
-      const a = await open("/alerts", 1440);
-      await a.page.getByRole("table").first().waitFor();
-      await settle(a.page);
-      const g = await geo(a.page);
-      expect(blockOf(g)).toBeGreaterThanOrEqual(720);
-      expect(blockOf(g)).toBeLessThanOrEqual(1200);
-      near(g.tabs!.right, g.table!.right, 1.5, "block right = table right");
-      near(lineOf(g), blockOf(g) + 12, 1.5, "line spans the block, plus the 12 px bleed of activity-readable");
-      near(g.tabs!.left, 40, 1);
-      await a.page.setViewportSize({ width: 1920, height: 900 });
-      await settle(a.page);
-      const g2 = await geo(a.page);
-      near(blockOf(g2), blockOf(g), 1.5, "same block at 1920");
-      expect(lineOf(g2), "not window wide").toBeLessThanOrEqual(1200);
-      await a.context.close();
-    });
-
-    it("Reports (one report): a table narrower than 720 gives a 720 px block and line", async () => {
-      const { page, context } = await open("/alerts/reports", 1440);
-      await page.getByRole("table").first().waitFor();
-      await settle(page);
-      const g = await geo(page);
-      expect(g.table!.right - g.table!.left).toBeLessThan(720);
-      near(blockOf(g), 720, 1.5);
-      near(lineOf(g), 732, 1.5, "720 plus the 12 px bleed of activity-readable");
-      await context.close();
-    });
-
-    it("Webhooks: the block is the table clamped to 720..1200, not the width of the intro line", async () => {
-      const { page, context } = await open("/settings/webhooks", 1440);
-      await page.getByRole("table", { name: "Webhooks" }).waitFor();
-      await settle(page);
-      const g = await geo(page);
-      const tw = g.table!.right - 28;
-      expect(tw, "the fixture table is narrower than 720").toBeLessThan(720);
-      near(blockOf(g), 720, 1.5, "block");
-      near(lineOf(g), 732, 1.5, "line under the tabs spans the block, plus the 12 px bleed of activity-readable");
-      await context.close();
-    });
-
-    it("General, Data & privacy, Access tokens: at least 720 px and the line spans the block", async () => {
-      for (const p of ["/settings/general", "/settings/data-privacy", "/settings/access-tokens"]) {
-        const { page, context } = await open(p, 1440);
-        await page.getByRole("tablist").waitFor();
-        await settle(page);
-        const g = await geo(page);
-        expect(blockOf(g), p).toBeGreaterThanOrEqual(719);
-        expect(blockOf(g), p).toBeLessThanOrEqual(1201);
-        near(lineOf(g), blockOf(g) + (p === "/settings/access-tokens" ? 0 : 12), 1.5, `${p} line spans block (a bordered table starts at its border, the others 12 px left; activity-readable)`);
-        await context.close();
-      }
-    });
-
-    it("Access tokens (a narrow list) is 720 px", async () => {
-      const { page, context } = await open("/settings/access-tokens", 1440);
-      await page.getByRole("tablist").waitFor();
-      await settle(page);
-      near(blockOf(await geo(page)), 720, 1.5);
-      await context.close();
-    });
-
-    it("Activity is as wide as its table (Event 400 px, activity-readable #910), line included, at 1440 and 1920, starting at the inset; never above 1200", async () => {
-      const widths: number[] = [];
-      for (const w of [1440, 1920]) {
-        const { page, context } = await open("/settings/activity", w);
-        await page.getByRole("table").first().waitFor();
-        await settle(page);
-        const g = await geo(page);
-        const tw = g.table!.right - g.table!.left;
-        expect(lineOf(g), `line at ${w}`).toBeGreaterThanOrEqual(719);
-        expect(lineOf(g), `line at ${w}`).toBeLessThanOrEqual(1201);
-        near(lineOf(g), Math.min(Math.max(tw, 720), 1200), 2, `line is the table's width at ${w}`);
-        near(g.tabs!.left, 40, 1, `left at ${w}`);
-        expect(g.tabs!.action, "no action").toBeNull();
-        widths.push(lineOf(g));
-        await context.close();
-      }
-      near(widths[0]!, widths[1]!, 1.5, "1920 does not widen it");
-    });
-
-    it("the tab line is one line under the tabs and the action: tab list and action meet, nothing leaves a gap", async () => {
-      const { page, context } = await open("/alerts/reports", 1440);
-      await page.getByRole("table").first().waitFor();
-      const gap = await page.evaluate(() => {
-        const R = (e: Element) => e.getBoundingClientRect();
-        const tl = document.querySelector("[role=tablist]")!;
-        const act = document.querySelector(".pl-tabs__action")!;
-        return { gap: R(act).left - R(tl).right, bottoms: [R(tl).bottom, R(act).bottom] };
-      });
-      near(gap.gap, 0, 1, "tablist to action");
-      near(gap.bottoms[0]!, gap.bottoms[1]!, 1, "same bottom line");
-      await context.close();
-    });
-  });
+  // "a tabbed page is one block" (720 to 1200 block, the line as wide as the table) was REMOVED by list-page-layout-2: the line runs inset to inset
+  // and the content is at most 960 px; those rules are pinned in tester-list-page-layout-2.
 
   describe("the tab bar", () => {
     it("is 48 px (tabs 48 px high, bar 48 plus its 1 px line at most), content starts 32 px under it with a list or intro, 48 px with an empty state", async () => {
@@ -760,7 +672,7 @@ describe("page-layout-inset (issue #855)", () => {
       await context.close();
     });
 
-    it("the action per tab: New report, Add webhook, Create token; secondary, size m, plus icon, at the right edge of the block", async () => {
+    it("the action per tab: New report, Add webhook, Create token; secondary, size m, plus icon, the first item of the toolbar row on the inset line, never in the tab bar", async () => {
       for (const [p, label] of [
         ["/alerts/reports", "New report"],
         ["/settings/webhooks", "Add webhook"],
@@ -770,24 +682,25 @@ describe("page-layout-inset (issue #855)", () => {
         await page.getByRole("tablist").waitFor();
         await page.waitForTimeout(900);
         const g = await geo(page);
-        const a = g.tabs!.action!;
-        expect(a, `${p} action`).toBeTruthy();
+        expect(g.tabs!.action, `${p} no action in the tab bar`).toBeNull();
+        const a = await page.evaluate((l: string) => {
+          const R = (e: Element) => e.getBoundingClientRect();
+          const tb = document.querySelector(".screen-toolbar")!;
+          const b = tb.firstElementChild!.matches("button, a") ? tb.firstElementChild! : tb.firstElementChild!.querySelector("button, a")!;
+          return { text: (b.textContent ?? "").trim(), cls: b.className, svg: !!b.querySelector("svg"), left: R(b).left, h: R(b).height, n: Array.from(document.querySelectorAll("button")).filter((x) => (x.textContent ?? "").trim() === l).length };
+        }, label);
         expect(a.text).toBe(label);
         expect(a.cls).toContain("pl-button--secondary");
         expect(a.cls).toContain("pl-button--m");
         expect(a.svg, "plus icon").toBe(true);
-        near(a.right, g.tabs!.right, 1.5, `${p} right edge`);
+        near(a.left, 40, 1, `${p} first item on the inset line`);
         near(a.h, 32, 0.5);
-        expect(
-          await page.getByRole("button", { name: label, exact: true }).count(),
-          `${label} once on the page`,
-        ).toBe(1);
-        expect(await page.locator(".screen-toolbar").count(), `${p} no toolbar row`).toBe(0);
+        expect(a.n, `${label} once on the page`).toBe(1);
         await context.close();
       }
     });
 
-    it("no action on Alerts, General settings, Data & privacy and Activity; Alerts has no New alert anywhere; no toolbar row on them but Activity", async () => {
+    it("no action on Alerts, General settings, Data & privacy and Activity; Alerts has no New alert anywhere; a toolbar row on Alerts (count) and Activity (filters), none on the settings lists", async () => {
       for (const p of [
         "/alerts",
         "/settings/general",
@@ -800,8 +713,7 @@ describe("page-layout-inset (issue #855)", () => {
         const g = await geo(page);
         expect(g.tabs!.action, `${p} action`).toBeNull();
         expect(await page.getByText(/New alert/i).count(), `${p} New alert`).toBe(0);
-        if (p !== "/settings/activity")
-          expect(await page.locator(".screen-toolbar").count(), `${p} toolbar row`).toBe(0);
+        expect(await page.locator(".screen-toolbar").count(), `${p} toolbar row`).toBe(p === "/alerts" || p === "/settings/activity" ? 1 : 0);
         await context.close();
       }
     });
@@ -814,11 +726,11 @@ describe("page-layout-inset (issue #855)", () => {
       await context.close();
     });
 
-    it("an editor on Reports sees New report if the role may create (or nothing), never a toolbar row", async () => {
+    it("an editor on Reports: the tab bar holds the tabs only; New report, if the role may create, is the first item of the toolbar row", async () => {
       const { page, context } = await open("/alerts/reports", 1440, 900, edTok);
       await page.getByRole("tablist").waitFor();
       await page.waitForTimeout(700);
-      expect(await page.locator(".screen-toolbar").count()).toBe(0);
+      expect((await geo(page)).tabs!.action).toBeNull();
       expect(
         await page.getByRole("button", { name: "New report", exact: true }).count(),
       ).toBeLessThanOrEqual(1);
@@ -886,7 +798,7 @@ describe("page-layout-inset (issue #855)", () => {
       await context.close();
     });
 
-    it("the action follows the tab: Access tokens -> Webhooks -> Activity, always the same 48 px tab height", async () => {
+    it("the tab bar stays the same while the tab changes: Access tokens -> Webhooks -> Activity, always the same 48 px tab height, the toolbar row's first item follows the tab", async () => {
       const { page, context } = await open("/settings/access-tokens", 1440);
       await page.getByRole("tablist").waitFor();
       const want: [string, string | null][] = [
@@ -898,13 +810,16 @@ describe("page-layout-inset (issue #855)", () => {
         await page.getByRole("tab", { name: tab }).click();
         await page.waitForTimeout(900);
         const g = await geo(page);
-        expect(g.tabs!.action?.text ?? null, tab).toBe(act);
+        expect(g.tabs!.action, `${tab} no action in the tab bar`).toBeNull();
         near(g.tabs!.tabH, 48, 0.5, `${tab} height`);
+        const first = await page.evaluate(() => (document.querySelector(".pl-tabs__panel .screen-toolbar button")?.textContent ?? "").trim());
+        if (act) expect(first, tab).toBe(act);
+        else expect(first, `${tab} has no action`).not.toMatch(/^(New|Add|Create)\b/);
       }
       await context.close();
     });
 
-    it("the action is not a tab: ArrowRight on the last tab wraps to the first, Tab goes to the action", async () => {
+    it("one tab stop: ArrowRight on the last tab wraps to the first; Tab leaves the tab list for the toolbar row's action", async () => {
       const a = await open("/alerts/reports", 1440);
       await a.page.getByRole("tablist").waitFor();
       await a.page.waitForTimeout(600);
@@ -919,7 +834,7 @@ describe("page-layout-inset (issue #855)", () => {
       await page.waitForTimeout(600);
       await page.getByRole("tab", { name: "Reports" }).focus();
       await page.keyboard.press("Tab");
-      expect(await page.evaluate(() => document.activeElement?.getAttribute("aria-label"))).toBe(
+      expect(await page.evaluate(() => (document.activeElement?.textContent ?? "").trim())).toBe(
         "New report",
       );
       await context.close();
@@ -958,7 +873,7 @@ describe("page-layout-inset (issue #855)", () => {
   });
 
   describe("toolbar rows that stay, intro text", () => {
-    it("Sources for an admin: toolbar 32 under the top bar, Add source at the grid's right edge, grid 24 under it (space-6, dashboards-page-tools)", async () => {
+    it("Sources for an admin: toolbar 32 under the top bar, Add source first on the inset line, grid 24 under it (space-6, dashboards-page-tools)", async () => {
       const { page, context } = await open("/sources", 1440);
       await page.locator(".pl-card-grid").waitFor();
       await settle(page);
@@ -975,33 +890,34 @@ describe("page-layout-inset (issue #855)", () => {
           gTop: R(g).top,
           gRight: R(g).right,
           gLeft: R(g).left,
-          bRight: R(b).right,
+          bLeft: R(b).left,
           w: R(g).width,
         };
       });
       near(m.tbTop, 56 + 32, 1);
       near(m.gTop - m.tbBottom, 24, 1);
-      near(m.bRight, m.gRight, 1.5, "Add source right edge = grid right edge");
+      near(m.bLeft, 40, 1.5, "Add source on the inset line");
       near(m.gLeft, 40, 1);
       await context.close();
     });
 
-    it("Sources for an editor: no toolbar row, the grid is 32 px under the top bar", async () => {
+    it("Sources for an editor: the toolbar row holds the count only, the grid is 24 px under it", async () => {
       const { page, context } = await open("/sources", 1440, 900, edTok);
       await page.locator(".pl-card-grid").waitFor();
       await settle(page);
-      expect(await page.locator(".screen-toolbar").count()).toBe(0);
-      near(
-        await page
-          .locator(".pl-card-grid")
-          .evaluate((e: HTMLElement) => e.getBoundingClientRect().top),
-        88,
-        1,
-      );
+      expect(await page.locator(".screen-toolbar").count()).toBe(1);
+      expect(((await page.locator(".screen-toolbar").textContent()) ?? "").trim()).toMatch(/^\d+ sources?$/);
+      const m = await page.evaluate(() => {
+        const R = (e: Element) => e.getBoundingClientRect();
+        return { tb: R(document.querySelector(".screen-toolbar")!), g: R(document.querySelector(".pl-card-grid")!) };
+      });
+      near(m.tb.top, 88, 1);
+      near(m.tb.left, 40, 1);
+      near(m.g.top - m.tb.bottom, 24, 1);
       await context.close();
     });
 
-    it("Dashboards: toolbar row 32 under the top bar (search, Source at the left; count, Sort at the right), cards 24 under it", async () => {
+    it("Dashboards: toolbar row 32 under the top bar (search, Source, count, Sort from the left), cards 24 under it", async () => {
       const { page, context } = await open("/dashboards", 1440);
       await page.locator(".pl-card-grid").waitFor();
       await settle(page);
@@ -1017,7 +933,7 @@ describe("page-layout-inset (issue #855)", () => {
       await context.close();
     });
 
-    it("Activity: the filters are at the left of a toolbar row above the table, 24 px above it (space-6, List page layout); the tab bar holds the tabs only", async () => {
+    it("Activity: the filters are at the left of a toolbar row above the table, 12 px above it (Spacing of a list page); the tab bar holds the tabs only", async () => {
       const { page, context } = await open("/settings/activity", 1440);
       await page.getByRole("table").first().waitFor();
       await settle(page);
@@ -1038,11 +954,11 @@ describe("page-layout-inset (issue #855)", () => {
       expect(m.n).toBeGreaterThan(0);
       near(m.left, 40, 1);
       expect(m.maxRight, "filters stay at the left").toBeLessThan(m.tbRight - 300);
-      near(m.tTop - m.tbBottom, 24, 1.5);
+      near(m.tTop - m.tbBottom, 12, 1.5);
       await context.close();
     });
 
-    it("Webhooks and Access tokens: the intro stays above the table, the table 16 px under it, no button on its row", async () => {
+    it("Webhooks and Access tokens: the intro stays above the toolbar row (24 px), the table 12 px under the row", async () => {
       for (const p of ["/settings/webhooks", "/settings/access-tokens"]) {
         const { page, context } = await open(p, 1440);
         await page.getByRole("tablist").waitFor();
@@ -1054,16 +970,13 @@ describe("page-layout-inset (issue #855)", () => {
           const p = (
             panel.querySelector(".webhooks-tab__head p, .tokens-tab > p, :scope > p") as HTMLElement
           ).getBoundingClientRect();
-          const next = panel
-            .querySelector(".jobs-table, ul.list, .pl-empty, table")!
-            .getBoundingClientRect();
+          const next = panel.querySelector(".screen-toolbar")!.getBoundingClientRect();
           return {
             gap: next.top - p.bottom,
             btn: !!panel.querySelector(".webhooks-tab__head button, :scope > p button"),
           };
         });
-        if (!(p === "/settings/access-tokens")) near(below.gap, 16, 1.5, `${p} intro to table`);
-        else near(below.gap, 16, 1.5, `${p} intro to list`);
+        near(below.gap, 24, 1.5, `${p} intro to toolbar row`);
         expect(below.btn).toBe(false);
         near(g.tabs!.firstTop - g.tabs!.barBottom, 32, 1.5, `${p} intro 32 under the tab bar`);
         await context.close();
@@ -1072,7 +985,7 @@ describe("page-layout-inset (issue #855)", () => {
   });
 
   describe("empty states are centred in their block", () => {
-    it("Dashboards empty at 1920: centred in the 1200 px area from the 40 px line", async () => {
+    it("Dashboards empty at 1920: centred between the insets (40 to 1880)", async () => {
       const { page, context } = await open("/dashboards", 1920);
       await emptyLists(page, /\/api\/v1\/dashboards(\?.*)?$/);
       await page.reload();
@@ -1083,11 +996,11 @@ describe("page-layout-inset (issue #855)", () => {
         .evaluate(
           (e: HTMLElement) => e.getBoundingClientRect().left + e.getBoundingClientRect().width / 2,
         );
-      near(c, 40 + 600, 2, "centre of the 1200 area, not 960");
+      near(c, 960, 2, "centre of 40..1880, not of a 1200 area");
       await context.close();
     });
 
-    it("Sources empty at 1440 (admin): centred in the content area", async () => {
+    it("Sources empty at 1440 (admin): centred between the insets (40 to 1400)", async () => {
       const { page, context } = await open("/sources", 1440);
       await emptyLists(page, /\/api\/v1\/sources(\?.*)?$/);
       await page.reload();
@@ -1098,7 +1011,7 @@ describe("page-layout-inset (issue #855)", () => {
         .evaluate(
           (e: HTMLElement) => e.getBoundingClientRect().left + e.getBoundingClientRect().width / 2,
         );
-      near(c, 40 + 600, 2, "centre of 40..1240, not 720");
+      near(c, 720, 2, "centre of 40..1400, not of a 1200 area");
       expect(
         await page.locator(".screen-toolbar").count(),
         "no toolbar row with an empty list",
@@ -1108,31 +1021,25 @@ describe("page-layout-inset (issue #855)", () => {
   });
 
   describe("narrow screens (below 640 px)", () => {
-    it("Reports at 400 px: the tabs scroll sideways, the action is a 32 px square secondary icon button named New report with a tooltip, no page scroll", async () => {
+    // the icon-only 32 px tab-bar action and "the action shows its text again from 640 px" were REMOVED by list-page-layout-2 (Tabs has no action;
+    // the action keeps its label at every width)
+    it("Reports at 400 px: the tabs scroll sideways, the tab bar holds the tabs only, New report keeps its label from the inset line, no page scroll", async () => {
       const { page, context } = await open("/alerts/reports", 400);
       await page.getByRole("tablist").waitFor();
       await page.waitForTimeout(900);
       const g = await geo(page);
-      const a = g.tabs!.action!;
-      near(a.w, 32, 0.5, "width");
-      near(a.h, 32, 0.5, "height");
-      expect(a.cls).toContain("pl-button--secondary");
-      expect(a.cls).not.toContain("ghost");
-      expect(a.textShown, "text hidden").toBe(false);
+      expect(g.tabs!.action).toBeNull();
       expect(g.scrolls).toBe(false);
       const btn = page.getByRole("button", { name: "New report", exact: true });
       expect(await btn.count(), "accessible name New report").toBe(1);
-      await btn.hover();
-      await page.getByRole("tooltip").filter({ hasText: "New report" }).waitFor({ timeout: 3000 });
-      await page.mouse.move(5, 5);
-      await btn.focus();
-      await page.keyboard.press("Tab");
-      await btn.focus();
-      await page.getByRole("tooltip").filter({ hasText: "New report" }).waitFor({ timeout: 3000 });
+      expect(((await btn.textContent()) ?? "").trim()).toBe("New report");
+      const b = await btn.boundingBox();
+      expect(b.width, "a labelled button").toBeGreaterThan(80);
+      near(b.x, 16, 1, "inset at 400");
       await context.close();
     });
 
-    it("Settings at 390 px: the tabs scroll sideways (overflow-x auto, content wider), the action is outside the scrolling tabs", async () => {
+    it("Settings at 390 px: the tabs scroll sideways (overflow-x auto, content wider); Add webhook and Create token keep their labels in the toolbar row", async () => {
       for (const [p, name] of [
         ["/settings/webhooks", "Add webhook"],
         ["/settings/access-tokens", "Create token"],
@@ -1143,22 +1050,14 @@ describe("page-layout-inset (issue #855)", () => {
         const g = await geo(page);
         expect(["auto", "scroll"], p).toContain(g.tabs!.listOverflowX);
         expect(g.tabs!.listScrolls, `${p} tabs overflow`).toBe(true);
-        near(g.tabs!.action!.w, 32, 0.5);
-        near(g.tabs!.action!.right, g.tabs!.right, 1.5, "action at the block's right edge");
-        expect(await page.getByRole("button", { name, exact: true }).count()).toBe(1);
+        expect(g.tabs!.action, `${p} no action in the tab bar`).toBeNull();
+        const btn = page.getByRole("button", { name, exact: true });
+        expect(await btn.count()).toBe(1);
+        expect(((await btn.textContent()) ?? "").trim()).toBe(name);
+        near((await btn.boundingBox()).x, 16, 1, `${p} from the inset line`);
         expect(g.scrolls, p).toBe(false);
         await context.close();
       }
-    });
-
-    it("the action shows its text again from 640 px", async () => {
-      const { page, context } = await open("/alerts/reports", 640);
-      await page.getByRole("tablist").waitFor();
-      await page.waitForTimeout(900);
-      const a = (await geo(page)).tabs!.action!;
-      expect(a.textShown).toBe(true);
-      expect(a.w).toBeGreaterThan(60);
-      await context.close();
     });
   });
 
@@ -1254,7 +1153,7 @@ describe("page-layout-inset (issue #855)", () => {
       await context.close();
     });
 
-    it("General: Theme row starts at the inset -12 (28), label on 40, 1 px border-default line under it; the control is 352 px at 1440 and full width below that", async () => {
+    it("General: the Theme row is inside the frame on the inset line (no bleed), its label inside by the row padding; the control is 352 px at 1440 and full width below that", async () => {
       for (const w of [1440, 320]) {
         const { page, context } = await open("/settings/general", w);
         await page.getByRole("radiogroup", { name: "Theme" }).waitFor();
@@ -1277,12 +1176,13 @@ describe("page-layout-inset (issue #855)", () => {
           };
         });
         const bd = await tok2(page, "border-default");
-        near(m.rowLeft, inset(w) - 12, 1, `row left at ${w}`);
-        near(m.labelLeft, inset(w), 1.5, `label at ${w}`);
+        near(m.rowLeft, inset(w), 2, `row left at ${w}: in the frame on the inset line, no 12 px bleed`);
+        expect(m.labelLeft, `label inside the row by its padding at ${w}`).toBeGreaterThan(inset(w) + 8);
+        expect(m.labelLeft).toBeLessThanOrEqual(inset(w) + 24);
         expect(m.hasCol, "no 88 px column on a segmented row").toBe(false);
-        expect(m.bw, "1 px line under the row").toBe("1px");
-        expect(m.bs).toBe("solid");
-        expect(m.bc, "border-default").toBe(bd);
+        // the only row of General is the last one: the frame closes it, no divider under it
+        expect(m.bw, "no divider under the last row").toBe("0px");
+        void bd;
         if (w === 1440) near(m.groupW, 352, 1, "Theme control 352 px");
         else near(m.groupW, m.textW, 1.5, "full width below 352");
         await context.close();
@@ -1339,7 +1239,7 @@ describe("page-layout-inset (issue #855)", () => {
       await context.close();
     });
 
-    it("Data & privacy: label body-strong, help label size, 88 px column content at the left on the 40 line, label at 144, 1 px border-default line under every row, hover on a switch row", async () => {
+    it("Data & privacy: label body-strong, help label size, 88 px column inside the framed row, label 16 px after it, 1 px border-default line under every row but the last, hover on a switch row", async () => {
       const { page, context } = await open("/settings/data-privacy", 1440);
       await page.locator(".pl-settings-row").first().waitFor();
       await settle(page);
@@ -1381,23 +1281,26 @@ describe("page-layout-inset (issue #855)", () => {
         });
       });
       expect(rows.length).toBeGreaterThan(3);
-      for (const r of rows) {
+      for (const [i, r] of rows.entries()) {
         const m = `${r.kind}`;
-        near(r.rowLeft, 28, 1, `${m} row left`);
+        near(r.rowLeft, 40, 2, `${m} row left: in the frame on the inset line`);
         near(r.colW, 88, 1, `${m} column width`);
-        near(r.colLeft, 40, 1.5, `${m} column on the line`);
+        expect(r.colLeft, `${m} column inside the row by the row padding`).toBeGreaterThan(r.rowLeft + 8);
+        expect(r.colLeft).toBeLessThanOrEqual(r.rowLeft + 24);
         near(
           r.kind === "switch" ? r.firstLeft : r.textLeft,
-          40,
+          r.colLeft,
           1.5,
           `${m} content at the left of the column`,
         );
-        near(r.labelLeft, 144, 1.5, `${m} label`);
+        near(r.labelLeft - (r.colLeft + 88), 16, 1.5, `${m} label 16 px after the column`);
         expect(r.labelSize, `${m} label 13 px`).toBe("13px");
         expect(Number(r.labelWeight), `${m} label weight`).toBe(500);
         if (r.lineSize) expect(r.lineSize, `${m} help 12 px (label style)`).toBe("12px");
-        expect(r.bw, `${m} line under`).toBe("1px");
-        expect(r.bc, `${m} line colour`).toBe(bd);
+        if (i < rows.length - 1) {
+          expect(r.bw, `${m} line under`).toBe("1px");
+          expect(r.bc, `${m} line colour`).toBe(bd);
+        } else expect(r.bw, `${m} no divider under the last row`).toBe("0px");
       }
       await context.close();
     });

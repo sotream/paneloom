@@ -285,7 +285,13 @@ const tokenValue = (page: Any, name: string, prop: "color" | "background-color" 
 const TRANSPARENT = /rgba\(0, 0, 0, 0\)|transparent/;
 
 /** Rects of the tab bar, its line, the first tab, the toolbar row and its items, the first row of the panel. */
-async function layout(page: Any) {
+type Box = { left: number; right: number; top: number; bottom: number; w: number; h: number };
+type L = {
+  vw: number; scrolls: boolean; bar: Box | null; barBorder: string | null; tabText: number; tabLeft: number; tabsInBar: number;
+  ind: Box | null; toolbar: Box | null; toolbarCount: number; items: (Box & { text: string; cls: string })[];
+  intro: Box | null; empty: Box | null; grid: Box | null;
+};
+async function layout(page: Any): Promise<L> {
   return page.evaluate(() => {
     const R = (e: Element) => {
       const r = e.getBoundingClientRect();
@@ -342,7 +348,6 @@ async function layout(page: Any) {
     };
   });
 }
-type L = Awaited<ReturnType<typeof layout>>;
 const ready2 = async (page: Any) => {
   await page.getByRole("banner").waitFor();
   await page.waitForTimeout(900);

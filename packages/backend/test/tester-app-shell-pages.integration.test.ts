@@ -245,8 +245,8 @@ describe("the app-shell pages in the browser", () => {
         return { width: el.getBoundingClientRect().width, left: Math.round(el.getBoundingClientRect().left), top: Math.round(el.getBoundingClientRect().top) };
       });
       expect(box.width).toBeLessThanOrEqual(440);
-      // empty-state-illustrations: no longer left-aligned; the state is centred in the 1200 px content area from the 40 px inset
-      expect(Math.abs(box.left + box.width / 2 - 640)).toBeLessThanOrEqual(1);
+      // list-page-layout-2 "The empty state is centred in its block": centred between the insets (40 to 1400 at 1440), not in a 1200 px area
+      expect(Math.abs(box.left + box.width / 2 - 720)).toBeLessThanOrEqual(1);
       expect(await main.locator("svg[aria-hidden='true']").evaluateAll((l: Element[]) => l.filter((v) => Math.round(v.getBoundingClientRect().width) === 440 && Math.round(v.getBoundingClientRect().height) === 240).length)).toBe(1);
       // list-page-layout: the empty state is space-8 (48 px) under the top bar
       const bar = await ed.page.getByRole("navigation", { name: "Main" }).evaluate((n: HTMLElement) => {
@@ -450,13 +450,13 @@ describe("the app-shell pages in the browser", () => {
       await context.close();
     });
 
-    it("no visible title: the h1 Sources is hidden, Add source at the right of the toolbar row for an admin", async () => {
+    it("no visible title: the h1 Sources is hidden, Add source first in the toolbar row, on the inset line, for an admin", async () => {
       const { page, context } = await open("#/sources");
       expect(await hiddenH1(page, "Sources")).toEqual({ count: 1, name: true, drawn: false });
-      // "Add source" is at the right of the toolbar row: its right edge is the right edge of the 1200 content container (40..1240 at 1440)
+      // list-page-layout-2: "Add source" is the first item of the toolbar row, on the inset line (nothing is aligned right)
       const b = await page.getByRole("button", { name: "Add source" }).evaluate((x: HTMLElement) => { const r = x.getBoundingClientRect(); return { right: Math.round(r.right), left: Math.round(r.left) }; });
-      expect(Math.abs(b.right - 1240)).toBeLessThanOrEqual(1);
-      expect(b.left).toBeGreaterThan(720);
+      expect(Math.abs(b.left - 40)).toBeLessThanOrEqual(1);
+      expect(b.right).toBeLessThan(400);
       await context.close();
     });
 

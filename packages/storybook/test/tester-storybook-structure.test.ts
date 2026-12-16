@@ -88,7 +88,10 @@ describe.skipIf(!hasIndex)("story groups (index.json)", () => {
     expect(old.length).toBeGreaterThan(300);
     const now = new Set(entries.map((e) => e.id));
     const allowed = new Set(["AlertBell", "Chat", "Filter", "GrantRow", "DateFilter", "Combobox"]);
-    const bad = old.filter(([id, t]) => !now.has(id) && (!allowed.has(t) || !/icon/i.test(id)));
+    // list-page-layout-2: the Tabs action story is gone with the slot ("The tab bar holds the tabs only"), and the SettingsRow story that
+    // showed the list on the text line with the -12 px bleed is gone with the bleed ("Framed settings lists")
+    const removed = new Set(["tabs--with-an-action", "settingsrow--on-the-text-line"]);
+    const bad = old.filter(([id, t]) => !now.has(id) && !removed.has(id) && (!allowed.has(t) || !/icon/i.test(id)));
     expect(bad, `old ids gone (not icon-only stories): ${JSON.stringify(bad)}`).toEqual([]);
   });
 

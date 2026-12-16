@@ -138,7 +138,7 @@ describe("Activity: widths and the block", () => {
   });
 
   for (const width of [1440, 1920])
-    it(`${width} px: Event is 400 px; the block and the line under the tabs are as wide as the table (720 to 1200), starting 12 px left of the text line`, async () => {
+    it(`${width} px: Event is 400 px; the table is 560 to 960 px wide from the inset line, and the line under the tabs runs inset to inset (list-page-layout-2)`, async () => {
       await seed(MIXED);
       const { page, context } = await opened("admin", { width });
       await withH(page);
@@ -160,13 +160,13 @@ describe("Activity: widths and the block", () => {
       });
       expect([m.ev, m.ev - m.evPad].some((w) => Math.abs(w - 400) <= 1), `Event ${m.ev} (padding ${m.evPad})`).toBe(true);
       expect(m.table.w, "the table is as wide as its columns, not the content area").toBeLessThan(width - 80 - 1);
-      expect(m.line.w).toBeGreaterThanOrEqual(720 - 1);
-      expect(m.line.w).toBeLessThanOrEqual(1200 + 1);
-      expect(Math.abs(m.line.w - m.table.w), `line ${m.line.w} vs table ${m.table.w}`).toBeLessThanOrEqual(2);
-      expect(Math.abs(m.line.l - m.table.l)).toBeLessThanOrEqual(2);
-      expect(m.text, "the text line is 40 px from the window's left edge").toBeGreaterThanOrEqual(39);
-      expect(m.text).toBeLessThanOrEqual(41);
-      expect(Math.abs(m.line.l - (m.text - 12)), "the line starts 12 px left of the text").toBeLessThanOrEqual(1.5);
+      expect(m.table.w, "at least 560, at most 960 (Table width)").toBeGreaterThanOrEqual(560 - 1);
+      expect(m.table.w).toBeLessThanOrEqual(960 + 1);
+      expect(Math.abs(m.line.l - 40), "the line starts on the inset line").toBeLessThanOrEqual(1.5);
+      expect(Math.abs(m.line.l + m.line.w - (width - 40)), `the line ends on the right inset (${width - 40})`).toBeLessThanOrEqual(1.5);
+      expect(Math.abs(m.table.l - 40), "the frame's left edge is on the inset line").toBeLessThanOrEqual(2);
+      expect(m.text, "the text is inside the frame by the cell padding").toBeGreaterThan(40 + 4);
+      expect(m.text).toBeLessThanOrEqual(40 + 32);
       expect(m.ellipsis).toBe(false);
       await context.close();
     });
@@ -221,7 +221,7 @@ describe("Activity: fills", () => {
     if (!ready) ctx.skip();
   });
   for (const dark of [false, true])
-    it(`no fill on the header row (chevron column included) or the day rows; the header's bottom line is continuous; a row keeps its hover fill (${dark ? "dark" : "light"})`, async () => {
+    it(`the header row (chevron column included) is a surface-sunken band, the day rows have no fill; the header's bottom line is continuous; a row keeps its hover fill (${dark ? "dark" : "light"})`, async () => {
       await seed(MIXED);
       const { page, context } = await opened("admin", { dark });
       await withH(page);
@@ -240,7 +240,9 @@ describe("Activity: fills", () => {
         const gaps = rects.slice(1).map((r, i) => Math.abs(r.left - rects[i]!.right));
         return { head: bgs(hr).concat(bgs(thead).slice(0, 1)), days: days.map((d) => ({ t: (d.textContent ?? "").trim(), bg: bgs(d) })), nDays: days.length, lined, gaps, first: rects[0]!.left - tr.left, last: tr.right - rects.at(-1)!.right, cells: cells.length };
       });
-      expect.soft(m.head, "no background anywhere in the header row").toEqual([]);
+      const sunken = await page.evaluate(() => { const d = document.createElement("div"); d.style.backgroundColor = "var(--color-surface-sunken)"; document.body.appendChild(d); const v = getComputedStyle(d).backgroundColor; d.remove(); return v; });
+      expect(m.head.length, "the header row has a fill").toBeGreaterThan(0);
+      expect(m.head.every((c: string) => c === sunken), `the header row is on surface-sunken only (${m.head.join(" | ")})`).toBe(true);
       expect(m.nDays).toBeGreaterThanOrEqual(3);
       for (const d of m.days) expect.soft(d.bg, d.t).toEqual([]);
       expect(m.cells, "the chevron column has a header cell too").toBeGreaterThanOrEqual(7);
@@ -258,7 +260,7 @@ describe("Activity: fills", () => {
     });
 
   for (const dark of [false, true])
-    it(`Alerts, Reports and Webhooks have no header fill; View data and Access tokens keep theirs (${dark ? "dark" : "light"})`, async () => {
+    it(`every page table has the surface-sunken header band (${dark ? "dark" : "light"})`, async () => {
       const header = async (hash: string, tab?: string) => {
         const { page, context } = await open("admin", { hash, dark });
         if (tab) await page.getByRole("tab", { name: tab, exact: true }).click();
@@ -272,13 +274,10 @@ describe("Activity: fills", () => {
         await context.close();
         return r;
       };
-      for (const [name, hash, tab] of [["Alerts", "#/alerts", undefined], ["Reports", "#/alerts", "Reports"], ["Webhooks", "#/settings", "Webhooks"]] as [string, string, string | undefined][]) {
+      const sunken = await (async () => { const { page, context } = await open("admin", { hash: "#/alerts", dark }); await page.locator("table th").first().waitFor({ timeout: 15_000 }); const v = await page.evaluate(() => { const d = document.createElement("div"); d.style.backgroundColor = "var(--color-surface-sunken)"; document.body.appendChild(d); const c = getComputedStyle(d).backgroundColor; d.remove(); return c; }); await context.close(); return v; })();
+      for (const [name, hash, tab] of [["Alerts", "#/alerts", undefined], ["Reports", "#/alerts", "Reports"], ["Webhooks", "#/settings", "Webhooks"], ["Access tokens", "#/settings", "Access tokens"], ["View data", `#/sources/${srcId}`, undefined]] as [string, string, string | undefined][]) {
         const bg: string[] = await header(hash, tab);
-        expect(bg.filter((c) => c !== "rgba(0, 0, 0, 0)" && c !== "transparent"), `${name} header fill`).toEqual([]);
-      }
-      for (const [name, hash, tab] of [["Access tokens", "#/settings", "Access tokens"], ["View data", `#/sources/${srcId}`, undefined]] as [string, string, string | undefined][]) {
-        const bg: string[] = await header(hash, tab);
-        expect(bg.some((c) => c !== "rgba(0, 0, 0, 0)" && c !== "transparent"), `${name} keeps its header fill`).toBe(true);
+        expect(bg.some((c) => c === sunken), `${name} header band on surface-sunken (${[...new Set(bg)].join(" | ")})`).toBe(true);
       }
     });
 });
@@ -354,17 +353,17 @@ describe("The line under the tabs", () => {
       const bordered = table ? parseFloat(getComputedStyle(table).borderLeftWidth) > 0 || parseFloat(getComputedStyle(table.parentElement!).borderLeftWidth) > 0 : false;
       return { left: lineL, width: lineR - lineL, text: firstText?.left, tableLeft: tr?.left, divider, bordered };
     });
-  const tabs: [string, string, string | undefined, "borderless" | "bordered"][] = [
-    ["Activity", "#/settings/activity", undefined, "borderless"],
-    ["Alerts", "#/alerts", undefined, "borderless"],
-    ["Reports", "#/alerts", "Reports", "borderless"],
-    ["Webhooks", "#/settings", "Webhooks", "borderless"],
-    ["General", "#/settings/general", undefined, "borderless"],
-    ["Data & privacy", "#/settings/data-privacy", undefined, "borderless"],
-    ["Access tokens", "#/settings", "Access tokens", "bordered"],
+  const tabs: [string, string, string | undefined, string][] = [
+    ["Activity", "#/settings/activity", undefined, ""],
+    ["Alerts", "#/alerts", undefined, ""],
+    ["Reports", "#/alerts", "Reports", ""],
+    ["Webhooks", "#/settings", "Webhooks", ""],
+    ["General", "#/settings/general", undefined, ""],
+    ["Data & privacy", "#/settings/data-privacy", undefined, ""],
+    ["Access tokens", "#/settings", "Access tokens", ""],
   ];
   for (const [name, hash, tab, kind] of tabs)
-    it(`${name} at 1440 px: the line under the tabs starts ${kind === "borderless" ? "12 px left of the text line, where the row dividers start" : "at the table's border"}`, async () => {
+    it(`${name} at 1440 px: the line under the tabs runs from 40 to 1400 and the frame (when there is one) starts on 40`, async () => {
       await seed(MIXED);
       const { page, context } = await open("admin", { hash });
       if (tab) await page.getByRole("tab", { name: tab, exact: true }).click();
@@ -372,28 +371,22 @@ describe("The line under the tabs", () => {
       await page.waitForTimeout(800);
       await withH(page);
       const m = await line(page);
-      if (kind === "borderless") {
-        expect(m.text, "the text line is 40 px from the edge").toBeGreaterThanOrEqual(39);
-        expect(m.text).toBeLessThanOrEqual(41);
-        expect(Math.abs(m.left - (m.text - 12)), `${name}: line at ${m.left}, text at ${m.text}`).toBeLessThanOrEqual(1.5);
-        if (m.divider) expect(Math.abs(m.left - m.divider.l), "the first row's divider starts where the line does").toBeLessThanOrEqual(1.5);
-      } else {
-        expect(Math.abs(m.left - m.tableLeft), `${name}: line at ${m.left}, table at ${m.tableLeft}`).toBeLessThanOrEqual(1.5);
-      }
-      expect(m.width).toBeGreaterThanOrEqual(720 - 1);
-      expect(m.width).toBeLessThanOrEqual(1200 + 1);
+      expect(Math.abs(m.left - 40), `${name}: line at ${m.left}`).toBeLessThanOrEqual(1.5);
+      expect(Math.abs(m.left + m.width - 1400), `${name}: line ends at ${m.left + m.width}`).toBeLessThanOrEqual(1.5);
+      if (m.tableLeft !== undefined) expect(Math.abs(m.tableLeft - 40), `${name}: frame at ${m.tableLeft}`).toBeLessThanOrEqual(2);
       await context.close();
     });
 
-  it("a table narrower than 720 px: the block and the line are 720 px (Webhooks with one short row in a 1440 px window)", async () => {
+  it("a table narrower than 560 px: the frame is 560 px and the line still runs inset to inset (Webhooks with one short row in a 1440 px window)", async () => {
     const { page, context } = await open("admin", { hash: "#/settings" });
     await page.getByRole("tab", { name: "Webhooks", exact: true }).click();
     await page.locator("table").first().waitFor();
     await withH(page);
     const m = await line(page);
     const t = await page.locator("table").first().boundingBox();
-    if (t.width < 720) expect(Math.min(Math.abs(m.width - 720), Math.abs(m.width - 732)), "720 px, or 732 with the 12 px bleed").toBeLessThanOrEqual(1.5);
-    else expect(Math.abs(m.width - Math.min(t.width, 1200))).toBeLessThanOrEqual(2);
+    expect(t.width, "the frame is the 560 px minimum").toBeGreaterThanOrEqual(557);
+    expect(t.width).toBeLessThanOrEqual(562);
+    expect(Math.abs(m.width - 1360), "the line is not the table's width").toBeLessThanOrEqual(1.5);
     await context.close();
   });
 });

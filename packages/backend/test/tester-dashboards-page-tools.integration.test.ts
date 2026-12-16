@@ -230,7 +230,7 @@ describe("Dashboards toolbar in the browser", () => {
     if (!ready || !browserOk) ctx.skip();
   });
 
-  it("the row: 320 px search 32 px high, Source at its right 8 px, count and Sort at the right 16 px apart, grid 24 px under, row 32 under the top bar", async () => {
+  it("the row: 320 px search 32 px high, Source at its right 8 px, then the count and Sort each 16 px after the one before, from the inset line, grid 24 px under, row 32 under the top bar", async () => {
     const { page, context } = await open();
     expect(await titles(page)).toEqual(NEWEST);
     const se = await box(search(page));
@@ -241,8 +241,9 @@ describe("Dashboards toolbar in the browser", () => {
     near(se.height, 32, 1, "search height");
     near(so.left - se.right, 8, 1, "search to Source");
     near(sr.left - ct.right, 16, 1.5, "count to Sort");
-    expect(ct.left).toBeGreaterThan(so.right);
-    near(sr.right, 40 + 1200, 2, "Sort at the right edge of the 1200 block");
+    near(ct.left - so.right, 16, 1.5, "Source to count");
+    near(se.left, 40, 1, "search on the inset line");
+    expect(sr.right, "nothing aligned right: Sort ends well before the 1200 block's right edge").toBeLessThan(40 + 1200 - 400);
     const bar = await page.getByRole("navigation", { name: "Main" }).evaluate((n: HTMLElement) => {
       let el: HTMLElement = n;
       while (el.parentElement && !el.parentElement.querySelector("main") && el.parentElement !== document.body) el = el.parentElement;
@@ -587,7 +588,7 @@ describe("Dashboards toolbar in the browser", () => {
     await context.close();
   });
 
-  it("below 640 px: search at full width, Source left and Sort right on one line, count on its own line; 8 px apart; focus order search, Source, Sort", async () => {
+  it("below 640 px: search at full width, Source and Sort side by side from the left on one line, count on its own line; 8 px apart; focus order search, Source, Sort", async () => {
     const { page, context } = await open("#/dashboards", { width: 390 });
     const se = await box(search(page));
     const so = await box(trig(page, "Source"));
@@ -597,11 +598,12 @@ describe("Dashboards toolbar in the browser", () => {
     near(se.right, 390 - 16, 1.5, "search as wide as the content");
     near(so.top, sr.top, 1.5, "Source and Sort on one line");
     near(so.left, 16, 1.5);
-    near(sr.right, 390 - 16, 1.5);
+    near(sr.left - so.right, 8, 1.5, "Sort next to Source, from the left");
+    expect(sr.right, "Sort is no longer right-aligned").toBeLessThan(390 - 16 - 40);
     near(so.top - se.bottom, 8, 1.5, "lines 8 px apart");
     expect(ct.top, "count under them").toBeGreaterThanOrEqual(Math.max(so.bottom, sr.bottom) - 1);
     near(ct.top - Math.max(so.bottom, sr.bottom), 8, 2, "count line 8 px under");
-    expect(ct.left).toBeLessThan(sr.left);
+    near(ct.left, 16, 1.5, "count on its own line from the inset line");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await search(page).focus();
     const active = () => page.evaluate(() => document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.getAttribute("placeholder") ?? document.activeElement?.textContent?.trim());

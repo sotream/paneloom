@@ -369,26 +369,17 @@ describe("Table column widths (page-table-widths)", () => {
         m.cols.some((c) => c.ellipsis),
         "no ellipsis",
       ).toBe(false);
-      // page-layout-inset supersedes the "left edge of the content area": the page starts on the 40 px inset line, the
-      // table's rows bleed 12 px to the left of it (28 px), and the tabbed block (tab bar + table) is as wide as the table
-      // text line to the table's right edge, at least 720 and at most 1200 px.
+      // list-page-layout-2 ("Table width", "One table look"): the frame starts on the 40 px inset line (the table inside it by the 1 px border),
+      // the table is at least 560 and at most 960 px wide, and the tab bar is the full width of the page (no longer the table's block)
       const block = await page.evaluate(() => {
         const r = (document.querySelector(".pl-tabs") as HTMLElement).getBoundingClientRect();
         return { x: r.left, w: r.width, right: r.right };
       });
-      expect(
-        Math.abs(m.table.x - 28),
-        "starts on the inset line less the 12 px bleed",
-      ).toBeLessThanOrEqual(1.5);
-      expect(Math.abs(block.x - 40), "the block starts on the inset line").toBeLessThanOrEqual(1);
-      expect(m.table.w, "does not stretch to the content area").toBeLessThanOrEqual(1200 + 12);
-      expect(m.table.right, "the table does not outgrow its block").toBeLessThanOrEqual(
-        block.right + 1,
-      );
-      expect(
-        Math.abs(block.w - Math.min(1200, Math.max(720, m.table.right - 40))),
-        "the block is the table's width clamped to 720..1200",
-      ).toBeLessThanOrEqual(1.5);
+      expect(Math.abs(m.table.x - 40), "starts on the inset line (inside the 1 px frame)").toBeLessThanOrEqual(2);
+      expect(Math.abs(block.x - 40), "the tab container starts on the inset line").toBeLessThanOrEqual(1);
+      expect(m.table.w, "does not stretch to the content area").toBeLessThanOrEqual(960 + 2);
+      expect(m.table.w, "at least 560").toBeGreaterThanOrEqual(560 - 2);
+      expect(Math.abs(block.right - (1440 - 40)), "the tab container runs to the right inset").toBeLessThanOrEqual(1);
       expect(
         Math.abs(
           m.table.right -
@@ -464,7 +455,9 @@ describe("Table column widths (page-table-widths)", () => {
         .getByText(SCHED, { exact: true })
         .evaluate((e: HTMLElement) => e.getClientRects().length);
       expect(first, "the schedule is on one line").toBe(1);
-      expect(m.table.w, "not stretched").toBeLessThan(m.wrap.w - 40);
+      // list-page-layout-2 "Table width": natural width, between 560 and 960 px (never stretched to the content area)
+      expect(m.table.w, "natural width, 560..960").toBeGreaterThanOrEqual(556);
+      expect(m.table.w, "natural width, 560..960").toBeLessThanOrEqual(962);
       expect(Math.abs(m.table.x - m.wrap.x)).toBeLessThanOrEqual(1);
       expect(m.cols.some((c) => c.ellipsis)).toBe(false);
       await context.close();
@@ -480,8 +473,12 @@ describe("Table column widths (page-table-widths)", () => {
         "the host line (localhost:port) is longer than the name Ops",
       ).toBeGreaterThan(60);
       fits(d);
-      for (const c of m.cols.filter((c) => TEXT.has(c.head))) fits(c);
-      expect(m.table.w).toBeLessThan(m.wrap.w - 40);
+      // list-page-layout-2 "Table width": a table narrower than 560 px gives the spare width to the column before the last action column (Secret)
+      for (const c of m.cols.filter((c) => TEXT.has(c.head) && c.head !== "Secret")) fits(c);
+      const sec = m.cols.find((c) => c.head === "Secret")!;
+      expect(sec.w, "Secret keeps at least its content").toBeGreaterThanOrEqual(sec.natural + sec.pad - 3);
+      expect(m.table.w, "560 minimum, 960 maximum").toBeGreaterThanOrEqual(556);
+      expect(m.table.w).toBeLessThanOrEqual(962);
       expect(Math.abs(m.table.x - m.wrap.x)).toBeLessThanOrEqual(1);
       await context.close();
     }, 60_000);
@@ -560,8 +557,11 @@ describe("Table column widths (page-table-widths)", () => {
       const { page, context } = await view(srcId);
       const m = await measure(page);
       expect(m.cols.map((c) => c.head)).toEqual(["Column", "Hide from model", "Type"]);
-      for (const c of m.cols) fits(c);
-      expect(m.table.w, "not 1200 px").toBeLessThan(m.wrap.w / 2);
+      // list-page-layout-2 "Table width": View data's table gets the 560 minimum; the spare width goes to the last column (Type)
+      for (const c of m.cols.slice(0, 2)) fits(c);
+      expect(m.cols[2]!.w, "Type keeps at least its content").toBeGreaterThanOrEqual(m.cols[2]!.natural + m.cols[2]!.pad - 3);
+      expect(m.table.w, "at least 560 (inside the 1 px frame)").toBeGreaterThanOrEqual(556);
+      expect(m.table.w, "not 1200 px").toBeLessThanOrEqual(962);
       expect(Math.abs(m.table.x - m.wrap.x), "at the left edge").toBeLessThanOrEqual(1);
       const h2 = await page
         .getByRole("heading", { level: 2 })
