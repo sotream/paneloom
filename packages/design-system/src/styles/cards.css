@@ -75,6 +75,8 @@
 .pl-scard__link { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-default); text-decoration: none; outline: none; }
 .pl-scard__link:focus-visible { outline: none; }
 .pl-scard__link::after { content: ""; position: absolute; inset: 0; }
+/* the name input in a column: `flex: none` (its `flex: 1` would set the height to 0 basis); the negative margin keeps the row at the link's height so the card does not jump */
+.pl-scard__text > input { flex: none; margin-block: calc((var(--typography-title-font-size) * var(--typography-title-line-height) - var(--size-control-s)) / 2); }
 .pl-scard__meta { margin: 0; color: var(--color-text-subtle); }
 .pl-scard__action { position: relative; z-index: 1; align-self: flex-start; margin-top: auto; }
 

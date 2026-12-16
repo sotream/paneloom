@@ -58,6 +58,22 @@ describe("renaming a source in place", () => {
     expect(screen.getByRole("button", { name: "Actions for Sales Q4" })).toBeTruthy();
   });
 
+  it("the input is disabled while the PATCH is in flight", async () => {
+    const api = setup();
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    api.on("PATCH", `${S}/s2`, async (c) => {
+      await gate;
+      return { body: { ...CSV, name: (c.body as { name: string }).name } };
+    });
+    const { user } = renderApp(api, { hash: "#/sources" });
+    await open(user);
+    await user.keyboard("{Control>}a{/Control}Slow{Enter}");
+    await waitFor(() => expect((screen.getByRole("textbox", { name: "Source name" }) as HTMLInputElement).disabled).toBe(true));
+    release();
+    await screen.findByRole("link", { name: "View data of Slow" });
+  });
+
   it("leaving the field saves once", async () => {
     const api = setup();
     const { user } = renderApp(api, { hash: "#/sources" });

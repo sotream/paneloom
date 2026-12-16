@@ -173,6 +173,7 @@ export function Sources() {
   // the card whose name is being edited, and the failure of the last save
   const [renaming, setRenaming] = useState<string>();
   const [renameError, setRenameError] = useState(false);
+  const [saving, setSaving] = useState(false);
   const refocus = useRef<string | undefined>(undefined);
   const endRename = (id: string, byKey: boolean) => {
     if (byKey) refocus.current = id;
@@ -185,7 +186,11 @@ export function Sources() {
     refocus.current = undefined;
   }, [renaming]);
   const sources = load.state === "ok" ? load.data.sources : [];
-  const setSources = (next: SourceView[]) => load.state === "ok" && set({ ...load.data, sources: next });
+  // the list as of the last render: a save that finishes later updates this one, not the list its call started with
+  const latest = useRef(sources);
+  latest.current = sources;
+  const setSources = (next: SourceView[] | ((list: SourceView[]) => SourceView[])) =>
+    load.state === "ok" && set({ ...load.data, sources: typeof next === "function" ? next(latest.current) : next });
 
   useEffect(() => {
     if (focusId) items.current.get(focusId)?.focus();
@@ -200,12 +205,14 @@ export function Sources() {
 
   async function rename(id: string, name: string, byKey: boolean) {
     setRenameError(false);
+    setSaving(true);
     try {
       const u = await api.renameSource(id, name);
-      setSources(sources.map((x) => (x.id === id ? { ...x, ...u } : x)));
+      setSources((list) => list.map((x) => (x.id === id ? { ...x, ...u } : x)));
     } catch {
       setRenameError(true);
     }
+    setSaving(false);
     endRename(id, byKey);
   }
 
@@ -280,7 +287,7 @@ export function Sources() {
                 type={s.type}
                 href={`#/sources/${encodeURIComponent(s.id)}`}
                 linkLabel={`View data of ${s.name}`}
-                renaming={renaming === s.id ? <CardRename label={SOURCE_NAME_LABEL} maxLength={80} title={s.name} onSave={(t, byKey) => void rename(s.id, t, byKey)} onCancel={(byKey) => endRename(s.id, byKey)} /> : undefined}
+                renaming={renaming === s.id ? <CardRename disabled={saving} label={SOURCE_NAME_LABEL} maxLength={80} title={s.name} onSave={(t, byKey) => void rename(s.id, t, byKey)} onCancel={(byKey) => endRename(s.id, byKey)} /> : undefined}
                 isNew={s.id === newId}
                 meta={[sourceMeta(s), status(s)]}
                 notice={[
