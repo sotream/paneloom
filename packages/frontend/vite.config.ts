@@ -19,9 +19,14 @@ const tokens: Plugin = {
       .map((name) => ({ name, tree: JSON.parse(readFileSync(new URL(name, EXPORT_DIR), "utf8")) as unknown }));
     const { base, dark } = groupTokenFiles(files);
     const css = tokensToCss(base, dark);
-    // the sign-in canvas is dark in either theme: the dark values again under a class (the colour and data collections)
+    // the sign-in canvas is dark in either theme: the dark values again under a class (the colour and data collections).
+    // An alias (`--a: var(--b)`) resolves where it is declared, so the light aliases are declared again there too, or they keep the light value.
     const darkBlock = /:root\[data-theme="dark"\] \{\n([\s\S]*?)\n\}/.exec(css);
-    return darkBlock ? `${css}.force-dark {\n${darkBlock[1]}\n}\n` : css;
+    if (!darkBlock) return css;
+    const name = (line: string) => line.trim().split(":")[0] ?? "";
+    const inDark = new Set((darkBlock[1] ?? "").split("\n").map(name));
+    const aliases = (/^:root \{\n([\s\S]*?)\n\}/m.exec(css)?.[1] ?? "").split("\n").filter((line) => line.includes("var(--") && !inDark.has(name(line)));
+    return `${css}.force-dark {\n${[darkBlock[1] ?? "", ...aliases].join("\n")}\n}\n`;
   },
 };
 
