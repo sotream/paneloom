@@ -251,7 +251,9 @@ describe("settings-and-view-data", () => {
       const btn = await page.getByRole("button", { name: "Add webhook" }).boundingBox();
       expect(btn.y, "below the tab bar, in the toolbar row").toBeGreaterThan(tabs.y + tabs.height);
       expect(btn.x, "first item on the inset line").toBeCloseTo(40, 0);
-      expect(await page.locator(".pl-tabs__bar").getByRole("button", { name: "Add webhook" }).count()).toBe(0);
+      expect(
+        await page.locator(".pl-tabs__bar").getByRole("button", { name: "Add webhook" }).count(),
+      ).toBe(0);
       await context.close();
       await s2.api("DELETE", `/api/v1/webhooks/${r.body.id}`);
     });

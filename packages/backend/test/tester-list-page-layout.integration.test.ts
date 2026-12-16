@@ -201,10 +201,7 @@ describe("list-page-layout in the browser", () => {
           while (el.parentElement && !el.parentElement.contains(grid)) el = el.parentElement;
           return Math.round(el.getBoundingClientRect().bottom);
         });
-        withinOne(
-          (await top(page.getByRole("main").getByRole("listitem").first())) - row,
-          24,
-        );
+        withinOne((await top(page.getByRole("main").getByRole("listitem").first())) - row, 24);
         expect(
           await page
             .getByRole("main")
@@ -236,11 +233,10 @@ describe("list-page-layout in the browser", () => {
         const add = page.getByRole("button", { name: "Add source" });
         expect(await count(page, "Add source")).toBe(1);
         withinOne((await top(add)) - (await barBottom(page)), 32);
-        withinOne(
-          await add.evaluate((b: HTMLElement) => b.getBoundingClientRect().left),
-          left,
+        withinOne(await add.evaluate((b: HTMLElement) => b.getBoundingClientRect().left), left);
+        expect(await page.locator(".screen-toolbar").innerText()).toMatch(
+          /Add source[\s\S]*\d+ sources?$/,
         );
-        expect(await page.locator(".screen-toolbar").innerText()).toMatch(/Add source[\s\S]*\d+ sources?$/);
         withinOne(
           (await top(page.getByRole("main").getByRole("listitem").first())) - (await bottom(add)),
           24,
@@ -254,7 +250,10 @@ describe("list-page-layout in the browser", () => {
         const row = page.locator(".screen-toolbar");
         expect((await row.innerText()).trim()).toMatch(/^\d+ sources?$/);
         withinOne((await top(row)) - (await barBottom(page)), 32);
-        withinOne(await row.evaluate((e: HTMLElement) => e.firstElementChild!.getBoundingClientRect().left), left);
+        withinOne(
+          await row.evaluate((e: HTMLElement) => e.firstElementChild!.getBoundingClientRect().left),
+          left,
+        );
         withinOne(
           (await top(page.getByRole("main").getByRole("listitem").first())) - (await bottom(row)),
           24,
@@ -380,13 +379,21 @@ describe("list-page-layout in the browser", () => {
         .or(page.getByRole("link", { name: "New report" }));
       expect(await add.count(), "once on the whole page").toBe(1);
       const row = page.locator(".screen-toolbar");
-      expect(await add.evaluate((b: HTMLElement) => !!b.closest("[role=tablist], .pl-tabs__bar")), "not in the tab bar").toBe(false);
+      expect(
+        await add.evaluate((b: HTMLElement) => !!b.closest("[role=tablist], .pl-tabs__bar")),
+        "not in the tab bar",
+      ).toBe(false);
       withinOne((await top(row)) - tb.bottom, 32);
       withinOne(await add.evaluate((b: HTMLElement) => b.getBoundingClientRect().left), left);
       expect((await row.innerText()).replace(/\s+/g, " ")).toMatch(/^New report \d+ reports?$/);
       withinOne(
-        (await top(page.getByRole("main").locator("table, [role=table], [role=grid]").first().locator("xpath=.."))) -
-          (await bottom(row)),
+        (await top(
+          page
+            .getByRole("main")
+            .locator("table, [role=table], [role=grid]")
+            .first()
+            .locator("xpath=.."),
+        )) - (await bottom(row)),
         12,
       );
       await context.close();

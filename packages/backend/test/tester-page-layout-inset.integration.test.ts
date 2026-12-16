@@ -318,7 +318,9 @@ async function geo(page: Any): Promise<Geo> {
             !e.classList.contains("pl-sr") &&
             e.children.length === 0 &&
             !!e.textContent?.trim()) ||
-          (e.matches("svg, table, ul.list, .pl-empty, select, input, .pl-settings-list, .screen-toolbar") &&
+          (e.matches(
+            "svg, table, ul.list, .pl-empty, select, input, .pl-settings-list, .screen-toolbar",
+          ) &&
             R(e).height > 0),
       );
       const lastRight = Math.max(
@@ -370,7 +372,9 @@ async function geo(page: Any): Promise<Geo> {
           rowLeft: tr ? R(tr).left : NaN,
         };
       }
-      const p = panel.querySelector(".webhooks-tab__head p, .tokens-tab > p, :scope > p") as HTMLElement | null;
+      const p = panel.querySelector(
+        ".webhooks-tab__head p, .tokens-tab > p, :scope > p",
+      ) as HTMLElement | null;
       if (p) intro = { textLeft: textLeft(p), bottom: R(p).bottom };
     }
     return {
@@ -504,9 +508,16 @@ describe("page-layout-inset (issue #855)", () => {
           });
           near(m.left, inset(w), 1, `${p} left at ${w} (${m.who})`);
           for (const r of m.rows)
-            near(r, inset(w), 1, `${p} the framed settings list starts on the inset line, no bleed, at ${w}`);
+            near(
+              r,
+              inset(w),
+              1,
+              `${p} the framed settings list starts on the inset line, no bleed, at ${w}`,
+            );
           // Dashboards and Sources keep 1200; on Monitoring and Settings the tab line runs inset to inset (list-page-layout-2 "Page widths")
-          expect(m.right - m.left, `${p} width at ${w}`).toBeLessThanOrEqual(p === "/sources" || p === "/dashboards" ? 1201 : w - 2 * inset(w) + 1);
+          expect(m.right - m.left, `${p} width at ${w}`).toBeLessThanOrEqual(
+            p === "/sources" || p === "/dashboards" ? 1201 : w - 2 * inset(w) + 1,
+          );
           if (w === 1920) expect(m.left, `${p} not centred`).toBeLessThan(100);
           expect(m.scrolls, `${p} horizontal scroll at ${w}`).toBe(false);
           await context.close();
@@ -557,7 +568,9 @@ describe("page-layout-inset (issue #855)", () => {
       });
       near(m.tb, 40, 1, "toolbar row");
       near(m.frame, 40, 1, "left border of the table");
-      expect(g.table!.textLeft, "Destination text inside by the cell padding").toBeGreaterThan(40 + 4);
+      expect(g.table!.textLeft, "Destination text inside by the cell padding").toBeGreaterThan(
+        40 + 4,
+      );
       expect(g.table!.textLeft).toBeLessThanOrEqual(40 + 32);
       near(g.table!.rowLeft, 41, 1.5, "rows start inside the 1 px frame, not 12 px out");
       const row = page.getByRole("table", { name: "Webhooks" }).locator("tbody tr").first();
@@ -590,7 +603,10 @@ describe("page-layout-inset (issue #855)", () => {
         await page.getByRole("table").first().waitFor();
         await settle(page);
         const g = await geo(page);
-        expect(g.table!.textLeft, `${p} first column text inside the frame by the cell padding`).toBeGreaterThan(40 + 4);
+        expect(
+          g.table!.textLeft,
+          `${p} first column text inside the frame by the cell padding`,
+        ).toBeGreaterThan(40 + 4);
         expect(g.table!.textLeft, `${p} cell padding`).toBeLessThanOrEqual(40 + 32);
         near(g.table!.rowLeft, 41, 1.5, `${p} row left: inside the frame, no 12 px bleed`);
         near(g.tabs!.tabTextLeft, 40, 1, `${p} tab text`);
@@ -614,7 +630,10 @@ describe("page-layout-inset (issue #855)", () => {
           return out;
         });
         expect(lefts.length).toBeGreaterThan(0);
-        expect(Math.min(...lefts), `${t}: nothing sticks out left of the inset line`).toBeGreaterThanOrEqual(40);
+        expect(
+          Math.min(...lefts),
+          `${t}: nothing sticks out left of the inset line`,
+        ).toBeGreaterThanOrEqual(40);
         if (t === "Data & privacy") expect(lefts[0], t).toBe(40);
         await context.close();
       }
@@ -686,8 +705,19 @@ describe("page-layout-inset (issue #855)", () => {
         const a = await page.evaluate((l: string) => {
           const R = (e: Element) => e.getBoundingClientRect();
           const tb = document.querySelector(".screen-toolbar")!;
-          const b = tb.firstElementChild!.matches("button, a") ? tb.firstElementChild! : tb.firstElementChild!.querySelector("button, a")!;
-          return { text: (b.textContent ?? "").trim(), cls: b.className, svg: !!b.querySelector("svg"), left: R(b).left, h: R(b).height, n: Array.from(document.querySelectorAll("button")).filter((x) => (x.textContent ?? "").trim() === l).length };
+          const b = tb.firstElementChild!.matches("button, a")
+            ? tb.firstElementChild!
+            : tb.firstElementChild!.querySelector("button, a")!;
+          return {
+            text: (b.textContent ?? "").trim(),
+            cls: b.className,
+            svg: !!b.querySelector("svg"),
+            left: R(b).left,
+            h: R(b).height,
+            n: Array.from(document.querySelectorAll("button")).filter(
+              (x) => (x.textContent ?? "").trim() === l,
+            ).length,
+          };
         }, label);
         expect(a.text).toBe(label);
         expect(a.cls).toContain("pl-button--secondary");
@@ -713,7 +743,9 @@ describe("page-layout-inset (issue #855)", () => {
         const g = await geo(page);
         expect(g.tabs!.action, `${p} action`).toBeNull();
         expect(await page.getByText(/New alert/i).count(), `${p} New alert`).toBe(0);
-        expect(await page.locator(".screen-toolbar").count(), `${p} toolbar row`).toBe(p === "/alerts" || p === "/settings/activity" ? 1 : 0);
+        expect(await page.locator(".screen-toolbar").count(), `${p} toolbar row`).toBe(
+          p === "/alerts" || p === "/settings/activity" ? 1 : 0,
+        );
         await context.close();
       }
     });
@@ -812,7 +844,11 @@ describe("page-layout-inset (issue #855)", () => {
         const g = await geo(page);
         expect(g.tabs!.action, `${tab} no action in the tab bar`).toBeNull();
         near(g.tabs!.tabH, 48, 0.5, `${tab} height`);
-        const first = await page.evaluate(() => (document.querySelector(".pl-tabs__panel .screen-toolbar button")?.textContent ?? "").trim());
+        const first = await page.evaluate(() =>
+          (
+            document.querySelector(".pl-tabs__panel .screen-toolbar button")?.textContent ?? ""
+          ).trim(),
+        );
         if (act) expect(first, tab).toBe(act);
         else expect(first, `${tab} has no action`).not.toMatch(/^(New|Add|Create)\b/);
       }
@@ -906,10 +942,15 @@ describe("page-layout-inset (issue #855)", () => {
       await page.locator(".pl-card-grid").waitFor();
       await settle(page);
       expect(await page.locator(".screen-toolbar").count()).toBe(1);
-      expect(((await page.locator(".screen-toolbar").textContent()) ?? "").trim()).toMatch(/^\d+ sources?$/);
+      expect(((await page.locator(".screen-toolbar").textContent()) ?? "").trim()).toMatch(
+        /^\d+ sources?$/,
+      );
       const m = await page.evaluate(() => {
         const R = (e: Element) => e.getBoundingClientRect();
-        return { tb: R(document.querySelector(".screen-toolbar")!), g: R(document.querySelector(".pl-card-grid")!) };
+        return {
+          tb: R(document.querySelector(".screen-toolbar")!),
+          g: R(document.querySelector(".pl-card-grid")!),
+        };
       });
       near(m.tb.top, 88, 1);
       near(m.tb.left, 40, 1);
@@ -1176,8 +1217,15 @@ describe("page-layout-inset (issue #855)", () => {
           };
         });
         const bd = await tok2(page, "border-default");
-        near(m.rowLeft, inset(w), 2, `row left at ${w}: in the frame on the inset line, no 12 px bleed`);
-        expect(m.labelLeft, `label inside the row by its padding at ${w}`).toBeGreaterThan(inset(w) + 8);
+        near(
+          m.rowLeft,
+          inset(w),
+          2,
+          `row left at ${w}: in the frame on the inset line, no 12 px bleed`,
+        );
+        expect(m.labelLeft, `label inside the row by its padding at ${w}`).toBeGreaterThan(
+          inset(w) + 8,
+        );
         expect(m.labelLeft).toBeLessThanOrEqual(inset(w) + 24);
         expect(m.hasCol, "no 88 px column on a segmented row").toBe(false);
         // the only row of General is the last one: the frame closes it, no divider under it
@@ -1285,7 +1333,9 @@ describe("page-layout-inset (issue #855)", () => {
         const m = `${r.kind}`;
         near(r.rowLeft, 40, 2, `${m} row left: in the frame on the inset line`);
         near(r.colW, 88, 1, `${m} column width`);
-        expect(r.colLeft, `${m} column inside the row by the row padding`).toBeGreaterThan(r.rowLeft + 8);
+        expect(r.colLeft, `${m} column inside the row by the row padding`).toBeGreaterThan(
+          r.rowLeft + 8,
+        );
         expect(r.colLeft).toBeLessThanOrEqual(r.rowLeft + 24);
         near(
           r.kind === "switch" ? r.firstLeft : r.textLeft,

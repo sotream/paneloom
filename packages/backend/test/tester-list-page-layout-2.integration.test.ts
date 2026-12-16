@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:https";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -39,7 +39,6 @@ let hookPort = 0;
 let ready = false;
 let tok = "";
 let srcId = "";
-let wdash = "";
 const LONGCOL = "customer_lifetime_value_in_us_dollars_for_all_orders_total";
 const q = (sql: string, args: unknown[] = []) =>
   withClient(async (c) => (await c.query(sql, args)).rows as Any[]);
@@ -159,31 +158,29 @@ beforeAll(async () => {
     orderBy: [{ by: "id", dir: "asc" }],
     limit: 20,
   };
-  wdash = (
-    await api("POST", "/dashboards", {
-      sourceId: srcId,
-      dashboard: {
-        version: 2,
-        title: "Widget table",
-        widgets: [
-          {
-            id: "table",
-            component: "DataTable",
-            confidence: 0.9,
-            layout: { col: 0, row: 0, w: 12, h: 5 },
-            query: Q,
-            props: {
-              title: "Leads",
-              columns: [
-                { field: "id", label: "Id", type: "number", priority: 1 },
-                { field: "name", label: "Name", type: "text", priority: 1 },
-              ],
-            },
+  void (await api("POST", "/dashboards", {
+    sourceId: srcId,
+    dashboard: {
+      version: 2,
+      title: "Widget table",
+      widgets: [
+        {
+          id: "table",
+          component: "DataTable",
+          confidence: 0.9,
+          layout: { col: 0, row: 0, w: 12, h: 5 },
+          query: Q,
+          props: {
+            title: "Leads",
+            columns: [
+              { field: "id", label: "Id", type: "number", priority: 1 },
+              { field: "name", label: "Name", type: "text", priority: 1 },
+            ],
           },
-        ],
-      },
-    })
-  ).id as string;
+        },
+      ],
+    },
+  }));
   await q("UPDATE jobs SET next_run_at = now() + interval '30 days' WHERE enabled");
   ready = true;
 }, 180_000);
@@ -239,8 +236,6 @@ async function emptyLists(page: Any, re: RegExp) {
     });
   });
 }
-const inset = (w: number) => (w >= 1024 ? 40 : w >= 640 ? 24 : 16);
-
 
 /** Keep the first n items of every array value of a list response. */
 async function trimLists(page: Any, re: RegExp, n: number) {
@@ -252,7 +247,9 @@ async function trimLists(page: Any, re: RegExp, n: number) {
       response: res,
       json: Array.isArray(b)
         ? b.slice(0, n)
-        : Object.fromEntries(Object.entries(b).map(([k, v]) => [k, Array.isArray(v) ? v.slice(0, n) : v])),
+        : Object.fromEntries(
+            Object.entries(b).map(([k, v]) => [k, Array.isArray(v) ? v.slice(0, n) : v]),
+          ),
     });
   });
 }
@@ -262,21 +259,43 @@ async function doubleLists(page: Any, re: RegExp) {
     if (r.request().method() !== "GET") return r.continue();
     const res = await r.fetch();
     const b = await res.json();
-    const dup = (v: Any) => (Array.isArray(v) ? [...v, ...v.map((x: Any) => ({ ...x, id: `${x.id}-copy`, name: `${x.name ?? ""} copy` }))] : v);
+    const dup = (v: Any) =>
+      Array.isArray(v)
+        ? [...v, ...v.map((x: Any) => ({ ...x, id: `${x.id}-copy`, name: `${x.name ?? ""} copy` }))]
+        : v;
     await r.fulfill({
       response: res,
-      json: Array.isArray(b) ? dup(b) : Object.fromEntries(Object.entries(b).map(([k, v]) => [k, dup(v)])),
+      json: Array.isArray(b)
+        ? dup(b)
+        : Object.fromEntries(Object.entries(b).map(([k, v]) => [k, dup(v)])),
     });
   });
 }
-const tokenValue = (page: Any, name: string, prop: "color" | "background-color" | "border-radius" = "color") =>
+const tokenValue = (
+  page: Any,
+  name: string,
+  prop: "color" | "background-color" | "border-radius" = "color",
+) =>
   page.evaluate(
     ([n, p]: string[]) => {
       const d = document.createElement("div");
       d.style.setProperty(p!, p === "border-radius" ? `var(--radius-${n})` : `var(--color-${n})`);
       document.body.appendChild(d);
-      const v = getComputedStyle(d).getPropertyValue(p!) || getComputedStyle(d)[p === "color" ? "color" : p === "border-radius" ? "borderTopLeftRadius" : "backgroundColor"];
-      const out = p === "color" ? getComputedStyle(d).color : p === "border-radius" ? getComputedStyle(d).borderTopLeftRadius : getComputedStyle(d).backgroundColor;
+      const v =
+        getComputedStyle(d).getPropertyValue(p!) ||
+        getComputedStyle(d)[
+          p === "color"
+            ? "color"
+            : p === "border-radius"
+              ? "borderTopLeftRadius"
+              : "backgroundColor"
+        ];
+      const out =
+        p === "color"
+          ? getComputedStyle(d).color
+          : p === "border-radius"
+            ? getComputedStyle(d).borderTopLeftRadius
+            : getComputedStyle(d).backgroundColor;
       d.remove();
       return out || v;
     },
@@ -287,15 +306,33 @@ const TRANSPARENT = /rgba\(0, 0, 0, 0\)|transparent/;
 /** Rects of the tab bar, its line, the first tab, the toolbar row and its items, the first row of the panel. */
 type Box = { left: number; right: number; top: number; bottom: number; w: number; h: number };
 type L = {
-  vw: number; scrolls: boolean; bar: Box | null; barBorder: string | null; tabText: number; tabLeft: number; tabsInBar: number;
-  ind: Box | null; toolbar: Box | null; toolbarCount: number; items: (Box & { text: string; cls: string })[];
-  intro: Box | null; empty: Box | null; grid: Box | null;
+  vw: number;
+  scrolls: boolean;
+  bar: Box | null;
+  barBorder: string | null;
+  tabText: number;
+  tabLeft: number;
+  tabsInBar: number;
+  ind: Box | null;
+  toolbar: Box | null;
+  toolbarCount: number;
+  items: (Box & { text: string; cls: string })[];
+  intro: Box | null;
+  empty: Box | null;
+  grid: Box | null;
 };
 async function layout(page: Any): Promise<L> {
   return page.evaluate(() => {
     const R = (e: Element) => {
       const r = e.getBoundingClientRect();
-      return { left: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width, h: r.height };
+      return {
+        left: r.left,
+        right: r.right,
+        top: r.top,
+        bottom: r.bottom,
+        w: r.width,
+        h: r.height,
+      };
     };
     const textLeft = (e: Element) => {
       const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
@@ -317,7 +354,9 @@ async function layout(page: Any): Promise<L> {
       ? Array.from(tb.children)
           .filter((c) => R(c).w > 0 && R(c).h > 0)
           .map((c) => ({
-            text: (c.textContent ?? "").trim() || (c.querySelector("input")?.getAttribute("placeholder") ?? ""),
+            text:
+              (c.textContent ?? "").trim() ||
+              (c.querySelector("input")?.getAttribute("placeholder") ?? ""),
             cls: String(c.className),
             ...R(c),
           }))
@@ -331,7 +370,11 @@ async function layout(page: Any): Promise<L> {
       barBorder: bar ? getComputedStyle(bar).borderBottomWidth : null,
       tabText: first ? textLeft(first) : NaN,
       tabLeft: first ? R(first).left : NaN,
-      tabsInBar: bar ? Array.from(bar.querySelectorAll("button, a, input, select")).filter((e) => e.getAttribute("role") !== "tab").length : 0,
+      tabsInBar: bar
+        ? Array.from(bar.querySelectorAll("button, a, input, select")).filter(
+            (e) => e.getAttribute("role") !== "tab",
+          ).length
+        : 0,
       ind: ind ? R(ind) : null,
       toolbar: tb ? R(tb) : null,
       toolbarCount: document.querySelectorAll(".screen-toolbar").length,
@@ -363,7 +406,15 @@ describe("list-page-layout-2 (issue #1081)", () => {
     if (!ready) ctx.skip();
   });
 
-  const TABBED = ["/alerts", "/alerts/reports", "/settings/general", "/settings/data-privacy", "/settings/access-tokens", "/settings/webhooks", "/settings/activity"];
+  const TABBED = [
+    "/alerts",
+    "/alerts/reports",
+    "/settings/general",
+    "/settings/data-privacy",
+    "/settings/access-tokens",
+    "/settings/webhooks",
+    "/settings/activity",
+  ];
 
   describe("the tab bar holds the tabs only, the line runs inset to inset", () => {
     for (const w of [1440, 2560]) {
@@ -396,11 +447,20 @@ describe("list-page-layout-2 (issue #1081)", () => {
       it(`the line is unchanged when the tab changes (Settings at ${w} px, all five tabs, and Monitoring)`, async () => {
         const { page, context } = await visit("/settings/general", w);
         const seen: string[] = [];
-        for (const tab of ["General settings", "Data & privacy", "Access tokens", "Webhooks", "Activity", "General settings"]) {
+        for (const tab of [
+          "General settings",
+          "Data & privacy",
+          "Access tokens",
+          "Webhooks",
+          "Activity",
+          "General settings",
+        ]) {
           await page.getByRole("tab", { name: tab }).click();
           await page.waitForTimeout(700);
           const g = await layout(page);
-          seen.push(`${Math.round(g.bar!.left)}-${Math.round(g.bar!.right)}x${Math.round(g.bar!.top)}`);
+          seen.push(
+            `${Math.round(g.bar!.left)}-${Math.round(g.bar!.right)}x${Math.round(g.bar!.top)}`,
+          );
           near(g.bar!.h, 49, 1, `${tab} bar height (48 + the 1 px line)`);
         }
         expect(new Set(seen).size, seen.join(" ")).toBe(1);
@@ -425,7 +485,11 @@ describe("list-page-layout-2 (issue #1081)", () => {
       expect(g.scrolls).toBe(false);
       near(g.tabText, 16, 1, "inset at 400");
       expect(g.tabsInBar).toBe(0);
-      expect(await page.locator("[role=tablist]").evaluate((e: HTMLElement) => getComputedStyle(e).overflowX)).toMatch(/auto|scroll/);
+      expect(
+        await page
+          .locator("[role=tablist]")
+          .evaluate((e: HTMLElement) => getComputedStyle(e).overflowX),
+      ).toMatch(/auto|scroll/);
       await context.close();
     });
 
@@ -433,9 +497,15 @@ describe("list-page-layout-2 (issue #1081)", () => {
       for (const p of ["/alerts/reports", "/settings/webhooks", "/settings/access-tokens"]) {
         const { page, context } = await visit(p);
         expect(await page.locator(".pl-tabs__action, [class*=pl-tabs__action]").count(), p).toBe(0);
-        expect(await page.locator(".pl-tabs__bar button:not([role=tab]), .pl-tabs__bar a").count(), p).toBe(0);
+        expect(
+          await page.locator(".pl-tabs__bar button:not([role=tab]), .pl-tabs__bar a").count(),
+          p,
+        ).toBe(0);
         for (const label of ["New report", "Add webhook", "Create token"]) {
-          const inBar = await page.locator(".pl-tabs__bar").getByRole("button", { name: label }).count();
+          const inBar = await page
+            .locator(".pl-tabs__bar")
+            .getByRole("button", { name: label })
+            .count();
           expect(inBar, `${label} in the bar`).toBe(0);
         }
         await context.close();
@@ -448,7 +518,9 @@ describe("list-page-layout-2 (issue #1081)", () => {
       await page.keyboard.press("ArrowRight");
       expect(await page.evaluate(() => document.activeElement?.textContent?.trim())).toBe("Alerts");
       await page.keyboard.press("Tab");
-      expect(await page.evaluate(() => document.activeElement?.closest("[role=tablist]") === null)).toBe(true);
+      expect(
+        await page.evaluate(() => document.activeElement?.closest("[role=tablist]") === null),
+      ).toBe(true);
       await context.close();
     });
   });
@@ -463,7 +535,9 @@ describe("list-page-layout-2 (issue #1081)", () => {
     const packed = (g: L, msg: string, maxGap = 16.5) => {
       near(g.items[0]!.left, 40, 1, `${msg} first item on the inset line`);
       for (let i = 1; i < g.items.length; i++)
-        expect(g.items[i]!.left - g.items[i - 1]!.right, `${msg} gap ${i}`).toBeLessThanOrEqual(maxGap);
+        expect(g.items[i]!.left - g.items[i - 1]!.right, `${msg} gap ${i}`).toBeLessThanOrEqual(
+          maxGap,
+        );
       expect(g.items.at(-1)!.right, `${msg} not at the right`).toBeLessThan(40 + 700);
     };
 
@@ -472,9 +546,17 @@ describe("list-page-layout-2 (issue #1081)", () => {
       expect(g.items.map((i) => i.text)).toEqual(["3 alerts"]);
       packed(g, "Alerts");
       near(g.toolbar!.top - g.bar!.bottom, 32, 1.5, "tab bar to row");
-      const t = await page.locator(".pl-tabs__panel table").first().evaluate((e: HTMLElement) => e.closest(".pl-jobs-wrap")!.getBoundingClientRect().top);
+      const t = await page
+        .locator(".pl-tabs__panel table")
+        .first()
+        .evaluate((e: HTMLElement) => e.closest(".pl-jobs-wrap")!.getBoundingClientRect().top);
       near(t - g.toolbar!.bottom, 12, 1.5, "row to table");
-      expect(await page.locator(".pl-tabs__panel").getByRole("button", { name: /^(New|Add|Create) / }).count()).toBe(0);
+      expect(
+        await page
+          .locator(".pl-tabs__panel")
+          .getByRole("button", { name: /^(New|Add|Create) / })
+          .count(),
+      ).toBe(0);
       await context.close();
     });
 
@@ -499,7 +581,10 @@ describe("list-page-layout-2 (issue #1081)", () => {
       await doubleLists(b.page, /\/api\/v1\/webhooks(\?.*)?$/);
       await b.page.reload();
       await ready2(b.page);
-      expect((await layout(b.page)).items.map((i) => i.text)).toEqual(["Add webhook", "2 destinations"]);
+      expect((await layout(b.page)).items.map((i) => i.text)).toEqual([
+        "Add webhook",
+        "2 destinations",
+      ]);
       await b.context.close();
     });
 
@@ -509,7 +594,10 @@ describe("list-page-layout-2 (issue #1081)", () => {
       packed(g, "Webhooks");
       near(g.intro!.top - g.bar!.bottom, 32, 1.5, "tab bar to intro");
       near(g.toolbar!.top - g.intro!.bottom, 24, 1.5, "intro to row");
-      const t = await page.locator(".pl-tabs__panel table").first().evaluate((e: HTMLElement) => e.closest(".pl-jobs-wrap")!.getBoundingClientRect().top);
+      const t = await page
+        .locator(".pl-tabs__panel table")
+        .first()
+        .evaluate((e: HTMLElement) => e.closest(".pl-jobs-wrap")!.getBoundingClientRect().top);
       near(t - g.toolbar!.bottom, 12, 1.5, "row to table");
       near(g.intro!.left, 40, 1);
       await context.close();
@@ -521,7 +609,13 @@ describe("list-page-layout-2 (issue #1081)", () => {
       packed(g, "Tokens");
       near(g.intro!.top - g.bar!.bottom, 32, 1.5);
       near(g.toolbar!.top - g.intro!.bottom, 24, 1.5);
-      const t = await page.locator(".pl-tabs__panel table").first().evaluate((e: HTMLElement) => e.closest("[class*=frame], [class*=wrap]")!.getBoundingClientRect().top);
+      const t = await page
+        .locator(".pl-tabs__panel table")
+        .first()
+        .evaluate(
+          (e: HTMLElement) =>
+            e.closest("[class*=frame], [class*=wrap]")!.getBoundingClientRect().top,
+        );
       near(t - g.toolbar!.bottom, 12, 1.5);
       await context.close();
     });
@@ -537,23 +631,40 @@ describe("list-page-layout-2 (issue #1081)", () => {
       await trimLists(t.page, /\/api\/v1\/tokens(\?.*)?$/, 1);
       await t.page.reload();
       await ready2(t.page);
-      expect((await layout(t.page)).items.map((i) => i.text)).toEqual(["Create token", "1 token · 1 active"]);
+      expect((await layout(t.page)).items.map((i) => i.text)).toEqual([
+        "Create token",
+        "1 token · 1 active",
+      ]);
       await t.context.close();
       await q("UPDATE jobs SET state = 'triggered', state_since = now() WHERE name = $1", [LONG]);
       const one = await visit("/alerts");
-      expect((await layout(one.page)).items.map((i) => i.text), "no failing part").toEqual(["3 alerts · 1 triggered"]);
+      expect(
+        (await layout(one.page)).items.map((i) => i.text),
+        "no failing part",
+      ).toEqual(["3 alerts · 1 triggered"]);
       await one.context.close();
-      await q("UPDATE jobs SET state = 'error', state_since = now(), failures = 3, last_error_class = 'source_unreachable' WHERE name = $1", ["x".repeat(70)]);
+      await q(
+        "UPDATE jobs SET state = 'error', state_since = now(), failures = 3, last_error_class = 'source_unreachable' WHERE name = $1",
+        ["x".repeat(70)],
+      );
       try {
         const both = await visit("/alerts");
-        expect((await layout(both.page)).items.map((i) => i.text)).toEqual(["3 alerts · 1 triggered · 1 failing"]);
+        expect((await layout(both.page)).items.map((i) => i.text)).toEqual([
+          "3 alerts · 1 triggered · 1 failing",
+        ]);
         await both.context.close();
         await q("UPDATE jobs SET state = 'ok' WHERE name = $1", [LONG]);
         const f = await visit("/alerts");
-        expect((await layout(f.page)).items.map((i) => i.text), "no triggered part").toEqual(["3 alerts · 1 failing"]);
+        expect(
+          (await layout(f.page)).items.map((i) => i.text),
+          "no triggered part",
+        ).toEqual(["3 alerts · 1 failing"]);
         await f.context.close();
       } finally {
-        await q("UPDATE jobs SET state = 'ok', failures = 0, last_error_class = NULL WHERE name IN ($1, $2)", [LONG, "x".repeat(70)]);
+        await q(
+          "UPDATE jobs SET state = 'ok', failures = 0, last_error_class = NULL WHERE name IN ($1, $2)",
+          [LONG, "x".repeat(70)],
+        );
       }
     }, 90_000);
 
@@ -561,9 +672,16 @@ describe("list-page-layout-2 (issue #1081)", () => {
       const { page, context, g } = await row("/settings/activity");
       near(g.items[0]!.left, 40, 1);
       expect(g.items.map((i) => i.text).join(" ")).not.toMatch(/\d+ (events|items)/);
-      expect(await page.locator(".screen-toolbar button:not([aria-haspopup]):not([role=combobox])").filter({ hasText: /^(New|Add|Create)/ }).count()).toBe(0);
+      expect(
+        await page
+          .locator(".screen-toolbar button:not([aria-haspopup]):not([role=combobox])")
+          .filter({ hasText: /^(New|Add|Create)/ })
+          .count(),
+      ).toBe(0);
       near(g.toolbar!.top - g.bar!.bottom, 32, 1.5);
-      const t = await page.locator(".pl-activity-wrap").evaluate((e: HTMLElement) => e.getBoundingClientRect().top);
+      const t = await page
+        .locator(".pl-activity-wrap")
+        .evaluate((e: HTMLElement) => e.getBoundingClientRect().top);
       near(t - g.toolbar!.bottom, 12, 1.5, "row to table");
       await context.close();
     });
@@ -577,7 +695,10 @@ describe("list-page-layout-2 (issue #1081)", () => {
       await context.close();
     });
 
-    for (const [name, token] of [["editor", () => edTok], ["viewer", () => viTok]] as const) {
+    for (const [name, token] of [
+      ["editor", () => edTok],
+      ["viewer", () => viTok],
+    ] as const) {
       it(`Sources, ${name}: the row holds '2 sources' only, on the inset line, cards 24 under it`, async () => {
         const { context, g } = await row("/sources", token());
         expect(g.items.map((i) => i.text)).toEqual(["2 sources"]);
@@ -618,9 +739,7 @@ describe("list-page-layout-2 (issue #1081)", () => {
       await context.close();
     });
 
-    // SPEC MISMATCH (app-navigation "Counts and narrow toolbar rows", scenario "A narrow window"): the spec says the count is under
-    // "New report", both from the inset line; the build keeps the count beside the button at 390 px (136 px from the left).
-    it.fails("below 640 px the count is under the action, both from the inset line (Reports at 390) [SPEC MISMATCH]", async () => {
+    it("below 640 px the count is under the action, both from the inset line (Reports at 390)", async () => {
       const { context, g } = await row("/alerts/reports", tok, 390);
       const [btn, count] = g.items;
       near(count!.left, 16, 1, "count from the inset line");
@@ -645,10 +764,17 @@ describe("list-page-layout-2 (issue #1081)", () => {
         await settle(e.page);
         expect(await e.page.locator(".screen-toolbar").count(), `${p} empty`).toBe(0);
         if (action)
-          expect(await e.page.getByRole("button", { name: action, exact: true }).count(), `${p} ${action} once`).toBeLessThanOrEqual(1);
+          expect(
+            await e.page.getByRole("button", { name: action, exact: true }).count(),
+            `${p} ${action} once`,
+          ).toBeLessThanOrEqual(1);
         await e.context.close();
         const f = await open(p, 1440);
-        await f.page.route(re, (r: Any) => (r.request().method() === "GET" ? r.fulfill({ status: 500, json: { error: { code: "internal", message: "boom" } } }) : r.continue()));
+        await f.page.route(re, (r: Any) =>
+          r.request().method() === "GET"
+            ? r.fulfill({ status: 500, json: { error: { code: "internal", message: "boom" } } })
+            : r.continue(),
+        );
         await f.page.reload();
         await settle(f.page);
         expect(await f.page.locator(".screen-toolbar").count(), `${p} failed`).toBe(0);
@@ -699,10 +825,23 @@ describe("list-page-layout-2 (issue #1081)", () => {
         const axes = await page.evaluate(() => {
           const e = document.querySelector(".pl-empty")!;
           const vis = (x: Element) => x.getBoundingClientRect().width > 0 && !x.closest(".pl-sr");
-          const c = (xs: Element[]) => (xs.length ? [(Math.min(...xs.map((x) => x.getBoundingClientRect().left)) + Math.max(...xs.map((x) => x.getBoundingClientRect().right))) / 2] : []);
+          const c = (xs: Element[]) =>
+            xs.length
+              ? [
+                  (Math.min(...xs.map((x) => x.getBoundingClientRect().left)) +
+                    Math.max(...xs.map((x) => x.getBoundingClientRect().right))) /
+                    2,
+                ]
+              : [];
           return [
-            ...c(Array.from(e.querySelectorAll("h2, h3, [class*=heading]")).filter(vis).slice(0, 1)),
-            ...c(Array.from(e.querySelectorAll(":scope svg, :scope img")).filter((x) => vis(x) && !x.closest("button, a")).slice(0, 1)),
+            ...c(
+              Array.from(e.querySelectorAll("h2, h3, [class*=heading]")).filter(vis).slice(0, 1),
+            ),
+            ...c(
+              Array.from(e.querySelectorAll(":scope svg, :scope img"))
+                .filter((x) => vis(x) && !x.closest("button, a"))
+                .slice(0, 1),
+            ),
             ...c(Array.from(e.querySelectorAll("button, a.pl-button")).filter(vis)),
           ];
         });
@@ -731,13 +870,30 @@ describe("list-page-layout-2 (issue #1081)", () => {
         while (f && parseFloat(getComputedStyle(f).borderTopWidth) === 0) f = f.parentElement;
         const cs = getComputedStyle(f!);
         const trs = Array.from(t.querySelectorAll("tbody tr")).filter((r) => R(r).height > 0);
-        const bottomLine = (tr: Element) => Math.max(parseFloat(getComputedStyle(tr).borderBottomWidth), ...Array.from(tr.children).map((c) => parseFloat(getComputedStyle(c).borderBottomWidth)));
+        const bottomLine = (tr: Element) =>
+          Math.max(
+            parseFloat(getComputedStyle(tr).borderBottomWidth),
+            ...Array.from(tr.children).map((c) =>
+              parseFloat(getComputedStyle(c).borderBottomWidth),
+            ),
+          );
         const th = Array.from(t.querySelectorAll("thead th")).filter((x) => R(x).width > 0);
         const bgOf = (e: Element) => getComputedStyle(e).backgroundColor;
         const headRow = t.querySelector("thead tr")!;
         return {
-          frame: { left: R(f!).left, right: R(f!).right, top: R(f!).top, bottom: R(f!).bottom, w: R(f!).width },
-          border: [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth],
+          frame: {
+            left: R(f!).left,
+            right: R(f!).right,
+            top: R(f!).top,
+            bottom: R(f!).bottom,
+            w: R(f!).width,
+          },
+          border: [
+            cs.borderTopWidth,
+            cs.borderRightWidth,
+            cs.borderBottomWidth,
+            cs.borderLeftWidth,
+          ],
           borderColor: cs.borderTopColor,
           radius: cs.borderTopLeftRadius,
           overflow: cs.overflow + cs.overflowX,
@@ -759,21 +915,30 @@ describe("list-page-layout-2 (issue #1081)", () => {
           const f = await frame(page);
           near(f.frame.left, 40, 1, `${name} left border on the inset line`);
           expect(f.border.join(" "), `${name} 1 px frame`).toBe("1px 1px 1px 1px");
-          expect(f.borderColor, `${name} border-default`).toBe(await tokenValue(page, "border-default"));
-          expect(f.radius, `${name} radius-widget`).toBe(await tokenValue(page, "widget", "border-radius"));
+          expect(f.borderColor, `${name} border-default`).toBe(
+            await tokenValue(page, "border-default"),
+          );
+          expect(f.radius, `${name} radius-widget`).toBe(
+            await tokenValue(page, "widget", "border-radius"),
+          );
           const sunken = await tokenValue(page, "surface-sunken", "background-color");
-          expect(f.headBg.some((c: string) => c === sunken), `${name} header on surface-sunken (${f.headBg.join(" | ")})`).toBe(true);
-          expect(f.bodyBg.every((c: string) => TRANSPARENT.test(c)), `${name} body rows have no fill (${[...new Set(f.bodyBg)].join(" | ")})`).toBe(true);
-          if (name !== "Activity") expect(f.lastBottom, `${name} no divider under the last row`).toBe(0);
-          if (f.firstBottom !== null) expect(f.firstBottom, `${name} dividers between rows`).toBeGreaterThan(0);
+          expect(
+            f.headBg.some((c: string) => c === sunken),
+            `${name} header on surface-sunken (${f.headBg.join(" | ")})`,
+          ).toBe(true);
+          expect(
+            f.bodyBg.every((c: string) => TRANSPARENT.test(c)),
+            `${name} body rows have no fill (${[...new Set(f.bodyBg)].join(" | ")})`,
+          ).toBe(true);
+          expect(f.lastBottom, `${name} no divider under the last row`).toBe(0);
+          if (f.firstBottom !== null)
+            expect(f.firstBottom, `${name} dividers between rows`).toBeGreaterThan(0);
           await context.close();
         }
       }, 120_000);
     }
 
-    // SPEC MISMATCH (app-navigation "One table look", "One table look on every page table"): no divider under the last row. On Activity
-    // the last visible row keeps its 1 px bottom border: the row after it is the collapsed details row (0 px high), which gets the "last" treatment.
-    it.fails("Activity: no divider under the last visible row [SPEC MISMATCH]", async () => {
+    it("Activity: no divider under the last visible row", async () => {
       const { page, context } = await visit("/settings/activity");
       await page.locator("main table").first().waitFor();
       expect((await frame(page)).lastBottom).toBe(0);
@@ -785,8 +950,13 @@ describe("list-page-layout-2 (issue #1081)", () => {
       const row = page.locator("main table tbody tr").first();
       await row.hover();
       await page.waitForTimeout(400);
-      const bg = await row.evaluate((tr: HTMLElement) => [tr, ...Array.from(tr.children)].map((e) => getComputedStyle(e).backgroundColor));
-      expect(bg.some((c: string) => !TRANSPARENT.test(c)), bg.join(" | ")).toBe(true);
+      const bg = await row.evaluate((tr: HTMLElement) =>
+        [tr, ...Array.from(tr.children)].map((e) => getComputedStyle(e).backgroundColor),
+      );
+      expect(
+        bg.some((c: string) => !TRANSPARENT.test(c)),
+        bg.join(" | "),
+      ).toBe(true);
       await context.close();
     });
 
@@ -800,19 +970,35 @@ describe("list-page-layout-2 (issue #1081)", () => {
         const ths = Array.from(t.querySelectorAll("thead th")).filter((x) => R(x).width > 0);
         const last = t.querySelector("tbody tr")!.lastElementChild!;
         const btn = last.querySelector("button, a");
-        return { heads: ths.map((h) => (h.textContent ?? "").trim()), widths: ths.map((h) => R(h).width), btnRight: btn ? R(btn).right : R(last).right, lastRight: R(last).right };
+        return {
+          heads: ths.map((h) => (h.textContent ?? "").trim()),
+          widths: ths.map((h) => R(h).width),
+          btnRight: btn ? R(btn).right : R(last).right,
+          lastRight: R(last).right,
+        };
       });
       expect(r.heads).toContain("Secret");
       const iSecret = r.heads.indexOf("Secret");
       const rest = r.widths.filter((_: number, i: number) => i !== iSecret);
-      expect(r.widths[iSecret], "Secret is the column that grows").toBeGreaterThanOrEqual(Math.max(...rest.slice(0, -1)) - 1);
+      expect(r.widths[iSecret], "Secret is the column that grows").toBeGreaterThanOrEqual(
+        Math.max(...rest.slice(0, -1)) - 1,
+      );
       expect(f.frame.right - r.btnRight, "⋯ at the right edge of the frame").toBeLessThan(24);
       await context.close();
-      for (const [p, sel] of [["/alerts", ".pl-jobs-wrap"], ["/alerts/reports", ".pl-jobs-wrap"], ["/settings/webhooks", ".pl-jobs-wrap"], ["/settings/activity", ".pl-activity-wrap"], ["/settings/access-tokens", "main table"]] as const) {
+      for (const [p, sel] of [
+        ["/alerts", ".pl-jobs-wrap"],
+        ["/alerts/reports", ".pl-jobs-wrap"],
+        ["/settings/webhooks", ".pl-jobs-wrap"],
+        ["/settings/activity", ".pl-activity-wrap"],
+        ["/settings/access-tokens", "main table"],
+      ] as const) {
         const w = await visit(p, 2560);
         const m = await w.page.evaluate((s2: string) => {
           const e = document.querySelector(s2) as HTMLElement;
-          const f = s2 === "main table" ? ((e.closest("[class*=frame], [class*=wrap]") as HTMLElement) ?? e) : e;
+          const f =
+            s2 === "main table"
+              ? ((e.closest("[class*=frame], [class*=wrap]") as HTMLElement) ?? e)
+              : e;
           const r = f.getBoundingClientRect();
           return { left: r.left, w: r.width };
         }, sel);
@@ -828,12 +1014,25 @@ describe("list-page-layout-2 (issue #1081)", () => {
         const { page, context } = await visit("/settings/access-tokens", w);
         const m = await page.evaluate(() => {
           const R = (e: Element) => e.getBoundingClientRect();
-          const b = Array.from(document.querySelectorAll("main table button")).find((x) => /^Revoke /.test(x.getAttribute("aria-label") ?? x.textContent ?? ""));
+          const b = Array.from(document.querySelectorAll("main table button")).find((x) =>
+            /^Revoke /.test(x.getAttribute("aria-label") ?? x.textContent ?? ""),
+          );
           const t = document.querySelector("main table")!;
           let f: HTMLElement | null = t as HTMLElement;
           while (f && parseFloat(getComputedStyle(f).borderTopWidth) === 0) f = f.parentElement;
           const wrap = f!;
-          return b ? { found: true, right: R(b).right, left: R(b).left, frameRight: R(wrap).right, frameLeft: R(wrap).left, scrollW: wrap.scrollWidth, clientW: wrap.clientWidth, sl: wrap.scrollLeft } : { found: false } as Any;
+          return b
+            ? {
+                found: true,
+                right: R(b).right,
+                left: R(b).left,
+                frameRight: R(wrap).right,
+                frameLeft: R(wrap).left,
+                scrollW: wrap.scrollWidth,
+                clientW: wrap.clientWidth,
+                sl: wrap.scrollLeft,
+              }
+            : ({ found: false } as Any);
         });
         expect(m.found, "a Revoke button").toBe(true);
         if (w === 1440) {
@@ -857,30 +1056,72 @@ describe("list-page-layout-2 (issue #1081)", () => {
               const cs = getComputedStyle(list);
               const rows = Array.from(list.querySelectorAll(".pl-settings-row"));
               const last = rows.at(-1)!;
-              const h2 = Array.from(document.querySelectorAll(".pl-tabs__panel h2")).find((h) => R(h).width > 1);
-              const neg = Array.from(document.querySelectorAll("main *")).filter((e) => !e.closest(".pl-sr") && !e.classList.contains("pl-sr") && R(e).width > 0 && parseFloat(getComputedStyle(e).marginLeft) < 0 ).map((e) => `${e.tagName}.${e.className}`);
-              const lefts = Array.from(document.querySelectorAll("main *")).filter((e) => !e.closest(".pl-sr") && !e.classList.contains("pl-sr") && !e.closest("[role=tablist]") && R(e).width > 1 && R(e).height > 1).map((e) => R(e).left);
+              const h2 = Array.from(document.querySelectorAll(".pl-tabs__panel h2")).find(
+                (h) => R(h).width > 1,
+              );
+              const neg = Array.from(document.querySelectorAll("main *"))
+                .filter(
+                  (e) =>
+                    !e.closest(".pl-sr") &&
+                    !e.classList.contains("pl-sr") &&
+                    R(e).width > 0 &&
+                    parseFloat(getComputedStyle(e).marginLeft) < 0,
+                )
+                .map((e) => `${e.tagName}.${e.className}`);
+              const lefts = Array.from(document.querySelectorAll("main *"))
+                .filter(
+                  (e) =>
+                    !e.closest(".pl-sr") &&
+                    !e.classList.contains("pl-sr") &&
+                    !e.closest("[role=tablist]") &&
+                    R(e).width > 1 &&
+                    R(e).height > 1,
+                )
+                .map((e) => R(e).left);
               return {
                 nLists: document.querySelectorAll(".pl-settings-list").length,
-                left: R(list).left, w: R(list).width, top: R(list).top,
-                border: [cs.borderTopWidth, cs.borderRightWidth, cs.borderBottomWidth, cs.borderLeftWidth].join(" "),
-                color: cs.borderTopColor, radius: cs.borderTopLeftRadius, bg: cs.backgroundColor,
-                lastLine: Math.max(parseFloat(getComputedStyle(last).borderBottomWidth), ...Array.from(last.children).map((c) => parseFloat(getComputedStyle(c).borderBottomWidth))),
+                left: R(list).left,
+                w: R(list).width,
+                top: R(list).top,
+                border: [
+                  cs.borderTopWidth,
+                  cs.borderRightWidth,
+                  cs.borderBottomWidth,
+                  cs.borderLeftWidth,
+                ].join(" "),
+                color: cs.borderTopColor,
+                radius: cs.borderTopLeftRadius,
+                bg: cs.backgroundColor,
+                lastLine: Math.max(
+                  parseFloat(getComputedStyle(last).borderBottomWidth),
+                  ...Array.from(last.children).map((c) =>
+                    parseFloat(getComputedStyle(c).borderBottomWidth),
+                  ),
+                ),
                 firstLine: parseFloat(getComputedStyle(rows[0]!).borderBottomWidth),
-                rowLeft: R(rows[0]!).left, rowRight: R(rows[0]!).right, listRight: R(list).right,
+                rowLeft: R(rows[0]!).left,
+                rowRight: R(rows[0]!).right,
+                listRight: R(list).right,
                 h2: h2 ? { left: R(h2).left, bottom: R(h2).bottom, text: h2.textContent } : null,
-                neg, minLeft: Math.min(...lefts),
-                scrolls: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+                neg,
+                minLeft: Math.min(...lefts),
+                scrolls:
+                  document.documentElement.scrollWidth > document.documentElement.clientWidth,
               };
             });
             near(m.left, 40, 1, `${p} frame on the inset line`);
             expect(m.w, `${p} at most 720`).toBeLessThanOrEqual(720.5);
             expect(m.border, p).toBe("1px 1px 1px 1px");
             expect(m.color, `${p} border-default`).toBe(await tokenValue(page, "border-default"));
-            expect(m.radius, `${p} radius-widget`).toBe(await tokenValue(page, "widget", "border-radius"));
+            expect(m.radius, `${p} radius-widget`).toBe(
+              await tokenValue(page, "widget", "border-radius"),
+            );
             expect(m.lastLine, `${p} no divider under the last row`).toBe(0);
-            if (p === "/settings/data-privacy") expect(m.firstLine, `${p} dividers between rows`).toBeGreaterThan(0);
-            expect(m.rowLeft, `${p} rows inside the frame, no bleed`).toBeGreaterThanOrEqual(m.left);
+            if (p === "/settings/data-privacy")
+              expect(m.firstLine, `${p} dividers between rows`).toBeGreaterThan(0);
+            expect(m.rowLeft, `${p} rows inside the frame, no bleed`).toBeGreaterThanOrEqual(
+              m.left,
+            );
             expect(m.rowRight).toBeLessThanOrEqual(m.listRight);
             expect(m.neg, `${p} no negative margin`).toEqual([]);
             expect(m.minLeft, `${p} nothing left of the inset line`).toBeGreaterThanOrEqual(39.5);
@@ -904,7 +1145,13 @@ describe("list-page-layout-2 (issue #1081)", () => {
         return Array.from(list.querySelectorAll(".pl-settings-row")).map((row) => {
           const c = row.querySelector(".pl-settings-row__control")!;
           const l = row.querySelector(".pl-settings-row__label")!;
-          return { col: R(c).width, colLeft: R(c).left, label: R(l).left, listLeft: R(list).left, rowLeft: R(row).left };
+          return {
+            col: R(c).width,
+            colLeft: R(c).left,
+            label: R(l).left,
+            listLeft: R(list).left,
+            rowLeft: R(row).left,
+          };
         });
       });
       for (const r of m) {
@@ -935,11 +1182,18 @@ describe("list-page-layout-2 (issue #1081)", () => {
       await page.locator("main table").first().waitFor();
       const m = await page.evaluate(() => {
         const R = (e: Element) => e.getBoundingClientRect();
-        const els = Array.from(document.querySelectorAll("main *")).filter((e) => !e.closest(".pl-sr") && !e.closest("table") && R(e).width > 1 && R(e).height > 1);
+        const els = Array.from(document.querySelectorAll("main *")).filter(
+          (e) => !e.closest(".pl-sr") && !e.closest("table") && R(e).width > 1 && R(e).height > 1,
+        );
         const t = document.querySelector("main table")!;
         let f: HTMLElement | null = t as HTMLElement;
         while (f && parseFloat(getComputedStyle(f).borderTopWidth) === 0) f = f.parentElement;
-        return { left: Math.min(...els.map((e) => R(e).left)), right: Math.max(...els.map((e) => R(e).right)), frameLeft: R(f!).left, frameW: R(f!).width };
+        return {
+          left: Math.min(...els.map((e) => R(e).left)),
+          right: Math.max(...els.map((e) => R(e).right)),
+          frameLeft: R(f!).left,
+          frameW: R(f!).width,
+        };
       });
       near(m.left, 40, 1);
       expect(m.right - m.left).toBeLessThanOrEqual(1200.5);
