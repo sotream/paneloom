@@ -400,6 +400,8 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
       }),
     /** The one field of a source that can change (admin). */
     setSourceCurrency: (id: string, currency: string | null) => request<SourceView>("PATCH", `/sources/${enc(id)}`, { body: { currency } }),
+    /** A source's name (admin); the key never changes. */
+    renameSource: (id: string, name: string) => request<SourceView>("PATCH", `/sources/${enc(id)}`, { body: { name } }),
     /** `dashboards` is the number of dashboards the person was shown; the server refuses (409 `dashboards_changed`) when it is not the current number. */
     deleteSource: (id: string, dashboards?: number) => request<void>("DELETE", `/sources/${enc(id)}`, { query: { dashboards } }),
     getSchema: (id: string, samples: boolean, signal?: AbortSignal) =>

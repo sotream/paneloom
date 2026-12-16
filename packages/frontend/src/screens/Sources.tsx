@@ -1,4 +1,4 @@
-import { useContext, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { deriveSourceKey } from "@paneloom/catalog/source-key";
 import { ApiError, isAbort, type ConnectionFields } from "../api.js";
 import { useCan, useEnv, ReplaceWarningContext } from "../env.js";
@@ -24,6 +24,9 @@ import {
   CURRENCY_HINT,
   CURRENCY_NONE_HINT,
   CURRENCY_ITEM,
+  RENAME_FAILED,
+  RENAME_ITEM,
+  SOURCE_NAME_LABEL,
   CURRENCY_NONE,
   CURRENCY_SAVE_FAILED,
   CURRENCY_SEARCH,
@@ -63,6 +66,7 @@ import { nameFromFile } from "../source-name.js";
 import { NewDashboardButton } from "../new-dashboard.js";
 import { ADD_DATA_LINE } from "../copy.js";
 import { ReplaceFile } from "./ReplaceFile.js";
+import { CardRename } from "./card-rename.js";
 import { ReplaceNotice, replacedText } from "./replace-result.js";
 import { ShareDialog } from "./share-dialog.js";
 import { DatabaseIcon, EmptyState, FileTextIcon, PlugZapIcon, PlusIcon, SegmentedControl, SourceCard, TrashIcon } from "@paneloom/design-system";
@@ -166,8 +170,27 @@ export function Sources() {
   // the source just added is washed once (`SourceCard` `isNew`) and takes focus
   const [newId, setNewId] = useState<string>();
   const items = useRef(new Map<string, HTMLLIElement>());
+  // the card whose name is being edited, and the failure of the last save
+  const [renaming, setRenaming] = useState<string>();
+  const [renameError, setRenameError] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const refocus = useRef<string | undefined>(undefined);
+  const endRename = (id: string, byKey: boolean) => {
+    if (byKey) refocus.current = id;
+    setRenaming((r) => (r === id ? undefined : r));
+  };
+  // the name link takes focus back after Enter or Escape, once the input is gone
+  useLayoutEffect(() => {
+    if (renaming !== undefined || refocus.current === undefined) return;
+    document.querySelector<HTMLElement>(`.pl-scard__link[href="#/sources/${encodeURIComponent(refocus.current)}"]`)?.focus();
+    refocus.current = undefined;
+  }, [renaming]);
   const sources = load.state === "ok" ? load.data.sources : [];
-  const setSources = (next: SourceView[]) => load.state === "ok" && set({ ...load.data, sources: next });
+  // the list as of the last render: a save that finishes later updates this one, not the list its call started with
+  const latest = useRef(sources);
+  latest.current = sources;
+  const setSources = (next: SourceView[] | ((list: SourceView[]) => SourceView[])) =>
+    load.state === "ok" && set({ ...load.data, sources: typeof next === "function" ? next(latest.current) : next });
 
   useEffect(() => {
     if (focusId) items.current.get(focusId)?.focus();
@@ -179,6 +202,19 @@ export function Sources() {
     setNewId(s.id);
     setDialog(null);
   };
+
+  async function rename(id: string, name: string, byKey: boolean) {
+    setRenameError(false);
+    setSaving(true);
+    try {
+      const u = await api.renameSource(id, name);
+      setSources((list) => list.map((x) => (x.id === id ? { ...x, ...u } : x)));
+    } catch {
+      setRenameError(true);
+    }
+    setSaving(false);
+    endRename(id, byKey);
+  }
 
   /** "Uploaded 2 h ago · Used in 2 dashboards": a CSV was uploaded, a database connected; "Not used yet" for none; the count is `dashboardCount` of the list. */
   const status = (s: SourceView) => {
@@ -232,6 +268,7 @@ export function Sources() {
           )}
         </>
       )}
+      {renameError && <Notice tone="error">{RENAME_FAILED}</Notice>}
       {sources.length > 0 && (
         <ul className="pl-card-grid">
           {sources.map((s) => (
@@ -250,6 +287,7 @@ export function Sources() {
                 type={s.type}
                 href={`#/sources/${encodeURIComponent(s.id)}`}
                 linkLabel={`View data of ${s.name}`}
+                renaming={renaming === s.id ? <CardRename disabled={saving} label={SOURCE_NAME_LABEL} maxLength={80} title={s.name} onSave={(t, byKey) => void rename(s.id, t, byKey)} onCancel={(byKey) => endRename(s.id, byKey)} /> : undefined}
                 isNew={s.id === newId}
                 meta={[sourceMeta(s), status(s)]}
                 notice={[
@@ -269,6 +307,7 @@ export function Sources() {
                 menu={
                   admin && (
                     <Menu label={`Actions for ${s.name}`} onOpen={s.dashboardCount === 0 ? undefined : () => reader(s.id).start()}>
+                      <MenuItem onSelect={() => (setRenameError(false), setRenaming(s.id))}>{RENAME_ITEM}</MenuItem>
                       <MenuItem onSelect={() => setCurrencyOf(s)}>{CURRENCY_ITEM}</MenuItem>
                       {s.type === "csv" && (
                         <MenuItem

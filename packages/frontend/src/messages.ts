@@ -309,6 +309,7 @@ export function partialNote(bucket: string, p: { first: boolean; last: boolean }
 }
 
 // ---- a source's currency
+export const RENAME_ITEM = "Rename";
 export const CURRENCY_ITEM = "Currency…";
 export const CURRENCY_NONE = "None — show plain numbers";
 export const CURRENCY_SUGGESTED = "Suggested";
@@ -330,6 +331,8 @@ export function dashboardsTouched(n: number, titles: readonly string[]): string 
   const more = n - shown.length;
   return `${head}: ${shown.join(", ")}${more > 0 ? ` and ${more} more` : ""}.`;
 }
+export const RENAME_FAILED = "The name could not be saved. It is unchanged.";
+export const SOURCE_NAME_LABEL = "Source name";
 export const CURRENCY_SAVE_FAILED = "The currency could not be saved. It is unchanged.";
 
 /** The header note of a widget a chosen dashboard filter was not applied to: "Not filtered by Stage, Owner". */
