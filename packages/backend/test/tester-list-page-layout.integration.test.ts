@@ -188,7 +188,7 @@ describe("list-page-layout in the browser", () => {
   });
 
   for (const width of [1440, 1920]) {
-    const left = 40; // page-layout-inset: left-aligned at layout-page-inset, not centred
+    const left = 40; // left-aligned at layout-page-inset, not centred
     describe(`${width} px`, () => {
       it("Dashboards: no title, toolbar row 32 px under the top bar, cards 24 px under it, New dashboard only in the top bar", async () => {
         const { page, context } = await open("#/dashboards", { role: "editor", width });
@@ -201,10 +201,7 @@ describe("list-page-layout in the browser", () => {
           while (el.parentElement && !el.parentElement.contains(grid)) el = el.parentElement;
           return Math.round(el.getBoundingClientRect().bottom);
         });
-        withinOne(
-          (await top(page.getByRole("main").getByRole("listitem").first())) - row,
-          24,
-        );
+        withinOne((await top(page.getByRole("main").getByRole("listitem").first())) - row, 24);
         expect(
           await page
             .getByRole("main")
@@ -230,15 +227,15 @@ describe("list-page-layout in the browser", () => {
         await context.close();
       });
 
-      it("Sources, admin with sources: toolbar 32 under the bar with Add source at the right, grid 24 under it", async () => {
+      it("Sources, admin with sources: toolbar 32 under the bar with Add source first on the inset line, grid 24 under it", async () => {
         const { page, context } = await open("#/sources", { width });
         expect(await hiddenH1(page)).toEqual({ count: 1, text: "Sources", drawn: false });
         const add = page.getByRole("button", { name: "Add source" });
         expect(await count(page, "Add source")).toBe(1);
         withinOne((await top(add)) - (await barBottom(page)), 32);
-        withinOne(
-          await add.evaluate((b: HTMLElement) => b.getBoundingClientRect().right),
-          left + 1200,
+        withinOne(await add.evaluate((b: HTMLElement) => b.getBoundingClientRect().left), left);
+        expect(await page.locator(".screen-toolbar").innerText()).toMatch(
+          /Add source[\s\S]*\d+ sources?$/,
         );
         withinOne(
           (await top(page.getByRole("main").getByRole("listitem").first())) - (await bottom(add)),
@@ -247,13 +244,19 @@ describe("list-page-layout in the browser", () => {
         await context.close();
       });
 
-      it("Sources, editor: no toolbar row, grid 32 under the bar", async () => {
+      it("Sources, editor: the toolbar row holds the count only, on the inset line, 32 under the bar; grid 24 under it", async () => {
         const { page, context } = await open("#/sources", { role: "editor", width });
         expect(await count(page, "Add source")).toBe(0);
+        const row = page.locator(".screen-toolbar");
+        expect((await row.innerText()).trim()).toMatch(/^\d+ sources?$/);
+        withinOne((await top(row)) - (await barBottom(page)), 32);
         withinOne(
-          (await top(page.getByRole("main").getByRole("listitem").first())) -
-            (await barBottom(page)),
-          32,
+          await row.evaluate((e: HTMLElement) => e.firstElementChild!.getBoundingClientRect().left),
+          left,
+        );
+        withinOne(
+          (await top(page.getByRole("main").getByRole("listitem").first())) - (await bottom(row)),
+          24,
         );
         await context.close();
       });
@@ -279,9 +282,9 @@ describe("list-page-layout in the browser", () => {
         const { page, context } = await open("#/alerts/reports", { width });
         expect(await hiddenH1(page)).toEqual({ count: 1, text: "Monitoring", drawn: false });
         const tb = await tabBar(page);
-        expect(tb.width, "the line spans the block, 720 to 1200 px, not the window").toBeGreaterThanOrEqual(720); expect(tb.width).toBeLessThanOrEqual(1200);
+        withinOne(tb.width, width - 2 * left); // the line runs inset to inset
         withinOne(tb.top, await barBottom(page));
-        withinOne(tb.tabLeft, left - 12);
+        withinOne(tb.tabLeft, left);
         const act = page
           .getByRole("main")
           .getByRole("button", { name: "New report", exact: true })
@@ -306,7 +309,7 @@ describe("list-page-layout in the browser", () => {
         await context.close();
       });
 
-      it("Monitoring, Alerts tab: no toolbar row and no button outside the rows, tab bar line spans the window, first tab on the content edge", async () => {
+      it("Monitoring, Alerts tab: the toolbar row holds the count only and no button is outside the rows, the line runs inset to inset, first tab on the inset line", async () => {
         for (const n of [1, 2]) {
           const a = await s.api("POST", "/api/v1/alerts", {
             name: `Alert ${width}-${n}`,
@@ -322,9 +325,9 @@ describe("list-page-layout in the browser", () => {
         expect(new URL(page.url()).hash).toBe("#/alerts");
         expect(await hiddenH1(page)).toEqual({ count: 1, text: "Monitoring", drawn: false });
         const tb = await tabBar(page);
-        expect(tb.width, "the line spans the block, 720 to 1200 px, not the window").toBeGreaterThanOrEqual(720); expect(tb.width).toBeLessThanOrEqual(1200);
+        withinOne(tb.width, width - 2 * left); // the line runs inset to inset
         withinOne(tb.top, await barBottom(page));
-        withinOne(tb.tabLeft, left - 12);
+        withinOne(tb.tabLeft, left);
         const strays = await page.getByRole("main").evaluate((m: HTMLElement) =>
           Array.from(m.querySelectorAll("button, a[role=button]"))
             .filter(
@@ -336,15 +339,20 @@ describe("list-page-layout in the browser", () => {
             .map((b) => (b.textContent ?? "").trim()),
         );
         expect(strays).toEqual([]);
+        const row = page.locator(".screen-toolbar");
+        expect(await row.count()).toBe(1);
+        expect((await row.innerText()).trim()).toMatch(/^\d+ alerts?\b/);
         await context.close();
       });
 
-      it("Monitoring, Alerts tab: the table starts 32 px under the tab bar", async () => {
+      it("Monitoring, Alerts tab: the toolbar row is 32 px under the tab bar, the table frame 12 px under the row", async () => {
         const { page, context } = await open("#/alerts", { width });
         const tb = await tabBar(page);
         const table = page.getByRole("main").locator("table, [role=table], [role=grid]").first();
         try {
-          withinOne((await top(table)) - tb.bottom, 32);
+          const row = page.locator(".screen-toolbar");
+          withinOne((await top(row)) - tb.bottom, 32);
+          withinOne((await top(table.locator("xpath=.."))) - (await bottom(row)), 12);
         } finally {
           await context.close();
         }
@@ -355,7 +363,7 @@ describe("list-page-layout in the browser", () => {
   // after the empty Reports tests of both widths: a report exists from here on
   for (const width of [1440, 1920]) {
     const left = 40; // page-layout-inset: left-aligned at layout-page-inset, not centred
-    it("Monitoring, Reports with a report: New report in the tab bar at the right, table 32 under the bar", async () => {
+    it("Monitoring, Reports with a report: the tab bar holds the tabs only, New report first in the toolbar row on the inset line, row 32 under the bar, table 12 under the row", async () => {
       const r = await s.api("POST", "/api/v1/reports", {
         name: `Weekly ${width}`,
         dashboardId: await dash(),
@@ -370,16 +378,23 @@ describe("list-page-layout in the browser", () => {
         .getByRole("button", { name: "New report" })
         .or(page.getByRole("link", { name: "New report" }));
       expect(await add.count(), "once on the whole page").toBe(1);
-      // app-navigation "List page layout": a Monitoring tab has no toolbar row, its action is in the tab bar at the right of the block
-      expect(await top(add)).toBeGreaterThanOrEqual(tb.top);
-      expect(await bottom(add)).toBeLessThanOrEqual(tb.bottom);
-      const addRight = await add.evaluate((b: HTMLElement) => b.getBoundingClientRect().right);
-      expect(addRight).toBeGreaterThan(tb.right);
-      expect(addRight).toBeLessThanOrEqual(left + 1200 + 1);
+      const row = page.locator(".screen-toolbar");
+      expect(
+        await add.evaluate((b: HTMLElement) => !!b.closest("[role=tablist], .pl-tabs__bar")),
+        "not in the tab bar",
+      ).toBe(false);
+      withinOne((await top(row)) - tb.bottom, 32);
+      withinOne(await add.evaluate((b: HTMLElement) => b.getBoundingClientRect().left), left);
+      expect((await row.innerText()).replace(/\s+/g, " ")).toMatch(/^New report \d+ reports?$/);
       withinOne(
-        (await top(page.getByRole("main").locator("table, [role=table], [role=grid]").first())) -
-          tb.bottom,
-        32,
+        (await top(
+          page
+            .getByRole("main")
+            .locator("table, [role=table], [role=grid]")
+            .first()
+            .locator("xpath=.."),
+        )) - (await bottom(row)),
+        12,
       );
       await context.close();
     });
@@ -432,12 +447,12 @@ describe("list-page-layout in the browser", () => {
     await context.close();
   });
 
-  it("Settings: the tab bar at 1920 px, line full width, first tab on the content edge; Webhooks content 32 px under it", async () => {
+  it("Settings: the tab bar at 1920 px, line from 40 to 1880, first tab on the inset line; Webhooks content 32 px under it", async () => {
     const { page, context } = await open("#/settings/webhooks", { width: 1920 });
     const bar = await tabBar(page);
     withinOne(bar.top, await barBottom(page));
-    expect(bar.width, "the line spans the block, not the window").toBeLessThanOrEqual(1200);
-    withinOne(bar.tabLeft, 28);
+    withinOne(bar.width, 1920 - 80);
+    withinOne(bar.tabLeft, 40);
     expect(await page.getByRole("tab", { name: "General settings" }).count()).toBe(1);
     const first = await page
       .getByRole("tabpanel")

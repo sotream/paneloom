@@ -42,16 +42,16 @@ Rules for every group:
 
 Found by grep (tab bar action, `-12px` bleed, line under the tabs, 720/1200 widths, right-aligned toolbar, header fill, `screen--tabbed`) in the files below. A line is a candidate, not a proven pin: the tester reads each and updates those that assert the old layout. Files named `tester-*` belong to the tester; the others are updated by the implementer in 2.7.
 
-- `packages/backend/test/tester-activity-readable-ui.integration.test.ts`: lines 141,163,164,169,174,224,261,277,281,334,367,383,384,388,395,396,525
-- `packages/backend/test/tester-alerts-review-448-ui.integration.test.ts`: lines 183,191,206,219,244,385,453,513
-- `packages/backend/test/tester-alerts-screens-ui.integration.test.ts`: lines 814
-- `packages/backend/test/tester-app-shell-pages.integration.test.ts`: lines 208,222,231,236,453,459
-- `packages/backend/test/tester-dashboards-page-tools.integration.test.ts`: lines 228,233,245,482,488,503,625,722,787
-- `packages/backend/test/tester-empty-state-illustrations.integration.test.ts`: lines 96,180
-- `packages/backend/test/tester-list-page-layout.integration.test.ts`: lines 125,191,193,233,241,250,261,278,282,309,325,342,357,358,378,426,435,439,463
-- `packages/backend/test/tester-page-layout-inset.integration.test.ts`: lines 304,305,306,309,311,327,411,441,446,463,465,484,507,509,516,534,542,551,552,568,578,591,597,631,636,637,639,645,649,654,655,656,660,666,667,668,672,680,685,689,693,703,712,718,727,749,763,779,785,790,804,817,821,828,835,843,848,850,854,872,960,961,967,984,989,993,1004,1008,1011,1020,1026,1027,1053,1068,1074,1075,1086,1090,1101,1103,1104,1147,1166,1200,1211,1241,1257,1283,1342,1398,1399,1405,1416
-- `packages/backend/test/tester-settings-view-data-ui.integration.test.ts`: lines 240,252
-- `packages/backend/test/tester-table-column-widths-ui.integration.test.ts`: lines 376,381,384,389,390,564
+- [x] `packages/backend/test/tester-activity-readable-ui.integration.test.ts`: lines 141,163,164,169,174,224,261,277,281,334,367,383,384,388,395,396,525
+- [x] `packages/backend/test/tester-alerts-review-448-ui.integration.test.ts`: lines 183,191,206,219,244,385,453,513
+- [x] `packages/backend/test/tester-alerts-screens-ui.integration.test.ts`: lines 814
+- [x] `packages/backend/test/tester-app-shell-pages.integration.test.ts`: lines 208,222,231,236,453,459
+- [x] `packages/backend/test/tester-dashboards-page-tools.integration.test.ts`: lines 228,233,245,482,488,503,625,722,787
+- [x] `packages/backend/test/tester-empty-state-illustrations.integration.test.ts`: lines 96,180
+- [x] `packages/backend/test/tester-list-page-layout.integration.test.ts`: lines 125,191,193,233,241,250,261,278,282,309,325,342,357,358,378,426,435,439,463
+- [x] `packages/backend/test/tester-page-layout-inset.integration.test.ts`: lines 304,305,306,309,311,327,411,441,446,463,465,484,507,509,516,534,542,551,552,568,578,591,597,631,636,637,639,645,649,654,655,656,660,666,667,668,672,680,685,689,693,703,712,718,727,749,763,779,785,790,804,817,821,828,835,843,848,850,854,872,960,961,967,984,989,993,1004,1008,1011,1020,1026,1027,1053,1068,1074,1075,1086,1090,1101,1103,1104,1147,1166,1200,1211,1241,1257,1283,1342,1398,1399,1405,1416
+- [x] `packages/backend/test/tester-settings-view-data-ui.integration.test.ts`: lines 240,252
+- [x] `packages/backend/test/tester-table-column-widths-ui.integration.test.ts`: lines 376,381,384,389,390,564
 - `packages/design-system/test/app-shell-css.test.ts`: lines 19,22
 - `packages/design-system/test/tabs-action.test.tsx`: lines 5,12,18,42,43,44,45
 - `packages/design-system/test/tabs-css.test.ts`: lines 20,22,27,28,30,31,35,38,39,42,46,54,59,61,66,74,78,79,80,86,87,94

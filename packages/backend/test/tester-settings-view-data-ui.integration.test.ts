@@ -237,7 +237,7 @@ describe("settings-and-view-data", () => {
       }
     });
 
-    it("Webhooks on with one destination: Add webhook is the tab bar's action, the empty state is gone", async () => {
+    it("Webhooks on with one destination: Add webhook is the first item of the toolbar row, the empty state is gone", async () => {
       const r = await s2.api("POST", "/api/v1/webhooks", {
         name: "Ops channel",
         url: `https://${HOSTS}/in/ops`,
@@ -247,11 +247,13 @@ describe("settings-and-view-data", () => {
       await page.getByRole("table").waitFor();
       expect(await page.getByText("No webhooks yet").count()).toBe(0);
       expect(await page.getByRole("button", { name: "Add webhook" }).count()).toBe(1);
-      const tabs = await page.getByRole("tablist").boundingBox();
+      const tabs = await page.locator(".pl-tabs__bar").boundingBox();
       const btn = await page.getByRole("button", { name: "Add webhook" }).boundingBox();
-      expect(btn.y + btn.height, "in the tab bar's row").toBeLessThanOrEqual(
-        tabs.y + tabs.height + 8,
-      );
+      expect(btn.y, "below the tab bar, in the toolbar row").toBeGreaterThan(tabs.y + tabs.height);
+      expect(btn.x, "first item on the inset line").toBeCloseTo(40, 0);
+      expect(
+        await page.locator(".pl-tabs__bar").getByRole("button", { name: "Add webhook" }).count(),
+      ).toBe(0);
       await context.close();
       await s2.api("DELETE", `/api/v1/webhooks/${r.body.id}`);
     });
