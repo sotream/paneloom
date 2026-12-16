@@ -119,7 +119,7 @@ The app SHALL serve `#/dashboards`, `#/dashboards/new`, `#/dashboards/<id>`, `#/
 
 ### Requirement: Settings tabs
 
-Settings SHALL be one screen with the tabs "General settings", "Data & privacy" and "Access tokens", using the design-system tabs pattern (arrow keys between tabs, one tab stop). The Access tokens tab SHALL be present for `admin` only and hold what the Access screen holds. The active tab SHALL be in the hash; the first tab's route stays `#/settings/general`. The tabs SHALL be in the tab bar of "List page layout" and "The tab bar": directly under the top bar, its first tab on the left text line of the page ("Page inset"), its bottom line as wide as the block of "A tabbed page is one block". There SHALL be no visible page title: the label "General settings" names the section, and it stays visible in the tab bar whichever tab is open. The tab's main action, where it has one, SHALL be at the right of the tab bar ("The tab bar"). The content of the open tab SHALL start `space-7` (32 px) under the tab bar.
+Settings SHALL be one screen with the tabs "General settings", "Data & privacy" and "Access tokens", using the design-system tabs pattern (arrow keys between tabs, one tab stop). The Access tokens tab SHALL be present for `admin` only and hold what the Access screen holds. The active tab SHALL be in the hash; the first tab's route stays `#/settings/general`. The tabs SHALL be in the tab bar of "List page layout" and "The tab bar": directly under the top bar, its first tab on the left text line of the page ("Page inset"), its bottom line from the left inset to the right inset ("The tab bar holds the tabs only"). There SHALL be no visible page title: the label "General settings" names the section, and it stays visible in the tab bar whichever tab is open. The tab's main action, where it has one, SHALL be the first item of the toolbar row of the tab ("The toolbar row of a list page"), not in the tab bar. The content of the open tab SHALL start `space-7` (32 px) under the tab bar.
 
 #### Scenario: Switching tabs
 
@@ -129,7 +129,7 @@ Settings SHALL be one screen with the tabs "General settings", "Data & privacy" 
 #### Scenario: The Settings tab bar
 
 - **WHEN** an admin opens `#/settings/webhooks` in a 1920 px window
-- **THEN** the tab bar is directly under the top bar, its bottom line is as wide as the block (the table of the Webhooks tab, at least 720 and at most 1200 px) and not 1920 px, the text of the "General settings" tab is 40 px from the left edge of the window, and the Webhooks tab's content starts 32 px under the tab bar
+- **THEN** the tab bar is directly under the top bar, its bottom line runs from 40 px to 1880 px (inset to inset), the text of the "General settings" tab is 40 px from the left edge of the window, and the Webhooks tab's content starts 32 px under the tab bar, at most 960 px wide
 
 #### Scenario: The first tab's name
 
@@ -524,7 +524,7 @@ An empty Dashboards or Sources page SHALL show an `EmptyState` as its first row,
 - 4 px under the heading, the body in `body` and `text-muted`, one or two lines;
 - 16 px below those, the action buttons, centred.
 
-There is no 48 px icon tile and no other mark. The state SHALL be centred in the page content, `space-8` under the top bar (or the tab bar).
+There is no 48 px icon tile and no other mark. The state SHALL be centred between the insets of the page ("The empty state is centred in its block"), `space-8` under the top bar (or the tab bar).
 
 For Dashboards it SHALL read "Build your first dashboard" and "Describe what you want to see. Paneloom picks the widgets and shows the query behind every number." with a primary "New dashboard" button for an editor and an admin, and the illustration `paneloom-01`. With no source, both with `paneloom-02`:
 
@@ -790,30 +790,28 @@ For a `viewer`, `#/alerts`, `#/alerts/reports` and `#/settings/webhooks` SHALL s
 
 ### Requirement: List page layout
 
-The list pages Dashboards, Sources and Monitoring SHALL be laid out in these rows, top to bottom, from `layout-page-inset` at the left, at most `layout-max-page` wide and not centred ("Page inset"):
+The list pages Dashboards, Sources and Monitoring SHALL be laid out in these rows, top to bottom, from `layout-page-inset` at the left, not centred ("Page inset"):
 
 1. The top bar (`AppNav`).
-2. The tab bar, only on a page that has sub-pages (Monitoring: Alerts | Reports). It SHALL sit directly under the top bar and use the design-system `Tabs`, 48 px high, and hold the tab's main action at its right ("The tab bar"); its bottom line SHALL span the block of "A tabbed page is one block", not the window, and its first tab's text SHALL be on the text line of the page.
-3. The toolbar row, the first row of the content, only on a page or tab that has filters (the Activity tab), on Dashboards (search and Source at the left, the count and Sort at the right: `dashboards-toolbar`) or, on Sources, the action "Add source" for an admin, and only when the list has at least one item: at its left the filters (Activity: on the left, above the table), at its right the action of Sources ("Add source", at the right edge of the card grid; Sources has no tab bar). Filters are not an action, so they do not move to the tab bar, and "Add source" is not in `AppNav`. A tab of Monitoring or Settings has no toolbar row for its action: that action is in the tab bar ("The tab bar"). Dashboards has no action ("New dashboard" is a global action of the top bar) and the Alerts tab has none (alerts start from a widget); the Alerts tab has no toolbar row.
-4. The content: the list, the form or the empty state. With an empty list there SHALL be no toolbar row, the tab bar SHALL show no action, and the action SHALL be in the empty state only, nowhere else on the page.
+2. The tab bar, only on a page that has sub-pages (Monitoring: Alerts | Reports). It SHALL sit directly under the top bar and use the design-system `Tabs`, 48 px high, with the tabs only and no action ("The tab bar holds the tabs only"). Its bottom line runs the full width of the page, from the left inset to the right inset.
+3. The toolbar row, at most one, the first row of the content, as "The toolbar row of a list page" says: it starts on the inset line, nothing in it is aligned right, and it holds, in this order, the page's action, the search and filters, the count and Sort. It is drawn only while the list has at least one item: not while it is empty, loading or failed. Filters are not an action, and "Add source" and "New dashboard" are not in `AppNav` or the tab bar except that "New dashboard" stays in the top bar as a global action.
+4. The content: the list, the form or the empty state. With an empty list there SHALL be no toolbar row and the action SHALL be in the empty state only, nowhere else on the page.
 
 None of these pages SHALL show a visible page title, empty or not. Each SHALL keep one `h1`, visually hidden (in the accessibility tree, not drawn), that takes focus after a navigation as "Page header" says: "Dashboards", "Sources" and "Monitoring". The current item of the top bar tells where the person is. "New dashboard" stays in the top bar as a global action.
 
-From the top bar, or from the tab bar where there is one, to the first row SHALL be `space-7` (32 px) when the page or tab shows a list or an intro text and `space-8` (48 px) when it shows an empty state. An intro text of a tab (Webhooks, Access tokens) stays as a block above the table, as the first row, with the table `space-4` under it. From the toolbar row to the list SHALL be `space-6` (24 px) on every list page (Dashboards, Sources, the Activity tab): at 16 px the search field's border runs into the thumbnails' borders.
-
-Settings SHALL use the top bar and the tab bar of these rows in the same way, with no visible page title and the visually hidden `h1` "Settings" ("Settings tabs"). The content of each Settings tab is as its own requirement says; this requirement gives it no toolbar row for an action (the Activity tab's filters excepted). The dashboard page and View data keep their header (the link to the parent, the name, the meta row and the actions): it is content, not a page title.
+The rows are spaced as "Spacing of a list page" says. Settings SHALL use the top bar and the tab bar of these rows in the same way, with no visible page title and the visually hidden `h1` "Settings" ("Settings tabs"). The dashboard page and View data keep their header (the link to the parent, the name, the meta row and the actions): it is content, not a page title.
 
 #### Scenario: Sources with sources, for an admin
 
 - **GIVEN** an admin and two sources
 - **WHEN** `#/sources` is shown in a 1440 px window
-- **THEN** no page title is drawn, the page starts 40 px from the left edge and is not centred, `getByRole("heading", { level: 1 })` is "Sources" and is visually hidden, the toolbar row is 32 px under the top bar with "Add source" at its right, at the right edge of the card grid, and the grid of cards starts 24 px under the toolbar row
+- **THEN** no page title is drawn, the page starts 40 px from the left edge and is not centred, `getByRole("heading", { level: 1 })` is "Sources" and is visually hidden, the toolbar row is 32 px under the top bar with "Add source" first on the inset line and "2 sources" after it, and the grid of cards starts 24 px under the toolbar row
 
 #### Scenario: Sources for an editor
 
 - **GIVEN** an editor and two sources
 - **WHEN** `#/sources` is shown
-- **THEN** there is no toolbar row and the grid of cards starts 32 px under the top bar
+- **THEN** the toolbar row holds "2 sources" only, on the inset line, and the grid of cards starts 24 px under it
 
 #### Scenario: Dashboards
 
@@ -824,38 +822,38 @@ Settings SHALL use the top bar and the tab bar of these rows in the same way, wi
 
 - **GIVEN** the caller sees no report
 - **WHEN** `#/alerts/reports` is shown
-- **THEN** there is no toolbar row, the tab bar shows no action, the empty state is 48 px under the tab bar, and "New report" is on the page exactly once, in the empty state
+- **THEN** there is no toolbar row, the empty state is 48 px under the tab bar, and "New report" is on the page exactly once, in the empty state
 
 #### Scenario: Reports with a report
 
 - **GIVEN** the caller sees one report
 - **WHEN** `#/alerts/reports` is shown
-- **THEN** there is no toolbar row, "New report" is at the right of the tab bar, the table starts 32 px under the tab bar, and "New report" is on the page exactly once
+- **THEN** the tab bar holds the tabs only, the toolbar row is 32 px under it with "New report" first on the inset line and "1 report" after it, the table starts 12 px under the toolbar row, and "New report" is on the page exactly once
 
 #### Scenario: The Alerts tab has no action
 
 - **GIVEN** the caller sees two alerts
 - **WHEN** `#/alerts` is shown
-- **THEN** there is no toolbar row, the tab bar shows no action and no button is outside the rows, and the table starts 32 px under the tab bar
-
-#### Scenario: The tab bar
-
-- **WHEN** `#/alerts` is shown in a 1920 px window
-- **THEN** the tab bar is directly under the top bar, its bottom line is as wide as the table's block (at most 1200 px) and not 1920 px, and the text of the "Alerts" tab is 40 px from the left edge of the window
+- **THEN** the toolbar row holds the count only ("2 alerts"), no button is outside the rows, and the table starts 12 px under the toolbar row
 
 #### Scenario: Focus after a navigation
 
 - **WHEN** the person follows the Monitoring item of the top bar
 - **THEN** the visually hidden `h1` "Monitoring" has focus
 
+#### Scenario: The tab bar
+
+- **WHEN** `#/alerts` is shown in a 1920 px window
+- **THEN** the tab bar is directly under the top bar, its bottom line runs from 40 px to 1880 px and not as wide as the table, and the text of the "Alerts" tab is 40 px from the left edge of the window
+
 #### Scenario: Settings is unchanged
 
 - **WHEN** an admin opens `#/settings/general`
-- **THEN** the content of the tab is as before, with no action in the tab bar; no title "Settings" is drawn, `getByRole("heading", { level: 1 })` is "Settings" and is visually hidden, and the tabs are in the tab bar under the top bar
+- **THEN** the page is as before above the content: no title "Settings" is drawn, `getByRole("heading", { level: 1 })` is "Settings" and is visually hidden, and the tabs are in the tab bar under the top bar; only what is below the tab bar changes ("One table look", "Framed settings lists")
 
 ### Requirement: Page inset
 
-The list pages (Dashboards, Sources, Monitoring, Settings and the source page) SHALL start `layout-page-inset` from the left edge of the window, at most `layout-max-page` (1200 px) wide, not centred. The top bar uses the same inset ("Top bar"); the dashboard canvas keeps `space-6` around it.
+The list pages (Dashboards, Sources, Monitoring, Settings and the source page) SHALL start `layout-page-inset` from the left edge of the window, not centred. Dashboards, Sources and the source page are at most `layout-max-page` (1200 px) wide; on Monitoring and Settings the tab line runs to the right inset and the content is at most 960 px wide ("Page widths"). The top bar uses the same inset ("Top bar"); the dashboard canvas keeps `space-6` around it.
 
 #### Scenario: Left-aligned
 
@@ -869,115 +867,32 @@ The list pages (Dashboards, Sources, Monitoring, Settings and the source page) S
 
 ### Requirement: All text sits on one line
 
-All text of a list page SHALL sit on one line, `layout-page-inset` from the left edge: intro text, first table column, the first column of a settings row (its 88 px control column, or its label when it has no control), the first tab. Borderless rows with their own 12 px inner padding (table rows of Alerts, Reports, Webhooks and Activity, a `SettingsRow` with a control column) and the tabs SHALL take a `-12px` inline margin. Bordered things (the View data and Access tokens tables, `Select`, `Notice`) SHALL put their border on the line.
+All text of a list page SHALL sit on one line, `layout-page-inset` from the left edge: intro text, the first tab, the toolbar row, and the left edge of every frame ("One table look", "Framed settings lists"). Text inside a frame is further in by its cell padding. Nothing takes a negative inline margin: there SHALL be no `-12px` bleed on a table, a `SettingsRow`, a tab or a heading.
 
 #### Scenario: Text on one line
 
 - **WHEN** Webhooks is shown in a 1440 px window with one row
-- **THEN** the brand, the first tab, the intro line and the Destination text of the row are all 40 px from the left edge, while the row's divider and hover background start 12 px to the left of it, and the tab indicator sticks out 12 px likewise
+- **THEN** the brand, the first tab, the intro line, the toolbar row and the left border of the table are all 40 px from the left edge, and the Destination text is further in by the cell padding
 
 #### Scenario: A bordered table
 
 - **WHEN** View data is shown with its table
 - **THEN** the left border of the table is 40 px from the left edge, and its text is further in by the table's own padding
 
-#### Scenario: Settings
-
-- **WHEN** `#/settings/general` is shown in a 1440 px window
-- **THEN** the label of the Theme `SettingsRow` (it has no control column) and the "General settings" tab text are 40 px from the left edge, and the row's divider sticks out 12 px to the left
-
 #### Scenario: Settings with a control column
 
 - **WHEN** `#/settings/data-privacy` is shown in a 1440 px window
-- **THEN** the 88 px control column of each `SettingsRow` starts 40 px from the left edge and its label 144 px (the row itself starts at 28), as in Figma 775:8835; see the decision on #528
+- **THEN** the framed list starts 40 px from the left edge and the 88 px control column of each `SettingsRow` is inside it by the row padding, as in Figma 775:8835; see the decision on #528
+
+#### Scenario: Settings
+
+- **WHEN** `#/settings/general` is shown in a 1440 px window
+- **THEN** the "General settings" tab text and the left border of the framed list are 40 px from the left edge, and nothing sticks out to the left of them
 
 #### Scenario: No scroll at the narrowest
 
 - **WHEN** a list page is shown in a 320 px window
-- **THEN** the inset is 16 px, the 12 px bleed stays inside the window, and the page has no horizontal scroll
-
-### Requirement: A tabbed page is one block
-
-On Monitoring and Settings the tab bar and the content under it SHALL be one block, as wide as its content (the table), at least `layout-max-readable` (720 px) and at most `layout-max-page` (1200 px). The line under the tabs SHALL span the block, not the window.
-
-#### Scenario: A table narrower than 720
-
-- **WHEN** a tab's table is 600 px wide in a 1440 px window
-- **THEN** the block and the line under the tabs are 720 px wide
-
-#### Scenario: A table wider than 1200
-
-- **WHEN** a tab's table would be 1500 px wide in a 1920 px window
-- **THEN** the block and the line under the tabs are 1200 px wide
-
-#### Scenario: Between
-
-- **WHEN** a tab's table is 900 px wide
-- **THEN** the line under the tabs is 900 px wide, from the same left point
-
-#### Scenario: Activity
-
-- **WHEN** `#/settings/activity` is shown in a 1440 px window
-- **THEN** the block and the line under the tabs are as wide as the Activity table (its Event column is 400 px), and not always 1200 px
-
-### Requirement: The tab bar
-
-The tab bar of a tabbed page (`Tabs`, Figma `TabBar` 803:10600) SHALL be 48 px high, with 16 px of vertical padding on the tabs. It SHALL hold the main action of the open tab at the right edge of the block: a secondary `Button`, size `m`, with the `plus` icon. The action SHALL change with the selected tab.
-
-#### Scenario: The action per tab
-
-- **WHEN** Reports, Webhooks (webhooks on, admin) and Access tokens (admin) are each open
-- **THEN** the tab bar shows "New report", "Add webhook" and "Create token" respectively, each a secondary `m` button with a `plus` icon at the right edge of the block
-
-#### Scenario: The action follows the tab
-
-- **WHEN** an admin on Settings goes from Access tokens to Webhooks and then to Activity
-- **THEN** the tab bar shows "Create token", then "Add webhook", then no action, always 48 px high
-
-#### Scenario: Alerts
-
-- **WHEN** the Alerts tab is open
-- **THEN** the tab bar has no action and no "New alert" is on the page: alerts start from a widget, and `alerts-screens` "no New alert on this page" stands
-
-### Requirement: When the tab bar has no action
-
-The tab bar SHALL show no action on the Alerts tab, General settings, Data & privacy and Activity; while the list of the tab is empty (the `EmptyState` has the one action); and on Webhooks when webhooks are off on the server. A role that may not use the action SHALL NOT see it.
-
-#### Scenario: No action
-
-- **WHEN** General settings, Data & privacy, Activity, and Webhooks with webhooks off are each shown
-- **THEN** the tab bar holds the tabs only
-
-#### Scenario: Alerts has no action
-
-- **WHEN** an editor opens `#/alerts`
-- **THEN** the tab bar holds the tabs only
-
-#### Scenario: Empty list
-
-- **GIVEN** the caller sees no report
-- **WHEN** `#/alerts/reports` is shown
-- **THEN** the tab bar has no action and "New report" is in the empty state, once
-
-#### Scenario: Reports with a report
-
-- **GIVEN** the caller sees one report
-- **WHEN** `#/alerts/reports` is shown
-- **THEN** "New report" is at the right edge of the tab bar and no toolbar row is drawn
-
-### Requirement: The tab bar action and narrow screens
-
-`Tabs` SHALL take an optional `action` node drawn after the `tablist`, outside it, so that the arrow keys and the one tab stop are unchanged. Below 640 px the tabs SHALL scroll sideways and the action SHALL become an icon button (the `plus` icon only) with its label as a Tooltip and as its accessible name. The narrow-screen frame is drawn ("Settings · Access tokens · narrow · Light · 390", the designer, #855): the action below 640 px is a 32 px square secondary button (the same weight as the wide one, not ghost) with the plus icon.
-
-#### Scenario: The action is not a tab
-
-- **WHEN** focus is on the last tab and ArrowRight is pressed
-- **THEN** focus wraps to the first tab and not to the action; Tab moves focus from the selected tab to the action
-
-#### Scenario: A narrow screen
-
-- **WHEN** Monitoring is shown in a 400 px window on the Reports tab
-- **THEN** the tabs scroll sideways, the action is an icon button named "New report" (`aria-label`, and a Tooltip on hover and focus), and the page has no horizontal scroll
+- **THEN** the inset is 16 px and the page has no horizontal scroll
 
 ### Requirement: The top bar gap before New dashboard
 
@@ -990,13 +905,13 @@ The gap from the right edge of the last `NavItem` to "New dashboard" SHALL be `s
 
 ### Requirement: Toolbar rows that stay
 
-On Sources, "Add source" SHALL stay in a toolbar row, on the right, at the right edge of the card grid. The Activity filters SHALL stay in a toolbar row on the left, above the table. Neither SHALL move to the tab bar or to `AppNav`.
+On Sources, "Add source" SHALL stay in the toolbar row, at its left. The Activity filters SHALL stay in a toolbar row, at its left, above the table. Neither SHALL move to the tab bar or to `AppNav`.
 
 #### Scenario: Add source
 
 - **GIVEN** an admin and two sources
 - **WHEN** `#/sources` is shown in a 1440 px window
-- **THEN** "Add source" is in the toolbar row at the right edge of the grid of cards, and `AppNav` has only "New dashboard" as an action
+- **THEN** "Add source" is the first item of the toolbar row, on the inset line, and `AppNav` has only "New dashboard" as an action
 
 #### Scenario: Activity filters
 
@@ -1005,25 +920,25 @@ On Sources, "Add source" SHALL stay in a toolbar row, on the right, at the right
 
 ### Requirement: The empty state is centred in its block
 
-An `EmptyState` SHALL be centred in its block, not in the window. On a tabbed page the block is the area under the tabs (at least `layout-max-readable`, 720 px, at most 1200 px). On Dashboards and Sources it is the content area, from the `layout-page-inset` line, at most `layout-max-page` (1200 px) wide.
+An `EmptyState` SHALL be centred between the insets of the page: on a tabbed page, on Dashboards and on Sources, in the area from `layout-page-inset` at the left to `layout-page-inset` at the right edge of the window, not in a 960 px frame and not in a block as wide as a table. It replaces the whole page, so the sideways shift between "empty" and "a table" is accepted.
 
 #### Scenario: Empty Reports tab
 
 - **GIVEN** no report and a 1440 px window
 - **WHEN** `#/alerts/reports` is shown
-- **THEN** the empty state is centred horizontally in the block under the tabs (720 px or more wide), not in the window
+- **THEN** the empty state is centred horizontally between 40 px and 1400 px
 
 #### Scenario: Empty Dashboards on a wide window
 
 - **GIVEN** no dashboard and a 1920 px window
 - **WHEN** `#/dashboards` is shown
-- **THEN** the empty state is centred in the 1200 px content area that starts 40 px from the left edge, not in the window
+- **THEN** the empty state is centred between 40 px and 1880 px, not in the window and not in a 1200 px area
 
 #### Scenario: Empty Sources
 
 - **GIVEN** no source and an admin in a 1440 px window
 - **WHEN** `#/sources` is shown
-- **THEN** the empty state is centred in the content area from the inset line, 1200 px at most
+- **THEN** the empty state is centred between the insets
 
 ### Requirement: A dashboard card marks widgets that need editing
 
@@ -1105,34 +1020,6 @@ In the two texts with two sentences the second sentence SHALL start on a new lin
 - **WHEN** any of the three screens is shown
 - **THEN** its one button is a secondary `Button` that goes to the address of its row, and the screen holds one illustration, `paneloom-09`, `aria-hidden`, and one `h1`
 
-### Requirement: The line under the tabs starts where the table does
-
-The line under the tabs of a tabbed page SHALL start at the left edge of the block, which is the left edge of the table or of the rows under it: for a borderless table (Alerts, Reports, Webhooks, Activity) and for the settings rows, 12 px to the left of the text line, where the row dividers start ("All text sits on one line"); for a table with a border (View data, Access tokens), at the table's border, on the text line. This SHALL hold on every tab of Monitoring and of Settings, except that below 640 px, where the tab list scrolls, a bordered table's line also starts 12 px left of the text line.
-
-#### Scenario: Activity and the other borderless tabs
-
-- **WHEN** each of Activity, Alerts, Reports, Webhooks and General settings is shown in a 1440 px window
-- **THEN** the line under the tabs and the first row's divider start at the same left edge, 12 px left of the text that is 40 px from the left edge of the window
-
-#### Scenario: Bordered tables
-
-- **WHEN** Access tokens is shown
-- **THEN** the line under the tabs starts at the left border of the table
-
-### Requirement: A header fill only on a bordered table
-
-A page table with a border (View data, Access tokens) SHALL keep the filled header row it has. A page table without a border (Activity, Alerts, Reports, Webhooks) SHALL have no fill on its header row, and Activity none on its day rows either; its header is the label row and a bottom line.
-
-#### Scenario: Borderless tables
-
-- **WHEN** Alerts, Reports, Webhooks and Activity are shown
-- **THEN** the header row of each has no background fill
-
-#### Scenario: Bordered tables
-
-- **WHEN** View data and Access tokens are shown
-- **THEN** their header rows keep the fill they have
-
 ### Requirement: The thumbnail draws rows
 
 This extends "Layout thumbnail". The `LayoutThumbnail` SHALL draw the rows the canvas draws on a wide canvas: the layout of `GET /api/v1/dashboards` read with `layoutRows` (`layout-rules` "Rows of a layout"), each row in one line, its cells in the proportions of their widths and the row's height, the rows one under the other with the 4 px gap. It does not split rows into lines, and the rest of "Layout thumbnail" (glyphs, scaling, no `Filter`, the empty variant) stays.
@@ -1146,3 +1033,154 @@ This extends "Layout thumbnail". The `LayoutThumbnail` SHALL draw the rows the c
 
 - **WHEN** a dashboard is arranged by hand and the Dashboards page is opened
 - **THEN** the thumbnail shows the same rows, in the same order and proportions, as the canvas at 1040 px
+
+### Requirement: One table look
+
+Alerts, Reports, Webhooks, Activity, Access tokens and View data SHALL share one table look: a 1 px `border-default` frame with `radius-widget`; the header row (the column labels) a compact band on `surface-sunken` inside the frame; body rows with no fill (hover and selected keep theirs); and no divider under the last row, the frame closes it. The frame's left edge SHALL be on the inset line and the text inside it further in by the cell padding.
+
+#### Scenario: The frame
+
+- **WHEN** Alerts is shown with two alerts in a 1440 px window
+- **THEN** the table has a 1 px `border-default` border and `radius-widget` corners, its left border is 40 px from the left edge, the header row is on `surface-sunken`, body rows have no fill, and the last row has no divider
+
+### Requirement: One table look on every page table
+
+The look of "One table look" SHALL apply to each of the six tables by the same design-system rule, not by a rule per screen, and the Revoke button of Access tokens SHALL sit inside the frame.
+
+#### Scenario: Six tables, one look
+
+- **WHEN** Alerts, Reports, Webhooks, Activity, Access tokens and View data are each shown
+- **THEN** each has the frame, the header band and no divider under its last row
+
+#### Scenario: Revoke stays inside
+
+- **GIVEN** an admin with a token that can be revoked
+- **WHEN** Access tokens is shown in a 1440 px window
+- **THEN** the "Revoke <name>" button is inside the right border of the table
+
+### Requirement: Table width
+
+A page table SHALL keep its natural width ("A column is as wide as its content" of `page-table-widths`), at least 560 px (so that the toolbar row fits above it) and at most 960 px, from the inset line. A table narrower than 560 px SHALL give the spare width to the column before ⋯ (or before the last action column), so that ⋯ stays at the right edge of the frame: Secret in Webhooks. The table of View data keeps its fill column and the 1200 px of its page.
+
+#### Scenario: A narrow table
+
+- **GIVEN** a Webhooks table whose columns need 480 px
+- **WHEN** it is shown
+- **THEN** the frame is 560 px wide, the Secret column takes the spare 80 px and ⋯ is at the right edge of the frame
+
+#### Scenario: A wide table
+
+- **GIVEN** a table whose columns need 1100 px
+- **WHEN** it is shown on Reports in a 1920 px window
+- **THEN** the frame is 960 px wide and the table scrolls sideways inside it
+
+### Requirement: Framed settings lists
+
+The `SettingsRow` lists of General and Data & privacy SHALL sit in the same frame as "One table look" (1 px `border-default`, `radius-widget`, no header band, no divider under the last row), at most 720 px wide, with the left edge on the inset line. A section heading ("What goes to the model" and its line) SHALL stand above the frame, on the inset line.
+
+#### Scenario: Data and privacy
+
+- **WHEN** `#/settings/data-privacy` is shown in a 1440 px window
+- **THEN** the section heading is 40 px from the left edge, the framed list under it starts at 40 px and is at most 720 px wide, and the last row has no divider
+
+### Requirement: The toolbar row of a list page
+
+The toolbar row SHALL hold, from the inset line, in this order: the action, the search and filters, the count (`label`, `text-muted`) and Sort. Nothing is aligned right, and the action keeps its label at every width. A page that lacks an item skips it.
+
+#### Scenario: Reports
+
+- **GIVEN** an admin and three reports
+- **WHEN** `#/alerts/reports` is shown
+- **THEN** the toolbar row reads "New report" then "3 reports", both from the inset line
+
+### Requirement: Actions and counts per page
+
+The action of a page or tab SHALL be: Reports "New report"; Access tokens (admin) "Create token"; Webhooks (admin, webhooks on) "Add webhook"; Sources (admin) "Add source". Alerts, Activity and Dashboards have none. The count SHALL be: Alerts "5 alerts · 1 triggered · 1 failing"; Reports "3 reports"; Access tokens "5 tokens · 3 active"; Webhooks "2 destinations"; Sources "2 sources". Activity has no count (its filters stay) and Dashboards keeps its own ("dashboards-toolbar").
+
+#### Scenario: Access tokens
+
+- **GIVEN** an admin, five tokens, three of them active
+- **WHEN** `#/settings/access-tokens` is shown
+- **THEN** the toolbar row reads "Create token" then "5 tokens · 3 active"
+
+#### Scenario: Webhooks off
+
+- **GIVEN** webhooks are off on the server
+- **WHEN** an admin opens `#/settings/webhooks`
+- **THEN** there is no "Add webhook" and no toolbar row, since there is no table
+
+### Requirement: Counts and narrow toolbar rows
+
+The count SHALL say "1 report" for one item, and a part of zero (no triggered alert, no failing alert) SHALL be left out. Below 640 px the toolbar row SHALL wrap with `space-2` between its items, still from the inset line, and the action SHALL keep its label.
+
+#### Scenario: One and none
+
+- **GIVEN** one alert, not triggered and not failing
+- **WHEN** `#/alerts` is shown
+- **THEN** the count reads "1 alert"
+
+#### Scenario: A narrow window
+
+- **WHEN** `#/alerts/reports` is shown in a 390 px window with a report
+- **THEN** "New report" keeps its label and the count is under it, both from the inset line
+
+### Requirement: Spacing of a list page
+
+From the tab bar to the first row SHALL be `space-7` (32 px), or `space-8` (48 px) to an empty state. From an intro text to the toolbar row SHALL be `space-6` (24 px). From the toolbar row to a table SHALL be `space-3` (12 px) and to a grid of cards `space-6` (24 px). Dashboards, Sources and the Activity filters follow the same values.
+
+#### Scenario: Webhooks
+
+- **GIVEN** an admin, webhooks on and one webhook
+- **WHEN** `#/settings/webhooks` is shown
+- **THEN** the intro text is 32 px under the tab bar, the toolbar row 24 px under the intro text and the table 12 px under the toolbar row
+
+### Requirement: Page widths
+
+On Monitoring and Settings the tables and settings forms SHALL be at most 960 px wide, from the inset line, and the intro text and the settings lists at most 720 px. 960 SHALL be a limit and never drawn, a local measure in `packages/frontend/src/ui/ui.css`, with no token. Dashboards, Sources and the source page SHALL keep 1200 px.
+
+#### Scenario: Limits
+
+- **WHEN** `#/settings/general` and `#/alerts` are shown in a 2560 px window
+- **THEN** the framed list is at most 720 px wide, the table at most 960 px, both from 40 px, and the line under the tabs runs to 2520 px
+
+### Requirement: The tab bar holds the tabs only (1 of 2)
+
+The tab bar of a tabbed page (`Tabs`, Figma `TabBar` 803:10600) SHALL be 48 px high, with 16 px of vertical padding on the tabs, and SHALL hold the tabs only: `Tabs` has no `action` slot and no narrow-screen icon button.
+
+Its bottom line SHALL run from `layout-page-inset` at the left to `layout-page-inset` at the right edge of the window (40 to 1400 at 1440 px, 40 to 2520 at 2560 px), whichever tab is open, so it never moves when the tab changes.
+
+#### Scenario: The line is the same on every tab
+
+- **WHEN** Reports, Webhooks and Activity are each open in a 1440 px window
+- **THEN** the line under the tabs runs from 40 px to 1400 px on each, and the text and the indicator of the first tab start at 40 px
+
+#### Scenario: A wide window
+
+- **WHEN** `#/alerts` is shown in a 2560 px window
+- **THEN** the line under the tabs runs from 40 px to 2520 px while the table below it is at most 960 px wide
+
+#### Scenario: No action in the tab bar
+
+- **WHEN** Reports, Webhooks (webhooks on, admin) and Access tokens (admin) are each open
+- **THEN** the tab bar holds the tabs only, and "New report", "Add webhook" and "Create token" are the first items of the toolbar rows
+
+### Requirement: The tab bar holds the tabs only (2 of 2)
+
+The first tab SHALL have no left padding: its text and its indicator start on the inset line.
+
+Below 640 px the tabs scroll sideways.
+
+#### Scenario: Alerts has no action
+
+- **WHEN** the Alerts tab is open
+- **THEN** the tab bar holds the tabs only and no "New alert" is on the page: alerts start from a widget, and `alerts-screens` "no New alert on this page" stands
+
+#### Scenario: Switching tabs keeps the bar
+
+- **WHEN** an admin on Settings goes from Access tokens to Webhooks and then to Activity
+- **THEN** the tab bar holds the tabs only on each, always 48 px high, and the one tab stop and the arrow keys are the tabs'
+
+#### Scenario: A narrow screen
+
+- **WHEN** Monitoring is shown in a 400 px window
+- **THEN** the tabs scroll sideways and the page has no horizontal scroll
