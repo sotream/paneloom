@@ -180,10 +180,8 @@ for (const dark of [false, true]) {
       await context.close();
     });
 
-    // SPEC MISMATCH: "The source name input" says size-control-s high (28 px); the built app draws the input 20 px high (the shared card rename input, `height: var(--size-control-s)` is shrunk by its flex parent).
-    it.fails("the input is size-control-s (28 px) high", async (ctx) => {
+    it("the input is size-control-s (28 px) high", async (ctx) => {
       skipUnless(ctx);
-      if (!ready) throw new Error("skipped");
       const { src } = await fresh(`Height ${++n} ${dark}`);
       const { page, context } = await open("#/sources", { dark });
       await startRename(page, src.name);
