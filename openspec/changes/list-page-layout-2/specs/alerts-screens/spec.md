@@ -103,3 +103,96 @@ A row SHALL open the report dialog for editing. With no report, the tab SHALL sh
 - **WHEN** the Reports tab is shown
 - **THEN** the first's Next reads "—" over "Creator's token revoked" in `text-muted`, and the second's Next reads "—" with nothing below it
 
+### Requirement: The words of the job screens
+
+The job screens SHALL use these texts exactly, and SHALL never show a server's message. A short label has no full stop; a sentence has one.
+
+**Pause reasons** (`disabledReason`). The row text goes under "—" in Last value of `AlertRow` and on line 3 of `AlertItem`. The form text goes in the `Notice` warning above the alert form or the report dialog, by the caller's role.
+
+| `disabledReason` | Row | Form, editor | Form, admin |
+| --- | --- | --- | --- |
+| `manual` | (nothing) | (no Notice) | (no Notice) |
+| `creator_token_revoked` | Creator's token revoked | Paused because the API token that created it was revoked. Ask an admin to take it over. | Paused because the API token that created it was revoked. Resume it to run it as you. |
+| `access_lost` | Creator lost access | Paused because the person who created it can no longer edit this dashboard. It can run again once they have edit access, or an admin takes it over. | Paused because the person who created it can no longer edit this dashboard. Resume it to run it as you. |
+| `invalid_schedule` | Schedule can't be read | Paused because its schedule can't be read. Set the schedule again and save. | Paused because its schedule can't be read. Set the schedule again and save. |
+
+**Error classes** (`lastErrorClass`, every `RunClass`). The short text goes in `AlertRow` under "Couldn't check" and in `AlertItem` after "Couldn't check: ", with " (<n>×)" after it when `failedChecks` is above 1. The sentence goes in the `Notice` error above the alert form or the report dialog. A class not in the table SHALL use the texts of `internal`.
+
+| class | Short | Sentence |
+| --- | --- | --- |
+| `source_unreachable` | Source unreachable | Paneloom couldn't reach the data source. It will try again at the next check. |
+| `query_timeout` | Query timed out | The query took too long. If this keeps happening, make the widget's query cheaper. |
+| `budget_exceeded` | Source budget used up | This source has used up its query budget for now. Checks continue when it resets. |
+| `busy` | Server busy | Paneloom was busy with other queries. It will try again at the next check. |
+| `column_hidden` | Uses a hidden column | The widget reads a column an admin has hidden. Change the widget or ask an admin. |
+| `query_rejected` | Query refused | The data source refused the query. Open the widget to see it. |
+| `query_too_expensive` | Query too expensive | The query would read too much data. Shorten the widget's period or make the query cheaper. |
+| `widget_gone` | Widget removed | The widget this alert watched was removed. Delete the alert or add the widget back. |
+| `not_alertable` | Widget can't be watched | Alerts work on KPI cards and line charts, and this widget is now another type. |
+| `not_reportable` | Not a KPI card | Reports send KPI cards only, and this card is now another type. |
+| `measure_gone` | Value removed | The value this alert watched is no longer in the widget. Pick another value and save. |
+| `not_numeric` | Not a number | The widget returned something that isn't a number, so it can't be compared with the threshold. |
+| `truncated` | Result cut off | The result was cut off, so the value can't be trusted. Narrow the widget to fewer rows. |
+| `no_widgets` | No cards to send | This dashboard has no KPI cards left for the report. |
+| `no_data` | No data | The widget returned no data. With “When there is no data: Count as error”, that is a failed check. |
+| `timeout` | Out of time | The report ran out of time before this card. The next report will try again. |
+| `internal` | Something went wrong | Something went wrong in Paneloom. It will try again at the next check. If it keeps happening, tell your admin. |
+
+**Run now of an alert.** `<measure>` is the value's label as in the form, with " (previous point)" when that point is chosen; `<value>` is `formatted`, the widget's format.
+
+| Answer | Tone | Text |
+| --- | --- | --- |
+| `conditionMet` true | warning | <measure> is <value>. The condition is met. Nothing was sent: this was a dry run. |
+| `conditionMet` false | info | <measure> is <value>. The condition isn't met. Nothing was sent: this was a dry run. |
+| `no_data`, `onNoData` `error` | warning | <measure> has no data right now. This check would count as an error. Nothing was sent: this was a dry run. |
+| `no_data`, `onNoData` `ignore` | info | <measure> has no data right now. This check would be skipped. Nothing was sent: this was a dry run. |
+| `error` | error | Couldn't read <measure>: <short text of `errorClass`, first letter in lower case>. Nothing was sent. |
+
+**Send test.** One `Notice`; its tone is that of the worst channel. The channels are listed in the order of the form, the addresses first; the results come in that order (an email result has `target: null` and is matched by order).
+
+- All sent (success): "Test sent to <channels>." with no list, `<channels>` in the words of `alert-components` "Sends to in words" ("Test sent to 2 addresses and 1 webhook.").
+- Some sent (warning): "Test sent to <sent> of <total> destinations." and one line per channel, "<target> — <status>", where `<target>` is the address or the destination's name ("anna@shop.example — Sent", "Ops channel — Failed: the receiver answered with an error", "ops@shop.example — Blocked: this server doesn't send to shop.example").
+- None sent (error): "Test not sent." and the same lines.
+
+| status · class | Email | Webhook |
+| --- | --- | --- |
+| `sent` | Sent | Sent |
+| `failed` · `timeout` | Failed: the mail server didn't answer in time | Failed: the receiver didn't answer in time |
+| `failed` · `network` | Failed: couldn't reach the mail server | Failed: couldn't reach the receiver |
+| `failed` · `tls` | Failed: the mail server's certificate wasn't accepted | Failed: the receiver's certificate wasn't accepted |
+| `failed` · `auth` | Failed: the mail server refused Paneloom's sign-in. Tell your admin. | — |
+| `failed` · `4xx` | Failed: the mail server refused the message | Failed: the receiver refused the request |
+| `failed` · `5xx` | Failed: the mail server had an error | Failed: the receiver had an error |
+| `failed` · `redirect` | — | Failed: the receiver tried to redirect. Use the final URL. |
+| `failed` · `unsafe_text` | Failed: the message has characters that can't be sent | — |
+| `failed` · `secret_unreadable` | — | Failed: the signing secret can't be read. Rotate it. |
+| `blocked` · `limit` | Not sent: too many messages right now | Not sent: too many requests right now |
+| `blocked` · any other | Blocked: this server doesn't send to <domain of the address> | Blocked: <the `webhook_blocked` text of the class, `settings-screen` "The Webhooks tab and its toolbar row"; a class with no text there uses that of `host_not_allowed`> |
+| `channel_unavailable` | Not sent: email is off on this server | Not sent: webhooks are off on this server |
+| `destination_gone` | — | Not sent: this webhook was deleted |
+
+**Limits.** `409` `jobs_limit`: "This server has reached its limit of alerts and reports. Delete ones you no longer need." `429` `rate_limited`: "Too many actions in a minute. Try again in <n> seconds." or, at 5 seconds or less, "Too many actions in a minute. Try again in a moment."
+
+The frontend SHALL keep these texts in one table, and a test SHALL pin that every `RunClass` and every `disabledReason` has its texts.
+
+#### Scenario: Every class has words
+
+- **WHEN** the frontend's text table is read
+- **THEN** each of the 17 classes has its short text and its sentence as above, and each of the four reasons its row text and its two form texts
+
+#### Scenario: Partial test
+
+- **GIVEN** an alert with the addresses anna@shop.example and ops@shop.example and the destination "Ops channel"
+- **WHEN** Send test answers `sent`, `blocked` · `blocked` for the second address, and `failed` · `5xx` for the destination
+- **THEN** one Notice warning reads "Test sent to 1 of 3 destinations." over "anna@shop.example — Sent", "ops@shop.example — Blocked: this server doesn't send to shop.example" and "Ops channel — Failed: the receiver had an error"
+
+#### Scenario: All sent
+
+- **WHEN** Send test of a job with two addresses and one destination answers `sent` for all three
+- **THEN** one Notice success reads "Test sent to 2 addresses and 1 webhook." with no list
+
+#### Scenario: Nothing sent
+
+- **WHEN** every channel of a test answers `channel_unavailable`
+- **THEN** one Notice error reads "Test not sent." over one line per channel, "<address> — Not sent: email is off on this server"
+

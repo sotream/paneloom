@@ -5,7 +5,7 @@
 The list pages Dashboards, Sources and Monitoring SHALL be laid out in these rows, top to bottom, from `layout-page-inset` at the left, not centred ("Page inset"):
 
 1. The top bar (`AppNav`).
-2. The tab bar, only on a page that has sub-pages (Monitoring: Alerts | Reports). It SHALL sit directly under the top bar and use the design-system `Tabs`, 48 px high, with the tabs only and no action ("The tab bar"). Its bottom line runs the full width of the page, from the left inset to the right inset.
+2. The tab bar, only on a page that has sub-pages (Monitoring: Alerts | Reports). It SHALL sit directly under the top bar and use the design-system `Tabs`, 48 px high, with the tabs only and no action ("The tab bar holds the tabs only"). Its bottom line runs the full width of the page, from the left inset to the right inset.
 3. The toolbar row, at most one, the first row of the content, as "The toolbar row of a list page" says: it starts on the inset line, nothing in it is aligned right, and it holds, in this order, the page's action, the search and filters, the count and Sort. It is drawn only while the list has at least one item: not while it is empty, loading or failed. Filters are not an action, and "Add source" and "New dashboard" are not in `AppNav` or the tab bar except that "New dashboard" stays in the top bar as a global action.
 4. The content: the list, the form or the empty state. With an empty list there SHALL be no toolbar row and the action SHALL be in the empty state only, nowhere else on the page.
 
@@ -61,41 +61,7 @@ The rows are spaced as "Spacing of a list page" says. Settings SHALL use the top
 #### Scenario: Settings is unchanged
 
 - **WHEN** an admin opens `#/settings/general`
-- **THEN** no title "Settings" is drawn, `getByRole("heading", { level: 1 })` is "Settings" and is visually hidden, and the tabs are in the tab bar under the top bar with no action
-
-### Requirement: The tab bar
-
-The tab bar of a tabbed page (`Tabs`, Figma `TabBar` 803:10600) SHALL be 48 px high, with 16 px of vertical padding on the tabs, and SHALL hold the tabs only: `Tabs` has no `action` slot and no narrow-screen icon button. Its bottom line SHALL run from `layout-page-inset` at the left to `layout-page-inset` at the right edge of the window (40 to 1400 at 1440 px, 40 to 2520 at 2560 px), whichever tab is open, so it never moves when the tab changes. The first tab SHALL have no left padding: its text and its indicator start on the inset line. Below 640 px the tabs scroll sideways.
-
-#### Scenario: The line is the same on every tab
-
-- **WHEN** Reports, Webhooks and Activity are each open in a 1440 px window
-- **THEN** the line under the tabs runs from 40 px to 1400 px on each, and the text and the indicator of the first tab start at 40 px
-
-#### Scenario: A wide window
-
-- **WHEN** `#/alerts` is shown in a 2560 px window
-- **THEN** the line under the tabs runs from 40 px to 2520 px while the table below it is at most 960 px wide
-
-#### Scenario: The action per tab
-
-- **WHEN** Reports, Webhooks (webhooks on, admin) and Access tokens (admin) are each open
-- **THEN** the tab bar holds the tabs only, and "New report", "Add webhook" and "Create token" are the first items of the toolbar rows
-
-#### Scenario: Alerts
-
-- **WHEN** the Alerts tab is open
-- **THEN** the tab bar holds the tabs only and no "New alert" is on the page: alerts start from a widget, and `alerts-screens` "no New alert on this page" stands
-
-#### Scenario: The action follows the tab
-
-- **WHEN** an admin on Settings goes from Access tokens to Webhooks and then to Activity
-- **THEN** the tab bar holds the tabs only on each, always 48 px high, and the one tab stop and the arrow keys are the tabs'
-
-#### Scenario: A narrow screen
-
-- **WHEN** Monitoring is shown in a 400 px window
-- **THEN** the tabs scroll sideways and the page has no horizontal scroll
+- **THEN** the page is as before above the content: no title "Settings" is drawn, `getByRole("heading", { level: 1 })` is "Settings" and is visually hidden, and the tabs are in the tab bar under the top bar; only what is below the tab bar changes ("One table look", "Framed settings lists")
 
 ### Requirement: All text sits on one line
 
@@ -165,7 +131,7 @@ On Sources, "Add source" SHALL stay in the toolbar row, at its left. The Activit
 
 ### Requirement: Settings tabs
 
-Settings SHALL be one screen with the tabs "General settings", "Data & privacy" and "Access tokens", using the design-system tabs pattern (arrow keys between tabs, one tab stop). The Access tokens tab SHALL be present for `admin` only and hold what the Access screen holds. The active tab SHALL be in the hash; the first tab's route stays `#/settings/general`. The tabs SHALL be in the tab bar of "List page layout" and "The tab bar": directly under the top bar, its first tab on the left text line of the page ("Page inset"), its bottom line from the left inset to the right inset ("The tab bar"). There SHALL be no visible page title: the label "General settings" names the section, and it stays visible in the tab bar whichever tab is open. The tab's main action, where it has one, SHALL be the first item of the toolbar row of the tab ("The toolbar row of a list page"), not in the tab bar. The content of the open tab SHALL start `space-7` (32 px) under the tab bar.
+Settings SHALL be one screen with the tabs "General settings", "Data & privacy" and "Access tokens", using the design-system tabs pattern (arrow keys between tabs, one tab stop). The Access tokens tab SHALL be present for `admin` only and hold what the Access screen holds. The active tab SHALL be in the hash; the first tab's route stays `#/settings/general`. The tabs SHALL be in the tab bar of "List page layout" and "The tab bar": directly under the top bar, its first tab on the left text line of the page ("Page inset"), its bottom line from the left inset to the right inset ("The tab bar holds the tabs only"). There SHALL be no visible page title: the label "General settings" names the section, and it stays visible in the tab bar whichever tab is open. The tab's main action, where it has one, SHALL be the first item of the toolbar row of the tab ("The toolbar row of a list page"), not in the tab bar. The content of the open tab SHALL start `space-7` (32 px) under the tab bar.
 
 #### Scenario: Switching tabs
 
@@ -252,7 +218,7 @@ The design-system `EmptyState` SHALL have one shape: an optional `illustration` 
 
 **Reason**: The tab line now runs the full width and the content has its own limits (#1081).
 
-**Migration**: "The tab bar" for the line, "Page widths" for the 960 px content.
+**Migration**: "The tab bar holds the tabs only" for the line, "Page widths" for the 960 px content.
 
 ### Requirement: When the tab bar has no action
 
@@ -270,13 +236,19 @@ The design-system `EmptyState` SHALL have one shape: an optional `illustration` 
 
 **Reason**: The line is the full width and starts on the inset line on every tab (#1081).
 
-**Migration**: "The tab bar".
+**Migration**: "The tab bar holds the tabs only".
 
 ### Requirement: A header fill only on a bordered table
 
 **Reason**: One table look for every page table, with a header band (#1081).
 
 **Migration**: "One table look".
+
+### Requirement: The tab bar
+
+**Reason**: The scenario names of the old requirement no longer describe it.
+
+**Migration**: "The tab bar holds the tabs only".
 
 ## ADDED Requirements
 
@@ -388,4 +360,46 @@ On Monitoring and Settings the tables and settings forms SHALL be at most 960 px
 
 - **WHEN** `#/settings/general` and `#/alerts` are shown in a 2560 px window
 - **THEN** the framed list is at most 720 px wide, the table at most 960 px, both from 40 px, and the line under the tabs runs to 2520 px
+
+### Requirement: The tab bar holds the tabs only (1 of 2)
+
+The tab bar of a tabbed page (`Tabs`, Figma `TabBar` 803:10600) SHALL be 48 px high, with 16 px of vertical padding on the tabs, and SHALL hold the tabs only: `Tabs` has no `action` slot and no narrow-screen icon button.
+
+Its bottom line SHALL run from `layout-page-inset` at the left to `layout-page-inset` at the right edge of the window (40 to 1400 at 1440 px, 40 to 2520 at 2560 px), whichever tab is open, so it never moves when the tab changes.
+
+#### Scenario: The line is the same on every tab
+
+- **WHEN** Reports, Webhooks and Activity are each open in a 1440 px window
+- **THEN** the line under the tabs runs from 40 px to 1400 px on each, and the text and the indicator of the first tab start at 40 px
+
+#### Scenario: A wide window
+
+- **WHEN** `#/alerts` is shown in a 2560 px window
+- **THEN** the line under the tabs runs from 40 px to 2520 px while the table below it is at most 960 px wide
+
+#### Scenario: No action in the tab bar
+
+- **WHEN** Reports, Webhooks (webhooks on, admin) and Access tokens (admin) are each open
+- **THEN** the tab bar holds the tabs only, and "New report", "Add webhook" and "Create token" are the first items of the toolbar rows
+
+### Requirement: The tab bar holds the tabs only (2 of 2)
+
+The first tab SHALL have no left padding: its text and its indicator start on the inset line.
+
+Below 640 px the tabs scroll sideways.
+
+#### Scenario: Alerts has no action
+
+- **WHEN** the Alerts tab is open
+- **THEN** the tab bar holds the tabs only and no "New alert" is on the page: alerts start from a widget, and `alerts-screens` "no New alert on this page" stands
+
+#### Scenario: Switching tabs keeps the bar
+
+- **WHEN** an admin on Settings goes from Access tokens to Webhooks and then to Activity
+- **THEN** the tab bar holds the tabs only on each, always 48 px high, and the one tab stop and the arrow keys are the tabs'
+
+#### Scenario: A narrow screen
+
+- **WHEN** Monitoring is shown in a 400 px window
+- **THEN** the tabs scroll sideways and the page has no horizontal scroll
 
