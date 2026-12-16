@@ -1,4 +1,4 @@
-import { SegmentedControl, SettingsRow, TabAction } from "@paneloom/design-system";
+import { SegmentedControl, SettingsRow } from "@paneloom/design-system";
 import { useEffect, useRef, useState } from "react";
 import { useCan, useEnv, useJobs } from "../env.js";
 import { useLoad, type Load } from "../hooks.js";
@@ -29,10 +29,8 @@ export function Settings({ tab }: { tab: SettingsTab }) {
   const admin = me === undefined || me.role === "admin";
   // Webhooks is for an editor and an admin (the role must be known: a viewer makes no call to /webhooks)
   const jobs = useJobs();
-  // the tab bar's actions open the dialogs of their tabs ("Add webhook", "Create token"); the token list is read here because the action shows only while it has a token
+  // the toolbar rows' actions open the dialogs of their tabs ("Add webhook", "Create token"); the token list is read here so the tab keeps its list while it is read again
   const [adding, setAdding] = useState<"webhook" | "token">();
-  // the tab bar's "Add webhook" waits for the list and gives way to the empty state's button
-  const [hideAdd, setHideAdd] = useState(true);
   const wantTokens = tab === "access-tokens" && me?.role === "admin";
   const [read, reloadTokens] = useLoad(async (s) => (wantTokens ? await api.listTokens(s) : undefined), [wantTokens]);
   // nothing is read for another tab or until the role is known: that is "loading", never an empty list
@@ -46,21 +44,14 @@ export function Settings({ tab }: { tab: SettingsTab }) {
   // Activity is for an admin whose role is known: anyone else gets the not-found screen and no request to /runs (activity-log "The Activity tab")
   if (tab === "activity" && me !== undefined && me.role !== "admin") return <NotFound />;
   const items = TABS.filter((t) => (t.id !== "access-tokens" || admin) && (t.id !== "webhooks" || jobs) && (t.id !== "activity" || me?.role === "admin"));
-  // the tab's main action, at the right of the tab bar: none on General, Data & privacy and Activity, on Webhooks for an editor or with webhooks off, on Access tokens with no token (the empty state has it)
-  const action =
-    tab === "webhooks" && me?.role === "admin" && load.state === "ok" && load.data.jobs?.webhooks.available && !hideAdd ? (
-      <TabAction label="Add webhook" onClick={() => setAdding("webhook")} />
-    ) : tab === "access-tokens" && wantTokens && tokens.state === "ok" && tokens.data.tokens.length > 0 ? (
-      <TabAction label="Create token" onClick={() => setAdding("token")} />
-    ) : undefined;
   return (
-    <Screen title="Settings" width="page" list tabs={{ label: "Settings", items, value: tab, onChange: (id) => replace(`#/settings/${id}`), ...(action && { action }) }}>
+    <Screen title="Settings" width="page" list tabs={{ label: "Settings", items, value: tab, onChange: (id) => replace(`#/settings/${id}`) }}>
       {tab === "activity" ? (
         me === undefined ? <Skeleton /> : <Activity />
       ) : tab === "access-tokens" ? (
         <AccessTokens load={tokens} reload={reloadTokens} creating={adding === "token"} onCreate={() => setAdding("token")} onCreateClose={() => setAdding(undefined)} />
       ) : tab === "webhooks" ? (
-        me === undefined || load.state === "loading" ? <Skeleton /> : <Webhooks jobs={load.state === "ok" ? load.data.jobs : undefined} adding={adding === "webhook"} onAdd={() => setAdding("webhook")} onAddClose={() => setAdding(undefined)} onHideAction={setHideAdd} />
+        me === undefined || load.state === "loading" ? <Skeleton /> : <Webhooks jobs={load.state === "ok" ? load.data.jobs : undefined} adding={adding === "webhook"} onAdd={() => setAdding("webhook")} onAddClose={() => setAdding(undefined)} />
       ) : (
         <>
           {tab === "general" && <General />}
@@ -88,7 +79,7 @@ const THEMES: { value: ThemeChoice; label: string }[] = [
 function General() {
   const { choice, set } = useTheme();
   return (
-    <div className="settings-list">
+    <div className="pl-settings-list">
       <SettingsRow control="segmented" label="Theme" help="System follows your device. The choice is kept in this browser only.">
         <SegmentedControl hideLabel label="Theme" options={THEMES} value={choice} onChange={(v) => set(v as ThemeChoice)} />
       </SettingsRow>
@@ -200,7 +191,7 @@ function SettingsBody({ initial }: { initial: SettingsView }) {
       {m.location === "remote" && !m.allowRemote && (
         <Notice tone="error">This server is set to use a remote model, which is not allowed. Set MODEL_ALLOW_REMOTE on the server to allow it.</Notice>
       )}
-      <div ref={list} className="settings-list">
+      <div ref={list} className="pl-settings-list">
         <SettingsRow control="status" label="Request text" help="What you type in Ask AI." value="Always sent" />
         <SettingsRow control="status" label="Table and column names" help="With column types, so the model can write queries." value="Always sent" />
         {privacy("includeSamples", m.categories.samples)}

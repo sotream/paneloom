@@ -111,8 +111,8 @@ export function Screen({
   list?: boolean;
   /** The tab bar of a list page with sub-pages, directly under the top bar; `children` are the selected tab's panel. */
   tabs?: Omit<TabsProps, "children">;
-  /** The toolbar row, the first row of the content: drawn only when it has a part. */
-  toolbar?: { left?: ReactNode; right?: ReactNode };
+  /** The items of the toolbar row, the first row of the content, from the inset line in the order action, search and filters, count, Sort: drawn only when there is an item. */
+  toolbar?: ReactNode;
 }) {
   const own = useRef<HTMLHeadingElement>(null);
   const h = titleRef ?? own;
@@ -120,12 +120,7 @@ export function Screen({
   useEffect(() => {
     if (navigated.current) h.current?.focus();
   }, [navigated]);
-  const bar = toolbar && (toolbar.left || toolbar.right) ? (
-    <div className="screen-toolbar">
-      <div>{toolbar.left}</div>
-      <div>{toolbar.right}</div>
-    </div>
-  ) : null;
+  const bar = toolbar ? <div className="screen-toolbar">{toolbar}</div> : null;
   const body = (
     <>
       {bar}
@@ -159,8 +154,13 @@ export function Screen({
   );
 }
 
-/** After a dialog that the tab bar's action opened is done: focus goes back to that action (the button that opened it may be gone, as the empty state's is once the list has a token). */
-export const focusTabAction = () => setTimeout(() => document.querySelector<HTMLElement>(".pl-tabs__action button")?.focus());
+/** After a dialog that the toolbar row's action opened is done: focus goes back to that action (the button that opened it may be gone, as the empty state's is once the list has a token). */
+export const focusToolbarAction = () => setTimeout(() => document.querySelector<HTMLElement>(".screen-toolbar .pl-button")?.focus());
+
+/** A count of the toolbar row ("3 reports"): `label`, `text-muted`. */
+export function Count({ children }: { children: ReactNode }) {
+  return <p className="screen-count pl-t-label">{children}</p>;
+}
 
 /** Frontend variant -> design-system variant. `danger` is the confirm button of a destructive dialog only; an inline control that opens a dialog is a menu item or a plain button. */
 const VARIANT = { primary: "primary", secondary: "secondary", danger: "danger", link: "ghost" } as const;
@@ -374,6 +374,7 @@ export function Table({
   body,
   widths,
   fill,
+  wide,
 }: {
   caption?: string;
   head: ReactNode[];
@@ -382,15 +383,17 @@ export function Table({
   body?: ReactNode;
   /** The width of each column in px (`pageColumnWidths`); give the same to the tables that line up. Without it the table sizes itself. */
   widths?: number[];
-  /** The index of the one column that takes the spare width; with none the table is as wide as its columns and sits at the start. */
+  /** The index of the one column that takes the spare width (in a frame wider than the table: at least 560 px; with `wide`, the width of the page); with none the spare is shared by all columns. */
   fill?: number;
+  /** The table keeps the width of its page (View data: 1200 px) and not the 560 to 960 px of the other page tables. */
+  wide?: boolean;
 }) {
   const total = widths?.reduce((a, b) => a + b, 0);
   return (
-    <div className="table-wrap">
+    <div className={wide ? "table-wrap pl-table-frame pl-table-frame--wide" : "table-wrap pl-table-frame"}>
       <table
         className={widths ? "page-table" : undefined}
-        style={widths && total !== undefined ? (fill === undefined ? { width: total } : { minWidth: total }) : undefined}
+        style={widths && total !== undefined ? (wide ? { minWidth: total } : { width: total }) : undefined}
       >
         {widths && (
           <colgroup>

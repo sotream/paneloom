@@ -32,11 +32,12 @@ export const Controls: Story = {
   ),
 };
 
-/** On a page with the 40 px inset (General, Data & privacy): a list of rows with controls takes the -12 px bleed, so the 88 px column is on the 40 px line; a segmented row has no column, so its label is on the line; each row has a 1 px line under it; the label of a row with a control is at 144. */
-export const OnTheTextLine: Story = {
+/** On a page with the 40 px inset (General, Data & privacy): the rows are in one frame (1 px `border-default`, `radius-widget`, no header band, at most 720 px), its left border on the 40 px line; the rows keep their 16/12 px paddings, so the 88 px column is inside the frame; no negative margin; a 1 px line under each row except the last. */
+export const FramedList: Story = {
+  name: "Framed list",
   render: () => (
-    <div style={{ width: 720, paddingInline: 40, boxSizing: "border-box" }}>
-      <div style={{ marginInline: -12 }}>
+    <div style={{ width: "100%", boxSizing: "border-box", paddingInline: 40 }}>
+      <div className="pl-settings-list">
         <SettingsRow control="segmented" label="Theme" help="System follows your device.">
           <SegmentedControl hideLabel label="Theme" value="system" onChange={noop} options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "System" }]} />
         </SettingsRow>

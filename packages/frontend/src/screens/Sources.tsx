@@ -3,7 +3,7 @@ import { deriveSourceKey } from "@paneloom/catalog/source-key";
 import { ApiError, isAbort, type ConnectionFields } from "../api.js";
 import { useCan, useEnv, ReplaceWarningContext } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { sourceJobsSentence, useCountsReaders, type JobCounts } from "../job-counts.js";
+import { sourceJobsSentence, sourcesCount, useCountsReaders, type JobCounts } from "../job-counts.js";
 import { currencyExample, currencyMatch, currencyOptions, suggestedCurrencies } from "../currencies.js";
 import { issueMessage, issuePaths, useFormPolicy, type Rule } from "../forms.js";
 import {
@@ -71,7 +71,7 @@ import { ReplaceNotice, replacedText } from "./replace-result.js";
 import { ShareDialog } from "./share-dialog.js";
 import { DatabaseIcon, EmptyState, FileTextIcon, PlugZapIcon, PlusIcon, SegmentedControl, SourceCard, TrashIcon } from "@paneloom/design-system";
 import { sourceMeta } from "../source-meta.js";
-import { Button, ConfirmDelete, Dialog, DialogBody, DialogFooter, FileInput, Menu, MenuDivider, MenuItem, Name, Notice, PasswordInput, Screen, SelectInput, TextArea, TextInput } from "../ui/index.js";
+import { Button, ConfirmDelete, Count, Dialog, DialogBody, DialogFooter, FileInput, Menu, MenuDivider, MenuItem, Name, Notice, PasswordInput, Screen, SelectInput, TextArea, TextInput } from "../ui/index.js";
 
 const NAME_RULE: Rule = { empty: NAME_EMPTY };
 const UPLOAD_RULES = { name: NAME_RULE };
@@ -235,7 +235,19 @@ export function Sources() {
       title="Sources"
       width="page"
       list
-      toolbar={{ left: result && <ReplaceNotice result={result} />, right: load.state === "ok" && admin && sources.length > 0 && <AddSourceMenu onChoose={setDialog} /> }}
+      toolbar={
+        (result || (load.state === "ok" && sources.length > 0)) && (
+          <>
+            {load.state === "ok" && sources.length > 0 && (
+              <>
+                {admin && <AddSourceMenu onChoose={setDialog} />}
+                <Count>{sourcesCount(sources.length)}</Count>
+              </>
+            )}
+            {result && <ReplaceNotice result={result} />}
+          </>
+        )
+      }
     >
       {load.state === "loading" && <p role="status">Loading sources...</p>}
       {load.state === "error" && (
