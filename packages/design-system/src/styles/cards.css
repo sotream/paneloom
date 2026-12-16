@@ -82,7 +82,7 @@
    from hovering the card first: the button must stay where the pointer can reach it and in the tab order). Where there is no hover it is always drawn. */
 @media (hover: hover) {
   .pl-dcard__menu .pl-menu__button, .pl-scard__menu .pl-menu__button { color: transparent; }
-  .pl-dcard:hover .pl-dcard__menu .pl-menu__button, .pl-dcard:focus-within .pl-dcard__menu .pl-menu__button, .pl-scard:hover .pl-scard__menu .pl-menu__button, .pl-scard:focus-within .pl-scard__menu .pl-menu__button { color: var(--color-icon-muted); }
+  .pl-dcard:hover .pl-dcard__menu .pl-menu__button, .pl-dcard:focus-within .pl-dcard__menu .pl-menu__button, .pl-scard:hover .pl-scard__menu .pl-menu__button, .pl-scard:focus-within .pl-scard__menu .pl-menu__button, .pl-scard--renaming .pl-scard__menu .pl-menu__button { color: var(--color-icon-muted); }
   .pl-dcard:hover .pl-dcard__menu .pl-menu__button:hover, .pl-scard:hover .pl-scard__menu .pl-menu__button:hover { color: var(--color-icon-default); }
 }
 
