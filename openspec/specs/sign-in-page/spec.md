@@ -13,7 +13,7 @@ At a window of 840 px and wider the sign-in screen SHALL be a dark canvas with a
 - the card SHALL be `clamp(404px, 39vw, 560px)` wide, the full height of the frame, `surface-default`, radius 12. The page margins SHALL be 48 at the top, right and bottom (16 edge plus 32 gap) and 16 at the left. The padding inside the card SHALL be at least 32 at the sides;
 - the form SHALL be flexible and at most 340 wide, so on a 404 card it is exactly 340;
 - the form SHALL hold, in order: the heading "Sign in" (`page-title`), the subtitle, the field "Access token" (`PasswordField`, `size="l"`), a 24 px gap, the button "Sign in" (`Button`, primary, `size="l"`) and the footer "Self-hosted? The token is AUTH_TOKEN in your server settings."; the blocks of the card (a Notice when shown, the heading with its subtitle, the field and the button as one group, the footer) SHALL be 32 px apart, and the field and the button 24 px apart inside their group;
-- the logo on the canvas SHALL be 44 px from the top of the frame;
+- the logo on the canvas SHALL be 28 px high, its word `icon-muted` (`#B9B6AE` on the dark canvas, as the dark theme's `icon-muted`), its tips `#FA6006`, and 44 px from the top of the frame;
 - the threads SHALL be a layer under the card, cut 30 px past the card's left edge, with none to the right of the card. The cut SHALL be computed from the card's real edge.
 
 The radii, opacities, durations, widths, the breakpoint and the scale named here SHALL be defined once, as named constants in one module of the sign-in page, and not as design tokens.
@@ -41,7 +41,7 @@ The radii, opacities, durations, widths, the breakpoint and the scale named here
 #### Scenario: Dark canvas in the light theme
 
 - **WHEN** the theme is light
-- **THEN** the canvas background is `surface-sunken` of the dark theme, the headline and the logo are the dark theme's `text-default`, and the card is the light theme's `surface-default`
+- **THEN** the canvas background is `surface-sunken` of the dark theme, the headline is the dark theme's `text-default`, the logo's word is the dark theme's `icon-muted` (`#B9B6AE`), and the card is the light theme's `surface-default`
 
 ### Requirement: The compact view
 
@@ -51,7 +51,7 @@ Below 840 px (839 and narrower) the screen SHALL use the compact view:
 - the dark canvas (16 px margin, radius 20) SHALL stay as the background, with the card in the middle;
 - the card SHALL be the full width and at most 440 wide, with padding 32 (`space-7`) and radius 12;
 - the page SHALL have margins of 48 at the top and bottom and 32 at the sides;
-- the card SHALL open with a block: the `Logo` 20 px high (its word `icon-muted`, the tips `#FA6006`), 12 px (`space-3`) under it "Every number, traceable." in `page-title`; the subtitle SHALL be shown under the heading, as in the full view; the block SHALL be 32 px above the form;
+- the card SHALL open with a block: the `Logo` 28 px high (its word `icon-muted`, the tips `#FA6006`), 12 px (`space-3`) under it "Every number, traceable." in `page-title`; the subtitle SHALL be shown under the heading, as in the full view; the block SHALL be 32 px above the form;
 - "Sign in" in the form SHALL be the `title` style (14/20);
 - only the form elements SHALL appear in motion, the logo block first.
 
@@ -73,7 +73,7 @@ Below 840 px (839 and narrower) the screen SHALL use the compact view:
 #### Scenario: The block above the form
 
 - **WHEN** the compact view is shown
-- **THEN** the logo is 20 px high, "Every number, traceable." is 12 px under it in `page-title`, the form is 32 px under the block, and the heading "Sign in" is 14/20
+- **THEN** the logo is 28 px high, "Every number, traceable." is 12 px under it in `page-title`, the form is 32 px under the block, and the heading "Sign in" is 14/20
 
 ### Requirement: Threads
 
@@ -323,10 +323,10 @@ The text SHALL come only from the client table: no provider or server text SHALL
 
 The design system SHALL export `Logo` with `type="full" | "mark"`, drawn from the designer's handwritten wordmark and mark (`paneloom-wordmark.svg`, `paneloom-mark.svg` of #1075):
 
-- `full` SHALL have the viewBox `0 0 104 28` and hold the word as one `path` with `fill="currentColor"` and the two tips in `#FA6006`; `mark` SHALL have the viewBox `0 0 27 28` and hold one `path` with `fill="#FA6006"`. The orange SHALL be `#FA6006` (250, 96, 6) in both themes and SHALL NOT be a token (brand colour, not a UI role). The word's colour comes from the page: the wrapper of the `Logo` in the top bar and in the sign-in card SHALL set `icon-muted` (the colour of an unselected nav item: `#514741` light, `#B9B6AE` dark), not `text-default`. One component serves both themes, with no second file;
+- `full` SHALL have the viewBox `0 0 104 28` and hold the word as one `path` with `fill="currentColor"` and the two tips in `#FA6006`; `mark` SHALL have the viewBox `0 0 27 28` and hold one `path` with `fill="#FA6006"`. The orange SHALL be `#FA6006` (250, 96, 6) in both themes and SHALL NOT be a token (brand colour, not a UI role). The word's colour comes from the page: the wrapper of every `Logo` SHALL set `icon-muted` (the top bar, the compact sign-in card and the logo on the dark sign-in canvas) (the colour of an unselected nav item: `#514741` light, `#B9B6AE` dark), not `text-default`. One component serves both themes, with no second file;
 - `full` is the word "Paneloom" with its two orange tips; `mark` is the handwritten P alone;
 - the accessible name SHALL be "Paneloom": `role="img"` and `aria-label="Paneloom"` (one name, no duplicated text), unless the `Logo` is given `aria-hidden` by a parent that carries the name;
-- it SHALL carry no `id`, no `<style>` and no `style` attribute, and make no request. Its height SHALL be set by the caller (the header passes 28 px, so its width is about 104 px; the compact card passes its own).
+- it SHALL carry no `id`, no `<style>` and no `style` attribute, and make no request. Its height SHALL be set by the caller (wherever the `Logo` is drawn, `type="full"` is 28 px high, so its width is about 104 px: the top bar, the compact sign-in card and the logo on the dark canvas).
 
 The app header SHALL show `Logo type="full"` in place of `BrandP` and the text "Paneloom", 28 px high. `BrandP` SHALL be removed from the frontend.
 
