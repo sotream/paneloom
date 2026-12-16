@@ -146,11 +146,12 @@ describe("derived keys", () => {
     await clear();
   });
 
-  it("the key never changes: PATCH accepts only the currency", async () => {
+  it("the key never changes: PATCH takes name and currency, never key", async () => {
     const r = await register({ name: "Keeper" });
-    for (const b of [{ key: "other" }, { name: "Other" }]) expect((await api("PATCH", `/api/v1/sources/${r.body.id}`, b)).status).toBe(400);
+    expect((await api("PATCH", `/api/v1/sources/${r.body.id}`, { key: "other" })).status).toBe(400);
+    expect((await api("PATCH", `/api/v1/sources/${r.body.id}`, { name: "Other" })).status).toBe(200);
     expect((await api("PATCH", `/api/v1/sources/${r.body.id}`, { currency: "EUR" })).status).toBe(200);
-    expect((await api("GET", `/api/v1/sources/${r.body.id}`)).body).toMatchObject({ key: "keeper", currency: "EUR" });
+    expect((await api("GET", `/api/v1/sources/${r.body.id}`)).body).toMatchObject({ key: "keeper", name: "Other", currency: "EUR" });
     await clear();
   });
 

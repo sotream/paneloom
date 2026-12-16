@@ -236,16 +236,29 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
       // the caller's own level: `admin` for an admin and the static token, else `use`; never the list of grants
       return { ...viewOf(deps, row), access: { mode: row.access, level: req.actor!.role === "admin" ? "admin" : "use" } };
     },
-    // the one field of a source that can change: the currency its widgets format money values with
+    // what of a source can change: its name (the key never does) and the currency its widgets format money values with
     PATCH: async (req) => {
       const source = await findSource(deps.pool, (req.params as { id: string }).id, { actor: req.actor, need: "use" });
-      const body = bodyObject(req.body, ["currency"], ["currency"]);
+      const body = bodyObject(req.body, ["name", "currency"], []);
       const issues: Issue[] = [];
       const currency = readCurrency(body["currency"], "/currency", issues);
-      if (issues.length > 0 || currency === undefined) throw invalid(issues.length > 0 ? issues : [{ path: "/currency", message: "Required." }]);
-      await deps.pool.query("UPDATE sources SET currency = $2 WHERE id = $1", [source.id, currency]);
-      signalCache.drop(source.id);
-      deps.log.info({ sourceId: source.id, currency, actor: req.actor?.id }, "source currency changed");
+      const name = body["name"] === undefined ? undefined : textField(body, "name", 1, 80, issues);
+      if (issues.length > 0 || (currency === undefined && name === undefined)) throw invalid(issues.length > 0 ? issues : [{ path: "", message: "Send name, currency or both." }]);
+      let renamedFrom: string | null = null;
+      await inTransaction(deps.pool, async (c) => {
+        const old = (await c.query<{ name: string }>("SELECT name FROM sources WHERE id = $1 FOR UPDATE", [source.id])).rows[0]?.name;
+        if (name !== undefined && old !== undefined && name !== old) {
+          await c.query("UPDATE sources SET name = $2 WHERE id = $1", [source.id, name]);
+          await insertAudit(c, { kind: "settings", status: "ok", durationMs: 0, sourceId: source.id, dashboardId: null, text: `Renamed source ${old} to ${name}`, traceId: req.traceId, actor: req.actor });
+          renamedFrom = old;
+        }
+        if (currency !== undefined) await c.query("UPDATE sources SET currency = $2 WHERE id = $1", [source.id, currency]);
+      });
+      if (currency !== undefined) {
+        signalCache.drop(source.id);
+        deps.log.info({ sourceId: source.id, currency, actor: req.actor?.id }, "source currency changed");
+      }
+      if (renamedFrom !== null) deps.log.info({ sourceId: source.id, actor: req.actor?.id }, "source renamed");
       return viewOf(deps, await findSource(deps.pool, source.id, { actor: req.actor, need: "use" }));
     },
     DELETE: async (req, reply) => {
