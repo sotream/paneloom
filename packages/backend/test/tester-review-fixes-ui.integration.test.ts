@@ -457,7 +457,7 @@ describe("review fixes in the browser", () => {
       await page.keyboard.press("Escape");
       await settle(page);
       await page.getByRole("button", { name: "Actions for CRM" }).click();
-      expect(await page.getByRole("menu").getByRole("menuitem").allTextContents()).toEqual(["Currency…", "Delete source"]);
+      expect(await page.getByRole("menu").getByRole("menuitem").allTextContents()).toEqual(["Rename", "Currency…", "Delete source"]);
       await context.close();
     });
 

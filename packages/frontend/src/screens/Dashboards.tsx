@@ -12,6 +12,7 @@ import { thumbnailRows } from "../thumbnail-rows.js";
 import { compareRows, matchLine, onSource, searchRow, searchWords, sourceChoices, type Sort } from "../dashboard-search.js";
 import { dashboardsHash, rememberDashboards } from "../router.js";
 import { copyTitle, TITLE_MAX } from "./dashboard-header.js";
+import { CardRename } from "./card-rename.js";
 import { Button, ConfirmDelete, LinkButton, Menu, MenuDivider, MenuItem, Notice, Screen, Skeleton } from "../ui/index.js";
 
 const NO_ROWS: DashboardSummary[] = [];
@@ -184,7 +185,7 @@ export function Dashboards({ q = "", source: sourceParam, sort: sortParam }: { q
                     </time>
                   }
                   menu={<CardMenu summary={d} editor={editor} onRename={() => setRenaming(d.id)} onDuplicate={() => void duplicate(d.id)} onDelete={(counts) => setTarget({ id: d.id, title: d.title, counts })} />}
-                  renaming={renaming === d.id ? <CardRename title={d.title} onSave={(t, byKey) => void rename(d.id, t, byKey)} onCancel={(byKey) => endRename(d.id, byKey)} /> : undefined}
+                  renaming={renaming === d.id ? <CardRename label="Dashboard title" maxLength={TITLE_MAX} title={d.title} onSave={(t, byKey) => void rename(d.id, t, byKey)} onCancel={(byKey) => endRename(d.id, byKey)} /> : undefined}
                 />
               </li>
             ))}
@@ -259,49 +260,5 @@ function CardMenu({ summary, editor, onRename, onDuplicate, onDelete }: { summar
         </>
       )}
     </Menu>
-  );
-}
-
-/** The card's title as an input: Enter or leaving the field saves (an empty or unchanged value cancels), Escape cancels; focus goes back to the title's link after Enter or Escape. */
-function CardRename({ title, onSave, onCancel }: { title: string; onSave: (title: string, byKey: boolean) => void; onCancel: (byKey: boolean) => void }) {
-  const [draft, setDraft] = useState(title);
-  const input = useRef<HTMLInputElement>(null);
-  const done = useRef(false);
-  useEffect(() => {
-    input.current?.focus();
-    input.current?.select();
-  }, []);
-  const t = draft.trim();
-  // Enter, then the blur it causes, saves once
-  const commit = (byKey: boolean) => {
-    if (done.current) return;
-    done.current = true;
-    if (t === "" || t === title) onCancel(byKey);
-    else onSave(t, byKey);
-  };
-  return (
-    <input
-      ref={input}
-      className="title-input--card"
-      aria-label="Dashboard title"
-      value={draft}
-      maxLength={TITLE_MAX}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={() => {
-        if (document.hasFocus()) commit(false);
-      }}
-      onKeyDown={(e) => {
-        // an Enter or Escape that ends an IME composition is not a save or a cancel
-        if (e.nativeEvent.isComposing || e.keyCode === 229) return;
-        if (e.key === "Escape") {
-          e.preventDefault();
-          done.current = true;
-          onCancel(true);
-        } else if (e.key === "Enter") {
-          e.preventDefault();
-          commit(true);
-        }
-      }}
-    />
   );
 }

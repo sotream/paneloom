@@ -50,3 +50,9 @@ it("the start screen's heading and line are centred under the centred illustrati
   expect(ui).toMatch(/\.start__heading \{[^}]*text-align: center;/);
   expect(ui).toMatch(/\.start__line \{[^}]*text-align: center;/);
 });
+
+it("the source name input is not squeezed in the card's column (flex: none) and keeps the row at the link's height (measured 28 px, card height unchanged)", () => {
+  const cards = readFileSync(resolve(import.meta.dirname, "../../design-system/src/styles/cards.css"), "utf8");
+  expect(cards).toMatch(/\.pl-scard__text > input \{ flex: none; margin-block: calc\(/);
+  expect(ui).toMatch(/\.title-input--card \{[^}]*height: var\(--size-control-s\)/);
+});

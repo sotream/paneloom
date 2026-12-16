@@ -356,11 +356,11 @@ describe("the app-shell pages in the browser", () => {
     it("the menu: an admin's CSV card has Currency, Replace file, a divider, Delete source; a database card has Currency, a divider, Delete source; others have no ⋯", async () => {
       const ad = await open("#/sources");
       await ad.page.getByRole("button", { name: `Actions for ${SHOP}` }).click();
-      expect(await menuItems(ad.page)).toEqual(["Currency…", "Replace file", "---", "Delete source"]);
+      expect(await menuItems(ad.page)).toEqual(["Rename", "Currency…", "Replace file", "---", "Delete source"]);
       await ad.page.keyboard.press("Escape");
       await ad.page.getByRole("menu").waitFor({ state: "detached" });
       await ad.page.getByRole("button", { name: "Actions for CRM" }).click();
-      expect(await menuItems(ad.page)).toEqual(["Currency…", "---", "Delete source"]);
+      expect(await menuItems(ad.page)).toEqual(["Rename", "Currency…", "---", "Delete source"]);
       await ad.context.close();
       for (const role of ["editor", "viewer"]) {
         const o = await open("#/sources", { role });

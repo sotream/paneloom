@@ -27,6 +27,8 @@ export type SourceCardProps = {
   onClick?: AnchorHTMLAttributes<HTMLAnchorElement>["onClick"];
   /** The two lines under the name, in `label` and `text-subtle`: "CSV · 3,808 rows · 15 columns · UAH" and "Uploaded 2 h ago · Used in 2 dashboards". */
   meta: readonly ReactNode[];
+  /** The name as an input while it is renamed: takes the place of the link, and keeps the "⋯" visible. */
+  renaming?: ReactNode;
   /** The "⋯" `Menu`, at the top right; a sibling of the link. */
   menu?: ReactNode;
   /** The Create dashboard button, at the bottom. */
@@ -53,10 +55,10 @@ const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
 };
 const onPointerLeave = (e: PointerEvent<HTMLDivElement>) => e.currentTarget.classList.remove("pl-scard--rimming");
 
-export function SourceCard({ name, type, href, linkLabel, onClick, meta, menu, action, notice, isNew = false }: SourceCardProps) {
+export function SourceCard({ name, type, href, linkLabel, onClick, meta, menu, renaming, action, notice, isNew = false }: SourceCardProps) {
   const Icon = SOURCE_TYPES[type]?.icon ?? DatabaseIcon;
   return (
-    <div className={isNew ? "pl-scard pl-scard--new" : "pl-scard"} onPointerMove={onPointerMove} onPointerLeave={onPointerLeave}>
+    <div className={["pl-scard", isNew && "pl-scard--new", renaming && "pl-scard--renaming"].filter(Boolean).join(" ")} onPointerMove={onPointerMove} onPointerLeave={onPointerLeave}>
       <div className="pl-scard__top">
         <div className="pl-scard__tile">
           <Icon />
@@ -64,9 +66,11 @@ export function SourceCard({ name, type, href, linkLabel, onClick, meta, menu, a
         {menu && <div className="pl-scard__menu">{menu}</div>}
       </div>
       <div className="pl-scard__text">
-        <a className="pl-scard__link pl-t-title" href={href} onClick={onClick} aria-label={linkLabel}>
-          {name}
-        </a>
+        {renaming ?? (
+          <a className="pl-scard__link pl-t-title" href={href} onClick={onClick} aria-label={linkLabel}>
+            {name}
+          </a>
+        )}
         {meta.map((line, i) => (
           <p key={i} className="pl-scard__meta pl-t-label">
             {line}

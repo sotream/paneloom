@@ -43,10 +43,10 @@ describe("a source's currency", () => {
     await svc.api("DELETE", json(id));
   });
 
-  it("PATCH accepts only currency, a known code, and an existing source", async () => {
+  it("PATCH accepts only name and currency, a known code, and an existing source", async () => {
     const id = (await svc.api("POST", "/api/v1/sources", crmBody)).body.id as string;
-    const unknownKey = await svc.api("PATCH", json(id), { currency: "EUR", name: "x" });
-    expect([unknownKey.status, unknownKey.body.error, unknownKey.body.issues[0].path]).toEqual([400, "invalid_request", "/name"]);
+    const unknownKey = await svc.api("PATCH", json(id), { currency: "EUR", key: "x" });
+    expect([unknownKey.status, unknownKey.body.error, unknownKey.body.issues[0].path]).toEqual([400, "invalid_request", "/key"]);
     expect((await svc.api("PATCH", json(id), {})).body.error).toBe("invalid_request");
     expect((await svc.api("PATCH", json(id), { currency: "eur" })).body.issues[0].path).toBe("/currency");
     expect((await svc.api("GET", json(id))).body.currency).toBeNull();
