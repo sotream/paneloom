@@ -119,7 +119,7 @@ This requirement extends "Generate" and "Point edit". When the model layer's res
 
 ### Requirement: The API answer carries the HTTP status
 
-This requirement extends the generate and chat routes. When a failed answer has `error.code` `provider_http_error`, `error.status` SHALL be the integer HTTP status of the provider's answer and, when the provider recorded one, `error.providerCode` SHALL be its short error code (a string matching `^[a-z0-9_.-]{1,64}$`); nothing else of the provider's response SHALL be in the answer. For any other code both fields SHALL be absent. The UI is unchanged.
+This requirement extends the generate and chat routes. When a failed answer has `error.code` `provider_http_error`, `error.status` SHALL be the integer HTTP status of the provider's answer and, when the provider recorded one, `error.providerCode` SHALL be its short error code (a string matching `^[a-z0-9_.-]{1,64}$`); nothing else of the provider's response SHALL be in the answer. For any other code both fields SHALL be absent. The chat panel SHALL choose the text of a failed turn by `error.status` ("Model failure texts by cause" of `chat-panel`); the API itself is unchanged.
 
 #### Scenario: Generate with a quota
 
