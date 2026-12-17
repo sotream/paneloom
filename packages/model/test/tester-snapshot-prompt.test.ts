@@ -77,17 +77,17 @@ describe("the snapshot line", () => {
 
 describe("ids and bounds of snapshot-measures", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 171, 173], ["joinPromptVersions", 172, 174], ["signalPromptVersions", 173, 175], ["signalJoinPromptVersions", 174, 176],
-    ["clarifyPromptVersions", 175, 177], ["clarifyJoinPromptVersions", 176, 178], ["clarifySignalPromptVersions", 177, 179], ["clarifySignalJoinPromptVersions", 178, 180],
+    ["promptVersions", 179, 181], ["joinPromptVersions", 180, 182], ["signalPromptVersions", 181, 183], ["signalJoinPromptVersions", 182, 184],
+    ["clarifyPromptVersions", 183, 185], ["clarifyJoinPromptVersions", 184, 186], ["clarifySignalPromptVersions", 185, 187], ["clarifySignalJoinPromptVersions", 186, 188],
   ];
   it.each(T)("%s: generate %i, chat %i", (n, g, c) =>
     expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }),
   );
-  it("only the new ids are built: generate 171 to 178, chat 173 to 180", () => {
+  it("only the new ids are built: generate 179 to 186, chat 181 to 188", () => {
     for (const [s, f, p] of rows) {
       const [k, v] = build(s, FAM[f]!, p).id.split("@");
       const n = Number(v);
-      expect(k!.startsWith("chat") ? n >= 173 && n <= 180 : n >= 171 && n <= 178, `${s}/${f}/${p}`).toBe(true);
+      expect(k!.startsWith("chat") ? n >= 181 && n <= 188 : n >= 179 && n <= 186, `${s}/${f}/${p}`).toBe(true);
     }
   });
   it("the selection prompt and the limits are unchanged", () => {

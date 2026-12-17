@@ -462,17 +462,17 @@ describe("The report shows errored runs", () => {
     ]);
   });
 
-  it("nothing errored: scripted stdout and report.md are byte for byte what main wrote (json and md hashes recorded again by snapshot-measures (138 cases: the 12 sd-* cases of the saas-daily seed, ids @171-@178 / chat @173-@180, +922 step2Chars), before by value-rules-in-prompt (126 cases, ids @163-@170 / chat @165-@172, +1 010 step2Chars), before by dashboard-name-once (chat ids @125-@132 and +98 step2Chars of the unscoped chat prompts), before by widget-rows (ids @123-@130 / chat @117-@124 and step2Chars of every prompt, +330 where the schema is not cut by the budget), filter-line-scope (ids @119-@122 in the report), filter-line-build-first and full-run2-prompt-fixes (ids and step2Chars moved again), by full-run-prompt-fixes (ids and step2Chars of the chat cases moved) and before by readable-names-model: only the ids and the step2Chars of the chat cases moved (+138 generate kinds; chat -132 with the room cut))", async () => {
+  it("nothing errored: scripted stdout and report.md are byte for byte what main wrote (json and md hashes recorded again by snapshot-measures (138 cases: the 12 sd-* cases of the saas-daily seed, ids @179-@186 / chat @181-@188, +844 step2Chars), before by value-rules-in-prompt (126 cases, ids @163-@170 / chat @165-@180, +1 010 step2Chars), before by dashboard-name-once (chat ids @125-@132 and +98 step2Chars of the unscoped chat prompts), before by widget-rows (ids @123-@130 / chat @117-@124 and step2Chars of every prompt, +330 where the schema is not cut by the budget), filter-line-scope (ids @119-@122 in the report), filter-line-build-first and full-run2-prompt-fixes (ids and step2Chars moved again), by full-run-prompt-fixes (ids and step2Chars of the chat cases moved) and before by readable-names-model: only the ids and the step2Chars of the chat cases moved (+138 generate kinds; chat -132 with the room cut))", async () => {
     const dir = tmp();
     const r = await cli(["run", "--out", dir]);
     expect(r.code).toBe(0);
     expect(sha(r.out)).toBe("30ee784a8054fa1bb6944429ab0c176baf837452b4db8fef43678458b9dc2638");
     const md = readFileSync(join(dir, "report.md"), "utf8");
     expect(md).not.toContain("errored");
-    expect(sha(md)).toBe("b34bd65ad0beef4fc077aded8af328731b802fc276482462f5d75de81bb18281");
+    expect(sha(md)).toBe("fb68b67179fdbd68f4b0ba8f356f05a3233474d16001d5b86fb753e72c325fbc");
     const json = JSON.parse(readFileSync(join(dir, "report.json"), "utf8"));
     expect(sha(JSON.stringify(strip(json)))).toBe(
-      "e581edbabff61f2ac7f9be8d605cc3f1e628d372b966116736e7cee41b540c6b",
+      "9ff5d4e943886c2c0951325d8e7e5aaa9f32f93c3239d88ff8a8698b27fea56c",
     );
     expect(json.summary.erroredRuns).toBeUndefined();
   });

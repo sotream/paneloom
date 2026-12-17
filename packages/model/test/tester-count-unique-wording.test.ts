@@ -92,14 +92,14 @@ describe("A unique identifier names its aggregation", () => {
 
 describe("the eight tables", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 171, 173],
-    ["joinPromptVersions", 172, 174],
-    ["signalPromptVersions", 173, 175],
-    ["signalJoinPromptVersions", 174, 176],
-    ["clarifyPromptVersions", 175, 177],
-    ["clarifyJoinPromptVersions", 176, 178],
-    ["clarifySignalPromptVersions", 177, 179],
-    ["clarifySignalJoinPromptVersions", 178, 180],
+    ["promptVersions", 179, 181],
+    ["joinPromptVersions", 180, 182],
+    ["signalPromptVersions", 181, 183],
+    ["signalJoinPromptVersions", 182, 184],
+    ["clarifyPromptVersions", 183, 185],
+    ["clarifyJoinPromptVersions", 184, 186],
+    ["clarifySignalPromptVersions", 185, 187],
+    ["clarifySignalJoinPromptVersions", 186, 188],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -112,8 +112,8 @@ describe("the eight tables", () => {
     }),
   );
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
-  const ALLOWED = [171, 172, 173, 174];
-  const NONE = [171, 172, 173, 174];
+  const ALLOWED = [179, 180, 181, 182];
+  const NONE = [179, 180, 181, 182];
   it.each(Object.keys(FAM))("%s: built ids with a question allowed and none", (f) => {
     const i = Object.keys(FAM).indexOf(f);
     for (const [prior, base] of [

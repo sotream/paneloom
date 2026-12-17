@@ -122,58 +122,58 @@ const kinds = Object.keys(KINDS);
 describe("ids", () => {
   it("the version tables", () => {
     expect(signalPromptVersions).toEqual({
-      generate: 173,
-      repair: 173,
-      edit: 173,
-      "edit-repair": 173,
-      chat: 175,
-      "chat-repair": 175,
+      generate: 181,
+      repair: 181,
+      edit: 181,
+      "edit-repair": 181,
+      chat: 183,
+      "chat-repair": 183,
     });
     expect(signalJoinPromptVersions).toEqual({
-      generate: 174,
-      repair: 174,
-      edit: 174,
-      "edit-repair": 174,
-      chat: 176,
-      "chat-repair": 176,
+      generate: 182,
+      repair: 182,
+      edit: 182,
+      "edit-repair": 182,
+      chat: 184,
+      "chat-repair": 184,
     });
   });
   it("data checks and no relation", () => {
     expect(kinds.map((k) => build(k, HELPDESK).id)).toEqual([
-      "generate@177",
-      "repair@177",
-      "edit@177",
-      "edit-repair@177",
-      "chat@179",
-      "chat-repair@179",
+      "generate@185",
+      "repair@185",
+      "edit@185",
+      "edit-repair@185",
+      "chat@187",
+      "chat-repair@187",
     ]);
   });
   it("data checks and a relation", () => {
     expect(kinds.map((k) => build(k, withOwners(HELPDESK)).id)).toEqual([
-      "generate@178",
-      "repair@178",
-      "edit@178",
-      "edit-repair@178",
-      "chat@180",
-      "chat-repair@180",
+      "generate@186",
+      "repair@186",
+      "edit@186",
+      "edit-repair@186",
+      "chat@188",
+      "chat-repair@188",
     ]);
   });
   it("no data checks keeps the old ids", () => {
     expect(kinds.map((k) => build(k, NONE).id)).toEqual([
-      "generate@175",
-      "repair@175",
-      "edit@175",
-      "edit-repair@175",
-      "chat@177",
-      "chat-repair@177",
+      "generate@183",
+      "repair@183",
+      "edit@183",
+      "edit-repair@183",
+      "chat@185",
+      "chat-repair@185",
     ]);
     expect(kinds.map((k) => build(k, withOwners(NONE)).id)).toEqual([
-      "generate@176",
-      "repair@176",
-      "edit@176",
-      "edit-repair@176",
-      "chat@178",
-      "chat-repair@178",
+      "generate@184",
+      "repair@184",
+      "edit@184",
+      "edit-repair@184",
+      "chat@186",
+      "chat-repair@186",
     ]);
   });
 });
@@ -206,7 +206,7 @@ describe("the system message", () => {
     const added = n.length - a.length;
     expect(n.slice(0, first).concat(n.slice(first + added))).toEqual(a);
     expect(n.slice(Math.max(0, first - 1), first).join("\n")).toMatch(
-      /^- A number column that is a level on a date/,
+      /^- Daily rows of a table hold two kinds of number column/,
     ); // snapshot-measures: the snapshot line follows the two merged lines and comes before the signal rules, so the added signal lines follow it
   });
   it("names the fields and the example once", () => {
@@ -449,7 +449,7 @@ describe("the budget decides the tables first", () => {
     const a = buildPrompt({ kind: "generate", request: "x", schema: withChecks, source: "s" });
     const b = buildPrompt({ kind: "generate", request: "x", schema: bare, source: "s" });
     expect(a.stats.tablesOmitted).toBeGreaterThan(0);
-    expect(a.id).toBe("generate@175");
+    expect(a.id).toBe("generate@183");
     expect(a.messages).toEqual(b.messages);
     expect(a.messages[1]!.content).not.toContain('"rows"');
     expect(a.messages[1]!.content).not.toContain('"duplicates"');

@@ -200,14 +200,14 @@ describe("the data block", () => {
 
 describe("ids and sizes", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 171, 173],
-    ["joinPromptVersions", 172, 174],
-    ["signalPromptVersions", 173, 175],
-    ["signalJoinPromptVersions", 174, 176],
-    ["clarifyPromptVersions", 175, 177],
-    ["clarifyJoinPromptVersions", 176, 178],
-    ["clarifySignalPromptVersions", 177, 179],
-    ["clarifySignalJoinPromptVersions", 178, 180],
+    ["promptVersions", 179, 181],
+    ["joinPromptVersions", 180, 182],
+    ["signalPromptVersions", 181, 183],
+    ["signalJoinPromptVersions", 182, 184],
+    ["clarifyPromptVersions", 183, 185],
+    ["clarifyJoinPromptVersions", 184, 186],
+    ["clarifySignalPromptVersions", 185, 187],
+    ["clarifySignalJoinPromptVersions", 186, 188],
   ];
   it.each(T)("the table %s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -226,13 +226,13 @@ describe("ids and sizes", () => {
         build(s, schemaOf([col({ values: VALUES })])).id,
       );
   });
-  it("the earlier ids 123 to 170 (chat 125 to 172) are never built", () => {
+  it("the earlier ids 123 to 170 (chat 125 to 180) are never built", () => {
     const built = new Set<number>();
     for (const [, schema] of Object.entries(FAM))
       for (const s of SHAPES)
         for (const p of [0, 1, 2]) built.add(Number(build(s, schema, p).id.split("@")[1]));
     for (let n = 123; n <= 170; n++) expect(built.has(n), `${n}`).toBe(false);
-    for (const n of built) expect(n >= 171 && n <= 180, `${n}`).toBe(true);
+    for (const n of built) expect(n >= 179 && n <= 188, `${n}`).toBe(true);
   });
   it("promptLimits stay 24 500", () => {
     expect(M.promptLimits.budgetChars).toBe(24500);

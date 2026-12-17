@@ -98,6 +98,18 @@ describe("the assumption checks", () => {
     expect(await verdict({ type: "no_last_day_line" }, flow(["Signups are added up over every day of each month."]))).toBe("passed");
     expect(await verdict({ type: "no_last_day_line" }, flow([LINE]))).toBe("failed");
   });
+  it("no_last_day_line: a flow line that negates the last day passes (rather than / instead of / not / never)", async () => {
+    const flow = (a: string[]) => answer({ agg: "sum" }, a);
+    for (const line of [
+      "Signups are added up over every day of each month, rather than taken on the last day.",
+      "Signups are summed over each month instead of the last day of the month.",
+      "Signups are not the value on the last day of each month; every day is added.",
+      "Signups are never read from the last day of a month.",
+    ])
+      expect(await verdict({ type: "no_last_day_line" }, flow([line])), line).toBe("passed");
+    // a snapshot-style claim still fails, with or without a negation elsewhere in the list
+    expect(await verdict({ type: "no_last_day_line" }, flow(["Signups is the value on the last day of each month, summed over regions.", "Not a cumulative number."]))).toBe("failed");
+  });
 });
 
 describe("result_series", () => {

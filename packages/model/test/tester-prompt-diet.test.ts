@@ -518,7 +518,7 @@ describe("every system message is shorter, by kind", () => {
       allowed: [
         [11743, 8626],
         [13918, 10230],
-        [13446, 9922],
+        [13446, 9844],
         [15621, 11526],
       ],
       none: [
@@ -618,10 +618,10 @@ describe("every system message is shorter, by kind", () => {
     fam.flatMap((f, i) => (["allowed", "none"] as const).map((q) => [s, f, i, q] as const)),
   );
   it.each(rows)(
-    "%s / %s / question %s: within its bound (104 % since snapshot-measures, 93.5 % before, 85 % before that) of the length before",
+    "%s / %s / question %s: within its bound (103 % since snapshot-measures, 93.5 % before, 85 % before that) of the length before",
     (s, f, i, q) => {
       const [before] = T[s]![q][i]!;
-      expect(system(s, f, q === "allowed" ? 0 : 2).length).toBeLessThanOrEqual(1.04 * before!);
+      expect(system(s, f, q === "allowed" ? 0 : 2).length).toBeLessThanOrEqual(1.03 * before!);
     },
   );
   it("the measured lengths of the spec: generate and chat unscoped with a question allowed", () => {
@@ -632,14 +632,14 @@ describe("every system message is shorter, by kind", () => {
 
 describe("ids", () => {
   const TABLES: [string, number, number][] = [
-    ["promptVersions", 171, 173],
-    ["joinPromptVersions", 172, 174],
-    ["signalPromptVersions", 173, 175],
-    ["signalJoinPromptVersions", 174, 176],
-    ["clarifyPromptVersions", 175, 177],
-    ["clarifyJoinPromptVersions", 176, 178],
-    ["clarifySignalPromptVersions", 177, 179],
-    ["clarifySignalJoinPromptVersions", 178, 180],
+    ["promptVersions", 179, 181],
+    ["joinPromptVersions", 180, 182],
+    ["signalPromptVersions", 181, 183],
+    ["signalJoinPromptVersions", 182, 184],
+    ["clarifyPromptVersions", 183, 185],
+    ["clarifyJoinPromptVersions", 184, 186],
+    ["clarifySignalPromptVersions", 185, 187],
+    ["clarifySignalJoinPromptVersions", 186, 188],
   ];
   it.each(TABLES)("%s", (name, g, c) => {
     expect(M[name]).toEqual({
@@ -658,13 +658,13 @@ describe("ids", () => {
     for (const prior of [0, 1]) {
       const b = kinds.map((k) => build(shapeOf(k), f, prior));
       expect(b.map((x) => x.id)).toEqual(
-        kinds.map((k) => `${k}@${(k.startsWith("chat") ? 6 : 4) + [171, 172, 173, 174][o]!}`),
+        kinds.map((k) => `${k}@${(k.startsWith("chat") ? 6 : 4) + [179, 180, 181, 182][o]!}`),
       );
       expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
     }
     const none = kinds.map((k) => build(shapeOf(k), f, 2));
     expect(none.map((x) => x.id)).toEqual(
-      kinds.map((k) => `${k}@${(k.startsWith("chat") ? 2 : 0) + [171, 172, 173, 174][o]!}`),
+      kinds.map((k) => `${k}@${(k.startsWith("chat") ? 2 : 0) + [179, 180, 181, 182][o]!}`),
     );
     expect(none.every((x) => x.clarificationAllowed === false)).toBe(true);
   });
@@ -673,11 +673,11 @@ describe("ids", () => {
       for (const p of [0, 2]) expect(build("chat-scoped", f, p).id).toBe(build("chat", f, p).id);
   });
   it("an id still names one kind", () => {
-    expect(build("repair", "plain", 0).id).toBe("repair@175");
-    expect(build("generate", "plain", 0).id).toBe("generate@175");
+    expect(build("repair", "plain", 0).id).toBe("repair@183");
+    expect(build("generate", "plain", 0).id).toBe("generate@183");
     expect(system("repair", "plain", 0)).not.toBe(system("generate", "plain", 0));
   });
-  it("no older id is built: every id is one of 171 to 178 (chat 173 to 180)", () => {
+  it("no older id is built: every id is one of 179 to 186 (chat 181 to 188)", () => {
     for (const s of SHAPES)
       for (const f of Object.keys(FAMILIES))
         for (const p of [0, 1, 2, 3]) {
@@ -686,8 +686,8 @@ describe("ids", () => {
           const m = n;
           expect(
             (isChat(k as Shape)
-              ? [173, 174, 175, 176, 177, 178, 179, 180]
-              : [171, 172, 173, 174, 175, 176, 177, 178]
+              ? [181, 182, 183, 184, 185, 186, 187, 188]
+              : [179, 180, 181, 182, 183, 184, 185, 186]
             ).includes(m),
             `${k}@${v}`,
           ).toBe(true);
