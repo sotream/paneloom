@@ -7,8 +7,8 @@ Under `prefers-reduced-motion: reduce` the "Source: <name>" line of "A source ch
 #### Scenario: Nothing moves under reduced motion
 
 - **GIVEN** `prefers-reduced-motion: reduce` and an editor on a dashboard that never had a widget
-- **WHEN** the latest answer settles and the Source line appears
-- **THEN** the line's box height is the same in the first frame as 1 s later, the top of the answer bubble has the same position in both frames and the log's `scrollTop` does not change, and the line's `opacity` goes from 0 to 1 over `motion-duration-fast`
+- **WHEN** the latest answer settles and its bubble is first on screen with the Source line in it
+- **THEN** from the first frame that has the answer bubble to 1 s later the line's box height is the same, the top of the answer bubble has the same position and the log's `scrollTop` does not change, and the line's `opacity` goes from 0 to 1 over `motion-duration-fast`
 
 #### Scenario: Normal motion keeps the growing line
 
