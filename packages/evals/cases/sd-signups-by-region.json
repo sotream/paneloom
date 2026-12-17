@@ -1,0 +1,51 @@
+{
+  "id": "sd-signups-by-region",
+  "dataset": "saas-daily",
+  "category": "comparison",
+  "title": "Signups by region",
+  "prompt": "Compare signups by region.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "BarChart"
+    },
+    {
+      "type": "uses_column",
+      "column": "region"
+    },
+    {
+      "type": "agg_is",
+      "field": "signups",
+      "agg": "sum"
+    },
+    {
+      "type": "no_last_day_line"
+    },
+    {
+      "type": "result_values",
+      "component": "BarChart",
+      "anyColumnOrder": true,
+      "values": [
+        [
+          "APAC",
+          3709
+        ],
+        [
+          "EU",
+          3397
+        ],
+        [
+          "US",
+          3382
+        ]
+      ]
+    }
+  ]
+}

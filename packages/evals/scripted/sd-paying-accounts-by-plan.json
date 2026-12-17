@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\":2,\"title\":\"Paying accounts by plan\",\"widgets\":[{\"id\":\"accounts-plan\",\"component\":\"BarChart\",\"props\":{\"title\":\"Paying accounts by plan\"},\"query\":{\"source\":\"saas-daily\",\"table\":\"product_metrics\",\"measures\":[{\"agg\":\"sum_last\",\"field\":\"paying_accounts\",\"dateField\":\"day\",\"alias\":\"accounts\"}],\"dimensions\":[{\"field\":\"plan\",\"alias\":\"plan\"}],\"filters\":[],\"orderBy\":[],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":6,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"Paying accounts is the value on the last day with data, summed over regions and channels, for each plan.\"]}]}"
+  ]
+}

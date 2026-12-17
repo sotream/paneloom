@@ -27,6 +27,7 @@ const TYPES: ColumnType[] = ["number", "text", "boolean", "date", "timestamp"];
 const ORDERED: ColumnType[] = ["number", "date", "timestamp"];
 const MEASURE_TYPES: Record<string, ColumnType[]> = {
   sum: ["number"],
+  sum_last: ["number"],
   avg: ["number"],
   min: ORDERED,
   max: ORDERED,
@@ -145,6 +146,18 @@ function semantic(w: Widget, env: Env): ValidationIssue[] {
     if (m.field === undefined && m.table !== undefined)
       add("invalid_value", `/query/measures/${k}/table`, "A count of rows has no column: leave table out, or name a field.", { received: "table" });
   });
+
+  // sum_last: every measure the same kind over the same day column, and no hour bucket (a day has several)
+  const snap = q.measures.find((m) => m.agg === "sum_last");
+  if (snap?.agg === "sum_last") {
+    q.measures.forEach((m, k) => {
+      if (m.agg !== "sum_last" || m.dateField !== snap.dateField || (m.table ?? q.table) !== (snap.table ?? q.table))
+        add("invalid_query", `/query/measures/${k}/agg`, "A query with sum_last has only sum_last measures over the same dateField and table; use two widgets for a flow beside a snapshot.", { received: m.agg });
+    });
+    q.dimensions.forEach((dim, k) => {
+      if (dim.bucket === "hour") add("invalid_query", `/query/dimensions/${k}/bucket`, "sum_last reads one value per day: an hour bucket is not allowed.", { received: "hour" });
+    });
+  }
 
   if (env.earlier.some((e) => e.id === w.id)) add("duplicate_id", "/id", `Another widget already uses the id "${w.id}".`, { received: w.id });
 
@@ -379,6 +392,10 @@ function schemaAware(w: Widget, env: Env): ValidationIssue[] {
     const t = column(m.field, rel, m.table);
     const need = MEASURE_TYPES[m.agg];
     if (t !== undefined && need && !need.includes(t)) mismatch(rel, need, t);
+    if (m.agg === "sum_last") {
+      const dt = column(m.dateField, `/query/measures/${k}/dateField`, m.table);
+      if (dt !== undefined && dt !== "date" && dt !== "timestamp") mismatch(`/query/measures/${k}/dateField`, ["date", "timestamp"], dt);
+    }
   });
   q.dimensions.forEach((dim, k) => {
     const rel = `/query/dimensions/${k}/field`;

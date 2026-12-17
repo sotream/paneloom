@@ -6,7 +6,7 @@ import { seedSchemas } from "./schemas.js";
 export type Check = { type: string; [key: string]: unknown };
 export const categories = ["kpi", "trend", "comparison", "table", "filters", "mixed_quantities", "ambiguous", "unanswerable", "messy", "injection", "chat"] as const;
 export type Category = (typeof categories)[number];
-export const datasets = ["crm", "infra", "helpdesk", "shop", "erp", "enterprise", "adventureworks"] as const;
+export const datasets = ["crm", "infra", "helpdesk", "shop", "erp", "enterprise", "adventureworks", "saas-daily"] as const;
 export type Dataset = (typeof datasets)[number];
 export type Tier = "simple" | "medium" | "heavy" | "real";
 export const tiers = ["simple", "medium", "heavy", "real"] as const satisfies readonly Tier[];
@@ -59,6 +59,9 @@ export const caseIds = [
   "aw-orders-by-status-ambiguous", "aw-unanswerable-web-traffic", "aw-chat-add-scrap-by-reason", "aw-top-vendors-by-spend", "aw-online-orders-per-month-2024", "aw-inventory-by-location",
   // value-rules-in-prompt: the source has value rules; the prompt carries the names, never the spellings
   "rules-filter-by-name", "rules-group-by-column", "rules-no-assumption", "rules-chat-add-widget", "rules-no-rule-spelling-assumption", "rules-city-flag-only", "rules-hidden-column", "rules-name-not-in-values",
+  // snapshot-measures: daily metrics, a level on a date (sum_last) against a flow (sum)
+  "sd-mrr-by-month", "sd-paying-accounts-now", "sd-month-end-by-region", "sd-paying-accounts-by-plan", "sd-mrr-by-quarter", "sd-mrr-kpi", "sd-paying-accounts-by-month",
+  "sd-signups-by-month", "sd-revenue-booked-by-quarter", "sd-signups-by-region", "sd-revenue-booked-total", "sd-signups-and-mrr-by-month",
 ] as const;
 
 export const checkTypes = [
@@ -70,10 +73,11 @@ export const checkTypes = [
   "chat_outcome", "options_among", "widgets_added", "replaced", "proposes_removal", "pinned_kept", "any_of", "added_groups_by",
   "uses_join", "not_uses_join", "join_via", "selection_includes", "selection_via", "selection_chosen_includes",
   "value_filter_uses_name", "no_spelling_assumption", "spelling_assumption_has_column", "prompt_has", "prompt_lacks",
+  "agg_is", "no_last_day_line", "snapshot_choice_line", "result_series",
 ] as const;
 
 /** The checks whose `component` may be a list (any of them matches); every other check names one component. */
-const LIST_OK = new Set(["has_component", "limit_at_most", "result_values"]);
+const LIST_OK = new Set(["has_component", "limit_at_most", "result_values", "result_series"]);
 
 /** A check's `component` is a catalog component, or for the checks above a non-empty list of them. */
 export function checkComponent(id: string, check: Check): void {

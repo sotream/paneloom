@@ -5,6 +5,7 @@ import { labelOfField } from "@paneloom/catalog/reading";
 import { missingNote, nonPositiveNote, partialNote, repeatsNote } from "../messages.js";
 import type { RunResult } from "../types.js";
 import { shortDate } from "./line-model.js";
+import { kpiPartialLast } from "./money.js";
 
 /** At most two fields are named; the rest are left out. */
 const MAX_FIELDS = 2;
@@ -16,6 +17,12 @@ export function missingNotes(widget: Widget, result: RunResult): string[] {
 
 /** "The first and last months may be partial" for a line chart; nothing for another widget or when no edge is cut. */
 export function partialBucketsNote(widget: Widget, result: RunResult): string | undefined {
+  // a KPI card shows the last complete bucket; it says so only when its one bucket is the partial one
+  if (widget.component === "KpiCard") {
+    const bucket = widget.query.dimensions.find((d) => d.bucket !== undefined)?.bucket;
+    const until = result.partialBuckets?.until;
+    return kpiPartialLast(widget, result) && result.rows.length === 1 && bucket !== undefined ? `Partial ${bucket}${until ? ` · data until ${shortDate(until)}` : ""}` : undefined;
+  }
   if (widget.component !== "LineChart" || !result.partialBuckets) return undefined;
   const bucket = widget.query.dimensions.find((d) => d.bucket !== undefined)?.bucket;
   if (bucket === undefined) return undefined;

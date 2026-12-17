@@ -15,6 +15,7 @@ beforeAll(async () => {
   await loadSeed(writerUrl(), "infra");
   await loadSeed(writerUrl(), "helpdesk");
   await loadSeed(writerUrl(), "shop");
+  await loadSeed(writerUrl(), "saas-daily");
   for (const ds of ["erp", "enterprise"] as const) {
     const t0 = performance.now();
     await loadSeed(writerUrl(), ds);
@@ -142,7 +143,7 @@ describe("facts about the shop data", () => {
 describe("static schemas match the database", () => {
   it("the category values of the seeds are what introspection returns", async () => {
     const adapter = createPostgresAdapter();
-    for (const ds of ["crm", "infra", "helpdesk"] as const) {
+    for (const ds of ["crm", "infra", "helpdesk", "saas-daily"] as const) {
       const conn = await adapter.connect({ url: writerUrl(), schema: `eval_${ds}` });
       const real = await adapter.introspect(conn, { values: true });
       await conn.close();
@@ -152,7 +153,7 @@ describe("static schemas match the database", () => {
   });
   it("the distinct counts of the seeds are what introspection reports: exact up to 50, more than 50 as 51 or an estimate above it", async () => {
     const adapter = createPostgresAdapter();
-    for (const ds of ["crm", "infra", "helpdesk"] as const) {
+    for (const ds of ["crm", "infra", "helpdesk", "saas-daily"] as const) {
       const conn = await adapter.connect({ url: writerUrl(), schema: `eval_${ds}` });
       const real = await adapter.introspect(conn, { distinct: true });
       await conn.close();
@@ -166,7 +167,7 @@ describe("static schemas match the database", () => {
   });
   it("the data checks of the seeds are what introspection returns", async () => {
     const adapter = createPostgresAdapter();
-    for (const ds of ["crm", "infra", "helpdesk", "shop"] as const) {
+    for (const ds of ["crm", "infra", "helpdesk", "shop", "saas-daily"] as const) {
       const conn = await adapter.connect({ url: writerUrl(), schema: `eval_${ds}` });
       const real = await adapter.introspect(conn, { signals: true });
       await conn.close();
@@ -186,7 +187,7 @@ describe("static schemas match the database", () => {
   });
   it("introspection", async () => {
     const adapter = createPostgresAdapter();
-    for (const ds of ["crm", "infra", "helpdesk"] as const) {
+    for (const ds of ["crm", "infra", "helpdesk", "saas-daily"] as const) {
       const conn = await adapter.connect({ url: writerUrl(), schema: `eval_${ds}` });
       const real = await adapter.introspect(conn);
       await conn.close();

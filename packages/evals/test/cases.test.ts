@@ -61,19 +61,19 @@ describe("cases", () => {
     expect(evalCases.find((c) => c.id === "crm-total-leads")!.prompt).toBe("How many leads do we have?");
     expect(evalCases.find((c) => c.id === "crm-ambiguous")!.prompt).toBe("Show me the best ones.");
   });
-  it("126 cases in eleven categories, files and ids agree", () => {
-    expect(evalCases).toHaveLength(126);
-    expect(caseIds).toHaveLength(126);
-    expect(new Set(caseIds).size).toBe(126);
+  it("138 cases in eleven categories, files and ids agree", () => {
+    expect(evalCases).toHaveLength(138);
+    expect(caseIds).toHaveLength(138);
+    expect(new Set(caseIds).size).toBe(138);
     // the hand-written SQL, the known alternatives and the known wrong answers sit beside the case and scripted files (eval-case-fairness)
     // the synonym suite (value-synonyms-ai) has its own case file and scripted folder, not dashboard cases
     const own = (f: string) => !/\.(sql|alternatives\.json|wrong\.json)$/.test(f) && f !== "synonyms.json" && f !== "synonyms";
     expect(readdirSync(new URL("../cases", import.meta.url)).filter(own).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
     expect(readdirSync(new URL("../scripted", import.meta.url)).filter(own).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
     const count = (f: (c: (typeof evalCases)[number]) => string) => Object.fromEntries([...new Set(evalCases.map(f))].sort().map((k) => [k, evalCases.filter((c) => f(c) === k).length]));
-    expect(count((c) => c.dataset)).toEqual({ adventureworks: 12, crm: 44, enterprise: 7, erp: 6, helpdesk: 21, infra: 18, shop: 18 });
+    expect(count((c) => c.dataset)).toEqual({ adventureworks: 12, crm: 44, enterprise: 7, erp: 6, helpdesk: 21, infra: 18, "saas-daily": 12, shop: 18 });
     // shop-segment-category-matrix is a comparison since eval-case-fairness (it was mixed_quantities)
-    expect(count((c) => c.category)).toEqual({ ambiguous: 7, chat: 19, comparison: 25, filters: 19, injection: 4, kpi: 16, messy: 4, mixed_quantities: 5, table: 9, trend: 7, unanswerable: 11 });
+    expect(count((c) => c.category)).toEqual({ ambiguous: 7, chat: 19, comparison: 29, filters: 19, injection: 4, kpi: 19, messy: 4, mixed_quantities: 5, table: 9, trend: 12, unanswerable: 11 });
     for (const c of evalCases) expect(categories as readonly string[]).toContain(c.category);
   });
   it("the original cases only gained a category", () => {
@@ -134,7 +134,7 @@ describe("cases", () => {
       expect(c.id).toMatch(/^[a-z][a-z0-9-]{0,63}$/);
       expect(seen.has(c.id)).toBe(false);
       seen.add(c.id);
-      expect(["crm", "infra", "helpdesk", "shop", "erp", "enterprise", "adventureworks"]).toContain(c.dataset);
+      expect(["crm", "infra", "helpdesk", "shop", "erp", "enterprise", "adventureworks", "saas-daily"]).toContain(c.dataset);
       for (const k of c.checks) expect(checkTypes as readonly string[]).toContain(k.type);
     }
   });

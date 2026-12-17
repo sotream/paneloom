@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\":2,\"title\":\"Revenue booked\",\"widgets\":[{\"id\":\"revenue\",\"component\":\"LineChart\",\"props\":{\"title\":\"Revenue booked by quarter\"},\"query\":{\"source\":\"saas-daily\",\"table\":\"product_metrics\",\"measures\":[{\"agg\":\"sum\",\"field\":\"revenue_booked\",\"alias\":\"revenue\"}],\"dimensions\":[{\"field\":\"day\",\"alias\":\"quarter\",\"bucket\":\"quarter\"}],\"filters\":[],\"orderBy\":[{\"by\":\"quarter\",\"dir\":\"asc\"}],\"limit\":40},\"layout\":{\"col\":0,\"row\":0,\"w\":9,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"Revenue booked is added up over every day, region, plan and channel of each quarter.\"]}]}"
+  ]
+}

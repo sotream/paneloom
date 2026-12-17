@@ -2,6 +2,7 @@
 import type { Widget } from "@paneloom/catalog";
 import { exactCurrency, formatValue, type NumberFormat } from "../charts/format.js";
 import type { RunResult } from "../types.js";
+import { xLabel } from "./line-model.js";
 
 /**
  * What a KPI card compares. Without a date range: its last time bucket and the one before it. Under a date range with both ends (`result.comparison`): the measure
@@ -26,13 +27,35 @@ export function kpiRows(widget: Extract<Widget, { component: "KpiCard" }>, resul
   return timeAlias ? [...result.rows].sort((a, b) => String(a[timeAlias] ?? "").localeCompare(String(b[timeAlias] ?? ""))) : result.rows;
 }
 
+/** Whether a KPI card with a time bucket ends in a partial bucket and has no date range with both ends (that one compares the range with the previous period, which is like for like). */
+export const kpiPartialLast = (widget: Extract<Widget, { component: "KpiCard" }>, result: RunResult): boolean =>
+  result.comparison === undefined && result.partialBuckets?.last === true && widget.query.dimensions.some((d) => d.bucket !== undefined);
+
+/**
+ * The rows a KPI card reads its value and its change from: `kpiRows` without a partial last bucket (never a partial period against a full one). When the
+ * partial bucket is the only one it stays: its value, with nothing to compare. The sparkline keeps every row.
+ */
+export function kpiComplete(widget: Extract<Widget, { component: "KpiCard" }>, result: RunResult): Record<string, unknown>[] {
+  const rows = kpiRows(widget, result);
+  return kpiPartialLast(widget, result) && rows.length >= 2 ? rows.slice(0, -1) : rows;
+}
+
+/** "vs Sep": the bucket the change is against, named only when a partial last bucket was left out of the comparison (else the card has no label of its own). */
+export function kpiComparisonLabel(widget: Extract<Widget, { component: "KpiCard" }>, result: RunResult): string | undefined {
+  const dim = widget.query.dimensions.find((d) => d.bucket !== undefined);
+  const rows = kpiComplete(widget, result);
+  if (!dim || !kpiPartialLast(widget, result) || rows.length < 2) return undefined;
+  const iso = rows[rows.length - 2]![dim.alias];
+  return typeof iso === "string" ? `vs ${xLabel(iso, dim.bucket, false)}` : undefined;
+}
+
 /**
  * The KPI value as text, and `exact` (the currency with its own fraction digits) only when the shown text is shorter than it: a
  * currency value with no unit and no `decimals`, shown without cents because it is 1,000 or more.
  */
 export function kpiValue(widget: Extract<Widget, { component: "KpiCard" }>, result: RunResult): { value: string; exact?: string } {
   const col = result.columns.find((c) => c.kind === "measure") ?? result.columns[0];
-  const last = kpiRows(widget, result).at(-1);
+  const last = kpiComplete(widget, result).at(-1);
   if (!col || !last) return { value: "–" };
   const p = widget.props;
   const format = (p.format as NumberFormat | undefined) ?? "number";
@@ -50,7 +73,7 @@ export function kpiValue(widget: Extract<Widget, { component: "KpiCard" }>, resu
  */
 export function kpiShort(widget: Extract<Widget, { component: "KpiCard" }>, result: RunResult): string | undefined {
   const col = result.columns.find((c) => c.kind === "measure") ?? result.columns[0];
-  const last = kpiRows(widget, result).at(-1);
+  const last = kpiComplete(widget, result).at(-1);
   const p = widget.props;
   const format = (p.format as NumberFormat | undefined) ?? "number";
   if (!col || !last || format === "percent") return undefined;

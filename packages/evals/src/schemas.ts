@@ -3,7 +3,7 @@ import { withPromptRules, type Schema } from "@paneloom/data";
 import type { SchemaInput } from "@paneloom/model";
 import { generateSeed } from "./generated-seeds.js";
 
-export type DatasetName = "crm" | "infra" | "helpdesk" | "shop" | "erp" | "enterprise" | "adventureworks";
+export type DatasetName = "crm" | "infra" | "helpdesk" | "shop" | "erp" | "enterprise" | "adventureworks" | "saas-daily";
 /** The datasets whose static data is keyed `table.column` (many tables). */
 const MULTI_TABLE = new Set<string>(["shop", "erp", "enterprise", "adventureworks"]);
 
@@ -119,6 +119,11 @@ export const seedSchemas: Record<DatasetName, SchemaInput> = {
   erp: generateSeed("erp").schema,
   enterprise: generateSeed("enterprise").schema,
   adventureworks: adventureworks.schema,
+  // snapshot-measures: one row per day, region, plan and channel; levels mrr_usd and paying_accounts, flows signups and revenue_booked (seeds/saas-daily.sql)
+  "saas-daily": table("saas-daily", "product_metrics", [
+    ["day", "date", "date", false], ["region", "text", "text", false], ["plan", "text", "text", false], ["channel", "text", "text", false],
+    ["mrr_usd", "number", "numeric(12,2)", false], ["paying_accounts", "number", "integer", false], ["signups", "number", "integer", false], ["revenue_booked", "number", "numeric(12,2)", false],
+  ]),
 };
 
 /** Sample values of the helpdesk seed that a case with includeSamples sends (5 per column at most, as docs/model.md limits). */
@@ -225,6 +230,7 @@ export const seedCategoryValues: Record<DatasetName, Record<string, string[]>> =
   erp: generateSeed("erp").categoryValues,
   enterprise: generateSeed("enterprise").categoryValues,
   adventureworks: adventureworks.categoryValues,
+  "saas-daily": { region: ["APAC", "EU", "US"], plan: ["basic", "pro"], channel: ["partner", "web"] },
 };
 
 /**
@@ -246,6 +252,7 @@ export const seedDistinct: Record<DatasetName, Record<string, number>> = {
   erp: generateSeed("erp").distinct,
   enterprise: generateSeed("enterprise").distinct,
   adventureworks: adventureworks.distinct,
+  "saas-daily": { day: 51, mrr_usd: 51, paying_accounts: 51, revenue_booked: 28 },
 };
 
 type SignalColumn = { unique?: true; duplicates?: number; hasNegative?: true; hasZero?: true };
@@ -274,6 +281,7 @@ export const seedSignals: Record<DatasetName, { rows: Record<string, number>; co
   erp: generateSeed("erp").signals,
   enterprise: generateSeed("enterprise").signals,
   adventureworks: adventureworks.signals,
+  "saas-daily": { rows: { product_metrics: 2028 }, columns: {} },
 };
 
 /**

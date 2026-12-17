@@ -16,7 +16,7 @@ const defaultCases = fileURLToPath(new URL("../cases", import.meta.url));
 /** Every check of a list, with the checks inside `any_of` alternatives (depth first, in order). */
 const flat = (checks: Check[]): Check[] => checks.flatMap((k) => (k.type === "any_of" && Array.isArray(k["of"]) ? [k, ...flat((k["of"] as Check[][]).flat())] : [k]));
 /** The result checks that need a number from the seed, in check order (depth first through `any_of`). */
-const resultChecks = (checks: Check[]): Check[] => flat(checks).filter((k) => k.type === "result_values" || k.type === "result_scalar");
+const resultChecks = (checks: Check[]): Check[] => flat(checks).filter((k) => k.type === "result_values" || k.type === "result_scalar" || k.type === "result_series");
 const alternativesOf = (k: Check): Check[][] => (Array.isArray(k["of"]) ? (k["of"] as Check[][]) : []);
 const asArray = (v: unknown): unknown[] => (Array.isArray(v) ? v : [v]);
 const norm = (x: unknown): string => String(x).trim().toLowerCase();
@@ -395,6 +395,11 @@ export async function checkExpectedSql(input: { cases: EvalCase[]; caseDir?: str
           if (check.type === "result_scalar") {
             const tolerance = (check["tolerance"] as number | undefined) ?? 1e-6;
             if (!cellMatches(rows[0]?.[0], check["value"], tolerance)) out.push(`${c.id}: sql: result check ${n + 1} (result_scalar): the SQL gives ${show(rows[0]?.[0])}, the case has ${show(check["value"])}`);
+          } else if (check.type === "result_series") {
+            // one column, in order: the numbers of the series
+            const tolerance = (check["tolerance"] as number | undefined) ?? 1e-6;
+            const want = check["values"] as unknown[];
+            if (rows.length !== want.length || !want.every((v, k) => cellMatches(rows[k]?.[0], v, tolerance))) out.push(`${c.id}: sql: result check ${n + 1} (result_series): the SQL gives ${show(rows.map((r) => r[0]))}, the case has ${show(want)}`);
           } else if (!rowsMatch(rows, check)) out.push(`${c.id}: sql: result check ${n + 1} (result_values): the SQL gives ${show(rows)}, the case has ${show(check["values"])}`);
         } catch (err) {
           out.push(`${c.id}: sql: statement ${n + 1} failed: ${err instanceof Error ? err.message.slice(0, 120) : "error"}`);

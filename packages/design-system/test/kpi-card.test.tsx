@@ -434,3 +434,26 @@ describe("the note of a KPI card", () => {
     expect(note.parentElement!.className).toContain("pl-tooltip-anchor");
   });
 });
+
+describe("Sparkline with a partial end", () => {
+  const values = [32, 38, 44];
+  it("draws the last segment dashed and ends in a hollow dot", () => {
+    const { container } = render(<Sparkline values={values} partialEnd />);
+    const lines = container.querySelectorAll("polyline");
+    expect(lines).toHaveLength(2);
+    expect(lines[0]!.getAttribute("points")!.split(" ")).toHaveLength(2);
+    expect(lines[1]!.getAttribute("class")).toContain("pl-spark__line--partial");
+    expect(lines[1]!.getAttribute("points")!.split(" ")).toHaveLength(2);
+    expect(container.querySelector(".pl-spark__dot--hollow")).not.toBeNull();
+    expect(rule(".pl-spark__line--partial")).toContain("stroke-dasharray");
+  });
+  it("is unchanged without it", () => {
+    const { container } = render(<Sparkline values={values} />);
+    expect(container.querySelectorAll("polyline")).toHaveLength(1);
+    expect(container.querySelector(".pl-spark__dot--hollow")).toBeNull();
+  });
+  it("a card passes it on", () => {
+    const { container } = render(<KpiCard value="38" series={values} seriesPartialEnd />);
+    expect(container.querySelector(".pl-spark__dot--hollow")).not.toBeNull();
+  });
+});

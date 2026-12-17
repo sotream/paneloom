@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\":2,\"title\":\"MRR by region\",\"widgets\":[{\"id\":\"mrr-region\",\"component\":\"BarChart\",\"props\":{\"title\":\"MRR by region, end of October\"},\"query\":{\"source\":\"saas-daily\",\"table\":\"product_metrics\",\"measures\":[{\"agg\":\"sum_last\",\"field\":\"mrr_usd\",\"dateField\":\"day\",\"alias\":\"mrr\"}],\"dimensions\":[{\"field\":\"region\",\"alias\":\"region\"}],\"filters\":[{\"field\":\"day\",\"op\":\"between\",\"value\":[\"2026-10-01\",\"2026-10-31\"]}],\"orderBy\":[],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":6,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"MRR is the value on the last day of October, summed over plans and channels, for each region.\"]}]}"
+  ]
+}

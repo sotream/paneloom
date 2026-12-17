@@ -11,7 +11,7 @@ import {
 } from "./props.js";
 import { DASHBOARD_VERSION } from "./migrate.js";
 
-export const AGGS = ["count", "count_distinct", "sum", "avg", "min", "max"] as const;
+export const AGGS = ["count", "count_distinct", "sum", "avg", "min", "max", "sum_last"] as const;
 export const BUCKETS = ["hour", "day", "week", "month", "quarter", "year"] as const;
 export const SCALAR_OPS = ["eq", "neq", "gt", "gte", "lt", "lte", "contains", "starts_with"] as const;
 export const LIST_OPS = ["in", "not_in"] as const;
@@ -33,6 +33,8 @@ export const joinSchema = z.strictObject({ table: name, as: alias.optional(), vi
 const measureSchema = z.discriminatedUnion("agg", [
   z.strictObject({ agg: z.literal("count"), field: name.optional(), table: name.optional(), alias }),
   z.strictObject({ agg: z.enum(["count_distinct", "sum", "avg", "min", "max"]), field: name, table: name.optional(), alias }),
+  // the sum of `field` within each day of `dateField`, then the value of the last day that has data in each group
+  z.strictObject({ agg: z.literal("sum_last"), field: name, dateField: name, table: name.optional(), alias }),
 ]);
 
 const dimensionSchema = z.strictObject({ field: name, table: name.optional(), alias, bucket: z.enum(BUCKETS).optional() });

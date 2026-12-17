@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\":2,\"title\":\"MRR\",\"widgets\":[{\"id\":\"mrr-kpi\",\"component\":\"KpiCard\",\"props\":{\"title\":\"MRR\",\"format\":\"currency\"},\"query\":{\"source\":\"saas-daily\",\"table\":\"product_metrics\",\"measures\":[{\"agg\":\"sum_last\",\"field\":\"mrr_usd\",\"dateField\":\"day\",\"alias\":\"mrr\"}],\"dimensions\":[],\"filters\":[],\"orderBy\":[],\"limit\":1},\"layout\":{\"col\":0,\"row\":0,\"w\":3,\"h\":2},\"confidence\":0.9,\"assumptions\":[\"MRR is the value on the last day with data, summed over regions, plans and channels.\"]}]}"
+  ]
+}

@@ -1,0 +1,1 @@
+select region, (array_agg(v order by day desc))[1] from (select day, region, sum(mrr_usd) as v from product_metrics where day between '2026-10-01' and '2026-10-31' group by day, region) d group by region order by region;

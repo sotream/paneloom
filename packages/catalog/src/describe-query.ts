@@ -35,7 +35,8 @@ function isPeriodFilter(query: QuerySpec, f: Condition, bucketed: ReadonlySet<st
 /** How `parts` names things: the keys as stored (`KEY_NAMING`, for `describeQuery` and `queryDetails`) or in words a person reads (`readableQueryDetails`). */
 export type Naming = {
   field: (r: Ref) => string;
-  measure: (m: QuerySpec["measures"][number]) => string;
+  /** `bucket`: the query's time bucket, if any (only `sum_last` reads it). */
+  measure: (m: QuerySpec["measures"][number], bucket?: string) => string;
   dim: (d: QuerySpec["dimensions"][number]) => string;
   period: (field: string, from: string, to: string) => string;
   /** A value of a condition as the lines write it: as stored, or in words (a date). */
@@ -49,7 +50,7 @@ const keyNaming = (query: QuerySpec): Naming => {
   const field = (r: Ref) => qualified(query, r);
   return {
     field,
-    measure: (m) => (m.agg === "count" ? (m.field === undefined ? `count of rows as ${m.alias}` : `count of ${field({ field: m.field, table: m.table })} as ${m.alias}`) : `${AGG_WORD[m.agg]} of ${field({ field: m.field, table: m.table })} as ${m.alias}`),
+    measure: (m, bucket) => (m.agg === "sum_last" ? `sum of ${field({ field: m.field, table: m.table })} per day, ${lastDay(bucket)} as ${m.alias}` : m.agg === "count" ? (m.field === undefined ? `count of rows as ${m.alias}` : `count of ${field({ field: m.field, table: m.table })} as ${m.alias}`) : `${AGG_WORD[m.agg]} of ${field({ field: m.field, table: m.table })} as ${m.alias}`),
     dim: (d) => (d.bucket !== undefined ? `by ${d.bucket} of ${field(d)} as ${d.alias}` : `by ${field(d)} as ${d.alias}`),
     period: (f, a, b) => `period: ${f} from ${a} to ${b}`,
     value: show,
@@ -59,6 +60,8 @@ const keyNaming = (query: QuerySpec): Naming => {
   };
 };
 
+const lastDay = (bucket: string | undefined): string => (bucket === undefined ? "last day of the period" : `last day of each ${bucket}`);
+
 const READABLE_AGG = { sum: "Sum", avg: "Average", min: "Smallest", max: "Largest", count_distinct: "Distinct count" } as const;
 
 /** The naming of `readableQueryDetails`: no alias, no key; `sort` is given by the caller because it reads the widget's column labels. */
@@ -67,12 +70,12 @@ export const readableNaming = (query: QuerySpec, sort: Naming["sort"], label?: (
   // a stored label (the widget's own) names the measure as written; without one, the human name of the field
   const measure = (m: QuerySpec["measures"][number]): string => {
     if (m.agg === "count" && m.field === undefined) return "Count of rows";
-    const verb = m.agg === "count" ? "Count" : READABLE_AGG[m.agg];
+    const verb = m.agg === "count" ? "Count" : READABLE_AGG[m.agg as keyof typeof READABLE_AGG];
     return `${verb} of ${label?.(m) ?? field({ field: m.field!, table: m.table })}`;
   };
   return {
     field,
-    measure,
+    measure: (m, bucket) => (m.agg === "sum_last" ? `Sum per day, ${lastDay(bucket)}` : measure(m)),
     dim: (d) => (d.bucket !== undefined ? `${humanField(d.bucket)} of ${field(d)}` : field(d)),
     // the range alone: the column is its own row (`dateColumn`)
     period: (_f, a, b) => formatRange(a, b),
@@ -136,7 +139,7 @@ function parts(query: QuerySpec, n: Naming = keyNaming(query)) {
   const sorts = query.orderBy.map((o) => n.sort(o, measures.has(o.by)));
   return {
     joined: joined.length === 0 ? null : n.joined(joined),
-    measures: query.measures.map(n.measure),
+    measures: query.measures.map((m) => n.measure(m, query.dimensions.find((d) => d.bucket !== undefined)?.bucket)),
     dims,
     periods,
     filters: query.filters.map((f) => conditionLine(query, f, n.field, n.value)),

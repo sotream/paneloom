@@ -43,7 +43,7 @@ describe("the known-answer and SQL files of the cases", () => {
   });
   it("every case with a result_values or result_scalar check has a cases/<id>.sql with one statement per such check", () => {
     type Def = { type: string; of?: Def[][] };
-    const count = (cs: Def[]): number => cs.reduce((n, k) => n + (k.type === "any_of" ? count((k.of ?? []).flat()) : k.type === "result_values" || k.type === "result_scalar" ? 1 : 0), 0);
+    const count = (cs: Def[]): number => cs.reduce((n, k) => n + (k.type === "any_of" ? count((k.of ?? []).flat()) : k.type === "result_values" || k.type === "result_scalar" || k.type === "result_series" ? 1 : 0), 0);
     let statements = 0;
     for (const c of evalCases) {
       const n = count(c.checks as Def[]);

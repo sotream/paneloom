@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\":2,\"title\":\"MRR by quarter\",\"widgets\":[{\"id\":\"mrr-quarter\",\"component\":\"LineChart\",\"props\":{\"title\":\"MRR by quarter\"},\"query\":{\"source\":\"saas-daily\",\"table\":\"product_metrics\",\"measures\":[{\"agg\":\"sum_last\",\"field\":\"mrr_usd\",\"dateField\":\"day\",\"alias\":\"mrr\"}],\"dimensions\":[{\"field\":\"day\",\"alias\":\"quarter\",\"bucket\":\"quarter\"}],\"filters\":[],\"orderBy\":[{\"by\":\"quarter\",\"dir\":\"asc\"}],\"limit\":40},\"layout\":{\"col\":0,\"row\":0,\"w\":9,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"MRR is the value on the last day of each quarter, summed over regions, plans and channels.\"]}]}"
+  ]
+}

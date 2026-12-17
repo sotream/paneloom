@@ -1,0 +1,34 @@
+{
+  "id": "sd-paying-accounts-now",
+  "dataset": "saas-daily",
+  "category": "kpi",
+  "title": "Paying accounts now",
+  "prompt": "How many paying accounts do we have now?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "KpiCard"
+    },
+    {
+      "type": "agg_is",
+      "field": "paying_accounts",
+      "agg": "sum_last",
+      "dateField": "day"
+    },
+    {
+      "type": "snapshot_choice_line"
+    },
+    {
+      "type": "result_scalar",
+      "component": "KpiCard",
+      "value": 636
+    }
+  ]
+}

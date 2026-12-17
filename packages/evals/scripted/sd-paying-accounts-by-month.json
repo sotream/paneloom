@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\":2,\"title\":\"Paying accounts\",\"widgets\":[{\"id\":\"accounts-month\",\"component\":\"LineChart\",\"props\":{\"title\":\"Paying accounts by month\"},\"query\":{\"source\":\"saas-daily\",\"table\":\"product_metrics\",\"measures\":[{\"agg\":\"sum_last\",\"field\":\"paying_accounts\",\"dateField\":\"day\",\"alias\":\"accounts\"}],\"dimensions\":[{\"field\":\"day\",\"alias\":\"month\",\"bucket\":\"month\"}],\"filters\":[],\"orderBy\":[{\"by\":\"month\",\"dir\":\"asc\"}],\"limit\":120},\"layout\":{\"col\":0,\"row\":0,\"w\":9,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"Paying accounts is the value on the last day of each month, summed over regions, plans and channels.\"]}]}"
+  ]
+}
