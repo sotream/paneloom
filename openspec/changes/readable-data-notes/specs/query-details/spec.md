@@ -7,7 +7,7 @@ In `readableQueryDetails`, a measure of a widget that stores a label for it (the
 #### Scenario: A KPI with a title
 
 - **WHEN** a `KpiCard` titled "MRR, $" has `sum` of `mrr_usd`
-- **THEN** Aggregation reads "Sum of MRR, $", not "Sum of Mrr usd"
+- **THEN** Aggregation reads "Sum of MRR, $", not "Sum of MRR usd"
 
 #### Scenario: No stored label
 
@@ -17,4 +17,4 @@ In `readableQueryDetails`, a measure of a widget that stores a label for it (the
 #### Scenario: A line chart with no stored label
 
 - **WHEN** a `LineChart` has `sum` of `mrr_usd`
-- **THEN** Aggregation reads "Sum of Mrr usd" (the `humanField` result)
+- **THEN** Aggregation reads "Sum of MRR usd" (the `humanField` result)

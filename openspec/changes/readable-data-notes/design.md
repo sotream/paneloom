@@ -23,4 +23,4 @@ Today `missingNote` gets `tableNoun(table)` and the raw field; `readableNaming.m
 
 ## Acronyms
 
-`humanField` capitalises only `id`, `url`, `ip`, `sku`, `uuid`, `api`, so `mrr_usd` gives "Mrr usd". The designer wrote on #1105 that "Mrr usd" should read "MRR usd". This change does not touch that rule (it would change every screen that names a column); it is an open question whether to add `mrr` and `usd` to the list.
+Owner decision (asked on #1122): `humanField` also writes `mrr`, `arr`, `kpi` and `roi` in capitals, alongside `id`, `url`, `ip`, `sku`, `uuid` and `api`, so `mrr_usd` reads "MRR usd", as the designer asked on #1105. This applies to every screen that names a column, not only the notes; a test that pins a name like "Mrr ..." may change. The list stays short and fixed.

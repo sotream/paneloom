@@ -2,7 +2,7 @@
 
 ### Requirement: Notes for partial buckets and missing values
 
-A `LineChart` whose run result has `partialBuckets` with `first` or `last` true SHALL show a `DataNote` with no action that says it in words with the data's dates: "Last <bucket> is partial · data until 25 Mar", "First <bucket> is partial · data from 12 Jan", or, when both ends are cut, "First and last <bucket>s are partial · data 12 Jan – 25 Mar" (an en dash between the dates, no "from" or "until"; dates as "12 Jan", the year added when the data crosses a calendar year). The chart marks the partial ends itself (a dashed segment and a hollow point, see `line-chart`); the note SHALL stay. A widget whose run result has `missing` entries SHALL show, for each of the first two, "<missing> of <total> rows have no <label>" with grouped digits: as the `note` of a `KpiCard` and as a `DataNote` under a `LineChart`, `BarChart` or `DataTable`, stacked with the widget's other notes. The noun SHALL be "rows" (no table has a human name for its records). The label SHALL be the widget's stored label for the first measure of the query with that field (the `label` of the `DataTable` column that shows it, the `title` of a `KpiCard`), as written; with no stored label it SHALL be `humanField` of the field (`readable-names`: "Mrr usd" for `mrr_usd`), never the raw name. Nothing SHALL be shown when `missing` is empty or absent.
+A `LineChart` whose run result has `partialBuckets` with `first` or `last` true SHALL show a `DataNote` with no action that says it in words with the data's dates: "Last <bucket> is partial · data until 25 Mar", "First <bucket> is partial · data from 12 Jan", or, when both ends are cut, "First and last <bucket>s are partial · data 12 Jan – 25 Mar" (an en dash between the dates, no "from" or "until"; dates as "12 Jan", the year added when the data crosses a calendar year). The chart marks the partial ends itself (a dashed segment and a hollow point, see `line-chart`); the note SHALL stay. A widget whose run result has `missing` entries SHALL show, for each of the first two, "<missing> of <total> rows have no <label>" with grouped digits: as the `note` of a `KpiCard` and as a `DataNote` under a `LineChart`, `BarChart` or `DataTable`, stacked with the widget's other notes. The noun SHALL be "rows" (no table has a human name for its records). The label SHALL be the widget's stored label for the first measure of the query with that field (the `label` of the `DataTable` column that shows it, the `title` of a `KpiCard`), as written; with no stored label it SHALL be `humanField` of the field (`readable-names`: "MRR usd" for `mrr_usd`), never the raw name. Nothing SHALL be shown when `missing` is empty or absent.
 
 #### Scenario: A KPI with missing values
 
@@ -22,7 +22,7 @@ A `LineChart` whose run result has `partialBuckets` with `first` or `last` true 
 #### Scenario: A line chart with no stored label
 
 - **WHEN** a `LineChart` sums `mrr_usd` over 3,436 rows and 9 have none
-- **THEN** its note reads "9 of 3,436 rows have no Mrr usd" (the `humanField` result; "MRR usd" needs the acronym rule of the open question), with no underscores
+- **THEN** its note reads "9 of 3,436 rows have no MRR usd" (`humanField`, with `mrr` an acronym, see `readable-names`), with no underscores
 
 #### Scenario: A weekly chart with a partial last week
 
