@@ -36,6 +36,7 @@ export const issueCodes = [
   "join_alias",
   "join_disabled",
   "alias_shadows_column",
+  "invalid_query",
 ] as const;
 export type IssueCode = (typeof issueCodes)[number];
 

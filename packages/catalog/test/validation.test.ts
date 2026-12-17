@@ -155,7 +155,7 @@ describe("structural issues", () => {
   });
   it("unknown agg", () => {
     expect(errs(mutate(["/widgets/0/query/measures/0/agg", "median"]))).toMatchObject([
-      { code: "invalid_value", path: "/widgets/0/query/measures/0/agg", allowed: ["count", "count_distinct", "sum", "avg", "min", "max"], received: "median" },
+      { code: "invalid_value", path: "/widgets/0/query/measures/0/agg", allowed: ["count", "count_distinct", "sum", "avg", "min", "max", "sum_last"], received: "median" },
     ]);
   });
   it("filter condition errors", () => {

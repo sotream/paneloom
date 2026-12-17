@@ -12,7 +12,7 @@ export const isCompiled = (x: unknown): x is Compiled => typeof x === "object" &
 
 const TYPES: LogicalType[] = ["number", "text", "boolean", "date", "timestamp"];
 const ORDERED: LogicalType[] = ["number", "date", "timestamp"];
-const MEASURE_TYPES: Record<string, LogicalType[]> = { sum: ["number"], avg: ["number"], min: ORDERED, max: ORDERED };
+const MEASURE_TYPES: Record<string, LogicalType[]> = { sum: ["number"], sum_last: ["number"], avg: ["number"], min: ORDERED, max: ORDERED };
 const OP_TYPES: Record<string, LogicalType[]> = {
   eq: TYPES, neq: TYPES, in: TYPES, not_in: TYPES,
   gt: ORDERED, gte: ORDERED, lt: ORDERED, lte: ORDERED, between: ORDERED,
@@ -161,7 +161,8 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
   });
 
   q.measures.forEach((m, k) => {
-    if (!capabilities.aggregations.includes(m.agg)) fail("unsupported_capability", "The aggregation is not supported.", `/measures/${k}/agg`);
+    // sum_last is gated by the window functions it is written with, not by the list of aggregations
+    if (m.agg === "sum_last" ? !capabilities.features.windowFunctions : !capabilities.aggregations.includes(m.agg)) fail("unsupported_capability", "The aggregation is not supported.", `/measures/${k}/agg`);
   });
   q.dimensions.forEach((d, k) => {
     if (d.bucket !== undefined && !capabilities.buckets.includes(d.bucket)) fail("unsupported_capability", "The bucket is not supported.", `/dimensions/${k}/bucket`);
@@ -175,6 +176,20 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
     const need = MEASURE_TYPES[m.agg];
     if (t !== undefined && need && !need.includes(t)) fail("type_mismatch", "The column type does not fit the aggregation.", `/measures/${k}/field`);
   });
+  // sum_last: every measure the same kind over the same day column of a date or timestamp type, and no hour bucket (a day has several)
+  const snapshot = q.measures.find((m) => m.agg === "sum_last");
+  q.measures.forEach((m, k) => {
+    if (m.agg !== "sum_last") return;
+    const t = typeOf(m, m.dateField, `/measures/${k}/dateField`);
+    if (t !== "date" && t !== "timestamp") fail("type_mismatch", "A day needs a date or timestamp column.", `/measures/${k}/dateField`);
+  });
+  if (snapshot?.agg === "sum_last") {
+    q.measures.forEach((m, k) => {
+      if (m.agg !== "sum_last" || m.dateField !== snapshot.dateField || refName(m) !== refName(snapshot))
+        fail("invalid_query", "A query with sum_last has only sum_last measures over the same date column.", `/measures/${k}/agg`);
+    });
+    q.dimensions.forEach((d, k) => { if (d.bucket === "hour") fail("invalid_query", "sum_last reads one value per day: an hour bucket is not allowed.", `/dimensions/${k}/bucket`); });
+  }
   q.dimensions.forEach((d, k) => {
     const t = types.dimensions[k]!;
     if (d.bucket !== undefined && t !== "date" && t !== "timestamp") fail("type_mismatch", "A bucket needs a date or timestamp column.", `/dimensions/${k}/field`);
@@ -213,9 +228,12 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
     const labels = d.bucket === undefined ? info(d, d.field)?.enumValues : undefined;
     out.push({ alias: d.alias, kind: "dimension", type: d.bucket !== undefined ? "timestamp" : types.dimensions[k]!, ...(labels && { enumOrder: [...labels] }) });
   });
+  // sum_last: the day is one more column of the inner select, after the dimensions and before the measures (a `?` is bound in the order of the text)
+  const dayAlias = "__day";
+  if (snapshot?.agg === "sum_last") select.push(`${dialect.bucket("day", qcol(snapshot, snapshot.dateField), param)} AS ${quote(dayAlias)}`);
   q.measures.forEach((m: Measure, k) => {
     const col = m.field === undefined ? "*" : m.agg === "count_distinct" ? valueCol(m, m.field, types.measures[k]!, param) : qcol(m, m.field);
-    const expr = m.agg === "count_distinct" ? `count(DISTINCT ${col})` : `${m.agg === "count" ? "count" : m.agg}(${col})`;
+    const expr = m.agg === "count_distinct" ? `count(DISTINCT ${col})` : `${m.agg === "sum_last" ? "sum" : m.agg}(${col})`;
     select.push(`${expr} AS ${quote(m.alias)}`);
     selectExpr.set(m.alias, expr);
     const t = types.measures[k];
@@ -228,6 +246,20 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
   // ORDER BY names an alias of the select list (checked above: every `by` is an alias of the query, and without a measure the aliases are the dimensions), as SELECT DISTINCT requires
   const distinct = options.distinct === true && q.dimensions.length > 0 && q.measures.length === 0;
   const groupAll = distinct && dialect.groupDistinct;
+  if (snapshot?.agg === "sum_last") {
+    // three levels in one SELECT: the sum per group and day; the day's rank within the dimensions (by their aliases: a bucket carries a bound value in Postgres, so the same text twice would be two expressions); the rank 1 only
+    const day = quote(dayAlias);
+    const names = [...q.dimensions, ...q.measures].map((c) => quote(c.alias));
+    const where = [...q.filters.map((f: Condition, k) => condition(f, valueCol(f, f.field, types.filters[k]!, param), param, types.filters[k]!, dialect)), `${qcol(snapshot, snapshot.dateField)} IS NOT NULL`].join(" AND ");
+    const groupBy = Array.from({ length: q.dimensions.length + 1 }, (_, i) => String(i + 1)).join(", ");
+    const partition = q.dimensions.length === 0 ? "" : `PARTITION BY ${q.dimensions.map((d) => quote(d.alias)).join(", ")} `;
+    const inner = `SELECT ${select.join(", ")} FROM ${fromClause(dialect, schema.namespace, q.table, steps)} WHERE ${where} GROUP BY ${groupBy}`;
+    const ranked = `SELECT ${names.join(", ")}, ROW_NUMBER() OVER (${partition}ORDER BY ${day} DESC) AS ${quote("__rn")} FROM (${inner}) AS ${quote("__d")}`;
+    let top = `SELECT ${names.join(", ")} FROM (${ranked}) AS ${quote("__r")} WHERE ${quote("__rn")} = 1`;
+    if (q.orderBy.length > 0) top += " ORDER BY " + q.orderBy.map((o) => dialect.orderItem(quote(o.by), o.by, o.dir)).join(", ");
+    top += " " + dialect.limit(options.extraRow === true ? q.limit + 1 : q.limit, param);
+    return freezeCompiled(top, params, out);
+  }
   let sql = `SELECT ${distinct && !groupAll ? "DISTINCT " : ""}${select.join(", ")} FROM ${fromClause(dialect, schema.namespace, q.table, steps)}`;
   if (q.filters.length > 0) sql += " WHERE " + q.filters.map((f: Condition, k) => condition(f, valueCol(f, f.field, types.filters[k]!, param), param, types.filters[k]!, dialect)).join(" AND ");
   if ((q.measures.length > 0 && q.dimensions.length > 0) || groupAll) sql += " GROUP BY " + q.dimensions.map((_, i) => String(i + 1)).join(", ");

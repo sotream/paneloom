@@ -10,23 +10,23 @@ Rules for every group:
 
 ## 1. Contract and compiler
 
-- [ ] 1.1 `packages/catalog`: `sum_last` with `dateField` in the measure schema, the validator rules, the JSON schema export, `describeQuery` and `readableQueryDetails` (`query-details`).
-- [ ] 1.2 `packages/data`: compile for Postgres and MySQL, the SQL check's nested form, display SQL, the window-function gate; conformance and injection tests on both dialects (`query-compiler`).
-- [ ] 1.3 Docs: `docs/catalog.md`, `docs/data-sources.md`.
+- [x] 1.1 `packages/catalog`: `sum_last` with `dateField` in the measure schema, the validator rules, the JSON schema export, `describeQuery` and `readableQueryDetails` (`query-details`).
+- [x] 1.2 `packages/data`: compile for Postgres and MySQL, the SQL check's nested form, display SQL, the window-function gate; conformance and injection tests on both dialects (`query-compiler`).
+- [x] 1.3 Docs: `docs/catalog.md`, `docs/data-sources.md`.
 
 ## 2. Run facts and canvas
 
-- [ ] 2.1 `packages/backend`: `partialBuckets` for a KpiCard (`widget-run`).
-- [ ] 2.2 `packages/frontend`, `packages/design-system`: the KPI takes the last complete bucket, the hollow dashed end of the Sparkline, the note; stories and a11y checks (`kpi-card`).
+- [x] 2.1 `packages/backend`: `partialBuckets` for a KpiCard (`widget-run`).
+- [x] 2.2 `packages/frontend`, `packages/design-system`: the KPI takes the last complete bucket, the hollow dashed end of the Sparkline, the note; stories and a11y checks (`kpi-card`).
 
 ## 3. Model
 
-- [ ] 3.1 `packages/model`: the line in all eight tables, `PromptId`, the hashes, the moved bounds, `docs/model.md` (`model-prompt`, `prompt-builder`). Needs the owner's OK of the wording first.
+- [x] 3.1 `packages/model`: the line in all eight tables, `PromptId`, the hashes, the moved bounds, `docs/model.md` (`model-prompt`, `prompt-builder`). Needs the owner's OK of the wording first.
 
 ## 4. Evals (offline)
 
-- [ ] 4.1 `packages/evals`: the seed `saas-daily`, 12 cases and scripted files, the four checks; the offline run passes all and the cases of other seeds are byte-identical in their prompts except for the new line.
-- [ ] 4.2 `CHANGELOG.md`.
+- [x] 4.1 `packages/evals`: the seed `saas-daily`, 12 cases and scripted files, the four checks; the offline run passes all and the cases of other seeds are byte-identical in their prompts except for the new line.
+- [x] 4.2 `CHANGELOG.md`.
 
 ## 5. Full eval run (billed; gated: owner runs or approves it)
 
@@ -36,7 +36,7 @@ Rules for every group:
 
 ## 6. Checks and tester
 
-- [ ] 6.1 `pnpm -r typecheck`, `pnpm lint`, unit and integration tests, storybook build.
+- [x] 6.1 `pnpm -r typecheck`, `pnpm lint`, unit and integration tests, storybook build.
 - [ ] 6.2 Tester (black-box, from `specs/` only): the daily MRR table of `query-compiler` on both databases, the KPI scenarios in the browser with `A11Y_BROWSER`; free runs only.
 
 ## 7. After merge
