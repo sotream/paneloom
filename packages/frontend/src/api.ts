@@ -29,6 +29,15 @@ import type {
   PrincipalKind,
 } from "./types.js";
 
+/** Only an http(s) address is followed: anything else (`javascript:`, `data:`) is ignored. */
+const httpUrl = (v: string): boolean => {
+  try {
+    return ["https:", "http:"].includes(new URL(v).protocol);
+  } catch {
+    return false;
+  }
+};
+
 export const TOKEN_KEY = "paneloom.token";
 
 // ---- Jobs: alerts, reports and webhook destinations (jobs-api, alerts-ui). Every field marked "alerts-ui" may be absent on an older server.
@@ -355,7 +364,7 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
         // sign-out at the provider (rp-logout-setting): `200 { endSession }`; anything else is the plain sign-out
         if (res.status === 200) {
           const j = (await res.json()) as { endSession?: unknown };
-          if (typeof j.endSession === "string") return j.endSession;
+          if (typeof j.endSession === "string" && httpUrl(j.endSession)) return j.endSession;
         }
       } catch {
         // the answer is not shown; the page the caller loads decides

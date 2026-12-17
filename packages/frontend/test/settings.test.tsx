@@ -448,4 +448,16 @@ describe("the sign-out switch (rp-logout-setting)", () => {
     expect((await screen.findAllByText("Theme")).length).toBeGreaterThan(0);
     expect(screen.queryByRole("switch")).toBeNull();
   });
+
+  it("a privacy switch and then the sign-out switch: the second PUT keeps the first change", async () => {
+    const api = open({ ...SET, rpLogout: false, rpLogoutAvailable: true });
+    api.on("PUT", P, { body: { ...SET, categoryValues: false, rpLogout: false, rpLogoutAvailable: true } });
+    const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
+    await user.click(await screen.findByRole("switch", { name: "Category values" }));
+    await api.waitForCalls("PUT", P, 1);
+    await user.click(await screen.findByRole("tab", { name: "General settings" }));
+    api.on("PUT", P, { body: { ...SET, categoryValues: false, rpLogout: true, rpLogoutAvailable: true } });
+    await user.click(await screen.findByRole("switch", { name: ROW }));
+    expect((await api.waitForCalls("PUT", P, 2))[1]?.body).toEqual({ includeSamples: false, categoryValues: false, qualitySignals: true, rpLogout: true });
+  });
 });

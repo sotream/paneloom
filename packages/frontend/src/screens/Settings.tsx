@@ -25,6 +25,11 @@ const TABS: { id: SettingsTab; label: string }[] = [
 export function Settings({ tab }: { tab: SettingsTab }) {
   const { api, me, replace } = useEnv();
   const [load, reload] = useLoad((s) => api.getSettings(s), []);
+  // one copy of the settings for the privacy switches and the sign-out switch: every PUT sends the current values of all
+  const [live, setLive] = useState<SettingsView>();
+  useEffect(() => {
+    if (load.state === "ok") setLive(load.data);
+  }, [load]);
   // the Access tokens tab is for an admin; for anyone else the tab is absent and its address is not found
   const admin = me === undefined || me.role === "admin";
   // Webhooks is for an editor and an admin (the role must be known: a viewer makes no call to /webhooks)
@@ -54,7 +59,7 @@ export function Settings({ tab }: { tab: SettingsTab }) {
         me === undefined || load.state === "loading" ? <Skeleton /> : <Webhooks jobs={load.state === "ok" ? load.data.jobs : undefined} adding={adding === "webhook"} onAdd={() => setAdding("webhook")} onAddClose={() => setAdding(undefined)} />
       ) : (
         <>
-          {tab === "general" && <General settings={load.state === "ok" ? load.data : undefined} />}
+          {tab === "general" && <General settings={live} onSaved={setLive} />}
           {load.state === "loading" && tab === "data-privacy" && <Skeleton />}
           {load.state === "error" && (
             <>
@@ -62,7 +67,7 @@ export function Settings({ tab }: { tab: SettingsTab }) {
               <Button onClick={reload}>Try again</Button>
             </>
           )}
-          {load.state === "ok" && tab === "data-privacy" && <SettingsBody initial={load.data} />}
+          {load.state === "ok" && live && tab === "data-privacy" && <SettingsBody shown={live} setShown={setLive} />}
         </>
       )}
     </Screen>
@@ -76,22 +81,21 @@ const THEMES: { value: ThemeChoice; label: string }[] = [
 ];
 
 /** General: the theme, a choice kept in this browser. The model is named in the intro of Data & privacy. */
-function General({ settings }: { settings: SettingsView | undefined }) {
+function General({ settings, onSaved }: { settings: SettingsView | undefined; onSaved: (s: SettingsView) => void }) {
   const { choice, set } = useTheme();
   return (
     <div className="pl-settings-list">
       <SettingsRow control="segmented" label="Theme" help="System follows your device. The choice is kept in this browser only.">
         <SegmentedControl hideLabel label="Theme" options={THEMES} value={choice} onChange={(v) => set(v as ThemeChoice)} />
       </SettingsRow>
-      {settings?.rpLogout !== undefined && <RpLogout settings={settings} />}
+      {settings?.rpLogout !== undefined && <RpLogout shown={settings} setShown={onSaved} />}
     </div>
   );
 }
 
 /** The sign-out switch: only an admin in `oidc` mode gets the keys, so their presence is the whole rule. Saves at once. */
-function RpLogout({ settings }: { settings: SettingsView }) {
+function RpLogout({ shown, setShown }: { shown: SettingsView; setShown: (s: SettingsView) => void }) {
   const { api } = useEnv();
-  const [shown, setShown] = useState(settings);
   const [provider, setProvider] = useState<string>();
   const [error, setError] = useState<string>();
   const saving = useRef(false);
@@ -164,10 +168,9 @@ function ConfirmSend({ which, target, onConfirm, onCancel }: { which: SwitchKey;
   );
 }
 
-function SettingsBody({ initial }: { initial: SettingsView }) {
+function SettingsBody({ shown, setShown }: { shown: SettingsView; setShown: (s: SettingsView) => void }) {
   const { api } = useEnv();
   const admin = useCan("admin");
-  const [shown, setShown] = useState(initial);
   const [pending, setPending] = useState<{ key: SwitchKey; value: boolean }>();
   const [asking, setAsking] = useState<SwitchKey>();
   // the error line of the row that failed, in place of its help; only that row
