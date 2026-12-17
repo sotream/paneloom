@@ -2,7 +2,7 @@
 
 ### Requirement: Snapshot and flow cases
 
-The harness SHALL have a seed `saas-daily` (one row per day, region, plan and channel; levels `mrr_usd` and `paying_accounts`, flows `signups` and `revenue_booked`, a partial last month) and 12 cases with four checks: `agg_is` (`alias`, `agg`, `dateField`), `no_last_day_line`, `snapshot_choice_line`, `result_series` (execute mode).
+The harness SHALL have a seed `saas-daily` (one row per day, region, plan and channel; levels `mrr_usd` and `paying_accounts`, flows `signups` and `revenue_booked`, a partial last month) and 12 cases with four checks: `agg_is` (`alias`, `agg`, `dateField`), `no_last_day_line`, `snapshot_choice_line`, `result_series` (execute mode). `snapshot_choice_line` passes when the assumptions of one widget name the last day and what the measure was summed over, in one line or two.
 
 #### Scenario: Snapshot and flow
 

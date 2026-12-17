@@ -280,8 +280,8 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
       return line === undefined ? pass(type) : fail(type, `an assumption says "last day": ${line}`);
     }
     case "snapshot_choice_line": {
-      // the one assumption of the choice: it names the last day and what the measure was summed over
-      const ok = widgets.some((w) => (w.assumptions ?? []).some((a) => LAST_DAY.test(a) && SUMMED_OVER.test(a)));
+      // the assumptions of one widget name the last day and what the measure was summed over, in one line or two
+      const ok = widgets.some((w) => { const as = w.assumptions ?? []; return as.some((a) => LAST_DAY.test(a)) && as.some((a) => SUMMED_OVER.test(a)); });
       return ok ? pass(type) : fail(type, "no assumption names the last day and what the measure was summed over");
     }
     case "uses_bucket":

@@ -31,6 +31,9 @@ describe("the assumption checks", () => {
     expect(await run({ type: "snapshot_choice_line" }, dash({ agg: "sum_last", dateField: "day" }, ["MRR is the value on the last day of each month."]))).toBe("failed");
     expect(await run({ type: "snapshot_choice_line" }, flow)).toBe("failed");
   });
+  it("the last day and what it was summed over may stand in two lines of one widget", async () => {
+    expect(await run({ type: "snapshot_choice_line" }, dash({ agg: "sum_last", dateField: "day" }, ["Paying accounts is the value on the latest day with data.", "The value is summed across all regions, plans and channels on that day."]))).toBe("passed");
+  });
   it("the words may differ, the meaning holds", async () => {
     expect(await run({ type: "snapshot_choice_line" }, dash({ agg: "sum_last", dateField: "day" }, ["MRR is taken on the latest day with data, summed over regions."]))).toBe("passed");
     expect(await run({ type: "snapshot_choice_line" }, dash({ agg: "sum_last", dateField: "day" }, ["MRR is the value on the last day of each month, summed across regions."]))).toBe("passed");
