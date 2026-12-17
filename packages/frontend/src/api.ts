@@ -29,6 +29,15 @@ import type {
   PrincipalKind,
 } from "./types.js";
 
+/** Only an http(s) address is followed: anything else (`javascript:`, `data:`) is ignored. */
+const httpUrl = (v: string): boolean => {
+  try {
+    return ["https:", "http:"].includes(new URL(v).protocol);
+  } catch {
+    return false;
+  }
+};
+
 export const TOKEN_KEY = "paneloom.token";
 
 // ---- Jobs: alerts, reports and webhook destinations (jobs-api, alerts-ui). Every field marked "alerts-ui" may be absent on an older server.
@@ -346,15 +355,21 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
       csrf = token === undefined ? r.csrf : undefined;
       return { ...(r.version !== undefined ? { version: r.version } : {}), ...(r.actor ? { me: { ...r.actor, ...(r.expiresAt !== undefined && { expiresAt: r.expiresAt }) } } : {}) };
     },
-    /** Signs a cookie session out: `POST /auth/logout` with the CSRF value. A failure is swallowed; the caller then loads `/`, which shows the state the server has. */
-    signOut: async (): Promise<void> => {
+    /** Signs a cookie session out: `POST /auth/logout` with the CSRF value. Returns the provider's sign-out address when the server sends one. A failure is swallowed; the caller then loads `/`, which shows the state the server has. */
+    signOut: async (): Promise<string | undefined> => {
       const value = csrf;
       csrf = undefined;
       try {
-        await env.fetch("/auth/logout", { method: "POST", headers: value === undefined ? {} : { "x-paneloom-csrf": value }, redirect: "manual", credentials: "same-origin" });
+        const res = await env.fetch("/auth/logout", { method: "POST", headers: value === undefined ? {} : { "x-paneloom-csrf": value }, redirect: "manual", credentials: "same-origin" });
+        // sign-out at the provider (rp-logout-setting): `200 { endSession }`; anything else is the plain sign-out
+        if (res.status === 200) {
+          const j = (await res.json()) as { endSession?: unknown };
+          if (typeof j.endSession === "string" && httpUrl(j.endSession)) return j.endSession;
+        }
       } catch {
         // the answer is not shown; the page the caller loads decides
       }
+      return undefined;
     },
     /** How people sign in here. Any failure counts as the token form. */
     authConfig: async (): Promise<{ mode: "token" | "oidc"; providerName?: string }> => {
@@ -407,7 +422,7 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     getSchema: (id: string, samples: boolean, signal?: AbortSignal) =>
       request<SchemaView>("GET", `/sources/${enc(id)}/schema`, { query: { samples: samples ? 3 : undefined }, signal }),
     getSettings: (signal?: AbortSignal) => request<SettingsView>("GET", "/settings", { signal }),
-    putSettings: (body: { includeSamples: boolean; redactColumns?: string[]; categoryValues: boolean; qualitySignals: boolean }) =>
+    putSettings: (body: { includeSamples: boolean; redactColumns?: string[]; categoryValues: boolean; qualitySignals: boolean; rpLogout?: boolean }) =>
       request<SettingsView>("PUT", "/settings", { body }),
     listDashboards: (signal?: AbortSignal, sourceId?: string) =>
       request<{ dashboards: DashboardSummary[] }>("GET", "/dashboards", { query: { sourceId }, signal }),

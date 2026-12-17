@@ -351,11 +351,12 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
   route("/api/v1/settings", {
     GET: async (req) => settingsBody(deps, req.actor),
     PUT: async (req) => {
-      const body = bodyObject(req.body, ["includeSamples", "redactColumns", "categoryValues", "qualitySignals"], ["includeSamples"]);
+      const body = bodyObject(req.body, ["includeSamples", "redactColumns", "categoryValues", "qualitySignals", ...(deps.auth.oidc ? ["rpLogout"] : [])], ["includeSamples"]);
       const issues: Issue[] = [];
       if (typeof body["includeSamples"] !== "boolean") issues.push({ path: "/includeSamples", message: "Must be a boolean." });
       if (body["categoryValues"] !== undefined && typeof body["categoryValues"] !== "boolean") issues.push({ path: "/categoryValues", message: "Must be a boolean." });
       if (body["qualitySignals"] !== undefined && typeof body["qualitySignals"] !== "boolean") issues.push({ path: "/qualitySignals", message: "Must be a boolean." });
+      if (body["rpLogout"] !== undefined && typeof body["rpLogout"] !== "boolean") issues.push({ path: "/rpLogout", message: "Must be a boolean." });
       const cols = body["redactColumns"];
       // eslint-disable-next-line no-control-regex
       const bad = new RegExp("[\\u0000-\\u001F\\u007F]");
@@ -367,13 +368,14 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
       const { before, after } = await inTransaction(deps.pool, async (c) => {
         await c.query("SELECT 1 FROM settings WHERE id = 1 FOR UPDATE");
         const was = await getSettings(c);
-        await c.query("UPDATE settings SET include_samples = $1, redact_columns = COALESCE($2, redact_columns), category_values = COALESCE($3, category_values), quality_signals = COALESCE($4, quality_signals) WHERE id = 1", [body["includeSamples"], cols === undefined ? null : JSON.stringify(cols), body["categoryValues"] ?? null, body["qualitySignals"] ?? null]);
+        await c.query("UPDATE settings SET include_samples = $1, redact_columns = COALESCE($2, redact_columns), category_values = COALESCE($3, category_values), quality_signals = COALESCE($4, quality_signals), rp_logout = COALESCE($5, rp_logout) WHERE id = 1", [body["includeSamples"], cols === undefined ? null : JSON.stringify(cols), body["categoryValues"] ?? null, body["qualitySignals"] ?? null, body["rpLogout"] ?? null]);
         const now = await getSettings(c);
         const texts: string[] = [];
         const sw = (label: string, a: boolean, b: boolean) => { if (a !== b) texts.push(`${label}: ${b ? "on" : "off"}`); };
         sw("Sample values", was.includeSamples, now.includeSamples);
         sw("Category values", was.categoryValues, now.categoryValues);
         sw("Row counts and data checks", was.qualitySignals, now.qualitySignals);
+        sw("Sign out at the provider", was.rpLogout, now.rpLogout);
         // names or patterns as the admin wrote them, never a value
         for (const e of new Set(now.redactColumns)) if (!was.redactColumns.includes(e)) texts.push(`Column ${e} hidden`);
         for (const e of new Set(was.redactColumns)) if (!now.redactColumns.includes(e)) texts.push(`Column ${e} no longer hidden`);
@@ -415,6 +417,8 @@ async function settingsBody(deps: ApiDeps, actor: Actor | null) {
     // the line "City names" follows the category-values setting (`value-synonyms`); what the synonym request sends and where is its own description, `describeEgress` is unchanged
     cityNames: { sent: s.categoryValues, ...describeSynonymEgress(deps.provider) },
     qualitySignals: s.qualitySignals,
+    // the sign-out setting: an admin in oidc mode only; neither key exists in token mode
+    ...(deps.auth.oidc && actor && rank(actor.role) >= rank("admin") ? { rpLogout: s.rpLogout, rpLogoutAvailable: deps.auth.oidc.endpoints.endSession !== undefined } : {}),
     model: {
       provider: egress.provider,
       location: egress.location,

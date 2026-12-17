@@ -81,8 +81,7 @@ export function App(props: AppProps) {
 
   // Sign-out of a cookie session: POST /auth/logout with the CSRF value, then load the app; the page shows the sign-in screen when the session is gone.
   const endCookieSession = useCallback(async () => {
-    await api.signOut();
-    window.location.assign("/");
+    window.location.assign((await api.signOut()) ?? "/");
   }, [api]);
 
   const env = useMemo<Env>(

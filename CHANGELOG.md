@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Sign out at the identity provider (`rp-logout-setting`, #534)
+
+- **Added:** the admin setting `rpLogout` (off by default, `oidc` mode), shown in Settings, General as "Sign out at <provider> too". When on and the provider has an `end_session_endpoint`, `POST /auth/logout` answers `200 {"endSession": url}` and the app goes to the provider (`id_token_hint`, `client_id`, `post_logout_redirect_uri=PUBLIC_URL/`; list that address at the provider). Without an endpoint the switch says sign-out ends the Paneloom session only.
+- **Changed:** with `rpLogout` on at sign-in, the ID token is sealed in the session cookie (left out above 3 500 bytes); with it off nothing changes. Migration `0029` adds `settings.rp_logout`.
+
 ### Snapshot measures (`snapshot-measures`, #1105)
 
 - **Added:** the aggregation `sum_last` (`field`, `dateField`, `alias`): the sum of a field per day, taken on the last day with data of each group (each time bucket, or the whole range with no dimension). Needs `features.windowFunctions`; every measure of the query must be `sum_last` on the same date column, no `hour` bucket (new issue code `invalid_query`). Compiles to nested SELECTs on PostgreSQL and MySQL; the SQL checks accept that shape only.

@@ -11,14 +11,18 @@ export const LOGIN_COOKIE = "paneloom_login";
 const LOGIN_TTL_S = 600;
 const ISSUER_TIMEOUT_MS = 10_000;
 const MAX_ISSUER_BODY = 1 << 20;
+/** The sealed session cookie (whole header value) stays under this size; the ID token is left out when it would not. */
+export const MAX_SESSION_COOKIE = 3500;
 
 export interface Endpoints {
   authorization: string;
   token: string;
   jwks: string;
+  /** The optional `end_session_endpoint` (RP-initiated logout); absent when the provider has none or an unusable one. */
+  endSession?: string;
 }
 
-type Session = { uid: string; label: string; role: AccessRole; groups?: string[]; exp: number; sid: string };
+type Session = { uid: string; label: string; role: AccessRole; groups?: string[]; exp: number; sid: string; idt?: string };
 type Login = { state: string; nonce: string; verifier: string; exp: number };
 
 const loopback = (h: string): boolean => h === "localhost" || h === "127.0.0.1" || h === "[::1]";
@@ -77,7 +81,8 @@ export class OidcRuntime {
     if (doc["issuer"] !== config.issuer) throw new Error("the issuer in the discovery document is not OIDC_ISSUER");
     const [authorization, token, jwks] = [doc["authorization_endpoint"], doc["token_endpoint"], doc["jwks_uri"]];
     if (!endpointOk(authorization) || !endpointOk(token) || !endpointOk(jwks)) throw new Error("the discovery document lacks a usable authorization, token or jwks endpoint");
-    return new OidcRuntime(config, { authorization, token, jwks }, secretKey, fetchFn);
+    const end = doc["end_session_endpoint"];
+    return new OidcRuntime(config, { authorization, token, jwks, ...(endpointOk(end) ? { endSession: end } : {}) }, secretKey, fetchFn);
   }
 
   private secure = (): boolean => this.config.publicUrl.startsWith("https:");
@@ -131,13 +136,31 @@ export class OidcRuntime {
     return { id: s.uid, kind: "user", role: s.role, label: cutLabel(typeof s.label === "string" ? s.label : ""), groups: Array.isArray(s.groups) ? s.groups.filter((g) => typeof g === "string") : [], session: { csrf: hmac(this.csrfKey, s.sid) } };
   }
 
-  sessionCookie(claims: Claims, role: AccessRole, log?: Log): string {
+  /** `idToken` is the one issuer token a session may hold (sign-out at the provider): sealed with the rest, and left out when the cookie would pass `MAX_SESSION_COOKIE`. */
+  sessionCookie(claims: Claims, role: AccessRole, log?: Log, idToken?: string): string {
     const s: Session = { uid: this.userId(claims), label: this.labelOf(claims), role, groups: this.groupsOf(claims, log), exp: this.nowS() + this.config.sessionTtl, sid: randomBytes(16).toString("base64url") };
-    return cookie(SESSION_COOKIE, seal(this.sessionKey, "session", s), { maxAge: this.config.sessionTtl, path: "/", secure: this.secure() });
+    const make = (x: Session) => cookie(SESSION_COOKIE, seal(this.sessionKey, "session", x), { maxAge: this.config.sessionTtl, path: "/", secure: this.secure() });
+    if (idToken !== undefined) {
+      const withToken = make({ ...s, idt: idToken });
+      if (withToken.length <= MAX_SESSION_COOKIE) return withToken;
+      log?.warn("the ID token was left out of the session: the cookie would be too large");
+    }
+    return make(s);
+  }
+
+  /** Where sign-out goes at the provider: the endpoint with `client_id`, `post_logout_redirect_uri` and, when the session holds the ID token, `id_token_hint`. Undefined when the provider has no endpoint. */
+  endSessionUrl(sessionValue: string): string | undefined {
+    if (this.endpoints.endSession === undefined) return undefined;
+    const idt = unseal<Session>(this.sessionKey, "session", sessionValue)?.idt;
+    const url = new URL(this.endpoints.endSession);
+    if (typeof idt === "string" && idt !== "") url.searchParams.set("id_token_hint", idt);
+    url.searchParams.set("client_id", this.config.clientId);
+    url.searchParams.set("post_logout_redirect_uri", `${this.config.publicUrl}/`);
+    return url.toString();
   }
 
   /** Routes of the sign-in flow. They exist only in `oidc` mode. */
-  register(app: FastifyInstance, log: Log, onSignIn?: (id: string, label: string, role: AccessRole) => Promise<void>): void {
+  register(app: FastifyInstance, log: Log, onSignIn?: (id: string, label: string, role: AccessRole) => Promise<void>, rpLogout: () => Promise<boolean> = async () => false): void {
     const cfg = this.config;
     const loginCleared = () => cookie(LOGIN_COOKIE, "", { maxAge: 0, path: "/auth", secure: this.secure() });
     // every refusal of the callback: no body, no input echoed, the sign-in screen shows the notice
@@ -164,11 +187,15 @@ export class OidcRuntime {
       if (!login || login.exp <= this.nowS() || q["error"] !== undefined || typeof q["state"] !== "string" || q["state"] !== login.state || typeof q["code"] !== "string" || q["code"] === "")
         return refuse(reply);
       let claims: Claims | undefined;
+      let idToken: string | undefined;
       try {
         const body = new URLSearchParams({ grant_type: "authorization_code", code: q["code"], redirect_uri: `${cfg.publicUrl}/auth/callback`, client_id: cfg.clientId, code_verifier: login.verifier });
         if (cfg.clientSecret !== undefined) body.set("client_secret", cfg.clientSecret);
         const answer = (await issuerRequest(this.fetchFn, this.endpoints.token, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" }, body })) as Record<string, unknown>;
-        if (typeof answer["id_token"] === "string") claims = await verifyJwt(answer["id_token"], this.keys, { issuer: cfg.issuer, audience: cfg.clientId, now: this.nowS() });
+        if (typeof answer["id_token"] === "string") {
+          claims = await verifyJwt(answer["id_token"], this.keys, { issuer: cfg.issuer, audience: cfg.clientId, now: this.nowS() });
+          idToken = answer["id_token"];
+        }
       } catch {
         claims = undefined;
       }
@@ -181,7 +208,9 @@ export class OidcRuntime {
       if (role === "none") log.warn({ actor: this.userId(claims) }, "signed in with no role: no access");
       // the directory of the grant picker; a failure never fails the sign-in
       await onSignIn?.(this.userId(claims), this.labelOf(claims), role).catch(() => log.warn("the person could not be recorded"));
-      return reply.header("set-cookie", this.sessionCookie(claims, role, log)).redirect("/", 302);
+      // the ID token is kept only when the setting is on and the provider has an endpoint; a failed read of the setting means off
+      const keep = this.endpoints.endSession !== undefined && (await rpLogout().catch(() => false));
+      return reply.header("set-cookie", this.sessionCookie(claims, role, log, keep ? idToken : undefined)).redirect("/", 302);
     });
 
     // sign-out is POST only, behind the CSRF rule and a valid session: the clearing cookie is answered only to a real session
@@ -189,7 +218,10 @@ export class OidcRuntime {
       const session = parseCookies(req.headers.cookie).get(SESSION_COOKIE);
       const csrf = session === undefined ? undefined : this.actorOfSession(session)?.session?.csrf;
       if (csrf === undefined || !csrfMatches(req, csrf, cfg.publicUrl)) return reply.code(403).send({ error: "csrf" });
-      return reply.header("set-cookie", cookie(SESSION_COOKIE, "", { maxAge: 0, path: "/", secure: this.secure() })).redirect("/", 302);
+      reply.header("set-cookie", cookie(SESSION_COOKIE, "", { maxAge: 0, path: "/", secure: this.secure() }));
+      // read at sign-out time; a failed read means off
+      const end = (await rpLogout().catch(() => false)) ? this.endSessionUrl(session as string) : undefined;
+      return end === undefined ? reply.redirect("/", 302) : reply.code(200).send({ endSession: end });
     });
   }
 }

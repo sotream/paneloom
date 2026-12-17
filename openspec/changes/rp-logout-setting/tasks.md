@@ -6,14 +6,14 @@ Implementation starts only after the owner approves this change. One commit per 
 
 ## 2. Backend
 
-- [ ] 2.1 Migration `settings.rp_logout boolean not null default false`; `SettingsRow`, `getSettings` and the settings routes carry `rpLogout` (admin only, oidc mode) and `rpLogoutAvailable`; `PUT` validates the type (`400 invalid_request`) and writes the audit entry.
-- [ ] 2.2 `auth/oidc.ts`: `discover` reads the optional `end_session_endpoint`. The callback seals `idToken` into the session when the setting is on and the endpoint exists and the cookie stays under the size cap. The logout route reads the setting and answers `200 { endSession }` or as today.
-- [ ] 2.3 Implementer tests with a fake issuer: on with endpoint, on without endpoint, off, session without a token, refused CSRF unchanged.
+- [x] 2.1 Migration `settings.rp_logout boolean not null default false`; `SettingsRow`, `getSettings` and the settings routes carry `rpLogout` (admin only, oidc mode) and `rpLogoutAvailable`; `PUT` validates the type (`400 invalid_request`) and writes the audit entry.
+- [x] 2.2 `auth/oidc.ts`: `discover` reads the optional `end_session_endpoint`. The callback seals `idToken` into the session when the setting is on and the endpoint exists and the cookie stays under the size cap. The logout route reads the setting and answers `200 { endSession }` or as today.
+- [x] 2.3 Implementer tests with a fake issuer: on with endpoint, on without endpoint, off, session without a token, refused CSRF unchanged.
 
 ## 3. Frontend and docs
 
-- [ ] 3.1 `api.ts` sign-out: when the answer holds `endSession`, `window.location.assign` to it, else load `/`. Token mode unchanged.
-- [ ] 3.2 Settings -> General: the row with a switch and the note; `docs/api.md`, `docs/security.md`, `docs/ui.md`, `CHANGELOG.md`.
+- [x] 3.1 `api.ts` sign-out: when the answer holds `endSession`, `window.location.assign` to it, else load `/`. Token mode unchanged.
+- [x] 3.2 Settings -> General: the row with a switch and the note; `docs/api.md`, `docs/security.md`, `docs/ui.md`, `CHANGELOG.md`.
 
 ## 4. Black-box tests (tester)
 
