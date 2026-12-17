@@ -8,7 +8,7 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 - **Added:** the aggregation `sum_last` (`field`, `dateField`, `alias`): the sum of a field per day, taken on the last day with data of each group (each time bucket, or the whole range with no dimension). Needs `features.windowFunctions`; every measure of the query must be `sum_last` on the same date column, no `hour` bucket (new issue code `invalid_query`). Compiles to nested SELECTs on PostgreSQL and MySQL; the SQL checks accept that shape only.
 - **Changed:** a KPI card whose last month is partial shows the last complete month and its change ("vs Sep"); the sparkline ends in a hollow, dashed partial point. The backend reports `partialBuckets` for KPI cards too.
-- **Changed (model):** one new prompt rule for snapshot against flow quantities; prompt ids `generate`, `repair`, `edit`, `edit-repair` 171 to 178 and `chat`, `chat-repair` 173 to 180. The size bound moved from 93.5 % to 104 %.
+- **Changed (model):** one new prompt rule for snapshot against flow quantities; prompt ids `generate`, `repair`, `edit`, `edit-repair` 179 to 186 and `chat`, `chat-repair` 181 to 188 (171 to 180 were the first wording, which moved Sonnet to `count_distinct` in CRM count cases). The size bound moved from 93.5 % to 103 %.
 - **Added (evals):** dataset `saas-daily`, 12 cases `sd-*`, checks `agg_is`, `no_last_day_line`, `snapshot_choice_line`, `result_series`. The billed run is not part of this change.
 
 ### The handwritten logo (`handwritten-logo`, #1075)

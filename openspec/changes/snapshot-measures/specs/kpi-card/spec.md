@@ -7,7 +7,7 @@ A KpiCard with a time bucket of week to year whose last bucket is partial SHALL 
 #### Scenario: November is partial
 
 - **GIVEN** monthly values September 32, October 38, November 44 and data until 16 Nov
-- **THEN** the card shows 38 with "+18.8%" vs September, not November, and the sparkline has three points, the last hollow
+- **THEN** the card shows 38 with "+18.8%" vs Sep, not November, and the sparkline has three points, the last hollow
 
 #### Scenario: One complete bucket
 

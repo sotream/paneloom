@@ -38,6 +38,11 @@ describe("the assumption checks", () => {
   it("a flow line without day passes no_last_day_line", async () => {
     expect(await run({ type: "no_last_day_line" }, dash({ agg: "sum" }, ["Signups are summed over every month."]))).toBe("passed");
   });
+  it("no_last_day_line allows a line that denies the last day, and fails one that asserts it", async () => {
+    for (const a of ["Signups happen on a day, so they are summed per month rather than taken from the last day.", "Signups are added up over the month, not the value of the last day.", "Signups are summed per month instead of the latest day."])
+      expect(await run({ type: "no_last_day_line" }, dash({ agg: "sum" }, [a])), a).toBe("passed");
+    expect(await run({ type: "no_last_day_line" }, dash({ agg: "sum" }, ["Signups are the value on the last day of each month."]))).toBe("failed");
+  });
   it("no_last_day_line fails when a flow says last day", async () => {
     expect(await run({ type: "no_last_day_line" }, flow)).toBe("passed");
     expect(await run({ type: "no_last_day_line" }, snap)).toBe("failed");
