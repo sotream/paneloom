@@ -62,9 +62,10 @@ describe("the snapshot line", () => {
     expect(SNAPSHOT_LINE).toMatch(/is the value on the last day of each month, summed over/);
     expect(SNAPSHOT_LINE).toMatch(/Example from another domain/);
   });
-  it("a table of current values dated by its last modification has no daily rows and stays sum (spec scenario: stock by warehouse)", () => {
-    expect(SNAPSHOT_LINE).toContain("A table of current values whose date is when a row last changed (modified, updated) has no daily rows, and its numbers stay sum.");
-    for (const [s, f, p] of rows) expect(sys(s, FAM[f]!, p), `${s}/${f}/${p}`).toContain("has no daily rows, and its numbers stay sum.");
+  it("a modification date is not a day column: current values stay sum (spec scenario: stock by warehouse)", () => {
+    expect(SNAPSHOT_LINE).toContain("A date that only says when a record last changed (modified, updated) is not a day column");
+    expect(SNAPSHOT_LINE).toContain("its numbers stay sum.");
+    for (const [s, f, p] of rows) expect(sys(s, FAM[f]!, p), `${s}/${f}/${p}`).toContain("is not a day column: a table of current values with just that date");
   });
   it("the example comes from a domain no eval case uses: no seed table or column", () => {
     for (const w of ["mrr", "saas", "signups", "revenue_booked", "paying_accounts", "balance", "crm", "helpdesk", "ticket", "shop", "infra", "adventure"])
@@ -81,17 +82,17 @@ describe("the snapshot line", () => {
 
 describe("ids and bounds of snapshot-measures", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 187, 189], ["joinPromptVersions", 188, 190], ["signalPromptVersions", 189, 191], ["signalJoinPromptVersions", 190, 192],
-    ["clarifyPromptVersions", 191, 193], ["clarifyJoinPromptVersions", 192, 194], ["clarifySignalPromptVersions", 193, 195], ["clarifySignalJoinPromptVersions", 194, 196],
+    ["promptVersions", 195, 197], ["joinPromptVersions", 196, 198], ["signalPromptVersions", 197, 199], ["signalJoinPromptVersions", 198, 200],
+    ["clarifyPromptVersions", 199, 201], ["clarifyJoinPromptVersions", 200, 202], ["clarifySignalPromptVersions", 201, 203], ["clarifySignalJoinPromptVersions", 202, 204],
   ];
   it.each(T)("%s: generate %i, chat %i", (n, g, c) =>
     expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }),
   );
-  it("only the new ids are built: generate 187 to 194, chat 189 to 196", () => {
+  it("only the new ids are built: generate 195 to 202, chat 197 to 204", () => {
     for (const [s, f, p] of rows) {
       const [k, v] = build(s, FAM[f]!, p).id.split("@");
       const n = Number(v);
-      expect(k!.startsWith("chat") ? n >= 189 && n <= 196 : n >= 187 && n <= 194, `${s}/${f}/${p}`).toBe(true);
+      expect(k!.startsWith("chat") ? n >= 197 && n <= 204 : n >= 195 && n <= 202, `${s}/${f}/${p}`).toBe(true);
     }
   });
   it("the selection prompt and the limits are unchanged", () => {

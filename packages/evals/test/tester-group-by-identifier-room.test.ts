@@ -27,16 +27,16 @@ describe("room for the schema", () => {
       "chat-join-add-widget",
       "chat-join-add-by-market",
     ])
-      expect(size(id), id).toBeLessThanOrEqual(22019 + 1025);
+      expect(size(id), id).toBeLessThanOrEqual(22019 + 1033);
     const spare = cases.map(
       (c) => (c.chat ? promptLimits.chatBudgetChars : promptLimits.budgetChars) - size(c.id),
     );
-    expect(Math.min(...spare)).toBeGreaterThanOrEqual(2581 - 1025);
-    // value-rules-in-prompt: +1 010 in every prompt, the sizes and the least room (21 721 / 21 689 / 21 689, least spare 2 779); snapshot-measures: +1025 in every prompt (the line), room 1025 less
+    expect(Math.min(...spare)).toBeGreaterThanOrEqual(2581 - 1033);
+    // value-rules-in-prompt: +1 010 in every prompt, the sizes and the least room (21 721 / 21 689 / 21 689, least spare 2 779); snapshot-measures: +1033 in every prompt (the line), room 1033 less
     expect(
       ["chat-join-replace-selected", "chat-join-add-widget", "chat-join-add-by-market"].map(size),
-    ).toEqual([21721 + 1025, 21689 + 1025, 21689 + 1025]);
-    expect(Math.min(...spare)).toBe(2779 - 1025);
-    expect(spare[cases.findIndex((c) => c.id === "chat-join-replace-selected")]).toBe(2779 - 1025);
+    ).toEqual([21721 + 1033, 21689 + 1033, 21689 + 1033]);
+    expect(Math.min(...spare)).toBe(2779 - 1033);
+    expect(spare[cases.findIndex((c) => c.id === "chat-join-replace-selected")]).toBe(2779 - 1033);
   });
 });

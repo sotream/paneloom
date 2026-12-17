@@ -632,14 +632,14 @@ describe("every system message is shorter, by kind", () => {
 
 describe("ids", () => {
   const TABLES: [string, number, number][] = [
-    ["promptVersions", 187, 189],
-    ["joinPromptVersions", 188, 190],
-    ["signalPromptVersions", 189, 191],
-    ["signalJoinPromptVersions", 190, 192],
-    ["clarifyPromptVersions", 191, 193],
-    ["clarifyJoinPromptVersions", 192, 194],
-    ["clarifySignalPromptVersions", 193, 195],
-    ["clarifySignalJoinPromptVersions", 194, 196],
+    ["promptVersions", 195, 197],
+    ["joinPromptVersions", 196, 198],
+    ["signalPromptVersions", 197, 199],
+    ["signalJoinPromptVersions", 198, 200],
+    ["clarifyPromptVersions", 199, 201],
+    ["clarifyJoinPromptVersions", 200, 202],
+    ["clarifySignalPromptVersions", 201, 203],
+    ["clarifySignalJoinPromptVersions", 202, 204],
   ];
   it.each(TABLES)("%s", (name, g, c) => {
     expect(M[name]).toEqual({
@@ -658,13 +658,13 @@ describe("ids", () => {
     for (const prior of [0, 1]) {
       const b = kinds.map((k) => build(shapeOf(k), f, prior));
       expect(b.map((x) => x.id)).toEqual(
-        kinds.map((k) => `${k}@${(k.startsWith("chat") ? 6 : 4) + [187, 188, 189, 190][o]!}`),
+        kinds.map((k) => `${k}@${(k.startsWith("chat") ? 6 : 4) + [195, 196, 197, 198][o]!}`),
       );
       expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
     }
     const none = kinds.map((k) => build(shapeOf(k), f, 2));
     expect(none.map((x) => x.id)).toEqual(
-      kinds.map((k) => `${k}@${(k.startsWith("chat") ? 2 : 0) + [187, 188, 189, 190][o]!}`),
+      kinds.map((k) => `${k}@${(k.startsWith("chat") ? 2 : 0) + [195, 196, 197, 198][o]!}`),
     );
     expect(none.every((x) => x.clarificationAllowed === false)).toBe(true);
   });
@@ -673,11 +673,11 @@ describe("ids", () => {
       for (const p of [0, 2]) expect(build("chat-scoped", f, p).id).toBe(build("chat", f, p).id);
   });
   it("an id still names one kind", () => {
-    expect(build("repair", "plain", 0).id).toBe("repair@191");
-    expect(build("generate", "plain", 0).id).toBe("generate@191");
+    expect(build("repair", "plain", 0).id).toBe("repair@199");
+    expect(build("generate", "plain", 0).id).toBe("generate@199");
     expect(system("repair", "plain", 0)).not.toBe(system("generate", "plain", 0));
   });
-  it("no older id is built: every id is one of 187 to 194 (chat 189 to 196)", () => {
+  it("no older id is built: every id is one of 195 to 202 (chat 197 to 204)", () => {
     for (const s of SHAPES)
       for (const f of Object.keys(FAMILIES))
         for (const p of [0, 1, 2, 3]) {
@@ -686,8 +686,8 @@ describe("ids", () => {
           const m = n;
           expect(
             (isChat(k as Shape)
-              ? [189, 190, 191, 192, 193, 194, 195, 196]
-              : [187, 188, 189, 190, 191, 192, 193, 194]
+              ? [197, 198, 199, 200, 201, 202, 203, 204]
+              : [195, 196, 197, 198, 199, 200, 201, 202]
             ).includes(m),
             `${k}@${v}`,
           ).toBe(true);

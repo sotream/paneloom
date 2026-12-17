@@ -269,14 +269,14 @@ describe("P3: the chat question carries its outcome in the prompt", () => {
 
 describe("the eight tables and the ids", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 187, 189],
-    ["joinPromptVersions", 188, 190],
-    ["signalPromptVersions", 189, 191],
-    ["signalJoinPromptVersions", 190, 192],
-    ["clarifyPromptVersions", 191, 193],
-    ["clarifyJoinPromptVersions", 192, 194],
-    ["clarifySignalPromptVersions", 193, 195],
-    ["clarifySignalJoinPromptVersions", 194, 196],
+    ["promptVersions", 195, 197],
+    ["joinPromptVersions", 196, 198],
+    ["signalPromptVersions", 197, 199],
+    ["signalJoinPromptVersions", 198, 200],
+    ["clarifyPromptVersions", 199, 201],
+    ["clarifyJoinPromptVersions", 200, 202],
+    ["clarifySignalPromptVersions", 201, 203],
+    ["clarifySignalJoinPromptVersions", 202, 204],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -292,9 +292,9 @@ describe("the eight tables and the ids", () => {
   it.each(FAMS)("%s: ids built with a question allowed (0 and 1 earlier) and none (2)", (f) => {
     const i = FAMS.indexOf(f);
     for (const [prior, base] of [
-      [0, [187, 188, 189, 190]],
-      [1, [187, 188, 189, 190]],
-      [2, [187, 188, 189, 190]],
+      [0, [195, 196, 197, 198]],
+      [1, [195, 196, 197, 198]],
+      [2, [195, 196, 197, 198]],
     ] as const) {
       expect(kinds.map((k) => build(k, f, prior).id)).toEqual(
         kinds.map(
@@ -444,11 +444,11 @@ describe("lengths and bounds", () => {
   });
   it("the longest: 84.13 % (generate, plain; 9 879 of 11 743), 84.0 % (edit, plain, 9 862 of 11 741), 83.55 % (scoped chat, plain, 12 411 of 14 855), all within 1.05 since snapshot-measures", () => {
     expect(sys("generate", "plain", 0).length).toBe(10889 + SNAPSHOT_ADDS);
-    expect((100 * (10889 + SNAPSHOT_ADDS)) / 11743).toBeCloseTo(101.46, 2);
+    expect((100 * (10889 + SNAPSHOT_ADDS)) / 11743).toBeCloseTo(101.52, 2);
     expect(sys("edit", "plain", 0).length).toBe(10872 + SNAPSHOT_ADDS);
-    expect((100 * (10872 + SNAPSHOT_ADDS)) / 11741).toBeCloseTo(101.33, 2);
+    expect((100 * (10872 + SNAPSHOT_ADDS)) / 11741).toBeCloseTo(101.40, 2);
     expect(sys("chat-scoped", "plain", 0).length).toBe(13421 + SNAPSHOT_ADDS);
-    expect((100 * (13421 + SNAPSHOT_ADDS)) / 14855).toBeCloseTo(97.25, 2);
+    expect((100 * (13421 + SNAPSHOT_ADDS)) / 14855).toBeCloseTo(97.30, 2);
     expect(sys("generate", "plain", 0).length).toBeLessThanOrEqual(Math.floor(1.05 * 11743));
     expect(sys("edit", "plain", 0).length).toBeLessThanOrEqual(Math.floor(1.05 * 11741));
     expect(sys("chat-scoped", "plain", 0).length).toBeLessThanOrEqual(Math.floor(1.05 * 14855));

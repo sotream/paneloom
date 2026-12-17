@@ -167,14 +167,14 @@ describe("The selection prompt", () => {
 
 describe("The eight tables", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 187, 189],
-    ["joinPromptVersions", 188, 190],
-    ["signalPromptVersions", 189, 191],
-    ["signalJoinPromptVersions", 190, 192],
-    ["clarifyPromptVersions", 191, 193],
-    ["clarifyJoinPromptVersions", 192, 194],
-    ["clarifySignalPromptVersions", 193, 195],
-    ["clarifySignalJoinPromptVersions", 194, 196],
+    ["promptVersions", 195, 197],
+    ["joinPromptVersions", 196, 198],
+    ["signalPromptVersions", 197, 199],
+    ["signalJoinPromptVersions", 198, 200],
+    ["clarifyPromptVersions", 199, 201],
+    ["clarifyJoinPromptVersions", 200, 202],
+    ["clarifySignalPromptVersions", 201, 203],
+    ["clarifySignalJoinPromptVersions", 202, 204],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -188,8 +188,8 @@ describe("The eight tables", () => {
   );
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
   // family order: plain, relations, checks, both
-  const ALLOWED = [187, 188, 189, 190];
-  const NONE = [187, 188, 189, 190];
+  const ALLOWED = [195, 196, 197, 198];
+  const NONE = [195, 196, 197, 198];
   it.each(FAMS)("%s: ids with a question allowed (0, 1 earlier) and none (2)", (f) => {
     const i = FAMS.indexOf(f);
     for (const [prior, base] of [
@@ -218,7 +218,7 @@ describe("The eight tables", () => {
     for (const id of built) {
       const [k, v] = id.split("@");
       const n = Number(v);
-      expect(isChat(k!) ? n >= 189 && n <= 196 : n >= 187 && n <= 194, id).toBe(true);
+      expect(isChat(k!) ? n >= 197 && n <= 204 : n >= 195 && n <= 202, id).toBe(true);
     }
   });
 });
@@ -443,10 +443,10 @@ describe("Lengths and bounds", () => {
     expect(g).toBeLessThanOrEqual(1.05);
     expect(c).toBeLessThanOrEqual(1.05);
   });
-  it("the longest are 101.46 % (generate, plain) and 97.25 % (scoped chat, plain)", () => {
+  it("the longest are 101.52 % (generate, plain) and 97.30 % (scoped chat, plain)", () => {
     const pct = (s: string, f: string, i: number) => (100 * sys(s, f, 0).length) / B[s]![0]![i]!;
-    expect(pct("generate", "plain", 0)).toBeCloseTo(101.46, 2);
-    expect(pct("chat-scoped", "plain", 0)).toBeCloseTo(97.25, 2);
+    expect(pct("generate", "plain", 0)).toBeCloseTo(101.52, 2);
+    expect(pct("chat-scoped", "plain", 0)).toBeCloseTo(97.30, 2);
   });
   it("promptLimits are unchanged", () => {
     expect(M.promptLimits.budgetChars).toBe(24500);

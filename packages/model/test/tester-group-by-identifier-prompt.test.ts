@@ -155,14 +155,14 @@ describe("the empty-group sentence", () => {
 
 describe("ids", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 187, 189],
-    ["joinPromptVersions", 188, 190],
-    ["signalPromptVersions", 189, 191],
-    ["signalJoinPromptVersions", 190, 192],
-    ["clarifyPromptVersions", 191, 193],
-    ["clarifyJoinPromptVersions", 192, 194],
-    ["clarifySignalPromptVersions", 193, 195],
-    ["clarifySignalJoinPromptVersions", 194, 196],
+    ["promptVersions", 195, 197],
+    ["joinPromptVersions", 196, 198],
+    ["signalPromptVersions", 197, 199],
+    ["signalJoinPromptVersions", 198, 200],
+    ["clarifyPromptVersions", 199, 201],
+    ["clarifyJoinPromptVersions", 200, 202],
+    ["clarifySignalPromptVersions", 201, 203],
+    ["clarifySignalJoinPromptVersions", 202, 204],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -180,13 +180,13 @@ describe("ids", () => {
     for (const p of [0, 1]) {
       const b = kinds.map((k) => build(k, f, p));
       expect(b.map((x) => x.id)).toEqual(
-        kinds.map((k) => `${k}@${(k.startsWith("chat") ? 6 : 4) + [187, 188, 189, 190][o]!}`),
+        kinds.map((k) => `${k}@${(k.startsWith("chat") ? 6 : 4) + [195, 196, 197, 198][o]!}`),
       );
       expect(b.every((x) => x.clarificationAllowed)).toBe(true);
     }
     const n = kinds.map((k) => build(k, f, 2));
     expect(n.map((x) => x.id)).toEqual(
-      kinds.map((k) => `${k}@${(k.startsWith("chat") ? 2 : 0) + [187, 188, 189, 190][o]!}`),
+      kinds.map((k) => `${k}@${(k.startsWith("chat") ? 2 : 0) + [195, 196, 197, 198][o]!}`),
     );
     expect(n.every((x) => x.clarificationAllowed === false)).toBe(true);
   });

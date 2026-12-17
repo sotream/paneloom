@@ -274,14 +274,14 @@ describe("the three join lines", () => {
 
 describe("ids", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 187, 189],
-    ["joinPromptVersions", 188, 190],
-    ["signalPromptVersions", 189, 191],
-    ["signalJoinPromptVersions", 190, 192],
-    ["clarifyPromptVersions", 191, 193],
-    ["clarifyJoinPromptVersions", 192, 194],
-    ["clarifySignalPromptVersions", 193, 195],
-    ["clarifySignalJoinPromptVersions", 194, 196],
+    ["promptVersions", 195, 197],
+    ["joinPromptVersions", 196, 198],
+    ["signalPromptVersions", 197, 199],
+    ["signalJoinPromptVersions", 198, 200],
+    ["clarifyPromptVersions", 199, 201],
+    ["clarifyJoinPromptVersions", 200, 202],
+    ["clarifySignalPromptVersions", 201, 203],
+    ["clarifySignalJoinPromptVersions", 202, 204],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -297,8 +297,8 @@ describe("ids", () => {
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
   it.each(Object.keys(FAM))("%s: ids with 0, 1 and 2 earlier clarifications", (f) => {
     const i = FAM[f]!.i;
-    const allowed = [187, 188, 189, 190][i]!;
-    const none = [187, 188, 189, 190][i]!;
+    const allowed = [195, 196, 197, 198][i]!;
+    const none = [195, 196, 197, 198][i]!;
     for (const p of [0, 1]) {
       const b = kinds.map((k) => build(k, f, p));
       expect(b.map((x) => x.id)).toEqual(

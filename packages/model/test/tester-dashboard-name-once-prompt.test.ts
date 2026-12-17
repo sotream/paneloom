@@ -105,14 +105,14 @@ describe("the other kinds do not carry the sentence", () => {
 
 describe("prompt versions of dashboard-name-once", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 187, 189],
-    ["joinPromptVersions", 188, 190],
-    ["signalPromptVersions", 189, 191],
-    ["signalJoinPromptVersions", 190, 192],
-    ["clarifyPromptVersions", 191, 193],
-    ["clarifyJoinPromptVersions", 192, 194],
-    ["clarifySignalPromptVersions", 193, 195],
-    ["clarifySignalJoinPromptVersions", 194, 196],
+    ["promptVersions", 195, 197],
+    ["joinPromptVersions", 196, 198],
+    ["signalPromptVersions", 197, 199],
+    ["signalJoinPromptVersions", 198, 200],
+    ["clarifyPromptVersions", 199, 201],
+    ["clarifyJoinPromptVersions", 200, 202],
+    ["clarifySignalPromptVersions", 201, 203],
+    ["clarifySignalJoinPromptVersions", 202, 204],
   ];
   it.each(T)(
     "%s: generate, repair, edit, edit-repair stay, chat and chat-repair move by 8",
@@ -132,14 +132,14 @@ describe("prompt versions of dashboard-name-once", () => {
     (f) => {
       const i = FAMS.indexOf(f);
       for (const p of [0, 1]) {
-        expect(build("chat", f, p).id).toBe(`chat@${193 + i}`);
-        expect(build("chat-scoped", f, p).id).toBe(`chat@${193 + i}`);
-        expect(build("chat-repair", f, p).id).toBe(`chat-repair@${193 + i}`);
-        expect(build("generate", f, p).id).toBe(`generate@${191 + i}`);
+        expect(build("chat", f, p).id).toBe(`chat@${201 + i}`);
+        expect(build("chat-scoped", f, p).id).toBe(`chat@${201 + i}`);
+        expect(build("chat-repair", f, p).id).toBe(`chat-repair@${201 + i}`);
+        expect(build("generate", f, p).id).toBe(`generate@${199 + i}`);
       }
-      expect(build("chat", f, 2).id).toBe(`chat@${189 + i}`);
-      expect(build("chat-repair", f, 2).id).toBe(`chat-repair@${189 + i}`);
-      expect(build("generate", f, 2).id).toBe(`generate@${187 + i}`);
+      expect(build("chat", f, 2).id).toBe(`chat@${197 + i}`);
+      expect(build("chat-repair", f, 2).id).toBe(`chat-repair@${197 + i}`);
+      expect(build("generate", f, 2).id).toBe(`generate@${195 + i}`);
     },
   );
   it("the earlier chat ids @117 to @124 are no longer built", () => {

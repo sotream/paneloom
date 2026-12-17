@@ -143,14 +143,14 @@ describe("the catalog description of widget-rows", () => {
 
 describe("prompt versions of widget-rows", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 187, 189],
-    ["joinPromptVersions", 188, 190],
-    ["signalPromptVersions", 189, 191],
-    ["signalJoinPromptVersions", 190, 192],
-    ["clarifyPromptVersions", 191, 193],
-    ["clarifyJoinPromptVersions", 192, 194],
-    ["clarifySignalPromptVersions", 193, 195],
-    ["clarifySignalJoinPromptVersions", 194, 196],
+    ["promptVersions", 195, 197],
+    ["joinPromptVersions", 196, 198],
+    ["signalPromptVersions", 197, 199],
+    ["signalJoinPromptVersions", 198, 200],
+    ["clarifyPromptVersions", 199, 201],
+    ["clarifyJoinPromptVersions", 200, 202],
+    ["clarifySignalPromptVersions", 201, 203],
+    ["clarifySignalJoinPromptVersions", 202, 204],
   ];
   it.each(T)("the eight tables: %s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -165,13 +165,13 @@ describe("prompt versions of widget-rows", () => {
   it.each(FAMS)("%s: the ids built with a question allowed and with none", (f) => {
     const i = FAMS.indexOf(f);
     for (const p of [0, 1]) {
-      for (const k of GENS) expect(build(k, f, p).id).toBe(`${k}@${191 + i}`);
-      for (const k of ["chat", "chat-scoped"]) expect(build(k, f, p).id).toBe(`chat@${193 + i}`);
-      expect(build("chat-repair", f, p).id).toBe(`chat-repair@${193 + i}`);
+      for (const k of GENS) expect(build(k, f, p).id).toBe(`${k}@${199 + i}`);
+      for (const k of ["chat", "chat-scoped"]) expect(build(k, f, p).id).toBe(`chat@${201 + i}`);
+      expect(build("chat-repair", f, p).id).toBe(`chat-repair@${201 + i}`);
     }
-    for (const k of GENS) expect(build(k, f, 2).id).toBe(`${k}@${187 + i}`);
-    expect(build("chat", f, 2).id).toBe(`chat@${189 + i}`);
-    expect(build("chat-repair", f, 2).id).toBe(`chat-repair@${189 + i}`);
+    for (const k of GENS) expect(build(k, f, 2).id).toBe(`${k}@${195 + i}`);
+    expect(build("chat", f, 2).id).toBe(`chat@${197 + i}`);
+    expect(build("chat-repair", f, 2).id).toBe(`chat-repair@${197 + i}`);
   });
   it("the ids @111 to @114, @119 to @122 and chat @109 to @116 are no longer built", () => {
     const built = new Set<string>();
@@ -274,11 +274,11 @@ describe("size bounds after widget-rows", () => {
       expect(sys(s, f, p).length).toBeLessThanOrEqual(1.05 * B[s]![p === 0 ? 0 : 1]![i]!);
     },
   );
-  it("records the room: generate plain 11 914, scoped chat plain 14 446", () => {
+  it("records the room: generate plain 11 922, scoped chat plain 14 454", () => {
     expect(sys("generate", "plain", 0).length).toBe(10889 + SNAPSHOT_ADDS);
     expect(sys("chat-scoped", "plain", 0).length).toBe(13421 + SNAPSHOT_ADDS);
-    expect(Math.floor(1.05 * 11743) - (10889 + SNAPSHOT_ADDS)).toBe(416);
-    expect(Math.floor(1.05 * 14855) - (13421 + SNAPSHOT_ADDS)).toBe(1151);
+    expect(Math.floor(1.05 * 11743) - (10889 + SNAPSHOT_ADDS)).toBe(408);
+    expect(Math.floor(1.05 * 14855) - (13421 + SNAPSHOT_ADDS)).toBe(1143);
   });
   it("promptLimits are unchanged", () => {
     expect(M.promptLimits.budgetChars).toBe(24500);

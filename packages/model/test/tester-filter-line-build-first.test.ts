@@ -209,14 +209,14 @@ describe("the assumptions line says a Filter left out by the Filter rule", () =>
 
 describe("the eight tables and the ids", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 187, 189],
-    ["joinPromptVersions", 188, 190],
-    ["signalPromptVersions", 189, 191],
-    ["signalJoinPromptVersions", 190, 192],
-    ["clarifyPromptVersions", 191, 193],
-    ["clarifyJoinPromptVersions", 192, 194],
-    ["clarifySignalPromptVersions", 193, 195],
-    ["clarifySignalJoinPromptVersions", 194, 196],
+    ["promptVersions", 195, 197],
+    ["joinPromptVersions", 196, 198],
+    ["signalPromptVersions", 197, 199],
+    ["signalJoinPromptVersions", 198, 200],
+    ["clarifyPromptVersions", 199, 201],
+    ["clarifyJoinPromptVersions", 200, 202],
+    ["clarifySignalPromptVersions", 201, 203],
+    ["clarifySignalJoinPromptVersions", 202, 204],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -232,14 +232,14 @@ describe("the eight tables and the ids", () => {
   it.each(FAMS)("%s: ids built with a question allowed (0 and 1 earlier) and none (2)", (f) => {
     const i = FAMS.indexOf(f);
     for (const [prior, base] of [
-      [0, [191, 192, 193, 194]],
-      [1, [191, 192, 193, 194]],
-      [2, [187, 188, 189, 190]],
+      [0, [199, 200, 201, 202]],
+      [1, [199, 200, 201, 202]],
+      [2, [195, 196, 197, 198]],
     ] as const) {
       expect(kinds.map((k) => build(k, f, prior).id)).toEqual(
         kinds.map(
           (k) =>
-            `${k}@${isChat(k) ? (prior === 2 ? base[i]! + 2 : [193, 194, 195, 196][i]!) : base[i]!}`,
+            `${k}@${isChat(k) ? (prior === 2 ? base[i]! + 2 : [201, 202, 203, 204][i]!) : base[i]!}`,
         ),
       );
     }
@@ -405,13 +405,13 @@ describe("lengths and bounds", () => {
   );
   it("the longest: 84.13 % (generate, plain; 9 879 of 11 743, bound 9 981), 84.0 % (edit, plain, 9 862 of 11 741; bound 9 979), 83.55 % (scoped chat, plain, 12 411 of 14 855; bound 12 626)", () => {
     expect(sys("generate", "plain", 0).length).toBe(10889 + SNAPSHOT_ADDS);
-    expect((100 * (10889 + SNAPSHOT_ADDS)) / 11743).toBeCloseTo(101.46, 2);
+    expect((100 * (10889 + SNAPSHOT_ADDS)) / 11743).toBeCloseTo(101.52, 2);
     expect(Math.floor(1.05 * 11743)).toBe(12330);
     expect(sys("edit", "plain", 0).length).toBe(10872 + SNAPSHOT_ADDS);
-    expect((100 * (10872 + SNAPSHOT_ADDS)) / 11741).toBeCloseTo(101.33, 2);
+    expect((100 * (10872 + SNAPSHOT_ADDS)) / 11741).toBeCloseTo(101.40, 2);
     expect(Math.floor(1.05 * 11741)).toBe(12328);
     expect(sys("chat-scoped", "plain", 0).length).toBe(13421 + SNAPSHOT_ADDS);
-    expect((100 * (13421 + SNAPSHOT_ADDS)) / 14855).toBeCloseTo(97.25, 2);
+    expect((100 * (13421 + SNAPSHOT_ADDS)) / 14855).toBeCloseTo(97.30, 2);
     expect(Math.floor(1.05 * 14855)).toBe(15597);
   });
   it("the old 80 % bound no longer holds for the longest generate kinds (so a higher bound is needed)", () => {
