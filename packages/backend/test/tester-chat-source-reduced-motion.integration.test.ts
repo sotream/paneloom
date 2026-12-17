@@ -150,15 +150,14 @@ describe("chat-panel: The Source line and reduced motion (#1067)", () => {
     expect(new Set(withLine.map((f) => Math.round(f.h))).size).toBeGreaterThan(4);
   }, 60_000);
 
-  // These fail until the implementation is on main (the line still opens with the height animation); flip to `it` then.
-  it.fails("reduced motion: the line has its final height in the first frame that has the answer", async () => {
+  it("reduced motion: the line has its final height in the first frame that has the answer", async () => {
     const { frames } = await probe(true);
     expect(frames[0]!.h, "line missing in the first frame with the answer").toBeGreaterThan(10);
     const final = frames[frames.length - 1]!.h;
     for (const f of frames) expect(f.h).toBeCloseTo(final, 0);
   }, 60_000);
 
-  it.fails("reduced motion: the bubble's top and the log's scrollTop do not change from the first frame to 1 s later", async () => {
+  it("reduced motion: the bubble's top and the log's scrollTop do not change from the first frame to 1 s later", async () => {
     const { frames } = await probe(true);
     const a = frames[0]!;
     expect(frames.length).toBeGreaterThan(10);
@@ -168,7 +167,7 @@ describe("chat-panel: The Source line and reduced motion (#1067)", () => {
     }
   }, 60_000);
 
-  it.fails("reduced motion: only the opacity moves, 0 to 1 within the fast duration, never going back", async () => {
+  it("reduced motion: only the opacity moves, 0 to 1 within the fast duration, never going back", async () => {
     const { frames, fastMs } = await probe(true);
     expect(frames[0]!.op).toBeLessThan(0.5);
     expect(frames[frames.length - 1]!.op).toBe(1);
