@@ -698,6 +698,26 @@ describe("a stale or failed turn", () => {
     await waitFor(() => expect((screen.getByLabelText("Message to Ask AI") as HTMLTextAreaElement).value).toBe("Everything about leads"));
   });
 
+  it.each([
+    [{ code: "provider_http_error", status: 401 }, "The model refused its API key. It may have expired or been revoked. An admin needs to set a new key on the server. Nothing was changed.", false],
+    [{ code: "provider_http_error", status: 429 }, "The model provider is limiting requests right now. Wait a minute and try again. Nothing was changed.", true],
+    [{ code: "provider_http_error", status: 529 }, "The model provider is having trouble. Try again in a few minutes. Nothing was changed.", true],
+    [{ code: "provider_bad_response" }, "The model provider is having trouble. Try again in a few minutes. Nothing was changed.", true],
+    [{ code: "provider_http_error", status: 402 }, "The model provider refused the request (HTTP 402). An admin can check the provider account and key. Nothing was changed.", false],
+    [{ code: "model_not_found" }, "The model set on the server isn't available. An admin needs to check the model name. Nothing was changed.", false],
+    [{ code: "invalid_config" }, "The model isn't set up correctly on the server. An admin needs to check its settings. Nothing was changed.", false],
+  ] as const)("a failed answer %j shows its cause's text, Retry only where it can help", async (error, text, retry) => {
+    const api = setup();
+    api.on("POST", chat, { body: { status: "failed", error, trace } });
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await send(user, "Leads by stage");
+    expect(await within(panel()).findByText(text)).toBeTruthy();
+    expect(within(panel()).queryByText(/say it another way/)).toBeNull();
+    expect(panel().querySelector(".pl-ended__icon")).not.toBeNull();
+    expect(!!within(panel()).queryByRole("button", { name: "Retry" })).toBe(retry);
+    await waitFor(() => expect((screen.getByLabelText("Message to Ask AI") as HTMLTextAreaElement).value).toBe("Leads by stage"));
+  });
+
   it("Retry only where trying again can help: provider_unreachable and a 5xx have it; widget_not_found and a rejected query do not", async () => {
     for (const [answer, text, retry] of [
       [{ body: { status: "failed", error: { code: "provider_unreachable" }, trace } }, /could not be reached/, true],

@@ -240,7 +240,7 @@ export function Sources() {
           <>
             {load.state === "ok" && sources.length > 0 && (
               <>
-                {admin && <AddSourceMenu onChoose={setDialog} />}
+                {admin && <AddSourceMenu onChoose={setDialog} align="start" />}
                 <Count>{sourcesCount(sources.length)}</Count>
               </>
             )}
@@ -438,9 +438,9 @@ const ENGINE_OPTIONS = (Object.keys(ENGINES) as Engine[]).map((value) => ({ valu
 export type AddChoice = "postgres" | "mysql" | "csv";
 
 /** The "Add source" menu: the Sources page's three ways, the choice goes to `onChoose`. */
-export function AddSourceMenu({ onChoose }: { onChoose: (c: AddChoice) => void }) {
+export function AddSourceMenu({ onChoose, align }: { onChoose: (c: AddChoice) => void; align?: "start" | "end" }) {
   return (
-    <Menu label="Add source" trigger="button" text="Add source" icon={<PlusIcon />}>
+    <Menu label="Add source" trigger="button" text="Add source" icon={<PlusIcon />} {...(align && { align })}>
       <MenuItem leadingIcon={<FileTextIcon />} onSelect={() => onChoose("csv")}>
         CSV file
       </MenuItem>

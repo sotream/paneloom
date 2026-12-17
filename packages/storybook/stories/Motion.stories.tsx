@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ArrowUpIcon, BarChart, BellIcon, BellRingIcon, Button, ChatPanel, ChevronDownIcon, CopyButton, IconButton, PinIcon, PlusIcon, SendIcon, ShowQuery, RotateCcwIcon, DownloadIcon, UndoIcon, KpiCard, LineChart, Menu, MenuDivider, MenuItem, MoonIcon, PencilIcon, SparklesIcon, SunIcon, TrashIcon, WidgetShell, barRatios, ChartColumnIcon, ChartLineIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, DatabaseIcon, FileTextIcon, LayoutGridIcon, LinkIcon, MailIcon, PasswordField, PauseIcon, PinFilledIcon, PlayIcon, PlugZapIcon, SortAscIcon, SortDescIcon, Table2Icon, UploadIcon, WebhookIcon } from "@paneloom/design-system";
+import { ArrowUpIcon, BarChart, IdeaCard, SourceChoiceCard, BellIcon, BellRingIcon, Button, ChatPanel, ChevronDownIcon, CopyButton, IconButton, PinIcon, PlusIcon, SendIcon, ShowQuery, RotateCcwIcon, DownloadIcon, UndoIcon, KpiCard, LineChart, Menu, MenuDivider, MenuItem, MoonIcon, PencilIcon, SparklesIcon, SunIcon, TrashIcon, WidgetShell, barRatios, ChartColumnIcon, ChartLineIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, DatabaseIcon, FileTextIcon, LayoutGridIcon, LinkIcon, MailIcon, PasswordField, PauseIcon, PinFilledIcon, PlayIcon, PlugZapIcon, SortAscIcon, SortDescIcon, Table2Icon, UploadIcon, WebhookIcon } from "@paneloom/design-system";
 import { Frame, Row, Sized, Stack } from "./frame.js";
 import { motionLeaves, TokenLine, valueText } from "./tokens.js";
 
@@ -290,6 +290,11 @@ export const IconGestures: Story = {
       <Row>
         <Labelled label="Password eye: hover blinks, click draws the slash"><div style={{ width: 240 }}><PasswordField aria-label="Token" autoComplete="off" defaultValue="secret" /></div></Labelled>
         <Labelled label="Theme: hover, then click, then leave and hover again"><ThemeToggleDemo /></Labelled>
+      </Row>
+      <Row>
+        <Labelled label="KPI card (hash): glyph draws on hover"><div style={{ width: 280 }}><IdeaCard text="Total revenue" type="KpiCard" onSelect={() => {}} /></div></Labelled>
+        <Labelled label="Bar chart card (chart-bar): glyph draws on hover"><div style={{ width: 280 }}><IdeaCard text="Top 10 customers by revenue" type="BarChart" onSelect={() => {}} /></div></Labelled>
+        <Labelled label="Source card (database): icon draws on hover"><div style={{ width: 280 }}><SourceChoiceCard icon={<DatabaseIcon />} title="PostgreSQL" description="Connect a database" onSelect={() => {}} /></div></Labelled>
       </Row>
     </Stack>
   ),

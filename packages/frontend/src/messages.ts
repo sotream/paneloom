@@ -19,12 +19,23 @@ export function errorText(e: unknown, map: Record<string, string> = {}): string 
 export const REMOTE_NOT_ALLOWED = "This server is set to use a remote model, which is not allowed.";
 export const REMOTE_ASK_ADMIN = "Ask an admin to allow remote models.";
 
+// Model failure texts by cause (issue #1109): each ends "Nothing was changed."; the cause is `error.code`, and for `provider_http_error` `error.status`.
+export const MODEL_KEY_REFUSED = "The model refused its API key. It may have expired or been revoked. An admin needs to set a new key on the server. Nothing was changed.";
+export const MODEL_RATE_LIMITED = "The model provider is limiting requests right now. Wait a minute and try again. Nothing was changed.";
+export const MODEL_PROVIDER_DOWN = "The model provider is having trouble. Try again in a few minutes. Nothing was changed.";
+export const MODEL_NOT_FOUND = "The model set on the server isn't available. An admin needs to check the model name. Nothing was changed.";
+export const MODEL_BAD_CONFIG = "The model isn't set up correctly on the server. An admin needs to check its settings. Nothing was changed.";
+export const modelRefused = (status: number) => `The model provider refused the request (HTTP ${status}). An admin can check the provider account and key. Nothing was changed.`;
+
 /** Sentences for a model failure code, shown by the Ask AI panel. */
 export const modelFailure: Record<string, string> = {
   provider_unreachable: "The model could not be reached. Check that the model server is running and its settings are correct.",
   provider_timeout: "The model took too long to answer.",
   remote_not_allowed: `${REMOTE_NOT_ALLOWED} See Settings.`,
   answer_cut_off: "The answer was too long for the model and was cut off. Ask for less, or one thing at a time.",
+  model_not_found: MODEL_NOT_FOUND,
+  invalid_config: MODEL_BAD_CONFIG,
+  provider_bad_response: MODEL_PROVIDER_DOWN,
 };
 export const modelFailureDefault = "The model could not build a valid dashboard. Try rephrasing your request.";
 
