@@ -59,12 +59,12 @@ describe("with a provider that has an end_session_endpoint", () => {
   beforeAll(() => startOidc(true), 120_000);
 
   describe("the setting", () => {
-    it.fails("is off by default for an admin, and rpLogoutAvailable is true", async () => {
+    it("is off by default for an admin, and rpLogoutAvailable is true", async () => {
       const b = await adminGet();
       expect(b.rpLogout).toBe(false);
       expect(b.rpLogoutAvailable).toBe(true);
     });
-    it.fails("an admin turns it on and off: the answer of PUT and GET carry it, the other keys stay", async () => {
+    it("an admin turns it on and off: the answer of PUT and GET carry it, the other keys stay", async () => {
       const before = await adminGet();
       const on = await setRp(true);
       expect(on.status).toBe(200);
@@ -78,7 +78,7 @@ describe("with a provider that has an end_session_endpoint", () => {
       expect((await (await setRp(false)).body as Any).rpLogout).toBe(false);
       expect((await adminGet()).rpLogout).toBe(false);
     });
-    it.fails("a non-boolean is 400 invalid_request and nothing changes", async () => {
+    it("a non-boolean is 400 invalid_request and nothing changes", async () => {
       await setRp(true);
       for (const v of ["yes", 1, null, {}]) {
         const r = await setRp(v);
@@ -88,7 +88,7 @@ describe("with a provider that has an end_session_endpoint", () => {
       expect((await adminGet()).rpLogout).toBe(true);
       await setRp(false);
     });
-    it.fails("it stays after a restart of the service (stored, not in memory)", async () => {
+    it("it stays after a restart of the service (stored, not in memory)", async () => {
       await setRp(true);
       // a restart with reset would clear the database: start again on the same one
       await s.stop();
@@ -112,7 +112,7 @@ describe("with a provider that has an end_session_endpoint", () => {
   });
 
   describe("POST /auth/logout", () => {
-    it.fails("setting on: 200 with endSession holding id_token_hint, client_id and post_logout_redirect_uri=PUBLIC_URL/; the cookie is cleared", async () => {
+    it("setting on: 200 with endSession holding id_token_hint, client_id and post_logout_redirect_uri=PUBLIC_URL/; the cookie is cleared", async () => {
       await setRp(true);
       const u = await signIn(["platform"]);
       const r = await logout(u);
@@ -137,7 +137,7 @@ describe("with a provider that has an end_session_endpoint", () => {
       expect(r.headers.get("location")).toBe("/");
       expect(r.headers.getSetCookie().some((c) => /Max-Age=0|Expires=Thu, 01 Jan 1970/i.test(c))).toBe(true);
     });
-    it.fails("the setting is read at sign-out: on after sign-in gives client_id alone; off after sign-in gives 302", async () => {
+    it("the setting is read at sign-out: on after sign-in gives client_id alone; off after sign-in gives 302", async () => {
       const before = await signIn(["platform"]); // signed in with the setting off: no token kept
       await setRp(true);
       const r = await logout(before);
@@ -175,7 +175,7 @@ describe("with a provider that has an end_session_endpoint", () => {
   });
 
   describe("the ID token", () => {
-    it.fails("is dropped when the sealed cookie would pass 3 500 bytes: sign-in still works, sign-out sends client_id only", async () => {
+    it("is dropped when the sealed cookie would pass 3 500 bytes: sign-in still works, sign-out sends client_id only", async () => {
       await setRp(true);
       issuer.pad = 4000;
       const u = await signIn(["platform"]);
@@ -190,7 +190,7 @@ describe("with a provider that has an end_session_endpoint", () => {
       expect(url.searchParams.get("client_id")).toBe(issuer.clientId);
       await setRp(false);
     });
-    it.fails("is never in a response body, a header or the log, with the setting on", async () => {
+    it("is never in a response body, a header or the log, with the setting on", async () => {
       await setRp(true);
       const u = await signIn(["platform"]);
       const sessBody = await (await fetch(`${base()}/api/v1/session`, { headers: { cookie: header(u.jar) } })).text();
@@ -217,12 +217,12 @@ describe("with a provider that has an end_session_endpoint", () => {
 describe("with a provider that has no end_session_endpoint", () => {
   beforeAll(() => startOidc(false), 120_000);
 
-  it.fails("rpLogoutAvailable is false and rpLogout still defaults to false", async () => {
+  it("rpLogoutAvailable is false and rpLogout still defaults to false", async () => {
     const b = await adminGet();
     expect(b.rpLogoutAvailable).toBe(false);
     expect(b.rpLogout).toBe(false);
   });
-  it.fails("the setting can still be turned on, but sign-out stays the 302", async () => {
+  it("the setting can still be turned on, but sign-out stays the 302", async () => {
     const on = await setRp(true);
     expect(on.status).toBe(200);
     expect((on.body as Any).rpLogout).toBe(true);

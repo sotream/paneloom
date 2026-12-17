@@ -30,18 +30,18 @@ const open = async (api: ReturnType<typeof fakeApi>) => {
 };
 
 describe("the sign-out switch in General (oidc, admin)", () => {
-  it.fails("shows the row with the provider name, off, with its help in the description and no note when supported", async () => {
+  it("shows the row with the provider name, off, with its help in the description and no note when supported", async () => {
     await open(setup({ rp: { rpLogout: false, rpLogoutAvailable: true } }));
     const sw = (await screen.findByRole("switch", { name: LABEL })) as HTMLInputElement;
     expect(sw.checked).toBe(false);
     expect(help(sw)).toContain(HELP);
     expect(screen.queryByText(NOTE)).toBeNull();
   });
-  it.fails("shows on when the setting is on", async () => {
+  it("shows on when the setting is on", async () => {
     await open(setup({ rp: { rpLogout: true, rpLogoutAvailable: true } }));
     expect(((await screen.findByRole("switch", { name: LABEL })) as HTMLInputElement).checked).toBe(true);
   });
-  it.fails("turning it on at once calls PUT /api/v1/settings with rpLogout true, with no dialog", async () => {
+  it("turning it on at once calls PUT /api/v1/settings with rpLogout true, with no dialog", async () => {
     const api = setup({ rp: { rpLogout: false, rpLogoutAvailable: true } });
     api.on("PUT", P, { body: { ...base, redactColumns: [], rpLogout: true, rpLogoutAvailable: true } });
     const { user } = await open(api);
@@ -50,7 +50,7 @@ describe("the sign-out switch in General (oidc, admin)", () => {
     expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toMatchObject({ rpLogout: true });
     await waitFor(() => expect((screen.getByRole("switch", { name: LABEL }) as HTMLInputElement).checked).toBe(true));
   });
-  it.fails("when the provider does not support it the note shows, and the switch is still there", async () => {
+  it("when the provider does not support it the note shows, and the switch is still there", async () => {
     await open(setup({ rp: { rpLogout: false, rpLogoutAvailable: false } }));
     expect(await screen.findByRole("switch", { name: LABEL })).toBeTruthy();
     expect(screen.getByText(NOTE)).toBeTruthy();
