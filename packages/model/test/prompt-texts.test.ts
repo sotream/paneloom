@@ -32,62 +32,62 @@ const key = (s: string, f: string, p: number) => `${s}/${f}/prior${p}`;
 
 /** Hashes of the system messages (first 16 hex digits of sha256); a change of any line shows up here. */
 const RECORDED: Record<string, string> = {
-  "generate/plain/prior0": "8296e1bd4524c407",
-  "generate/plain/prior2": "9c16bb34c7dd3e14",
-  "generate/relations/prior0": "0cb76ecebf9404af",
-  "generate/relations/prior2": "d40be92caa12cc18",
-  "generate/checks/prior0": "ee8ba5e51ccebbd9",
-  "generate/checks/prior2": "4709b84bdd9344da",
-  "generate/both/prior0": "f5426752548183d9",
-  "generate/both/prior2": "5aa17768500c78bd",
-  "repair/plain/prior0": "e4ee72557b0c3808",
-  "repair/plain/prior2": "9c16bb34c7dd3e14",
-  "repair/relations/prior0": "a980254a97e8c673",
-  "repair/relations/prior2": "d40be92caa12cc18",
-  "repair/checks/prior0": "86c4a4fb465285ff",
-  "repair/checks/prior2": "4709b84bdd9344da",
-  "repair/both/prior0": "b938b3aa4e0b0b34",
-  "repair/both/prior2": "5aa17768500c78bd",
-  "edit/plain/prior0": "ac734a2b7b7c2849",
-  "edit/plain/prior2": "929e97a12d433c52",
-  "edit/relations/prior0": "1d2e0b4a37be77b5",
-  "edit/relations/prior2": "98f69768c87fca82",
-  "edit/checks/prior0": "07faf654cc76bcca",
-  "edit/checks/prior2": "a9920c998d478aba",
-  "edit/both/prior0": "f06e9f09c12f9f1a",
-  "edit/both/prior2": "412275895e25710d",
-  "edit-repair/plain/prior0": "4f47280e136f19ed",
-  "edit-repair/plain/prior2": "929e97a12d433c52",
-  "edit-repair/relations/prior0": "60562647e8199466",
-  "edit-repair/relations/prior2": "98f69768c87fca82",
-  "edit-repair/checks/prior0": "682c046d1bc9b309",
-  "edit-repair/checks/prior2": "a9920c998d478aba",
-  "edit-repair/both/prior0": "fff3129381038235",
-  "edit-repair/both/prior2": "412275895e25710d",
-  "chat/plain/prior0": "c26251a51bc63163",
-  "chat/plain/prior2": "b0b67f58675661db",
-  "chat/relations/prior0": "e4955adb9be61a2b",
-  "chat/relations/prior2": "6e6381c4c5495f12",
-  "chat/checks/prior0": "d42253548df835ab",
-  "chat/checks/prior2": "d90e16f042686037",
-  "chat/both/prior0": "09e54e928f4973fe",
-  "chat/both/prior2": "909d98f5b6b03fea",
-  "chat-scoped/plain/prior0": "b2587714d906c883",
-  "chat-scoped/plain/prior2": "532bb71f17bd392a",
-  "chat-scoped/relations/prior0": "e2e1345d9df2fbec",
-  "chat-scoped/relations/prior2": "b05cc9c3909e1ac7",
-  "chat-scoped/checks/prior0": "93ed93187cca0c54",
-  "chat-scoped/checks/prior2": "0f87f6ee36107abb",
-  "chat-scoped/both/prior0": "3beb685b335da363",
-  "chat-scoped/both/prior2": "56598b0528cca446",
-  "chat-repair/plain/prior0": "7d2f5289011d0a90",
-  "chat-repair/plain/prior2": "b0b67f58675661db",
-  "chat-repair/relations/prior0": "1cb8902dcaeff466",
-  "chat-repair/relations/prior2": "6e6381c4c5495f12",
-  "chat-repair/checks/prior0": "0ccd0dc41f89e85f",
-  "chat-repair/checks/prior2": "d90e16f042686037",
-  "chat-repair/both/prior0": "4bd06bbb3048383c",
-  "chat-repair/both/prior2": "909d98f5b6b03fea",
+  "generate/plain/prior0": "8eb035c374a141e1",
+  "generate/plain/prior2": "21954e5d90cc4113",
+  "generate/relations/prior0": "8d47fa97c0f1055e",
+  "generate/relations/prior2": "eac42e2c661a2972",
+  "generate/checks/prior0": "deea062c20698557",
+  "generate/checks/prior2": "be7a0532a88c029a",
+  "generate/both/prior0": "72b16db8ae117956",
+  "generate/both/prior2": "257f34e0032aef66",
+  "repair/plain/prior0": "443d712109ed77ac",
+  "repair/plain/prior2": "21954e5d90cc4113",
+  "repair/relations/prior0": "ef9c389d21085277",
+  "repair/relations/prior2": "eac42e2c661a2972",
+  "repair/checks/prior0": "311dae7003bdb840",
+  "repair/checks/prior2": "be7a0532a88c029a",
+  "repair/both/prior0": "5d580bad83b041ef",
+  "repair/both/prior2": "257f34e0032aef66",
+  "edit/plain/prior0": "89c38dc98b26ffa5",
+  "edit/plain/prior2": "a76e457a7ee9cded",
+  "edit/relations/prior0": "c1e56390d637ca8e",
+  "edit/relations/prior2": "afa35280618e5982",
+  "edit/checks/prior0": "2400088d5bad46f4",
+  "edit/checks/prior2": "2ee3c65540edb2f6",
+  "edit/both/prior0": "f1e731203ba67856",
+  "edit/both/prior2": "d61da653b4830542",
+  "edit-repair/plain/prior0": "09dbc5caa1b3832c",
+  "edit-repair/plain/prior2": "a76e457a7ee9cded",
+  "edit-repair/relations/prior0": "59b6b5a0bc63f245",
+  "edit-repair/relations/prior2": "afa35280618e5982",
+  "edit-repair/checks/prior0": "1ae2af05818d15b6",
+  "edit-repair/checks/prior2": "2ee3c65540edb2f6",
+  "edit-repair/both/prior0": "b1a6d869908db450",
+  "edit-repair/both/prior2": "d61da653b4830542",
+  "chat/plain/prior0": "25907e5dbf845410",
+  "chat/plain/prior2": "f88d2fd9ac411cea",
+  "chat/relations/prior0": "9b7b85903de105fe",
+  "chat/relations/prior2": "c8da635b37ffae1b",
+  "chat/checks/prior0": "ad49c693a74db8ea",
+  "chat/checks/prior2": "c32d287e6a0b2d26",
+  "chat/both/prior0": "4b6e795e57691196",
+  "chat/both/prior2": "978b3229294ef32e",
+  "chat-scoped/plain/prior0": "466c3515fcdf8f4a",
+  "chat-scoped/plain/prior2": "cc83f860b8609c22",
+  "chat-scoped/relations/prior0": "23d0438b6e0c382e",
+  "chat-scoped/relations/prior2": "e412d3e16c1c7447",
+  "chat-scoped/checks/prior0": "942a3bf422a0ed20",
+  "chat-scoped/checks/prior2": "ab6e4fe63c24b9ce",
+  "chat-scoped/both/prior0": "1214d98571863aec",
+  "chat-scoped/both/prior2": "f9873c534fbb53ca",
+  "chat-repair/plain/prior0": "acef5e76ed43755e",
+  "chat-repair/plain/prior2": "f88d2fd9ac411cea",
+  "chat-repair/relations/prior0": "da4271ac5630063b",
+  "chat-repair/relations/prior2": "c8da635b37ffae1b",
+  "chat-repair/checks/prior0": "421c64377060e36b",
+  "chat-repair/checks/prior2": "c32d287e6a0b2d26",
+  "chat-repair/both/prior0": "58076cb61c474b4d",
+  "chat-repair/both/prior2": "978b3229294ef32e",
 };
 
 describe("the system messages (model-prompt, The shortened system text)", () => {
@@ -183,15 +183,15 @@ const AFTER: Record<Shape, { allowed: number[]; none: number[] }> = {
   "chat-scoped": { allowed: [13421, 15153, 14744, 16476], none: [9288, 11020, 10611, 12343] },
   "chat-repair": { allowed: [12380, 14112, 13703, 15435], none: [9583, 11315, 10906, 12638] },
 };
-/** The lengths after snapshot-measures (plain, relations, data checks, both): each is 1 025 characters longer than after value-rules-in-prompt (the snapshot line and its separator). */
+/** The lengths after snapshot-measures (plain, relations, data checks, both): each is 1 033 characters longer than after value-rules-in-prompt (the snapshot line and its separator). */
 const SNAPSHOT: Record<Shape, { allowed: number[]; none: number[] }> = {
-  generate: { allowed: [11914, 13616, 13237, 14939], none: [9146, 10848, 10469, 12171] },
-  repair: { allowed: [10578, 12280, 11901, 13603], none: [9146, 10848, 10469, 12171] },
-  edit: { allowed: [11897, 13599, 13220, 14922], none: [9138, 10840, 10461, 12163] },
-  "edit-repair": { allowed: [10561, 12263, 11884, 13586], none: [9138, 10840, 10461, 12163] },
-  chat: { allowed: [14741, 16473, 16064, 17796], none: [10608, 12340, 11931, 13663] },
-  "chat-scoped": { allowed: [14446, 16178, 15769, 17501], none: [10313, 12045, 11636, 13368] },
-  "chat-repair": { allowed: [13405, 15137, 14728, 16460], none: [10608, 12340, 11931, 13663] },
+  generate: { allowed: [11922, 13624, 13245, 14947], none: [9154, 10856, 10477, 12179] },
+  repair: { allowed: [10586, 12288, 11909, 13611], none: [9154, 10856, 10477, 12179] },
+  edit: { allowed: [11905, 13607, 13228, 14930], none: [9146, 10848, 10469, 12171] },
+  "edit-repair": { allowed: [10569, 12271, 11892, 13594], none: [9146, 10848, 10469, 12171] },
+  chat: { allowed: [14749, 16481, 16072, 17804], none: [10616, 12348, 11939, 13671] },
+  "chat-scoped": { allowed: [14454, 16186, 15777, 17509], none: [10321, 12053, 11644, 13376] },
+  "chat-repair": { allowed: [13413, 15145, 14736, 16468], none: [10616, 12348, 11939, 13671] },
 };
 /** The lengths after dashboard-name-once, before value-rules-in-prompt (plain, relations, data checks, both): each is 330 characters longer than after filter-line-scope (the catalog description, 2 941 to 3 271); the unscoped chat and chat-repair rows are 98 longer again (the title sentence). */
 const NAME_ONCE: Record<Shape, { allowed: number[]; none: number[] }> = {
@@ -222,14 +222,14 @@ describe("every system message is within 105 % of its length before prompt-diet 
   it("the bound is the lowest whole percent that holds: 104 % does not", () => {
     expect(ROWS.some(([s, f, p]) => system(s, f, p).length > at(BEFORE, s, f, p) * 1.04)).toBe(true);
   });
-  it.each(ROWS)("%s / %s / prior %d: exactly the one line (1 025 characters) longer than after value-rules-in-prompt, which was the two lines longer than after dashboard-name-once", (s, f, p) => {
+  it.each(ROWS)("%s / %s / prior %d: exactly the one line (1 033 characters) longer than after value-rules-in-prompt, which was the two lines longer than after dashboard-name-once", (s, f, p) => {
     expect(at(SNAPSHOT, s, f, p) - at(AFTER, s, f, p)).toBe(SNAPSHOT_LINE.length + 1);
     expect(at(AFTER, s, f, p) - at(NAME_ONCE, s, f, p)).toBe(MERGED_LINES.join("\n").length + 1);
     expect(at(AFTER, s, f, p) - at(SCOPE, s, f, p)).toBe((s === "chat" || s === "chat-repair" ? 428 : 330) + 1010);
   });
-  it("the measured lengths with a question allowed: generate plain 11 914, scoped chat plain 14 446", () => {
-    expect(system("generate", "plain", 0).length).toBe(11914);
-    expect(system("chat-scoped", "plain", 0).length).toBe(14446);
+  it("the measured lengths with a question allowed: generate plain 11 922, scoped chat plain 14 454", () => {
+    expect(system("generate", "plain", 0).length).toBe(11922);
+    expect(system("chat-scoped", "plain", 0).length).toBe(14454);
     expect(describeCatalog()).toHaveLength(3271);
   });
 });
@@ -240,13 +240,13 @@ describe("ids (prompt-builder, Prompt versions of the shortened text)", () => {
   it("with a question allowed (0 and 1 earlier clarifications)", () => {
     for (const prior of [0, 1]) {
       const got = ids(prior);
-      expect(got.map((r) => r.map((b) => b.id))).toEqual([191, 192, 193, 194].map((v) => KINDS.map((k) => `${k}@${k.startsWith("chat") ? v + 2 : v}`)));
+      expect(got.map((r) => r.map((b) => b.id))).toEqual([199, 200, 201, 202].map((v) => KINDS.map((k) => `${k}@${k.startsWith("chat") ? v + 2 : v}`)));
       expect(got.flat().every((b) => b.clarificationAllowed)).toBe(true);
     }
   });
   it("with no question allowed", () => {
     const got = ids(2);
-    expect(got.map((r) => r.map((b) => b.id))).toEqual([187, 188, 189, 190].map((v) => KINDS.map((k) => `${k}@${k.startsWith("chat") ? v + 2 : v}`)));
+    expect(got.map((r) => r.map((b) => b.id))).toEqual([195, 196, 197, 198].map((v) => KINDS.map((k) => `${k}@${k.startsWith("chat") ? v + 2 : v}`)));
     expect(got.flat().some((b) => b.clarificationAllowed)).toBe(false);
   });
 });
