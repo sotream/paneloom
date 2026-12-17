@@ -131,6 +131,10 @@ docker rm -f paneloom-fixture-pg
 
 `store-0027-v2.sql` is the store written by the code before migration `0028` (the table `value_rules`, and the `dashboard_messages.outcome` and `dashboard_versions.reason` checks allow `propose_merge`, `merged` and `merge`): migrations up to `0027_layout_revision`, the same rows as `0026-v2`, dashboards at version 2. It was made like `0026-v2`: restoring `store-0026-v2.sql` into a throwaway PostgreSQL 16 database, applying `0027_layout_revision.sql` with the built code of `main` at `68f112d6` (`paneloom-backend migrate`, before `0028` existed) and dumping it with the same `pg_dump` options and clean-up (the psql-only `\restrict` lines removed; no row was written through the API). Test values only. It is restored by `packages/backend/test/upgrade-0027.integration.test.ts`.
 
+## Generation `0028-v2`
+
+`store-0028-v2.sql` is the store written by the code before migration `0029` (`settings.rp_logout`): migrations up to `0028_value_rules`, the same rows as `0027-v2`, dashboards at version 2. It was made like `0027-v2`: restoring `store-0027-v2.sql` into a throwaway PostgreSQL 16 database, applying `0028_value_rules.sql` with the built code of `main` at `d45f3a9f` (`migrate`, given only migrations 0001 to 0028) and dumping it with the same `pg_dump` options and clean-up (the psql-only `\restrict` lines removed; no row was written through the API). Test values only. It is restored by `packages/backend/test/upgrade-0028.integration.test.ts`.
+
 ## Next generation
 
 A new file in `packages/backend/migrations` or a new `DASHBOARD_VERSION` needs a new generation made by the code before that change (named `store-<last migration>-v<dashboard version>.sql`, with its own row above). `packages/backend/test/upgrade-fixture.test.ts` fails until it exists. Keep the older generations: each one is a store that a real installation may still have.

@@ -54,7 +54,7 @@ export function Settings({ tab }: { tab: SettingsTab }) {
         me === undefined || load.state === "loading" ? <Skeleton /> : <Webhooks jobs={load.state === "ok" ? load.data.jobs : undefined} adding={adding === "webhook"} onAdd={() => setAdding("webhook")} onAddClose={() => setAdding(undefined)} />
       ) : (
         <>
-          {tab === "general" && <General />}
+          {tab === "general" && <General settings={load.state === "ok" ? load.data : undefined} />}
           {load.state === "loading" && tab === "data-privacy" && <Skeleton />}
           {load.state === "error" && (
             <>
@@ -76,14 +76,51 @@ const THEMES: { value: ThemeChoice; label: string }[] = [
 ];
 
 /** General: the theme, a choice kept in this browser. The model is named in the intro of Data & privacy. */
-function General() {
+function General({ settings }: { settings: SettingsView | undefined }) {
   const { choice, set } = useTheme();
   return (
     <div className="pl-settings-list">
       <SettingsRow control="segmented" label="Theme" help="System follows your device. The choice is kept in this browser only.">
         <SegmentedControl hideLabel label="Theme" options={THEMES} value={choice} onChange={(v) => set(v as ThemeChoice)} />
       </SettingsRow>
+      {settings?.rpLogout !== undefined && <RpLogout settings={settings} />}
     </div>
+  );
+}
+
+/** The sign-out switch: only an admin in `oidc` mode gets the keys, so their presence is the whole rule. Saves at once. */
+function RpLogout({ settings }: { settings: SettingsView }) {
+  const { api } = useEnv();
+  const [shown, setShown] = useState(settings);
+  const [provider, setProvider] = useState<string>();
+  const [error, setError] = useState<string>();
+  const saving = useRef(false);
+  useEffect(() => {
+    void api.authConfig().then((c) => setProvider(c.providerName));
+  }, [api]);
+  async function change(on: boolean) {
+    if (saving.current) return;
+    saving.current = true;
+    setError(undefined);
+    try {
+      setShown(await api.putSettings({ includeSamples: shown.includeSamples, categoryValues: shown.categoryValues, qualitySignals: shown.qualitySignals, rpLogout: on }));
+    } catch (err) {
+      setError(err instanceof ApiError && err.status === 400 ? SETTINGS_INVALID : SETTING_NOT_SAVED);
+    }
+    saving.current = false;
+  }
+  return (
+    <>
+      <SettingsRow
+        control="switch"
+        label={`Sign out at ${provider ?? "your identity provider"} too`}
+        help="Signing out of Paneloom also signs you out at your identity provider."
+        checked={shown.rpLogout === true}
+        onChange={(on) => void change(on)}
+        {...(error && { error })}
+      />
+      {shown.rpLogoutAvailable === false && <p className="help">Your provider does not support this. Signing out ends the Paneloom session only.</p>}
+    </>
   );
 }
 

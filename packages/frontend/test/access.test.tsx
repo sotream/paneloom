@@ -62,6 +62,17 @@ describe("sign-in with an identity provider", () => {
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/"));
   });
 
+  it("goes to the provider's address when the answer holds endSession", async () => {
+    const a = api("editor");
+    a.on("GET", "/auth/config", OIDC);
+    a.on("POST", "/auth/logout", { status: 200, body: { endSession: "https://idp.example/logout?client_id=x" } });
+    const { user } = renderApp(a, { signedIn: false, hash: "#/dashboards" });
+    await user.click(await screen.findByRole("button", { name: "Account menu" }));
+    const assign = stubAssign();
+    await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("https://idp.example/logout?client_id=x"));
+  });
+
   it("the account menu's Sign out with a cookie session POSTs the CSRF value once, then loads /", async () => {
     const a = api("editor");
     a.on("GET", "/auth/config", OIDC);

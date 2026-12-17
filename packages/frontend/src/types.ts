@@ -135,6 +135,9 @@ export interface SettingsView {
   /** The line "City names": follows `categoryValues` (`value-synonyms`). */
   cityNames?: { sent: boolean };
   qualitySignals: boolean;
+  /** An admin in `oidc` mode only (rp-logout-setting). */
+  rpLogout?: boolean;
+  rpLogoutAvailable?: boolean;
   model: {
     provider: string;
     location: "local" | "remote";

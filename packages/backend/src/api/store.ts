@@ -66,10 +66,10 @@ export async function mayUseSourceOf(db: Db, d: Authorized<DashboardRow>, actor:
 }
 
 export async function getSettings(db: Db): Promise<SettingsRow> {
-  const { rows } = await db.query<{ include_samples: boolean; redact_columns: string[]; category_values: boolean; quality_signals: boolean }>(
-    "SELECT include_samples, redact_columns, category_values, quality_signals FROM settings WHERE id = 1",
+  const { rows } = await db.query<{ include_samples: boolean; redact_columns: string[]; category_values: boolean; quality_signals: boolean; rp_logout: boolean }>(
+    "SELECT include_samples, redact_columns, category_values, quality_signals, rp_logout FROM settings WHERE id = 1",
   );
-  return { includeSamples: rows[0]?.include_samples ?? false, redactColumns: rows[0]?.redact_columns ?? [], categoryValues: rows[0]?.category_values ?? true, qualitySignals: rows[0]?.quality_signals ?? true };
+  return { includeSamples: rows[0]?.include_samples ?? false, redactColumns: rows[0]?.redact_columns ?? [], categoryValues: rows[0]?.category_values ?? true, qualitySignals: rows[0]?.quality_signals ?? true, rpLogout: rows[0]?.rp_logout ?? false };
 }
 
 export type DashboardRow = {

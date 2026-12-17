@@ -54,6 +54,8 @@ export interface FakeIssuer {
   /** Changes the compact ID token after signing (a bad signature, for tests). */
   mangle?: (jwt: string) => string;
   jwksRequests: number;
+  /** Whether discovery names an `end_session_endpoint` (read at the service's start). */
+  endSession: boolean;
   claims(extra?: Record<string, unknown>): Record<string, unknown>;
   token(extra?: Record<string, unknown>, opts?: { alg?: Alg; kid?: string | null; key?: KeyPair }): string;
   close(): Promise<void>;
@@ -61,14 +63,14 @@ export interface FakeIssuer {
 
 export async function startFakeIssuer(clientId = "paneloom-test"): Promise<FakeIssuer> {
   const codes = new Map<string, { nonce: string; challenge: string; redirect: string }>();
-  const self = { keys: [newRsa()], user: { sub: "user-1", name: "Ada Lovelace", email: "ada@example.com", groups: ["eng"] }, refuse: false, jwksRequests: 0 } as unknown as FakeIssuer;
+  const self = { keys: [newRsa()], user: { sub: "user-1", name: "Ada Lovelace", email: "ada@example.com", groups: ["eng"] }, refuse: false, jwksRequests: 0, endSession: true } as unknown as FakeIssuer;
   let url = "";
   const body = (req: IncomingMessage): Promise<string> => new Promise((r) => { let s = ""; req.on("data", (c) => (s += c)); req.on("end", () => r(s)); });
   const json = (res: ServerResponse, status: number, v: unknown) => res.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify(v));
 
   const server = createServer(async (req, res) => {
     const u = new URL(req.url ?? "/", url);
-    if (u.pathname === "/.well-known/openid-configuration") return json(res, 200, { issuer: url, authorization_endpoint: `${url}/authorize`, token_endpoint: `${url}/token`, jwks_uri: `${url}/jwks` });
+    if (u.pathname === "/.well-known/openid-configuration") return json(res, 200, { issuer: url, authorization_endpoint: `${url}/authorize`, token_endpoint: `${url}/token`, jwks_uri: `${url}/jwks`, ...(self.endSession ? { end_session_endpoint: `${url}/logout` } : {}) });
     if (u.pathname === "/jwks") {
       self.jwksRequests++;
       return json(res, 200, { keys: self.keys.map(jwkOf) });
