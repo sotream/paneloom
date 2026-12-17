@@ -1,13 +1,22 @@
 ## ADDED Requirements
 
-### Requirement: Prompt versions and size bounds of snapshot-measures
+### Requirement: Prompt versions of snapshot-measures
 
-All eight tables SHALL move to new ids (`generate` 179 to 186 and chat 181 to 188; 171 to 178 and 173 to 180 were the first wording and are no longer built) and differ from the last ones only by the line of `model-prompt`. No text SHALL be cut: the bounds move to the lowest whole percent that holds the new lengths and the room bounds by the added characters, measured when the text is final: the line is 843 characters (844 in each system message), the size bound 103 % of the length before `prompt-diet`, the room 22 863 for the shop chat cases and 1 737 for the simple tier.
+All eight tables SHALL move to new ids (`generate` 187 to 194 and chat 189 to 196) and differ from the last ones only by the line of `model-prompt`. No text SHALL be cut. Ids 171 to 178 and 173 to 180 (first wording) and 179 to 186 and 181 to 188 (second wording) are no longer built.
 
 #### Scenario: Only the new line
 
 - **WHEN** each of the eight system messages is built
 - **THEN** it equals the last one plus the one line, and a message of a prompt with no daily table differs by that line alone
+
+### Requirement: Size bounds of snapshot-measures
+
+The bounds SHALL move to the lowest whole percent that holds the new lengths, and the room bounds by the added characters, measured when the text is final.
+
+#### Scenario: The measured figures
+
+- **WHEN** the final text is measured
+- **THEN** the line is 1 024 characters (1 025 in each system message), the size bound is 105 % of the length before `prompt-diet`, and the room is 23 044 for the shop chat cases and 1 556 for the simple tier
 
 #### Scenario: Within the moved bounds
 
