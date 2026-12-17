@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 /*
  * Black-box tests of the change start-card-gestures (issue #1108), from its spec deltas (dashboard-start-screen, controls, icon-catalogue),
  * over the stories of a static Storybook build. Skipped without `storybook-static/` and a browser (`A11Y_BROWSER`).
- * Stories: Product/IdeaCard (Types), Product/SourceChoiceCard (DataStep), Chat/Answer. Assertions failing on main are `it.fails`.
+ * Stories: Product/IdeaCard (Types), Product/SourceChoiceCard (DataStep), Chat/Answer.
  */
 
 const root = resolve(import.meta.dirname, "../storybook-static");
@@ -83,7 +83,7 @@ describe.skipIf(!built)("start-card-gestures: IdeaCard glyphs", { timeout: 60_00
     await close(p);
   });
 
-  it.fails("hovering the BarChart card draws the bars: child 4 first, then 3, then 2; the axis (child 1) does not move", async () => {
+  it("hovering the BarChart card draws the bars: child 4 first, then 3, then 2; the axis (child 1) does not move", async () => {
     const p = await open("ideacard--types");
     const c = bar(p);
     await c.hover();
@@ -96,7 +96,7 @@ describe.skipIf(!built)("start-card-gestures: IdeaCard glyphs", { timeout: 60_00
     await close(p);
   });
 
-  it.fails("hovering the KpiCard card writes the hash: strokes 3 and 4 first, then 1 and 2, every one animated", async () => {
+  it("hovering the KpiCard card writes the hash: strokes 3 and 4 first, then 1 and 2, every one animated", async () => {
     const p = await open("ideacard--types");
     const c = kpi(p);
     await c.hover();
@@ -109,7 +109,7 @@ describe.skipIf(!built)("start-card-gestures: IdeaCard glyphs", { timeout: 60_00
     await close(p);
   });
 
-  it.fails("hovering the LineChart and DataTable cards plays their existing gestures once", async () => {
+  it("hovering the LineChart and DataTable cards plays their existing gestures once", async () => {
     const p = await open("ideacard--types");
     for (const c of [line(p), table(p)]) {
       await away(p);
@@ -123,7 +123,7 @@ describe.skipIf(!built)("start-card-gestures: IdeaCard glyphs", { timeout: 60_00
     await close(p);
   });
 
-  it.fails("keyboard focus plays the glyph once", async () => {
+  it("keyboard focus plays the glyph once", async () => {
     const p = await open("ideacard--types");
     const c = bar(p);
     for (let i = 0; i < 8 && !(await c.evaluate((e) => e === document.activeElement)); i++) await p.keyboard.press("Tab");
@@ -170,7 +170,7 @@ describe.skipIf(!built)("start-card-gestures: SourceChoiceCard icons", { timeout
     await close(p);
   });
 
-  it.fails("hover plays the database and file-text gestures once", async () => {
+  it("hover plays the database and file-text gestures once", async () => {
     const p = await open("sourcechoicecard--data-step");
     for (const c of [db(p), csv(p)]) {
       await away(p);
@@ -184,7 +184,7 @@ describe.skipIf(!built)("start-card-gestures: SourceChoiceCard icons", { timeout
     await close(p);
   });
 
-  it.fails("keyboard focus plays the database icon", async () => {
+  it("keyboard focus plays the database icon", async () => {
     const p = await open("sourcechoicecard--data-step");
     const c = db(p);
     for (let i = 0; i < 6 && !(await c.evaluate((e) => e === document.activeElement)); i++) await p.keyboard.press("Tab");

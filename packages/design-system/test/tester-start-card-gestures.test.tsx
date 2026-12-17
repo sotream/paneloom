@@ -6,7 +6,6 @@ import { ChartBarIcon, DatabaseIcon, HashIcon, ICON_CATALOGUE, IdeaCard, SourceC
 
 /*
  * Black-box tests of the change start-card-gestures (issue #1108), from its spec deltas (icon-catalogue, controls, dashboard-start-screen).
- * Assertions that fail on main today are `it.fails`; flip them after the implementation merges.
  */
 
 const css = readFileSync(resolve(__dirname, "../src/styles/icon-motion.css"), "utf8");
@@ -16,12 +15,12 @@ const rulesFor = (block: string, cls: string) => block.split("\n").filter((l) =>
 const none = () => undefined;
 
 describe("start-card-gestures: HashIcon and ChartBarIcon are action icons", () => {
-  it.fails("both are action in the catalogue, neither status", () => {
+  it("both are action in the catalogue, neither status", () => {
     expect(ICON_CATALOGUE.HashIcon?.kind).toBe("action");
     expect(ICON_CATALOGUE.ChartBarIcon?.kind).toBe("action");
   });
 
-  it.fails("they render their gesture class, with pl-icon and aria-hidden", () => {
+  it("they render their gesture class, with pl-icon and aria-hidden", () => {
     for (const [El, cls] of [[HashIcon, "pl-gesture--hash"], [ChartBarIcon, "pl-gesture--chart-bar"]] as const) {
       const { container } = render(<El />);
       const svg = container.querySelector("svg")!;
@@ -41,7 +40,7 @@ describe("start-card-gestures: HashIcon and ChartBarIcon are action icons", () =
 });
 
 describe("start-card-gestures: the stylesheet", () => {
-  it.fails("chart-bar: top bar first, then middle, then bottom after one and two staggers; the axis has no rule", () => {
+  it("chart-bar: top bar first, then middle, then bottom after one and two staggers; the axis has no rule", () => {
     const r = rulesFor(hoverMedia, "chart-bar");
     const rule = (n: number) => r.filter((l) => l.includes(`:nth-child(${n})`));
     expect(rule(1)).toEqual([]);
@@ -52,7 +51,7 @@ describe("start-card-gestures: the stylesheet", () => {
     expect(rule(2)[0]).toMatch(/calc\(var\(--motion-stagger\) \* 2\) backwards/);
   });
 
-  it.fails("hash: the upright strokes (3, 4) first, then the crossbars (1, 2), each one stagger after the one before; the rules name line", () => {
+  it("hash: the upright strokes (3, 4) first, then the crossbars (1, 2), each one stagger after the one before; the rules name line", () => {
     const r = rulesFor(hoverMedia, "hash");
     expect(r.length).toBe(4);
     for (const l of r) expect(l).toMatch(/ line:nth-child/);
@@ -64,7 +63,7 @@ describe("start-card-gestures: the stylesheet", () => {
     for (const l of r) expect(l).not.toMatch(/transform|rotate|scale|translate/);
   });
 
-  it.fails("every hover rule of hash and chart-bar has an animation: none twin in the reduced-motion block", () => {
+  it("every hover rule of hash and chart-bar has an animation: none twin in the reduced-motion block", () => {
     for (const cls of ["hash", "chart-bar"]) {
       const h = rulesFor(hoverMedia, cls);
       const rd = rulesFor(reducedMedia, cls);
@@ -74,7 +73,7 @@ describe("start-card-gestures: the stylesheet", () => {
     }
   });
 
-  it.fails("the hover rules of icon gestures cover the idea card and the source choice card, with the same exclusions", () => {
+  it("the hover rules of icon gestures cover the idea card and the source choice card, with the same exclusions", () => {
     const gestureRules = hoverMedia.split("\n").filter((l) => /\.pl-gesture--[\w-]+/.test(l) && l.includes(":is(:hover, :focus-visible)") && !l.includes("pl-merged-marker"));
     expect(gestureRules.length).toBeGreaterThan(20);
     for (const l of gestureRules) {
@@ -91,7 +90,7 @@ describe("start-card-gestures: the stylesheet", () => {
     expect(before).not.toMatch(/\.pl-choice-card[^{]*\.pl-gesture--/);
   });
 
-  it.fails("the reduced-motion twins also name the cards", () => {
+  it("the reduced-motion twins also name the cards", () => {
     const twins = reducedMedia.split("\n").filter((l) => /\.pl-gesture--[\w-]+/.test(l) && l.includes(":is(:hover, :focus-visible)") && !l.includes("pl-merged-marker"));
     expect(twins.length).toBeGreaterThan(20);
     for (const l of twins) expect(l).toContain(".pl-idea");
@@ -101,7 +100,7 @@ describe("start-card-gestures: the stylesheet", () => {
 describe("start-card-gestures: the cards", () => {
   const classOf: Record<IdeaType, string> = { KpiCard: "pl-gesture--hash", LineChart: "pl-gesture--chart-line", BarChart: "pl-gesture--chart-bar", DataTable: "pl-gesture--table-2" };
   for (const type of Object.keys(classOf) as IdeaType[])
-    (type === "KpiCard" || type === "BarChart" ? it.fails : it)(`an IdeaCard of type ${type} shows a glyph with ${classOf[type]}, hidden from assistive tech`, () => {
+    it(`an IdeaCard of type ${type} shows a glyph with ${classOf[type]}, hidden from assistive tech`, () => {
       const { container } = render(<IdeaCard type={type} text="Some idea" onSelect={none} />);
       const btn = container.querySelector("button")!;
       const svg = btn.querySelector("svg")!;
