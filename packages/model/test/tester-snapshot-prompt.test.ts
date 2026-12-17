@@ -62,6 +62,10 @@ describe("the snapshot line", () => {
     expect(SNAPSHOT_LINE).toMatch(/is the value on the last day of each month, summed over/);
     expect(SNAPSHOT_LINE).toMatch(/Example from another domain/);
   });
+  it("a table of current values dated by its last modification has no daily rows and stays sum (spec scenario: stock by warehouse)", () => {
+    expect(SNAPSHOT_LINE).toContain("A table of current values whose date is when a row last changed (modified, updated) has no daily rows, and its numbers stay sum.");
+    for (const [s, f, p] of rows) expect(sys(s, FAM[f]!, p), `${s}/${f}/${p}`).toContain("has no daily rows, and its numbers stay sum.");
+  });
   it("the example comes from a domain no eval case uses: no seed table or column", () => {
     for (const w of ["mrr", "saas", "signups", "revenue_booked", "paying_accounts", "balance", "crm", "helpdesk", "ticket", "shop", "infra", "adventure"])
       expect(SNAPSHOT_LINE.toLowerCase(), w).not.toContain(w);
@@ -77,17 +81,17 @@ describe("the snapshot line", () => {
 
 describe("ids and bounds of snapshot-measures", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 179, 181], ["joinPromptVersions", 180, 182], ["signalPromptVersions", 181, 183], ["signalJoinPromptVersions", 182, 184],
-    ["clarifyPromptVersions", 183, 185], ["clarifyJoinPromptVersions", 184, 186], ["clarifySignalPromptVersions", 185, 187], ["clarifySignalJoinPromptVersions", 186, 188],
+    ["promptVersions", 187, 189], ["joinPromptVersions", 188, 190], ["signalPromptVersions", 189, 191], ["signalJoinPromptVersions", 190, 192],
+    ["clarifyPromptVersions", 191, 193], ["clarifyJoinPromptVersions", 192, 194], ["clarifySignalPromptVersions", 193, 195], ["clarifySignalJoinPromptVersions", 194, 196],
   ];
   it.each(T)("%s: generate %i, chat %i", (n, g, c) =>
     expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }),
   );
-  it("only the new ids are built: generate 179 to 186, chat 181 to 188", () => {
+  it("only the new ids are built: generate 187 to 194, chat 189 to 196", () => {
     for (const [s, f, p] of rows) {
       const [k, v] = build(s, FAM[f]!, p).id.split("@");
       const n = Number(v);
-      expect(k!.startsWith("chat") ? n >= 181 && n <= 188 : n >= 179 && n <= 186, `${s}/${f}/${p}`).toBe(true);
+      expect(k!.startsWith("chat") ? n >= 189 && n <= 196 : n >= 187 && n <= 194, `${s}/${f}/${p}`).toBe(true);
     }
   });
   it("the selection prompt and the limits are unchanged", () => {

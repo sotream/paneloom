@@ -112,6 +112,21 @@ describe("the assumption checks", () => {
   });
 });
 
+describe("stock by warehouse on a table dated by its last modification", () => {
+  // the behaviour is the model's; offline, the checks accept the scripted answer the spec asks for (sum, no last-day line) and refuse the wrong one
+  const stock = (agg: object, a: string[]) => answer(agg, a, {});
+  it("sum with no last-day assumption passes agg_is sum and no_last_day_line", async () => {
+    const o = stock({ agg: "sum", field: "quantity" }, ["Stock is the current quantity in each warehouse."]);
+    expect(await verdict({ type: "agg_is", alias: "m", agg: "sum" }, o)).toBe("passed");
+    expect(await verdict({ type: "no_last_day_line" }, o)).toBe("passed");
+  });
+  it("sum_last over the modification date fails agg_is sum and no_last_day_line", async () => {
+    const o = stock({ agg: "sum_last", field: "quantity", dateField: "modified_date" }, ["Stock is the value on the last day of each month, summed over locations."]);
+    expect(await verdict({ type: "agg_is", alias: "m", agg: "sum" }, o)).toBe("failed");
+    expect(await verdict({ type: "no_last_day_line" }, o)).toBe("failed");
+  });
+});
+
 describe("result_series", () => {
   const o = (() => {
     const x = answer({ agg: "sum_last", dateField: "day" }, []);

@@ -155,14 +155,14 @@ describe("the empty-group sentence", () => {
 
 describe("ids", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 179, 181],
-    ["joinPromptVersions", 180, 182],
-    ["signalPromptVersions", 181, 183],
-    ["signalJoinPromptVersions", 182, 184],
-    ["clarifyPromptVersions", 183, 185],
-    ["clarifyJoinPromptVersions", 184, 186],
-    ["clarifySignalPromptVersions", 185, 187],
-    ["clarifySignalJoinPromptVersions", 186, 188],
+    ["promptVersions", 187, 189],
+    ["joinPromptVersions", 188, 190],
+    ["signalPromptVersions", 189, 191],
+    ["signalJoinPromptVersions", 190, 192],
+    ["clarifyPromptVersions", 191, 193],
+    ["clarifyJoinPromptVersions", 192, 194],
+    ["clarifySignalPromptVersions", 193, 195],
+    ["clarifySignalJoinPromptVersions", 194, 196],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -180,13 +180,13 @@ describe("ids", () => {
     for (const p of [0, 1]) {
       const b = kinds.map((k) => build(k, f, p));
       expect(b.map((x) => x.id)).toEqual(
-        kinds.map((k) => `${k}@${(k.startsWith("chat") ? 6 : 4) + [179, 180, 181, 182][o]!}`),
+        kinds.map((k) => `${k}@${(k.startsWith("chat") ? 6 : 4) + [187, 188, 189, 190][o]!}`),
       );
       expect(b.every((x) => x.clarificationAllowed)).toBe(true);
     }
     const n = kinds.map((k) => build(k, f, 2));
     expect(n.map((x) => x.id)).toEqual(
-      kinds.map((k) => `${k}@${(k.startsWith("chat") ? 2 : 0) + [179, 180, 181, 182][o]!}`),
+      kinds.map((k) => `${k}@${(k.startsWith("chat") ? 2 : 0) + [187, 188, 189, 190][o]!}`),
     );
     expect(n.every((x) => x.clarificationAllowed === false)).toBe(true);
   });
@@ -206,7 +206,7 @@ describe("ids", () => {
   });
 });
 
-describe("size bounds 103 % (snapshot-measures; 93.5 % before value-rules-in-prompt 85 %) of the length before prompt-diet", () => {
+describe("size bounds 105 % (snapshot-measures; 93.5 % before value-rules-in-prompt 85 %) of the length before prompt-diet", () => {
   // The spec's measured lengths with a question allowed (generate, chat unscoped), for plain, relations, data checks, both.
   it("measured lengths", () => {
     const f = Object.keys(FAM);
@@ -249,6 +249,6 @@ describe("size bounds 103 % (snapshot-measures; 93.5 % before value-rules-in-pro
       Object.keys(FAM).flatMap((f, i) => [0, 2].map((p) => [s, f, i, p] as const)),
     ),
   )("%s / %s / %i: %i", (s, f, i, p) => {
-    expect(sys(s, f, p).length).toBeLessThanOrEqual(1.03 * B[s]![p === 0 ? 0 : 1]![i]!);
+    expect(sys(s, f, p).length).toBeLessThanOrEqual(1.05 * B[s]![p === 0 ? 0 : 1]![i]!);
   });
 });

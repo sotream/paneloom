@@ -485,8 +485,8 @@ describe("split eval reports: compare --before/--after/--rerun and --record", ()
     const real = evalCases.filter((c) => !c.offlineOnly).map((c) => c.id);
     const third = Math.ceil(real.length / 3);
     const tiers = [real.slice(0, third), real.slice(third, 2 * third), real.slice(2 * third)];
-    const V = ["generate@179"],
-      V2 = ["chat@181"];
+    const V = ["generate@187"],
+      V2 = ["chat@189"];
     const setup = (
       opts: { dropFromSonnetLast?: boolean; badVersionIn?: string; noGenerate?: boolean } = {},
     ) => {

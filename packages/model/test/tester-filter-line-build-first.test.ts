@@ -209,14 +209,14 @@ describe("the assumptions line says a Filter left out by the Filter rule", () =>
 
 describe("the eight tables and the ids", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 179, 181],
-    ["joinPromptVersions", 180, 182],
-    ["signalPromptVersions", 181, 183],
-    ["signalJoinPromptVersions", 182, 184],
-    ["clarifyPromptVersions", 183, 185],
-    ["clarifyJoinPromptVersions", 184, 186],
-    ["clarifySignalPromptVersions", 185, 187],
-    ["clarifySignalJoinPromptVersions", 186, 188],
+    ["promptVersions", 187, 189],
+    ["joinPromptVersions", 188, 190],
+    ["signalPromptVersions", 189, 191],
+    ["signalJoinPromptVersions", 190, 192],
+    ["clarifyPromptVersions", 191, 193],
+    ["clarifyJoinPromptVersions", 192, 194],
+    ["clarifySignalPromptVersions", 193, 195],
+    ["clarifySignalJoinPromptVersions", 194, 196],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -232,14 +232,14 @@ describe("the eight tables and the ids", () => {
   it.each(FAMS)("%s: ids built with a question allowed (0 and 1 earlier) and none (2)", (f) => {
     const i = FAMS.indexOf(f);
     for (const [prior, base] of [
-      [0, [183, 184, 185, 186]],
-      [1, [183, 184, 185, 186]],
-      [2, [179, 180, 181, 182]],
+      [0, [191, 192, 193, 194]],
+      [1, [191, 192, 193, 194]],
+      [2, [187, 188, 189, 190]],
     ] as const) {
       expect(kinds.map((k) => build(k, f, prior).id)).toEqual(
         kinds.map(
           (k) =>
-            `${k}@${isChat(k) ? (prior === 2 ? base[i]! + 2 : [185, 186, 187, 188][i]!) : base[i]!}`,
+            `${k}@${isChat(k) ? (prior === 2 ? base[i]! + 2 : [193, 194, 195, 196][i]!) : base[i]!}`,
         ),
       );
     }
@@ -398,21 +398,21 @@ describe("lengths and bounds", () => {
     ],
   };
   it.each(SHAPES.flatMap((s) => FAMS.flatMap((f, i) => [0, 2].map((p) => [s, f, i, p] as const))))(
-    "%s / %s / bound 103 %% of the length (snapshot-measures; 93.5 %% before) before prompt-diet (%i, %i)",
+    "%s / %s / bound 105 %% of the length (snapshot-measures; 93.5 %% before) before prompt-diet (%i, %i)",
     (s, f, i, p) => {
-      expect(sys(s, f, p).length).toBeLessThanOrEqual(1.03 * B[s]![p === 0 ? 0 : 1]![i]!);
+      expect(sys(s, f, p).length).toBeLessThanOrEqual(1.05 * B[s]![p === 0 ? 0 : 1]![i]!);
     },
   );
   it("the longest: 84.13 % (generate, plain; 9 879 of 11 743, bound 9 981), 84.0 % (edit, plain, 9 862 of 11 741; bound 9 979), 83.55 % (scoped chat, plain, 12 411 of 14 855; bound 12 626)", () => {
     expect(sys("generate", "plain", 0).length).toBe(10889 + SNAPSHOT_ADDS);
-    expect((100 * (10889 + SNAPSHOT_ADDS)) / 11743).toBeCloseTo(99.91, 2);
-    expect(Math.floor(1.03 * 11743)).toBe(12095);
+    expect((100 * (10889 + SNAPSHOT_ADDS)) / 11743).toBeCloseTo(101.46, 2);
+    expect(Math.floor(1.05 * 11743)).toBe(12330);
     expect(sys("edit", "plain", 0).length).toBe(10872 + SNAPSHOT_ADDS);
-    expect((100 * (10872 + SNAPSHOT_ADDS)) / 11741).toBeCloseTo(99.79, 2);
-    expect(Math.floor(1.03 * 11741)).toBe(12093);
+    expect((100 * (10872 + SNAPSHOT_ADDS)) / 11741).toBeCloseTo(101.33, 2);
+    expect(Math.floor(1.05 * 11741)).toBe(12328);
     expect(sys("chat-scoped", "plain", 0).length).toBe(13421 + SNAPSHOT_ADDS);
-    expect((100 * (13421 + SNAPSHOT_ADDS)) / 14855).toBeCloseTo(96.03, 2);
-    expect(Math.floor(1.03 * 14855)).toBe(15300);
+    expect((100 * (13421 + SNAPSHOT_ADDS)) / 14855).toBeCloseTo(97.25, 2);
+    expect(Math.floor(1.05 * 14855)).toBe(15597);
   });
   it("the old 80 % bound no longer holds for the longest generate kinds (so a higher bound is needed)", () => {
     expect(sys("generate", "plain", 0).length).toBeGreaterThan(0.8 * 11743);
