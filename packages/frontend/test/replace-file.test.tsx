@@ -1,5 +1,5 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fakeApi, never, renderApp, T } from "./helpers.js";
 
 const S = "/api/v1/sources";
@@ -272,7 +272,8 @@ describe("Replace file: step 2", () => {
     expect(within(alert).getByText("3 widgets will stop working")).toBeTruthy();
     expect(within(alert).getByText("Columns they use are missing or have another type in the new file. You can edit the widgets afterwards.")).toBeTruthy();
     const list = within(alert).getByRole("list", { name: "Widgets that will stop working" });
-    expect(list.tabIndex).toBe(0);
+    // jsdom lays nothing out: the list does not scroll, so it is no tab stop
+    expect(list.hasAttribute("tabindex")).toBe(false);
     expect(text(list)).toContain("Shop sales");
     expect(text(list)).not.toContain("Clean");
     expect(text(list)).toContain("Revenue by region");
@@ -286,6 +287,18 @@ describe("Replace file: step 2", () => {
     const danger = within(alert).getByRole("button", { name: "Replace file anyway" });
     expect(danger.className).toContain("danger");
     expect(document.activeElement).toBe(within(alert).getByRole("button", { name: "Cancel" }));
+  });
+
+  it("the widget list takes a tab stop only while it scrolls", async () => {
+    const tall = vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(500);
+    const box = vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(240);
+    try {
+      const { alert } = await toConfirm(setup(), { ...preview({ dashboards: [{ id: "d0", title: "Shop sales", widgets: AFFECTED }] }), affected: AFFECTED.length });
+      expect(within(alert).getByRole("list", { name: "Widgets that will stop working" }).tabIndex).toBe(0);
+    } finally {
+      tall.mockRestore();
+      box.mockRestore();
+    }
   });
 
   it("says '1 widget will stop working' for one", async () => {

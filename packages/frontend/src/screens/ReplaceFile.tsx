@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ApiError, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
 import { CSV_ACCEPT, CSV_HINT, csvFileProblem, quoted, replaceFailure } from "../messages.js";
@@ -16,6 +16,22 @@ const isPreview = (p: unknown): p is ReplacePreview => {
  * "Replace file" of a CSV source: step 1 chooses the file and analyses it (`POST .../csv/preview`, nothing is written), step 2 asks, naming the dashboards
  * and the widgets the new columns would break, and `PUT .../csv?affected=N` replaces it. All state lives here, so a step can send the person back to the other. The two dialogs have their own `key`: the type of a mounted `Dialog` does not change, and each starts with its own focus.
  */
+/** A ref for a box with a height bound, and whether its content is taller than it now (re-measured on resize). */
+function useScrolls(): [(el: HTMLElement | null) => void, boolean] {
+  const [scrolls, setScrolls] = useState(false);
+  const observer = useRef<ResizeObserver | undefined>(undefined);
+  const ref = useCallback((el: HTMLElement | null) => {
+    observer.current?.disconnect();
+    if (!el) return;
+    const read = () => setScrolls(el.scrollHeight > el.clientHeight + 1);
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    observer.current = new ResizeObserver(read);
+    observer.current.observe(el);
+  }, []);
+  return [ref, scrolls];
+}
+
 export function ReplaceFile({ source, onDone, onGone, onCancel }: { source: SourceView; onDone: (r: ReplaceResponse) => void; onGone: () => void; onCancel: () => void }) {
   const { api } = useEnv();
   const [file, setFile] = useState<File>();
@@ -25,6 +41,8 @@ export function ReplaceFile({ source, onDone, onGone, onCancel }: { source: Sour
   const [preview, setPreview] = useState<ReplacePreview>();
   const [analysing, setAnalysing] = useState<AbortController>();
   const [replacing, setReplacing] = useState(false);
+  // the list takes a tab stop only while it scrolls, so the keyboard can scroll it (spec: "the list takes keyboard focus when it scrolls")
+  const [listRef, listScrolls] = useScrolls();
   const refocusFile = useRef(false);
   const described = useId();
 
@@ -152,7 +170,7 @@ export function ReplaceFile({ source, onDone, onGone, onCancel }: { source: Sour
               <Notice tone="warning" title={stopTitle(preview.affected)} role="none">
                 Columns they use are missing or have another type in the new file. You can edit the widgets afterwards.
               </Notice>
-              <ul className="replace-rows" tabIndex={0} aria-label="Widgets that will stop working">
+              <ul ref={listRef} className="replace-rows" tabIndex={listScrolls ? 0 : undefined} aria-label="Widgets that will stop working">
                 {groups.map((g) => (
                   <li key={g.id}>
                     <strong>{g.title}</strong>
