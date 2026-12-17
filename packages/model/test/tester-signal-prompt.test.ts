@@ -122,58 +122,58 @@ const kinds = Object.keys(KINDS);
 describe("ids", () => {
   it("the version tables", () => {
     expect(signalPromptVersions).toEqual({
-      generate: 165,
-      repair: 165,
-      edit: 165,
-      "edit-repair": 165,
-      chat: 167,
-      "chat-repair": 167,
+      generate: 173,
+      repair: 173,
+      edit: 173,
+      "edit-repair": 173,
+      chat: 175,
+      "chat-repair": 175,
     });
     expect(signalJoinPromptVersions).toEqual({
-      generate: 166,
-      repair: 166,
-      edit: 166,
-      "edit-repair": 166,
-      chat: 168,
-      "chat-repair": 168,
+      generate: 174,
+      repair: 174,
+      edit: 174,
+      "edit-repair": 174,
+      chat: 176,
+      "chat-repair": 176,
     });
   });
   it("data checks and no relation", () => {
     expect(kinds.map((k) => build(k, HELPDESK).id)).toEqual([
-      "generate@169",
-      "repair@169",
-      "edit@169",
-      "edit-repair@169",
-      "chat@171",
-      "chat-repair@171",
+      "generate@177",
+      "repair@177",
+      "edit@177",
+      "edit-repair@177",
+      "chat@179",
+      "chat-repair@179",
     ]);
   });
   it("data checks and a relation", () => {
     expect(kinds.map((k) => build(k, withOwners(HELPDESK)).id)).toEqual([
-      "generate@170",
-      "repair@170",
-      "edit@170",
-      "edit-repair@170",
-      "chat@172",
-      "chat-repair@172",
+      "generate@178",
+      "repair@178",
+      "edit@178",
+      "edit-repair@178",
+      "chat@180",
+      "chat-repair@180",
     ]);
   });
   it("no data checks keeps the old ids", () => {
     expect(kinds.map((k) => build(k, NONE).id)).toEqual([
-      "generate@167",
-      "repair@167",
-      "edit@167",
-      "edit-repair@167",
-      "chat@169",
-      "chat-repair@169",
+      "generate@175",
+      "repair@175",
+      "edit@175",
+      "edit-repair@175",
+      "chat@177",
+      "chat-repair@177",
     ]);
     expect(kinds.map((k) => build(k, withOwners(NONE)).id)).toEqual([
-      "generate@168",
-      "repair@168",
-      "edit@168",
-      "edit-repair@168",
-      "chat@170",
-      "chat-repair@170",
+      "generate@176",
+      "repair@176",
+      "edit@176",
+      "edit-repair@176",
+      "chat@178",
+      "chat-repair@178",
     ]);
   });
 });
@@ -200,14 +200,14 @@ describe("the system message", () => {
     let i = 0;
     for (const line of n) if (i < a.length && line === a[i]) i++;
     expect(i).toBe(a.length);
-    // the added text is one contiguous run directly after the last shared rule (the "spellings" key line since value-rules-in-prompt, else the table example)
+    // the added text is one contiguous run directly after the last shared rule (the snapshot line since snapshot-measures, the "spellings" key line before it)
     let first = 0;
     while (n[first] === a[first]) first++;
     const added = n.length - a.length;
     expect(n.slice(0, first).concat(n.slice(first + added))).toEqual(a);
     expect(n.slice(Math.max(0, first - 1), first).join("\n")).toMatch(
-      /^- "spellings": \[\{ "assumption"/,
-    ); // value-rules-in-prompt: the two merged lines sit between the table rules and the signal rules, so the added signal lines follow the key line
+      /^- A number column that is a level on a date/,
+    ); // snapshot-measures: the snapshot line follows the two merged lines and comes before the signal rules, so the added signal lines follow it
   });
   it("names the fields and the example once", () => {
     for (const k of kinds) {
@@ -449,7 +449,7 @@ describe("the budget decides the tables first", () => {
     const a = buildPrompt({ kind: "generate", request: "x", schema: withChecks, source: "s" });
     const b = buildPrompt({ kind: "generate", request: "x", schema: bare, source: "s" });
     expect(a.stats.tablesOmitted).toBeGreaterThan(0);
-    expect(a.id).toBe("generate@167");
+    expect(a.id).toBe("generate@175");
     expect(a.messages).toEqual(b.messages);
     expect(a.messages[1]!.content).not.toContain('"rows"');
     expect(a.messages[1]!.content).not.toContain('"duplicates"');

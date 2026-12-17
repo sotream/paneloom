@@ -132,14 +132,14 @@ const ASKING = ["generate", "edit", "chat"];
 
 describe("ids and version tables", () => {
   const T: [string, number[]][] = [
-    ["promptVersions", [163, 165]],
-    ["joinPromptVersions", [164, 166]],
-    ["signalPromptVersions", [165, 167]],
-    ["signalJoinPromptVersions", [166, 168]],
-    ["clarifyPromptVersions", [167, 169]],
-    ["clarifyJoinPromptVersions", [168, 170]],
-    ["clarifySignalPromptVersions", [169, 171]],
-    ["clarifySignalJoinPromptVersions", [170, 172]],
+    ["promptVersions", [171, 173]],
+    ["joinPromptVersions", [172, 174]],
+    ["signalPromptVersions", [173, 175]],
+    ["signalJoinPromptVersions", [174, 176]],
+    ["clarifyPromptVersions", [175, 177]],
+    ["clarifyJoinPromptVersions", [176, 178]],
+    ["clarifySignalPromptVersions", [177, 179]],
+    ["clarifySignalJoinPromptVersions", [178, 180]],
   ];
   it.each(T)("%s", (name, [g, c]) => {
     expect(M[name]).toEqual({
@@ -155,13 +155,13 @@ describe("ids and version tables", () => {
     for (const prior of [0, 1]) {
       const b = kinds.map((k) => build(k, schema, prior));
       expect(b.map((x) => x.id)).toEqual(
-        kinds.map((k) => `${k}@${[163, 164, 165, 166][fam]! - (isChat(k) ? -6 : -4)}`),
+        kinds.map((k) => `${k}@${[171, 172, 173, 174][fam]! - (isChat(k) ? -6 : -4)}`),
       );
       expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
     }
     const none = kinds.map((k) => build(k, schema, 2));
     expect(none.map((x) => x.id)).toEqual(
-      kinds.map((k) => `${k}@${[163, 164, 165, 166][fam]! - (isChat(k) ? -2 : 0)}`),
+      kinds.map((k) => `${k}@${[171, 172, 173, 174][fam]! - (isChat(k) ? -2 : 0)}`),
     );
     expect(none.every((x) => x.clarificationAllowed === false)).toBe(true);
   });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SNAPSHOT_ADDS } from "./tester-snapshot-measures-lines.js";
 import * as model from "../src/index.js";
 import {
   buildPrompt,
@@ -91,14 +92,14 @@ describe("A unique identifier names its aggregation", () => {
 
 describe("the eight tables", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 163, 165],
-    ["joinPromptVersions", 164, 166],
-    ["signalPromptVersions", 165, 167],
-    ["signalJoinPromptVersions", 166, 168],
-    ["clarifyPromptVersions", 167, 169],
-    ["clarifyJoinPromptVersions", 168, 170],
-    ["clarifySignalPromptVersions", 169, 171],
-    ["clarifySignalJoinPromptVersions", 170, 172],
+    ["promptVersions", 171, 173],
+    ["joinPromptVersions", 172, 174],
+    ["signalPromptVersions", 173, 175],
+    ["signalJoinPromptVersions", 174, 176],
+    ["clarifyPromptVersions", 175, 177],
+    ["clarifyJoinPromptVersions", 176, 178],
+    ["clarifySignalPromptVersions", 177, 179],
+    ["clarifySignalJoinPromptVersions", 178, 180],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -111,8 +112,8 @@ describe("the eight tables", () => {
     }),
   );
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
-  const ALLOWED = [163, 164, 165, 166];
-  const NONE = [163, 164, 165, 166];
+  const ALLOWED = [171, 172, 173, 174];
+  const NONE = [171, 172, 173, 174];
   it.each(Object.keys(FAM))("%s: built ids with a question allowed and none", (f) => {
     const i = Object.keys(FAM).indexOf(f);
     for (const [prior, base] of [
@@ -195,14 +196,14 @@ describe("PromptId", () => {
 describe("lengths and bounds", () => {
   it("the measured lengths with a question allowed", () => {
     const f = Object.keys(FAM);
-    expect(f.map((x) => system("generate", x, 0).length)).toEqual([10889, 12591, 12212, 13914]);
-    expect(f.map((x) => system("chat", x, 0).length)).toEqual([13716, 15448, 15039, 16771]);
+    expect(f.map((x) => system("generate", x, 0).length)).toEqual([10889, 12591, 12212, 13914].map((n) => n + SNAPSHOT_ADDS));
+    expect(f.map((x) => system("chat", x, 0).length)).toEqual([13716, 15448, 15039, 16771].map((n) => n + SNAPSHOT_ADDS));
   });
   it("the bounds of the data-check families", () => {
     expect(system("generate", "checks", 0).length).toBeLessThanOrEqual(
-      10642 + 49 + 199 + 330 + 1010,
+      10642 + 49 + 199 + 330 + 1010 + SNAPSHOT_ADDS,
     );
-    expect(system("generate", "both", 0).length).toBeLessThanOrEqual(12339 + 49 + 199 + 330 + 1010);
+    expect(system("generate", "both", 0).length).toBeLessThanOrEqual(12339 + 49 + 199 + 330 + 1010 + SNAPSHOT_ADDS);
   });
   it("the other families keep their lengths: only the data-check ones lose 1 character", () => {
     // plain and relations equal the same message with the phrase swapped back: the old phrase is 1 character longer than the new one

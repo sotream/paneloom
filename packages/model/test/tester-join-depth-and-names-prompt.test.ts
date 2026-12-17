@@ -10,6 +10,7 @@ import {
   type PromptId,
   type SchemaInput,
 } from "../src/index.js";
+import { SNAPSHOT_ADDS, undoSnapshot } from "./tester-snapshot-measures-lines.js";
 import { undoValueRules } from "./tester-value-rules-lines.js";
 
 /*
@@ -245,7 +246,7 @@ describe("the three join lines", () => {
       // full-run2-prompt-fixes: put its phrases back to the earlier text
       // filter-line-build-first: the generate filter-only line and the assumptions phrase are put back to the earlier text too
       const back = (t: string) =>
-        undoRows(undoValueRules(t))
+        undoRows(undoValueRules(undoSnapshot(t)))
           .replace(NEW_TITLE_SENTENCE, OLD_TITLE_SENTENCE)
           .replace(NEW_GEN_LINE, OLD_GEN_LINE)
           .replace('"confidence", "assumptions" }', '"confidence" }')
@@ -273,14 +274,14 @@ describe("the three join lines", () => {
 
 describe("ids", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 163, 165],
-    ["joinPromptVersions", 164, 166],
-    ["signalPromptVersions", 165, 167],
-    ["signalJoinPromptVersions", 166, 168],
-    ["clarifyPromptVersions", 167, 169],
-    ["clarifyJoinPromptVersions", 168, 170],
-    ["clarifySignalPromptVersions", 169, 171],
-    ["clarifySignalJoinPromptVersions", 170, 172],
+    ["promptVersions", 171, 173],
+    ["joinPromptVersions", 172, 174],
+    ["signalPromptVersions", 173, 175],
+    ["signalJoinPromptVersions", 174, 176],
+    ["clarifyPromptVersions", 175, 177],
+    ["clarifyJoinPromptVersions", 176, 178],
+    ["clarifySignalPromptVersions", 177, 179],
+    ["clarifySignalJoinPromptVersions", 178, 180],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -296,8 +297,8 @@ describe("ids", () => {
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
   it.each(Object.keys(FAM))("%s: ids with 0, 1 and 2 earlier clarifications", (f) => {
     const i = FAM[f]!.i;
-    const allowed = [163, 164, 165, 166][i]!;
-    const none = [163, 164, 165, 166][i]!;
+    const allowed = [171, 172, 173, 174][i]!;
+    const none = [171, 172, 173, 174][i]!;
     for (const p of [0, 1]) {
       const b = kinds.map((k) => build(k, f, p));
       expect(b.map((x) => x.id)).toEqual(
@@ -374,18 +375,18 @@ describe("ids", () => {
 describe("lengths and bounds", () => {
   it("the measured lengths with a question allowed", () => {
     const f = Object.keys(FAM);
-    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([10889, 12591, 12212, 13914]);
-    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([13716, 15448, 15039, 16771]);
-    expect(sys("edit", "relations", 0).length).toBe(11001 + 34 + 199 + 330 + 1010);
-    expect(sys("chat-scoped", "plain", 0).length).toBe(13421);
+    expect(f.map((x) => sys("generate", x, 0).length)).toEqual([10889, 12591, 12212, 13914].map((n) => n + SNAPSHOT_ADDS));
+    expect(f.map((x) => sys("chat", x, 0).length)).toEqual([13716, 15448, 15039, 16771].map((n) => n + SNAPSHOT_ADDS));
+    expect(sys("edit", "relations", 0).length).toBe(11001 + 34 + 199 + 330 + 1010 + SNAPSHOT_ADDS);
+    expect(sys("chat-scoped", "plain", 0).length).toBe(13421 + SNAPSHOT_ADDS);
   });
-  it("bounds (+1 010 of value-rules-in-prompt): generate relations 10 994, both 12 322, edit relations 10 992, chat relations 14 198", () => {
+  it("bounds (+1 010 of value-rules-in-prompt, + the line of snapshot-measures): generate relations 10 994, both 12 322, edit relations 10 992, chat relations 14 198", () => {
     expect(sys("generate", "relations", 0).length).toBeLessThanOrEqual(
-      11011 + 49 + 199 + 330 + 1010,
+      11011 + 49 + 199 + 330 + 1010 + SNAPSHOT_ADDS,
     );
-    expect(sys("generate", "both", 0).length).toBeLessThanOrEqual(12339 + 49 + 199 + 330 + 1010);
-    expect(sys("edit", "relations", 0).length).toBeLessThanOrEqual(11009 + 34 + 199 + 330 + 1010);
-    expect(sys("chat", "relations", 0).length).toBeLessThanOrEqual(14084 + 82 + 10 + 330 + 1010);
+    expect(sys("generate", "both", 0).length).toBeLessThanOrEqual(12339 + 49 + 199 + 330 + 1010 + SNAPSHOT_ADDS);
+    expect(sys("edit", "relations", 0).length).toBeLessThanOrEqual(11009 + 34 + 199 + 330 + 1010 + SNAPSHOT_ADDS);
+    expect(sys("chat", "relations", 0).length).toBeLessThanOrEqual(14084 + 82 + 10 + 330 + 1010 + SNAPSHOT_ADDS);
   });
   it.each(SHAPES.flatMap((s) => ["relations", "both"].map((f) => [s, f] as const)))(
     "%s / %s: the relation message is the plain one plus its rows, 1 shorter than the empty-group length",

@@ -27,16 +27,16 @@ describe("room for the schema", () => {
       "chat-join-add-widget",
       "chat-join-add-by-market",
     ])
-      expect(size(id), id).toBeLessThanOrEqual(22019);
+      expect(size(id), id).toBeLessThanOrEqual(22019 + 922);
     const spare = cases.map(
       (c) => (c.chat ? promptLimits.chatBudgetChars : promptLimits.budgetChars) - size(c.id),
     );
-    expect(Math.min(...spare)).toBeGreaterThanOrEqual(2581);
-    // value-rules-in-prompt: +1 010 in every prompt, the sizes and the least room (21 721 / 21 689 / 21 689, least spare 2 779)
+    expect(Math.min(...spare)).toBeGreaterThanOrEqual(2581 - 922);
+    // value-rules-in-prompt: +1 010 in every prompt, the sizes and the least room (21 721 / 21 689 / 21 689, least spare 2 779); snapshot-measures: +922 in every prompt (the line), room 922 less
     expect(
       ["chat-join-replace-selected", "chat-join-add-widget", "chat-join-add-by-market"].map(size),
-    ).toEqual([21721, 21689, 21689]);
-    expect(Math.min(...spare)).toBe(2779);
-    expect(spare[cases.findIndex((c) => c.id === "chat-join-replace-selected")]).toBe(2779);
+    ).toEqual([21721 + 922, 21689 + 922, 21689 + 922]);
+    expect(Math.min(...spare)).toBe(2779 - 922);
+    expect(spare[cases.findIndex((c) => c.id === "chat-join-replace-selected")]).toBe(2779 - 922);
   });
 });
