@@ -91,6 +91,18 @@ describe("the assumption checks", () => {
     expect(await verdict({ type: "snapshot_choice_line" }, snap([]))).toBe("failed");
     expect(await verdict({ type: "snapshot_choice_line" }, snap(["MRR is summed over regions, plans and channels."]))).toBe("failed");
     expect(await verdict({ type: "snapshot_choice_line" }, snap(["MRR is the value on the last day of each month."]))).toBe("failed");
+    expect(await verdict({ type: "snapshot_choice_line" }, snap(["MRR is the value on the last day of each month.", "The period is every month in the data."]))).toBe("failed");
+  });
+  it("snapshot_choice_line: the last day and what it was summed over in two lines of one widget pass", async () => {
+    const snap = (a: string[]) => answer({ agg: "sum_last", dateField: "day" }, a);
+    expect(await verdict({ type: "snapshot_choice_line" }, snap(["MRR is the value on the last day of each month.", "It is summed over regions, plans and channels."]))).toBe("passed");
+    expect(await verdict({ type: "snapshot_choice_line" }, snap(["It is summed over regions, plans and channels.", "MRR is the value on the last day of each month."]))).toBe("passed");
+  });
+  it("snapshot_choice_line: the two halves in different widgets do not pass, and a flow does not pass", async () => {
+    const w = (a: string[]) => ({ id: "w", component: "LineChart", props: { title: "t" }, layout: { col: 0, row: 0, w: 6, h: 4 }, confidence: 0.9, assumptions: a, query: { source: "s", table: "product_metrics", measures: [{ alias: "m", field: "mrr_usd", agg: "sum_last", dateField: "day" }], dimensions: [{ field: "day", alias: "month", bucket: "month" }], filters: [], orderBy: [], limit: 12 } });
+    const o = { status: "ok", dashboard: { version: 2, title: "t", widgets: [w(["MRR is the value on the last day of each month."]), { ...w(["It is summed over regions, plans and channels."]), id: "v" }] }, widgets: [{ status: "ok" }, { status: "ok" }] } as Any as EvalOutcome;
+    expect(await verdict({ type: "snapshot_choice_line" }, o)).toBe("failed");
+    expect(await verdict({ type: "snapshot_choice_line" }, answer({ agg: "sum" }, ["Signups are added up over every day of each month."]))).toBe("failed");
   });
   it("no_last_day_line: passes with no such line, fails when an assumption of a flow says last day", async () => {
     const flow = (a: string[]) => answer({ agg: "sum" }, a);
