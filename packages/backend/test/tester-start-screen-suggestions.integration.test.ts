@@ -51,8 +51,8 @@ const pairs = (x: { text: string; type: string }[]) => x.map((i) => [i.text, i.t
 describe("GET /sources/{id}/suggestions (dashboard-start-screen)", () => {
   it("a table with measures: total, per month, by category, latest (there is a date column)", async () => {
     expect(pairs(await ask("ss_metrics"))).toEqual([
-      ["Total mrr", "KpiCard"],
-      ["Mrr per month", "LineChart"],
+      ["Total MRR", "KpiCard"],
+      ["MRR per month", "LineChart"],
       ["Churned accounts by plan", "BarChart"],
       ["Latest metrics", "DataTable"],
     ]);
