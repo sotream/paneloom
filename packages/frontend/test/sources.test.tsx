@@ -113,6 +113,7 @@ describe("sources list", () => {
     expect(add.className).toContain("pl-button--secondary");
     expect(add.closest(".screen-toolbar")).not.toBeNull();
     await user.click(add);
+    expect(document.querySelector(".pl-menu__popover")?.className).toContain("pl-menu__popover--start");
     expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["CSV file", "PostgreSQL", "MySQL or MariaDB"]);
     await user.click(screen.getByRole("menuitem", { name: "CSV file" }));
     expect(await screen.findByRole("dialog", { name: "Upload CSV" })).toBeTruthy();

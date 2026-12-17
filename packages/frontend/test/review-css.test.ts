@@ -56,3 +56,10 @@ it("the source name input is not squeezed in the card's column (flex: none) and 
   expect(cards).toMatch(/\.pl-scard__text > input \{ flex: none; margin-block: calc\(/);
   expect(ui).toMatch(/\.title-input--card \{[^}]*height: var\(--size-control-s\)/);
 });
+
+it("notes stacked under a widget are space-1 apart, and a settings row has no radius of its own (#1106)", () => {
+  expect(canvas).toMatch(/\.data-notes \{[^}]*gap: var\(--space-1\)/);
+  const rows = readFileSync(resolve(import.meta.dirname, "../../design-system/src/styles/settings-rows.css"), "utf8");
+  expect(rows.match(/^\.pl-settings-row \{[^}]*\}/m)?.[0]).not.toMatch(/border-radius/);
+  expect(rows).toMatch(/\.pl-settings-list \{[^}]*border-radius: var\(--radius-widget\)/);
+});
