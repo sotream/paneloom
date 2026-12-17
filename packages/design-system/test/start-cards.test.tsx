@@ -40,6 +40,23 @@ describe("IdeaCard", () => {
   });
 });
 
+describe("start cards: the icon gestures", () => {
+  it.each<[IdeaType, string]>([
+    ["KpiCard", "hash"],
+    ["LineChart", "chart-line"],
+    ["BarChart", "chart-bar"],
+    ["DataTable", "table-2"],
+  ])("the glyph of an IdeaCard %s carries pl-gesture--%s", (type, gesture) => {
+    const { container } = render(<IdeaCard text="Top" type={type} onSelect={() => {}} />);
+    expect(container.querySelector(".pl-idea__glyph svg")!.getAttribute("class")).toContain(`pl-gesture--${gesture}`);
+  });
+
+  it("the icon of a SourceChoiceCard carries its gesture class", () => {
+    const { container } = render(<SourceChoiceCard title="Database" description="Connect" icon={<DatabaseIcon />} onSelect={() => {}} />);
+    expect(container.querySelector(".pl-choice-card__tile svg")!.getAttribute("class")).toContain("pl-gesture--database");
+  });
+});
+
 describe("SourceChoiceCard", () => {
   it("is a button named by its title and then its line", async () => {
     const onSelect = vi.fn();

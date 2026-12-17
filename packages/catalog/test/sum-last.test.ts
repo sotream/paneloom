@@ -29,6 +29,10 @@ describe("sum_last in the contract", () => {
     const m = [SNAP, { ...SNAP, dateField: "other", alias: "b" }];
     expect(errs(line(["/widgets/1/query/measures", m]))).toMatchObject([{ code: "invalid_query", path: "/widgets/1/query/measures/1/agg" }]);
   });
+  it("another table", () => {
+    const m = [SNAP, { ...SNAP, table: "accounts", alias: "b" }];
+    expect(errs(line(["/widgets/1/query/measures", m]))).toMatchObject([{ code: "invalid_query", path: "/widgets/1/query/measures/1/agg" }]);
+  });
   it("an hour bucket", () => {
     expect(errs(line(["/widgets/1/query/dimensions/0/bucket", "hour"]))).toMatchObject([{ code: "invalid_query", path: "/widgets/1/query/dimensions/0/bucket" }]);
   });

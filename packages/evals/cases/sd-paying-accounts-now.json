@@ -24,6 +24,11 @@
     },
     {
       "type": "snapshot_choice_line"
+    },
+    {
+      "type": "result_scalar",
+      "component": "KpiCard",
+      "value": 636
     }
   ]
 }
