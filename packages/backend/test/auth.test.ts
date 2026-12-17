@@ -303,3 +303,42 @@ describe("configuration of the sign-in", () => {
     expect(problems({ ...baseEnv, AUTH_TOKEN: "test-token-Zk3qR9vLm2XwP7aB", SESSION_TTL: "600" })).toMatch(/^ {2}SESSION_TTL: only valid/m);
   });
 });
+
+describe("OIDC runtime: the ID token in the session (rp-logout-setting)", () => {
+  const end = `${ISS}/logout`;
+  const mk = (endSession?: string) =>
+    new OidcRuntime({ issuer: ISS, clientId: AUD, publicUrl: "https://app.example.com", scopes: "openid", roleClaim: "groups", groupClaim: "groups", roleMap: [], defaultRole: "viewer", providerName: "A", sessionTtl: 3600 }, { authorization: `${ISS}/a`, token: `${ISS}/t`, jwks: `${ISS}/j`, ...(endSession ? { endSession } : {}) }, Buffer.alloc(32, 1), (async () => new Response("{}")) as typeof fetch, () => NOW * 1000);
+  const value = (setCookie: string) => /^paneloom_session=([^;]+)/.exec(setCookie)![1]!;
+  const claims = { sub: "u1", name: "Ada" };
+
+  it("keeps no token unless one is given", () => {
+    const v = value(mk(end).sessionCookie(claims, "viewer"));
+    expect(mk(end).endSessionUrl(v)).not.toContain("id_token_hint");
+  });
+
+  it("builds the address with the hint, client_id and the post-logout address", () => {
+    const r = mk(end);
+    const u = new URL(r.endSessionUrl(value(r.sessionCookie(claims, "viewer", undefined, "the.id.token")))!);
+    expect(u.origin + u.pathname).toBe(end);
+    expect(Object.fromEntries(u.searchParams)).toEqual({ id_token_hint: "the.id.token", client_id: AUD, post_logout_redirect_uri: "https://app.example.com/" });
+  });
+
+  it("has no address without an endpoint, or for a cookie that is not a session", () => {
+    const r = mk();
+    expect(r.endSessionUrl(value(r.sessionCookie(claims, "viewer", undefined, "t")))).toBeUndefined();
+    expect(mk(end).endSessionUrl("junk")).toContain("client_id");
+  });
+
+  it("leaves the token out when the cookie would pass 3 500 bytes, and never returns it in the cookie in the clear", () => {
+    const r = mk(end);
+    const big = "x".repeat(3000);
+    const warns: unknown[][] = [];
+    const set = r.sessionCookie(claims, "viewer", { warn: (...a: unknown[]) => warns.push(a) } as never, big);
+    expect(set.length).toBeLessThanOrEqual(3500);
+    expect(r.endSessionUrl(value(set))).not.toContain("id_token_hint");
+    expect(JSON.stringify(warns)).not.toContain(big);
+    const small = r.sessionCookie(claims, "viewer", undefined, "small.token");
+    expect(small).not.toContain("small.token");
+    expect(small.length).toBeLessThanOrEqual(3500);
+  });
+});

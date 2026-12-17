@@ -417,3 +417,47 @@ describe("Data & privacy by role (settings-redact-role)", () => {
     expect(screen.queryByText("Only an admin can change what is sent.")).toBeNull();
   });
 });
+
+describe("the sign-out switch (rp-logout-setting)", () => {
+  const ROW = "Sign out at Acme too";
+  const open = (body: object) => {
+    const api = setup(body);
+    api.on("GET", "/auth/config", { body: { mode: "oidc", providerName: "Acme" } });
+    return api;
+  };
+
+  it("an admin sees it off, and turning it on sends rpLogout", async () => {
+    const api = open({ ...SET, rpLogout: false, rpLogoutAvailable: true });
+    api.on("PUT", P, { body: { ...SET, rpLogout: true, rpLogoutAvailable: true } });
+    const { user } = renderApp(api, { hash: "#/settings/general" });
+    const sw = await screen.findByRole("switch", { name: ROW });
+    expect((sw as HTMLInputElement).checked).toBe(false);
+    expect(screen.getByText("Signing out of Paneloom also signs you out at your identity provider.")).toBeTruthy();
+    expect(screen.queryByText(/does not support this/)).toBeNull();
+    await user.click(sw);
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, categoryValues: true, qualitySignals: true, rpLogout: true });
+  });
+
+  it("shows the note when the provider cannot do it", async () => {
+    renderApp(open({ ...SET, rpLogout: false, rpLogoutAvailable: false }), { hash: "#/settings/general" });
+    expect(await screen.findByText("Your provider does not support this. Signing out ends the Paneloom session only.")).toBeTruthy();
+  });
+
+  it("no row without the keys (an editor, or token mode)", async () => {
+    renderApp(open(SET), { hash: "#/settings/general" });
+    expect((await screen.findAllByText("Theme")).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
+
+  it("a privacy switch and then the sign-out switch: the second PUT keeps the first change", async () => {
+    const api = open({ ...SET, rpLogout: false, rpLogoutAvailable: true });
+    api.on("PUT", P, { body: { ...SET, categoryValues: false, rpLogout: false, rpLogoutAvailable: true } });
+    const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
+    await user.click(await screen.findByRole("switch", { name: "Category values" }));
+    await api.waitForCalls("PUT", P, 1);
+    await user.click(await screen.findByRole("tab", { name: "General settings" }));
+    api.on("PUT", P, { body: { ...SET, categoryValues: false, rpLogout: true, rpLogoutAvailable: true } });
+    await user.click(await screen.findByRole("switch", { name: ROW }));
+    expect((await api.waitForCalls("PUT", P, 2))[1]?.body).toEqual({ includeSamples: false, categoryValues: false, qualitySignals: true, rpLogout: true });
+  });
+});
