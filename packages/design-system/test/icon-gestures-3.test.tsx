@@ -3,11 +3,11 @@ import { resolve } from "node:path";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { ArrowUp, ChartColumn, ChartLine, Table2 } from "lucide-react";
+import { ArrowUp, ChartBar, ChartColumn, ChartLine, Hash, Table2 } from "lucide-react";
 import {
-  AlertBell, ArrowUpIcon, Button, ChartColumnIcon, ChartLineIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, CopyButton, DatabaseIcon, FileTextIcon, IconButton,
+  AlertBell, ArrowUpIcon, Button, ChartBarIcon, ChartColumnIcon, ChartLineIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, CopyButton, DatabaseIcon, FileTextIcon, IconButton,
   INSPECTOR_PANEL_ID, InspectorPanel, LayoutGridIcon, LinkIcon, MailIcon, MoonIcon, PasswordField, PauseIcon, PinFilledIcon, PlayIcon, PlugZapIcon, ShowQuery, SortAscIcon, SortDescIcon, SunIcon,
-  Table2Icon, TableChartIcon, UploadIcon, WebhookIcon, WidgetShell,
+  HashIcon, Table2Icon, TableChartIcon, UploadIcon, WebhookIcon, WidgetShell,
 } from "../src/index.js";
 
 const css = readFileSync(resolve(__dirname, "../src/styles/icon-motion.css"), "utf8");
@@ -23,7 +23,7 @@ const cls = (node: React.ReactElement) => {
 };
 
 describe("icon gestures, third set (#543)", () => {
-  const set3 = ["plug-zap", "play", "pause", "upload", "link", "x", "chevron-left", "chevron-right", "arrow-up", "sort-asc", "sort-desc", "table-2", "database", "file-text", "layout-grid", "mail", "webhook", "check", "pin-up", "sun", "moon", "eye", "chart-column", "chart-line"];
+  const set3 = ["plug-zap", "play", "pause", "upload", "link", "x", "chevron-left", "chevron-right", "arrow-up", "sort-asc", "sort-desc", "table-2", "database", "file-text", "layout-grid", "mail", "webhook", "check", "pin-up", "sun", "moon", "eye", "chart-column", "chart-line", "hash", "chart-bar"];
 
   it.each(set3)("%s plays on hover or focus, with the gesture duration and the standard ease, and is still under reduced motion", (name) => {
     const played = [...hover.matchAll(new RegExp(`\\.pl-gesture--${name} ([^{]+)\\{ ([^}]*)\\}`, "g"))];
@@ -58,6 +58,31 @@ describe("icon gestures, third set (#543)", () => {
     expect(css).toMatch(/@keyframes pl-gesture-draw \{ from \{ stroke-dasharray: var\(--len\) 40; stroke-dashoffset: calc\(\(var\(--len\) \+ 1\.1\) \* 1px\); \}/);
   });
 
+  it("hash draws its upright strokes first, then the crossbars; chart-bar draws its bars from the axis, top first", () => {
+    expect(hover).toContain(".pl-gesture--hash line:nth-child(3) { animation: pl-gesture-draw var(--motion-duration-gesture) var(--motion-ease-standard); --len: 18.2; }");
+    expect(hover).toContain(".pl-gesture--hash line:nth-child(4) { animation: pl-gesture-draw var(--motion-duration-gesture) var(--motion-ease-standard) var(--motion-stagger) backwards; --len: 18.2; }");
+    expect(hover).toContain(".pl-gesture--hash line:nth-child(1) { animation: pl-gesture-draw var(--motion-duration-gesture) var(--motion-ease-standard) calc(var(--motion-stagger) * 2) backwards; --len: 16.1; }");
+    expect(hover).toContain(".pl-gesture--hash line:nth-child(2) { animation: pl-gesture-draw var(--motion-duration-gesture) var(--motion-ease-standard) calc(var(--motion-stagger) * 3) backwards; --len: 16.1; }");
+    expect(hover).toContain(".pl-gesture--chart-bar path:nth-child(4) { animation: pl-gesture-draw var(--motion-duration-gesture) var(--motion-ease-standard); --len: 3.1; }");
+    expect(hover).toContain(".pl-gesture--chart-bar path:nth-child(3) { animation: pl-gesture-draw var(--motion-duration-gesture) var(--motion-ease-standard) var(--motion-stagger) backwards; --len: 12.1; }");
+    expect(hover).toContain(".pl-gesture--chart-bar path:nth-child(2) { animation: pl-gesture-draw var(--motion-duration-gesture) var(--motion-ease-standard) calc(var(--motion-stagger) * 2) backwards; --len: 8.1; }");
+    expect(hover).not.toMatch(/\.pl-gesture--chart-bar path:nth-child\(1\)/);
+    expect(hover).not.toMatch(/\.pl-gesture--(hash|chart-bar)[^{]*\{[^}]*transform/);
+    const sel = (name: string) => [...hover.matchAll(new RegExp(`\\.pl-gesture--${name} ([^{]+)\\{ animation: pl-gesture`, "g"))].length;
+    expect(sel("hash")).toBe(4);
+    expect(sel("chart-bar")).toBe(3);
+  });
+
+  it("the card rules reach IdeaCard and SourceChoiceCard, sit in the hover media or the reduced block, and the merged-marker rule is unchanged", () => {
+    const names = (l: string) => /\.pl-gesture--([a-z0-9-]+)/.exec(l)?.[1];
+    const setRules = hover.split("\n").filter((l) => l.includes("animation:") && !l.includes(".pl-scard") && names(l) !== undefined && set3.includes(names(l)!));
+    expect(setRules.length).toBeGreaterThan(40);
+    for (const l of setRules) expect(l, l.slice(0, 80)).toContain(":is(.pl-icon-button, .pl-button, .pl-menu-item, .pl-idea, .pl-choice-card):is(:hover, :focus-visible)");
+    for (const l of css.split("\n").filter((x) => x.includes(".pl-idea, .pl-choice-card"))) expect(hover.includes(l) || reduced.includes(l), l.slice(0, 80)).toBe(true);
+    expect(css).toContain(".pl-merged-marker:is(:hover, :focus-visible):not(:disabled, [aria-disabled=\"true\"]):not([data-quiet]) .pl-gesture--info path { animation: pl-gesture-hop");
+    expect(css.split("\n").filter((x) => x.includes("pl-merged-marker")).some((x) => x.includes("pl-idea"))).toBe(false);
+  });
+
   it("the chart icons: bars draw one after another from the baseline, the line draws from the left, with no zero-length dash left behind", () => {
     // the bars of chart-column are 3, 12 and 8 long (their dash is a hair longer), each from its baseline end; no transform squashes them (a squashed round cap leaves a mark)
     for (const [n, len, delay] of [[4, "3.1", ""], [3, "12.1", " var(--motion-stagger) backwards"], [2, "8.1", " calc(var(--motion-stagger) * 2) backwards"]] as const) {
@@ -76,6 +101,7 @@ describe("icon gestures, third set (#543)", () => {
       [<SortAscIcon key="10" />, "sort-asc"], [<SortDescIcon key="11" />, "sort-desc"], [<Table2Icon key="12" />, "table-2"], [<DatabaseIcon key="13" />, "database"],
       [<FileTextIcon key="14" />, "file-text"], [<LayoutGridIcon key="15" />, "layout-grid"], [<MailIcon key="16" />, "mail"], [<WebhookIcon key="17" />, "webhook"],
       [<PinFilledIcon key="18" />, "pin-up"], [<SunIcon key="19" />, "sun"], [<MoonIcon key="20" />, "moon"], [<ChartColumnIcon key="21" />, "chart-column"], [<ChartLineIcon key="22" />, "chart-line"],
+      [<HashIcon key="23" />, "hash"], [<ChartBarIcon key="24" />, "chart-bar"],
     ];
     for (const [el, name] of pairs) expect(cls(el), name).toContain(`pl-gesture--${name}`);
     expect(cls(<PlayIcon className="pl-icon x" />)).toContain("pl-gesture--play");
@@ -93,6 +119,8 @@ describe("icon gestures, third set (#543)", () => {
     expect(geometry(<Table2Icon />)).toEqual(geometry(<Table2 size={16} />));
     expect(geometry(<ChartColumnIcon />)).toEqual(geometry(<ChartColumn size={16} />));
     expect(geometry(<ChartLineIcon />)).toEqual(geometry(<ChartLine size={16} />));
+    expect(geometry(<HashIcon />)).toEqual(geometry(<Hash size={16} />));
+    expect(geometry(<ChartBarIcon />)).toEqual(geometry(<ChartBar size={16} />));
   });
 
   it("a check that marks a state stays still; the tick of a button redraws (the Copied state of CopyButton)", () => {
