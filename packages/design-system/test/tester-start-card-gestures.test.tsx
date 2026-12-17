@@ -17,8 +17,8 @@ const none = () => undefined;
 
 describe("start-card-gestures: HashIcon and ChartBarIcon are action icons", () => {
   it.fails("both are action in the catalogue, neither status", () => {
-    expect(ICON_CATALOGUE.HashIcon.kind).toBe("action");
-    expect(ICON_CATALOGUE.ChartBarIcon.kind).toBe("action");
+    expect(ICON_CATALOGUE.HashIcon?.kind).toBe("action");
+    expect(ICON_CATALOGUE.ChartBarIcon?.kind).toBe("action");
   });
 
   it.fails("they render their gesture class, with pl-icon and aria-hidden", () => {
