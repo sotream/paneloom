@@ -94,7 +94,7 @@ describe("readable data notes in the browser", () => {
   });
 
   describe("missing-values note (data-notes)", () => {
-    it.fails("a KPI titled 'MRR, $': '2 of 10 rows have no MRR, $', no table name, no 'mrr usd'", async () => {
+    it("a KPI titled 'MRR, $': '2 of 10 rows have no MRR, $', no table name, no 'mrr usd'", async () => {
       const { page, context } = await open(`#/dashboards/${dash.id}`);
       const t = await textOf(page, T.kpi);
       expect(t).toContain("2 of 10 rows have no MRR, $");
@@ -102,7 +102,7 @@ describe("readable data notes in the browser", () => {
       await context.close();
     }, 60_000);
 
-    it.fails("a table column labelled 'Amount, $': '4 of 10 rows have no Amount, $'", async () => {
+    it("a table column labelled 'Amount, $': '4 of 10 rows have no Amount, $'", async () => {
       const { page, context } = await open(`#/dashboards/${dash.id}`);
       const t = await textOf(page, T.table);
       expect(t).toContain("4 of 10 rows have no Amount, $");
@@ -110,7 +110,7 @@ describe("readable data notes in the browser", () => {
       await context.close();
     }, 60_000);
 
-    it.fails("a bar chart with no stored label: '4 of 10 rows have no Amount'", async () => {
+    it("a bar chart with no stored label: '4 of 10 rows have no Amount'", async () => {
       const { page, context } = await open(`#/dashboards/${dash.id}`);
       const t = await textOf(page, T.bar);
       expect(t).toContain("4 of 10 rows have no Amount");
@@ -118,7 +118,7 @@ describe("readable data notes in the browser", () => {
       await context.close();
     }, 60_000);
 
-    it.fails("a line chart with mrr_usd and no label: '2 of 10 rows have no MRR usd', no underscore", async () => {
+    it("a line chart with mrr_usd and no label: '2 of 10 rows have no MRR usd', no underscore", async () => {
       const { page, context } = await open(`#/dashboards/${dash.id}`);
       const t = await textOf(page, T.line);
       expect(t).toContain("2 of 10 rows have no MRR usd");
@@ -138,7 +138,7 @@ describe("readable data notes in the browser", () => {
   });
 
   describe("Query details (query-details)", () => {
-    it.fails("a KPI titled 'MRR, $': Aggregation 'Sum of MRR, $'", async () => {
+    it("a KPI titled 'MRR, $': Aggregation 'Sum of MRR, $'", async () => {
       const { page, context } = await open(`#/dashboards/${dash.id}`);
       const text = await showQuery(page, T.kpi);
       expect(text).toContain("Sum of MRR, $");
@@ -147,7 +147,7 @@ describe("readable data notes in the browser", () => {
       await context.close();
     }, 60_000);
 
-    it.fails("a line chart with no label: 'Sum of MRR usd'", async () => {
+    it("a line chart with no label: 'Sum of MRR usd'", async () => {
       const { page, context } = await open(`#/dashboards/${dash.id}`);
       const text = await showQuery(page, T.line);
       expect(text).toContain("Sum of MRR usd");
@@ -155,7 +155,7 @@ describe("readable data notes in the browser", () => {
       await context.close();
     }, 60_000);
 
-    it.fails("a table column labelled 'Amount, $': 'Sum of Amount, $'", async () => {
+    it("a table column labelled 'Amount, $': 'Sum of Amount, $'", async () => {
       const { page, context } = await open(`#/dashboards/${dash.id}`);
       expect(await showQuery(page, T.table)).toContain("Sum of Amount, $");
       await context.close();

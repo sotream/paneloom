@@ -14,10 +14,10 @@ const Q = (o: Record<string, unknown> = {}): Any => ({ source: "crm", table: "or
 const W = (query: Any, component = "BarChart", props: Any = { title: "T" }): Any => ({ id: "w1", component, props, query, layout: { col: 0, row: 0, w: 6, h: 3 }, confidence: 0.9 });
 
 describe("humanField: business acronyms (readable-names)", () => {
-  it.fails("mrr_usd, arr, kpi_name, roi_pct", () => {
+  it("mrr_usd, arr, kpi_name, roi_pct", () => {
     expect(["mrr_usd", "arr", "kpi_name", "roi_pct"].map(humanField)).toEqual(["MRR usd", "ARR", "KPI name", "ROI pct"]);
   });
-  it.fails("a whole word in any case is upper-cased", () => {
+  it("a whole word in any case is upper-cased", () => {
     expect(["MRR", "Arr", "total_mrr", "kpi"].map(humanField)).toEqual(["MRR", "ARR", "Total MRR", "KPI"]);
   });
   it("only a whole word: a longer word keeps its case", () => {
@@ -31,17 +31,17 @@ describe("humanField: business acronyms (readable-names)", () => {
 });
 
 describe("readableQueryDetails: Aggregation names the measure by its label", () => {
-  it.fails("a KPI with a title: 'Sum of MRR, $', not 'Sum of MRR usd'", () => {
+  it("a KPI with a title: 'Sum of MRR, $', not 'Sum of MRR usd'", () => {
     const w = W(Q({ measures: [{ agg: "sum", field: "mrr_usd", alias: "mrr" }], limit: 1 }), "KpiCard", { title: "MRR, $" });
     expect(readable(w).aggregation).toBe("Sum of MRR, $");
   });
-  it.fails("every aggregation word takes the KPI's title", () => {
+  it("every aggregation word takes the KPI's title", () => {
     for (const [agg, word] of [["avg", "Average of"], ["min", "Smallest of"], ["max", "Largest of"], ["count", "Count of"], ["count_distinct", "Distinct count of"]] as const) {
       const w = W(Q({ measures: [{ agg, field: "mrr_usd", alias: "m" }], limit: 1 }), "KpiCard", { title: "MRR, $" });
       expect(readable(w).aggregation, agg).toBe(`${word} MRR, $`);
     }
   });
-  it.fails("a DataTable column's label, found by the measure's alias, as written", () => {
+  it("a DataTable column's label, found by the measure's alias, as written", () => {
     const w = W(Q({ measures: [{ agg: "sum", field: "amount", alias: "total" }], dimensions: [{ field: "lead_source", alias: "lead_source" }] }), "DataTable", {
       title: "T", columns: [{ field: "lead_source", label: "Source", type: "text", priority: 1 }, { field: "total", label: "Amount, $", type: "number", priority: 2 }],
     });
@@ -52,7 +52,7 @@ describe("readableQueryDetails: Aggregation names the measure by its label", () 
     expect(readable(W(q)).aggregation).toBe("Sum of Amount");
     expect(queryDetails(q).aggregation).toBe("sum of amount as total");
   });
-  it.fails("a LineChart with mrr_usd and no label: 'Sum of MRR usd'", () => {
+  it("a LineChart with mrr_usd and no label: 'Sum of MRR usd'", () => {
     const w = W(Q({ measures: [{ agg: "sum", field: "mrr_usd", alias: "mrr" }] }), "LineChart");
     expect(readable(w).aggregation).toBe("Sum of MRR usd");
   });
