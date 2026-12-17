@@ -7,7 +7,7 @@ TBD - created by archiving change readable-names-ui. Update Purpose after archiv
 
 ### Requirement: One rule turns a key into a readable name
 
-`humanField(key)` of `@paneloom/catalog` SHALL be the one rule that turns a key (a column, an alias, a table, a join name, a file name without its extension) into a name a person reads. In order: (1) a key with a space and none of `_`, `-`, `.` is returned as it is; (2) runs of `_`, `-`, `.` and white space become one space, ends trimmed, and an empty result returns the key; (3) camel case boundaries become spaces; (4) six words are capitals; (5) the first character is upper-cased.
+`humanField(key)` of `@paneloom/catalog` SHALL be the one rule that turns a key (a column, an alias, a table, a join name, a file name without its extension) into a name a person reads. In order: (1) a key with a space and none of `_`, `-`, `.` is returned as it is; (2) runs of `_`, `-`, `.` and white space become one space, ends trimmed, and an empty result returns the key; (3) camel case boundaries become spaces; (4) ten words are capitals; (5) the first character is upper-cased.
 
 #### Scenario: Snake case and separators
 
@@ -22,7 +22,12 @@ TBD - created by archiving change readable-names-ui. Update Purpose after archiv
 #### Scenario: Acronyms
 
 - **WHEN** it is given `customer_id`, `video_url`, `id`, `user_ids`
-- **THEN** it returns "Customer ID", "Video URL", "ID", "User ids": only a whole word that is, in any case, one of `id`, `url`, `ip`, `sku`, `uuid`, `api` is written in capitals
+- **THEN** it returns "Customer ID", "Video URL", "ID", "User ids": only a whole word that is, in any case, one of `id`, `url`, `ip`, `sku`, `uuid`, `api`, `mrr`, `arr`, `kpi`, `roi` is written in capitals
+
+#### Scenario: Business acronyms
+
+- **WHEN** it is given `mrr_usd`, `arr`, `kpi_name` and `roi_pct`
+- **THEN** it returns "MRR usd", "ARR", "KPI name" and "ROI pct"
 
 #### Scenario: Digits
 
