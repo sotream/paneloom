@@ -31,6 +31,13 @@ describe("the assumption checks", () => {
     expect(await run({ type: "snapshot_choice_line" }, dash({ agg: "sum_last", dateField: "day" }, ["MRR is the value on the last day of each month."]))).toBe("failed");
     expect(await run({ type: "snapshot_choice_line" }, flow)).toBe("failed");
   });
+  it("the words may differ, the meaning holds", async () => {
+    expect(await run({ type: "snapshot_choice_line" }, dash({ agg: "sum_last", dateField: "day" }, ["MRR is taken on the latest day with data, summed over regions."]))).toBe("passed");
+    expect(await run({ type: "snapshot_choice_line" }, dash({ agg: "sum_last", dateField: "day" }, ["MRR is the value on the last day of each month, summed across regions."]))).toBe("passed");
+  });
+  it("a flow line without day passes no_last_day_line", async () => {
+    expect(await run({ type: "no_last_day_line" }, dash({ agg: "sum" }, ["Signups are summed over every month."]))).toBe("passed");
+  });
   it("no_last_day_line fails when a flow says last day", async () => {
     expect(await run({ type: "no_last_day_line" }, flow)).toBe("passed");
     expect(await run({ type: "no_last_day_line" }, snap)).toBe("failed");

@@ -70,8 +70,8 @@ export const componentsOf = (check: Record<string, unknown>): string[] => (Array
 const componentsText = (check: Record<string, unknown>): string => componentsOf(check).join(" or ");
 
 /** snapshot-measures: the words of the assumption of a snapshot choice: "... is the value on the last day of each month, summed over regions, plans and channels." */
-const LAST_DAY = /\blast day\b/i;
-const SUMMED_OVER = /\b(summed|added|totall?ed|added up)\b.*\bover\b|\bover\b.*\b(summed|added|totall?ed)\b/i;
+const LAST_DAY = /\b(last|latest|most recent|final)\b[^.]*\bday\b/i;
+const SUMMED_OVER = /(summed|added|totall?ed|added up)\b.*\b(over|across)\b|\b(over|across)\b.*\b(summed|added|totall?ed)\b/i;
 
 const DATA_NUMBER = /\d[\d,. ]*\d{2}|\d{3,}/;
 /** The bounds of a percentage scale ("from 0 to 100", "0-100", "100 %") are a definition, not data: removed before DATA_NUMBER is tested, unless they end a grouped number. */
