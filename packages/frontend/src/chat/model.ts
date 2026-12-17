@@ -3,7 +3,7 @@ import { defaultHeight, defaultWidths, layoutRows, toLayout, type Row } from "@p
 import { storedAssumptions } from "@paneloom/catalog/reading";
 import { titleOf } from "../canvas/index.js";
 import { ApiError } from "../api.js";
-import { CHAT_FAILED, CHAT_WIDGET_GONE, REMOTE_NOT_ALLOWED, errorText, modelFailure } from "../messages.js";
+import { CHAT_FAILED, CHAT_WIDGET_GONE, MODEL_KEY_REFUSED, MODEL_PROVIDER_DOWN, MODEL_RATE_LIMITED, REMOTE_NOT_ALLOWED, errorText, modelFailure, modelRefused } from "../messages.js";
 import type { ChatChangeRow } from "@paneloom/design-system";
 
 // ---- what the browser remembers: the panel's collapse. Storage can be blocked or full: every access is guarded, and the page works without it.
@@ -72,11 +72,21 @@ export function pushFrom(panelWidth: number): number {
 // ---- how a turn fails (ask-ai-panel-states): one function from the cause to the message, whether Retry can help and whether the message links to Settings
 export type Failure = { message: string; retry: boolean; settingsLink?: boolean };
 
-/** A `failed` answer: `code` is the model's code, none (or an unknown one) for an answer that was not valid. Retry helps for an invalid answer and a provider that is down or slow; not for a cut-off answer or a remote model that is not allowed. */
-export function modelFailureOf(code: string | undefined): Failure {
-  const message = (code !== undefined && Object.hasOwn(modelFailure, code) ? modelFailure[code] : undefined) ?? CHAT_FAILED;
+/**
+ * A `failed` answer: `code` is the model's code, none (or an unknown one) for an answer that was not valid. `status` is the provider's HTTP status for `provider_http_error`
+ * (the API sends it). Setup and account causes (a refused key, a missing model, a bad setting, another provider status) have no Retry; a provider limit, an outage and a bad
+ * provider answer do. A `provider_http_error` with no status keeps the invalid-answer text. A cut-off answer and a remote model that is not allowed have no Retry.
+ */
+export function modelFailureOf(code: string | undefined, status?: number): Failure {
   if (code === "remote_not_allowed") return { message: REMOTE_NOT_ALLOWED, retry: false, settingsLink: true };
-  return { message, retry: code !== "answer_cut_off" };
+  if (code === "provider_http_error" && typeof status === "number") {
+    if (status === 401 || status === 403) return { message: MODEL_KEY_REFUSED, retry: false };
+    if (status === 429) return { message: MODEL_RATE_LIMITED, retry: true };
+    if (status >= 500 && status <= 599) return { message: MODEL_PROVIDER_DOWN, retry: true };
+    return { message: modelRefused(status), retry: false };
+  }
+  const message = (code !== undefined && Object.hasOwn(modelFailure, code) ? modelFailure[code] : undefined) ?? CHAT_FAILED;
+  return { message, retry: code !== "answer_cut_off" && code !== "model_not_found" && code !== "invalid_config" };
 }
 
 /** The send itself failed (an `ApiError`, or something unexpected). Retry helps for a dropped connection, a server error and an unreachable source; not for a widget that is gone, `source_error` or the other source errors (a hidden column, a rejected or too expensive query). `sources`: the source sentences of a draft's first request. */

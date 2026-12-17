@@ -342,7 +342,7 @@ export interface ChatHistory {
 
 export type ChatResponse =
   | { status: "ok"; outcome: ChatOutcome; version: number; user: ChatMessageView; assistant: ChatMessageView; /** A finding of spellings that follows the turn (made by code). */ finding?: ChatMessageView; dashboard?: Dashboard; trace: Trace }
-  | { status: "failed"; error: { code: string; message?: string; issues?: unknown[] }; trace: Trace };
+  | { status: "failed"; error: { code: string; message?: string; status?: number; providerCode?: string; issues?: unknown[] }; trace: Trace };
 
 /** The answer of a pick on a finding: the person's message, the composed answer, the finding with its groups marked, and the version (the same as before for `keep`). */
 export interface FindingPickResult {
