@@ -895,7 +895,7 @@ A failed turn SHALL keep the person's bubble and show under it the `CircleAlertI
 
 ### Requirement: Retry only where trying again can help
 
-A failed turn SHALL show the Retry `IconButton` (as in "Stop ends the turn") for an invalid answer, `provider_unreachable`, `provider_timeout`, a network failure (the request did not reach the server or the connection dropped), a server error (5xx, except `source_error`) and `source_unreachable`. It SHALL NOT show it for `answer_cut_off`, `widget_not_found`, `remote_not_allowed` `source_error` and the other source errors (a hidden column, a rejected query, a query that is too expensive): their message says what to change.
+A failed turn SHALL show the Retry `IconButton` (as in "Stop ends the turn") for an invalid answer, `provider_unreachable`, `provider_timeout`, a provider limit (429), a provider outage (5xx), `provider_bad_response`, a network failure (the request did not reach the server or the connection dropped), a server error (5xx, except `source_error`) and `source_unreachable`. It SHALL NOT show it for `answer_cut_off`, `widget_not_found`, `remote_not_allowed`, a refused key (401, 403), `model_not_found`, `invalid_config`, any other provider status, `source_error` and the other source errors (a hidden column, a rejected query, a query that is too expensive): their message says what to change or who can.
 
 #### Scenario: Provider errors that can be retried
 
@@ -921,6 +921,16 @@ A failed turn SHALL show the Retry `IconButton` (as in "Stop ends the turn") for
 
 - **WHEN** the server answers `widget_not_found`
 - **THEN** "That widget no longer exists." shows with the red icon and no Retry
+
+#### Scenario: A provider limit or outage
+
+- **WHEN** a failed answer has `provider_http_error` with `error.status` 429, another 500 and another 529
+- **THEN** each shows its text of "Model failure texts by cause" with the red icon and a Retry icon button
+
+#### Scenario: Setup and account causes
+
+- **WHEN** a failed answer has `provider_http_error` with `error.status` 401, another 403, another 402, and others have `model_not_found` and `invalid_config`
+- **THEN** each shows its text of "Model failure texts by cause" with the red icon and no Retry, and the request is back in the field
 
 ### Requirement: The Settings link for a remote model
 
@@ -1624,3 +1634,62 @@ The Ask AI panel SHALL keep 16 px (`space-4`) between the last card or button ro
 
 - **WHEN** the panel has no message
 - **THEN** the empty panel is unchanged
+
+### Requirement: The Source line and reduced motion
+
+Under `prefers-reduced-motion: reduce` the "Source: <name>" line of "A source change in the chat" SHALL have its final box (height and margin) in the first frame it is laid out, together with the answer above it, and SHALL only fade in, `opacity` 0 to 1 over `motion-duration-fast`. It SHALL NOT animate height, margin, `transform` or clipping, and the answer, the log and the options SHALL NOT move while it appears. Normal motion is unchanged.
+
+#### Scenario: Nothing moves under reduced motion
+
+- **GIVEN** `prefers-reduced-motion: reduce` and an editor on a dashboard that never had a widget
+- **WHEN** the latest answer settles and its bubble is first on screen with the Source line in it
+- **THEN** from the first frame that has the answer bubble to 1 s later the line's box height is the same, the top of the answer bubble has the same position and the log's `scrollTop` does not change, and the line's `opacity` goes from 0 to 1 over `motion-duration-fast`
+
+#### Scenario: Normal motion keeps the growing line
+
+- **GIVEN** no reduced-motion preference
+- **WHEN** the latest answer settles and the Source line appears
+- **THEN** the line grows from height 0 over `motion-duration-reveal`, as before
+
+### Requirement: Model failure texts by cause (1 of 2)
+
+A failed answer SHALL show the text of its cause, each ending "Nothing was changed.". `provider_http_error` SHALL be told by `error.status` of the answer (`generation-api`; no new field): 401 or 403; 429; 500 to 599 (529 too); any other status. `provider_bad_response` SHALL use the 500 to 599 text. The texts SHALL be those of the scenarios, character for character.
+
+#### Scenario: A refused key
+
+- **WHEN** a failed answer has `provider_http_error` with `error.status` 401, and another 403
+- **THEN** each shows "The model refused its API key. It may have expired or been revoked. An admin needs to set a new key on the server. Nothing was changed." and no text with "say it another way"
+
+#### Scenario: A provider limit
+
+- **WHEN** a failed answer has `provider_http_error` with `error.status` 429
+- **THEN** it shows "The model provider is limiting requests right now. Wait a minute and try again. Nothing was changed."
+
+#### Scenario: A provider outage
+
+- **WHEN** a failed answer has `provider_http_error` with `error.status` 500, another 529, and another has `provider_bad_response`
+- **THEN** each shows "The model provider is having trouble. Try again in a few minutes. Nothing was changed."
+
+### Requirement: Model failure texts by cause (2 of 2)
+
+`model_not_found`, `invalid_config` and a `provider_http_error` of any other status SHALL show the texts of the scenarios, the last with the status number in place of `<status>`. `CHAT_FAILED` SHALL stay only for an answer that came back and was not valid, and for a code without a text of its own. No text SHALL name an environment variable, and no prompt text SHALL change.
+
+#### Scenario: A model that is not available
+
+- **WHEN** a failed answer has `model_not_found`
+- **THEN** it shows "The model set on the server isn't available. An admin needs to check the model name. Nothing was changed."
+
+#### Scenario: A model that is not set up
+
+- **WHEN** a failed answer has `invalid_config`
+- **THEN** it shows "The model isn't set up correctly on the server. An admin needs to check its settings. Nothing was changed."
+
+#### Scenario: Another provider status
+
+- **WHEN** a failed answer has `provider_http_error` with `error.status` 402
+- **THEN** it shows "The model provider refused the request (HTTP 402). An admin can check the provider account and key. Nothing was changed."
+
+#### Scenario: An invalid answer keeps its text
+
+- **WHEN** a turn fails with an answer that came back and was not valid
+- **THEN** it shows the text of `CHAT_FAILED` ("The model could not give a valid answer. Nothing was changed. Try again, or say it another way.") with a Retry icon button

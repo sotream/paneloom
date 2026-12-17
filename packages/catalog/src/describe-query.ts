@@ -65,11 +65,17 @@ const lastDay = (bucket: string | undefined): string => (bucket === undefined ? 
 const READABLE_AGG = { sum: "Sum", avg: "Average", min: "Smallest", max: "Largest", count_distinct: "Distinct count" } as const;
 
 /** The naming of `readableQueryDetails`: no alias, no key; `sort` is given by the caller because it reads the widget's column labels. */
-export const readableNaming = (query: QuerySpec, sort: Naming["sort"]): Naming => {
+export const readableNaming = (query: QuerySpec, sort: Naming["sort"], label?: (m: QuerySpec["measures"][number]) => string | undefined): Naming => {
   const field = (r: Ref) => (tableKey(query, r) === "" ? humanField(r.field) : `${humanField(r.field)} (${humanField(tableKey(query, r))})`);
+  // a stored label (the widget's own) names the measure as written; without one, the human name of the field
+  const measure = (m: QuerySpec["measures"][number]): string => {
+    if (m.agg === "count" && m.field === undefined) return "Count of rows";
+    const verb = m.agg === "count" ? "Count" : READABLE_AGG[m.agg as keyof typeof READABLE_AGG];
+    return `${verb} of ${label?.(m) ?? field({ field: m.field!, table: m.table })}`;
+  };
   return {
     field,
-    measure: (m, bucket) => (m.agg === "sum_last" ? `Sum per day, ${lastDay(bucket)}` : m.agg === "count" && m.field === undefined ? "Count of rows" : `${m.agg === "count" ? "Count" : READABLE_AGG[m.agg]} of ${field({ field: m.field!, table: m.table })}`),
+    measure: (m, bucket) => (m.agg === "sum_last" ? `Sum per day, ${lastDay(bucket)}` : measure(m)),
     dim: (d) => (d.bucket !== undefined ? `${humanField(d.bucket)} of ${field(d)}` : field(d)),
     // the range alone: the column is its own row (`dateColumn`)
     period: (_f, a, b) => formatRange(a, b),
@@ -213,9 +219,9 @@ export function dataSpanText(min: string, max: string): string | undefined {
   return ymd(min) && ymd(max) ? formatRange(min, max) : undefined;
 }
 
-const ACRONYMS = new Set(["id", "url", "ip", "sku", "uuid", "api"]);
+const ACRONYMS = new Set(["id", "url", "ip", "sku", "uuid", "api", "mrr", "arr", "kpi", "roi"]);
 
-/** The one rule that turns a key into a name a person reads ("created_at" is "Created at", "SalesOrderID" is "Sales Order ID"); see the `readable-names` spec. */
+/** The one rule that turns a key into a name a person reads ("created_at" is "Created at", "SalesOrderID" is "Sales Order ID", "mrr_usd" is "MRR usd"); the acronyms are `ACRONYMS`; see the `readable-names` spec. */
 export function humanField(key: string): string {
   if (/\s/.test(key) && !/[_\-.]/.test(key)) return key;
   const spaced = key.replace(/[_\-.\s]+/g, " ").trim();

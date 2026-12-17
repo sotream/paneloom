@@ -58,7 +58,7 @@ Alternatives considered:
 
 The model sees the column names and the table (as it does for every other choice). One shared rule says what a snapshot is, to use `sum_last` with the date column, to keep `sum` for flows, and to write one assumption of the shape the designer gave, naming the measure in plain words and the dimensions it was summed over. The assumption is a normal one: it shows in Choices with `Change` and the source badge, no new key, no pin. The code cannot know the other dimensions' names from the query alone, so the line is the model's; a check in the evals (`snapshot_choice_line`) tests it. A wrong choice is fixed by the person with Change (the model rewrites the widget), which is the designer's design.
 
-The line is placed in the shared widget rules after the value-rules lines and before the signal rules, as `value-rules-in-prompt` found necessary (A/B: the signal group stays last). The example comes from a domain no eval case uses (a library: books on loan on a given day; books lent per month stay `sum`). Nothing is cut; the size bounds move.
+The line is placed in the shared widget rules after the value-rules lines and before the signal rules, as `value-rules-in-prompt` found necessary (A/B: the signal group stays last). The example comes from a domain no eval case uses (a library: books on loan on a given day; books lent per month stay `sum`). Nothing is cut; the size bounds move. The first wording said "never use sum" for a level; in an A/B Sonnet then chose `count_distinct` over `count` in CRM count cases (25 of 30 against 30 of 30 on main). The final wording names the two kinds of number column first and has no prohibition (30 of 30 in the same A/B; 843 characters).
 
 ### 3. Partial period for a KPI
 

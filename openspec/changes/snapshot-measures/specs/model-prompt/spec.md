@@ -2,7 +2,7 @@
 
 ### Requirement: The prompt tells the model about snapshot measures
 
-The shared widget rules of all eight tables SHALL carry one new line, after the value-rules lines and before the signal rules, and no wording SHALL be cut: a measure that is a level on a date is `sum_last` with `dateField`, a flow stays `sum`; one assumption names the measure, the last day of each bucket and what it was summed over.
+The shared widget rules of all eight tables SHALL carry one new line, after the value-rules lines and before the signal rules, and no wording SHALL be cut: the line first names the two kinds of number column in daily rows (what happens on a day stays `sum`; what stands on a day is a level, a `sum_last` measure with `dateField`), without a prohibition on `sum`, which had moved Sonnet to `count_distinct` in count cases (A/B of the first wording); one assumption names the measure, the last day of each bucket and what it was summed over.
 
 #### Scenario: Snapshot
 

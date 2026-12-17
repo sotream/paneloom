@@ -70,8 +70,10 @@ export const componentsOf = (check: Record<string, unknown>): string[] => (Array
 const componentsText = (check: Record<string, unknown>): string => componentsOf(check).join(" or ");
 
 /** snapshot-measures: the words of the assumption of a snapshot choice: "... is the value on the last day of each month, summed over regions, plans and channels." */
-const LAST_DAY = /\blast day\b/i;
-const SUMMED_OVER = /\b(summed|added|totall?ed|added up)\b.*\bover\b|\bover\b.*\b(summed|added|totall?ed)\b/i;
+const LAST_DAY = /\b(last|latest|most recent|final)\b[^.]*\bday\b/i;
+/** A line that denies a last-day value ("summed per month rather than taken from the last day"): correct for a flow. */
+const NOT_LAST_DAY = /\b(rather than|instead of|not|never)\b[^.]*\b(last|latest|most recent|final)\b[^.]*\bday\b/i;
+const SUMMED_OVER = /(summed|added|totall?ed|added up)\b.*\b(over|across)\b|\b(over|across)\b.*\b(summed|added|totall?ed)\b/i;
 
 const DATA_NUMBER = /\d[\d,. ]*\d{2}|\d{3,}/;
 /** The bounds of a percentage scale ("from 0 to 100", "0-100", "100 %") are a definition, not data: removed before DATA_NUMBER is tested, unless they end a grouped number. */
@@ -273,8 +275,8 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
       return ok ? pass(type) : fail(type, `the measure over ${String(check["field"] ?? check["alias"])} is ${found.map((m) => m.agg).join(", ")}, expected ${String(check["agg"])}${check["dateField"] ? ` over ${String(check["dateField"])}` : ""}`);
     }
     case "no_last_day_line": {
-      // a flow is summed over its days: no assumption may say it is the value of a last day
-      const line = widgets.flatMap((w) => w.assumptions ?? []).find((a) => LAST_DAY.test(a));
+      // a flow is summed over its days: no assumption may say it is the value of a last day (saying it is not is right)
+      const line = widgets.flatMap((w) => w.assumptions ?? []).find((a) => LAST_DAY.test(a) && !NOT_LAST_DAY.test(a));
       return line === undefined ? pass(type) : fail(type, `an assumption says "last day": ${line}`);
     }
     case "snapshot_choice_line": {

@@ -183,6 +183,13 @@ describe("the icon catalogue (#734)", () => {
     expect(reduced, `${name}: no reduced-motion rule for pl-gesture--${gesture} in icon-motion.css`).toContain(`.pl-gesture--${gesture} `);
   });
 
+  it("HashIcon and ChartBarIcon are action icons with their own gesture class", () => {
+    for (const [n, gesture] of [["HashIcon", "hash"], ["ChartBarIcon", "chart-bar"]] as const) {
+      expect(ICON_CATALOGUE[n]!.kind, n).toBe("action");
+      expect(rendered(icons[n] as never).cls, n).toContain(`pl-gesture--${gesture}`);
+    }
+  });
+
   it("the status icons for Delta, the sorted column and the hint have no gesture class, in any place", () => {
     for (const n of ["TrendUpIcon", "TrendDownIcon", "TrendFlatIcon", "SortedAscIcon", "SortedDescIcon", "CircleDashedIcon", "TriangleAlertIcon"]) {
       expect(ICON_CATALOGUE[n]!.kind, n).toBe("status");

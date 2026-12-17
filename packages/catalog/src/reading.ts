@@ -57,6 +57,18 @@ export function aliasName(w: Pick<Widget, "component" | "props">, alias: string)
   return label ?? humanField(alias);
 }
 
+/** The label a widget stores for a measure, as written: the `title` of a KpiCard, the `label` of the DataTable column that shows its alias; undefined when none is stored (a LineChart or BarChart stores none). */
+export function measureLabel(w: Pick<Widget, "component" | "props">, m: { alias: string }): string | undefined {
+  const label = w.component === "KpiCard" ? propsOf(w)["title"] : columnsOf(w).find((c) => c.field === m.alias)?.label;
+  return typeof label === "string" && label !== "" ? label : undefined;
+}
+
+/** The stored label of the first measure of the query that reads `field`; undefined when there is none. */
+export function labelOfField(w: Pick<Widget, "component" | "props" | "query">, field: string): string | undefined {
+  const m = w.query.measures.find((x) => x.field === field);
+  return m ? measureLabel(w, m) : undefined;
+}
+
 /** "Total, highest first" for a measure, "Stage, descending" for a dimension: the wording of `describeQuery`. */
 export function sortLabel(w: Pick<Widget, "component" | "props" | "query">, by: string, dir: "asc" | "desc"): string {
   const measure = w.query.measures.some((m) => m.alias === by);
@@ -67,7 +79,7 @@ export function sortLabel(w: Pick<Widget, "component" | "props" | "query">, by: 
 /** The query details in words a person reads: no alias, no key; the same parts as `queryDetails`, which keeps the keys. */
 export function readableQueryDetails(w: Pick<Widget, "component" | "props" | "query">): QueryDetails & { dateColumn: string | null } {
   const sort = (o: { by: string; dir: "asc" | "desc" }) => sortLabel(w, o.by, o.dir);
-  const naming = readableNaming(w.query, sort);
+  const naming = readableNaming(w.query, sort, (m) => measureLabel(w, m));
   const period = periodOf(w.query);
   // the period is the range alone; the column it limits is its own row
   return { ...queryDetails(w.query, naming), dateColumn: period ? naming.field(period) : null };

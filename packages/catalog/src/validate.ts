@@ -151,8 +151,8 @@ function semantic(w: Widget, env: Env): ValidationIssue[] {
   const snap = q.measures.find((m) => m.agg === "sum_last");
   if (snap?.agg === "sum_last") {
     q.measures.forEach((m, k) => {
-      if (m.agg !== "sum_last" || m.dateField !== snap.dateField)
-        add("invalid_query", `/query/measures/${k}/agg`, "A query with sum_last has only sum_last measures over the same dateField; use two widgets for a flow beside a snapshot.", { received: m.agg });
+      if (m.agg !== "sum_last" || m.dateField !== snap.dateField || (m.table ?? q.table) !== (snap.table ?? q.table))
+        add("invalid_query", `/query/measures/${k}/agg`, "A query with sum_last has only sum_last measures over the same dateField and table; use two widgets for a flow beside a snapshot.", { received: m.agg });
     });
     q.dimensions.forEach((dim, k) => {
       if (dim.bucket === "hour") add("invalid_query", `/query/dimensions/${k}/bucket`, "sum_last reads one value per day: an hour bucket is not allowed.", { received: "hour" });
