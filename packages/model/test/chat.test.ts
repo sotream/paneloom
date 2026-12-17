@@ -291,8 +291,8 @@ describe("suggestions from the columns", () => {
   const one = (name: string, ...c: [string, string, number?][]) => ({ tables: [table(name, ...c)] });
   it("a table with measures", () => {
     expect(suggestPrompts(one("metrics", ["date", "date"], ["plan", "text", 3], ["mrr", "number"], ["churned_accounts", "number"]))).toEqual([
-      { text: "Total mrr", type: "KpiCard" },
-      { text: "Mrr per month", type: "LineChart" },
+      { text: "Total MRR", type: "KpiCard" },
+      { text: "MRR per month", type: "LineChart" },
       { text: "Churned accounts by plan", type: "BarChart" },
       { text: "Latest metrics", type: "DataTable" },
     ]);
