@@ -92,7 +92,7 @@
 /* focus moved by the code ("Change" on a row that points at a field): the same ring as :focus-visible, for the Edit tab's own fields */
 .edit-tab input[data-focus-ring]:focus, .edit-tab .pl-searchable__trigger[data-focus-ring]:focus, .edit-tab textarea[data-focus-ring]:focus { outline: none; box-shadow: 0 0 0 2px var(--color-surface-canvas), 0 0 0 4px var(--color-text-default); }
 /* the notes under a widget: the same spacing under every kind of widget */
-.data-notes { display: flex; flex-direction: column; padding: var(--space-2) 0; }
+.data-notes { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) 0; }
 .edit-tab__remove { border-top: 1px solid var(--color-border-default); padding-top: var(--space-4); }
 
 /* The rows (canvas "Grid placement"): one flex flow, each line its widgets in the proportions of their w; a break of one gutter between lines, which under a
