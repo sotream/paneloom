@@ -15,7 +15,7 @@ import {
  * Black-box tests of change chat-model-failure-texts (#1109), from its chat-panel and generation-api deltas only.
  * API part: the real backend with the harness's scripted fake model (HTTP statuses). Browser part: the same backend, the fake
  * answers the provider statuses; codes the fake cannot produce (model_not_found, invalid_config, provider_bad_response) are
- * answered by a routed /chat. Cases that fail on main before the implementation are `it.fails` (flip after it merges).
+ * answered by a routed /chat. 
  */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -162,7 +162,7 @@ describe("browser: model failure texts by cause", () => {
   });
 
   for (const c of cases)
-    it.fails(`${c.name}: exact text, red icon, Retry ${c.retry ? "shown" : "absent"}, request back in the field`, async () => {
+    it(`${c.name}: exact text, red icon, Retry ${c.retry ? "shown" : "absent"}, request back in the field`, async () => {
       const d = await newDash();
       if (c.fake) s.script([httpReply(c.fake)], `#${n}#`);
       const { page, context } = await open(`#/dashboards/${d.id}`);
@@ -210,7 +210,7 @@ describe("browser: model failure texts by cause", () => {
     await context.close();
   });
 
-  it.fails("a 3xx provider status takes the refused text with its number, no Retry", async () => {
+  it("a 3xx provider status takes the refused text with its number, no Retry", async () => {
     const d = await newDash();
     const { page, context } = await open(`#/dashboards/${d.id}`);
     await route(page, routed("provider_http_error", 302));
