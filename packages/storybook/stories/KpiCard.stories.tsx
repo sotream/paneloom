@@ -28,6 +28,13 @@ export const Variants: Story = {
   ),
 };
 
+/** The last month is partial: the card shows the last complete month and its change; the sparkline keeps the partial point, hollow. */
+export const PartialPeriod: Story = {
+  render: () => (
+    <Row>{card("Leads", <KpiCard value="38" current={38} previous={32} polarity="higher_is_better" comparison="vs Sep" series={[32, 38, 44]} seriesPartialEnd />)}</Row>
+  ),
+};
+
 /** The same change with each polarity: higher is better, lower is better, and neutral (the default). */
 export const Polarity: Story = {
   render: () => (

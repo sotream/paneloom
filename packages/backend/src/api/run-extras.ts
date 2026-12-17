@@ -5,7 +5,7 @@ import { idLikeColumns, isHiddenColumn, type Connection, type DataSourceAdapter,
 export type RunFacts = {
   /** The data's own range, for an empty result with a period: min and max of the period's column over the whole table. */
   dataBounds?: { column: string; min: string | null; max: string | null };
-  /** For a time series of week, month, quarter or year buckets: whether the first and the last bucket are cut. */
+  /** For a time series (a LineChart, or a KpiCard with a time bucket) of week, month, quarter or year buckets: whether the first and the last bucket are cut. */
   /** `from` and `until`: the first and last day (ISO, UTC) of the filtered data, present when an end is partial. */
   partialBuckets?: { first: boolean; last: boolean; from?: string; until?: string };
   /** For sum and avg of a field: how many of the filtered rows have no value, only where some do not. */
@@ -149,7 +149,7 @@ async function ownFacts(adapter: Adapter, conn: Connection, schema: Schema, widg
       return row ? { dataBounds: { column: period.field, min: day(row["lo"]), max: day(row["hi"]) } } : {};
     }
 
-    const bucketed = widget.component === "LineChart" && !result.truncated ? q.dimensions.find((d) => d.bucket !== undefined) : undefined;
+    const bucketed = (widget.component === "LineChart" || widget.component === "KpiCard") && !result.truncated ? q.dimensions.find((d) => d.bucket !== undefined) : undefined;
     // an hour or day bucket cannot tell, so it says "not partial" without asking; a coarser bucket needs the data's bounds
     const series = bucketed !== undefined && COARSE.has(bucketed.bucket!) ? bucketed : undefined;
     const timeSeries = series !== undefined;
