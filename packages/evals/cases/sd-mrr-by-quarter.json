@@ -1,0 +1,43 @@
+{
+  "id": "sd-mrr-by-quarter",
+  "dataset": "saas-daily",
+  "category": "trend",
+  "title": "MRR by quarter",
+  "prompt": "Show the MRR for each quarter.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "LineChart"
+    },
+    {
+      "type": "uses_bucket",
+      "bucket": "quarter",
+      "field": "day"
+    },
+    {
+      "type": "agg_is",
+      "field": "mrr_usd",
+      "agg": "sum_last",
+      "dateField": "day"
+    },
+    {
+      "type": "snapshot_choice_line"
+    },
+    {
+      "type": "result_series",
+      "component": "LineChart",
+      "values": [
+        8796,
+        11004,
+        12132
+      ]
+    }
+  ]
+}

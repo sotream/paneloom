@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\":2,\"title\":\"Signups\",\"widgets\":[{\"id\":\"signups\",\"component\":\"LineChart\",\"props\":{\"title\":\"Signups by month\"},\"query\":{\"source\":\"saas-daily\",\"table\":\"product_metrics\",\"measures\":[{\"agg\":\"sum\",\"field\":\"signups\",\"alias\":\"signups\"}],\"dimensions\":[{\"field\":\"day\",\"alias\":\"month\",\"bucket\":\"month\"}],\"filters\":[],\"orderBy\":[{\"by\":\"month\",\"dir\":\"asc\"}],\"limit\":120},\"layout\":{\"col\":0,\"row\":0,\"w\":9,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"Signups are added up over every day, region, plan and channel of each month.\"]}]}"
+  ]
+}

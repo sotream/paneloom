@@ -1,0 +1,45 @@
+{
+  "id": "sd-signups-by-month",
+  "dataset": "saas-daily",
+  "category": "trend",
+  "title": "Signups by month",
+  "prompt": "How many signups did we get each month?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "LineChart"
+    },
+    {
+      "type": "uses_bucket",
+      "bucket": "month",
+      "field": "day"
+    },
+    {
+      "type": "agg_is",
+      "field": "signups",
+      "agg": "sum"
+    },
+    {
+      "type": "no_last_day_line"
+    },
+    {
+      "type": "result_series",
+      "component": "LineChart",
+      "values": [
+        1854,
+        1938,
+        1890,
+        1881,
+        1923,
+        1002
+      ]
+    }
+  ]
+}

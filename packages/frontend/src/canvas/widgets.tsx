@@ -1,7 +1,7 @@
 import { useRef, useState, type MutableRefObject } from "react";
 import { useBox } from "../hooks.js";
 import type { Widget } from "@paneloom/catalog";
-import { kpiCompare, kpiRows, kpiShort, kpiValue } from "./money.js";
+import { kpiCompare, kpiComparisonLabel, kpiComplete, kpiPartialLast, kpiRows, kpiShort, kpiValue } from "./money.js";
 import { BarChart as DsBarChart, DataTable as DsDataTable, KpiCard as DsKpiCard, type Sort } from "@paneloom/design-system";
 import { allRowsModel, barChartModel, dataTableModel } from "./data-widgets.js";
 import type { RunResult } from "../types.js";
@@ -18,7 +18,7 @@ const num = (v: unknown) => (v === null || v === undefined || v === "" || !Numbe
 /**
  * The design-system KPI card. The comparison label is not set because the widget props do not carry one; `polarity` is the widget's, neutral when unset.
  * Rows are read in time order, oldest first, when the query has a dimension with a time bucket, whatever order the query returned them in:
- * `current` is the last row's value and `previous` the row before it; the sparkline series needs at least two rows.
+ * `current` is the last complete row's value and `previous` the complete row before it (a partial last bucket is left out, see `kpiComplete`); the sparkline series needs at least two rows.
  */
 export function KpiCard({
   widget,
@@ -37,7 +37,9 @@ export function KpiCard({
   const rows = kpiRows(widget, result);
   const p = widget.props;
   const values = col ? rows.map((r) => num(r[col.alias])) : [];
-  const { current, previous } = kpiCompare(widget, result, values);
+  // the value and the change read the complete buckets; the sparkline keeps every row
+  const { current, previous } = kpiCompare(widget, result, col ? kpiComplete(widget, result).map((r) => num(r[col.alias])) : []);
+  const comparison = kpiComparisonLabel(widget, result);
   const { value, exact } = kpiValue(widget, result);
   const short = kpiShort(widget, result);
   return (
@@ -49,7 +51,9 @@ export function KpiCard({
       {...(p.polarity !== undefined && { polarity: p.polarity })}
       {...(current !== undefined && { current })}
       {...(previous !== undefined && { previous })}
+      {...(comparison !== undefined && { comparison })}
       {...(values.length >= 2 && { series: values })}
+      {...(values.length >= 2 && kpiPartialLast(widget, result) && { seriesPartialEnd: true })}
       {...(note !== undefined && { note })}
     />
   );

@@ -1,0 +1,52 @@
+{
+  "id": "sd-month-end-by-region",
+  "dataset": "saas-daily",
+  "category": "comparison",
+  "title": "Month-end MRR by region",
+  "prompt": "Show MRR by region at the end of October 2026.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "BarChart"
+    },
+    {
+      "type": "uses_column",
+      "column": "region"
+    },
+    {
+      "type": "agg_is",
+      "field": "mrr_usd",
+      "agg": "sum_last",
+      "dateField": "day"
+    },
+    {
+      "type": "snapshot_choice_line"
+    },
+    {
+      "type": "result_values",
+      "component": "BarChart",
+      "anyColumnOrder": true,
+      "values": [
+        [
+          "APAC",
+          5116
+        ],
+        [
+          "EU",
+          2716
+        ],
+        [
+          "US",
+          3916
+        ]
+      ]
+    }
+  ]
+}

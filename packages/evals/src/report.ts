@@ -69,7 +69,7 @@ export type EvalReport = {
     runs: number; passedRuns: number;
     /** Present only when above 0. */
     erroredRuns?: number;
-    byDataset: { crm: { total: number; passed: number }; infra: { total: number; passed: number }; helpdesk?: { total: number; passed: number }; shop?: { total: number; passed: number }; erp?: { total: number; passed: number }; enterprise?: { total: number; passed: number }; adventureworks?: { total: number; passed: number } };
+    byDataset: { crm: { total: number; passed: number }; infra: { total: number; passed: number }; helpdesk?: { total: number; passed: number }; shop?: { total: number; passed: number }; erp?: { total: number; passed: number }; enterprise?: { total: number; passed: number }; adventureworks?: { total: number; passed: number }; "saas-daily"?: { total: number; passed: number } };
     /** Absent in older reports, and `real` is absent in reports before that tier (read as 0 of 0). `medium`, `heavy` and `real` also carry the largest selection catalog of their cases. */
     byTier?: Record<Tier, TierSummary>;
     byCategory?: Partial<Record<Category, { total: number; passed: number; runs: number; passedRuns: number }>>;
@@ -95,7 +95,7 @@ export function summarize(cases: CaseResult[]): EvalReport["summary"] {
     runs: cases.reduce((a, c) => a + c.runs, 0),
     passedRuns: cases.reduce((a, c) => a + c.passedRuns, 0),
     passRate: runsTotal === 0 ? 0 : Math.round((cases.reduce((a, c) => a + c.passedRuns, 0) / runsTotal) * 10000) / 10000,
-    byDataset: { crm: by("crm"), infra: by("infra"), helpdesk: by("helpdesk"), shop: by("shop"), ...(by("erp").total > 0 && { erp: by("erp") }), ...(by("enterprise").total > 0 && { enterprise: by("enterprise") }), ...(by("adventureworks").total > 0 && { adventureworks: by("adventureworks") }) },
+    byDataset: { crm: by("crm"), infra: by("infra"), helpdesk: by("helpdesk"), shop: by("shop"), ...(by("erp").total > 0 && { erp: by("erp") }), ...(by("enterprise").total > 0 && { enterprise: by("enterprise") }), ...(by("adventureworks").total > 0 && { adventureworks: by("adventureworks") }), ...(by("saas-daily").total > 0 && { "saas-daily": by("saas-daily") }) },
     byTier: Object.fromEntries(tiers.map((t) => {
       const of = cases.filter((c) => tierOf(c.dataset) === t);
       const sels = of.flatMap((c) => (c.selection ? [c.selection] : []));

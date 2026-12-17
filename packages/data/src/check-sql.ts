@@ -1,9 +1,9 @@
 import { DataError } from "./errors.js";
 
 const KEYWORDS = new Set(
-  "SELECT FROM WHERE AND GROUP BY ORDER ASC DESC NULLS LAST LIMIT AS DISTINCT IS NOT NULL ILIKE ANY ALL BETWEEN TEXT LEFT JOIN ON CASE WHEN THEN ELSE END".split(" "),
+  "SELECT FROM WHERE AND GROUP BY ORDER ASC DESC NULLS LAST LIMIT AS DISTINCT IS NOT NULL ILIKE ANY ALL BETWEEN TEXT LEFT JOIN ON CASE WHEN THEN ELSE END OVER PARTITION".split(" "),
 );
-const FUNCTIONS = new Set(["count", "sum", "avg", "min", "max", "date_trunc"]);
+const FUNCTIONS = new Set(["count", "sum", "avg", "min", "max", "date_trunc", "row_number"]);
 const MAX_LENGTH = 100_000;
 
 const fail = (): never => {
@@ -52,6 +52,49 @@ function assertFromClause(toks: readonly string[]): void {
       col();
     }
   }
+}
+
+const NAMES = /^Q(,Q)*$/;
+/** The index of the `)` that closes the `(` at `open`, or -1. */
+function closeOf(toks: readonly string[], open: number): number {
+  let depth = 0;
+  for (let i = open; i < toks.length; i++) {
+    if (toks[i] === "(") depth++;
+    else if (toks[i] === ")" && --depth === 0) return i;
+  }
+  return -1;
+}
+
+/** A flat statement (`assertFromClause`), or the one nested form `sum_last` compiles to, checked over the tokens (see below). */
+function assertShape(toks: readonly string[]): void {
+  const selects = toks.filter((t) => t === "SELECT").length;
+  const windowed = toks.some((t) => t === "OVER" || t === "PARTITION" || t === "ROW_NUMBER");
+  if (selects === 1) return windowed ? fail() : assertFromClause(toks);
+  if (selects !== 3) return fail();
+  // SELECT Q,Q FROM ( <ranked> ) AS Q WHERE Q = N [ORDER BY ...] LIMIT P|N
+  const outerFrom = toks.indexOf("FROM");
+  if (!NAMES.test(toks.slice(1, outerFrom).join("")) || toks[outerFrom + 1] !== "(" || toks[outerFrom + 2] !== "SELECT") return fail();
+  const rankedEnd = closeOf(toks, outerFrom + 1);
+  if (rankedEnd < 0) return fail();
+  const tail = toks.slice(rankedEnd + 1);
+  const head = ["AS", "Q", "WHERE", "Q", "=", "N"];
+  if (head.some((t, i) => tail[i] !== t)) return fail();
+  // the rest is the order and the limit: names, directions, `ISNULL ( Q )` and the one limit value, no clause of its own
+  const rest = tail.slice(head.length);
+  if (rest.length === 0 || rest.some((t) => !["ORDER", "BY", "Q", "ASC", "DESC", "NULLS", "LAST", ",", "ISNULL", "(", ")", "LIMIT", "P", "N"].includes(t))) return fail();
+  if (rest.indexOf("ORDER") > 0 || rest.filter((t) => t === "LIMIT").length !== 1 || rest.some((t) => t === "ORDER") !== rest.some((t) => t === "BY")) return fail();
+  // SELECT Q,Q, ROW_NUMBER ( ) OVER ( [PARTITION BY Q,Q] ORDER BY Q DESC ) AS Q FROM ( <flat> ) AS Q
+  const ranked = toks.slice(outerFrom + 2, rankedEnd);
+  const from = ranked.indexOf("FROM");
+  const rank = ranked.indexOf("ROW_NUMBER");
+  if (from < 0 || rank < 0 || rank > from || !/^(Q,)+$/.test(ranked.slice(1, rank).join(""))) return fail();
+  if (!/^ROW_NUMBER \( \) OVER \( (PARTITION BY Q( , Q)* )?ORDER BY Q DESC \) AS Q$/.test(ranked.slice(rank, from).join(" "))) return fail();
+  const innerOpen = from + 1;
+  if (ranked[innerOpen] !== "(" || ranked[innerOpen + 1] !== "SELECT" || closeOf(ranked, innerOpen) !== ranked.length - 3) return fail();
+  if (ranked[ranked.length - 2] !== "AS" || ranked[ranked.length - 1] !== "Q") return fail();
+  const flat = ranked.slice(innerOpen + 1, ranked.length - 3);
+  if (flat.some((t) => t === "OVER" || t === "PARTITION" || t === "ROW_NUMBER")) return fail();
+  assertFromClause(flat);
 }
 
 /**
@@ -107,7 +150,7 @@ export function assertSingleSelect(sql: unknown, dialect: "postgres" | "mysql" =
       const word = sql.slice(i, j);
       const upper = word.toUpperCase();
       if (first && upper !== "SELECT") return fail();
-      if (!first && upper === "SELECT") return fail(); // no subquery: SELECT is the first token and only that
+      if (!first && upper === "SELECT" && toks[toks.length - 1] !== "(") return fail(); // a nested SELECT only as `( SELECT`, and only the shape `assertShape` accepts
       toks.push(upper);
       if (!KEYWORDS.has(upper)) {
         if (!FUNCTIONS.has(word.toLowerCase())) return fail();
@@ -129,13 +172,13 @@ export function assertSingleSelect(sql: unknown, dialect: "postgres" | "mysql" =
     first = false;
   }
   if (first) return fail();
-  assertFromClause(toks);
+  assertShape(toks);
 }
 
 const MYSQL_KEYWORDS = new Set(
-  "SELECT FROM WHERE AND GROUP BY ORDER ASC DESC LIMIT AS DISTINCT IS NOT NULL LIKE IN BETWEEN CAST DATETIME INTERVAL DAY HOUR MONTH LEFT JOIN ON CASE WHEN THEN ELSE END BINARY".split(" "),
+  "SELECT FROM WHERE AND GROUP BY ORDER ASC DESC LIMIT AS DISTINCT IS NOT NULL LIKE IN BETWEEN CAST DATETIME INTERVAL DAY HOUR MONTH LEFT JOIN ON CASE WHEN THEN ELSE END BINARY OVER PARTITION".split(" "),
 );
-const MYSQL_FUNCTIONS = new Set("count sum avg min max lower isnull date date_sub date_add weekday dayofmonth year quarter hour makedate".split(" "));
+const MYSQL_FUNCTIONS = new Set("count sum avg min max row_number lower isnull date date_sub date_add weekday dayofmonth year quarter hour makedate".split(" "));
 
 /** The end of the backtick identifier that starts at `i` (a doubled backtick is one), or -1 for an empty, NUL-holding or unterminated one. */
 function backtickEnd(sql: string, i: number): number {
@@ -198,7 +241,7 @@ function assertMysqlSelect(sql: unknown): void {
       const word = sql.slice(i, j);
       const upper = word.toUpperCase();
       if (first && upper !== "SELECT") return fail();
-      if (!first && upper === "SELECT") return fail(); // no subquery: SELECT is the first token and only that
+      if (!first && upper === "SELECT" && toks[toks.length - 1] !== "(") return fail(); // a nested SELECT only as `( SELECT`, and only the shape `assertShape` accepts
       toks.push(upper);
       if (!MYSQL_KEYWORDS.has(upper)) {
         if (!MYSQL_FUNCTIONS.has(word.toLowerCase()) || sql[j] !== "(") return fail();
@@ -219,7 +262,7 @@ function assertMysqlSelect(sql: unknown): void {
     first = false;
   }
   if (first || afterDot) return fail();
-  assertFromClause(toks);
+  assertShape(toks);
 }
 
 /** The number of `?` placeholders outside backtick identifiers of a statement that `assertSingleSelect(sql, "mysql")` accepted. */

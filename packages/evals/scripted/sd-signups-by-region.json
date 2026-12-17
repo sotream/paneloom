@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\":2,\"title\":\"Signups by region\",\"widgets\":[{\"id\":\"signups-region\",\"component\":\"BarChart\",\"props\":{\"title\":\"Signups by region\"},\"query\":{\"source\":\"saas-daily\",\"table\":\"product_metrics\",\"measures\":[{\"agg\":\"sum\",\"field\":\"signups\",\"alias\":\"signups\"}],\"dimensions\":[{\"field\":\"region\",\"alias\":\"region\"}],\"filters\":[],\"orderBy\":[],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":6,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"Signups are added up over every day, plan and channel in the data.\"]}]}"
+  ]
+}

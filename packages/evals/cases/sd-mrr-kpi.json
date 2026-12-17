@@ -1,0 +1,34 @@
+{
+  "id": "sd-mrr-kpi",
+  "dataset": "saas-daily",
+  "category": "kpi",
+  "title": "MRR as a number",
+  "prompt": "What is our MRR?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "KpiCard"
+    },
+    {
+      "type": "agg_is",
+      "field": "mrr_usd",
+      "agg": "sum_last",
+      "dateField": "day"
+    },
+    {
+      "type": "snapshot_choice_line"
+    },
+    {
+      "type": "result_scalar",
+      "component": "KpiCard",
+      "value": 12132
+    }
+  ]
+}

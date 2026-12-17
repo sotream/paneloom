@@ -37,12 +37,14 @@ export type KpiCardProps = {
   threshold?: KpiThreshold;
   /** The series over the period for the sparkline; `null` is a missing value. */
   series?: readonly (number | null)[];
+  /** The last point of `series` is a partial period: the sparkline ends in a hollow dot. */
+  seriesPartialEnd?: boolean;
   /** For example "no data Aug", shown beside the change. */
   note?: string;
 };
 
 /** The body of a WidgetShell: it fills the shell body and does not format or fetch anything. */
-export function KpiCard({ value, valueTitle, shortValue, variant = "default", current, previous, polarity, comparison, unit, threshold, series, note }: KpiCardProps) {
+export function KpiCard({ value, valueTitle, shortValue, variant = "default", current, previous, polarity, comparison, unit, threshold, series, seriesPartialEnd, note }: KpiCardProps) {
   if (threshold && current === undefined) throw new Error("KpiCard: threshold needs current");
   // an unseen twin of the full value is measured against the card, so the choice does not depend on which text is shown
   const box = useRef<HTMLDivElement>(null);
@@ -93,12 +95,12 @@ export function KpiCard({ value, valueTitle, shortValue, variant = "default", cu
       {variant === "inline" && series !== undefined && series.length > 0 ? (
         <div className="pl-kpi__inline">
           <div className="pl-kpi__main">{parts}</div>
-          <Sparkline values={series} />
+          <Sparkline values={series} partialEnd={seriesPartialEnd === true} />
         </div>
       ) : (
         parts
       )}
-      {variant === "default" && <Sparkline values={series ?? []} />}
+      {variant === "default" && <Sparkline values={series ?? []} partialEnd={seriesPartialEnd === true} />}
     </div>
   );
 }

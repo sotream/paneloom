@@ -1,0 +1,48 @@
+{
+  "id": "sd-paying-accounts-by-plan",
+  "dataset": "saas-daily",
+  "category": "comparison",
+  "title": "Paying accounts by plan",
+  "prompt": "How many paying accounts are there on each plan right now?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "BarChart"
+    },
+    {
+      "type": "uses_column",
+      "column": "plan"
+    },
+    {
+      "type": "agg_is",
+      "field": "paying_accounts",
+      "agg": "sum_last",
+      "dateField": "day"
+    },
+    {
+      "type": "snapshot_choice_line"
+    },
+    {
+      "type": "result_values",
+      "component": "BarChart",
+      "anyColumnOrder": true,
+      "values": [
+        [
+          "basic",
+          303
+        ],
+        [
+          "pro",
+          333
+        ]
+      ]
+    }
+  ]
+}

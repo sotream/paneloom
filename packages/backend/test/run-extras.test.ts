@@ -147,6 +147,13 @@ describe("partial buckets carry the data's dates", () => {
   it("no dates when neither end is partial", async () => {
     expect(await run("2026-01-01", "2026-03-31")).toEqual({ partialBuckets: { first: false, last: false } });
   });
+  it("a KpiCard with a month bucket reports it as a LineChart does; a day bucket reports nothing partial", async () => {
+    const kpi = { ...line, component: "KpiCard" } as unknown as Widget;
+    const go = (w: Widget) => runExtras({ compile: (s: unknown) => s, execute: async () => ({ rows: [{ n_total: 5, n_min: "2026-09-01", n_max: "2026-11-16" }] }) } as never, {} as never, { tables: [] } as never, w, res([{ m: "2026-09-01" }, { m: "2026-11-01" }]), { timeoutMs: 1000, maxRows: 10 });
+    expect(await go(kpi)).toEqual({ partialBuckets: { first: false, last: true, from: "2026-09-01", until: "2026-11-16" } });
+    const day = { ...kpi, query: { ...kpi.query, dimensions: [{ field: "created_at", alias: "m", bucket: "day" }] } } as unknown as Widget;
+    expect(await go(day)).toEqual({ partialBuckets: { first: false, last: false } });
+  });
 });
 
 describe("a Filter asks the source for nothing more", () => {
