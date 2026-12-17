@@ -256,7 +256,7 @@ export function AskAi(p: AskAiProps) {
       if (!live.current) return;
       if (first) p.onFirstDone();
       if (r.status === "failed") {
-        setTurn({ ...t, status: "error", kind: "failed", failure: modelFailureOf(r.error.code) });
+        setTurn({ ...t, status: "error", kind: "failed", failure: modelFailureOf(r.error.code, r.error.status) });
         putBack(message);
         if (hiddenNow.current) setUnread(true);
         return;

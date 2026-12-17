@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DASHBOARD_VERSION } from "@paneloom/catalog";
 import { D } from "./helpers.js";
-import { COLLAPSED_KEY, asksAboutData, dataIdeas, defaultSource, emptyDashboard, pushFrom, readStored, removalApplied, removalDone, restoredLines, summaryRows, removalRows, withoutWidgets, writeStored } from "../src/chat/model.js";
+import { COLLAPSED_KEY, modelFailureOf, asksAboutData, dataIdeas, defaultSource, emptyDashboard, pushFrom, readStored, removalApplied, removalDone, restoredLines, summaryRows, removalRows, withoutWidgets, writeStored } from "../src/chat/model.js";
 import type { ChatMessageView } from "../src/types.js";
+import { CHAT_FAILED, MODEL_KEY_REFUSED, MODEL_NOT_FOUND, MODEL_BAD_CONFIG, MODEL_PROVIDER_DOWN, MODEL_RATE_LIMITED, modelRefused } from "../src/messages.js";
 
 const changes: ChatMessageView = {
   id: "m2", role: "assistant", text: "Done.", at: "x", outcome: "changes", version: 5,
@@ -167,5 +168,34 @@ describe("Retry after a source failure", () => {
     expect(f(502, "source_error")).toBe(false);
     expect(f(422, "query_rejected")).toBe(false);
     expect(f(500, "internal")).toBe(true);
+  });
+});
+
+describe("model failure texts by cause", () => {
+  it.each([
+    ["provider_http_error", 401, MODEL_KEY_REFUSED, false],
+    ["provider_http_error", 403, MODEL_KEY_REFUSED, false],
+    ["provider_http_error", 429, MODEL_RATE_LIMITED, true],
+    ["provider_http_error", 500, MODEL_PROVIDER_DOWN, true],
+    ["provider_http_error", 503, MODEL_PROVIDER_DOWN, true],
+    ["provider_http_error", 529, MODEL_PROVIDER_DOWN, true],
+    ["provider_http_error", 400, modelRefused(400), false],
+    ["provider_http_error", 402, modelRefused(402), false],
+    ["provider_http_error", 404, modelRefused(404), false],
+    ["provider_http_error", 302, modelRefused(302), false],
+    ["provider_http_error", undefined, CHAT_FAILED, true],
+    ["model_not_found", undefined, MODEL_NOT_FOUND, false],
+    ["invalid_config", undefined, MODEL_BAD_CONFIG, false],
+    ["provider_bad_response", undefined, MODEL_PROVIDER_DOWN, true],
+    ["provider_timeout", undefined, "The model took too long to answer.", true],
+    ["answer_cut_off", undefined, "The answer was too long for the model and was cut off. Ask for less, or one thing at a time.", false],
+    ["no_such_code", undefined, CHAT_FAILED, true],
+  ])("%s %s", (code, status, message, retry) => {
+    expect(modelFailureOf(code, status)).toEqual({ message, retry });
+  });
+
+  it("the texts are the issue's, word for word", () => {
+    expect(MODEL_RATE_LIMITED).toBe("The model provider is limiting requests right now. Wait a minute and try again. Nothing was changed.");
+    expect(modelRefused(402)).toBe("The model provider refused the request (HTTP 402). An admin can check the provider account and key. Nothing was changed.");
   });
 });
