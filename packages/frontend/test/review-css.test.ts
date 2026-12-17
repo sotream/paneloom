@@ -56,3 +56,11 @@ it("the source name input is not squeezed in the card's column (flex: none) and 
   expect(cards).toMatch(/\.pl-scard__text > input \{ flex: none; margin-block: calc\(/);
   expect(ui).toMatch(/\.title-input--card \{[^}]*height: var\(--size-control-s\)/);
 });
+
+it("the Source line under reduced motion has its final box and only fades in; normal motion keeps the growing line (#1067, chat-source-reduced-motion)", () => {
+  expect(ui).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.chat-source \{ animation: pl-in-fade var\(--motion-duration-fast\)/);
+  expect(ui).toMatch(/\.chat-source__inner \{ animation: none/);
+  const reduced = ui.slice(ui.indexOf("@media (prefers-reduced-motion: reduce) {", ui.indexOf(".chat-source {")));
+  expect(reduced.slice(0, reduced.indexOf("\n}\n") + 1)).not.toMatch(/chat-source-in|--motion-duration-reveal/);
+  expect(ui).toMatch(/\.chat-source \{ display: grid; grid-template-rows: 1fr; animation: chat-source-in var\(--motion-duration-reveal\) linear; \}/);
+});
