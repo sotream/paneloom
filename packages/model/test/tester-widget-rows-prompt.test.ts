@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { SNAPSHOT_ADDS } from "./tester-snapshot-measures-lines.js";
 import * as model from "../src/index.js";
 import {
   buildPrompt,
@@ -142,14 +143,14 @@ describe("the catalog description of widget-rows", () => {
 
 describe("prompt versions of widget-rows", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 163, 165],
-    ["joinPromptVersions", 164, 166],
-    ["signalPromptVersions", 165, 167],
-    ["signalJoinPromptVersions", 166, 168],
-    ["clarifyPromptVersions", 167, 169],
-    ["clarifyJoinPromptVersions", 168, 170],
-    ["clarifySignalPromptVersions", 169, 171],
-    ["clarifySignalJoinPromptVersions", 170, 172],
+    ["promptVersions", 195, 197],
+    ["joinPromptVersions", 196, 198],
+    ["signalPromptVersions", 197, 199],
+    ["signalJoinPromptVersions", 198, 200],
+    ["clarifyPromptVersions", 199, 201],
+    ["clarifyJoinPromptVersions", 200, 202],
+    ["clarifySignalPromptVersions", 201, 203],
+    ["clarifySignalJoinPromptVersions", 202, 204],
   ];
   it.each(T)("the eight tables: %s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -164,13 +165,13 @@ describe("prompt versions of widget-rows", () => {
   it.each(FAMS)("%s: the ids built with a question allowed and with none", (f) => {
     const i = FAMS.indexOf(f);
     for (const p of [0, 1]) {
-      for (const k of GENS) expect(build(k, f, p).id).toBe(`${k}@${167 + i}`);
-      for (const k of ["chat", "chat-scoped"]) expect(build(k, f, p).id).toBe(`chat@${169 + i}`);
-      expect(build("chat-repair", f, p).id).toBe(`chat-repair@${169 + i}`);
+      for (const k of GENS) expect(build(k, f, p).id).toBe(`${k}@${199 + i}`);
+      for (const k of ["chat", "chat-scoped"]) expect(build(k, f, p).id).toBe(`chat@${201 + i}`);
+      expect(build("chat-repair", f, p).id).toBe(`chat-repair@${201 + i}`);
     }
-    for (const k of GENS) expect(build(k, f, 2).id).toBe(`${k}@${163 + i}`);
-    expect(build("chat", f, 2).id).toBe(`chat@${165 + i}`);
-    expect(build("chat-repair", f, 2).id).toBe(`chat-repair@${165 + i}`);
+    for (const k of GENS) expect(build(k, f, 2).id).toBe(`${k}@${195 + i}`);
+    expect(build("chat", f, 2).id).toBe(`chat@${197 + i}`);
+    expect(build("chat-repair", f, 2).id).toBe(`chat-repair@${197 + i}`);
   });
   it("the ids @111 to @114, @119 to @122 and chat @109 to @116 are no longer built", () => {
     const built = new Set<string>();
@@ -220,19 +221,21 @@ describe("prompt versions of widget-rows", () => {
 
 describe("size bounds after widget-rows", () => {
   // question allowed, plain / relations / checks / both
-  const L: Record<string, number[]> = {
+  const L0: Record<string, number[]> = {
     generate: [10889, 12591, 12212, 13914],
     repair: [9553, 11255, 10876, 12578],
     edit: [10872, 12574, 12195, 13897],
     "edit-repair": [9536, 11238, 10859, 12561],
     chat: [13716, 15448, 15039, 16771],
   };
+  // snapshot-measures: every message is longer by the one line
+  const L: Record<string, number[]> = Object.fromEntries(Object.entries(L0).map(([k, v]) => [k, v.map((n) => n + SNAPSHOT_ADDS)]));
   it.each(Object.keys(L))(
-    "%s lengths, each 330 (+1 010 of value-rules-in-prompt) longer than after filter-line-scope",
+    "%s lengths, each 330 (+1 010 of value-rules-in-prompt, + the line of snapshot-measures) longer than after filter-line-scope",
     (s) => {
       for (const p of [0, 1]) expect(FAMS.map((f) => sys(s, f, p).length)).toEqual(L[s]);
-      expect(sys("generate", "plain", 0).length - 330 - 1010).toBe(9549);
-      expect(sys("chat-scoped", "plain", 0).length - 330 - 1010).toBe(12081);
+      expect(sys("generate", "plain", 0).length - 330 - 1010 - SNAPSHOT_ADDS).toBe(9549);
+      expect(sys("chat-scoped", "plain", 0).length - 330 - 1010 - SNAPSHOT_ADDS).toBe(12081);
     },
   );
   const B: Record<string, number[][]> = {
@@ -266,16 +269,16 @@ describe("size bounds after widget-rows", () => {
     ],
   };
   it.each(SHAPES.flatMap((s) => FAMS.flatMap((f, i) => [0, 2].map((p) => [s, f, i, p] as const))))(
-    "%s / %s: within 93.5 %% (value-rules-in-prompt) of the length before prompt-diet (%i, %i)",
+    "%s / %s: within 105 %% (snapshot-measures; 93.5 %% before) of the length before prompt-diet (%i, %i)",
     (s, f, i, p) => {
-      expect(sys(s, f, p).length).toBeLessThanOrEqual(0.935 * B[s]![p === 0 ? 0 : 1]![i]!);
+      expect(sys(s, f, p).length).toBeLessThanOrEqual(1.05 * B[s]![p === 0 ? 0 : 1]![i]!);
     },
   );
-  it("records the room: generate plain 10 889, scoped chat plain 13 421", () => {
-    expect(sys("generate", "plain", 0).length).toBe(10889);
-    expect(sys("chat-scoped", "plain", 0).length).toBe(13421);
-    expect(Math.floor(0.935 * 11743) - 10889).toBe(90);
-    expect(Math.floor(0.935 * 14855) - 13421).toBe(468);
+  it("records the room: generate plain 11 922, scoped chat plain 14 454", () => {
+    expect(sys("generate", "plain", 0).length).toBe(10889 + SNAPSHOT_ADDS);
+    expect(sys("chat-scoped", "plain", 0).length).toBe(13421 + SNAPSHOT_ADDS);
+    expect(Math.floor(1.05 * 11743) - (10889 + SNAPSHOT_ADDS)).toBe(408);
+    expect(Math.floor(1.05 * 14855) - (13421 + SNAPSHOT_ADDS)).toBe(1143);
   });
   it("promptLimits are unchanged", () => {
     expect(M.promptLimits.budgetChars).toBe(24500);

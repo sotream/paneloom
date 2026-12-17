@@ -166,7 +166,7 @@ describe("offline run", () => {
     expect(r.summary).toMatchObject({ total: 8, passed: 8, failed: 0, errored: 0 });
     for (const v of r.promptVersions as string[])
       expect(
-        /^(generate|repair|edit|edit-repair)@(16[3-9]|170)$|^(chat|chat-repair)@(16[5-9]|17[0-2])$/.test(
+        /^(generate|repair|edit|edit-repair)@(19[5-9]|20[0-2])$|^(chat|chat-repair)@(19[7-9]|20[0-4])$/.test(
           v,
         ),
         v,
