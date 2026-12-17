@@ -1,0 +1,634 @@
+{
+  "reportVersion": 1,
+  "provider": "anthropic",
+  "model": "claude-sonnet-5-5",
+  "mode": "execute",
+  "deterministic": false,
+  "summary": {
+    "total": 12,
+    "passed": 12,
+    "failed": 0,
+    "errored": 0,
+    "skippedChecks": 0,
+    "runs": 60,
+    "passedRuns": 60,
+    "passRate": 1,
+    "byDataset": {
+      "crm": {
+        "total": 0,
+        "passed": 0
+      },
+      "infra": {
+        "total": 0,
+        "passed": 0
+      },
+      "helpdesk": {
+        "total": 0,
+        "passed": 0
+      },
+      "shop": {
+        "total": 0,
+        "passed": 0
+      },
+      "saas-daily": {
+        "total": 12,
+        "passed": 12
+      }
+    },
+    "byTier": {
+      "simple": {
+        "total": 12,
+        "passed": 12
+      },
+      "medium": {
+        "total": 0,
+        "passed": 0
+      },
+      "heavy": {
+        "total": 0,
+        "passed": 0
+      },
+      "real": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "byCategory": {
+      "kpi": {
+        "total": 3,
+        "passed": 3,
+        "runs": 15,
+        "passedRuns": 15
+      },
+      "trend": {
+        "total": 5,
+        "passed": 5,
+        "runs": 25,
+        "passedRuns": 25
+      },
+      "comparison": {
+        "total": 4,
+        "passed": 4,
+        "runs": 20,
+        "passedRuns": 20
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "sd-mrr-by-month",
+      "dataset": "saas-daily",
+      "category": "trend",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_bucket",
+          "status": "passed"
+        },
+        {
+          "type": "agg_is",
+          "status": "passed"
+        },
+        {
+          "type": "snapshot_choice_line",
+          "status": "passed"
+        },
+        {
+          "type": "result_series",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1555,
+        "output": 1569,
+        "cacheRead": 21745
+      },
+      "durationMs": 11496.360959000001
+    },
+    {
+      "id": "sd-paying-accounts-now",
+      "dataset": "saas-daily",
+      "category": "kpi",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "agg_is",
+          "status": "passed"
+        },
+        {
+          "type": "snapshot_choice_line",
+          "status": "passed"
+        },
+        {
+          "type": "result_scalar",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1570,
+        "output": 1429,
+        "cacheRead": 21745
+      },
+      "durationMs": 9586.248167
+    },
+    {
+      "id": "sd-month-end-by-region",
+      "dataset": "saas-daily",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "agg_is",
+          "status": "passed"
+        },
+        {
+          "type": "snapshot_choice_line",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1585,
+        "output": 3404,
+        "cacheRead": 21745
+      },
+      "durationMs": 24308.803458000002
+    },
+    {
+      "id": "sd-paying-accounts-by-plan",
+      "dataset": "saas-daily",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "agg_is",
+          "status": "passed"
+        },
+        {
+          "type": "snapshot_choice_line",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1590,
+        "output": 1883,
+        "cacheRead": 21745
+      },
+      "durationMs": 16855.545832999996
+    },
+    {
+      "id": "sd-mrr-by-quarter",
+      "dataset": "saas-daily",
+      "category": "trend",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_bucket",
+          "status": "passed"
+        },
+        {
+          "type": "agg_is",
+          "status": "passed"
+        },
+        {
+          "type": "snapshot_choice_line",
+          "status": "passed"
+        },
+        {
+          "type": "result_series",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1565,
+        "output": 1589,
+        "cacheRead": 21745
+      },
+      "durationMs": 13551.287042000004
+    },
+    {
+      "id": "sd-mrr-kpi",
+      "dataset": "saas-daily",
+      "category": "kpi",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "agg_is",
+          "status": "passed"
+        },
+        {
+          "type": "snapshot_choice_line",
+          "status": "passed"
+        },
+        {
+          "type": "result_scalar",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1545,
+        "output": 1468,
+        "cacheRead": 21745
+      },
+      "durationMs": 10531.923291999992
+    },
+    {
+      "id": "sd-paying-accounts-by-month",
+      "dataset": "saas-daily",
+      "category": "trend",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_bucket",
+          "status": "passed"
+        },
+        {
+          "type": "agg_is",
+          "status": "passed"
+        },
+        {
+          "type": "snapshot_choice_line",
+          "status": "passed"
+        },
+        {
+          "type": "result_series",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 3034,
+        "output": 2309,
+        "cacheRead": 25713
+      },
+      "durationMs": 17219.542459000004
+    },
+    {
+      "id": "sd-signups-by-month",
+      "dataset": "saas-daily",
+      "category": "trend",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_bucket",
+          "status": "passed"
+        },
+        {
+          "type": "agg_is",
+          "status": "passed"
+        },
+        {
+          "type": "no_last_day_line",
+          "status": "passed"
+        },
+        {
+          "type": "result_series",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1560,
+        "output": 1433,
+        "cacheRead": 21745
+      },
+      "durationMs": 14130.107375000007
+    },
+    {
+      "id": "sd-revenue-booked-by-quarter",
+      "dataset": "saas-daily",
+      "category": "trend",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_bucket",
+          "status": "passed"
+        },
+        {
+          "type": "agg_is",
+          "status": "passed"
+        },
+        {
+          "type": "no_last_day_line",
+          "status": "passed"
+        },
+        {
+          "type": "result_series",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1575,
+        "output": 2661,
+        "cacheRead": 21745
+      },
+      "durationMs": 21303.034084
+    },
+    {
+      "id": "sd-signups-by-region",
+      "dataset": "saas-daily",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "agg_is",
+          "status": "passed"
+        },
+        {
+          "type": "no_last_day_line",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1545,
+        "output": 1367,
+        "cacheRead": 21745
+      },
+      "durationMs": 10032.163208000013
+    },
+    {
+      "id": "sd-revenue-booked-total",
+      "dataset": "saas-daily",
+      "category": "kpi",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "agg_is",
+          "status": "passed"
+        },
+        {
+          "type": "no_last_day_line",
+          "status": "passed"
+        },
+        {
+          "type": "result_scalar",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 1565,
+        "output": 1377,
+        "cacheRead": 21745
+      },
+      "durationMs": 10237.647583000013
+    },
+    {
+      "id": "sd-signups-and-mrr-by-month",
+      "dataset": "saas-daily",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 2,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "widget_count",
+          "status": "passed"
+        },
+        {
+          "type": "agg_is",
+          "status": "passed"
+        },
+        {
+          "type": "agg_is",
+          "status": "passed"
+        },
+        {
+          "type": "snapshot_choice_line",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 6339,
+        "output": 5685,
+        "cacheRead": 41585
+      },
+      "durationMs": 35117.96779200001
+    }
+  ],
+  "repeat": 5,
+  "promptVersions": [
+    "generate@201",
+    "repair@201"
+  ],
+  "categoryValues": true,
+  "qualitySignals": true
+}
