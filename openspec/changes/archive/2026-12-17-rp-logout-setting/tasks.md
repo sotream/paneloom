@@ -2,7 +2,7 @@ Implementation starts only after the owner approves this change. One commit per 
 
 ## 1. Spec
 
-- [ ] 1.1 This change: proposal, design, tasks and deltas, approved by the owner (the open questions answered)
+- [x] 1.1 This change: proposal, design, tasks and deltas, approved by the owner (the open questions answered)
 
 ## 2. Backend
 
@@ -17,4 +17,4 @@ Implementation starts only after the owner approves this change. One commit per 
 
 ## 4. Black-box tests (tester)
 
-- [ ] 4.1 Default off and admin only; the address and its parameters; no endpoint; password, local and token sign-in unchanged; the ID token never in a response, header or log.
+- [x] 4.1 Default off and admin only; the address and its parameters; no endpoint; password, local and token sign-in unchanged; the ID token never in a response, header or log.
