@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\":2,\"title\":\"MRR\",\"widgets\":[{\"id\":\"mrr\",\"component\":\"LineChart\",\"props\":{\"title\":\"MRR by month\"},\"query\":{\"source\":\"saas-daily\",\"table\":\"product_metrics\",\"measures\":[{\"agg\":\"sum_last\",\"field\":\"mrr_usd\",\"dateField\":\"day\",\"alias\":\"mrr\"}],\"dimensions\":[{\"field\":\"day\",\"alias\":\"month\",\"bucket\":\"month\"}],\"filters\":[],\"orderBy\":[{\"by\":\"month\",\"dir\":\"asc\"}],\"limit\":120},\"layout\":{\"col\":0,\"row\":0,\"w\":9,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"MRR is the value on the last day of each month, summed over regions, plans and channels.\",\"The last month is partial: its value is the last day with data.\"]}]}"
+  ]
+}

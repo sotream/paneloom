@@ -1,0 +1,46 @@
+{
+  "id": "sd-mrr-by-month",
+  "dataset": "saas-daily",
+  "category": "trend",
+  "title": "MRR by month",
+  "prompt": "What is our MRR by month?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "LineChart"
+    },
+    {
+      "type": "uses_bucket",
+      "bucket": "month",
+      "field": "day"
+    },
+    {
+      "type": "agg_is",
+      "field": "mrr_usd",
+      "agg": "sum_last",
+      "dateField": "day"
+    },
+    {
+      "type": "snapshot_choice_line"
+    },
+    {
+      "type": "result_series",
+      "component": "LineChart",
+      "values": [
+        8796,
+        9540,
+        10284,
+        11004,
+        11748,
+        12132
+      ]
+    }
+  ]
+}

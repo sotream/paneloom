@@ -3,13 +3,13 @@ import pg from "pg";
 import { EvalError } from "./errors.js";
 
 const MARKER = "paneloom:eval-seed";
-const DATASETS = ["crm", "infra", "helpdesk", "shop", "erp", "enterprise", "adventureworks"] as const;
+const DATASETS = ["crm", "infra", "helpdesk", "shop", "erp", "enterprise", "adventureworks", "saas-daily"] as const;
 /** The relations of eval_adventureworks, which scripts/adventureworks.mjs loads (68 tables, 19 views, 2 materialized views). */
 const AW_RELATIONS = 89;
 const quote = (name: string) => `"${name.replace(/"/g, '""')}"`;
 
 function dataset(name: unknown): (typeof DATASETS)[number] {
-  if (!(DATASETS as readonly unknown[]).includes(name)) throw new EvalError("invalid_dataset", "The dataset must be crm, infra, helpdesk, shop, erp, enterprise or adventureworks.");
+  if (!(DATASETS as readonly unknown[]).includes(name)) throw new EvalError("invalid_dataset", "The dataset must be crm, infra, helpdesk, shop, erp, enterprise, adventureworks or saas-daily.");
   return name as (typeof DATASETS)[number];
 }
 

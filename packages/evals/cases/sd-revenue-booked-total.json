@@ -1,0 +1,33 @@
+{
+  "id": "sd-revenue-booked-total",
+  "dataset": "saas-daily",
+  "category": "kpi",
+  "title": "Revenue booked in total",
+  "prompt": "How much revenue did we book in total?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "KpiCard"
+    },
+    {
+      "type": "agg_is",
+      "field": "revenue_booked",
+      "agg": "sum"
+    },
+    {
+      "type": "no_last_day_line"
+    },
+    {
+      "type": "result_scalar",
+      "component": "KpiCard",
+      "value": 643977
+    }
+  ]
+}

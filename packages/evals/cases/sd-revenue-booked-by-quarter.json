@@ -1,0 +1,42 @@
+{
+  "id": "sd-revenue-booked-by-quarter",
+  "dataset": "saas-daily",
+  "category": "trend",
+  "title": "Revenue booked by quarter",
+  "prompt": "Show the revenue booked for each quarter.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "LineChart"
+    },
+    {
+      "type": "uses_bucket",
+      "bucket": "quarter",
+      "field": "day"
+    },
+    {
+      "type": "agg_is",
+      "field": "revenue_booked",
+      "agg": "sum"
+    },
+    {
+      "type": "no_last_day_line"
+    },
+    {
+      "type": "result_series",
+      "component": "LineChart",
+      "values": [
+        106794,
+        353430,
+        183753
+      ]
+    }
+  ]
+}

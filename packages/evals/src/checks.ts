@@ -69,6 +69,10 @@ function polarities(widgets: W[]): (string | undefined)[] {
 export const componentsOf = (check: Record<string, unknown>): string[] => (Array.isArray(check["component"]) ? (check["component"] as string[]) : [String(check["component"])]);
 const componentsText = (check: Record<string, unknown>): string => componentsOf(check).join(" or ");
 
+/** snapshot-measures: the words of the assumption of a snapshot choice: "... is the value on the last day of each month, summed over regions, plans and channels." */
+const LAST_DAY = /\blast day\b/i;
+const SUMMED_OVER = /\b(summed|added|totall?ed|added up)\b.*\bover\b|\bover\b.*\b(summed|added|totall?ed)\b/i;
+
 const DATA_NUMBER = /\d[\d,. ]*\d{2}|\d{3,}/;
 /** The bounds of a percentage scale ("from 0 to 100", "0-100", "100 %") are a definition, not data: removed before DATA_NUMBER is tested, unless they end a grouped number. */
 const SCALE_BOUNDS = /(?<!\d[.,\s]?)\b0\s*(?:to|and|-|–)\s*100\b|(?<!\d[.,\s]?)\b100\s*%/gi; // not the tail of a grouped number ("12,100%", "1 100%")
@@ -261,6 +265,23 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
     case "uses_aggregation":
       return widgets.some((w) => w.query.measures.some((m) => m.agg === check["agg"] && (check["field"] === undefined || m.field === check["field"])))
         ? pass(type) : fail(type, `no measure uses ${String(check["agg"])}${check["field"] ? ` on ${String(check["field"])}` : ""}`);
+    case "agg_is": {
+      // snapshot-measures: the measure over `field` (or with the alias `alias`) is of this kind, and for sum_last over this `dateField`
+      const found = widgets.flatMap((w) => w.query.measures).filter((m) => (check["alias"] === undefined || m.alias === check["alias"]) && (check["field"] === undefined || ("field" in m && m.field === check["field"])));
+      if (found.length === 0) return fail(type, `no measure over ${String(check["field"] ?? check["alias"])}`);
+      const ok = found.some((m) => m.agg === check["agg"] && (check["dateField"] === undefined || ("dateField" in m && m.dateField === check["dateField"])));
+      return ok ? pass(type) : fail(type, `the measure over ${String(check["field"] ?? check["alias"])} is ${found.map((m) => m.agg).join(", ")}, expected ${String(check["agg"])}${check["dateField"] ? ` over ${String(check["dateField"])}` : ""}`);
+    }
+    case "no_last_day_line": {
+      // a flow is summed over its days: no assumption may say it is the value of a last day
+      const line = widgets.flatMap((w) => w.assumptions ?? []).find((a) => LAST_DAY.test(a));
+      return line === undefined ? pass(type) : fail(type, `an assumption says "last day": ${line}`);
+    }
+    case "snapshot_choice_line": {
+      // the one assumption of the choice: it names the last day and what the measure was summed over
+      const ok = widgets.some((w) => (w.assumptions ?? []).some((a) => LAST_DAY.test(a) && SUMMED_OVER.test(a)));
+      return ok ? pass(type) : fail(type, "no assumption names the last day and what the measure was summed over");
+    }
     case "uses_bucket":
       return widgets.some((w) => w.query.dimensions.some((d) => d.bucket === check["bucket"] && (check["field"] === undefined || d.field === check["field"])))
         ? pass(type) : fail(type, `no dimension uses the bucket ${String(check["bucket"])}`);
@@ -313,6 +334,7 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
       ) ? pass(type) : fail(type, `no query is ordered ${String(check["dir"])} by ${String(check["field"])}`);
     case "result_scalar":
     case "result_values":
+    case "result_series":
     case "result_row_count": {
       if (!ctx.execute) return { type, status: "skipped" };
       // every widget of the named component(s) is judged: the check passes when any one holds; a failure reports the first widget's detail
@@ -346,6 +368,14 @@ async function judgeResult(type: string, check: Check, widget: W, execute: NonNu
     return (lo === undefined || n >= lo) && (hi === undefined || n <= hi) ? pass(type) : fail(type, `${n} rows, expected ${lo ?? 0} to ${hi ?? "any"}`);
   }
   const tolerance = (check["tolerance"] as number | undefined) ?? 1e-6;
+  if (type === "result_series") {
+    // the measure column (the last), one value per row, oldest first by the first column; the other columns are not judged
+    const value = res.columns[res.columns.length - 1]?.alias ?? "";
+    const order = res.columns[0]?.alias ?? "";
+    const got = [...res.rows].sort((a, b) => (String(a[order]) < String(b[order]) ? -1 : String(a[order]) > String(b[order]) ? 1 : 0)).map((r) => r[value]);
+    const want = check["values"] as unknown[];
+    return got.length === want.length && want.every((v, k) => near(Number(got[k]), v, tolerance)) ? pass(type) : fail(type, `the series is [${got.join(", ")}], expected [${want.join(", ")}]`);
+  }
   if (type === "result_scalar") {
     const cell = res.rows[0]?.[widget.query.dimensions.length === 0 ? (res.columns[0]?.alias ?? "") : (res.columns[widget.query.dimensions.length]?.alias ?? "")];
     return near(cell, check["value"], tolerance) ? pass(type) : fail(type, `the first value is ${String(cell)}, expected ${String(check["value"])}`);

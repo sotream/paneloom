@@ -1,0 +1,34 @@
+{
+  "id": "sd-signups-and-mrr-by-month",
+  "dataset": "saas-daily",
+  "category": "comparison",
+  "title": "Signups and MRR by month",
+  "prompt": "Show signups and MRR by month.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "widget_count",
+      "min": 2
+    },
+    {
+      "type": "agg_is",
+      "field": "signups",
+      "agg": "sum"
+    },
+    {
+      "type": "agg_is",
+      "field": "mrr_usd",
+      "agg": "sum_last",
+      "dateField": "day"
+    },
+    {
+      "type": "snapshot_choice_line"
+    }
+  ]
+}

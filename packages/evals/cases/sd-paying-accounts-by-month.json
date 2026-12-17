@@ -1,0 +1,46 @@
+{
+  "id": "sd-paying-accounts-by-month",
+  "dataset": "saas-daily",
+  "category": "trend",
+  "title": "Paying accounts per month",
+  "prompt": "Show the paying accounts per month.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "LineChart"
+    },
+    {
+      "type": "uses_bucket",
+      "bucket": "month",
+      "field": "day"
+    },
+    {
+      "type": "agg_is",
+      "field": "paying_accounts",
+      "agg": "sum_last",
+      "dateField": "day"
+    },
+    {
+      "type": "snapshot_choice_line"
+    },
+    {
+      "type": "result_series",
+      "component": "LineChart",
+      "values": [
+        396,
+        444,
+        504,
+        552,
+        600,
+        636
+      ]
+    }
+  ]
+}
