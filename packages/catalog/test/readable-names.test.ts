@@ -12,6 +12,7 @@ describe("humanField, the one rule", () => {
     ["OrderDate", "Order Date"], ["SalesOrderID", "Sales Order ID"], ["HTTPStatus", "HTTP Status"],
     ["customer_id", "Customer ID"], ["video_url", "Video URL"], ["id", "ID"], ["user_ids", "User ids"], ["API_Key", "API Key"],
     ["q3_2024", "Q3 2024"], ["address2", "Address2"],
+    ["mrr_usd", "MRR usd"], ["arr", "ARR"], ["kpi_name", "KPI name"], ["roi_pct", "ROI pct"],
     ["Order date", "Order date"], ["order date", "order date"], ["Q3-Sales Report", "Q3 Sales Report"], ["__", "__"], ["продажі_2024", "Продажі 2024"], ["", ""],
   ])("%s is %s", (key, name) => expect(humanField(key)).toBe(name));
   it("inSentence", () => {
@@ -44,6 +45,22 @@ describe("readableQueryDetails", () => {
       filters: [{ field: "lead_source", op: "neq", value: "Partner" }], orderBy: [{ by: "total", dir: "desc" }],
     });
     expect(readableQueryDetails(w(query))).toMatchObject({ aggregation: "Sum of Amount", grouping: "Lead source", filters: ["Lead source is not Partner"], sort: "Total, highest first" });
+  });
+  it("a stored label names the measure: a KPI title, a table column label", () => {
+    const kpi = w(q({ measures: [{ agg: "sum", field: "mrr_usd", alias: "mrr" }] }), { title: "MRR, $" }, "KpiCard");
+    expect(readableQueryDetails(kpi).aggregation).toBe("Sum of MRR, $");
+    const table = q({ measures: [{ agg: "sum", field: "amount", alias: "total" }, { agg: "count", alias: "row_count" }, { agg: "avg", field: "mrr_usd", alias: "avg_mrr" }] });
+    const t = w(table, { columns: [{ field: "total", label: "Amount, $", type: "currency" }, { field: "avg_mrr", label: "Avg MRR, $", type: "currency" }] }, "DataTable");
+    expect(readableQueryDetails(t).aggregation).toBe("Sum of Amount, $; Count of rows; Average of Avg MRR, $");
+  });
+  it("no stored label: the human name of the field; a line chart on mrr_usd reads MRR usd", () => {
+    expect(readableQueryDetails(w(q({ measures: [{ agg: "sum", field: "amount", alias: "total" }] }))).aggregation).toBe("Sum of Amount");
+    expect(readableQueryDetails(w(q({ measures: [{ agg: "sum", field: "mrr_usd", alias: "mrr" }] }), {}, "LineChart")).aggregation).toBe("Sum of MRR usd");
+  });
+  it("queryDetails and describeQuery keep the keys", () => {
+    const query = q({ measures: [{ agg: "sum", field: "amount", alias: "total" }] });
+    expect(queryDetails(query).aggregation).toBe("sum of amount as total");
+    expect(describeQuery(query).join("\n")).toContain("sum of amount as total");
   });
   it("a stored label wins in the sort", () => {
     const query = q({ orderBy: [{ by: "ordered_at", dir: "desc" }] });

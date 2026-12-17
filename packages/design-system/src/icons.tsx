@@ -173,12 +173,13 @@ export const CircleDashedIcon = ({ size = 16, className = "pl-icon" }: IconProps
 /** Lucide `download`: the Query tab's export buttons. The arrow drops and returns; the tray stays. */
 export const DownloadIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Download size={size} className={withGesture(className, "download")} aria-hidden="true" />;
 
-/** Lucide `hash` and `chart-bar`: the glyphs of the idea cards (a number, a bar chart; `BarChart` draws horizontal bars). They mark a kind, so they are still. */
-export const HashIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Hash size={size} className={className} aria-hidden="true" />;
+/** Lucide `hash`: the glyph of a number idea (an IdeaCard). The upright strokes draw, then the crossbars. */
+export const HashIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Hash size={size} className={withGesture(className, "hash")} aria-hidden="true" />;
 /** Lucide `funnel`: the mark of a Filter (a change row). Status: it marks a kind and stays still. */
 export const FunnelIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Funnel size={size} className={className} aria-hidden="true" />;
 
-export const ChartBarIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChartBar size={size} className={className} aria-hidden="true" />;
+/** Lucide `chart-bar`: the glyph of a bar chart idea (an IdeaCard, `BarChart`). The bars draw out from the axis one after another. */
+export const ChartBarIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChartBar size={size} className={withGesture(className, "chart-bar")} aria-hidden="true" />;
 
 /** Lucide `grip-vertical`: the move grip of a widget (`WidgetShell` `canMove`). It marks where to hold the widget and stays still. */
 export const GripVerticalIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <GripVertical size={size} className={className} aria-hidden="true" />;

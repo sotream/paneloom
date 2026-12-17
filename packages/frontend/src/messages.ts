@@ -295,8 +295,8 @@ export const dataCovers = (range: string) => `Data covers ${range}`;
 const grouped = (n: number) => n.toLocaleString("en-US");
 /** "Showing first 50 values, A–Z": the list of a Filter is cut at its limit. */
 export const valuesCutNote = (shown: number) => `Showing first ${grouped(shown)} values, A–Z`;
-/** "110 of 150 leads have no amount". */
-export const missingNote = (missing: number, total: number, noun: string, field: string) => `${grouped(missing)} of ${grouped(total)} ${noun} have no ${field.replace(/_/g, " ")}`;
+/** "9 of 3,436 rows have no MRR, $": the noun is always "rows"; `field` is the finished label (the stored one, or `humanField`). */
+export const missingNote = (missing: number, total: number, label: string) => `${grouped(missing)} of ${grouped(total)} rows have no ${label}`;
 const spaced = (field: string) => field.replace(/_/g, " ");
 /** "Ticket no repeats: 400 rows, 380 distinct". */
 export const repeatsNote = (column: string, rows: number, distinct: number) => {
