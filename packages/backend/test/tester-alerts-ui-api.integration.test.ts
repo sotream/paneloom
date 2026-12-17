@@ -199,7 +199,7 @@ describe("settings-redact-role: the hidden columns go to an admin only", () => {
       const text = JSON.stringify(r.body);
       expect(text, who).not.toContain(MARK);
       expect(text, who).not.toContain("leads.name");
-      const want = Object.keys(adminBody).filter((k) => k !== "redactColumns" && (jobs || k !== "jobs")).sort();
+      const want = Object.keys(adminBody).filter((k) => !["redactColumns", "rpLogout", "rpLogoutAvailable"].includes(k) && (jobs || k !== "jobs")).sort();
       expect(Object.keys(r.body).sort(), `${who}: the admin's other keys`).toEqual(want);
       for (const k of want) expect(r.body[k], `${who}: ${k}`).toEqual(adminBody[k]);
     }
