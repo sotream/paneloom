@@ -5,7 +5,7 @@ Two human texts still show raw names. The missing-values note reads "9 of 3,436 
 ## What Changes
 
 - The missing-values note reads "<missing> of <total> rows have no <label>" with the measure's label. The noun is always "rows": no spec or code names a table's records for a person, so no table has a human name for them.
-- Query details Aggregation writes the measure as "<Sum of|Average of|...> <label>" when the widget stores a label for it; with no stored label it reads as today.
+- Query details Aggregation writes the measure as "<Sum of|Average of|...> <label>" when the widget stores a label for it; with no stored label it uses the human name of the field.
 - The label of a measure is the stored label of the widget: the `label` of the `DataTable` column that shows the measure, or the `title` of a `KpiCard`. No label is derived or stored anew.
 - Not changed: the non-positive and repeats notes, the grouping and filter lines, "Copy for AI", `describeQuery`, `queryDetails`, and the `sum_last` line of `snapshot-measures`.
 

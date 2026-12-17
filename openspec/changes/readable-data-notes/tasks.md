@@ -16,12 +16,12 @@ Rules for every group:
 ## 2. Frontend
 
 - [ ] 2.1 `packages/frontend/src/messages.ts` line 288: change `missingNote` to `(missing: number, total: number, field: string) => \`${grouped(missing)} of ${grouped(total)} rows have no ${field}\``. The caller now passes the finished label; the function no longer replaces underscores. Update the doc comment to `"9 of 3,436 rows have no MRR, $"`.
-- [ ] 2.2 `packages/frontend/src/canvas/data-notes.ts`, `missingNotes`: pass `labelOfField(widget, m.field) ?? m.field.replace(/_/g, " ")` as the field and drop `tableNoun(...)` for this note (`nonPositiveNotes` keeps it, so keep the import). Update the doc comment.
+- [ ] 2.2 `packages/frontend/src/canvas/data-notes.ts`, `missingNotes`: pass `labelOfField(widget, m.field) ?? humanField(m.field)` as the field and drop `tableNoun(...)` for this note (`nonPositiveNotes` keeps it, so keep the import). Update the doc comment.
 
 ## 3. Tests
 
-- [ ] 3.1 `packages/frontend/test/empty-and-notes.test.tsx`: update the existing missing-note expectations to the new text ("... rows have no ..."); add the three scenarios of `data-notes` (KPI titled "MRR, $" on `ariel_product_metrics` gives exactly "9 of 3,436 rows have no MRR, $"; `DataTable` column label; no stored label gives "1,100 of 1,500 rows have no amount"). Check the non-positive note text is unchanged.
-- [ ] 3.2 `packages/catalog/test` (the file that tests `readableQueryDetails`; find it with `grep -l readableQueryDetails packages/catalog/test/*`): add the two `query-details` scenarios (KPI title "MRR, $" gives "Sum of MRR, $"; a `BarChart` without a label gives "Sum of Amount"), a `DataTable` column label case, and assert `queryDetails` and `describeQuery` output is unchanged for the same widgets.
+- [ ] 3.1 `packages/frontend/test/empty-and-notes.test.tsx`: update the existing missing-note expectations to the new text ("... rows have no ..."); add the three scenarios of `data-notes` (KPI titled "MRR, $" on `ariel_product_metrics` gives exactly "9 of 3,436 rows have no MRR, $"; `DataTable` column label; no stored label gives "1,100 of 1,500 rows have no Amount"; a LineChart on `mrr_usd` gives "9 of 3,436 rows have no Mrr usd"). Check the non-positive note text is unchanged.
+- [ ] 3.2 `packages/catalog/test` (the file that tests `readableQueryDetails`; find it with `grep -l readableQueryDetails packages/catalog/test/*`): add the two `query-details` scenarios (KPI title "MRR, $" gives "Sum of MRR, $"; a `BarChart` without a label gives "Sum of Amount"; a `LineChart` on `mrr_usd` gives "Sum of Mrr usd"), a `DataTable` column label case, and assert `queryDetails` and `describeQuery` output is unchanged for the same widgets.
 - [ ] 3.3 Run the existing Query tab tests in `packages/frontend/test` that name "Sum of" and fix any that built a `KpiCard` with a title and expected the field text.
 
 ## 4. Checks
