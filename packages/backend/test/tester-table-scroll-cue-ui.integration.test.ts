@@ -111,7 +111,7 @@ const scrollTo = async (reg: Any, to: "end" | "top" | number) => {
 
 for (const dark of [false, true]) {
   describe(`table scroll cue, ${dark ? "dark" : "light"} theme`, () => {
-    it.fails("Show all: a thin scrollbar in its own track, a fade over the bottom edge that does not cover the scrollbar and lets clicks through", async () => {
+    it("Show all: a thin scrollbar in its own track, a fade over the bottom edge that does not cover the scrollbar and lets clicks through", async () => {
       const { page, context } = await open(dark);
       try {
         const g = group(page, "Scrolling leads");
@@ -145,7 +145,7 @@ for (const dark of [false, true]) {
       } finally { await context.close(); }
     });
 
-    it.fails("the note reads 'n rows' at the top, in the middle and at the end of the scroll; the fade is gone at the end", async () => {
+    it("the note reads 'n rows' at the top, in the middle and at the end of the scroll; the fade is gone at the end", async () => {
       const { page, context } = await open(dark);
       try {
         const g = group(page, "Scrolling leads");
@@ -177,7 +177,7 @@ for (const dark of [false, true]) {
       } finally { await context.close(); }
     });
 
-    it.fails("the note does not change in any frame of a scroll, and the fade goes at the end", async () => {
+    it("the note does not change in any frame of a scroll, and the fade goes at the end", async () => {
       const { page, context } = await open(dark);
       try {
         const g = group(page, "Scrolling leads");
@@ -210,7 +210,7 @@ for (const dark of [false, true]) {
       } finally { await context.close(); }
     });
 
-    it.fails("a table that fits shows neither a scrollbar nor a fade, and the note reads 'n rows'", async () => {
+    it("a table that fits shows neither a scrollbar nor a fade, and the note reads 'n rows'", async () => {
       const { page, context } = await open(dark);
       try {
         const g = group(page, "Short leads");
@@ -252,7 +252,7 @@ for (const dark of [false, true]) {
       } finally { await context.close(); }
     });
 
-    it.fails("a line chart's table view is the same table: note 'n rows', no action, rows scroll inside and the card does not grow", async () => {
+    it("a line chart's table view is the same table: note 'n rows', no action, rows scroll inside and the card does not grow", async () => {
       const { page, context } = await open(dark);
       try {
         const g = group(page, "Monthly leads");

@@ -180,7 +180,7 @@ describe("alerts-review-448 browser", () => {
       await context.close();
     });
 
-    it.fails("6x4, 12 summable categories: 6 rows and Other, the note, the last row above the 20 px padding, rows 28 px apart", async () => {
+    it("6x4, 12 summable categories: 6 rows and Other, the note, the last row above the 20 px padding, rows 28 px apart", async () => {
       const { page, context } = await openDash({ width: 1800 });
       const rows = rowsOf(page, "pt bars 12");
       await rows.first().waitFor();
