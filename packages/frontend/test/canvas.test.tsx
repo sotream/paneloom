@@ -450,7 +450,7 @@ describe("components", () => {
     // the same table as a bar chart's: the design-system table, numbers right-aligned by type, the note and the way back
     expect(table.closest(".chart-table > .data-table.data-table--all")).not.toBeNull();
     expect(table.querySelector("td.pl-td--number")).not.toBeNull();
-    expect(within(s).getByText("All 6 rows")).toBeTruthy();
+    expect(within(s).getByText("6 rows")).toBeTruthy();
     // the header toggle is the only way back: the note under the table has no button
     expect(within(s).getAllByRole("button", { name: "Show as chart" })).toHaveLength(1);
     expect(s.querySelector(".pl-note button")).toBeNull();
@@ -478,7 +478,7 @@ describe("components", () => {
     const s = section("Leads per month");
     await within(s).findByRole("group", { name: /Leads per month/ });
     await user.click(within(s).getByRole("button", { name: "Show as table" }));
-    expect(within(s).getByText("All 15 rows")).toBeTruthy();
+    expect(within(s).getByText("15 rows")).toBeTruthy();
     const card = s.querySelector(".pl-shell__slot")!;
     expect(card.querySelectorAll(".data-table--all")).toHaveLength(1);
     expect(card.querySelector(".noted--fill > .line-chart > .chart-table > .data-table--all")).not.toBeNull();
@@ -518,18 +518,18 @@ describe("components", () => {
       api.on("POST", run("leads-by-stage"), { body: manyStages(16) });
       const { user } = renderCanvas(api, { dashboard: withProps({ summable: true, top: 7 }) });
       const s = section("Leads by stage");
-      expect(await within(s).findByText("Top 7 of 16 categories; the rest summed as Other")).toBeTruthy();
+      expect(await within(s).findByText("Top 7 of 16 categories · 67% of total")).toBeTruthy();
       const items = within(s).getAllByRole("listitem");
       expect(items).toHaveLength(8);
       expect(items[7]?.getAttribute("aria-label")).toBe("Other (9), 45");
       await user.click(within(s).getByRole("button", { name: "Show all" }));
       // the same widget is now a table of every fetched row; the bars and their note are gone
-      expect(within(s).getByText("All 16 rows")).toBeTruthy();
+      expect(within(s).getByText("16 rows")).toBeTruthy();
       expect(within(s).queryByText(/Top 7 of 16/)).toBeNull();
       expect(within(s).queryAllByRole("listitem")).toHaveLength(0);
       expect(within(s).getAllByRole("row")).toHaveLength(17); // the header and 16 rows
       await user.click(chartAction(s));
-      expect(within(s).getByText("Top 7 of 16 categories; the rest summed as Other")).toBeTruthy();
+      expect(within(s).getByText("Top 7 of 16 categories · 67% of total")).toBeTruthy();
       expect(within(s).getAllByRole("listitem")).toHaveLength(8);
     });
 
@@ -539,11 +539,11 @@ describe("components", () => {
       api.on("POST", run("leads-by-stage"), { body: manyStages(16) });
       const { user } = renderCanvas(api, { dashboard: withProps({ summable: true, top: 7 }) });
       const s = section("Leads by stage");
-      await within(s).findByText("Top 7 of 16 categories; the rest summed as Other");
+      await within(s).findByText("Top 7 of 16 categories · 67% of total");
       const toggle = within(s).getByRole("button", { name: "Show as table" });
       await user.click(toggle);
       expect(toggle.getAttribute("aria-label")).toBe("Show as chart");
-      expect(within(s).getByText("All 16 rows")).toBeTruthy();
+      expect(within(s).getByText("16 rows")).toBeTruthy();
       await user.click(chartAction(s));
       expect(toggle.getAttribute("aria-label")).toBe("Show as table");
       await user.click(within(s).getByRole("button", { name: "Show all" }));
@@ -569,13 +569,13 @@ describe("components", () => {
       api.on("POST", run("leads-by-stage"), { body: manyStages(16) });
       const first = renderCanvas(api, { dashboard: withProps({ summable: true, top: 7 }) });
       const s = section("Leads by stage");
-      await within(s).findByText("Top 7 of 16 categories; the rest summed as Other");
+      await within(s).findByText("Top 7 of 16 categories · 67% of total");
       const before = api.calls.length;
       await first.user.click(within(s).getByRole("button", { name: "Show all" }));
       expect(api.calls.length).toBe(before);
       first.unmount();
       renderCanvas(api, { dashboard: withProps({ summable: true, top: 7 }) });
-      expect(await within(section("Leads by stage")).findByText("Top 7 of 16 categories; the rest summed as Other")).toBeTruthy();
+      expect(await within(section("Leads by stage")).findByText("Top 7 of 16 categories · 67% of total")).toBeTruthy();
     });
 
     it("not summable is cut, natural is untouched", async () => {
@@ -605,7 +605,7 @@ describe("components", () => {
       answerAll(api);
       const { user } = renderCanvas(api);
       const s = section("Recent leads");
-      await within(s).findByText("25 of 25 rows · sorted by Created, highest first");
+      await within(s).findByText("25 rows · sorted by Created, highest first");
       expect(within(s).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Name", "Stage", "Created"]);
       expect(within(s).getByRole("columnheader", { name: "Created" }).getAttribute("aria-sort")).toBe("descending");
       expect(within(s).queryByRole("button", { name: "Next page" })).toBeNull();
@@ -613,11 +613,11 @@ describe("components", () => {
       await user.click(within(s).getByRole("button", { name: "Name" }));
       expect(within(s).getByRole("columnheader", { name: "Name" }).getAttribute("aria-sort")).toBe("descending");
       expect(names(s)[0]).toBe("Lead 9");
-      expect(within(s).getByText("25 of 25 rows · sorted by Name, highest first")).toBeTruthy();
+      expect(within(s).getByText("25 rows · sorted by Name, highest first")).toBeTruthy();
       await user.click(within(s).getByRole("button", { name: "Name" }));
       expect(within(s).getByRole("columnheader", { name: "Name" }).getAttribute("aria-sort")).toBe("ascending");
       expect(names(s)[0]).toBe("Lead 1");
-      expect(within(s).getByText("25 of 25 rows · sorted by Name, lowest first")).toBeTruthy();
+      expect(within(s).getByText("25 rows · sorted by Name, lowest first")).toBeTruthy();
       expect(api.calls.length).toBe(before);
       expect(within(section("Recent leads")).queryByRole("button", { name: "Undo last change" })).toBeNull();
       expect(window.sessionStorage.length).toBe(0);
@@ -637,11 +637,11 @@ describe("components", () => {
       answerAll(api);
       const { user } = renderCanvas(api);
       const s = section("Recent leads");
-      expect(await within(s).findByText("7 of 25 rows · sorted by Created, highest first")).toBeTruthy();
+      expect(await within(s).findByText("25 rows · sorted by Created, highest first")).toBeTruthy();
       expect(within(s).getAllByRole("row")).toHaveLength(8);
       await user.click(within(s).getByRole("button", { name: "Show all" }));
       expect(within(s).getAllByRole("row")).toHaveLength(26);
-      expect(within(s).getByText("All 25 rows · sorted by Created, highest first")).toBeTruthy();
+      expect(within(s).getByText("25 rows · sorted by Created, highest first")).toBeTruthy();
       await user.click(within(s).getByRole("button", { name: "Show fewer" }));
       expect(within(s).getAllByRole("row")).toHaveLength(8);
     });
@@ -864,11 +864,11 @@ describe("filters", () => {
 
   it("date range: a custom range goes as one value, a click before the start swaps the ends, the preset's name shows, Per widget clears; truncation is noted", async () => {
     const api = fakeApi();
-    serve(api, ["recent-leads"], { "recent-leads": { truncated: true } });
+    serve(api, ["recent-leads"], { "recent-leads": { truncated: true, rowCount: 10000 } });
     api.on("POST", run("created-filter"), created());
     const { user } = renderCanvas(api, { dashboard: withWidgets([...clone(D.widgets), filter("date_range", "created", "created-filter", ["recent-leads"])] as Dashboard["widgets"]), now: () => Date.parse("2026-03-26T10:00:00") });
     const f = await screen.findByRole("group", { name: "Filters" });
-    await within(section("Recent leads")).findByText("25 of 25 rows · sorted by Created, highest first");
+    await within(section("Recent leads")).findByText("First 10,000 rows · sorted by Created, highest first");
     expect(within(f).getByRole("button", { name: "Created Per widget" })).toBeTruthy(); // no value: each widget keeps its own period
     await setRange(user, "2026-03-09", "2026-03-07"); // the second click is before the first: swapped
     await waitFor(() => expect(bodies(api, "recent-leads")).toHaveLength(2));
