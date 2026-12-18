@@ -156,16 +156,19 @@ describe("the source picker of an admin's draft", () => {
     let { page, context } = await open("#/dashboards/new");
     await openMenu(page);
     expect((await metas(page))[0]).toBe("PostgreSQL");
+    await page.waitForLoadState("networkidle"); // the page's suggestions request rewrites table_count; let it land first
     await context.close();
     await withClient((c) => c.query("UPDATE sources SET table_count = 1 WHERE id = $1", [ids.CRM]));
     ({ page, context } = await open("#/dashboards/new"));
     await openMenu(page);
     expect((await metas(page))[0]).toBe("PostgreSQL · 1 table");
+    await page.waitForLoadState("networkidle"); // the page's suggestions request rewrites table_count; let it land first
     await context.close();
     await withClient((c) => c.query("UPDATE sources SET table_count = 12 WHERE id = $1", [ids.CRM]));
     ({ page, context } = await open("#/dashboards/new"));
     await openMenu(page);
     expect((await metas(page))[0]).toBe("PostgreSQL · 12 tables");
+    await page.waitForLoadState("networkidle"); // the page's suggestions request rewrites table_count; let it land first
     await context.close();
   });
 
