@@ -25,6 +25,6 @@ Rules for every group:
 
 ## 4. Tester (black box, from the spec only)
 
-- [ ] 4.1 Tests for "The Source line and reduced motion" (the widened window, 2 px per frame, including the replacement frame).
-- [ ] 4.2 Tests for "The working row reserves the Source line": the box is empty, `aria-hidden`, as high as the Source line, only under reduced motion and only for a turn that will show the line.
-- [ ] 4.3 Rebind the existing tests of #1067 to the new window.
+- [x] 4.1 Tests for "The Source line and reduced motion" (the widened window, 2 px per frame, including the replacement frame).
+- [x] 4.2 Tests for "The working row reserves the Source line": the box is empty, `aria-hidden`, as high as the Source line, only under reduced motion and only for a turn that will show the line.
+- [x] 4.3 Rebind the existing tests of #1067 to the new window.
