@@ -6,7 +6,7 @@ import { networkInterfaces, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
-  DATABASE_URL, freePort, get, lines, resetDatabase, spawnCli, waitFor, withClient, type Proc, migrationVersions } from "./helpers.js";
+  DATABASE_URL, freePort, get, lines, resetDatabase, spawnCli, waitFor, waitReady, withClient, type Proc, migrationVersions } from "./helpers.js";
 
 const BASELINE = readFileSync(join(import.meta.dirname, "../migrations/0001_baseline.sql"));
 const running: Proc[] = [];
@@ -15,7 +15,7 @@ const serve = async (env: Record<string, string> = {}) => {
   const port = await freePort();
   const p = spawnCli(["serve"], { DATABASE_URL, PORT: String(port), ...env });
   running.push(p);
-  await waitFor(async () => (await get(port, "/livez")).status === 200);
+  await waitReady(p, async () => (await get(port, "/livez")).status === 200);
   return { p, port };
 };
 
@@ -250,7 +250,7 @@ describe("logging of a whole run", () => {
     const port = await freePort();
     const p = spawnCli(["serve"], { DATABASE_URL, PORT: String(port), LOG_LEVEL: "debug" }, undefined, cwd);
     running.push(p);
-    await waitFor(async () => (await get(port, "/livez")).status === 200);
+    await waitReady(p, async () => (await get(port, "/livez")).status === 200);
     await get(port, "/nope");
     await stopped(p);
     expect(readdirSync(cwd)).toEqual([]);
