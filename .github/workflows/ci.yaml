@@ -29,6 +29,7 @@ jobs:
   # change is only documentation. Anything the script cannot work out (no base commit) runs everything.
   scope:
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     outputs:
       server: ${{ steps.scope.outputs.server }}
       image: ${{ steps.scope.outputs.image }}
@@ -89,6 +90,7 @@ jobs:
 
   check:
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     container: node:26-trixie@sha256:e18c3ccdf7d71619990b0e85639f506e2028a95410999cab24cc373cbd10e0ac
     steps:
       - name: Checkout
@@ -115,6 +117,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.server == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 180
     container: node:26-trixie@sha256:e18c3ccdf7d71619990b0e85639f506e2028a95410999cab24cc373cbd10e0ac
     services:
       postgres:
@@ -181,6 +184,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.server == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - name: Checkout
         env:
@@ -212,6 +216,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.server == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     env:
       KEYCLOAK_IMAGE: quay.io/keycloak/keycloak:26.8.1@sha256:a78d6b79572168cb25886b80a8b5b8d4ed4390743e3eecb810538683e209dd6b
       OIDC_TEST_ISSUER: http://127.0.0.1:18081/realms/paneloom-test
@@ -261,6 +266,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.server == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - name: Checkout
         env:
@@ -293,6 +299,7 @@ jobs:
     needs: scope
     if: github.event_name == 'pull_request' && needs.scope.outputs.evalgate == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     container: node:26-trixie@sha256:e18c3ccdf7d71619990b0e85639f506e2028a95410999cab24cc373cbd10e0ac
     env:
       # the description is data: it reaches the script only through the environment, never by interpolation
@@ -370,6 +377,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.a11y == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     container: mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5
     steps:
       - name: Checkout
@@ -390,6 +398,7 @@ jobs:
 
   audit:
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     container: node:26-trixie@sha256:e18c3ccdf7d71619990b0e85639f506e2028a95410999cab24cc373cbd10e0ac
     steps:
       - name: Checkout
@@ -411,6 +420,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.image == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - name: Checkout
         env:
@@ -466,6 +476,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.manifests == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - name: Checkout
         env:
@@ -507,6 +518,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.compose == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - name: Checkout
         env:
@@ -527,6 +539,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.restore == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - name: Checkout
         env:
@@ -559,6 +572,7 @@ jobs:
     needs: scope
     if: needs.scope.outputs.storeupgrade == 'true'
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - name: Checkout
         env:
