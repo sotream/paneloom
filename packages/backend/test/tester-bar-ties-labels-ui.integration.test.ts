@@ -38,7 +38,7 @@ async function upload(name: string, body: string): Promise<Any> {
 const byCity = { measures: [{ agg: "sum", field: "amount", alias: "total" }], dimensions: [{ field: "city", alias: "city" }], orderBy: [{ by: "total", dir: "desc" }] };
 const widget = (src: Any, id: string, component: string, title: string, props: Any, h = 4) => ({
   id, component, props: { title, ...props }, confidence: 0.9, layout: { col: 0, row: 0, w: 12, h },
-  query: { source: src.key, table: src.dataset.table, measures: [], dimensions: [], filters: [], orderBy: [], limit: 50, ...byCity },
+  query: { source: src.key, table: src.dataset.table, filters: [], limit: 50, ...byCity },
 });
 const tableProps = { columns: [{ field: "city", label: "City", type: "text", priority: 1 }, { field: "total", label: "Total", type: "number", priority: 1 }] };
 
