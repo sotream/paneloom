@@ -106,8 +106,9 @@ jobs:
       # jq: packages/backend/test/scripts.test.ts runs scripts/check-ecs.sh
       - run: apt-get update && apt-get install -y --no-install-recommends jq
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check
+      # build first: the evals CLI tests drive dist/cli.js as a process
       - run: pnpm build
+      - run: pnpm check
       - run: node packages/evals/dist/cli.js run --provider scripted --out /tmp/eval-report
 
   integration:
