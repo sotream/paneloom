@@ -22,12 +22,25 @@ export type BarRowProps = {
 
 /** One category: label, axis, bar, value. 28 px high; the bar is decorative. */
 export function BarRow({ category, value, ratio, kind = "default", empty = false, exact, merged }: BarRowProps) {
+  // the label has its tooltip and a tab stop only while it is cut
+  const text = useRef<HTMLSpanElement>(null);
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    const el = text.current;
+    if (!el) return;
+    const check = () => setCut(el.scrollWidth > el.clientWidth);
+    check();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [category]);
   const style = { "--pl-bar-ratio": String(Math.min(1, Math.max(0, ratio))) } as CSSProperties;
   return (
     <li className={`pl-bar-row pl-bar-row--${kind}${empty ? " pl-bar-row--empty" : ""}`} style={style} data-kind={kind} aria-label={`${category}, ${exact ?? value}`}>
       <span className="pl-bar-row__label pl-t-label">
-        <Tooltip text={category}>
-          <span className="pl-bar-row__text">{category}</span>
+        <Tooltip text={cut ? category : ""} anchor>
+          <span className="pl-bar-row__text" ref={text} {...(cut && { tabIndex: 0 })}>{category}</span>
         </Tooltip>
         {merged && <MergedMarker {...merged} />}
       </span>

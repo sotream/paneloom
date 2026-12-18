@@ -44,8 +44,25 @@ export const Contract: Story = { render: () => <ContractPage name="BarChart"><Wi
 export const Folded: Story = {
   render: () => (
     <Row>
-      {shell("MRR by country", <BarChart rows={toRows(folded)} note={{ summary: `Top ${kept} of ${twelve.length} countries; the rest summed as Other`, action: { label: "Show all", onClick: noop } }} />, 6, 4)}
+      {shell("MRR by country", <BarChart rows={toRows(folded)} note={{ summary: `Top ${kept} of ${twelve.length} countries · 80% of total`, action: { label: "Show all", onClick: noop } }} />, 6, 4)}
       {shell("MRR by country (top 5)", <BarChart rows={toRows(top5)} />, 6, 3)}
+    </Row>
+  ),
+};
+
+const tied = ["Item 1", "Item 2", "Item 3", "Item 4", "Item 5", "Item 6", "Item 7", "Item 8", "Item 9", "Item 10", "Item 11", "Item 12", "Item 13", "Item 14", "Item 15"];
+
+/** Equal values: the label column grows with a wide widget (30% of the width, 112 to 240 px), long labels that differ at the end keep a tooltip on hover and focus, and the note says the tie in words. */
+export const TiesAndWideLabels: Story = {
+  render: () => (
+    <Row>
+      {shell(
+        "Rows by metric",
+        <BarChart rows={tied.slice(0, 6).map((c) => ({ category: `${c}: a long label that differs only at its end`, value: "1", amount: 1 }))} note={{ summary: "Top 6 of 15 categories · 40% of total · 9 more tied at 1", action: { label: "Show all", onClick: noop } }} />,
+        12,
+        4,
+      )}
+      {shell("Rows by metric (all equal)", <BarChart rows={tied.slice(0, 6).map((c) => ({ category: c, value: "1", amount: 1 }))} note={{ summary: "15 categories, all at 1", action: { label: "Show all", onClick: noop } }} />, 6, 4)}
     </Row>
   ),
 };

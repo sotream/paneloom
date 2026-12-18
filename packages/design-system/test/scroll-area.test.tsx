@@ -54,33 +54,20 @@ describe("ScrollArea", () => {
 describe("DataTable note with a scroll", () => {
   const columns: TableColumn[] = [{ field: "a", label: "A", type: "text", priority: 1 }];
   const rows = Array.from({ length: 13 }, (_, i) => ({ a: `r${i}` }));
-  const more = (k: number) => `${k} of 13 rows`;
-
-  it("reads k of n rows while more follows and All n rows at the end", () => {
+  it("keeps its note at every scroll position", () => {
     patch({ scrollHeight: 460, clientHeight: 100 });
-    // jsdom has no layout: the rows in view are counted from offsets, so give every row a 32 px box under a 32 px header
-    const rect = proto.getBoundingClientRect;
-    proto.getBoundingClientRect = function (this: HTMLElement) {
-      const i = this.tagName === "TR" ? Array.from(this.parentElement?.children ?? []).indexOf(this) : -1;
-      const top = i < 0 ? 0 : 32 + 32 * i;
-      return { top, bottom: i < 0 ? 100 : top + 32, left: 0, right: 0, width: 0, height: 0, x: 0, y: top, toJSON: () => ({}) };
-    };
-    try {
-      const { container } = render(<DataTable columns={columns} rows={rows} width={300} summary="All 13 rows" scrollLabel="Leads table" moreSummary={more} />);
-      expect(container.querySelector(".pl-note")?.textContent).toBe("2 of 13 rows");
-      const region = screen.getByRole("region", { name: "Leads table" });
-      sizes(region, { scrollHeight: 460, clientHeight: 100, scrollTop: 360 });
-      act(() => void region.dispatchEvent(new Event("scroll")));
-      expect(container.querySelector(".pl-note")?.textContent).toBe("All 13 rows");
-    } finally {
-      proto.getBoundingClientRect = rect;
-    }
+    const { container } = render(<DataTable columns={columns} rows={rows} width={300} summary="13 rows" scrollLabel="Leads table" />);
+    expect(container.querySelector(".pl-note")?.textContent).toBe("13 rows");
+    const region = screen.getByRole("region", { name: "Leads table" });
+    sizes(region, { scrollHeight: 460, clientHeight: 100, scrollTop: 360 });
+    act(() => void region.dispatchEvent(new Event("scroll")));
+    expect(container.querySelector(".pl-note")?.textContent).toBe("13 rows");
   });
 
-  it("a table that fits says All n rows and has no fade", () => {
+  it("a table that fits says n rows and has no fade", () => {
     patch({ scrollHeight: 100, clientHeight: 100 });
-    const { container } = render(<DataTable columns={columns} rows={rows} width={300} summary="All 13 rows" scrollLabel="Leads table" moreSummary={more} />);
-    expect(container.querySelector(".pl-note")?.textContent).toBe("All 13 rows");
+    const { container } = render(<DataTable columns={columns} rows={rows} width={300} summary="13 rows" scrollLabel="Leads table" />);
+    expect(container.querySelector(".pl-note")?.textContent).toBe("13 rows");
     expect(container.querySelector(".pl-scroll")?.getAttribute("data-more")).toBe("false");
   });
 });

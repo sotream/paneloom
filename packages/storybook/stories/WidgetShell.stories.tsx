@@ -431,7 +431,7 @@ export const MergedValues: Story = {
             <DataTable
               columns={[{ field: "city", label: "City", type: "text", priority: 1 }, { field: "customers", label: "Customers", type: "number", priority: 1 }]}
               rows={[{ city: { text: "Kyiv", merged: { spellings: KYIV } }, customers: "412" }, { city: "Lviv", customers: "208" }, { city: "Odesa", customers: "177" }]}
-              summary="3 of 3 rows"
+              summary="3 rows"
             />
           }
         />
