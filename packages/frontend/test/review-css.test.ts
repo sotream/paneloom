@@ -71,3 +71,8 @@ it("the Source line under reduced motion has its final box and only fades in; no
   expect(reduced.slice(0, reduced.indexOf("\n}\n") + 1)).not.toMatch(/chat-source-in|--motion-duration-reveal/);
   expect(ui).toMatch(/\.chat-source \{ display: grid; grid-template-rows: 1fr; animation: chat-source-in var\(--motion-duration-reveal\) linear; \}/);
 });
+
+it("the Source line's reserve in the working row is hidden, and only under reduced motion it has the line's height (#1067)", () => {
+  expect(ui).toMatch(/\n\.chat-source-reserve \{ display: none; \}/);
+  expect(ui).toMatch(/prefers-reduced-motion: reduce\) \{[^@]*\.chat-source-reserve \{ display: block; height: 42px; margin-top: -6px; \}/);
+});

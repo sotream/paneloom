@@ -634,7 +634,10 @@ export function AskAi(p: AskAiProps) {
     add(turn.userKey, (
       <ChatMessage key={turn.asKey} from="assistant" enter>
         {turn.status === "thinking" ? (
-          <ChatWorking local={provider === "ollama"} />
+          <>
+            <ChatWorking local={provider === "ollama"} />
+            {showSourceNow && <div className="chat-source-reserve" aria-hidden="true" />}
+          </>
         ) : turn.status === "stopped" ? (
           <ChatEnded tone="stopped" onRetry={() => void send(turn.text, version, turn)}>{CHAT_STOPPED}</ChatEnded>
         ) : (
