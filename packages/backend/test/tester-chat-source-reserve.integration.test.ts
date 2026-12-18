@@ -245,7 +245,7 @@ const working = (r: Run) => r.frames.filter((f) => f.working);
 
 describe("chat-panel: The working row reserves the Source line (#1067)", () => {
   // these fail on a build without the change
-  it.fails(
+  it(
     "reduced motion: the working row holds one empty aria-hidden box 42 px high",
     async () => {
       const r = await probe({ reduced: true });
@@ -276,7 +276,7 @@ describe("chat-panel: The working row reserves the Source line (#1067)", () => {
     ).toBe(false);
   }, 60_000);
 
-  it.fails(
+  it(
     "reduced motion: the reserve is as high as the Source line with its margin, and the request bubble does not move when the answer replaces the row",
     async () => {
       const r = await probe({ reduced: true });
@@ -293,7 +293,7 @@ describe("chat-panel: The working row reserves the Source line (#1067)", () => {
 });
 
 describe("chat-panel: The Source line and reduced motion, widened window (#1067)", () => {
-  it.fails(
+  it(
     "reduced motion: from the first working frame to 1 s after the answer nothing moves more than 2 px between frames",
     async () => {
       const r = await probe({ reduced: true });
