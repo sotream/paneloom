@@ -202,12 +202,16 @@ code { font-family: var(--typography-code-font-family); }
 /* (the -6px is the flex gap of the answer, which would otherwise step in with the empty row) the line grows in with the settled answer (a step of its height would move the conversation in one frame); linear, so no frame moves it by more than a pixel or two; with reduced motion it does not grow, it only fades (see below) */
 .chat-source { display: grid; grid-template-rows: 1fr; animation: chat-source-in var(--motion-duration-reveal) linear; }
 .chat-source__inner { min-height: 0; animation: chat-source-clip var(--motion-duration-reveal) linear; }
+/* the working row of a turn that will end in the line holds its place under reduced motion (#1067): the answer replaces the row without a change in height */
+/* the box is as high as the line with its margin; the -6px is the flex gap of the answer, which the box would otherwise add */
+.chat-source-reserve { display: none; }
 @keyframes chat-source-in { from { grid-template-rows: 0fr; opacity: 0; margin-top: -6px; } to { grid-template-rows: 1fr; opacity: 1; margin-top: 0; } }
 @keyframes chat-source-clip { from, to { overflow: hidden; } }
 /* reduced motion: the line has its final box at once and only fades in (issue #1067); nothing above it moves */
 @media (prefers-reduced-motion: reduce) {
   .chat-source { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
   .chat-source__inner { animation: none; }
+  .chat-source-reserve { display: block; height: 42px; margin-top: -6px; }
 }
 
 /* a button's wait: a ring that turns (the design system has none); still with reduced motion */

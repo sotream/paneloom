@@ -1,6 +1,6 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fakeApi, renderApp, SRC } from "./helpers.js";
+import { fakeApi, never, renderApp, SRC } from "./helpers.js";
 import { answerAll, viewport } from "./canvas-helpers.js";
 import { forgetDraftMemory } from "../src/new-dashboard.js";
 
@@ -143,5 +143,28 @@ describe("the start screen clears an unedited idea on a source change", () => {
     await user.type(field, " by region");
     await choose(user, "Sales");
     expect(field.value).toBe("Crm idea by region");
+  });
+});
+
+describe("the working row reserves the Source line (#1067)", () => {
+  const working = async (over: Record<string, unknown> = {}) => {
+    const { api, user, ...rest } = open([ask, plain], { over });
+    api.on("POST", "/api/v1/dashboards/d9/chat", never);
+    await user.type(await box(), "Orders by status");
+    await user.click(await screen.findByRole("button", { name: "Send" }));
+    await screen.findByText("Working on your request");
+    return { api, user, ...rest };
+  };
+
+  it("holds an empty aria-hidden box in the working row while a turn works", async () => {
+    await working();
+    const reserve = document.querySelector(".chat-source-reserve");
+    expect(reserve?.getAttribute("aria-hidden")).toBe("true");
+    expect(reserve?.textContent).toBe("");
+  });
+
+  it("has none when the source is locked", async () => {
+    await working({ sourceLocked: true });
+    expect(document.querySelector(".chat-source-reserve")).toBeNull();
   });
 });
