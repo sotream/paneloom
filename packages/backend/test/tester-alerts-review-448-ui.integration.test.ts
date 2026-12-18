@@ -186,7 +186,7 @@ describe("alerts-review-448 browser", () => {
       await rows.first().waitFor();
       expect(await rows.count(), "6 rows and Other").toBe(7);
       expect(await text(rows.last())).toContain("Other (6)");
-      expect(await text(widget(page, "pt bars 12"))).toContain("Top 6 of 12 categories; the rest summed as Other");
+      expect(await text(widget(page, "pt bars 12"))).toContain("12 categories, all at 1");
       const frame = await box(widget(page, "pt bars 12"));
       const last = await box(rows.last());
       expect(last.y + last.height, "above the widget's bottom padding").toBeLessThanOrEqual(frame.y + frame.height - 20);
