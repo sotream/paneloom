@@ -20,7 +20,7 @@ Under `prefers-reduced-motion: reduce` the "Source: <name>" line of "A source ch
 
 ### Requirement: The working row reserves the Source line
 
-Under `prefers-reduced-motion: reduce`, while a turn works and its answer will carry a Source line (the condition that shows it), the working row SHALL hold an empty box with `aria-hidden="true"`, as high as the Source line with its margin (42 px). The answer SHALL replace it with no change in height. Normal motion SHALL NOT have the box.
+Under `prefers-reduced-motion: reduce`, while a turn works and its answer will carry a Source line (the condition that shows it), the working row SHALL hold an empty box with `aria-hidden="true"`, as high as the Source line with its margin (42 px). The answer SHALL replace it with no change in height. The box sits between the working line and the message box, so under reduced motion the working line stands 42 px higher while it waits. Normal motion SHALL NOT have the box.
 
 #### Scenario: The box is there while waiting
 

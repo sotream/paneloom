@@ -848,8 +848,8 @@ describe("the message list sits at the composer", () => {
     );
     expect(
       g.field.top - g.working!.bottom,
-      "the working line is next to the message box (the panel's padding apart)",
-    ).toBeLessThanOrEqual(40);
+      "the working line is next to the message box (the panel's padding apart, plus the 42 px reserve of chat-source-reserve under reduced motion)",
+    ).toBeLessThanOrEqual(40 + 42);
     expect(
       g.working!.top - g.first!.bottom,
       "the bubble is just above the working line",
