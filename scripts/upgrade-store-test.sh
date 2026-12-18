@@ -212,7 +212,8 @@ ntables() { # container, database
   docker exec "$1" psql -U paneloom -d "$2" -Atc "SELECT count(*) FROM pg_tables WHERE schemaname NOT IN ('pg_catalog','information_schema')"
 }
 want18_main="$(ntables "$seed" paneloom)"; want18_sbx="$(ntables "$seed" paneloom_sandbox)"
-[ "$want18_main" -ge 2 ] && [ "$want18_sbx" -ge 2 ] || fail "18: fewer than two tables in a database ($want18_main, $want18_sbx)"
+# the store has many tables; the sandbox holds one, the table of the CSV dataset loaded above
+[ "$want18_main" -ge 2 ] && [ "$want18_sbx" -ge 1 ] || fail "18: too few tables (store $want18_main, want 2 or more; sandbox $want18_sbx, want 1 or more)"
 stop18
 listing "$vol" 18 >"$tmp/listing-18.txt"
 [ -s "$tmp/listing-18.txt" ] || fail "no files below 18/"
