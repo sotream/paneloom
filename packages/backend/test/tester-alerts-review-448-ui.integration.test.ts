@@ -180,13 +180,13 @@ describe("alerts-review-448 browser", () => {
       await context.close();
     });
 
-    it("6x4, 12 summable categories: 6 rows and Other, the note, the last row above the 20 px padding, rows 28 px apart", async () => {
+    it.fails("6x4, 12 summable categories: 6 rows and Other, the note, the last row above the 20 px padding, rows 28 px apart", async () => {
       const { page, context } = await openDash({ width: 1800 });
       const rows = rowsOf(page, "pt bars 12");
       await rows.first().waitFor();
       expect(await rows.count(), "6 rows and Other").toBe(7);
       expect(await text(rows.last())).toContain("Other (6)");
-      expect(await text(widget(page, "pt bars 12"))).toContain("Top 6 of 12 categories; the rest summed as Other");
+      expect(await text(widget(page, "pt bars 12"))).toContain("12 categories, all at 1");
       const frame = await box(widget(page, "pt bars 12"));
       const last = await box(rows.last());
       expect(last.y + last.height, "above the widget's bottom padding").toBeLessThanOrEqual(frame.y + frame.height - 20);

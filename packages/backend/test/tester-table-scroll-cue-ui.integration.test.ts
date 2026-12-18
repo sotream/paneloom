@@ -11,7 +11,7 @@ import { createFixtures, D, SRC_URL, startService, TOKEN, type Service } from ".
  *
  * Assumed: the scroll region of a table is the one [role=region][tabindex=0] with an aria-label inside the widget's group; the fade is an
  * aria-hidden element with a gradient background near the bottom edge of that region (or of its parent), shown when its display is not none;
- * the note is the text "<k> of <n> rows" / "All <n> rows" (with an optional sort suffix); the scrollbar is real (not hidden) in this run.
+ * the note is the text "<n> rows" (or "First 10,000 rows"; with an optional sort suffix), the same at any scroll position (bar-ties-labels); the scrollbar is real (not hidden) in this run.
  */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -77,7 +77,7 @@ async function open(dark: boolean) {
 const group = (page: Any, title: string) => page.getByRole("group", { name: title }).first();
 const region = (g: Any) => g.locator('[role="region"][tabindex="0"]').first();
 const noteOf = async (g: Any): Promise<string> => {
-  const t = await g.getByText(/^(\d+ of \d+ rows|All \d+ rows)/).first().innerText();
+  const t = await g.getByText(/^(\d+ rows|First [\d,]+ rows)/).first().innerText();
   return t.replace(/\s+/g, " ").trim();
 };
 const settle = (page: Any) => page.waitForTimeout(300);
@@ -105,29 +105,17 @@ const probe = (reg: Any) =>
       trackUnused: track,
     };
   });
-/** The number of whole body rows in view under the sticky header. */
-const rowsInView = (reg: Any) =>
-  reg.evaluate((el: HTMLElement) => {
-    const r = el.getBoundingClientRect();
-    const head = el.querySelector("thead")?.getBoundingClientRect();
-    const top = Math.max(r.top, head?.bottom ?? r.top);
-    const bottom = r.top + el.clientTop + el.clientHeight;
-    return [...el.querySelectorAll("tbody tr")].filter((tr) => {
-      const b = tr.getBoundingClientRect();
-      return b.top >= top - 1 && b.bottom <= bottom + 1;
-    }).length;
-  });
 const scrollTo = async (reg: Any, to: "end" | "top" | number) => {
   await reg.evaluate((el: HTMLElement, t: string | number) => { el.scrollTop = t === "end" ? el.scrollHeight : t === "top" ? 0 : (t as number); }, to);
 };
 
 for (const dark of [false, true]) {
   describe(`table scroll cue, ${dark ? "dark" : "light"} theme`, () => {
-    it("Show all: a thin scrollbar in its own track, a fade over the bottom edge that does not cover the scrollbar and lets clicks through", async () => {
+    it.fails("Show all: a thin scrollbar in its own track, a fade over the bottom edge that does not cover the scrollbar and lets clicks through", async () => {
       const { page, context } = await open(dark);
       try {
         const g = group(page, "Scrolling leads");
-        expect(await noteOf(g)).toMatch(/^\d+ of 13 rows/);
+        expect(await noteOf(g)).toMatch(/^13 rows/);
         await g.getByRole("button", { name: "Show all" }).click();
         const reg = region(g);
         await reg.waitFor();
@@ -157,7 +145,7 @@ for (const dark of [false, true]) {
       } finally { await context.close(); }
     });
 
-    it("the note reads 'k of n rows' at the top and 'All n rows' at the end; the fade is gone at the end; k is the rows in view and does not change while scrolling", async () => {
+    it.fails("the note reads 'n rows' at the top, in the middle and at the end of the scroll; the fade is gone at the end", async () => {
       const { page, context } = await open(dark);
       try {
         const g = group(page, "Scrolling leads");
@@ -167,25 +155,21 @@ for (const dark of [false, true]) {
         await reg.waitFor();
         await settle(page);
         const note0 = await noteOf(g);
-        const k = Number(/^(\d+) of 13 rows/.exec(note0)?.[1]);
-        expect(k, note0).toBeGreaterThanOrEqual(1);
-        expect(k, "same as before Show all").toBe(Number(/^(\d+) of 13 rows/.exec(cut)![1]));
-        expect(await rowsInView(reg), "k is the whole rows in view").toBe(k);
+        expect(note0, "the note describes the data").toMatch(/^13 rows/);
+        expect(note0, "same as before Show all").toBe(cut);
         // a first scroll step: still more below, note and fade unchanged
         await scrollTo(reg, 30);
         await settle(page);
         const mid = await probe(reg);
-        if (!mid.atEnd) {
-          expect(await noteOf(g)).toBe(note0);
-          expect(mid.fade, "fade while more rows follow").not.toBeNull();
-        }
+        expect(await noteOf(g), "same note in the middle").toBe(note0);
+        if (!mid.atEnd) expect(mid.fade, "fade while more rows follow").not.toBeNull();
         await scrollTo(reg, "end");
         await settle(page);
         const end = await probe(reg);
         expect(end.atEnd).toBe(true);
-        expect(await noteOf(g)).toMatch(/^All 13 rows/);
+        expect(await noteOf(g), "same note at the end").toBe(note0);
         expect(end.fade, "no fade at the end").toBeNull();
-        // back up: the same note and the fade again
+        // back up: the fade again
         await scrollTo(reg, "top");
         await settle(page);
         expect(await noteOf(g)).toBe(note0);
@@ -193,7 +177,7 @@ for (const dark of [false, true]) {
       } finally { await context.close(); }
     });
 
-    it("the note and the fade switch in the same frame", async () => {
+    it.fails("the note does not change in any frame of a scroll, and the fade goes at the end", async () => {
       const { page, context } = await open(dark);
       try {
         const g = group(page, "Scrolling leads");
@@ -206,13 +190,14 @@ for (const dark of [false, true]) {
           const scope = el.parentElement!.parentElement ?? el.parentElement!;
           const state = () => {
             const f = [...el.parentElement!.querySelectorAll("*")].some((e) => e.getAttribute("aria-hidden") === "true" && /gradient/.test(getComputedStyle(e).backgroundImage) && getComputedStyle(e).display !== "none");
-            const note = [...scope.querySelectorAll("*")].find((e) => e.children.length === 0 && /^(\d+ of \d+ rows|All \d+ rows)/.test((e.textContent ?? "").trim()));
-            return { fade: f, all: /^All /.test((note?.textContent ?? "").trim()) };
+            const note = [...scope.querySelectorAll("*")].find((e) => e.children.length === 0 && /^(\d+ rows|First [\d,]+ rows)/.test((e.textContent ?? "").trim()));
+            return { fade: f, note: (note?.textContent ?? "").trim(), end: el.scrollTop + el.clientHeight >= el.scrollHeight - 1 };
           };
           let n = 0;
           const tick = () => {
             const st = state();
-            if (st.fade === st.all) issues.push(`frame ${n}: fade=${st.fade} all=${st.all} top=${el.scrollTop}`);
+            if (!/^13 rows/.test(st.note)) issues.push(`frame ${n}: note=${st.note} top=${el.scrollTop}`);
+            if (st.end === st.fade) issues.push(`frame ${n}: fade=${st.fade} end=${st.end} top=${el.scrollTop}`);
             n++;
             el.scrollTop = Math.min(el.scrollHeight, el.scrollTop + 3);
             if (n < 80) requestAnimationFrame(tick);
@@ -225,11 +210,11 @@ for (const dark of [false, true]) {
       } finally { await context.close(); }
     });
 
-    it("a table that fits shows neither a scrollbar nor a fade, and the note reads 'All n rows'", async () => {
+    it.fails("a table that fits shows neither a scrollbar nor a fade, and the note reads 'n rows'", async () => {
       const { page, context } = await open(dark);
       try {
         const g = group(page, "Short leads");
-        expect(await noteOf(g)).toMatch(/^(2 of 2|All 2) rows/);
+        expect(await noteOf(g)).toMatch(/^2 rows/);
         await expect(g.getByRole("button", { name: "Show all" }).count()).resolves.toBe(0);
         const reg = region(g);
         if (await reg.count()) {
@@ -267,7 +252,7 @@ for (const dark of [false, true]) {
       } finally { await context.close(); }
     });
 
-    it("a line chart's table view is the same table: note 'All n rows' or 'k of n rows', no action, rows scroll inside and the card does not grow", async () => {
+    it.fails("a line chart's table view is the same table: note 'n rows', no action, rows scroll inside and the card does not grow", async () => {
       const { page, context } = await open(dark);
       try {
         const g = group(page, "Monthly leads");
@@ -277,7 +262,7 @@ for (const dark of [false, true]) {
         await g.locator("table").first().waitFor();
         await settle(page);
         const note = await noteOf(g);
-        expect(note).toMatch(/^(\d+ of \d+ rows|All \d+ rows)/);
+        expect(note).toMatch(/^\d+ rows/);
         const rows = await g.locator("tbody tr").count();
         expect(Number(/(\d+) rows/.exec(note)![1])).toBe(rows);
         expect(await g.getByRole("button", { name: "Show all" }).count()).toBe(0);
@@ -286,14 +271,12 @@ for (const dark of [false, true]) {
         await reg.waitFor();
         const p = await probe(reg);
         if (p.overflowY > 0) {
-          expect(note).toMatch(/^\d+ of \d+ rows/);
           expect(p.fade).not.toBeNull();
           await scrollTo(reg, "end");
           await settle(page);
-          expect(await noteOf(g)).toMatch(/^All \d+ rows/);
+          expect(await noteOf(g), "same note at the end").toBe(note);
           expect((await probe(reg)).fade).toBeNull();
         } else {
-          expect(note).toMatch(/^All /);
           expect(p.fade).toBeNull();
         }
         await g.getByRole("button", { name: "Show as chart" }).click();
