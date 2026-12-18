@@ -358,12 +358,32 @@ describe("Table column widths (page-table-widths)", () => {
       const name = m.cols.find((c) => c.head === "Alert")!;
       expect(name.natural, "the 76-character name is wider than the maximum").toBeGreaterThan(280);
       expect(name.w, "the name column is 280 px").toBeGreaterThanOrEqual(279);
+      // the widest unbroken word of the column, measured in the cell's own font: glyph widths differ by renderer
+      // (headless Chromium on Linux rounds each advance to a whole pixel), so the bound is measured, not a fixed number
+      const word = await page.evaluate(() => {
+        const table = document.querySelector("table")!;
+        const i = [...table.querySelectorAll("thead th")].findIndex((th) => th.textContent?.trim() === "Alert");
+        let max = 0;
+        for (const tr of table.querySelectorAll("tbody tr")) {
+          const td = tr.children[i] as HTMLElement | undefined;
+          if (!td) continue;
+          const probe = document.createElement("span");
+          probe.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font:${getComputedStyle(td).font}`;
+          document.body.append(probe);
+          for (const w of (td.textContent ?? "").split(/\s+/)) {
+            probe.textContent = w;
+            max = Math.max(max, probe.getBoundingClientRect().width);
+          }
+          probe.remove();
+        }
+        return max;
+      });
       expect
         .soft(
           name.w,
-          "the wrapping name does not make it wider than 280 + the unbroken 70-char name",
+          "the wrapping name does not make it wider than the unbroken 70-char name and the padding",
         )
-        .toBeLessThanOrEqual(500);
+        .toBeLessThanOrEqual(Math.max(280, word + name.pad) + 1);
       expect(name.wrapped, "the long name wraps").toBe(true);
       expect(
         m.cols.some((c) => c.ellipsis),

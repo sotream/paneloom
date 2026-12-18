@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(~/.config/paneloom/**)",
+      "Bash(git * --hard*)",
+      "Bash(git clean *)",
+      "Bash(git stash *)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f *)",
+      "Bash(git * --no-verify*)",
+      "Bash(docker volume prune*)",
+      "Bash(docker system prune*)",
+      "Bash(gh repo edit *)",
+      "Bash(gh api *collaborators*)"
+    ]
+  }
+}
