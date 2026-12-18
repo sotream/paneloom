@@ -272,6 +272,8 @@ describe("ask-ai-panel-scope: the scope chip", () => {
     const { page, context } = await open(`#/dashboards/${d.id}`);
     await select(page, "Late KPI");
     await chip(page).waitFor();
+    // the canvas scrolls the selected widget into view after motion-duration-slow + 50 ms; on a slow runner that scroll would move the menu mid-click
+    await settle(page, 1000);
     await page.getByRole("button", { name: "Dashboard actions" }).focus();
     await page.keyboard.press("Enter");
     await page.getByRole("menuitem", { name: "Version history" }).click();

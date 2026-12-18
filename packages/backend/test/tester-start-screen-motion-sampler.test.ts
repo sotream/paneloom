@@ -16,6 +16,7 @@ const rec = (x: number): Rec => ({
   fs: 16,
   foc: false,
   moving: false,
+  fading: false,
   val: "",
   ph: "",
   text: "t",

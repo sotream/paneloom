@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -80,6 +81,11 @@ async function open(hash: string, opts: { role?: string } = {}) {
       requests.push({ method: r.method(), url: r.url(), body });
     }
   });
+  const dashCalls: string[] = [];
+  page.on("response", (r: Any) => {
+    if (r.url().includes("/api/v1/dashboards")) dashCalls.push(`${r.request().method()} ${r.url()} ${r.status()}`);
+  });
+  page.__dashCalls = dashCalls;
   await page.goto(`http://127.0.0.1:${svc().port}/${hash}`);
   await page.getByRole("navigation").first().waitFor();
   await page.waitForTimeout(800);
@@ -105,6 +111,33 @@ const picker = (page: Any) => page.getByRole("button", { name: /^Data source/ })
 const stores = (reqs: Req[]) => reqs.filter((r) => r.method === "POST" && /\/api\/v1\/dashboards$/.test(r.url));
 const puts = (reqs: Req[]) => reqs.filter((r) => r.method === "PUT");
 const chatPosts = (reqs: Req[]) => reqs.filter((r) => r.method === "POST" && r.url.endsWith("/chat"));
+/** Waits for the stored dashboard's URL; on a timeout logs what the page and the API showed (a CI-only timeout seen once), then rethrows. */
+async function toStored(page: Any) {
+  try {
+    await page.waitForURL(new RegExp(`#/dashboards/${UUID}$`));
+  } catch (e) {
+    const text = async (loc: Any) => loc.innerText({ timeout: 1000 }).catch(() => "(none)");
+    const active = await page
+      .evaluate(() => {
+        const a = document.activeElement as HTMLElement | null;
+        return a ? `${a.tagName.toLowerCase()} role=${a.getAttribute("role")} aria-label=${a.getAttribute("aria-label")} text=${(a.textContent ?? "").slice(0, 60)}` : "(none)";
+      })
+      .catch(() => "(unavailable)");
+    const shot = resolve(tmpdir(), `new-dashboard-draft-${Date.now()}.png`);
+    await page.screenshot({ path: shot }).catch(() => undefined);
+    console.error(
+      [
+        `waitForURL timed out: url=${page.url()}`,
+        `dashboards calls: ${JSON.stringify(page.__dashCalls ?? [])}`,
+        `panel: ${await text(panel(page))}`,
+        `start screen: ${await text(page.getByRole("heading", { name: /^(Describe the dashboard you want|Start with your data)$/ }))}`,
+        `activeElement: ${active}`,
+        `screenshot: ${shot}`,
+      ].join("\n"),
+    );
+    throw e;
+  }
+}
 const settle = (page: Any, ms = 500) => page.waitForTimeout(ms);
 const topNew = (page: Any) => page.getByRole("button", { name: "New dashboard" }).or(page.getByRole("link", { name: "New dashboard" })).first();
 const navLink = (page: Any, name: string) => page.getByRole("navigation").first().getByRole("link", { name, exact: true });
@@ -291,7 +324,7 @@ describe("a new dashboard is a draft (one source)", () => {
     expect(await page.locator("main img, main svg[role=img]").count()).toBe(0);
     expect(await panel(page).getByRole("button", { name: /^Data source/ }).count()).toBe(0);
     release();
-    await page.waitForURL(new RegExp(`#/dashboards/${UUID}$`));
+    await toStored(page);
     await panel(page).getByText("Here you go.").waitFor();
     await context.close();
   });
@@ -304,7 +337,7 @@ describe("a new dashboard is a draft (one source)", () => {
     await setTitle(page, "  Pipeline  ");
     await box(page).fill("Deals by stage");
     await box(page).press("Enter");
-    await page.waitForURL(new RegExp(`#/dashboards/${UUID}$`));
+    await toStored(page);
     await panel(page).getByText("Here you go.").waitFor();
     const st = stores(requests);
     expect(st).toHaveLength(1);
@@ -332,7 +365,7 @@ describe("a new dashboard is a draft (one source)", () => {
     await box(a.page).fill("first");
     await box(a.page).press("Enter");
     await a.page.keyboard.press("Enter"); // focus is now in the cleared panel box
-    await a.page.waitForURL(new RegExp(`#/dashboards/${UUID}$`));
+    await toStored(a.page);
     await settle(a.page, 800);
     expect(stores(a.requests)).toHaveLength(1);
     await a.context.close();
@@ -340,7 +373,7 @@ describe("a new dashboard is a draft (one source)", () => {
     await box(b.page).fill("second");
     await sendBtn(b.page).click();
     await disabledSend(b.page).click({ force: true, noWaitAfter: true }).catch(() => undefined);
-    await b.page.waitForURL(new RegExp(`#/dashboards/${UUID}$`));
+    await toStored(b.page);
     await settle(b.page, 800);
     expect(stores(b.requests)).toHaveLength(1);
     expect(await dashboards()).toHaveLength(2);
@@ -354,7 +387,7 @@ describe("a new dashboard is a draft (one source)", () => {
       if (typed) await setTitle(page, typed);
       await box(page).fill("anything");
       await box(page).press("Enter");
-      await page.waitForURL(new RegExp(`#/dashboards/${UUID}$`));
+      await toStored(page);
       expect(stores(requests)[0]!.body.dashboard.title).toBe("Untitled dashboard");
       const got = await svc().api("GET", `/api/v1/dashboards/${page.url().split("/").pop()}`);
       expect(got.body.title ?? got.body.dashboard?.title).toBe("Untitled dashboard");
@@ -407,7 +440,7 @@ describe("a new dashboard is a draft (one source)", () => {
     expect(await dashboards()).toHaveLength(0);
     refuse = false;
     await pbox(page).press("Enter");
-    await page.waitForURL(new RegExp(`#/dashboards/${UUID}$`));
+    await toStored(page);
     expect((await dashboards())[0].title).toBe("Keep me");
     await context.close();
   });
@@ -438,7 +471,7 @@ describe("a new dashboard is a draft (one source)", () => {
     await page.route("**/chat", (route: Any) => route.fulfill({ status: 500, json: { error: "boom" } }));
     await box(page).fill("will fail");
     await box(page).press("Enter");
-    await page.waitForURL(new RegExp(`#/dashboards/${UUID}$`));
+    await toStored(page);
     await panel(page).getByRole("button", { name: /^Retry/ }).waitFor();
     expect(await dashboards()).toHaveLength(1);
     expect(await page.getByRole("button", { name: "Dashboard actions" }).count()).toBe(1);
@@ -450,7 +483,7 @@ describe("a new dashboard is a draft (one source)", () => {
     const { page, context } = await open("#/dashboards/new");
     await box(page).fill("go");
     await box(page).press("Enter");
-    await page.waitForURL(new RegExp(`#/dashboards/${UUID}$`));
+    await toStored(page);
     await page.getByRole("button", { name: "Dashboard actions" }).waitFor();
     await page.getByRole("button", { name: "Dashboard actions" }).click();
     for (const item of ["Copy link", "Rename", "Duplicate", "Delete dashboard"]) expect(await page.getByRole("menuitem", { name: item }).count(), item).toBe(1);
@@ -495,7 +528,7 @@ describe("the tab's memory of the draft", () => {
     await setTitle(page, "Sent title");
     await box(page).fill("Sent message");
     await box(page).press("Enter");
-    await page.waitForURL(new RegExp(`#/dashboards/${UUID}$`));
+    await toStored(page);
     await settle(page);
     await navLink(page, "Dashboards").click();
     await page.waitForURL(/#\/dashboards$/);
@@ -567,7 +600,7 @@ describe("the source of a draft (several sources)", () => {
     expect(requests).toEqual([]);
     expect(await page.evaluate(() => localStorage.getItem("paneloom.newDashboard.source"))).toBeNull();
     await box(page).press("Enter");
-    await page.waitForURL(new RegExp(`#/dashboards/${UUID}$`));
+    await toStored(page);
     expect(stores(requests)[0]!.body.sourceId).toBe(ids.Shop);
     await context.close();
   });
@@ -579,7 +612,7 @@ describe("the source of a draft (several sources)", () => {
     expect(await page.evaluate(() => localStorage.getItem("paneloom.newDashboard.source"))).toBeNull();
     await box(page).fill("make Shop");
     await box(page).press("Enter");
-    await page.waitForURL(new RegExp(`#/dashboards/${UUID}$`));
+    await toStored(page);
     await settle(page, 800);
     expect(await page.evaluate(() => localStorage.getItem("paneloom.newDashboard.source"))).toBe(ids.Shop);
     // a draft from another card, and a changed source in a draft that is not sent, do not move the memory
@@ -652,7 +685,7 @@ describe("the source of a draft (several sources)", () => {
     expect(await chosen(page)).toBe("Shop");
     await box(page).fill("go");
     await box(page).press("Enter");
-    await page.waitForURL(new RegExp(`#/dashboards/${UUID}$`));
+    await toStored(page);
     await panel(page).getByText("ok").waitFor();
     expect(await picker(page).count()).toBe(0);
     expect(await page.locator("#ask-ai-source").count()).toBe(0);
