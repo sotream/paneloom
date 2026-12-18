@@ -83,3 +83,7 @@ All in code, from the run result, no model: the tie order and the cut in `foldOt
 - `frontend-components` "Table sort and rows that fit" and "Show all switches a bar chart to a table": "{shown} of {n} rows", "{k} of {n} rows", "All {n} rows".
 - `data-table` "A table that scrolls shows that it does": the note that switches with the scroll (`moreSummary`).
 - The "decision 17 Nov" on part-to-whole shares quoted by the issue is not in `openspec/specs`; this change writes the share rule down.
+
+## Owner decision (18 Dec)
+
+The owner approved the open points as recommended above. For point 8, a truncated result reads "First 10,000 rows" and otherwise "{n} rows"; "N of M rows" with a separate count waits for its own issue.
