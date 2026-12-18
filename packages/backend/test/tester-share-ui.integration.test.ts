@@ -1086,7 +1086,8 @@ describe("share-ui: the source access dialog", () => {
         });
       return r.fallback();
     });
-    await d.getByRole("radio", { name: /^Only people on the list/ }).check();
+    // click, not check(): the 409 opens the confirmation and puts the radio back, which can land before check() reads the state
+    await d.getByRole("radio", { name: /^Only people on the list/ }).click();
     const c = confirmDialog(page, "Su Plural");
     await c.waitFor();
     const titles = (real.dashboards as Any[]).map((x) => x.title).join(", ");
@@ -1129,7 +1130,8 @@ describe("share-ui: the source access dialog", () => {
         });
       return r.fallback();
     });
-    await d.getByRole("radio", { name: /^Only people on the list/ }).check();
+    // click, not check(): the 409 opens the confirmation and puts the radio back, which can land before check() reads the state
+    await d.getByRole("radio", { name: /^Only people on the list/ }).click();
     const c = confirmDialog(page, "Su Confirm");
     await c.waitFor();
     expect(await text(c)).toContain(
@@ -1148,7 +1150,8 @@ describe("share-ui: the source access dialog", () => {
     await openedSource("Su Singular", ["Shop sales"]);
     const { page, context } = await openAs("ada", "#/sources");
     const d = await openSourceAccess(page, "Su Singular");
-    await d.getByRole("radio", { name: /^Only people on the list/ }).check();
+    // click, not check(): the 409 opens the confirmation and puts the radio back, which can land before check() reads the state
+    await d.getByRole("radio", { name: /^Only people on the list/ }).click();
     const c = confirmDialog(page, "Su Singular");
     await c.waitFor();
     expect(await text(c)).toContain(
