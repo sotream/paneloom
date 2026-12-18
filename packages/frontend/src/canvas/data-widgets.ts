@@ -86,7 +86,7 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult, options
   else if (n <= limit && visibleBarCount(height, n) === n) top = n;
   else top = Math.min(limit, Math.max(0, visibleBarCount(height, n <= limit ? n : Number.POSITIVE_INFINITY) - (summable ? 1 : 0)));
   // foldOther knows categories, not rows: keep the item by position in a map keyed on the item itself
-  const keyed = items.map((i) => ({ category: `${i.index}`, value: i.value }));
+  const keyed = items.map((i) => ({ category: `${i.index}`, value: i.value, tie: i.category }));
   const byKey = new Map(items.map((i) => [`${i.index}`, i]));
   const folded = foldOther(keyed, { top, summable: p.summable === true });
   const rows: BarChartRow[] = folded.map((f) => {
@@ -95,11 +95,36 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult, options
     return { category: item?.category ?? "", ...(item ? fmt(item.raw) : { value: "–" }), amount: f.value, ...(item?.empty && { empty: true }), ...(item ? mark(item.category, item.empty) : {}) };
   });
   if (n <= top) return { rows };
-  return {
-    rows,
-    note: { summary: p.summable ? `Top ${top} of ${n} categories; the rest summed as Other` : `Top ${top} of ${n} categories`, actionLabel: "Show all" },
-  };
+  const parts = [`Top ${top} of ${n} categories`];
+  const kept = new Set(folded.filter((f) => f.kind !== "other").map((f) => f.category));
+  const keptItems = items.filter((i) => kept.has(`${i.index}`));
+  const rest = items.filter((i) => !kept.has(`${i.index}`));
+  const values = items.map((i) => i.value);
+  const valueText = (i: (typeof items)[number] | undefined) => (i ? fmt(i.raw).value : "");
+  if (n > 1 && values.every((v) => v === values[0] && Number.isFinite(v))) {
+    return { rows, note: { summary: `${n} categories, all at ${valueText(items[0])}`, actionLabel: "Show all" } };
+  }
+  if (summable && values.every((v) => Number.isFinite(v) && v >= 0)) {
+    const total = values.reduce((a, b) => a + b, 0);
+    if (total > 0) parts.push(`${shareText(keptItems.reduce((a, i) => a + i.value, 0) / total)} of total`);
+  }
+  const last = keptItems.length > 0 ? folded.filter((f) => f.kind !== "other").at(-1) : undefined;
+  const lastItem = last && byKey.get(last.category);
+  const tied = lastItem ? rest.filter((i) => i.value === lastItem.value) : [];
+  if (lastItem && tied.length > 0) parts.push(`${tied.length} more tied at ${valueText(lastItem)}`);
+  return { rows, note: { summary: parts.join(" · "), actionLabel: "Show all" } };
 }
+
+/** A share of a total (0 to 1) in whole percent: "<1%" for a share above 0 that rounds to 0, "99%" for one below 1 that rounds to 100 (`number-formats`). */
+export function shareText(share: number): string {
+  const r = Math.round(share * 100);
+  if (share > 0 && r === 0) return "<1%";
+  if (share < 1 && r >= 100) return "99%";
+  return `${grouped(r)}%`;
+}
+
+/** The note of a table counts the data, not the view: "15 rows", or "First 10,000 rows" when the query returned fewer rows than exist. */
+const rowsText = (result: RunResult, n: number) => (result.truncated ? `First ${grouped(result.rowCount)} rows` : `${grouped(n)} rows`);
 
 /** Every fetched row of a bar or line chart as a table ("Show all", "Show as table"): the columns of the run result, the alias as header ("Week of" for a week bucket), every measure in the chart's `yFormat`. */
 export function allRowsModel(widget: Of<"BarChart"> | Of<"LineChart">, result: RunResult, merged?: MergedLookup): TableModel {
@@ -126,7 +151,7 @@ export function allRowsModel(widget: Of<"BarChart"> | Of<"LineChart">, result: R
       }),
     ),
   );
-  return { columns, rows, summary: `All ${grouped(result.rows.length)} rows`, partial: (k) => `${grouped(k)} of ${grouped(result.rows.length)} rows` };
+  return { columns, rows, summary: rowsText(result, result.rows.length) };
 }
 
 type Column = Of<"DataTable">["props"]["columns"][number];
@@ -174,10 +199,8 @@ function cell(widget: Of<"DataTable">, col: Column, row: Row, currency?: string 
 export type TableModel = {
   columns: TableColumn[];
   rows: Record<string, CellValue>[];
-  /** The note at the end of the rows (all of them are in view). */
+  /** The note at the end of the rows. */
   summary: string;
-  /** Rows that scroll (every row is shown): the note while more follow below, with the number of rows in view. */
-  partial?: (inView: number) => string;
   actionLabel?: string;
 };
 
@@ -214,9 +237,7 @@ export function dataTableModel(
   const sort = options.sort;
   const label = sort ? (cols.find((c) => c.field === sort.field)?.label ?? sort.field) : "";
   const sortText = sort ? ` · sorted by ${label}, ${sort.direction === "desc" ? "highest" : "lowest"} first` : "";
-  if (fit >= n) return { columns, rows, summary: `${grouped(shown)} of ${grouped(n)} rows${sortText}` };
-  // every row shown: they scroll, and the note says "k of n rows" until the end is in view, then "All n rows" (`table-scroll-cue`)
-  if (options.showAll) return { columns, rows, summary: `All ${grouped(n)} rows${sortText}`, partial: (k) => `${grouped(k)} of ${grouped(n)} rows${sortText}`, actionLabel: "Show fewer" };
-  const summary = `${grouped(shown)} of ${grouped(n)} rows${sortText}`;
+  const summary = `${rowsText(result, n)}${sortText}`;
+  if (fit >= n) return { columns, rows, summary };
   return { columns, rows, summary, actionLabel: options.showAll ? "Show fewer" : "Show all" };
 }

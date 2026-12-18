@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { ScrollArea, type ScrollAreaState } from "./ScrollArea.js";
+import { ScrollArea } from "./ScrollArea.js";
 import { SortedAscIcon, SortedDescIcon, TriangleAlertIcon } from "./icons.js";
 import { DataNote, type DataNoteProps } from "./DataNote.js";
 import { Delta } from "./Delta.js";
@@ -115,8 +115,6 @@ export type DataTableProps = {
    * and the scroll area is a focusable region named by this text, so a keyboard can reach every row. Without it the rows are cut, as before.
    */
   scrollLabel?: string;
-  /** With `scrollLabel`: the note while more rows follow below (the number is the rows in view), in place of `summary`, which is shown from the end of the scroll on. */
-  moreSummary?: (inView: number) => string;
 };
 
 const isDelta = (v: CellValue): v is DeltaValue => typeof v === "object" && v !== null && !("text" in v);
@@ -142,19 +140,11 @@ function useMeasuredWidth(ref: React.RefObject<HTMLElement | null>, enabled: boo
 }
 
 /** The body of a WidgetShell: a header row, body rows and a note that is always there. */
-export function DataTable({ columns, rows, sort, onSortChange, width, summary, action, scrollLabel, moreSummary }: DataTableProps) {
-  const [more, setMore] = useState<number | null>(null);
-  // the rows in view are counted from the top (the sticky header is in the height): the number does not change while the person scrolls
-  const onState = ({ more: m, el }: ScrollAreaState) => {
-    const top = el.getBoundingClientRect().top - el.scrollTop;
-    const inView = m ? Math.max(1, Array.from(el.querySelectorAll<HTMLElement>("tbody tr")).filter((r) => r.getBoundingClientRect().bottom - top <= el.clientHeight + 1).length) : null;
-    setMore((prev) => (prev === inView ? prev : inView));
-  };
+export function DataTable({ columns, rows, sort, onSortChange, width, summary, action, scrollLabel }: DataTableProps) {
   const ref = useRef<HTMLDivElement>(null);
   const measured = useMeasuredWidth(ref, width === undefined);
   const { columns: shown, widths, hidden } = columnWidths(columns, rows, width ?? measured ?? Number.NaN);
-  const text = more !== null && moreSummary ? moreSummary(more) : summary;
-  const note = hidden > 0 ? `${text} · ${hidden} ${hidden === 1 ? "column" : "columns"} hidden` : text;
+  const note = hidden > 0 ? `${summary} · ${hidden} ${hidden === 1 ? "column" : "columns"} hidden` : summary;
   const tableWidth = widths.reduce((s, w) => s + w, 0);
   const grid = (
     <table className="pl-table__table" style={{ width: tableWidth }}>
@@ -202,7 +192,7 @@ export function DataTable({ columns, rows, sort, onSortChange, width, summary, a
       {scrollLabel === undefined ? (
         <div className="pl-table__scroll">{grid}</div>
       ) : (
-        <ScrollArea className="pl-table__scroll pl-table__scroll--auto" role="region" tabIndex={0} aria-label={scrollLabel} onState={onState}>
+        <ScrollArea className="pl-table__scroll pl-table__scroll--auto" role="region" tabIndex={0} aria-label={scrollLabel}>
           {grid}
         </ScrollArea>
       )}

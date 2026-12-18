@@ -104,15 +104,15 @@ export const Parts: Story = {
 
 const many = Array.from({ length: 13 }, (_, i) => data[i % data.length]!);
 
-/** "Show all" in a fixed-height widget: the rows scroll in a `ScrollArea` (thin scrollbar in its own track, a soft fade over the bottom edge while more follows). The note reads "6 of 13 rows" until the last row is in view, then "All 13 rows"; a table that fits has no scrollbar and no fade. */
+/** "Show all" in a fixed-height widget: the rows scroll in a `ScrollArea` (thin scrollbar in its own track, a soft fade over the bottom edge while more follows). The note reads "13 rows" at every scroll position; a table that fits has no scrollbar and no fade. */
 export const Scrolling: Story = {
   render: () => (
     <Row>
       <Frame cols={6} rows={4}>
-        <WidgetShell title="Top accounts" period="Nov 2026" columns={6} body={<DataTable columns={columns} rows={asRows(many)} summary="All 13 rows" moreSummary={(k) => `${k} of 13 rows`} scrollLabel="Top accounts table" />} />
+        <WidgetShell title="Top accounts" period="Nov 2026" columns={6} body={<DataTable columns={columns} rows={asRows(many)} summary="13 rows" scrollLabel="Top accounts table" />} />
       </Frame>
       <Frame cols={6} rows={4}>
-        <WidgetShell title="Top accounts" period="Nov 2026" columns={6} body={<DataTable columns={columns} rows={asRows(data.slice(0, 3))} summary="All 3 rows" moreSummary={(k) => `${k} of 3 rows`} scrollLabel="Top accounts table" />} />
+        <WidgetShell title="Top accounts" period="Nov 2026" columns={6} body={<DataTable columns={columns} rows={asRows(data.slice(0, 3))} summary="3 rows" scrollLabel="Top accounts table" />} />
       </Frame>
     </Row>
   ),
