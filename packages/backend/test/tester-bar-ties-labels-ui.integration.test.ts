@@ -92,7 +92,7 @@ async function rows(g: Any) {
 const clamp = (row: number) => Math.min(240, Math.max(112, row * 0.3));
 
 describe("the label column", () => {
-  it.fails("is 30% of the chart width, at least 112 px, at most 240 px, over a range of widths", async (ctx) => {
+  it("is 30% of the chart width, at least 112 px, at most 240 px, over a range of widths", async (ctx) => {
     skip(ctx);
     const { page, context } = await open("Spread", 1800);
     try {
@@ -111,7 +111,7 @@ describe("the label column", () => {
     } finally { await context.close(); }
   });
 
-  it.fails("a wide chart (about 1000 px of rows or more) has a 240 px column", async (ctx) => {
+  it("a wide chart (about 1000 px of rows or more) has a 240 px column", async (ctx) => {
     skip(ctx);
     const { page, context } = await open("Spread", 1800);
     try {
@@ -121,7 +121,7 @@ describe("the label column", () => {
     } finally { await context.close(); }
   });
 
-  it.fails("a long label is cut, can be focused, and shows its full text in a tooltip on hover and on focus; a short one has no tab stop", async (ctx) => {
+  it("a long label is cut, can be focused, and shows its full text in a tooltip on hover and on focus; a short one has no tab stop", async (ctx) => {
     skip(ctx);
     const { page, context } = await open("Labels", 1800);
     try {
@@ -155,7 +155,7 @@ describe("the label column", () => {
 });
 
 describe("tied categories in the browser", () => {
-  it.fails("15 categories of value 1 in a scrambled database order: the first by name (Item 2 before Item 10) and one note 'all at 1'", async (ctx) => {
+  it("15 categories of value 1 in a scrambled database order: the first by name (Item 2 before Item 10) and one note 'all at 1'", async (ctx) => {
     skip(ctx);
     const { page, context } = await open("Equal", 1800);
     try {
@@ -174,7 +174,7 @@ describe("tied categories in the browser", () => {
     } finally { await context.close(); }
   });
 
-  it.fails("different values: 'Top k of 15 categories · N% of total' with the share the shown ones make", async (ctx) => {
+  it("different values: 'Top k of 15 categories · N% of total' with the share the shown ones make", async (ctx) => {
     skip(ctx);
     const { page, context } = await open("Spread", 1800);
     try {
@@ -190,7 +190,7 @@ describe("tied categories in the browser", () => {
 });
 
 describe("the note of a table in the browser", () => {
-  it.fails("'15 rows' at the default height, after Show all, and at every scroll position", async (ctx) => {
+  it("'15 rows' at the default height, after Show all, and at every scroll position", async (ctx) => {
     skip(ctx);
     const { page, context } = await open("Equal table", 1800);
     try {
@@ -208,7 +208,7 @@ describe("the note of a table in the browser", () => {
     } finally { await context.close(); }
   });
 
-  it.fails("a bar chart's table, opened by Show all or by the header toggle, reads '15 rows'", async (ctx) => {
+  it("a bar chart's table, opened by Show all or by the header toggle, reads '15 rows'", async (ctx) => {
     skip(ctx);
     const { page, context } = await open("Equal bars as table", 1800);
     try {
