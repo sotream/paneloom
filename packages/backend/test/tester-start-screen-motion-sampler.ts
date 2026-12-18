@@ -24,6 +24,7 @@ export type Rec = {
   fs: number;
   foc: boolean;
   moving: boolean;
+  fading: boolean;
   val: string;
   ph: string;
   text?: string;
@@ -116,6 +117,18 @@ export async function install(
               break;
             }
           }
+        // a running opacity animation of the element or an ancestor: content fading in or out is not a pop
+        let fading = false;
+        for (let a: Element | null = e; a && !fading; a = a.parentElement)
+          for (const an of a.getAnimations() as Any[]) {
+            if (an.playState !== "running" || !an.effect) continue;
+            if (
+              (an.effect.getKeyframes() as Any[]).some((k) => Object.keys(k).includes("opacity"))
+            ) {
+              fading = true;
+              break;
+            }
+          }
         let mask: number | null = null;
         let n: Element | null = e;
         for (let i = 0; i < 4 && n; i++, n = n.parentElement) {
@@ -153,6 +166,7 @@ export async function install(
           fs: parseFloat(cs.fontSize),
           foc: e === document.activeElement,
           moving,
+          fading,
           val: typeof inp.value === "string" ? inp.value : "",
           ph: inp.placeholder ?? "",
           shown: r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none",
@@ -173,6 +187,7 @@ export async function install(
                   fs: 0,
                   foc: false,
                   moving: false,
+                  fading: false,
                   val: "",
                   ph: "",
                   op: 0,
@@ -238,7 +253,8 @@ export const MAX_GAP_MS = 50;
  * Single-frame steps of the named targets between two times, outside a running animation of the element or an ancestor that
  * changes its place or size ("continuous animation"; its smoothness is checked by the samples of the timeline tests):
  * (1) one element visible in two frames in a row whose visual place moved more than 2 px;
- * (2) an element that becomes visible at once at opacity 0.5 or more, or leaves at once from it, with no other visible element
+ * (2) an element that becomes visible at once at opacity 0.5 or more, or leaves at once from it (unless it or an ancestor has a running
+ *     opacity animation: under reduced motion content fades over 120 ms, and a frame gap can land the first sample past 0.5), with no other visible element
  *     of the target at the same place (within 3 px) to take over or to have been under it (a hand-off with no visible change);
  * (3) an element whose opacity changes by more than 0.55 in one frame.
  * Two frames more than MAX_GAP_MS apart (a stalled main thread: the compositor ran the animations in the gap) are not consecutive frames and are not compared.
@@ -289,6 +305,7 @@ export function jumps(
         } else if (
           r.op >= 0.5 &&
           !r.moving &&
+          !r.fading &&
           !revealing(r) &&
           !A.some((q) => q.id !== r.id && near(q, r) && q.op >= r.op * 0.5)
         )
@@ -301,6 +318,7 @@ export function jumps(
           !inB.has(p.id) &&
           p.op >= 0.5 &&
           !p.moving &&
+          !p.fading &&
           !revealing(p) &&
           !B.some((r) => r.id !== p.id && near(p, r) && r.op >= p.op * 0.5)
         )
