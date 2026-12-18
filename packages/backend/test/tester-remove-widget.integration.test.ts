@@ -403,7 +403,7 @@ describe("The prompts changed only by the catalog description", () => {
     );
   });
 
-  it("a plain generate system message is 10 889 characters: the old length plus the 330 of the description (and the 1 010 of the two lines of value-rules-in-prompt) and nothing else", () => {
+  it("a plain generate system message is 11 922 characters: the old length plus the 330 of the description (and the 1 010 of the two lines of value-rules-in-prompt, and the 1 033 of the snapshot line of snapshot-measures) and nothing else", () => {
     const schema = {
       namespace: "s",
       tables: [
@@ -418,7 +418,7 @@ describe("The prompts changed only by the catalog description", () => {
       source: "s",
       priorClarifications: 0,
     } as Any);
-    expect(built.messages[0]!.content).toHaveLength(10889);
+    expect(built.messages[0]!.content).toHaveLength(11922);
     expect(built.messages[0]!.content).toContain(describeCatalog());
   });
 });
