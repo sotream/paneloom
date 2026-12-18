@@ -40,6 +40,12 @@ A11Y_BROWSER="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" pnpm
 
 Browser suites skip silently without `A11Y_BROWSER`, which looks like a pass.
 
+When a component's text, size or layout changes, also run the layout checks; they are not part of `pnpm test` and run only in CI's a11y job:
+
+```bash
+pnpm --filter @paneloom/storybook layout
+```
+
 ## 4. Integration tests, when the backend, a prompt, a page or a migration changes
 
 They need a PostgreSQL of your own on 127.0.0.1. Use a unique container name and a free port, and stop the container at the end:
