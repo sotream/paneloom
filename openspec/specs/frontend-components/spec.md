@@ -119,21 +119,13 @@ Links in the main navigation SHALL use the default text colour; only the active 
 
 ### Requirement: Bar chart is the design-system component
 
-A `BarChart` widget SHALL render the design-system `BarChart`, and SHALL show only the rows that fit the height of its body: no row reaches into the widget's padding, and nothing is cut by the frame. The widget SHALL measure its body as a `DataTable` widget does (a box that takes the body's height, out of the flow, read with a `ResizeObserver`), and SHALL count the rows with `visibleBarCount` of the design system ("Bars that fit"). The value text SHALL be formatted with `yFormat`. The frontend SHALL NOT draw its own bar chart.
-
-With `n` categories, `limit` the widget's `top` (no limit when unset) and `height` the measured body height:
-
-- **`categoryOrder` `value_desc`** (the default), sorted largest first. When `n` ≤ `limit` and `visibleBarCount(height, n)` is `n`, every category SHALL be shown with no note. Otherwise the rows are `visibleBarCount(height, n)` when `n` ≤ `limit`, or the rows that fit above a note (`visibleBarCount(height, Infinity)`) when `n` > `limit`; the kept categories are those rows less one for a `summable` widget (its "Other · M categories" row takes the last row), at most `limit`, never below 0, cut by `foldOther`. The note SHALL say "Top <kept> of <n> categories; the rest summed as Other" for a summable widget and "Top <kept> of <n> categories" otherwise, with the action "Show all".
-- **`categoryOrder` `natural`**: the rows keep the order the query returned, `top` is not applied and nothing is folded. When `visibleBarCount(height, n)` is below `n`, the first that many rows SHALL be shown with the note "<shown> of <n> categories" and the action "Show all"; otherwise every row and no note.
-- **Before the height is known** (the first render, or no `ResizeObserver`): `value_desc` is cut to `top` (7 when unset, `DEFAULT_TOP`) with the notes above, and `natural` shows every row with no note, as before this change.
-
-"Show all" switches the widget to the table of every fetched row ("Show all switches a bar chart to a table").
+A `BarChart` widget SHALL render the design-system `BarChart` and show only the rows that fit its body: no row reaches into the widget's padding. The widget SHALL measure its body as a `DataTable` widget does (a `ResizeObserver`), count rows with `visibleBarCount`, and format values with `yFormat`. The rows follow "Rows of a value-ordered bar chart" and "Rows of a natural-ordered bar chart", the note "The note of a bar chart". The frontend SHALL NOT draw its own bar chart.
 
 #### Scenario: A 6×4 widget with more categories than fit
 
 - **GIVEN** a summable `BarChart` widget 6 columns wide and 4 rows high, `top` unset, whose body measures 250 px
-- **WHEN** its query returns 12 categories
-- **THEN** 6 rows and one "Other · 6 categories" row are shown, the note says "Top 6 of 12 categories; the rest summed as Other" with "Show all", and the last row ends above the widget's 20 px bottom padding
+- **WHEN** its query returns 12 categories with different values
+- **THEN** 6 rows and one "Other (6)" row are shown, the note says "Top 6 of 12 categories" with the share and "Show all", and the last row ends above the widget's 20 px bottom padding
 
 #### Scenario: Everything fits
 
@@ -144,7 +136,7 @@ With `n` categories, `limit` the widget's `top` (no limit when unset) and `heigh
 #### Scenario: Summable
 
 - **WHEN** a summable widget has more categories than the rows that fit its body
-- **THEN** the last row is "Other · M categories" with the rest summed, the kept categories are the rows that fit less one (at most `top`), and the note says "Top <kept> of <n> categories; the rest summed as Other" with the action "Show all"
+- **THEN** the last row is "Other (M)" with the rest summed, the kept categories are the rows that fit less one (at most `top`), and the note offers "Show all"
 
 #### Scenario: Not summable
 
@@ -156,13 +148,13 @@ With `n` categories, `limit` the widget's `top` (no limit when unset) and `heigh
 
 - **GIVEN** the summable 6×4 widget with `top` 3
 - **WHEN** its query returns 12 categories
-- **THEN** 3 rows and "Other · 9 categories" are shown, and the note says "Top 3 of 12 categories; the rest summed as Other"
+- **THEN** 3 rows and "Other (9)" are shown
 
 #### Scenario: A 6×3 widget
 
 - **GIVEN** a summable widget 6 columns wide and 3 rows high, whose body measures 162 px
 - **WHEN** its query returns 6 categories
-- **THEN** 3 rows and "Other · 3 categories" are shown with the note, and no row is cut by the frame
+- **THEN** 3 rows and "Other (3)" are shown with the note, and no row is cut by the frame
 
 #### Scenario: Natural order
 
@@ -173,7 +165,7 @@ With `n` categories, `limit` the widget's `top` (no limit when unset) and `heigh
 #### Scenario: The height is not known yet
 
 - **WHEN** a summable widget with 16 categories and `top` unset renders before its body is measured
-- **THEN** 7 rows and one "Other · 9 categories" row are shown with the note "Top 7 of 16 categories; the rest summed as Other"
+- **THEN** 7 rows and one "Other (9)" row are shown with a note
 
 #### Scenario: Show all
 
@@ -206,7 +198,7 @@ A `DataTable` widget SHALL render the design-system `DataTable` with the widget'
 
 ### Requirement: Table sort and rows that fit
 
-The widget SHALL start in the order of `props.sort`, or in the order returned when there is none. A click on a header SHALL sort every fetched row by that column (`nextSort`, `sortRows`), with missing values last in both directions. The widget SHALL show as many rows as fit its body (`visibleRowCount`), SHALL show all rows while its height is unknown, and SHALL say what it did in a note that is always shown: "{shown} of {n} rows", followed by " · sorted by {label}, highest first" or " · sorted by {label}, lowest first" when a sort is set. When rows are hidden the note SHALL have the action "Show all", which shows every row. After "Show all" the rows SHALL scroll inside the table (a `ScrollArea` of the design-system `DataTable`, see `data-table` "A table that scrolls shows that it does") and the note SHALL read "{k} of {n} rows" (with the same sort text), where k is the number of rows in view at the top, while more rows follow below, and "All {n} rows" (with the same sort text) once the end of the rows is in view; it SHALL be true of what the person sees.
+The widget SHALL start in the order of `props.sort`, or in the order returned when there is none. A click on a header SHALL sort every fetched row by that column (`nextSort`, `sortRows`), with missing values last in both directions. The widget SHALL show as many rows as fit its body (`visibleRowCount`) and all rows while its height is unknown. The note is "The note of a table".
 
 #### Scenario: Sort by a header
 
@@ -221,12 +213,12 @@ The widget SHALL start in the order of `props.sort`, or in the order returned wh
 #### Scenario: Rows cut
 
 - **WHEN** 25 rows are fetched and 7 fit
-- **THEN** 7 are shown, the note says "7 of 25 rows" and offers "Show all"
+- **THEN** 7 are shown, the note says "25 rows" and offers "Show all"
 
 #### Scenario: Show all
 
 - **WHEN** 13 rows are fetched, 6 fit, and the person chooses "Show all"
-- **THEN** the table is a scroll region with a thin scrollbar in its own track and a fade over its bottom edge, the note reads "6 of 13 rows", and after scrolling to the last row it reads "All 13 rows" and the fade is gone
+- **THEN** the table is a scroll region with a thin scrollbar and a fade over its bottom edge, and the note reads "13 rows" before, during and after scrolling to the last row
 
 ### Requirement: Sort and show all are view-only
 
@@ -253,12 +245,12 @@ The empty, loading, slow, error and low-confidence states of a bar chart or tabl
 
 ### Requirement: Show all switches a bar chart to a table
 
-The "Show all" action of the note under a `BarChart` and the header's table button (`WidgetShell` `tableToggle`, first in the header actions, then a divider, then Show query and Edit; the same icon button as a `LineChart`'s) SHALL both switch the same widget to the design-system `DataTable` of every fetched row, with the columns of the run result (readable headers, cells formatted as the table formats cells by type), the note "All <n> rows" and no action: the note has no button, and the way back is the header toggle. The two SHALL share one state, owned by the widget frame as for a `LineChart` (`table`): "Show all" sets it and the header toggle clears it. The header button shows the action: "Show as table" with the table icon while the chart is shown, "Show as chart" with the bars icon (`chart-column`) while the table is shown; it has no `aria-pressed`. The button SHALL show for a `BarChart` whenever the widget has a result (also when the chart has no "Show all" note, because every row is already a bar: the table then lists the same rows). The state SHALL be view state of the widget: not saved, not sent, lost on reload. The expanded-bars state, its note "All <n> categories, largest first" and its action "Show top <k>" SHALL NOT exist. A `DataTable` widget keeps its own "Show all" and "Show fewer" and has no table button; a `KpiCard` has none.
+The "Show all" action of a bar chart's note and the header's table button ("The header table button") SHALL both switch the widget to the design-system `DataTable` of every fetched row, with the columns of the run result (readable headers, cells formatted by type), the note of "The note of a table" and no action. They SHALL share one state of the widget frame (`table`), view state only: not saved, not sent, lost on reload. The expanded-bars state and its action "Show top <k>" SHALL NOT exist.
 
 #### Scenario: Show all
 
 - **WHEN** a bar chart has 16 categories, the note says "Top 7 of 16 categories" and the user chooses "Show all"
-- **THEN** a table of all fetched rows shows with the note "All 16 rows" and no action in it, and the header button is named "Show as chart"
+- **THEN** a table of all fetched rows shows with the note "16 rows" and no action in it, and the header button is named "Show as chart"
 
 #### Scenario: The header button
 
@@ -621,3 +613,85 @@ The shared source messages (`sourceErrors` of the frontend) SHALL have a sentenc
 
 - **WHEN** a read of the source answers `504` `query_timeout`
 - **THEN** the message is "The data source took too long to answer. Try again."
+
+### Requirement: Rows of a value-ordered bar chart
+
+With `n` categories, `limit` the widget's `top` and `height` the measured body height, a `value_desc` chart (the default) SHALL show every category with no note when `n` ≤ `limit` and `visibleBarCount(height, n)` is `n`. Otherwise it shows the rows that fit above a note, less one for a `summable` widget, at most `limit`, cut by `foldOther` (equal values by category, A to Z). Before the height is known it is cut to `top` (7 when unset). "Other" stays last at its true length.
+
+#### Scenario: Other is the longest
+
+- **WHEN** the rest sums to more than any kept category
+- **THEN** the "Other" row is last and its bar is the longest, at its true length
+
+#### Scenario: Equal values are cut by name
+
+- **WHEN** 15 categories of value 1 are returned in any database order and 6 rows fit
+- **THEN** the same 6 rows, first by category text, show on every run
+
+### Requirement: Rows of a natural-ordered bar chart
+
+A `natural` chart SHALL keep the rows in the order the query returned; `top` is not applied and nothing is folded. When `visibleBarCount(height, n)` is below `n`, the first that many rows show with the note "<shown> of <n> categories" and "Show all"; otherwise every row and no note. Before the height is known every row shows with no note.
+
+#### Scenario: Not measured yet
+
+- **WHEN** a `natural` widget with 12 categories renders before its body is measured
+- **THEN** all 12 rows show with no note
+
+### Requirement: The note of a bar chart
+
+A note under a cut `value_desc` chart SHALL be "Top <kept> of <n> categories", then " · <share> of total" (summable measure, values finite and not below 0, total above 0; the shown categories without Other over all fetched ones, "A share of a total"), then " · <m> more tied at <v>" when the first category not kept equals the last kept (m: all not kept with that value; v: the bar's value text). When every value is equal it SHALL read "<n> categories, all at <v>" only. The action is "Show all".
+
+#### Scenario: A share
+
+- **GIVEN** a summable chart whose 6 kept categories make 40% of the total
+- **WHEN** 15 categories are returned with different values
+- **THEN** the note says "Top 6 of 15 categories · 40% of total"
+
+#### Scenario: A tie at the cut
+
+- **GIVEN** a summable chart where the 6th kept and the 9 not kept all have the value 5 and the kept 6 make 50% of the total
+- **WHEN** 15 categories are returned
+- **THEN** the note says "Top 6 of 15 categories · 50% of total · 9 more tied at 5"
+
+#### Scenario: Not summable
+
+- **WHEN** a chart that is not summable has 12 categories and 7 fit
+- **THEN** the note says "Top 7 of 12 categories" with no share
+
+#### Scenario: All equal
+
+- **WHEN** 15 categories all have the value 1 and 6 rows fit
+- **THEN** the note says "15 categories, all at 1" with "Show all"
+
+#### Scenario: Tied only inside the kept
+
+- **WHEN** the two categories at the cut have different values
+- **THEN** the note has no "tied" part
+
+### Requirement: The note of a table
+
+The note of a `DataTable` widget and of the table of "Show all" SHALL describe the data: "<n> rows" (n grouped, "12,480"), the same at any scroll position, height or way of opening; then " · sorted by {label}, highest first" (or "lowest first") when a sort is set, and the hidden-columns suffix. When the result is cut at the row limit (`truncated`) it SHALL read "First <rowCount> rows". "Show all" and "Show fewer" stay where rows are hidden; there is no viewport counter.
+
+#### Scenario: Ordinary
+
+- **WHEN** 15 rows are fetched
+- **THEN** the note reads "15 rows" at the default height, after "Show all", after the header toggle, and at any scroll position
+
+#### Scenario: Sorted
+
+- **WHEN** 15 rows are sorted by "MRR, $" highest first
+- **THEN** the note reads "15 rows · sorted by MRR, $, highest first"
+
+#### Scenario: Cut at the row limit
+
+- **WHEN** the result has `truncated` true and `rowCount` 10000
+- **THEN** the note reads "First 10,000 rows" and the line "Showing the first 10000 rows. The source has more." stays under the table
+
+### Requirement: The header table button
+
+The header button of a bar chart (`WidgetShell` `tableToggle`, first in the header actions, then a divider, then Show query and Edit; the same icon button as a `LineChart`'s) SHALL read "Show as table" with the table icon while the chart shows and "Show as chart" with the bars icon (`chart-column`) while the table shows, with no `aria-pressed`. It SHALL show whenever the widget has a result.
+
+#### Scenario: Names
+
+- **WHEN** a bar chart with a result is shown, then switched to its table
+- **THEN** the button reads "Show as table" with the table icon, then "Show as chart" with the bars icon
