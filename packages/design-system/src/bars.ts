@@ -10,6 +10,7 @@ export function barRatios(values: readonly number[]): number[] {
   return values.map((v) => (Number.isFinite(v) && v > 0 && max > 0 ? v / max : 0));
 }
 
+const collator = new Intl.Collator("en", { numeric: true });
 const amount = (v: number) => (Number.isFinite(v) ? v : Number.NEGATIVE_INFINITY);
 const largestFirst = (a: number, b: number) => {
   const x = amount(a);
@@ -18,13 +19,16 @@ const largestFirst = (a: number, b: number) => {
 };
 
 /**
- * Largest first, the top `top` kept. For a summable measure the rest is summed into one `other` row
+ * Largest first, equal values by the tie key (`tie`, else the category) A to Z with numbers as numbers, the top `top` kept. For a summable measure the rest is summed into one `other` row
  * "Other (M)", placed last whatever its value; otherwise nothing is folded. A value that is
  * not finite sorts last and adds nothing to the sum. The input is not changed.
  */
-export function foldOther(items: readonly { category: string; value: number }[], options: { top: number; summable: boolean }): BarItem[] {
+export function foldOther(items: readonly { category: string; value: number; tie?: string }[], options: { top: number; summable: boolean }): BarItem[] {
   const top = Math.max(0, Math.floor(options.top));
-  const sorted = items.map((i): BarItem => ({ category: i.category, value: i.value, kind: "default" })).sort((a, b) => largestFirst(a.value, b.value));
+  const sorted = items
+    .map((i) => ({ tie: i.tie ?? i.category, item: { category: i.category, value: i.value, kind: "default" } as BarItem }))
+    .sort((a, b) => largestFirst(a.item.value, b.item.value) || collator.compare(a.tie, b.tie))
+    .map((x) => x.item);
   if (sorted.length <= top) return sorted;
   const kept = sorted.slice(0, top);
   if (!options.summable) return kept;

@@ -60,6 +60,14 @@ describe("foldOther", () => {
   it("one folded category reads Other (1)", () => {
     expect(foldOther([{ category: "a", value: 2 }, { category: "b", value: 1 }], { top: 1, summable: true })[1]?.category).toBe("Other (1)");
   });
+  it("orders equal values by category, numbers as numbers", () => {
+    const out = foldOther([{ category: "Item 10", value: 1 }, { category: "Item 2", value: 1 }, { category: "Item 1", value: 1 }], { top: 2, summable: false });
+    expect(out.map((i) => i.category)).toEqual(["Item 1", "Item 2"]);
+  });
+  it("orders equal values by the tie key when given", () => {
+    const out = foldOther([{ category: "0", value: 1, tie: "b" }, { category: "1", value: 1, tie: "a" }], { top: 2, summable: false });
+    expect(out.map((i) => i.category)).toEqual(["1", "0"]);
+  });
   it("does not change the input", () => {
     const input = [{ category: "a", value: 1 }, { category: "b", value: 2 }, { category: "c", value: 3 }];
     const copy = structuredClone(input);
@@ -79,7 +87,7 @@ describe("foldOther", () => {
 
 describe("BarRow", () => {
   beforeEach(() => vi.useFakeTimers());
-  afterEach(() => vi.useRealTimers());
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
   it("shows label, axis track, bar and value in that order", () => {
     const { container } = render(<ul><BarRow category="United States" value="$58,420" ratio={1} /></ul>);
@@ -105,11 +113,33 @@ describe("BarRow", () => {
     expect(ratios).toEqual(["0.5", "1", "0"]);
   });
 
-  it("a long category is in a Tooltip with its full text", () => {
+  const cutBox = (cut: boolean) => {
+    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(cut ? 300 : 50);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(100);
+  };
+  it("a cut category shows its full text in a Tooltip on hover and has a tab stop", () => {
+    cutBox(true);
     render(<ul><BarRow category="The Democratic Republic of the Congo" value="1" ratio={1} /></ul>);
-    fireEvent.pointerEnter(document.querySelector(".pl-bar-row__text")?.parentElement as HTMLElement);
+    const text = document.querySelector(".pl-bar-row__text") as HTMLElement;
+    expect(text.getAttribute("tabindex")).toBe("0");
+    fireEvent.pointerEnter(text.parentElement as HTMLElement);
     act(() => void vi.advanceTimersByTime(TOOLTIP_DELAY_MS));
     expect(screen.getByRole("tooltip").textContent).toBe("The Democratic Republic of the Congo");
+  });
+  it("a cut category shows the tooltip on keyboard focus", () => {
+    cutBox(true);
+    render(<ul><BarRow category="The Democratic Republic of the Congo" value="1" ratio={1} /></ul>);
+    fireEvent.focus(document.querySelector(".pl-bar-row__text") as HTMLElement);
+    expect(screen.getByRole("tooltip").textContent).toBe("The Democratic Republic of the Congo");
+  });
+  it("a category that fits has no tooltip and no tab stop", () => {
+    cutBox(false);
+    render(<ul><BarRow category="Peru" value="1" ratio={1} /></ul>);
+    const text = document.querySelector(".pl-bar-row__text") as HTMLElement;
+    expect(text.hasAttribute("tabindex")).toBe(false);
+    fireEvent.pointerEnter(text.parentElement as HTMLElement);
+    act(() => void vi.advanceTimersByTime(TOOLTIP_DELAY_MS));
+    expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
   it("the other kind is marked and styled with the other colour and the subtle label", () => {
@@ -136,10 +166,10 @@ describe("BarRow", () => {
     expect(rule(".pl-bar-row__label")).toMatch(/transition: color var\(--motion-duration-hover\)/);
   });
 
-  it("is 28 px high, the label 112 px and right-aligned, the axis 1 px border-strong, the bar rounded on the right only", () => {
+  it("is 28 px high, the label clamp(112px, 30%, 240px) and right-aligned, the axis 1 px border-strong, the bar rounded on the right only", () => {
     expect(rule(".pl-bar-row")).toMatch(/height: var\(--size-control-s\)/);
     expect(rule(".pl-bar-row__bar")).toMatch(/height: 16px/);
-    expect(rule(".pl-bar-row__label")).toMatch(/width: 112px/);
+    expect(rule(".pl-bar-row__label")).toMatch(/width: clamp\(112px, 30%, 240px\)/);
     expect(rule(".pl-bar-row__label")).toMatch(/justify-content: flex-end/);
     expect(rule(".pl-bar-row__track")).toMatch(/border-left: 1px solid var\(--color-border-strong\)/);
     expect(rule(".pl-bar-row__bar")).toMatch(/border-radius: 0 var\(--radius-mark\) var\(--radius-mark\) 0/);
@@ -155,7 +185,7 @@ describe("BarChart", () => {
   ];
 
   it("renders one row per category in the order given, Other last, with the note below", () => {
-    const { container } = render(<BarChart rows={rows} note={{ summary: "Top 7 of 16 countries; the rest summed as Other", action: { label: "Show all", onClick: () => {} } }} />);
+    const { container } = render(<BarChart rows={rows} note={{ summary: "Top 7 of 16 countries · 67% of total", action: { label: "Show all", onClick: () => {} } }} />);
     const items = within(container.querySelector("ul") as HTMLElement).getAllByRole("listitem");
     expect(items).toHaveLength(8);
     expect(items[7]?.getAttribute("aria-label")).toBe("Other (9), 450");
