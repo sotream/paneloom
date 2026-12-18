@@ -117,7 +117,13 @@ jobs:
     needs: scope
     if: needs.scope.outputs.server == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 60
+    # The files run one at a time (each resets the one test database), so the suite is split across four jobs, each with its
+    # own database services; vitest --shard gives each a quarter of the files.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     container: node:26-trixie@sha256:e18c3ccdf7d71619990b0e85639f506e2028a95410999cab24cc373cbd10e0ac
     services:
       postgres:
@@ -178,7 +184,7 @@ jobs:
         run: |
           # localhost:3306 of the job container forwards to the mysql service (see MYSQL_TEST_URL); it ends with the job
           node -e 'const n=require("node:net");n.createServer((c)=>{const s=n.connect(3306,"mysql");c.pipe(s).pipe(c);c.on("error",()=>s.destroy());s.on("error",()=>c.destroy())}).listen(3306)' &
-          pnpm test:integration
+          pnpm --filter @paneloom/backend test:integration --shard="${{ matrix.shard }}/4"
 
   data:
     needs: scope
