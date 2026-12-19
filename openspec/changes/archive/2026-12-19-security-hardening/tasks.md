@@ -38,15 +38,15 @@ One commit per finding. Do not edit `tester-*` files. Run `pnpm -r typecheck` (v
 ### 1.7 CHANGELOG and docs
 
 - [x] 1.7.1 `CHANGELOG.md` (Unreleased, "Security hardening"): **Changed** L5 (omitted `expiresInDays` is 90 days now; use `neverExpires: true`) and L9 (everyone signs in once; the cookie is `__Host-paneloom_session` under https). **Added** `SOURCE_ALLOWED_NETWORKS`, `METRICS_HOST`, `source_host_blocked`. `docs/upgrade.md` the same two items.
-- [ ] 1.7.2 At archive, apply the "replaces" sentences to the main specs (`sources-api` "Settings", `api-tokens` "Token lifecycle" and "Minting limits", `oidc-login` "Cookie flags" and sign-out, `settings-screen` intro).
+- [x] 1.7.2 At archive, apply the "replaces" sentences to the main specs (`sources-api` "Settings", `api-tokens` "Token lifecycle" and "Minting limits", `oidc-login` "Cookie flags" and sign-out, `settings-screen` intro).
 
 ## 2. Black-box tester tasks
 
 Written from the delta specs only, as new files `packages/backend/test/tester-security-hardening-*.test.ts`; no source reading. Stop every service started, bind 127.0.0.1, check `ps` for orphan `cli.js serve`.
 
-- [ ] 2.1 L1: test and register refused for metadata, link-local, a name resolving to one (use `localhost` aliases only if the fixture can; else literals); private and loopback allowed; `SOURCE_ALLOWED_NETWORKS` narrowing and its two bad entries; identical refusal bodies.
-- [ ] 2.2 L3: viewer, editor, admin on `GET` and `PUT /settings`; no `ollama:11434` text for non-admin; frontend intro text for a viewer.
-- [ ] 2.3 L4: one warning for two proxied requests, none without the header, with `TRUST_PROXY` set, or with the limit `0`; no address in the line.
-- [ ] 2.4 L5: default 90 days, `neverExpires` accepted and refused shapes, parent cap scenarios, existing token keeps `null`, the form's request body.
-- [ ] 2.5 L8: `METRICS_HOST` loopback vs default, the warning, the bad value.
-- [ ] 2.6 L9: cookie names under https and http, the planted old name, sign-out clearing, login failure notice unchanged.
+- [x] 2.1 L1: test and register refused for metadata, link-local, a name resolving to one (use `localhost` aliases only if the fixture can; else literals); private and loopback allowed; `SOURCE_ALLOWED_NETWORKS` narrowing and its two bad entries; identical refusal bodies.
+- [x] 2.2 L3: viewer, editor, admin on `GET` and `PUT /settings`; no `ollama:11434` text for non-admin; frontend intro text for a viewer.
+- [x] 2.3 L4: one warning for two proxied requests, none without the header, with `TRUST_PROXY` set, or with the limit `0`; no address in the line.
+- [x] 2.4 L5: default 90 days, `neverExpires` accepted and refused shapes, parent cap scenarios, existing token keeps `null`, the form's request body.
+- [x] 2.5 L8: `METRICS_HOST` loopback vs default, the warning, the bad value.
+- [x] 2.6 L9: cookie names under https and http, the planted old name, sign-out clearing, login failure notice unchanged.
