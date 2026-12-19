@@ -289,7 +289,7 @@ A grant SHALL be created, changed or revoked by a caller who has `manage` on the
 
 ### Requirement: Jobs are re-authorized at every claim
 
-Creating or changing an alert or a report SHALL need the role `editor` and `edit` on its dashboard; it SHALL NOT need `use` on the source. The check of the level SHALL come before `widget_not_found`, `not_alertable`, any configuration issue and the `JOBS_MAX` count, so a caller with `view` gets `403` `forbidden` and learns nothing of the widgets. The job row SHALL keep its creator as today (`created_by_id`, `created_by_kind`, `created_by_label`) and SHALL add `created_by_groups` (`text[] NOT NULL DEFAULT '{}'`) and `created_by_role` (`text`, nullable). Both SHALL be written at creation and by an admin takeover (a `PATCH` by an `admin`, which replaces the stored creator, groups and role with the admin's) and at no other time: a `PATCH` by a caller who is not an admin SHALL NOT rewrite or refresh them, so they stay those of the creator at creation. Listing, reading, changing and deleting a job and listing its runs SHALL need `edit` on its dashboard; a job on a dashboard the caller cannot see SHALL be absent from lists and `404` by id (the lists are in `jobs-api`). Run now and Test (`POST .../run`, `POST .../test`) SHALL be authorized by the CALLER's own row, not by the creator's: the route SHALL load the dashboard with `findDashboard(..., { actor: req.actor, need: "edit" })` and hand the resulting `Authorized` row to `readAlert` and `readReport` (these take that row; they do not load the dashboard through the job dependencies of the scheduler). Run now SHALL keep running as the `job:<id>` actor (`jobActor` in `jobs/run-widget.ts`) through `executeWidget`; its result SHALL go to the caller only, and the only write SHALL be the `manual` row of `job_runs` (`recordManualRun`): no state, no counter, no notice, no delivery. Test SHALL refuse with `409` `access_lost` (the fixed sentence "The creator of this job no longer has access to its dashboard.") when the creator's live level, computed as at a claim, fails the claim rule below; the refusal SHALL come before any query, send nothing and write no audit entry of a send. Only the scheduler's claim SHALL use the claim check, through the `loadDashboard` of the scheduler's handlers in `jobs/handlers.ts`; the routes SHALL NOT use it. At each claim, when the job's dashboard is `restricted`, the scheduler SHALL compute the creator's live level as the lower of the role ceiling and the access level, and SHALL require `edit` or more. The check SHALL apply on restricted dashboards only; a job on an `open` dashboard SHALL run as today (and SHALL be checked the same way once the dashboard is restricted). The role ceiling SHALL depend on the creator's kind: `static` is `admin`; `token` is the token's `api_tokens.role` read at the claim (with the revoked and expired checks as today), and its `created_by_role` is ignored; `user` is the stored `created_by_role`, where NULL counts as below `editor`; any other kind, a NULL kind and the kind `job` SHALL fail closed (the job is paused). The ceiling SHALL be `editor` or above. The access level is `manage` for the owner of the dashboard, else a grant of `edit` or `manage` to the creator's id or to one of the stored groups; an admin role needs none. The creator's role is re-checked for a person only through `created_by_role`, which is as old as the creation or the last admin takeover. When the check fails the scheduler SHALL pause the job, run nothing, send nothing and write one `job` audit entry (`audit-log`, "A paused job is recorded"). The pause SHALL set `enabled` to false and `disabled_reason` to `access_lost` (the `^[a-z_]{1,40}$` check of `0016_alerts_reports.sql` admits it) and leave `next_run_at`, the state, the counters, `last_value`, `last_checked_at` and `last_error_class` untouched; the job's view SHALL show `enabled: false`, `disabledReason: "access_lost"`, `nextRunAt` as kept, the state fields as before, and `createdBy` as `{ kind, label }` only. A job paused for `access_lost` MAY be resumed by `PATCH` `enabled: true` by a caller with `edit`; the next claim SHALL pause it again while the creator is still unauthorized, and only an admin `PATCH` (which restamps the creator) SHALL make the resume last. The check happens at the claim: a grant, a level or an `owner_id` changed between the claim and the fire SHALL NOT be rechecked (accepted, and stated in `docs/security.md`). No route changes the role of an API token and none is added; a test that demotes a token SHALL do it with SQL on `api_tokens`, and SHALL restrict the dashboard first, because on an open dashboard the check does not apply. The gaps that remain are stated: a person who leaves a group or is demoted at the identity provider is not seen by the claim (the groups and role on the job are those of their sign-in at creation or at the last admin takeover), so a job created through a group grant keeps running until the grant is deleted or lowered, or an admin pauses or takes over the job.
+Creating or changing an alert or a report SHALL need the role `editor` and `edit` on its dashboard; it SHALL NOT need `use` on the source. The check of the level SHALL come before `widget_not_found`, `not_alertable`, any configuration issue and the `JOBS_MAX` count, so a caller with `view` gets `403` `forbidden` and learns nothing of the widgets. The job row SHALL keep its creator as today (`created_by_id`, `created_by_kind`, `created_by_label`) and SHALL add `created_by_groups` (`text[] NOT NULL DEFAULT '{}'`) and `created_by_role` (`text`, nullable). Both SHALL be written at creation and by an admin takeover (a `PATCH` by an `admin`, which replaces the stored creator, groups and role with the admin's) and at no other time: a `PATCH` by a caller who is not an admin SHALL NOT rewrite or refresh them, so they stay those of the creator at creation. Listing, reading, changing and deleting a job and listing its runs SHALL need `edit` on its dashboard; a job on a dashboard the caller cannot see SHALL be absent from lists and `404` by id (the lists are in `jobs-api`). Run now and Test (`POST .../run`, `POST .../test`) SHALL be authorized by the CALLER's own row, not by the creator's: the route SHALL load the dashboard with `findDashboard(..., { actor: req.actor, need: "edit" })` and hand the resulting `Authorized` row to `readAlert` and `readReport` (these take that row; they do not load the dashboard through the job dependencies of the scheduler). Run now SHALL keep running as the `job:<id>` actor (`jobActor` in `jobs/run-widget.ts`) through `executeWidget`; its result SHALL go to the caller only, and the only write SHALL be the `manual` row of `job_runs` (`recordManualRun`): no state, no counter, no notice, no delivery. Test SHALL refuse with `409` `access_lost` (the fixed sentence "The creator of this job no longer has access to its dashboard.") when the creator's live level, computed as at a claim, fails the claim rule below; the refusal SHALL come before any query, send nothing and write no audit entry of a send. Only the scheduler's claim SHALL use the claim check, through the `loadDashboard` of the scheduler's handlers in `jobs/handlers.ts`; the routes SHALL NOT use it. At each claim the scheduler SHALL compute the creator's live level as the lower of the role ceiling and the access level, and SHALL require `edit` or more. The check SHALL apply on open and restricted dashboards alike. The role ceiling SHALL depend on the creator's kind: `static` is `admin`; `token` is the token's `api_tokens.role` read at the claim (with the revoked and expired checks as today), and its `created_by_role` is ignored; `user` is the role in `people` read at the claim, where no row or NULL counts as below `editor`; any other kind, a NULL kind and the kind `job` SHALL fail closed (the job is paused). The ceiling SHALL be `editor` or above. The access level is `manage` for the owner of the dashboard, else a grant of `edit` or `manage` to the creator's id or to one of the groups in `people` (read at the claim); an admin role needs none. When the check fails the scheduler SHALL pause the job, run nothing, send nothing and write one `job` audit entry (`audit-log`, "A paused job is recorded"). The pause SHALL set `enabled` to false and `disabled_reason` to `access_lost` (the `^[a-z_]{1,40}$` check of `0016_alerts_reports.sql` admits it) and leave `next_run_at`, the state, the counters, `last_value`, `last_checked_at` and `last_error_class` untouched; the job's view SHALL show `enabled: false`, `disabledReason: "access_lost"`, `nextRunAt` as kept, the state fields as before, and `createdBy` as `{ kind, label }` only. A job paused for `access_lost` MAY be resumed by `PATCH` `enabled: true` by a caller with `edit`; the next claim SHALL pause it again while the creator is still unauthorized, and only an admin `PATCH` (which restamps the creator) SHALL make the resume last. The check happens at the claim: a grant, a level or an `owner_id` changed between the claim and the fire SHALL NOT be rechecked (accepted, and stated in `docs/security.md`). No route changes the role of an API token and none is added; a test that demotes a token SHALL do it with SQL on `api_tokens`. A person who leaves a group or is demoted at the identity provider is seen at the claim after their next sign-in.
 
 #### Scenario: The grant is revoked
 
@@ -379,7 +379,7 @@ Creating or changing an alert or a report SHALL need the role `editor` and `edit
 
 - **GIVEN** a job created by a person with `created_by_role` NULL, on a restricted dashboard that the person owns
 - **WHEN** the next fire is claimed
-- **THEN** the job is paused with `access_lost`; on an open dashboard it runs
+- **THEN** the job is paused with `access_lost`
 
 #### Scenario: A token ignores the stored role
 
@@ -413,7 +413,7 @@ Creating or changing an alert or a report SHALL need the role `editor` and `edit
 
 ### Requirement: Groups travel with the actor
 
-`Actor` SHALL carry `groups` for a person of the identity provider: the values of `OIDC_GROUP_CLAIM` (default: the name of `OIDC_ROLE_CLAIM`), each at most 100 characters, at most 32, deduplicated and sorted, kept as a deterministic prefix of that sorted list while their JSON is at most 2 400 bytes (the sealed cookie is about 4/3 of its JSON, `auth/seal.ts`); the rest SHALL be dropped and logged once as the counts kept and dropped. The session cookie SHALL hold them inside the sealed value and SHALL stay under 4 096 bytes with its attributes; a bearer JWT SHALL give them from its claim on each request. API tokens and the static token have none. A deleted grant SHALL take effect on the next request; a change of group membership at the provider SHALL take effect at the next sign-in, as the role does. A person who signs in or presents a bearer JWT (at most once in 10 minutes per id) SHALL be recorded in `people` with the display label, cut at the first `@` whichever claim it came from (`name`, `preferred_username` or `email`), and `GET /api/v1/people?q=` SHALL list at most 20 of them to an `editor` or above.
+`Actor` SHALL carry `groups` for a person of the identity provider: the values of `OIDC_GROUP_CLAIM` (default: the name of `OIDC_ROLE_CLAIM`), each at most 100 characters, at most 32, deduplicated and sorted, kept as a deterministic prefix of that sorted list while their JSON is at most 2 400 bytes (the sealed cookie is about 4/3 of its JSON, `auth/seal.ts`); the rest SHALL be dropped and logged once as the counts kept and dropped. The session cookie SHALL hold them inside the sealed value and SHALL stay under 4 096 bytes with its attributes; a bearer JWT SHALL give them from its claim on each request. API tokens and the static token have none. A deleted grant SHALL take effect on the next request; a change of group membership at the provider SHALL take effect at the next sign-in, as the role does. A person who signs in or presents a bearer JWT (at most once in 10 minutes per id) SHALL be recorded in `people` with the display label, role and groups, cut at the first `@` whichever claim it came from (`name`, `preferred_username` or `email`), and `GET /api/v1/people?q=` SHALL list at most 20 of them to an `editor` or above.
 
 #### Scenario: A group grant reaches a signed-in person
 
@@ -470,3 +470,69 @@ Every registered route that has an `:id` SHALL have a row in a table of needs (t
 
 - **WHEN** the table of needs is read
 - **THEN** `POST /dashboards/{id}/source` is in it with `edit` on the dashboard and `use` on both sources, and a person with `view` only on the dashboard, or without `use` on either source, is refused
+
+### Requirement: A job's creator is checked live
+
+The claim, the recheck inside a slot and Test SHALL use one function for the creator's level. It replaces, in "Jobs are re-authorized at every claim" and "Groups travel with the actor", the words "restricted dashboards only", the open-dashboard sentence, and the person's stored role and groups. The pause, `access_lost`, the audit entry and the view are unchanged.
+
+#### Scenario: Marker
+
+- **WHEN** the three callers are read
+- **THEN** they call the same function
+
+### Requirement: The creator's role and groups are read from the store
+
+For a creator of kind `user` the role ceiling and the groups SHALL be read at the check from `people` (`role` and a new `groups text[] NOT NULL DEFAULT '{}'`, written with the label at each sign-in and each recorded bearer JWT). A creator with no `people` row, or a NULL role, SHALL fail closed. `created_by_role` and `created_by_groups` stay in the row, are still written at creation and by an admin takeover, and are no longer read for a person. Tokens and `static` are as before.
+
+#### Scenario: Demoted at the provider
+
+- **GIVEN** a report made by a person who was an `editor`, then signs in as `viewer`
+- **WHEN** the next fire is claimed
+- **THEN** the job is paused with `access_lost`, nothing is sent, and one `job` audit entry exists
+
+#### Scenario: Group removed
+
+- **GIVEN** a job whose creator holds `edit` only through a grant to the group `finance`, and signs in without that group
+- **WHEN** the next fire is claimed
+- **THEN** the job is paused with `access_lost`
+
+#### Scenario: No person row
+
+- **GIVEN** a job whose creator's `people` row was deleted with SQL
+- **WHEN** the next fire is claimed
+- **THEN** the job is paused with `access_lost`
+
+### Requirement: A failed write of the person refuses the sign-in
+
+The sign-in SHALL write the person's role and groups to `people` before the session is made; if that write fails, the sign-in SHALL be refused (`oidc_failed`, no session row, no cookie), because the job check reads them.
+
+#### Scenario: The write fails
+
+- **WHEN** the write of the person fails at the callback
+- **THEN** the person is sent to `/?notice=oidc_failed` and no `sessions` row exists
+
+### Requirement: Open dashboards are checked too
+
+At each claim the creator of a job SHALL hold `edit` or more on its dashboard whether the dashboard is `open` or `restricted`: on an `open` dashboard that is the role `editor` or `admin`. A job whose creator fails this SHALL be paused as above.
+
+#### Scenario: Demoted on an open dashboard
+
+- **GIVEN** a report on an `open` dashboard, whose creator's `people.role` is set to `viewer`
+- **WHEN** the next fire is claimed
+- **THEN** the job is paused with `access_lost`
+
+#### Scenario: Still an editor
+
+- **GIVEN** the same report and a creator who is an `editor`
+- **WHEN** the next fire is claimed
+- **THEN** the report runs
+
+### Requirement: Existing jobs keep running through the upgrade
+
+The migration SHALL, for each person with a NULL `people.role` or no groups, copy `role` and `groups` from the newest job of that creator (`created_by_kind = 'user'`), so a job whose creator has not signed in since the upgrade is not paused by it.
+
+#### Scenario: Backfill
+
+- **GIVEN** a job stamped `editor` and `{finance}` by a person whose `people.role` is NULL
+- **WHEN** the migration has run
+- **THEN** the person has `role` `editor` and `groups` `{finance}`

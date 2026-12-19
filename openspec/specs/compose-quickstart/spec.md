@@ -7,7 +7,7 @@ TBD - created by archiving change add-hardening-and-docs. Update Purpose after a
 
 ### Requirement: A complete Compose quick start
 
-`deploy/compose.yaml` SHALL keep every service, variable and hardening setting it has and SHALL add: environment for the `app` service `OLLAMA_HOST` (default `http://ollama:11434`, overridable with `PANELOOM_OLLAMA_HOST`), `OLLAMA_MODEL` (default `llama3.1:8b`, overridable with `PANELOOM_OLLAMA_MODEL`), `SANDBOX_WRITER_URL` and `SANDBOX_READER_URL` naming the sandbox database of the `postgres` service with two different roles; a service `ollama` under the profile `ollama` (image pinned by digest, a named volume for models, no published port); and an init script mounted from `deploy/postgres-init/` that, on a fresh volume, creates the sandbox database, a writer role and a reader role that can only read it. The role passwords SHALL come from variables with dev-only defaults documented next to the database password, and SHALL not be the application's database role. `deploy/README.md` SHALL describe the first run with and without the profile, how to pull a model, and that the defaults are for local use only.
+`deploy/compose.yaml` SHALL keep every service, variable and hardening setting it has and SHALL add: environment for the `app` service `OLLAMA_HOST` (default `http://ollama:11434`, overridable with `PANELOOM_OLLAMA_HOST`), `OLLAMA_MODEL` (default `llama3.1:8b`, overridable with `PANELOOM_OLLAMA_MODEL`), `SANDBOX_WRITER_URL` and `SANDBOX_READER_URL` naming the sandbox database of the `postgres` service with two different roles; a service `ollama` under the profile `ollama` (image pinned by digest, a named volume for models, no published port); and an init script mounted from `deploy/postgres-init/` that, on a fresh volume, creates the sandbox database, a writer role and a reader role that can only read it. The role passwords SHALL come from the required variables `PANELOOM_SANDBOX_WRITER_PASSWORD` and `PANELOOM_SANDBOX_READER_PASSWORD`, with no default, and SHALL not be the application's database role. `deploy/README.md` SHALL describe the first run with and without the profile, how to pull a model, and how to generate the passwords.
 
 #### Scenario: Valid file
 
@@ -53,3 +53,18 @@ The quick start in `README.md` and `docs/install.md` SHALL create `deploy/.env` 
 - **GIVEN** `deploy/.env` exists
 - **WHEN** the quick start line is run again
 - **THEN** the file is unchanged
+
+### Requirement: The quick start generates the passwords once
+
+The quick start line in `README.md`, `docs/install.md`, `docs/deploy-guide.md` and `deploy/README.md` SHALL write the token, the key and the three passwords to `deploy/.env` once, only when the file does not exist (`openssl rand -hex 16` for a password). The docs SHALL say that an older install keeps its old passwords in the volume: put them in `deploy/.env`, or use `ALTER ROLE`. This replaces the dev-only defaults of "A complete Compose quick start".
+
+#### Scenario: Second run keeps the file
+
+- **GIVEN** `deploy/.env` exists
+- **WHEN** the line is run again
+- **THEN** the file is unchanged
+
+#### Scenario: An old install
+
+- **WHEN** `deploy/README.md` is read
+- **THEN** it names the three variables and both ways to continue
