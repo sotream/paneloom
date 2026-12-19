@@ -6,8 +6,8 @@ import { createFixtures, startService, TOKEN, type Service } from "./api-harness
 
 /*
  * Black-box browser tests of the change security-hardening, delta specs settings-screen ("Words without a target") and
- * api-tokens ("The form sends never as neverExpires"), written from the delta specs only. it.fails until security-hardening is
- * merged. Skipped without a build or a browser (set A11Y_BROWSER to a Chrome binary).
+ * api-tokens ("The form sends never as neverExpires"), written from the delta specs only.
+ * Skipped without a build or a browser (set A11Y_BROWSER to a Chrome binary).
  */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
