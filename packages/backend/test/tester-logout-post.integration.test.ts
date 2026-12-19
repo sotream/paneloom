@@ -207,8 +207,9 @@ describe("HTTP", () => {
     expect(r.body).not.toHaveProperty("csrf");
   });
 
-  it("token mode: GET and POST /auth/logout answer 404", async () => {
-    for (const method of ["GET", "POST"]) {
+  // token-session-and-signout: GET stays 404 in token mode, POST now signs a token session out
+  it("token mode: GET and HEAD /auth/logout answer 404 with no Set-Cookie", async () => {
+    for (const method of ["GET", "HEAD"]) {
       const res = await fetch(`http://127.0.0.1:${st.port}/auth/logout`, {
         method,
         redirect: "manual",
@@ -217,6 +218,18 @@ describe("HTTP", () => {
       expect(res.status, method).toBe(404);
       expect(res.headers.getSetCookie()).toEqual([]);
     }
+  });
+
+  // it.fails until token-session-and-signout is merged: POST /auth/logout exists in token mode (a POST with no session is 403 csrf)
+  it.fails("token mode: POST /auth/logout with no session answers 403 csrf, no Set-Cookie", async () => {
+    const res = await fetch(`http://127.0.0.1:${st.port}/auth/logout`, {
+      method: "POST",
+      redirect: "manual",
+      headers: { "x-paneloom-csrf": "x" },
+    });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "csrf" });
+    expect(res.headers.getSetCookie()).toEqual([]);
   });
 });
 
@@ -391,21 +404,22 @@ describe("browser", () => {
     await context.close();
   }, 60_000);
 
-  it("token mode: Sign out makes no request to /auth/logout and shows the sign-in screen", async () => {
+  // it.fails until token-session-and-signout is merged: Sign out in token mode now sends one POST /auth/logout with the CSRF value
+  it.fails("token mode: Sign out sends one POST /auth/logout with x-paneloom-csrf and shows the sign-in screen", async () => {
     if (!ready) return;
     const context = await browser.newContext();
     const page = await context.newPage();
-    await page.addInitScript(
-      (t: string) => sessionStorage.setItem("paneloom.token", t),
-      "integration-token-0123456789abcdef",
-    );
-    const reqs: { url: string }[] = [];
-    page.on("request", (r: Any) => reqs.push({ url: r.url() }));
+    const reqs: { url: string; method: string; csrf?: string }[] = [];
+    page.on("request", (r: Any) => reqs.push({ url: r.url(), method: r.method(), csrf: r.headers()["x-paneloom-csrf"] }));
     await page.goto(`http://127.0.0.1:${sbt.port}/`);
+    await page.getByLabel("Access token").fill("integration-token-0123456789abcdef");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await page.getByRole("button", { name: "Account menu" }).waitFor({ timeout: 15_000 });
     await menuSignOut(page);
     await page.getByText("Use the access token your admin gave you.").waitFor({ timeout: 15_000 });
-    expect(logoutReqs(reqs)).toEqual([]);
+    const l = logoutReqs(reqs);
+    expect(l.map((r) => r.method)).toEqual(["POST"]);
+    expect(l[0]!.csrf).toBeTruthy();
     await context.close();
   }, 60_000);
 });
