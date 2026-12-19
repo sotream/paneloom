@@ -5,7 +5,7 @@ import { withClient } from "./helpers.js";
 /*
  * Black-box tests of security-before-public, end to end with the service: a creator demoted (people.role changed with SQL) is paused with
  * access_lost, one `job` audit entry, nothing sent, on an open dashboard too; Test answers 409 access_lost in the same case.
- * Tests that fail on main are marked it.fails.
+ *
  */
 let svc: Service;
 let dash: string;
@@ -49,7 +49,7 @@ for (const mode of ["open", "restricted"] as const) {
       await sql("DELETE FROM audit WHERE kind = 'job'");
     });
 
-    it.fails("a demoted creator's job is paused access_lost, one audit entry, nothing sent; resuming pauses again", async () => {
+    it("a demoted creator's job is paused access_lost, one audit entry, nothing sent; resuming pauses again", async () => {
       const pid = `u_dem_${mode}`;
       await person(pid, "editor");
       if (mode === "restricted") await sql("INSERT INTO dashboard_grants (dashboard_id, principal_kind, principal_id, level) VALUES ($1, 'user', $2, 'edit')", [dash, pid]);
@@ -62,7 +62,7 @@ for (const mode of ["open", "restricted"] as const) {
       expect((await sql("SELECT (SELECT count(*) FROM job_runs WHERE job_id = $1) AS runs, (SELECT count(*) FROM deliveries) AS deliveries", [id])).rows[0]).toEqual({ runs: "0", deliveries: "0" });
     });
 
-    it.fails("Test answers 409 access_lost for a demoted creator and sends nothing", async () => {
+    it("Test answers 409 access_lost for a demoted creator and sends nothing", async () => {
       const pid = `u_tdem_${mode}`;
       await person(pid, "viewer");
       if (mode === "restricted") await sql("INSERT INTO dashboard_grants (dashboard_id, principal_kind, principal_id, level) VALUES ($1, 'user', $2, 'edit')", [dash, pid]);
@@ -82,7 +82,7 @@ for (const mode of ["open", "restricted"] as const) {
       expect(r.body).not.toMatchObject({ error: "access_lost" });
     });
 
-    it.fails("Test answers 409 access_lost when the creator's people row is gone", async () => {
+    it("Test answers 409 access_lost when the creator's people row is gone", async () => {
       const gone = `u_gone_${mode}`;
       if (mode === "restricted") await sql("INSERT INTO dashboard_grants (dashboard_id, principal_kind, principal_id, level) VALUES ($1, 'user', $2, 'edit')", [dash, gone]);
       const id = await report(gone, false);

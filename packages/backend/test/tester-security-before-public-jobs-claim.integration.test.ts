@@ -6,7 +6,7 @@ import { addJob, freshStore, newPool } from "./jobs-db.js";
 /*
  * Black-box tests of security-before-public, resource-access "A job's creator is checked live", "The creator's role and groups are read from the
  * store", "Open dashboards are checked too". The claim's verdict (creatorLost) for a person creator whose `people` row is changed with SQL.
- * Tests that fail on main are marked it.fails.
+ *
  */
 const pool = newPool();
 const store = createLeaseStore(pool, 60_000);
@@ -49,7 +49,7 @@ describe.each(["open", "restricted"] as const)("%s dashboard", (mode) => {
     expect(await verdict(me)).toBe(false);
   });
 
-  it.fails("a creator demoted to viewer in people is lost, whatever the stamp says", async () => {
+  it("a creator demoted to viewer in people is lost, whatever the stamp says", async () => {
     await setup("editor");
     await sql("UPDATE people SET role = 'viewer' WHERE id = $1", [P]);
     expect(await verdict(me)).toBe(true);
@@ -61,12 +61,12 @@ describe.each(["open", "restricted"] as const)("%s dashboard", (mode) => {
     expect(await verdict(me)).toBe(false);
   });
 
-  it.fails("a NULL people.role fails closed", async () => {
+  it("a NULL people.role fails closed", async () => {
     await setup(null);
     expect(await verdict(me)).toBe(true);
   });
 
-  it.fails("a creator with no people row fails closed", async () => {
+  it("a creator with no people row fails closed", async () => {
     await setup("editor");
     await sql("DELETE FROM people WHERE id = $1", [P]);
     expect(await verdict(me)).toBe(true);
@@ -91,7 +91,7 @@ describe.each(["open", "restricted"] as const)("%s dashboard", (mode) => {
 });
 
 describe("groups", () => {
-  it.fails("edit through a group grant: lost when people.groups no longer has the group, kept while it has", async () => {
+  it("edit through a group grant: lost when people.groups no longer has the group, kept while it has", async () => {
     await access("restricted");
     await sql("DELETE FROM dashboard_grants");
     await person(P, "editor");

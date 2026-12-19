@@ -10,7 +10,7 @@ import { addJob, freshStore, newPool } from "./jobs-db.js";
 const sql = (q: string, p: unknown[] = []) => withClient((c) => c.query(q, p));
 
 describe("the sessions migration over a store with people and jobs", () => {
-  it.fails("backfills role and groups from the newest job stamp of a person with a NULL role, leaves a person with a role alone, and the first claim does not pause", async () => {
+  it("backfills role and groups from the newest job stamp of a person with a NULL role, leaves a person with a role alone, and the first claim does not pause", async () => {
     const { dashboardId } = await freshStore();
     // undo 0030 (version 30)
     await sql("DROP TABLE IF EXISTS sessions");

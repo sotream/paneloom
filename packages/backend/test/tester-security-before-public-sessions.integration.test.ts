@@ -5,7 +5,7 @@ import { DATABASE_URL, freePort, spawnCli, withClient } from "./helpers.js";
 
 /*
  * Black-box tests of the change security-before-public, written from the delta specs oidc-login ("A session lives in the store",
- * "Sign-out ends the session in the store", "The session lifetime bounds the role"). Tests that fail on main are marked it.fails.
+ * "Sign-out ends the session in the store", "The session lifetime bounds the role").
  */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -59,7 +59,7 @@ afterAll(async () => {
 });
 
 describe("a session lives in the store", () => {
-  it.fails("sign-in inserts one row with the person's id, expiring after SESSION_TTL (default 28800)", async () => {
+  it("sign-in inserts one row with the person's id, expiring after SESSION_TTL (default 28800)", async () => {
     const a = await signIn("live");
     expect(a.status).toBe(200);
     const rows = await rowsOf("live");
@@ -69,7 +69,7 @@ describe("a session lives in the store", () => {
     expect((left.hours ?? 0) * 3600 + (left.minutes ?? 0) * 60 + (left.seconds ?? 0)).toBeGreaterThan(28800 - 300);
   });
 
-  it.fails("a valid logout deletes the row and the copied cookie is 401 afterwards", async () => {
+  it("a valid logout deletes the row and the copied cookie is 401 afterwards", async () => {
     const a = await signIn("out");
     const copy = new Map(a.jar);
     expect(await rowsOf("out")).toHaveLength(1);
@@ -79,7 +79,7 @@ describe("a session lives in the store", () => {
     expect((await session(copy)).status).toBe(401);
   });
 
-  it.fails("a refused logout (no CSRF header) answers 403 csrf and keeps the row", async () => {
+  it("a refused logout (no CSRF header) answers 403 csrf and keeps the row", async () => {
     const a = await signIn("refused");
     const res = await logout(a, {});
     expect(res.status).toBe(403);
@@ -88,7 +88,7 @@ describe("a session lives in the store", () => {
     expect((await session(a.jar)).status).toBe(200);
   });
 
-  it.fails("a row deleted with SQL makes the next request 401; another session of the person still works", async () => {
+  it("a row deleted with SQL makes the next request 401; another session of the person still works", async () => {
     const a = await signIn("twice");
     const b = await signIn("twice");
     const rows = await rowsOf("twice");
@@ -98,14 +98,14 @@ describe("a session lives in the store", () => {
     expect(got).toEqual([200, 401]);
   });
 
-  it.fails("a cookie with no row at all (as one sealed before the upgrade) is 401", async () => {
+  it("a cookie with no row at all (as one sealed before the upgrade) is 401", async () => {
     const a = await signIn("old");
     expect((await session(a.jar)).status).toBe(200);
     await sql("DELETE FROM sessions");
     expect((await session(a.jar)).status).toBe(401);
   });
 
-  it.fails("a row past expires_at is 401, and the next sign-in deletes it", async () => {
+  it("a row past expires_at is 401, and the next sign-in deletes it", async () => {
     const a = await signIn("expired");
     await sql("UPDATE sessions SET expires_at = now() - interval '1 minute' WHERE person_id = $1", [await personId("expired")]);
     expect((await session(a.jar)).status).toBe(401);
@@ -114,7 +114,7 @@ describe("a session lives in the store", () => {
     expect(await rowsOf("expired")).toHaveLength(0);
   });
 
-  it.fails("a store error is not 401", async () => {
+  it("a store error is not 401", async () => {
     const a = await signIn("broken");
     await sql("ALTER TABLE sessions RENAME TO sessions_away");
     try {
@@ -139,7 +139,7 @@ describe("the session lifetime bounds the role", () => {
     return { code, out: p.stdout() + p.stderr() };
   };
   for (const ttl of ["86401", "604800"]) {
-    it.fails(`SESSION_TTL=${ttl} stops the service at start, naming the variable`, async () => {
+    it(`SESSION_TTL=${ttl} stops the service at start, naming the variable`, async () => {
       const r = await refuses(ttl);
       expect(r.code).toBe(1);
       expect(r.out).toContain("SESSION_TTL");
@@ -152,7 +152,7 @@ describe("the session lifetime bounds the role", () => {
 });
 
 describe("token mode", () => {
-  it.fails("reads and writes no sessions row; API tokens are unaffected", async () => {
+  it("reads and writes no sessions row; API tokens are unaffected", async () => {
     const t = await startService({}, { reset: false });
     try {
       const before = Number((await sql("SELECT count(*) AS n FROM sessions")).rows[0].n);
