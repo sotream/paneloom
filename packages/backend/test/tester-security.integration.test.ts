@@ -227,10 +227,18 @@ describe("tokens: default expiry and minting limits", () => {
   const mint = (token: string, body: Record<string, unknown>) => svc().api("POST", "/api/v1/tokens", body, { token });
   const DAY = 86_400_000;
 
-  it("omitted is never, an explicit lifetime is honoured, bad values are 400", async () => {
-    const a = await mint(TOKEN, { name: "never", role: "viewer" });
+  // it.fails until security-hardening is merged: an omitted expiresInDays is 90 days now, never needs neverExpires: true
+  it.fails("omitted is 90 days, never is explicit (neverExpires: true)", async () => {
+    const t0 = Date.now();
+    const a = await mint(TOKEN, { name: "omitted", role: "viewer" });
     expect(a.status).toBe(201);
-    expect(a.body.expiresAt).toBeNull();
+    expect(Math.abs(Date.parse(a.body.expiresAt) - (t0 + 90 * DAY))).toBeLessThan(60_000);
+    const n = await mint(TOKEN, { name: "never", role: "viewer", neverExpires: true });
+    expect(n.status).toBe(201);
+    expect(n.body.expiresAt).toBeNull();
+  });
+
+  it("an explicit lifetime is honoured, bad values are 400", async () => {
     const t0 = Date.now();
     const b = await mint(TOKEN, { name: "ninety", role: "viewer", expiresInDays: 90 });
     expect(Math.abs(Date.parse(b.body.expiresAt) - (t0 + 90 * DAY))).toBeLessThan(60_000);
@@ -238,7 +246,7 @@ describe("tokens: default expiry and minting limits", () => {
     for (const v of [1, 365]) expect((await mint(TOKEN, { name: "edge", role: "viewer", expiresInDays: v })).status, String(v)).toBe(201);
   });
 
-  it("a child cannot outlive its parent token; omitted follows the parent; no cap without a parent expiry", async () => {
+  it("a child cannot outlive its parent token; omitted follows the parent", async () => {
     const parent = (await mint(TOKEN, { name: "parent30", role: "admin", expiresInDays: 30 })).body;
     for (const days of [31, 365]) {
       const r = await mint(parent.token, { name: "child", role: "viewer", expiresInDays: days });
@@ -253,8 +261,14 @@ describe("tokens: default expiry and minting limits", () => {
     expect(follow.body.expiresAt).toBe(parent.expiresAt);
     const shorter = await mint(parent.token, { name: "child-29", role: "viewer", expiresInDays: 29 });
     expect(shorter.status).toBe(201);
-    const forever = (await mint(TOKEN, { name: "parent-forever", role: "admin" })).body;
-    expect((await mint(forever.token, { name: "c1", role: "viewer" })).body.expiresAt).toBeNull();
+  });
+
+  // it.fails until security-hardening is merged: a parent without expiry needs neverExpires: true, and its child with no field gets 90 days
+  it.fails("no cap without a parent expiry; an omitted child expiry is 90 days", async () => {
+    const forever = (await mint(TOKEN, { name: "parent-forever", role: "admin", neverExpires: true })).body;
+    expect(forever.expiresAt).toBeNull();
+    const c1 = await mint(forever.token, { name: "c1", role: "viewer" });
+    expect(Math.abs(Date.parse(c1.body.expiresAt) - (Date.now() + 90 * DAY))).toBeLessThan(60_000);
     expect((await mint(forever.token, { name: "c2", role: "viewer", expiresInDays: 365 })).status).toBe(201);
   });
 

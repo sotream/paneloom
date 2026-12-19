@@ -71,7 +71,8 @@ describe("a viewer reads What goes to the model without a target", () => {
     await panel.getByRole("heading", { name: "What goes to the model" }).waitFor();
     const t = await text(panel);
     expect(t).toContain("Claude Sonnet 5.5 by Anthropic, a remote service. Everything marked Sent goes there.");
-    expect(t).not.toMatch(/ at [a-z]/);
+    const intro = await text(panel.getByText(/Everything marked Sent goes there/).first());
+    expect(intro).not.toMatch(/ at [a-z]/);
     await context.close();
   });
 

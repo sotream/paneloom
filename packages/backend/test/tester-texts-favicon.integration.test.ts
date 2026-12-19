@@ -225,7 +225,12 @@ describe("in the browser", () => {
     });
 
     it("the list: <date>, Never, Expired <date>, and Revoked wins over Expired", async () => {
-      const mk = (name: string, expiresInDays?: number) => s.api("POST", "/api/v1/tokens", { name, role: "editor", ...(expiresInDays ? { expiresInDays } : {}) }).then((r) => r.body);
+      // no expiry needs neverExpires: true under security-hardening; before it that key is 400 and omitting gives no expiry
+      const mk = async (name: string, expiresInDays?: number) => {
+        if (expiresInDays) return (await s.api("POST", "/api/v1/tokens", { name, role: "editor", expiresInDays })).body;
+        const r = await s.api("POST", "/api/v1/tokens", { name, role: "editor", neverExpires: true });
+        return (r.status === 400 ? await s.api("POST", "/api/v1/tokens", { name, role: "editor" }) : r).body;
+      };
       const soon = await mk(`soon-${++n}`, 12);
       const never = await mk(`never-list-${n}`);
       const past = await mk(`past-${n}`, 30);

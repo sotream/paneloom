@@ -55,7 +55,8 @@ const metrics = async (host: string, port: number) => {
 
 describe("METRICS_HOST", () => {
   // HOST=0.0.0.0 so that only METRICS_HOST can keep the listener on loopback; needs a non-loopback address of the machine to tell
-  (lan ? it.fails : it.skip)("loopback: /metrics works on 127.0.0.1, is refused on another interface address, and no warning is logged", async () => {
+  it.fails("loopback: /metrics works on 127.0.0.1, is refused on another interface address, and no warning is logged", async (ctx) => {
+    if (!lan) return ctx.skip();
     try {
       const { p, metricsPort } = await serve({ HOST: "0.0.0.0", METRICS_PORT: "{metricsPort}", METRICS_HOST: "127.0.0.1" });
       expect(await metrics("127.0.0.1", metricsPort)).toBe(200);
