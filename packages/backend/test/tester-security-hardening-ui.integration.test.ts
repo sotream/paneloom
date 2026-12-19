@@ -65,7 +65,7 @@ describe("a viewer reads What goes to the model without a target", () => {
     if (!ready) ctx.skip();
   });
 
-  it.fails("remote model: 'Claude Sonnet 5.5 by Anthropic, a remote service. Everything marked Sent goes there.'", async () => {
+  it("remote model: 'Claude Sonnet 5.5 by Anthropic, a remote service. Everything marked Sent goes there.'", async () => {
     const { page, context } = await open(tok.remoteViewer!, "#/settings/data-privacy", remote.port);
     const panel = page.getByRole("tabpanel", { name: "Data & privacy" });
     await panel.getByRole("heading", { name: "What goes to the model" }).waitFor();
@@ -76,7 +76,7 @@ describe("a viewer reads What goes to the model without a target", () => {
     await context.close();
   });
 
-  it.fails("local model: 'through <provider>, on this server. Everything marked Sent stays on this server.', no 'at <target>'", async () => {
+  it("local model: 'through <provider>, on this server. Everything marked Sent stays on this server.', no 'at <target>'", async () => {
     const { page, context } = await open(tok.viewer!, "#/settings/data-privacy", s.port);
     const panel = page.getByRole("tabpanel", { name: "Data & privacy" });
     await panel.getByRole("heading", { name: "What goes to the model" }).waitFor();
@@ -111,7 +111,7 @@ describe("the create token dialog", () => {
     return JSON.parse(post.body!) as Any;
   };
 
-  it.fails("No expiration sends neverExpires: true and no expiresInDays", async () => {
+  it("No expiration sends neverExpires: true and no expiresInDays", async () => {
     const body = await create("No expiration", "ui-never");
     expect(body.neverExpires).toBe(true);
     expect(body).not.toHaveProperty("expiresInDays");

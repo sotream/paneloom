@@ -5,7 +5,6 @@ import { withClient } from "./helpers.js";
 
 /*
  * Black-box tests of the change security-hardening, delta spec api-tokens ("The API default is 90 days", "The default and never
- * under a parent with an expiry"), written from the delta specs only. it.fails until security-hardening is merged.
  * The request body of the create dialog is in tester-security-hardening-ui.integration.test.ts.
  */
 
@@ -35,14 +34,14 @@ afterAll(async () => {
 });
 
 describe("the API default is 90 days", () => {
-  it.fails("{ name, role } gives 201 with expiresAt 90 days after creation", async () => {
+  it("{ name, role } gives 201 with expiresAt 90 days after creation", async () => {
     const r = await mint({ name: "default", role: "viewer" });
     expect(r.status).toBe(201);
     expect(r.body.expiresAt).not.toBeNull();
     near(r.body.expiresAt, 90);
   });
 
-  it.fails("neverExpires: true gives 201 with expiresAt null", async () => {
+  it("neverExpires: true gives 201 with expiresAt null", async () => {
     const r = await mint({ name: "never", role: "viewer", neverExpires: true });
     expect(r.status, JSON.stringify(r.body)).toBe(201);
     expect(r.body.expiresAt).toBeNull();
@@ -83,7 +82,7 @@ describe("the API default is 90 days", () => {
 });
 
 describe("the default and never under a parent with an expiry", () => {
-  it.fails("an admin token of 30 days: no field expires with the parent; neverExpires is 400 expires_after_parent with maxExpiresAt", async () => {
+  it("an admin token of 30 days: no field expires with the parent; neverExpires is 400 expires_after_parent with maxExpiresAt", async () => {
     const parent = (await mint({ name: "p30", role: "admin", expiresInDays: 30 })).body;
     const a = await mint({ name: "child-default", role: "viewer" }, parent.token);
     expect(a.status, JSON.stringify(a.body)).toBe(201);
@@ -93,14 +92,14 @@ describe("the default and never under a parent with an expiry", () => {
     expect(b.body.maxExpiresAt).toBe(parent.expiresAt);
   });
 
-  it.fails("a parent that outlives 90 days (365): no field gives 90 days, not the parent's expiry", async () => {
+  it("a parent that outlives 90 days (365): no field gives 90 days, not the parent's expiry", async () => {
     const parent = (await mint({ name: "p365", role: "admin", expiresInDays: 365 })).body;
     const a = await mint({ name: "child-90", role: "viewer" }, parent.token);
     expect(a.status).toBe(201);
     near(a.body.expiresAt, 90);
   });
 
-  it.fails("a parent that never expires imposes no cap, but no field is still 90 days", async () => {
+  it("a parent that never expires imposes no cap, but no field is still 90 days", async () => {
     const parent = (await mint({ name: "pnever", role: "admin", neverExpires: true })).body;
     const a = await mint({ name: "child-free", role: "viewer" }, parent.token);
     expect(a.status, JSON.stringify(a.body)).toBe(201);
@@ -110,13 +109,13 @@ describe("the default and never under a parent with an expiry", () => {
     expect(b.body.expiresAt).toBeNull();
   });
 
-  it.fails("the static AUTH_TOKEN has no parent: neverExpires is allowed", async () => {
+  it("the static AUTH_TOKEN has no parent: neverExpires is allowed", async () => {
     const r = await mint({ name: "static-never", role: "admin", neverExpires: true });
     expect(r.status, JSON.stringify(r.body)).toBe(201);
     expect(r.body.expiresAt).toBeNull();
   });
 
-  it.fails("a bearer JWT that expires in 300 s: no field expires at its exp; neverExpires is 400 expires_after_parent with maxExpiresAt", async () => {
+  it("a bearer JWT that expires in 300 s: no field expires at its exp; neverExpires is 400 expires_after_parent with maxExpiresAt", async () => {
     const exp = Math.floor(Date.now() / 1000) + 300;
     const jwt = issuer.token({ groups: ["platform"], exp });
     const asIso = new Date(exp * 1000).toISOString();

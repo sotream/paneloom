@@ -4,7 +4,6 @@ import { startFakeIssuer, type FakeIssuer } from "./fake-issuer.js";
 
 /*
  * Black-box tests of the change security-hardening, delta spec oidc-login ("Cookie names under https"), written from the delta
- * specs only. it.fails until security-hardening is merged. The service listens on plain http on 127.0.0.1 in every test; the
  * PUBLIC_URL decides the mode, and the tests carry the cookies by hand (a client would not send a Secure cookie over http).
  */
 
@@ -54,7 +53,7 @@ const session = async (cookie: string) => (await fetch(`${base()}/api/v1/session
 const attr = (raw: string, re: RegExp) => re.test(raw);
 
 describe("under an https PUBLIC_URL", () => {
-  it.fails("the login cookie is __Secure-paneloom_login with Path=/auth and Secure", async () => {
+  it("the login cookie is __Secure-paneloom_login with Path=/auth and Secure", async () => {
     await start(HTTPS);
     const login = await fetch(`${base()}/auth/login`, { redirect: "manual" });
     const c = pairs(login).find((x) => x.name.endsWith("paneloom_login"));
@@ -64,7 +63,7 @@ describe("under an https PUBLIC_URL", () => {
     expect(attr(c!.raw, /;\s*Path=\/auth(;|$)/i)).toBe(true);
   });
 
-  it.fails("sign-in sets __Host-paneloom_session with Secure, Path=/ and no Domain, and it works when sent back", async () => {
+  it("sign-in sets __Host-paneloom_session with Secure, Path=/ and no Domain, and it works when sent back", async () => {
     await start(HTTPS);
     const { cb, jar } = await signIn();
     expect(cb.status).toBe(302);
@@ -77,7 +76,7 @@ describe("under an https PUBLIC_URL", () => {
     expect(await session(cookieHeader(jar))).toBe(200);
   });
 
-  it.fails("the callback clears the login cookie under its https name", async () => {
+  it("the callback clears the login cookie under its https name", async () => {
     await start(HTTPS);
     const { cb } = await signIn();
     const cleared = pairs(cb).find((x) => x.name.endsWith("paneloom_login"));
@@ -85,7 +84,7 @@ describe("under an https PUBLIC_URL", () => {
     expect(/Max-Age=0/i.test(cleared!.raw) || cleared!.value === "").toBe(true);
   });
 
-  it.fails("a valid session value planted as paneloom_session is 401", async () => {
+  it("a valid session value planted as paneloom_session is 401", async () => {
     await start(HTTPS);
     const { jar } = await signIn();
     const value = [...jar].find(([k]) => k.endsWith("paneloom_session"))![1];
@@ -93,7 +92,7 @@ describe("under an https PUBLIC_URL", () => {
     expect(await session(`__Host-paneloom_session=${value}`)).toBe(200);
   });
 
-  it.fails("upgrade: a browser holding paneloom_session is 401; a new sign-in sets __Host-paneloom_session and works", async () => {
+  it("upgrade: a browser holding paneloom_session is 401; a new sign-in sets __Host-paneloom_session and works", async () => {
     await start(HTTPS);
     const { jar } = await signIn("pt-hard-up");
     const value = [...jar].find(([k]) => k.endsWith("paneloom_session"))![1];
@@ -103,7 +102,7 @@ describe("under an https PUBLIC_URL", () => {
     expect(await session(cookieHeader(again.jar))).toBe(200);
   });
 
-  it.fails("sign-out clears __Host-paneloom_session and not paneloom_session; the session is then 401", async () => {
+  it("sign-out clears __Host-paneloom_session and not paneloom_session; the session is then 401", async () => {
     await start(HTTPS);
     const { jar } = await signIn("pt-hard-out");
     const copy = new Map(jar);
@@ -118,7 +117,7 @@ describe("under an https PUBLIC_URL", () => {
     expect(await session(cookieHeader(copy))).toBe(401);
   });
 
-  it.fails("a failed sign-in: 302 to /?notice=oidc_failed, no session cookie, the login cookie cleared under the https name", async () => {
+  it("a failed sign-in: 302 to /?notice=oidc_failed, no session cookie, the login cookie cleared under the https name", async () => {
     await start(HTTPS);
     const login = await fetch(`${base()}/auth/login`, { redirect: "manual" });
     const jar: Jar = new Map();

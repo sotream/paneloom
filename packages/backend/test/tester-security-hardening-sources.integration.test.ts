@@ -5,7 +5,6 @@ import { DATABASE_URL, freePort, spawnCli } from "./helpers.js";
 /*
  * Black-box tests of the change security-hardening, delta spec sources-api ("The host of a source is vetted",
  * "SOURCE_ALLOWED_NETWORKS narrows the hosts of sources") and runtime-configuration (SOURCE_ALLOWED_NETWORKS), written from
- * the delta specs only. it.fails until security-hardening is merged.
  *
  * Not covered: "a name that resolves to 169.254.169.254" (no DNS fixture in this suite; literals and `localhost` only) and "no
  * connection was made" (not observable from outside; the tests check the answer).
@@ -33,7 +32,7 @@ afterAll(async () => {
 });
 
 describe("the host of a source is vetted", () => {
-  it.fails("POST /sources/test refuses metadata, link-local, unspecified, multicast and reserved hosts with one body and no reason", async () => {
+  it("POST /sources/test refuses metadata, link-local, unspecified, multicast and reserved hosts with one body and no reason", async () => {
     const bodies: Any[] = [];
     for (const h of BLOCKED) {
       const r = await s.api("POST", "/api/v1/sources/test", fields(h));
@@ -45,7 +44,7 @@ describe("the host of a source is vetted", () => {
     for (const b of bodies) expect(b).toEqual(bodies[0]);
   });
 
-  it.fails("POST /sources refuses the same hosts, with the same body as the test route, and stores nothing", async () => {
+  it("POST /sources refuses the same hosts, with the same body as the test route, and stores nothing", async () => {
     const t = await s.api("POST", "/api/v1/sources/test", fields("169.254.169.254"));
     for (const h of ["169.254.169.254", "[fd00:ec2::254]", "169.254.1.1"]) {
       const r = await s.api("POST", "/api/v1/sources", reg(h));
@@ -69,7 +68,7 @@ describe("the host of a source is vetted", () => {
 });
 
 describe("SOURCE_ALLOWED_NETWORKS narrows the hosts", () => {
-  it.fails("with 10.1.0.0/16 and 127.0.0.1: 10.2.0.1 and 203.0.113.5 are refused", async () => {
+  it("with 10.1.0.0/16 and 127.0.0.1: 10.2.0.1 and 203.0.113.5 are refused", async () => {
     for (const h of ["10.2.0.1", "203.0.113.5"]) {
       const r = await n.api("POST", "/api/v1/sources/test", fields(h));
       expect(isBlocked(r), `${h}: ${r.status} ${JSON.stringify(r.body)}`).toBe(true);
@@ -86,7 +85,7 @@ describe("SOURCE_ALLOWED_NETWORKS narrows the hosts", () => {
     expect(r.status, JSON.stringify(r.body)).toBe(200);
   });
 
-  it.fails("the refusal under narrowing has the same body as the metadata refusal", async () => {
+  it("the refusal under narrowing has the same body as the metadata refusal", async () => {
     const a = await n.api("POST", "/api/v1/sources/test", fields("203.0.113.5"));
     const b = await n.api("POST", "/api/v1/sources/test", fields("169.254.169.254"));
     expect(isBlocked(a)).toBe(true);
@@ -106,7 +105,7 @@ describe("a bad SOURCE_ALLOWED_NETWORKS stops the start", () => {
   };
 
   for (const v of ["169.254.0.0/16", "ten", "10.0.0.0/8,169.254.169.254"])
-    it.fails(`${v} exits 1 naming the variable`, async () => {
+    it(`${v} exits 1 naming the variable`, async () => {
       const r = await run(v);
       expect(r.code).toBe(1);
       expect(r.err).toContain("SOURCE_ALLOWED_NETWORKS");

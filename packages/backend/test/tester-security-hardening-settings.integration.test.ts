@@ -3,7 +3,6 @@ import { createFixtures, startService, type Service } from "./api-harness.js";
 
 /*
  * Black-box tests of the change security-hardening, delta spec sources-api ("Settings show the model target to an admin only"),
- * written from the delta specs only. it.fails until security-hardening is merged. The viewer intro text is in
  * tester-security-hardening-ui.integration.test.ts.
  */
 
@@ -24,7 +23,7 @@ afterAll(async () => {
 });
 
 describe("model.target by role", () => {
-  it.fails("a viewer and an editor get no target key and the text ollama:11434 is nowhere in the body", async () => {
+  it("a viewer and an editor get no target key and the text ollama:11434 is nowhere in the body", async () => {
     for (const role of ["viewer", "editor"]) {
       const r = await as(role, "GET");
       expect(r.status, role).toBe(200);

@@ -6,7 +6,6 @@ import { DATABASE_URL, freePort, lines, spawnCli, waitReady, get, type Proc } fr
 /*
  * Black-box tests of the change security-hardening, delta specs metrics ("The metrics bind address"), rate-limits ("A warning
  * when a proxy is not trusted") and runtime-configuration ("Variables of the security hardening"). Written from the delta
- * specs only. it.fails until security-hardening is merged.
  *
  * The "another interface address" check of the metrics Loopback scenario needs a second local address; it uses the first
  * non-loopback IPv4 of the machine and is skipped when there is none.
@@ -55,7 +54,7 @@ const metrics = async (host: string, port: number) => {
 
 describe("METRICS_HOST", () => {
   // HOST=0.0.0.0 so that only METRICS_HOST can keep the listener on loopback; needs a non-loopback address of the machine to tell
-  it.fails("loopback: /metrics works on 127.0.0.1, is refused on another interface address, and no warning is logged", async (ctx) => {
+  it("loopback: /metrics works on 127.0.0.1, is refused on another interface address, and no warning is logged", async (ctx) => {
     if (!lan) return ctx.skip();
     try {
       const { p, metricsPort } = await serve({ HOST: "0.0.0.0", METRICS_PORT: "{metricsPort}", METRICS_HOST: "127.0.0.1" });
@@ -67,7 +66,7 @@ describe("METRICS_HOST", () => {
     }
   }, 60_000);
 
-  it.fails("the host of the main listener does not move the metrics listener: HOST=127.0.0.1 and METRICS_HOST=0.0.0.0 logs one warning without an address", async () => {
+  it("the host of the main listener does not move the metrics listener: HOST=127.0.0.1 and METRICS_HOST=0.0.0.0 logs one warning without an address", async () => {
     try {
       const { p, metricsPort } = await serve({ METRICS_PORT: "{metricsPort}", METRICS_HOST: "0.0.0.0" });
       expect(await metrics("127.0.0.1", metricsPort)).toBe(200);
@@ -80,7 +79,7 @@ describe("METRICS_HOST", () => {
     }
   }, 60_000);
 
-  it.fails("default (HOST unset, METRICS_HOST unset): the listener is on 0.0.0.0 and one warning is logged", async () => {
+  it("default (HOST unset, METRICS_HOST unset): the listener is on 0.0.0.0 and one warning is logged", async () => {
     const port = await freePort();
     const metricsPort = await freePort();
     const p = spawnCli(["serve"], { ...BASE, PORT: String(port), METRICS_PORT: String(metricsPort), RATE_LIMIT_REQUESTS: "0" });
@@ -96,13 +95,13 @@ describe("METRICS_HOST", () => {
     }
   }, 60_000);
 
-  it.fails("METRICS_HOST=localhost stops the start naming METRICS_HOST", async () => {
+  it("METRICS_HOST=localhost stops the start naming METRICS_HOST", async () => {
     const r = await exitOf({ METRICS_PORT: String(await freePort()), METRICS_HOST: "localhost" });
     expect(r.code).toBe(1);
     expect(r.err).toContain("METRICS_HOST");
   }, 30_000);
 
-  it.fails("METRICS_HOST=x stops the start naming METRICS_HOST, with or without METRICS_PORT", async () => {
+  it("METRICS_HOST=x stops the start naming METRICS_HOST, with or without METRICS_PORT", async () => {
     const r = await exitOf({ METRICS_HOST: "x" });
     expect(r.code).toBe(1);
     expect(r.err).toContain("METRICS_HOST");
@@ -110,7 +109,7 @@ describe("METRICS_HOST", () => {
 });
 
 describe("SOURCE_ALLOWED_NETWORKS=x", () => {
-  it.fails("stops the start naming the variable", async () => {
+  it("stops the start naming the variable", async () => {
     const r = await exitOf({ SOURCE_ALLOWED_NETWORKS: "x" });
     expect(r.code).toBe(1);
     expect(r.err).toContain("SOURCE_ALLOWED_NETWORKS");
@@ -119,7 +118,7 @@ describe("SOURCE_ALLOWED_NETWORKS=x", () => {
 
 describe("docs/configuration.md", () => {
   const doc = readFileSync(resolve(import.meta.dirname, "../../../docs/configuration.md"), "utf8");
-  it.fails("lists SOURCE_ALLOWED_NETWORKS and METRICS_HOST", () => {
+  it("lists SOURCE_ALLOWED_NETWORKS and METRICS_HOST", () => {
     expect(doc).toContain("SOURCE_ALLOWED_NETWORKS");
     expect(doc).toContain("METRICS_HOST");
   });
@@ -135,7 +134,7 @@ describe("a warning when a proxy is not trusted", () => {
     });
   const trustLines = (p: Proc) => warns(p).filter((l) => WARNING_RE.test(String(l.msg)));
 
-  it.fails("two proxied requests (loopback socket, x-forwarded-for 203.0.113.9) give exactly one warning with no address", async () => {
+  it("two proxied requests (loopback socket, x-forwarded-for 203.0.113.9) give exactly one warning with no address", async () => {
     try {
       const { p, port } = await serve({ RATE_LIMIT_AUTH_FAILURES: "10" });
       await via(port, null, "203.0.113.9");

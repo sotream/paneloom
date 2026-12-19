@@ -10,7 +10,7 @@ import { DATABASE_URL, freePort, spawnCli, waitFor, withClient } from "./helpers
 /*
  * Black-box tests written by the tester from the specs of the merged security hardening only: authz-and-limits-hardening,
  * hidden-columns-never-reach-the-model, csv-upload-bounds, host-and-secret-hardening, token-minting-limits(-jwt), token-expiry-default.
- * Not fitted to the implementation. A difference from the spec is `it.fails("BUG: ...")`.
+ * Not fitted to the implementation. A difference from the spec is `it("BUG: ...")`.
  */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -227,8 +227,7 @@ describe("tokens: default expiry and minting limits", () => {
   const mint = (token: string, body: Record<string, unknown>) => svc().api("POST", "/api/v1/tokens", body, { token });
   const DAY = 86_400_000;
 
-  // it.fails until security-hardening is merged: an omitted expiresInDays is 90 days now, never needs neverExpires: true
-  it.fails("omitted is 90 days, never is explicit (neverExpires: true)", async () => {
+  it("omitted is 90 days, never is explicit (neverExpires: true)", async () => {
     const t0 = Date.now();
     const a = await mint(TOKEN, { name: "omitted", role: "viewer" });
     expect(a.status).toBe(201);
@@ -263,8 +262,7 @@ describe("tokens: default expiry and minting limits", () => {
     expect(shorter.status).toBe(201);
   });
 
-  // it.fails until security-hardening is merged: a parent without expiry needs neverExpires: true, and its child with no field gets 90 days
-  it.fails("no cap without a parent expiry; an omitted child expiry is 90 days", async () => {
+  it("no cap without a parent expiry; an omitted child expiry is 90 days", async () => {
     const forever = (await mint(TOKEN, { name: "parent-forever", role: "admin", neverExpires: true })).body;
     expect(forever.expiresAt).toBeNull();
     const c1 = await mint(forever.token, { name: "c1", role: "viewer" });
