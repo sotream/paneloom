@@ -22,7 +22,7 @@ In `oidc` mode the service SHALL require `OIDC_ISSUER` (an `https://` URL, or `h
 
 ### Requirement: Login and callback
 
-`GET /auth/login` SHALL redirect (`302`) to the authorization endpoint with `response_type=code`, `client_id`, `redirect_uri`, `scope`, a random `state`, a random `nonce`, and a PKCE `code_challenge` (`S256`), and set a short-lived (10 minutes) sealed cookie holding the state, nonce and verifier. `GET /auth/callback` SHALL refuse a missing or mismatched `state`, an expired or missing login cookie, a missing `code`, and an `error` parameter, and SHALL refuse a code the issuer rejects and an ID token that is not accepted (a bad signature, issuer, audience or expiry, or a `nonce` that differs). A refusal SHALL be a redirect (`302`) to `/?notice=oidc_failed`, with the login cookie cleared, no session cookie, and nothing of the request or of the provider's answer (an `error` or `error_description`, the code, the state) in the address, the body or the log; the sign-in screen shows the fixed sentence of `sign-in-page`, "OIDC failures lead to the sign-in screen". There SHALL be no HTML page from the callback. Otherwise the callback SHALL exchange the code at the token endpoint with the verifier, validate the ID token as in the next requirement and require its `nonce` to match, map the role, clear the login cookie, set the session cookie and redirect to `/`. A person whose mapped role is `none` SHALL get a session with the role `none` (see `roles`, "No role means no access"): the callback redirects to `/` as for any role, and a warning without the person's name or email is logged. `POST /auth/logout` SHALL sign out as in "Sign-out is POST only"; `GET /auth/logout` SHALL NOT sign out. These routes SHALL exist only in `oidc` mode and answer `404` otherwise. They SHALL be reachable without a credential and SHALL be listed in `docs/api.md` apart from `/api/v1`.
+`GET /auth/login` SHALL redirect (`302`) to the authorization endpoint with `response_type=code`, `client_id`, `redirect_uri`, `scope`, a random `state`, a random `nonce`, and a PKCE `code_challenge` (`S256`), and set a short-lived (10 minutes) sealed login cookie (`__Secure-paneloom_login` under https, else `paneloom_login`) holding the state, nonce and verifier. `GET /auth/callback` SHALL refuse a missing or mismatched `state`, an expired or missing login cookie, a missing `code`, and an `error` parameter, and SHALL refuse a code the issuer rejects and an ID token that is not accepted (a bad signature, issuer, audience or expiry, or a `nonce` that differs). A refusal SHALL be a redirect (`302`) to `/?notice=oidc_failed`, with the login cookie cleared, no session cookie, and nothing of the request or of the provider's answer (an `error` or `error_description`, the code, the state) in the address, the body or the log; the sign-in screen shows the fixed sentence of `sign-in-page`, "OIDC failures lead to the sign-in screen". There SHALL be no HTML page from the callback. Otherwise the callback SHALL exchange the code at the token endpoint with the verifier, validate the ID token as in the next requirement and require its `nonce` to match, map the role, clear the login cookie, set the session cookie and redirect to `/`. A person whose mapped role is `none` SHALL get a session with the role `none` (see `roles`, "No role means no access"): the callback redirects to `/` as for any role, and a warning without the person's name or email is logged. `POST /auth/logout` SHALL sign out as in "Sign-out is POST only"; `GET /auth/logout` SHALL NOT sign out. These routes SHALL exist only in `oidc` mode and answer `404` otherwise. They SHALL be reachable without a credential and SHALL be listed in `docs/api.md` apart from `/api/v1`.
 
 #### Scenario: Full flow against a fake issuer
 
@@ -47,7 +47,7 @@ In `oidc` mode the service SHALL require `OIDC_ISSUER` (an `https://` URL, or `h
 #### Scenario: Cookie flags
 
 - **WHEN** the session cookie is set under an `https` `PUBLIC_URL`
-- **THEN** it has `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/` and a `Max-Age` equal to `SESSION_TTL`; under `http://localhost` the `Secure` flag is absent
+- **THEN** it is named `__Host-paneloom_session` and has `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, no `Domain` and a `Max-Age` equal to `SESSION_TTL`; under `http://localhost` it is `paneloom_session` without `Secure`
 
 ### Requirement: Token validation
 
@@ -91,7 +91,7 @@ In `oidc` mode, `POST /auth/logout` SHALL sign out only when all of these hold:
 - the request carries the header `x-paneloom-csrf`, and its value equals that session's CSRF value, the value `GET /api/v1/session` returns as `csrf` (or the `no_access` answer returns, see `roles`), compared in constant time;
 - the `Origin` header is absent or exactly `PUBLIC_URL`.
 
-This is the same rule the API applies to a change from a cookie session, and the service SHALL use one implementation of it for both. A sign-out SHALL answer `302` with `Location: /` and clear the session cookie with `Set-Cookie: paneloom_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`, plus `; Secure` under an `https` `PUBLIC_URL`. Any other `POST` SHALL answer `403` `{"error":"csrf"}`, except a body the service does not accept: a `POST` whose `Content-Type` is a form (`application/x-www-form-urlencoded`, `multipart/form-data`) or `text/plain` SHALL answer `415` `{"error":"bad_request"}` before the rule is checked. That includes a request with no cookie, a cookie the service does not accept, no header, a wrong value, or another `Origin`. A refused `POST` SHALL send no `Set-Cookie` header, and the session SHALL keep working.
+This is the same rule the API applies to a change from a cookie session, and the service SHALL use one implementation of it for both. A sign-out SHALL answer `302` with `Location: /` and clear the session cookie of its mode with `Set-Cookie: <name>=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax` (`<name>` is `__Host-paneloom_session` with `; Secure` under an `https` `PUBLIC_URL`, else `paneloom_session`). Any other `POST` SHALL answer `403` `{"error":"csrf"}`, except a body the service does not accept: a `POST` whose `Content-Type` is a form (`application/x-www-form-urlencoded`, `multipart/form-data`) or `text/plain` SHALL answer `415` `{"error":"bad_request"}` before the rule is checked. That includes a request with no cookie, a cookie the service does not accept, no header, a wrong value, or another `Origin`. A refused `POST` SHALL send no `Set-Cookie` header, and the session SHALL keep working.
 
 `GET /auth/logout` and `HEAD /auth/logout` SHALL NOT sign out. There SHALL be no `GET` route for `/auth/logout`. They SHALL get the server's ordinary `404` (for `GET` the body `{"error":"not_found"}`) with no `Set-Cookie`, whatever cookie or header they carry. Sign-out SHALL NOT call the provider: there is no RP-initiated logout, and the provider's own session is not ended. In `token` mode `/auth/logout` SHALL answer `404` to `GET` and to `POST`.
 
@@ -99,7 +99,7 @@ This is the same rule the API applies to a change from a cookie session, and the
 
 - **GIVEN** a signed-in session cookie and the `csrf` that `GET /api/v1/session` returned with it
 - **WHEN** `POST /auth/logout` is sent with the cookie, `x-paneloom-csrf: <csrf>` and either no `Origin` or `Origin: <PUBLIC_URL>`
-- **THEN** the answer is `302` with `Location: /` and `Set-Cookie: paneloom_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`, and `GET /api/v1/session` with the cookie jar after that answer is `401`
+- **THEN** the answer is `302` with `Location: /` and `Set-Cookie: paneloom_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax` (under `http`; `__Host-paneloom_session` and `Secure` under https), and `GET /api/v1/session` with the cookie jar after that answer is `401`
 
 #### Scenario: GET does not sign out
 
@@ -115,7 +115,7 @@ This is the same rule the API applies to a change from a cookie session, and the
 
 #### Scenario: POST without a session does not answer with a cleared cookie
 
-- **WHEN** `POST /auth/logout` is sent with no cookie, and with a `paneloom_session` cookie that is not one of the service's (an altered value), each with some `x-paneloom-csrf` value
+- **WHEN** `POST /auth/logout` is sent with no cookie, and with a session cookie that is not one of the service's (an altered value), each with some `x-paneloom-csrf` value
 - **THEN** each answer is `403` `{"error":"csrf"}` with no `Set-Cookie` header
 
 #### Scenario: Another site cannot sign a person out
@@ -249,3 +249,28 @@ A valid `POST /auth/logout` (the rules of "Sign-out is POST only" unchanged) SHA
 
 - **WHEN** `AUTH_MODE=token` is used with a token
 - **THEN** no `sessions` row is read or written
+
+### Requirement: Cookie names under https
+
+Under an `https` `PUBLIC_URL` the session cookie SHALL be named `__Host-paneloom_session` (`Secure`, `Path=/`, no `Domain`) and the login cookie `__Secure-paneloom_login` (`Path=/auth`); under `http` they keep `paneloom_session` and `paneloom_login`. The service SHALL read only the names of its mode: under https a cookie `paneloom_session` SHALL be ignored (`401`). Sign-out SHALL clear the cookie of its mode. This replaces the name in "Cookie flags" and in the sign-out `Set-Cookie`.
+
+#### Scenario: https
+
+- **WHEN** a sign-in completes under `PUBLIC_URL=https://paneloom.example.test`
+- **THEN** `Set-Cookie` starts `__Host-paneloom_session=`, has `Secure`, `Path=/` and no `Domain`
+
+#### Scenario: A planted old name
+
+- **GIVEN** https mode and a valid session value
+- **WHEN** a request carries it as `paneloom_session`
+- **THEN** the answer is `401`
+
+#### Scenario: http localhost
+
+- **WHEN** a sign-in completes under `http://localhost:8080`
+- **THEN** the cookie is `paneloom_session` without `Secure`, and works
+
+#### Scenario: Upgrade
+
+- **WHEN** a browser holding `paneloom_session` calls the service under https after the upgrade
+- **THEN** it is `401`, a new sign-in sets `__Host-paneloom_session` and works

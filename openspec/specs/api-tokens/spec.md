@@ -7,7 +7,7 @@ TBD - created by archiving change add-access-control. Update Purpose after archi
 
 ### Requirement: Token lifecycle
 
-An `admin` SHALL create a token with `POST /api/v1/tokens` `{ name, role, expiresInDays? }` (`name` 1 to 80 characters, `role` not higher than the creator's, `expiresInDays` 1 to 365, absent means no expiry). The answer SHALL be `201` with `{ id, name, role, createdAt, expiresAt, token }` where `token` is `pnl_` followed by 43 base64url characters (32 random bytes); this is the only time the plaintext is returned. The store SHALL keep only the SHA-256 of the token. `GET /api/v1/tokens` SHALL list `{ id, name, role, createdBy, createdAt, expiresAt, lastUsedAt, revokedAt }` and never any secret. `DELETE /api/v1/tokens/{id}` SHALL revoke it at once (`204`; it stays in the list with `revokedAt`); revoking twice is `204`; an unknown id is `404`. A token that is expired or revoked SHALL be `401` with the usual body. `lastUsedAt` SHALL be updated at most once a minute per token and SHALL NOT make a request fail if the write fails. A token SHALL NOT be accepted for `/api/v1/tokens` management unless its role is `admin`.
+An `admin` SHALL create a token with `POST /api/v1/tokens` `{ name, role, expiresInDays? }` (`name` 1 to 80 characters, `role` not higher than the creator's, `expiresInDays` 1 to 365, absent means 90 days, `neverExpires: true` means no expiry). The answer SHALL be `201` with `{ id, name, role, createdAt, expiresAt, token }` where `token` is `pnl_` followed by 43 base64url characters (32 random bytes); this is the only time the plaintext is returned. The store SHALL keep only the SHA-256 of the token. `GET /api/v1/tokens` SHALL list `{ id, name, role, createdBy, createdAt, expiresAt, lastUsedAt, revokedAt }` and never any secret. `DELETE /api/v1/tokens/{id}` SHALL revoke it at once (`204`; it stays in the list with `revokedAt`); revoking twice is `204`; an unknown id is `404`. A token that is expired or revoked SHALL be `401` with the usual body. `lastUsedAt` SHALL be updated at most once a minute per token and SHALL NOT make a request fail if the write fails. A token SHALL NOT be accepted for `/api/v1/tokens` management unless its role is `admin`.
 
 #### Scenario: Create, use, revoke
 
@@ -35,23 +35,9 @@ An `admin` SHALL create a token with `POST /api/v1/tokens` `{ name, role, expire
 - **WHEN** a token is created and revoked
 - **THEN** the log line for each names the token id and the actor, never the token
 
-### Requirement: The API default is no expiry
-
-`POST /api/v1/tokens` without `expiresInDays` SHALL create a token that never expires (`expiresAt: null`), as before. `expiresInDays` SHALL stay an integer from 1 to 365; `null` SHALL stay invalid (`400`). The 90-day default belongs to the Access tokens form only.
-
-#### Scenario: Omitted means never
-
-- **WHEN** a script posts `{ name, role }` without `expiresInDays`
-- **THEN** the answer is `201` with `expiresAt: null`
-
-#### Scenario: An explicit lifetime is honoured
-
-- **WHEN** a script posts `expiresInDays: 90`
-- **THEN** `expiresAt` is 90 days after creation
-
 ### Requirement: The token form defaults to 90 days
 
-The create form of Settings -> Access tokens SHALL be the dialog that "Create token is the first item of the Access tokens toolbar row" opens (the entry points are specced there; the fields are in "The create-token dialog" below), whose "Expires" `Select` SHALL offer, in this order, "30 days", "90 days", "1 year" (365 days) and "No expiration". It SHALL show "90 days" when the dialog opens and each time it is opened again. The request SHALL carry `expiresInDays` of 30, 90 or 365 for the first three, and no `expiresInDays` for "No expiration". Under the select the dialog SHALL show the exact date of the choice, "Expires on 4 Mar 2027." (day, short English month, 4-digit year, no leading zero on the day), and "Never expires. Revoke it when it's no longer needed." for "No expiration". When a deployment refuses a token with no expiry, the dialog SHALL show the server's refusal in its error Notice.
+The create form of Settings -> Access tokens SHALL be the dialog that "Create token is the first item of the Access tokens toolbar row" opens (the entry points are specced there; the fields are in "The create-token dialog" below), whose "Expires" `Select` SHALL offer, in this order, "30 days", "90 days", "1 year" (365 days) and "No expiration". It SHALL show "90 days" when the dialog opens and each time it is opened again. The request SHALL carry `expiresInDays` of 30, 90 or 365 for the first three, and `neverExpires: true` with no `expiresInDays` for "No expiration". Under the select the dialog SHALL show the exact date of the choice, "Expires on 4 Mar 2027." (day, short English month, 4-digit year, no leading zero on the day), and "Never expires. Revoke it when it's no longer needed." for "No expiration". When a deployment refuses a token with no expiry, the dialog SHALL show the server's refusal in its error Notice.
 
 #### Scenario: Default and order
 
@@ -71,7 +57,7 @@ The create form of Settings -> Access tokens SHALL be the dialog that "Create to
 #### Scenario: No expiration is a choice
 
 - **WHEN** the admin selects "No expiration" and creates a token
-- **THEN** the request has no `expiresInDays`, and when the dialog is opened again the select shows "90 days"
+- **THEN** the request has `neverExpires: true` and no `expiresInDays`, and when the dialog is opened again the select shows "90 days"
 
 ### Requirement: The created dialog shows the role and the expiry
 
@@ -131,7 +117,7 @@ A revoked or an expired token SHALL show every cell in `text-subtle`, the end st
 
 ### Requirement: Minting limits
 
-A token minted with a bearer API token SHALL NOT have a role higher than that token's (`403` `forbidden`, as in "No escalation") and SHALL NOT expire later than that token. When the minting token has an expiry, a requested expiry later than it SHALL be `400` `expires_after_parent` with `maxExpiresAt`, and an omitted `expiresInDays` SHALL give the minting token's own expiry instead of no expiry. A minting token without an expiry SHALL impose no cap. A session, an OIDC bearer JWT and the static `AUTH_TOKEN` SHALL have no parent and no cap (the static token is an admin credential that does not expire). Revoking a token SHALL NOT revoke the tokens it minted.
+A token minted with a bearer API token SHALL NOT have a role higher than that token's (`403` `forbidden`, as in "No escalation") and SHALL NOT expire later than that token. When the minting token has an expiry, a requested expiry later than it SHALL be `400` `expires_after_parent` with `maxExpiresAt`, an omitted `expiresInDays` SHALL give the earlier of 90 days and the minting token's own expiry, and `neverExpires: true` SHALL be `400` `expires_after_parent`. A minting token without an expiry SHALL impose no cap. A session, an OIDC bearer JWT and the static `AUTH_TOKEN` SHALL have no parent and no cap (the static token is an admin credential that does not expire). Revoking a token SHALL NOT revoke the tokens it minted.
 
 #### Scenario: Child cannot outlive its parent
 
@@ -146,12 +132,12 @@ A token minted with a bearer API token SHALL NOT have a role higher than that to
 
 #### Scenario: No cap without a parent expiry
 
-- **WHEN** an admin API token without an expiry, or a session, creates a token with no expiry or 365 days
+- **WHEN** an admin API token without an expiry, or a session, creates a token with `neverExpires: true` or 365 days
 - **THEN** it is `201`
 
 ### Requirement: Minting limits for a bearer JWT
 
-An OIDC bearer JWT SHALL carry its `exp` as the expiry of its actor, and a token minted with it SHALL NOT expire later than that `exp`. A requested expiry later than it SHALL be `400` `expires_after_parent` with `maxExpiresAt`, and an omitted `expiresInDays` SHALL give the JWT's own expiry. A cookie session and the static `AUTH_TOKEN` SHALL stay uncapped by design, as the way to create long-lived machine tokens. This extends "Minting limits" (added by `token-minting-limits`) from bearer API tokens to every actor that has an expiry.
+An OIDC bearer JWT SHALL carry its `exp` as the expiry of its actor, and a token minted with it SHALL NOT expire later than that `exp`. A requested expiry later than it SHALL be `400` `expires_after_parent` with `maxExpiresAt`, and an omitted `expiresInDays` SHALL give the earlier of 90 days and the JWT's own expiry. A cookie session and the static `AUTH_TOKEN` SHALL stay uncapped by design, as the way to create long-lived machine tokens. This extends "Minting limits" (added by `token-minting-limits`) from bearer API tokens to every actor that has an expiry.
 
 #### Scenario: A short-lived JWT cannot mint a longer token
 
@@ -162,7 +148,7 @@ An OIDC bearer JWT SHALL carry its `exp` as the expiry of its actor, and a token
 
 #### Scenario: A session is not capped
 
-- **WHEN** a signed-in admin (cookie session) creates a token with no expiry or 365 days
+- **WHEN** a signed-in admin (cookie session) creates a token with `neverExpires: true` or 365 days
 - **THEN** it is `201`
 
 ### Requirement: The token list is paged
@@ -243,3 +229,41 @@ With no token, the `EmptyState` holds the one action.
 
 - **WHEN** the tab lists tokens
 - **THEN** the table has the frame of "One table look", its border on the inset line, and the Revoke buttons are inside it
+
+### Requirement: The API default is 90 days
+
+`POST /api/v1/tokens` without `expiresInDays` SHALL create a token that expires in 90 days. A token without expiry SHALL need `neverExpires: true` (`expiresAt: null`). `neverExpires` with `expiresInDays`, or with any value but `true`, SHALL be `400` `invalid_request`. `expiresInDays` SHALL stay an integer from 1 to 365; `null` SHALL stay `400`. Existing tokens SHALL keep their expiry. This replaces "absent means no expiry" in "Token lifecycle".
+
+#### Scenario: Omitted means 90 days
+
+- **WHEN** a script posts `{ name, role }`
+- **THEN** the answer is `201` with `expiresAt` 90 days after creation
+
+#### Scenario: Never is explicit
+
+- **WHEN** a script posts `{ name, role, neverExpires: true }`
+- **THEN** the answer is `201` with `expiresAt: null`
+
+#### Scenario: Refused shapes
+
+- **WHEN** a script posts `neverExpires: true` with `expiresInDays: 30`, `neverExpires: false`, and `expiresInDays: null`
+- **THEN** each is `400` `invalid_request`
+
+### Requirement: The default and never under a parent with an expiry
+
+A token minted by a bearer API token or JWT that expires SHALL, without `expiresInDays`, expire at the earlier of 90 days and the minting credential's own expiry. `neverExpires: true` SHALL then be `400` `expires_after_parent` with `maxExpiresAt`. A session or the static `AUTH_TOKEN` has no parent. This replaces "an omitted `expiresInDays` SHALL give the minting token's own expiry" in "Minting limits".
+
+#### Scenario: Short parent
+
+- **GIVEN** an admin token that expires in 30 days
+- **WHEN** it creates a token with no expiry field, and another with `neverExpires: true`
+- **THEN** the first expires with its parent; the second is `400` `expires_after_parent`
+
+### Requirement: The form sends never as neverExpires
+
+"No expiration" of the create dialog SHALL send `neverExpires: true` and no `expiresInDays`; the other options keep `expiresInDays` 30, 90 or 365. The default option stays "90 days".
+
+#### Scenario: No expiration
+
+- **WHEN** an admin selects "No expiration" and creates a token
+- **THEN** the request body has `neverExpires: true` and no `expiresInDays`
