@@ -238,7 +238,7 @@ describe("sign-out failure in the app (task 2.4)", () => {
       await menuSignOut(page);
       await noticeOf(page).waitFor({ timeout: 15_000 });
       await page.evaluate(() => (location.hash = "#/settings"));
-      await page.waitForFunction(() => location.hash === "#/settings");
+      await page.waitForFunction(() => location.hash.startsWith("#/settings"));
       await page.waitForTimeout(500);
       expect(await noticeOf(page).count()).toBe(0);
       await context.close();

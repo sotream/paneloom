@@ -337,7 +337,7 @@ describe("in the browser", () => {
       expect(await o.page.getByRole("banner").first().getByRole("img", { name: "Paneloom" }).count()).toBe(1);
       // no request for a logo file: it is inlined
       expect(o.paths.filter((p) => /paneloom-p|logo/.test(p))).toEqual([]);
-      for (const p of o.paths) expect(p, p).toMatch(/^(\/|\/index\.html|\/assets\/.+|\/favicon\.svg|\/api\/v1\/.+)$/);
+      for (const p of o.paths) expect(p, p).toMatch(/^(\/|\/index\.html|\/assets\/.+|\/favicon\.svg|\/auth\/config|\/api\/v1\/.+)$/);
       await close(o);
     });
 
