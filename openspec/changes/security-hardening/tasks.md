@@ -11,8 +11,8 @@ One commit per finding. Do not edit `tester-*` files. Run `pnpm -r typecheck` (v
 
 ### 1.2 L3 target (#1167)
 
-- [ ] 1.2.1 `packages/backend/src/api/sources.ts` (settings answer, around line 409): drop `target` unless the actor is `admin`; `openapi.ts` summary.
-- [ ] 1.2.2 Frontend: the settings screen intro for an absent `target` (`settings-screen`), `types.ts` makes `target` optional.
+- [x] 1.2.1 `packages/backend/src/api/sources.ts` (settings answer, around line 409): drop `target` unless the actor is `admin`; `openapi.ts` summary.
+- [x] 1.2.2 Frontend: the settings screen intro for an absent `target` (`settings-screen`), `types.ts` makes `target` optional.
 
 ### 1.3 L4 proxy warning (#1168)
 

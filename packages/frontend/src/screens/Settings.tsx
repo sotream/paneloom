@@ -147,7 +147,8 @@ const columnsText = (n: number) => `${n} ${n === 1 ? "column" : "columns"}`;
 function intro(m: SettingsView["model"]): string {
   const name = modelName(m.model);
   const provider = providerName(m.provider);
-  return m.location === "remote" ? `${name} by ${provider}, a remote service at ${m.target}. Everything marked Sent goes there.` : `${name} through ${provider}, on this server at ${m.target}. Everything marked Sent stays on this server.`;
+  const at = m.target === undefined ? "" : ` at ${m.target}`;
+  return m.location === "remote" ? `${name} by ${provider}, a remote service${at}. Everything marked Sent goes there.` : `${name} through ${provider}, on this server${at}. Everything marked Sent stays on this server.`;
 }
 
 /** The question before a privacy switch is turned on with a remote model. Focus starts on Cancel; Escape, the scrim and Cancel close it. */
@@ -250,7 +251,7 @@ function SettingsBody({ shown, setShown }: { shown: SettingsView; setShown: (s: 
       {admin && asking && (
         <ConfirmSend
           which={asking}
-          target={m.target}
+          target={m.target ?? "the model"}
           onCancel={() => setAsking(undefined)}
           onConfirm={() => {
             setAsking(undefined);

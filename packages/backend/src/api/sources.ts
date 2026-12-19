@@ -408,6 +408,7 @@ function jobsBlock(deps: ApiDeps) {
 
 async function settingsBody(deps: ApiDeps, actor: Actor | null) {
   const s = await getSettings(deps.pool);
+  const isAdmin = actor !== null && rank(actor.role) >= rank("admin");
   const egress = describeEgress(deps.provider, { includeSamples: s.includeSamples, categoryValues: s.categoryValues, qualitySignals: s.qualitySignals });
   return {
     includeSamples: s.includeSamples,
@@ -417,14 +418,16 @@ async function settingsBody(deps: ApiDeps, actor: Actor | null) {
     redactColumnsCount: s.redactColumns.length,
     categoryValues: s.categoryValues,
     // the line "City names" follows the category-values setting (`value-synonyms`); what the synonym request sends and where is its own description, `describeEgress` is unchanged
-    cityNames: { sent: s.categoryValues, ...describeSynonymEgress(deps.provider) },
+    // its `target` is the same place as the model's: an admin's only
+    cityNames: { sent: s.categoryValues, ...(({ target, ...rest }) => (isAdmin ? { ...rest, target } : rest))(describeSynonymEgress(deps.provider)) },
     qualitySignals: s.qualitySignals,
     // the sign-out setting: an admin in oidc mode only; neither key exists in token mode
     ...(deps.auth.oidc && actor && rank(actor.role) >= rank("admin") ? { rpLogout: s.rpLogout, rpLogoutAvailable: deps.auth.oidc.endpoints.endSession !== undefined } : {}),
     model: {
       provider: egress.provider,
       location: egress.location,
-      target: egress.target,
+      // the place of the model is an admin's (settings-target-admin): the key is absent for the other roles
+      ...(actor && rank(actor.role) >= rank("admin") ? { target: egress.target } : {}),
       categories: egress.categories,
       allowRemote: deps.config.model.allowRemote,
       model: modelNameOf(deps.config.model),

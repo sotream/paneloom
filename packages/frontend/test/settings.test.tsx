@@ -69,6 +69,13 @@ describe("what goes to the model", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
+  it("without a target (a viewer or an editor) the intro names no place", async () => {
+    const remote = { ...withModel({ location: "remote", allowRemote: true, provider: "anthropic", model: "claude-sonnet-5-5" }) };
+    delete (remote.model as { target?: string }).target;
+    renderApp(setup(remote), { hash: "#/settings/data-privacy" });
+    expect(await screen.findByText("Claude Sonnet 5.5 by Anthropic, a remote service. Everything marked Sent goes there.")).toBeTruthy();
+  });
+
   it("the Hidden columns row reads 1 column for one entry", async () => {
     renderApp(setup({ ...SET, redactColumns: ["email"], redactColumnsCount: 1 }), { hash: "#/settings/data-privacy" });
     expect(await screen.findByText("1 column")).toBeTruthy();
