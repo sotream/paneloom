@@ -26,7 +26,7 @@ Not decided, and not decided by this file: the eval pass rate, the model that ru
 | Image scan | open: owner | The CI job `image` green for the digest that is deployed: Trivy with no unwaived high or critical finding, hadolint, the image checks, the read-only smoke test. Every `.trivyignore` entry has a written reason. The deployed reference is that digest, never a tag. |
 | Dependency audit | open: owner | `pnpm audit --audit-level=high` green in the CI job `audit` on the commit. |
 | Monitoring | open: operator | `deploy/monitoring/paneloom.rules.yaml` loaded in the production Prometheus with the job label of your scrape config, a test alert seen once, the metrics port (`METRICS_PORT`) not reachable from outside the network, and an alert on the backup job (there is no backup-age series). |
-| Hardening settings | open: operator | `METRICS_PORT` private; `TRUST_PROXY` set to the real proxies; rate limits and, if wanted, budgets set; `AUTO_MIGRATE` off; migrations run by a Job, init container or one-off task ([deploy/README.md](../deploy/README.md)). |
+| Hardening settings | open: operator | `METRICS_PORT` private (`METRICS_HOST=127.0.0.1` when the scraper is on the same host; the start-up warning says when it is not loopback); `TRUST_PROXY` set to the real proxies; rate limits and, if wanted, budgets set; `AUTO_MIGRATE` off; migrations run by a Job, init container or one-off task ([deploy/README.md](../deploy/README.md)). |
 | Threat model review | open: owner | Reviewed by the owner (`docs/threat-model.md`). |
 
 A gate turns `done` in the pull request that brings the evidence, with the path, job or run named in the row.

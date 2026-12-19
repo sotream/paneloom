@@ -133,3 +133,32 @@ export function addressAllowed(address: string, networks: Networks | ((address: 
   if (typeof networks === "function") return networks(address) || (b.length === 4 && networks(b.join(".")));
   return networks.some((n) => within(b, n));
 }
+
+/** What a data source may never point at: metadata, link-local, unspecified, multicast and reserved. Private, loopback, CGNAT and public stay allowed. */
+const NEVER_SOURCE = ["169.254.0.0/16", "fe80::/10", "0.0.0.0/8", "::/128", "224.0.0.0/4", "ff00::/8", "240.0.0.0/4"].map(cidr);
+
+/** True when a source may not connect to this address (the metadata list or a never-a-database range); an unparsable text is refused too. */
+export function sourceHostRefused(address: string): boolean {
+  const raw = parseAddress(address);
+  if (raw === undefined) return true;
+  const b = unmap(raw);
+  return META.some((m) => m.length === b.length && m.every((x, i) => x === b[i])) || NEVER_SOURCE.some((r) => within(b, r));
+}
+
+/** Parses `SOURCE_ALLOWED_NETWORKS`: CIDR ranges or addresses; an entry that holds a metadata address is an error. */
+export function parseSourceNetworks(raw: string): { ok: true; networks: Networks } | { ok: false } {
+  const networks: Networks = [];
+  for (const e of raw.split(",").map((x) => x.trim()).filter((x) => x !== "")) {
+    const c = parseCidr(e);
+    if (c === undefined || META.some((m) => within(m, c))) return { ok: false };
+    networks.push(c);
+  }
+  return { ok: true, networks };
+}
+
+/** True when every address lies in one of the networks (an unset list narrows nothing). */
+export function sourceHostNarrowed(address: string, networks: Networks | undefined): boolean {
+  if (networks === undefined) return true;
+  const b = unmap(parseAddress(address) ?? []);
+  return networks.some((n) => within(b, n));
+}

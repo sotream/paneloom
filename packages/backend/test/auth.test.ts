@@ -3,7 +3,7 @@ import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig, type OidcConfig } from "../src/config.js";
 import { JwksKeys, verifyJwt } from "../src/auth/jwt.js";
-import { OidcRuntime, SESSION_COOKIE } from "../src/auth/oidc.js";
+import { cookieNames, OidcRuntime } from "../src/auth/oidc.js";
 import type { SessionStore } from "../src/auth/sessions.js";
 import { cookie, deriveKey, parseCookies, seal, unseal } from "../src/auth/seal.js";
 import { newApiToken, TOKEN_PREFIX } from "../src/auth/tokens.js";
@@ -217,7 +217,6 @@ describe("OIDC runtime: groups and labels", () => {
     const a = await r.actorOfSession(old);
     expect(a?.label).toBe("ann");
     expect(a?.groups).toEqual([]);
-    expect(SESSION_COOKIE).toBeTruthy();
   });
 
   it("cuts at the fullwidth at sign too", () => {
@@ -323,7 +322,7 @@ describe("OIDC runtime: the ID token in the session (rp-logout-setting)", () => 
   const end = `${ISS}/logout`;
   const mk = (endSession?: string) =>
     new OidcRuntime({ issuer: ISS, clientId: AUD, publicUrl: "https://app.example.com", scopes: "openid", roleClaim: "groups", groupClaim: "groups", roleMap: [], defaultRole: "viewer", providerName: "A", sessionTtl: 3600 }, { authorization: `${ISS}/a`, token: `${ISS}/t`, jwks: `${ISS}/j`, ...(endSession ? { endSession } : {}) }, Buffer.alloc(32, 1), store(), (async () => new Response("{}")) as typeof fetch, () => NOW * 1000);
-  const value = (setCookie: string) => /^paneloom_session=([^;]+)/.exec(setCookie)![1]!;
+  const value = (setCookie: string) => /^__Host-paneloom_session=([^;]+)/.exec(setCookie)![1]!;
   const claims = { sub: "u1", name: "Ada" };
 
   it("keeps no token unless one is given", async () => {
@@ -363,7 +362,7 @@ describe("OIDC runtime: the session lives in the store (security-before-public)"
     const st = store(rows);
     return new OidcRuntime({ issuer: ISS, clientId: AUD, publicUrl: "https://app.example.com", scopes: "openid", roleClaim: "groups", groupClaim: "groups", roleMap: [], defaultRole: "viewer", providerName: "A", sessionTtl: 3600 }, { authorization: "", token: "", jwks: "" }, Buffer.alloc(32, 1), fail ? { ...st, exists: async () => { throw new Error("down"); } } : st, (async () => new Response("{}")) as typeof fetch, () => NOW * 1000);
   };
-  const value = (c: string) => /^paneloom_session=([^;]+)/.exec(c)![1]!;
+  const value = (c: string) => /^__Host-paneloom_session=([^;]+)/.exec(c)![1]!;
 
   it("accepts a cookie only while its row exists", async () => {
     const rows = new Set<string>();
@@ -390,7 +389,7 @@ describe("sign-in fails closed (security-before-public)", () => {
     const app = Fastify();
     r.register(app, { warn() {}, info() {}, error() {} } as never, onSignIn);
     const login = seal(deriveKey(Buffer.alloc(32, 1), "session"), "login", { state: "s", nonce: "n", verifier: "v", exp: NOW + 600 });
-    const res = await app.inject({ url: "/auth/callback?code=c&state=s", headers: { cookie: `paneloom_login=${login}` } });
+    const res = await app.inject({ url: "/auth/callback?code=c&state=s", headers: { cookie: `__Secure-paneloom_login=${login}` } });
     return { res, rows };
   };
 
@@ -405,5 +404,12 @@ describe("sign-in fails closed (security-before-public)", () => {
     expect(res.headers.location).toBe("/?notice=oidc_failed");
     expect(rows.size).toBe(0);
     expect([res.headers["set-cookie"]].flat().join(";")).not.toContain("paneloom_session=");
+  });
+});
+
+describe("cookie names (security-hardening L9)", () => {
+  it("are prefixed under https and plain under http", () => {
+    expect(cookieNames("https://app.example.com")).toEqual({ session: "__Host-paneloom_session", login: "__Secure-paneloom_login" });
+    expect(cookieNames("http://localhost:8080")).toEqual({ session: "paneloom_session", login: "paneloom_login" });
   });
 });

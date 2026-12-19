@@ -4,6 +4,7 @@ import { validateDashboard, type ValidationIssue } from "@paneloom/catalog";
 import { DataError, connectionReasons, toSourceSchema, type Connection, type Schema } from "@paneloom/data";
 import { decryptSecret } from "../crypto.js";
 import type { Actor } from "../auth/roles.js";
+import { assertSourceHost, hostOfUrl } from "./connection.js";
 import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
 import { SignalCache, signalCache } from "./signals-cache.js";
 import { getSettings } from "./store.js";
@@ -62,7 +63,9 @@ export async function withSource<T>(
   }
   const open = async () => {
     try {
-      return await adapterFor(deps, source).connect({ ...target(), schema, maxConnections: deps.config.sourcePoolSize });
+      const t = target();
+      if (source.type !== "csv") await assertSourceHost(hostOfUrl(source.type as "postgres" | "mysql", t.url), deps.config.sourceAllowedNetworks);
+      return await adapterFor(deps, source).connect({ ...t, schema, maxConnections: deps.config.sourcePoolSize });
     } catch (err) {
       if (err instanceof DataError) throw onUnreachable(reasonOf(err), pluginOf(err));
       throw err;

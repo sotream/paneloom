@@ -116,11 +116,10 @@ beforeAll(async () => {
     schema: "tw860",
   });
   expect(src2.status, JSON.stringify(src2.body)).toBe(201);
-  const t = await s.api("POST", "/api/v1/tokens", {
-    name: "pt-admin",
-    role: "admin",
-    // no expiry: with a credential that ends within a day every "Expires" option is disabled (api-tokens "Expiry options limited by the signed-in credential")
-  });
+  // no expiry: with a credential that ends within a day every "Expires" option is disabled (api-tokens "Expiry options limited by the signed-in credential");
+  // under security-hardening that is neverExpires: true (an omitted expiry is 90 days); before it the key is 400 and omitting gives no expiry
+  let t = await s.api("POST", "/api/v1/tokens", { name: "pt-admin", role: "admin", neverExpires: true });
+  if (t.status === 400) t = await s.api("POST", "/api/v1/tokens", { name: "pt-admin", role: "admin" });
   expect(t.status).toBe(201);
   tok = t.body.token;
   const dash = (

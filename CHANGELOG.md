@@ -4,6 +4,15 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Security hardening (`security-hardening`, #1166 #1167 #1168 #1169 #1172 #1173)
+
+- **Changed:** `POST /api/v1/tokens` without `expiresInDays` now creates a token that expires in 90 days (it was: never). A token that never expires needs `neverExpires: true`; `neverExpires` with `expiresInDays`, or with any value but `true`, is `400`. Under a minting token that expires, the default is the earlier of 90 days and the parent's expiry, and `neverExpires: true` is `400` `expires_after_parent`. Existing tokens keep their expiry; the Access form sends `neverExpires: true` for "No expiration". The static `AUTH_TOKEN` still never expires.
+- **Changed:** under an `https` `PUBLIC_URL` the session cookie is `__Host-paneloom_session` and the sign-in cookie `__Secure-paneloom_login`; the old names are ignored there, so everyone signs in once after the upgrade, and a sign-in that is in progress at the upgrade starts again. Over http the names are unchanged.
+- **Changed:** `model.target` (and `cityNames.target`) of `GET` and `PUT /api/v1/settings` is present for an admin only; the settings screen words the intro without it for an editor or a viewer.
+- **Added:** `source_host_blocked` (`422`): a data source host that is or resolves to a metadata, link-local, unspecified, multicast or reserved address is refused before any connection (test, register and each pool open). `SOURCE_ALLOWED_NETWORKS` (comma list of CIDR ranges or addresses) narrows the allowed hosts further.
+- **Added:** `METRICS_HOST` (an IP address, default the value of `HOST`) and a start-up warning when the metrics listener is not on loopback.
+- **Added:** one `warn` log line when requests arrive from a private or loopback address with `x-forwarded-for` while `TRUST_PROXY` is empty.
+
 ### Security before public (`security-before-public`)
 
 - **Changed:** an OIDC session is a row in the new table `sessions`; a cookie works only while its row exists, `POST /auth/logout` deletes it, and an operator can end a person's sessions with SQL (`docs/operations.md`). Everyone signs in once after the upgrade. `SESSION_TTL` is at most 86400 (was 604800); a larger value stops the start.

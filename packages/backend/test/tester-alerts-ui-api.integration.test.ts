@@ -201,7 +201,9 @@ describe("settings-redact-role: the hidden columns go to an admin only", () => {
       expect(text, who).not.toContain("leads.name");
       const want = Object.keys(adminBody).filter((k) => !["redactColumns", "rpLogout", "rpLogoutAvailable"].includes(k) && (jobs || k !== "jobs")).sort();
       expect(Object.keys(r.body).sort(), `${who}: the admin's other keys`).toEqual(want);
-      for (const k of want) expect(r.body[k], `${who}: ${k}`).toEqual(adminBody[k]);
+      // the model address (`target`, in any key) is the admin's only (security-hardening, "Settings show the model target to an admin only")
+      const noTarget = (v: Any) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== "target")) : v);
+      for (const k of want) expect(noTarget(r.body[k]), `${who}: ${k}`).toEqual(noTarget(adminBody[k]));
     }
   });
 

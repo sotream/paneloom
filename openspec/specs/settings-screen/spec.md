@@ -7,7 +7,7 @@ TBD - created by archiving change add-app-frontend. Update Purpose after archive
 
 ### Requirement: Where data goes
 
-`#/settings` (the Data & privacy tab) SHALL load `GET /api/v1/settings` and show a section whose visible `h2` is "What goes to the model" (text style `heading`; it replaces the heading "Where your data goes", the separate Model row, the "Location:" line, the bullet list of categories, the sentence "Query results are never sent to the model." and the warning Notice of an allowed remote model). Under the heading is one intro line: for a remote model "<model name> by <provider>, a remote service at <target>. Everything marked Sent goes there." ("Claude Sonnet 5.5 by Anthropic, a remote service at api.anthropic.com. Everything marked Sent goes there."), for a local model "<model name> through <provider>, on this server at <target>. Everything marked Sent stays on this server." (not "by": the provider of a local model does not make it). `<model name>` and `<provider>` are written as before: a model id of the form `claude-<family>-<major>-<minor>` is "Claude <Family> <major>.<minor>", any other id as the server gives it, and a provider id with its usual name (`anthropic` is "Anthropic", `ollama` "Ollama"); `<target>` is `model.target`. Below the intro is one list of `SettingsRow`s (`settings-components`), in this order, each with its help inside the row:
+`#/settings` (the Data & privacy tab) SHALL load `GET /api/v1/settings` and show a section whose visible `h2` is "What goes to the model" (text style `heading`; it replaces the heading "Where your data goes", the separate Model row, the "Location:" line, the bullet list of categories, the sentence "Query results are never sent to the model." and the warning Notice of an allowed remote model). Under the heading is one intro line: for a remote model "<model name> by <provider>, a remote service at <target>. Everything marked Sent goes there." ("Claude Sonnet 5.5 by Anthropic, a remote service at api.anthropic.com. Everything marked Sent goes there."), for a local model "<model name> through <provider>, on this server at <target>. Everything marked Sent stays on this server." (not "by": the provider of a local model does not make it). When `model.target` is absent (a viewer or editor) the intro has no " at <target>". `<model name>` and `<provider>` are written as before: a model id of the form `claude-<family>-<major>-<minor>` is "Claude <Family> <major>.<minor>", any other id as the server gives it, and a provider id with its usual name (`anthropic` is "Anthropic", `ollama` "Ollama"); `<target>` is `model.target`. Below the intro is one list of `SettingsRow`s (`settings-components`), in this order, each with its help inside the row:
 
 | Label | Control | Help |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ TBD - created by archiving change add-app-frontend. Update Purpose after archive
 #### Scenario: Remote, not allowed
 
 - **GIVEN** `model.location` `remote`, `allowRemote` false
-- **THEN** the alert about `MODEL_ALLOW_REMOTE` is shown and the intro says "a remote service at <target>"
+- **THEN** the alert about `MODEL_ALLOW_REMOTE` is shown and the intro says "a remote service at <target>" for an admin
 
 #### Scenario: Remote, allowed
 
@@ -329,3 +329,13 @@ In `oidc` mode an admin SHALL see in Settings -> General a `SettingsRow` with `c
 
 - **WHEN** an editor opens General
 - **THEN** there is no such row
+
+### Requirement: Words without a target
+
+When `model.target` is absent (a viewer or editor), the intro line of "What goes to the model" SHALL be "<model name> by <provider>, a remote service. Everything marked Sent goes there." for a remote model and "<model name> through <provider>, on this server. Everything marked Sent stays on this server." for a local one, without "at <target>". The consent dialog is for an admin, who has the target.
+
+#### Scenario: Viewer, remote model
+
+- **GIVEN** `location` `remote`, `provider` `anthropic`, `model` `claude-sonnet-5-5` and no `target`
+- **WHEN** the Data & privacy tab opens
+- **THEN** the intro reads "Claude Sonnet 5.5 by Anthropic, a remote service. Everything marked Sent goes there."

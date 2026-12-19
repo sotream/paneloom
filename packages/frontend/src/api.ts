@@ -383,7 +383,7 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
       return { mode: "token" };
     },
     listTokens: (signal?: AbortSignal) => request<{ tokens: TokenView[] }>("GET", "/tokens", { signal }),
-    createToken: (body: { name: string; role: string; expiresInDays?: number }) => request<TokenView & { token: string }>("POST", "/tokens", { body }),
+    createToken: (body: { name: string; role: string; expiresInDays?: number; neverExpires?: true }) => request<TokenView & { token: string }>("POST", "/tokens", { body }),
     revokeToken: (id: string) => request<void>("DELETE", `/tokens/${enc(id)}`),
     listSources: (signal?: AbortSignal) => request<{ sources: SourceView[] }>("GET", "/sources", { signal }),
     getSource: (id: string, signal?: AbortSignal) => request<SourceView>("GET", `/sources/${enc(id)}`, { signal }),

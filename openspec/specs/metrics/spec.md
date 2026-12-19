@@ -7,7 +7,7 @@ TBD - created by archiving change add-limits-and-metrics. Update Purpose after a
 
 ### Requirement: Endpoint
 
-`METRICS_PORT` (1 to 65535, must differ from `PORT`; unset means off) SHALL start a second HTTP listener that serves only `GET /metrics` in the Prometheus text exposition format (`text/plain; version=0.0.4`); every other path or method on it SHALL be `404` or `405`. The main port SHALL NOT serve `/metrics`. The metrics listener SHALL need no credential and SHALL stop with the service on shutdown. The documentation SHALL say the port must be reachable only inside the network, and the Kubernetes manifests and Compose SHALL NOT publish it outside the cluster or host.
+`METRICS_PORT` (1 to 65535, must differ from `PORT`; unset means off) SHALL start a second HTTP listener, bound to `METRICS_HOST` (default `HOST`), that serves only `GET /metrics` in the Prometheus text exposition format (`text/plain; version=0.0.4`); every other path or method on it SHALL be `404` or `405`. The main port SHALL NOT serve `/metrics`. The metrics listener SHALL need no credential and SHALL stop with the service on shutdown. The documentation SHALL say the port must be reachable only inside the network, and the Kubernetes manifests and Compose SHALL NOT publish it outside the cluster or host.
 
 #### Scenario: Off by default
 
@@ -102,6 +102,7 @@ An audit entry of kind `export` SHALL be counted in `paneloom_runs_total{kind="e
 
 - **WHEN** the rules file is checked
 - **THEN** it passes `promtool`, and every series it names is rendered
+
 ### Requirement: Join hint series
 
 The endpoint SHALL expose `paneloom_join_hints_total{kind}` with the fixed values `index` and `view` (anything else is `other`), counting one for each run answer or `query_too_expensive` refusal that carried an index entry in `hints` and one for each that carried a view, as `join-hints` says. No label SHALL hold a source, table, column, widget, number or name, and the series SHALL be listed in `docs/operations.md` with the others (the existing test keeps the document equal to the rendered series).
@@ -121,3 +122,24 @@ The endpoint SHALL expose `paneloom_join_hints_total{kind}` with the fixed value
 
 - **WHEN** `docs/operations.md` is compared with the rendered series
 - **THEN** the new series is in both
+
+### Requirement: The metrics bind address
+
+The metrics listener SHALL bind `METRICS_HOST` (an IP address; default the value of `HOST`). When the address is not loopback (`127.0.0.0/8`, `::1`), start-up SHALL log one `warn` line saying the port has no authentication and must stay inside the network, with no address in it. An invalid `METRICS_HOST` SHALL be a configuration error naming the variable. This amends "Endpoint": the listener is not tied to `HOST` only.
+
+#### Scenario: Loopback
+
+- **GIVEN** `METRICS_PORT=9464` and `METRICS_HOST=127.0.0.1`
+- **WHEN** the service starts
+- **THEN** `GET /metrics` works on `127.0.0.1:9464`, is refused on another interface address, and no warning is logged
+
+#### Scenario: Default
+
+- **GIVEN** `METRICS_PORT=9464`, `HOST` unset and `METRICS_HOST` unset
+- **WHEN** the service starts
+- **THEN** the metrics listener is on `0.0.0.0` and one warning is logged
+
+#### Scenario: Bad value
+
+- **WHEN** the service starts with `METRICS_HOST=localhost`
+- **THEN** it stops with a configuration error naming `METRICS_HOST`

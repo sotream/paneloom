@@ -16,6 +16,7 @@ import { Runner, type JobHandlers } from "./jobs/runner.js";
 import { createLimits } from "./limits/index.js";
 import { createLogger, redact, type Log } from "./logger.js";
 import { Metrics, metricsServer } from "./metrics.js";
+import { classify } from "./notify/address.js";
 import { defaultMigrationsDir, loadMigrations, migrate } from "./store/migrate.js";
 import { createPool } from "./store/pool.js";
 
@@ -125,9 +126,10 @@ export async function serve(config: Config, handlers?: JobHandlers): Promise<voi
         log.fatal({ err: { name: err.name, code: (err as { code?: string }).code } }, "cannot listen on the metrics port");
         process.exit(1);
       });
-      metricsListener.listen({ host: config.host, port: config.metricsPort }, resolve);
+      metricsListener.listen({ host: config.metricsHost, port: config.metricsPort }, resolve);
     });
     log.info({ port: config.metricsPort }, "metrics listening");
+    if (classify(config.metricsHost) !== "loopback") log.warn("metrics listener is not on loopback; keep METRICS_PORT inside your network");
   }
 
   // Start-up in the background: connect, optionally migrate, then mark started.

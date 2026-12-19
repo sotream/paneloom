@@ -7,8 +7,13 @@ import { isRole, rank, type AccessRole, type Actor, type Role } from "./roles.js
 import type { SessionStore } from "./sessions.js";
 import { cookie, deriveKey, hmac, parseCookies, sameText, seal, sha256hex, unseal } from "./seal.js";
 
-export const SESSION_COOKIE = "paneloom_session";
-export const LOGIN_COOKIE = "paneloom_login";
+/**
+ * The cookie names of a mode: under https the session cookie is `__Host-` (Secure, Path=/, no Domain, so a sibling or an http page cannot plant it) and the login cookie
+ * `__Secure-` (it has Path=/auth, which `__Host-` forbids); under http the plain names, since the service sets no Secure flag there.
+ */
+export function cookieNames(publicUrl: string): { session: string; login: string } {
+  return publicUrl.startsWith("https:") ? { session: "__Host-paneloom_session", login: "__Secure-paneloom_login" } : { session: "paneloom_session", login: "paneloom_login" };
+}
 const LOGIN_TTL_S = 600;
 const ISSUER_TIMEOUT_MS = 10_000;
 const MAX_ISSUER_BODY = 1 << 20;
@@ -88,6 +93,10 @@ export class OidcRuntime {
   }
 
   private secure = (): boolean => this.config.publicUrl.startsWith("https:");
+  /** The names of the session and login cookies of this mode; the only ones read or cleared. */
+  get cookies(): { session: string; login: string } {
+    return cookieNames(this.config.publicUrl);
+  }
   private nowS = (): number => Math.floor(this.now() / 1000);
 
   /** The highest role the claims map to, else the default (`none` unless `OIDC_DEFAULT_ROLE` says otherwise). */
@@ -143,7 +152,7 @@ export class OidcRuntime {
   async sessionCookie(claims: Claims, role: AccessRole, log?: Log, idToken?: string, groups: string[] = this.groupsOf(claims, log)): Promise<string> {
     const s: Session = { uid: this.userId(claims), label: this.labelOf(claims), role, groups, exp: this.nowS() + this.config.sessionTtl, sid: randomBytes(16).toString("base64url") };
     await this.store.insert(s.sid, s.uid, this.config.sessionTtl);
-    const make = (x: Session) => cookie(SESSION_COOKIE, seal(this.sessionKey, "session", x), { maxAge: this.config.sessionTtl, path: "/", secure: this.secure() });
+    const make = (x: Session) => cookie(this.cookies.session, seal(this.sessionKey, "session", x), { maxAge: this.config.sessionTtl, path: "/", secure: this.secure() });
     if (idToken !== undefined) {
       const withToken = make({ ...s, idt: idToken });
       if (withToken.length <= MAX_SESSION_COOKIE) return withToken;
@@ -166,7 +175,7 @@ export class OidcRuntime {
   /** Routes of the sign-in flow. They exist only in `oidc` mode. */
   register(app: FastifyInstance, log: Log, onSignIn?: (id: string, label: string, role: AccessRole, groups: string[]) => Promise<void>, rpLogout: () => Promise<boolean> = async () => false): void {
     const cfg = this.config;
-    const loginCleared = () => cookie(LOGIN_COOKIE, "", { maxAge: 0, path: "/auth", secure: this.secure() });
+    const loginCleared = () => cookie(this.cookies.login, "", { maxAge: 0, path: "/auth", secure: this.secure() });
     // every refusal of the callback: no body, no input echoed, the sign-in screen shows the notice
     const refuse = (reply: FastifyReply) => reply.code(302).header("location", "/?notice=oidc_failed").send();
 
@@ -178,7 +187,7 @@ export class OidcRuntime {
         state: login.state, nonce: login.nonce, code_challenge: createHash("sha256").update(login.verifier).digest("base64url"), code_challenge_method: "S256",
       })) url.searchParams.set(k, v);
       return reply
-        .header("set-cookie", cookie(LOGIN_COOKIE, seal(this.sessionKey, "login", login), { maxAge: LOGIN_TTL_S, path: "/auth", secure: this.secure() }))
+        .header("set-cookie", cookie(this.cookies.login, seal(this.sessionKey, "login", login), { maxAge: LOGIN_TTL_S, path: "/auth", secure: this.secure() }))
         .redirect(url.toString(), 302);
     });
 
@@ -186,7 +195,7 @@ export class OidcRuntime {
       // cleared first, so the login cookie is cleared on every path, also one that throws later
       reply.header("set-cookie", loginCleared());
       const q = req.query as Record<string, unknown>;
-      const raw = parseCookies(req.headers.cookie).get(LOGIN_COOKIE);
+      const raw = parseCookies(req.headers.cookie).get(this.cookies.login);
       const login = raw ? unseal<Login>(this.sessionKey, "login", raw) : undefined;
       if (!login || login.exp <= this.nowS() || q["error"] !== undefined || typeof q["state"] !== "string" || q["state"] !== login.state || typeof q["code"] !== "string" || q["code"] === "")
         return refuse(reply);
@@ -233,13 +242,13 @@ export class OidcRuntime {
 
     // sign-out is POST only, behind the CSRF rule and a valid session: the clearing cookie is answered only to a real session
     app.post("/auth/logout", async (req: FastifyRequest, reply: FastifyReply) => {
-      const session = parseCookies(req.headers.cookie).get(SESSION_COOKIE);
+      const session = parseCookies(req.headers.cookie).get(this.cookies.session);
       const sid = session === undefined ? undefined : unseal<Session>(this.sessionKey, "session", session)?.sid;
       const csrf = session === undefined ? undefined : (await this.actorOfSession(session))?.session?.csrf;
       if (csrf === undefined || !csrfMatches(req, csrf, cfg.publicUrl)) return reply.code(403).send({ error: "csrf" });
       // the row goes first; a failed delete is an error (thrown: 5xx) and the cookie is kept, so the person can retry
       await this.store.delete(sid as string);
-      reply.header("set-cookie", cookie(SESSION_COOKIE, "", { maxAge: 0, path: "/", secure: this.secure() }));
+      reply.header("set-cookie", cookie(this.cookies.session, "", { maxAge: 0, path: "/", secure: this.secure() }));
       // read at sign-out time; a failed read means off
       const end = (await rpLogout().catch(() => false)) ? this.endSessionUrl(session as string) : undefined;
       return end === undefined ? reply.redirect("/", 302) : reply.code(200).send({ endSession: end });

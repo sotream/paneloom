@@ -211,7 +211,7 @@ function NewToken({ onCreated, onClose }: { onCreated: (t: { token: string; role
     setBusy(true);
     setError(undefined);
     try {
-      const r = await api.createToken({ name: f.values.name.trim(), role, ...(chosen.days === null ? {} : { expiresInDays: chosen.days }) });
+      const r = await api.createToken({ name: f.values.name.trim(), role, ...(chosen.days === null ? { neverExpires: true as const } : { expiresInDays: chosen.days }) });
       onCreated({ token: r.token, role: r.role, expiresAt: r.expiresAt });
     } catch (err) {
       setError(errorText(err, { "400": "The name or the expiry is not valid.", expires_after_parent: "The token you are signed in with expires before that date. Choose a shorter expiry." }));

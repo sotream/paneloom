@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { ApiDeps } from "./context.js";
-import { addressKey, clientAddress } from "../limits/address.js";
+import { addressKey, clientAddress, proxyWarning } from "../limits/address.js";
 import { authenticate, csrfOk, presentsCredential } from "../auth/index.js";
 import { requiredRole, rank } from "../auth/roles.js";
 import { tokenRoutes } from "./tokens.js";
@@ -73,7 +73,9 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): string[] {
     const sourceUrl = (req: FastifyRequest): string | undefined => (req.method === "POST" ? req.routeOptions.url : undefined);
 
     // Authentication and throttling run before the body is read or any route logic.
+    const proxyWarned = proxyWarning(log, limits);
     api.addHook("onRequest", async (req, reply) => {
+      proxyWarned(req.socket.remoteAddress ?? "", headerOf(req, "x-forwarded-for"));
       // IPv6 is counted by its /64
       const address = addressKey(clientAddress(req.socket.remoteAddress ?? "", headerOf(req, "x-forwarded-for"), limits.trust));
       // an address over the failure limit is refused BEFORE any credential is compared, so it cannot keep guessing; only a request

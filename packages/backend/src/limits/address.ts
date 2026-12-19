@@ -1,5 +1,5 @@
 import { BlockList, isIP } from "node:net";
-import { LOOPBACK, parseCidr, PRIVATE, type Cidr } from "../notify/address.js";
+import { classify, LOOPBACK, parseCidr, PRIVATE, type Cidr } from "../notify/address.js";
 
 /** Parses TRUST_PROXY (comma list of `loopback`, `private`, CIDR ranges, single addresses). */
 export function parseTrustProxy(raw: string): { ok: true; list: BlockList | undefined } | { ok: false; message: string } {
@@ -54,4 +54,19 @@ export function addressKey(address: string): string {
   const tailWidth = t.reduce((n, g) => n + (g.includes(".") ? 2 : 1), 0);
   const full = tail === undefined ? h : [...h, ...Array<string>(Math.max(0, 8 - h.length - tailWidth)).fill("0"), ...t];
   return `${full.slice(0, 4).map((g) => (parseInt(g, 16) || 0).toString(16)).join(":")}::/64`;
+}
+
+/**
+ * A function that logs, once per process, that requests arrive through a proxy while `TRUST_PROXY` is empty: the first request from a private or loopback
+ * socket address that carries `x-forwarded-for`. Off when the failed-login limit is off or `trust` is set. The line holds no address and no header value.
+ */
+export function proxyWarning(log: { warn(msg: string): void }, limits: { trust: BlockList | undefined; authFailures: unknown }): (peer: string, forwardedFor: string | undefined) => void {
+  let warned = false;
+  return (peer, forwardedFor) => {
+    if (warned || limits.trust !== undefined || !limits.authFailures || forwardedFor === undefined) return;
+    const c = classify(unmap(peer));
+    if (c !== "private" && c !== "loopback") return;
+    warned = true;
+    log.warn("TRUST_PROXY is empty but requests arrive through a proxy: failed sign-ins are counted for the proxy address, so one client can lock out everyone. Set TRUST_PROXY to your proxy networks.");
+  };
 }

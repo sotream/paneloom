@@ -8,8 +8,10 @@ import type { JobKind } from "../src/jobs/lease-types.js";
 import { Runner, type FireOutcome, type JobHandler } from "../src/jobs/runner.js";
 import { Metrics } from "../src/metrics.js";
 import { DATABASE_URL, dbProxy, freePort, get, lines, spawnCli, waitFor, withClient, type Proc } from "./helpers.js";
-import { addJob, count, freshStore, jobRow, newPool } from "./jobs-db.js";
+import { addJob as addJobBy, count, freshStore, jobRow, newPool, type NewJob } from "./jobs-db.js";
 
+/** The claim reads the creator live and a job with no creator fails closed (security-before-public): these jobs are the static admin's unless a test names another. */
+const addJob = (dashboard: string, j: NewJob = {}) => addJobBy(dashboard, { createdBy: { id: "static", kind: "static" }, ...j });
 const quiet = { info: () => undefined, warn: () => undefined, error: () => undefined };
 const pools = [newPool(), newPool()];
 let dashboardId = "";

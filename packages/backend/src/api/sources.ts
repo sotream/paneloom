@@ -9,7 +9,7 @@ import { parseAllowedHosts } from "../notify/url.js";
 import { audit, inTransaction, insertAudit, introspect, introspectWithVariants, pluginOf, reasonOf, withSource, type Unreachable } from "./access.js";
 import { signalCache } from "./signals-cache.js";
 import { synonymCache } from "./synonyms.js";
-import { readConnection } from "./connection.js";
+import { assertSourceHost, readConnection } from "./connection.js";
 import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
 import { visibleDashboards, visibleJobs, visibleSources } from "./grants.js";
 import { findSource, getSettings, sourceView } from "./store.js";
@@ -141,7 +141,8 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
     },
     POST: async (req, reply) => {
       const common = commonKeys();
-      const { connection, type } = readConnection(req.body, "register", common.read);
+      const { connection, type, host } = readConnection(req.body, "register", common.read);
+      await assertSourceHost(host, deps.config.sourceAllowedNetworks);
       const { name, key, currency } = common.got;
       if (key !== undefined && (await keyTaken(deps, key))) throw KEY_TAKEN();
       const id = randomUUID();
@@ -179,7 +180,8 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
   // never the host, port, user, database, password, certificate or URL.
   route("/api/v1/sources/test", {
     POST: async (req) => {
-      const { connection, type } = readConnection(req.body, "test");
+      const { connection, type, host } = readConnection(req.body, "test");
+      await assertSourceHost(host, deps.config.sourceAllowedNetworks);
       const started = performance.now();
       const done = (ok: boolean, reason?: string) => deps.log.info({ actor: req.actor?.id, ok, ...(reason ? { reason } : {}), durationMs: Math.round(performance.now() - started) }, "source test");
       const unreachable = unreachable422;
@@ -406,6 +408,7 @@ function jobsBlock(deps: ApiDeps) {
 
 async function settingsBody(deps: ApiDeps, actor: Actor | null) {
   const s = await getSettings(deps.pool);
+  const isAdmin = actor !== null && rank(actor.role) >= rank("admin");
   const egress = describeEgress(deps.provider, { includeSamples: s.includeSamples, categoryValues: s.categoryValues, qualitySignals: s.qualitySignals });
   return {
     includeSamples: s.includeSamples,
@@ -415,14 +418,16 @@ async function settingsBody(deps: ApiDeps, actor: Actor | null) {
     redactColumnsCount: s.redactColumns.length,
     categoryValues: s.categoryValues,
     // the line "City names" follows the category-values setting (`value-synonyms`); what the synonym request sends and where is its own description, `describeEgress` is unchanged
-    cityNames: { sent: s.categoryValues, ...describeSynonymEgress(deps.provider) },
+    // its `target` is the same place as the model's: an admin's only
+    cityNames: { sent: s.categoryValues, ...(({ target, ...rest }) => (isAdmin ? { ...rest, target } : rest))(describeSynonymEgress(deps.provider)) },
     qualitySignals: s.qualitySignals,
     // the sign-out setting: an admin in oidc mode only; neither key exists in token mode
     ...(deps.auth.oidc && actor && rank(actor.role) >= rank("admin") ? { rpLogout: s.rpLogout, rpLogoutAvailable: deps.auth.oidc.endpoints.endSession !== undefined } : {}),
     model: {
       provider: egress.provider,
       location: egress.location,
-      target: egress.target,
+      // the place of the model is an admin's (settings-target-admin): the key is absent for the other roles
+      ...(actor && rank(actor.role) >= rank("admin") ? { target: egress.target } : {}),
       categories: egress.categories,
       allowRemote: deps.config.model.allowRemote,
       model: modelNameOf(deps.config.model),
