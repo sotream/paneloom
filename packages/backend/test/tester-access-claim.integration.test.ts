@@ -10,7 +10,7 @@ import { fakeSmtp, type FakeSmtp } from "./smtp-server.js";
  * dashboards are checked", "A NULL stored role", "A token ignores the stored role", "An unknown creator kind fails
  * closed", "A non-admin change does not refresh the stamp", "Resuming", "The paused view", "The sentence", "Nothing
  * personal"), the jobs-api delta and the 1f note. Claims are made due with SQL (`next_run_at = now()`) and the scheduler
- * picks them up within a tick. Token roles and `restricted` are set with SQL: there is no route for either.
+ * picks them up within a tick. security-before-public: the creator's role and groups are read live from `people` (the stamp no longer decides) and open dashboards are checked too. Token roles and `restricted` are set with SQL: there is no route for either.
  */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -37,6 +37,12 @@ const alert = async (dashboardId: string, auth: Any = {}) => {
 const restrict = (id: string) => q("UPDATE dashboards SET access = 'restricted' WHERE id = $1", [id]);
 const grant = (id: string, kind: string, principal: string, level: string) => q("INSERT INTO dashboard_grants (dashboard_id, principal_kind, principal_id, level) VALUES ($1, $2, $3, $4) ON CONFLICT (dashboard_id, principal_kind, principal_id) DO UPDATE SET level = EXCLUDED.level", [id, kind, principal, level]);
 const role = (who: string, r: string) => q("UPDATE api_tokens SET role = $1 WHERE id = $2", [r, tok[who]!.id]);
+// The creator's live role and groups: the claim reads `people` (as of the last sign-in), not the stamp on the job. `groups` is left alone where the column does not exist yet.
+const live = async (jobId: string, r: string | null, groups?: string[]) => {
+  const pid = (await q("SELECT created_by_id FROM jobs WHERE id = $1", [jobId]))[0].created_by_id as string;
+  await q("UPDATE people SET role = $1 WHERE id = $2", [r, pid]);
+  if (groups && (await q("SELECT 1 FROM information_schema.columns WHERE table_name = 'people' AND column_name = 'groups'")).length) await q("UPDATE people SET groups = $1 WHERE id = $2", [groups, pid]);
+};
 const due = (ids: string[]) => q("UPDATE jobs SET next_run_at = now() - interval '1 second' WHERE id = ANY($1::uuid[])", [ids]);
 const view = async (id: string) => (await s.api("GET", `/api/v1/alerts/${id}`)).body;
 const scheduledRuns = async (id: string) => ((await s.api("GET", `/api/v1/alerts/${id}/runs`)).body.runs as Any[]).filter((r) => r.trigger === "scheduled").length;
@@ -65,7 +71,7 @@ afterAll(async () => {
   await issuer?.close();
 });
 
-describe("the claim re-checks the creator's live level on a restricted dashboard", () => {
+describe("the claim re-checks the creator's live level on an open or restricted dashboard", () => {
   const expectPaused: Record<string, string> = {};
   const expectRuns: Record<string, string> = {};
   let audit0 = 0;
@@ -82,6 +88,7 @@ describe("the claim re-checks the creator's live level on a restricted dashboard
     const adminTok = await mk("admin-tok", "admin");
     const nullRoleTok = await mk("null-role-tok", "editor");
     const openTok = await mk("open-tok", "editor");
+    const openOkTok = await mk("open-ok-tok", "editor");
 
     // the grant revoked
     const d1 = await newDash("pt revoked");
@@ -124,11 +131,13 @@ describe("the claim re-checks the creator's live level on a restricted dashboard
     await restrict(d7);
     await q("UPDATE jobs SET created_by_role = NULL WHERE id = $1", [j7]);
     expectRuns["an editor token owner with created_by_role NULL"] = j7;
-    // only restricted dashboards are checked
+    // open dashboards are checked too
     const d8 = await newDash("pt open demoted");
     const j8 = await alert(d8, openTok);
     await role("open-tok", "viewer");
-    expectRuns["an open dashboard, the creator token demoted"] = j8;
+    expectPaused["an open dashboard, the creator token demoted"] = j8;
+    const d8b = await newDash("pt open editor");
+    expectRuns["an open dashboard, the creator token still editor"] = await alert(d8b, openOkTok);
     // an unknown creator kind fails closed
     const d9 = await newDash("pt unknown kind");
     const j9 = await alert(d9);
@@ -150,21 +159,61 @@ describe("the claim re-checks the creator's live level on a restricted dashboard
     await grant(d10, "group", "finance", "edit");
     expectRuns["a person whose stored group has edit"] = j10;
     expectPaused["a person without the group"] = j11;
-    const pOwner = person("pt-owner", ["analytics"]);
-    const d12 = await newDash("pt person owner", { token: pOwner });
-    const j12 = await alert(d12, { token: pOwner });
+    // the creator's role and groups are read from `people` at the claim; the stamp on the job does not decide
+    const p12 = person("pt-owner-null", ["analytics"]);
+    const d12 = await newDash("pt person owner", { token: p12 });
+    const j12 = await alert(d12, { token: p12 });
     await restrict(d12);
-    await q("UPDATE jobs SET created_by_role = NULL WHERE id = $1", [j12]);
-    expectPaused["a person owner whose stored role is NULL, restricted"] = j12;
-    const d12b = await newDash("pt person owner viewer", { token: pOwner });
-    const j12b = await alert(d12b, { token: pOwner });
+    await live(j12, null);
+    expectPaused["a person owner whose people.role is NULL, restricted"] = j12;
+    const p12b = person("pt-owner-viewer", ["analytics"]);
+    const d12b = await newDash("pt person owner viewer", { token: p12b });
+    const j12b = await alert(d12b, { token: p12b });
     await restrict(d12b);
-    await q("UPDATE jobs SET created_by_role = 'viewer' WHERE id = $1", [j12b]);
-    expectPaused["a person owner whose stored role is viewer (a restored row), restricted"] = j12b;
-    const d13 = await newDash("pt person owner open", { token: pOwner });
-    const j13 = await alert(d13, { token: pOwner });
-    await q("UPDATE jobs SET created_by_role = NULL WHERE id = $1", [j13]);
-    expectRuns["a person whose stored role is NULL, open dashboard"] = j13;
+    await live(j12b, "viewer");
+    expectPaused["a person owner whose people.role is viewer, restricted"] = j12b;
+    const p13 = person("pt-open-null", ["analytics"]);
+    const d13 = await newDash("pt person owner open", { token: p13 });
+    const j13 = await alert(d13, { token: p13 });
+    await live(j13, null);
+    expectPaused["a person whose people.role is NULL, open dashboard"] = j13;
+    const p13b = person("pt-open-viewer", ["analytics"]);
+    const d13b = await newDash("pt person open viewer", { token: p13b });
+    const j13b = await alert(d13b, { token: p13b });
+    await live(j13b, "viewer");
+    expectPaused["a person whose people.role is viewer, open dashboard"] = j13b;
+    const p13c = person("pt-open-editor", ["analytics"]);
+    const d13c = await newDash("pt person open editor", { token: p13c });
+    expectRuns["a person editor, open dashboard"] = await alert(d13c, { token: p13c });
+    // stamp says viewer, live row says editor: runs; stamp says editor, live row says viewer: pauses
+    const p14 = person("pt-stamp-viewer", ["analytics"]);
+    const d14 = await newDash("pt stamp viewer", { token: p14 });
+    const j14 = await alert(d14, { token: p14 });
+    await restrict(d14);
+    await q("UPDATE jobs SET created_by_role = 'viewer' WHERE id = $1", [j14]);
+    expectRuns["a stamp of viewer, people.role editor"] = j14;
+    const p15 = person("pt-stamp-editor", ["analytics"]);
+    const d15 = await newDash("pt stamp editor", { token: p15 });
+    const j15 = await alert(d15, { token: p15 });
+    await restrict(d15);
+    await q("UPDATE jobs SET created_by_role = 'editor' WHERE id = $1", [j15]);
+    await live(j15, "viewer");
+    expectPaused["a stamp of editor, people.role viewer"] = j15;
+    // groups: the live row decides, not the stamp
+    const p16 = person("pt-gain-fin", ["analytics"]);
+    const d16 = await newDash("pt gained group");
+    const j16 = await alert(d16, { token: p16 });
+    await restrict(d16);
+    await grant(d16, "group", "finance", "edit");
+    await live(j16, "editor", ["analytics", "finance"]);
+    expectRuns["a person whose live groups gained finance (stamp has none)"] = j16;
+    const p17 = person("pt-lose-fin", ["analytics", "finance"]);
+    const d17 = await newDash("pt lost group");
+    const j17 = await alert(d17, { token: p17 });
+    await restrict(d17);
+    await grant(d17, "group", "finance", "edit");
+    await live(j17, "editor", ["analytics"]);
+    expectPaused["a person whose live groups lost finance (stamp has it)"] = j17;
 
     for (const id of Object.values(expectPaused)) before[id] = await view(id);
     audit0 = (await jobAudit()).length;
@@ -213,15 +262,6 @@ describe("the claim re-checks the creator's live level on a restricted dashboard
       for (const f of ["nextRunAt", "state", "stateSince", "lastCheckedAt", "lastValue", "lastErrorClass"]) expect(a[f], `${k}: ${f}`).toEqual(b[f]);
     }
   });
-
-  it("Only restricted dashboards are checked, second half: the open dashboard with a demoted creator is then restricted, and the next claim pauses the job", async () => {
-    const j8 = expectRuns["an open dashboard, the creator token demoted"]!;
-    const d8 = (await q("SELECT dashboard_id FROM jobs WHERE id = $1", [j8]))[0].dashboard_id;
-    await restrict(d8);
-    await due([j8]);
-    await waitFor(async () => (await view(j8)).disabledReason === "access_lost", 30_000).catch(() => undefined);
-    expect((await view(j8)).disabledReason).toBe("access_lost");
-  }, 60_000);
 
   it("The paused view: enabled false, disabledReason access_lost, the nextRunAt it had (past), createdBy kind and label only", async () => {
     const v = await view(expectPaused["the grant revoked (none left)"]!);
@@ -342,24 +382,29 @@ describe("the stamp of a person: only an admin PATCH rewrites it", () => {
   }, 200_000);
 });
 
-describe("Test applies the claim rule to the creator (restricted only); Run now does not", () => {
+describe("Test applies the claim rule to the creator (open or restricted); Run now does not", () => {
   const ACCESS_LOST = { error: "access_lost", message: "The creator of this job no longer has access to its dashboard." };
   const test = (id: string) => s.api("POST", `/api/v1/alerts/${id}/test`, {});
   const run = (id: string) => s.api("POST", `/api/v1/alerts/${id}/run`, {});
 
-  it("409 access_lost for a NULL kind, the kind job, a person owner with a NULL or viewer role and a demoted owner token; 200 for a token owner with a NULL stored role and for a demoted token on an open dashboard", async () => {
-    const pOwner = person("pt-test-owner", ["analytics"]);
+  it("409 access_lost for a NULL kind, the kind job, a person owner whose people.role is NULL or viewer (open or restricted) and a demoted token, open or restricted; 200 for a token owner with a NULL stored role and for an editor person on an open dashboard", async () => {
+    const pn = person("pt-test-null", ["analytics"]);
+    const pv = person("pt-test-viewer", ["analytics"]);
+    const po = person("pt-test-open", ["analytics"]);
+    const pe = person("pt-test-open-editor", ["analytics"]);
     await mk("t-demoted", "editor");
     await mk("t-nullrole", "editor");
     await mk("t-open", "editor");
     const cases: [string, number, () => Promise<string>][] = [
       ["created_by_kind NULL", 409, async () => { const d = await newDash("pt t kind null"); const j = await alert(d); await restrict(d); await q("UPDATE jobs SET created_by_kind = NULL WHERE id = $1", [j]); return j; }],
       ["created_by_kind job", 409, async () => { const d = await newDash("pt t kind job"); const j = await alert(d); await restrict(d); await q("UPDATE jobs SET created_by_kind = 'job' WHERE id = $1", [j]); return j; }],
-      ["a person owner, role NULL", 409, async () => { const d = await newDash("pt t p null", { token: pOwner }); const j = await alert(d, { token: pOwner }); await restrict(d); await q("UPDATE jobs SET created_by_role = NULL WHERE id = $1", [j]); return j; }],
-      ["a person owner, role viewer", 409, async () => { const d = await newDash("pt t p viewer", { token: pOwner }); const j = await alert(d, { token: pOwner }); await restrict(d); await q("UPDATE jobs SET created_by_role = 'viewer' WHERE id = $1", [j]); return j; }],
+      ["a person owner, role NULL", 409, async () => { const d = await newDash("pt t p null", { token: pn }); const j = await alert(d, { token: pn }); await restrict(d); await live(j, null); return j; }],
+      ["a person owner, role viewer", 409, async () => { const d = await newDash("pt t p viewer", { token: pv }); const j = await alert(d, { token: pv }); await restrict(d); await live(j, "viewer"); return j; }],
       ["an owner token demoted to viewer", 409, async () => { const a = { token: tok["t-demoted"]!.token }; const d = await newDash("pt t demoted", a); const j = await alert(d, a); await restrict(d); await role("t-demoted", "viewer"); return j; }],
       ["a token owner, created_by_role NULL", 200, async () => { const a = { token: tok["t-nullrole"]!.token }; const d = await newDash("pt t tok null", a); const j = await alert(d, a); await restrict(d); await q("UPDATE jobs SET created_by_role = NULL WHERE id = $1", [j]); return j; }],
-      ["a token demoted to viewer, open dashboard", 200, async () => { const a = { token: tok["t-open"]!.token }; const d = await newDash("pt t open"); const j = await alert(d, a); await role("t-open", "viewer"); return j; }],
+      ["a token demoted to viewer, open dashboard", 409, async () => { const a = { token: tok["t-open"]!.token }; const d = await newDash("pt t open"); const j = await alert(d, a); await role("t-open", "viewer"); return j; }],
+      ["a person, people.role NULL, open dashboard", 409, async () => { const d = await newDash("pt t open p null", { token: po }); const j = await alert(d, { token: po }); await live(j, null); return j; }],
+      ["a person editor, open dashboard", 200, async () => { const d = await newDash("pt t open p editor", { token: pe }); return alert(d, { token: pe }); }],
     ];
     const got: Record<string, unknown> = {};
     const want: Record<string, unknown> = {};
