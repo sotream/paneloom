@@ -28,9 +28,9 @@ Implement after `security-hardening` has merged (cookie names, L5 token expiry).
 
 ### 1.4 Docs and release note
 
-- [ ] 1.4.1 `docs/security.md`: token mode now has a server session (HttpOnly cookie, `sessions` row, CSRF value, revoke of an API token ends its sessions at the next request, rotating `AUTH_TOKEN` ends static sessions), the browser stores no token, sign-in is throttled by the failure window, `PUBLIC_URL` should be the `https` address so the cookie is `Secure`; sign-out failure is shown and the session stays valid. `docs/threat-model.md` line 89 (the `sessionStorage` bullet) is replaced.
-- [ ] 1.4.2 `docs/configuration.md`: `SESSION_TTL` applies to both modes; `AUTH_MODE` row. `docs/ui.md` line 11 (the token lives in `sessionStorage`) and the sign-out text.
-- [ ] 1.4.3 `CHANGELOG.md`, under the unreleased heading: everyone signed in with a token signs in once after the upgrade (the browser no longer keeps the token; the old `paneloom.token` value is removed), and a failed sign-out now says so.
+- [x] 1.4.1 `docs/security.md`: token mode now has a server session (HttpOnly cookie, `sessions` row, CSRF value, revoke of an API token ends its sessions at the next request, rotating `AUTH_TOKEN` ends static sessions), the browser stores no token, sign-in is throttled by the failure window, `PUBLIC_URL` should be the `https` address so the cookie is `Secure`; sign-out failure is shown and the session stays valid. `docs/threat-model.md` line 89 (the `sessionStorage` bullet) is replaced.
+- [x] 1.4.2 `docs/configuration.md`: `SESSION_TTL` applies to both modes; `AUTH_MODE` row. `docs/ui.md` line 11 (the token lives in `sessionStorage`) and the sign-out text.
+- [x] 1.4.3 `CHANGELOG.md`, under the unreleased heading: everyone signed in with a token signs in once after the upgrade (the browser no longer keeps the token; the old `paneloom.token` value is removed), and a failed sign-out now says so.
 
 ### 1.5 Close
 
