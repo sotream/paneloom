@@ -10,8 +10,7 @@ import { fakeSmtp, type FakeSmtp } from "./smtp-server.js";
  * dashboards are checked", "A NULL stored role", "A token ignores the stored role", "An unknown creator kind fails
  * closed", "A non-admin change does not refresh the stamp", "Resuming", "The paused view", "The sentence", "Nothing
  * personal"), the jobs-api delta and the 1f note. Claims are made due with SQL (`next_run_at = now()`) and the scheduler
- * picks them up within a tick. security-before-public: the creator's role and groups are read live from `people` (the stamp no longer decides) and open dashboards are checked too;
- * the `it.fails` tests encode that and fail until it is merged (remove `.fails` then). Token roles and `restricted` are set with SQL: there is no route for either.
+ * picks them up within a tick. security-before-public: the creator's role and groups are read live from `people` (the stamp no longer decides) and open dashboards are checked too. Token roles and `restricted` are set with SQL: there is no route for either.
  */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -229,7 +228,7 @@ describe("the claim re-checks the creator's live level on an open or restricted 
     }, 90_000).catch(() => undefined);
   }, 180_000);
 
-  it.fails("each case pauses with access_lost or runs, as the spec says", async () => {
+  it("each case pauses with access_lost or runs, as the spec says", async () => {
     const got: Record<string, string> = {};
     const want: Record<string, string> = {};
     for (const [k, id] of Object.entries(expectPaused)) {
@@ -245,7 +244,7 @@ describe("the claim re-checks the creator's live level on an open or restricted 
     expect(got).toEqual(want);
   });
 
-  it.fails("a pause sends nothing and writes exactly one job entry per job, the fixed sentence with no id, group or email", async () => {
+  it("a pause sends nothing and writes exactly one job entry per job, the fixed sentence with no id, group or email", async () => {
     expect(smtp.messages.length - mails0, "nothing sent").toBe(0);
     const entries = (await jobAudit()).slice(0, (await jobAudit()).length - audit0);
     const pauses = entries.filter((e) => /Paused job/.test(e.text ?? ""));
@@ -256,7 +255,7 @@ describe("the claim re-checks the creator's live level on an open or restricted 
     }
   });
 
-  it.fails("The paused view keeps what it had: nextRunAt, state, stateSince, lastCheckedAt, lastValue and lastErrorClass are those of before the claim", async () => {
+  it("The paused view keeps what it had: nextRunAt, state, stateSince, lastCheckedAt, lastValue and lastErrorClass are those of before the claim", async () => {
     for (const [k, id] of Object.entries(expectPaused)) {
       const b = before[id];
       const a = await view(id);
@@ -388,7 +387,7 @@ describe("Test applies the claim rule to the creator (open or restricted); Run n
   const test = (id: string) => s.api("POST", `/api/v1/alerts/${id}/test`, {});
   const run = (id: string) => s.api("POST", `/api/v1/alerts/${id}/run`, {});
 
-  it.fails("409 access_lost for a NULL kind, the kind job, a person owner whose people.role is NULL or viewer (open or restricted) and a demoted token, open or restricted; 200 for a token owner with a NULL stored role and for an editor person on an open dashboard", async () => {
+  it("409 access_lost for a NULL kind, the kind job, a person owner whose people.role is NULL or viewer (open or restricted) and a demoted token, open or restricted; 200 for a token owner with a NULL stored role and for an editor person on an open dashboard", async () => {
     const pn = person("pt-test-null", ["analytics"]);
     const pv = person("pt-test-viewer", ["analytics"]);
     const po = person("pt-test-open", ["analytics"]);
