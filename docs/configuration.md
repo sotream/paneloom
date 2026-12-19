@@ -60,6 +60,7 @@ and prints `paneloom: invalid configuration` followed by one line per problem on
 | `SMTP_TIMEOUT` | no | no | `20` | integer seconds 1 to 120 |
 | `WEBHOOK_ALLOWED_HOSTS` | no | no | unset (webhooks off) | comma list of `host` or `host:port` (a name, no scheme, path or address; lower-cased, and one trailing dot is removed) |
 | `WEBHOOK_ALLOWED_NETWORKS` | no | no | none | comma list of CIDR ranges or addresses inside the private or loopback ranges that a webhook may reach; an entry that holds a metadata address (`fc00::/7` and `fd00::/8` hold `fd00:ec2::254`) is refused |
+| `SOURCE_ALLOWED_NETWORKS` | no | no | unset (no narrowing) | comma list of CIDR ranges or addresses; when set, every address a source host resolves to must lie in one entry, else `422 source_host_blocked`; an entry that holds a metadata address, or is not a CIDR or address, stops the start |
 | `WEBHOOK_TIMEOUT` | no | no | `10` | integer seconds 1 to 60 |
 | `NOTIFY_EMAIL_PER_HOUR` | no | no | `100` | integer 0 to 1000000 emails per rolling hour; 0 is off. Shared by replicas |
 | `NOTIFY_EMAIL_PER_RECIPIENT_DAY` | no | no | `20` | integer 0 to 100000 emails to one recipient per rolling 24 hours; 0 is off. Shared by replicas |

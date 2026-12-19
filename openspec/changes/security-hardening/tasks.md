@@ -4,10 +4,10 @@ One commit per finding. Do not edit `tester-*` files. Run `pnpm -r typecheck` (v
 
 ### 1.1 L1 host policy (#1166)
 
-- [ ] 1.1.1 `packages/backend/src/notify/address.ts`: export one function `sourceHostRefused(address)` built from `parseAddress`, `within`, `METADATA` (the never-allowed list of the design). Do not change `classify()`.
-- [ ] 1.1.2 `packages/backend/src/api/connection.ts` or the shared route code: resolve with `dns.lookup(host, { all: true })`, refuse on any bad address, answer `422` `source_host_blocked` (fixed message); apply `SOURCE_ALLOWED_NETWORKS`. Call it from `POST /sources`, `POST /sources/test`, the connection-changing route(s) and pool creation. No host in logs.
-- [ ] 1.1.3 `packages/backend/src/config.ts`: parse `SOURCE_ALLOWED_NETWORKS` with `parseCidr`; reject a metadata entry.
-- [ ] 1.1.4 `openapi.ts` (code `source_host_blocked`), `docs/configuration.md`, `docs/data-sources.md`, `docs/security.md` (new policy, rebinding ceiling).
+- [x] 1.1.1 `packages/backend/src/notify/address.ts`: export one function `sourceHostRefused(address)` built from `parseAddress`, `within`, `METADATA` (the never-allowed list of the design). Do not change `classify()`.
+- [x] 1.1.2 `packages/backend/src/api/connection.ts` or the shared route code: resolve with `dns.lookup(host, { all: true })`, refuse on any bad address, answer `422` `source_host_blocked` (fixed message); apply `SOURCE_ALLOWED_NETWORKS`. Call it from `POST /sources`, `POST /sources/test`, the connection-changing route(s) and pool creation. No host in logs.
+- [x] 1.1.3 `packages/backend/src/config.ts`: parse `SOURCE_ALLOWED_NETWORKS` with `parseCidr`; reject a metadata entry.
+- [x] 1.1.4 `openapi.ts` (code `source_host_blocked`), `docs/configuration.md`, `docs/data-sources.md`, `docs/security.md` (new policy, rebinding ceiling).
 
 ### 1.2 L3 target (#1167)
 

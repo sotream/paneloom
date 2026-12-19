@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { isIP, type BlockList } from "node:net";
 import { loadModelConfig, type ModelConfig } from "@paneloom/model";
 import { parseTrustProxy } from "./limits/address.js";
-import { parseNetworks, type Networks } from "./notify/address.js";
+import { parseNetworks, parseSourceNetworks, type Networks } from "./notify/address.js";
 import { isRole, ROLES, type Role } from "./auth/roles.js";
 
 export type Command = "serve" | "migrate" | "healthcheck";
@@ -80,6 +80,7 @@ export const ENV_VARS = [
   "WEBHOOK_ALLOWED_HOSTS",
   "WEBHOOK_ALLOWED_NETWORKS",
   "WEBHOOK_TIMEOUT",
+  "SOURCE_ALLOWED_NETWORKS",
   "NOTIFY_EMAIL_PER_HOUR",
   "NOTIFY_EMAIL_PER_RECIPIENT_DAY",
   "NOTIFY_WEBHOOK_PER_HOUR",
@@ -139,6 +140,8 @@ export interface Config {
   budgets: { sourceQueries: number; modelTokens: number };
   /** Second listener for `/metrics`; unset is off. */
   metricsPort?: number;
+  /** `SOURCE_ALLOWED_NETWORKS`: when set, every address of a source host must lie in one entry. */
+  sourceAllowedNetworks?: Networks;
   /** Jobs, mail, webhooks and the send limits (`serve` only; the defaults elsewhere). */
   jobs: JobsConfig;
 }
@@ -578,7 +581,15 @@ export function loadConfig(env: Env, command: Command): Config {
   let sourcePoolSize = 8;
   const budgets: Config["budgets"] = { sourceQueries: 0, modelTokens: 0 };
   let metricsPort: number | undefined;
+  let sourceAllowedNetworks: Networks | undefined;
   if (command === "serve") {
+    const rawNets = get(env, "SOURCE_ALLOWED_NETWORKS");
+    if (rawNets !== undefined) {
+      const r = parseSourceNetworks(rawNets);
+      if (!r.ok) problems.push("SOURCE_ALLOWED_NETWORKS: must be a comma list of CIDR ranges or addresses, holding no metadata address");
+      else if (r.networks.length > 0) sourceAllowedNetworks = r.networks;
+    }
+
     const num = (name: string, max: number): number | undefined => {
       const raw = get(env, name);
       if (raw === undefined) return undefined;
@@ -634,5 +645,5 @@ export function loadConfig(env: Env, command: Command): Config {
   }
 
   if (problems.length > 0) throw new ConfigError(problems);
-  return { databaseUrl, port, host, shutdownTimeout, logLevel, autoMigrate, authMode, resourceAccessDefault, ...(oidc ? { oidc } : {}), ...(publicUrl ? { publicUrl } : {}), authToken, secretKey, ...(sandbox ? { sandbox } : {}), queryTimeoutMs, queryMaxRows, queryGuard, queryJoins, model, ...(staticDir ? { staticDir } : {}), limits, sourcePoolSize, budgets, ...(metricsPort ? { metricsPort } : {}), jobs };
+  return { databaseUrl, port, host, shutdownTimeout, logLevel, autoMigrate, authMode, resourceAccessDefault, ...(oidc ? { oidc } : {}), ...(publicUrl ? { publicUrl } : {}), authToken, secretKey, ...(sandbox ? { sandbox } : {}), queryTimeoutMs, queryMaxRows, queryGuard, queryJoins, model, ...(staticDir ? { staticDir } : {}), limits, sourcePoolSize, budgets, ...(metricsPort ? { metricsPort } : {}), ...(sourceAllowedNetworks ? { sourceAllowedNetworks } : {}), jobs };
 }

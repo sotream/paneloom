@@ -1,6 +1,8 @@
+import { lookup } from "node:dns/promises";
 import net from "node:net";
 import { DataError, parseMysqlUrl, parseUrlParts, urlSslMode, validateCaCertificate } from "@paneloom/data";
-import { bodyObject, invalid, type Issue } from "./util.js";
+import { sourceHostNarrowed, sourceHostRefused, type Networks } from "../notify/address.js";
+import { ApiError, bodyObject, invalid, type Issue } from "./util.js";
 
 export const SSL_MODES = ["verify-full", "no-verify", "disable"] as const;
 export type SslMode = (typeof SSL_MODES)[number];
@@ -14,6 +16,32 @@ const TEST_KEYS = ["url", ...FIELDS, ...COMMON];
 
 /** What the connection part of a request gives the routes: the URL to connect with (the resolved mode in it), its CA certificate and schema. Never logged. */
 export type Connection = { url: string; ca?: string; schema: string };
+
+/** The host of a stored or built source URL, without the brackets of an IPv6 address; undefined when the URL does not parse. */
+export function hostOfUrl(type: SourceType, url: string): string | undefined {
+  try {
+    return (type === "mysql" ? parseMysqlUrl : parseUrlParts)(url).host.replace(/^\[|\]$/g, "");
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Refuses (`422 source_host_blocked`, one fixed message, no host) a source host whose literal or resolved address is a metadata, link-local, unspecified, multicast or reserved one,
+ * or, when `SOURCE_ALLOWED_NETWORKS` is set, lies outside it. A name that does not resolve passes: the connection fails on its own. Run before any connection to the host.
+ * ponytail: the driver resolves again when it connects, so a rebinding between this check and the connect is not caught; SOURCE_ALLOWED_NETWORKS and network policy at the database are the answer.
+ */
+export async function assertSourceHost(host: string | undefined, networks: Networks | undefined): Promise<void> {
+  if (host === undefined) return;
+  let addresses: string[];
+  try {
+    addresses = (await lookup(host.replace(/^\[|\]$/g, ""), { all: true })).map((a) => a.address);
+  } catch {
+    return;
+  }
+  if (addresses.some((a) => sourceHostRefused(a) || !sourceHostNarrowed(a, networks)))
+    throw new ApiError(422, "source_host_blocked", "This host cannot be used as a source.");
+}
 
 /** What differs between the types in the field and URL forms: the default port, the limits of the names, the URL scheme the stored URL has. */
 const PROFILE = {
@@ -194,7 +222,7 @@ export function readConnection(
   rawBody: unknown,
   route: "register" | "test",
   common?: (body: Record<string, unknown>, issues: Issue[]) => void,
-): { body: Record<string, unknown>; connection: Connection; mode: SslMode; type: SourceType } {
+): { body: Record<string, unknown>; connection: Connection; mode: SslMode; type: SourceType; host: string | undefined } {
   const body = bodyObject(rawBody, route === "register" ? REGISTER_KEYS : TEST_KEYS, []);
   const issues: Issue[] = [];
   const sent = FIELDS.filter((k) => body[k] !== undefined);
@@ -262,5 +290,5 @@ export function readConnection(
     if (!back || !sameHost || back.port !== f.port || back.user !== f.user || back.password !== f.password || back.database !== f.database || back.sslmode !== mode)
       throw invalid([{ path: "", message: BAD.assembled }]);
   }
-  return { body, connection: { url, schema, ...(ca !== undefined ? { ca } : {}) }, mode, type };
+  return { body, connection: { url, schema, ...(ca !== undefined ? { ca } : {}) }, mode, type, host: hostOfUrl(type, url) };
 }

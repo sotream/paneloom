@@ -9,7 +9,7 @@ import { parseAllowedHosts } from "../notify/url.js";
 import { audit, inTransaction, insertAudit, introspect, introspectWithVariants, pluginOf, reasonOf, withSource, type Unreachable } from "./access.js";
 import { signalCache } from "./signals-cache.js";
 import { synonymCache } from "./synonyms.js";
-import { readConnection } from "./connection.js";
+import { assertSourceHost, readConnection } from "./connection.js";
 import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
 import { visibleDashboards, visibleJobs, visibleSources } from "./grants.js";
 import { findSource, getSettings, sourceView } from "./store.js";
@@ -141,7 +141,8 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
     },
     POST: async (req, reply) => {
       const common = commonKeys();
-      const { connection, type } = readConnection(req.body, "register", common.read);
+      const { connection, type, host } = readConnection(req.body, "register", common.read);
+      await assertSourceHost(host, deps.config.sourceAllowedNetworks);
       const { name, key, currency } = common.got;
       if (key !== undefined && (await keyTaken(deps, key))) throw KEY_TAKEN();
       const id = randomUUID();
@@ -179,7 +180,8 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
   // never the host, port, user, database, password, certificate or URL.
   route("/api/v1/sources/test", {
     POST: async (req) => {
-      const { connection, type } = readConnection(req.body, "test");
+      const { connection, type, host } = readConnection(req.body, "test");
+      await assertSourceHost(host, deps.config.sourceAllowedNetworks);
       const started = performance.now();
       const done = (ok: boolean, reason?: string) => deps.log.info({ actor: req.actor?.id, ok, ...(reason ? { reason } : {}), durationMs: Math.round(performance.now() - started) }, "source test");
       const unreachable = unreachable422;
