@@ -64,4 +64,23 @@ describe("assertSourceHost", () => {
     expect(hostOfUrl("postgres", "postgresql://u:p@[::1]:5432/d?sslmode=disable")).toBe("::1");
     expect(hostOfUrl("mysql", "mysql://u:p@db.example:3306/d?sslmode=disable")).toBe("db.example");
   });
+  const nets10 = (() => {
+    const r = parseSourceNetworks("10.0.0.0/8");
+    if (!r.ok) throw new Error("bad");
+    return r.networks;
+  })();
+  it("with SOURCE_ALLOWED_NETWORKS a failed or empty lookup is refused; without it, it passes", async () => {
+    const fail = async () => { throw new Error("ENOTFOUND"); };
+    const none = async () => [] as string[];
+    expect(await refused("gone.example", nets10)).toBeInstanceOf(ApiError);
+    expect(await assertSourceHost("gone.example", nets10, fail).then(() => "ok", (e: unknown) => e)).toMatchObject({ code: "source_host_blocked" });
+    expect(await assertSourceHost("gone.example", nets10, none).then(() => "ok", (e: unknown) => e)).toMatchObject({ code: "source_host_blocked" });
+    expect(await assertSourceHost("gone.example", undefined, fail)).toBeUndefined();
+    expect(await assertSourceHost("gone.example", undefined, none)).toBeUndefined();
+  });
+  it("a lookup that takes too long counts as no answer", async () => {
+    const slow = () => new Promise<string[]>(() => undefined);
+    expect(await assertSourceHost("slow.example", undefined, slow, 20)).toBeUndefined();
+    expect(await assertSourceHost("slow.example", nets10, slow, 20).then(() => "ok", (e: unknown) => e)).toMatchObject({ code: "source_host_blocked" });
+  });
 });

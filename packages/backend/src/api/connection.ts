@@ -26,21 +26,38 @@ export function hostOfUrl(type: SourceType, url: string): string | undefined {
   }
 }
 
+/** The most a name lookup of the host check may take (seconds of the 20-second test deadline are not spent on DNS). */
+const LOOKUP_TIMEOUT_MS = 5000;
+
 /**
  * Refuses (`422 source_host_blocked`, one fixed message, no host) a source host whose literal or resolved address is a metadata, link-local, unspecified, multicast or reserved one,
  * or, when `SOURCE_ALLOWED_NETWORKS` is set, lies outside it. A name that does not resolve passes: the connection fails on its own. Run before any connection to the host.
  * ponytail: the driver resolves again when it connects, so a rebinding between this check and the connect is not caught; SOURCE_ALLOWED_NETWORKS and network policy at the database are the answer.
  */
-export async function assertSourceHost(host: string | undefined, networks: Networks | undefined): Promise<void> {
+export async function assertSourceHost(
+  host: string | undefined,
+  networks: Networks | undefined,
+  resolve: (name: string) => Promise<string[]> = async (name) => (await lookup(name, { all: true })).map((a) => a.address),
+  timeoutMs: number = LOOKUP_TIMEOUT_MS,
+): Promise<void> {
   if (host === undefined) return;
+  const blocked = () => new ApiError(422, "source_host_blocked", "This host cannot be used as a source.");
   let addresses: string[];
+  let timer: NodeJS.Timeout | undefined;
   try {
-    addresses = (await lookup(host.replace(/^\[|\]$/g, ""), { all: true })).map((a) => a.address);
+    // a lookup that fails or takes longer than `timeoutMs` counts as no answer
+    addresses = await Promise.race([resolve(host.replace(/^\[|\]$/g, "")), new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("timeout")), timeoutMs); })]);
   } catch {
+    addresses = [];
+  } finally {
+    clearTimeout(timer);
+  }
+  // with SOURCE_ALLOWED_NETWORKS every resolved address must lie in an entry, so no address is a refusal; without it a name that does not resolve passes and the connection fails on its own
+  if (addresses.length === 0) {
+    if (networks !== undefined) throw blocked();
     return;
   }
-  if (addresses.some((a) => sourceHostRefused(a) || !sourceHostNarrowed(a, networks)))
-    throw new ApiError(422, "source_host_blocked", "This host cannot be used as a source.");
+  if (addresses.some((a) => sourceHostRefused(a) || !sourceHostNarrowed(a, networks))) throw blocked();
 }
 
 /** What differs between the types in the field and URL forms: the default port, the limits of the names, the URL scheme the stored URL has. */
