@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { tokenExpiry } from "../src/api/tokens.js";
 import { clientAddress, parseTrustProxy, proxyWarning } from "../src/limits/address.js";
 import { SlidingWindow } from "../src/limits/window.js";
 import { formatTraceparent, parseTraceparent } from "../src/trace.js";
@@ -151,5 +152,22 @@ describe("proxyWarning", () => {
     expect(run(on, [["10.0.0.5", undefined], ["203.0.113.7", "1.2.3.4"]])).toEqual([]);
     expect(run({ trust: trust("10.0.0.0/8"), authFailures: {} }, [["10.0.0.5", "1.2.3.4"]])).toEqual([]);
     expect(run({ trust: undefined, authFailures: undefined }, [["10.0.0.5", "1.2.3.4"]])).toEqual([]);
+  });
+});
+
+describe("tokenExpiry", () => {
+  const now = Date.parse("2027-01-01T00:00:00.000Z");
+  const day = (n: number) => new Date(now + n * 86_400_000);
+  it("is 90 days when none is asked, the days asked, or null for never", () => {
+    expect(tokenExpiry(undefined, false, null, now)).toEqual(day(90));
+    expect(tokenExpiry(7, false, null, now)).toEqual(day(7));
+    expect(tokenExpiry(undefined, true, null, now)).toBeNull();
+  });
+  it("is capped by a parent: the earlier of 90 days and its expiry; never and longer are refused", () => {
+    expect(tokenExpiry(undefined, false, day(30), now)).toEqual(day(30));
+    expect(tokenExpiry(undefined, false, day(200), now)).toEqual(day(90));
+    expect(tokenExpiry(7, false, day(30), now)).toEqual(day(7));
+    expect(() => tokenExpiry(31, false, day(30), now)).toThrow(expect.objectContaining({ code: "expires_after_parent" }));
+    expect(() => tokenExpiry(undefined, true, day(30), now)).toThrow(expect.objectContaining({ code: "expires_after_parent" }));
   });
 });

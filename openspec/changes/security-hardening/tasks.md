@@ -21,9 +21,9 @@ One commit per finding. Do not edit `tester-*` files. Run `pnpm -r typecheck` (v
 
 ### 1.4 L5 token expiry (#1169)
 
-- [ ] 1.4.1 `packages/backend/src/api/tokens.ts`: allow key `neverExpires`; rules of the delta; default 90 days; cap by parent.
-- [ ] 1.4.2 Frontend `Access.tsx`/`api.ts`/`types.ts`: "No expiration" sends `neverExpires: true`.
-- [ ] 1.4.3 `docs/api.md`, `openapi.ts`, `docs/security.md` (static `AUTH_TOKEN` never expires, rotate by changing the variable and restarting).
+- [x] 1.4.1 `packages/backend/src/api/tokens.ts`: allow key `neverExpires`; rules of the delta; default 90 days; cap by parent.
+- [x] 1.4.2 Frontend `Access.tsx`/`api.ts`/`types.ts`: "No expiration" sends `neverExpires: true`.
+- [x] 1.4.3 `docs/api.md`, `openapi.ts`, `docs/security.md` (static `AUTH_TOKEN` never expires, rotate by changing the variable and restarting).
 
 ### 1.5 L8 metrics host (#1172)
 

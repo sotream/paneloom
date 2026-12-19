@@ -325,7 +325,7 @@ describe("Access tokens screen", () => {
     expect(within(dialog).getByText(/^Role: editor · expires \d{1,2} [A-Z][a-z]{2} \d{4}$/)).toBeTruthy();
   });
 
-  it("No expiration sends no expiry, the dialog says so, and the select returns to 90", async () => {
+  it("No expiration sends neverExpires and no expiresInDays, the dialog says so, and the select returns to 90", async () => {
     const a = api("admin", (x) => {
       x.on("GET", "/api/v1/tokens", { body: { tokens: [] } });
       created(x);
@@ -338,7 +338,7 @@ describe("Access tokens screen", () => {
     await user.type(within(form).getByLabelText("Token name"), "ci");
     await user.click(within(form).getByRole("button", { name: "Create token" }));
     const dialog = await screen.findByRole("dialog", { name: "Access token created" });
-    expect((await a.waitForCalls("POST", "/api/v1/tokens", 1))[0]!.body).toEqual({ name: "ci", role: "viewer" });
+    expect((await a.waitForCalls("POST", "/api/v1/tokens", 1))[0]!.body).toEqual({ name: "ci", role: "viewer", neverExpires: true });
     await user.click(within(dialog).getByRole("button", { name: "Done" }));
     expect(expires(await openCreate(user)).textContent).toContain("90 days");
   });
