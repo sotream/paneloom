@@ -141,7 +141,8 @@ export interface SettingsView {
   model: {
     provider: string;
     location: "local" | "remote";
-    target: string;
+    /** An admin only (settings-target-admin); absent for an editor or a viewer. */
+    target?: string;
     categories: { schema: boolean; request: boolean; samples: boolean; categoryValues: boolean; qualitySignals: boolean };
     allowRemote: boolean;
     model: string;

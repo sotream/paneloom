@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { clientAddress, parseTrustProxy } from "../src/limits/address.js";
+import { tokenExpiry } from "../src/api/tokens.js";
+import { clientAddress, parseTrustProxy, proxyWarning } from "../src/limits/address.js";
 import { SlidingWindow } from "../src/limits/window.js";
 import { formatTraceparent, parseTraceparent } from "../src/trace.js";
 import { ConfigError, loadConfig } from "../src/config.js";
@@ -123,5 +124,62 @@ describe("configuration of limits", () => {
     ["SOURCE_QUERY_BUDGET", "10000001"], ["MODEL_TOKEN_BUDGET", "x"], ["METRICS_PORT", "0"], ["METRICS_PORT", "70000"], ["METRICS_PORT", "8080"], ["TRUST_PROXY", "nope"],
   ])("rejects %s=%s and names the variable", (name, value) => {
     expect(problems({ [name]: value })).toMatch(new RegExp(`^  ${name}: `, "m"));
+  });
+});
+
+describe("proxyWarning", () => {
+  const trust = (raw: string) => {
+    const r = parseTrustProxy(raw);
+    if (!r.ok) throw new Error(r.message);
+    return r.list;
+  };
+  const run = (limits: Parameters<typeof proxyWarning>[1], calls: [string, string | undefined][]) => {
+    const lines: string[] = [];
+    const warn = proxyWarning({ warn: (m) => lines.push(m) }, limits);
+    for (const [p, f] of calls) warn(p, f);
+    return lines;
+  };
+  const on = { trust: undefined, authFailures: {} };
+
+  it("warns once for two proxied requests, with no address in the line", () => {
+    const lines = run(on, [["10.0.0.5", "203.0.113.9"], ["10.0.0.5", "203.0.113.9"], ["::ffff:127.0.0.1", "1.2.3.4"]]);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain("TRUST_PROXY is empty");
+    expect(lines[0]).not.toMatch(/10\.0\.0\.5|203\.0\.113\.9/);
+  });
+
+  it("is silent without the header, from a public peer, with TRUST_PROXY set, or with the limit off", () => {
+    expect(run(on, [["10.0.0.5", undefined], ["203.0.113.7", "1.2.3.4"]])).toEqual([]);
+    expect(run({ trust: trust("10.0.0.0/8"), authFailures: {} }, [["10.0.0.5", "1.2.3.4"]])).toEqual([]);
+    expect(run({ trust: undefined, authFailures: undefined }, [["10.0.0.5", "1.2.3.4"]])).toEqual([]);
+  });
+});
+
+describe("tokenExpiry", () => {
+  const now = Date.parse("2027-01-01T00:00:00.000Z");
+  const day = (n: number) => new Date(now + n * 86_400_000);
+  it("is 90 days when none is asked, the days asked, or null for never", () => {
+    expect(tokenExpiry(undefined, false, null, now)).toEqual(day(90));
+    expect(tokenExpiry(7, false, null, now)).toEqual(day(7));
+    expect(tokenExpiry(undefined, true, null, now)).toBeNull();
+  });
+  it("is capped by a parent: the earlier of 90 days and its expiry; never and longer are refused", () => {
+    expect(tokenExpiry(undefined, false, day(30), now)).toEqual(day(30));
+    expect(tokenExpiry(undefined, false, day(200), now)).toEqual(day(90));
+    expect(tokenExpiry(7, false, day(30), now)).toEqual(day(7));
+    expect(() => tokenExpiry(31, false, day(30), now)).toThrow(expect.objectContaining({ code: "expires_after_parent" }));
+    expect(() => tokenExpiry(undefined, true, day(30), now)).toThrow(expect.objectContaining({ code: "expires_after_parent" }));
+  });
+});
+
+describe("METRICS_HOST", () => {
+  const env = { DATABASE_URL: "postgres://u:p@db.example/paneloom", AUTH_TOKEN: "test-token-Zk3qR9vLm2XwP7aB", SECRET_KEY: "9f2c41e7a6b05d38c1e4f7a29b60d3857ce1a4f0b92d6783e5c0a1d4f8b3726e" };
+  it("defaults to HOST, and takes an IP address", () => {
+    expect(loadConfig({ ...env, METRICS_PORT: "9464" }, "serve").metricsHost).toBe("0.0.0.0");
+    expect(loadConfig({ ...env, HOST: "10.0.0.7", METRICS_PORT: "9464" }, "serve").metricsHost).toBe("10.0.0.7");
+    expect(loadConfig({ ...env, METRICS_PORT: "9464", METRICS_HOST: "127.0.0.1" }, "serve").metricsHost).toBe("127.0.0.1");
+  });
+  it("stops the start naming the variable for a name", () => {
+    expect(() => loadConfig({ ...env, METRICS_PORT: "9464", METRICS_HOST: "localhost" }, "serve")).toThrow(/METRICS_HOST: must be an IP address/);
   });
 });

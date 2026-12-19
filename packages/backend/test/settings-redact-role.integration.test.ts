@@ -35,7 +35,12 @@ describe("redactColumns by role", () => {
       expect(JSON.stringify(r.body), who).not.toContain('"name"');
       const keys = (b: object, drop: string[]) => Object.keys(b).filter((k) => !drop.includes(k)).sort();
       expect(keys(r.body, ["jobs"]), who).toEqual(keys(a.body, ["jobs", "redactColumns"]));
-      expect(r.body.model, who).toEqual(a.body.model);
+      // settings-target-admin: the place of the model is an admin's, the rest of `model` is the same
+      const { target, ...modelRest } = a.body.model;
+      expect(typeof target, who).toBe("string");
+      expect(r.body.model, who).toEqual(modelRest);
+      expect(r.body.cityNames, who).not.toHaveProperty("target");
+      expect(JSON.stringify(r.body), who).not.toContain(target);
     }
   });
 
