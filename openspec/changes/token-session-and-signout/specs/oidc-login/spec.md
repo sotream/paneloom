@@ -37,7 +37,7 @@ In `oidc` mode, `POST /auth/logout` SHALL sign out only when all of these hold:
 - the request carries the header `x-paneloom-csrf`, and its value equals that session's CSRF value, the value `GET /api/v1/session` returns as `csrf` (or the `no_access` answer returns, see `roles`), compared in constant time;
 - the `Origin` header is absent or exactly `PUBLIC_URL`.
 
-This is the same rule the API applies to a change from a cookie session, and the service SHALL use one implementation of it for both. A sign-out SHALL answer `302` with `Location: /` and clear the session cookie with `Set-Cookie: paneloom_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`, plus `; Secure` under an `https` `PUBLIC_URL`. Any other `POST` SHALL answer `403` `{"error":"csrf"}`, except a body the service does not accept: a `POST` whose `Content-Type` is a form (`application/x-www-form-urlencoded`, `multipart/form-data`) or `text/plain` SHALL answer `415` `{"error":"bad_request"}` before the rule is checked. That includes a request with no cookie, a cookie the service does not accept, no header, a wrong value, or another `Origin`. A refused `POST` SHALL send no `Set-Cookie` header, and the session SHALL keep working.
+This is the same rule the API applies to a change from a cookie session, and the service SHALL use one implementation of it for both. A sign-out SHALL answer `302` with `Location: /` and clear the session cookie (its name by the rule "Cookie names under https") with `Set-Cookie: <name>=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`, plus `; Secure` under an `https` `PUBLIC_URL`. Any other `POST` SHALL answer `403` `{"error":"csrf"}`, except a body the service does not accept: a `POST` whose `Content-Type` is a form (`application/x-www-form-urlencoded`, `multipart/form-data`) or `text/plain` SHALL answer `415` `{"error":"bad_request"}` before the rule is checked. That includes a request with no cookie, a cookie the service does not accept, no header, a wrong value, or another `Origin`. A refused `POST` SHALL send no `Set-Cookie` header, and the session SHALL keep working.
 
 `GET /auth/logout` and `HEAD /auth/logout` SHALL NOT sign out. There SHALL be no `GET` route for `/auth/logout`. They SHALL get the server's ordinary `404` (for `GET` the body `{"error":"not_found"}`) with no `Set-Cookie`, whatever cookie or header they carry. Sign-out SHALL NOT call the provider: there is no RP-initiated logout, and the provider's own session is not ended. In `token` mode `POST /auth/logout` SHALL sign out a token session by the same rules (see `token-session`) and `GET` and `HEAD` SHALL answer `404`.
 
@@ -45,7 +45,7 @@ This is the same rule the API applies to a change from a cookie session, and the
 
 - **GIVEN** a signed-in session cookie and the `csrf` that `GET /api/v1/session` returned with it
 - **WHEN** `POST /auth/logout` is sent with the cookie, `x-paneloom-csrf: <csrf>` and either no `Origin` or `Origin: <PUBLIC_URL>`
-- **THEN** the answer is `302` with `Location: /` and `Set-Cookie: paneloom_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`, and `GET /api/v1/session` with the cookie jar after that answer is `401`
+- **THEN** the answer is `302` with `Location: /` and `Set-Cookie: <name>=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax` (`<name>` as in "Cookie names under https"), and `GET /api/v1/session` with the cookie jar after that answer is `401`
 
 #### Scenario: GET does not sign out
 
@@ -61,7 +61,7 @@ This is the same rule the API applies to a change from a cookie session, and the
 
 #### Scenario: POST without a session does not answer with a cleared cookie
 
-- **WHEN** `POST /auth/logout` is sent with no cookie, and with a `paneloom_session` cookie that is not one of the service's (an altered value), each with some `x-paneloom-csrf` value
+- **WHEN** `POST /auth/logout` is sent with no cookie, and with a session cookie that is not one of the service's (an altered value), each with some `x-paneloom-csrf` value
 - **THEN** each answer is `403` `{"error":"csrf"}` with no `Set-Cookie` header
 
 #### Scenario: Another site cannot sign a person out

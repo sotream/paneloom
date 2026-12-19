@@ -1,6 +1,6 @@
 ## 1. Implementer tasks
 
-Order: 1.1, then 1.2, then 1.3 and 1.4 (either order), then 1.5. One commit per group. Do not edit `tester-*` files. Run `pnpm -r typecheck` (vitest does not typecheck). Report a failing `tester-*` file to the owner instead of editing it.
+Implement after `security-hardening` has merged (cookie names, L5 token expiry). Order: 1.1, then 1.2, then 1.3 and 1.4 (either order), then 1.5. One commit per group. Do not edit `tester-*` files. Run `pnpm -r typecheck` (vitest does not typecheck). Report a failing `tester-*` file to the owner instead of editing it.
 
 ### 1.1 Backend: endpoint and session
 

@@ -5,9 +5,13 @@ Read first: `docs/spec.md`, `docs/security.md` ("Stale sessions"), archived `sec
 What the code does today:
 
 - **Token mode.** `App.tsx` posts the typed token as `Authorization: Bearer` to `GET /api/v1/session`, and on `200` writes it to `sessionStorage` (`paneloom.token`). Every later call sends it. Sign out removes it and makes no request. `/auth/logout` answers `404` in this mode.
-- **OIDC mode.** `OidcRuntime` seals a cookie (`paneloom_session`, key from `SECRET_KEY`), writes a `sessions` row, and `actorOfSession` checks the row at every request. `csrfMatches` is the one CSRF rule. `POST /auth/logout` deletes the row, clears the cookie and answers `302 /` (or `200 { endSession }` when RP-initiated sign-out is on).
+- **OIDC mode.** `OidcRuntime` seals a cookie (`paneloom_session`, `__Host-paneloom_session` under https after `security-hardening`; key from `SECRET_KEY`), writes a `sessions` row, and `actorOfSession` checks the row at every request. `csrfMatches` is the one CSRF rule. `POST /auth/logout` deletes the row, clears the cookie and answers `302 /` (or `200 { endSession }` when RP-initiated sign-out is on).
 - **Throttling.** `limits.authFailures` (`RATE_LIMIT_AUTH_FAILURES`, default 10 per window, per address /64) counts failed credentials in the `/api/v1` `onRequest` hook and refuses with `429` before comparing.
 - **Sign-out in the app.** `api.signOut()` swallows every failure and `App.tsx` then calls `window.location.assign("/")`.
+
+## Builds on security-hardening
+
+This change is implemented after `security-hardening` (#1174) and builds on it. The session cookie name follows its rule "Cookie names under https" (L9): `__Host-paneloom_session` under an `https` `PUBLIC_URL`, `paneloom_session` under `http`, in token mode too; this change says "the session cookie" and fixes no name. The token session reads only the name of its mode, so under https a planted `paneloom_session` is ignored. The MODIFIED `oidc-login` requirements here keep that rule: sign-out clears the cookie of its mode, and the login cookie (`__Secure-paneloom_login`) is untouched because token mode has none. API tokens follow its L5: a token made without `expiresInDays` expires in 90 days, `neverExpires: true` has `expiresAt` `null`; the session expiry below is `SESSION_TTL` or the token's `expires_at`, whichever is earlier, so a never-expiring token or `AUTH_TOKEN` is capped by `SESSION_TTL` alone and a 90-day token by its own date.
 
 ## Decisions
 

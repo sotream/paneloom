@@ -2,7 +2,7 @@
 
 ### Requirement: Token sign-in starts a server session
 
-In `token` mode `POST /auth/token-login` (JSON body `{ "token": "<value>" }`, at most 1 KB, no credential needed) SHALL accept `AUTH_TOKEN` or an active API token and answer `204` with the session cookie `paneloom_session` of `oidc-login` (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` under an `https` `PUBLIC_URL`, `Max-Age` the session's life). Any other token SHALL be `401` `{"error":"unauthorized"}`, no cookie, one body for every cause. In `oidc` mode it SHALL be `404`.
+In `token` mode `POST /auth/token-login` (JSON `{ "token": "<value>" }`, at most 1 KB, no credential) SHALL accept `AUTH_TOKEN` or an active API token and answer `204` with the session cookie of `oidc-login` (name by "Cookie names under https"; `HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age` the session's life). Any other token SHALL be `401` `{"error":"unauthorized"}`, no cookie, one body for every cause. In `oidc` mode it SHALL be `404`.
 
 #### Scenario: A good token
 
