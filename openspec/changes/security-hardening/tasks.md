@@ -27,8 +27,8 @@ One commit per finding. Do not edit `tester-*` files. Run `pnpm -r typecheck` (v
 
 ### 1.5 L8 metrics host (#1172)
 
-- [ ] 1.5.1 `config.ts`: `metricsHost` from `METRICS_HOST` (IP, default `host`). `lifecycle.ts:127` listens on it; log the warning when it is not loopback.
-- [ ] 1.5.2 `docs/configuration.md`, `docs/operations.md`, `docs/go-live.md` (the hardening row).
+- [x] 1.5.1 `config.ts`: `metricsHost` from `METRICS_HOST` (IP, default `host`). `lifecycle.ts:127` listens on it; log the warning when it is not loopback.
+- [x] 1.5.2 `docs/configuration.md`, `docs/operations.md`, `docs/go-live.md` (the hardening row).
 
 ### 1.6 L9 cookie names (#1173)
 

@@ -72,6 +72,7 @@ and prints `paneloom: invalid configuration` followed by one line per problem on
 | `SOURCE_QUERY_BUDGET` | no | no | `0` | integer widget runs per source per rolling hour, 0 to 10000000; 0 is off. Shared by replicas |
 | `MODEL_TOKEN_BUDGET` | no | no | `0` | integer model tokens per rolling 24 hours, 0 to 10000000; 0 is off. Shared by replicas |
 | `METRICS_PORT` | no | no | unset (off) | integer 1 to 65535, not `PORT`; serves `GET /metrics` on its own port |
+| `METRICS_HOST` | no | no | the value of `HOST` | IP address the metrics listener binds, used with `METRICS_PORT`; a name such as `localhost` is refused. When it is not loopback the service logs one warning, because the port has no authentication; set `127.0.0.1` on a single-host install |
 | `STATIC_DIR` | no | no | `<install>/public` when it exists (`/app/public` in the image) | path of the built app to serve at `/`; must be an existing directory |
 
 No value of `SMTP_PASSWORD` or of a webhook secret is ever put in the repository, in an image or in an example; the examples name a file or a Secret. These variables are read by `serve` only (`migrate` and `healthcheck` ignore them). Alerts and reports are not usable yet: the routes arrive in a later change.

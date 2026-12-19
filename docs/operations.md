@@ -123,7 +123,7 @@ Alerts and scheduled reports run inside the service; there is no separate worker
 
 ## Metrics and tracing
 
-Set `METRICS_PORT` to serve `GET /metrics` (Prometheus text format) on a second port. It must differ from `PORT`; unset means off. The main port never serves it. The port has no authentication: keep it inside your network (the Kubernetes manifests and Compose do not publish it). A test keeps this table equal to `packages/backend/src/metrics.ts`.
+Set `METRICS_PORT` to serve `GET /metrics` (Prometheus text format) on a second port. It must differ from `PORT`; unset means off. The main port never serves it. The port has no authentication: keep it inside your network (the Kubernetes manifests and Compose do not publish it). It binds `METRICS_HOST` (default: the value of `HOST`, so a scrape by pod IP or over the Compose network keeps working); when that address is not loopback, start-up logs one `warn` line saying so. Set `METRICS_HOST=127.0.0.1` when Prometheus runs on the same host. A test keeps this table equal to `packages/backend/src/metrics.ts`.
 
 | Series | Type | Labels |
 | --- | --- | --- |

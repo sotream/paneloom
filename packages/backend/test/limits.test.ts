@@ -171,3 +171,15 @@ describe("tokenExpiry", () => {
     expect(() => tokenExpiry(undefined, true, day(30), now)).toThrow(expect.objectContaining({ code: "expires_after_parent" }));
   });
 });
+
+describe("METRICS_HOST", () => {
+  const env = { DATABASE_URL: "postgres://u:p@db.example/paneloom", AUTH_TOKEN: "test-token-Zk3qR9vLm2XwP7aB", SECRET_KEY: "9f2c41e7a6b05d38c1e4f7a29b60d3857ce1a4f0b92d6783e5c0a1d4f8b3726e" };
+  it("defaults to HOST, and takes an IP address", () => {
+    expect(loadConfig({ ...env, METRICS_PORT: "9464" }, "serve").metricsHost).toBe("0.0.0.0");
+    expect(loadConfig({ ...env, HOST: "10.0.0.7", METRICS_PORT: "9464" }, "serve").metricsHost).toBe("10.0.0.7");
+    expect(loadConfig({ ...env, METRICS_PORT: "9464", METRICS_HOST: "127.0.0.1" }, "serve").metricsHost).toBe("127.0.0.1");
+  });
+  it("stops the start naming the variable for a name", () => {
+    expect(() => loadConfig({ ...env, METRICS_PORT: "9464", METRICS_HOST: "localhost" }, "serve")).toThrow(/METRICS_HOST: must be an IP address/);
+  });
+});
