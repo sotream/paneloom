@@ -133,6 +133,8 @@ export class OidcRuntime {
     return cookieNames(this.config.publicUrl);
   }
   private nowS = (): number => Math.floor(this.now() / 1000);
+  /** The `Set-Cookie` that clears the session cookie of this mode. */
+  clearSession = (): string => cookie(this.cookies.session, "", { maxAge: 0, path: "/", secure: this.secure() });
 
   /** The highest role the claims map to, else the default (`none` unless `OIDC_DEFAULT_ROLE` says otherwise). */
   roleOf(claims: Claims): AccessRole {

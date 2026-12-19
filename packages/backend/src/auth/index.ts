@@ -55,6 +55,12 @@ export function presentsCredential(req: FastifyRequest, auth: Auth): boolean {
   return sessions !== undefined && parseCookies(req.headers.cookie).get(sessions.cookies.session) !== undefined;
 }
 
+/** The `Set-Cookie` that clears a session cookie the request carried and the server no longer accepts; undefined when it carried none. */
+export function deadSessionCookie(req: FastifyRequest, auth: Auth): string | undefined {
+  const sessions = auth.oidc ?? auth.tokens;
+  return sessions && parseCookies(req.headers.cookie).has(sessions.cookies.session) ? sessions.clearSession() : undefined;
+}
+
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 /** A cookie session that changes state must send its CSRF value and, if the browser says, come from the app's origin. */

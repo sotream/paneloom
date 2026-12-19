@@ -37,6 +37,8 @@ export class TokenSessions {
   get cookies(): { session: string } {
     return { session: cookieNames(this.o.publicUrl ?? "").session };
   }
+  /** The `Set-Cookie` that clears the session cookie of this mode. */
+  clearSession = (): string => cookie(this.cookies.session, "", { maxAge: 0, path: "/", secure: this.secure() });
   private nowS = (): number => Math.floor(this.now() / 1000);
   private fingerprint = (): string => hmac(this.fingerprintKey, this.o.staticToken);
 

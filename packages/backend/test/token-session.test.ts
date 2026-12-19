@@ -239,3 +239,33 @@ describe("the check for a hash is by the stored hash", () => {
     expect(sha256hex(token)).toBe(hash);
   });
 });
+
+describe("a dead session cookie is cleared with the 401", () => {
+  it("AUTH_TOKEN rotated: the first request clears the cookie and counts; the next one without it is a plain 401 that counts nothing", async () => {
+    const s = setup({ failures: 2 });
+    const c = cookieOf((await s.login({ token: STATIC })).headers["set-cookie"]);
+    // a row of another kind makes the cookie dead, as a rotated AUTH_TOKEN does
+    [...s.rows.values()][0]!.actorKind = "user";
+    const first = await s.withCookie(c, "GET", "/api/v1/session");
+    expect(first.statusCode).toBe(401);
+    expect(String(first.headers["set-cookie"])).toMatch(/^paneloom_session=; Max-Age=0; Path=\//);
+    for (let i = 0; i < 5; i++) {
+      const next = await s.app.inject({ method: "GET", url: "/api/v1/session", remoteAddress: "198.51.100.1", headers: { host: "localhost:3000" } });
+      expect(next.statusCode).toBe(401);
+      expect(next.headers["set-cookie"]).toBeUndefined();
+    }
+    // one count only: a second dead cookie is still under the limit of 2
+    expect((await s.withCookie(c, "GET", "/api/v1/session")).statusCode).toBe(401);
+    expect((await s.withCookie("paneloom_session=junk", "GET", "/api/v1/session")).statusCode).toBe(429);
+    await s.stop();
+  });
+
+  it("a 403 csrf keeps the cookie", async () => {
+    const s = setup();
+    const c = cookieOf((await s.login({ token: STATIC })).headers["set-cookie"]);
+    const r = await s.withCookie(c, "DELETE", "/api/v1/dashboards/x");
+    expect(r.statusCode).toBe(403);
+    expect(r.headers["set-cookie"]).toBeUndefined();
+    await s.stop();
+  });
+});

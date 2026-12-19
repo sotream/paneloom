@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { ApiDeps } from "./context.js";
 import { addressKey, clientAddress, proxyWarning } from "../limits/address.js";
-import { authenticate, csrfOk, presentsCredential } from "../auth/index.js";
+import { authenticate, csrfOk, deadSessionCookie, presentsCredential } from "../auth/index.js";
 import { requiredRole, rank } from "../auth/roles.js";
 import { tokenRoutes } from "./tokens.js";
 import { csvReplaceRoutes } from "./csv-replace.js";
@@ -86,6 +86,9 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): string[] {
       const who = await authenticate(req, deps.auth);
       if (!who) {
         if (failures && presented) failures.add(address);
+        // a cookie that is no longer valid is cleared, so the browser does not send it (and count a failure) on every reload
+        const dead = deadSessionCookie(req, deps.auth);
+        if (dead) reply.header("set-cookie", dead);
         return reply.code(401).header("www-authenticate", "Bearer").send({ error: "unauthorized" });
       }
       req.actor = who;
