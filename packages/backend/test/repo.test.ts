@@ -287,6 +287,16 @@ describe("compose", () => {
     expect(env.SECRET_KEY).toMatch(/^\$\{PANELOOM_SECRET_KEY:\?.+\}$/);
     expect(read("deploy/compose.yaml")).not.toMatch(/dev-only-token|0{64}/);
   });
+
+  it("requires the three database passwords: no default, no dev-only value (security-before-public)", () => {
+    const text = read("deploy/compose.yaml");
+    for (const v of ["PANELOOM_DB_PASSWORD", "PANELOOM_SANDBOX_WRITER_PASSWORD", "PANELOOM_SANDBOX_READER_PASSWORD"]) {
+      const uses = text.match(new RegExp(`\\$\\{${v}[^}]*\\}`, "g")) ?? [];
+      expect(uses.length, v).toBeGreaterThanOrEqual(2);
+      for (const u of uses) expect(u, v).toMatch(new RegExp(`^\\$\\{${v}:\\?.+\\}$`));
+    }
+    expect(text).not.toContain("dev-only");
+  });
 });
 
 describe("kubernetes", () => {

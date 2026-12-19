@@ -339,8 +339,8 @@ function oidcConfig(env: Env, problems: string[]): OidcConfig | undefined {
   let sessionTtl = 28_800;
   const rawTtl = get(env, "SESSION_TTL");
   if (rawTtl !== undefined) {
-    const n = intInRange(rawTtl, 300, 604_800);
-    if (n === undefined) problems.push("SESSION_TTL: must be an integer from 300 to 604800");
+    const n = intInRange(rawTtl, 300, 86_400);
+    if (n === undefined) problems.push("SESSION_TTL: must be an integer from 300 to 86400");
     else sessionTtl = n;
   }
   if (problems.length > before) return undefined;

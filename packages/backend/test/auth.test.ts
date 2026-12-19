@@ -1,8 +1,10 @@
 import { createPublicKey } from "node:crypto";
+import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig, type OidcConfig } from "../src/config.js";
 import { JwksKeys, verifyJwt } from "../src/auth/jwt.js";
 import { OidcRuntime, SESSION_COOKIE } from "../src/auth/oidc.js";
+import type { SessionStore } from "../src/auth/sessions.js";
 import { cookie, deriveKey, parseCookies, seal, unseal } from "../src/auth/seal.js";
 import { newApiToken, TOKEN_PREFIX } from "../src/auth/tokens.js";
 import { jwkOf, newEc, newRsa, signJwt } from "./fake-issuer.js";
@@ -97,12 +99,19 @@ describe("token validation: the forgery corpus", () => {
   });
 });
 
+/** An in-memory session store: the SQL of the real one is covered by the integration tests. */
+const store = (rows: Set<string> = new Set()): SessionStore => ({
+  insert: async (sid) => void rows.add(sid),
+  exists: async (sid) => rows.has(sid),
+  delete: async (sid) => void rows.delete(sid),
+});
+
 describe("OIDC runtime: roles and names", () => {
   const cfg = (over: Partial<OidcConfig> = {}): OidcConfig => ({
     issuer: ISS, clientId: AUD, publicUrl: "https://app.example.com", scopes: "openid profile", roleClaim: "groups", groupClaim: "groups",
     roleMap: [["viewer", "eng"], ["editor", "analytics"], ["admin", "platform"]], defaultRole: "viewer", providerName: "Acme", sessionTtl: 3600, ...over,
   });
-  const rt = (over?: Partial<OidcConfig>) => new OidcRuntime(cfg(over), { authorization: `${ISS}/a`, token: `${ISS}/t`, jwks: `${ISS}/j` }, Buffer.alloc(32, 1), (async () => new Response("{}")) as typeof fetch, () => NOW * 1000);
+  const rt = (over?: Partial<OidcConfig>) => new OidcRuntime(cfg(over), { authorization: `${ISS}/a`, token: `${ISS}/t`, jwks: `${ISS}/j` }, Buffer.alloc(32, 1), store(), (async () => new Response("{}")) as typeof fetch, () => NOW * 1000);
 
   it("maps the highest matching group, with the default when nothing matches", () => {
     expect(rt().roleOf({ groups: ["eng", "platform"] })).toBe("admin");
@@ -129,7 +138,7 @@ describe("OIDC runtime: roles and names", () => {
 
 describe("OIDC runtime: groups and labels", () => {
   const mk = (over: Partial<OidcConfig> = {}) =>
-    new OidcRuntime({ issuer: ISS, clientId: AUD, publicUrl: "https://app.example.com", scopes: "openid profile", roleClaim: "groups", groupClaim: "groups", roleMap: [["editor", "eng"]], defaultRole: "viewer", providerName: "Acme", sessionTtl: 3600, ...over }, { authorization: `${ISS}/a`, token: `${ISS}/t`, jwks: `${ISS}/j` }, Buffer.alloc(32, 1), (async () => new Response("{}")) as typeof fetch, () => NOW * 1000);
+    new OidcRuntime({ issuer: ISS, clientId: AUD, publicUrl: "https://app.example.com", scopes: "openid profile", roleClaim: "groups", groupClaim: "groups", roleMap: [["editor", "eng"]], defaultRole: "viewer", providerName: "Acme", sessionTtl: 3600, ...over }, { authorization: `${ISS}/a`, token: `${ISS}/t`, jwks: `${ISS}/j` }, Buffer.alloc(32, 1), store(), (async () => new Response("{}")) as typeof fetch, () => NOW * 1000);
   const warns: unknown[][] = [];
   const log = { warn: (...a: unknown[]) => warns.push(a) } as never;
 
@@ -179,32 +188,33 @@ describe("OIDC runtime: groups and labels", () => {
     expect(warns[0]?.[0]).toMatchObject({ kept: kept.length });
   });
 
-  it("seals the groups: a 200-group sign-in gives a cookie under 4 096 bytes that reads back", () => {
+  it("seals the groups: a 200-group sign-in gives a cookie under 4 096 bytes that reads back", async () => {
     const r = mk();
     const groups = Array.from({ length: 200 }, (_, i) => String(i).padStart(3, "0") + "y".repeat(97));
-    const c = r.sessionCookie({ sub: "u1", name: "x".repeat(80) }, "editor", log);
+    const c = await r.sessionCookie({ sub: "u1", name: "x".repeat(80) }, "editor", log);
     expect(c.length).toBeLessThan(4096);
-    const a = r.actorOfSession(c.split(";")[0]!.split("=")[1]!);
+    const a = await r.actorOfSession(c.split(";")[0]!.split("=")[1]!);
     expect(a?.groups).toEqual([]);
-    const big = r.sessionCookie({ sub: "u1", name: "x".repeat(80), groups }, "editor", log);
+    const big = await r.sessionCookie({ sub: "u1", name: "x".repeat(80), groups }, "editor", log);
     expect(big.length).toBeLessThan(4096);
-    const b = r.actorOfSession(big.split(";")[0]!.split("=")[1]!);
+    const b = await r.actorOfSession(big.split(";")[0]!.split("=")[1]!);
     expect(b?.groups).toEqual(r.groupsOf({ groups }));
     expect(b?.groups?.length).toBeGreaterThan(0);
   });
 
   it("reads old cookies without groups as none, and a bearer JWT sets them", async () => {
-    const r = new OidcRuntime({ issuer: ISS, clientId: AUD, publicUrl: "https://a.example.com", scopes: "openid", roleClaim: "groups", groupClaim: "teams", roleMap: [], defaultRole: "viewer", providerName: "A", sessionTtl: 3600 }, { authorization: "", token: "", jwks: "" }, Buffer.alloc(32, 1), (async () => new Response(JSON.stringify({ keys: [jwkOf(rsa)] }))) as typeof fetch, () => NOW * 1000);
+    const r = new OidcRuntime({ issuer: ISS, clientId: AUD, publicUrl: "https://a.example.com", scopes: "openid", roleClaim: "groups", groupClaim: "teams", roleMap: [], defaultRole: "viewer", providerName: "A", sessionTtl: 3600 }, { authorization: "", token: "", jwks: "" }, Buffer.alloc(32, 1), store(), (async () => new Response(JSON.stringify({ keys: [jwkOf(rsa)] }))) as typeof fetch, () => NOW * 1000);
     const a = await r.actorOfJwt(signJwt({ ...base, teams: ["b", "a"], name: "ada@x.example" }, { key: rsa }));
     expect(a?.groups).toEqual(["a", "b"]);
     expect(a?.label).toBe("ada");
   });
 
-  it("cuts the label of a session sealed before the rule, and reads a session with no groups key as none", () => {
-    const r = mk();
+  it("cuts the label of a session sealed before the rule, and reads a session with no groups key as none", async () => {
+    const rows = new Set(["s"]);
+    const r = new OidcRuntime({ issuer: ISS, clientId: AUD, publicUrl: "https://app.example.com", scopes: "openid", roleClaim: "groups", groupClaim: "groups", roleMap: [], defaultRole: "viewer", providerName: "A", sessionTtl: 3600 }, { authorization: "", token: "", jwks: "" }, Buffer.alloc(32, 1), store(rows), (async () => new Response("{}")) as typeof fetch, () => NOW * 1000);
     const key = deriveKey(Buffer.alloc(32, 1), "session");
     const old = seal(key, "session", { uid: "u_1", label: "ann@example.com", role: "viewer", exp: NOW + 600, sid: "s" });
-    const a = r.actorOfSession(old);
+    const a = await r.actorOfSession(old);
     expect(a?.label).toBe("ann");
     expect(a?.groups).toEqual([]);
     expect(SESSION_COOKIE).toBeTruthy();
@@ -264,9 +274,14 @@ describe("configuration of the sign-in", () => {
   it.each([
     ["AUTH_MODE", "saml"], ["OIDC_ISSUER", "http://idp.example.com"], ["OIDC_ISSUER", "not a url"], ["OIDC_ISSUER", "https://idp.example.com?x=1"],
     ["PUBLIC_URL", "http://app.example.com"], ["PUBLIC_URL", "https://app.example.com/path"], ["OIDC_SCOPES", "profile"], ["OIDC_ROLE_MAP", "boss=eng"], ["OIDC_ROLE_MAP", "viewer"],
-    ["OIDC_DEFAULT_ROLE", "owner"], ["SESSION_TTL", "299"], ["SESSION_TTL", "604801"], ["OIDC_PROVIDER_NAME", "x".repeat(41)],
+    ["OIDC_DEFAULT_ROLE", "owner"], ["SESSION_TTL", "299"], ["SESSION_TTL", "86401"], ["OIDC_PROVIDER_NAME", "x".repeat(41)],
   ])("rejects %s=%s", (name, value) => {
     expect(problems({ ...oidcEnv, [name]: value })).toMatch(new RegExp(`^  ${name}: `, "m"));
+  });
+
+  it("accepts SESSION_TTL up to 86400 and refuses 604800, naming the variable", () => {
+    expect(loadConfig({ ...oidcEnv, SESSION_TTL: "86400" }, "serve").oidc?.sessionTtl).toBe(86400);
+    expect(problems({ ...oidcEnv, SESSION_TTL: "604800" })).toMatch(/^ {2}SESSION_TTL: .*86400/m);
   });
 
   it("reads OIDC_GROUP_CLAIM, defaulting to the role claim, and checks it", () => {
@@ -307,38 +322,88 @@ describe("configuration of the sign-in", () => {
 describe("OIDC runtime: the ID token in the session (rp-logout-setting)", () => {
   const end = `${ISS}/logout`;
   const mk = (endSession?: string) =>
-    new OidcRuntime({ issuer: ISS, clientId: AUD, publicUrl: "https://app.example.com", scopes: "openid", roleClaim: "groups", groupClaim: "groups", roleMap: [], defaultRole: "viewer", providerName: "A", sessionTtl: 3600 }, { authorization: `${ISS}/a`, token: `${ISS}/t`, jwks: `${ISS}/j`, ...(endSession ? { endSession } : {}) }, Buffer.alloc(32, 1), (async () => new Response("{}")) as typeof fetch, () => NOW * 1000);
+    new OidcRuntime({ issuer: ISS, clientId: AUD, publicUrl: "https://app.example.com", scopes: "openid", roleClaim: "groups", groupClaim: "groups", roleMap: [], defaultRole: "viewer", providerName: "A", sessionTtl: 3600 }, { authorization: `${ISS}/a`, token: `${ISS}/t`, jwks: `${ISS}/j`, ...(endSession ? { endSession } : {}) }, Buffer.alloc(32, 1), store(), (async () => new Response("{}")) as typeof fetch, () => NOW * 1000);
   const value = (setCookie: string) => /^paneloom_session=([^;]+)/.exec(setCookie)![1]!;
   const claims = { sub: "u1", name: "Ada" };
 
-  it("keeps no token unless one is given", () => {
-    const v = value(mk(end).sessionCookie(claims, "viewer"));
+  it("keeps no token unless one is given", async () => {
+    const v = value(await mk(end).sessionCookie(claims, "viewer"));
     expect(mk(end).endSessionUrl(v)).not.toContain("id_token_hint");
   });
 
-  it("builds the address with the hint, client_id and the post-logout address", () => {
+  it("builds the address with the hint, client_id and the post-logout address", async () => {
     const r = mk(end);
-    const u = new URL(r.endSessionUrl(value(r.sessionCookie(claims, "viewer", undefined, "the.id.token")))!);
+    const u = new URL(r.endSessionUrl(value(await r.sessionCookie(claims, "viewer", undefined, "the.id.token")))!);
     expect(u.origin + u.pathname).toBe(end);
     expect(Object.fromEntries(u.searchParams)).toEqual({ id_token_hint: "the.id.token", client_id: AUD, post_logout_redirect_uri: "https://app.example.com/" });
   });
 
-  it("has no address without an endpoint, or for a cookie that is not a session", () => {
+  it("has no address without an endpoint, or for a cookie that is not a session", async () => {
     const r = mk();
-    expect(r.endSessionUrl(value(r.sessionCookie(claims, "viewer", undefined, "t")))).toBeUndefined();
+    expect(r.endSessionUrl(value(await r.sessionCookie(claims, "viewer", undefined, "t")))).toBeUndefined();
     expect(mk(end).endSessionUrl("junk")).toContain("client_id");
   });
 
-  it("leaves the token out when the cookie would pass 3 500 bytes, and never returns it in the cookie in the clear", () => {
+  it("leaves the token out when the cookie would pass 3 500 bytes, and never returns it in the cookie in the clear", async () => {
     const r = mk(end);
     const big = "x".repeat(3000);
     const warns: unknown[][] = [];
-    const set = r.sessionCookie(claims, "viewer", { warn: (...a: unknown[]) => warns.push(a) } as never, big);
+    const set = await r.sessionCookie(claims, "viewer", { warn: (...a: unknown[]) => warns.push(a) } as never, big);
     expect(set.length).toBeLessThanOrEqual(3500);
     expect(r.endSessionUrl(value(set))).not.toContain("id_token_hint");
     expect(JSON.stringify(warns)).not.toContain(big);
-    const small = r.sessionCookie(claims, "viewer", undefined, "small.token");
+    const small = await r.sessionCookie(claims, "viewer", undefined, "small.token");
     expect(small).not.toContain("small.token");
     expect(small.length).toBeLessThanOrEqual(3500);
+  });
+});
+
+describe("OIDC runtime: the session lives in the store (security-before-public)", () => {
+  const mk = (rows: Set<string>, fail = false) => {
+    const st = store(rows);
+    return new OidcRuntime({ issuer: ISS, clientId: AUD, publicUrl: "https://app.example.com", scopes: "openid", roleClaim: "groups", groupClaim: "groups", roleMap: [], defaultRole: "viewer", providerName: "A", sessionTtl: 3600 }, { authorization: "", token: "", jwks: "" }, Buffer.alloc(32, 1), fail ? { ...st, exists: async () => { throw new Error("down"); } } : st, (async () => new Response("{}")) as typeof fetch, () => NOW * 1000);
+  };
+  const value = (c: string) => /^paneloom_session=([^;]+)/.exec(c)![1]!;
+
+  it("accepts a cookie only while its row exists", async () => {
+    const rows = new Set<string>();
+    const r = mk(rows);
+    const v = value(await r.sessionCookie({ sub: "u1" }, "viewer"));
+    expect(rows.size).toBe(1);
+    expect((await r.actorOfSession(v))?.role).toBe("viewer");
+    rows.clear();
+    expect(await r.actorOfSession(v)).toBeUndefined();
+  });
+
+  it("lets a store error through instead of answering undefined (401)", async () => {
+    const rows = new Set<string>();
+    const v = value(await mk(rows).sessionCookie({ sub: "u1" }, "viewer"));
+    await expect(mk(rows, true).actorOfSession(v)).rejects.toThrow("down");
+  });
+});
+
+describe("sign-in fails closed (security-before-public)", () => {
+  const callback = async (onSignIn: () => Promise<void>) => {
+    const rows = new Set<string>();
+    const fetchFn = (async (url: string) => new Response(JSON.stringify(url.endsWith("/j") ? { keys: [jwkOf(rsa)] } : { id_token: signJwt({ ...base, nonce: "n" }, { key: rsa }) }))) as unknown as typeof fetch;
+    const r = new OidcRuntime({ issuer: ISS, clientId: AUD, publicUrl: "https://app.example.com", scopes: "openid", roleClaim: "groups", groupClaim: "groups", roleMap: [], defaultRole: "viewer", providerName: "A", sessionTtl: 3600 }, { authorization: `${ISS}/a`, token: `${ISS}/t`, jwks: `${ISS}/j` }, Buffer.alloc(32, 1), store(rows), fetchFn, () => NOW * 1000);
+    const app = Fastify();
+    r.register(app, { warn() {}, info() {}, error() {} } as never, onSignIn);
+    const login = seal(deriveKey(Buffer.alloc(32, 1), "session"), "login", { state: "s", nonce: "n", verifier: "v", exp: NOW + 600 });
+    const res = await app.inject({ url: "/auth/callback?code=c&state=s", headers: { cookie: `paneloom_login=${login}` } });
+    return { res, rows };
+  };
+
+  it("signs in when the person is recorded", async () => {
+    const { res, rows } = await callback(async () => undefined);
+    expect(res.headers.location).toBe("/");
+    expect(rows.size).toBe(1);
+  });
+
+  it("refuses when the write of the person fails: oidc_failed, no session row, no session cookie", async () => {
+    const { res, rows } = await callback(async () => { throw new Error("down"); });
+    expect(res.headers.location).toBe("/?notice=oidc_failed");
+    expect(rows.size).toBe(0);
+    expect([res.headers["set-cookie"]].flat().join(";")).not.toContain("paneloom_session=");
   });
 });

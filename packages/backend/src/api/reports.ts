@@ -159,7 +159,7 @@ export function reportRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route)
     const r = await findJob(deps, "report", (req.params as { id: string }).id);
     // the caller's own row, not the scheduler's loader (design 8): a hidden dashboard is report_not_found
     const dash = await dashboardOfJob(deps, req, r);
-    if (test) await refuseLostCreator(deps, r, dash);
+    if (test) await refuseLostCreator(deps, r);
     const row = toJobRow(r);
     const out = await readReport({ ...jobDeps, loadDashboard: async () => dash }, row, abortOnClose(req));
     if (!("error" in out)) {

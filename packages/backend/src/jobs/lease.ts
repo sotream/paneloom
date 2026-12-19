@@ -28,27 +28,30 @@ const rowOf = (r: Row): JobRow => ({
 });
 
 type Facts = {
-  id: string; created_by_id: string | null; created_by_kind: string | null; created_by_groups: string[]; created_by_role: string | null; token_role: string | null;
+  id: string; created_by_id: string | null; created_by_kind: string | null; person_role: string | null; person_groups: string[] | null; token_role: string | null;
   access: "open" | "restricted"; owner_id: string | null; owner_kind: string | null; grants: Grant[];
 };
 
 /**
- * The ids of the claimed jobs whose creator no longer holds `edit` on a RESTRICTED dashboard (design 8, corrections 2.1, 2.2): the live level is the lower of the role
- * ceiling (static: admin; token: its current `api_tokens.role`; person: the `created_by_role` stamped at creation or at the last admin PATCH; NULL: below editor)
- * and the access level. An open dashboard is not checked. Decided once, here: a grant changed between this claim and the fire is not rechecked.
+ * The ids among `ids` whose creator no longer holds `edit` on the job's dashboard, open or restricted (security-before-public): the live level is the lower of the role
+ * ceiling (static: admin; token: its current `api_tokens.role`; person: `people.role` and `people.groups` as of the last sign-in, no row or NULL: below editor)
+ * and the access level. The one function of the claim, the recheck inside a slot and Test. A grant changed between this check and the fire is not rechecked.
+ * `asRestricted` asks what would happen after the dashboard is restricted (`jobsAtRisk`).
  */
-async function creatorsLost(pool: pg.Pool | pg.PoolClient, ids: string[], asRestricted = false): Promise<Set<string>> {
+export async function creatorsLost(pool: pg.Pool | pg.PoolClient, ids: string[], asRestricted = false): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
   const { rows } = await pool.query<Facts>(
-    `SELECT j.id, j.created_by_id, j.created_by_kind, j.created_by_groups, j.created_by_role, d.access, d.owner_id, d.owner_kind,
+    `SELECT j.id, j.created_by_id, j.created_by_kind, p.role AS person_role, p.groups AS person_groups, d.access, d.owner_id, d.owner_kind,
             (SELECT t.role FROM api_tokens t WHERE j.created_by_kind = 'token' AND t.id::text = j.created_by_id AND t.revoked_at IS NULL AND (t.expires_at IS NULL OR t.expires_at > now())) AS token_role,
             COALESCE((SELECT json_agg(json_build_object('kind', g.principal_kind, 'id', g.principal_id, 'level', g.level)) FROM dashboard_grants g WHERE g.dashboard_id = d.id), '[]'::json) AS grants
-       FROM jobs j JOIN dashboards d ON d.id = j.dashboard_id WHERE j.id = ANY($1::uuid[]) AND ($2 OR d.access = 'restricted')`,
-    [ids, asRestricted],
+       FROM jobs j JOIN dashboards d ON d.id = j.dashboard_id
+       LEFT JOIN people p ON j.created_by_kind = 'user' AND p.id = j.created_by_id
+      WHERE j.id = ANY($1::uuid[])`,
+    [ids],
   );
   return new Set(rows.filter((f) => {
-    const role = f.created_by_kind === "token" ? f.token_role : f.created_by_role;
-    return !meets(creatorLevel({ id: f.created_by_id, kind: f.created_by_kind, role, groups: f.created_by_groups }, { access: asRestricted ? "restricted" : f.access, ownerId: f.owner_id, ownerKind: f.owner_kind, grants: f.grants }), "edit");
+    const role = f.created_by_kind === "token" ? f.token_role : f.person_role;
+    return !meets(creatorLevel({ id: f.created_by_id, kind: f.created_by_kind, role, groups: f.person_groups ?? [] }, { access: asRestricted ? "restricted" : f.access, ownerId: f.owner_id, ownerKind: f.owner_kind, grants: f.grants }), "edit");
   }).map((f) => f.id));
 }
 

@@ -169,11 +169,11 @@ services:
 ```
 
 ```sh
-[ -f deploy/.env ] || (umask 077; printf 'PANELOOM_AUTH_TOKEN=%s\nPANELOOM_SECRET_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > deploy/.env)
+[ -f deploy/.env ] || (umask 077; printf 'PANELOOM_AUTH_TOKEN=%s\nPANELOOM_SECRET_KEY=%s\nPANELOOM_DB_PASSWORD=%s\nPANELOOM_SANDBOX_WRITER_PASSWORD=%s\nPANELOOM_SANDBOX_READER_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" > deploy/.env)
 docker compose -f deploy/compose.yaml -f deploy/compose.image.yaml up -d --wait
 ```
 
-`PANELOOM_AUTH_TOKEN` and `PANELOOM_SECRET_KEY` are generated once and kept in `deploy/.env` (ignored by git); they are not written in a committed file. Set `PANELOOM_PUBLIC_URL` when you open the app by another name than `127.0.0.1` or `localhost`. Compose, with `AUTO_MIGRATE: "true"`, is the one setup where the service migrates itself; the three database passwords keep dev-only defaults, so set your own for anything shared. See [../deploy/README.md](../deploy/README.md).
+`PANELOOM_AUTH_TOKEN`, `PANELOOM_SECRET_KEY` and the three database passwords are generated once and kept in `deploy/.env` (ignored by git); they are not written in a committed file. Set `PANELOOM_PUBLIC_URL` when you open the app by another name than `127.0.0.1` or `localhost`. Compose, with `AUTO_MIGRATE: "true"`, is the one setup where the service migrates itself; the database passwords are required too, with no default. An older install keeps its old passwords in the volume: put them in `deploy/.env`, or use `ALTER ROLE`. See [../deploy/README.md](../deploy/README.md).
 
 ## Upgrade and rollback
 

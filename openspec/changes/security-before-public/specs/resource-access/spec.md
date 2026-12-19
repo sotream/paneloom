@@ -31,6 +31,15 @@ For a creator of kind `user` the role ceiling and the groups SHALL be read at th
 - **WHEN** the next fire is claimed
 - **THEN** the job is paused with `access_lost`
 
+### Requirement: A failed write of the person refuses the sign-in
+
+The sign-in SHALL write the person's role and groups to `people` before the session is made; if that write fails, the sign-in SHALL be refused (`oidc_failed`, no session row, no cookie), because the job check reads them.
+
+#### Scenario: The write fails
+
+- **WHEN** the write of the person fails at the callback
+- **THEN** the person is sent to `/?notice=oidc_failed` and no `sessions` row exists
+
 ### Requirement: Open dashboards are checked too
 
 At each claim the creator of a job SHALL hold `edit` or more on its dashboard whether the dashboard is `open` or `restricted`: on an `open` dashboard that is the role `editor` or `admin`. A job whose creator fails this SHALL be paused as above.

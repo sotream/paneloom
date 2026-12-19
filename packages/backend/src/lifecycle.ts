@@ -6,6 +6,7 @@ import { createAdapterRegistry } from "@paneloom/data";
 import { packageVersion } from "./api/index.js";
 import { createReadinessCheck, withTransitionLog } from "./health.js";
 import { OidcRuntime } from "./auth/oidc.js";
+import { pgSessionStore } from "./auth/sessions.js";
 import { SourcePools } from "./api/pools.js";
 import { insertAudit } from "./api/access.js";
 import { createLeaseStore, newReplicaId } from "./jobs/lease.js";
@@ -68,7 +69,7 @@ export async function serve(config: Config, handlers?: JobHandlers): Promise<voi
   let oidc: OidcRuntime | undefined;
   if (config.oidc) {
     try {
-      oidc = await OidcRuntime.discover(config.oidc, config.secretKey);
+      oidc = await OidcRuntime.discover(config.oidc, config.secretKey, pgSessionStore(pool));
     } catch (err) {
       process.stderr.write(`paneloom: invalid configuration\n  OIDC_ISSUER: discovery failed (${(err as Error).message})\n`);
       process.exit(1);
