@@ -90,3 +90,7 @@ UPDATE people p SET role = COALESCE(p.role, j.role), groups = CASE WHEN p.groups
 5. **`SMTP_ALLOWED_DOMAINS` empty.** The start warning exists. Recommended: no change. A refusal at start (or only in `oidc` mode) would break installs that work; if wanted, say so and it is one config rule.
 6. **`SESSION_TTL` between 86401 and 604800 in an existing install.** Recommended: refuse at start naming the variable, so the operator chooses. A silent clamp is the alternative.
 7. **Compose: old installs.** Recommended: the docs say to keep the old values in `deploy/.env` or `ALTER ROLE`. A migration script that rotates them is not proposed.
+
+## Owner decision (19 Dec)
+
+The owner approved the change as written, with the open points resolved as recommended above.
