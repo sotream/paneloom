@@ -508,7 +508,9 @@ describe("settings-and-view-data", () => {
   /* ---------- Access tokens ---------- */
   describe("Access tokens", () => {
     it("the table, the Revoke ghost button with its icon always visible, 'Not used yet' then a relative time, no API tokens", async () => {
-      const made = await s.api("POST", "/api/v1/tokens", { name: "nightly", role: "editor" });
+      // "Never" needs neverExpires: true under security-hardening (an omitted expiry is 90 days); before it that key is 400 and omitting gives Never
+      let made = await s.api("POST", "/api/v1/tokens", { name: "nightly", role: "editor", neverExpires: true });
+      if (made.status === 400) made = await s.api("POST", "/api/v1/tokens", { name: "nightly", role: "editor" });
       expect(made.status, JSON.stringify(made.body)).toBe(201);
       const { page, context } = await open("static", "#/settings/access-tokens");
       const panel = page.getByRole("tabpanel", { name: "Access tokens" });
