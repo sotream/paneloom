@@ -1,7 +1,7 @@
 #!/bin/sh
 # Runs once, on a fresh data volume (docker-entrypoint-initdb.d). Creates the CSV sandbox database and its two
 # roles: a writer that only the CSV loader uses, and a reader that only selects. Neither can connect to the
-# application database. Passwords come from the environment of the postgres service (dev-only defaults in compose.yaml).
+# application database. Passwords come from the environment of the postgres service (required variables of compose.yaml).
 set -eu
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname postgres \

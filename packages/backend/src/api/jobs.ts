@@ -3,6 +3,7 @@ import type { FastifyRequest } from "fastify";
 import type pg from "pg";
 import type { Dashboard } from "@paneloom/catalog";
 import type { JobKind, JobRow } from "../jobs/lease-types.js";
+import { creatorsLost } from "../jobs/lease.js";
 import { emailTarget } from "../jobs/outbox.js";
 import { pruneRuns } from "../jobs/runs.js";
 import { sendEmailNotice, sendWebhookTo, type Attempt } from "../jobs/deliver.js";
@@ -10,7 +11,7 @@ import { buildNotice, type Notice } from "../notify/notice.js";
 import { renderJson } from "../notify/render-json.js";
 import { checkRecipients } from "../notify/email.js";
 import { audit, insertAudit } from "./access.js";
-import { creatorLevel, meets, visibleJobs, type Authorized, type Principal } from "./grants.js";
+import { visibleJobs, type Authorized, type Principal } from "./grants.js";
 import { findDashboard, readDocument, type DashboardRow } from "./store.js";
 import type { ApiDeps } from "./context.js";
 import { ApiError, invalid, isRecord, isUuid, pageOf, pageRows, publicLabel, type Issue } from "./util.js";
@@ -75,22 +76,12 @@ export async function findJobFor(deps: Pick<ApiDeps, "pool">, req: FastifyReques
 }
 
 /**
- * Test refuses when the creator's live level fails the claim rule (corrections 2.1, 3.2): `edit` or above through the role ceiling, on a restricted dashboard only.
- * Decided before the source is touched; the two reads here are of the store (the token's current role, the grants).
+ * Test refuses when the creator's live level fails the claim rule (`creatorsLost`): `edit` or above through the role ceiling, on any dashboard.
+ * Decided before the source is touched; the reads are of the store.
  */
-export async function refuseLostCreator(deps: Pick<ApiDeps, "pool">, r: JobDb, d: Authorized<DashboardRow>): Promise<void> {
-  let role = r.created_by_role;
-  if (r.created_by_kind === "token") {
-    // liveness holds on an open dashboard too: the claim pauses a job whose creating token is revoked, expired or gone (`creatorRevoked`)
-    const { rows } = await deps.pool.query<{ role: string }>("SELECT role FROM api_tokens WHERE id::text = $1 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())", [r.created_by_id]);
-    if (!rows[0]) throw new ApiError(409, "access_lost", "The creator of this job no longer has access to its dashboard.");
-    role = rows[0].role;
-  }
-  // role and grant level are checked on a restricted dashboard only
-  if (d.access !== "restricted") return;
-  const { rows: g } = await deps.pool.query<{ kind: "user" | "group" | "token"; id: string; level: "view" | "edit" | "manage" }>("SELECT principal_kind AS kind, principal_id AS id, level FROM dashboard_grants WHERE dashboard_id = $1", [d.id]);
-  const level = creatorLevel({ id: r.created_by_id, kind: r.created_by_kind, role, groups: r.created_by_groups }, { access: d.access, ownerId: d.owner_id, ownerKind: d.owner_kind, grants: g });
-  if (!meets(level, "edit")) throw new ApiError(409, "access_lost", "The creator of this job no longer has access to its dashboard.");
+export async function refuseLostCreator(deps: Pick<ApiDeps, "pool">, r: JobDb): Promise<void> {
+  // the claim's own function: a revoked token has no role there, a person is read from `people`, open dashboards are checked too
+  if ((await creatorsLost(deps.pool, [r.id])).has(r.id)) throw new ApiError(409, "access_lost", "The creator of this job no longer has access to its dashboard.");
 }
 
 /** The `JobRow` the handlers read, from a stored row. */

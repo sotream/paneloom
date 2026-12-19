@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Security before public (`security-before-public`)
+
+- **Changed:** an OIDC session is a row in the new table `sessions`; a cookie works only while its row exists, `POST /auth/logout` deletes it, and an operator can end a person's sessions with SQL (`docs/operations.md`). Everyone signs in once after the upgrade. `SESSION_TTL` is at most 86400 (was 604800); a larger value stops the start.
+- **Changed:** an alert or report is re-authorized at every claim, recheck and Test from `people.role` and the new `people.groups` (written at each sign-in), on open dashboards too; a creator without a row or below `editor` pauses it (`access_lost`). Migration `0030` backfills `people` from the newest job stamp, so the upgrade pauses nothing for a creator with a stamp. A creator with no role on record (for example a job made before role stamps existed) is paused with "access lost" on its next run, open dashboards included; an admin resumes it with a `PATCH` `{ "enabled": true }` (an admin `PATCH` takes the job over, so the resume lasts). A failed write of a person's role and groups at sign-in now refuses the sign-in.
+- **Changed:** `deploy/compose.yaml` requires `PANELOOM_DB_PASSWORD`, `PANELOOM_SANDBOX_WRITER_PASSWORD` and `PANELOOM_SANDBOX_READER_PASSWORD` (no `dev-only` default); the quick start writes them to `deploy/.env`. An install made earlier keeps its old passwords in the volume: put them in `deploy/.env`, or use `ALTER ROLE` (`deploy/README.md`).
+
 ### Sign out at the identity provider (`rp-logout-setting`, #534)
 
 - **Added:** the admin setting `rpLogout` (off by default, `oidc` mode), shown in Settings, General as "Sign out at <provider> too". When on and the provider has an `end_session_endpoint`, `POST /auth/logout` answers `200 {"endSession": url}` and the app goes to the provider (`id_token_hint`, `client_id`, `post_logout_redirect_uri=PUBLIC_URL/`; list that address at the provider). Without an endpoint the switch says sign-out ends the Paneloom session only.

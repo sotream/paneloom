@@ -10,6 +10,10 @@ The service writes a warning at start for each setup that is allowed but weak: t
 
 The probes are for the kubelet, the orchestrator and the load balancer's health check, not for the public: `/readyz` runs a query against the store on every call and has no authentication, so a flood of it can fill the connection pool and mark every replica not ready. The Kubernetes example (`deploy/k8s/ingress.yaml`) routes only `/api`, `/auth`, `/assets`, `/`, `/index.html` and `/favicon.svg`; keep it that way when you add a rule, and do not route `/livez`, `/readyz` or `/startupz` from outside. The probes answer any `Host`, so a pod IP works. Everything else needs the `Host` to match `PUBLIC_URL` (set it, [security.md](security.md)): a `421` on every request after an upgrade means `PUBLIC_URL` is missing or names another host than the one the proxy forwards.
 
+## Ending sessions
+
+In `oidc` mode every cookie session is a row in `sessions` (`sid`, `person_id`, `expires_at`). To end all sessions of one person at once (a person removed at the provider, a copied cookie), find the id in `people` by label and run `DELETE FROM sessions WHERE person_id = '<id>';`. Their next request is `401` and they sign in again. Expired rows are removed at each sign-in. After the upgrade that added the table everyone signs in once: older cookies have no row.
+
 ## Migrations
 
 `paneloom migrate` applies pending SQL migrations and is forward-only. Run it before a new version takes traffic: a Kubernetes Job (`deploy/k8s/migrate-job.yaml`), an init container, or an ECS one-off task with the command override `["migrate"]`. `AUTO_MIGRATE=true` is for the Compose quick start only: replicas would race. See [../deploy/README.md](../deploy/README.md).
