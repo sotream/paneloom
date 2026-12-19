@@ -15,7 +15,8 @@ import { createFixtures, startService, TOKEN, type Service } from "./api-harness
 type Any = any;
 const root = resolve(import.meta.dirname, "../../..");
 const dist = resolve(root, "packages/frontend/dist");
-const REF = "/Users/andrii.prisniak/projects/paneloom-logo-src/svg";
+// Folder of the designer's reference SVGs (PANELOOM_LOGO_SRC); unset means the tests that compare against it are skipped.
+const REF = process.env["PANELOOM_LOGO_SRC"] ?? "";
 const sb = (p: string) => pathToFileURL(resolve(root, "packages/storybook/node_modules", p)).href;
 const read = (p: string) => readFileSync(resolve(root, p), "utf8");
 const sha = (p: string) =>
@@ -23,7 +24,7 @@ const sha = (p: string) =>
     .update(readFileSync(resolve(root, p)))
     .digest("hex");
 const refRead = (f: string) => readFileSync(join(REF, f), "utf8");
-const haveRef = existsSync(join(REF, "favicon.svg"));
+const haveRef = REF !== "" && existsSync(join(REF, "favicon.svg"));
 const ORANGE = "rgb(250, 96, 6)";
 const MUTED = { light: "rgb(81, 71, 65)", dark: "rgb(185, 182, 174)" } as const; // #514741, #B9B6AE
 const paths = (svg: string) =>
