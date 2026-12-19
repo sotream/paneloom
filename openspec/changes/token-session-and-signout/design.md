@@ -88,18 +88,18 @@ Decision: sign-out is `POST /auth/logout` in both modes, sent with `redirect: "m
 - an opaque redirect (the `302` to `/`, which `fetch` with `redirect: "manual"` reports as `type "opaqueredirect"`), then the app loads `/`;
 - `200` with `{ "endSession": <http(s) URL> }` (RP-initiated sign-out, `rp-logout-setting`), then the app goes to that address as today.
 
-Any other answer (every `4xx` and `5xx`, a `200` without a usable `endSession`) and any network error is a failure. On failure the app does not load `/`, stays on the current screen, and shows the error `Notice` "Sign-out did not complete. Try again." (the design system `Notice`, `tone="error"`, `role="alert"`, as the chat panel, Settings and the sign-in screen use for their errors). On the shell it sits directly under the top bar above the screen's content, in the content width; on the No access screen it sits in the card in the Notice position above the heading. It clears when the person presses Sign out again, and when they go to another screen. Sign out stays available and works again: the CSRF value is kept until the sign-out succeeds (today `api.signOut()` drops it before the request). A second press while a request is in flight sends nothing. After a success the app clears its own state as today.
+`401` and `403` also count as signed out (owner decision): the app loads `/`. Any other answer (`5xx`, other `4xx`, a `200` without a usable `endSession`) and any network error is a failure. On failure the app does not load `/`, stays on the current screen, and shows the error `Notice` "Sign-out did not complete. Try again." (the design system `Notice`, `tone="error"`, `role="alert"`, as the chat panel, Settings and the sign-in screen use for their errors). On the shell it sits directly under the top bar above the screen's content, in the content width; on the No access screen it sits in the card in the Notice position above the heading. It clears when the person presses Sign out again, and when they go to another screen. Sign out stays available and works again: the CSRF value is kept until the sign-out succeeds (today `api.signOut()` drops it before the request). A second press while a request is in flight sends nothing. After a success the app clears its own state as today.
 
 Why: the server keeps the session on purpose when the delete fails; saying so is the whole fix. No toast exists in the app, and `Notice` is its inline error pattern.
 
-Rejected: a toast (not in the app, and it vanishes); a dialog with a Retry button (heavier than the menu item the person already has); loading `/` anyway and showing the notice there (the person would see a signed-in app and a stale message); treating `401` as success (a `401` here means the server did not accept the cookie, and the `403 csrf` the endpoint sends for that is also a failure; either way any other call that gets `401` already ends the session in the UI, so the person is not stuck).
+Rejected: a toast (not in the app, and it vanishes); a dialog with a Retry button (heavier than the menu item the person already has); loading `/` anyway and showing the notice there (the person would see a signed-in app and a stale message); treating `401` as a failure (decided the other way by the owner, see below; a `401` here means the server did not accept the cookie, and the `403 csrf` the endpoint sends for that is also a failure; either way any other call that gets `401` already ends the session in the UI, so the person is not stuck).
 
 ## Risks
 
 - Everyone signed in with a token signs in once after the upgrade. Said in the CHANGELOG and docs.
 - A cookie request in token mode now reads the `sessions` row and, for a token session, `api_tokens`: two indexed reads, the cost bearer API tokens already have.
 - Without `PUBLIC_URL` and behind TLS the cookie is not `Secure`. Documented: set `PUBLIC_URL` to the `https` address (it already gates `Secure` in `oidc` mode).
-- A sign-out that fails because the cookie is no longer accepted (`403 csrf`) shows the notice each time. The person reloads, or any other call that answers `401` shows the sign-in screen.
+- A sign-out answered `401` or `403` (the cookie is no longer accepted) counts as signed out, so the person is never stuck.
 - Login CSRF depends on `Origin`. A browser that sends no `Origin` on a same-site `POST` is rare and the call then also needs the token.
 
 ## Open points for the owner
@@ -107,3 +107,9 @@ Rejected: a toast (not in the app, and it vanishes); a dialog with a Retry butto
 1. **`AUTH_TOKEN` rotation ends token sessions** (recommended: yes, through the fingerprint). Alternative: leave them until `SESSION_TTL`.
 2. **A `403 csrf` or `401` on sign-out is a failure and shows the notice** (recommended, as "any 4xx" says). Alternative: treat `401` as signed out.
 3. **Sessions of `static` kind have no per-person id.** One SQL (`DELETE FROM sessions WHERE person_id = 'static'`) ends them all; there is no way to end one of them. Recommended: accept.
+
+## Owner decision (19 Dec)
+
+1. Changing `AUTH_TOKEN` ends token sessions (the `sf` fingerprint), as written.
+2. A sign-out answered `401` or `403` counts as already signed out: the app loads `/` (the sign-in screen) as on success. The Notice "Sign-out did not complete. Try again." shows only for `5xx`, any other unexpected answer and a network error.
+3. Static-token sessions can only be ended all together (`DELETE FROM sessions WHERE person_id = 'static'`); accepted.

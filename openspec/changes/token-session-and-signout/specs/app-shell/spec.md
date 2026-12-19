@@ -36,4 +36,4 @@ With no session the app SHALL show the sign-in screen of `sign-in-page` (`main`,
 #### Scenario: Sign out
 
 - **WHEN** the user presses "Sign out" and `POST /auth/logout` answers `302`
-- **THEN** the app loads `/` and the sign-in screen is shown; when it answers `500` the app stays signed in and shows "Sign-out did not complete. Try again."
+- **THEN** the app loads `/` and the sign-in screen is shown (also for `401` and `403`); when it answers `500` the app stays signed in and shows "Sign-out did not complete. Try again."
