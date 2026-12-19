@@ -79,7 +79,7 @@ No value of `SMTP_PASSWORD` or of a webhook secret is ever put in the repository
 
 `deploy/compose.yaml` reads its own variables, all prefixed `PANELOOM_`, from the shell or from `deploy/.env` (ignored by git;
 write it once, never commit it), and passes each to the service under the name in the second column. The rules of the service
-variable apply unchanged (the table above); Compose adds only the prefix and, for two of them, a refusal to start when unset.
+variable apply unchanged (the table above); Compose adds only the prefix and, for five of them, a refusal to start when unset.
 
 | Compose variable | Service variable | Required | Default | Notes |
 | --- | --- | --- | --- | --- |

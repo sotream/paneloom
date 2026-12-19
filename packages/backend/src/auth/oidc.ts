@@ -210,9 +210,14 @@ export class OidcRuntime {
       const role = this.roleOf(claims);
       // a session with no role is kept on purpose: the app shows "No access" instead of a sign-in loop; the API answers 403 to everything
       if (role === "none") log.warn({ actor: this.userId(claims) }, "signed in with no role: no access");
-      // the directory of the grant picker; a failure never fails the sign-in
+      // the role and groups of the person are what job re-authorization reads: a failed write refuses the sign-in, and no session is made
       const groups = this.groupsOf(claims, log);
-      await onSignIn?.(this.userId(claims), this.labelOf(claims), role, groups).catch(() => log.warn("the person could not be recorded"));
+      try {
+        await onSignIn?.(this.userId(claims), this.labelOf(claims), role, groups);
+      } catch {
+        log.warn("sign-in refused: the person could not be recorded");
+        return refuse(reply);
+      }
       // the ID token is kept only when the setting is on and the provider has an endpoint; a failed read of the setting means off
       const keep = this.endpoints.endSession !== undefined && (await rpLogout().catch(() => false));
       let set: string;
@@ -229,10 +234,11 @@ export class OidcRuntime {
     // sign-out is POST only, behind the CSRF rule and a valid session: the clearing cookie is answered only to a real session
     app.post("/auth/logout", async (req: FastifyRequest, reply: FastifyReply) => {
       const session = parseCookies(req.headers.cookie).get(SESSION_COOKIE);
+      const sid = session === undefined ? undefined : unseal<Session>(this.sessionKey, "session", session)?.sid;
       const csrf = session === undefined ? undefined : (await this.actorOfSession(session))?.session?.csrf;
       if (csrf === undefined || !csrfMatches(req, csrf, cfg.publicUrl)) return reply.code(403).send({ error: "csrf" });
       // the row goes first; a failed delete is an error (thrown: 5xx) and the cookie is kept, so the person can retry
-      await this.store.delete((unseal<Session>(this.sessionKey, "session", session as string) as Session).sid);
+      await this.store.delete(sid as string);
       reply.header("set-cookie", cookie(SESSION_COOKIE, "", { maxAge: 0, path: "/", secure: this.secure() }));
       // read at sign-out time; a failed read means off
       const end = (await rpLogout().catch(() => false)) ? this.endSessionUrl(session as string) : undefined;

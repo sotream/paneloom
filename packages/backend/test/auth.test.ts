@@ -1,4 +1,5 @@
 import { createPublicKey } from "node:crypto";
+import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig, type OidcConfig } from "../src/config.js";
 import { JwksKeys, verifyJwt } from "../src/auth/jwt.js";
@@ -378,5 +379,31 @@ describe("OIDC runtime: the session lives in the store (security-before-public)"
     const rows = new Set<string>();
     const v = value(await mk(rows).sessionCookie({ sub: "u1" }, "viewer"));
     await expect(mk(rows, true).actorOfSession(v)).rejects.toThrow("down");
+  });
+});
+
+describe("sign-in fails closed (security-before-public)", () => {
+  const callback = async (onSignIn: () => Promise<void>) => {
+    const rows = new Set<string>();
+    const fetchFn = (async (url: string) => new Response(JSON.stringify(url.endsWith("/j") ? { keys: [jwkOf(rsa)] } : { id_token: signJwt({ ...base, nonce: "n" }, { key: rsa }) }))) as unknown as typeof fetch;
+    const r = new OidcRuntime({ issuer: ISS, clientId: AUD, publicUrl: "https://app.example.com", scopes: "openid", roleClaim: "groups", groupClaim: "groups", roleMap: [], defaultRole: "viewer", providerName: "A", sessionTtl: 3600 }, { authorization: `${ISS}/a`, token: `${ISS}/t`, jwks: `${ISS}/j` }, Buffer.alloc(32, 1), store(rows), fetchFn, () => NOW * 1000);
+    const app = Fastify();
+    r.register(app, { warn() {}, info() {}, error() {} } as never, onSignIn);
+    const login = seal(deriveKey(Buffer.alloc(32, 1), "session"), "login", { state: "s", nonce: "n", verifier: "v", exp: NOW + 600 });
+    const res = await app.inject({ url: "/auth/callback?code=c&state=s", headers: { cookie: `paneloom_login=${login}` } });
+    return { res, rows };
+  };
+
+  it("signs in when the person is recorded", async () => {
+    const { res, rows } = await callback(async () => undefined);
+    expect(res.headers.location).toBe("/");
+    expect(rows.size).toBe(1);
+  });
+
+  it("refuses when the write of the person fails: oidc_failed, no session row, no session cookie", async () => {
+    const { res, rows } = await callback(async () => { throw new Error("down"); });
+    expect(res.headers.location).toBe("/?notice=oidc_failed");
+    expect(rows.size).toBe(0);
+    expect([res.headers["set-cookie"]].flat().join(";")).not.toContain("paneloom_session=");
   });
 });

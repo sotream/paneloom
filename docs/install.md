@@ -6,7 +6,7 @@
 - PostgreSQL 16 or newer for the internal store (dashboards, source records, settings, audit log). Compose starts one for you. Use a database of its own: Paneloom creates its tables in it.
 - A model. The only provider today is Ollama, on this machine or reachable from the service. Use a model that follows JSON instructions well (7B to 8B and up); see [model.md](model.md).
 - For CSV upload: a second database (the sandbox) with two roles, one that may create schemas and one that only reads. It must not be the internal store. See [configuration.md](configuration.md) (`SANDBOX_WRITER_URL`, `SANDBOX_READER_URL`). Without them CSV upload is off. A file is loaded in a bounded way: at most 50 MiB, 1,000,000 rows, 200 columns, 30,000,000 cells (rows times columns) and 64 KiB per cell; one file at a time per replica (a second upload answers `429 csv_busy`). Loading a 50 MiB file takes up to about 200 MiB of memory at its peak, which fits the 256Mi limit of `deploy/k8s/deployment.yaml` (the base process uses about 50 MiB).
-- Two secrets: `AUTH_TOKEN` (the access token) and `SECRET_KEY` (encrypts stored source credentials). Generate both with `openssl rand -hex 32`; a placeholder or a pattern such as all zeros is refused at startup.
+- Two secrets: `AUTH_TOKEN` (the access token) and `SECRET_KEY` (encrypts stored source credentials). Generate both with `openssl rand -hex 32`; the Compose quick start also needs three database passwords (`openssl rand -hex 16`); a placeholder or a pattern such as all zeros is refused at startup.
 
 ## Docker Compose (local)
 
