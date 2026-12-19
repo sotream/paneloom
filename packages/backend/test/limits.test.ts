@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clientAddress, parseTrustProxy } from "../src/limits/address.js";
+import { clientAddress, parseTrustProxy, proxyWarning } from "../src/limits/address.js";
 import { SlidingWindow } from "../src/limits/window.js";
 import { formatTraceparent, parseTraceparent } from "../src/trace.js";
 import { ConfigError, loadConfig } from "../src/config.js";
@@ -123,5 +123,33 @@ describe("configuration of limits", () => {
     ["SOURCE_QUERY_BUDGET", "10000001"], ["MODEL_TOKEN_BUDGET", "x"], ["METRICS_PORT", "0"], ["METRICS_PORT", "70000"], ["METRICS_PORT", "8080"], ["TRUST_PROXY", "nope"],
   ])("rejects %s=%s and names the variable", (name, value) => {
     expect(problems({ [name]: value })).toMatch(new RegExp(`^  ${name}: `, "m"));
+  });
+});
+
+describe("proxyWarning", () => {
+  const trust = (raw: string) => {
+    const r = parseTrustProxy(raw);
+    if (!r.ok) throw new Error(r.message);
+    return r.list;
+  };
+  const run = (limits: Parameters<typeof proxyWarning>[1], calls: [string, string | undefined][]) => {
+    const lines: string[] = [];
+    const warn = proxyWarning({ warn: (m) => lines.push(m) }, limits);
+    for (const [p, f] of calls) warn(p, f);
+    return lines;
+  };
+  const on = { trust: undefined, authFailures: {} };
+
+  it("warns once for two proxied requests, with no address in the line", () => {
+    const lines = run(on, [["10.0.0.5", "203.0.113.9"], ["10.0.0.5", "203.0.113.9"], ["::ffff:127.0.0.1", "1.2.3.4"]]);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain("TRUST_PROXY is empty");
+    expect(lines[0]).not.toMatch(/10\.0\.0\.5|203\.0\.113\.9/);
+  });
+
+  it("is silent without the header, from a public peer, with TRUST_PROXY set, or with the limit off", () => {
+    expect(run(on, [["10.0.0.5", undefined], ["203.0.113.7", "1.2.3.4"]])).toEqual([]);
+    expect(run({ trust: trust("10.0.0.0/8"), authFailures: {} }, [["10.0.0.5", "1.2.3.4"]])).toEqual([]);
+    expect(run({ trust: undefined, authFailures: undefined }, [["10.0.0.5", "1.2.3.4"]])).toEqual([]);
   });
 });

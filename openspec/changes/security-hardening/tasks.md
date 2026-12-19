@@ -16,8 +16,8 @@ One commit per finding. Do not edit `tester-*` files. Run `pnpm -r typecheck` (v
 
 ### 1.3 L4 proxy warning (#1168)
 
-- [ ] 1.3.1 `packages/backend/src/api/index.ts` `onRequest`: a once-per-process flag; condition from the delta; use `classify()` for private or loopback. Fixed line, no address.
-- [ ] 1.3.2 `docs/security.md` line 73 and `docs/operations.md`: the warning and what to set.
+- [x] 1.3.1 `packages/backend/src/api/index.ts` `onRequest`: a once-per-process flag; condition from the delta; use `classify()` for private or loopback. Fixed line, no address.
+- [x] 1.3.2 `docs/security.md` line 73 and `docs/operations.md`: the warning and what to set.
 
 ### 1.4 L5 token expiry (#1169)
 
