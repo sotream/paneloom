@@ -65,7 +65,6 @@ try {
   for (const { width, triggered } of CASES) {
     const where = `[${width} px, ${triggered} alerts]`;
     const context = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width, height: 800 } });
-    await context.addInitScript(() => window.sessionStorage.setItem("paneloom.token", "layout"));
     await route(context, triggered);
     const page = await context.newPage();
     await page.goto(`${origin}/#/dashboards`, { waitUntil: "load" });
