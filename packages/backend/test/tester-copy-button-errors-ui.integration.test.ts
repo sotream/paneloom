@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { createFixtures, D, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
 import { startFakeIssuer, type FakeIssuer } from "./fake-issuer.js";
 import { withClient } from "./helpers.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of copy-button-errors (#902), written by the tester from openspec/changes/copy-button-errors (dialog-notice, widget-inspector, copy-for-ai). The real backend (OIDC mode, fake issuer) serves the built app;
@@ -126,7 +127,7 @@ async function openAs(who: Who | "admin-token", hash: string, opts: { width?: nu
     if (r.url().includes("/api/v1/")) requests.push({ method: r.method(), url: r.url(), body: r.postData() });
   });
   const base = `http://127.0.0.1:${s.port}`;
-  if (who === "admin-token") await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  if (who === "admin-token") await signInWithToken(page, base, TOKEN);
   else {
     issuer.user = { ...WHO[who] };
     await page.goto(`${base}/auth/login`);

@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, D, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box tests of openspec/changes/dashboards-page-tools (issue #878), written by the tester from the delta specs
@@ -177,7 +178,7 @@ async function open(
   });
   const page = await context.newPage();
   page.setDefaultTimeout(6000);
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   if (o.hideSource)
     await page.route(/\/api\/v1\/sources(\?.*)?$/, async (route: Any) => {
       if (route.request().method() !== "GET") return route.continue();
@@ -981,7 +982,7 @@ describe("the list after a change (data-changing tests, last)", () => {
     const { page, context } = await (async () => {
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
       const p = await ctx.newPage();
-      await p.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+      await signInWithToken(p, `http://127.0.0.1:${s.port}`, TOKEN);
       const reads: string[] = [];
       p.on("request", (r: Any) => {
         if (/\/api\/v1\/dashboards\?/.test(r.url()) && r.method() === "GET")
@@ -1013,7 +1014,7 @@ describe("the list after a change (data-changing tests, last)", () => {
     const { page, context } = await (async () => {
       const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
       const p = await ctx.newPage();
-      await p.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+      await signInWithToken(p, `http://127.0.0.1:${s.port}`, TOKEN);
       await p.route(/\/api\/v1\/dashboards\?.*offset=200/, (r: Any) =>
         r.fulfill({
           status: 500,

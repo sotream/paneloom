@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, D, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
 import { fakeSmtp, type FakeSmtp } from "./smtp-server.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of delete-dialog-counts (dialog-notice "The danger dialog", source-delete-cascade "Deletion
@@ -91,7 +92,7 @@ type Counts = { delay?: number; fail?: boolean };
 async function openPage(hash: string, counts: Counts = {}, dark = false) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: dark ? "dark" : "light", reducedMotion: "reduce" });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   const log: { counts: number[]; deletes: number } = { counts: [], deletes: 0 };
   const t0 = Date.now();
   page.on("request", (r: Any) => {

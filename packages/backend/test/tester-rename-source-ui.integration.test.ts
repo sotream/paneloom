@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createFixtures, SRC_URL, startService, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of openspec/changes/rename-source (#1080): source-screens "A source card" (the menu), "Renaming a source in
@@ -85,7 +86,7 @@ async function open(hash: string, o: { who?: string; dark?: boolean; failPatch?:
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: o.dark ? "dark" : "light", reducedMotion: "reduce" });
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), tok[o.who ?? "admin"]!);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, tok[o.who ?? "admin"]!);
   await page.addInitScript(() => {
     const w = window as Any;
     w.__clip = null;

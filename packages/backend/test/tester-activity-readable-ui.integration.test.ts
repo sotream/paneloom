@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, D, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
 import { withClient } from "./helpers.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of activity-readable (#910), written by the tester from openspec/changes/activity-readable only
@@ -230,10 +231,7 @@ async function open(
   });
   await context.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => undefined);
   const page = await context.newPage();
-  await page.addInitScript(
-    (t: string) => sessionStorage.setItem("paneloom.token", t),
-    o.token ?? tok[role],
-  );
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, o.token ?? tok[role]);
   await page.goto(`http://127.0.0.1:${s.port}/${o.hash ?? "#/settings/activity"}`);
   return { page, context };
 }

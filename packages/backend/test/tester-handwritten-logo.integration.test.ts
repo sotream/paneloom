@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box tests of openspec/changes/handwritten-logo (spec deltas of sign-in-page "The Logo" and "The compact view",
@@ -214,7 +215,7 @@ async function open(o: Open = {}) {
   });
   const page = await context.newPage();
   if (o.signedIn)
-    await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+    await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   if (o.init) await page.addInitScript(o.init);
   await page.goto(`http://127.0.0.1:${s.port}/${o.path ?? ""}`);
   return { page, context };

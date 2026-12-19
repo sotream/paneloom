@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createFixtures, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of empty-state-illustrations (task group 5), from the change's specs only: illustrations "Where each
@@ -45,7 +46,7 @@ type Opts = { role?: string; width?: number; dark?: boolean; empty?: ("sources" 
 async function open(hash: string, o: Opts = {}) {
   const context = await browser.newContext({ viewport: { width: o.width ?? 1440, height: 900 }, colorScheme: o.dark ? "dark" : "light" });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   if (o.role)
     await page.route("**/api/v1/session", async (route: Any) => {
       const res = await route.fetch();

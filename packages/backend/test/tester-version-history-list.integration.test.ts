@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of version-history-list (task 5.1), written by the tester from the specs only (dialog-notice "The list dialog" and
@@ -84,7 +85,7 @@ async function open(id: string, opts: Opts = {}) {
     locale: "en-US",
   });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${svc().port}`, TOKEN);
   if (opts.now) await page.clock.setFixedTime(new Date("2026-11-21T15:00:00Z"));
   if (opts.level)
     await page.route(new RegExp(`/api/v1/dashboards/${id}(\\?.*)?$`), async (route: Any) => {

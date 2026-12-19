@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, D, json, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box tests of chat-row-titles-and-copy, written by the tester from the delta specs (chat-panel "A row title names the
@@ -58,7 +59,7 @@ const chat = (id: string, version: number, message: string) => s.api("POST", `/a
 async function open(hash: string, mockThread?: Any) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   if (mockThread)
     await page.route(/\/api\/v1\/dashboards\/[^/]+\/chat$/, async (route: Any) => {
       if (route.request().method() !== "GET") return route.continue();

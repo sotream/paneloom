@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, D, json, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of group 4 of openspec/changes/designer-review-5 (widget-shell "Peek", chat-panel "The conversation",
@@ -49,7 +50,7 @@ const KPI = (id: string, title: string) => ({ id, component: "KpiCard", props: {
 async function open(hash: string, o: { width?: number; dark?: boolean; role?: string; empty?: ("sources" | "dashboards")[]; offsetMs?: number } = {}) {
   const context = await browser.newContext({ viewport: { width: o.width ?? 1440, height: 900 }, colorScheme: o.dark ? "dark" : "light" });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   if (o.offsetMs !== undefined) await page.clock.setFixedTime(new Date(Date.now() + o.offsetMs));
   if (o.role)
     await page.route("**/api/v1/session", async (route: Any) => {

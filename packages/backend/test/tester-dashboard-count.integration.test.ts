@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createFixtures, D, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box tests of dashboardCount, written by the tester from openspec/changes/app-shell-corrections-2 (sources-api:
@@ -98,7 +99,7 @@ describe("the Sources page", () => {
     if (!browser) return ctx.skip();
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
-    await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+    await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
     const listCalls: string[] = [];
     page.on("request", (r: Any) => {
       const u = new URL(r.url());

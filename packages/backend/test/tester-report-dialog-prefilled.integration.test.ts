@@ -9,6 +9,7 @@ import { createFixtures, D, SRC_URL, startService, type Service } from "./api-ha
 import { makeCert } from "./certs.js";
 import { withClient } from "./helpers.js";
 import { fakeSmtp, type FakeSmtp } from "./smtp-server.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of report-dialog-prefilled (spec: openspec/changes/report-dialog-prefilled, alerts-screens "The
@@ -160,7 +161,7 @@ async function open(path: string, who: string, opts: { dark?: boolean } = {}) {
   });
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), tok[who]);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, tok[who]);
   const reqs: Req[] = [];
   page.on("request", (r: Any) => {
     if (r.url().includes("/api/v1/"))

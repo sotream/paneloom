@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { admin, createFixtures, json, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser test of chat-panel "The panel says which tables were looked at" and "Admins get a hint about views on a large source"
@@ -51,7 +52,7 @@ async function turn(id: string, token: string, message: string, replies: unknown
   s.script(replies.map((r) => json(r)));
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), token);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, token);
   await page.goto(`http://127.0.0.1:${s.port}/#/dashboards/${id}`);
   // a stored dashboard with no turn shows the start screen (dashboard-start-screen): the field is named by its heading
   // (once an earlier test stored a conversation the panel box is there instead)

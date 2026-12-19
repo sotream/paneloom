@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, D, SRC_URL, startService, type Service } from "./api-harness.js";
 import { withClient } from "./helpers.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of settings-activity-log (activity-log), written by the tester from
@@ -105,7 +106,7 @@ async function open(role: string, o: { dark?: boolean; hash?: string; width?: nu
   page.on("request", (r: Any) => {
     if (/\/api\/v1\/runs(\?|$)/.test(r.url())) reqs.push(r.url());
   });
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), tok[role]);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, tok[role]);
   await o.before?.(page);
   await page.goto(`http://127.0.0.1:${s.port}/${o.hash ?? "#/settings/activity"}`);
   return { page, context, reqs };

@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, D, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of change table-scroll-cue, written from its delta specs (data-table "ScrollArea" and "A table that scrolls shows
@@ -68,7 +69,7 @@ beforeEach((ctx) => {
 async function open(dark: boolean) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1200 }, colorScheme: dark ? "dark" : "light" });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   await page.goto(`http://127.0.0.1:${s.port}/#/dashboards/${dashId}`);
   await page.locator("section.widget[data-widget-id]").first().waitFor();
   await page.waitForLoadState("networkidle").catch(() => undefined);

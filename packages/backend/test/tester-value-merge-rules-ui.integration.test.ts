@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { admin, createFixtures, json, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of openspec/changes/value-merge-rules, the frontend groups (chat-panel, value-merge-chat, merged-value-marker,
@@ -123,7 +124,7 @@ type Req = { method: string; url: string; body: Any };
 async function open(hash: string, o: { dark: boolean; token?: string; width?: number; height?: number; reduced?: boolean; init?: string }) {
   const context = await browser.newContext({ viewport: { width: o.width ?? 1440, height: o.height ?? 900 }, colorScheme: o.dark ? "dark" : "light", reducedMotion: o.reduced ? "reduce" : "no-preference" });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), o.token ?? TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, o.token ?? TOKEN);
   if (o.init) await page.addInitScript(o.init);
   const requests: Req[] = [];
   page.on("request", (r: Any) => {

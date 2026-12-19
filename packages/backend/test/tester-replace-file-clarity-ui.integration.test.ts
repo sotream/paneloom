@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of openspec/changes/replace-file-clarity (#883): the result Notice, the broken widget, the link to a widget, the card
@@ -67,7 +68,7 @@ const replaceApi = async (src: Any, body: string, affected: number) => {
 async function openPage(hash: string, opts: { width?: number; height?: number; token?: string } = {}) {
   const context = await browser.newContext({ viewport: { width: opts.width ?? 1280, height: opts.height ?? 900 } });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), opts.token ?? TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, opts.token ?? TOKEN);
   await page.goto(`http://127.0.0.1:${s.port}/${hash}`);
   return { page, context };
 }

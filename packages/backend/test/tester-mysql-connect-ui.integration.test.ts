@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of the MySQL Connect UI (mysql-adapter 3.5 and 3.6 with designer-review-4 2.6), written by the
@@ -75,7 +76,7 @@ type Req = { method: string; path: string; body: Any };
 async function open(opts: { dark?: boolean; width?: number } = {}) {
   const context = await browser.newContext({ viewport: { width: opts.width ?? 1280, height: 900 }, colorScheme: opts.dark ? "dark" : "light", reducedMotion: "reduce" });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   const reqs: Req[] = [];
   page.on("request", (r: Any) => {
     const u = new URL(r.url());

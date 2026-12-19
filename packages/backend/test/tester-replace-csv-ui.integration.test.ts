@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of the "Replace file" flow, written by the tester from openspec/changes/replace-csv-source and replace-file-clarity (#883)
@@ -65,7 +66,7 @@ type Req = { method: string; url: string; headers: Record<string, string> };
 async function openPage(opts: { dark?: boolean; width?: number } = {}) {
   const context = await browser.newContext({ viewport: { width: opts.width ?? 1280, height: 900 }, colorScheme: opts.dark ? "dark" : "light" });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   const requests: Req[] = [];
   page.on("request", (r: Any) => {
     if (r.url().includes("/csv")) requests.push({ method: r.method(), url: r.url(), headers: r.headers() });
@@ -414,7 +415,7 @@ describe("Replace file in the browser", () => {
     await uploadSrc(name);
     const context = await browser.newContext();
     const page = await context.newPage();
-    await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+    await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
     await page.route("**/api/v1/session", async (route: Any) => {
       const res = await route.fetch();
       const body = await res.json();

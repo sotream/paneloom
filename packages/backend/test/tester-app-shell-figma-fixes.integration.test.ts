@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createFixtures, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /* Black-box browser tests of app-shell-figma-fixes (source-screens: First-run logo, The empty Sources page; app-navigation: Empty pages), from the spec only. */
 
@@ -44,7 +45,7 @@ type Req = { method: string; url: string; body: Any };
 async function open(hash: string, o: { role?: string; width?: number; empty?: ("sources" | "dashboards")[]; failSources?: boolean } = {}) {
   const context = await browser.newContext({ viewport: { width: o.width ?? 1440, height: 900 } });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   if (o.role)
     await page.route("**/api/v1/session", async (route: Any) => {
       const res = await route.fetch();

@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, D, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of the drawing side of change widget-rows (#922), written from the delta specs (canvas "Grid placement",
@@ -89,7 +90,7 @@ async function canvasW(page: Any): Promise<number> {
 async function open(id: string, o: O = {}) {
   const context = await browser.newContext({ viewport: { width: o.width ?? 1440, height: o.height ?? 1200 }, colorScheme: o.dark ? "dark" : "light" });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   if (o.init) await page.addInitScript(o.init);
   const writes: string[] = [];
   page.on("request", (r: Any) => {
@@ -537,7 +538,7 @@ describe("app-navigation: the thumbnail draws rows", () => {
   async function thumbRows(title: string): Promise<Cell[][]> {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1000 } });
     const page = await context.newPage();
-    await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+    await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
     await page.goto(`http://127.0.0.1:${s.port}/#/dashboards`);
     const li = page.locator("li").filter({ has: page.getByRole("link", { name: title, exact: true }) }).first();
     await li.locator("rect.pl-thumb__cell").first().waitFor();

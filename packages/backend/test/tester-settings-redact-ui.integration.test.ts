@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of settings-redact-role (settings-screen "Data & privacy for a non-admin"), written by the
@@ -52,7 +53,7 @@ afterAll(async () => {
 async function open(role: string, dark = false) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme: dark ? "dark" : "light", reducedMotion: "reduce" });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), role === "static" ? TOKEN : tok[role]);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, role === "static" ? TOKEN : tok[role]);
   await page.goto(`http://127.0.0.1:${s.port}/#/settings/data-privacy`);
   const panel = page.getByRole("tabpanel", { name: "Data & privacy" });
   await panel.waitFor();

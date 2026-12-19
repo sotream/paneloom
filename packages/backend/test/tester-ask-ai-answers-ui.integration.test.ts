@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { admin, createFixtures, D, json, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of openspec/changes/ask-ai-panel-answers (chat-panel, widget-shell "Peek", icon-catalogue), written by the
@@ -64,7 +65,7 @@ const changeReply = async (id: string) => {
 async function open(hash: string, o: { width?: number; dark?: boolean; role?: string } = {}) {
   const context = await browser.newContext({ viewport: { width: o.width ?? 1440, height: 900 }, colorScheme: o.dark ? "dark" : "light" });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   const requests: { method: string; url: string; body: Any }[] = [];
   page.on("request", (r: Any) => {
     if (r.url().includes("/api/v1/") && r.method() !== "GET") {

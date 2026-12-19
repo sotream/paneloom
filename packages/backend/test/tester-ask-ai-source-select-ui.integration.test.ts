@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createFixtures, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
 import { withClient } from "./helpers.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of the source picker, updated to dashboard-start-screen (chat-panel "The source picker in Ask AI" and
@@ -70,7 +71,7 @@ afterAll(async () => {
 async function open(hash: string, opts: { role?: string; height?: number; width?: number } = {}) {
   const context = await browser.newContext({ viewport: { width: opts.width ?? 1440, height: opts.height ?? 900 }, reducedMotion: "reduce" });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s!.port}`, TOKEN);
   if (opts.role)
     await page.route("**/api/v1/session", async (route: Any) => {
       const res = await route.fetch();

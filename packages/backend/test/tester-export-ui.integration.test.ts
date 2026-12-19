@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
 import { startFakeIssuer, type FakeIssuer } from "./fake-issuer.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of the "Export data" section of the inspector's Query tab, written by the tester from
@@ -69,12 +70,12 @@ type Req = { url: string; headers: Record<string, string>; body: string | null }
 async function openDash(opts: { width?: number; dark?: boolean; cookie?: boolean } = {}) {
   const context = await browser.newContext({ acceptDownloads: true, viewport: { width: opts.width ?? 1280, height: 900 }, colorScheme: opts.dark ? "dark" : "light" });
   const page = await context.newPage();
-  if (!opts.cookie) await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  const base = `http://127.0.0.1:${s!.port}`;
+  if (!opts.cookie) await signInWithToken(page, base, TOKEN);
   const exports: Req[] = [];
   page.on("request", (r: Any) => {
     if (r.url().includes("/export")) exports.push({ url: r.url(), headers: r.headers(), body: r.postData() });
   });
-  const base = `http://127.0.0.1:${s!.port}`;
   if (opts.cookie) {
     await page.goto(`${base}/auth/login`);
     await page.waitForURL(`${base}/**`);

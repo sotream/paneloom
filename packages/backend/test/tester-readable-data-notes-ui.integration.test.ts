@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, D, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser and API tests of openspec/changes/readable-data-notes (#1106 item 3), written by the tester from its specs only
@@ -66,7 +67,7 @@ afterAll(async () => {
 async function open(hash: string) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1400 } });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   await page.goto(`http://127.0.0.1:${s.port}/${hash}`);
   await page.locator("main h1").first().waitFor();
   return { page, context };

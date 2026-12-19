@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of openspec/changes/ask-ai-to-fix (#947), written by the tester from the change's delta specs
@@ -70,7 +71,7 @@ type Route = Record<string, { status: number; json: Any; delayMs?: number }>;
 async function open(hash: string, opts: { width?: number; height?: number; token?: string; runs?: Route } = {}) {
   const context = await browser.newContext({ viewport: { width: opts.width ?? 1440, height: opts.height ?? 900 } });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), opts.token ?? TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, opts.token ?? TOKEN);
   const requests: Req[] = [];
   page.on("request", (r: Any) => {
     if (r.url().includes("/api/v1/") && r.method() !== "GET") requests.push({ method: r.method(), url: r.url() });

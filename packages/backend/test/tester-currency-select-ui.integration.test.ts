@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, SRC_URL, startService, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of currency-select (openspec/changes/currency-select: sources-screen, form-components "A first option
@@ -161,10 +162,7 @@ async function open(hash: string, o: O = {}) {
   });
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
-  await page.addInitScript(
-    (t: string) => sessionStorage.setItem("paneloom.token", t),
-    tok[o.who ?? "admin"]!,
-  );
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, tok[o.who ?? "admin"]!);
   const reqs: Req[] = [];
   page.on("request", (r: Any) => {
     const u = new URL(r.url());

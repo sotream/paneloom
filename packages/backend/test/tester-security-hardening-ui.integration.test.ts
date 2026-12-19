@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of the change security-hardening, delta specs settings-screen ("Words without a target") and
@@ -49,7 +50,7 @@ afterAll(async () => {
 async function open(token: string, hash: string, port: number) {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), token);
+  await signInWithToken(page, `http://127.0.0.1:${port}`, token);
   const writes: { method: string; url: string; body: string | null }[] = [];
   page.on("request", (r: Any) => {
     if (r.url().includes("/api/v1/") && r.method() !== "GET") writes.push({ method: r.method(), url: r.url(), body: r.postData() });

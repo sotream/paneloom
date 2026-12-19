@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { createFixtures, D, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
 import { startFakeIssuer, type FakeIssuer } from "./fake-issuer.js";
 import { withClient } from "./helpers.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of share-ui, written by the tester from openspec/changes/share-ui (access-screens, app-navigation,
@@ -173,7 +174,7 @@ async function openAs(
   });
   const base = `http://127.0.0.1:${s.port}`;
   if (who === "admin-token")
-    await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+    await signInWithToken(page, base, TOKEN);
   else {
     issuer.user = { ...WHO[who] };
     await page.goto(`${base}/auth/login`);
