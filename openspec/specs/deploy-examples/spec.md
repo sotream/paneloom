@@ -21,7 +21,7 @@ Deployment examples SHALL live under `deploy/`: `deploy/compose.yaml`, `deploy/k
 
 ### Requirement: Compose quick start
 
-`deploy/compose.yaml` SHALL define a service `app` (built from the repository `Dockerfile`) and a service `postgres` (PostgreSQL 16 or newer, image pinned by digest, data in a named volume). Only `app` publishes a port, as `127.0.0.1:8080:8080`. `app` SHALL set `AUTO_MIGRATE=true`, receive `DATABASE_URL` pointing at `postgres`, depend on `postgres` being healthy, and be hardened like the production image: `read_only: true`, `cap_drop: [ALL]`, `security_opt: [no-new-privileges:true]`, `user: "65532:65532"`, `init: true`, `stop_grace_period` greater than `SHUTDOWN_TIMEOUT`. `postgres` SHALL set `no-new-privileges` and `cap_drop: [ALL]` with a minimal `cap_add`, and SHALL have a health check. The database password SHALL come from `PANELOOM_DB_PASSWORD`, with a documented dev-only default. `AUTH_TOKEN` and `SECRET_KEY` SHALL come from `PANELOOM_AUTH_TOKEN` and `PANELOOM_SECRET_KEY` written as `${VAR:?message}`, with no default, so Compose refuses to start without them and the message says how to generate them (`openssl rand -hex 32`); the file SHALL contain neither the old dev token nor an all-zero key. `PUBLIC_URL` SHALL come from `PANELOOM_PUBLIC_URL`, empty by default.
+`deploy/compose.yaml` SHALL define a service `app` (built from the repository `Dockerfile`) and a service `postgres` (PostgreSQL 16 or newer, image pinned by digest, data in a named volume). Only `app` publishes a port, as `127.0.0.1:8080:8080`. `app` SHALL set `AUTO_MIGRATE=true`, receive `DATABASE_URL` pointing at `postgres`, depend on `postgres` being healthy, and be hardened like the production image: `read_only: true`, `cap_drop: [ALL]`, `security_opt: [no-new-privileges:true]`, `user: "65532:65532"`, `init: true`, `stop_grace_period` greater than `SHUTDOWN_TIMEOUT`. `postgres` SHALL set `no-new-privileges` and `cap_drop: [ALL]` with a minimal `cap_add`, and SHALL have a health check. The database password SHALL come from `PANELOOM_DB_PASSWORD`, with no default, written as `${VAR:?message}`. `AUTH_TOKEN` and `SECRET_KEY` SHALL come from `PANELOOM_AUTH_TOKEN` and `PANELOOM_SECRET_KEY` written as `${VAR:?message}`, with no default, so Compose refuses to start without them and the message says how to generate them (`openssl rand -hex 32`); the file SHALL contain neither the old dev token nor an all-zero key. `PUBLIC_URL` SHALL come from `PANELOOM_PUBLIC_URL`, empty by default.
 
 #### Scenario: Valid file
 
@@ -148,7 +148,7 @@ An example Secret SHALL be provided as `deploy/k8s/secret.example.yaml`, with a 
 
 ### Requirement: No real credentials
 
-Files under `deploy/` SHALL contain no private key, no AWS access key id (`AKIA` followed by 16 characters), no password other than the documented dev-only Compose default, and no token.
+Files under `deploy/` SHALL contain no private key, no AWS access key id (`AKIA` followed by 16 characters), no password, and no token.
 
 #### Scenario: Scan
 
@@ -182,3 +182,22 @@ The `Ingress` of `deploy/k8s` SHALL list the paths the app serves to people, `/a
 
 - **WHEN** the manifest checks of CI run
 - **THEN** they pass, the active egress rules are the ones of before, and the commented block holds only documentation addresses
+
+### Requirement: The Compose database passwords are required
+
+`deploy/compose.yaml` SHALL read `PANELOOM_DB_PASSWORD`, `PANELOOM_SANDBOX_WRITER_PASSWORD` and `PANELOOM_SANDBOX_READER_PASSWORD` with `${VAR:?message}` (the message names the variable and `openssl rand -hex 16`), as `PANELOOM_AUTH_TOKEN` and `PANELOOM_SECRET_KEY`, and SHALL contain no default password. This replaces the dev-only defaults of "A complete Compose quick start" and the sentence "the documented dev-only Compose default" in the requirement on files under `deploy/`.
+
+#### Scenario: One missing
+
+- **WHEN** `docker compose -f deploy/compose.yaml config -q` is run with all five variables except `PANELOOM_SANDBOX_READER_PASSWORD`
+- **THEN** it exits non-zero and the message names that variable
+
+#### Scenario: All set
+
+- **WHEN** it is run with all five set
+- **THEN** it exits `0`
+
+#### Scenario: No default left
+
+- **WHEN** the file is searched for `dev-only`
+- **THEN** there is no match
