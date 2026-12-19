@@ -22,7 +22,7 @@ function setup(sources: unknown[] = []) {
 describe("sources list", () => {
   it("first run", async () => {
     renderApp(setup(), { hash: "#/sources" });
-    expect(screen.getByRole("status").textContent).toBe("Loading sources...");
+    expect((await screen.findByRole("status")).textContent).toBe("Loading sources...");
     expect(await screen.findByRole("heading", { level: 2, name: "Add your data" })).toBeTruthy();
     expect(screen.getByText("Connect a database or upload a CSV file. Paneloom only reads it: nothing is changed in your database.")).toBeTruthy();
     // two buttons, not a menu: Connect Postgres (primary, opens the PostgreSQL form) next to Upload CSV

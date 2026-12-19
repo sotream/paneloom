@@ -38,7 +38,8 @@ const httpUrl = (v: string): boolean => {
   }
 };
 
-export const TOKEN_KEY = "paneloom.token";
+/** The key an older version kept the API token under; the app only removes it. */
+export const LEGACY_TOKEN_KEY = "paneloom.token";
 
 // ---- Jobs: alerts, reports and webhook destinations (jobs-api, alerts-ui). Every field marked "alerts-ui" may be absent on an older server.
 
@@ -257,25 +258,25 @@ interface Options {
   headers?: Record<string, string>;
   /** Send `body` as it is (a File) instead of JSON. */
   raw?: boolean;
-  token?: string;
+  /** A check of the session itself: a `401` is the answer, not a session that ended. */
+  probe?: boolean;
 }
 
 /** The version a save is based on and the layout revision of it that the screen shows (absent: 0, a version no layout save has touched yet). */
 export type Base = { version: number; layoutRevision?: number | undefined };
 
-export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauthorized: () => void }) {
+export function createApi(env: { fetch: typeof fetch; onUnauthorized: () => void }) {
   /** Who wants to know that a dashboard answered the unknown-id 404 (hidden or deleted): the page that shows it. */
   const goneListeners = new Set<(dashboardId: string) => void>();
-  /** The CSRF value of a cookie session; unset for a token. Kept in memory only. */
+  /** The CSRF value of the session. Kept in memory only. */
   let csrf: string | undefined;
-  /** One call with the app's headers (bearer or CSRF); a failed answer is thrown as an `ApiError`, a good one is returned unread. */
+  let signingOut = false;
+  /** One call with the app's headers (the CSRF value); a failed answer is thrown as an `ApiError`, a good one is returned unread. */
   async function call(method: string, path: string, o: Options = {}): Promise<Response> {
     const qs = Object.entries(o.query ?? {}).filter((e): e is [string, string | number] => e[1] !== undefined);
     const url = `/api/v1${path}${qs.length ? `?${qs.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&")}` : ""}`;
     const headers: Record<string, string> = { ...o.headers };
-    const token = o.token ?? env.storage.getItem(TOKEN_KEY);
-    if (token) headers["authorization"] = `Bearer ${token}`;
-    else if (csrf && method !== "GET") headers["x-paneloom-csrf"] = csrf;
+    if (csrf && method !== "GET") headers["x-paneloom-csrf"] = csrf;
     let body: BodyInit | undefined;
     if (o.body !== undefined) {
       if (o.raw) body = o.body as BodyInit;
@@ -291,7 +292,7 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
       if (isAbort(e)) throw e;
       throw new ApiError(0, "network");
     }
-    if (res.status === 401 && o.token === undefined) env.onUnauthorized();
+    if (res.status === 401 && !o.probe) env.onUnauthorized();
     if (!res.ok) {
       let code: string | undefined;
       let body: Record<string, unknown> | undefined;
@@ -342,34 +343,57 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
       goneListeners.add(f);
       return () => void goneListeners.delete(f);
     },
-    /** Checks the credential (a token, or the cookie when none is given) and returns who it is. */
-    session: async (token?: string): Promise<{ version?: string; me?: Me }> => {
+    /** Signs a typed token in: the one call that carries it, in the body. The session cookie is the answer; a failed answer is thrown as an `ApiError` (`401`: not accepted, `0`: no answer). */
+    tokenLogin: async (token: string): Promise<void> => {
+      let res: Response;
+      try {
+        res = await env.fetch("/auth/token-login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token }), credentials: "same-origin" });
+      } catch {
+        throw new ApiError(0, "network");
+      }
+      if (!res.ok) throw new ApiError(res.status);
+    },
+    /** Reads the session the cookie stands for and returns who it is. A `401` is thrown, never taken as an ended session. */
+    session: async (): Promise<{ version?: string; me?: Me }> => {
       let r: { version?: string; actor?: Me; expiresAt?: string | null; csrf?: string };
       try {
-        r = await request<{ version?: string; actor?: Me; expiresAt?: string | null; csrf?: string }>("GET", "/session", token === undefined ? {} : { token });
+        r = await request<{ version?: string; actor?: Me; expiresAt?: string | null; csrf?: string }>("GET", "/session", { probe: true });
       } catch (e) {
-        // a cookie session with no role gets its CSRF value with the `no_access` answer, so it can still sign out
-        if (token === undefined && e instanceof ApiError && e.code === "no_access") csrf = typeof e.body?.["csrf"] === "string" ? (e.body["csrf"] as string) : undefined;
+        // a session with no role gets its CSRF value with the `no_access` answer, so it can still sign out
+        if (e instanceof ApiError && e.code === "no_access") csrf = typeof e.body?.["csrf"] === "string" ? (e.body["csrf"] as string) : undefined;
         throw e;
       }
-      csrf = token === undefined ? r.csrf : undefined;
+      csrf = r.csrf;
       return { ...(r.version !== undefined ? { version: r.version } : {}), ...(r.actor ? { me: { ...r.actor, ...(r.expiresAt !== undefined && { expiresAt: r.expiresAt }) } } : {}) };
     },
-    /** Signs a cookie session out: `POST /auth/logout` with the CSRF value. Returns the provider's sign-out address when the server sends one. A failure is swallowed; the caller then loads `/`, which shows the state the server has. */
-    signOut: async (): Promise<string | undefined> => {
-      const value = csrf;
-      csrf = undefined;
+    /**
+     * Signs the session out: `POST /auth/logout` with the CSRF value. `{ to }` is where to go on success (`/`, or the provider's sign-out address); `"failed"` is any other answer
+     * (the session may still be valid) and a network error; `"busy"` is a second call while one is in flight (nothing is sent). The CSRF value is kept until a success.
+     */
+    signOut: async (): Promise<{ to: string } | "failed" | "busy"> => {
+      if (signingOut) return "busy";
+      signingOut = true;
       try {
-        const res = await env.fetch("/auth/logout", { method: "POST", headers: value === undefined ? {} : { "x-paneloom-csrf": value }, redirect: "manual", credentials: "same-origin" });
-        // sign-out at the provider (rp-logout-setting): `200 { endSession }`; anything else is the plain sign-out
+        const res = await env.fetch("/auth/logout", { method: "POST", headers: csrf === undefined ? {} : { "x-paneloom-csrf": csrf }, redirect: "manual", credentials: "same-origin" });
+        // the 302 to `/` is an opaque redirect; 401 and 403 mean no session is left to end
+        if (res.type === "opaqueredirect" || res.status === 401 || res.status === 403) {
+          csrf = undefined;
+          return { to: "/" };
+        }
+        // sign-out at the provider (rp-logout-setting): `200 { endSession }`
         if (res.status === 200) {
           const j = (await res.json()) as { endSession?: unknown };
-          if (typeof j.endSession === "string" && httpUrl(j.endSession)) return j.endSession;
+          if (typeof j.endSession === "string" && httpUrl(j.endSession)) {
+            csrf = undefined;
+            return { to: j.endSession };
+          }
         }
       } catch {
-        // the answer is not shown; the page the caller loads decides
+        // no answer, or one that is not JSON: the session may still be valid
+      } finally {
+        signingOut = false;
       }
-      return undefined;
+      return "failed";
     },
     /** How people sign in here. Any failure counts as the token form. */
     authConfig: async (): Promise<{ mode: "token" | "oidc"; providerName?: string }> => {

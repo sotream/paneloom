@@ -4,6 +4,7 @@ import { D, fakeApi, renderApp, SRC } from "./helpers.js";
 import { answerAll, viewport } from "./canvas-helpers.js";
 
 const S = "/api/v1/sources";
+afterEach(() => vi.unstubAllGlobals());
 const CSVSRC = { id: "s2", key: "shop", name: "Shop orders", type: "csv", createdAt: "x", dashboardCount: 2, dataset: { table: "shop", rowCount: 10, columns: [{}, {}] } };
 const NEW = { ...CSVSRC, dataset: { table: "shop", rowCount: 4112, columns: new Array(15).fill({}) } };
 const file = () => new File(["a,b\n1,2\n"], "orders.csv", { type: "text/csv" });
@@ -85,11 +86,12 @@ describe("the result of a replacement", () => {
     api.on("GET", "/auth/config", { body: { mode: "token" } });
     const { user } = await replace(api, preview(BROKEN, 3), brokenPut);
     expect(await screen.findByText("File replaced. 3 widgets stopped working")).toBeTruthy();
+    api.on("POST", "/auth/logout", { status: 302, headers: { location: "/" } });
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
     await user.click(document.querySelector<HTMLElement>(".pl-account")!);
     await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
-    const field = await screen.findByLabelText("Access token");
-    await user.type(field, "again{Enter}");
-    await screen.findByText("Shop orders");
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/"));
     expect(screen.queryByText(/stopped working/)).toBeNull();
     expect(screen.queryByText("Shop sales")).toBeNull();
   });

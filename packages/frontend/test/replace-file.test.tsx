@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { fakeApi, never, renderApp, T } from "./helpers.js";
+import { fakeApi, never, renderApp } from "./helpers.js";
 
 const S = "/api/v1/sources";
 const CSVSRC = {
@@ -137,7 +137,7 @@ describe("Replace file: step 1", () => {
     const [c] = await api.waitForCalls("POST", `${S}/s2/csv/preview`);
     expect(c!.headers["content-type"]).toBe("text/csv");
     expect(c!.headers["x-paneloom-filename"]).toBe("orders.tsv");
-    expect(c!.headers["authorization"]).toBe(`Bearer ${T}`);
+    expect(c!.headers["authorization"]).toBeUndefined();
     expect((c!.body as File).name).toBe("orders.tsv");
     expect(await screen.findByRole("progressbar", { name: "Uploading orders.tsv" })).toBeTruthy();
     await user.click(
@@ -339,7 +339,7 @@ describe("Replace file: step 2", () => {
     expect(c!.query.get("affected")).toBe("2");
     expect(c!.headers["content-type"]).toBe("text/csv");
     expect(c!.headers["x-paneloom-filename"]).toBe("orders.csv");
-    expect(c!.headers["authorization"]).toBe(`Bearer ${T}`);
+    expect(c!.headers["authorization"]).toBeUndefined();
     expect((c!.body as File).name).toBe("orders.csv");
     expect(await within(alert).findByRole("status")).toHaveProperty("textContent", "Replacing the file.");
     expect((within(alert).getByRole("button", { name: "Replacing…" }) as HTMLButtonElement).disabled).toBe(true);

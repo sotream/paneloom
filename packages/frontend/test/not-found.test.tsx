@@ -13,7 +13,7 @@ const current = () => [...document.querySelectorAll('a[aria-current="page"]')].m
 describe("the not-found screens", () => {
   it("a wrong address: one h1, paneloom-09, secondary button, no current section", async () => {
     renderApp(api(), { hash: "#/nope" });
-    expect(screen.getByRole("heading", { level: 1, name: "Page not found" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Page not found" })).toBeTruthy();
     expect(screen.getByText("The link may be wrong or out of date.")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Go to dashboards" }).getAttribute("href")).toBe("#/dashboards");
     expect(document.querySelectorAll("h1")).toHaveLength(1);
