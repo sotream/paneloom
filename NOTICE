@@ -3,3 +3,5 @@ Copyright 2026 Andrii Prisniak and dokiart
 
 Design system, tokens and Figma design: dokiart (dokiart.com).
 Engineering: Andrii Prisniak.
+
+Third-party data: the `adventureworks` evaluation dataset (packages/evals/seeds, loaded by packages/evals/scripts/adventureworks.mjs) is the Microsoft AdventureWorks sample database (MIT licensed), in the PostgreSQL port by Lorin Thwaits (MIT licensed, github.com/lorint/AdventureWorks-for-Postgres). The data is not in this repository; the loader fetches it into a local cache.

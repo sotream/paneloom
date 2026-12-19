@@ -1,5 +1,6 @@
 import { createServer, type Server } from "node:http";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { extname, join, normalize, resolve } from "node:path";
 import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -22,7 +23,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 const root = resolve(import.meta.dirname, "../storybook-static");
 const hasBrowser = Boolean(process.env["A11Y_BROWSER"]) || existsSync(chromium.executablePath());
 const built = existsSync(join(root, "index.json")) && hasBrowser;
-const SHOTS = "/private/tmp/claude-501/-Users-andrii-prisniak-projects-paneloom/b4e9988a-4662-4a78-8ed5-10d202a25680/scratchpad/shots";
+const SHOTS = join(tmpdir(), "paneloom-shots");
 const THEMES = ["light", "dark"] as const;
 type Theme = (typeof THEMES)[number];
 
