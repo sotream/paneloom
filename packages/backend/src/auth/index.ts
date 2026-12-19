@@ -2,6 +2,7 @@ import type { FastifyRequest } from "fastify";
 import type pg from "pg";
 import { sameSecret } from "../crypto.js";
 import { csrfMatches, OidcRuntime } from "./oidc.js";
+import type { TokenSessions } from "./token-session.js";
 import { STATIC_ACTOR, type Actor } from "./roles.js";
 import { touchPerson } from "./people.js";
 import { parseCookies } from "./seal.js";
@@ -12,7 +13,11 @@ export interface Auth {
   /** Empty when there is none. */
   staticToken: string;
   oidc: OidcRuntime | undefined;
+  /** Cookie sessions of `token` mode; unset in `oidc` mode. */
+  tokens?: TokenSessions | undefined;
   pool: pg.Pool;
+  /** `PUBLIC_URL` of `token` mode (the origin of `Origin` checks); unset: the `Host` header decides. */
+  publicUrl?: string | undefined;
 }
 
 const BEARER = /^bearer ([^\s]+)$/i;
@@ -23,9 +28,10 @@ const BEARER = /^bearer ([^\s]+)$/i;
  * fails is not retried as another kind.
  */
 export async function authenticate(req: FastifyRequest, auth: Auth): Promise<Actor | undefined> {
-  if (auth.oidc) {
-    const session = parseCookies(req.headers.cookie).get(auth.oidc.cookies.session);
-    if (session !== undefined) return auth.oidc.actorOfSession(session);
+  const sessions = auth.oidc ?? auth.tokens;
+  if (sessions) {
+    const session = parseCookies(req.headers.cookie).get(sessions.cookies.session);
+    if (session !== undefined) return sessions.actorOfSession(session);
   }
   const header = req.headers.authorization;
   const m = typeof header === "string" ? BEARER.exec(header) : null;
@@ -41,11 +47,12 @@ export async function authenticate(req: FastifyRequest, auth: Auth): Promise<Act
   return undefined;
 }
 
-/** Whether the request carries a credential at all (an `Authorization` header, or in `oidc` mode a session cookie), valid or not. */
+/** Whether the request carries a credential at all (an `Authorization` header, or a session cookie), valid or not. */
 export function presentsCredential(req: FastifyRequest, auth: Auth): boolean {
   const header = req.headers.authorization;
   if (typeof header === "string" && header.trim() !== "") return true;
-  return auth.oidc !== undefined && parseCookies(req.headers.cookie).get(auth.oidc.cookies.session) !== undefined;
+  const sessions = auth.oidc ?? auth.tokens;
+  return sessions !== undefined && parseCookies(req.headers.cookie).get(sessions.cookies.session) !== undefined;
 }
 
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -53,5 +60,5 @@ const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 /** A cookie session that changes state must send its CSRF value and, if the browser says, come from the app's origin. */
 export function csrfOk(req: FastifyRequest, actor: Actor, auth: Auth): boolean {
   if (!actor.session || !UNSAFE.has(req.method)) return true;
-  return csrfMatches(req, actor.session.csrf, auth.oidc?.config.publicUrl);
+  return csrfMatches(req, actor.session.csrf, auth.oidc ? auth.oidc.config.publicUrl : auth.publicUrl);
 }

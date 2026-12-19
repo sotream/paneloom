@@ -41,6 +41,16 @@ describe("the session store", () => {
     expect(await store.exists("fresh")).toBe(true);
   });
 
+  it("get reads the person and the kind of a live row; a user row is the default kind", async () => {
+    await store.insert("k1", "static", 600, "static");
+    await store.insert("k2", "u_x", 600);
+    expect(await store.get("k1")).toEqual({ personId: "static", actorKind: "static" });
+    expect(await store.get("k2")).toEqual({ personId: "u_x", actorKind: "user" });
+    await sql("UPDATE sessions SET expires_at = now() - interval '1 second' WHERE sid = 'k1'");
+    expect(await store.get("k1")).toBeUndefined();
+    expect(await store.get("never")).toBeUndefined();
+  });
+
   it("a store error is thrown, not answered false", async () => {
     const dead = pgSessionStore({ query: async () => { throw new Error("down"); } } as never);
     await expect(dead.exists("x")).rejects.toThrow("down");

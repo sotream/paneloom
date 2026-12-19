@@ -56,12 +56,47 @@ export const cutLabel = (v: string): string =>
   // eslint-disable-next-line no-control-regex
   ((v.split(/[@\uFF20]/)[0] as string).replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 80)) || "user";
 
+/** Whether `Origin` is the app's own: `PUBLIC_URL`'s origin, or when that is unset the origin whose host is the `Host` header (token mode, loopback names only). Absent is the caller's business. */
+export function originOk(req: FastifyRequest, origin: string, publicUrl: string | undefined): boolean {
+  if (publicUrl !== undefined) return origin === publicUrl;
+  try {
+    return new URL(origin).host === req.headers.host;
+  } catch {
+    return false;
+  }
+}
+
 /** The CSRF rule for a cookie session that changes state: the `x-paneloom-csrf` header equals the session's value, and `Origin` is absent or the app's own. The one implementation, shared by the API and by sign-out. */
 export function csrfMatches(req: FastifyRequest, csrf: string, publicUrl: string | undefined): boolean {
   const sent = req.headers["x-paneloom-csrf"];
   if (typeof sent !== "string" || !sameText(sent, csrf)) return false;
   const origin = req.headers.origin;
-  return origin === undefined || origin === publicUrl;
+  return origin === undefined || originOk(req, origin, publicUrl);
+}
+
+/** What sign-out needs of a cookie session of either mode. */
+export interface CookieSessions {
+  cookies: { session: string };
+  secure: boolean;
+  publicUrl: string | undefined;
+  store: SessionStore;
+  sidOf(value: string): string | undefined;
+  actorOfSession(value: string): Promise<Actor | undefined>;
+}
+
+/**
+ * `POST /auth/logout` for both modes: a valid cookie, the CSRF value and an acceptable `Origin`, else `403`. The row goes first; a failed delete is thrown (5xx)
+ * and the cookie is kept, so the person can retry. `end` may turn the answer into an RP-initiated sign-out address (`oidc` mode).
+ */
+export async function signOut(rt: CookieSessions, req: FastifyRequest, reply: FastifyReply, end?: (session: string) => Promise<string | undefined>): Promise<FastifyReply> {
+  const session = parseCookies(req.headers.cookie).get(rt.cookies.session);
+  const sid = session === undefined ? undefined : rt.sidOf(session);
+  const csrf = session === undefined ? undefined : (await rt.actorOfSession(session))?.session?.csrf;
+  if (csrf === undefined || !csrfMatches(req, csrf, rt.publicUrl)) return reply.code(403).send({ error: "csrf" });
+  await rt.store.delete(sid as string);
+  reply.header("set-cookie", cookie(rt.cookies.session, "", { maxAge: 0, path: "/", secure: rt.secure }));
+  const address = end ? await end(session as string) : undefined;
+  return address === undefined ? reply.redirect("/", 302) : reply.code(200).send({ endSession: address });
 }
 
 export class OidcRuntime {
@@ -241,17 +276,12 @@ export class OidcRuntime {
     });
 
     // sign-out is POST only, behind the CSRF rule and a valid session: the clearing cookie is answered only to a real session
-    app.post("/auth/logout", async (req: FastifyRequest, reply: FastifyReply) => {
-      const session = parseCookies(req.headers.cookie).get(this.cookies.session);
-      const sid = session === undefined ? undefined : unseal<Session>(this.sessionKey, "session", session)?.sid;
-      const csrf = session === undefined ? undefined : (await this.actorOfSession(session))?.session?.csrf;
-      if (csrf === undefined || !csrfMatches(req, csrf, cfg.publicUrl)) return reply.code(403).send({ error: "csrf" });
-      // the row goes first; a failed delete is an error (thrown: 5xx) and the cookie is kept, so the person can retry
-      await this.store.delete(sid as string);
-      reply.header("set-cookie", cookie(this.cookies.session, "", { maxAge: 0, path: "/", secure: this.secure() }));
-      // read at sign-out time; a failed read means off
-      const end = (await rpLogout().catch(() => false)) ? this.endSessionUrl(session as string) : undefined;
-      return end === undefined ? reply.redirect("/", 302) : reply.code(200).send({ endSession: end });
-    });
+    app.post("/auth/logout", (req, reply) =>
+      signOut(
+        { cookies: this.cookies, secure: this.secure(), publicUrl: cfg.publicUrl, store: this.store, sidOf: (v) => unseal<Session>(this.sessionKey, "session", v)?.sid, actorOfSession: (v) => this.actorOfSession(v) },
+        req, reply,
+        // read at sign-out time; a failed read means off
+        async (session) => ((await rpLogout().catch(() => false)) ? this.endSessionUrl(session) : undefined),
+      ));
   }
 }
