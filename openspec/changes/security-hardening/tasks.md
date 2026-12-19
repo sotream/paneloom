@@ -32,12 +32,12 @@ One commit per finding. Do not edit `tester-*` files. Run `pnpm -r typecheck` (v
 
 ### 1.6 L9 cookie names (#1173)
 
-- [ ] 1.6.1 `auth/oidc.ts`: names by `secure()`; reader (`auth/index.ts`, sign-out) uses the same helper and only that name; login cookie `__Secure-` under https.
-- [ ] 1.6.2 Update the tests that set the session cookie by hand under https (`test/auth.test.ts`, `test/rp-logout.integration.test.ts`, `test/oidc-provider.integration.test.ts`; search for `paneloom_session`).
+- [x] 1.6.1 `auth/oidc.ts`: names by `secure()`; reader (`auth/index.ts`, sign-out) uses the same helper and only that name; login cookie `__Secure-` under https.
+- [x] 1.6.2 Update the tests that set the session cookie by hand under https (`test/auth.test.ts`, `test/rp-logout.integration.test.ts`, `test/oidc-provider.integration.test.ts`; search for `paneloom_session`).
 
 ### 1.7 CHANGELOG and docs
 
-- [ ] 1.7.1 `CHANGELOG.md` (Unreleased, "Security hardening"): **Changed** L5 (omitted `expiresInDays` is 90 days now; use `neverExpires: true`) and L9 (everyone signs in once; the cookie is `__Host-paneloom_session` under https). **Added** `SOURCE_ALLOWED_NETWORKS`, `METRICS_HOST`, `source_host_blocked`. `docs/upgrade.md` the same two items.
+- [x] 1.7.1 `CHANGELOG.md` (Unreleased, "Security hardening"): **Changed** L5 (omitted `expiresInDays` is 90 days now; use `neverExpires: true`) and L9 (everyone signs in once; the cookie is `__Host-paneloom_session` under https). **Added** `SOURCE_ALLOWED_NETWORKS`, `METRICS_HOST`, `source_host_blocked`. `docs/upgrade.md` the same two items.
 - [ ] 1.7.2 At archive, apply the "replaces" sentences to the main specs (`sources-api` "Settings", `api-tokens` "Token lifecycle" and "Minting limits", `oidc-login` "Cookie flags" and sign-out, `settings-screen` intro).
 
 ## 2. Black-box tester tasks

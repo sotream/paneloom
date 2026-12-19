@@ -12,6 +12,11 @@ There is no release yet, so no version is promised: until the first release, `ma
 
 Migrations only go forward. Do not edit one that has been released; a fix is a new migration.
 
+## Behaviour changes to know about
+
+- **Token expiry.** A script that creates API tokens with `POST /api/v1/tokens` and sends no `expiresInDays` now gets a token that expires in 90 days (it was: never). Send `neverExpires: true` for a token without expiry. Tokens that exist keep their expiry.
+- **One sign-in again.** Under an `https` `PUBLIC_URL` the session cookie is renamed `__Host-paneloom_session` (and the sign-in cookie `__Secure-paneloom_login`). The browser's old cookie is ignored, so everyone signs in once after the upgrade; the old session rows expire on their own.
+
 ## The PostgreSQL major of the Compose store
 
 The Compose quick start runs its own PostgreSQL, now 19 (it was 18). The volume holds one directory per major, so a 19 server

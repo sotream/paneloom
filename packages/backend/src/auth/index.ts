@@ -1,7 +1,7 @@
 import type { FastifyRequest } from "fastify";
 import type pg from "pg";
 import { sameSecret } from "../crypto.js";
-import { csrfMatches, OidcRuntime, SESSION_COOKIE } from "./oidc.js";
+import { csrfMatches, OidcRuntime } from "./oidc.js";
 import { STATIC_ACTOR, type Actor } from "./roles.js";
 import { touchPerson } from "./people.js";
 import { parseCookies } from "./seal.js";
@@ -24,7 +24,7 @@ const BEARER = /^bearer ([^\s]+)$/i;
  */
 export async function authenticate(req: FastifyRequest, auth: Auth): Promise<Actor | undefined> {
   if (auth.oidc) {
-    const session = parseCookies(req.headers.cookie).get(SESSION_COOKIE);
+    const session = parseCookies(req.headers.cookie).get(auth.oidc.cookies.session);
     if (session !== undefined) return auth.oidc.actorOfSession(session);
   }
   const header = req.headers.authorization;
@@ -45,7 +45,7 @@ export async function authenticate(req: FastifyRequest, auth: Auth): Promise<Act
 export function presentsCredential(req: FastifyRequest, auth: Auth): boolean {
   const header = req.headers.authorization;
   if (typeof header === "string" && header.trim() !== "") return true;
-  return auth.oidc !== undefined && parseCookies(req.headers.cookie).get(SESSION_COOKIE) !== undefined;
+  return auth.oidc !== undefined && parseCookies(req.headers.cookie).get(auth.oidc.cookies.session) !== undefined;
 }
 
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
