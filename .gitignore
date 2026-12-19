@@ -14,3 +14,6 @@ coverage/
 
 # paneloom-eval run --debug-raw: the raw answers of failed runs, local only, never committed
 debug-raw.jsonl
+
+# Claude Code worktrees, local only
+.claude/worktrees/
