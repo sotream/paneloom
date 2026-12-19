@@ -28,13 +28,13 @@ You need Docker, `openssl` and a model that [Ollama](https://ollama.com) can ser
 
 ```sh
 git clone https://github.com/sotream/paneloom.git && cd paneloom
-[ -f deploy/.env ] || (umask 077; printf 'PANELOOM_AUTH_TOKEN=%s\nPANELOOM_SECRET_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > deploy/.env)
+[ -f deploy/.env ] || (umask 077; printf 'PANELOOM_AUTH_TOKEN=%s\nPANELOOM_SECRET_KEY=%s\nPANELOOM_DB_PASSWORD=%s\nPANELOOM_SANDBOX_WRITER_PASSWORD=%s\nPANELOOM_SANDBOX_READER_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" > deploy/.env)
 docker compose -f deploy/compose.yaml --profile ollama up -d --build --wait
 docker compose -f deploy/compose.yaml exec ollama ollama pull llama3.1:8b
 # then open http://127.0.0.1:8080 in a browser
 ```
 
-The second line writes a fresh access token and encryption key to `deploy/.env` (ignored by git) once; a second run keeps the file, because the key decrypts the credentials of your sources. There is no default token. Sign in with the value of `PANELOOM_AUTH_TOKEN` in that file ([`deploy/README.md`](deploy/README.md)). The app answers only on `127.0.0.1` and `localhost`; to reach it by another name set `PANELOOM_PUBLIC_URL` ([`docs/security.md`](docs/security.md)). Then connect a source, describe a dashboard and build it. Without the `ollama` profile, point `PANELOOM_OLLAMA_HOST` at an Ollama you already run. More options (Kubernetes, ECS, the bare image): [`docs/install.md`](docs/install.md).
+The second line writes a fresh access token, encryption key and the three database passwords to `deploy/.env` (ignored by git) once; a second run keeps the file, because the key decrypts the credentials of your sources. There is no default token and no default password. Sign in with the value of `PANELOOM_AUTH_TOKEN` in that file ([`deploy/README.md`](deploy/README.md)). The app answers only on `127.0.0.1` and `localhost`; to reach it by another name set `PANELOOM_PUBLIC_URL` ([`docs/security.md`](docs/security.md)). Then connect a source, describe a dashboard and build it. Without the `ollama` profile, point `PANELOOM_OLLAMA_HOST` at an Ollama you already run. More options (Kubernetes, ECS, the bare image): [`docs/install.md`](docs/install.md).
 
 For development: `pnpm install && pnpm check` (lint, typecheck, unit tests; no Docker or database needed). Integration tests need `TEST_DATABASE_URL`; see [`CONTRIBUTING.md`](CONTRIBUTING.md).
 

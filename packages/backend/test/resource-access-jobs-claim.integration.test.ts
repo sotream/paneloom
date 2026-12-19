@@ -3,8 +3,8 @@ import { createLeaseStore } from "../src/jobs/lease.js";
 import { withClient } from "./helpers.js";
 import { addJob, freshStore, newPool } from "./jobs-db.js";
 
-// per-resource-access 1f, corrections group 5.1: the claim computes the creator's live level on a RESTRICTED dashboard (restricted and grants set through SQL:
-// no API sets them yet; tokens are demoted with SQL: no route changes a role).
+// per-resource-access 1f, corrections group 5.1, and security-before-public: the claim computes the creator's live level on any dashboard, open or restricted (grants set through SQL;
+// a person's role and groups are `people.role` and `people.groups`, a token's role is `api_tokens.role`; tokens are demoted with SQL: no route changes a role).
 const pool = newPool();
 const store = createLeaseStore(pool, 60_000);
 const KINDS = ["alert", "report"] as const;
@@ -17,7 +17,9 @@ const own = (kind: string, id: string) => sql("UPDATE dashboards SET owner_id = 
 /** A job by a creator, claimed; the claim's verdict. */
 const verdict = async (by: { id: string; kind: string } | null, stamp: { groups?: string[]; role?: string | null } = {}): Promise<boolean> => {
   const id = await addJob(dash, { ...(by ? { createdBy: by } : {}), kind: "report" });
-  await sql("UPDATE jobs SET created_by_groups = $2, created_by_role = $3 WHERE id = $1", [id, stamp.groups ?? [], stamp.role ?? null]);
+  // the stamp on the job is no longer read for a person: a wrong one proves it, the live row is `people`
+  await sql("UPDATE jobs SET created_by_groups = '{wrong}', created_by_role = 'admin' WHERE id = $1", [id]);
+  if (by?.kind === "user") await sql("INSERT INTO people (id, label, role, groups) VALUES ($1, 'p', $2, $3) ON CONFLICT (id) DO UPDATE SET role = EXCLUDED.role, groups = EXCLUDED.groups", [by.id, stamp.role ?? null, stamp.groups ?? []]);
   const got = (await store.claim("r", 10, KINDS)).find((j) => j.id === id)!;
   expect(got, "claimed").toBeDefined();
   await store.release(got);
@@ -30,7 +32,7 @@ beforeAll(async () => {
 });
 afterAll(() => pool.end());
 
-describe("the claim checks the creator on a restricted dashboard only", () => {
+describe("the claim checks the creator live, on open and restricted dashboards", () => {
   it("the grant is revoked, lowered on the same row, and a group grant through the stamped groups", async () => {
     await restrict();
     await grant("user", person.id, "edit");
@@ -45,10 +47,17 @@ describe("the claim checks the creator on a restricted dashboard only", () => {
     await sql("DELETE FROM dashboard_grants");
   });
 
-  it("an open dashboard later restricted: runs while open, pauses once restricted with no grant", async () => {
+  it("an open dashboard: an editor runs; a viewer, no role, no people row and a NULL kind pause; restricted with no grant pauses an editor", async () => {
     await restrict("open");
     expect(await verdict(person, { role: "editor" })).toBe(false);
-    expect(await verdict(null)).toBe(false); // NULL kind: not rechecked on an open dashboard
+    expect(await verdict(person, { role: "viewer" })).toBe(true);
+    expect(await verdict(person, { role: null })).toBe(true);
+    await sql("DELETE FROM people WHERE id = $1", [person.id]);
+    const id = await addJob(dash, { createdBy: person, kind: "report" });
+    const got = (await store.claim("r", 10, KINDS)).find((j) => j.id === id)!;
+    await store.release(got);
+    expect(got.creatorLost, "no people row fails closed").toBe(true);
+    expect(await verdict(null)).toBe(true); // NULL kind fails closed on an open dashboard too
     await restrict();
     expect(await verdict(person, { role: "editor" })).toBe(true);
   });
@@ -90,14 +99,14 @@ describe("the claim checks the creator on a restricted dashboard only", () => {
     expect(await verdict({ id: grantee, kind: "token" })).toBe(true);
   });
 
-  it("an open dashboard is not rechecked for a demoted token; a revoked one still pauses by creatorRevoked", async () => {
+  it("an open dashboard pauses a demoted token; a revoked one pauses by creatorRevoked first", async () => {
     const t = await token("editor");
     await sql("UPDATE api_tokens SET role = 'viewer' WHERE id = $1", [t]);
     await restrict("open");
-    expect(await verdict({ id: t, kind: "token" })).toBe(false);
+    expect(await verdict({ id: t, kind: "token" })).toBe(true);
     await sql("UPDATE api_tokens SET revoked_at = now() WHERE id = $1", [t]);
     const id = await addJob(dash, { createdBy: { id: t, kind: "token" } });
     const got = (await store.claim("r", 10, KINDS)).find((j) => j.id === id)!;
-    expect(got).toMatchObject({ creatorRevoked: true, creatorLost: false });
+    expect(got).toMatchObject({ creatorRevoked: true });
   });
 });

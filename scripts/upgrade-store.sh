@@ -87,9 +87,9 @@ for c in "$c_old" "$c_new"; do
 done
 
 # Compose resolves the image and the passwords exactly as `up` does: the environment, then deploy/.env, then the defaults.
-# The two required variables only have to exist for the parse; they are not used here.
+# The token and key only have to exist for the parse. The three passwords have no placeholder on purpose: they are the store's own, from the environment or deploy/.env, and a made-up value would be used below.
 cfg="$(PANELOOM_AUTH_TOKEN="${PANELOOM_AUTH_TOKEN:-unused}" PANELOOM_SECRET_KEY="${PANELOOM_SECRET_KEY:-unused}" \
-  docker compose -p "$project" -f "$compose_file" config --format json)" || fail "docker compose config failed"
+  docker compose -p "$project" -f "$compose_file" config --format json)" || fail "docker compose config failed. PANELOOM_DB_PASSWORD, PANELOOM_SANDBOX_WRITER_PASSWORD and PANELOOM_SANDBOX_READER_PASSWORD must be set to the values the store has (environment or deploy/.env)"
 new_image="$(jq -r '.services.postgres.image' <<<"$cfg")"
 [ -n "$new_image" ] && [ "$new_image" != null ] || fail "no postgres image in deploy/compose.yaml"
 case "$new_image" in *@sha256:*) ;; *) fail "the postgres image in deploy/compose.yaml is not pinned by digest" ;; esac
@@ -121,6 +121,7 @@ docker image inspect "$old_image" >/dev/null 2>&1 || docker pull "$old_image" >/
 
 say "stopping app and postgres of project $project (stop, not down)"
 PANELOOM_AUTH_TOKEN="${PANELOOM_AUTH_TOKEN:-unused}" PANELOOM_SECRET_KEY="${PANELOOM_SECRET_KEY:-unused}" \
+  PANELOOM_DB_PASSWORD="${PANELOOM_DB_PASSWORD:-unused}" PANELOOM_SANDBOX_WRITER_PASSWORD="${PANELOOM_SANDBOX_WRITER_PASSWORD:-unused}" PANELOOM_SANDBOX_READER_PASSWORD="${PANELOOM_SANDBOX_READER_PASSWORD:-unused}" \
   docker compose -p "$project" -f "$compose_file" stop app postgres >/dev/null 2>&1 || fail "docker compose stop failed"
 stopped=true
 

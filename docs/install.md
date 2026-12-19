@@ -11,12 +11,12 @@
 ## Docker Compose (local)
 
 ```sh
-[ -f deploy/.env ] || (umask 077; printf 'PANELOOM_AUTH_TOKEN=%s\nPANELOOM_SECRET_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > deploy/.env)
+[ -f deploy/.env ] || (umask 077; printf 'PANELOOM_AUTH_TOKEN=%s\nPANELOOM_SECRET_KEY=%s\nPANELOOM_DB_PASSWORD=%s\nPANELOOM_SANDBOX_WRITER_PASSWORD=%s\nPANELOOM_SANDBOX_READER_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" > deploy/.env)
 docker compose -f deploy/compose.yaml --profile ollama up -d --build --wait
 docker compose -f deploy/compose.yaml exec ollama ollama pull llama3.1:8b
 ```
 
-The Compose file starts the service, PostgreSQL and (with the profile) Ollama, applies migrations at start (`AUTO_MIGRATE`), and publishes the app on `127.0.0.1:8080` only. The first line writes a generated `PANELOOM_AUTH_TOKEN` and `PANELOOM_SECRET_KEY` to `deploy/.env` (ignored by git) only if the file is missing: Compose requires both, there is no default, and the service refuses placeholder values. Keep the file; the key decrypts the stored source credentials. Sign in with the token in it. The database and sandbox passwords keep local-only defaults; set your own before sharing the machine. The app answers only for the host names `127.0.0.1` and `localhost`: set `PANELOOM_PUBLIC_URL` to reach it by another name (see [security.md](security.md)). Details and variables: [../deploy/README.md](../deploy/README.md).
+The Compose file starts the service, PostgreSQL and (with the profile) Ollama, applies migrations at start (`AUTO_MIGRATE`), and publishes the app on `127.0.0.1:8080` only. The first line writes a generated `PANELOOM_AUTH_TOKEN`, `PANELOOM_SECRET_KEY` and the three database passwords (`PANELOOM_DB_PASSWORD`, `PANELOOM_SANDBOX_WRITER_PASSWORD`, `PANELOOM_SANDBOX_READER_PASSWORD`) to `deploy/.env` (ignored by git) only if the file is missing: Compose requires all five, there is no default, and the service refuses placeholder values. Keep the file; the key decrypts the stored source credentials. Sign in with the token in it. An install made before this change keeps its old database passwords inside the volume: put them in `deploy/.env`, or change them first with `ALTER ROLE` (see [../deploy/README.md](../deploy/README.md). The app answers only for the host names `127.0.0.1` and `localhost`: set `PANELOOM_PUBLIC_URL` to reach it by another name (see [security.md](security.md)). Details and variables: [../deploy/README.md](../deploy/README.md).
 
 If Ollama already runs on your machine, skip the profile and set `PANELOOM_OLLAMA_HOST` (and `PANELOOM_OLLAMA_MODEL` if you use another model).
 

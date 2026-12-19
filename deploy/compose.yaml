@@ -1,8 +1,8 @@
-# Quick start (README.md): write PANELOOM_AUTH_TOKEN and PANELOOM_SECRET_KEY to deploy/.env once (openssl rand -hex 32 each), then
+# Quick start (README.md): write PANELOOM_AUTH_TOKEN and PANELOOM_SECRET_KEY (openssl rand -hex 32 each) and PANELOOM_DB_PASSWORD,
+# PANELOOM_SANDBOX_WRITER_PASSWORD and PANELOOM_SANDBOX_READER_PASSWORD (openssl rand -hex 16 each) to deploy/.env once, then
 # docker compose -f deploy/compose.yaml up -d --build --wait
-# Both are required: there is no default, and the service refuses placeholder values (docs/security.md).
-# PANELOOM_DB_PASSWORD, PANELOOM_SANDBOX_WRITER_PASSWORD and PANELOOM_SANDBOX_READER_PASSWORD default to dev-only values.
-# Override all three for anything shared. With a model in Compose: docker compose -f deploy/compose.yaml --profile ollama up -d --build --wait
+# All five are required: there is no default, and the service refuses placeholder values (docs/security.md).
+# With a model in Compose: docker compose -f deploy/compose.yaml --profile ollama up -d --build --wait
 name: paneloom
 
 services:
@@ -14,7 +14,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgres://paneloom:${PANELOOM_DB_PASSWORD:-paneloom-dev-only}@postgres:5432/paneloom
+      DATABASE_URL: postgres://paneloom:${PANELOOM_DB_PASSWORD:?set PANELOOM_DB_PASSWORD (openssl rand -hex 16)}@postgres:5432/paneloom
       AUTO_MIGRATE: "true"
       # required, no default (openssl rand -hex 32 each); keep the key, it decrypts the stored source credentials
       AUTH_TOKEN: ${PANELOOM_AUTH_TOKEN:?set PANELOOM_AUTH_TOKEN, for example in deploy/.env (openssl rand -hex 32)}
@@ -44,8 +44,8 @@ services:
       # a whole generation is tried again while a widget does not validate (1 to 5, docs/model.md)
       GENERATE_ATTEMPTS: ${PANELOOM_GENERATE_ATTEMPTS:-}
       # CSV upload: the sandbox database made by postgres-init, two roles, neither is the application's
-      SANDBOX_WRITER_URL: postgres://paneloom_sandbox_writer:${PANELOOM_SANDBOX_WRITER_PASSWORD:-sandbox-writer-dev-only}@postgres:5432/paneloom_sandbox
-      SANDBOX_READER_URL: postgres://paneloom_sandbox_reader:${PANELOOM_SANDBOX_READER_PASSWORD:-sandbox-reader-dev-only}@postgres:5432/paneloom_sandbox
+      SANDBOX_WRITER_URL: postgres://paneloom_sandbox_writer:${PANELOOM_SANDBOX_WRITER_PASSWORD:?set PANELOOM_SANDBOX_WRITER_PASSWORD (openssl rand -hex 16)}@postgres:5432/paneloom_sandbox
+      SANDBOX_READER_URL: postgres://paneloom_sandbox_reader:${PANELOOM_SANDBOX_READER_PASSWORD:?set PANELOOM_SANDBOX_READER_PASSWORD (openssl rand -hex 16)}@postgres:5432/paneloom_sandbox
     ports:
       - "127.0.0.1:8080:8080"
     read_only: true
@@ -70,9 +70,9 @@ services:
     environment:
       POSTGRES_USER: paneloom
       POSTGRES_DB: paneloom
-      POSTGRES_PASSWORD: ${PANELOOM_DB_PASSWORD:-paneloom-dev-only}
-      SANDBOX_WRITER_PASSWORD: ${PANELOOM_SANDBOX_WRITER_PASSWORD:-sandbox-writer-dev-only}
-      SANDBOX_READER_PASSWORD: ${PANELOOM_SANDBOX_READER_PASSWORD:-sandbox-reader-dev-only}
+      POSTGRES_PASSWORD: ${PANELOOM_DB_PASSWORD:?set PANELOOM_DB_PASSWORD (openssl rand -hex 16)}
+      SANDBOX_WRITER_PASSWORD: ${PANELOOM_SANDBOX_WRITER_PASSWORD:?set PANELOOM_SANDBOX_WRITER_PASSWORD (openssl rand -hex 16)}
+      SANDBOX_READER_PASSWORD: ${PANELOOM_SANDBOX_READER_PASSWORD:?set PANELOOM_SANDBOX_READER_PASSWORD (openssl rand -hex 16)}
     volumes:
       - pgdata:/var/lib/postgresql
       # runs only on a fresh volume: an existing pgdata keeps its roles (see deploy/README.md)

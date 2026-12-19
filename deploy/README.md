@@ -5,18 +5,20 @@ All examples use the same image. The image reference in `k8s/` and `ecs/` is a p
 The step-by-step guide for building, verifying and deploying the image (Kubernetes, EKS, ECS, Compose, PostgreSQL) is
 [../docs/deploy-guide.md](../docs/deploy-guide.md).
 
-- `compose.yaml`: quick start. `PANELOOM_AUTH_TOKEN` and `PANELOOM_SECRET_KEY` are required and have no default
+- `compose.yaml`: quick start. `PANELOOM_AUTH_TOKEN`, `PANELOOM_SECRET_KEY`, `PANELOOM_DB_PASSWORD`, `PANELOOM_SANDBOX_WRITER_PASSWORD` and `PANELOOM_SANDBOX_READER_PASSWORD` are required and have no default
   (Compose stops with a message when one is missing; the service refuses placeholder values such as all zeros).
-  Write both once to `deploy/.env` (ignored by git), then `docker compose -f deploy/compose.yaml up -d --build --wait`:
+  Write all five once to `deploy/.env` (ignored by git), then `docker compose -f deploy/compose.yaml up -d --build --wait`:
 
   ```sh
-  [ -f deploy/.env ] || (umask 077; printf 'PANELOOM_AUTH_TOKEN=%s\nPANELOOM_SECRET_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > deploy/.env)
+  [ -f deploy/.env ] || (umask 077; printf 'PANELOOM_AUTH_TOKEN=%s\nPANELOOM_SECRET_KEY=%s\nPANELOOM_DB_PASSWORD=%s\nPANELOOM_SANDBOX_WRITER_PASSWORD=%s\nPANELOOM_SANDBOX_READER_PASSWORD=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" "$(openssl rand -hex 16)" > deploy/.env)
   ```
 
   Keep the file: the key decrypts the stored source credentials, so a second run must not replace it (the line above
-  does not). Sign in with the token in it. The three database passwords (`PANELOOM_DB_PASSWORD`,
-  `PANELOOM_SANDBOX_WRITER_PASSWORD`, `PANELOOM_SANDBOX_READER_PASSWORD`) keep dev-only defaults for local use; set
-  your own for anything shared. The app answers only for the host names `127.0.0.1` and `localhost`; reach it by
+  does not). Sign in with the token in it. **An install made before this change** keeps its old database
+  passwords inside the volume (`paneloom-dev-only`, `sandbox-writer-dev-only`, `sandbox-reader-dev-only`; Postgres reads the
+  passwords only on an empty volume). Either put those three values for `PANELOOM_DB_PASSWORD`,
+  `PANELOOM_SANDBOX_WRITER_PASSWORD` and `PANELOOM_SANDBOX_READER_PASSWORD` in `deploy/.env` to continue, or change the
+  roles first with `ALTER ROLE` and then write the new values. The app answers only for the host names `127.0.0.1` and `localhost`; reach it by
   another name with `PANELOOM_PUBLIC_URL` (the origin, for example `https://paneloom.example.com`), otherwise every
   request is answered `421`.
 - `k8s/`: kustomize (`kubectl kustomize deploy/k8s`). `secret.example.yaml` is not part of the

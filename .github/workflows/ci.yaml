@@ -495,8 +495,8 @@ jobs:
           git -c "http.https://github.com/.extraheader=$auth" clone --no-tags "https://github.com/${{ github.repository }}.git" .
           git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin "${{ github.sha }}"
           git checkout --detach FETCH_HEAD
-      - name: Compose file is valid (the two required secrets are set to throwaway values only for this check)
-        run: PANELOOM_AUTH_TOKEN=x PANELOOM_SECRET_KEY=x docker compose -f deploy/compose.yaml config -q
+      - name: Compose file is valid (the five required secrets are set to throwaway values only for this check)
+        run: PANELOOM_AUTH_TOKEN=x PANELOOM_SECRET_KEY=x PANELOOM_DB_PASSWORD=x PANELOOM_SANDBOX_WRITER_PASSWORD=x PANELOOM_SANDBOX_READER_PASSWORD=x docker compose -f deploy/compose.yaml config -q
       - name: Render Kubernetes manifests
         run: >-
           docker run --rm -v "$PWD:/w" -w /w

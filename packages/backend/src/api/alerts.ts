@@ -224,7 +224,7 @@ export function alertRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
     const r = await findJob(deps, "alert", (req.params as { id: string }).id);
     // the caller's own row, not the scheduler's loader (design 8): a hidden dashboard is alert_not_found, and the run is the caller's own `jobActor` run
     const dash = await dashboardOfJob(deps, req, r);
-    if (test) await refuseLostCreator(deps, r, dash);
+    if (test) await refuseLostCreator(deps, r);
     const cfg = parseAlertConfig(r.config);
     if (!cfg) throw new ApiError(500, "internal_error");
     const reading = await readAlert({ ...jobDeps, loadDashboard: async () => dash }, toJobRow(r), cfg, abortOnClose(req));

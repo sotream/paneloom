@@ -4,6 +4,7 @@ import type { OidcConfig } from "../config.js";
 import type { Log } from "../logger.js";
 import { JwksKeys, verifyJwt, type Claims, type Keys } from "./jwt.js";
 import { isRole, rank, type AccessRole, type Actor, type Role } from "./roles.js";
+import type { SessionStore } from "./sessions.js";
 import { cookie, deriveKey, hmac, parseCookies, sameText, seal, sha256hex, unseal } from "./seal.js";
 
 export const SESSION_COOKIE = "paneloom_session";
@@ -67,6 +68,7 @@ export class OidcRuntime {
     readonly config: OidcConfig,
     readonly endpoints: Endpoints,
     secretKey: Buffer,
+    private readonly store: SessionStore,
     private readonly fetchFn: typeof fetch,
     private readonly now: () => number = Date.now,
   ) {
@@ -76,13 +78,13 @@ export class OidcRuntime {
   }
 
   /** Fetches the discovery document; throws when it is unusable (the start then fails). */
-  static async discover(config: OidcConfig, secretKey: Buffer, fetchFn: typeof fetch = fetch): Promise<OidcRuntime> {
+  static async discover(config: OidcConfig, secretKey: Buffer, store: SessionStore, fetchFn: typeof fetch = fetch): Promise<OidcRuntime> {
     const doc = (await issuerRequest(fetchFn, `${config.issuer.replace(/\/$/, "")}/.well-known/openid-configuration`)) as Record<string, unknown>;
     if (doc["issuer"] !== config.issuer) throw new Error("the issuer in the discovery document is not OIDC_ISSUER");
     const [authorization, token, jwks] = [doc["authorization_endpoint"], doc["token_endpoint"], doc["jwks_uri"]];
     if (!endpointOk(authorization) || !endpointOk(token) || !endpointOk(jwks)) throw new Error("the discovery document lacks a usable authorization, token or jwks endpoint");
     const end = doc["end_session_endpoint"];
-    return new OidcRuntime(config, { authorization, token, jwks, ...(endpointOk(end) ? { endSession: end } : {}) }, secretKey, fetchFn);
+    return new OidcRuntime(config, { authorization, token, jwks, ...(endpointOk(end) ? { endSession: end } : {}) }, secretKey, store, fetchFn);
   }
 
   private secure = (): boolean => this.config.publicUrl.startsWith("https:");
@@ -129,16 +131,18 @@ export class OidcRuntime {
     return { id: this.userId(claims), kind: "user", role: this.roleOf(claims), label: this.labelOf(claims), groups: this.groupsOf(claims), expiresAt: new Date((claims["exp"] as number) * 1000) };
   }
 
-  /** The actor of the session cookie, or undefined when it is missing, altered or expired. */
-  actorOfSession(value: string): Actor | undefined {
+  /** The actor of the session cookie, or undefined when it is missing, altered, expired or has no live row in the store. A store error is thrown (not a sign-out). */
+  async actorOfSession(value: string): Promise<Actor | undefined> {
     const s = unseal<Session>(this.sessionKey, "session", value);
     if (!s || typeof s.exp !== "number" || s.exp <= this.nowS() || !(isRole(s.role) || s.role === "none") || typeof s.sid !== "string") return undefined;
+    if (!(await this.store.exists(s.sid))) return undefined;
     return { id: s.uid, kind: "user", role: s.role, label: cutLabel(typeof s.label === "string" ? s.label : ""), groups: Array.isArray(s.groups) ? s.groups.filter((g) => typeof g === "string") : [], session: { csrf: hmac(this.csrfKey, s.sid) } };
   }
 
-  /** `idToken` is the one issuer token a session may hold (sign-out at the provider): sealed with the rest, and left out when the cookie would pass `MAX_SESSION_COOKIE`. */
-  sessionCookie(claims: Claims, role: AccessRole, log?: Log, idToken?: string): string {
-    const s: Session = { uid: this.userId(claims), label: this.labelOf(claims), role, groups: this.groupsOf(claims, log), exp: this.nowS() + this.config.sessionTtl, sid: randomBytes(16).toString("base64url") };
+  /** Writes the session row, then returns the cookie. `idToken` is the one issuer token a session may hold (sign-out at the provider): sealed with the rest, and left out when the cookie would pass `MAX_SESSION_COOKIE`. */
+  async sessionCookie(claims: Claims, role: AccessRole, log?: Log, idToken?: string, groups: string[] = this.groupsOf(claims, log)): Promise<string> {
+    const s: Session = { uid: this.userId(claims), label: this.labelOf(claims), role, groups, exp: this.nowS() + this.config.sessionTtl, sid: randomBytes(16).toString("base64url") };
+    await this.store.insert(s.sid, s.uid, this.config.sessionTtl);
     const make = (x: Session) => cookie(SESSION_COOKIE, seal(this.sessionKey, "session", x), { maxAge: this.config.sessionTtl, path: "/", secure: this.secure() });
     if (idToken !== undefined) {
       const withToken = make({ ...s, idt: idToken });
@@ -160,7 +164,7 @@ export class OidcRuntime {
   }
 
   /** Routes of the sign-in flow. They exist only in `oidc` mode. */
-  register(app: FastifyInstance, log: Log, onSignIn?: (id: string, label: string, role: AccessRole) => Promise<void>, rpLogout: () => Promise<boolean> = async () => false): void {
+  register(app: FastifyInstance, log: Log, onSignIn?: (id: string, label: string, role: AccessRole, groups: string[]) => Promise<void>, rpLogout: () => Promise<boolean> = async () => false): void {
     const cfg = this.config;
     const loginCleared = () => cookie(LOGIN_COOKIE, "", { maxAge: 0, path: "/auth", secure: this.secure() });
     // every refusal of the callback: no body, no input echoed, the sign-in screen shows the notice
@@ -207,17 +211,28 @@ export class OidcRuntime {
       // a session with no role is kept on purpose: the app shows "No access" instead of a sign-in loop; the API answers 403 to everything
       if (role === "none") log.warn({ actor: this.userId(claims) }, "signed in with no role: no access");
       // the directory of the grant picker; a failure never fails the sign-in
-      await onSignIn?.(this.userId(claims), this.labelOf(claims), role).catch(() => log.warn("the person could not be recorded"));
+      const groups = this.groupsOf(claims, log);
+      await onSignIn?.(this.userId(claims), this.labelOf(claims), role, groups).catch(() => log.warn("the person could not be recorded"));
       // the ID token is kept only when the setting is on and the provider has an endpoint; a failed read of the setting means off
       const keep = this.endpoints.endSession !== undefined && (await rpLogout().catch(() => false));
-      return reply.header("set-cookie", this.sessionCookie(claims, role, log, keep ? idToken : undefined)).redirect("/", 302);
+      let set: string;
+      try {
+        set = await this.sessionCookie(claims, role, log, keep ? idToken : undefined, groups);
+      } catch {
+        // no row, no session: the sign-in fails like a failed token exchange
+        log.warn("sign-in refused: the session could not be stored");
+        return refuse(reply);
+      }
+      return reply.header("set-cookie", set).redirect("/", 302);
     });
 
     // sign-out is POST only, behind the CSRF rule and a valid session: the clearing cookie is answered only to a real session
     app.post("/auth/logout", async (req: FastifyRequest, reply: FastifyReply) => {
       const session = parseCookies(req.headers.cookie).get(SESSION_COOKIE);
-      const csrf = session === undefined ? undefined : this.actorOfSession(session)?.session?.csrf;
+      const csrf = session === undefined ? undefined : (await this.actorOfSession(session))?.session?.csrf;
       if (csrf === undefined || !csrfMatches(req, csrf, cfg.publicUrl)) return reply.code(403).send({ error: "csrf" });
+      // the row goes first; a failed delete is an error (thrown: 5xx) and the cookie is kept, so the person can retry
+      await this.store.delete((unseal<Session>(this.sessionKey, "session", session as string) as Session).sid);
       reply.header("set-cookie", cookie(SESSION_COOKIE, "", { maxAge: 0, path: "/", secure: this.secure() }));
       // read at sign-out time; a failed read means off
       const end = (await rpLogout().catch(() => false)) ? this.endSessionUrl(session as string) : undefined;

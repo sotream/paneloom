@@ -26,7 +26,7 @@ and prints `paneloom: invalid configuration` followed by one line per problem on
 | `RESOURCE_ACCESS_DEFAULT` | no | no | `open` | `open` or `restricted`: the mode of dashboards and sources created from now on (a dashboard on a restricted source is always restricted); existing ones are not changed |
 | `OIDC_DEFAULT_ROLE` | no | no | `none` | role when no group matches: `none`, `viewer`, `editor` or `admin`. `none` (the default): the person signs in, the app says "No access" and the API answers `403` `no_access` to everything. Set `viewer` to let every account of the provider read |
 | `OIDC_PROVIDER_NAME` | no | no | `your identity provider` | label of the sign-in button, at most 40 characters |
-| `SESSION_TTL` | no | no | `28800` | integer seconds, 300 to 604800; life of a sign-in session |
+| `SESSION_TTL` | no | no | `28800` | integer seconds, 300 to 86400 (a larger value stops the start); life of a sign-in session. The role and groups are those of the sign-in, so a change at the provider is seen at the next sign-in, one day at most |
 | `SECRET_KEY` | yes | for `serve` | none | 64 hex characters, or base64 of exactly 32 bytes (fewer than 8 distinct bytes, such as all zeros, is refused at startup); also as `SECRET_KEY_FILE`; encrypts stored source credentials, so keep it and do not change it while sources exist |
 | `SANDBOX_WRITER_URL` | yes | no | none | `postgres://` URL of the sandbox database, a role that may create schemas; also as `SANDBOX_WRITER_URL_FILE`; set together with the reader URL or not at all (CSV upload is off without them); not the internal store |
 | `SANDBOX_READER_URL` | yes | no | none | same database, another role that only reads; also as `SANDBOX_READER_URL_FILE` |
@@ -86,9 +86,9 @@ variable apply unchanged (the table above); Compose adds only the prefix and, fo
 | `PANELOOM_AUTH_TOKEN` | `AUTH_TOKEN` | yes, Compose refuses to start without it | none | 16 to 256 printable ASCII characters, no whitespace; placeholders and values with fewer than 8 distinct characters are refused at startup. Generate with `openssl rand -hex 32`; secret |
 | `PANELOOM_SECRET_KEY` | `SECRET_KEY` | yes, Compose refuses to start without it | none | 64 hex characters or base64 of exactly 32 bytes (`openssl rand -hex 32`); weak values refused at startup. It decrypts the stored source credentials: keep it; secret |
 | `PANELOOM_PUBLIC_URL` | `PUBLIC_URL` | no | empty (loopback only) | the origin people open, `https://` or `http://`, no path, for example `https://<your host>`. Set it when the app is reached by a name other than `127.0.0.1` or `localhost`, otherwise the Host check answers `421` |
-| `PANELOOM_DB_PASSWORD` | password in `DATABASE_URL`, and of the `paneloom` Postgres role | no | a dev-only value | override for anything shared; secret |
-| `PANELOOM_SANDBOX_WRITER_PASSWORD` | password in `SANDBOX_WRITER_URL` | no | a dev-only value | override for anything shared; secret |
-| `PANELOOM_SANDBOX_READER_PASSWORD` | password in `SANDBOX_READER_URL` | no | a dev-only value | override for anything shared; secret |
+| `PANELOOM_DB_PASSWORD` | password in `DATABASE_URL`, and of the `paneloom` Postgres role | yes | none | `openssl rand -hex 16`; Compose refuses to start without it; secret |
+| `PANELOOM_SANDBOX_WRITER_PASSWORD` | password in `SANDBOX_WRITER_URL` | yes | none | `openssl rand -hex 16`; Compose refuses to start without it; secret |
+| `PANELOOM_SANDBOX_READER_PASSWORD` | password in `SANDBOX_READER_URL` | yes | none | `openssl rand -hex 16`; Compose refuses to start without it; secret |
 | `PANELOOM_OLLAMA_HOST`, `PANELOOM_OLLAMA_MODEL`, `PANELOOM_MODEL_ALLOW_REMOTE`, `PANELOOM_MODEL_PROVIDER` | `OLLAMA_HOST`, `OLLAMA_MODEL`, `MODEL_ALLOW_REMOTE`, `MODEL_PROVIDER` | no | `http://ollama:11434`, `llama3.1:8b`, `false`, `ollama` | see `docs/model.md` |
 | `PANELOOM_OPENAI_COMPAT_BASE_URL`, `_MODEL`, `_API_KEY`, `_TIMEOUT`, `_MIN_INTERVAL_MS`, `_MAX_TOKENS` | the same names without `PANELOOM_` | no | empty | a hosted model; the key is secret; see `docs/model.md` |
 | `PANELOOM_ANTHROPIC_MODEL`, `_API_KEY`, `_EFFORT`, `_MAX_TOKENS`, `_TIMEOUT`, `_MIN_INTERVAL_MS` | the same names without `PANELOOM_` | no | empty | Claude; the key is secret; see `docs/model.md` |

@@ -6,12 +6,15 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 project="paneloom-smoke"
 compose=(docker compose -p "$project" -f deploy/compose.yaml)
-# Compose requires both (no default, and the service refuses placeholders): generated for this run, never printed
+# Compose requires all five (no default, and the service refuses placeholders): generated for this run, never printed
 export PANELOOM_AUTH_TOKEN="${PANELOOM_AUTH_TOKEN:-$(openssl rand -hex 32)}"
 export PANELOOM_SECRET_KEY="${PANELOOM_SECRET_KEY:-$(openssl rand -hex 32)}"
 token="$PANELOOM_AUTH_TOKEN"
-sandbox_writer_pw="${PANELOOM_SANDBOX_WRITER_PASSWORD:-sandbox-writer-dev-only}"
-sandbox_reader_pw="${PANELOOM_SANDBOX_READER_PASSWORD:-sandbox-reader-dev-only}"
+export PANELOOM_DB_PASSWORD="${PANELOOM_DB_PASSWORD:-$(openssl rand -hex 16)}"
+export PANELOOM_SANDBOX_WRITER_PASSWORD="${PANELOOM_SANDBOX_WRITER_PASSWORD:-$(openssl rand -hex 16)}"
+export PANELOOM_SANDBOX_READER_PASSWORD="${PANELOOM_SANDBOX_READER_PASSWORD:-$(openssl rand -hex 16)}"
+sandbox_writer_pw="$PANELOOM_SANDBOX_WRITER_PASSWORD"
+sandbox_reader_pw="$PANELOOM_SANDBOX_READER_PASSWORD"
 tmp="$(mktemp -d)"
 
 cleanup() {
