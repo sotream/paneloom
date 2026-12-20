@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { deriveSourceKey } from "@paneloom/catalog";
 import { describeEgress, describeSynonymEgress, modelNameOf } from "@paneloom/model";
 import { DataError, dropDataset, loadCsv, type Connection, type SessionInfo } from "@paneloom/data";
-import { encryptSecret, keyringOf } from "../crypto.js";
+import { encryptSecret, keyringOf, sourceAad } from "../crypto.js";
 import { rank, SAMPLES_ROLE, type Actor } from "../auth/roles.js";
 import { parseAllowedHosts } from "../notify/url.js";
 import { audit, inTransaction, insertAudit, introspect, introspectWithVariants, pluginOf, reasonOf, withSource, type Unreachable } from "./access.js";
@@ -148,8 +148,8 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
       const id = randomUUID();
       const secretKey = keyringOf(deps.config);
       const row = {
-        id, key: key ?? deriveSourceKey(name), name, type, flavor: null, config_ciphertext: encryptSecret(secretKey, id, connection.url),
-        ca_ciphertext: connection.ca === undefined ? null : encryptSecret(secretKey, `${id}:ca`, connection.ca), role_warnings: null,
+        id, key: key ?? deriveSourceKey(name), name, type, flavor: null, config_ciphertext: encryptSecret(secretKey, sourceAad(id), connection.url),
+        ca_ciphertext: connection.ca === undefined ? null : encryptSecret(secretKey, sourceAad(id, "ca"), connection.ca), role_warnings: null,
         pg_schema: connection.schema, dataset_id: null, dataset: null, currency, created_at: new Date(),
       } satisfies SourceRow;
       // proves the connection and the schema before anything is stored; the answer names the reason and nothing of the connection

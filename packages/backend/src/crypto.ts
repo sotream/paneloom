@@ -12,6 +12,9 @@ export interface Keyring {
 /** The ring of a config: the current key, and the previous one when set. */
 export const keyringOf = (c: { secretKey: Buffer; secretKeyPrevious?: Buffer | undefined }): Keyring => ({ current: c.secretKey, ...(c.secretKeyPrevious ? { previous: c.secretKeyPrevious } : {}) });
 
+/** The additional data of a source's sealed connection (`config_ciphertext`) or CA certificate (`ca_ciphertext`). */
+export const sourceAad = (id: string, field: "config" | "ca" = "config"): string => (field === "ca" ? `${id}:ca` : id);
+
 /** 8 base64url characters naming a key: 6 bytes of an HKDF output with its own context, so it is not a hash of the key. */
 export const keyId = (key: Buffer): string => b64(Buffer.from(hkdfSync("sha256", key, Buffer.alloc(0), "paneloom:key-id", 6)));
 

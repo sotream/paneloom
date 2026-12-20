@@ -10,10 +10,10 @@ Order: 1.1, then 1.2 and 1.3 (either order), then 1.4 and 1.5. One commit per gr
 
 ### 1.2 The `rekey` command
 
-- [ ] 1.2.1 `packages/backend/src/rekey.ts`: the registered list of the five columns (table, id column, column, additional data from the same builders the callers use: `webhookAad` and the source id forms; do not copy the strings), the advisory lock, pages of 100, one transaction per row with `FOR UPDATE`, skip a `NULL` and a value already `v2` under the current `kid`, count `changed`, `current`, `unreadable`, `empty`; `--dry-run` writes nothing.
-- [ ] 1.2.2 `packages/backend/src/cli.ts` and `config.ts` (`Command` gains `rekey`): usage text, `--dry-run` as the only argument, exit codes of design decision 4, report on stdout (counts, and the table, column and id of each unreadable value), nothing of any value.
-- [ ] 1.2.3 One `settings` audit entry per run that changed or found unreadable values (design decision 7), in the transaction of the last page or after the run; no entry for a dry run or a no-op run.
-- [ ] 1.2.4 A test that lists every `text` column named `*_ciphertext` in the migrated schema and fails when one is missing from the registered list.
+- [x] 1.2.1 `packages/backend/src/rekey.ts`: the registered list of the five columns (table, id column, column, additional data from the same builders the callers use: `webhookAad` and the source id forms; do not copy the strings), the advisory lock, pages of 100, one transaction per row with `FOR UPDATE`, skip a `NULL` and a value already `v2` under the current `kid`, count `changed`, `current`, `unreadable`, `empty`; `--dry-run` writes nothing.
+- [x] 1.2.2 `packages/backend/src/cli.ts` and `config.ts` (`Command` gains `rekey`): usage text, `--dry-run` as the only argument, exit codes of design decision 4, report on stdout (counts, and the table, column and id of each unreadable value), nothing of any value.
+- [x] 1.2.3 One `settings` audit entry per run that changed or found unreadable values (design decision 7), in the transaction of the last page or after the run; no entry for a dry run or a no-op run.
+- [x] 1.2.4 A test that lists every `text` column named `*_ciphertext` in the migrated schema and fails when one is missing from the registered list.
 
 ### 1.3 Deploy examples
 

@@ -2,7 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
 import { validateDashboard, type ValidationIssue } from "@paneloom/catalog";
 import { DataError, connectionReasons, toSourceSchema, type Connection, type Schema } from "@paneloom/data";
-import { decryptSecret, keyringOf } from "../crypto.js";
+import { decryptSecret, keyringOf, sourceAad } from "../crypto.js";
 import type { Actor } from "../auth/roles.js";
 import { assertSourceHost, hostOfUrl } from "./connection.js";
 import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
@@ -53,8 +53,8 @@ export async function withSource<T>(
     // between the URL's column and the certificate's column (or between rows) does not open
     target = () => {
       try {
-        const url = decryptSecret(keyringOf(deps.config), source.id, source.config_ciphertext ?? "");
-        return source.ca_ciphertext === null ? { url } : { url, ca: decryptSecret(keyringOf(deps.config), `${source.id}:ca`, source.ca_ciphertext) };
+        const url = decryptSecret(keyringOf(deps.config), sourceAad(source.id), source.config_ciphertext ?? "");
+        return source.ca_ciphertext === null ? { url } : { url, ca: decryptSecret(keyringOf(deps.config), sourceAad(source.id, "ca"), source.ca_ciphertext) };
       } catch {
         throw new SecretError(source.id);
       }
@@ -177,7 +177,8 @@ export type AuditEntry = {
   model?: string;
   promptIds?: string[];
   traceId?: string;
-  actor?: Actor | null;
+  /** `cli` (the `rekey` command) has no id. */
+  actor?: ({ kind: Actor["kind"] | "cli"; label: string } & Omit<Partial<Actor>, "kind" | "label">) | null;
   /** The class of the refusal, only with status `rejected`. */
   reason?: "budget_exceeded" | "query_rejected";
 };
