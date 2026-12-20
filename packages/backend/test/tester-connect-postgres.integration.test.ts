@@ -11,7 +11,7 @@ import { openSealed, startFake, type Fake } from "./tester-pg-fakes.js";
 /*
  * Black-box tests written by the tester from the specs only (openspec/changes/connect-postgres-structured,
  * connect-postgres-tls-hardening, source-role-warnings; living sources-api, roles, rate-limits). Not fitted to the implementation.
- * A test that shows a difference from the spec is `it.fails("BUG: ...")`.
+ * A test that shows a difference from the spec is `it("BUG: ...")`.
  */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -140,7 +140,7 @@ describe("POST /sources: the two forms", () => {
     expect(text).not.toContain("pw-canary");
     expect(text).not.toContain("user-canary");
     const row = await sourceRow(r.body.id);
-    expect(String(row.config_ciphertext)).toMatch(/^v1\./);
+    expect(String(row.config_ciphertext)).toMatch(/^v2\.[A-Za-z0-9_-]{8}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
     expect(row.ca_ciphertext).toBeNull();
   });
 
@@ -689,7 +689,7 @@ describe("caCertificate", () => {
     const r = await ca(tlsCert.cert.replace(/\n/g, "\r\n") + "\r\n\r\n");
     expect(r.status).toBe(201);
     const row = await sourceRow(r.body.id);
-    expect(String(row.ca_ciphertext)).toMatch(/^v1\./);
+    expect(String(row.ca_ciphertext)).toMatch(/^v2\.[A-Za-z0-9_-]{8}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
     const opened = openSealed(row.ca_ciphertext, KEY, `${r.body.id}:ca`);
     expect(opened).toBe(tlsCert.cert.trim() + "\n");
     expect(() => openSealed(row.ca_ciphertext, KEY, r.body.id)).toThrow();

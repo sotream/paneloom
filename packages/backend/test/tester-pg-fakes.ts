@@ -118,8 +118,10 @@ export async function startFake(mode: Mode): Promise<Fake> {
 
 /** Opens a value sealed as `secrets` says: `v1.<iv>.<data+tag>`, base64url, AES-256-GCM, the key the 64 hex characters of SECRET_KEY. */
 export function openSealed(sealed: string, keyHex: string, aad: string): string {
-  const [v, iv, data] = sealed.split(".");
-  if (v !== "v1" || !iv || !data) throw new Error("not a v1 value");
+  // v2.<kid>.<iv>.<data> is the format of a new value (secret-key-rotation); v1.<iv>.<data> is read as the spec says an old value still opens.
+  const parts = sealed.split(".");
+  const [v, iv, data] = parts[0] === "v2" ? [parts[0], parts[2], parts[3]] : parts;
+  if ((v !== "v1" && v !== "v2") || (v === "v1" && parts.length !== 3) || (v === "v2" && parts.length !== 4) || !iv || !data) throw new Error("not a sealed value");
   const raw = Buffer.from(data, "base64url");
   const d = createDecipheriv("aes-256-gcm", Buffer.from(keyHex, "hex"), Buffer.from(iv, "base64url"));
   d.setAAD(Buffer.from(aad, "utf8"));
