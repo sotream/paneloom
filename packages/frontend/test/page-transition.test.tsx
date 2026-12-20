@@ -26,6 +26,7 @@ describe("page transition", () => {
     document.documentElement.style.setProperty("--motion-duration-fast", "400ms");
     document.documentElement.style.setProperty("--motion-duration-base", "400ms");
     const { user } = renderApp(api(), { hash: "#/dashboards" });
+    await waitFor(() => expect(document.querySelector(".route-view")).not.toBeNull(), { timeout: 5000 });
     const view = document.querySelector(".route-view")!;
     // long phases: under load the exit must still be there to see; the waits are generous for the same reason
     await screen.findByRole("heading", { level: 1, name: "Dashboards" }, { timeout: 5000 });

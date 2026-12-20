@@ -187,7 +187,6 @@ try {
     for (const width of WIDTHS) for (const state of STATES) {
       const context = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width, height: 1400 }, colorScheme: theme });
       await context.addInitScript((collapsed) => {
-        window.sessionStorage.setItem("paneloom.token", "layout");
         if (collapsed) window.localStorage.setItem("paneloom.chat.collapsed", "1");
       }, state === "collapsed");
       await route(context);
@@ -261,7 +260,6 @@ try {
   for (const theme of THEMES) {
     for (const width of [1440, 390]) {
       const context = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width, height: 900 }, colorScheme: theme });
-      await context.addInitScript(() => window.sessionStorage.setItem("paneloom.token", "layout"));
       await route(context);
       const page = await context.newPage();
       const where = `[tooltips, ${theme}, ${width} px]`;
@@ -279,7 +277,6 @@ try {
   // stacking: while a dialog is open, the top bar (and the Ask AI button) is under the scrim, so a click at a link of the bar lands on the scrim
   for (const theme of THEMES) {
     const context = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width: 1280, height: 800 }, colorScheme: theme });
-    await context.addInitScript(() => window.sessionStorage.setItem("paneloom.token", "layout"));
     await context.route("**/*", (route) => {
       const url = new URL(route.request().url());
       if (url.origin !== origin) return route.abort();
@@ -327,7 +324,6 @@ try {
   for (const theme of THEMES) {
     for (const width of [360, 1280]) {
       const context = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width, height: 700 }, colorScheme: theme });
-      await context.addInitScript(() => window.sessionStorage.setItem("paneloom.token", "layout"));
       await context.route("**/*", (route) => {
         const url = new URL(route.request().url());
         if (url.origin !== origin) return route.abort();
@@ -368,7 +364,6 @@ try {
   for (const theme of THEMES) {
     for (const width of [480, 320]) {
       const context = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width, height: 800 }, colorScheme: theme });
-      await context.addInitScript(() => window.sessionStorage.setItem("paneloom.token", "layout"));
       await context.route("**/*", (route) => {
         const url = new URL(route.request().url());
         if (url.origin !== origin) return route.abort();

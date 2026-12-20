@@ -62,6 +62,28 @@ describe("sign-in with an identity provider", () => {
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/"));
   });
 
+  it("No access: a sign-out that fails keeps the screen, shows the error above the heading, and the button works again", async () => {
+    const a = fakeApi();
+    a.on("GET", "/auth/config", OIDC);
+    a.on("GET", "/api/v1/session", { status: 403, body: { error: "no_access", csrf: "csrf-none" } });
+    let n = 0;
+    a.on("POST", "/auth/logout", () => (n++ === 0 ? { status: 503, body: {} } : { status: 302, headers: { location: "/" } }));
+    const { user } = renderApp(a, { signedIn: false });
+    await screen.findByRole("heading", { name: "No access" });
+    const assign = stubAssign();
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toBe("Sign-out did not complete. Try again.");
+    expect(assign).not.toHaveBeenCalled();
+    // above the heading, in the card
+    const heading = screen.getByRole("heading", { name: "No access" });
+    expect(alert.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/"));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(a.callsTo("POST", "/auth/logout").map((c) => c.headers["x-paneloom-csrf"])).toEqual(["csrf-none", "csrf-none"]);
+  });
+
   it("goes to the provider's address when the answer holds endSession", async () => {
     const a = api("editor");
     a.on("GET", "/auth/config", OIDC);
@@ -73,7 +95,7 @@ describe("sign-in with an identity provider", () => {
     await waitFor(() => expect(assign).toHaveBeenCalledWith("https://idp.example/logout?client_id=x"));
   });
 
-  it("ignores an endSession that is not an http(s) address", async () => {
+  it("does not follow an endSession that is not an http(s) address, and says the sign-out did not complete", async () => {
     const a = api("editor");
     a.on("GET", "/auth/config", OIDC);
     a.on("POST", "/auth/logout", { status: 200, body: { endSession: "javascript:alert(1)" } });
@@ -81,8 +103,9 @@ describe("sign-in with an identity provider", () => {
     await user.click(await screen.findByRole("button", { name: "Account menu" }));
     const assign = stubAssign();
     await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
-    await waitFor(() => expect(assign).toHaveBeenCalledWith("/"));
-    expect(assign).not.toHaveBeenCalledWith("javascript:alert(1)");
+    // a 200 with no usable address is not a sign-out the app can trust: the error shows and nothing loads
+    expect(await screen.findByText("Sign-out did not complete. Try again.")).toBeTruthy();
+    expect(assign).not.toHaveBeenCalled();
   });
 
   it("the account menu's Sign out with a cookie session POSTs the CSRF value once, then loads /", async () => {

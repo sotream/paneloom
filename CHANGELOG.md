@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Token session and sign-out (`token-session-and-signout`, #1171 #1165)
+
+- **Changed:** in `token` mode the browser no longer keeps the API token. The app sends it once to the new `POST /auth/token-login` and holds an `HttpOnly` session cookie (a `sessions` row, a CSRF value, `POST /auth/logout`), like `oidc` mode. Everyone signed in with a token signs in once after the upgrade; the old `paneloom.token` value in `sessionStorage` is removed and never read. Migration `0031` adds `sessions.actor_kind`. A session ends at `SESSION_TTL` or its API token's expiry, at the next request after the token is revoked, and when `AUTH_TOKEN` changes. `SESSION_TTL` is now valid in `token` mode. Bearer clients are unchanged.
+- **Changed:** `POST /auth/logout` exists in `token` mode (it answered `404`); `GET` and `HEAD` still answer `404`. Behind the sign-in call, `PUBLIC_URL` unset now means the `Host` header is the app's origin for the `Origin` check.
+- **Changed:** a sign-out that fails (`5xx`, any other unexpected answer, a network error) now says "Sign-out did not complete. Try again." and keeps the person on the screen with Sign out available, because the session is still valid. A `401` or `403` answer counts as signed out.
+
 ### Security hardening (`security-hardening`, #1166 #1167 #1168 #1169 #1172 #1173)
 
 - **Changed:** `POST /api/v1/tokens` without `expiresInDays` now creates a token that expires in 90 days (it was: never). A token that never expires needs `neverExpires: true`; `neverExpires` with `expiresInDays`, or with any value but `true`, is `400`. Under a minting token that expires, the default is the earlier of 90 days and the parent's expiry, and `neverExpires: true` is `400` `expires_after_parent`. Existing tokens keep their expiry; the Access form sends `neverExpires: true` for "No expiration". The static `AUTH_TOKEN` still never expires.

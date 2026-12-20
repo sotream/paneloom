@@ -103,6 +103,7 @@ describe("token validation: the forgery corpus", () => {
 const store = (rows: Set<string> = new Set()): SessionStore => ({
   insert: async (sid) => void rows.add(sid),
   exists: async (sid) => rows.has(sid),
+  get: async (sid) => (rows.has(sid) ? { personId: "u", actorKind: "user" } : undefined),
   delete: async (sid) => void rows.delete(sid),
 });
 
@@ -314,7 +315,10 @@ describe("configuration of the sign-in", () => {
   it("refuses the sign-in variables in token mode, naming the variable", () => {
     const env = { ...baseEnv, AUTH_TOKEN: "test-token-Zk3qR9vLm2XwP7aB", OIDC_ISSUER: "https://idp.example.com" };
     expect(problems(env)).toMatch(/^ {2}OIDC_ISSUER: only valid with AUTH_MODE=oidc/m);
-    expect(problems({ ...baseEnv, AUTH_TOKEN: "test-token-Zk3qR9vLm2XwP7aB", SESSION_TTL: "600" })).toMatch(/^ {2}SESSION_TTL: only valid/m);
+    // SESSION_TTL is valid in token mode (token-session-and-signout)
+    expect(loadConfig({ ...baseEnv, AUTH_TOKEN: "test-token-Zk3qR9vLm2XwP7aB", SESSION_TTL: "600" }, "serve").sessionTtl).toBe(600);
+    expect(problems({ ...baseEnv, AUTH_TOKEN: "test-token-Zk3qR9vLm2XwP7aB", SESSION_TTL: "299" })).toMatch(/^ {2}SESSION_TTL: .*86400/m);
+    expect(loadConfig({ ...baseEnv, AUTH_TOKEN: "test-token-Zk3qR9vLm2XwP7aB" }, "serve").sessionTtl).toBe(28800);
   });
 });
 

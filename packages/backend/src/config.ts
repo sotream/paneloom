@@ -123,6 +123,8 @@ export interface Config {
   authToken: string;
   /** 32 bytes. */
   secretKey: Buffer;
+  /** The life of a cookie session in seconds (`SESSION_TTL`), in both auth modes. */
+  sessionTtl: number;
   sandbox?: { writerUrl: string; readerUrl: string };
   queryTimeoutMs: number;
   queryMaxRows: number;
@@ -342,15 +344,18 @@ function oidcConfig(env: Env, problems: string[]): OidcConfig | undefined {
   const providerName = get(env, "OIDC_PROVIDER_NAME") ?? "your identity provider";
   // eslint-disable-next-line no-control-regex
   if (providerName.length > 40 || /[\u0000-\u001f\u007f]/.test(providerName)) problems.push("OIDC_PROVIDER_NAME: must be at most 40 characters without control characters");
-  let sessionTtl = 28_800;
-  const rawTtl = get(env, "SESSION_TTL");
-  if (rawTtl !== undefined) {
-    const n = intInRange(rawTtl, 300, 86_400);
-    if (n === undefined) problems.push("SESSION_TTL: must be an integer from 300 to 86400");
-    else sessionTtl = n;
-  }
+  const sessionTtl = sessionTtlOf(env, problems);
   if (problems.length > before) return undefined;
   return { issuer, clientId: clientId as string, ...(clientSecret !== undefined ? { clientSecret } : {}), publicUrl, scopes, roleClaim, groupClaim, roleMap, defaultRole, providerName, sessionTtl };
+}
+
+/** `SESSION_TTL` in seconds (300 to 86400, default 28800), the life of a cookie session in both auth modes. */
+function sessionTtlOf(env: Env, problems: string[]): number {
+  const raw = get(env, "SESSION_TTL");
+  if (raw === undefined) return 28_800;
+  const n = intInRange(raw, 300, 86_400);
+  if (n === undefined) problems.push("SESSION_TTL: must be an integer from 300 to 86400");
+  return n ?? 28_800;
 }
 
 const HOST_NAME = /^(?=.{1,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/;
@@ -492,6 +497,7 @@ export function loadConfig(env: Env, command: Command): Config {
   let secretKey: Buffer = Buffer.alloc(0);
   let sandbox: Config["sandbox"];
   let publicUrl: string | undefined;
+  let sessionTtl = 28_800;
   let queryTimeoutMs = 15_000;
   let queryMaxRows = 10_000;
   const queryGuard: Config["queryGuard"] = { maxCost: 1_000_000, maxEstimatedRows: 5_000_000, explainTimeoutMs: 3000 };
@@ -510,13 +516,15 @@ export function loadConfig(env: Env, command: Command): Config {
       else if (weak) problems.push(`AUTH_TOKEN: refused, ${weak}; ${GENERATE} (value not shown)`);
       else authToken = token;
     }
-    const OIDC_ONLY = ["OIDC_ISSUER", "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET", "OIDC_CLIENT_SECRET_FILE", "OIDC_SCOPES", "OIDC_ROLE_CLAIM", "OIDC_GROUP_CLAIM", "OIDC_ROLE_MAP", "OIDC_DEFAULT_ROLE", "OIDC_PROVIDER_NAME", "SESSION_TTL"];
+    const OIDC_ONLY = ["OIDC_ISSUER", "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET", "OIDC_CLIENT_SECRET_FILE", "OIDC_SCOPES", "OIDC_ROLE_CLAIM", "OIDC_GROUP_CLAIM", "OIDC_ROLE_MAP", "OIDC_DEFAULT_ROLE", "OIDC_PROVIDER_NAME"];
     if (authMode === "token") {
       for (const name of OIDC_ONLY) if (get(env, name) !== undefined) problems.push(`${name}: only valid with AUTH_MODE=oidc`);
+      sessionTtl = sessionTtlOf(env, problems);
     } else {
       oidc = oidcConfig(env, problems);
     }
     publicUrl = oidc?.publicUrl;
+    if (oidc) sessionTtl = oidc.sessionTtl;
     const rawPublic = get(env, "PUBLIC_URL");
     if (authMode === "token" && rawPublic !== undefined) publicUrl = publicOrigin(rawPublic, true, problems) || undefined;
     const rawKey = secret(env, "SECRET_KEY", problems);
@@ -654,5 +662,5 @@ export function loadConfig(env: Env, command: Command): Config {
   }
 
   if (problems.length > 0) throw new ConfigError(problems);
-  return { databaseUrl, port, host, shutdownTimeout, logLevel, autoMigrate, authMode, resourceAccessDefault, ...(oidc ? { oidc } : {}), ...(publicUrl ? { publicUrl } : {}), authToken, secretKey, ...(sandbox ? { sandbox } : {}), queryTimeoutMs, queryMaxRows, queryGuard, queryJoins, model, ...(staticDir ? { staticDir } : {}), limits, sourcePoolSize, budgets, ...(metricsPort ? { metricsPort } : {}), metricsHost, ...(sourceAllowedNetworks ? { sourceAllowedNetworks } : {}), jobs };
+  return { databaseUrl, port, host, shutdownTimeout, logLevel, autoMigrate, authMode, resourceAccessDefault, ...(oidc ? { oidc } : {}), ...(publicUrl ? { publicUrl } : {}), authToken, secretKey, sessionTtl, ...(sandbox ? { sandbox } : {}), queryTimeoutMs, queryMaxRows, queryGuard, queryJoins, model, ...(staticDir ? { staticDir } : {}), limits, sourcePoolSize, budgets, ...(metricsPort ? { metricsPort } : {}), metricsHost, ...(sourceAllowedNetworks ? { sourceAllowedNetworks } : {}), jobs };
 }

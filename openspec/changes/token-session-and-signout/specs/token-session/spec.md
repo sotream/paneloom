@@ -94,6 +94,11 @@ A revoked, expired or deleted API token SHALL end its sessions at the next cooki
 - **WHEN** `serve` starts in `token` mode with `SESSION_TTL=600`
 - **THEN** it starts, and a token sign-in has `Max-Age=600`
 
+#### Scenario: A dead cookie is cleared
+
+- **WHEN** a request carries a session cookie the server no longer accepts (row gone, token revoked, `AUTH_TOKEN` changed, altered)
+- **THEN** the `401` also clears the cookie (`Max-Age=0`, the Secure rule of sign-out) and counts one failure; the next request without it counts none, and a `403` `csrf` clears nothing
+
 #### Scenario: Bearer unchanged
 
 - **WHEN** a script sends `Authorization: Bearer <API token>` with a `DELETE`, no cookie and no CSRF header

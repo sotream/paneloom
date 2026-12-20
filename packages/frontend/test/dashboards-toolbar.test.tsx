@@ -65,7 +65,7 @@ function setup(dashboards: unknown[] = DS, sources: unknown[] = [SRC, S2]) {
   api.on("GET", "/api/v1/sources", { body: { sources } });
   return api;
 }
-const titles = () => screen.getAllByRole("link").filter((a) => a.classList.contains("pl-dcard__link")).map((a) => a.textContent);
+const titles = () => screen.queryAllByRole("link").filter((a) => a.classList.contains("pl-dcard__link")).map((a) => a.textContent);
 
 describe("the Dashboards toolbar", () => {
   it("shows the search, Source, Sort and the count, and narrows as the person types", async () => {

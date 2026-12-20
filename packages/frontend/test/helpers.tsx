@@ -44,7 +44,7 @@ export function fakeApi() {
       const a = h === undefined ? { status: 404, body: {} } : typeof h === "function" ? await h(undefined as never) : h;
       return new Response(JSON.stringify(a.body ?? {}), { status: a.status ?? 200, headers: { "content-type": "application/json" } });
     }
-    if (!url.pathname.startsWith("/api/v1/") && url.pathname !== "/auth/logout") throw new Error(`request outside /api/v1/, /auth/config and /auth/logout: ${url.pathname}`);
+    if (!url.pathname.startsWith("/api/v1/") && url.pathname !== "/auth/logout" && url.pathname !== "/auth/token-login") throw new Error(`request outside /api/v1/, /auth/config, /auth/token-login and /auth/logout: ${url.pathname}`);
     const headers = Object.fromEntries(Object.entries((init?.headers ?? {}) as Record<string, string>).map(([k, v]) => [k.toLowerCase(), v]));
     let body: unknown = init?.body;
     if (typeof body === "string") {
@@ -65,13 +65,16 @@ export function fakeApi() {
       run().then(resolve, reject);
     });
     const status = answer.status ?? 200;
+    // `fetch` with `redirect: "manual"` reports a redirect as an opaque one (type `opaqueredirect`, what sign-out counts as success)
+    if (status === 302 && init?.redirect === "manual") return Object.defineProperty(new Response(null, { status, headers: answer.headers ?? {} }), "type", { value: "opaqueredirect" });
     if (answer.file !== undefined) return new Response(answer.file, { status, headers: answer.headers ?? {} });
     return new Response(status === 204 ? null : JSON.stringify(answer.body ?? {}), { status, headers: { "content-type": "application/json", ...answer.headers } });
   }) as typeof fetch;
   const callsTo = (method: string, path: string) => calls.filter((c) => c.method === method && c.path === path);
   // the request may not be made yet under load: wait until n calls are recorded
   const waitForCalls = (method: string, path: string, n = 1) => waitFor(() => { const c = callsTo(method, path); expect(c.length).toBeGreaterThanOrEqual(n); return c; });
-  return { fetch: fetchFn, calls, on, callsTo, waitForCalls };
+  const has = (method: string, path: string) => table.has(`${method} ${path}`);
+  return { fetch: fetchFn, calls, on, has, callsTo, waitForCalls };
 }
 
 /** A promise-returning handler that never answers (until its call is aborted). */
@@ -91,9 +94,14 @@ export function memoryStorage(initial?: Record<string, string>): Storage {
   };
 }
 
-/** Renders `App` signed in (a token in the store) at `hash`; `session` is answered 200 unless set. */
-export function renderApp(api: ReturnType<typeof fakeApi>, o: { hash?: string; signedIn?: boolean; now?: () => number; strict?: boolean } = {}) {
-  const store = memoryStorage(o.signedIn === false ? {} : { "paneloom.token": T });
+/**
+ * Renders `App` at `hash`. Signed in (the default) means the cookie stands for a session: `GET /session` answers 200 unless the test set it. The app finds that out
+ * after it starts, so a test waits for the screen (`findBy...`). `signedIn: false` leaves the answer to the test (404: the sign-in screen).
+ * The store only holds what an older version left (`legacy`: the token it kept under `paneloom.token`).
+ */
+export function renderApp(api: ReturnType<typeof fakeApi>, o: { hash?: string; signedIn?: boolean; now?: () => number; strict?: boolean; legacy?: Record<string, string> } = {}) {
+  const store = memoryStorage(o.legacy);
+  if (o.signedIn !== false && !api.has("GET", "/api/v1/session")) api.on("GET", "/api/v1/session", { body: { version: "1" } });
   window.location.hash = o.hash ?? "#/dashboards/new";
   const user = userEvent.setup();
   // `strict`: the app as main.tsx mounts it (StrictMode mounts, unmounts and mounts every effect again)
@@ -111,4 +119,23 @@ export function emptyDashboardApi(a: ReturnType<typeof fakeApi>, o: { suggestion
   a.on("GET", `/api/v1/dashboards/${EMPTY_ID}`, { body: { id: EMPTY_ID, sourceId, title: "Untitled dashboard", version: 1, updatedAt: "2026-11-16T10:00:00.000Z", dashboard } });
   a.on("GET", `/api/v1/dashboards/${EMPTY_ID}/chat`, { body: { version: 1, messages: [] } });
   a.on("GET", `/api/v1/sources/${sourceId}/suggestions`, { body: { suggestions: (o.suggestions ?? ["Total leads"]).map((x) => (typeof x === "string" ? { text: x, type: "KpiCard" } : x)) } });
+}
+
+/**
+ * Token mode as the server behaves: `GET /session` is `401` until `POST /auth/token-login` has answered success (`login`, `204` unless set), then `session`.
+ * Returns what the login call carried, so a test can check the token left the page only in that body.
+ */
+export function tokenSignIn(a: ReturnType<typeof fakeApi>, o: { session?: Answer; login?: Handler } = {}) {
+  let authed = false;
+  const sent: unknown[] = [];
+  a.on("GET", "/auth/config", { body: { mode: "token" } });
+  a.on("POST", "/auth/token-login", async (call) => {
+    sent.push(call.body);
+    const h = o.login ?? { status: 204 };
+    const r = typeof h === "function" ? await h(call) : h;
+    if ((r.status ?? 200) < 300) authed = true;
+    return r;
+  });
+  a.on("GET", "/api/v1/session", () => (authed ? (o.session ?? { body: { version: "1" } }) : { status: 401, body: { error: "unauthorized" } }));
+  return { sent };
 }

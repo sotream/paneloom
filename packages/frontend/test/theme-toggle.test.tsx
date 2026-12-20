@@ -25,7 +25,7 @@ describe("theme toggle", () => {
 
   it("is a moon in the light theme and says what it does; pressing it stores Dark and sets data-theme", async () => {
     const { user } = renderApp(api(), { hash: "#/dashboards" });
-    const b = screen.getByRole("button", { name: "Switch to dark theme" });
+    const b = await screen.findByRole("button", { name: "Switch to dark theme" });
     expect(b.querySelector("svg.lucide-moon")).not.toBeNull();
     expect(root().hasAttribute("data-theme")).toBe(false);
     await user.click(b);
@@ -38,11 +38,11 @@ describe("theme toggle", () => {
     expect(window.localStorage.getItem("paneloom.theme")).toBe("light");
   });
 
-  it("first visit in a browser that prefers dark: no stored choice, the toggle offers light", () => {
+  it("first visit in a browser that prefers dark: no stored choice, the toggle offers light", async () => {
     media(true);
     renderApp(api(), { hash: "#/dashboards" });
     expect(window.localStorage.getItem("paneloom.theme")).toBeNull();
-    expect(screen.getByRole("button", { name: "Switch to light theme" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Switch to light theme" })).toBeTruthy();
   });
 
   it("a stored choice is applied before the first paint", () => {
@@ -61,7 +61,7 @@ describe("theme toggle", () => {
     });
     resetTheme();
     const { user } = renderApp(api(), { hash: "#/dashboards" });
-    await user.click(screen.getByRole("button", { name: "Switch to dark theme" }));
+    await user.click(await screen.findByRole("button", { name: "Switch to dark theme" }));
     expect(root().getAttribute("data-theme")).toBe("dark");
     expect(screen.getByRole("button", { name: "Switch to light theme" })).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
@@ -72,7 +72,7 @@ describe("theme toggle", () => {
     (document as unknown as { startViewTransition: typeof start }).startViewTransition = start;
     try {
       const { user } = renderApp(api(), { hash: "#/dashboards" });
-      await user.click(screen.getByRole("button", { name: "Switch to dark theme" }));
+      await user.click(await screen.findByRole("button", { name: "Switch to dark theme" }));
       expect(start).toHaveBeenCalledTimes(1);
       expect(root().getAttribute("data-theme")).toBe("dark");
       window.matchMedia = ((q: string) => ({ matches: q.includes("prefers-reduced-motion"), media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
