@@ -9,7 +9,7 @@ const TOKEN = "test-token-Zk3qR9vLm2XwP7aB";
 const KEY = "9f2c41e7a6b05d38c1e4f7a29b60d3857ce1a4f0b92d6783e5c0a1d4f8b3726e";
 const SECRETS = { AUTH_TOKEN: TOKEN, SECRET_KEY: KEY };
 
-function problems(env: Record<string, string>, cmd: "serve" | "migrate" | "healthcheck" = "serve") {
+function problems(env: Record<string, string>, cmd: "serve" | "migrate" | "healthcheck" | "rekey" = "serve") {
   try {
     loadConfig(env, cmd);
   } catch (e) {
@@ -291,4 +291,43 @@ describe("PUBLIC_URL (the Host allowlist, audit M6)", () => {
       expect(problems(env({ PUBLIC_URL: v })).format()).toMatch(/^ {2}PUBLIC_URL: must be the origin/m);
     },
   );
+});
+
+describe("SECRET_KEY_PREVIOUS", () => {
+  const PREV = "1d7e90b4c3a85f62e0d1b7a94c63f5082e9a1d4b7c0365f8a2e4d91b6c07f3a5";
+  const env = (o: Record<string, string>) => ({ DATABASE_URL: URL_OK, ...SECRETS, ...o });
+
+  it("is optional, and empty counts as unset", () => {
+    expect(loadConfig(env({}), "serve").secretKeyPrevious).toBeUndefined();
+    expect(loadConfig(env({ SECRET_KEY_PREVIOUS: "" }), "serve").secretKeyPrevious).toBeUndefined();
+  });
+
+  it("is read by serve and rekey, as hex, base64 or a file", () => {
+    for (const cmd of ["serve", "rekey"] as const) expect(loadConfig(env({ SECRET_KEY_PREVIOUS: PREV }), cmd).secretKeyPrevious).toEqual(Buffer.from(PREV, "hex"));
+    expect(loadConfig(env({ SECRET_KEY_PREVIOUS: Buffer.from(PREV, "hex").toString("base64") }), "rekey").secretKeyPrevious).toHaveLength(32);
+    const dir = mkdtempSync(join(tmpdir(), "paneloom-prev-"));
+    writeFileSync(join(dir, "p"), PREV + "\n");
+    expect(loadConfig(env({ SECRET_KEY_PREVIOUS_FILE: join(dir, "p") }), "serve").secretKeyPrevious).toEqual(Buffer.from(PREV, "hex"));
+  });
+
+  it("rekey needs SECRET_KEY and DATABASE_URL", () => {
+    const e = problems({ AUTH_TOKEN: TOKEN }, "rekey").format();
+    expect(e).toMatch(/^ {2}DATABASE_URL: required/m);
+    expect(e).toMatch(/^ {2}SECRET_KEY: required/m);
+    expect(e).not.toMatch(/AUTH_TOKEN/);
+  });
+
+  it.each([
+    ["invalid", { SECRET_KEY_PREVIOUS: "a".repeat(63) }, /^ {2}SECRET_KEY_PREVIOUS: must be 64 hex/m],
+    ["weak", { SECRET_KEY_PREVIOUS: "0".repeat(64) }, /^ {2}SECRET_KEY_PREVIOUS: refused, .*openssl rand -hex 32/m],
+    ["equal to SECRET_KEY", { SECRET_KEY_PREVIOUS: KEY }, /^ {2}SECRET_KEY_PREVIOUS: refused, it is the same key/m],
+    ["equal in another form", { SECRET_KEY_PREVIOUS: Buffer.from(KEY, "hex").toString("base64") }, /^ {2}SECRET_KEY_PREVIOUS: refused, it is the same key/m],
+    ["set twice", { SECRET_KEY_PREVIOUS: PREV, SECRET_KEY_PREVIOUS_FILE: "/nonexistent" }, /^ {2}SECRET_KEY_PREVIOUS: set either SECRET_KEY_PREVIOUS or SECRET_KEY_PREVIOUS_FILE, not both/m],
+  ])("refuses a key that is %s, naming the variable and never the value", (_w, o, re) => {
+    for (const cmd of ["serve", "rekey"] as const) {
+      const e = problems(env(o), cmd).format();
+      expect(e).toMatch(re);
+      for (const v of Object.values(o)) expect(e).not.toContain(v);
+    }
+  });
 });

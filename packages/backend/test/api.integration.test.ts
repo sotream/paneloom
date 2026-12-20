@@ -131,7 +131,7 @@ describe("sources", () => {
 
   it("stores the url only encrypted, bound to its row", async () => {
     const rows = (await withClient((c) => c.query("SELECT * FROM sources"))).rows;
-    expect(rows[0].config_ciphertext).toMatch(/^v1\./);
+    expect(rows[0].config_ciphertext).toMatch(/^v2\./);
     for (const t of ["sources", "dashboards", "dashboard_versions", "settings", "audit"]) {
       const all = JSON.stringify((await withClient((c) => c.query(`SELECT * FROM ${t}`))).rows);
       expect(all).not.toContain("reader-test-only");

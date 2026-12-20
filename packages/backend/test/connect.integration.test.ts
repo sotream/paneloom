@@ -56,7 +56,7 @@ const clear = async (s: Service = svc) => {
   for (const x of (await s.api("GET", "/api/v1/sources")).body.sources as { id: string }[]) await s.api("DELETE", `/api/v1/sources/${x.id}`);
 };
 const row = async (id: string) => (await withClient((c) => c.query("SELECT * FROM sources WHERE id = $1", [id]))).rows[0] as { config_ciphertext: string; ca_ciphertext: string | null; role_warnings: unknown };
-const storedUrl = async (id: string) => decryptSecret(SECRET, id, (await row(id)).config_ciphertext);
+const storedUrl = async (id: string) => decryptSecret({ current: SECRET }, id, (await row(id)).config_ciphertext);
 const body = (r: { body: unknown }) => JSON.stringify(r.body);
 const stdoutFrom = (s: Service, from: number) => s.proc.stdout().slice(from);
 
@@ -70,7 +70,7 @@ describe("registering with the fields and with the URL", () => {
     expect([a.body.key, b.body.key, a.body.hasCaCertificate]).toEqual(["fields", "url", false]);
     expect(await storedUrl(a.body.id)).toBe(`postgresql://pa_reader:reader-test-only@127.0.0.1:${plain.port}/pa_src?sslmode=disable`);
     expect(await storedUrl(b.body.id)).toBe(`postgres://pa_reader:reader-test-only@127.0.0.1:${plain.port}/pa_src?sslmode=disable`);
-    expect((await row(a.body.id)).config_ciphertext).toMatch(/^v1\./);
+    expect((await row(a.body.id)).config_ciphertext).toMatch(/^v2\./);
     const list = await api("GET", "/api/v1/sources");
     expect(list.body.sources.map((s: { id: string }) => s.id)).toEqual([a.body.id, b.body.id]);
     expect(((await api("GET", `/api/v1/sources/${a.body.id}/schema`)).body.tables as unknown[]).length).toBeGreaterThan(0);
@@ -219,13 +219,13 @@ describe("TLS: the mode, the CA certificate and the host default", () => {
     expect([r.status, r.body.hasCaCertificate]).toEqual([201, true]);
     expect(await storedUrl(r.body.id)).toContain("sslmode=verify-full");
     const rw = await row(r.body.id);
-    expect(rw.ca_ciphertext).toMatch(/^v1\./);
+    expect(rw.ca_ciphertext).toMatch(/^v2\./);
     const bodyLine = good.cert.split("\n")[2]!;
     const all = JSON.stringify((await withClient((c) => c.query("SELECT * FROM sources"))).rows);
     expect(all).not.toContain("BEGIN CERTIFICATE");
     expect(all).not.toContain(bodyLine);
-    expect(decryptSecret(SECRET, `${r.body.id}:ca`, rw.ca_ciphertext!)).toBe(`${good.cert.trim()}\n`);
-    expect(() => decryptSecret(SECRET, r.body.id, rw.ca_ciphertext!)).toThrow();
+    expect(decryptSecret({ current: SECRET }, `${r.body.id}:ca`, rw.ca_ciphertext!)).toBe(`${good.cert.trim()}\n`);
+    expect(() => decryptSecret({ current: SECRET }, r.body.id, rw.ca_ciphertext!)).toThrow();
     expect(((await api("GET", `/api/v1/sources/${r.body.id}/schema`)).body.tables as unknown[]).length).toBe(2);
     const text = body(r) + body(await api("GET", "/api/v1/sources")) + stdoutFrom(svc, before);
     expect(text).not.toContain(bodyLine);
@@ -368,7 +368,7 @@ describe("sizes", () => {
     for (const pem of [bundle(100), bundle(256), bundle(256).padEnd(524288, " ")]) {
       const r = await register({ name: "Big", host: "localhost", port: tlsGood.port, caCertificate: pem });
       expect([r.status, r.body.hasCaCertificate]).toEqual([201, true]);
-      expect(decryptSecret(SECRET, `${r.body.id}:ca`, (await row(r.body.id)).ca_ciphertext!).split("END CERTIFICATE").length - 1).toBe(pem === bundle(100) ? 100 : 256);
+      expect(decryptSecret({ current: SECRET }, `${r.body.id}:ca`, (await row(r.body.id)).ca_ciphertext!).split("END CERTIFICATE").length - 1).toBe(pem === bundle(100) ? 100 : 256);
       await api("DELETE", `/api/v1/sources/${r.body.id}`);
     }
     expect((await register({ host: "localhost", port: tlsGood.port, caCertificate: bundle(257) })).body.issues[0].message).toBe("Send at most 256 certificates.");

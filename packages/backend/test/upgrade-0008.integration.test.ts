@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { encryptSecret } from "../src/crypto.js";
+import { sealV1 } from "./seal-v1.js";
 import { createFixtures, KEY, SRC_URL, startService, type Service } from "./api-harness.js";
 import { DATABASE_URL, resetDatabase, spawnCli, withClient, migrationVersions } from "./helpers.js";
 
@@ -39,7 +39,7 @@ describe("a store written before migration 0009", () => {
   });
 
   it("serves the old store: the source reads with a null currency, can be given one, and its widgets run", async () => {
-    await withClient((x) => x.query("UPDATE sources SET config_ciphertext = $2 WHERE id = $1", [SOURCE_ID, encryptSecret(Buffer.from(KEY, "hex"), SOURCE_ID, SRC_URL)]));
+    await withClient((x) => x.query("UPDATE sources SET config_ciphertext = $2 WHERE id = $1", [SOURCE_ID, sealV1(Buffer.from(KEY, "hex"), SOURCE_ID, SRC_URL)]));
     svc = await startService({ AUTO_MIGRATE: "false" }, { reset: false });
     expect((await svc.api("GET", `/api/v1/sources/${SOURCE_ID}`)).body.currency).toBeNull();
     expect((await svc.api("PATCH", `/api/v1/sources/${SOURCE_ID}`, { currency: "EUR" })).body.currency).toBe("EUR");

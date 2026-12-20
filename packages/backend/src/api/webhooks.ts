@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { encryptSecret } from "../crypto.js";
+import { encryptSecret, keyringOf } from "../crypto.js";
 import { sendWebhookTo } from "../jobs/deliver.js";
 import { generateSecret, unseal, webhookAad } from "../notify/sign.js";
 import { checkWebhookUrl, parseAllowedHosts } from "../notify/url.js";
@@ -31,7 +31,7 @@ const COLUMNS = "id, name, host, port, secret_rotated_at, previous_secret_until,
 
 export function webhookRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): void {
   const { pool, config } = deps;
-  const key = config.secretKey;
+  const key = keyringOf(config);
   const hosts = (): { host: string; port: number }[] => {
     const p = parseAllowedHosts(config.jobs.webhook.allowedHosts.join(","));
     return p.ok ? p.hosts : [];
