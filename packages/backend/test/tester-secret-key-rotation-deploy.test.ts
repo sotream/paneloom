@@ -33,10 +33,10 @@ describe("Compose", () => {
     const r = compose(["-q"], { PANELOOM_SECRET_KEY_PREVIOUS: hexKey() });
     expect(r.status, r.stderr).toBe(0);
   });
-  it.fails("passes SECRET_KEY_PREVIOUS: ${PANELOOM_SECRET_KEY_PREVIOUS:-} (empty means unset, no default value)", () => {
+  it("passes SECRET_KEY_PREVIOUS: ${PANELOOM_SECRET_KEY_PREVIOUS:-} (empty means unset, no default value)", () => {
     expect(read("deploy/compose.yaml")).toContain("SECRET_KEY_PREVIOUS: ${PANELOOM_SECRET_KEY_PREVIOUS:-}");
   });
-  it.fails("the resolved environment carries SECRET_KEY_PREVIOUS empty when unset and the given value when set", (ctx) => {
+  it("the resolved environment carries SECRET_KEY_PREVIOUS empty when unset and the given value when set", (ctx) => {
     if (!hasDocker) return ctx.skip();
     const prev = hexKey();
     const env = (r: ReturnType<typeof compose>): Record<string, Record<string, string>> => {
@@ -53,7 +53,7 @@ describe("Compose", () => {
 });
 
 describe("Kubernetes and ECS", () => {
-  it.fails("the Deployment has SECRET_KEY_PREVIOUS as a secretKeyRef on secret-key-previous with optional: true", () => {
+  it("the Deployment has SECRET_KEY_PREVIOUS as a secretKeyRef on secret-key-previous with optional: true", () => {
     const text = read("deploy/k8s/deployment.yaml");
     const at = text.indexOf("- name: SECRET_KEY_PREVIOUS");
     expect(at).toBeGreaterThan(-1);
@@ -74,12 +74,12 @@ describe("Kubernetes and ECS", () => {
 });
 
 describe("the documentation", () => {
-  it.fails("docs/configuration.md lists SECRET_KEY_PREVIOUS and its _FILE form", () => {
+  it("docs/configuration.md lists SECRET_KEY_PREVIOUS and its _FILE form", () => {
     const t = read("docs/configuration.md");
     expect(t).toContain("SECRET_KEY_PREVIOUS");
     expect(t).toContain("SECRET_KEY_PREVIOUS_FILE");
   });
-  it.fails("docs/operations.md gives the rotation order, the dry run, the three platforms and the sign-in-again sentence", () => {
+  it("docs/operations.md gives the rotation order, the dry run, the three platforms and the sign-in-again sentence", () => {
     const t = read("docs/operations.md");
     expect(t).toContain("SECRET_KEY_PREVIOUS");
     expect(t).toContain("rekey --dry-run");
@@ -87,7 +87,7 @@ describe("the documentation", () => {
     expect(t).toMatch(/sign in again/i);
     expect(t).not.toMatch(/no re-?encryption tool/i);
   });
-  it.fails("docs/deploy-guide.md says to add a secrets[] entry for the previous key during a rotation", () => {
+  it("docs/deploy-guide.md says to add a secrets[] entry for the previous key during a rotation", () => {
     const t = read("docs/deploy-guide.md");
     expect(t).toContain("SECRET_KEY_PREVIOUS");
     expect(t).toContain("secrets[]");

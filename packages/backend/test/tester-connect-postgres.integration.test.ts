@@ -11,7 +11,7 @@ import { openSealed, startFake, type Fake } from "./tester-pg-fakes.js";
 /*
  * Black-box tests written by the tester from the specs only (openspec/changes/connect-postgres-structured,
  * connect-postgres-tls-hardening, source-role-warnings; living sources-api, roles, rate-limits). Not fitted to the implementation.
- * A test that shows a difference from the spec is `it.fails("BUG: ...")`.
+ * A test that shows a difference from the spec is `it("BUG: ...")`.
  */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -125,8 +125,7 @@ describe("POST /sources: the two forms", () => {
     expect(list.body.sources.map((x: Any) => x.id)).toContain(r.body.id);
   });
 
-  // it.fails until secret-key-rotation is merged: a new value is v2.<kid>.<iv>.<data>.
-  it.fails("registers with the fields: key derived from the name, schema readable, stored as a sealed URL only", async () => {
+  it("registers with the fields: key derived from the name, schema readable, stored as a sealed URL only", async () => {
     const before = out(s).length;
     const r = await s.api("POST", "/api/v1/sources", { name: "CRM", type: "postgres", ...fields({ user: "user-canary", password: "pw-canary-ok" }) });
     expect(r.status).toBe(201);
@@ -686,8 +685,7 @@ describe("caCertificate", () => {
     }
   });
 
-  // it.fails until secret-key-rotation is merged: a new value is v2.<kid>.<iv>.<data>.
-  it.fails("the stored value is sealed with <id>:ca and normalised", async () => {
+  it("the stored value is sealed with <id>:ca and normalised", async () => {
     const r = await ca(tlsCert.cert.replace(/\n/g, "\r\n") + "\r\n\r\n");
     expect(r.status).toBe(201);
     const row = await sourceRow(r.body.id);

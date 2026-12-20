@@ -56,7 +56,7 @@ describe("a start with an unacceptable SECRET_KEY_PREVIOUS is refused, naming th
     ["a file with the same key as SECRET_KEY", () => ({ SECRET_KEY_PREVIOUS_FILE: file("same", K2) }), [K2]],
     ["both the variable and the file", () => ({ SECRET_KEY_PREVIOUS: K1, SECRET_KEY_PREVIOUS_FILE: file("both", hexKey()) }), [K1]],
   ];
-  it.fails.each(cases)("%s", async (_n, env, values) => {
+  it.each(cases)("%s", async (_n, env, values) => {
     const e = env();
     const res = await refused(e);
     expect(res.code, res.all.slice(0, 300)).toBe(1);
@@ -66,7 +66,7 @@ describe("a start with an unacceptable SECRET_KEY_PREVIOUS is refused, naming th
 });
 
 describe("an empty SECRET_KEY_PREVIOUS_FILE is a configuration error (Secrets from files), not an unset variable", () => {
-  it.fails("the start fails naming the variable and the path, never a key", async () => {
+  it("the start fails naming the variable and the path, never a key", async () => {
     const path = file("empty", "  ");
     const res = await refused({ SECRET_KEY_PREVIOUS_FILE: path });
     expect(res.code, res.all.slice(0, 300)).toBe(1);
@@ -113,17 +113,17 @@ describe("the rekey command reads the same variable", () => {
     const s = await startSvc(K2, undefined, true);
     await s.stop();
   };
-  it.fails("rekey --dry-run on an empty store accepts a valid SECRET_KEY_PREVIOUS and exits 0", async () => {
+  it("rekey --dry-run on an empty store accepts a valid SECRET_KEY_PREVIOUS and exits 0", async () => {
     await migrate();
     const res = await runCli(["rekey", "--dry-run"], cliEnv(K2, K1));
     expect(res.code, res.all.slice(0, 300)).toBe(0);
   });
-  it.fails("rekey accepts SECRET_KEY_PREVIOUS_FILE", async () => {
+  it("rekey accepts SECRET_KEY_PREVIOUS_FILE", async () => {
     await migrate();
     const res = await runCli(["rekey", "--dry-run"], cliEnv(K2, undefined, { SECRET_KEY_PREVIOUS_FILE: file("rk", K1) }));
     expect(res.code, res.all.slice(0, 300)).toBe(0);
   });
-  it.fails("rekey refuses SECRET_KEY_PREVIOUS equal to SECRET_KEY, naming the variable and no value", async () => {
+  it("rekey refuses SECRET_KEY_PREVIOUS equal to SECRET_KEY, naming the variable and no value", async () => {
     const res = await runCli(["rekey", "--dry-run"], cliEnv(K2, K2));
     expect(res.code).toBe(1);
     expect(res.all).toMatch(/SECRET_KEY_PREVIOUS/);

@@ -19,7 +19,7 @@ beforeAll(async () => {
 afterAll(() => r?.close());
 
 describe("the audit entry of a rekey run", () => {
-  it.fails("one settings entry 'Credentials re-encrypted: 4 changed, 0 unreadable', ok, actor cli/cli with no id, no sql, no params; a rerun and dry runs add none", async () => {
+  it("one settings entry 'Credentials re-encrypted: 4 changed, 0 unreadable', ok, actor cli/cli with no id, no sql, no params; a rerun and dry runs add none", async () => {
     await seedUnder(r, K1);
     const dry = await rekey(K2, K1, "--dry-run");
     expect(dry.code, dry.all.slice(0, 300)).toBe(1);
@@ -46,7 +46,7 @@ describe("the audit entry of a rekey run", () => {
     }
   }, 240_000);
 
-  it.fails("a run with an unreadable value writes 'n changed, 1 unreadable' with status failed, and no value or id of the value", async () => {
+  it("a run with an unreadable value writes 'n changed, 1 unreadable' with status failed, and no value or id of the value", async () => {
     const ids = await seedUnder(r, K1);
     await withClient((c) => c.query("UPDATE webhook_destinations SET url_ciphertext = $2 WHERE id = $1", [ids.d, seal1(K3, `${ids.d}:webhook-url`, WH_URL)]));
     const run = await rekey(K2, K1);
@@ -60,7 +60,7 @@ describe("the audit entry of a rekey run", () => {
     expect((await auditRows()).length).toBeGreaterThanOrEqual(1);
   }, 240_000);
 
-  it.fails("a run on an empty store changes nothing and writes no entry", async () => {
+  it("a run on an empty store changes nothing and writes no entry", async () => {
     const s = await startSvc(K2, undefined, true);
     await s.stop();
     const run = await rekey(K2, K1);
@@ -77,23 +77,23 @@ describe("usage and help", () => {
       expect([args.join(" "), res.code, res.out]).toEqual([args.join(" "), 2, ""]);
     }
   });
-  it.fails("the usage text of an unknown argument to rekey is on stderr and names rekey", async () => {
+  it("the usage text of an unknown argument to rekey is on stderr and names rekey", async () => {
     const res = await runCli(["rekey", "--bogus"], env());
     expect(res.code).toBe(2);
     expect(res.err).toContain("rekey");
     expect(res.err).toContain("--dry-run");
   });
-  it.fails("an unknown command prints a usage text naming serve, healthcheck, migrate and rekey to stderr, exits 2, stdout empty", async () => {
+  it("an unknown command prints a usage text naming serve, healthcheck, migrate and rekey to stderr, exits 2, stdout empty", async () => {
     const res = await runCli(["frobnicate"], env());
     expect([res.code, res.out]).toEqual([2, ""]);
     for (const c of FOUR) expect(res.err, c).toContain(c);
   });
-  it.fails.each([["--help"], ["-h"]])("%s exits 0 and stdout names all four commands", async (flag) => {
+  it.each([["--help"], ["-h"]])("%s exits 0 and stdout names all four commands", async (flag) => {
     const res = await runCli([flag], env());
     expect(res.code).toBe(0);
     for (const c of FOUR) expect(res.out, c).toContain(c);
   });
-  it.fails("rekey is accepted without --dry-run and with it (exit is never the usage code 2)", async () => {
+  it("rekey is accepted without --dry-run and with it (exit is never the usage code 2)", async () => {
     const s = await startSvc(K2, undefined, true);
     await s.stop();
     for (const args of [["rekey"], ["rekey", "--dry-run"]]) expect((await runCli(args, env())).code, args.join(" ")).not.toBe(2);

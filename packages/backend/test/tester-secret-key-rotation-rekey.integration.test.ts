@@ -25,7 +25,7 @@ beforeAll(async () => {
 afterAll(() => r?.close());
 
 describe("a run after a rotation", () => {
-  it.fails("turns every value of the five columns into v2 under the current kid, prints no value, and a second run changes nothing; the previous key can then go", async () => {
+  it("turns every value of the five columns into v2 under the current kid, prints no value, and a second run changes nothing; the previous key can then go", async () => {
     const ids = await seedUnder(r, K1, { plain: true, rotate: true });
     const before = await snapshot();
     expect(sum(before)).toBe(6);
@@ -56,7 +56,7 @@ describe("a run after a rotation", () => {
     }
   }, 240_000);
 
-  it.fails("a source with a CA certificate and a destination (4 values) are all changed by one run, then `changed 0`", async () => {
+  it("a source with a CA certificate and a destination (4 values) are all changed by one run, then `changed 0`", async () => {
     await seedUnder(r, K1);
     const first = await rekey(K2, K1);
     expect(first.code, first.all.slice(0, 400)).toBe(0);
@@ -66,7 +66,7 @@ describe("a run after a rotation", () => {
     expect([second.code, counts(second.all, "changed").sum]).toEqual([0, 0]);
   }, 240_000);
 
-  it.fails("a value that is v1 under the current key (written by a fixture) and a v2 under the old kid are both turned current", async () => {
+  it("a value that is v1 under the current key (written by a fixture) and a v2 under the old kid are both turned current", async () => {
     const ids = await seedUnder(r, K1);
     // under K2 as current: one value stays v1 sealed under K2 itself, another comes from K1
     await withClient((c) => c.query("UPDATE webhook_destinations SET url_ciphertext = $2 WHERE id = $1", [ids.d, seal1(K2, `${ids.d}:webhook-url`, WH_URL)]));
@@ -81,7 +81,7 @@ describe("a run after a rotation", () => {
     }
   }, 240_000);
 
-  it.fails("a NULL (a csv source or no previous secret) is skipped and the run still exits 0", async () => {
+  it("a NULL (a csv source or no previous secret) is skipped and the run still exits 0", async () => {
     const ids = await seedUnder(r, K1);
     const m = await snapshot();
     expect(m[`webhook_destinations.previous_secret_ciphertext.${ids.d}`]).toBeNull();
@@ -92,7 +92,7 @@ describe("a run after a rotation", () => {
 });
 
 describe("a dry run", () => {
-  it.fails("writes nothing and exits 1 while a value is not current; after the real run it exits 0", async () => {
+  it("writes nothing and exits 1 while a value is not current; after the real run it exits 0", async () => {
     await seedUnder(r, K1, { rotate: true });
     const before = await snapshot();
     const dry = await rekey(K2, K1, "--dry-run");
@@ -107,7 +107,7 @@ describe("a dry run", () => {
 });
 
 describe("a value that opens with neither key", () => {
-  it.fails("is counted unreadable, reported by table, column and id, left byte for byte; the rest is migrated; exit 1; nothing secret is printed", async () => {
+  it("is counted unreadable, reported by table, column and id, left byte for byte; the rest is migrated; exit 1; nothing secret is printed", async () => {
     const ids = await seedUnder(r, K1, { plain: true });
     const dead = seal1(K3, `${ids.d}:webhook-url`, WH_URL);
     await withClient((c) => c.query("UPDATE webhook_destinations SET url_ciphertext = $2 WHERE id = $1", [ids.d, dead]));
@@ -131,7 +131,7 @@ describe("a value that opens with neither key", () => {
     expect([again.code, counts(again.all, "changed").sum]).toEqual([1, 0]);
   }, 240_000);
 
-  it.fails("a malformed value (not even the shape) is unreadable too", async () => {
+  it("a malformed value (not even the shape) is unreadable too", async () => {
     const ids = await seedUnder(r, K1);
     await withClient((c) => c.query("UPDATE webhook_destinations SET secret_ciphertext = 'garbage-value' WHERE id = $1", [ids.d]));
     const res = await rekey(K2, K1);
@@ -141,7 +141,7 @@ describe("a value that opens with neither key", () => {
     expect((await snapshot())[`webhook_destinations.secret_ciphertext.${ids.d}`]).toBe("garbage-value");
   }, 240_000);
 
-  it.fails("a v2 value whose kid is that of neither key is unreadable and left", async () => {
+  it("a v2 value whose kid is that of neither key is unreadable and left", async () => {
     const ids = await seedUnder(r, K1);
     const [iv, data] = (await snapshot())[`sources.config_ciphertext.${ids.b}`]!.split(".").slice(-2);
     const odd = `v2.AAAAAAAA.${iv}.${data}`;
@@ -154,7 +154,7 @@ describe("a value that opens with neither key", () => {
 });
 
 describe("two runs and a live service", () => {
-  it.fails("a second run while one holds the lock exits 1 with 'another rekey is running' and changes nothing; the service answers during the run", async () => {
+  it("a second run while one holds the lock exits 1 with 'another rekey is running' and changes nothing; the service answers during the run", async () => {
     const ids = await seedUnder(r, K1, { plain: true });
     const svc = await startSvc(K2, K1);
     const holder = new pg.Client({ connectionString: DATABASE_URL });

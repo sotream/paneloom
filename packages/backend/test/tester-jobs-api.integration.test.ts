@@ -329,8 +329,7 @@ describe("reports", () => {
 });
 
 describe("webhook destinations", () => {
-  // it.fails until secret-key-rotation is merged: a new value is v2.<kid>.<iv>.<data>.
-  it.fails("201 with the secret once; reads have host and port and never the URL or the secret; the store and the log hold neither", async () => {
+  it("201 with the secret once; reads have host and port and never the URL or the secret; the store and the log hold neither", async () => {
     const mark = s.proc.stdout().length;
     const r = await s.api("POST", "/api/v1/webhooks", { name: `canary-${Date.now()}`, url: `https://localhost:${hookPort}/in/CANARY-PATH` });
     expect(r.status, JSON.stringify(r.body)).toBe(201);

@@ -38,7 +38,7 @@ const val = async (table: string, col: string, id: string) => (await withClient(
 const set = (table: string, col: string, id: string, v: string) => withClient((c) => c.query(`UPDATE ${table} SET ${col} = $2 WHERE id = $1`, [id, v]));
 
 describe("the shape of a new value", () => {
-  it.fails("a new source URL, CA certificate and webhook URL and secret are v2.<8 base64url kid>.<iv>.<data>", async () => {
+  it("a new source URL, CA certificate and webhook URL and secret are v2.<8 base64url kid>.<iv>.<data>", async () => {
     const m = await snapshot();
     const ids = [`sources.config_ciphertext.${seeded.a}`, `sources.config_ciphertext.${seeded.b}`, `sources.ca_ciphertext.${seeded.b}`, `webhook_destinations.url_ciphertext.${seeded.d}`, `webhook_destinations.secret_ciphertext.${seeded.d}`];
     for (const k of ids) expect(m[k], k).toMatch(V2);
@@ -51,7 +51,7 @@ describe("the shape of a new value", () => {
     expect(m[`webhook_destinations.url_ciphertext.${seeded.d}`]).not.toBe(m[`webhook_destinations.url_ciphertext.${d2}`]);
   });
 
-  it.fails("the kid is the same for every value of one key, and differs for another key", async () => {
+  it("the kid is the same for every value of one key, and differs for another key", async () => {
     const m = await snapshot();
     const kid = allCurrent(m);
     expect(kid, "one kid for all values of K1").toBeDefined();
@@ -66,7 +66,7 @@ describe("the shape of a new value", () => {
     }
   });
 
-  it.fails("the kid is not the start of the key, of its base64url form or of a plain hash of it", async () => {
+  it("the kid is not the start of the key, of its base64url form or of a plain hash of it", async () => {
     const { createHash } = await import("node:crypto");
     const kid = kidOf(await val("sources", "config_ciphertext", seeded.a!));
     expect(kid).toBeDefined();
@@ -102,7 +102,7 @@ describe("old values and the previous key", () => {
     }
   });
 
-  it.fails("a v1. value sealed under K1 opens when the service runs with SECRET_KEY=K2 and SECRET_KEY_PREVIOUS=K1, and a source registered then starts with v2.", async () => {
+  it("a v1. value sealed under K1 opens when the service runs with SECRET_KEY=K2 and SECRET_KEY_PREVIOUS=K1, and a source registered then starts with v2.", async () => {
     const s = await startSvc(K2, K1);
     try {
       expect((await s.api("GET", `/api/v1/sources/${seeded.a}/schema`)).status).toBe(200);
@@ -113,7 +113,7 @@ describe("old values and the previous key", () => {
     }
   });
 
-  it.fails("a value sealed under K1 and read under K2 with K1 as the previous key opens for the CA certificate too (a TLS source answers)", async () => {
+  it("a value sealed under K1 and read under K2 with K1 as the previous key opens for the CA certificate too (a TLS source answers)", async () => {
     const s = await startSvc(K2, K1);
     try {
       expect((await s.api("GET", `/api/v1/sources/${seeded.b}/schema`)).status).toBe(200);
