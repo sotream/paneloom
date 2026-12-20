@@ -38,7 +38,7 @@ What to watch: `paneloom_access_denied_total{resource,verb}` ([Metrics and traci
 All state is in the internal PostgreSQL database. A backup needs four things:
 
 1. **A custom-format `pg_dump` of the application database.** It holds `sources` (with encrypted credentials), `dashboards`, `dashboard_versions`, `settings`, `audit` and `schema_migrations`, and every other table of `packages/backend/migrations`.
-2. **The `SECRET_KEY`**, kept in a secret store apart from the dump. Credentials in `sources` are encrypted with it. The dump is useless for sources without the key it was written under: with another key the service still starts, but the source credential cannot be read (the answer is `internal_error`, the log says `secret_decrypt_failed`). Never store the key next to the dump.
+2. **The `SECRET_KEY`**, kept in a secret store apart from the dump. Credentials in `sources` are encrypted with it. The dump is useless for sources without the key it was written under: with another key the service still starts, but the source credential cannot be read (the answer is `internal_error`, the log says `secret_decrypt_failed`). Never store the key next to the dump. Keep each key with the backup it belongs to: after a rotation keep the old key with the older dumps (a dump written before `rekey` opens only with the key it was sealed under).
 3. **The roles of the CSV sandbox.** A dump of one database holds no roles. With Compose they come from `deploy/postgres-init/01-sandbox.sh`; elsewhere take `pg_dumpall --globals-only` or create the two roles by hand (`docs/configuration.md`, `SANDBOX_WRITER_URL` and `SANDBOX_READER_URL`).
 4. **The sandbox database `paneloom_sandbox`**, when CSV datasets matter (or upload the files again).
 
@@ -69,7 +69,7 @@ Run it yourself with `pnpm build && bash scripts/restore-test.sh` (Docker, Node 
 
 ## Replicas
 
-The service is stateless, so any number of replicas can run behind a load balancer. Credentials are checked per request and a sign-in session is a sealed cookie, so replicas share no session store (they need the same `SECRET_KEY`). Each replica holds its own connection pools; size PostgreSQL connections accordingly. Stop timeout of the orchestrator must stay above `SHUTDOWN_TIMEOUT`.
+The service is stateless, so any number of replicas can run behind a load balancer. Credentials are checked per request and a sign-in session is a sealed cookie, so replicas share no session store (a sign-in cookie opens only under the current `SECRET_KEY`, so every replica needs the same current key; during a rotation also the same `SECRET_KEY_PREVIOUS`). Each replica holds its own connection pools; size PostgreSQL connections accordingly. Stop timeout of the orchestrator must stay above `SHUTDOWN_TIMEOUT`.
 
 ## Limits
 
@@ -117,7 +117,7 @@ Alerts and scheduled reports run inside the service; there is no separate worker
 
 **Shutdown.** On SIGTERM or SIGINT the scheduler and the delivery worker stop claiming at once and let running fires and sends finish for 80 percent of `SHUTDOWN_TIMEOUT`; what is still running is then aborted (the source query is cancelled), its lease is set to now and another replica runs the slot. Running fires count in the in-flight count that decides when the process exits, so keep `SHUTDOWN_TIMEOUT` above `QUERY_TIMEOUT` plus a few seconds. `/readyz` does not depend on the scheduler.
 
-**Secrets.** A webhook URL and secret are sealed with `SECRET_KEY` and the row id, so changing `SECRET_KEY` makes every destination unreadable: its deliveries fail with `secret_unreadable` (the list still shows it, and the log names the destination id only). The fix is the same as for sources: create the destination again, or rotate its secret after entering the URL again. To rotate a webhook secret without losing a message, call `POST /api/v1/webhooks/{id}/rotate`, give the new secret to the receiver within 24 hours (requests carry two signatures meanwhile), and the old one is removed from the store after that. The SMTP password lives only in the environment (`SMTP_PASSWORD` or `SMTP_PASSWORD_FILE`); change it there and restart.
+**Secrets.** A webhook URL and secret are sealed with `SECRET_KEY` and the row id, so a `SECRET_KEY` that cannot open them (changed without `SECRET_KEY_PREVIOUS`) makes the destination unreadable: its deliveries fail with `secret_unreadable` (the list still shows it, and the log names the destination id only). Rotate the key as in "Rotating `SECRET_KEY`" above; a destination that stays unreadable is created again, or its secret is rotated after entering the URL again. To rotate a webhook secret without losing a message, call `POST /api/v1/webhooks/{id}/rotate`, give the new secret to the receiver within 24 hours (requests carry two signatures meanwhile), and the old one is removed from the store after that. The SMTP password lives only in the environment (`SMTP_PASSWORD` or `SMTP_PASSWORD_FILE`); change it there and restart.
 
 **Series and rules.** The job series are in the table below; `PaneloomSchedulerLate` and `PaneloomNotificationsFailing` are in the rules file. A migration for jobs (`0016`) is additive, so replicas of the previous version keep running during a rolling update; they ignore the new tables.
 
@@ -245,10 +245,26 @@ A notification ended `failed` (retries used up or a permanent refusal). The audi
 ## Rotating secrets
 
 - `AUTH_TOKEN`: change it and restart (rolling is fine). People sign in again with the new token.
-- `SECRET_KEY`: do not change it while sources or webhook destinations exist. A new key cannot read credentials stored with the old one; you would delete the sources and connect them again, and the destinations fail with `secret_unreadable` until you create them again or rotate their secrets after entering the URL again. There is no re-encryption tool yet.
+- `SECRET_KEY`: rotate it with `SECRET_KEY_PREVIOUS` and `paneloom rekey` (below). Never just swap the key: a new key alone cannot read the stored credentials.
 - A webhook secret: `POST /api/v1/webhooks/{id}/rotate` shows the new one once and keeps the old one valid for 24 hours.
 - `SMTP_PASSWORD`: change it in the variable or the file and restart.
 - Database or sandbox passwords: change them in PostgreSQL and in the variables, then restart.
+
+### Rotating `SECRET_KEY`
+
+Stored source credentials, CA certificates and webhook URLs and secrets are sealed (`v2.<key id>.…`). `paneloom rekey` moves them to a new key one row at a time, with the service running. Values written before this release (`v1.`) open as before and become `v2` at the first `rekey`.
+
+1. Generate the new key (`openssl rand -hex 32`) and keep the old one.
+2. Set `SECRET_KEY_PREVIOUS` to the old key and `SECRET_KEY` to the new key (or the `_FILE` forms), on every replica, and restart them. A rolling restart is fine: both keys open every value. The start log prints the two key ids, never a key.
+3. Everyone signs in again once. Session cookies, the CSRF value and the OIDC sign-in cookie are tied to the current key only, so a stolen old key cannot forge a session. Webhook receivers need no change: the signing secrets keep their text, only their storage changes.
+4. Run `rekey --dry-run`, then `rekey`, until the dry run exits `0` (`changed 0`, `unreadable 0`). It prints counts and, for a value that opens with neither key, its table, column and row id; never a value. The run is safe to repeat and writes one `settings` entry in the audit log (actor `cli`) when it changed or found something.
+
+   - Compose: `docker compose -f deploy/compose.yaml run --rm app rekey --dry-run`, then without `--dry-run` (the `.env` holds `PANELOOM_SECRET_KEY` and `PANELOOM_SECRET_KEY_PREVIOUS`).
+   - Kubernetes: `kubectl exec deploy/paneloom -- /nodejs/bin/node /app/dist/cli.js rekey --dry-run`, then without it (add `secret-key-previous` to the Secret first; the Deployment reads it as optional).
+   - ECS: `aws ecs run-task` of the service task definition with the container command overridden to `["rekey","--dry-run"]` (the image has no shell); add `SECRET_KEY_PREVIOUS` to `secrets[]` first (`docs/deploy-guide.md`).
+5. Only when the dry run exits `0`, remove `SECRET_KEY_PREVIOUS` and restart. A leaked old key now opens nothing. If a value is `unreadable` it opens with neither key: find the key it was written under, or connect that source or destination again.
+
+To roll back before step 5, swap the keys and repeat from step 2.
 
 ## Troubleshooting
 
