@@ -125,11 +125,12 @@ describe.skipIf(!ADMIN)(`MySQL sources over the API (${LABEL})`, () => {
       expect((await svc().api("GET", `/api/v1/sources/${r.body.id}`)).body).toMatchObject({ type: "mysql", flavor: r.body.flavor });
     });
 
-    it("stored sealed: v1. ciphertext, no CA, type, flavor, the database as pg_schema; moved ciphertexts do not open", async () => {
+    // it.fails until secret-key-rotation is merged: a new value is v2.<kid>.<iv>.<data>.
+    it.fails("stored sealed: v2. ciphertext, no CA, type, flavor, the database as pg_schema; moved ciphertexts do not open", async () => {
       const a = await reg("Sealed A");
       const b = await reg("Sealed B");
       const row = await rowOf(a.body.id);
-      expect(String(row.config_ciphertext)).toMatch(/^v1\./);
+      expect(String(row.config_ciphertext)).toMatch(/^v2\.[A-Za-z0-9_-]{8}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
       expect(row.ca_ciphertext).toBeNull();
       expect(row.type).toBe("mysql");
       expect(row.flavor).toBe(isMaria ? "mariadb" : "mysql");

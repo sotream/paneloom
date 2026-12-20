@@ -125,7 +125,8 @@ describe("POST /sources: the two forms", () => {
     expect(list.body.sources.map((x: Any) => x.id)).toContain(r.body.id);
   });
 
-  it("registers with the fields: key derived from the name, schema readable, stored as a sealed URL only", async () => {
+  // it.fails until secret-key-rotation is merged: a new value is v2.<kid>.<iv>.<data>.
+  it.fails("registers with the fields: key derived from the name, schema readable, stored as a sealed URL only", async () => {
     const before = out(s).length;
     const r = await s.api("POST", "/api/v1/sources", { name: "CRM", type: "postgres", ...fields({ user: "user-canary", password: "pw-canary-ok" }) });
     expect(r.status).toBe(201);
@@ -140,7 +141,7 @@ describe("POST /sources: the two forms", () => {
     expect(text).not.toContain("pw-canary");
     expect(text).not.toContain("user-canary");
     const row = await sourceRow(r.body.id);
-    expect(String(row.config_ciphertext)).toMatch(/^v1\./);
+    expect(String(row.config_ciphertext)).toMatch(/^v2\.[A-Za-z0-9_-]{8}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
     expect(row.ca_ciphertext).toBeNull();
   });
 
@@ -685,11 +686,12 @@ describe("caCertificate", () => {
     }
   });
 
-  it("the stored value is sealed with <id>:ca and normalised", async () => {
+  // it.fails until secret-key-rotation is merged: a new value is v2.<kid>.<iv>.<data>.
+  it.fails("the stored value is sealed with <id>:ca and normalised", async () => {
     const r = await ca(tlsCert.cert.replace(/\n/g, "\r\n") + "\r\n\r\n");
     expect(r.status).toBe(201);
     const row = await sourceRow(r.body.id);
-    expect(String(row.ca_ciphertext)).toMatch(/^v1\./);
+    expect(String(row.ca_ciphertext)).toMatch(/^v2\.[A-Za-z0-9_-]{8}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
     const opened = openSealed(row.ca_ciphertext, KEY, `${r.body.id}:ca`);
     expect(opened).toBe(tlsCert.cert.trim() + "\n");
     expect(() => openSealed(row.ca_ciphertext, KEY, r.body.id)).toThrow();

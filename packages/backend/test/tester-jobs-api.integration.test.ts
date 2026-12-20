@@ -329,7 +329,8 @@ describe("reports", () => {
 });
 
 describe("webhook destinations", () => {
-  it("201 with the secret once; reads have host and port and never the URL or the secret; the store and the log hold neither", async () => {
+  // it.fails until secret-key-rotation is merged: a new value is v2.<kid>.<iv>.<data>.
+  it.fails("201 with the secret once; reads have host and port and never the URL or the secret; the store and the log hold neither", async () => {
     const mark = s.proc.stdout().length;
     const r = await s.api("POST", "/api/v1/webhooks", { name: `canary-${Date.now()}`, url: `https://localhost:${hookPort}/in/CANARY-PATH` });
     expect(r.status, JSON.stringify(r.body)).toBe(201);
@@ -353,10 +354,11 @@ describe("webhook destinations", () => {
         if (q.rows[0].n > 0) hits.push(`${table_name}.${column_name}`);
       }
       expect(hits).toEqual([]);
-      const sealed = (await c.query("SELECT url_ciphertext, secret_ciphertext FROM webhooks WHERE id = $1", [r.body.id]).catch(() => ({ rows: [] as Any[] }))).rows[0];
+      const sealed = (await c.query("SELECT url_ciphertext, secret_ciphertext FROM webhook_destinations WHERE id = $1", [r.body.id]).catch(() => ({ rows: [] as Any[] }))).rows[0];
+      expect(sealed).toBeDefined();
       if (sealed) {
-        expect(sealed.url_ciphertext).toMatch(/^v1\./);
-        expect(sealed.secret_ciphertext).toMatch(/^v1\./);
+        expect(sealed.url_ciphertext).toMatch(/^v2\.[A-Za-z0-9_-]{8}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
+        expect(sealed.secret_ciphertext).toMatch(/^v2\.[A-Za-z0-9_-]{8}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
       }
     });
     const log = s.proc.stdout().slice(mark);

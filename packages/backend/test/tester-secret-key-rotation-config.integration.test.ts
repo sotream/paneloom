@@ -65,6 +65,17 @@ describe("a start with an unacceptable SECRET_KEY_PREVIOUS is refused, naming th
   }, 60_000);
 });
 
+describe("an empty SECRET_KEY_PREVIOUS_FILE is a configuration error (Secrets from files), not an unset variable", () => {
+  it.fails("the start fails naming the variable and the path, never a key", async () => {
+    const path = file("empty", "  ");
+    const res = await refused({ SECRET_KEY_PREVIOUS_FILE: path });
+    expect(res.code, res.all.slice(0, 300)).toBe(1);
+    expect(res.all).toContain("SECRET_KEY_PREVIOUS");
+    expect(res.all).toContain(path);
+    for (const k of [K1, K2]) expect(res.all.includes(k)).toBe(false);
+  }, 60_000);
+});
+
 describe("an acceptable SECRET_KEY_PREVIOUS lets the service start", () => {
   const start = async (extra: Record<string, string | undefined>) => {
     const s = await startSvc(K2, undefined, true, extra);
@@ -75,7 +86,6 @@ describe("an acceptable SECRET_KEY_PREVIOUS lets the service start", () => {
   it("a valid key different from SECRET_KEY, as hex", () => start({ SECRET_KEY_PREVIOUS: K1 }));
   it("a valid key as base64 of 32 bytes", () => start({ SECRET_KEY_PREVIOUS: Buffer.from(K1, "hex").toString("base64") }));
   it("SECRET_KEY_PREVIOUS_FILE with a valid key", () => start({ SECRET_KEY_PREVIOUS_FILE: file("ok", K1) }));
-  it("SECRET_KEY_PREVIOUS_FILE empty counts as unset", () => start({ SECRET_KEY_PREVIOUS_FILE: file("empty", "") }));
 
   it("a stored value that opens with neither key does not stop the start and the source is still listed", async () => {
     const s1 = await startSvc(hexKey(), undefined, true);
