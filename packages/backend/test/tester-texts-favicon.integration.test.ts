@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, D, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box tests of the designer's text round and the static P with the favicon, written by the tester from
@@ -79,7 +80,7 @@ type Req = { method: string; url: string; body: Any };
 async function open(hash: string, opts: { scheme?: "light" | "dark"; tokens?: (b: Any) => void } = {}) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: opts.scheme ?? "light" });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   if (opts.tokens)
     await page.route(/\/api\/v1\/tokens(\?.*)?$/, async (route: Any) => {
       if (route.request().method() !== "GET") return route.continue();
@@ -336,7 +337,7 @@ describe("in the browser", () => {
       expect(await o.page.getByRole("banner").first().getByRole("img", { name: "Paneloom" }).count()).toBe(1);
       // no request for a logo file: it is inlined
       expect(o.paths.filter((p) => /paneloom-p|logo/.test(p))).toEqual([]);
-      for (const p of o.paths) expect(p, p).toMatch(/^(\/|\/index\.html|\/assets\/.+|\/favicon\.svg|\/api\/v1\/.+)$/);
+      for (const p of o.paths) expect(p, p).toMatch(/^(\/|\/index\.html|\/assets\/.+|\/favicon\.svg|\/auth\/config|\/api\/v1\/.+)$/);
       await close(o);
     });
 

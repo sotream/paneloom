@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { admin, createFixtures, json, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of the change dashboard-start-screen (issue #523), written by the tester from its specs only
@@ -66,7 +67,7 @@ type Req = { method: string; url: string; body: Any };
 async function open(hash: string, opts: { role?: string; width?: number; height?: number; reduced?: boolean; before?: (page: Any) => Promise<void> } = {}) {
   const context = await browser.newContext({ viewport: { width: opts.width ?? 1440, height: opts.height ?? 900 }, reducedMotion: opts.reduced === false ? "no-preference" : "reduce" });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${svc().port}`, TOKEN);
   if (opts.role)
     await page.route("**/api/v1/session", async (route: Any) => {
       const res = await route.fetch();

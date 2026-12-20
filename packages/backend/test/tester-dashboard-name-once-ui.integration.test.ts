@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, D, json, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of dashboard-name-once (#943), written by the tester from the chat-panel delta ("The chat's Undo sends undoTurn")
@@ -55,7 +56,7 @@ type Req = { method: string; url: string; body: Any };
 async function open(target: string) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce", timezoneId: "UTC", locale: "en-US" });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   const requests: Req[] = [];
   page.on("request", (r: Any) => {
     if (r.url().includes("/api/v1/") && r.method() !== "GET") {

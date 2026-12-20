@@ -10,6 +10,7 @@ import {
   TOKEN,
   type Service,
 } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box tests of change chat-model-failure-texts (#1109), from its chat-panel and generation-api deltas only.
@@ -110,7 +111,7 @@ const retryBtn = (page: Any) => panel(page).getByRole("button", { name: "Retry" 
 async function open(hash: string) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   await page.goto(`http://127.0.0.1:${s.port}/${hash}`);
   await page.locator("main h1").first().waitFor();
   return { page, context };

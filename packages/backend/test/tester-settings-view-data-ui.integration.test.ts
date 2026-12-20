@@ -12,6 +12,7 @@ import {
   TOKEN,
   type Service,
 } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of openspec/changes/settings-and-view-data (issues #528 and #527), written by the tester from
@@ -112,10 +113,7 @@ async function open(
     reducedMotion: "reduce",
   });
   const page = await context.newPage();
-  await page.addInitScript(
-    (t: string) => sessionStorage.setItem("paneloom.token", t),
-    role === "static" ? TOKEN : tok[role],
-  );
+  await signInWithToken(page, `http://127.0.0.1:${opts.port ?? s.port}`, role === "static" ? TOKEN : tok[role]);
   const writes: { method: string; url: string; body: string | null }[] = [];
   const reads: string[] = [];
   page.on("request", (r: Any) => {

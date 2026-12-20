@@ -10,6 +10,7 @@ import { createFixtures, D, SRC_URL, startService, TOKEN, type Service } from ".
 import { makeCert } from "./certs.js";
 import { DATABASE_URL, withClient } from "./helpers.js";
 import { fakeSmtp, type FakeSmtp } from "./smtp-server.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of alerts-ui group 5.3, written by the tester from openspec/changes/alerts-ui and its
@@ -231,10 +232,7 @@ async function open(path: string, who: string, opts: { width?: number; dark?: bo
     reducedMotion: "reduce",
   });
   const page = await context.newPage();
-  await page.addInitScript(
-    (t: string) => sessionStorage.setItem("paneloom.token", t),
-    who === "static" ? TOKEN : tok[who],
-  );
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, who === "static" ? TOKEN : tok[who]);
   const reqs: Req[] = [];
   page.on("request", (r: Any) => {
     if (r.url().includes("/api/v1/"))

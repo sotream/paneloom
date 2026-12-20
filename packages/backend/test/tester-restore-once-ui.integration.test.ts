@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, D, json, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
 import { withClient } from "./helpers.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of restore-once (#926), written by the tester from the deltas of dialog-notice ("The list dialog",
@@ -72,7 +73,7 @@ type Req = { method: string; url: string; body: Any };
 async function open(id: string, o: { level?: string; width?: number } = {}) {
   const context = await browser.newContext({ viewport: { width: o.width ?? 1440, height: 900 }, reducedMotion: "reduce", timezoneId: "UTC", locale: "en-US" });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   if (o.level)
     await page.route(new RegExp(`/api/v1/dashboards/${id}(\\?.*)?$`), async (route: Any) => {
       if (route.request().method() !== "GET") return route.continue();

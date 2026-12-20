@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, D, json, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box tests of no-empty-grid-rows (#836), updated for widget-rows (#922): generation-api "A version saved from a model answer has no empty row", chat-panel "One conversation builds and edits", layout-rules "A layout from the model" and "A widget added or changed later" (rows with default sizes replace closeEmptyRows; the model's w and h are not used for a first dashboard). Real backend, built app, scripted model fake (no billed call). Browser parts skip without a build or a browser.
@@ -181,7 +182,7 @@ describe("API: saves that are not from a model answer store the layout as sent",
 async function open(hash: string, w = 1440) {
   const context = await browser.newContext({ viewport: { width: w, height: 1000 } });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   await page.goto(`http://127.0.0.1:${s.port}/${hash}`);
   await page.locator("main h1").first().waitFor();
   return { page, context };

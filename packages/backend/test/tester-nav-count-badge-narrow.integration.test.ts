@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, startService, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of nav-count-badge-narrow (app-navigation "Top bar" and "The Menu button shows the attention
@@ -67,7 +68,7 @@ async function open(role: "editor" | "viewer", width: number, count: number) {
     reducedMotion: "reduce",
   });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), tok[role]);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, tok[role]);
   await page.route(/\/api\/v1\/(alerts|reports)\?/, (route: Any) => {
     const u = new URL(route.request().url());
     const kind = u.pathname.endsWith("/alerts") ? "alerts" : "reports";

@@ -11,6 +11,7 @@ import {
   TOKEN,
   type Service,
 } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of change ask-ai-panel-states (#867), written by the tester from the change's chat-panel spec and
@@ -107,7 +108,7 @@ async function open(
     colorScheme: opts.dark ? "dark" : "light",
   });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   if (opts.role)
     await page.route("**/api/v1/session", async (route: Any) => {
       const res = await route.fetch();

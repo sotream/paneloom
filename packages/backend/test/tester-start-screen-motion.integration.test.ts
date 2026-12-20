@@ -17,6 +17,7 @@ import {
   type Frame,
   type Rec,
 } from "./tester-start-screen-motion-sampler.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -77,7 +78,7 @@ async function open(
     reducedMotion: opts.reduced ? "reduce" : "no-preference",
   });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${svc().port}`, TOKEN);
   // the page's own log of every non-GET fetch, with the number of script animations running at the call
   await page.addInitScript(() => {
     const w = window as Any;

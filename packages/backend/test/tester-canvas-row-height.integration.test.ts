@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { admin, createFixtures, D, SRC_URL, startService, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of canvas-row-height group 3 (3.1 and 3.2), updated for widget-rows (#922: canvas "Grid placement", the 6-column
@@ -79,7 +80,7 @@ const settle = (page: Any, ms = 500) => page.waitForLoadState("networkidle").cat
 async function open(width: number, collapsed = false) {
   const context = await browser.newContext({ viewport: { width, height: 1200 } });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), token);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, token);
   await page.goto(`http://127.0.0.1:${s.port}/#/dashboards/${dashId}`);
   await page.getByRole("heading", { level: 1 }).waitFor();
   await widget(page, "crh bars 12").locator(".pl-bar-row").first().waitFor();

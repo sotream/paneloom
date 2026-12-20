@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createFixtures, D, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box tests of the change not-found-screen (#907), written by the tester from openspec/changes/not-found-screen only
@@ -57,7 +58,7 @@ type Opts = { direct?: boolean; role?: string; width?: number; dark?: boolean; b
 async function open(hash: string, o: Opts = {}) {
   const context = await browser.newContext({ viewport: { width: o.width ?? 1280, height: 900 }, colorScheme: o.dark ? "dark" : "light", reducedMotion: "reduce" });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   if (o.role)
     await page.route("**/api/v1/session", async (route: Any) => {
       const res = await route.fetch();

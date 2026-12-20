@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, D, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
 import { withClient } from "./helpers.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of the app's dialogs and notices, written by the tester from openspec/changes/dialog-notice
@@ -67,7 +68,7 @@ async function openPage(hash = "#/sources", opts: { dark?: boolean; width?: numb
   const context = await browser.newContext({ viewport: { width: opts.width ?? 1280, height: 900 }, colorScheme: opts.dark ? "dark" : "light", reducedMotion: opts.reducedMotion ? "reduce" : "no-preference" });
   await context.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => undefined);
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   const requests: Req[] = [];
   page.on("request", (r: Any) => {
     if (r.url().includes("/api/v1/") && r.method() !== "GET") requests.push({ method: r.method(), url: r.url(), body: r.postData() });

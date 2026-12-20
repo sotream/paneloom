@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, D, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of openspec/changes/select-plain-menu (issue #1029, form-components "The plain select menu", "The
@@ -60,7 +61,7 @@ async function open(hash: string, o: O = {}) {
   const context = await browser.newContext({ viewport: { width: o.width ?? 1440, height: o.height ?? 900 }, colorScheme: o.dark ? "dark" : "light", reducedMotion: "reduce", locale: "en-US" });
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   await page.goto(`http://127.0.0.1:${s.port}/${hash}`);
   return { page, context };
 }

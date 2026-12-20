@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createFixtures, startService, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser test of issue #735: the app's global :focus-visible outline must not show on the search field of an open
@@ -87,7 +88,7 @@ async function open(hash: string) {
   });
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), token);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, token);
   await page.goto(`http://127.0.0.1:${s.port}/${hash}`);
   return { page, context };
 }

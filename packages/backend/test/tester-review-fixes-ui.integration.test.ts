@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, D, json, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box tests of the designer's review fixes, written by the tester from openspec/changes/archive/2026-11-18-review-fixes-1,
@@ -65,7 +66,7 @@ type Req = { method: string; url: string; body: Any };
 async function open(hash: string, opts: { width?: number; theme?: string; role?: string; settings?: (b: Any) => void } = {}) {
   const context = await browser.newContext({ viewport: { width: opts.width ?? 1440, height: 900 } });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   if (opts.theme) await page.addInitScript((t: string) => localStorage.setItem("paneloom.theme", t), opts.theme);
   if (opts.role)
     await page.route("**/api/v1/session", async (route: Any) => {

@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, D, json, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of change chat-data-ideas (#913): "Ideas under an answer about the data" (chat-panel delta) and the
@@ -76,7 +77,7 @@ type Opts = { role?: string; suggestions?: Any[] | "fail" | "real"; sources?: "n
 async function open(hash: string, opts: Opts = {}) {
   const context = await browser.newContext({ viewport: { width: opts.width ?? 1440, height: 900 } });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   if (opts.role)
     await page.route("**/api/v1/session", async (route: Any) => {
       const res = await route.fetch();

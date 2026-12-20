@@ -3,6 +3,8 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, startService, TOKEN, type Service } from "./api-harness.js";
+import { withClient } from "./helpers.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 import { startFakeIssuer, type FakeIssuer } from "./fake-issuer.js";
 
 /*
@@ -122,17 +124,17 @@ async function open(o: Open = {}) {
   const context = await browser.newContext({ viewport: { width: o.w ?? 1440, height: o.h ?? 900 }, colorScheme: o.scheme ?? "light", reducedMotion: o.reduced ? "reduce" : "no-preference" });
   const page = await context.newPage();
   await page.addInitScript(HOOK, !!o.gate);
-  if (o.stored) await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
-  const requests: { url: string; method: string; auth: string | undefined; csrf: string | undefined }[] = [];
+  const requests: { url: string; method: string; auth: string | undefined; csrf: string | undefined; body: string | null }[] = [];
   const hosts = new Set<string>();
   const logs: string[] = [];
   page.on("request", (r: Any) => {
     hosts.add(new URL(r.url()).host);
-    requests.push({ url: r.url(), method: r.method(), auth: r.headers()["authorization"], csrf: r.headers()["x-paneloom-csrf"] });
+    requests.push({ url: r.url(), method: r.method(), auth: r.headers()["authorization"], csrf: r.headers()["x-paneloom-csrf"], body: r.postData() });
   });
   page.on("console", (m: Any) => logs.push(m.text()));
   page.on("pageerror", (e: Any) => logs.push(String(e)));
   if (o.before) await o.before(page);
+  if (o.stored) await signInWithToken(page, `http://127.0.0.1:${svc.port}`, TOKEN);
   await page.goto(`http://127.0.0.1:${svc.port}${o.path ?? "/"}`);
   if (o.wait !== false) await page.locator("main h1").first().waitFor();
   return { page, context, requests, hosts, logs, base: `http://127.0.0.1:${svc.port}` };
@@ -146,7 +148,19 @@ const submit = (page: Any) => page.locator("form button:not([aria-pressed])");
 const text = (page: Any) => page.evaluate(() => (document.querySelector("main") as HTMLElement).innerText);
 /** The texts of the shown notices of a role; an empty live region (always in the page) is not a notice. */
 const notices = (page: Any, role: "status" | "alert"): Promise<string[]> => page.getByRole(role).allTextContents().then((x: string[]) => x.map((s) => s.trim()).filter(Boolean));
-const sessionRoute = (page: Any, h: (route: Any) => unknown) => page.route("**/api/v1/session", h);
+/**
+ * Answers the sign-in call of the app with `h`, in both worlds: POST /auth/token-login (after token-session-and-signout) and
+ * GET /api/v1/session with an Authorization header (main). A session read without Authorization (after the login) goes through.
+ */
+const sessionRoute = async (page: Any, h: (route: Any) => unknown) => {
+  await page.route("**/auth/token-login", h);
+  await page.route("**/api/v1/session", (route: Any) => (route.request().headers()["authorization"] ? h(route) : route.continue()));
+};
+/** The tokens the app sent to sign in, whichever call carried them. */
+const attempts = (o: { requests: { url: string; method: string; auth: string | undefined; body: string | null }[] }) =>
+  o.requests
+    .map((r) => (r.url.endsWith("/auth/token-login") && r.method === "POST" ? (JSON.parse(r.body ?? "{}") as { token?: string }).token : /\/api\/v1\/session$/.test(r.url) && r.auth ? r.auth.replace(/^Bearer /, "") : undefined))
+    .filter((t): t is string => t !== undefined);
 
 /** Geometry of the sign-in screen, read from the rendered page. */
 const measure = (page: Any) =>
@@ -540,7 +554,7 @@ describe("states of the token screen", () => {
     expect(calls).toBe(1);
     release();
     await p.waitForFunction(() => !document.querySelector("form[aria-busy='true']"), undefined, { timeout: 15_000 }).catch(() => undefined);
-    expect(o.requests.filter((r) => /\/api\/v1\/session$/.test(r.url)).length).toBe(1);
+    expect(attempts(o).length).toBe(1);
     await close(o);
   });
 
@@ -597,7 +611,7 @@ describe("states of the token screen", () => {
     fail = false;
     await submit(p).click();
     await p.waitForFunction(() => !document.querySelector("form input[type=password], form input[type=text]"), undefined, { timeout: 15_000 });
-    expect(o.requests.filter((r) => /\/api\/v1\/session$/.test(r.url)).map((r) => r.auth)).toEqual([`Bearer ${TOKEN}`, `Bearer ${TOKEN}`]);
+    expect(attempts(o)).toEqual([TOKEN, TOKEN]);
     await close(o);
   });
 
@@ -632,7 +646,11 @@ describe("states of the token screen", () => {
   });
 
   it("session ended: the info Notice (role=status) above the form after a 401 from a later call, and the token is cleared", async () => {
-    const o = await open({ reduced: true, stored: true, path: "/#/sources", wait: false, before: (page) => page.route("**/api/v1/sources*", (route: Any) => route.fulfill({ status: 401, json: { error: "unauthorized" } })) });
+    const o = await open({ reduced: true, stored: true, path: "/#/sources", wait: false, before: (page) => page.route("**/api/v1/sources*", async (route: Any) => {
+      // a real end of the session: the row is gone too, so a re-read of the session answers 401 as well (a cookie session is server-side)
+      await withClient((c) => c.query("DELETE FROM sessions"));
+      await route.fulfill({ status: 401, json: { error: "unauthorized" } });
+    }) });
     const p = o.page;
     await p.getByText(ENDED).waitFor();
     expect(await notices(p, "status")).toEqual([ENDED]);
@@ -649,26 +667,37 @@ describe("states of the token screen", () => {
     await field(p).fill(`  ${TOKEN}  `);
     await submit(p).click();
     await p.waitForFunction(() => !document.querySelector("form input"), undefined, { timeout: 15_000 });
-    expect(o.requests.filter((r) => /\/api\/v1\/session$/.test(r.url)).map((r) => r.auth)).toEqual([`Bearer ${TOKEN}`]);
+    expect(attempts(o)).toEqual([TOKEN]);
     await close(o);
   });
 
-  it("trimming of a wrong token: the request carries 'Bearer x', not the spaces", async () => {
+  it("trimming of a wrong token: the token sent is 'x', not the spaces", async () => {
     const o = await open({ reduced: true });
     await field(o.page).fill("  x  ");
     await submit(o.page).click();
     await o.page.getByText(NOT_ACCEPTED).waitFor();
-    expect(o.requests.filter((r) => /\/api\/v1\/session$/.test(r.url)).map((r) => r.auth)).toEqual(["Bearer x"]);
+    expect(attempts(o)).toEqual(["x"]);
     await close(o);
   });
 
   for (const [name, w, reduced] of [["full view", 1440, false], ["compact view", 390, false], ["reduced motion", 1440, true]] as const) {
-    it(`success (${name}): the app opens and the token is kept for the session`, async () => {
+    it(`success (${name}): the app opens`, async () => {
       const o = await open({ w, reduced });
       await field(o.page).fill(TOKEN);
       await submit(o.page).click();
       await o.page.getByRole("banner").waitFor({ timeout: 15_000 });
-      expect(await o.page.evaluate(() => sessionStorage.getItem("paneloom.token"))).toBe(TOKEN);
+      await close(o);
+    });
+
+    // the browser keeps no token (token-session, "The browser keeps no token")
+    it(`success (${name}): the token is kept nowhere in the browser`, async () => {
+      const o = await open({ w, reduced });
+      await field(o.page).fill(TOKEN);
+      await submit(o.page).click();
+      await o.page.getByRole("banner").waitFor({ timeout: 15_000 });
+      expect(await o.page.evaluate(() => sessionStorage.getItem("paneloom.token"))).toBeNull();
+      expect(await o.page.evaluate(() => JSON.stringify({ ...sessionStorage, ...localStorage }))).not.toContain(TOKEN);
+      expect(o.requests.filter((r) => r.auth !== undefined)).toEqual([]);
       await close(o);
     });
 

@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, json, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of openspec/changes/chat-source-reserve (#1067), chat-panel "The Source line and reduced motion" (widened
@@ -135,7 +136,7 @@ async function probe(o: { reduced: boolean; locked?: boolean }): Promise<Run> {
   });
   try {
     const page = await context.newPage();
-    await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+    await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
     await page.goto(`http://127.0.0.1:${s.port}/#/dashboards/${id}`);
     const panel = page.getByRole("complementary", { name: "Ask AI" });
     const box = page.getByRole("textbox", { name: "Message to Ask AI" });

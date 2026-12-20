@@ -134,7 +134,9 @@ function setup(o: { role?: string; alerts?: Rec[]; reports?: Rec[] } = {}) {
 const nav = () => within(screen.getByRole("navigation", { name: "Main" }));
 const badge = (root: HTMLElement, text: string) =>
   [...root.querySelectorAll("*")].find((e) => e.children.length === 0 && e.textContent === text);
-const link = (name: string | RegExp) => nav().findByRole("link", { name });
+// the app reads GET /session before it shows the nav, so wait for the nav too
+const link = async (name: string | RegExp) =>
+  within(await screen.findByRole("navigation", { name: "Main" })).findByRole("link", { name });
 
 beforeEach(() => viewport(1440));
 afterEach(() => {

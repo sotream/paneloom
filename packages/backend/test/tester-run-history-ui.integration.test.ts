@@ -9,6 +9,7 @@ import { createFixtures, D, SRC_URL, startService, type Service } from "./api-ha
 import { makeCert } from "./certs.js";
 import { waitFor, withClient } from "./helpers.js";
 import { fakeSmtp, type FakeSmtp } from "./smtp-server.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of openspec/changes/run-history-panel (run-history, written by the tester from the deltas and the
@@ -150,10 +151,7 @@ async function open(path: string, opts: { width?: number; dark?: boolean; who?: 
   });
   await context.clock.setFixedTime(NOW);
   const page = await context.newPage();
-  await page.addInitScript(
-    (t: string) => sessionStorage.setItem("paneloom.token", t),
-    tok[opts.who ?? "admin"],
-  );
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, tok[opts.who ?? "admin"]);
   const reqs: Req[] = [];
   page.on("request", (r: Any) => {
     if (r.url().includes("/api/v1/")) reqs.push({ method: r.method(), url: r.url() });
@@ -1124,10 +1122,7 @@ describe("A run row", () => {
       ],
     ] as const) {
       const page = (await o.context.newPage()) as Any;
-      await page.addInitScript(
-        (tk: string) => sessionStorage.setItem("paneloom.token", tk),
-        tok.editor,
-      );
+      await signInWithToken(page, `http://127.0.0.1:${s.port}`, tok.editor);
       await serveRuns(page, "alerts", job, [r]);
       await page.goto(`http://127.0.0.1:${s.port}/#/alerts`);
       const dlg = await openPanel(page, "alerts", name);

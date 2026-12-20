@@ -11,6 +11,7 @@ import {
   TOKEN,
   type Service,
 } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of value-rules-in-prompt, widget-inspector "The Query tab lists Choices" (an assumption with a `spellings` entry is hidden
@@ -185,7 +186,7 @@ async function openDash(w: World, dark: boolean, token = TOKEN) {
     colorScheme: dark ? "dark" : "light",
   });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), token);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, token);
   await page.goto(`http://127.0.0.1:${s.port}/#/dashboards/${w.dash}`);
   await page.locator("main h1").first().waitFor();
   await page.getByRole("complementary", { name: "Ask AI" }).waitFor();

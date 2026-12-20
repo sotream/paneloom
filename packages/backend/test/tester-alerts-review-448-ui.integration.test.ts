@@ -9,6 +9,7 @@ import { admin, createFixtures, D, SRC_URL, startService, type Service } from ".
 import { makeCert } from "./certs.js";
 import { withClient } from "./helpers.js";
 import { fakeSmtp, type FakeSmtp } from "./smtp-server.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of alerts-review-448 group 7 (7.3, 7.4 and 7.5 as far as the built app shows them, 7.6 to 7.11),
@@ -139,7 +140,7 @@ type Opts = { width?: number; height?: number; dark?: boolean; reduced?: boolean
 async function open(path: string, who: string, o: Opts = {}) {
   const context = await browser.newContext({ viewport: { width: o.width ?? 1280, height: o.height ?? 1500 }, colorScheme: o.dark ? "dark" : "light", reducedMotion: o.reduced ? "reduce" : "no-preference" });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), tok[who]);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, tok[who]);
   await page.goto(`http://127.0.0.1:${s.port}/#${path}`);
   return { page, context };
 }

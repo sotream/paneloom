@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, D, SRC_URL, startService, type Service } from "./api-harness.js";
 import { withClient } from "./helpers.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of privacy-activity (activity-log "The Activity filters" / "The event column" /
@@ -53,7 +54,7 @@ async function open(hash: string, dark = false) {
   page.on("request", (r: Any) => {
     if (/\/api\/v1\/runs(\?|$)/.test(r.url())) reqs.push(r.url());
   });
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), "integration-token-0123456789abcdef");
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, "integration-token-0123456789abcdef");
   await page.goto(`http://127.0.0.1:${s.port}/${hash}`);
   return { page, context, reqs };
 }

@@ -17,6 +17,7 @@ import {
 import { makeCert } from "./certs.js";
 import { withClient } from "./helpers.js";
 import { fakeSmtp, type FakeSmtp } from "./smtp-server.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of openspec/changes/table-column-widths (issue #854), written by the tester from the delta specs
@@ -207,7 +208,7 @@ async function open(path: string, width = 1440) {
     timezoneId: "UTC",
   });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), tok);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, tok);
   await page.goto(`http://127.0.0.1:${s.port}/#${path}`);
   return { page, context };
 }

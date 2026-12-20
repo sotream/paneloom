@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, D, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser and API tests of openspec/changes/one-date-format (issue #877), written by the tester from its specs and the
@@ -92,7 +93,7 @@ async function open(hash: string, opts: { tz?: string; locale?: string; now?: st
   const context = await browser.newContext({ viewport: { width: opts.width ?? 1440, height: 1000 }, timezoneId: opts.tz ?? "UTC", locale: opts.locale ?? "en-US" });
   await context.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => undefined);
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   if (opts.now) await context.clock.setFixedTime(new Date(opts.now));
   await page.goto(`http://127.0.0.1:${s.port}/${hash}`);
   await page.locator("main h1").first().waitFor();

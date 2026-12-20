@@ -11,6 +11,7 @@ import {
   TOKEN,
   type Service,
 } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of openspec/changes/value-synonyms-ai (value-merge-chat card and picks, the Activity text, the Settings
@@ -139,7 +140,7 @@ async function open(hash: string, o: { dark: boolean }) {
     reducedMotion: "reduce",
   });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   const requests: Req[] = [];
   page.on("request", (r: Any) => {
     if (r.url().includes("/api/v1/") && r.method() !== "GET")
@@ -354,7 +355,7 @@ for (const dark of [false, true]) {
         colorScheme: dark ? "dark" : "light",
       });
       const page = await context.newPage();
-      await page.addInitScript((x: string) => sessionStorage.setItem("paneloom.token", x), tok);
+      await signInWithToken(page, `http://127.0.0.1:${s.port}`, tok);
       await page.goto(`http://127.0.0.1:${s.port}/#/settings/data-privacy`);
       const p = page.getByRole("tabpanel", { name: "Data & privacy" });
       await p.getByRole("heading", { name: "What goes to the model" }).waitFor();

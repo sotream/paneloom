@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createFixtures, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box tests of "The source view says when the cost guard cannot check a source" (mysql-adapter, sources-api) and
@@ -76,7 +77,7 @@ describe.skipIf(!ROOT)("the cost guard note", () => {
     const open = async (rewrite?: (b: Any) => void) => {
       const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
       const page = await context.newPage();
-      await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+      await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
       if (rewrite)
         await page.route(/\/api\/v1\/sources(\?.*)?$/, async (route: Any) => {
           if (route.request().method() !== "GET") return route.continue();

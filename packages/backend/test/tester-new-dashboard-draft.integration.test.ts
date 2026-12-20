@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, json, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of the drafts of new-dashboard-draft, updated to the change dashboard-start-screen (specs
@@ -60,7 +61,7 @@ type Req = { method: string; url: string; body: Any };
 async function open(hash: string, opts: { role?: string } = {}) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${svc().port}`, TOKEN);
   if (opts.role)
     await page.route("**/api/v1/session", async (route: Any) => {
       const res = await route.fetch();
@@ -652,7 +653,7 @@ describe("the source of a draft (several sources)", () => {
   it("blocked storage counts as nothing remembered: the most recently added source is chosen", async () => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
     const page = await context.newPage();
-    await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+    await signInWithToken(page, `http://127.0.0.1:${svc().port}`, TOKEN);
     await page.addInitScript(() => {
       const boom = () => {
         throw new Error("blocked");

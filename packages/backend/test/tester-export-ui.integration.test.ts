@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createFixtures, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
 import { startFakeIssuer, type FakeIssuer } from "./fake-issuer.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of the "Export data" section of the inspector's Query tab, written by the tester from
@@ -69,12 +70,12 @@ type Req = { url: string; headers: Record<string, string>; body: string | null }
 async function openDash(opts: { width?: number; dark?: boolean; cookie?: boolean } = {}) {
   const context = await browser.newContext({ acceptDownloads: true, viewport: { width: opts.width ?? 1280, height: 900 }, colorScheme: opts.dark ? "dark" : "light" });
   const page = await context.newPage();
-  if (!opts.cookie) await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  const base = `http://127.0.0.1:${s!.port}`;
+  if (!opts.cookie) await signInWithToken(page, base, TOKEN);
   const exports: Req[] = [];
   page.on("request", (r: Any) => {
     if (r.url().includes("/export")) exports.push({ url: r.url(), headers: r.headers(), body: r.postData() });
   });
-  const base = `http://127.0.0.1:${s!.port}`;
   if (opts.cookie) {
     await page.goto(`${base}/auth/login`);
     await page.waitForURL(`${base}/**`);
@@ -135,7 +136,18 @@ describe("the Export data section", () => {
     await context.close();
   });
 
-  it("Download CSV in token mode: the bearer token and no CSRF header, a real file with the name of filename*, the status line", async () => {
+  // the browser holds no token, so the export is a cookie request with the CSRF value
+  it("Download CSV in token mode: the session cookie and the CSRF header, no Authorization", async () => {
+    const { page, context, exports } = await openDash();
+    const region = await openQuery(page, "Продажі 📈");
+    await Promise.all([page.waitForEvent("download"), region.getByRole("button", { name: "Download CSV" }).click()]);
+    expect(exports).toHaveLength(1);
+    expect(exports[0]!.headers["authorization"]).toBeUndefined();
+    expect(exports[0]!.headers["x-paneloom-csrf"]).toBeTruthy();
+    await context.close();
+  });
+
+  it("Download CSV in token mode: a real file with the name of filename*, the status line", async () => {
     const { page, context, exports } = await openDash();
     const region = await openQuery(page, "Продажі 📈");
     const [download] = await Promise.all([page.waitForEvent("download"), region.getByRole("button", { name: "Download CSV" }).click()]);
@@ -147,8 +159,6 @@ describe("the Export data section", () => {
     expect(lines).toHaveLength(31);
     expect(exports).toHaveLength(1);
     expect(new URL(exports[0]!.url).searchParams.get("format")).toBe("csv");
-    expect(exports[0]!.headers["authorization"]).toBe(`Bearer ${TOKEN}`);
-    expect(exports[0]!.headers["x-paneloom-csrf"]).toBeUndefined();
     // "none when none is chosen": no filters key, or an empty list
     expect([JSON.stringify({}), JSON.stringify({ filters: [] })]).toContain(JSON.stringify(JSON.parse(exports[0]!.body ?? "{}")));
     await region.getByRole("status").filter({ hasText: "Downloaded Продажі 📈.csv. 30 rows." }).waitFor();

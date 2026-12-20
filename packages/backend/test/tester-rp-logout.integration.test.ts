@@ -257,7 +257,13 @@ describe("token mode", () => {
     expect(r.body).not.toHaveProperty("rpLogout");
     expect(r.body).not.toHaveProperty("rpLogoutAvailable");
   });
-  it("/auth/logout is 404", async () => {
-    expect((await fetch(`${base()}/auth/logout`, { method: "POST" })).status).toBe(404);
+  // token-session-and-signout: GET stays 404; POST /auth/logout exists in token mode and, with no session, is 403 csrf
+  it("GET /auth/logout is 404", async () => {
+    expect((await fetch(`${base()}/auth/logout`)).status).toBe(404);
+  });
+  it("POST /auth/logout with no session is 403 csrf", async () => {
+    const res = await fetch(`${base()}/auth/logout`, { method: "POST" });
+    expect(res.status).toBe(403);
+    expect(await res.json()).toEqual({ error: "csrf" });
   });
 });

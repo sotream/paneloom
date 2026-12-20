@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createFixtures, D, startService, TOKEN, type Service } from "./api-harness.js";
 import { DATABASE_URL } from "./helpers.js";
 import { DRIVER_CANARY, startFailingFake, type FailingFake } from "./tester-pg-failing.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of openspec/changes/schema-read-errors (frontend-components "Widget error codes" and "Source read failure texts",
@@ -72,7 +73,7 @@ async function setup() {
 async function open(hash: string) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   await page.goto(`http://127.0.0.1:${s.port}/${hash}`);
   await page.locator("main h1").first().waitFor();
   return { page, context };

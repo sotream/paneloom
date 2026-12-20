@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createFixtures, D, startService, TOKEN, type Service } from "./api-harness.js";
+import { signInWithToken } from "./tester-browser-sign-in.js";
 
 /*
  * Black-box browser tests of chart-compact-labels (#818), written by the tester from openspec/changes/chart-compact-labels
@@ -87,7 +88,7 @@ afterAll(async () => {
 async function open(name: string) {
   const context = await browser.newContext({ viewport: { width: 1800, height: 1400 } });
   const page = await context.newPage();
-  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  await signInWithToken(page, `http://127.0.0.1:${s.port}`, TOKEN);
   await page.goto(`http://127.0.0.1:${s.port}/#/dashboards/${dash[name]}`);
   await page.locator("main h1").first().waitFor();
   return { page, context };
