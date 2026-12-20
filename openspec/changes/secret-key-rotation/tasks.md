@@ -17,7 +17,7 @@ Order: 1.1, then 1.2 and 1.3 (either order), then 1.4 and 1.5. One commit per gr
 
 ### 1.3 Deploy examples
 
-- [ ] 1.3.1 `deploy/compose.yaml`: `SECRET_KEY_PREVIOUS: ${PANELOOM_SECRET_KEY_PREVIOUS:-}`. `deploy/k8s/deployment.yaml`: `SECRET_KEY_PREVIOUS` from `secretKeyRef` key `secret-key-previous` with `optional: true`. `deploy/ecs/task-definition.json`: no entry; add the commented step to `docs/deploy-guide.md`. Run `docker compose -f deploy/compose.yaml config -q` and the manifest checks (`scripts`, kubeconform in CI).
+- [x] 1.3.1 `deploy/compose.yaml`: `SECRET_KEY_PREVIOUS: ${PANELOOM_SECRET_KEY_PREVIOUS:-}`. `deploy/k8s/deployment.yaml`: `SECRET_KEY_PREVIOUS` from `secretKeyRef` key `secret-key-previous` with `optional: true`. `deploy/ecs/task-definition.json`: no entry; add the commented step to `docs/deploy-guide.md`. Run `docker compose -f deploy/compose.yaml config -q` and the manifest checks (`scripts`, kubeconform in CI).
 
 ### 1.4 Docs and release note
 

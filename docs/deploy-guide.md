@@ -137,6 +137,12 @@ EKS: nothing needs IRSA, the service calls no AWS API. Graviton nodes run the sa
 Files: `deploy/ecs/task-definition.json`, `migrate-task-definition.json`, `service.json`. Replace the account, region, subnets, security group, target group and the image digest in them.
 
 1. Secrets Manager: three secrets, whose ARNs go in `secrets[].valueFrom` of the task definition: `DATABASE_URL`, `AUTH_TOKEN`, `SECRET_KEY` (the migrate task needs only `DATABASE_URL`). Generate the token and key with `openssl rand -hex 32`. SSM Parameter Store is also valid for `valueFrom` in AWS; `scripts/check-ecs.sh` asserts a Secrets Manager ARN for `DATABASE_URL`, so the SSM variant would be flagged by it.
+   Rotating the key: `SECRET_KEY_PREVIOUS` is not in the default task definition, because an ECS secret that does not exist stops the task. For a rotation, create a secret with the old key and add this entry to `secrets[]` of the service task definition (not the migrate task), next to the new `SECRET_KEY`; remove it after `rekey` (steps in [operations.md](operations.md), "Rotating secrets"):
+
+   ```json
+   { "name": "SECRET_KEY_PREVIOUS", "valueFrom": "arn:aws:secretsmanager:REGION:ACCOUNT:secret:paneloom-secret-key-previous" }
+   ```
+
 2. Roles. The execution role (`paneloomTaskExecution` in the example) pulls the image and reads the secrets: `secretsmanager:GetSecretValue` on those ARNs, `kms:Decrypt` if a customer key encrypts them, and `repositoryCredentials` for a private GHCR package. The log group `/ecs/paneloom` must exist: `awslogs` does not create it. The service calls no AWS API, so the task role (`paneloomTask`) needs no policy unless you add one (for example for ECS Exec).
 3. Register both definitions, then run the migration and wait for it before the service update:
 
