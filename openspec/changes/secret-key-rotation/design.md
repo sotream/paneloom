@@ -78,7 +78,7 @@ Rolling back before step 5 is the same procedure with the keys swapped. A backup
 
 ### 7. Audit and metrics
 
-Decision: a run that changed or found unreadable at least one value writes one `settings` entry (the existing kind; no migration, no new kind): `text` "Credentials re-encrypted: <n> changed, <m> unreadable", `status` `ok` (all readable) or `failed` (some unreadable), no actor (a command has no signed-in person; the actor columns are already nullable), no `sql`, no `params`, no value, no `kid`. A run that changes nothing writes nothing (so a dry run and a rerun leave no trace). No metric: the command lives for seconds and the process that scrapes is not it; counts are on stdout and in the one log line.
+Decision: a run that changed or found unreadable at least one value writes one `settings` entry (the existing kind; no migration, no new kind): `text` "Credentials re-encrypted: <n> changed, <m> unreadable", `status` `ok` (all readable) or `failed` (some unreadable), actor kind `cli`, label `cli`, no actor id (a command has no signed-in person; `actor_id` is nullable, and the entry shows the operator used the command line), no `sql`, no `params`, no value, no `kid`. A run that changes nothing writes nothing (so a dry run and a rerun leave no trace). No metric: the command lives for seconds and the process that scrapes is not it; counts are on stdout and in the one log line.
 
 Why: the `settings` kind is the audit's "someone changed how secrets are kept"; a new kind would need a migration of the `audit_kind_check` constraint and a change of the "unknown kind" message for no gain.
 
@@ -94,3 +94,10 @@ Rejected: a Kubernetes `Job` manifest or an ECS task definition for rekey (two f
 
 - A mistake in the order (removing the previous key before `rekey` finishes) makes the unmigrated values unreadable. Mitigated: `rekey --dry-run` exits `1` while any value is not under the current key, and the docs say to gate step 5 on it.
 - The registered column list can miss a future sealed column. Mitigated by the test of task 1.1.
+
+## Owner decision (19–20 Dec)
+
+1. A rotation ends all sessions: cookies, the CSRF value and `sf` use only the current key (decision 3 as written).
+2. `rekey --dry-run` exits `1` while any value is not under the current key (decision 4 as written).
+3. The rekey audit entry records the fixed actor `cli`: `actor_kind` `cli`, `actor_label` `cli`, `actor_id` empty (decision 7 updated).
+4. ECS: the previous key is documented only, not in the default task definition (decision 8 as written).
