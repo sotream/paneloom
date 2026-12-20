@@ -262,6 +262,7 @@ Stored source credentials, CA certificates and webhook URLs and secrets are seal
    - Compose: `docker compose -f deploy/compose.yaml run --rm app rekey --dry-run`, then without `--dry-run` (the `.env` holds `PANELOOM_SECRET_KEY` and `PANELOOM_SECRET_KEY_PREVIOUS`).
    - Kubernetes: `kubectl exec deploy/paneloom -- /nodejs/bin/node /app/dist/cli.js rekey --dry-run`, then without it (add `secret-key-previous` to the Secret first; the Deployment reads it as optional).
    - ECS: `aws ecs run-task` of the service task definition with the container command overridden to `["rekey","--dry-run"]` (the image has no shell); add `SECRET_KEY_PREVIOUS` to `secrets[]` first (`docs/deploy-guide.md`).
+   `rekey` gives every source a new ciphertext, so each replica reopens that source's connection pool on its next use: a brief reconnect, not an outage. The dry run counts a value already under the current key id as current without decrypting it, so it does not catch a corrupt current value. If the audit entry cannot be written after the rows were committed, `rekey` prints "values re-encrypted, audit entry not written: <error class>" on stderr and exits `1`; a rerun shows `changed 0` and writes no entry.
 5. Only when the dry run exits `0`, remove `SECRET_KEY_PREVIOUS` and restart. A leaked old key now opens nothing. If a value is `unreadable` it opens with neither key: find the key it was written under, or connect that source or destination again.
 
 To roll back before step 5, swap the keys and repeat from step 2.

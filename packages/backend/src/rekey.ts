@@ -85,10 +85,15 @@ export async function rekey(o: RekeyOptions): Promise<number> {
     for (const b of bad) o.out(`unreadable: ${b}\n`);
     log.info({ ...total, dryRun, keyId: kid }, "rekey finished");
     if (!dryRun && (total.changed > 0 || total.unreadable > 0)) {
-      await insertAudit(client, {
-        kind: "settings", status: total.unreadable > 0 ? "failed" : "ok", durationMs: Date.now() - started, sourceId: null, dashboardId: null,
-        text: `Credentials re-encrypted: ${total.changed} changed, ${total.unreadable} unreadable`, actor: { kind: "cli", label: "cli" },
-      });
+      try {
+        await insertAudit(client, {
+          kind: "settings", status: total.unreadable > 0 ? "failed" : "ok", durationMs: Date.now() - started, sourceId: null, dashboardId: null,
+          text: `Credentials re-encrypted: ${total.changed} changed, ${total.unreadable} unreadable`, actor: { kind: "cli", label: "cli" },
+        });
+      } catch (e) {
+        o.err(`values re-encrypted, audit entry not written: ${(e as Error).name}\n`);
+        return 1;
+      }
     }
     return total.unreadable > 0 || (dryRun && total.changed > 0) ? 1 : 0;
   } finally {

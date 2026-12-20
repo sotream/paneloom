@@ -18,6 +18,7 @@ export const sourceAad = (id: string, field: "config" | "ca" = "config"): string
 /** 8 base64url characters naming a key: 6 bytes of an HKDF output with its own context, so it is not a hash of the key. */
 export const keyId = (key: Buffer): string => b64(Buffer.from(hkdfSync("sha256", key, Buffer.alloc(0), "paneloom:key-id", 6)));
 
+/** Every new sealed column must be added to SEALED_COLUMNS in rekey.ts, or `rekey` leaves it under the old key. */
 /** `v2.<kid>.<iv>.<ciphertext+tag>`, AES-256-GCM under the current key, the row binding as additional authenticated data. */
 export function encryptSecret(ring: Keyring, aad: string, plaintext: string): string {
   const iv = randomBytes(12);

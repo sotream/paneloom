@@ -38,6 +38,10 @@ Migration `0017_resource_access.sql` (per-resource access) is additive too: it a
 
 Rolling the image back to the previous digest is not tested: no test runs an older image against a newer schema. It is safe only when the changelog says the migration was additive. When it was not, restore the backup. Never edit migration history by hand.
 
+## Rolling back past the sealed-value format
+
+This release is not "additive" for a rollback. After the first `v2.` value is written (any source or webhook destination saved, or `paneloom rekey`), an older image cannot read that value. This includes old replicas during a rolling update to this release: a `v2.` value written by a new replica is unreadable to an old one until it is replaced. Rolling back past this release means restoring the backup taken before the upgrade, not only the previous image.
+
 ## Rotating the key
 
 `SECRET_KEY` is changed with `SECRET_KEY_PREVIOUS` and `paneloom rekey`, not by swapping the value: the steps are in [operations.md](operations.md), "Rotating `SECRET_KEY`". Stored values written by an earlier release (`v1.`) stay readable with no migration; they become `v2.` at the first `rekey`, or when a source or a webhook destination is saved again.

@@ -53,6 +53,11 @@ describe("paneloom rekey", () => {
     expect(SEALED_COLUMNS.map((c) => `${c.table}.${c.column}`).sort()).toEqual(cols.map((c) => `${c.table_name}.${c.column_name}`).sort());
   });
 
+  it("registers the same AAD builders the callers use", () => {
+    const id = "abc";
+    expect(SEALED_COLUMNS.map((c) => c.aad(id))).toEqual([sourceAad(id), sourceAad(id, "ca"), webhookAad(id, "webhook-url"), webhookAad(id, "webhook-secret"), webhookAad(id, "webhook-secret-prev")]);
+  });
+
   it("opens the v1 values of the previous version, then turns them into v2, once", async () => {
     const before = await stored();
     expect(before.src.config_ciphertext.startsWith("v1.")).toBe(true);

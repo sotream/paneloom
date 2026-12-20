@@ -9,6 +9,7 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Added:** `SECRET_KEY_PREVIOUS` (and `SECRET_KEY_PREVIOUS_FILE`): the old key during a rotation, decrypt only, same checks as `SECRET_KEY`; `deploy/compose.yaml` and `deploy/k8s` pass it (optional).
 - **Added:** `paneloom rekey [--dry-run]` re-encrypts the stored source credentials, CA certificates and webhook URLs and secrets under the current key, one row at a time with the service running; it is safe to repeat, prints counts only, and `--dry-run` exits `1` while a value is not under the current key. One `settings` audit entry (actor `cli`) per run that changed something.
 - **Added:** the stored format `v2.<key id>.<iv>.<data>`; the start log names the key ids.
+- **Changed:** this release is not additive for a rollback: once a `v2.` value is written (a source or webhook destination saved, or `rekey`), older images cannot read it, also old replicas during a rolling update. Rolling back past it means restoring the backup taken before the upgrade.
 - **Changed:** new values are written as `v2.`. Existing `v1.` values open as before; there is no migration. Changing `SECRET_KEY` ends every session (everyone signs in again once); see `docs/operations.md`, "Rotating `SECRET_KEY`".
 
 ### Token session and sign-out (`token-session-and-signout`, #1171 #1165)
