@@ -132,10 +132,10 @@ for (const server of servers) {
 
       const row = await withClient(async (c) => (await c.query("SELECT type, flavor, config_ciphertext, ca_ciphertext, pg_schema FROM sources WHERE id = $1", [r.body.id])).rows[0]);
       expect(row).toMatchObject({ type: "mysql", flavor: server.label, ca_ciphertext: null, pg_schema: DB });
-      expect(row.config_ciphertext).toMatch(/^v1\./);
-      const url = new URL(decryptSecret(Buffer.from(KEY, "hex"), r.body.id, row.config_ciphertext));
+      expect(row.config_ciphertext).toMatch(/^v2\./);
+      const url = new URL(decryptSecret({ current: Buffer.from(KEY, "hex") }, r.body.id, row.config_ciphertext));
       expect([url.protocol, url.searchParams.get("sslmode"), url.pathname]).toEqual(["mysql:", "disable", `/${DB}`]);
-      expect(() => decryptSecret(Buffer.from(KEY, "hex"), `${r.body.id}:ca`, row.config_ciphertext)).toThrow();
+      expect(() => decryptSecret({ current: Buffer.from(KEY, "hex") }, `${r.body.id}:ca`, row.config_ciphertext)).toThrow();
       expect((await svc.api("GET", `/api/v1/sources/${r.body.id}`)).body).toMatchObject({ flavor: server.label, type: "mysql" });
 
       // the derived key: a second source with the same name

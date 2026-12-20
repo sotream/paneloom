@@ -87,8 +87,8 @@ describe("destinations", () => {
       expect(JSON.stringify(read.body)).not.toMatch(/CANARY-PATH|whsec_/);
     }
     const stored = await withClient(async (c) => (await c.query("SELECT * FROM webhook_destinations WHERE id = $1", [id])).rows[0]);
-    expect(stored.url_ciphertext).toMatch(/^v1\./);
-    expect(stored.secret_ciphertext).toMatch(/^v1\./);
+    expect(stored.url_ciphertext).toMatch(/^v2\./);
+    expect(stored.secret_ciphertext).toMatch(/^v2\./);
     expect(JSON.stringify(stored)).not.toMatch(/CANARY-PATH/);
     expect(JSON.stringify(stored)).not.toContain(secret);
     expect(JSON.stringify(await jobAudit())).not.toMatch(/CANARY-PATH|hooks\.example|whsec_/);
@@ -115,7 +115,7 @@ describe("destinations", () => {
     const again = await adm("GET", `/api/v1/webhooks/${id}`);
     expect(again.body.secret).toBeUndefined();
     expect(again.body.secretRotatedAt).not.toBeNull();
-    expect(await withClient(async (c) => (await c.query("SELECT secret_ciphertext, previous_secret_ciphertext FROM webhook_destinations WHERE id = $1", [id])).rows[0])).toMatchObject({ previous_secret_ciphertext: expect.stringMatching(/^v1\./) });
+    expect(await withClient(async (c) => (await c.query("SELECT secret_ciphertext, previous_secret_ciphertext FROM webhook_destinations WHERE id = $1", [id])).rows[0])).toMatchObject({ previous_secret_ciphertext: expect.stringMatching(/^v2\./) });
   });
 
   it("a test send is one signed request through the checks: the answer is 200 with a class, and a notify entry is written", async () => {

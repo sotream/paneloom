@@ -1,6 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, randomBytes, timingSafeEqual } from "node:crypto";
 
-/** A key for one purpose, derived from SECRET_KEY, so the session cookie key is not the credential key. */
+/** A key for one purpose, derived from the current SECRET_KEY only (never SECRET_KEY_PREVIOUS: a rotation must end sessions sealed with a leaked key), so the session cookie key is not the credential key. */
 export const deriveKey = (secretKey: Buffer, purpose: string): Buffer =>
   Buffer.from(hkdfSync("sha256", secretKey, Buffer.alloc(0), `paneloom:${purpose}`, 32));
 

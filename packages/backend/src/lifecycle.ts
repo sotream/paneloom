@@ -1,3 +1,4 @@
+import { keyId } from "./crypto.js";
 import net from "node:net";
 import { buildApp, createState } from "./app.js";
 import type { Config, JobsConfig } from "./config.js";
@@ -62,6 +63,8 @@ export async function serve(config: Config, handlers?: JobHandlers): Promise<voi
   const shipped = loadMigrations(migrationsDir).map((m) => m.version);
   const pool = createPool(config.databaseUrl);
   pool.on("error", (err) => log.warn({ reason: secret(err.message) },"store connection error"));
+
+  log.info({ keyId: keyId(config.secretKey), ...(config.secretKeyPrevious ? { previousKeyId: keyId(config.secretKeyPrevious) } : {}) }, "secret key ids");
 
   const state = createState();
   const readiness = withTransitionLog(createReadinessCheck(pool, shipped), log);

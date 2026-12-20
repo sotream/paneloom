@@ -13,7 +13,7 @@ export type SourceAdapter = DataSourceAdapter<{ url: string; schema?: string; ca
 
 export interface ApiDeps {
   pool: pg.Pool;
-  config: Pick<Config, "authMode" | "authToken" | "secretKey" | "sandbox" | "queryTimeoutMs" | "queryMaxRows" | "queryGuard" | "queryJoins" | "model" | "sourcePoolSize" | "jobs" | "publicUrl" | "resourceAccessDefault" | "sourceAllowedNetworks">;
+  config: Pick<Config, "authMode" | "authToken" | "secretKey" | "secretKeyPrevious" | "sandbox" | "queryTimeoutMs" | "queryMaxRows" | "queryGuard" | "queryJoins" | "model" | "sourcePoolSize" | "jobs" | "publicUrl" | "resourceAccessDefault" | "sourceAllowedNetworks">;
   limits: Limits;
   auth: Auth;
   metrics: Metrics;

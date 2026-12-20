@@ -4,9 +4,9 @@ Order: 1.1, then 1.2 and 1.3 (either order), then 1.4 and 1.5. One commit per gr
 
 ### 1.1 Format and keys
 
-- [ ] 1.1.1 `packages/backend/src/crypto.ts`: `keyId(key)` (design decision 1), `encryptSecret` writes `v2.<kid>.<iv>.<data>`, `decryptSecret` reads `v1` (current key, then previous) and `v2` (the key named by `kid`; unknown `kid` fails at once). Take a keyring `{ current, previous? }` in place of a bare `Buffer` and update every caller: `api/sources.ts`, `api/access.ts`, `api/webhooks.ts`, `notify/sign.ts`, `jobs/deliver.ts`, `api/context.ts`. Errors stay `secret_decrypt_failed`; no key, kid or value in a message.
-- [ ] 1.1.2 `packages/backend/src/config.ts`: `SECRET_KEY_PREVIOUS` and `SECRET_KEY_PREVIOUS_FILE` (add both to the known variable list, valid for `serve` and `rekey`), through the same `secret()`, `parseKey` and `weakKey` as `SECRET_KEY`; empty means unset; refuse a key equal to `SECRET_KEY` and both forms set. Log the `kid` values at start (`lifecycle.ts`). The session, CSRF and `sf` keys keep deriving from the current key only (no code change there; add a code comment).
-- [ ] 1.1.3 Update the tests that pin `v1.` (search `v1\.` and `startsWith("v1")` in `packages/backend/test`, including `tester-*` files: report those, do not edit) and the `secret_unreadable` and wrong-key tests.
+- [x] 1.1.1 `packages/backend/src/crypto.ts`: `keyId(key)` (design decision 1), `encryptSecret` writes `v2.<kid>.<iv>.<data>`, `decryptSecret` reads `v1` (current key, then previous) and `v2` (the key named by `kid`; unknown `kid` fails at once). Take a keyring `{ current, previous? }` in place of a bare `Buffer` and update every caller: `api/sources.ts`, `api/access.ts`, `api/webhooks.ts`, `notify/sign.ts`, `jobs/deliver.ts`, `api/context.ts`. Errors stay `secret_decrypt_failed`; no key, kid or value in a message.
+- [x] 1.1.2 `packages/backend/src/config.ts`: `SECRET_KEY_PREVIOUS` and `SECRET_KEY_PREVIOUS_FILE` (add both to the known variable list, valid for `serve` and `rekey`), through the same `secret()`, `parseKey` and `weakKey` as `SECRET_KEY`; empty means unset; refuse a key equal to `SECRET_KEY` and both forms set. Log the `kid` values at start (`lifecycle.ts`). The session, CSRF and `sf` keys keep deriving from the current key only (no code change there; add a code comment).
+- [x] 1.1.3 Update the tests that pin `v1.` (search `v1\.` and `startsWith("v1")` in `packages/backend/test`, including `tester-*` files: report those, do not edit) and the `secret_unreadable` and wrong-key tests.
 
 ### 1.2 The `rekey` command
 

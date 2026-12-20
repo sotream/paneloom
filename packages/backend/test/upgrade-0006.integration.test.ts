@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { encryptSecret } from "../src/crypto.js";
+import { sealV1 } from "./seal-v1.js";
 import { createFixtures, KEY, SRC_URL, startService, type Service } from "./api-harness.js";
 import { DATABASE_URL, resetDatabase, spawnCli, withClient, migrationVersions } from "./helpers.js";
 
@@ -41,7 +41,7 @@ describe("a store written before migration 0007", () => {
   });
 
   it("serves the old store: the list shows null changes, and a new save records one", async () => {
-    await withClient((x) => x.query("UPDATE sources SET config_ciphertext = $2 WHERE id = $1", [SOURCE_ID, encryptSecret(Buffer.from(KEY, "hex"), SOURCE_ID, SRC_URL)]));
+    await withClient((x) => x.query("UPDATE sources SET config_ciphertext = $2 WHERE id = $1", [SOURCE_ID, sealV1(Buffer.from(KEY, "hex"), SOURCE_ID, SRC_URL)]));
     svc = await startService({ AUTO_MIGRATE: "false" }, { reset: false });
     const list = await svc.api("GET", `/api/v1/dashboards/${DASHBOARD_ID}/versions`);
     expect(list.status).toBe(200);

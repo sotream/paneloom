@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { encryptSecret } from "../src/crypto.js";
+import { sealV1 } from "./seal-v1.js";
 import { createFixtures, KEY, SRC_URL, startService, type Service } from "./api-harness.js";
 import { appWithMigrations, DATABASE_URL, resetDatabase, spawnCli, withClient } from "./helpers.js";
 
@@ -70,7 +70,7 @@ describe("a store written by the previous version", () => {
 
   it("serves the old store: reads version 1 as version 2, runs, saves and reverts without touching old rows", async () => {
     // the dump points at a throwaway source that is gone: store the URL of this run's source, encrypted the way the service does
-    const ciphertext = encryptSecret(Buffer.from(KEY, "hex"), SOURCE_ID, SRC_URL);
+    const ciphertext = sealV1(Buffer.from(KEY, "hex"), SOURCE_ID, SRC_URL);
     await withClient((c) => c.query("UPDATE sources SET config_ciphertext = $2 WHERE id = $1", [SOURCE_ID, ciphertext]));
     const stored = await versions();
     expect(stored.map((r: { version: number }) => r.version)).toEqual([1, 2, 3]);

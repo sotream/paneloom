@@ -1,4 +1,5 @@
 import { audit } from "../api/access.js";
+import { keyringOf } from "../crypto.js";
 import type { ApiDeps } from "../api/context.js";
 import type { JobsConfig } from "../config.js";
 import { takeSend } from "../limits/send.js";
@@ -91,7 +92,7 @@ export async function sendWebhookTo(deps: SendDeps, o: { destId: string; id: str
   const dest = dr[0];
   if (!dest) return { type: "dropped", class: "destination_gone" };
   if (dest.previous_secret_ciphertext && !dest.live) await purgePreviousSecrets(api.pool);
-  const key = api.config.secretKey;
+  const key = keyringOf(api.config);
   const url = unseal(key, o.destId, "webhook-url", dest.url_ciphertext);
   const secret = unseal(key, o.destId, "webhook-secret", dest.secret_ciphertext);
   if (!url.ok || !secret.ok) {

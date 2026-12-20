@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { deriveSourceKey } from "@paneloom/catalog";
 import { describeEgress, describeSynonymEgress, modelNameOf } from "@paneloom/model";
 import { DataError, dropDataset, loadCsv, type Connection, type SessionInfo } from "@paneloom/data";
-import { encryptSecret } from "../crypto.js";
+import { encryptSecret, keyringOf } from "../crypto.js";
 import { rank, SAMPLES_ROLE, type Actor } from "../auth/roles.js";
 import { parseAllowedHosts } from "../notify/url.js";
 import { audit, inTransaction, insertAudit, introspect, introspectWithVariants, pluginOf, reasonOf, withSource, type Unreachable } from "./access.js";
@@ -146,7 +146,7 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
       const { name, key, currency } = common.got;
       if (key !== undefined && (await keyTaken(deps, key))) throw KEY_TAKEN();
       const id = randomUUID();
-      const secretKey = deps.config.secretKey;
+      const secretKey = keyringOf(deps.config);
       const row = {
         id, key: key ?? deriveSourceKey(name), name, type, flavor: null, config_ciphertext: encryptSecret(secretKey, id, connection.url),
         ca_ciphertext: connection.ca === undefined ? null : encryptSecret(secretKey, `${id}:ca`, connection.ca), role_warnings: null,
