@@ -220,8 +220,8 @@ describe("HTTP", () => {
     }
   });
 
-  // it.fails until token-session-and-signout is merged: POST /auth/logout exists in token mode (a POST with no session is 403 csrf)
-  it.fails("token mode: POST /auth/logout with no session answers 403 csrf, no Set-Cookie", async () => {
+  // POST /auth/logout exists in token mode (a POST with no session is 403 csrf)
+  it("token mode: POST /auth/logout with no session answers 403 csrf, no Set-Cookie", async () => {
     const res = await fetch(`http://127.0.0.1:${st.port}/auth/logout`, {
       method: "POST",
       redirect: "manual",
@@ -404,8 +404,8 @@ describe("browser", () => {
     await context.close();
   }, 60_000);
 
-  // it.fails until token-session-and-signout is merged: Sign out in token mode now sends one POST /auth/logout with the CSRF value
-  it.fails("token mode: Sign out sends one POST /auth/logout with x-paneloom-csrf and shows the sign-in screen", async () => {
+  // Sign out in token mode now sends one POST /auth/logout with the CSRF value
+  it("token mode: Sign out sends one POST /auth/logout with x-paneloom-csrf and shows the sign-in screen", async () => {
     if (!ready) return;
     const context = await browser.newContext();
     const page = await context.newPage();

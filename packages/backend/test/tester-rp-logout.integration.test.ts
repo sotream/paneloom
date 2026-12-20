@@ -261,8 +261,7 @@ describe("token mode", () => {
   it("GET /auth/logout is 404", async () => {
     expect((await fetch(`${base()}/auth/logout`)).status).toBe(404);
   });
-  // it.fails until token-session-and-signout is merged
-  it.fails("POST /auth/logout with no session is 403 csrf", async () => {
+  it("POST /auth/logout with no session is 403 csrf", async () => {
     const res = await fetch(`${base()}/auth/logout`, { method: "POST" });
     expect(res.status).toBe(403);
     expect(await res.json()).toEqual({ error: "csrf" });

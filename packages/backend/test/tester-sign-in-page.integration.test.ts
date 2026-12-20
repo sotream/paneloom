@@ -689,8 +689,8 @@ describe("states of the token screen", () => {
       await close(o);
     });
 
-    // it.fails until token-session-and-signout is merged: the browser keeps no token (token-session, "The browser keeps no token")
-    it.fails(`success (${name}): the token is kept nowhere in the browser`, async () => {
+    // the browser keeps no token (token-session, "The browser keeps no token")
+    it(`success (${name}): the token is kept nowhere in the browser`, async () => {
       const o = await open({ w, reduced });
       await field(o.page).fill(TOKEN);
       await submit(o.page).click();

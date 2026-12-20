@@ -6,7 +6,7 @@ import { asCookie, base, expireIn, fresh, login, mint, sessionOf, sessionRows, t
 
 /*
  * Black-box tests of the change token-session-and-signout, written by the tester from the delta spec token-session (tasks 2.1).
- * it.fails until token-session-and-signout is merged: the cases that need the new route POST /auth/token-login.
+ * the cases that need the new route POST /auth/token-login.
  * Plain it: what main already does (oidc mode 404, bearer unchanged).
  * The cookie name is read from Set-Cookie, never assumed (security-hardening may rename it under https; these setups are http).
  */
@@ -37,7 +37,7 @@ async function with2<T>(env: Record<string, string | undefined>, fn: (x: Service
 }
 
 describe("token sign-in starts a server session", () => {
-  it.fails("a good AUTH_TOKEN: 204, a session cookie with the flags, and GET /session with it answers 200 with csrf", async () => {
+  it("a good AUTH_TOKEN: 204, a session cookie with the flags, and GET /session with it answers 200 with csrf", async () => {
     const l = await login(s, TOKEN);
     expect(l.status).toBe(204);
     expect(l.cookie, "a session cookie").toBeTruthy();
@@ -55,7 +55,7 @@ describe("token sign-in starts a server session", () => {
     expect(me.body.csrf.length).toBeGreaterThan(0);
   });
 
-  it.fails("a good API token signs in too, with the same role it has as a bearer", async () => {
+  it("a good API token signs in too, with the same role it has as a bearer", async () => {
     const t = await mint(s, "viewer");
     const l = await login(s, t.token);
     expect(l.status).toBe(204);
@@ -64,7 +64,7 @@ describe("token sign-in starts a server session", () => {
     expect(me.body.actor).toMatchObject({ kind: "token", role: "viewer" });
   });
 
-  it.fails("a wrong, a revoked and an expired token: 401 {error:unauthorized}, no Set-Cookie, one body for every cause", async () => {
+  it("a wrong, a revoked and an expired token: 401 {error:unauthorized}, no Set-Cookie, one body for every cause", async () => {
     const revoked = await mint(s, "editor");
     expect((await s.api("DELETE", `/api/v1/tokens/${revoked.id}`)).status).toBe(204);
     const expired = await mint(s, "editor");
@@ -95,7 +95,7 @@ describe("token sign-in starts a server session", () => {
 });
 
 describe("the login call is not cross-site", () => {
-  it.fails("a form body, a multipart body and text/plain: 415 bad_request, no cookie, even with the right token", async () => {
+  it("a form body, a multipart body and text/plain: 415 bad_request, no cookie, even with the right token", async () => {
     for (const ct of ["application/x-www-form-urlencoded", "multipart/form-data; boundary=x", "text/plain"]) {
       const l = await login(s, TOKEN, { headers: { "content-type": ct }, raw: `token=${TOKEN}` });
       expect(l.status, ct).toBe(415);
@@ -104,7 +104,7 @@ describe("the login call is not cross-site", () => {
     }
   });
 
-  it.fails("a foreign Origin: 403 csrf, no cookie, and the right token is not even compared", async () => {
+  it("a foreign Origin: 403 csrf, no cookie, and the right token is not even compared", async () => {
     const l = await login(s, TOKEN, { headers: { origin: "https://evil.example" } });
     expect(l.status).toBe(403);
     expect(l.body).toEqual({ error: "csrf" });
@@ -113,7 +113,7 @@ describe("the login call is not cross-site", () => {
     expect(l2.status, "a wrong token with a foreign Origin is also csrf, not unauthorized").toBe(403);
   });
 
-  it.fails("PUBLIC_URL unset, Host = Origin host: the login and a later cookie write with the CSRF value are accepted", async () => {
+  it("PUBLIC_URL unset, Host = Origin host: the login and a later cookie write with the CSRF value are accepted", async () => {
     const t = await mint(s, "editor");
     const origin = base(s);
     const l = await login(s, t.token, { headers: { origin } });
@@ -124,7 +124,7 @@ describe("the login call is not cross-site", () => {
     expect(w.status).toBeLessThan(300);
   });
 
-  it.fails("PUBLIC_URL set: Origin equal to it is accepted, another origin is 403 csrf", async () => {
+  it("PUBLIC_URL set: Origin equal to it is accepted, another origin is 403 csrf", async () => {
     await with2({ PUBLIC_URL: "http://127.0.0.1:{port}" }, async (p) => {
       const ok = await login(p, TOKEN, { headers: { origin: base(p) } });
       expect(ok.status).toBe(204);
@@ -136,7 +136,7 @@ describe("the login call is not cross-site", () => {
 });
 
 describe("failed logins share the failure window", () => {
-  it.fails("RATE_LIMIT_AUTH_FAILURES=3: three wrong tokens are 401, the fourth and then the right one are 429 with retry-after", async () => {
+  it("RATE_LIMIT_AUTH_FAILURES=3: three wrong tokens are 401, the fourth and then the right one are 429 with retry-after", async () => {
     await with2({ RATE_LIMIT_AUTH_FAILURES: "3" }, async (l3) => {
       const seen: number[] = [];
       for (let i = 0; i < 4; i++) seen.push((await login(l3, fresh("wrong"))).status);
@@ -149,7 +149,7 @@ describe("failed logins share the failure window", () => {
     });
   }, 120_000);
 
-  it.fails("a success adds no count: many good logins, then the limit still allows its three wrong tokens", async () => {
+  it("a success adds no count: many good logins, then the limit still allows its three wrong tokens", async () => {
     await with2({ RATE_LIMIT_AUTH_FAILURES: "3" }, async (l3) => {
       for (let i = 0; i < 6; i++) expect((await login(l3, TOKEN)).status).toBe(204);
       for (let i = 0; i < 3; i++) expect((await login(l3, fresh("wrong"))).status).toBe(401);
@@ -157,7 +157,7 @@ describe("failed logins share the failure window", () => {
     });
   }, 120_000);
 
-  it.fails("one budget: three wrong bearer tokens on /api/v1, then the login from the same address is 429", async () => {
+  it("one budget: three wrong bearer tokens on /api/v1, then the login from the same address is 429", async () => {
     await with2({ RATE_LIMIT_AUTH_FAILURES: "3" }, async (l3) => {
       for (let i = 0; i < 3; i++) expect((await l3.api("GET", "/api/v1/session", undefined, { token: fresh("wrong") })).status).toBe(401);
       const l = await login(l3, TOKEN);
@@ -166,7 +166,7 @@ describe("failed logins share the failure window", () => {
     });
   }, 120_000);
 
-  it.fails("a bad session cookie is 401 and counts in the window (token mode)", async () => {
+  it("a bad session cookie is 401 and counts in the window (token mode)", async () => {
     await with2({ RATE_LIMIT_AUTH_FAILURES: "3" }, async (l3) => {
       const good = await login(l3, TOKEN);
       expect(good.status).toBe(204);
@@ -178,7 +178,7 @@ describe("failed logins share the failure window", () => {
 });
 
 describe("a token session is a row that follows its token", () => {
-  it.fails("the row: person_id the actor id, actor_kind static or token, no token in the cookie; one expiry of at most SESSION_TTL", async () => {
+  it("the row: person_id the actor id, actor_kind static or token, no token in the cookie; one expiry of at most SESSION_TTL", async () => {
     const st = await login(s, TOKEN);
     expect(st.status).toBe(204);
     const staticRows = await sessionRows("static");
@@ -193,7 +193,7 @@ describe("a token session is a row that follows its token", () => {
     expect(l.cookie).not.toContain(t.token);
   });
 
-  it.fails("an API token that expires in 600 s with SESSION_TTL=28800: the row expires in 600 s at most and Max-Age is not above 600", async () => {
+  it("an API token that expires in 600 s with SESSION_TTL=28800: the row expires in 600 s at most and Max-Age is not above 600", async () => {
     await with2({ SESSION_TTL: "28800" }, async (x) => {
       const t = await mint(x, "viewer");
       await expireIn(t.id, 600);
@@ -208,7 +208,7 @@ describe("a token session is a row that follows its token", () => {
     });
   }, 120_000);
 
-  it.fails("cookie requests act as the same actor as the bearer: the runs record the same actor id, kind and label", async () => {
+  it("cookie requests act as the same actor as the bearer: the runs record the same actor id, kind and label", async () => {
     const t = await mint(s, "editor");
     const l = await login(s, t.token);
     expect(l.status).toBe(204);
@@ -226,7 +226,7 @@ describe("a token session is a row that follows its token", () => {
 });
 
 describe("a token session ends with its token", () => {
-  it.fails("revoke: the next cookie request is 401 and the row is gone", async () => {
+  it("revoke: the next cookie request is 401 and the row is gone", async () => {
     const t = await mint(s, "viewer");
     const l = await login(s, t.token);
     expect(l.status).toBe(204);
@@ -236,7 +236,7 @@ describe("a token session ends with its token", () => {
     expect(await sessionRows(t.id)).toEqual([]);
   });
 
-  it.fails("expiry of the token ends the session at the next cookie request", async () => {
+  it("expiry of the token ends the session at the next cookie request", async () => {
     const t = await mint(s, "viewer");
     const l = await login(s, t.token);
     expect(l.status).toBe(204);
@@ -245,7 +245,7 @@ describe("a token session ends with its token", () => {
     expect(await sessionRows(t.id)).toEqual([]);
   });
 
-  it.fails("a deleted token row ends the session", async () => {
+  it("a deleted token row ends the session", async () => {
     const t = await mint(s, "viewer");
     const l = await login(s, t.token);
     expect(l.status).toBe(204);
@@ -253,7 +253,7 @@ describe("a token session ends with its token", () => {
     expect((await sessionOf(s, l.cookie)).status).toBe(401);
   });
 
-  it.fails("the role is live: lowering the token's role to viewer makes a write with the cookie 403 forbidden", async () => {
+  it("the role is live: lowering the token's role to viewer makes a write with the cookie 403 forbidden", async () => {
     const t = await mint(s, "editor");
     const l = await login(s, t.token);
     expect(l.status).toBe(204);
@@ -266,7 +266,7 @@ describe("a token session ends with its token", () => {
     expect(after.body).toEqual({ error: "forbidden" });
   });
 
-  it.fails("AUTH_TOKEN rotated: the old static cookie is 401 on a service started with another AUTH_TOKEN", async () => {
+  it("AUTH_TOKEN rotated: the old static cookie is 401 on a service started with another AUTH_TOKEN", async () => {
     const l = await login(s, TOKEN);
     expect(l.status).toBe(204);
     expect((await sessionOf(s, l.cookie)).status).toBe(200);
@@ -277,7 +277,7 @@ describe("a token session ends with its token", () => {
 });
 
 describe("session settings in token mode", () => {
-  it.fails("SESSION_TTL=600 starts in token mode and a sign-in has Max-Age=600", async () => {
+  it("SESSION_TTL=600 starts in token mode and a sign-in has Max-Age=600", async () => {
     await with2({ SESSION_TTL: "600" }, async (x) => {
       const l = await login(x, TOKEN);
       expect(l.status).toBe(204);
@@ -294,7 +294,7 @@ describe("session settings in token mode", () => {
     expect((await s.api("GET", "/api/v1/session", undefined, { token: editor.token })).status).toBe(200);
   });
 
-  it.fails("a cookie write with no x-paneloom-csrf: 403 csrf; with the right value it passes", async () => {
+  it("a cookie write with no x-paneloom-csrf: 403 csrf; with the right value it passes", async () => {
     const t = await mint(s, "editor");
     const l = await login(s, t.token);
     expect(l.status).toBe(204);

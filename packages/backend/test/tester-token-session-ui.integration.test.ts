@@ -11,7 +11,7 @@ import { base, mint, type Any } from "./tester-token-session-support.js";
  * Browser tests of the change token-session-and-signout, written by the tester from the delta specs token-session ("The browser keeps
  * no token"), app-shell ("Sign-in and session"), app-navigation ("Account menu") and sign-in-page ("The No access screen"); tasks 2.3 and 2.4.
  * Skip without a built frontend (packages/frontend/dist) or a browser (set A11Y_BROWSER).
- * it.fails until token-session-and-signout is merged: the token session in the browser and the Notice of a failed sign-out.
+ * the token session in the browser and the Notice of a failed sign-out.
  * Plain it: what main already does (a bad token text, 401/403 on sign-out load /, success loads / with no Notice).
  */
 
@@ -84,7 +84,7 @@ const gone = (status: number) => async (r: Any) => {
 const logoutCalls = (seen: Seen[]) => seen.filter((r) => new URL(r.url).pathname === "/auth/logout");
 
 describe("the browser keeps no token (task 2.3)", () => {
-  it.fails("after a sign-in nothing holds the token, no later call carries Authorization, and a reload stays signed in", async (ctx) => {
+  it("after a sign-in nothing holds the token, no later call carries Authorization, and a reload stays signed in", async (ctx) => {
     need(ctx);
     const t = await mint(tok, "editor");
     const { context, page, seen } = await open(tok);
@@ -110,7 +110,7 @@ describe("the browser keeps no token (task 2.3)", () => {
     await context.close();
   }, 60_000);
 
-  it.fails("a leftover paneloom.token is removed and not read: the sign-in screen shows, no request carries its value", async (ctx) => {
+  it("a leftover paneloom.token is removed and not read: the sign-in screen shows, no request carries its value", async (ctx) => {
     need(ctx);
     const t = await mint(tok, "editor"); // a token that would sign in if it were read
     const { context, page, seen } = await open(tok);
@@ -137,7 +137,7 @@ describe("the browser keeps no token (task 2.3)", () => {
     await context.close();
   }, 60_000);
 
-  it.fails("an unreachable server: the error Notice, the field not in error and still holding the token", async (ctx) => {
+  it("an unreachable server: the error Notice, the field not in error and still holding the token", async (ctx) => {
     need(ctx);
     const { context, page } = await open(tok, async (p) => {
       await p.route("**/auth/token-login", (r: Any) => r.abort("connectionrefused"));
@@ -149,7 +149,7 @@ describe("the browser keeps no token (task 2.3)", () => {
     await context.close();
   }, 60_000);
 
-  it.fails("a 429 from the login: 'Something went wrong. Try again.' as the error Notice, the field not in error", async (ctx) => {
+  it("a 429 from the login: 'Something went wrong. Try again.' as the error Notice, the field not in error", async (ctx) => {
     need(ctx);
     const { context, page } = await open(tok, async (p) => {
       await p.route("**/auth/token-login", (r: Any) => r.fulfill({ status: 429, contentType: "application/json", headers: { "retry-after": "30" }, body: '{"error":"rate_limited"}' }));
@@ -187,7 +187,7 @@ const signInScreen = (mode: "oidc" | "token", page: Any) => (mode === "oidc" ? p
 describe("sign-out failure in the app (task 2.4)", () => {
   for (const mode of ["oidc", "token"] as const) {
     for (const [what, fulfill] of [["500", { status: 500, body: "{}" }], ["503", { status: 503, body: "{}" }], ["429", { status: 429, body: "{}" }], ["404", { status: 404, body: "{}" }], ["a network error", undefined]] as const) {
-      it.fails(`${mode}: POST /auth/logout answers ${what}: the app stays, the Notice has role=alert under the bar above the screen, Sign out stays in the menu`, async (ctx) => {
+      it(`${mode}: POST /auth/logout answers ${what}: the app stays, the Notice has role=alert under the bar above the screen, Sign out stays in the menu`, async (ctx) => {
         need(ctx);
         const { context, page, seen, loads } = await signedIn(mode, async (p) => {
           await p.route("**/auth/logout", (r: Any) => (fulfill ? r.fulfill({ contentType: "application/json", ...fulfill }) : r.abort("connectionreset")));
@@ -212,7 +212,7 @@ describe("sign-out failure in the app (task 2.4)", () => {
       }, 60_000);
     }
 
-    it.fails(`${mode}: a retry that answers 302 sends the same x-paneloom-csrf, clears the Notice and loads /`, async (ctx) => {
+    it(`${mode}: a retry that answers 302 sends the same x-paneloom-csrf, clears the Notice and loads /`, async (ctx) => {
       need(ctx);
       let calls = 0;
       const { context, page, seen } = await signedIn(mode, async (p) => {
@@ -230,7 +230,7 @@ describe("sign-out failure in the app (task 2.4)", () => {
       await context.close();
     }, 60_000);
 
-    it.fails(`${mode}: the Notice clears when the person opens another screen`, async (ctx) => {
+    it(`${mode}: the Notice clears when the person opens another screen`, async (ctx) => {
       need(ctx);
       const { context, page } = await signedIn(mode, async (p) => {
         await p.route("**/auth/logout", (r: Any) => r.fulfill({ status: 500, contentType: "application/json", body: "{}" }));
@@ -267,7 +267,7 @@ describe("sign-out failure in the app (task 2.4)", () => {
     await context.close();
   }, 60_000);
 
-  it.fails("token mode: a real sign-out sends one POST /auth/logout with the CSRF value, no GET, shows the sign-in screen, and a reload stays signed out", async (ctx) => {
+  it("token mode: a real sign-out sends one POST /auth/logout with the CSRF value, no GET, shows the sign-in screen, and a reload stays signed out", async (ctx) => {
     need(ctx);
     const { context, page, seen } = await signedIn("token");
     await menuSignOut(page);
@@ -290,7 +290,7 @@ describe("sign-out failure in the app (task 2.4)", () => {
     return o;
   };
   for (const [what, fulfill] of [["503", { status: 503, body: "{}" }], ["a network error", undefined]] as const) {
-    it.fails(`No access screen: POST /auth/logout answers ${what}: the screen stays, the Notice (role=alert) is in the card above the heading, Sign out can be pressed again`, async (ctx) => {
+    it(`No access screen: POST /auth/logout answers ${what}: the screen stays, the Notice (role=alert) is in the card above the heading, Sign out can be pressed again`, async (ctx) => {
       need(ctx);
       const { context, page, loads } = await noAccess(async (p) => {
         await p.route("**/auth/logout", (r: Any) => (fulfill ? r.fulfill({ contentType: "application/json", ...fulfill }) : r.abort("connectionreset")));
@@ -308,7 +308,7 @@ describe("sign-out failure in the app (task 2.4)", () => {
     }, 60_000);
   }
 
-  it.fails("No access screen: a retry that answers 302 loads / and shows the sign-in screen with no Notice", async (ctx) => {
+  it("No access screen: a retry that answers 302 loads / and shows the sign-in screen with no Notice", async (ctx) => {
     need(ctx);
     let calls = 0;
     const { context, page } = await noAccess(async (p) => {

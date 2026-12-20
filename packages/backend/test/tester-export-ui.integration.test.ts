@@ -136,8 +136,8 @@ describe("the Export data section", () => {
     await context.close();
   });
 
-  // it.fails until token-session-and-signout is merged: the browser holds no token, so the export is a cookie request with the CSRF value
-  it.fails("Download CSV in token mode: the session cookie and the CSRF header, no Authorization", async () => {
+  // the browser holds no token, so the export is a cookie request with the CSRF value
+  it("Download CSV in token mode: the session cookie and the CSRF header, no Authorization", async () => {
     const { page, context, exports } = await openDash();
     const region = await openQuery(page, "Продажі 📈");
     await Promise.all([page.waitForEvent("download"), region.getByRole("button", { name: "Download CSV" }).click()]);
