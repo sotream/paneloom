@@ -8,7 +8,7 @@ import { EnvContext } from "../src/env.js";
 import { NO_RULES, ValueRulesContext, useValueRulesState, type ValueRulesState } from "../src/value-rules.js";
 import type { ValueRuleView } from "../src/types.js";
 import type { Role, RunResult, SourceView } from "../src/types.js";
-import { D, fakeApi, memoryStorage, T, type Answer } from "./helpers.js";
+import { D, fakeApi, type Answer } from "./helpers.js";
 
 export const MONTHS = [1, 2, 3, 4, 5, 6].map((n) => ({ month: `2026-0${n}-01T00:00:00.000Z`, lead_count: n * 10 }));
 export const STAGES = ["new", "qualified", "won", "lost"].map((stage, i) => ({ stage, lead_count: (i + 1) * 5 }));
@@ -59,7 +59,7 @@ type CanvasOptions = { dashboard?: Dashboard; version?: number; layoutRevision?:
 
 export function renderCanvas(api: ReturnType<typeof fakeApi>, o: CanvasOptions = {}) {
   const env = {
-    api: createApi({ fetch: api.fetch, storage: memoryStorage({ "paneloom.token": T }), onUnauthorized: () => {} }),
+    api: createApi({ fetch: api.fetch, onUnauthorized: () => {} }),
     now: o.now ?? (() => Date.now()),
     navigate: () => {},
     replace: () => {},

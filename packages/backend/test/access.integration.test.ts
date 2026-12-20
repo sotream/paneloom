@@ -220,7 +220,8 @@ describe("sign-in flow", () => {
     try {
       expect((await fetch(`http://127.0.0.1:${tokenSvc.port}/auth/config`).then((r) => r.json()))).toEqual({ mode: "token" });
       for (const p of ["/auth/login", "/auth/callback", "/auth/logout"]) expect((await fetch(`http://127.0.0.1:${tokenSvc.port}${p}`, { redirect: "manual" })).status).toBe(404);
-      expect((await fetch(`http://127.0.0.1:${tokenSvc.port}/auth/logout`, { method: "POST", redirect: "manual" })).status).toBe(404);
+      // token mode signs out with POST too (token-session-and-signout): with no session it is refused
+      expect((await fetch(`http://127.0.0.1:${tokenSvc.port}/auth/logout`, { method: "POST", redirect: "manual" })).status).toBe(403);
     } finally {
       await tokenSvc.stop();
     }

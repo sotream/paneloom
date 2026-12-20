@@ -7,7 +7,7 @@ import * as C from "../src/screens/sign-in/constants.js";
 import { noticeFromSearch, withoutNotice } from "../src/screens/sign-in/notices.js";
 import { Threads, makeLoom } from "../src/screens/sign-in/threads.js";
 import { NoAccess } from "../src/screens/NoAccess.js";
-import { T, fakeApi, renderApp } from "./helpers.js";
+import { T, fakeApi, renderApp, tokenSignIn } from "./helpers.js";
 
 const OIDC = { body: { mode: "oidc", providerName: "Acme" } };
 const SESSION = { body: { ok: true, version: "1", actor: { kind: "user", role: "editor", label: "Ariel" }, csrf: "c" } };
@@ -42,8 +42,8 @@ describe("the token screen", () => {
   });
 
   it("a 401 puts the field in error with the alert line, selects the token, and typing clears it; no notice shows", async () => {
-    const a = out();
-    a.on("GET", "/api/v1/session", { status: 401, body: { error: "unauthorized" } });
+    const a = fakeApi();
+    tokenSignIn(a, { login: { status: 401, body: { error: "unauthorized" } } });
     const { user } = renderApp(a, { signedIn: false });
     const field = (await screen.findByLabelText("Access token")) as HTMLInputElement;
     await user.type(field, "bad");
@@ -59,12 +59,12 @@ describe("the token screen", () => {
   });
 
   it("server unreachable is an error notice, the field is not red and keeps the token, and the same button retries", async () => {
-    const a = out();
+    const a = fakeApi();
     let down = true;
-    a.on("GET", "/api/v1/session", () => {
+    tokenSignIn(a, { session: SESSION, login: () => {
       if (down) throw new TypeError("x");
-      return SESSION;
-    });
+      return { status: 204 };
+    } });
     const { user } = renderApp(a, { signedIn: false });
     const field = (await screen.findByLabelText("Access token")) as HTMLInputElement;
     await user.type(field, T);
@@ -78,8 +78,8 @@ describe("the token screen", () => {
   });
 
   it("another failure keeps the code's text in the notice position", async () => {
-    const a = out();
-    a.on("GET", "/api/v1/session", { status: 500, body: {} });
+    const a = fakeApi();
+    tokenSignIn(a, { login: { status: 500, body: {} } });
     const { user } = renderApp(a, { signedIn: false });
     await user.type(await screen.findByLabelText("Access token"), "x");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
@@ -87,8 +87,8 @@ describe("the token screen", () => {
   });
 
   it("trims the token, and shows it in the DOM only as the input's value", async () => {
-    const a = out();
-    a.on("GET", "/api/v1/session", SESSION);
+    const a = fakeApi();
+    const login = tokenSignIn(a, { session: SESSION });
     a.on("GET", "/api/v1/sources", { body: { sources: [] } });
     a.on("GET", "/api/v1/dashboards", { body: { dashboards: [] } });
     const { user, store } = renderApp(a, { signedIn: false, hash: "#/sources" });
@@ -102,8 +102,10 @@ describe("the token screen", () => {
     await user.click(screen.getByRole("button", { name: "Hide token" }));
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     await screen.findByRole("heading", { level: 1, name: "Sources" });
-    expect(a.calls.find((c) => c.path === "/api/v1/session")!.headers["authorization"]).toBe(`Bearer ${T}`);
-    expect(store.getItem("paneloom.token")).toBe(T);
+    // the token went in the body of the one login call, trimmed, and nowhere else
+    expect(login.sent).toEqual([{ token: T }]);
+    expect(a.calls.filter((c) => c.headers["authorization"] !== undefined)).toEqual([]);
+    expect(store.length).toBe(0);
     expect(document.body.innerHTML).not.toContain(T);
     expect(window.location.href).not.toContain(T);
   });
@@ -111,11 +113,11 @@ describe("the token screen", () => {
   it("the token is in no attribute, text, address or console line after a 401, an unreachable server and an other failure", async () => {
     for (const answer of [{ status: 401, body: { error: "unauthorized" } }, "down", { status: 500, body: {} }] as const) {
       const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => undefined));
-      const a = out();
-      a.on("GET", "/api/v1/session", () => {
+      const a = fakeApi();
+      tokenSignIn(a, { login: () => {
         if (answer === "down") throw new TypeError("x");
         return answer;
-      });
+      } });
       const { user, unmount } = renderApp(a, { signedIn: false });
       const field = (await screen.findByLabelText("Access token")) as HTMLInputElement;
       await user.type(field, T);
@@ -132,8 +134,8 @@ describe("the token screen", () => {
   });
 
   it("sets the opening text in the live region and leaves it a moment before the app replaces the screen", async () => {
-    const a = out();
-    a.on("GET", "/api/v1/session", SESSION);
+    const a = fakeApi();
+    tokenSignIn(a, { session: SESSION });
     a.on("GET", "/api/v1/sources", { body: { sources: [] } });
     a.on("GET", "/api/v1/dashboards", { body: { dashboards: [] } });
     const { user } = renderApp(a, { signedIn: false, hash: "#/sources" });
@@ -182,6 +184,9 @@ describe("the other states", () => {
 
   it("session ended is an info notice (a status)", async () => {
     const a = out();
+    // the session is there at the start and gone at the next call, as when it ends on the server
+    let reads = 0;
+    a.on("GET", "/api/v1/session", () => (reads++ === 0 ? SESSION : { status: 401, body: { error: "unauthorized" } }));
     a.on("GET", "/api/v1/sources", { status: 401, body: { error: "unauthorized" } });
     renderApp(a, { hash: "#/sources" });
     const n = (await screen.findByText("Your session ended. Sign in again.")).closest(".pl-notice")!;

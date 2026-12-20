@@ -7,6 +7,7 @@ import { packageVersion } from "./api/index.js";
 import { createReadinessCheck, withTransitionLog } from "./health.js";
 import { OidcRuntime } from "./auth/oidc.js";
 import { pgSessionStore } from "./auth/sessions.js";
+import { TokenSessions } from "./auth/token-session.js";
 import { SourcePools } from "./api/pools.js";
 import { insertAudit } from "./api/access.js";
 import { createLeaseStore, newReplicaId } from "./jobs/lease.js";
@@ -80,7 +81,8 @@ export async function serve(config: Config, handlers?: JobHandlers): Promise<voi
   }
   warnTokenMode(config, log);
   warnMail(config.jobs, log);
-  const auth = { mode: config.authMode, staticToken: config.authToken, oidc, pool };
+  const tokens = config.authMode === "token" ? new TokenSessions({ publicUrl: config.publicUrl, sessionTtl: config.sessionTtl, staticToken: config.authToken }, config.secretKey, pgSessionStore(pool), pool) : undefined;
+  const auth = { mode: config.authMode, staticToken: config.authToken, oidc, tokens, publicUrl: config.publicUrl, pool };
   const pools = new SourcePools();
   const api = { pool, config, log, provider, adapter: createAdapterRegistry(), pools, version, limits: createLimits(config, pool, log), metrics, auth };
   // HSTS only when the public address (`PUBLIC_URL`) is https

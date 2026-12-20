@@ -289,3 +289,4 @@ code { font-family: var(--typography-code-font-family); }
 .value-rule__edit { display: flex; flex-direction: column; gap: var(--space-3); }
 /* View data keeps the width of its page: the frame is as wide as the page (at most 1200 px) and its fill column takes the rest */
 .pl-table-frame--wide { width: 100%; max-width: 100%; }
+.shell-notice { padding: var(--space-4) var(--space-4) 0; max-width: 1400px; width: 100%; margin: 0 auto; }

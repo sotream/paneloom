@@ -13,7 +13,7 @@ and prints `paneloom: invalid configuration` followed by one line per problem on
 | `SHUTDOWN_TIMEOUT` | no | no | `30` | integer seconds, 1 to 600 |
 | `LOG_LEVEL` | no | no | `info` | `fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent` |
 | `AUTO_MIGRATE` | no | no | `false` | exactly `true` or `false` |
-| `AUTH_MODE` | no | no | `token` | `token` (the shared `AUTH_TOKEN`, the default) or `oidc` (sign-in through your identity provider; see `docs/security.md`) |
+| `AUTH_MODE` | no | no | `token` | `token` (the shared `AUTH_TOKEN` and API tokens, the default; the app signs in with `POST /auth/token-login` and keeps a session cookie, no token in the browser) or `oidc` (sign-in through your identity provider; see `docs/security.md`) |
 | `AUTH_TOKEN` | yes | for `serve` in `token` mode; optional in `oidc` mode (then an admin break-glass credential) | none | 16 to 256 printable ASCII characters, no whitespace; also as `AUTH_TOKEN_FILE`; generate with `openssl rand -hex 32`. A placeholder (`dev-only`, `replace-me`, `not-a-real`, `changeme`...) or a value with fewer than 8 distinct characters is refused at startup |
 | `OIDC_ISSUER` | no | `oidc` mode | none | `https://` URL of the issuer (`http://` only for `localhost` or `127.0.0.1`); its discovery document is fetched at start |
 | `OIDC_CLIENT_ID` | no | `oidc` mode | none | client id registered with the issuer |
@@ -26,7 +26,7 @@ and prints `paneloom: invalid configuration` followed by one line per problem on
 | `RESOURCE_ACCESS_DEFAULT` | no | no | `open` | `open` or `restricted`: the mode of dashboards and sources created from now on (a dashboard on a restricted source is always restricted); existing ones are not changed |
 | `OIDC_DEFAULT_ROLE` | no | no | `none` | role when no group matches: `none`, `viewer`, `editor` or `admin`. `none` (the default): the person signs in, the app says "No access" and the API answers `403` `no_access` to everything. Set `viewer` to let every account of the provider read |
 | `OIDC_PROVIDER_NAME` | no | no | `your identity provider` | label of the sign-in button, at most 40 characters |
-| `SESSION_TTL` | no | no | `28800` | integer seconds, 300 to 86400 (a larger value stops the start); life of a sign-in session. The role and groups are those of the sign-in, so a change at the provider is seen at the next sign-in, one day at most |
+| `SESSION_TTL` | no | no | `28800` | integer seconds, 300 to 86400 (a larger value stops the start); life of a sign-in session, in `token` and `oidc` mode (a token session also ends at its API token's expiry). In `oidc` mode the role and groups are those of the sign-in, so a change at the provider is seen at the next sign-in, one day at most |
 | `SECRET_KEY` | yes | for `serve` | none | 64 hex characters, or base64 of exactly 32 bytes (fewer than 8 distinct bytes, such as all zeros, is refused at startup); also as `SECRET_KEY_FILE`; encrypts stored source credentials, so keep it and do not change it while sources exist |
 | `SANDBOX_WRITER_URL` | yes | no | none | `postgres://` URL of the sandbox database, a role that may create schemas; also as `SANDBOX_WRITER_URL_FILE`; set together with the reader URL or not at all (CSV upload is off without them); not the internal store |
 | `SANDBOX_READER_URL` | yes | no | none | same database, another role that only reads; also as `SANDBOX_READER_URL_FILE` |

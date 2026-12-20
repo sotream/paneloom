@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, createApi, dispositionName } from "../src/api.js";
 import { exportCut, exportDone, exportFailure, exportHelp } from "../src/messages.js";
-import { fakeApi, memoryStorage, never } from "./helpers.js";
+import { fakeApi, never } from "./helpers.js";
 import { answerAll, renderCanvas, viewport } from "./canvas-helpers.js";
 
 const route = "/api/v1/dashboards/d1/widgets/leads-total/export";
@@ -33,21 +33,17 @@ describe("the pure parts of the export", () => {
     [403, "forbidden", "The file could not be created. Try again."],
   ])("status %i %s gives its own sentence", (status, code, text) => expect(exportFailure(new ApiError(status, code))).toBe(text));
 
-  it("sends the CSRF header of a cookie session, and the bearer token in token mode, with the filters as the body", async () => {
+  it("sends the CSRF header of the session and no bearer, with the filters as the body", async () => {
     const a = fakeApi();
     a.on("GET", "/api/v1/session", { body: { ok: true, csrf: "csrf-1" } });
     a.on("POST", route, { file: "x", headers: H });
     const filters = [{ filterId: "plan", value: "Pro" }];
-    const cookie = createApi({ fetch: a.fetch, storage: memoryStorage(), onUnauthorized: () => {} });
+    const cookie = createApi({ fetch: a.fetch, onUnauthorized: () => {} });
     await cookie.session();
     const f = await cookie.exportWidget("d1", "leads-total", "csv", filters);
     const c = a.callsTo("POST", route)[0]!;
     expect([c.query.get("format"), c.headers["x-paneloom-csrf"], c.headers["authorization"], c.body]).toEqual(["csv", "csrf-1", undefined, { filters }]);
     expect([f.filename, f.rows, f.truncated, await f.blob.text()]).toEqual(["Leads ліди.csv", 1200, false, "x"]);
-    const token = createApi({ fetch: a.fetch, storage: memoryStorage({ "paneloom.token": "tok" }), onUnauthorized: () => {} });
-    await token.exportWidget("d1", "leads-total", "xlsx");
-    const t = a.callsTo("POST", route)[1]!;
-    expect([t.query.get("format"), t.headers["authorization"], t.headers["x-paneloom-csrf"], t.body]).toEqual(["xlsx", "Bearer tok", undefined, undefined]);
   });
 });
 

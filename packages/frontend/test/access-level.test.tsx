@@ -4,7 +4,6 @@ import { D, fakeApi, renderApp, SRC } from "./helpers.js";
 import { viewport } from "./canvas-helpers.js";
 import { atLeast } from "../src/types.js";
 import { ApiError, createApi } from "../src/api.js";
-import { memoryStorage } from "./helpers.js";
 
 beforeEach(() => viewport(1440));
 afterEach(() => window.localStorage.clear());
@@ -121,7 +120,7 @@ describe("the api", () => {
     a.on("POST", "/api/v1/sources/s1/grants", { body: {} });
     a.on("PATCH", "/api/v1/sources/s1/access", { body: {} });
     a.on("GET", "/api/v1/people", { body: { people: [] } });
-    const api = createApi({ fetch: a.fetch, storage: memoryStorage({ "paneloom.token": "t" }), onUnauthorized: () => {} });
+    const api = createApi({ fetch: a.fetch, onUnauthorized: () => {} });
     await expect(api.getDashboardGrants("d1")).rejects.toMatchObject({ status: 403, code: "forbidden" });
     expect(new ApiError(403, "forbidden").code).toBe("forbidden");
     await api.grantSource("s1", { kind: "group", id: "g" });

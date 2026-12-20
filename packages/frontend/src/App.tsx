@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ApiError, createApi, TOKEN_KEY } from "./api.js";
+import { ApiError, createApi, LEGACY_TOKEN_KEY } from "./api.js";
 import { EnvContext, ReplaceWarningContext, useEnv, type Env } from "./env.js";
 import type { ReplaceResult } from "./screens/replace-result.js";
 import { useLoad, useMedia } from "./hooks.js";
@@ -12,9 +12,10 @@ import { Settings } from "./screens/Settings.js";
 import { Alerts } from "./screens/Alerts.js";
 import { SignIn, type SignInMode } from "./screens/SignIn.js";
 import { SESSION_ENDED } from "./screens/sign-in/notices.js";
+import { SIGN_OUT_FAILED } from "./signout.js";
 import { SourceOverview } from "./screens/SourceOverview.js";
 import { Sources } from "./screens/Sources.js";
-import { AppNav, Logo } from "@paneloom/design-system";
+import { AppNav, Logo, Notice } from "@paneloom/design-system";
 import { AccountMenu, MenuButton, NewDashboardTop, SectionLinks, ThemeToggle, sectionOf } from "./topbar.js";
 import { AttentionProvider } from "./attention.js";
 import { RouteView } from "./route-view.js";
@@ -24,17 +25,27 @@ import type { Me } from "./types.js";
 
 export interface AppProps {
   fetch?: typeof fetch;
+  /** Only used to remove the key an older version kept the token under. */
   storage?: Storage;
   now?: () => number | Date;
 }
 
 export function App(props: AppProps) {
   const storage = props.storage ?? window.sessionStorage;
-  // a typed token is signed in at once; with none, ask how people sign in here (and whether a cookie session exists)
-  const [phase, setPhase] = useState<"discover" | "out" | "in" | "none">(() => (storage.getItem(TOKEN_KEY) ? "in" : "discover"));
+  // the old key is removed and never read: the browser keeps no token (token-session)
+  useState(() => {
+    try {
+      storage.removeItem(LEGACY_TOKEN_KEY);
+    } catch {
+      // blocked storage holds no token either
+    }
+  });
+  // ask how people sign in here, and whether the cookie already stands for a session
+  const [phase, setPhase] = useState<"discover" | "out" | "in" | "none">("discover");
+  const [tokenMode, setTokenMode] = useState(false);
   const [how, setHow] = useState<SignInMode>({ mode: "loading" });
   const [me, setMe] = useState<Me>();
-  const [cookieSession, setCookieSession] = useState(false);
+  const [signOutFailed, setSignOutFailed] = useState(false);
   const [ended, setEnded] = useState(false);
   // the warning of a replacement that broke widgets: kept here so that a visit to a dashboard does not lose it; a reload does
   const [replaceWarning, setReplaceWarning] = useState<ReplaceResult>();
@@ -56,19 +67,16 @@ export function App(props: AppProps) {
     forgetDraftMemory();
     // the next person on this tab must not see the last admin's titles
     setReplaceWarning(undefined);
-    storage.removeItem(TOKEN_KEY);
     setMe(undefined);
-    setCookieSession(false);
     setHow({ mode: "loading" });
     setPhase("discover");
-  }, [storage]);
+  }, []);
 
   // One api for the life of the app: it keeps the CSRF value of a cookie session.
   const api = useMemo(
     () =>
       createApi({
         fetch: fetchFn ?? ((...a) => globalThis.fetch(...a)),
-        storage,
         onUnauthorized: () => {
           // the first look for a cookie session (oidc) is not a session that ended
           if (phaseRef.current === "discover") return;
@@ -76,12 +84,22 @@ export function App(props: AppProps) {
           setEnded(true);
         },
       }),
-    [fetchFn, storage, signOut],
+    [fetchFn, signOut],
   );
 
-  // Sign-out of a cookie session: POST /auth/logout with the CSRF value, then load the app; the page shows the sign-in screen when the session is gone.
-  const endCookieSession = useCallback(async () => {
-    window.location.assign((await api.signOut()) ?? "/");
+  // Sign-out: POST /auth/logout with the CSRF value, then load the app (the page shows the sign-in screen when the session is gone). A failure keeps the person here with the error:
+  // the session may still be valid, so it must not look signed out.
+  const endSession = useCallback(async () => {
+    forgetDraftMemory();
+    setSignOutFailed(false);
+    const r = await api.signOut();
+    if (r === "busy") return;
+    if (r === "failed") setSignOutFailed(true);
+    else {
+      // the page is loaded anew; until it is, what this tab held is not shown to the next person
+      setReplaceWarning(undefined);
+      window.location.assign(r.to);
+    }
   }, [api]);
 
   const env = useMemo<Env>(
@@ -103,6 +121,7 @@ export function App(props: AppProps) {
   useEffect(() => {
     const on = (e: HashChangeEvent) => {
       navigated.current = true;
+      setSignOutFailed(false);
       // this event left the page on screen (oldURL) for an address that is not where the address is now, and the address is back at that page
       const at = (u: string) => new URL(u).hash;
       if (e.oldURL && e.newURL && at(e.oldURL) === shownHash.current && at(e.newURL) !== window.location.hash && window.location.hash === shownHash.current) setBounce((n) => n + 1);
@@ -112,36 +131,34 @@ export function App(props: AppProps) {
     return () => window.removeEventListener("hashchange", on);
   }, []);
 
-  // Not signed in: how do people sign in here, and is there a cookie session already?
+  // Not signed in: how do people sign in here, and does the cookie already stand for a session (a reload, or a login in another tab)?
   useEffect(() => {
     if (phase !== "discover") return;
     let live = true;
     void (async () => {
       const cfg = await env.api.authConfig();
       if (!live) return;
-      if (cfg.mode === "oidc") {
-        try {
-          const r = await env.api.session();
-          if (!live) return;
-          setMe(r.me);
-          setCookieSession(true);
-          setPhase("in");
-          return;
-        } catch (e) {
-          // signed in, but the account holds no role: say so instead of offering to sign in again
-          if (live && e instanceof ApiError && e.status === 403 && e.code === "no_access") {
-            // the label of the account, when the answer carries it (it names the person in the No access footer)
-            const who = e.body?.["actor"];
-            const name = typeof who === "object" && who !== null ? (who as { label?: unknown }).label : e.body?.["label"];
-            if (typeof name === "string" && name !== "") setLabel(name);
-            setPhase("none");
-            return;
-          }
-          // no session yet
-        }
+      try {
+        const r = await env.api.session();
         if (!live) return;
-        setHow({ mode: "oidc", ...(cfg.providerName ? { providerName: cfg.providerName } : {}) });
-      } else setHow({ mode: "token" });
+        setMe(r.me);
+        setTokenMode(cfg.mode === "token");
+        setPhase("in");
+        return;
+      } catch (e) {
+        // signed in, but the account holds no role: say so instead of offering to sign in again
+        if (live && e instanceof ApiError && e.status === 403 && e.code === "no_access") {
+          // the label of the account, when the answer carries it (it names the person in the No access footer)
+          const who = e.body?.["actor"];
+          const name = typeof who === "object" && who !== null ? (who as { label?: unknown }).label : e.body?.["label"];
+          if (typeof name === "string" && name !== "") setLabel(name);
+          setPhase("none");
+          return;
+        }
+        // no session yet
+      }
+      if (!live) return;
+      setHow(cfg.mode === "oidc" ? { mode: "oidc", ...(cfg.providerName ? { providerName: cfg.providerName } : {}) } : { mode: "token" });
       setPhase("out");
     })();
     return () => {
@@ -149,20 +166,7 @@ export function App(props: AppProps) {
     };
   }, [phase, env.api]);
 
-  // A token that was already stored: learn the role (the server decides what is allowed).
-  useEffect(() => {
-    if (phase !== "in" || me !== undefined || cookieSession) return;
-    let live = true;
-    env.api.session().then(
-      (r) => live && r.me && setMe(r.me),
-      () => undefined,
-    );
-    return () => {
-      live = false;
-    };
-  }, [phase, me, cookieSession, env.api]);
-
-  if (phase === "none") return <NoAccess {...(label ? { label } : {})} onSignOut={endCookieSession} />;
+  if (phase === "none") return <NoAccess {...(label ? { label } : {})} failed={signOutFailed} onSignOut={() => void endSession()} />;
 
   if (phase !== "in") {
     return (
@@ -171,10 +175,15 @@ export function App(props: AppProps) {
         how={how}
         notice={ended ? SESSION_ENDED : undefined}
         onSubmit={async (token) => {
-          const r = await env.api.session(token);
+          // the token leaves this function with the one call; nothing keeps it
+          await env.api.tokenLogin(token);
+          // the session is the cookie now: a failed read here is not a wrong token
+          const r = await env.api.session().catch((e: unknown) => {
+            throw e instanceof ApiError && e.status === 0 ? e : new ApiError(500, "bad_response");
+          });
           return () => {
-            storage.setItem(TOKEN_KEY, token);
             setMe(r.me);
+            setTokenMode(true);
             setEnded(false);
             setPhase("in");
           };
@@ -192,19 +201,12 @@ export function App(props: AppProps) {
         hash={hash}
         bounce={bounce}
         me={me}
-        withToken={!cookieSession}
+        withToken={tokenMode}
+        signOutFailed={signOutFailed}
         onNavigate={() => {
           navigated.current = true;
         }}
-        onSignOut={() => {
-          forgetDraftMemory();
-          if (cookieSession) {
-            void endCookieSession();
-            return;
-          }
-          signOut();
-          setEnded(false);
-        }}
+        onSignOut={() => void endSession()}
       />
       </ReplaceWarningContext.Provider>
       </AttentionProvider>
@@ -213,7 +215,7 @@ export function App(props: AppProps) {
   );
 }
 
-function Shell({ hash, bounce, me, withToken, onSignOut, onNavigate }: { hash: string; bounce: number; me?: Me; withToken: boolean; onSignOut: () => void; onNavigate: () => void }) {
+function Shell({ hash, bounce, me, withToken, signOutFailed, onSignOut, onNavigate }: { hash: string; bounce: number; me?: Me; withToken: boolean; signOutFailed: boolean; onSignOut: () => void; onNavigate: () => void }) {
   const { replace } = useEnv();
   // an old address (`#/build`, `#/access`, ...) is replaced by the new one; until then it shows what it stands for
   const old = legacyTarget(hash);
@@ -279,6 +281,13 @@ function Shell({ hash, bounce, me, withToken, onSignOut, onNavigate }: { hash: s
           </div>
         )}
       </div>
+      {signOutFailed && (
+        <div className="shell-notice">
+          <Notice tone="error" role="alert">
+            {SIGN_OUT_FAILED}
+          </Notice>
+        </div>
+      )}
       <RouteView routeKey={routeKey(route)}>
         <Screens route={route} key={`${clicks}.${bounce}`} />
       </RouteView>

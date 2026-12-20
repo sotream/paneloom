@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
-import { fakeApi, memoryStorage, renderApp, SRC, T } from "./helpers.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fakeApi, memoryStorage, renderApp, SRC, T, tokenSignIn, type Answer } from "./helpers.js";
+import { SIGN_OUT_FAILED } from "../src/signout.js";
 import { render } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { App } from "../src/index.js";
@@ -12,8 +13,19 @@ function signedInApi() {
   return api;
 }
 
+/** One sign-out answer: what the server sends, as the browser reports it for `redirect: "manual"`. */
+const LOGGED_OUT = { status: 302, headers: { location: "/" } };
+
+/** jsdom does not navigate and does not let `location.assign` be replaced; the test records the load of `/` instead (undone after each test). */
+function stubAssign() {
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...window.location, assign });
+  return assign;
+}
+afterEach(() => vi.unstubAllGlobals());
+
 describe("sign-in and session", () => {
-  it("shows sign-in without a token and makes no API request", async () => {
+  it("shows sign-in without a session and makes no request but the look at the session", async () => {
     const api = fakeApi();
     renderApp(api, { signedIn: false });
     expect(screen.getByRole("main")).toBeTruthy();
@@ -23,26 +35,32 @@ describe("sign-in and session", () => {
     expect(token.getAttribute("autocomplete")).toBe("off");
     expect(screen.getByRole("button", { name: "Show token" })).toBeTruthy();
     expect((screen.getByRole("button", { name: "Sign in" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(api.calls).toHaveLength(0);
+    expect(api.calls.map((c) => `${c.method} ${c.path}`)).toEqual(["GET /api/v1/session"]);
   });
 
-  it("good token is stored and sent; first run goes to Sources", async () => {
+  it("good token: sent once in the login body, kept nowhere, no Authorization after it; first run goes to Sources", async () => {
     const api = fakeApi();
-    api.on("GET", "/api/v1/session", { body: { version: "1" } });
+    const login = tokenSignIn(api, { session: { body: { version: "1" } } });
     api.on("GET", "/api/v1/sources", { body: { sources: [] } });
     const { store, user } = renderApp(api, { signedIn: false, hash: "" });
     await user.type(await screen.findByLabelText("Access token"), T);
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByRole("heading", { name: "Sources" })).toBeTruthy();
-    expect((await api.waitForCalls("GET", "/api/v1/session", 1))[0]?.headers["authorization"]).toBe(`Bearer ${T}`);
-    expect(store.getItem("paneloom.token")).toBe(T);
+    expect(login.sent).toEqual([{ token: T }]);
+    const posts = await api.waitForCalls("POST", "/auth/token-login", 1);
+    expect([posts[0]?.headers["authorization"], posts[0]?.credentials]).toEqual([undefined, "same-origin"]);
+    expect(api.calls.filter((c) => c.headers["authorization"] !== undefined)).toEqual([]);
+    expect(store.length).toBe(0);
     expect(document.body.innerHTML).not.toContain(T);
     expect(window.location.href).not.toContain(T);
     expect(window.localStorage.length).toBe(0);
+    expect(window.sessionStorage.length).toBe(0);
   });
 
   it("with sources, sign-in lands on Dashboards", async () => {
-    const api = signedInApi();
+    const api = fakeApi();
+    tokenSignIn(api, { session: { body: { version: "x" } } });
+    api.on("GET", "/api/v1/sources", { body: { sources: [SRC] } });
     const { user } = renderApp(api, { signedIn: false, hash: "" });
     await user.type(await screen.findByLabelText("Access token"), T);
     await user.click(screen.getByRole("button", { name: "Sign in" }));
@@ -50,9 +68,23 @@ describe("sign-in and session", () => {
     expect(window.location.hash).toBe("#/dashboards");
   });
 
+  it("an already open session needs no sign-in: a reload goes straight in", async () => {
+    renderApp(signedInApi(), { hash: "#/sources" });
+    expect(await screen.findByRole("heading", { level: 1, name: "Sources" })).toBeTruthy();
+    expect(screen.queryByLabelText("Access token")).toBeNull();
+  });
+
+  it("a token an older version left in sessionStorage is removed, never sent, and the sign-in screen shows", async () => {
+    const api = fakeApi();
+    const { store } = renderApp(api, { signedIn: false, legacy: { "paneloom.token": T } });
+    expect(await screen.findByLabelText("Access token")).toBeTruthy();
+    expect(store.getItem("paneloom.token")).toBeNull();
+    expect(JSON.stringify(api.calls)).not.toContain(T);
+  });
+
   it("bad token shows the alert and stores nothing", async () => {
     const api = fakeApi();
-    api.on("GET", "/api/v1/session", { status: 401, body: { error: "unauthorized" } });
+    tokenSignIn(api, { login: { status: 401, body: { error: "unauthorized" } } });
     const { store, user } = renderApp(api, { signedIn: false });
     await user.type(await screen.findByLabelText("Access token"), "x");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
@@ -69,8 +101,22 @@ describe("sign-in and session", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("The server could not be reached. Try again in a moment.");
   });
 
+  it("a 429 or any other answer of the login says something went wrong", async () => {
+    for (const status of [429, 500]) {
+      const api = fakeApi();
+      tokenSignIn(api, { login: { status, body: {} } });
+      const { user, unmount } = renderApp(api, { signedIn: false });
+      await user.type(await screen.findByLabelText("Access token"), "x");
+      await user.click(screen.getByRole("button", { name: "Sign in" }));
+      expect((await screen.findByRole("alert")).textContent).toBe("Something went wrong. Try again.");
+      unmount();
+    }
+  });
+
   it("a 401 later ends the session", async () => {
     const api = fakeApi();
+    let reads = 0;
+    api.on("GET", "/api/v1/session", () => (reads++ === 0 ? { body: { version: "1" } } : { status: 401, body: { error: "unauthorized" } }));
     api.on("GET", "/api/v1/sources", { status: 401, body: { error: "unauthorized" } });
     const { store } = renderApp(api, { hash: "#/sources" });
     expect(await screen.findByText("Your session ended. Sign in again.")).toBeTruthy();
@@ -78,15 +124,110 @@ describe("sign-in and session", () => {
     expect(screen.getByRole("heading", { name: "Sign in" })).toBeTruthy();
   });
 
-  it("sign out clears the token", async () => {
+  it("sign out posts to /auth/logout with the CSRF value and, on the 302, loads /; nothing is read from or removed from storage for it", async () => {
     const api = signedInApi();
-    const { store, user } = renderApp(api, { hash: "#/settings/general" });
-    await user.click(screen.getByRole("button", { name: "Account menu" }));
+    api.on("GET", "/api/v1/session", { body: { version: "x", csrf: "csrf-9" } });
+    api.on("POST", "/auth/logout", LOGGED_OUT);
+    const { user } = renderApp(api, { hash: "#/settings/general" });
+    await user.click(await screen.findByRole("button", { name: "Account menu" }));
+    const assign = stubAssign();
     await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
-    expect(store.length).toBe(0);
-    expect(screen.getByRole("heading", { name: "Sign in" })).toBeTruthy();
+    const posts = await api.waitForCalls("POST", "/auth/logout", 1);
+    expect(posts).toHaveLength(1);
+    expect([posts[0]?.headers["x-paneloom-csrf"], posts[0]?.redirect, posts[0]?.credentials]).toEqual(["csrf-9", "manual", "same-origin"]);
     expect(api.callsTo("GET", "/auth/logout")).toHaveLength(0);
-    expect(api.callsTo("POST", "/auth/logout")).toHaveLength(0);
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/"));
+    expect(screen.queryByText(SIGN_OUT_FAILED)).toBeNull();
+  });
+
+  it("the account menu says 'Signed in with an access token' in token mode", async () => {
+    const api = signedInApi();
+    api.on("GET", "/auth/config", { body: { mode: "token" } });
+    const { user } = renderApp(api, { hash: "#/settings/general" });
+    await user.click(await screen.findByRole("button", { name: "Account menu" }));
+    expect(screen.getByText("Signed in with an access token")).toBeTruthy();
+  });
+});
+
+describe("a sign-out that did not complete", () => {
+  async function open(answer: Answer | (() => Answer)) {
+    const api = signedInApi();
+    api.on("GET", "/api/v1/session", { body: { version: "x", csrf: "csrf-9" } });
+    api.on("POST", "/auth/logout", typeof answer === "function" ? answer : answer);
+    const view = renderApp(api, { hash: "#/settings/general" });
+    await view.user.click(await screen.findByRole("button", { name: "Account menu" }));
+    const assign = stubAssign();
+    return { api, assign, ...view };
+  }
+  /** The notice itself (the screen under it may show alerts of its own). */
+  const shown = async () => (await screen.findByText(SIGN_OUT_FAILED)).closest('[role="alert"]') as HTMLElement;
+  const press = (user: { click: (e: Element) => Promise<void> }) => user.click(screen.getByRole("menuitem", { name: "Sign out" }));
+
+  it.each([[500, "a 5xx"], [429, "a 429"], [404, "a 404"]])("%i keeps the person on the screen with the error and Sign out still in the menu (%s)", async (status) => {
+    const { assign, user } = await open({ status, body: { error: "x" } });
+    await press(user);
+    const alert = await shown();
+    expect(alert.textContent).toBe(SIGN_OUT_FAILED);
+    expect(alert.closest(".pl-notice")?.className).toContain("pl-notice--error");
+    // under the bar, above the screen
+    expect(alert.closest(".shell-notice")?.previousElementSibling?.className).toBe("topbar");
+    expect(assign).not.toHaveBeenCalled();
+    expect(screen.getByRole("heading", { level: 1, name: "Settings" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Account menu" }));
+    expect(screen.getByRole("menuitem", { name: "Sign out" })).toBeTruthy();
+  });
+
+  it("a network error is a failure too", async () => {
+    const { assign, user } = await open(() => {
+      throw new TypeError("x");
+    });
+    await press(user);
+    expect((await shown()).textContent).toBe(SIGN_OUT_FAILED);
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it("a 200 without a usable endSession is a failure", async () => {
+    const { assign, user } = await open({ status: 200, body: { endSession: "javascript:alert(1)" } });
+    await press(user);
+    expect((await shown()).textContent).toBe(SIGN_OUT_FAILED);
+    expect(assign).not.toHaveBeenCalled();
+  });
+
+  it.each([401, 403])("a %i means no session is left: the app loads / and shows no error", async (status) => {
+    const { assign, user } = await open({ status, body: { error: "csrf" } });
+    await press(user);
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/"));
+    expect(screen.queryByText(SIGN_OUT_FAILED)).toBeNull();
+  });
+
+  it("a retry sends the same CSRF value, clears the error and loads / on the 302", async () => {
+    let n = 0;
+    const { api, assign, user } = await open(() => (n++ === 0 ? { status: 500, body: {} } : LOGGED_OUT));
+    await press(user);
+    expect((await shown()).textContent).toBe(SIGN_OUT_FAILED);
+    await user.click(screen.getByRole("button", { name: "Account menu" }));
+    await press(user);
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/"));
+    expect(screen.queryByText(SIGN_OUT_FAILED)).toBeNull();
+    expect(api.callsTo("POST", "/auth/logout").map((c) => c.headers["x-paneloom-csrf"])).toEqual(["csrf-9", "csrf-9"]);
+  });
+
+  it("the error is gone when the person opens another screen", async () => {
+    const { user } = await open({ status: 500, body: {} });
+    await press(user);
+    expect(await shown()).toBeTruthy();
+    await user.click(screen.getByRole("link", { name: "Sources" }));
+    await waitFor(() => expect(screen.queryByText(SIGN_OUT_FAILED)).toBeNull());
+  });
+
+  it("a second press while the request is in flight sends nothing", async () => {
+    let release: (a: Answer) => void = () => undefined;
+    const { api, user } = await open(() => new Promise<Answer>((r) => (release = r)) as never);
+    await press(user);
+    await user.click(screen.getByRole("button", { name: "Account menu" }));
+    await press(user);
+    expect(api.callsTo("POST", "/auth/logout")).toHaveLength(1);
+    release(LOGGED_OUT);
   });
 });
 
@@ -95,7 +236,7 @@ describe("layout and routing", () => {
     const api = signedInApi();
     api.on("GET", "/api/v1/dashboards", { body: { dashboards: [] } });
     const { user } = renderApp(api, { hash: "#/dashboards/new" });
-    const nav = screen.getByRole("navigation", { name: "Main" });
+    const nav = await screen.findByRole("navigation", { name: "Main" });
     expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Dashboards", "Sources"]);
     for (const name of ["Dashboards", "Sources"]) {
       const link = within(nav).getByRole("link", { name });
@@ -116,7 +257,7 @@ describe("layout and routing", () => {
   it("New dashboard, the primary button right after the links, goes to #/dashboards/new on every page for an editor", async () => {
     const api = signedInApi();
     const { user } = renderApp(api, { hash: "#/sources" });
-    const b = screen.getByRole("link", { name: "New dashboard" });
+    const b = await screen.findByRole("link", { name: "New dashboard" });
     expect(b.className).toContain("pl-button--primary");
     expect(b.closest(".pl-appnav__actions")).toBeNull();
     expect((b.closest(".pl-tooltip-anchor") ?? b).previousElementSibling?.matches("nav.pl-appnav__links")).toBe(true);
@@ -129,7 +270,7 @@ describe("layout and routing", () => {
 
   it("unknown route", async () => {
     renderApp(signedInApi(), { hash: "#/nope" });
-    expect(screen.getByRole("heading", { level: 1, name: "Page not found" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 1, name: "Page not found" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Go to dashboards" })).toBeTruthy();
   });
 
@@ -139,6 +280,7 @@ describe("layout and routing", () => {
     api.on("GET", "/api/v1/settings", { status: 500 });
     for (const hash of ["#/dashboards/new", "#/dashboards", "#/sources", "#/sources/s1", "#/settings/general", "#/settings/data-privacy", "#/nope"]) {
       const { user, unmount } = renderApp(api, { hash });
+      await screen.findByRole("navigation", { name: "Main" });
       expect(screen.getAllByRole("main")).toHaveLength(1);
       expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
       expect(screen.getAllByRole("navigation", { name: "Main" })).toHaveLength(1);
@@ -191,8 +333,8 @@ describe("the top bar stays mounted when the page changes", () => {
     const api = signedInApi();
     api.on("GET", "/api/v1/dashboards", { body: { dashboards: [] } });
     const { user } = renderApp(api, { hash: "#/dashboards" });
+    const nav = await screen.findByRole("navigation", { name: "Main" });
     const header = document.querySelector(".topbar > header");
-    const nav = screen.getByRole("navigation", { name: "Main" });
     await user.click(within(nav).getByRole("link", { name: "Sources" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Sources" })).toBeTruthy();
     expect(document.querySelector(".topbar > header")).toBe(header);
@@ -211,9 +353,9 @@ describe("narrow screens", () => {
     })) as unknown as typeof window.matchMedia;
     try {
       const { user } = renderApp(signedInApi(), { hash: "#/settings/general" });
+      const menu = await screen.findByRole("button", { name: "Menu" });
       expect(screen.queryByRole("link", { name: "Dashboards" })).toBeNull();
       expect(screen.queryByRole("button", { name: "Account menu" })).toBeNull();
-      const menu = screen.getByRole("button", { name: "Menu" });
       expect(menu.getAttribute("aria-expanded")).toBe("false");
       await user.click(menu);
       expect(menu.getAttribute("aria-expanded")).toBe("true");
