@@ -22,7 +22,7 @@ In `oidc` mode the service SHALL require `OIDC_ISSUER` (an `https://` URL, or `h
 
 ### Requirement: Login and callback
 
-`GET /auth/login` SHALL redirect (`302`) to the authorization endpoint with `response_type=code`, `client_id`, `redirect_uri`, `scope`, a random `state`, a random `nonce`, and a PKCE `code_challenge` (`S256`), and set a short-lived (10 minutes) sealed login cookie (`__Secure-paneloom_login` under https, else `paneloom_login`) holding the state, nonce and verifier. `GET /auth/callback` SHALL refuse a missing or mismatched `state`, an expired or missing login cookie, a missing `code`, and an `error` parameter, and SHALL refuse a code the issuer rejects and an ID token that is not accepted (a bad signature, issuer, audience or expiry, or a `nonce` that differs). A refusal SHALL be a redirect (`302`) to `/?notice=oidc_failed`, with the login cookie cleared, no session cookie, and nothing of the request or of the provider's answer (an `error` or `error_description`, the code, the state) in the address, the body or the log; the sign-in screen shows the fixed sentence of `sign-in-page`, "OIDC failures lead to the sign-in screen". There SHALL be no HTML page from the callback. Otherwise the callback SHALL exchange the code at the token endpoint with the verifier, validate the ID token as in the next requirement and require its `nonce` to match, map the role, clear the login cookie, set the session cookie and redirect to `/`. A person whose mapped role is `none` SHALL get a session with the role `none` (see `roles`, "No role means no access"): the callback redirects to `/` as for any role, and a warning without the person's name or email is logged. `POST /auth/logout` SHALL sign out as in "Sign-out is POST only"; `GET /auth/logout` SHALL NOT sign out. These routes SHALL exist only in `oidc` mode and answer `404` otherwise. They SHALL be reachable without a credential and SHALL be listed in `docs/api.md` apart from `/api/v1`.
+`GET /auth/login` SHALL redirect (`302`) to the authorization endpoint with `response_type=code`, `client_id`, `redirect_uri`, `scope`, a random `state`, a random `nonce`, and a PKCE `code_challenge` (`S256`), and set a short-lived (10 minutes) sealed cookie holding the state, nonce and verifier. `GET /auth/callback` SHALL refuse a missing or mismatched `state`, an expired or missing login cookie, a missing `code`, and an `error` parameter, and SHALL refuse a code the issuer rejects and an ID token that is not accepted (a bad signature, issuer, audience or expiry, or a `nonce` that differs). A refusal SHALL be a redirect (`302`) to `/?notice=oidc_failed`, with the login cookie cleared, no session cookie, and nothing of the request or of the provider's answer (an `error` or `error_description`, the code, the state) in the address, the body or the log; the sign-in screen shows the fixed sentence of `sign-in-page`, "OIDC failures lead to the sign-in screen". There SHALL be no HTML page from the callback. Otherwise the callback SHALL exchange the code at the token endpoint with the verifier, validate the ID token as in the next requirement and require its `nonce` to match, map the role, clear the login cookie, set the session cookie and redirect to `/`. A person whose mapped role is `none` SHALL get a session with the role `none` (see `roles`, "No role means no access"): the callback redirects to `/` as for any role, and a warning without the person's name or email is logged. `POST /auth/logout` SHALL sign out as in "Sign-out is POST only"; `GET /auth/logout` SHALL NOT sign out. `/auth/login` and `/auth/callback` SHALL exist only in `oidc` mode and answer `404` otherwise; `/auth/logout` exists in both modes (see `token-session`). They SHALL be reachable without a credential and SHALL be listed in `docs/api.md` apart from `/api/v1`.
 
 #### Scenario: Full flow against a fake issuer
 
@@ -47,7 +47,7 @@ In `oidc` mode the service SHALL require `OIDC_ISSUER` (an `https://` URL, or `h
 #### Scenario: Cookie flags
 
 - **WHEN** the session cookie is set under an `https` `PUBLIC_URL`
-- **THEN** it is named `__Host-paneloom_session` and has `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/`, no `Domain` and a `Max-Age` equal to `SESSION_TTL`; under `http://localhost` it is `paneloom_session` without `Secure`
+- **THEN** it has `HttpOnly`, `Secure`, `SameSite=Lax`, `Path=/` and a `Max-Age` equal to `SESSION_TTL`; under `http://localhost` the `Secure` flag is absent
 
 ### Requirement: Token validation
 
@@ -91,15 +91,15 @@ In `oidc` mode, `POST /auth/logout` SHALL sign out only when all of these hold:
 - the request carries the header `x-paneloom-csrf`, and its value equals that session's CSRF value, the value `GET /api/v1/session` returns as `csrf` (or the `no_access` answer returns, see `roles`), compared in constant time;
 - the `Origin` header is absent or exactly `PUBLIC_URL`.
 
-This is the same rule the API applies to a change from a cookie session, and the service SHALL use one implementation of it for both. A sign-out SHALL answer `302` with `Location: /` and clear the session cookie of its mode with `Set-Cookie: <name>=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax` (`<name>` is `__Host-paneloom_session` with `; Secure` under an `https` `PUBLIC_URL`, else `paneloom_session`). Any other `POST` SHALL answer `403` `{"error":"csrf"}`, except a body the service does not accept: a `POST` whose `Content-Type` is a form (`application/x-www-form-urlencoded`, `multipart/form-data`) or `text/plain` SHALL answer `415` `{"error":"bad_request"}` before the rule is checked. That includes a request with no cookie, a cookie the service does not accept, no header, a wrong value, or another `Origin`. A refused `POST` SHALL send no `Set-Cookie` header, and the session SHALL keep working.
+This is the same rule the API applies to a change from a cookie session, and the service SHALL use one implementation of it for both. A sign-out SHALL answer `302` with `Location: /` and clear the session cookie (its name by the rule "Cookie names under https") with `Set-Cookie: <name>=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`, plus `; Secure` under an `https` `PUBLIC_URL`. Any other `POST` SHALL answer `403` `{"error":"csrf"}`, except a body the service does not accept: a `POST` whose `Content-Type` is a form (`application/x-www-form-urlencoded`, `multipart/form-data`) or `text/plain` SHALL answer `415` `{"error":"bad_request"}` before the rule is checked. That includes a request with no cookie, a cookie the service does not accept, no header, a wrong value, or another `Origin`. A refused `POST` SHALL send no `Set-Cookie` header, and the session SHALL keep working.
 
-`GET /auth/logout` and `HEAD /auth/logout` SHALL NOT sign out. There SHALL be no `GET` route for `/auth/logout`. They SHALL get the server's ordinary `404` (for `GET` the body `{"error":"not_found"}`) with no `Set-Cookie`, whatever cookie or header they carry. Sign-out SHALL NOT call the provider: there is no RP-initiated logout, and the provider's own session is not ended. In `token` mode `/auth/logout` SHALL answer `404` to `GET` and to `POST`.
+`GET /auth/logout` and `HEAD /auth/logout` SHALL NOT sign out. There SHALL be no `GET` route for `/auth/logout`. They SHALL get the server's ordinary `404` (for `GET` the body `{"error":"not_found"}`) with no `Set-Cookie`, whatever cookie or header they carry. Sign-out SHALL NOT call the provider: there is no RP-initiated logout, and the provider's own session is not ended. In `token` mode `POST /auth/logout` SHALL sign out a token session by the same rules (see `token-session`) and `GET` and `HEAD` SHALL answer `404`.
 
 #### Scenario: A proper POST signs out
 
 - **GIVEN** a signed-in session cookie and the `csrf` that `GET /api/v1/session` returned with it
 - **WHEN** `POST /auth/logout` is sent with the cookie, `x-paneloom-csrf: <csrf>` and either no `Origin` or `Origin: <PUBLIC_URL>`
-- **THEN** the answer is `302` with `Location: /` and `Set-Cookie: paneloom_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax` (under `http`; `__Host-paneloom_session` and `Secure` under https), and `GET /api/v1/session` with the cookie jar after that answer is `401`
+- **THEN** the answer is `302` with `Location: /` and `Set-Cookie: <name>=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax` (`<name>` as in "Cookie names under https"), and `GET /api/v1/session` with the cookie jar after that answer is `401`
 
 #### Scenario: GET does not sign out
 
@@ -132,8 +132,8 @@ This is the same rule the API applies to a change from a cookie session, and the
 
 #### Scenario: Token mode
 
-- **WHEN** the service runs in `token` mode and `GET /auth/logout` and `POST /auth/logout` are sent
-- **THEN** both answer `404`
+- **WHEN** the service runs in `token` mode and `GET /auth/logout` is sent, and a token session posts `POST /auth/logout` with its `x-paneloom-csrf`
+- **THEN** the `GET` answers `404` and the `POST` answers `302` to `/` and clears the cookie
 
 #### Scenario: A form or text body is refused before the rule
 - **GIVEN** a signed-in session cookie
@@ -224,7 +224,7 @@ A sign-in SHALL insert a `sessions` row (`sid`, `person_id`, `expires_at` = the 
 
 ### Requirement: Sign-out ends the session in the store
 
-A valid `POST /auth/logout` (the rules of "Sign-out is POST only" unchanged) SHALL delete the row of the session before it answers. A refused `POST` SHALL delete nothing. If the delete fails the answer SHALL be an error and the cookie SHALL NOT be cleared.
+A valid `POST /auth/logout` (the rules of "Sign-out is POST only" unchanged) SHALL delete the row of the session before it answers. A refused `POST` SHALL delete nothing. If the delete fails the answer SHALL be an error and the cookie SHALL NOT be cleared, so the session stays valid and the app says the sign-out did not complete (see `app-navigation`, "Account menu").
 
 #### Scenario: Sign-out deletes the row
 
@@ -235,6 +235,12 @@ A valid `POST /auth/logout` (the rules of "Sign-out is POST only" unchanged) SHA
 
 - **WHEN** the CSRF rule fails
 - **THEN** the answer is `403` `csrf` and the row is still there
+
+#### Scenario: A failed delete
+
+- **GIVEN** the `sessions` delete fails
+- **WHEN** a valid sign-out is posted
+- **THEN** the answer is `500`, there is no `Set-Cookie`, and the cookie still works
 
 ### Requirement: The session lifetime bounds the role
 
