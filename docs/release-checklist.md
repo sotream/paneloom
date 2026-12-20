@@ -16,7 +16,7 @@ take) and `open: later` (needs its own change). What stands between a green repo
 | `docker compose up` verified from a fresh clone | done | `scripts/smoke-compose.sh`, run by the CI job `compose`. |
 | Security policy link working | open: owner | `SECURITY.md` exists; the link and private reporting can only be checked once the repository is public. |
 | Branch protection on | open: owner | A repository setting. The exact steps and the required checks are in [ci-gates.md](ci-gates.md); this stays open until the owner says they are done and the failing-pull-request check was made. |
-| Repository visibility | open: owner | The repository stays private until the owner opens it. |
+| Repository visibility | done | The repository is public (the owner switched it; this change merges after that). |
 
 ## Open-source hygiene
 

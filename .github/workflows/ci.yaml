@@ -3,11 +3,9 @@
 name: ci
 
 on:
-  # Paused while GitHub Actions billing is off: CI runs only when started by hand
-  # (Actions, CI, Run workflow). To turn it back on, restore these three lines:
-  #   pull_request:
-  #   push:
-  #     branches: [main]
+  pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
