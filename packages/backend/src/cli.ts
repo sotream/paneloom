@@ -2,8 +2,10 @@
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { ConfigError, loadConfig, type Command } from "./config.js";
+import { keyringOf } from "./crypto.js";
 import { serve } from "./lifecycle.js";
 import { createLogger, redact } from "./logger.js";
+import { rekey } from "./rekey.js";
 import { defaultMigrationsDir, migrate } from "./store/migrate.js";
 
 export const USAGE = `Usage: paneloom [command]
@@ -12,6 +14,7 @@ Commands:
   serve                                      start the service (default)
   healthcheck [livez|readyz|startupz]        exit 0 if the local service answers 200
   migrate                                    apply pending database migrations
+  rekey [--dry-run]                          re-encrypt stored credentials under SECRET_KEY
 
 Options:
   -h, --help                                 show this help
@@ -47,12 +50,13 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv, io: Io): Promi
     return 0;
   }
   const command = first ?? "serve";
-  if (!["serve", "healthcheck", "migrate"].includes(command)) {
+  if (!["serve", "healthcheck", "migrate", "rekey"].includes(command)) {
     io.err(`paneloom: unknown command "${command}"\n\n${USAGE}`);
     return 2;
   }
   const target = rest[0] ?? "livez";
-  if (rest.length > (command === "healthcheck" ? 1 : 0) || (command === "healthcheck" && !TARGETS.includes(target))) {
+  const dryRun = command === "rekey" && rest[0] === "--dry-run";
+  if (rest.length > (command === "healthcheck" || dryRun ? 1 : 0) || (command === "healthcheck" && !TARGETS.includes(target))) {
     io.err(`paneloom: unexpected argument\n\n${USAGE}`);
     return 2;
   }
@@ -64,6 +68,14 @@ export async function run(argv: string[], env: NodeJS.ProcessEnv, io: Io): Promi
       return await new Promise<number>(() => {}); // runs until a signal exits the process
     }
     const log = createLogger(config.logLevel);
+    if (command === "rekey") {
+      try {
+        return await rekey({ databaseUrl: config.databaseUrl, ring: keyringOf(config), dryRun, log, out: io.out, err: io.err });
+      } catch (err) {
+        io.err(`paneloom: rekey failed: ${redact((err as Error).message, config.databaseUrl)}\n`);
+        return 1;
+      }
+    }
     try {
       await migrate({ databaseUrl: config.databaseUrl, dir: defaultMigrationsDir(), log });
     } catch (err) {

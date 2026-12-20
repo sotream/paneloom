@@ -6,7 +6,7 @@ From "I have the image" to a running service on Kubernetes (EKS), ECS on Fargate
 
 - **No image is published yet.** Until the first release, build it yourself (next section). The image reference in `deploy/k8s` and `deploy/ecs` is a placeholder (`ghcr.io/sotream/paneloom@sha256:` and zeros); you override it with your own digest as shown below, and it is replaced in the repository only after the first release ([release-checklist.md](release-checklist.md), "After the first release").
 - The image is one process, `paneloom serve`, with the entrypoint `["/nodejs/bin/node","/app/dist/cli.js"]`, user `65532`, port `8080`, a read-only root file system and no shell. `paneloom migrate` applies the migrations of the internal store and exits; `paneloom healthcheck [livez|readyz|startupz]` is the container health check.
-- Required to start `serve`: `DATABASE_URL` (or `DATABASE_URL_FILE`), `AUTH_TOKEN` (or `AUTH_TOKEN_FILE`) and `SECRET_KEY`. Also set `PUBLIC_URL` to the origin people open (any other `Host` is answered `421`) and `TRUST_PROXY` behind a proxy. The rest, with defaults, is in [configuration.md](configuration.md). The examples set none of `SANDBOX_WRITER_URL` and `SANDBOX_READER_URL`, so CSV upload is off in `deploy/k8s` and `deploy/ecs`.
+- Required to start `serve`: `DATABASE_URL` (or `DATABASE_URL_FILE`), `AUTH_TOKEN` (or `AUTH_TOKEN_FILE`) and `SECRET_KEY` (during a key rotation also `SECRET_KEY_PREVIOUS`, see [operations.md](operations.md)). Also set `PUBLIC_URL` to the origin people open (any other `Host` is answered `421`) and `TRUST_PROXY` behind a proxy. The rest, with defaults, is in [configuration.md](configuration.md). The examples set none of `SANDBOX_WRITER_URL` and `SANDBOX_READER_URL`, so CSV upload is off in `deploy/k8s` and `deploy/ecs`.
 - Migrations run on their own step before a new version takes traffic, never from the replicas (`AUTO_MIGRATE` is for the Compose quick start only). They are forward-only: see [upgrade.md](upgrade.md).
 - Deploy by digest (`@sha256:...`), never by a tag. A tag can move; a digest cannot.
 
@@ -137,6 +137,12 @@ EKS: nothing needs IRSA, the service calls no AWS API. Graviton nodes run the sa
 Files: `deploy/ecs/task-definition.json`, `migrate-task-definition.json`, `service.json`. Replace the account, region, subnets, security group, target group and the image digest in them.
 
 1. Secrets Manager: three secrets, whose ARNs go in `secrets[].valueFrom` of the task definition: `DATABASE_URL`, `AUTH_TOKEN`, `SECRET_KEY` (the migrate task needs only `DATABASE_URL`). Generate the token and key with `openssl rand -hex 32`. SSM Parameter Store is also valid for `valueFrom` in AWS; `scripts/check-ecs.sh` asserts a Secrets Manager ARN for `DATABASE_URL`, so the SSM variant would be flagged by it.
+   Rotating the key: `SECRET_KEY_PREVIOUS` is not in the default task definition, because an ECS secret that does not exist stops the task. For a rotation, create a secret with the old key and add this entry to `secrets[]` of the service task definition (not the migrate task), next to the new `SECRET_KEY`; remove it after `rekey` (steps in [operations.md](operations.md), "Rotating secrets"):
+
+   ```json
+   { "name": "SECRET_KEY_PREVIOUS", "valueFrom": "arn:aws:secretsmanager:REGION:ACCOUNT:secret:paneloom-secret-key-previous" }
+   ```
+
 2. Roles. The execution role (`paneloomTaskExecution` in the example) pulls the image and reads the secrets: `secretsmanager:GetSecretValue` on those ARNs, `kms:Decrypt` if a customer key encrypts them, and `repositoryCredentials` for a private GHCR package. The log group `/ecs/paneloom` must exist: `awslogs` does not create it. The service calls no AWS API, so the task role (`paneloomTask`) needs no policy unless you add one (for example for ECS Exec).
 3. Register both definitions, then run the migration and wait for it before the service update:
 

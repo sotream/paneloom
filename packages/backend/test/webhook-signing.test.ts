@@ -73,15 +73,15 @@ describe("webhook signing", () => {
   });
 
   it("a ciphertext moved to another row or column is secret_unreadable", () => {
-    const key = Buffer.alloc(32, 9);
+    const key = { current: Buffer.alloc(32, 9) };
     const secret = generateSecret();
     const sealed = encryptSecret(key, webhookAad("A", "webhook-secret"), secret);
-    expect(sealed.startsWith("v1.")).toBe(true);
+    expect(sealed.startsWith("v2.")).toBe(true);
     expect(sealed).not.toContain(secret);
     expect(unseal(key, "A", "webhook-secret", sealed)).toEqual({ ok: true, value: secret });
     expect(unseal(key, "B", "webhook-secret", sealed)).toEqual({ ok: false, class: "secret_unreadable" });
     expect(unseal(key, "A", "webhook-url", sealed)).toEqual({ ok: false, class: "secret_unreadable" });
-    expect(unseal(Buffer.alloc(32, 1), "A", "webhook-secret", sealed)).toEqual({ ok: false, class: "secret_unreadable" });
+    expect(unseal({ current: Buffer.alloc(32, 1) }, "A", "webhook-secret", sealed)).toEqual({ ok: false, class: "secret_unreadable" });
     expect(webhookAad("A", "webhook-secret-prev")).toBe("A:webhook-secret-prev");
   });
 });

@@ -148,7 +148,7 @@ The extra facts appear only when they apply, so a plain count by category carrie
 | Result rows | Never | Yes | They come from it | No: not stored, not in the audit log |
 | The SQL that ran and its parameters | No | Yes (Query tab) | Yes | The audit log |
 | The model's answer | It is the answer | The widgets in it, after validation | Never executed | The dashboard version; the audit log does not hold it |
-| The source connection URL | Never | Never (only typed in once) | It is the address | Encrypted with `SECRET_KEY`, never returned by the API |
+| The source connection URL | Never | Never (only typed in once) | It is the address | Encrypted with `SECRET_KEY` (`v2.<key id>…`; `rekey` moves it to a new key), never returned by the API |
 
 [security.md](security.md) has the full wording. Two more rules: the audit log holds request text and SQL, never sample values, rows or model output; and text from the model or from your data is shown as text, never as HTML.
 

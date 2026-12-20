@@ -1,5 +1,5 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
-import { decryptSecret } from "../crypto.js";
+import { decryptSecret, type Keyring } from "../crypto.js";
 
 /** `whsec_` and 43 base64url characters (32 random bytes). */
 export const generateSecret = (): string => `whsec_${randomBytes(32).toString("base64url")}`;
@@ -9,7 +9,7 @@ export type SealedField = "webhook-url" | "webhook-secret" | "webhook-secret-pre
 export const webhookAad = (id: string, field: SealedField): string => `${id}:${field}`;
 
 /** The plaintext, or the delivery class `secret_unreadable` (another SECRET_KEY, a moved ciphertext). */
-export function unseal(key: Buffer, id: string, field: SealedField, stored: string): { ok: true; value: string } | { ok: false; class: "secret_unreadable" } {
+export function unseal(key: Keyring, id: string, field: SealedField, stored: string): { ok: true; value: string } | { ok: false; class: "secret_unreadable" } {
   try {
     return { ok: true, value: decryptSecret(key, webhookAad(id, field), stored) };
   } catch {

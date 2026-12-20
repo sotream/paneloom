@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import pg from "pg";
 import { beforeAll, describe, expect, it } from "vitest";
-import { encryptSecret } from "../src/crypto.js";
+import { sealV1 } from "./seal-v1.js";
 import { createFixtures, KEY, SRC_URL, startService } from "./api-harness.js";
 import { DATABASE_URL, resetDatabase, spawnCli, withClient, migrationVersions } from "./helpers.js";
 
@@ -40,7 +40,7 @@ describe("a store written before migration 0012", () => {
 
   it("serves the old store: the source has hasCaCertificate false, no warnings, and its schema is read with the stored URL", async () => {
     const id = (await withClient((x) => x.query("SELECT id FROM sources ORDER BY id LIMIT 1"))).rows[0].id as string;
-    await withClient((x) => x.query("UPDATE sources SET config_ciphertext = $2 WHERE id = $1", [id, encryptSecret(Buffer.from(KEY, "hex"), id, SRC_URL)]));
+    await withClient((x) => x.query("UPDATE sources SET config_ciphertext = $2 WHERE id = $1", [id, sealV1(Buffer.from(KEY, "hex"), id, SRC_URL)]));
     const svc = await startService({ AUTO_MIGRATE: "false" }, { reset: false });
     try {
       const list = (await svc.api("GET", "/api/v1/sources")).body.sources as { id: string; hasCaCertificate?: boolean; warnings?: unknown }[];

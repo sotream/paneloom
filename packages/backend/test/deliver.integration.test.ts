@@ -52,7 +52,7 @@ const work = async (deps: DeliveryDeps, owner = deps.owner) => {
   for (const d of rows) await processDelivery({ ...deps, owner }, d).catch(() => undefined);
   return rows.length;
 };
-const sealed = (id: string, field: string, v: string) => encryptSecret(Buffer.from(KEY_HEX, "hex"), `${id}:${field}`, v);
+const sealed = (id: string, field: string, v: string) => encryptSecret({ current: Buffer.from(KEY_HEX, "hex") }, `${id}:${field}`, v);
 
 async function seed(o: { channel?: "email" | "webhook"; recipients?: string[]; destination?: boolean; ageHours?: number; name?: string } = {}) {
   const jobId = await addJob(dashboardId, { dueSecondsAgo: -3600 });

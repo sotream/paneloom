@@ -19,6 +19,8 @@ services:
       # required, no default (openssl rand -hex 32 each); keep the key, it decrypts the stored source credentials
       AUTH_TOKEN: ${PANELOOM_AUTH_TOKEN:?set PANELOOM_AUTH_TOKEN, for example in deploy/.env (openssl rand -hex 32)}
       SECRET_KEY: ${PANELOOM_SECRET_KEY:?set PANELOOM_SECRET_KEY, for example in deploy/.env (openssl rand -hex 32)}
+      # only while rotating the key: the old SECRET_KEY, so stored values still open until `rekey` has moved them (docs/operations.md, Rotating secrets)
+      SECRET_KEY_PREVIOUS: ${PANELOOM_SECRET_KEY_PREVIOUS:-}
       # the origin people open, when it is not http://127.0.0.1:8080 or http://localhost:8080 (docs/security.md, Host check)
       PUBLIC_URL: ${PANELOOM_PUBLIC_URL:-}
       SHUTDOWN_TIMEOUT: "20"

@@ -6,7 +6,7 @@ import { parseTrustProxy } from "./limits/address.js";
 import { parseNetworks, parseSourceNetworks, type Networks } from "./notify/address.js";
 import { isRole, ROLES, type Role } from "./auth/roles.js";
 
-export type Command = "serve" | "migrate" | "healthcheck";
+export type Command = "serve" | "migrate" | "healthcheck" | "rekey";
 export const LOG_LEVELS = ["fatal", "error", "warn", "info", "debug", "trace", "silent"] as const;
 export type LogLevel = (typeof LOG_LEVELS)[number];
 
@@ -37,6 +37,8 @@ export const ENV_VARS = [
   "SESSION_TTL",
   "SECRET_KEY",
   "SECRET_KEY_FILE",
+  "SECRET_KEY_PREVIOUS",
+  "SECRET_KEY_PREVIOUS_FILE",
   "SANDBOX_WRITER_URL",
   "SANDBOX_WRITER_URL_FILE",
   "SANDBOX_READER_URL",
@@ -123,6 +125,8 @@ export interface Config {
   authToken: string;
   /** 32 bytes. */
   secretKey: Buffer;
+  /** Opens old values during a rotation; nothing is encrypted with it, no derived key uses it. */
+  secretKeyPrevious?: Buffer;
   /** The life of a cookie session in seconds (`SESSION_TTL`), in both auth modes. */
   sessionTtl: number;
   sandbox?: { writerUrl: string; readerUrl: string };
@@ -432,9 +436,9 @@ export function loadConfig(env: Env, command: Command): Config {
     port: command === "serve" || command === "healthcheck",
     host: command === "serve",
     shutdown: command === "serve",
-    level: command === "serve" || command === "migrate",
+    level: command !== "healthcheck",
     migrate: command === "serve",
-    db: command === "serve" || command === "migrate",
+    db: command !== "healthcheck",
   };
 
   let port = 8080;
@@ -495,6 +499,28 @@ export function loadConfig(env: Env, command: Command): Config {
   let authMode: Config["authMode"] = "token";
   let oidc: OidcConfig | undefined;
   let secretKey: Buffer = Buffer.alloc(0);
+  let secretKeyPrevious: Buffer | undefined;
+  /** SECRET_KEY and SECRET_KEY_PREVIOUS: same rules for both; a previous key equal to the current one is refused. */
+  const readKeys = (): void => {
+    const rawKey = secret(env, "SECRET_KEY", problems);
+    if (rawKey !== undefined) {
+      const key = parseKey(rawKey);
+      const weak = key ? weakKey(key) : undefined;
+      if (!key) problems.push("SECRET_KEY: must be 64 hex characters or base64 of exactly 32 bytes (value not shown)");
+      else if (weak) problems.push(`SECRET_KEY: refused, ${weak}; ${GENERATE} (value not shown)`);
+      else secretKey = key;
+    }
+    const rawPrev = secret(env, "SECRET_KEY_PREVIOUS", problems, true);
+    if (rawPrev !== undefined) {
+      const key = parseKey(rawPrev);
+      const weak = key ? weakKey(key) : undefined;
+      if (!key) problems.push("SECRET_KEY_PREVIOUS: must be 64 hex characters or base64 of exactly 32 bytes (value not shown)");
+      else if (weak) problems.push(`SECRET_KEY_PREVIOUS: refused, ${weak}; ${GENERATE} (value not shown)`);
+      else if (secretKey.length > 0 && key.equals(secretKey)) problems.push("SECRET_KEY_PREVIOUS: refused, it is the same key as SECRET_KEY; remove it or set the old key (value not shown)");
+      else secretKeyPrevious = key;
+    }
+  };
+  if (command === "rekey") readKeys();
   let sandbox: Config["sandbox"];
   let publicUrl: string | undefined;
   let sessionTtl = 28_800;
@@ -527,14 +553,7 @@ export function loadConfig(env: Env, command: Command): Config {
     if (oidc) sessionTtl = oidc.sessionTtl;
     const rawPublic = get(env, "PUBLIC_URL");
     if (authMode === "token" && rawPublic !== undefined) publicUrl = publicOrigin(rawPublic, true, problems) || undefined;
-    const rawKey = secret(env, "SECRET_KEY", problems);
-    if (rawKey !== undefined) {
-      const key = parseKey(rawKey);
-      const weak = key ? weakKey(key) : undefined;
-      if (!key) problems.push("SECRET_KEY: must be 64 hex characters or base64 of exactly 32 bytes (value not shown)");
-      else if (weak) problems.push(`SECRET_KEY: refused, ${weak}; ${GENERATE} (value not shown)`);
-      else secretKey = key;
-    }
+    readKeys();
     const writer = secret(env, "SANDBOX_WRITER_URL", problems, true);
     const reader = secret(env, "SANDBOX_READER_URL", problems, true);
     if ((writer === undefined) !== (reader === undefined)) {
@@ -662,5 +681,5 @@ export function loadConfig(env: Env, command: Command): Config {
   }
 
   if (problems.length > 0) throw new ConfigError(problems);
-  return { databaseUrl, port, host, shutdownTimeout, logLevel, autoMigrate, authMode, resourceAccessDefault, ...(oidc ? { oidc } : {}), ...(publicUrl ? { publicUrl } : {}), authToken, secretKey, sessionTtl, ...(sandbox ? { sandbox } : {}), queryTimeoutMs, queryMaxRows, queryGuard, queryJoins, model, ...(staticDir ? { staticDir } : {}), limits, sourcePoolSize, budgets, ...(metricsPort ? { metricsPort } : {}), metricsHost, ...(sourceAllowedNetworks ? { sourceAllowedNetworks } : {}), jobs };
+  return { databaseUrl, port, host, shutdownTimeout, logLevel, autoMigrate, authMode, resourceAccessDefault, ...(oidc ? { oidc } : {}), ...(publicUrl ? { publicUrl } : {}), authToken, secretKey, ...(secretKeyPrevious ? { secretKeyPrevious } : {}), sessionTtl, ...(sandbox ? { sandbox } : {}), queryTimeoutMs, queryMaxRows, queryGuard, queryJoins, model, ...(staticDir ? { staticDir } : {}), limits, sourcePoolSize, budgets, ...(metricsPort ? { metricsPort } : {}), metricsHost, ...(sourceAllowedNetworks ? { sourceAllowedNetworks } : {}), jobs };
 }
