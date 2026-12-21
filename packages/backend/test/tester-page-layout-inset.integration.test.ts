@@ -464,9 +464,9 @@ describe("page-layout-inset (issue #855)", () => {
     });
   });
 
-  describe("list pages: inset line, 1200 max, not centred", () => {
+  describe("list pages: inset line, Sources and Dashboards inset to inset, not centred", () => {
     for (const w of [1920, 1440, 800, 390]) {
-      it(`Sources, Dashboards, Alerts and Settings start ${inset(w)} px from the left at ${w} px, Sources and Dashboards at most 1200 wide, no horizontal scroll`, async () => {
+      it(`Sources, Dashboards, Alerts and Settings start ${inset(w)} px from the left at ${w} px, Sources and Dashboards no wider than inset to inset (card-grid-wide), no horizontal scroll`, async () => {
         for (const p of [
           "/sources",
           "/dashboards",
@@ -514,10 +514,8 @@ describe("page-layout-inset (issue #855)", () => {
               1,
               `${p} the framed settings list starts on the inset line, no bleed, at ${w}`,
             );
-          // Dashboards and Sources keep 1200; on Monitoring and Settings the tab line runs inset to inset (list-page-layout-2 "Page widths")
-          expect(m.right - m.left, `${p} width at ${w}`).toBeLessThanOrEqual(
-            p === "/sources" || p === "/dashboards" ? 1201 : w - 2 * inset(w) + 1,
-          );
+          // card-grid-wide: Dashboards and Sources have no maximum width (inset to inset); on Monitoring and Settings the tab line runs inset to inset (list-page-layout-2 "Page widths")
+          expect(m.right - m.left, `${p} width at ${w}`).toBeLessThanOrEqual(w - 2 * inset(w) + 1);
           if (w === 1920) expect(m.left, `${p} not centred`).toBeLessThan(100);
           expect(m.scrolls, `${p} horizontal scroll at ${w}`).toBe(false);
           await context.close();
