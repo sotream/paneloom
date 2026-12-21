@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AccountButton, AppNav, Button, IconButton, MenuItem, MoonIcon, Logo, NavItem, PlusIcon, SunIcon } from "@paneloom/design-system";
+import { ForcedStates } from "./forced.js";
 import { Stack } from "./frame.js";
 
 const meta = { title: "Navigation/AppNav", id: "appnav", component: AppNav, parameters: { design: { figma: "AppNav" } } } satisfies Meta<typeof AppNav>;
@@ -125,6 +126,41 @@ export const MenuDot: Story = {
           Menu
           <span className="pl-appnav__dot" aria-hidden="true" />
         </Button>
+      </div>
+    </Stack>
+  ),
+};
+
+/** Forced hover (a static story cannot take the pointer; `forced.tsx` gives the same declarations as the `:hover` rules): Sources hovered (fill, 2 px `border-strong` line on the bottom edge), and Dashboards hovered while current (the `accent-fill` line covers the hover line). Both themes follow the app's. */
+export const Hover: Story = {
+  render: () => (
+    <Stack>
+      <ForcedStates />
+      <div style={{ width: "100%" }}>
+        <AppNav
+          logo={brand}
+          links={
+            <>
+              <NavItem href="#/dashboards" selected>Dashboards</NavItem>
+              <div className="force-hover" style={{ display: "flex" }}>
+                <NavItem href="#/sources">Sources</NavItem>
+              </div>
+            </>
+          }
+        />
+      </div>
+      <div style={{ width: "100%" }}>
+        <AppNav
+          logo={brand}
+          links={
+            <>
+              <div className="force-hover" style={{ display: "flex" }}>
+                <NavItem href="#/dashboards" selected>Dashboards</NavItem>
+              </div>
+              <NavItem href="#/sources">Sources</NavItem>
+            </>
+          }
+        />
       </div>
     </Stack>
   ),
