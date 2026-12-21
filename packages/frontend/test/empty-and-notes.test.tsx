@@ -134,10 +134,11 @@ describe("data notes (pure)", () => {
   });
   it("missing: the stored label of the measure (a KPI title, a table column label), a KPI never uses its title, and MRR, $ on a line chart", () => {
     const r = result({ missing: [{ field: "mrr_usd", missing: 9, total: 3436 }] });
-    const kpi = { id: "w", component: "KpiCard", props: { title: "MRR, $" }, query: { table: "ariel_product_metrics", filters: [], dimensions: [], measures: [{ agg: "sum", field: "mrr_usd", alias: "mrr" }] } } as never;
-    expect(missingNotes({ ...kpi, props: { title: "Monthly revenue" } } as never, r)).toEqual(["9 of 3,436 rows have no MRR, $"]);
-    const leads = { ...kpi, props: { title: "Leads" }, query: { ...(kpi as never as { query: object }).query, measures: [{ agg: "sum", field: "amount", alias: "total" }] } } as never;
-    expect(missingNotes(leads, result({ missing: [{ field: "amount", missing: 9, total: 3436 }] }))).toEqual(["9 of 3,436 rows have no Amount"]);
+    const kpiOf = (title: string, field: string, alias: string) => ({ id: "w", component: "KpiCard", props: { title }, query: { table: "ariel_product_metrics", filters: [], dimensions: [], measures: [{ agg: "sum", field, alias }] } }) as never;
+    const kpi = kpiOf("MRR, $", "mrr_usd", "mrr");
+    expect(missingNotes(kpi, r)).toEqual(["9 of 3,436 rows have no MRR, $"]);
+    expect(missingNotes(kpiOf("Monthly revenue", "mrr_usd", "mrr"), r)).toEqual(["9 of 3,436 rows have no MRR, $"]);
+    expect(missingNotes(kpiOf("Leads", "amount", "total"), result({ missing: [{ field: "amount", missing: 9, total: 3436 }] }))).toEqual(["9 of 3,436 rows have no Amount"]);
     const table = { id: "w", component: "DataTable", props: { columns: [{ field: "total", label: "Amount, $", type: "currency" }] }, query: { table: "orders", filters: [], dimensions: [], measures: [{ agg: "sum", field: "amount", alias: "total" }] } } as never;
     expect(missingNotes(table, result({ missing: [{ field: "amount", missing: 1100, total: 1500 }] }))).toEqual(["1,100 of 1,500 rows have no Amount, $"]);
     const line = { id: "w", component: "LineChart", props: {}, query: { table: "ariel_product_metrics", filters: [], dimensions: [], measures: [{ agg: "sum", field: "mrr_usd", alias: "mrr" }] } } as never;
