@@ -12,7 +12,7 @@ A column of a `DataTable` with `scrollLabel` (every table on the canvas) SHALL b
 #### Scenario: A long value
 
 - **WHEN** a text column's longest value is 200 characters
-- **THEN** the column is 280 px wide, every value longer than 37 characters ends with an ellipsis, and its full text is in the tooltip
+- **THEN** the column is 280 px wide, every value wider than the room of its column ends with an ellipsis, and its full text is in the tooltip
 
 #### Scenario: The header counts
 

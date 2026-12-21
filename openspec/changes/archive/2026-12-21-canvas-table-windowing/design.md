@@ -143,3 +143,11 @@ Each is a question she has not answered; the default ships and can be changed in
    - Why it is a question: the issue says "canvas table"; the chart's table view is the same component, so it gets the same fixed rows, the 280 px widths and the windowing.
    - Options: (a) the same for all three (one component, one rule); (b) only the table widget; the charts' tables keep every row drawn and today's widths.
    - Default: (a), the same.
+
+## Notes at archive (21 Dec 2026)
+
+- Ellipsis: column widths are sized with an estimate of 7 px per character, but real glyphs are narrower, so a 46-character note can fit in a 280 px column uncut. The scenario now says a value wider than the room of its column ends with an ellipsis, not "longer than 37 characters".
+- Speed: the measuring pass first cost about 300 ms on 10,000 × 8, almost all of it building a new `Intl.NumberFormat` per number cell. `formatValue` now caches one formatter per option set; first render is about 45 ms and a sort about 13 ms in the harness.
+- Spacer rows: both `aria-hidden` spacer rows are always drawn, at zero height at the ends.
+- Fit: the priority fit uses the scroll view's content box, so the scrollbar track never causes a sideways scrollbar on its own; a new result scrolls back to the top.
+- Left for later: `dataTableModel` and `allRowsModel` in `packages/frontend/src/canvas/data-widgets.ts` have no production caller; `tester-bar-ties-labels.test.ts` still imports them. Move that test to `dataTableSource`/`allRowsSource`, then delete both with their tests.

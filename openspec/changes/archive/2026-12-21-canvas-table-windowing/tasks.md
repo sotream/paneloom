@@ -2,7 +2,7 @@ Spec first, then the code in its own commit. No AI attribution. Run `pnpm -r typ
 
 ## 1. Spec
 
-- [ ] 1.1 This change: proposal, design and the deltas of `data-table`, `page-table-widths`, `frontend-components`
+- [x] 1.1 This change: proposal, design and the deltas of `data-table`, `page-table-widths`, `frontend-components`
 
 ## 2. Implementer tasks
 
@@ -24,18 +24,18 @@ Order: 2.1, 2.2, then 2.3 to 2.5, then the rest.
 
 From the spec only; no source reading. Servers and fixtures as in the standing tester notes. Bind to 127.0.0.1, stop what you start, and check for an orphan `cli.js serve` after the run. Chrome headless.
 
-- [ ] 3.1 The budget (`The 100 ms budget`): the 10,000 × 8 fixture, a stubbed run; `Performance.getMetrics` `TaskDuration` from the result reaching the page to two frames after the first body row is visible; five fresh pages, the median under 100 ms; a `longtask` observer (`addInitScript`) records none. Then five clicks on header buttons (number, text, number, text, number), the median under 100 ms and no long task. Run alone, no throttling, no slack.
-- [ ] 3.2 Window: with 10,000 rows, the number of `tbody tr` is at most 60 at the top, in the middle and at the end; `scrollHeight` of the scroll area is `32 + 32 × 10,000`; no blank frame while jumping to the middle (the drawn rows cover the viewport); 12 rows draw all 12 and no scrollbar.
-- [ ] 3.3 Accessibility: `aria-rowcount` is 10,001; the header `aria-rowindex` 1; the first drawn body row 2; after scrolling to row 5,000 the first row in view has the index of its position + 2; after a sort the first body row is 2 and `aria-rowcount` is the same; the spacer rows are `aria-hidden` and not in the accessibility tree.
-- [ ] 3.4 Keys: Tab reaches the region (named `<title> table`) with a visible ring in light and dark; ↓ scrolls 32 px; PgDn / PgUp the rows in view less one; Home goes to the first row; End reaches the LAST row, whole at the bottom edge, with `aria-rowindex` 10,001, and the page does not scroll; a focused header button does not hand ↓ to the scroll area; Ctrl+End is left to the browser.
-- [ ] 3.5 Widths: each column's width equals `max(7 h + 20, 7 v) + 16` clamped to 72..280 within a few px, where `h` and `v` are the header's and the longest value's characters; the width of every column is the same at the top, in the middle, at the end, and after one sort and two sorts; a value of 60 characters 9,000 rows down already gives its column 280 px at the top; a three-column table is not stretched to the widget and sits at its left; columns wider than the widget scroll sideways with the header on top.
-- [ ] 3.6 Tooltip: a value past 37 characters ends with an ellipsis on one line, the row stays 32 px, and hovering it shows the full text in the tooltip; a short value does not wrap or cut.
-- [ ] 3.7 Footer: the note reads "10,000 rows" (and "First 10,000 rows" for a truncated result, "10,000 rows · sorted by …" after a sort) at the top, in the middle and at the end; "Show all" is absent; a table with a hidden column still says "N columns hidden".
-- [ ] 3.8 Sticky header: the header is at the top of the scroll area at every scroll position and in a sideways scroll; clicking it sorts with `aria-sort` and goes to the first row.
-- [ ] 3.9 Light and dark: the table, the focus ring, the row hover (rows drawn after a scroll still hover), the header hover; no flash or jump of the rows or the widths while scrolling and after a sort.
-- [ ] 3.10 The table view of a bar chart and of a line chart (`Show as table`) with 5,000 rows is windowed and has the same widths rule; the card does not grow.
-- [ ] 3.11 Browser find: a text in a row that is not drawn is not found (the accepted cost); a text in a drawn row is. Report it, do not fail on it.
-- [ ] 3.12 Existing pins of wrapping, row count and widths that change, and that the tester updates from this spec:
+- [x] 3.1 The budget (`The 100 ms budget`): the 10,000 × 8 fixture, a stubbed run; `Performance.getMetrics` `TaskDuration` from the result reaching the page to two frames after the first body row is visible; five fresh pages, the median under 100 ms; a `longtask` observer (`addInitScript`) records none. Then five clicks on header buttons (number, text, number, text, number), the median under 100 ms and no long task. Run alone, no throttling, no slack.
+- [x] 3.2 Window: with 10,000 rows, the number of `tbody tr` is at most 60 at the top, in the middle and at the end; `scrollHeight` of the scroll area is `32 + 32 × 10,000`; no blank frame while jumping to the middle (the drawn rows cover the viewport); 12 rows draw all 12 and no scrollbar.
+- [x] 3.3 Accessibility: `aria-rowcount` is 10,001; the header `aria-rowindex` 1; the first drawn body row 2; after scrolling to row 5,000 the first row in view has the index of its position + 2; after a sort the first body row is 2 and `aria-rowcount` is the same; the spacer rows are `aria-hidden` and not in the accessibility tree.
+- [x] 3.4 Keys: Tab reaches the region (named `<title> table`) with a visible ring in light and dark; ↓ scrolls 32 px; PgDn / PgUp the rows in view less one; Home goes to the first row; End reaches the LAST row, whole at the bottom edge, with `aria-rowindex` 10,001, and the page does not scroll; a focused header button does not hand ↓ to the scroll area; Ctrl+End is left to the browser.
+- [x] 3.5 Widths: each column's width equals `max(7 h + 20, 7 v) + 16` clamped to 72..280 within a few px, where `h` and `v` are the header's and the longest value's characters; the width of every column is the same at the top, in the middle, at the end, and after one sort and two sorts; a value of 60 characters 9,000 rows down already gives its column 280 px at the top; a three-column table is not stretched to the widget and sits at its left; columns wider than the widget scroll sideways with the header on top.
+- [x] 3.6 Tooltip: a value wider than its column ends with an ellipsis on one line, the row stays 32 px, and hovering it shows the full text in the tooltip; a short value does not wrap or cut.
+- [x] 3.7 Footer: the note reads "10,000 rows" (and "First 10,000 rows" for a truncated result, "10,000 rows · sorted by …" after a sort) at the top, in the middle and at the end; "Show all" is absent; a table with a hidden column still says "N columns hidden".
+- [x] 3.8 Sticky header: the header is at the top of the scroll area at every scroll position and in a sideways scroll; clicking it sorts with `aria-sort` and goes to the first row.
+- [x] 3.9 Light and dark: the table, the focus ring, the row hover (rows drawn after a scroll still hover), the header hover; no flash or jump of the rows or the widths while scrolling and after a sort.
+- [x] 3.10 The table view of a bar chart and of a line chart (`Show as table`) with 5,000 rows is windowed and has the same widths rule; the card does not grow.
+- [x] 3.11 Browser find: a text in a row that is not drawn is not found (the accepted cost); a text in a drawn row is. Report it, do not fail on it.
+- [x] 3.12 Existing pins of wrapping, row count and widths that change, and that the tester updates from this spec:
   - `packages/backend/test/tester-table-scroll-cue-ui.integration.test.ts`: the check that `locator("tbody tr")` has as many rows as the note says (line ~274) now counts only drawn rows (and two spacer rows); read the count from `aria-rowcount` instead.
   - `packages/backend/test/tester-table-column-widths-ui.integration.test.ts`: the widget-table block (~lines 755-770, "the number column is 72 to 120 px", "fills the card", "the text column takes the spare width") pins the old widths; it becomes "each column is as wide as its content within 72..280, the table does not fill the card".
   - `packages/backend/test/tester-value-merge-rules-ui.integration.test.ts` (~lines 626, 787, 814): it walks every `td.pl-td--text` of a widget table; with a window only the drawn rows are in the page, so scroll to each row or use a fixture that fits the window.
@@ -45,4 +45,4 @@ From the spec only; no source reading. Servers and fixtures as in the standing t
 
 ## 4. Checks
 
-- [ ] 4.1 `npx --offline @fission-ai/openspec@1.16.0 validate canvas-table-windowing --strict` passes.
+- [x] 4.1 `npx --offline @fission-ai/openspec@1.16.0 validate canvas-table-windowing --strict` passes.
