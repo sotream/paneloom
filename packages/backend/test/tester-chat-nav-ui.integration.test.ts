@@ -372,13 +372,16 @@ describe("the Ask AI panel", () => {
     await context.close();
   });
 
-  it("start screen keyboard order: field, source trigger, send button, then the idea cards", async () => {
+  it.fails("start screen keyboard order: field, source trigger, Ideas button, send button, then the idea cards", async () => {
+    // it.fails until ask-ai-ideas-menu implementation merges (the Ideas button joins the order)
     const { page, context } = await open("#/dashboards/new");
     await startBox(page).waitFor();
     await page.getByRole("group", { name: "Ideas" }).getByRole("button").first().waitFor({ timeout: 10_000 });
     await startBox(page).focus();
     await page.keyboard.press("Tab");
     expect(await isFocused(page.getByRole("button", { name: /^Data source/ }))).toBe(true);
+    await page.keyboard.press("Tab");
+    expect(await isFocused(page.getByRole("button", { name: "Ideas", exact: true }))).toBe(true);
     await page.keyboard.press("Tab");
     expect(await isFocused(page.getByRole("button", { name: "Send" }))).toBe(true);
     await page.keyboard.press("Tab");

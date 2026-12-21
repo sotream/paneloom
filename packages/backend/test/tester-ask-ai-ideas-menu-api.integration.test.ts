@@ -63,11 +63,11 @@ const texts = (x: Idea[], type?: string) => x.filter((i) => !type || i.type === 
 const dflt = async (key: string): Promise<Idea[]> => (await get(key)).body.suggestions;
 
 describe("GET /sources/{id}/suggestions?all=true (ask-ai-ideas-menu)", () => {
-  it.fails("two measures and two categories: Numbers and Breakdowns in the order of the spec; a table with no time column has no LineChart", async () => {
+  it.fails("two measures and two categories: Numbers and Breakdowns (the card idea first in each category); a table with no time column has no LineChart", async () => {
     // it.fails until ask-ai-ideas-menu implementation merges
     const r = await all("im_orders");
     expect(texts(r, "KpiCard")).toEqual(["Total amount", "Total quantity"]);
-    expect(texts(r, "BarChart")).toEqual(["Amount by status", "Quantity by status", "Amount by region", "Quantity by region"]);
+    expect(texts(r, "BarChart")).toEqual(["Quantity by status", "Amount by status", "Quantity by region", "Amount by region"]);
     expect(texts(r, "LineChart")).toEqual([]);
     expect(texts(r, "DataTable")).toEqual(["Top 10 orders by amount"]);
   });
