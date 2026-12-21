@@ -11,16 +11,16 @@ const d = ds as Any;
 const bars = (h: number, total: number, notes?: number): number => (notes === undefined ? d.visibleBarCount(h, total) : d.visibleBarCount(h, total, notes));
 
 describe("noteStackHeight (data-note: The height of a note block)", () => {
-  it.fails("NOTE_STEP is 20", () => {
+  it("NOTE_STEP is 20", () => {
     expect(d.NOTE_STEP).toBe(20);
   });
-  it.fails("0, 1, 2, 3 notes: 0, 28, 48, 68", () => {
+  it("0, 1, 2, 3 notes: 0, 28, 48, 68", () => {
     expect([0, 1, 2, 3].map((n) => d.noteStackHeight(n))).toEqual([0, 28, 48, 68]);
   });
-  it.fails("-1, 1.5 and NaN: 0", () => {
+  it("-1, 1.5 and NaN: 0", () => {
     expect([-1, 1.5, Number.NaN].map((n) => d.noteStackHeight(n))).toEqual([0, 0, 0]);
   });
-  it.fails("Infinity is not a finite integer: 0", () => {
+  it("Infinity is not a finite integer: 0", () => {
     expect(d.noteStackHeight(Number.POSITIVE_INFINITY)).toBe(0);
   });
 });
@@ -41,13 +41,13 @@ describe("visibleBarCount (bar-chart: Bars that fit)", () => {
   it("two notes: (252,12,2) is 7 (room 56, floor(196/28))", () => {
     expect(bars(252, 12, 2)).toBe(7);
   });
-  it.fails("two notes: (250,12,2) is 6 (floor(194/28))", () => {
+  it("two notes: (250,12,2) is 6 (floor(194/28))", () => {
     expect(bars(250, 12, 2)).toBe(6);
   });
-  it.fails("three notes: (252,12,3) is 6 (room 76, floor(176/28))", () => {
+  it("three notes: (252,12,3) is 6 (room 76, floor(176/28))", () => {
     expect(bars(252, 12, 3)).toBe(6);
   });
-  it.fails("two notes: (162,6,2) is 3 (floor(106/28))", () => {
+  it("two notes: (162,6,2) is 3 (floor(106/28))", () => {
     expect(bars(162, 6, 2)).toBe(3);
   });
   it("everything fits needs no notes, whatever their number", () => {

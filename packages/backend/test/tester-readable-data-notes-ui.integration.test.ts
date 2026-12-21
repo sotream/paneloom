@@ -119,8 +119,7 @@ describe("readable data notes in the browser", () => {
       await context.close();
     }, 60_000);
 
-    // it.fails until data-note-stacking is merged (data-notes: humanColumn)
-    it.fails("a line chart with mrr_usd and no label: '2 of 10 rows have no MRR, $', no underscore", async () => {
+    it("a line chart with mrr_usd and no label: '2 of 10 rows have no MRR, $', no underscore", async () => {
       const { page, context } = await open(`#/dashboards/${dash.id}`);
       const t = await textOf(page, T.line);
       expect(t).toContain("2 of 10 rows have no MRR, $");
@@ -149,8 +148,7 @@ describe("readable data notes in the browser", () => {
       await context.close();
     }, 60_000);
 
-    // it.fails until data-note-stacking is merged (query-details: humanColumn)
-    it.fails("a line chart with no label: 'Sum of MRR, $'", async () => {
+    it("a line chart with no label: 'Sum of MRR, $'", async () => {
       const { page, context } = await open(`#/dashboards/${dash.id}`);
       const text = await showQuery(page, T.line);
       expect(text).toContain("Sum of MRR, $");

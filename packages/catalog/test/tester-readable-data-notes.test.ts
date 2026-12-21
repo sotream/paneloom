@@ -52,8 +52,7 @@ describe("readableQueryDetails: Aggregation names the measure by its label", () 
     expect(readable(W(q)).aggregation).toBe("Sum of Amount");
     expect(queryDetails(q).aggregation).toBe("sum of amount as total");
   });
-  // it.fails until data-note-stacking is merged (query-details: humanColumn)
-  it.fails("a LineChart with mrr_usd and no label: 'Sum of MRR, $'", () => {
+  it("a LineChart with mrr_usd and no label: 'Sum of MRR, $'", () => {
     const w = W(Q({ measures: [{ agg: "sum", field: "mrr_usd", alias: "mrr" }] }), "LineChart");
     expect(readable(w).aggregation).toBe("Sum of MRR, $");
   });

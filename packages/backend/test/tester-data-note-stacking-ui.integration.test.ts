@@ -144,7 +144,7 @@ describe("stacked notes in the browser (data-note, bar-chart)", () => {
     await context.close();
   }, 60_000);
 
-  it.fails("two notes: the texts are 4 px apart (6-22 px and 26-42 px of a 48 px block)", async () => {
+  it("two notes: the texts are 4 px apart (6-22 px and 26-42 px of a 48 px block)", async () => {
     const { page, context } = await open(`#/dashboards/${dash.id}`);
     const geo = await geometry(page, T.line);
     expect(geo.notes.length).toBe(2);
@@ -163,7 +163,7 @@ describe("stacked notes in the browser (data-note, bar-chart)", () => {
     await context.close();
   }, 60_000);
 
-  it.fails("the block of two notes is 20 px higher than the block of one (same chart type and size): the first text sits 20 px higher over the widget's bottom edge", async () => {
+  it("the block of two notes is 20 px higher than the block of one (same chart type and size): the first text sits 20 px higher over the widget's bottom edge", async () => {
     const { page, context } = await open(`#/dashboards/${dash.id}`);
     const two = await geometry(page, T.line);
     const one = await geometry(page, T.lineCount);
@@ -201,7 +201,7 @@ describe("the missing-values note names the column (data-notes)", () => {
     if (!ready) ctx.skip();
   });
 
-  it.fails("a KPI titled 'Monthly revenue' on mrr_usd: '3 of 20 rows have no MRR, $', not the title", async () => {
+  it("a KPI titled 'Monthly revenue' on mrr_usd: '3 of 20 rows have no MRR, $', not the title", async () => {
     const { page, context } = await open(`#/dashboards/${dash.id}`);
     const t = await textOf(page, T.kpiRev);
     expect(t).toContain("3 of 20 rows have no MRR, $");
@@ -209,7 +209,7 @@ describe("the missing-values note names the column (data-notes)", () => {
     await context.close();
   }, 60_000);
 
-  it.fails("a KPI titled 'Leads' on amount: '2 of 20 rows have no Amount', not 'Leads'", async () => {
+  it("a KPI titled 'Leads' on amount: '2 of 20 rows have no Amount', not 'Leads'", async () => {
     const { page, context } = await open(`#/dashboards/${dash.id}`);
     const t = await textOf(page, T.kpiLeads);
     expect(t).toContain("2 of 20 rows have no Amount");
@@ -217,7 +217,7 @@ describe("the missing-values note names the column (data-notes)", () => {
     await context.close();
   }, 60_000);
 
-  it.fails("a LineChart on mrr_usd with no label: '3 of 20 rows have no MRR, $'", async () => {
+  it("a LineChart on mrr_usd with no label: '3 of 20 rows have no MRR, $'", async () => {
     const { page, context } = await open(`#/dashboards/${dash.id}`);
     const t = await textOf(page, T.line);
     expect(t).toContain("3 of 20 rows have no MRR, $");
@@ -243,7 +243,7 @@ describe("Query details (query-details)", () => {
     if (!ready) ctx.skip();
   });
 
-  it.fails("a LineChart on mrr_usd: Aggregation 'Sum of MRR, $'", async () => {
+  it("a LineChart on mrr_usd: Aggregation 'Sum of MRR, $'", async () => {
     const { page, context } = await open(`#/dashboards/${dash.id}`);
     const text = await showQuery(page, T.line);
     expect(text).toContain("Sum of MRR, $");
