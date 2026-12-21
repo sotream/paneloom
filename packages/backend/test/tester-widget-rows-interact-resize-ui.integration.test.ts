@@ -139,17 +139,30 @@ describe("A row in two lines", () => {
 });
 
 describe("The bodies draw again for the new size, from the result they have", () => {
-  it("a table shows more rows when it is made higher, a bar chart not fewer; no query runs", async () => {
+  // widget-content-fit (#1189): the canvas table always renders every row in a scroll area; made higher it gets a taller scroll area, not more rows. it.fails until that change is merged
+  it("a table's scroll area is taller when it is made higher with every row present, a bar chart not fewer; no query runs", async () => {
     const id = await seedRows(TWO());
     const { page, runs } = await open(id);
     const runsBefore = runs().length;
     const rows = () => sec(page, "People").locator("tbody tr").count();
+    const scrollH = () =>
+      sec(page, "People").evaluate((root: Element) => {
+        let best = 0;
+        for (const e of [root, ...root.querySelectorAll("*")]) {
+          const o = getComputedStyle(e).overflowY;
+          if ((o === "auto" || o === "scroll") && e.clientHeight > best) best = e.clientHeight;
+        }
+        return best;
+      });
     const bars = () => sec(page, "Chart two").locator(".pl-bar-row").count();
     const t0 = await rows();
     const b0 = await bars();
+    const h0 = await scrollH();
+    expect(h0, "the table has a scroll area").toBeGreaterThan(0);
     await dragGutter(page, heightGutter(page, 2), 0, 3 * ROW + 3);
     await dragGutter(page, heightGutter(page, 1), 0, 3 * ROW + 3);
-    expect(await rows(), "table rows follow its height").toBeGreaterThan(t0);
+    expect(await scrollH(), "the scroll area follows the height").toBeGreaterThan(h0);
+    expect(await rows(), "every row stays present").toBe(t0);
     expect(await bars()).toBeGreaterThanOrEqual(b0);
     expect(runs().length, "the result they have is drawn again").toBe(runsBefore);
   });

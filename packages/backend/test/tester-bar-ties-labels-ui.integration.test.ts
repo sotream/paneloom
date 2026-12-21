@@ -191,15 +191,16 @@ describe("tied categories in the browser", () => {
 });
 
 describe("the note of a table in the browser", () => {
-  it("'15 rows' at the default height, after Show all, and at every scroll position", async (ctx) => {
+  // widget-content-fit (#1189): the canvas table always scrolls all its rows, there is no Show all; it.fails until that change is merged
+  it("'15 rows' at the default height and at every scroll position, with no Show all", async (ctx) => {
     skip(ctx);
     const { page, context } = await open("Equal table", 1800);
     try {
       const g = group(page, "Equal table");
       await g.getByText("15 rows", { exact: true }).waitFor({ timeout: 15_000 });
-      await g.getByRole("button", { name: "Show all" }).click();
-      await g.getByText("15 rows", { exact: true }).waitFor();
+      expect(await g.getByRole("button", { name: "Show all" }).count(), "no Show all on a table").toBe(0);
       const region = g.getByRole("region", { name: /table/i }).first();
+      expect(await region.count(), "the table scrolls all its rows").toBe(1);
       for (const frac of [0, 0.3, 0.6, 1]) {
         await region.evaluate((e: HTMLElement, f: number) => { e.scrollTop = (e.scrollHeight - e.clientHeight) * f; }, frac);
         await page.waitForTimeout(150);
