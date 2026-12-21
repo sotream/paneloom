@@ -191,7 +191,7 @@ describe("tied categories in the browser", () => {
 });
 
 describe("the note of a table in the browser", () => {
-  // widget-content-fit (#1189): the canvas table always scrolls all its rows, there is no Show all; it.fails until that change is merged
+  // widget-content-fit (#1189): the canvas table always scrolls all its rows, there is no Show all
   it("'15 rows' at the default height and at every scroll position, with no Show all", async (ctx) => {
     skip(ctx);
     const { page, context } = await open("Equal table", 1800);
