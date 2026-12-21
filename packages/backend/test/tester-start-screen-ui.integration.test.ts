@@ -112,13 +112,14 @@ describe("the start screen layout (describe step)", () => {
   });
 
   it("a new dashboard: no Ask AI panel or toggle, no meta line, one h2, the field focused with the trigger inside", async () => {
+    // it.fails until ask-ai-ideas-menu implementation merges (the placeholder)
     const { page, context } = await open("#/dashboards/new");
     expect(await panel(page).count()).toBe(0);
     expect(await page.getByRole("button", { name: "Open Ask AI" }).count()).toBe(0);
     expect(await page.getByText(/building the first widgets/).count()).toBe(0);
     await heading(page, "Describe the dashboard you want").waitFor();
     await page.getByText("Paneloom picks the widgets and shows the query behind every number.").waitFor();
-    expect(await field(page).getAttribute("placeholder")).toBe("e.g. revenue by month and the latest orders");
+    expect(await field(page).getAttribute("placeholder")).toBe("Describe the dashboard you want, or type / for ideas");
     expect(await field(page).evaluate((e: Element) => e === document.activeElement)).toBe(true);
     expect(await trigger(page).getAttribute("title").catch(() => null)).toBeDefined();
     expect(((await trigger(page).textContent()) ?? "").trim()).toContain("CRM");
@@ -204,11 +205,12 @@ describe("the start screen layout (describe step)", () => {
     await context.close();
   });
 
-  it("keyboard order: field, source trigger, send button, then each idea card", async () => {
+  it("keyboard order: field, source trigger, Ideas button, send button, then each idea card", async () => {
+    // it.fails until ask-ai-ideas-menu implementation merges (the Ideas button joins the order)
     const { page, context } = await open("#/dashboards/new");
     await ideas(page).getByRole("button").first().waitFor();
     await field(page).focus();
-    const order = [trigger(page), page.getByRole("button", { name: /^Send|Type a request|Waiting/ }).last(), ...["Total amount", "Amount per month", "Amount by stage", "Latest leads"].map((n) => ideas(page).getByRole("button", { name: n }))];
+    const order = [trigger(page), page.getByRole("button", { name: "Ideas", exact: true }), page.getByRole("button", { name: /^Send|Type a request|Waiting/ }).last(), ...["Total amount", "Amount per month", "Amount by stage", "Latest leads"].map((n) => ideas(page).getByRole("button", { name: n }))];
     for (const [i, loc] of order.entries()) {
       await page.keyboard.press("Tab");
       expect(await loc.evaluate((e: Element) => e === document.activeElement), `tab stop ${i + 1}`).toBe(true);

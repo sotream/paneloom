@@ -348,6 +348,14 @@ describe("suggestPrompts with all", () => {
     expect(texts(s, "DataTable")).toEqual(["Latest orders", "Latest refunds"]);
     expect(texts(s, "BarChart")).toEqual(["Amount by reason"]);
   });
+  it("a safety cap of 500: a huge schema gives exactly 500, the first rows unchanged", () => {
+    const wide = (n: string) => table(n, ["day", "date"], ...Array.from({ length: 30 }, (_, k) => [`m${k}_${n}`, "number"] as [string, string]), ...Array.from({ length: 10 }, (_, k) => [`c${k}`, "text", 3] as [string, string, number]));
+    const schema = { tables: Array.from({ length: 5 }, (_, k) => wide(`t${k}_orders`)) };
+    const s = suggestPrompts(schema, { all: true });
+    expect(s).toHaveLength(500);
+    expect(s.slice(0, 2).map((x) => x.text)).toEqual(["Total m0 t0 orders", "Total m1 t0 orders"]);
+    expect(suggestPrompts({ tables: schema.tables.slice(0, 1) }, { all: true }).length).toBeLessThan(500);
+  });
   it("the same texts as the cards, and the default call is unchanged", () => {
     const schema = { tables: [table("orders", ["amount", "number"], ["day", "date"], ["status", "text", 3])] };
     const cards = suggestPrompts(schema);

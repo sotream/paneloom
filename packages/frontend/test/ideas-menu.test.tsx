@@ -244,3 +244,28 @@ describe("Tab", () => {
     expect(document.activeElement).not.toBe(f);
   });
 });
+
+describe("a failed read and a paste that changes nothing", () => {
+  it("the failure shows the empty message for that open and the next open reads again", async () => {
+    const { api, user, field } = start();
+    let n = 0;
+    api.on("GET", `/api/v1/sources/${SRC.id}/suggestions`, (call) => (call.query.get("all") === "true" && n++ === 0 ? { status: 500, body: { error: { code: "x", message: "x" } } } : { body: { suggestions: IDEAS } }));
+    const f = await field();
+    await user.type(f, "/");
+    expect(await screen.findByText("No ideas for this source. Enter sends it as typed.")).toBeTruthy();
+    await user.keyboard("{Escape}");
+    await user.clear(f);
+    await user.type(f, "/");
+    expect(await screen.findByRole("listbox", { name: "Ideas" })).toBeTruthy();
+    expect(n).toBe(2);
+  });
+
+  it("a paste of the text already there does not shut the next typed slash", async () => {
+    const { user, field } = start();
+    const f = await field();
+    await user.click(f);
+    await user.paste("");
+    await user.type(f, "/");
+    expect(await screen.findByRole("listbox")).toBeTruthy();
+  });
+});

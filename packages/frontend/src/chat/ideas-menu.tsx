@@ -71,7 +71,7 @@ export function useIdeasMenu({ sourceId, text, onText, box, maxLength }: IdeasMe
   const token = focused ? raw : undefined;
   const showing = token !== undefined && token.start !== shut;
   // the list is read once per source, when the menu first opens for it; a failed read is an empty list (the menu says so, no error)
-  const [loaded, setLoaded] = useState<{ id: string; ideas: Suggestion[] } | undefined>(undefined);
+  const [loaded, setLoaded] = useState<{ id: string; ideas: Suggestion[]; failed?: true } | undefined>(undefined);
   useEffect(() => {
     if (showing && wantedFor !== sourceId) setWantedFor(sourceId);
   }, [showing, wantedFor, sourceId]);
@@ -82,11 +82,18 @@ export function useIdeasMenu({ sourceId, text, onText, box, maxLength }: IdeasMe
     api.allSuggestions(wantedFor, ctl.signal).then(
       (r) => setLoaded({ id: wantedFor, ideas: r.suggestions }),
       (e: unknown) => {
-        if (!isAbort(e)) setLoaded({ id: wantedFor, ideas: [] });
+        if (!isAbort(e)) setLoaded({ id: wantedFor, ideas: [], failed: true });
       },
     );
     return () => ctl.abort();
   }, [wantedFor]);
+  // a failed read shows the empty message while the menu stays open; closing it forgets the failure, so the next open reads again
+  useEffect(() => {
+    if (!showing && loaded?.failed) {
+      setLoaded(undefined);
+      setWantedFor(undefined);
+    }
+  }, [showing, loaded?.failed]);
   const loading = loaded?.id !== sourceId;
   const ideas = loaded?.id === sourceId ? loaded.ideas : [];
   const query = token?.query ?? "";
@@ -152,6 +159,8 @@ export function useIdeasMenu({ sourceId, text, onText, box, maxLength }: IdeasMe
   }
 
   function keyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    // a paste that left the text as it was must not shut the next typed "/"
+    pasting.current = false;
     if (!showing || e.nativeEvent.isComposing || e.keyCode === 229) return;
     if (e.key === "Escape") {
       e.preventDefault();

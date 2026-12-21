@@ -7,6 +7,8 @@ export interface Suggestion {
   type: SuggestionType;
 }
 
+/** A safety cap on the `all` list (a source with many wide tables): generation stops here, the order is kept. */
+export const ALL_CAP = 500;
 const idLike = (name: string): boolean => /^id$|_id$|^uuid$|_uuid$/i.test(name);
 const NOT_ROWS = new Set(["data", "dataset", "table", "sheet", "export", "file", "csv", "raw", "temp", "tmp", "view"]);
 // inside a sentence a readable name starts in lower case; at the start of an idea it keeps its capital
@@ -45,10 +47,15 @@ export function suggestPrompts(schema: SchemaInput, opts: number | { all?: boole
   if (!main) return [];
   if (all) {
     const out: Suggestion[] = [];
+    const seen = new Set<string>();
     const add = (text: string, type: SuggestionType) => {
-      if (!out.some((s) => s.text.toLowerCase() === text.toLowerCase())) out.push({ text, type });
+      if (out.length < ALL_CAP && !seen.has(text.toLowerCase())) {
+        seen.add(text.toLowerCase());
+        out.push({ text, type });
+      }
     };
     for (const i of [main, ...info.filter((x) => x !== main)]) {
+      if (out.length >= ALL_CAP) break;
       if (i !== main && i.measures.length + i.times.length + i.categories.length === 0) continue;
       const rows = rowsWord(i.table.name);
       const t = i.times[0];
