@@ -20,12 +20,12 @@ describe("One table look (app-navigation \"One table look\", \"Table width\", \"
     expect(readStyle("alerts.css")).toMatch(/\.pl-jobs tbody tr:last-child > \*[^{]*\{ border-bottom: 0; \}/);
   });
 
-  it("frames a SettingsRow list at most 720 px with no divider under the last row, and no style has a negative inline margin of 12 px", () => {
+  it("frames a SettingsRow list at most 720 px with no divider under the last row, and no style has a negative margin of 12 px", () => {
     const d = declarations("settings-rows.css", ".pl-settings-list");
     expect(d).toContain("border: 1px solid var(--color-border-default)");
     expect(d).toContain("border-radius: var(--radius-widget)");
     expect(d).toContain("max-width: 720px");
-    for (const f of ["settings-rows.css", "alerts.css", "activity.css", "data-table.css", "inspector.css"]) expect(readStyle(f)).not.toMatch(/calc\(-1 \* var\(--space-3\)\)|-12px/);
+    for (const f of ["settings-rows.css", "alerts.css", "activity.css", "data-table.css", "inspector.css"]) expect(readStyle(f)).not.toMatch(/margin[^;{}]*(calc\(-1 \* var\(--space-3\)\)|-12px)/); // the first tab's hover outset is a pseudo-element offset, not a margin
   });
 });
 
