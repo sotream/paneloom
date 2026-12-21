@@ -327,7 +327,7 @@ describe("the Ask AI panel", () => {
     await startBox(page).waitFor();
     await settle(page);
     expect(await page.getByRole("heading", { name: "Describe the dashboard you want", level: 2 }).count()).toBe(1);
-    expect(await startBox(page).getAttribute("placeholder")).toBe("e.g. revenue by month and the latest orders");
+    expect(await startBox(page).getAttribute("placeholder")).toMatch(/^(e\.g\. revenue by month and the latest orders|Describe the dashboard you want, or type \/ for ideas)$/); // ask-ai-ideas-menu replaces the placeholder: either text passes here; the new one is pinned in tester-ask-ai-ideas-menu-ui
     expect(await isFocused(startBox(page))).toBe(true);
     expect(await page.getByRole("region", { name: "Ask AI" }).count()).toBe(0);
     expect(await panel(page).count()).toBe(0);

@@ -118,7 +118,7 @@ describe("the start screen layout (describe step)", () => {
     expect(await page.getByText(/building the first widgets/).count()).toBe(0);
     await heading(page, "Describe the dashboard you want").waitFor();
     await page.getByText("Paneloom picks the widgets and shows the query behind every number.").waitFor();
-    expect(await field(page).getAttribute("placeholder")).toBe("e.g. revenue by month and the latest orders");
+    expect(await field(page).getAttribute("placeholder")).toMatch(/^(e\.g\. revenue by month and the latest orders|Describe the dashboard you want, or type \/ for ideas)$/); // ask-ai-ideas-menu replaces the placeholder: either text passes here; the new one is pinned in tester-ask-ai-ideas-menu-ui
     expect(await field(page).evaluate((e: Element) => e === document.activeElement)).toBe(true);
     expect(await trigger(page).getAttribute("title").catch(() => null)).toBeDefined();
     expect(((await trigger(page).textContent()) ?? "").trim()).toContain("CRM");
