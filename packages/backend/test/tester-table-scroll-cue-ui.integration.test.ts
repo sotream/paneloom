@@ -11,7 +11,7 @@ import { signInWithToken } from "./tester-browser-sign-in.js";
  * and design.md only. Real backend, built app, in a light and a dark theme. Skipped without a build or a browser.
  *
  * Updated for widget-content-fit (#1189): the canvas DataTable always scrolls through every row under a sticky header; it has no "Show all" or "Show fewer". The tests that clicked
- * Show all now find the scroll region at once: it.fails until widget-content-fit is merged.
+ * Show all now find the scroll region at once.
  *
  * Assumed: the scroll region of a table is the one [role=region][tabindex=0] with an aria-label inside the widget's group; the fade is an
  * aria-hidden element with a gradient background near the bottom edge of that region (or of its parent), shown when its display is not none;
@@ -260,8 +260,7 @@ for (const dark of [false, true]) {
       } finally { await context.close(); }
     });
 
-    // it.fails until canvas-table-windowing implementation merges
-    it.fails("a line chart's table view is the same table: note 'n rows', no action, rows scroll inside and the card does not grow", async () => {
+    it("a line chart's table view is the same table: note 'n rows', no action, rows scroll inside and the card does not grow", async () => {
       const { page, context } = await open(dark);
       try {
         const g = group(page, "Monthly leads");

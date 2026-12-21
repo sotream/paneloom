@@ -148,8 +148,7 @@ const noteOf = (g: Any) => g.getByText(/^(First )?[\d,]+ rows/).first().innerTex
 const sortBtn = (g: Any, label: string | RegExp) => g.locator("thead th").filter({ hasText: label }).getByRole("button").first();
 
 describe("canvas table windowing: the window", () => {
-  // it.fails until canvas-table-windowing implementation merges
-  it.fails("10,000 rows: few rows in the page at the top, in the middle and at the end, the scroll height stands for all of them", async () => {
+  it("10,000 rows: few rows in the page at the top, in the middle and at the end, the scroll height stands for all of them", async () => {
     const { page, context } = await open(big);
     try {
       const reg = region(page, "Big table");
@@ -173,8 +172,7 @@ describe("canvas table windowing: the window", () => {
     } finally { await context.close(); }
   });
 
-  // it.fails until canvas-table-windowing implementation merges
-  it.fails("the window follows the scroll: about 4,992nd to 5,018th row at the 5,000th, none blank", async () => {
+  it("the window follows the scroll: about 4,992nd to 5,018th row at the 5,000th, none blank", async () => {
     const { page, context } = await open(big);
     try {
       const reg = region(page, "Big table");
@@ -239,8 +237,7 @@ describe("canvas table windowing: the window", () => {
 });
 
 describe("canvas table windowing: accessibility", () => {
-  // it.fails until canvas-table-windowing implementation merges
-  it.fails("aria-rowcount 10001, the header is row 1, the first drawn body row is 2, the spacers are aria-hidden", async () => {
+  it("aria-rowcount 10001, the header is row 1, the first drawn body row is 2, the spacers are aria-hidden", async () => {
     const { page, context } = await open(big);
     try {
       const p = await probe(region(page, "Big table"));
@@ -253,8 +250,7 @@ describe("canvas table windowing: accessibility", () => {
     } finally { await context.close(); }
   });
 
-  // it.fails until canvas-table-windowing implementation merges
-  it.fails("after scrolling the row at position 4,999 has aria-rowindex 5001, and the indexes are consecutive", async () => {
+  it("after scrolling the row at position 4,999 has aria-rowindex 5001, and the indexes are consecutive", async () => {
     const { page, context } = await open(big);
     try {
       const reg = region(page, "Big table");
@@ -268,8 +264,7 @@ describe("canvas table windowing: accessibility", () => {
     } finally { await context.close(); }
   });
 
-  // it.fails until canvas-table-windowing implementation merges
-  it.fails("after a sort the first body row is 2 and shows the first row of the new order, aria-rowcount is the same, aria-sort is on the header", async () => {
+  it("after a sort the first body row is 2 and shows the first row of the new order, aria-rowcount is the same, aria-sort is on the header", async () => {
     const { page, context } = await open(big);
     try {
       const g = group(page, "Big table");
@@ -311,8 +306,7 @@ describe("canvas table windowing: keys", () => {
   const spy = (page: Any) => page.evaluate(() => { (window as Any).__prevented = []; document.addEventListener("keydown", (e) => (window as Any).__prevented.push([e.key, e.defaultPrevented]), false); });
   const prevented = (page: Any): Promise<[string, boolean][]> => page.evaluate(() => (window as Any).__prevented);
 
-  // it.fails until canvas-table-windowing implementation merges
-  it.fails("↓ 32 px, PgDn / PgUp the rows in view less one, Home to the top, and each is kept from the page", async () => {
+  it("↓ 32 px, PgDn / PgUp the rows in view less one, Home to the top, and each is kept from the page", async () => {
     const { page, context } = await open(big);
     try {
       const reg = region(page, "Big table");
@@ -335,8 +329,7 @@ describe("canvas table windowing: keys", () => {
     } finally { await context.close(); }
   });
 
-  // it.fails until canvas-table-windowing implementation merges
-  it.fails("End reaches the last row, whole at the bottom edge, aria-rowindex 10001, and the page does not scroll", async () => {
+  it("End reaches the last row, whole at the bottom edge, aria-rowindex 10001, and the page does not scroll", async () => {
     const { page, context } = await open(big, { height: 520 });
     try {
       const reg = region(page, "Big table");
@@ -373,8 +366,7 @@ describe("canvas table windowing: widths", () => {
   const tol = (got: number, want: number) => expect(Math.abs(got - want), `${got} vs ${want}`).toBeLessThanOrEqual(TOL);
   const clamp = (n: number) => Math.min(280, Math.max(72, n));
 
-  // it.fails until canvas-table-windowing implementation merges
-  it.fails("a text column is as wide as max(7 h + 20, 7 v) + 16 within 72..280; a number column is at least 72", async () => {
+  it("a text column is as wide as max(7 h + 20, 7 v) + 16 within 72..280; a number column is at least 72", async () => {
     const { page, context } = await open(big);
     try {
       const p = await probe(region(page, "Big table"));
@@ -386,8 +378,7 @@ describe("canvas table windowing: widths", () => {
     } finally { await context.close(); }
   });
 
-  // it.fails until canvas-table-windowing implementation merges
-  it.fails("a column's width is the same at the top, in the middle, at the end and after one and two sorts, and the 280 px column is 280 at the top", async () => {
+  it("a column's width is the same at the top, in the middle, at the end and after one and two sorts, and the 280 px column is 280 at the top", async () => {
     const { page, context } = await open(big);
     try {
       const reg = region(page, "Big table");
@@ -407,8 +398,7 @@ describe("canvas table windowing: widths", () => {
     } finally { await context.close(); }
   });
 
-  // it.fails until canvas-table-windowing implementation merges
-  it.fails("a table of three columns is not stretched to the widget and sits at its left", async () => {
+  it("a table of three columns is not stretched to the widget and sits at its left", async () => {
     const { page, context } = await open(big);
     try {
       const p = await probe(region(page, "Three columns"));
@@ -423,8 +413,7 @@ describe("canvas table windowing: widths", () => {
     } finally { await context.close(); }
   });
 
-  // it.fails until canvas-table-windowing implementation merges
-  it.fails("columns wider than the widget scroll sideways inside the scroll area with the header on top; columns that do not fit are hidden", async () => {
+  it("columns wider than the widget scroll sideways inside the scroll area with the header on top; columns that do not fit are hidden", async () => {
     const { page, context } = await open(side);
     try {
       const reg = region(page, "Wide table");
@@ -483,8 +472,7 @@ describe("canvas table windowing: tooltip, note, sticky header", () => {
     } finally { await context.close(); }
   });
 
-  // it.fails until canvas-table-windowing implementation merges
-  it.fails("the header stays at the top at every position; a click on it sorts, sets aria-sort and goes to the first row", async () => {
+  it("the header stays at the top at every position; a click on it sorts, sets aria-sort and goes to the first row", async () => {
     const { page, context } = await open(big);
     try {
       const g = group(page, "Big table");
@@ -539,8 +527,7 @@ describe("canvas table windowing: light and dark", () => {
 
 describe("canvas table windowing: the table view of a chart", () => {
   for (const [title, kind, id] of [["Monthly leads", "line", "ln"], ["Stages", "bar", "bar"]] as const) {
-    // it.fails until canvas-table-windowing implementation merges
-    it.fails(`Show as table of a ${kind} chart with 5,000 rows is windowed, narrow where the content is, and the card does not grow`, async () => {
+    it(`Show as table of a ${kind} chart with 5,000 rows is windowed, narrow where the content is, and the card does not grow`, async () => {
       const { page, context } = await open(charts, { noTable: true });
       try {
         const g = group(page, title);
@@ -586,8 +573,7 @@ describe("canvas table windowing: the 100 ms budget (10,000 x 8, headless Chrome
     } as typeof fetch;
   };
 
-  // it.fails until canvas-table-windowing implementation merges
-  it.fails("first render: the median of five fresh pages is under 100 ms of main-thread work and there is no long task", async () => {
+  it("first render: the median of five fresh pages is under 100 ms of main-thread work and there is no long task", async () => {
     const times: number[] = [];
     const longs: number[] = [];
     for (let k = 0; k < 5; k++) {
@@ -614,8 +600,7 @@ describe("canvas table windowing: the 100 ms budget (10,000 x 8, headless Chrome
     expect(longs.reduce((a, b) => a + b, 0), "no long task").toBe(0);
   }, 240_000);
 
-  // it.fails until canvas-table-windowing implementation merges
-  it.fails("a sort click: the median of five clicks (number, text, number, text, number) is under 100 ms, no long task, back at the first row, widths unchanged", async () => {
+  it("a sort click: the median of five clicks (number, text, number, text, number) is under 100 ms, no long task, back at the first row, widths unchanged", async () => {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await context.newPage();
     try {

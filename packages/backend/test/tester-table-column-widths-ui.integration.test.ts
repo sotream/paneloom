@@ -750,8 +750,7 @@ describe("Table column widths (page-table-widths)", () => {
   });
 
   describe("The widget DataTable follows the page rule (canvas-table-windowing, #1204)", () => {
-    // it.fails until canvas-table-windowing implementation merges
-    it.fails("a wide card: each column is as wide as its content within 72..280 px and the table does not fill the card", async () => {
+    it("a wide card: each column is as wide as its content within 72..280 px and the table does not fill the card", async () => {
       const { page, context } = await open(`/dashboards/${wdash}`);
       await page.getByRole("cell").first().waitFor({ timeout: 20_000 });
       await page.waitForTimeout(600);
