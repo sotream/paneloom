@@ -64,6 +64,8 @@ const ROWS: [string, number][] = [
 ];
 const boxH = (h: number) => h * 72 + (h - 1) * 16;
 // the notes block of the notes' own change: 8 px, the first note 28 px, each next 20 px
+// with a footer the body keeps 2 (borders) + 56 (header) + 8 + 12 (the padding under the footer's content) of the box; the footer takes the rest, measured (the hint may wrap)
+const BODY_LOW = 78;
 const block = (n: number) => (n === 0 ? 0 : 8 + 28 + 20 * (n - 1));
 const MISSING_SCORE = /rows have no Score/;
 const NON_POS = /of 0 or less/;
@@ -228,7 +230,8 @@ async function probe(page: Any, title: string): Promise<Probe> {
       const pts: [number, number][] = [[r.left + 1, r.top + 1], [r.right - 1, r.top + 1], [r.left + 1, r.bottom - 1], [r.right - 1, r.bottom - 1]];
       const covered = pts.some(([x, y]) => {
         const hit = document.elementFromPoint(x, y);
-        return !hit || !e.contains(hit);
+        // a point outside the viewport has no element: not measurable, never "covered"
+        return !!hit && !e.contains(hit);
       });
       return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, text: (e.textContent ?? "").trim(), covered };
     }).sort((a, b) => a.top - b.top);
@@ -393,16 +396,15 @@ describe("the notes collapse into one line (line-chart)", () => {
   it.fails("a LineChart 4 × 3 in low_confidence with two notes: one note line (both texts joined by ' · '), the plot is the body less the footer and the one line", async () => {
     const page = await at("1040");
     const p = await probe(page, T.line43low);
-    const plain = await probe(page, T.line43);
-    expect(p.notes.length).toBe(1);
+        expect(p.notes.length).toBe(1);
     const t = p.notes[0]!.text;
     expect(t).toContain(" · ");
     expect(t).toMatch(/partial/);
     expect(t).toMatch(/rows have no MRR, \$/);
     expect(Math.round(p.notes[0]!.bottom - p.notes[0]!.top)).toBe(16);
-    // the body without the footer is the plain widget's plot and its two-note block (56 px); the hint may wrap to two lines, so the footer is measured, not assumed
+    // the plot is the box less 78 px, the measured footer (the hint may wrap) and the one line
     expect(p.footer, "the hint's footer").toBeGreaterThan(30);
-    expect(Math.abs(p.svg!.height - (plain.svg!.height + block(2) - p.footer - block(1)))).toBeLessThanOrEqual(1);
+    expect(Math.abs(p.svg!.height - (p.box.height - BODY_LOW - p.footer - block(1)))).toBeLessThanOrEqual(1);
     expect(p.box.bottom - p.notes[0]!.bottom).toBeGreaterThanOrEqual(19.5);
   }, 60_000);
 
@@ -431,16 +433,15 @@ describe("the notes collapse into one line (line-chart)", () => {
   it.fails("dragged to 4 × 4 (a sibling at that size): the plot is the body less the footer and the notes block; the notes are separate unless that leaves under 96 px", async () => {
     const page = await at("1040");
     const p = await probe(page, T.line44low);
-    const plain = await probe(page, "Fit line h4");
-    expect(p.footer, "the hint's footer").toBeGreaterThan(30);
-    const separate = plain.svg!.height - p.footer;
+        expect(p.footer, "the hint's footer").toBeGreaterThan(30);
+    const separate = p.box.height - BODY_LOW - p.footer - block(2);
     if (separate >= 96) {
       expect(p.notes.length).toBe(2);
       expect(Math.round(p.notes[1]!.top - p.notes[0]!.top)).toBe(20);
       expect(Math.abs(p.svg!.height - separate)).toBeLessThanOrEqual(1);
     } else {
       expect(p.notes.length).toBe(1);
-      expect(Math.abs(p.svg!.height - (plain.svg!.height + block(2) - p.footer - block(1)))).toBeLessThanOrEqual(1);
+      expect(Math.abs(p.svg!.height - (p.box.height - BODY_LOW - p.footer - block(1)))).toBeLessThanOrEqual(1);
     }
   }, 60_000);
 });
@@ -455,8 +456,8 @@ describe("a low-confidence BarChart 6 × 3 (bar-chart)", () => {
     expect(p.notes.length, "the data notes are one line").toBe(1);
     expect(p.notes[0]!.text).toContain(" · ");
     expect(p.footer, "the hint's footer").toBeGreaterThan(30);
-    // body = box − 86; less the footer, the collapsed line (36) and the fold note (36); rows of 28 px
-    const left = p.box.height - 86 - p.footer - block(1) - 36;
+    // box − 78 less the footer, the collapsed line (36) and the fold note (36); rows of 28 px
+    const left = p.box.height - BODY_LOW - p.footer - block(1) - 36;
     expect(p.barRows).toBe(Math.max(0, Math.floor(left / 28)));
     expect(p.outside).toEqual([]);
   }, 60_000);
@@ -504,9 +505,9 @@ describe("the table body scrolls, the notes stay (data-table)", () => {
     expect(p.notes.length, "three notes collapse into one line").toBe(1);
     expect(p.notes[0]!.text).toContain(" · ");
     expect(p.footer, "the hint's footer").toBeGreaterThan(30);
-    // the body is the box less 86 px (header and borders); the footer is measured, the hint may wrap
+    // the body is the box less 78 px and the measured footer
     expect(p.scroller, "scroll area").toBeTruthy();
-    expect(Math.abs(p.scroller!.client - (p.box.height - 86 - p.footer - block(1)))).toBeLessThanOrEqual(1);
+    expect(Math.abs(p.scroller!.client - (p.box.height - BODY_LOW - p.footer - block(1)))).toBeLessThanOrEqual(1);
     expect(p.box.bottom - p.notes[0]!.bottom).toBeGreaterThanOrEqual(19.5);
   }, 60_000);
 });
