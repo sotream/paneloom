@@ -1,8 +1,10 @@
 import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { hexKey } from "./tester-secret-key-rotation-support.js";
+// No import from the support file: it loads the database harness, and this unit file must run without TEST_DATABASE_URL.
+const hexKey = (): string => randomBytes(32).toString("hex");
 
 /*
  * Black-box tests of the change secret-key-rotation, delta spec deploy-examples ("The previous key is optional in every example")
