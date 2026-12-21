@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Card grid width (`card-grid-wide`, #1190)
+
+- **Changed:** Dashboards and Sources use the window width: no 1200 px frame, the page starts and ends at the inset line (40 px from 1024 px). The card grids have columns of at least 320 px, stretch to fill the row, and stop at five columns. Monitoring, Settings and the source page keep their widths.
+
 ### Secret key rotation (`secret-key-rotation`, #1170)
 
 - **Added:** `SECRET_KEY_PREVIOUS` (and `SECRET_KEY_PREVIOUS_FILE`): the old key during a rotation, decrypt only, same checks as `SECRET_KEY`; `deploy/compose.yaml` and `deploy/k8s` pass it (optional).

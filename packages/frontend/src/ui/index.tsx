@@ -63,7 +63,8 @@ export const NavigatedContext = createContext<{ current: boolean }>({ current: f
 /**
  * A page: the page header of the design system, then the content. `title` is the `h1` (it takes focus after a navigation). At the top level `actions` is the one page action at the right
  * of the title; with `back` ("‹ Dashboards") the header is the nested one: the link, the title with the `menu` ("⋯") at its right, and the `meta` row. `width` is the page frame:
- * `page` is the 1200 px page of the two list pages (centred, `space-6` at the sides, `space-7` above); `canvas` keeps the 1400 px of the dashboard page and puts `space-6` around it;
+ * `page` is the 1200 px page of the list pages Monitoring, Settings and the source page (from the inset line, `space-7` above); `wide` is the frame of Dashboards and Sources, the same
+ * padding with no maximum width (the card grid fills the window); `canvas` keeps the 1400 px of the dashboard page and puts `space-6` around it;
  * without it the screen keeps its old width (Settings, View data).
  */
 export function Screen({
@@ -106,7 +107,7 @@ export function Screen({
   nested?: boolean;
   /** The heading ref, for a page whose heading is its own (a draft's visually hidden `h1` beside the title field): the navigation focus goes to it. */
   titleRef?: RefObject<HTMLHeadingElement | null>;
-  width?: "page" | "canvas";
+  width?: "page" | "wide" | "canvas";
   /** A list page (app-navigation "List page layout"): the `h1` is visually hidden and no header is drawn; the page's action is in `toolbar` or in the empty state. */
   list?: boolean;
   /** The tab bar of a list page with sub-pages, directly under the top bar; `children` are the selected tab's panel. */
