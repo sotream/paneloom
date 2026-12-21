@@ -201,7 +201,7 @@ export function DataTable({ columns, rows, measure, sort, onSortChange, width, s
         </tr>
       </thead>
       <tbody>
-        {canvas && start > 0 && <Spacer rows={start} columns={shown.length} />}
+        {canvas && <Spacer rows={start} columns={shown.length} />}
         {Array.from({ length: (canvas ? end : n) - (canvas ? start : 0) }, (_, k) => {
           const i = (canvas ? start : 0) + k;
           const row = rowAt(rows, i);
@@ -223,7 +223,7 @@ export function DataTable({ columns, rows, measure, sort, onSortChange, width, s
           </tr>
           );
         })}
-        {canvas && end < n && <Spacer rows={n - end} columns={shown.length} />}
+        {canvas && <Spacer rows={n - end} columns={shown.length} />}
       </tbody>
     </table>
   );
