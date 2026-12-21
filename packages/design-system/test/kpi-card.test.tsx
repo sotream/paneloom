@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { Delta, KpiCard, Sparkline, ThresholdMeter, WidgetShell, computeDelta, computeMeter, sparklineGeometry } from "../src/index.js";
@@ -422,16 +422,53 @@ describe("KpiCard valueTitle", () => {
   });
 });
 
-describe("the note of a KPI card", () => {
-  it("is one line that gives way to the change: a block with an ellipsis, whose tooltip is the whole text", () => {
+describe("the line of badge and notes of a KPI card", () => {
+  const hint = "Low confidence. Check the query.";
+  it("is one line that gives way to the change: a block with an ellipsis", () => {
     const css = readStyle("kpi-card.css");
-    expect(css).toMatch(/\.pl-kpi__note \{[^}]*display: block[^}]*min-width: 0[^}]*overflow: hidden[^}]*text-overflow: ellipsis[^}]*white-space: nowrap/);
+    expect(css).toMatch(/\.pl-kpi__line \{[^}]*display: block[^}]*min-width: 0[^}]*overflow: hidden[^}]*text-overflow: ellipsis[^}]*white-space: nowrap/);
     expect(css).toMatch(/\.pl-kpi__row > \.pl-delta \{[^}]*flex: none/);
+  });
+  it("a short note with no badge is plain text: no tab stop, no tooltip", () => {
     const { container } = render(<KpiCard value="$1.2M" current={5} previous={undefined} note="110 of 200 leads have an amount" />);
-    const note = container.querySelector(".pl-kpi__note")!;
-    expect(note.textContent).toBe("110 of 200 leads have an amount");
-    expect(note.getAttribute("tabindex")).toBe("0"); // reachable by keyboard, so the tooltip with the whole text is too
-    expect(note.parentElement!.className).toContain("pl-tooltip-anchor");
+    const line = container.querySelector(".pl-kpi__line")!;
+    expect(line.textContent).toBe("110 of 200 leads have an amount");
+    expect(line.getAttribute("tabindex")).toBeNull();
+  });
+  it("the badge comes first, then the notes joined with a dot; one tab stop, and the whole text is in the page", () => {
+    const { container } = render(<KpiCard value="1" current={2} previous={1} lowConfidence lowConfidenceHint={hint} notes={["9 of 3,436 rows have no Amount", "Ticket no repeats: 400 rows, 380 distinct"]} />);
+    const line = container.querySelector(".pl-kpi__line")!;
+    expect(line.textContent).toBe("Low confidence · 9 of 3,436 rows have no Amount · Ticket no repeats: 400 rows, 380 distinct");
+    expect(line.firstElementChild!.className).toBe("pl-kpi__badge");
+    expect(line.getAttribute("tabindex")).toBe("0");
+  });
+  it("its tooltip lists the hint and then each note on its own line, and Esc closes it", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<KpiCard value="1" current={2} previous={1} lowConfidence lowConfidenceHint={hint} notes={["one", "two"]} />);
+    await user.tab();
+    const line = container.querySelector(".pl-kpi__line") as HTMLElement;
+    expect(document.activeElement).toBe(line);
+    const tip = await screen.findByRole("tooltip");
+    expect([...tip.children].map((c) => c.textContent)).toEqual([hint, "one", "two"]);
+    expect(line.getAttribute("aria-describedby")).toBe(tip.id);
+    await user.keyboard("{Escape}");
+    expect(document.activeElement).toBe(line);
+    await waitFor(() => expect(screen.queryByRole("tooltip")).toBeNull());
+  });
+  it("a badge alone is a line too, and a meter carries it in its status row", () => {
+    const { container } = render(<KpiCard value="1" current={90} threshold={{ limit: 85 }} lowConfidence notes={["n"]} />);
+    expect(container.querySelector(".pl-meter__row .pl-kpi__line")!.textContent).toBe("Low confidence · n");
+  });
+  it("a line that is cut is a tab stop even with no badge", () => {
+    const sw = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "scrollWidth");
+    Object.defineProperty(HTMLElement.prototype, "scrollWidth", { configurable: true, get: () => 300 });
+    try {
+      const { container } = render(<KpiCard value="1" current={2} previous={1} note="a long note" />);
+      expect(container.querySelector(".pl-kpi__line")!.getAttribute("tabindex")).toBe("0");
+    } finally {
+      if (sw) Object.defineProperty(HTMLElement.prototype, "scrollWidth", sw);
+      else delete (HTMLElement.prototype as unknown as Record<string, unknown>)["scrollWidth"];
+    }
   });
 });
 

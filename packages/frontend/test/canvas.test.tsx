@@ -355,8 +355,10 @@ describe("progressive loading", () => {
     widgets[0]!.confidence = 0.5;
     widgets[1]!.confidence = 0.6;
     renderCanvas(api, { dashboard: withWidgets(widgets) });
+    // a KPI has the badge in its one line and no footer hint (its tooltip holds the hint); every other widget keeps the footer hint
     const cue = await within(section("Leads")).findByText(/Low confidence/);
-    expect(cue.textContent).toContain("The model was unsure about this widget. Check the query before relying on it.");
+    expect(cue.closest(".pl-kpi__line")).not.toBeNull();
+    expect(section("Leads").querySelector(".pl-shell__footer--hint")).toBeNull();
     expect(section("Leads").querySelector("[data-state]")?.getAttribute("data-state")).toBe("low_confidence");
     expect(section("Leads per month").querySelector("[data-state]")?.getAttribute("data-state")).not.toBe("low_confidence");
     expect(within(section("Leads per month")).queryByText("Low confidence")).toBeNull();
