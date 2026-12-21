@@ -233,7 +233,7 @@ export function Sources() {
   return (
     <Screen
       title="Sources"
-      width="page"
+      width="wide"
       list
       toolbar={
         (result || (load.state === "ok" && sources.length > 0)) && (

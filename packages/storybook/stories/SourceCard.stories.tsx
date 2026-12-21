@@ -93,3 +93,17 @@ export const InTheGrid: Story = {
     </div>
   ),
 };
+
+/** The Sources grid at any width: the grid takes the width of its frame (`width: 100%`) and has ten cards; the layout check gives it the page's room at 1024 to 2560 px. */
+export const WideGrid: Story = {
+  render: () => (
+    <div style={{ width: "100%" }}>
+      <div className="pl-card-grid">
+        {Array.from({ length: 10 }, (_, i) => {
+          const name = `Shop orders ${i + 1}`;
+          return <div key={name}>{csv({ name, menu: menu(name, true), action: create(name) })}</div>;
+        })}
+      </div>
+    </div>
+  ),
+};
