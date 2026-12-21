@@ -311,7 +311,7 @@ try {
       await context.close();
     }
   }
-  // a table of 10,000 rows x 8 columns (QUERY_MAX_ROWS): it renders, a sort click settles, the header stays and the keyboard scrolls (widget-content-fit)
+  // a table of 10,000 rows x 8 columns (QUERY_MAX_ROWS): it renders windowed (#1204), a sort click settles, the header stays and the keyboard scrolls (widget-content-fit)
   {
     const context = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width: 1440, height: 1400 } });
     await route(context);
@@ -324,7 +324,7 @@ try {
     const t0 = Date.now();
     await page.goto(`${origin}/#/dashboards/${ID}`, { waitUntil: "load" });
     try {
-      await page.waitForFunction(() => document.querySelectorAll("[data-widget-id='table-two'] tbody tr").length === 10_000, undefined, { timeout: 60_000 });
+      await page.waitForFunction(() => document.querySelector("[data-widget-id='table-two'] table")?.getAttribute("aria-rowcount") === "10001" && document.querySelectorAll("[data-widget-id='table-two'] tbody tr").length <= 60, undefined, { timeout: 60_000 });
       const render = Date.now() - t0;
       const header = page.locator("[data-widget-id='table-two'] th button").first();
       const frames = () => page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));

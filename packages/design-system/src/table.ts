@@ -82,7 +82,7 @@ const valueChars = (v: unknown): number => {
   return 1;
 };
 
-const contentWidth = (column: Pick<TableColumn, "field" | "label" | "type">, rows: readonly Readonly<Record<string, unknown>>[]): number => {
+const plainContentWidth = (column: Pick<TableColumn, "field" | "label" | "type">, rows: readonly Readonly<Record<string, unknown>>[]): number => {
   const header = CHAR_WIDTH * column.label.length + SORT_ARROW_WIDTH;
   const values =
     column.type === "delta"
@@ -90,6 +90,41 @@ const contentWidth = (column: Pick<TableColumn, "field" | "label" | "type">, row
       : CHAR_WIDTH * Math.max(0, ...rows.map((r) => valueChars(r[column.field])));
   return Math.min(MAX_CONTENT_WIDTH, Math.max(MIN_CONTENT_WIDTH, Math.max(header, values) + CELL_PADDING));
 };
+
+export const MAX_CANVAS_WIDTH = 280;
+
+/** Rows as an array, or as a length and a function that makes row `i` only when it is asked for (a caller that formats the rows it draws). */
+export type RowSource<R> = readonly R[] | { length: number; row: (i: number) => R };
+
+/** Row `i` of a source. */
+export const rowAt = <R>(rows: RowSource<R>, i: number): R => (Array.isArray(rows) ? (rows as readonly R[])[i]! : (rows as { row: (i: number) => R }).row(i));
+
+/**
+ * The longest formatted value of each column over EVERY row, in characters (a delta cell is "No comparison" when any row has nothing to compare, else 6).
+ * One pass over strings, no DOM; the result is keyed on the result's rows, never on their order.
+ */
+export function measureColumns(columns: readonly Pick<TableColumn, "field" | "type">[], rows: RowSource<Readonly<Record<string, unknown>>>): Record<string, number> {
+  const longest: Record<string, number> = {};
+  for (const c of columns) longest[c.field] = 0;
+  const noComparison = new Set<string>();
+  for (let i = 0; i < rows.length; i++) {
+    const row = rowAt(rows, i);
+    for (const c of columns) {
+      if (c.type === "delta") {
+        if (hasNoComparison(row[c.field])) noComparison.add(c.field);
+      } else {
+        const n = valueChars(row[c.field]);
+        if (n > (longest[c.field] ?? 0)) longest[c.field] = n;
+      }
+    }
+  }
+  for (const c of columns) if (c.type === "delta") longest[c.field] = noComparison.has(c.field) ? NO_COMPARISON_CHARS : DELTA_CHARS;
+  return longest;
+}
+
+/** The width of a canvas column: the larger of the header (7 px a character and 20 px for the sort arrow) and the longest value (7 px a character), plus the padding, 72 to 280 px. */
+export const contentWidth = (label: string, valueChars: number): number =>
+  Math.min(MAX_CANVAS_WIDTH, Math.max(MIN_CONTENT_WIDTH, Math.max(CHAR_WIDTH * label.length + SORT_ARROW_WIDTH, CHAR_WIDTH * valueChars) + CELL_PADDING));
 
 export type ColumnLayout<T> = { columns: T[]; widths: number[]; hidden: number };
 
@@ -100,13 +135,18 @@ export type ColumnLayout<T> = { columns: T[]; widths: number[]; hidden: number }
  * dropped for width, only by the cap (the rightmost of them). A `width` that is not finite (not known) hides nothing
  * and gives every column its minimum width. Spare width goes to the text columns by the same weights, or to the first
  * column when there is no text column.
+ *
+ * With `measure` (a canvas table, `measureColumns` of the whole result) every column is as wide as its content (`contentWidth`), nothing is shared or stretched,
+ * and columns are hidden by priority until the widths fit.
  */
 export function columnWidths<T extends Pick<TableColumn, "field" | "label" | "type" | "priority">>(
   columns: readonly T[],
   rows: readonly Readonly<Record<string, unknown>>[],
   width: number,
+  measure?: Readonly<Record<string, number>>,
 ): ColumnLayout<T> {
-  const kept = columns.map((column) => ({ column, content: column.type === "text" ? 0 : contentWidth(column, rows) }));
+  if (measure) return canvasWidths(columns, width, measure);
+  const kept = columns.map((column) => ({ column, content: column.type === "text" ? 0 : plainContentWidth(column, rows) }));
   const needed = () => kept.reduce((s, k) => s + (k.column.type === "text" ? MIN_TEXT_WIDTH : k.content), 0);
   const known = Number.isFinite(width);
   while (kept.length > MAX_COLUMNS || (known && needed() > width)) {
@@ -151,6 +191,24 @@ export function columnWidths<T extends Pick<TableColumn, "field" | "label" | "ty
     }
   }
   return { columns: kept.map((k) => k.column), widths, hidden: columns.length - kept.length };
+}
+
+function canvasWidths<T extends Pick<TableColumn, "field" | "label" | "priority">>(columns: readonly T[], width: number, measure: Readonly<Record<string, number>>): ColumnLayout<T> {
+  const kept = columns.map((column) => ({ column, width: contentWidth(column.label, measure[column.field] ?? 0) }));
+  const known = Number.isFinite(width);
+  while (kept.length > MAX_COLUMNS || (known && kept.reduce((s, k) => s + k.width, 0) > width)) {
+    const worst = Math.max(...kept.map((k) => k.column.priority));
+    if (worst > 1) {
+      for (let i = kept.length - 1; i >= 0; i--) {
+        if (kept[i]?.column.priority === worst) {
+          kept.splice(i, 1);
+          break;
+        }
+      }
+    } else if (kept.length > MAX_COLUMNS) kept.pop();
+    else break;
+  }
+  return { columns: kept.map((k) => k.column), widths: kept.map((k) => k.width), hidden: columns.length - kept.length };
 }
 
 /** A column that is not sorted starts `desc`; the sorted column flips. A third click toggles again. */

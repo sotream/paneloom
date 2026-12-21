@@ -1,11 +1,12 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { ScrollArea } from "./ScrollArea.js";
 import { SortedAscIcon, SortedDescIcon, TriangleAlertIcon } from "./icons.js";
 import { DataNote, type DataNoteProps } from "./DataNote.js";
 import { Delta } from "./Delta.js";
 import { Tooltip } from "./Tooltip.js";
 import { MergedMarker, type MergedMarkerProps } from "./MergedMarker.js";
-import { columnAlign, columnWidths, nextSort, type Sort, type SortDirection, type TableColumn } from "./table.js";
+import { columnAlign, columnWidths, measureColumns, nextSort, rowAt, ROW_HEIGHT, type RowSource, type Sort, type SortDirection, type TableColumn } from "./table.js";
+import { useRowWindow } from "./row-window.js";
 
 export type TableHeaderCellProps = {
   label: string;
@@ -99,8 +100,13 @@ export function TableCell({ type, children = "", delta, muted = false, tooltip, 
 
 export type DataTableProps = {
   columns: readonly TableColumn[];
-  /** Rows already sorted, cut to the rows that fit (see `visibleRowCount`) and formatted. */
-  rows: readonly Readonly<Record<string, CellValue>>[];
+  /**
+   * Rows already sorted and formatted (with `scrollLabel`: every row; without it, cut to the rows that fit, see `visibleRowCount`). With `scrollLabel` the rows may be
+   * `{ length, row(i) }`, so that a caller formats only the rows that are drawn.
+   */
+  rows: RowSource<Readonly<Record<string, CellValue>>>;
+  /** With `scrollLabel`: the longest value of each column over the whole result (`measureColumns`), kept by a caller whose rows change order. Default: measured from `rows`, once per `rows`. */
+  measure?: Readonly<Record<string, number>>;
   /** The sort the data is in; the table shows it and never sorts itself. */
   sort?: Sort | null;
   onSortChange?: (sort: Sort) => void;
@@ -112,7 +118,8 @@ export type DataTableProps = {
   action?: DataNoteProps["action"];
   /**
    * For a table that holds more rows than its height shows (the table view of a chart): the rows scroll inside the table, the header stays,
-   * and the scroll area is a focusable region named by this text, so a keyboard can reach every row. Without it the rows are cut, as before.
+   * and the scroll area is a focusable region named by this text, so a keyboard can reach every row. It draws only the rows in view (fixed 32 px rows, spacer rows),
+   * with widths of the content (72 to 280 px) taken from every row once. Without it the rows are cut, as before.
    */
   scrollLabel?: string;
   /** The note is drawn by the caller, as the first of the widget's stacked notes: the table leaves it out and reports its text (the hidden columns added) through `onNote`. */
@@ -142,37 +149,64 @@ function useMeasuredWidth(ref: React.RefObject<HTMLElement | null>, enabled: boo
   return measured;
 }
 
+/** The height of the rows that are not drawn: one empty cell, hidden from assistive technology. */
+const Spacer = ({ rows, columns }: { rows: number; columns: number }) => (
+  <tr aria-hidden="true">
+    <td className="pl-table__spacer" colSpan={columns} style={{ height: rows * ROW_HEIGHT }} />
+  </tr>
+);
+
 /** The body of a WidgetShell: a header row, body rows and a note that is always there. */
-export function DataTable({ columns, rows, sort, onSortChange, width, summary, action, scrollLabel, hideNote = false, onNote }: DataTableProps) {
+export function DataTable({ columns, rows, measure, sort, onSortChange, width, summary, action, scrollLabel, hideNote = false, onNote }: DataTableProps) {
   const ref = useRef<HTMLDivElement>(null);
   const measured = useMeasuredWidth(ref, width === undefined);
-  const { columns: shown, widths, hidden } = columnWidths(columns, rows, width ?? measured ?? Number.NaN);
+  const canvas = scrollLabel !== undefined;
+  const own = useMemo(() => (canvas && !measure ? measureColumns(columns, rows) : undefined), [canvas, measure, columns, rows]);
+  const { columns: shown, widths, hidden } = columnWidths(columns, canvas ? [] : Array.isArray(rows) ? rows : Array.from({ length: rows.length }, (_, i) => rowAt(rows, i)), width ?? measured ?? Number.NaN, measure ?? own);
+  const n = rows.length;
+  const { start, end, onState } = useRowWindow(n);
+  const view = useRef<HTMLElement | null>(null);
+  const toTop = () => view.current && (view.current.scrollTop = 0);
+  // ↑ ↓ one row; PgUp PgDn the rows in view less one; Home, End: the scroll moves by whole rows and no row is marked
+  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    const el = e.currentTarget;
+    if (e.target !== el || e.ctrlKey || e.altKey || e.metaKey) return;
+    const page = Math.max(1, Math.floor((el.clientHeight - ROW_HEIGHT) / ROW_HEIGHT) - 1) * ROW_HEIGHT;
+    const top = { ArrowUp: el.scrollTop - ROW_HEIGHT, ArrowDown: el.scrollTop + ROW_HEIGHT, PageUp: el.scrollTop - page, PageDown: el.scrollTop + page, Home: 0, End: el.scrollHeight - el.clientHeight }[e.key];
+    if (top === undefined) return;
+    e.preventDefault();
+    el.scrollTop = top;
+  };
   const note = hidden > 0 ? `${summary} · ${hidden} ${hidden === 1 ? "column" : "columns"} hidden` : summary;
   useLayoutEffect(() => onNote?.(note), [note, onNote]);
   const tableWidth = widths.reduce((s, w) => s + w, 0);
   const grid = (
-    <table className="pl-table__table" style={{ width: tableWidth }}>
+    <table className="pl-table__table" style={{ width: tableWidth }} {...(canvas && { "aria-rowcount": n + 1 })}>
       <colgroup>
         {shown.map((c, i) => (
           <col key={c.field} style={{ width: widths[i] }} />
         ))}
       </colgroup>
       <thead>
-        <tr>
+        <tr {...(canvas && { "aria-rowindex": 1 })}>
           {shown.map((c) => (
             <TableHeaderCell
               key={c.field}
               label={c.label}
               align={columnAlign(c.type)}
               {...(sort?.field === c.field && { sorted: sort.direction })}
-              onSort={() => onSortChange?.(nextSort(sort, c.field))}
+              onSort={() => (onSortChange?.(nextSort(sort, c.field)), canvas && toTop())}
             />
           ))}
         </tr>
       </thead>
       <tbody>
-        {rows.map((row, i) => (
-          <tr key={i}>
+        {canvas && start > 0 && <Spacer rows={start} columns={shown.length} />}
+        {Array.from({ length: (canvas ? end : n) - (canvas ? start : 0) }, (_, k) => {
+          const i = (canvas ? start : 0) + k;
+          const row = rowAt(rows, i);
+          return (
+          <tr key={i} {...(canvas && { "aria-rowindex": i + 2 })}>
             {shown.map((c) => {
               const v = row[c.field];
               if (c.type === "delta") return <TableCell key={c.field} type="delta" delta={{ ...(isDelta(v) ? v : {}), ...(c.polarity !== undefined && { polarity: c.polarity }) }} />;
@@ -187,7 +221,9 @@ export function DataTable({ columns, rows, sort, onSortChange, width, summary, a
               );
             })}
           </tr>
-        ))}
+          );
+        })}
+        {canvas && end < n && <Spacer rows={n - end} columns={shown.length} />}
       </tbody>
     </table>
   );
@@ -196,7 +232,7 @@ export function DataTable({ columns, rows, sort, onSortChange, width, summary, a
       {scrollLabel === undefined ? (
         <div className="pl-table__scroll">{grid}</div>
       ) : (
-        <ScrollArea className="pl-table__scroll pl-table__scroll--auto" role="region" tabIndex={0} aria-label={scrollLabel}>
+        <ScrollArea className="pl-table__scroll pl-table__scroll--auto" role="region" tabIndex={0} aria-label={scrollLabel} viewRef={view} onState={onState} onKeyDown={onKeyDown}>
           {grid}
         </ScrollArea>
       )}
