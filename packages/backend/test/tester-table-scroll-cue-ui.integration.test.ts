@@ -191,15 +191,19 @@ for (const dark of [false, true]) {
         await settle(page);
         const bad = await reg.evaluate((el: HTMLElement) => new Promise<string[]>((done) => {
           const issues: string[] = [];
-          const scope = el.parentElement!.parentElement ?? el.parentElement!;
+          // the "n rows" note sits in the stacked notes block under the scroll area, so it is looked for in the whole widget
+          const scope = el.closest("section.widget") ?? document.body;
+          let top0: number | null = null;
           const state = () => {
             const f = [...el.parentElement!.querySelectorAll("*")].some((e) => e.getAttribute("aria-hidden") === "true" && /gradient/.test(getComputedStyle(e).backgroundImage) && getComputedStyle(e).display !== "none");
             const note = [...scope.querySelectorAll("*")].find((e) => e.children.length === 0 && /^(\d+ rows|First [\d,]+ rows)/.test((e.textContent ?? "").trim()));
-            return { fade: f, note: (note?.textContent ?? "").trim(), end: el.scrollTop + el.clientHeight >= el.scrollHeight - 1 };
+            if (note && top0 === null) top0 = note.getBoundingClientRect().top;
+            return { fade: f, note: (note?.textContent ?? "").trim(), moved: note ? Math.abs(note.getBoundingClientRect().top - (top0 ?? 0)) : 0, end: el.scrollTop + el.clientHeight >= el.scrollHeight - 1 };
           };
           let n = 0;
           const tick = () => {
             const st = state();
+            if (st.moved > 0.5) issues.push(`frame ${n}: the note moved by ${st.moved}`);
             if (!/^13 rows/.test(st.note)) issues.push(`frame ${n}: note=${st.note} top=${el.scrollTop}`);
             if (st.end === st.fade) issues.push(`frame ${n}: fade=${st.fade} end=${st.end} top=${el.scrollTop}`);
             n++;
