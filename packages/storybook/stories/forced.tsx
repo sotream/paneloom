@@ -20,10 +20,10 @@ export function ForcedStates() {
       .force-hover .pl-nav-item { color: var(--color-text-default); background-color: var(--color-surface-hover); }
       .force-hover .pl-nav-item::after { background-color: var(--color-border-strong); }
       .force-tab-second .pl-tabs__tab:nth-of-type(2) { color: var(--color-text-default); background-color: var(--color-surface-hover); }
-      .force-tab-first .pl-tabs__tab:first-of-type, .force-tab-first-selected .pl-tabs__tab:first-of-type { color: var(--color-text-default); }
-      .force-tab-first .pl-tabs__tab:first-of-type, .force-tab-first-selected .pl-tabs__tab:first-of-type { background-color: transparent; }
-      .force-tab-first .pl-tabs__tab:first-of-type::before, .force-tab-first-selected .pl-tabs__tab:first-of-type::before { background-color: var(--color-surface-hover); }
+      .force-tab-first .pl-tabs__tab:first-of-type { color: var(--color-text-default); }
+      .force-tab-first .pl-tabs__tab:first-of-type::before { background-color: var(--color-surface-hover); }
       .force-tab-first .pl-tabs__tab:first-of-type::after { background-color: var(--color-border-strong); }
+      .force-tab-first .pl-tabs__tab:first-of-type { background-color: transparent; }
     `}</style>
   );
 }

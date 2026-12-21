@@ -55,7 +55,7 @@ async function measure(page: Page): Promise<Measure> {
         kind: isNav(el) ? "nav" : "tab",
         first: el.matches(".pl-tabs--page .pl-tabs__tab:first-of-type"),
         text: el.textContent?.trim() ?? "",
-        hovered: el.matches(".force-hover .pl-nav-item, .force-tab-first .pl-tabs__tab:first-of-type, .force-tab-first-selected .pl-tabs__tab:first-of-type, .force-tab-second .pl-tabs__tab:nth-of-type(2)"),
+        hovered: el.matches(".force-hover .pl-nav-item, .force-tab-first .pl-tabs__tab:first-of-type, .force-tab-second .pl-tabs__tab:nth-of-type(2), :hover"),
         selected: el.matches('[aria-current="page"], [aria-selected="true"]'),
         box: { left: r.left, width: r.width, top: r.top, bottom: r.bottom, height: r.height },
         radius: cs.borderTopLeftRadius,
@@ -107,6 +107,8 @@ try {
       await page.goto(`${origin}/iframe.html?id=${c.id}&viewMode=story`, { waitUntil: "load" });
       await page.waitForSelector(".pl-nav-item, .pl-tabs__tab", { timeout: 20_000 });
       await page.evaluate(() => document.fonts.ready);
+      // the selected first page tab of the third bar is hovered for real (no forced class)
+      if (c.id === "tabs--hover-page-tabs") await page.locator(".pl-tabs--page").nth(2).locator(".pl-tabs__tab").first().hover();
       await page.waitForTimeout(400); // the colour transition of hover (reduced motion keeps the colour fade)
       const m = await measure(page);
       checked++;
@@ -152,6 +154,40 @@ try {
       if (c.id === "appnav--hover" && !m.cover[".pl-appnav__line 0"]) problems.push(`${where} no accent line under the current link`);
       if (c.id === "tabs--hover-page-tabs" && !m.cover[".pl-tabs__indicator 0"]) problems.push(`${where} no indicator`);
       if (c.id === "tabs--hover-page-tabs") for (const sel of [".pl-tabs__indicator 0", ".pl-tabs__indicator 1", ".pl-tabs__indicator 2"]) if (m.cover[sel] === undefined) problems.push(`${where} ${sel} missing`);
+      if (c.id === "tabs--hover-page-tabs" && c.width === 1440) {
+        // #1205 review: a focused first tab, also hovered, keeps its focus ring whole. The ring is a box-shadow 2-4 px outside the tab; sample it in a screenshot.
+        await page.evaluate(() => document.querySelectorAll(".pl-tabs--page")[2]!.querySelector(".pl-tabs__tab")!.setAttribute("data-probe", "1"));
+        let focused = false;
+        for (let n = 0; n < 10 && !focused; n++) {
+          await page.keyboard.press("Tab");
+          focused = await page.evaluate(() => document.activeElement?.getAttribute("data-probe") === "1" && document.activeElement.matches(":focus-visible"));
+        }
+        if (!focused) problems.push(`${where} the first tab cannot take keyboard focus`);
+        const probe = page.locator('[data-probe="1"]');
+        await probe.hover();
+        await page.waitForTimeout(400);
+        const box = await probe.boundingBox();
+        const want = await probe.evaluate((el) => getComputedStyle(el).color);
+        if (box) {
+          const x0 = Math.floor(box.x) - 6;
+          const shot = await page.screenshot({ clip: { x: x0, y: box.y, width: 12, height: box.height } });
+          const px = await page.evaluate(async (b64) => {
+            const img = new Image();
+            img.src = `data:image/png;base64,${b64}`;
+            await img.decode();
+            const cv = document.createElement("canvas");
+            cv.width = img.width;
+            cv.height = img.height;
+            const g = cv.getContext("2d")!;
+            g.drawImage(img, 0, 0);
+            const d = g.getImageData(3, Math.floor(img.height / 2), 1, 1).data;
+            return [d[0], d[1], d[2]];
+          }, shot.toString("base64"));
+          const rgb = want.match(/\d+/g)!.slice(0, 3).map(Number);
+          if (px.some((v, k) => Math.abs(v - rgb[k]!) > 8)) problems.push(`${where} the focus ring of the hovered first tab is ${px}, it should be ${rgb} (text-default): the hover layer covers it`);
+        }
+        await page.evaluate(() => document.querySelector("[data-probe]")?.removeAttribute("data-probe"));
+      }
       await context.close();
     }
   }

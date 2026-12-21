@@ -47,6 +47,9 @@ describe("Tabs row and indicator (tabs-row-indicator)", () => {
     expect(bar).toContain("bottom: -1px");
     expect(bar).toContain("background-color: var(--color-accent-fill)");
     expect(rule(".pl-tabs__tab:hover::after")).toContain("background-color: var(--color-border-strong)");
+    // the selected indicator is the bar, not an ::after: no ::after of a selected tab carries the accent colour
+    expect(rule(".pl-tabs__indicator")).not.toContain("::after");
+    expect(css).not.toMatch(/aria-selected="true"\][^{]*::after\s*\{[^}]*accent/);
   });
 
   it("moves the indicator with transform and width over motion-duration-base and motion-ease-standard, only while it moves (a selection change)", () => {

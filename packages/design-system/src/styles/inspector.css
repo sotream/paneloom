@@ -40,6 +40,8 @@
 .pl-tabs--page .pl-tabs__tab:first-of-type:hover { background-color: transparent; }
 .pl-tabs--page .pl-tabs__tab:first-of-type::before { content: ""; position: absolute; top: 0; bottom: 0; right: 0; left: calc(-1 * var(--space-3)); z-index: -1; pointer-events: none; background-color: transparent; transition: background-color var(--motion-duration-hover) var(--motion-ease-standard); }
 .pl-tabs--page .pl-tabs__tab:first-of-type:hover::before { background-color: var(--color-surface-hover); }
+/* the focus ring is a box-shadow of the tab, under the z -1 hover layer: a focused first tab keeps its hover fill on its own box so the ring stays whole */
+.pl-tabs--page .pl-tabs__tab:first-of-type:focus-visible::before { left: 0; }
 .pl-tabs--page .pl-tabs__tab:first-of-type::after { left: calc(-1 * var(--space-3)); }
 /* the hover line is for unselected tabs only: the selected tab keeps its accent indicator and no hover line */
 .pl-tabs__tab[aria-selected="true"]:hover::after { background-color: transparent; }

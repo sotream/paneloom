@@ -39,7 +39,7 @@ function PageBar() {
 /** The page tab bar (`page`: 48 px, 16 px vertical padding on the tabs; the inspector keeps 40 px) holds the tabs only: no action slot. Its 1 px line runs the full width of its container (here from the 40 px inset to the 40 px inset), the first tab has no left padding, so its text and indicator start on the inset line, and the line never moves when the tab changes. */
 export const FullWidthLine: Story = { name: "Full width line", render: () => <PageBar /> };
 
-/** Forced hover on the page tab bar (`forced.tsx`; a static story cannot take the pointer): the unselected first tab hovered (its fill and 2 px `border-strong` line stick out 12 px left of the inset line), the selected second tab hovered (fill, `accent-fill` indicator, no hover line), and the selected first tab hovered (its fill sticks out, no hover line). */
+/** Forced hover on the page tab bar (`forced.tsx`; a static story cannot take the pointer): the unselected first tab hovered (its fill and 2 px `border-strong` line stick out 12 px left of the inset line), the selected second tab hovered (fill, `accent-fill` indicator, no hover line), and the selected first tab (no forced class: the layout check hovers it for real) */
 export const HoverPageTabs: Story = {
   name: "Hover on page tabs",
   render: () => {
@@ -56,7 +56,7 @@ export const HoverPageTabs: Story = {
         <ForcedStates />
         {bar("force-tab-first", "reports")}
         {bar("force-tab-second", "reports")}
-        {bar("force-tab-first-selected", "alerts")}
+        {bar("", "alerts")}
       </Stack>
     );
   },
