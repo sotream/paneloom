@@ -132,6 +132,8 @@ const SHOWN_IN: Record<string, string> = {
   VersionGroup: "VersionRow",
   RadioOption: "Radio",
   ComboboxMenu: "Combobox",
+  IdeasMenu: "Chat",
+  LightbulbIcon: "Motion",
   ComboboxOption: "Combobox",
   MenuSection: "Combobox",
   MenuMessage: "Combobox",

@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { ForcedStates } from "./forced.js";
 import { Stack } from "./frame.js";
-import { Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatRemoveRow, ChatSourceLine, ChatSummary, SearchableSelect, ChatTurn, ChatWorking, ChatTypeIcon, ChatWorkingDots, ChatWorkingMark, CloseIcon, ChevronRightIcon, FindingActions, FindingCard, FindingLine, FindingSummary, MessageBox, PencilIcon, ScopeChip, SparklesIcon, differenceNote } from "@paneloom/design-system";
+import { IdeasMenu, type IdeaRow, type IdeasSection, Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatRemoveRow, ChatSourceLine, ChatSummary, SearchableSelect, ChatTurn, ChatWorking, ChatTypeIcon, ChatWorkingDots, ChatWorkingMark, CloseIcon, ChevronRightIcon, FindingActions, FindingCard, FindingLine, FindingSummary, MessageBox, PencilIcon, ScopeChip, SparklesIcon, differenceNote } from "@paneloom/design-system";
 
 const meta = { title: "Product/Chat", id: "chat", component: ChatPanel, parameters: { design: { figma: "ChatPanel" } } } satisfies Meta<typeof ChatPanel>;
 export default meta;
@@ -182,11 +182,11 @@ export const LongMessage: Story = {
   ),
 };
 
-/** The `leading` slot: the source trigger of the start screen sits inside the field at the bottom left, beside the arrow; no caption line under the box. */
+/** The `leading` slot: the source trigger of the start screen sits inside the field at the bottom left, beside the arrow, with the Ideas button after it; no caption line under the box. */
 export const WithLeading: Story = {
   render: () => (
     <div style={{ width: 640, maxWidth: "100%" }}>
-      <MessageBox label="Message to Ask AI" placeholder="Describe the dashboard you want" value="" onChange={() => {}} onSend={() => {}} leading={<Button size="s" variant="ghost" icon={<SparklesIcon />}>Data source CRM</Button>} />
+      <MessageBox label="Message to Ask AI" placeholder="Describe the dashboard you want" value="" onChange={() => {}} onSend={() => {}} onIdeas={() => {}} leading={<Button size="s" variant="ghost" icon={<SparklesIcon />}>Data source CRM</Button>} />
     </div>
   ),
 };
@@ -471,6 +471,86 @@ export const FindingInPanel: Story = {
           </ChatMessage>
         </ChatLog>
       </ChatPanel>
+    </div>
+  ),
+};
+
+// ---- the ideas menu of the message field (ask-ai-ideas-menu)
+
+const ideaRow = (id: string, text: string, type: "KpiCard" | "LineChart" | "BarChart" | "DataTable"): IdeaRow => ({ id, text, type });
+const IDEAS_SECTIONS: IdeasSection[] = [
+  { label: "Numbers", rows: [ideaRow("n1", "Total amount", "KpiCard"), ideaRow("n2", "Total quantity", "KpiCard")] },
+  { label: "Trends", rows: [ideaRow("t1", "Amount per month", "LineChart"), ideaRow("t2", "Quantity per month", "LineChart")] },
+  { label: "Breakdowns", rows: [ideaRow("b1", "Amount by status", "BarChart"), ideaRow("b2", "Quantity by status", "BarChart"), ideaRow("b3", "Amount by region", "BarChart")] },
+  { label: "Tables", rows: [ideaRow("d1", "Latest orders", "DataTable")] },
+];
+const FLAT: IdeasSection[] = [{ rows: [ideaRow("n1", "Total amount", "KpiCard"), ideaRow("t1", "Amount per month", "LineChart"), ideaRow("b1", "Amount by status", "BarChart")] }];
+const LONG: IdeasSection[] = [{ rows: [ideaRow("l1", "Average order value by month and by sales channel for the last two years, compared with the same period before", "LineChart"), ideaRow("l2", "Total amount", "KpiCard")] }];
+const MANY: IdeasSection[] = [{ label: "Breakdowns", rows: Array.from({ length: 30 }, (_, i) => ideaRow(`m${i}`, `Amount by column ${i + 1}`, "BarChart")) }];
+
+/** The menu above a real `MessageBox`, as the panel and the start screen mount it: the room above is `gap` px, so a small one flips the menu below the field. */
+function IdeasHarness({ sections, status = "rows", query = "", value = "/", width, gap = 340, active }: { sections: IdeasSection[]; status?: string; query?: string; value?: string; width?: number; gap?: number; active?: string }) {
+  const field = useRef<HTMLDivElement>(null);
+  const [activeId, setActive] = useState<string | undefined>(active ?? sections[0]?.rows[0]?.id);
+  const [text, setText] = useState(value);
+  const rows = status === "rows";
+  return (
+    <div style={{ width: width ?? "100%", maxWidth: "100%", paddingTop: gap, paddingBottom: gap === 340 ? 0 : 340 }}>
+      <MessageBox
+        label="Message to Ask AI"
+        placeholder="Ask for a change, or type / for ideas"
+        value={text}
+        onChange={setText}
+        onSend={() => {}}
+        onIdeas={() => {}}
+        fieldRef={field}
+        ideasOpen={rows}
+        activeId={rows ? activeId : undefined}
+        listboxId="ideas-story"
+        ideasMenu={<IdeasMenu anchor={field} open activeId={activeId} onActiveChange={setActive} onPick={(r) => setText(r.text)} sections={sections} query={query} status={status} id="ideas-story" />}
+      />
+    </div>
+  );
+}
+
+/** Nothing typed after "/": sections by widget type (Numbers `hash`, Trends `chart-line`, Breakdowns `chart-bar`, Tables `table-2`), the first row active. */
+export const IdeasMenuSections: Story = { render: () => <IdeasHarness sections={IDEAS_SECTIONS} /> };
+
+/** With text: one flat list of the matches, no section label, the first match active. */
+export const IdeasMenuFlatList: Story = { render: () => <IdeasHarness sections={FLAT} value="/am" query="am" /> };
+
+/** No match: only the message, no listbox; Enter sends the text as typed. */
+export const IdeasMenuNoMatch: Story = { render: () => <IdeasHarness sections={[]} value="/xyz" query="xyz" status="No ideas match “xyz”. Enter sends it as typed." /> };
+
+/** Ideas still loading. */
+export const IdeasMenuLoading: Story = { render: () => <IdeasHarness sections={[]} status="loading" /> };
+
+/** A source with no idea, or a failed read. */
+export const IdeasMenuNoIdeas: Story = { render: () => <IdeasHarness sections={[]} status="No ideas for this source. Enter sends it as typed." /> };
+
+/** A long row is cut on one line with an ellipsis; the whole text is its `title`. */
+export const IdeasMenuLongRow: Story = { render: () => <IdeasHarness sections={LONG} /> };
+
+/** 30 rows: the list is 256 px high (8 rows) and scrolls; the active row stays in view. */
+export const IdeasMenuThirtyRows: Story = { render: () => <IdeasHarness sections={MANY} active="m12" /> };
+
+/** The 340 px panel: the menu is as wide as the field (308 px) and above it. */
+export const IdeasMenuPanel340: Story = { render: () => <IdeasHarness sections={IDEAS_SECTIONS} width={340} /> };
+
+/** A 320 px window: the menu is as wide as the field and inside the viewport, rows on one line. */
+export const IdeasMenuNarrow320: Story = { render: () => <IdeasHarness sections={LONG.concat(IDEAS_SECTIONS)} width={288} /> };
+
+/** Little room above the field (under 3 rows): the menu opens below it. */
+export const IdeasMenuLittleRoomAbove: Story = { render: () => <IdeasHarness sections={IDEAS_SECTIONS} gap={40} /> };
+
+/** The clarifying question with no options of its own: three ideas of the source and the ghost "More ideas" with `lightbulb`. */
+export const ClarifyingQuestionIdeas: Story = {
+  render: () => (
+    <div style={{ width: 340, maxWidth: "100%" }}>
+      <ChatMessage from="assistant">
+        <span>Which column do you mean?</span>
+        <ChatOptions options={["Total amount", "Total quantity", "Amount per month"]} onPick={() => {}} onMoreIdeas={() => {}} />
+      </ChatMessage>
     </div>
   ),
 };

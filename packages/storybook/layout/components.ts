@@ -279,6 +279,36 @@ try {
       if (Math.abs(acc.h - 28) > 0.5 || acc.avatar.some((v) => Math.abs(v - 24) > 0.5)) problems.push(`[${theme}] ${width} px the account control: ${JSON.stringify(acc)}; it should be 28 high with a 24 px circle`);
       await ctx.close();
     }
+    // the ideas menu (ask-ai-ideas-menu): as wide as the message field, above it (below only with little room above), inside the viewport at 340 and 320 px, the list at most 256 px, one line per row
+    for (const width of [1280, 340, 320]) {
+      const ictx = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width, height: 900 }, colorScheme: theme });
+      const ip = await ictx.newPage();
+      for (const id of ["chat--ideas-menu-sections", "chat--ideas-menu-flat-list", "chat--ideas-menu-no-match", "chat--ideas-menu-loading", "chat--ideas-menu-no-ideas", "chat--ideas-menu-long-row", "chat--ideas-menu-thirty-rows", "chat--ideas-menu-panel-340", "chat--ideas-menu-narrow-320", "chat--ideas-menu-little-room-above"]) {
+        await open(ip, id, theme);
+        const m = await ip.evaluate(() => {
+          const menu = document.querySelector<HTMLElement>(".pl-ideas")?.getBoundingClientRect();
+          const list = document.querySelector<HTMLElement>(".pl-ideas");
+          const field = document.querySelector(".pl-msgbox__field")?.getBoundingClientRect();
+          if (!menu || !field || !list) return undefined;
+          const rows = [...list.querySelectorAll<HTMLElement>(".pl-option")].map((o) => o.getBoundingClientRect().height);
+          const cut = [...list.querySelectorAll<HTMLElement>(".pl-option__label")].every((l) => getComputedStyle(l).whiteSpace === "nowrap");
+          return { menu: { l: menu.left, r: menu.right, t: menu.top, b: menu.bottom, w: menu.width }, field: { l: field.left, t: field.top, b: field.bottom, w: field.width }, content: list.clientHeight, rows, cut, vw: window.innerWidth, vh: window.innerHeight };
+        });
+        if (!m) {
+          problems.push(`[${theme}] ${width} px ${id}: no ideas menu or field`);
+          continue;
+        }
+        const where = `[${theme}] ${width} px ${id}`;
+        if (m.menu.l < -0.5 || m.menu.r > m.vw + 0.5 || m.menu.t < -0.5 || m.menu.b > m.vh + 0.5) problems.push(`${where}: the menu is outside the viewport ${JSON.stringify(m.menu)}`);
+        if (Math.abs(m.menu.w - m.field.w) > 1 || Math.abs(m.menu.l - m.field.l) > 1) problems.push(`${where}: the menu is ${Math.round(m.menu.w)} px wide at ${Math.round(m.menu.l)}, the field ${Math.round(m.field.w)} at ${Math.round(m.field.l)}`);
+        if (m.content > 264 + 1) problems.push(`${where}: the list is ${m.content} px high, at most 256 px of rows and 8 px of padding`);
+        const below = id.endsWith("ideas-menu-little-room-above");
+        if (below ? m.menu.t < m.field.b - 0.5 : m.menu.b > m.field.t + 0.5) problems.push(`${where}: the menu should be ${below ? "below" : "above"} the field ${JSON.stringify({ menu: m.menu, field: m.field })}`);
+        if (m.rows.some((h) => h > 33) || !m.cut) problems.push(`${where}: a row is not on one line (${Math.max(0, ...m.rows)} px)`);
+        if ((await sideways(ip)) > 0) problems.push(`${where}: the page scrolls sideways`);
+      }
+      await ictx.close();
+    }
     // the table that scrolls (table-scroll-cue): a thin scrollbar in its own track, the fade at the top and no fade at the end, the note "13 rows" at both (bar-ties-labels); a table that fits has neither
     const tp = await (await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width: 1280, height: 900 }, colorScheme: theme })).newPage();
     await open(tp, "datatable--scrolling", theme);
