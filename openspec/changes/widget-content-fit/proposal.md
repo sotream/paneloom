@@ -25,6 +25,7 @@ The geometry of stacked notes (the first note 28 px, each next 20 px) belongs to
 
 - `kpi-card`: "KpiCard" (whole).
 - `data-notes`: "Notes for repeated ids and non-positive values, at most two with the missing-values note" (whole).
+- `frontend-components`: "Table sort and rows that fit" and "The note of a table": a canvas table scrolls every row, with no "Show all" (corrections of 21 Dec 2026).
 
 ### New Requirements
 

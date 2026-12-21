@@ -7,12 +7,12 @@ Nothing in a widget SHALL be clipped or leave its box. The box keeps the height 
 #### Scenario: A line chart with two notes
 
 - **GIVEN** a `LineChart` 6 × 4 (336 px high) on a canvas of 1040 px with the notes "Last month is partial · data until 25 Mar" and "9 of 3,436 rows have no MRR, $"
-- **THEN** the widget is 336 px high, the notes (28 px and 20 px, the geometry of #1106) are fully inside it with 20 px under the last one, the chart is 196 px high above them, and the next line starts 16 px under the widget
+- **THEN** the widget is 336 px high, the notes (28 px and 20 px, the geometry of #1106) are fully inside it with 20 px under the last one, the chart is 194 px high above them (body 336 − 2 − 56 − 8 − 20 = 250; 250 − 56 = 194), and the next line starts 16 px under the widget
 
 #### Scenario: A table with two notes
 
-- **GIVEN** a `DataTable` 12 × 5 (424 px high) with 40 rows, the note "40 rows" and the note "1,100 of 1,500 rows have no Amount, $"
-- **THEN** the widget is 424 px high, the scroll area shows the sticky header and the rows that fit and scrolls, both notes are visible and whole below it, and scrolling to the last row moves neither note
+- **GIVEN** a `DataTable` 12 × 5 (424 px high) with 40 rows, its own note "40 rows" and the data note "1,100 of 1,500 rows have no Amount, $"
+- **THEN** the widget is 424 px high, the scroll area (body 424 − 86 = 338, less the 56 px of two notes: 282 px) holds every row under a sticky header and scrolls, with no "Show all", both notes are visible and whole below it, and scrolling to the last row moves neither note
 
 #### Scenario: A KPI with a badge and two notes
 
