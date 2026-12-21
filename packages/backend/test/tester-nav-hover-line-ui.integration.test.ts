@@ -255,36 +255,126 @@ describe("nav-hover-line", () => {
         await context.close();
       });
 
+      // #1205 option D: the first page tab's fill and line stick out one space-3 (12 px) to the left of the inset line
+      for (const [width, inset, out] of [[1440, 40, 12], [800, 24, 12], [400, 16, 0]] as const) {
+        // it.fails until nav-hover-line implementation merges
+        it.fails(`3.9 the first (unselected) page tab at ${width} px: fill and 2 px line start ${out} px left of the inset line (${inset}), label, row line and other tabs do not move (no negative margin)`, async () => {
+          const { page, context } = await open({ dark, width, hash: "/alerts/reports" });
+          const all = tabs(page);
+          const first = all.first();
+          await first.waitFor();
+          expect(await first.getAttribute("aria-selected")).not.toBe("true");
+          await away(page);
+          await settle(page);
+          const label = () => first.evaluate((e: HTMLElement) => {
+            const t = document.createTreeWalker(e, NodeFilter.SHOW_TEXT).nextNode()!;
+            const r = document.createRange();
+            r.selectNodeContents(t);
+            return r.getBoundingClientRect().x;
+          });
+          const n = await all.count();
+          const boxes = async () => Promise.all(Array.from({ length: n }, (_, i) => box(all.nth(i))));
+          const before = { l: await label(), b: await boxes() };
+          expect(Math.round(before.b[0]!.x), "the tab's box is on the inset line").toBe(inset);
+          expect(Math.round(before.l), "the label is on the inset line").toBe(inset);
+          const bottom = Math.round(before.b[0]!.bottom);
+          await first.hover();
+          await settle(page);
+          const on = { l: await label(), b: await boxes(), p: await pseudo(first) };
+          expect(on.l, "the label does not move").toBe(before.l);
+          expect(on.b, "no tab moves or resizes").toEqual(before.b);
+          expect(on.p.hostBg).toBe(css(HOVER[theme]!));
+          const x0 = inset - out;
+          const [fill, line] = await pixels(page, x0, [bottom - 5, bottom]);
+          expect(fill, "fill starts out px before the inset line").toEqual(HOVER[theme]);
+          expect(line, "line starts there too").toEqual(STRONG[theme]);
+          if (out > 0) {
+            const [fillOut, lineOut] = await pixels(page, x0 - 1, [bottom - 5, bottom]);
+            expect(fillOut, "nothing before it").not.toEqual(HOVER[theme]);
+            expect(lineOut).not.toEqual(STRONG[theme]);
+          }
+          expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "no horizontal scroll").toBe(true);
+          expect(on.p.width).toBeCloseTo(on.b[0]!.w + out, 0);
+          // the row's own 1 px line still starts at the inset line (nothing of it before)
+          await away(page);
+          await settle(page);
+          const [pre, post] = await pixels(page, inset - 2, [bottom, bottom - 5]);
+          expect(pre, "the row's line does not start before the inset line").toEqual(post);
+          await context.close();
+        });
+      }
+
       // it.fails until nav-hover-line implementation merges
-      it.fails("3.5 the first tab: fill and line start on the tab's own left edge (no left padding, no negative margin) and the label does not move", async () => {
-        const { page, context } = await open({ dark, hash: "/alerts/reports" });
+      it.fails("3.10 the selected first page tab hovered (1440 px): fill from 28 px, no border-strong pixel on it, accent indicator from 40 px, label does not move", async () => {
+        const { page, context } = await open({ dark, hash: "/alerts" });
         const first = tabs(page).first();
         await first.waitFor();
-        await away(page);
-        await settle(page);
-        const label = () => first.evaluate((e: HTMLElement) => {
-          const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
-          const t = w.nextNode()!;
-          const r = document.createRange();
-          r.selectNodeContents(t);
-          return r.getBoundingClientRect().x;
-        });
-        const before = { b: await box(first), l: await label() };
-        expect((await pseudo(first)).hostBg, "no fill at rest").toBe("rgba(0, 0, 0, 0)");
+        expect(await first.getAttribute("aria-selected")).toBe("true");
+        const bottom = Math.round((await box(first)).bottom);
+        const b = await box(first);
         await first.hover();
         await settle(page);
-        const on = { b: await box(first), l: await label(), p: await pseudo(first) };
-        expect(on.b.x, "the box does not move").toBe(before.b.x);
-        expect(on.l, "the label does not move").toBe(before.l);
-        expect(on.p.hostBg).toBe(css(HOVER[theme]!));
-        const x0 = Math.round(on.b.x);
-        const bottom = Math.round(on.b.bottom);
-        const [fillIn] = await pixels(page, x0, [bottom - 5]);
-        expect(fillIn, "fill starts at the box's left edge").toEqual(HOVER[theme]);
-        const [lineIn] = await pixels(page, x0, [bottom]);
-        expect(lineIn, "line starts at the box's left edge").toEqual(STRONG[theme]);
-        expect(on.p.width).toBeCloseTo(on.b.w, 0);
+        const [fill, out1, out0, in1, in0] = await pixels(page, 28, [bottom - 5, bottom - 1, bottom, bottom - 1, bottom]);
+        expect(fill, "fill from 28 px").toEqual(HOVER[theme]);
+        for (const px of [out1, out0]) {
+          expect(px).not.toEqual(STRONG[theme]);
+          expect(px).not.toEqual(ACCENT[theme]);
+        }
+        void in1; void in0;
+        const mid = Math.round(b.x + b.w / 2);
+        for (const px of await pixels(page, mid, [bottom - 1, bottom])) expect(px).toEqual(ACCENT[theme]);
+        for (const px of await pixels(page, 41, [bottom - 1, bottom])) expect(px, "indicator from 40 px").toEqual(ACCENT[theme]);
+        for (const px of await pixels(page, 38, [bottom - 1, bottom])) expect(px, "not before 40 px").not.toEqual(ACCENT[theme]);
+        for (const x of [30, mid, Math.round(b.x + b.w) - 2]) for (const px of await pixels(page, x, [bottom - 1, bottom])) expect(px).not.toEqual(STRONG[theme]);
         await context.close();
+      });
+
+      // it.fails until nav-hover-line implementation merges
+      it.fails("3.10 the second page tab hovers with no outset: the fill starts at its own left edge", async () => {
+        const { page, context } = await open({ dark, hash: "/alerts" }); // Alerts (first) is selected, Reports is the unselected second tab
+        const all = tabs(page);
+        await all.first().waitFor();
+        const target = all.nth(1);
+        expect(await target.getAttribute("aria-selected")).not.toBe("true");
+        const b = await box(target);
+        await target.hover();
+        await settle(page);
+        const bottom = Math.round(b.bottom);
+        const x0 = Math.round(b.x);
+        const [inFill, inLine] = await pixels(page, x0 + 1, [bottom - 5, bottom]);
+        expect(inFill).toEqual(HOVER[theme]);
+        expect(inLine).toEqual(STRONG[theme]);
+        const [outFill] = await pixels(page, x0 - 3, [bottom - 5]);
+        expect(outFill, "no outset").not.toEqual(HOVER[theme]);
+        await context.close();
+      });
+
+      // it.fails until nav-hover-line implementation merges
+      it.fails("3.11 hovering the first tab changes no layout: no horizontal scroll, the boxes of tabs and the page are equal before and after, also with reduced motion", async () => {
+        for (const reduced of [false, true]) {
+          const { page, context } = await open({ dark, reduced, hash: "/alerts/reports" });
+          const first = tabs(page).first();
+          await first.waitFor();
+          await away(page);
+          await settle(page);
+          const snap = () => page.evaluate(() => {
+            const r = (e: Element) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; };
+            return {
+              scroll: document.documentElement.scrollWidth <= window.innerWidth,
+              main: r(document.querySelector("main")!),
+              tabs: [...document.querySelectorAll('[role="tab"]')].map(r),
+              tables: [...document.querySelectorAll("main table, main [role=table], main [role=grid]")].map(r),
+            };
+          });
+          const before = await snap();
+          await first.hover();
+          await settle(page);
+          const on = await snap();
+          expect(on).toEqual(before);
+          expect(on.scroll).toBe(true);
+          expect((await pseudo(first)).bg, "the line is drawn").toBe(css(STRONG[theme]!));
+          await context.close();
+        }
       });
     });
   }
