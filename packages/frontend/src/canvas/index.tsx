@@ -591,7 +591,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
                   case "BarChart":
                     return <ViewSwap table={table}>{(t) => noted(<BarChart widget={w} result={result} table={t} onTable={setTable} drawn={drawnOnce} />, t ? MIN_TABLE_SCROLL : MIN_BAR_ROWS_HEIGHT)}</ViewSwap>;
                   default:
-                    return noted(<DataTable key={JSON.stringify(w.props)} widget={w as Extract<Widget, { component: "DataTable" }>} result={result} />, MIN_TABLE_SCROLL);
+                    return <DataTable key={JSON.stringify(w.props)} widget={w as Extract<Widget, { component: "DataTable" }>} result={result} notes={notes} />;
                 }
               }}
             />

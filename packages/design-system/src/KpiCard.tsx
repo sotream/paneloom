@@ -52,12 +52,14 @@ export type KpiCardProps = {
 /** The badge, then the notes, as one line; a tooltip and a tab stop when it has a badge or is cut. The text is whole in the page. */
 function KpiLine({ notes, lowConfidence, hint }: { notes: readonly string[]; lowConfidence: boolean; hint: string | undefined }) {
   const el = useRef<HTMLSpanElement>(null);
+  const noteEl = useRef<HTMLSpanElement>(null);
   const [cut, setCut] = useState(false);
   const text = notes.join(" · ");
   useLayoutEffect(() => {
     const e = el.current;
     if (!e) return;
-    const check = () => setCut(e.scrollWidth > e.clientWidth);
+    const n = noteEl.current;
+    const check = () => setCut(e.scrollWidth > e.clientWidth || (n !== null && n.scrollWidth > n.clientWidth));
     check();
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(check);
@@ -68,10 +70,9 @@ function KpiLine({ notes, lowConfidence, hint }: { notes: readonly string[]; low
   const lines = [...(lowConfidence && hint !== undefined ? [hint] : []), ...notes].join("\n");
   return (
     <Tooltip text={tip ? lines : ""} anchor>
-      <span className="pl-kpi__line pl-t-caption" ref={el} {...(tip && { tabIndex: 0 })}>
-        {lowConfidence && <span className="pl-kpi__badge">Low confidence</span>}
-        {lowConfidence && text !== "" && " · "}
-        {text !== "" && <span className="pl-kpi__note">{text}</span>}
+      <span className={`pl-kpi__line pl-t-caption${lowConfidence ? " pl-kpi__line--badge" : ""}`} ref={el} {...(tip && { tabIndex: 0 })}>
+        {lowConfidence && <span className="pl-kpi__badge">{text !== "" ? "Low confidence · " : "Low confidence"}</span>}
+        {text !== "" && <span className="pl-kpi__note" ref={noteEl}>{text}</span>}
       </span>
     </Tooltip>
   );

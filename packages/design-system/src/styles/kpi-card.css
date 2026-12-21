@@ -18,10 +18,13 @@
 }
 .pl-kpi__row { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); overflow: clip; }
 /* The line (badge, then notes) is one line that gives way to the change beside it: cut with an ellipsis at the end (its tooltip is the whole text), never wrapped, never past the card. */
-.pl-kpi__row > .pl-delta { flex: none; }
 .pl-kpi__row > .pl-tooltip-anchor, .pl-meter__row > .pl-tooltip-anchor { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; }
-.pl-kpi__line { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-subtle); }
-.pl-kpi__badge { color: var(--color-text-default); }
+.pl-kpi__line { display: flex; min-width: 0; overflow: hidden; white-space: nowrap; color: var(--color-text-subtle); }
+/* with a badge the line keeps room for it whole ("Low confidence · "): the change beside it is cut before the badge is */
+.pl-kpi__line--badge, .pl-kpi__row > .pl-tooltip-anchor:has(> .pl-kpi__line--badge), .pl-meter__row > .pl-tooltip-anchor:has(> .pl-kpi__line--badge) { min-width: calc(var(--typography-caption-font-size) * 8.5); }
+.pl-kpi__badge { flex: none; white-space: pre; color: var(--color-text-default); }
+.pl-kpi__note { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pl-kpi__row > .pl-delta { flex: 0 1 auto; min-width: 0; overflow: hidden; }
 .pl-kpi__line:focus-visible { outline: none; border-radius: var(--radius-control); box-shadow: 0 0 0 2px var(--ring-offset, var(--color-surface-default)), 0 0 0 4px var(--color-text-default); }
 
 .pl-delta { display: flex; align-items: center; gap: var(--space-2); }

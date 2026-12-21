@@ -1,8 +1,9 @@
 import { useRef, useState, type MutableRefObject } from "react";
+import { Noted } from "./noted.js";
 import { useBox } from "../hooks.js";
 import type { Widget } from "@paneloom/catalog";
 import { kpiCompare, kpiComparisonLabel, kpiComplete, kpiPartialLast, kpiRows, kpiShort, kpiValue } from "./money.js";
-import { BarChart as DsBarChart, DataTable as DsDataTable, KpiCard as DsKpiCard, type Sort } from "@paneloom/design-system";
+import { MIN_TABLE_SCROLL, BarChart as DsBarChart, DataTable as DsDataTable, KpiCard as DsKpiCard, type Sort } from "@paneloom/design-system";
 import { allRowsModel, barChartModel, dataTableModel } from "./data-widgets.js";
 import type { RunResult } from "../types.js";
 import type { FilterValue } from "./dashboard-filters.js";
@@ -73,27 +74,20 @@ export function KpiCard({
  * The table is out of the flow inside a box that takes the widget's height (`.table-fill`): what it holds never makes the box, the grid row or the widgets
  * beside it taller, and the measured height is the box's, not the table's (a table that sets its own height would measure itself).
  */
-export function DataTable({ widget, result }: { widget: Of<"DataTable">; result: RunResult }) {
+export function DataTable({ widget, result, notes }: { widget: Of<"DataTable">; result: RunResult; /** The widget's data notes, under the table's own "40 rows" note: one stack. */ notes: readonly string[] }) {
   const [sort, setSort] = useState<Sort | null>(widget.props.sort ?? null);
-  const [showAll, setShowAll] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const height = useBox(ref)?.height ?? null;
   const { rules } = useValueRules();
-  const m = dataTableModel(widget, result, { sort, height, showAll, merged: mergedLookup(widget.query, rules) });
+  // every row is in the scroll area (the header stays); the table's own note is the first of the stacked notes under it
+  const m = dataTableModel(widget, result, { sort, height: null, showAll: true, merged: mergedLookup(widget.query, rules) });
+  const [own, setOwn] = useState(m.summary);
   return (
-    <div className="table-fill" ref={ref}>
-      <div className={showAll ? "data-table data-table--all" : "data-table"}>
-        <DsDataTable
-          columns={m.columns}
-          rows={m.rows}
-          sort={sort}
-          onSortChange={setSort}
-          summary={m.summary}
-          {...(showAll && m.actionLabel && { scrollLabel: `${widget.props.title ?? "Table"} table` })}
-          {...(m.actionLabel && { action: { label: m.actionLabel, onClick: () => setShowAll(!showAll) } })}
-        />
+    <Noted notes={[own, ...notes]} min={MIN_TABLE_SCROLL}>
+      <div className="table-fill">
+        <div className="data-table data-table--all">
+          <DsDataTable columns={m.columns} rows={m.rows} sort={sort} onSortChange={setSort} summary={m.summary} scrollLabel={`${widget.props.title ?? "Table"} table`} hideNote onNote={setOwn} />
+        </div>
       </div>
-    </div>
+    </Noted>
   );
 }
 

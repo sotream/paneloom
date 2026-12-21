@@ -115,6 +115,9 @@ export type DataTableProps = {
    * and the scroll area is a focusable region named by this text, so a keyboard can reach every row. Without it the rows are cut, as before.
    */
   scrollLabel?: string;
+  /** The note is drawn by the caller, as the first of the widget's stacked notes: the table leaves it out and reports its text (the hidden columns added) through `onNote`. */
+  hideNote?: boolean;
+  onNote?: (note: string) => void;
 };
 
 const isDelta = (v: CellValue): v is DeltaValue => typeof v === "object" && v !== null && !("text" in v);
@@ -140,11 +143,12 @@ function useMeasuredWidth(ref: React.RefObject<HTMLElement | null>, enabled: boo
 }
 
 /** The body of a WidgetShell: a header row, body rows and a note that is always there. */
-export function DataTable({ columns, rows, sort, onSortChange, width, summary, action, scrollLabel }: DataTableProps) {
+export function DataTable({ columns, rows, sort, onSortChange, width, summary, action, scrollLabel, hideNote = false, onNote }: DataTableProps) {
   const ref = useRef<HTMLDivElement>(null);
   const measured = useMeasuredWidth(ref, width === undefined);
   const { columns: shown, widths, hidden } = columnWidths(columns, rows, width ?? measured ?? Number.NaN);
   const note = hidden > 0 ? `${summary} · ${hidden} ${hidden === 1 ? "column" : "columns"} hidden` : summary;
+  useLayoutEffect(() => onNote?.(note), [note, onNote]);
   const tableWidth = widths.reduce((s, w) => s + w, 0);
   const grid = (
     <table className="pl-table__table" style={{ width: tableWidth }}>
@@ -196,9 +200,11 @@ export function DataTable({ columns, rows, sort, onSortChange, width, summary, a
           {grid}
         </ScrollArea>
       )}
-      <div className="pl-table__note">
-        <DataNote summary={note} {...(action !== undefined && { action })} />
-      </div>
+      {!hideNote && (
+        <div className="pl-table__note">
+          <DataNote summary={note} {...(action !== undefined && { action })} />
+        </div>
+      )}
     </div>
   );
 }

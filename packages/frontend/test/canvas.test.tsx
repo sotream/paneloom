@@ -626,26 +626,17 @@ describe("components", () => {
       expect(window.localStorage.length).toBe(0);
     });
 
-    it("cuts to the rows that fit and Show all shows every row", async () => {
-      globalThis.ResizeObserver = class {
-        constructor(private cb: (e: { contentRect: { width: number; height: number } }[]) => void) {}
-        observe() {
-          this.cb([{ contentRect: { width: 800, height: 32 + 8 + 28 + 7 * 32 } }]);
-        }
-        unobserve() {}
-        disconnect() {}
-      } as unknown as typeof ResizeObserver;
+    it("draws every row in a scroll area and its own note is the first of the stacked notes (widget-content-fit)", async () => {
       const api = fakeApi();
       answerAll(api);
       const { user } = renderCanvas(api);
       const s = section("Recent leads");
       expect(await within(s).findByText("25 rows · sorted by Created, highest first")).toBeTruthy();
-      expect(within(s).getAllByRole("row")).toHaveLength(8);
-      await user.click(within(s).getByRole("button", { name: "Show all" }));
       expect(within(s).getAllByRole("row")).toHaveLength(26);
-      expect(within(s).getByText("25 rows · sorted by Created, highest first")).toBeTruthy();
-      await user.click(within(s).getByRole("button", { name: "Show fewer" }));
-      expect(within(s).getAllByRole("row")).toHaveLength(8);
+      expect(within(s).getByRole("region", { name: "Recent leads table" })).toBeTruthy();
+      expect(within(s).queryByRole("button", { name: "Show all" })).toBeNull();
+      expect(s.querySelector(".data-notes > .pl-note")).not.toBeNull();
+      await user.click(within(s).getByRole("columnheader", { name: /Created/ }));
     });
   });
 
