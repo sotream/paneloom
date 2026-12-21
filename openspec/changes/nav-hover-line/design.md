@@ -43,7 +43,7 @@ The issue's "about 2:1" is 1.84 to 2.10 depending on the surface. The line over 
 - `NavItem`: `bottom: 0` (the links already reach over the bar's border). Tab: `bottom: -1px` like `.pl-tabs__indicator`, so the line covers the row's 1 px line; below 640 px the indicator is `bottom: 0` inside the scroll box and so is the hover line.
 - Layering: the accent line is later or higher (`.pl-nav-item__line` and `.pl-appnav__line` get `z-index: 1`; `.pl-tabs__indicator` already has 2), so it covers the hover line.
 - `.pl-nav-item` loses `border-radius: var(--radius-control)` (no radius on hover); the focus ring is an inset box-shadow and stays.
-- `.pl-tabs__tab:hover` keeps its fill; the fill is the tab's box, so with #1205 (12 px padding, -12 px list margin) it starts 12 px left of the text with no extra rule.
+- `.pl-tabs__tab:hover` keeps its fill; the fill is the tab's own box as it is today (the first page tab starts on the inset line), with no extra rule and no negative margin.
 - `Tabs` is one component: the rule applies to the 48 px page tab bar and to the 40 px inspector tabs alike.
 
 ## Open questions

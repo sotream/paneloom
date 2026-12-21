@@ -12,6 +12,6 @@ Unchanged: the text colour change, the focus ring, `aria-current`, the moving ac
 
 Contrast of `border-strong` on the bar surface: 1.96:1 (light) and 1.89:1 (dark) on `surface-default`; 1.84:1 and 2.10:1 on `surface-canvas`. The fill alone: 1.14:1 / 1.22:1 on `surface-default`, 1.06:1 / 1.35:1 on `surface-canvas`.
 
-Parallel work: #1205 (the first page tab keeps its 12 px padding, the tab list gets a -12 px margin, so the fill stands 12 px left of the text). This change holds with that geometry and does not depend on it merging first.
+This change does not depend on #1205 (the first tab's left padding): the fill and the line follow each tab's own box as it is.
 
 Code (design system only): `app-nav.css`, `inspector.css`, Storybook. Spec first, then the code in its own commit. No AI attribution. Run `pnpm -r typecheck`.

@@ -4,7 +4,7 @@
 
 ## 2. Implementer tasks
 
-Spec first, code in its own commit. Tokens only (the drift test covers literals); no new token. Implement on top of #1205 if it has merged, otherwise on `main`: the rule does not depend on the first tab's geometry.
+Spec first, code in its own commit. Tokens only (the drift test covers literals); no new token. Implement on `main`; the rule does not depend on the first tab's geometry (#1205 is not taken).
 
 - [ ] 2.1 `packages/design-system/src/styles/app-nav.css`: in `.pl-nav-item` remove `border-radius: var(--radius-control)` and add `transition: color var(--motion-duration-hover) var(--motion-ease-standard), background-color var(--motion-duration-hover) var(--motion-ease-standard)`. Replace the hover rule with
   `.pl-nav-item:hover { background-color: var(--color-surface-hover); }` and keep `.pl-nav-item:hover, .pl-nav-item[aria-current="page"] { color: var(--color-text-default); }`. Add
