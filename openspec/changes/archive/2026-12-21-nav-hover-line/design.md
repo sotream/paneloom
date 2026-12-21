@@ -72,3 +72,7 @@ Our reading (defaults): 12 px is `space-3` at every width from 640 px; the hover
 
 - Inspector tabs share `.pl-tabs__tab`; the issue speaks of page tabs. This change applies the rule to both (one rule, as in "Why"). Say if the inspector should keep the old hover.
 - A focused tab has rounded corners (`radius-control`); a hovered and focused tab shows the square 2 px line under the rounded corners. Kept as is (the ring is unchanged).
+
+## Note at archive (21 Dec 2026)
+
+Below 640 px the page tab list is a scroll box (`overflow-y: hidden`). A line at `bottom: -1px` would be clipped there to 1 px; on main the selected indicator already was, because its `bottom: 0` rule for narrow widths came before the base rule and never applied. The build draws the selected indicator and the hover line fully inside the box below 640 px: 2 px tall, their bottom edge on the top edge of the row's 1 px line. From 640 px up they cover the row's line as specified. Accepted by the orchestrator to avoid a clipped line; the tester checks it (3.9 at 400 px).
