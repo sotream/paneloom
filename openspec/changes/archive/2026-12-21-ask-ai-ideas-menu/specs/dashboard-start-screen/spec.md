@@ -21,4 +21,4 @@ The field SHALL always have a source chosen ("The source of a draft" of `chat-pa
 #### Scenario: The ideas button sits with the source trigger
 
 - **WHEN** the describe step is shown
-- **THEN** the bottom left of the field holds the source trigger and the ghost `IconButton` "Ideas" (`lightbulb`) of "The Ideas button", and typing "/" in the field opens the menu above it
+- **THEN** the bottom left of the field holds the source trigger and the ghost `IconButton` "Ideas" (`lightbulb`) of "The Ideas button", and typing "/" in the field opens the menu above it; the keyboard order is the field, the source trigger, "Ideas", Send, then the idea cards

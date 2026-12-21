@@ -153,6 +153,17 @@ The active row SHALL stay in view when it changes. The pointer SHALL make the ro
 - **WHEN** the menu opens
 - **THEN** the "Breakdowns" section holds all 14 rows and the menu scrolls
 
+#### Scenario: A safety cap
+
+- **GIVEN** a source whose tables would give more than 500 ideas
+- **WHEN** the menu opens
+- **THEN** the list holds the first 500 ideas in the usual order and no more
+
+#### Scenario: The scrolling list is not a tab stop of its own
+
+- **WHEN** the menu shows rows
+- **THEN** no row has a `tabindex`, the scrolling list carries `tabindex="0"` only because the accessibility check requires a scrollable region to be focusable, and Tab closes the menu before focus moves, so focus goes to the next control after the field
+
 ### Requirement: Choosing from the ideas menu (1 of 5)
 
 The keys of the menu SHALL work with focus staying in the field:
@@ -343,7 +354,7 @@ Opening the menu and picking a row SHALL be read-only: the one request is `GET /
 
 - **GIVEN** a table with the measures `amount` and `quantity` and the categories `status` and `region`
 - **WHEN** the menu opens
-- **THEN** "Numbers" holds "Total amount" and "Total quantity", and "Breakdowns" holds "Amount by status", "Quantity by status", "Amount by region" and "Quantity by region" (in that order)
+- **THEN** "Numbers" holds "Total amount" and "Total quantity", and "Breakdowns" holds "Quantity by status", "Amount by status", "Quantity by region" and "Amount by region" (in that order: the measure of the start-screen card first, so the first idea of each type is the card's)
 
 ### Requirement: Ideas come from the source, with no model call (3 of 7)
 

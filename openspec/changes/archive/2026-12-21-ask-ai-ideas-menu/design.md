@@ -77,3 +77,11 @@ Where the issue is silent (the Figma panels A–F may answer some):
 10. **Tooltip "Ideas  /".** Rendered as the name and a key hint; the exact tooltip style for a shortcut is not defined elsewhere.
 11. **The cut at the field limit** (a pick near 2000 characters) is mine.
 12. **Announcing the count.** "N ideas" is not announced when the menu opens; only the active row and the messages are.
+
+## Notes at archive (21 Dec 2026)
+
+- First idea of each type: with two measures, the `all` list now starts Breakdowns with the measure the start-screen card uses ("Quantity by status"), so the rule "the four card ideas are the first of each type" holds; the "More than four" scenario was corrected to match.
+- Safety cap (owner, 21 Dec): the `all` list stops at 500 ideas. Ordinary sources stay below it. If the designer picks a smaller cap with a "type to narrow" hint (question 5 on #1194), that is a delta.
+- The scrolling list carries `tabindex="0"` for the accessibility check of scrollable regions; rows are never tab stops and Tab closes the menu first.
+- A failed read shows the failure message for that open; the next open reads again.
+- Enter while the ideas are still loading sends the text as typed, as the spec says for "no rows".
