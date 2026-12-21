@@ -23,14 +23,14 @@ let src: Any;
 let dash: Any;
 
 // 20 categories; amount is empty in 2 rows, mrr_usd in 3; dates run Jan to Jul 2026, so the last month is partial
-const rows: string[] = ["category,amount,mrr_usd,created_at"];
+const rows: string[] = ["category,amount,mrr_usd,mrr_pln,created_at"];
 for (let i = 1; i <= 20; i++) {
   const month = String(1 + Math.floor((i - 1) / 3)).padStart(2, "0");
   const day = i === 20 ? "05" : "15";
-  rows.push(`Cat${String(i).padStart(2, "0")},${i === 3 || i === 8 ? "" : i * 10},${i === 2 || i === 9 || i === 14 ? "" : i},2026-${month}-${day}`);
+  rows.push(`Cat${String(i).padStart(2, "0")},${i === 3 || i === 8 ? "" : i * 10},${i === 2 || i === 9 || i === 14 ? "" : i},${i},2026-${month}-${day}`);
 }
 const CSV = `${rows.join("\n")}\n`;
-const T = { kpiRev: "Monthly revenue", kpiLeads: "Leads", line: "MRR over time", lineAmt: "Amount over time", lineCount: "Rows over time", bar1: "One note bars", bar1Sums: "One note bars" };
+const T = { kpiRev: "Monthly revenue", kpiLeads: "Leads", line: "MRR over time", lineAmt: "Amount over time", lineCount: "Rows over time", linePln: "PLN over time", tbl: "Revenue table", bar1: "One note bars", bar1Sums: "One note bars" };
 const HEIGHTS = [3, 4, 5, 6, 7, 8];
 
 beforeAll(async () => {
@@ -56,6 +56,8 @@ beforeAll(async () => {
     w("line", "LineChart", { title: T.line }, 6, q({ measures: [{ agg: "sum", field: "mrr_usd", alias: "mrr" }], ...monthly }), 5),
     w("line-amt", "LineChart", { title: T.lineAmt }, 11, q({ measures: [{ agg: "sum", field: "amount", alias: "total" }], ...monthly }), 5),
   ];
+  widgets.push(w("line-pln", "LineChart", { title: T.linePln }, 60, q({ measures: [{ agg: "sum", field: "mrr_pln", alias: "mrr" }], ...monthly }), 5));
+  widgets.push(w("tbl", "DataTable", { title: T.tbl, columns: [{ field: "category", label: "Monthly revenue", type: "text", priority: 1 }, { field: "amount", label: "MRR, $", type: "number", priority: 1 }] }, 66, q({ dimensions: [{ field: "category", alias: "category" }], measures: [{ agg: "sum", field: "amount", alias: "amount" }], orderBy: [{ by: "category", dir: "asc" }], limit: 5 }), 5));
   widgets.push(w("line-count", "LineChart", { title: T.lineCount }, 16, q({ measures: [{ agg: "count", alias: "n" }], ...monthly }), 5));
   let row = 21;
   for (const h of HEIGHTS) {
@@ -251,15 +253,39 @@ describe("Query details (query-details)", () => {
     await context.close();
   }, 60_000);
 
-  it("a KPI titled 'Leads' over amount reads 'Sum of Leads'", async () => {
+  // it.fails until column-names-follow-up implementation merges
+  it.fails("a KPI titled 'Leads' over amount reads 'Sum of Amount' (column-names-follow-up)", async () => {
     const { page, context } = await open(`#/dashboards/${dash.id}`);
-    expect(await showQuery(page, T.kpiLeads)).toContain("Sum of Leads");
+    const text = await showQuery(page, T.kpiLeads);
+    expect(text).toContain("Sum of Amount");
+    expect(text).not.toContain("Sum of Leads");
     await context.close();
   }, 60_000);
 
-  it("a KPI titled 'Monthly revenue' reads 'Sum of Monthly revenue' (the title stays in Query details)", async () => {
+  // it.fails until column-names-follow-up implementation merges
+  it.fails("a KPI titled 'Monthly revenue' over mrr_usd reads 'Sum of MRR, $' (column-names-follow-up)", async () => {
     const { page, context } = await open(`#/dashboards/${dash.id}`);
-    expect(await showQuery(page, T.kpiRev)).toContain("Sum of Monthly revenue");
+    const text = await showQuery(page, T.kpiRev);
+    expect(text).toContain("Sum of MRR, $");
+    expect(text).not.toContain("Sum of Monthly revenue");
+    await context.close();
+  }, 60_000);
+
+  // it.fails until column-names-follow-up implementation merges
+  it.fails("a LineChart over mrr_pln: legend/table read 'MRR, PLN' (column-names-follow-up)", async () => {
+    const { page, context } = await open(`#/dashboards/${dash.id}`);
+    const t = await textOf(page, T.linePln);
+    expect(t).toContain("MRR, PLN");
+    expect(t).not.toMatch(/mrr pln|mrr_pln/i);
+    await context.close();
+  }, 60_000);
+
+  it("a DataTable header is its stored label as written ('MRR, $', 'Monthly revenue')", async () => {
+    const { page, context } = await open(`#/dashboards/${dash.id}`);
+    const t = await textOf(page, T.tbl);
+    expect(t).toContain("MRR, $");
+    expect(t).toContain("Monthly revenue");
+    expect(t).not.toMatch(/MRR usd/i);
     await context.close();
   }, 60_000);
 

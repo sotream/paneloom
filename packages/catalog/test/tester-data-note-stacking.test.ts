@@ -29,10 +29,10 @@ describe("humanColumn (readable-names: A currency suffix in a column name is the
   it("it is a function exported from the catalog", () => {
     expect(typeof (catalog as Any).humanColumn).toBe("function");
   });
-  it("not a suffix: usd, usd_rate, amount_pln, mrr_usd_2024, status (as humanField reads them)", () => {
-    expect(["usd", "usd_rate", "amount_pln", "mrr_usd_2024", "status"].map(col)).toEqual(["Usd", "Usd rate", "Amount pln", "MRR usd 2024", "Status"]);
+  it("not a suffix: usd, usd_rate, mrr_usd_2024, status (as humanField reads them)", () => {
+    expect(["usd", "usd_rate", "mrr_usd_2024", "status"].map(col)).toEqual(["Usd", "Usd rate", "MRR usd 2024", "Status"]);
   });
-  it("humanField reads the same keys without the format", () => {
+  it("humanField reads the same keys without the format (amount_pln included)", () => {
     expect(["usd", "usd_rate", "amount_pln", "mrr_usd_2024", "status"].map(humanField)).toEqual(["Usd", "Usd rate", "Amount pln", "MRR usd 2024", "Status"]);
   });
   it("keys without a currency are humanField's: amount, lead_source, customer_id, kpi_name", () => {
@@ -57,9 +57,10 @@ describe("Query details names a column with humanColumn (query-details)", () => 
     const w = W(Q({ measures: [{ agg: "sum", field: "price_eur", alias: "p" }] }));
     expect(readable(w).aggregation).toBe("Sum of Price, €");
   });
-  it("a KPI titled 'Leads' over amount still reads 'Sum of Leads'", () => {
+  // it.fails until column-names-follow-up implementation merges
+  it.fails("a KPI titled 'Leads' over amount reads 'Sum of Amount' (column-names-follow-up)", () => {
     const w = W(Q({ measures: [{ agg: "sum", field: "amount", alias: "n" }], limit: 1 }), "KpiCard", { title: "Leads" });
-    expect(readable(w).aggregation).toBe("Sum of Leads");
+    expect(readable(w).aggregation).toBe("Sum of Amount");
   });
   it("a BarChart on amount keeps 'Sum of Amount'; queryDetails and describeQuery keep the keys", () => {
     const q = Q({ measures: [{ agg: "sum", field: "amount", alias: "total" }] });

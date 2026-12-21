@@ -117,7 +117,7 @@ describe("humanColumn, a currency suffix is the format", () => {
     ["mrrUsd", "MRR, $"], ["MRR-USD", "MRR, $"], ["amount.eur", "Amount, €"],
   ])("%s is %s", (key, name) => expect(humanColumn(key)).toBe(name));
   it.each([
-    ["usd", "Usd"], ["usd_rate", "Usd rate"], ["amount_pln", "Amount pln"], ["mrr_usd_2024", "MRR usd 2024"], ["status", "Status"], ["total_all", "Total all"],
+    ["usd", "Usd"], ["usd_rate", "Usd rate"], ["mrr_usd_2024", "MRR usd 2024"], ["status", "Status"], ["total_all", "Total all"],
   ])("%s is not a suffix: %s", (key, name) => expect(humanColumn(key)).toBe(name));
   it("humanField is unchanged", () => expect(humanField("mrr_usd")).toBe("MRR usd"));
 });
