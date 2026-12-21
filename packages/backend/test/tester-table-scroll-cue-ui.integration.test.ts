@@ -10,6 +10,9 @@ import { signInWithToken } from "./tester-browser-sign-in.js";
  * that it does", frontend-components "Table sort and rows that fit" and "One table mode for every chart", sql-display "A long line wraps")
  * and design.md only. Real backend, built app, in a light and a dark theme. Skipped without a build or a browser.
  *
+ * Updated for widget-content-fit (#1189): the canvas DataTable always scrolls through every row under a sticky header; it has no "Show all" or "Show fewer". The tests that clicked
+ * Show all now find the scroll region at once: it.fails until widget-content-fit is merged.
+ *
  * Assumed: the scroll region of a table is the one [role=region][tabindex=0] with an aria-label inside the widget's group; the fade is an
  * aria-hidden element with a gradient background near the bottom edge of that region (or of its parent), shown when its display is not none;
  * the note is the text "<n> rows" (or "First 10,000 rows"; with an optional sort suffix), the same at any scroll position (bar-ties-labels); the scrollbar is real (not hidden) in this run.
@@ -112,14 +115,14 @@ const scrollTo = async (reg: Any, to: "end" | "top" | number) => {
 
 for (const dark of [false, true]) {
   describe(`table scroll cue, ${dark ? "dark" : "light"} theme`, () => {
-    it("Show all: a thin scrollbar in its own track, a fade over the bottom edge that does not cover the scrollbar and lets clicks through", async () => {
+    it.fails("a long table scrolls with no Show all: a thin scrollbar in its own track, a fade over the bottom edge that does not cover the scrollbar and lets clicks through", async () => {
       const { page, context } = await open(dark);
       try {
         const g = group(page, "Scrolling leads");
         expect(await noteOf(g)).toMatch(/^13 rows/);
-        await g.getByRole("button", { name: "Show all" }).click();
         const reg = region(g);
-        await reg.waitFor();
+        await settle(page);
+        expect(await reg.count(), "the table scrolls all its rows on its own (no Show all)").toBe(1);
         await settle(page);
         const p = await probe(reg);
         expect(p.overflowY, "the 13 rows overflow the table").toBeGreaterThan(0);
@@ -146,18 +149,18 @@ for (const dark of [false, true]) {
       } finally { await context.close(); }
     });
 
-    it("the note reads 'n rows' at the top, in the middle and at the end of the scroll; the fade is gone at the end", async () => {
+    it.fails("the note reads 'n rows' at the top, in the middle and at the end of the scroll; the fade is gone at the end", async () => {
       const { page, context } = await open(dark);
       try {
         const g = group(page, "Scrolling leads");
         const cut = await noteOf(g);
-        await g.getByRole("button", { name: "Show all" }).click();
         const reg = region(g);
-        await reg.waitFor();
+        await settle(page);
+        expect(await reg.count(), "the table scrolls all its rows on its own (no Show all)").toBe(1);
         await settle(page);
         const note0 = await noteOf(g);
         expect(note0, "the note describes the data").toMatch(/^13 rows/);
-        expect(note0, "same as before Show all").toBe(cut);
+        expect(note0, "same as before scrolling").toBe(cut);
         // a first scroll step: still more below, note and fade unchanged
         await scrollTo(reg, 30);
         await settle(page);
@@ -178,13 +181,13 @@ for (const dark of [false, true]) {
       } finally { await context.close(); }
     });
 
-    it("the note does not change in any frame of a scroll, and the fade goes at the end", async () => {
+    it.fails("the note does not change in any frame of a scroll, and the fade goes at the end", async () => {
       const { page, context } = await open(dark);
       try {
         const g = group(page, "Scrolling leads");
-        await g.getByRole("button", { name: "Show all" }).click();
         const reg = region(g);
-        await reg.waitFor();
+        await settle(page);
+        expect(await reg.count(), "the table scrolls all its rows on its own (no Show all)").toBe(1);
         await settle(page);
         const bad = await reg.evaluate((el: HTMLElement) => new Promise<string[]>((done) => {
           const issues: string[] = [];
@@ -226,13 +229,13 @@ for (const dark of [false, true]) {
       } finally { await context.close(); }
     });
 
-    it("the scrolling region is a keyboard stop with a name, and the arrow keys scroll it", async () => {
+    it.fails("the scrolling region is a keyboard stop with a name, and the arrow keys scroll it", async () => {
       const { page, context } = await open(dark);
       try {
         const g = group(page, "Scrolling leads");
-        await g.getByRole("button", { name: "Show all" }).click();
         const reg = region(g);
-        await reg.waitFor();
+        await settle(page);
+        expect(await reg.count(), "the table scrolls all its rows on its own (no Show all)").toBe(1);
         expect(((await reg.getAttribute("aria-label")) ?? "").trim()).not.toBe("");
         expect(await reg.getAttribute("tabindex")).toBe("0");
         const handle = await reg.elementHandle();

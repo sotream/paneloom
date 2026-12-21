@@ -11,6 +11,8 @@ import { signInWithToken } from "./tester-browser-sign-in.js";
  * Chromium comes from `A11Y_BROWSER`. Without a build or a browser the suite is skipped, and says so.
  * it.fails until widget-content-fit is merged: every behaviour the change adds or replaces. Plain `it` is behaviour that already holds.
  *
+ * Numbers: the shell has a 1 px border top and bottom, so the plot of a 6 × 4 chart with two notes is 194 px (not 196), the scroll area of the 12 × 5 table 282 px (owner's decision of 21 Dec).
+ *
  * Assumed:
  * - Sizes are named by height ("4 × 3" is a widget of 3 rows): the widths are 6 of 12 (or 3 of 12 for a KPI) so every row adds up to 12 with equal heights and keeps its stored sizes (layout-rules "Rows of a layout").
  * - The widget is `section.widget[data-widget-id]` (as the other canvas suites read it); its box is the box of that section.
@@ -58,7 +60,7 @@ const T = {
 // [title, h]: the widgets that take part in the row checks, in DOM order 
 const ROWS: [string, number][] = [
   [T.line64, 4], [T.line61, 4], [T.bars64, 4], ["Fit line 6x4 b", 4], [T.table125, 5], [T.kpiPlain, 2], ["Fit filler KPI 1", 2], [T.kpiLow, 2], ["Fit filler KPI 2", 2], ["Fit filler KPI 3", 2], ["Fit filler KPI 4", 2],
-  [T.line43, 3], [T.line43low, 3], [T.line44low, 4], ["Fit line h4", 4], [T.line66, 6], ["Fit line h6 b", 6], [T.table63low, 3], ["Fit line h3 c", 3],
+  [T.line43, 3], [T.line43low, 3], [T.line44low, 4], ["Fit line h4", 4], [T.line66, 6], ["Fit line h6 b", 6], [T.table63low, 3], ["Fit line h3 c", 3], ["Fit bars h3 low", 3], ["Fit line h3 d", 3],
 ];
 const boxH = (h: number) => h * 72 + (h - 1) * 16;
 // the notes block of the notes' own change: 8 px, the first note 28 px, each next 20 px
@@ -85,6 +87,8 @@ beforeAll(async () => {
   const byCat = { dimensions: [{ field: "category", alias: "category" }], orderBy: [{ by: "category", dir: "asc" }], limit: 50 };
   const sumMrr = q({ measures: [{ agg: "sum", field: "mrr_usd", alias: "mrr" }], ...monthly });
   const tableQ = q({ measures: [{ agg: "sum", field: "amount", alias: "total" }], ...byCat });
+  const tableQ3 = q({ measures: [{ agg: "sum", field: "amount", alias: "total" }, { agg: "sum", field: "mrr_usd", alias: "mrr" }], ...byCat });
+  const tableProps3 = (title: string) => ({ title, columns: [{ field: "category", label: "Category", type: "text", priority: 1 }, { field: "total", label: "Amount", type: "number", priority: 1 }, { field: "mrr", label: "MRR, $", type: "number", priority: 1 }] });
   const tableProps = (title: string) => ({ title, columns: [{ field: "category", label: "Category", type: "text", priority: 1 }, { field: "total", label: "Amount", type: "number", priority: 1 }] });
   let row = 0;
   // widgets with the same `row` form one row of the canvas (layout-rules "Rows of a layout"): the widths add up to 12 and the heights are equal, so the stored sizes are kept
@@ -113,8 +117,10 @@ beforeAll(async () => {
     w("line-h4", "LineChart", { title: "Fit line h4" }, 6, 4, sumMrr, { col: 6 }),
     w("line-h6", "LineChart", { title: T.line66 }, 6, 6, sumMrr, { last: false }),
     w("line-h6-b", "LineChart", { title: "Fit line h6 b" }, 6, 6, sumMrr, { col: 6 }),
-    w("table-h3-low", "DataTable", tableProps(T.table63low), 6, 3, tableQ, { confidence: 0.5, last: false }),
+    w("table-h3-low", "DataTable", tableProps3(T.table63low), 6, 3, tableQ3, { confidence: 0.5, last: false }),
     w("line-h3-c", "LineChart", { title: "Fit line h3 c" }, 6, 3, sumMrr, { col: 6 }),
+    w("bars-h3-low", "BarChart", { title: "Fit bars h3 low" }, 6, 3, q({ measures: [{ agg: "avg", field: "score", alias: "score" }], ...byCat }), { confidence: 0.5, last: false }),
+    w("line-h3-d", "LineChart", { title: "Fit line h3 d" }, 6, 3, sumMrr, { col: 6 }),
   ];
   const r = await s.api("POST", "/api/v1/dashboards", { sourceId: src.id, dashboard: { ...D, title: "Widget content fit", widgets } });
   expect(r.status, JSON.stringify(r.body).slice(0, 300)).toBe(201);
@@ -171,6 +177,8 @@ type Probe = {
   notes: { top: number; bottom: number; left: number; right: number; text: string; covered: boolean }[];
   svg: { height: number; width: number } | null;
   barRows: number;
+  /** Height of the low-confidence footer (the box's bottom border excluded), or 0 when there is none. */
+  footer: number;
   scroller: { client: number; scrollH: number; top: number; bottom: number } | null;
   clipped: string[];
   text: string;
@@ -248,6 +256,16 @@ async function probe(page: Any, title: string): Promise<Probe> {
       notes,
       svg,
       barRows: root.querySelectorAll(".pl-bar-row").length,
+      footer: (() => {
+        const leaf = all.filter((e) => !e.closest("[role=tooltip]") && vis(e) && /Check the query before relying/.test(e.textContent ?? "") && ![...e.children].some((c) => /Check the query before relying/.test(c.textContent ?? "")))[0];
+        if (!leaf) return 0;
+        let best: Element = leaf;
+        for (let q = leaf.parentElement; q && q !== root; q = q.parentElement) {
+          const b = q.getBoundingClientRect();
+          if (b.bottom >= rr.bottom - 3 && b.height < 100) best = q;
+        }
+        return rr.bottom - 1 - best.getBoundingClientRect().top;
+      })(),
       scroller,
       clipped,
       text: ((root as HTMLElement).innerText ?? "").replace(/\s+/g, " "),
@@ -318,16 +336,16 @@ describe("the plot gives room to the notes (line-chart, bar-chart)", () => {
     if (!ready) ctx.skip();
   });
 
-  it.fails("a LineChart 6 × 4 with two notes: the chart is 196 px high and both notes show (28 px block, 20 px more)", async () => {
+  it.fails("a LineChart 6 × 4 with two notes: the chart is 194 px high and both notes show (28 px block, 20 px more)", async () => {
     const p = await probe(await at("1040"), T.line64);
     expect(p.notes.length).toBe(2);
-    expect(Math.round(p.svg!.height)).toBe(196);
+    expect(Math.round(p.svg!.height)).toBe(194);
   }, 60_000);
 
-  it.fails("a LineChart 6 × 4 with one note: the chart is 216 px high, 20 px more than with two", async () => {
+  it.fails("a LineChart 6 × 4 with one note: the chart is 214 px high, 20 px more than with two", async () => {
     const p = await probe(await at("1040"), T.line61);
     expect(p.notes.length).toBe(1);
-    expect(Math.round(p.svg!.height)).toBe(216);
+    expect(Math.round(p.svg!.height)).toBe(214);
   }, 60_000);
 
   it("a LineChart with two notes has a shorter plot than with one, and the widget keeps its height", async () => {
@@ -339,10 +357,10 @@ describe("the plot gives room to the notes (line-chart, bar-chart)", () => {
     expect(Math.round(one.svg!.height - two.svg!.height)).toBe(20);
   }, 60_000);
 
-  it.fails("a LineChart 4 × 3 with two notes (body 164 px): the chart is 108 px high and both notes show whole", async () => {
+  it.fails("a LineChart 4 × 3 with two notes (body 164 px): the chart is 106 px high and both notes show whole", async () => {
     const p = await probe(await at("1040"), T.line43);
     expect(p.notes.length).toBe(2);
-    expect(Math.round(p.svg!.height)).toBe(108);
+    expect(Math.round(p.svg!.height)).toBe(106);
   }, 60_000);
 
   it("a LineChart 6 × 6 gets the extra room: the chart is 176 px higher than the 6 × 4 one, and the notes keep their geometry at the bottom", async () => {
@@ -356,10 +374,12 @@ describe("the plot gives room to the notes (line-chart, bar-chart)", () => {
     expect(Math.round(tall.box.bottom - tall.notes[1]!.bottom)).toBeGreaterThanOrEqual(20);
   }, 60_000);
 
-  it.fails("a BarChart 6 × 4 with two notes: 7 rows (196 px) above the notes, no row reaches into a note, and the notes are inside the widget", async () => {
+  it.fails("a BarChart 6 × 4 with two notes: 5 rows above the notes (the \"Top N of M\" note keeps its own 36 px under the bars), no row reaches into a note, and the notes are inside the widget", async () => {
     const p = await probe(await at("1040"), T.bars64);
     expect(p.notes.length).toBe(2);
-    expect(p.barRows).toBe(7);
+    expect(p.barRows).toBe(5);
+    expect(p.text).toMatch(/Top 5 of 40 categories/);
+    expect(p.text.indexOf("Top 5 of 40 categories"), "the fold note is under the bars and above the data notes").toBeLessThan(p.text.indexOf("of 0 or less"));
     expect(p.notes[1]!.bottom).toBeLessThanOrEqual(p.box.bottom - 20 + 0.5);
     expect(p.outside).toEqual([]);
   }, 60_000);
@@ -370,15 +390,19 @@ describe("the notes collapse into one line (line-chart)", () => {
     if (!ready) ctx.skip();
   });
 
-  it.fails("a LineChart 4 × 3 in low_confidence with two notes: one note line (both texts joined by ' · '), the chart is 84 px high", async () => {
-    const p = await probe(await at("1040"), T.line43low);
+  it.fails("a LineChart 4 × 3 in low_confidence with two notes: one note line (both texts joined by ' · '), the plot is the body less the footer and the one line", async () => {
+    const page = await at("1040");
+    const p = await probe(page, T.line43low);
+    const plain = await probe(page, T.line43);
     expect(p.notes.length).toBe(1);
     const t = p.notes[0]!.text;
     expect(t).toContain(" · ");
     expect(t).toMatch(/partial/);
     expect(t).toMatch(/rows have no MRR, \$/);
     expect(Math.round(p.notes[0]!.bottom - p.notes[0]!.top)).toBe(16);
-    expect(Math.round(p.svg!.height)).toBe(84);
+    // the body without the footer is the plain widget's plot and its two-note block (56 px); the hint may wrap to two lines, so the footer is measured, not assumed
+    expect(p.footer, "the hint's footer").toBeGreaterThan(30);
+    expect(Math.abs(p.svg!.height - (plain.svg!.height + block(2) - p.footer - block(1)))).toBeLessThanOrEqual(1);
     expect(p.box.bottom - p.notes[0]!.bottom).toBeGreaterThanOrEqual(19.5);
   }, 60_000);
 
@@ -404,11 +428,37 @@ describe("the notes collapse into one line (line-chart)", () => {
     await line!.evaluate((e: HTMLElement) => e.removeAttribute("data-tfit-line"));
   }, 90_000);
 
-  it.fails("dragged to 4 × 4 (a sibling at that size): the two notes are separate again and the chart is 152 px high", async () => {
-    const p = await probe(await at("1040"), T.line44low);
-    expect(p.notes.length).toBe(2);
-    expect(Math.round(p.notes[1]!.top - p.notes[0]!.top)).toBe(20);
-    expect(Math.round(p.svg!.height)).toBe(152);
+  it.fails("dragged to 4 × 4 (a sibling at that size): the plot is the body less the footer and the notes block; the notes are separate unless that leaves under 96 px", async () => {
+    const page = await at("1040");
+    const p = await probe(page, T.line44low);
+    const plain = await probe(page, "Fit line h4");
+    expect(p.footer, "the hint's footer").toBeGreaterThan(30);
+    const separate = plain.svg!.height - p.footer;
+    if (separate >= 96) {
+      expect(p.notes.length).toBe(2);
+      expect(Math.round(p.notes[1]!.top - p.notes[0]!.top)).toBe(20);
+      expect(Math.abs(p.svg!.height - separate)).toBeLessThanOrEqual(1);
+    } else {
+      expect(p.notes.length).toBe(1);
+      expect(Math.abs(p.svg!.height - (plain.svg!.height + block(2) - p.footer - block(1)))).toBeLessThanOrEqual(1);
+    }
+  }, 60_000);
+});
+
+describe("a low-confidence BarChart 6 × 3 (bar-chart)", () => {
+  beforeEach((ctx) => {
+    if (!ready) ctx.skip();
+  });
+
+  it.fails("two data notes collapse into one line and the bars take what is left under the fold note (1 row with a one-line hint)", async () => {
+    const p = await probe(await at("1040"), "Fit bars h3 low");
+    expect(p.notes.length, "the data notes are one line").toBe(1);
+    expect(p.notes[0]!.text).toContain(" · ");
+    expect(p.footer, "the hint's footer").toBeGreaterThan(30);
+    // body = box − 86; less the footer, the collapsed line (36) and the fold note (36); rows of 28 px
+    const left = p.box.height - 86 - p.footer - block(1) - 36;
+    expect(p.barRows).toBe(Math.max(0, Math.floor(left / 28)));
+    expect(p.outside).toEqual([]);
   }, 60_000);
 });
 
@@ -417,11 +467,11 @@ describe("the table body scrolls, the notes stay (data-table)", () => {
     if (!ready) ctx.skip();
   });
 
-  it.fails("a DataTable 12 × 5 with 40 rows and two notes (\"40 rows\", the missing amounts): the scroll area is 284 px high and scrolls; both notes are whole under it", async () => {
+  it.fails("a DataTable 12 × 5 with 40 rows and two notes (\"40 rows\", the missing amounts): the scroll area is 282 px high and scrolls; both notes are whole under it", async () => {
     const p = await probe(await at("1040"), T.table125);
     expect(p.notes.map((n) => n.text)).toEqual(["40 rows", "2 of 40 rows have no Amount"]);
     expect(p.scroller, "scroll area").toBeTruthy();
-    expect(Math.round(p.scroller!.client)).toBe(284);
+    expect(Math.round(p.scroller!.client)).toBe(282);
     expect(p.scroller!.scrollH).toBeGreaterThan(p.scroller!.client + 10);
     expect(p.scroller!.bottom).toBeLessThanOrEqual(p.notes[0]!.top + 0.5);
   }, 60_000);
@@ -447,12 +497,17 @@ describe("the table body scrolls, the notes stay (data-table)", () => {
     });
   }, 60_000);
 
-  it.fails("a DataTable 6 × 3 in low_confidence with two notes: 248 px high, the notes whole, nothing outside the box", async () => {
+  it.fails("a DataTable 6 × 3 in low_confidence with three notes: 248 px high, the notes are one line, the scroll area is the body less the footer and that line (82 px with a one-line hint)", async () => {
     const p = await probe(await at("1040"), T.table63low);
     expect(Math.round(p.box.height)).toBe(248);
-    expect(p.notes.length).toBeGreaterThanOrEqual(1);
     expect(p.outside).toEqual([]);
-    expect(p.notes.every((n) => !n.covered && p.box.bottom - n.bottom >= 19.5)).toBe(true);
+    expect(p.notes.length, "three notes collapse into one line").toBe(1);
+    expect(p.notes[0]!.text).toContain(" · ");
+    expect(p.footer, "the hint's footer").toBeGreaterThan(30);
+    // the body is the box less 86 px (header and borders); the footer is measured, the hint may wrap
+    expect(p.scroller, "scroll area").toBeTruthy();
+    expect(Math.abs(p.scroller!.client - (p.box.height - 86 - p.footer - block(1)))).toBeLessThanOrEqual(1);
+    expect(p.box.bottom - p.notes[0]!.bottom).toBeGreaterThanOrEqual(19.5);
   }, 60_000);
 });
 
@@ -654,8 +709,8 @@ describe("the row height does not follow the data (canvas)", () => {
 
   it.fails("after a filter that changes the notes the chart's plot is the body less the notes block, before and after", async () => {
     const f = await filtered("1040g");
-    expect(Math.round(f.b0.svg!.height)).toBe(252 - block(f.b0.notes.length));
+    expect(Math.round(f.b0.svg!.height)).toBe(250 - block(f.b0.notes.length));
     expect(f.b1.notes.length).not.toBe(f.b0.notes.length);
-    expect(Math.round(f.b1.svg!.height)).toBe(252 - block(f.b1.notes.length));
+    expect(Math.round(f.b1.svg!.height)).toBe(250 - block(f.b1.notes.length));
   }, 120_000);
 });
