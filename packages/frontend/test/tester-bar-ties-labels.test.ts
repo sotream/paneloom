@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Widget } from "@paneloom/catalog";
-import { allRowsModel, barChartModel, dataTableModel } from "../src/canvas/data-widgets.js";
+import { allRowsSource, barChartModel, dataTableSource } from "../src/canvas/data-widgets.js";
 import type { RunResult } from "../src/types.js";
 
 /*
@@ -157,51 +157,43 @@ describe("the note of a table", () => {
   const col = (field: string, type: string, label: string) => ({ field, label, type, priority: 1 });
   const tbl = (): Tbl => ({ id: "t", component: "DataTable", props: { columns: [col("stage", "text", "Stage"), col("n", "number", "MRR, $")] }, query, layout }) as unknown as Tbl;
   const fifteen = run(Array.from({ length: 15 }, (_, i) => `s${i}`), Array.from({ length: 15 }, (_, i) => i + 1));
-  const opts = { sort: null, height: null, showAll: false };
-  const rowsAt = (h: number) => 32 + 8 + 28 + h * 32; // visibleRowCount(h) = rows that fit
+  type Sort = Parameters<ReturnType<typeof dataTableSource>["view"]>[0];
+  /** The table of every row in a sort order, made the way the canvas draws it: the rows as plain objects. */
+  const table = (widget: Tbl, result: RunResult, sort: Sort = null) => {
+    const v = dataTableSource(widget, result).view(sort);
+    return { columns: v.columns, rows: Array.from({ length: v.rows.length }, (_, i) => v.rows.row(i)), summary: v.summary };
+  };
 
-  it("'15 rows' with every row in view, with rows cut, after Show all", () => {
-    expect(dataTableModel(tbl(), fifteen, opts).summary).toBe("15 rows");
-    const cut = dataTableModel(tbl(), fifteen, { ...opts, height: rowsAt(6) });
-    expect(cut.summary).toBe("15 rows");
-    expect(cut.actionLabel).toBe("Show all");
-    expect(cut.rows).toHaveLength(6);
-    const all = dataTableModel(tbl(), fifteen, { ...opts, height: rowsAt(6), showAll: true });
-    expect(all.summary).toBe("15 rows");
-    expect(all.actionLabel).toBe("Show fewer");
-    expect(all.rows).toHaveLength(15);
+  it("'15 rows' with every row in view", () => {
+    expect(table(tbl(), fifteen).summary).toBe("15 rows");
+    expect(table(tbl(), fifteen).rows).toHaveLength(15);
   });
 
-  it("the note does not depend on the scroll: there is no viewport counter on the model", () => {
-    const all = dataTableModel(tbl(), fifteen, { ...opts, height: rowsAt(6), showAll: true }) as Record<string, unknown>;
+  it("the note of the source does not depend on the scroll: there is no viewport counter", () => {
+    const all = dataTableSource(tbl(), fifteen).view(null) as Record<string, unknown>;
     expect(all["partial"]).toBeUndefined();
-  });
-
-  it("the same at any height", () => {
-    for (const h of [0, 100, rowsAt(3), rowsAt(15), 5000]) expect(dataTableModel(tbl(), fifteen, { ...opts, height: h }).summary).toBe("15 rows");
   });
 
   it("n is grouped: '12,480 rows'", () => {
     const big = run(Array.from({ length: 12480 }, (_, i) => `s${i}`), Array.from({ length: 12480 }, (_, i) => i));
-    expect(dataTableModel(tbl(), big, opts).summary).toBe("12,480 rows");
+    expect(table(tbl(), big).summary).toBe("12,480 rows");
   });
 
   it("then the sort text: '15 rows · sorted by MRR, $, highest first'", () => {
-    expect(dataTableModel(tbl(), fifteen, { ...opts, sort: { field: "n", direction: "desc" } }).summary).toBe("15 rows · sorted by MRR, $, highest first");
-    expect(dataTableModel(tbl(), fifteen, { ...opts, sort: { field: "n", direction: "asc" }, height: rowsAt(6) }).summary).toBe("15 rows · sorted by MRR, $, lowest first");
+    expect(table(tbl(), fifteen, { field: "n", direction: "desc" }).summary).toBe("15 rows · sorted by MRR, $, highest first");
+    expect(table(tbl(), fifteen, { field: "n", direction: "asc" }).summary).toBe("15 rows · sorted by MRR, $, lowest first");
   });
 
   it("a result cut at the row limit reads 'First 10,000 rows'", () => {
     const cut = run(Array.from({ length: 20 }, (_, i) => `s${i}`), Array.from({ length: 20 }, (_, i) => i), { truncated: true, rowCount: 10000 });
-    expect(dataTableModel(tbl(), cut, opts).summary).toBe("First 10,000 rows");
-    expect(dataTableModel(tbl(), cut, { ...opts, height: rowsAt(6) }).summary).toBe("First 10,000 rows");
-    expect(dataTableModel(tbl(), cut, { ...opts, sort: { field: "n", direction: "desc" } }).summary).toMatch(/^First 10,000 rows/);
+    expect(table(tbl(), cut).summary).toBe("First 10,000 rows");
+    expect(table(tbl(), cut, { field: "n", direction: "desc" }).summary).toMatch(/^First 10,000 rows/);
   });
 
   it("the table of 'Show all' of a bar chart: '16 rows'; truncated: 'First 10,000 rows'", () => {
     const sixteen = named(Array.from({ length: 16 }, (_, i) => i + 1));
-    expect(allRowsModel(bar(), sixteen).summary).toBe("16 rows");
-    expect((allRowsModel(bar(), sixteen) as Record<string, unknown>)["partial"]).toBeUndefined();
-    expect(allRowsModel(bar(), { ...sixteen, truncated: true, rowCount: 10000 }).summary).toBe("First 10,000 rows");
+    expect(allRowsSource(bar(), sixteen).summary).toBe("16 rows");
+    expect((allRowsSource(bar(), sixteen) as unknown as Record<string, unknown>)["partial"]).toBeUndefined();
+    expect(allRowsSource(bar(), { ...sixteen, truncated: true, rowCount: 10000 }).summary).toBe("First 10,000 rows");
   });
 });
