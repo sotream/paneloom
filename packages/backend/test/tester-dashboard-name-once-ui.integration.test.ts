@@ -116,7 +116,7 @@ describe("dashboard-name-once: the chat's Undo sends undoTurn", () => {
   it("Undo of the first widget of a draft keeps the name AI gave (start screen, no name typed)", async () => {
     const { page, context, requests } = await open("#/dashboards/new");
     s.script([json({ outcome: "changes", text: "Added a chart.", title: "Revenue overview", widgets: [KPI("rev", "Revenue")] })]);
-    const field = page.getByPlaceholder(/^(e\.g\. revenue by month and the latest orders|Describe the dashboard you want, or type \/ for ideas)$/);
+    const field = page.getByRole("textbox", { name: "Describe the dashboard you want" });
     await field.fill("Revenue per month");
     await field.press("Enter");
     await panel(page).getByText("Added a chart.").waitFor();

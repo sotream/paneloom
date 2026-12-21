@@ -200,14 +200,15 @@ describe("a new dashboard is a draft (one source)", () => {
     if (!ready) ctx.skip();
   });
 
-  it("a new dashboard shows the start screen: no Ask AI panel or button, no meta row, heading, line, field, source trigger, ideas, no old copy", async () => {
+  it.fails("a new dashboard shows the start screen: no Ask AI panel or button, no meta row, heading, line, field, source trigger, ideas, no old copy", async () => {
+    // it.fails until ask-ai-ideas-menu implementation merges (the placeholder)
     const { page, context, requests } = await open("#/dashboards/new");
     expect(await panel(page).count()).toBe(0);
     expect(await page.getByRole("region", { name: "Ask AI" }).count()).toBe(0);
     expect(await page.getByRole("button", { name: "Open Ask AI" }).count()).toBe(0);
     expect(await page.getByRole("heading", { level: 2, name: "Describe the dashboard you want" }).count()).toBe(1);
     await page.getByText("Paneloom picks the widgets and shows the query behind every number.").waitFor();
-    expect(await box(page).getAttribute("placeholder")).toMatch(/^(e\.g\. revenue by month and the latest orders|Describe the dashboard you want, or type \/ for ideas)$/); // ask-ai-ideas-menu replaces the placeholder: either text passes here; the new one is pinned in tester-ask-ai-ideas-menu-ui
+    expect(await box(page).getAttribute("placeholder")).toBe("Describe the dashboard you want, or type / for ideas");
     expect(await focused(box(page))).toBe(true);
     expect(await chosen(page)).toBe("Shop");
     expect(await picker(page).getAttribute("title")).toBe("Shop");

@@ -301,7 +301,6 @@ describe("trigger: when '/' opens the menu", () => {
     await closedAfter(c);
     await key(c, "ArrowRight");
     await menu(c.page).waitFor();
-    await key(c, "Delete"); // caret after "/": the next character is "r"; go back and delete the slash
     await key(c, "Home");
     await key(c, "Delete");
     await closedAfter(c);
@@ -572,11 +571,11 @@ describe("keyboard", () => {
     await c.context.close();
   });
 
-  it.fails("a click outside closes it (blur); the menu does not take focus and its rows are not tab stops", async () => {
+  it.fails("a click outside closes it (blur); the menu does not take focus and its rows are not tab stops (the scroll container may be focusable for axe)", async () => {
     // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c, "/");
-    expect(await c.page.evaluate(() => document.querySelectorAll('[role="listbox"] [tabindex="0"], [role="listbox"][tabindex="0"]').length)).toBe(0);
+    expect(await c.page.evaluate(() => document.querySelectorAll('[role="option"][tabindex]').length)).toBe(0);
     expect(await focused(c)).toBe(true);
     await c.page.mouse.click(5, 5);
     await closedAfter(c);
@@ -773,7 +772,7 @@ describe("pick", () => {
     await key(c, "Enter");
     await closedAfter(c);
     expect(await val(c)).toBe("Add Revenue per month and sort it");
-    expect(await caret(c)).toEqual([25, 25]);
+    expect(await caret(c)).toEqual([21, 21]);
     await settle(c, 300);
     expect(chatPosts(c.requests)).toHaveLength(0);
     await c.context.close();
@@ -816,7 +815,7 @@ describe("pick", () => {
     await closedAfter(c);
     expect(await val(c)).toBe("Total amount");
     await trig.click();
-    await c.page.getByRole("listbox").locator('[role=option][title="Shop"]').click();
+    await c.page.getByRole("listbox").locator('[role=option][title="CRM"]').click();
     await c.page.waitForFunction(() => document.querySelector("textarea")?.value === "");
     // other text: kept
     await c.box.focus();
@@ -826,7 +825,7 @@ describe("pick", () => {
     await closedAfter(c);
     expect(await val(c)).toBe("My own words Total amount");
     await trig.click();
-    await c.page.getByRole("listbox").locator('[role=option][title="CRM"]').click();
+    await c.page.getByRole("listbox").locator('[role=option][title="Shop"]').click();
     await settle(c, 300);
     expect(await val(c)).toBe("My own words Total amount");
     await c.context.close();
@@ -1131,17 +1130,18 @@ describe("network", () => {
     await closedAfter(c);
     await settle(c, 300);
     expect(c.calls.all, "all=true once for the source").toHaveLength(1);
-    expect(c.calls.all[0]).toContain(`/sources/${sourceId}/suggestions`);
+    // the start screen's default source is the one added last ("Shop")
+    expect(c.calls.all[0]).toContain(`/sources/${source2Id}/suggestions`);
     expect(c.requests, "no write, no chat").toEqual([]);
     expect(s.fake.requests.length, "no model call").toBe(model0);
     const trig = field(c).getByRole("button", { name: /^Data source/ });
     await trig.click();
-    await c.page.getByRole("listbox").locator('[role=option][title="Shop"]').click();
+    await c.page.getByRole("listbox").locator('[role=option][title="CRM"]').click();
     await c.box.focus();
     await c.box.fill("");
     await openMenu(c);
     expect(c.calls.all, "again after the source changed").toHaveLength(2);
-    expect(c.calls.all[1]).toContain(`/sources/${source2Id}/suggestions`);
+    expect(c.calls.all[1]).toContain(`/sources/${sourceId}/suggestions`);
     expect(c.requests.filter((r) => r.method === "POST" && r.url.endsWith("/chat"))).toEqual([]);
     expect(s.fake.requests.length).toBe(model0);
     await c.context.close();

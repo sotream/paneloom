@@ -319,7 +319,8 @@ describe("the Ask AI panel", () => {
   });
 
   // dashboard-start-screen: "When the start screen shows", "The describe step", "The source trigger in the field", "Idea cards"
-  it("New dashboard: a draft shows the start screen (no Ask AI panel), the field named by its heading and focused, the source trigger, up to four idea cards; a card fills the field only", async () => {
+  it.fails("New dashboard: a draft shows the start screen (no Ask AI panel), the field named by its heading and focused, the source trigger, up to four idea cards; a card fills the field only", async () => {
+    // it.fails until ask-ai-ideas-menu implementation merges (the placeholder)
     const { page, context, requests } = await open("#/dashboards");
     const before = (await s.api("GET", "/api/v1/dashboards")).body;
     await page.getByRole("link", { name: "New dashboard" }).or(page.getByRole("button", { name: "New dashboard" })).first().click();
@@ -327,7 +328,7 @@ describe("the Ask AI panel", () => {
     await startBox(page).waitFor();
     await settle(page);
     expect(await page.getByRole("heading", { name: "Describe the dashboard you want", level: 2 }).count()).toBe(1);
-    expect(await startBox(page).getAttribute("placeholder")).toMatch(/^(e\.g\. revenue by month and the latest orders|Describe the dashboard you want, or type \/ for ideas)$/); // ask-ai-ideas-menu replaces the placeholder: either text passes here; the new one is pinned in tester-ask-ai-ideas-menu-ui
+    expect(await startBox(page).getAttribute("placeholder")).toBe("Describe the dashboard you want, or type / for ideas");
     expect(await isFocused(startBox(page))).toBe(true);
     expect(await page.getByRole("region", { name: "Ask AI" }).count()).toBe(0);
     expect(await panel(page).count()).toBe(0);

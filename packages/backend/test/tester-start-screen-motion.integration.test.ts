@@ -785,12 +785,13 @@ describe("the first request: the timeline at 1440 x 900", () => {
     expect(d("working").length, "the working line is drawn only once").toBeGreaterThan(5);
   });
 
-  it("the working line is the last to be drawn and the placeholder reads Ask for a change", () => {
+  it.fails("the working line is the last to be drawn and the placeholder reads Ask for a change", () => {
+    // it.fails until ask-ai-ideas-menu implementation merges (the placeholder)
     const start = (k: string) =>
       frames.find((f) => f.t > 0 && f.r[k]![0]!.mask !== null && f.r[k]![0]!.mask! < 99.5)!.t;
     expect(start("caption")).toBeGreaterThan(start("composer"));
     expect(start("working")).toBeGreaterThan(start("caption"));
-    expect(from(frames, 1500).r.composer![0]!.ph).toMatch(/^Ask for a change(, or type \/ for ideas)?$/); // ask-ai-ideas-menu replaces the placeholder: either text passes here; the new one is pinned in tester-ask-ai-ideas-menu-ui
+    expect(from(frames, 1500).r.composer![0]!.ph).toBe("Ask for a change, or type / for ideas");
     expect(end.panelText).toContain(ANSWER);
   });
 });
