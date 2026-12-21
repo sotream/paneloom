@@ -118,6 +118,51 @@ export const Scrolling: Story = {
   ),
 };
 
+const big = { length: 10_000, row: (i: number) => ({ ...asRows([data[i % data.length]!])[0]!, account: `Account ${i}` }) };
+const wideCols: TableColumn[] = ["a", "b", "c", "d", "e"].map((f) => ({ field: f, label: `Column ${f}`, type: "text" as const, priority: 1 as const }));
+const wideRows = [Object.fromEntries(wideCols.map((c) => [c.field, "x".repeat(60)]))];
+const narrowCols: TableColumn[] = [
+  { field: "account", label: "Account", type: "text", priority: 1 },
+  { field: "mrr", label: "MRR, $", type: "number", priority: 1 },
+];
+
+/** canvas-table-windowing, issue 1204: 10,000 rows draw about 26; 32 px rows; the note reads "10,000 rows" at every position; keys ↑ ↓ PgUp PgDn Home End on the focused scroll area. */
+export const TenThousandRows: Story = {
+  render: () => (
+    <Frame cols={6} rows={4}>
+      <WidgetShell title="Top accounts" period="Nov 2026" columns={6} body={<DataTable columns={columns} rows={big} summary="10,000 rows" scrollLabel="Top accounts table" />} />
+    </Frame>
+  ),
+};
+
+/** 12 rows all drawn, no scrollbar; a value of 200 characters is cut at 280 px with its full text in the tooltip. */
+export const WindowedSmallAndLong: Story = {
+  render: () => (
+    <Row>
+      <Frame cols={6} rows={4}>
+        <WidgetShell title="12 rows" period="Nov 2026" columns={6} body={<DataTable columns={narrowCols} rows={Array.from({ length: 12 }, (_, i) => ({ account: `Account ${i}`, mrr: "1,000" }))} summary="12 rows" scrollLabel="Twelve table" />} />
+      </Frame>
+      <Frame cols={6} rows={4}>
+        <WidgetShell title="Long value" period="Nov 2026" columns={6} body={<DataTable columns={narrowCols} rows={[{ account: "y".repeat(200), mrr: "1" }]} summary="1 row" scrollLabel="Long table" />} />
+      </Frame>
+    </Row>
+  ),
+};
+
+/** Columns wider than the widget scroll sideways under a sticky header; columns narrower than the widget stay at the start (not stretched). */
+export const WidthsAgainstWidget: Story = {
+  render: () => (
+    <Row>
+      <Frame cols={6} rows={4}>
+        <WidgetShell title="Wide" period="Nov 2026" columns={6} body={<DataTable columns={wideCols} rows={wideRows} summary="1 row" scrollLabel="Wide table" width={2000} />} />
+      </Frame>
+      <Frame cols={6} rows={4}>
+        <WidgetShell title="Narrow" period="Nov 2026" columns={6} body={<DataTable columns={narrowCols} rows={[{ account: "Northwind", mrr: "4,820" }]} summary="1 row" scrollLabel="Narrow table" />} />
+      </Frame>
+    </Row>
+  ),
+};
+
 /** `ScrollArea` on its own, the box of tables, the SQL block and long lists: a bounded height, the same cue. */
 export const ScrollAreaBox: Story = {
   render: () => (

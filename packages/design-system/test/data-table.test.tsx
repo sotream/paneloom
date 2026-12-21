@@ -333,7 +333,7 @@ describe("DataTable", () => {
     const region = screen.getByRole("region", { name: "Leads table" });
     expect(region.className).toContain("pl-table__scroll--auto");
     expect(region.getAttribute("tabindex")).toBe("0");
-    expect(css).toMatch(/\.pl-table__scroll--auto \{[^}]*overflow-y: auto/);
+    expect(css).toMatch(/\.pl-table__scroll--auto \{[^}]*overflow: auto/);
     expect(css).toMatch(/\.pl-table__scroll--auto:focus-visible \{[^}]*box-shadow: inset 0 0 0 2px var\(--color-text-default\)/);
     expect(css).toMatch(/\.pl-table__scroll--auto \.pl-th \{[^}]*position: sticky/);
   });
