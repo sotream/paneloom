@@ -26,3 +26,12 @@ export const Variants: Story = {
     </Stack>
   ),
 };
+
+/** Two or more notes collapsed into one line when the room is below the minimum: focusable, the tooltip lists each note on its own line. */
+export const Collapsed: Story = {
+  render: () => (
+    <div style={narrow}>
+      <DataNote summary="Last month is partial · data until 25 Mar · 9 of 3,436 rows have no MRR, $" detail={"Last month is partial · data until 25 Mar\n9 of 3,436 rows have no MRR, $"} />
+    </div>
+  ),
+};

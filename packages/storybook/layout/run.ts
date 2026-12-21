@@ -208,6 +208,11 @@ try {
         const widgets = [...document.querySelectorAll<HTMLElement>(".canvas-grid [data-widget-id]")].map((w) => {
           const wr = w.getBoundingClientRect();
           const out: string[] = [];
+          const bodyEl = w.querySelector<HTMLElement>(".pl-shell__body");
+          const bodyRect = bodyEl?.getBoundingClientRect();
+          const room = bodyRect && bodyEl ? bodyRect.bottom - parseFloat(getComputedStyle(bodyEl).paddingBottom) : Infinity;
+          let intoPadding = 0;
+          let who = "";
           for (const el of w.querySelectorAll<HTMLElement>("*")) {
             const r = el.getBoundingClientRect();
             if (r.width === 0 || r.height === 0) continue;
@@ -220,9 +225,23 @@ try {
               if (o.overflowX !== "visible" && o.overflowY !== "visible") { const pr = p.getBoundingClientRect(); if (r.right > pr.right + 1 || r.bottom > pr.bottom + 1) { clipped = true; break; } }
             }
             if (clipped) continue; // the box that clips it is itself measured against the widget (a table narrower than its columns scrolls inside its own box)
+            if (bodyEl && el !== bodyEl && bodyEl.contains(el) && r.bottom - room > intoPadding) { intoPadding = r.bottom - room; who = `${el.tagName.toLowerCase()}.${String(el.className).split(" ")[0]}`; }
             if (r.right > wr.right + 1 || r.left < wr.left - 1 || r.bottom > wr.bottom + 1) out.push(`${el.tagName.toLowerCase()}.${String(el.className).split(" ")[0]} right ${Math.round(r.right - wr.right)} bottom ${Math.round(r.bottom - wr.bottom)}`);
           }
-          return { id: w.dataset["widgetId"]!, height: wr.height, out: out.slice(0, 3) };
+          // widget-content-fit: the body cuts nothing outside a scroll area, the notes are whole inside the box with the padding under them, and the plot or table is not under them
+          const notes = [...w.querySelectorAll<HTMLElement>(".data-notes .pl-note")].map((n) => n.getBoundingClientRect());
+          const main = w.querySelector<HTMLElement>(".line-chart__box, .table-fill")?.getBoundingClientRect();
+          const line = w.querySelector<HTMLElement>(".pl-kpi__line");
+          return {
+            id: w.dataset["widgetId"]!, height: wr.height, out: out.slice(0, 3),
+            bodyOver: intoPadding, who,
+            notes: notes.length,
+            notesGap: notes.length ? wr.bottom - Math.max(...notes.map((n) => n.bottom)) : null,
+            mainOverNotes: main && notes.length ? main.bottom - Math.min(...notes.map((n) => n.top)) : null,
+            mainHeight: main?.height ?? null,
+            footerHint: !!w.querySelector(".pl-shell__footer--hint"),
+            kpiLine: line ? { text: line.textContent, oneLine: line.getBoundingClientRect().height <= 20, h: Math.round(line.getBoundingClientRect().height), cut: line.scrollWidth > line.clientWidth } : null,
+          };
         });
         return { cols, unit, gutter, widgets };
       });
@@ -232,7 +251,7 @@ try {
         console.log(await page.evaluate((id) => {
           const lines: string[] = [];
           const walk = (el: Element, depth: number) => {
-            if (depth > 7) return;
+            if (depth > 11) return;
             const r = el.getBoundingClientRect();
             if (r.height > 0) lines.push(`${"  ".repeat(depth)}${el.tagName.toLowerCase()}.${String(el.className).split(" ").join(".")} ${Math.round(r.width)}x${Math.round(r.height)} ${getComputedStyle(el).position}`);
             for (const c of el.children) walk(c, depth + 1);
@@ -245,11 +264,25 @@ try {
       for (const w of m.widgets) {
         const spec = WIDGETS.find((x) => x.id === w.id);
         if (!spec) continue;
-        if (m.cols === 12) {
+        // the widgets of widget-content-fit stand alone in their rows: exactly h rows high at every width (the grid is a flex flow, so `m.cols` is never 12)
+        if (m.cols === 12 || ["line-two", "line-low", "kpi-low", "bar-two", "bar-three", "table-two"].includes(w.id)) {
           const want = spec.layout.h * m.unit + (spec.layout.h - 1) * m.gutter;
           if (Math.abs(w.height - want) > 1) problems.push(`${where} ${w.id} is ${Math.round(w.height)} px high, a ${spec.layout.h}-row widget is ${Math.round(want)} px (row unit ${m.unit}, gutter ${m.gutter})`);
         }
         if (w.out.length > 0) problems.push(`${where} ${w.id} has content past its edges: ${w.out.join("; ")}`);
+        if (w.bodyOver > 1) problems.push(`${where} ${w.id} has ${w.who} ${Math.round(w.bodyOver)} px into the body's bottom padding`);
+        if (w.notesGap !== null && w.notesGap < 20 - 1) problems.push(`${where} ${w.id} the last note ends ${Math.round(w.notesGap)} px above the widget's bottom edge, at least 20`);
+        if (w.mainOverNotes !== null && w.mainOverNotes > 1) problems.push(`${where} ${w.id} the plot or table reaches ${Math.round(w.mainOverNotes)} px into the notes`);
+        if (spec.component === "KpiCard" && w.footerHint) problems.push(`${where} ${w.id} a KPI draws the footer hint`);
+        if (w.id === "kpi-low" && (!w.kpiLine || !w.kpiLine.oneLine || !w.kpiLine.text?.startsWith("Low confidence · "))) problems.push(`${where} kpi-low line is ${JSON.stringify(w.kpiLine)}, it should be one line that starts with the badge`);
+        {
+          // the collapse appears exactly under the minimums: 6 x 4 (body 252) has room for two notes (plot 196), 4 x 3 in low confidence (body 120) does not (one line, plot 84)
+          // the numbers of the spec are of a body without the shell's two 1 px borders: 252 less 56 is 196, here 194
+          if (w.id === "line-two" && (w.notes !== 2 || Math.abs((w.mainHeight ?? 0) - 194) > 1)) problems.push(`${where} line-two has ${w.notes} notes and a plot ${Math.round(w.mainHeight ?? 0)} px high, it should be 2 and 194`);
+          // low confidence 4 x 3: the footer hint is one or two lines by the width, so the plot is what is left under the one line (82 with a one-line hint, less with two), never more than 96
+          if (w.id === "line-low" && (w.notes !== 1 || (w.mainHeight ?? 0) >= 96)) problems.push(`${where} line-low has ${w.notes} notes and a plot ${Math.round(w.mainHeight ?? 0)} px high, it should be 1 and under 96`);
+          if (w.id === "table-two" && (w.notes !== 2 || Math.abs((w.mainHeight ?? 0) - 282) > 1)) problems.push(`${where} table-two has ${w.notes} notes and a scroll area ${Math.round(w.mainHeight ?? 0)} px high, it should be 2 and 282`);
+        }
       }
       if (m.widgets.length < WIDGETS.length) problems.push(`${where} only ${m.widgets.length} of ${WIDGETS.length} widgets were drawn`);
       problems.push(...(await panelProblems(page, where, width, state)));
