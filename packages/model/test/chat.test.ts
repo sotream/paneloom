@@ -339,7 +339,7 @@ describe("suggestPrompts with all", () => {
   it("more than four: every measure and every category", () => {
     const s = suggestPrompts({ tables: [table("orders", ["amount", "number"], ["quantity", "number"], ["status", "text", 3], ["region", "text", 4])] }, { all: true });
     expect(texts(s, "KpiCard")).toEqual(["Total amount", "Total quantity"]);
-    expect(texts(s, "BarChart")).toEqual(["Amount by status", "Quantity by status", "Amount by region", "Quantity by region"]);
+    expect(texts(s, "BarChart")).toEqual(["Quantity by status", "Amount by status", "Quantity by region", "Amount by region"]);
     expect(texts(s, "LineChart")).toEqual([]);
   });
   it("two tables: the main one first, no duplicate text", () => {
@@ -352,6 +352,8 @@ describe("suggestPrompts with all", () => {
     const schema = { tables: [table("orders", ["amount", "number"], ["day", "date"], ["status", "text", 3])] };
     const cards = suggestPrompts(schema);
     expect(suggestPrompts(schema, { all: true })).toEqual(cards);
+    const two = { tables: [table("orders", ["amount", "number"], ["quantity", "number"], ["status", "text", 3])] };
+    expect(suggestPrompts(two, { all: true }).find((x) => x.type === "BarChart")).toEqual(suggestPrompts(two).find((x) => x.type === "BarChart"));
     expect(suggestPrompts(schema, 2)).toEqual(cards.slice(0, 2));
     expect(suggestPrompts({ tables: [] }, { all: true })).toEqual([]);
   });

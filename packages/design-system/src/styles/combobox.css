@@ -88,7 +88,7 @@
 .pl-select-menu--plain .pl-select-menu__list { max-height: none; scrollbar-gutter: auto; }
 
 /* The ideas menu of a message field (IdeasMenu): the SelectMenu surface without its search row, above the field. The rows scroll at 256 px (the SelectMenu list height, 8 rows of size-control-m),
-   `--pl-listbox-max` is those 256 px plus the 8 px of padding and the 2 px of border; one line per row, cut with an ellipsis. It rises 4 px into place over `fast`; under reduced motion it only fades. */
-.pl-ideas { --pl-select-menu-list: 256px; --pl-listbox-max: 266px; --pl-enter-y: var(--space-1); min-width: 0; animation: pl-in-rise var(--motion-duration-fast) var(--motion-ease-enter) backwards; }
+   the scrolling box itself (border and padding included) is at most those 256 px; one line per row, cut with an ellipsis. It rises 4 px into place over `fast`; under reduced motion it only fades. */
+.pl-ideas { --pl-select-menu-list: 256px; --pl-listbox-max: 256px; --pl-enter-y: var(--space-1); min-width: 0; animation: pl-in-rise var(--motion-duration-fast) var(--motion-ease-enter) backwards; }
 .pl-ideas .pl-option__label { min-width: 0; }
 @media (prefers-reduced-motion: reduce) { .pl-ideas { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-enter) backwards; } }

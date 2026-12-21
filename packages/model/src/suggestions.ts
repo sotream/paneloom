@@ -55,7 +55,9 @@ export function suggestPrompts(schema: SchemaInput, opts: number | { all?: boole
       const ms = i.measures.length ? i.measures : [undefined];
       for (const m of ms) add(m ? `Total ${inside(m)}` : `Number of ${rows}`, "KpiCard");
       if (t) for (const m of ms) add(m ? `${humanColumn(m.name)} per month` : `Number of ${rows} per month`, "LineChart");
-      for (const c of i.categories) for (const m of ms) add(m ? `${humanColumn(m.name)} by ${inside(c)}` : `Number of ${rows} by ${inside(c)}`, "BarChart");
+      // the card's bar uses the second measure, so it comes first and the card's text is the first bar idea
+      const bars = i.measures.length > 1 ? [i.measures[1], ...i.measures.filter((_, k) => k !== 1)] : ms;
+      for (const c of i.categories) for (const m of bars) add(m ? `${humanColumn(m.name)} by ${inside(c)}` : `Number of ${rows} by ${inside(c)}`, "BarChart");
       if (t) add(`Latest ${rows}`, "DataTable");
       else if (i.measures[0]) add(`Top 10 ${rows} by ${inside(i.measures[0])}`, "DataTable");
     }

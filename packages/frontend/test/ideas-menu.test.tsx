@@ -222,6 +222,17 @@ describe("the panel", () => {
 });
 
 describe("Tab", () => {
+  it("a token closed by Tab stays closed after a blur, a refocus and more typing", async () => {
+    const { user, field } = start();
+    const f = await field();
+    await user.type(f, "/to");
+    await screen.findByRole("listbox");
+    await user.tab();
+    f.focus();
+    await user.keyboard("t");
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
   it("closes the menu, keeps the text and moves focus on", async () => {
     const { user, field } = start();
     const f = await field();

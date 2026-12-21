@@ -66,7 +66,9 @@ export function useIdeasMenu({ sourceId, text, onText, box, maxLength }: IdeasMe
   const pasting = useRef(false);
   const pending = useRef<number | undefined>(undefined);
 
-  const token = focused ? tokenAt(text, caret) : undefined;
+  // `raw` ignores focus, so a blur does not look like the token going away (which would un-shut a token closed by Escape or Tab)
+  const raw = tokenAt(text, caret);
+  const token = focused ? raw : undefined;
   const showing = token !== undefined && token.start !== shut;
   // the list is read once per source, when the menu first opens for it; a failed read is an empty list (the menu says so, no error)
   const [loaded, setLoaded] = useState<{ id: string; ideas: Suggestion[] } | undefined>(undefined);
@@ -114,8 +116,8 @@ export function useIdeasMenu({ sourceId, text, onText, box, maxLength }: IdeasMe
   }, [text]);
   // a new "/" (the old token is gone or elsewhere) opens again
   useEffect(() => {
-    if (shut !== undefined && token?.start !== shut) setShut(undefined);
-  }, [shut, token?.start]);
+    if (shut !== undefined && raw?.start !== shut) setShut(undefined);
+  }, [shut, raw?.start]);
 
   function pick(row: IdeaRow) {
     if (!token) return;

@@ -292,7 +292,7 @@ try {
           if (!menu || !field || !list) return undefined;
           const rows = [...list.querySelectorAll<HTMLElement>(".pl-option")].map((o) => o.getBoundingClientRect().height);
           const cut = [...list.querySelectorAll<HTMLElement>(".pl-option__label")].every((l) => getComputedStyle(l).whiteSpace === "nowrap");
-          return { menu: { l: menu.left, r: menu.right, t: menu.top, b: menu.bottom, w: menu.width }, field: { l: field.left, t: field.top, b: field.bottom, w: field.width }, content: list.clientHeight, rows, cut, vw: window.innerWidth, vh: window.innerHeight };
+          return { menu: { l: menu.left, r: menu.right, t: menu.top, b: menu.bottom, w: menu.width }, field: { l: field.left, t: field.top, b: field.bottom, w: field.width }, content: menu.height, rows, cut, vw: window.innerWidth, vh: window.innerHeight };
         });
         if (!m) {
           problems.push(`[${theme}] ${width} px ${id}: no ideas menu or field`);
@@ -301,7 +301,7 @@ try {
         const where = `[${theme}] ${width} px ${id}`;
         if (m.menu.l < -0.5 || m.menu.r > m.vw + 0.5 || m.menu.t < -0.5 || m.menu.b > m.vh + 0.5) problems.push(`${where}: the menu is outside the viewport ${JSON.stringify(m.menu)}`);
         if (Math.abs(m.menu.w - m.field.w) > 1 || Math.abs(m.menu.l - m.field.l) > 1) problems.push(`${where}: the menu is ${Math.round(m.menu.w)} px wide at ${Math.round(m.menu.l)}, the field ${Math.round(m.field.w)} at ${Math.round(m.field.l)}`);
-        if (m.content > 264 + 1) problems.push(`${where}: the list is ${m.content} px high, at most 256 px of rows and 8 px of padding`);
+        if (m.content > 256 + 1) problems.push(`${where}: the scrolling list is ${m.content} px high, at most 256 px`);
         const below = id.endsWith("ideas-menu-little-room-above");
         if (below ? m.menu.t < m.field.b - 0.5 : m.menu.b > m.field.t + 0.5) problems.push(`${where}: the menu should be ${below ? "below" : "above"} the field ${JSON.stringify({ menu: m.menu, field: m.field })}`);
         if (m.rows.some((h) => h > 33) || !m.cut) problems.push(`${where}: a row is not on one line (${Math.max(0, ...m.rows)} px)`);
