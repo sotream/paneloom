@@ -22,17 +22,17 @@ Implement after the stacked-note change of #1106 has merged (the notes block geo
 
 From the spec only; no source reading.
 
-- [ ] 3.1 Browser, a dashboard with a 6 × 4 `LineChart` with two notes, a 12 × 5 `DataTable` with 40 rows and two notes, and a 3 × 2 `KpiCard` in `low_confidence` with two notes, at canvas widths 1040, 880 (inspector open) and 400: for every widget, its box height equals `h × 72 + (h − 1) × 16`.
-- [ ] 3.2 Same dashboard: for every pair of neighbouring lines, the bottom of each widget's box is at least 16 px above the top of the next line's boxes (`getBoundingClientRect`), so no widget box overlaps the next row, and the page's order of boxes is the reading order.
-- [ ] 3.3 Same dashboard (the body is box − 86: 74, 162, 250, 338 px for 2, 3, 4, 5 rows, less 44 px more in `low_confidence` with a one-line footer hint): every note is fully visible, with its box inside the widget's body box and at least 20 px above the widget's bottom edge, not covered by the chart or the table (`elementFromPoint` at the four corners of each note returns the note or its child), and no body has `scrollHeight` above `clientHeight` except the table's scroll area.
-- [ ] 3.4 Chart: with two notes the 6 × 4 plot is 194 px (214 px with one note, 250 px with none) and shorter than with none or one, and the widget keeps its height; with a filter that changes the notes from two to none, the boxes of all widgets stay the same.
-- [ ] 3.5 Table: the 12 × 5 table with 40 rows and two notes (its own "40 rows" and a data note) has a 282 px scroll area with every row in it and a sticky header, and no "Show all" or "Show fewer" exists; scroll the body to the last row; both notes stay in place and whole.
-- [ ] 3.6 KPI: the badge and the notes are one line (a single line box, text height of one line), the card is 160 px high, no footer hint exists; the line shows an ellipsis at 207 px; Tab reaches the line, the tooltip lists the hint and each note on its own line, Esc closes it, and a screen reader name check (accessibility tree) finds "Low confidence" and every note whole.
-- [ ] 3.7 Collapse: a 4 × 3 chart in `low_confidence` with two notes and a one-line footer hint shows one 28 px note line with a tooltip and an 82 px plot; with a hint that wraps to two lines the plot takes what is left (66 px); drag it to 4 × 4 and the notes separate again, the chart grows to 150 px (106 px at 4 × 3 without `low_confidence`).
-- [ ] 3.9 Bar chart: a 6 × 4 `BarChart` with 12 categories and two data notes shows 5 rows (floor((194 − 36) / 28)) and the fold note "Top 5 of 12 categories" under them, then the two data notes whole.
-- [ ] 3.8 Browser tester suites with `A11Y_BROWSER`, and the Storybook layout and a11y suites, pass; no orphan `cli.js serve` is left.
+- [x] 3.1 Browser, a dashboard with a 6 × 4 `LineChart` with two notes, a 12 × 5 `DataTable` with 40 rows and two notes, and a 3 × 2 `KpiCard` in `low_confidence` with two notes, at canvas widths 1040, 880 (inspector open) and 400: for every widget, its box height equals `h × 72 + (h − 1) × 16`.
+- [x] 3.2 Same dashboard: for every pair of neighbouring lines, the bottom of each widget's box is at least 16 px above the top of the next line's boxes (`getBoundingClientRect`), so no widget box overlaps the next row, and the page's order of boxes is the reading order.
+- [x] 3.3 Same dashboard (the body is box − 86: 74, 162, 250, 338 px for 2, 3, 4, 5 rows, less 44 px more in `low_confidence` with a one-line footer hint): every note is fully visible, with its box inside the widget's body box and at least 20 px above the widget's bottom edge, not covered by the chart or the table (`elementFromPoint` at the four corners of each note returns the note or its child), and no body has `scrollHeight` above `clientHeight` except the table's scroll area.
+- [x] 3.4 Chart: with two notes the 6 × 4 plot is 194 px (214 px with one note, 250 px with none) and shorter than with none or one, and the widget keeps its height; with a filter that changes the notes from two to none, the boxes of all widgets stay the same.
+- [x] 3.5 Table: the 12 × 5 table with 40 rows and two notes (its own "40 rows" and a data note) has a 282 px scroll area with every row in it and a sticky header, and no "Show all" or "Show fewer" exists; scroll the body to the last row; both notes stay in place and whole.
+- [x] 3.6 KPI: the badge and the notes are one line (a single line box, text height of one line), the card is 160 px high, no footer hint exists; the line shows an ellipsis at 207 px; Tab reaches the line, the tooltip lists the hint and each note on its own line, Esc closes it, and a screen reader name check (accessibility tree) finds "Low confidence" and every note whole.
+- [x] 3.7 Collapse: a 4 × 3 chart in `low_confidence` with two notes and a one-line footer hint shows one 28 px note line with a tooltip and an 82 px plot; with a hint that wraps to two lines the plot takes what is left (66 px); drag it to 4 × 4 and the notes separate again, the chart grows to 150 px (106 px at 4 × 3 without `low_confidence`).
+- [x] 3.9 Bar chart: a 6 × 4 `BarChart` with 12 categories and two data notes shows 5 rows (floor((194 − 36) / 28)) and the fold note "Top 5 of 12 categories" under them, then the two data notes whole.
+- [x] 3.8 Browser tester suites with `A11Y_BROWSER`, and the Storybook layout and a11y suites, pass; no orphan `cli.js serve` is left.
 
 ## 4. Checks
 
-- [ ] 4.1 `pnpm check` is green (through `heavy.sh`).
-- [ ] 4.2 Storybook layout suite passes (`layout/run.ts`) with the new stories.
+- [x] 4.1 `pnpm check` is green (through `heavy.sh`).
+- [x] 4.2 Storybook layout suite passes (`layout/run.ts`) with the new stories.
