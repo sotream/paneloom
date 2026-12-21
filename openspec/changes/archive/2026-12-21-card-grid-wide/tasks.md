@@ -13,10 +13,10 @@ Do not edit `tester-*` files. Run `pnpm -r typecheck` (vitest does not typecheck
 
 Written from the delta specs only, with a Chromium (`A11Y_BROWSER`); hide scrollbars or use overlay scrollbars so that the window is the layout width.
 
-- [ ] 2.1 Dashboards with 10 dashboards: at windows of 1024, 1280, 1440, 1920 and 2560 px count the distinct left edges of the cards: 2, 3, 3, 5, 5. Card width at 1280: 378.67 px; at 2560: 470.4 px; column gap 32 px, row gap 48 px.
-- [ ] 2.2 Sources with 10 sources at the same widths: 2, 3, 4, 5, 5. Card width at 1440: 322 px; at 1280: 384 px; gap 24 px both ways.
-- [ ] 2.3 At each width: the left edge of the grid, the toolbar row and the first card is 40 px from the window's left edge; the right edge of the grid is 40 px from the right edge; no horizontal scroll.
-- [ ] 2.4 At 800 px two columns and at 600 px one on both pages; at 320 px one column that fits the window with no horizontal scroll.
-- [ ] 2.5 At 1920 px: the empty Dashboards page and the empty Sources page are centred between 40 px and 1880 px; "No dashboards found" (a search with no hit) is centred between the insets.
-- [ ] 2.6 Unchanged: at 2560 px Settings General is at most 720 px wide, the Monitoring table at most 960 px, the source page content at most 1200 px, all from 40 px.
-- [ ] 2.7 Search `1200px` in the design-system and frontend stylesheets: it appears once.
+- [x] 2.1 Dashboards with 10 dashboards: at windows of 1024, 1280, 1440, 1920 and 2560 px count the distinct left edges of the cards: 2, 3, 3, 5, 5. Card width at 1280: 378.67 px; at 2560: 470.4 px; column gap 32 px, row gap 48 px.
+- [x] 2.2 Sources with 10 sources at the same widths: 2, 3, 4, 5, 5. Card width at 1440: 322 px; at 1280: 384 px; gap 24 px both ways.
+- [x] 2.3 At each width: the left edge of the grid, the toolbar row and the first card is 40 px from the window's left edge; the right edge of the grid is 40 px from the right edge; no horizontal scroll.
+- [x] 2.4 At 800 px two columns and at 600 px one on both pages; at 320 px one column that fits the window with no horizontal scroll.
+- [x] 2.5 At 1920 px: the empty Dashboards page and the empty Sources page are centred between 40 px and 1880 px; "No dashboards found" (a search with no hit) is centred between the insets.
+- [x] 2.6 Unchanged: at 2560 px Settings General is at most 720 px wide, the Monitoring table at most 960 px, the source page content at most 1200 px, all from 40 px.
+- [x] 2.7 Search `1200px` in the design-system and frontend stylesheets: it appears once.
