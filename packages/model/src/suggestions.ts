@@ -21,8 +21,12 @@ function rowsWord(table: string): string {
 /**
  * What to try on an empty dashboard, from the columns of the source and nothing else: no model call, no value from the data.
  * The ideas come from one main table, one idea per type (KPI, line, bar, table), each with its `type`. A redacted column and an id never appear. At most `max` ideas (default 4), each a short request in English.
+ * With `{ all: true }` (the ideas menu of the message field) the cap and the single main table go: every table in schema order, the main one first, gives every measure a
+ * KPI, every measure with the first time column a line, every category × measure a bar and one table idea; the same text is one idea.
  */
-export function suggestPrompts(schema: SchemaInput, max = 4): Suggestion[] {
+export function suggestPrompts(schema: SchemaInput, opts: number | { all?: boolean; max?: number } = 4): Suggestion[] {
+  const all = typeof opts === "object" && opts.all === true;
+  const max = typeof opts === "number" ? opts : (opts.max ?? 4);
   const info = schema.tables.map((table) => {
     const usable = table.columns.filter((c: SchemaColumnInput) => c.redacted !== true && !idLike(c.name));
     return {
@@ -39,6 +43,24 @@ export function suggestPrompts(schema: SchemaInput, max = 4): Suggestion[] {
     info.find((i) => i.times.length > 0 || i.categories.length > 0) ??
     info[0];
   if (!main) return [];
+  if (all) {
+    const out: Suggestion[] = [];
+    const add = (text: string, type: SuggestionType) => {
+      if (!out.some((s) => s.text.toLowerCase() === text.toLowerCase())) out.push({ text, type });
+    };
+    for (const i of [main, ...info.filter((x) => x !== main)]) {
+      if (i !== main && i.measures.length + i.times.length + i.categories.length === 0) continue;
+      const rows = rowsWord(i.table.name);
+      const t = i.times[0];
+      const ms = i.measures.length ? i.measures : [undefined];
+      for (const m of ms) add(m ? `Total ${inside(m)}` : `Number of ${rows}`, "KpiCard");
+      if (t) for (const m of ms) add(m ? `${humanColumn(m.name)} per month` : `Number of ${rows} per month`, "LineChart");
+      for (const c of i.categories) for (const m of ms) add(m ? `${humanColumn(m.name)} by ${inside(c)}` : `Number of ${rows} by ${inside(c)}`, "BarChart");
+      if (t) add(`Latest ${rows}`, "DataTable");
+      else if (i.measures[0]) add(`Top 10 ${rows} by ${inside(i.measures[0])}`, "DataTable");
+    }
+    return out;
+  }
   const rows = rowsWord(main.table.name);
   const [m, m2] = main.measures;
   const t = main.times[0];
