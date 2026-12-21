@@ -2,7 +2,7 @@ Spec first, then the code in its own commit. No AI attribution. Run `pnpm -r typ
 
 ## 1. Spec
 
-- [ ] 1.1 This change: proposal, design and the deltas of `chat-panel`, `dashboard-start-screen`, `form-components`, `icon-catalogue`, `controls`
+- [x] 1.1 This change: proposal, design and the deltas of `chat-panel`, `dashboard-start-screen`, `form-components`, `icon-catalogue`, `controls`
 
 ## 2. Implementer tasks
 
@@ -24,15 +24,15 @@ Order: 2.1, 2.2, then 2.3 to 2.5, then the rest.
 
 From the spec only; no source reading. Servers and fixtures as in the standing tester notes. Bind to 127.0.0.1, stop what you start, and check for an orphan `cli.js serve` after the run.
 
-- [ ] 3.1 Browser, trigger: "/" in an empty field, after a space, after a line break opens the menu; "revenue/cost", a pasted "/rev" and "http://x" do not; a space after the query closes it; the caret moved back into "/rev" reopens it; Escape or Tab then more typing keeps it closed; the Ideas button inserts "/" (with a space after a word) and opens it, with focus and caret in the field.
-- [ ] 3.2 Keyboard: ArrowDown / ArrowUp (wrap, caret does not move), Enter picks and does not send, Enter with the menu closed sends, Shift+Enter does not pick, Escape closes and keeps the text and does not collapse the panel or close the sheet (and with the menu closed it still does), Tab closes and moves on; a click picks and focus stays in the field.
-- [ ] 3.3 Matching and order: the sections Numbers, Trends, Breakdowns, Tables with an empty query; the flat list for "/am", "/rev", "/month"; no match for "/mount" and "/xyz" with the message "No ideas match “xyz”. Enter sends it as typed."; the order is stable while typing; a source with 14 bar ideas shows all of them and the list scrolls at 256 px.
-- [ ] 3.4 Pick: text before and after the token stays, the caret is after the inserted text, the field is not sent; a pick into an empty field then a source change on a draft clears the field; a pick into other text does not.
-- [ ] 3.5 Send: with rows shown the send button is `aria-disabled` with the tooltip "Pick an idea" and a click does nothing; with "No ideas match" and after Escape it is active and sends "/xyz" and "/rev" as typed.
-- [ ] 3.6 a11y tree (`aria-activedescendant` equals the active option's id, listbox "Ideas", groups, `aria-selected` on one option, attributes absent when closed or on a message), light and dark, reduced motion (no `transform` animation on the menu or the bulb), 340 px panel, 320 px window and the sheet (menu inside the viewport, no horizontal scroll, ellipsis).
-- [ ] 3.7 Network: open the menu, type, pick, send nothing; the only request is `GET …/suggestions?all=true`, once per source and again after a source change; no request to the chat or the model; the default `GET …/suggestions` still answers at most four with one per type.
-- [ ] 3.8 Empty and failure cases: a source with no usable column and a failing request show "No ideas for this source. Enter sends it as typed." with no error; while loading "Loading ideas…" shows.
-- [ ] 3.9 Clarifying question with no options: three source ideas and "More ideas"; a click sends; "More ideas" opens the menu; with model options only those show. Placeholders in each state. The chat summary row "6 widgets" still has `layout-grid`.
+- [x] 3.1 Browser, trigger: "/" in an empty field, after a space, after a line break opens the menu; "revenue/cost", a pasted "/rev" and "http://x" do not; a space after the query closes it; the caret moved back into "/rev" reopens it; Escape or Tab then more typing keeps it closed; the Ideas button inserts "/" (with a space after a word) and opens it, with focus and caret in the field.
+- [x] 3.2 Keyboard: ArrowDown / ArrowUp (wrap, caret does not move), Enter picks and does not send, Enter with the menu closed sends, Shift+Enter does not pick, Escape closes and keeps the text and does not collapse the panel or close the sheet (and with the menu closed it still does), Tab closes and moves on; a click picks and focus stays in the field.
+- [x] 3.3 Matching and order: the sections Numbers, Trends, Breakdowns, Tables with an empty query; the flat list for "/am", "/rev", "/month"; no match for "/mount" and "/xyz" with the message "No ideas match “xyz”. Enter sends it as typed."; the order is stable while typing; a source with 14 bar ideas shows all of them and the list scrolls at 256 px.
+- [x] 3.4 Pick: text before and after the token stays, the caret is after the inserted text, the field is not sent; a pick into an empty field then a source change on a draft clears the field; a pick into other text does not.
+- [x] 3.5 Send: with rows shown the send button is `aria-disabled` with the tooltip "Pick an idea" and a click does nothing; with "No ideas match" and after Escape it is active and sends "/xyz" and "/rev" as typed.
+- [x] 3.6 a11y tree (`aria-activedescendant` equals the active option's id, listbox "Ideas", groups, `aria-selected` on one option, attributes absent when closed or on a message), light and dark, reduced motion (no `transform` animation on the menu or the bulb), 340 px panel, 320 px window and the sheet (menu inside the viewport, no horizontal scroll, ellipsis).
+- [x] 3.7 Network: open the menu, type, pick, send nothing; the only request is `GET …/suggestions?all=true`, once per source and again after a source change; no request to the chat or the model; the default `GET …/suggestions` still answers at most four with one per type.
+- [x] 3.8 Empty and failure cases: a source with no usable column and a failing request show "No ideas for this source. Enter sends it as typed." with no error; while loading "Loading ideas…" shows.
+- [x] 3.9 Clarifying question with no options: three source ideas and "More ideas"; a click sends; "More ideas" opens the menu; with model options only those show. Placeholders in each state. The chat summary row "6 widgets" still has `layout-grid`.
 
 ## 4. Checks
 
