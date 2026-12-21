@@ -124,8 +124,7 @@ describe("nav-hover-line", () => {
     const dark = theme === "dark";
 
     describe(`top bar link (${theme})`, () => {
-      // it.fails until nav-hover-line implementation merges
-      it.fails("3.1 an unselected link: no fill and a transparent line at rest; on hover surface-hover, radius 0, 56 px high, text-default label, same width", async () => {
+      it("3.1 an unselected link: no fill and a transparent line at rest; on hover surface-hover, radius 0, 56 px high, text-default label, same width", async () => {
         const { page, context } = await open({ dark });
         const link = navLink(page, "Sources");
         await away(page);
@@ -145,8 +144,7 @@ describe("nav-hover-line", () => {
         await context.close();
       });
 
-      // it.fails until nav-hover-line implementation merges
-      it.fails("3.2 the hover line: a 2 px border-strong line on the bar's bottom edge, as wide as the link; the row above is the fill (computed and pixels)", async () => {
+      it("3.2 the hover line: a 2 px border-strong line on the bar's bottom edge, as wide as the link; the row above is the fill (computed and pixels)", async () => {
         const { page, context } = await open({ dark });
         const link = navLink(page, "Sources");
         await link.hover();
@@ -170,8 +168,7 @@ describe("nav-hover-line", () => {
         await context.close();
       });
 
-      // it.fails until nav-hover-line implementation merges
-      it.fails("3.3 the current link: hover keeps the 2 px accent-fill line, no border-strong pixel, the fill is surface-hover, aria-current stays; leaving restores", async () => {
+      it("3.3 the current link: hover keeps the 2 px accent-fill line, no border-strong pixel, the fill is surface-hover, aria-current stays; leaving restores", async () => {
         const { page, context } = await open({ dark });
         const link = navLink(page, "Dashboards");
         expect(await link.getAttribute("aria-current")).toBe("page");
@@ -199,8 +196,7 @@ describe("nav-hover-line", () => {
     });
 
     describe(`page tabs (${theme})`, () => {
-      // it.fails until nav-hover-line implementation merges
-      it.fails("3.4 an unselected tab: surface-hover over its full 48 px, radius 0, a 2 px border-strong line over the row's line, label text-default; the other tabs show only the 1 px line", async () => {
+      it("3.4 an unselected tab: surface-hover over its full 48 px, radius 0, a 2 px border-strong line over the row's line, label text-default; the other tabs show only the 1 px line", async () => {
         const { page, context } = await open({ dark, hash: "/alerts/reports" });
         await tabs(page).first().waitFor();
         const all = tabs(page);
@@ -255,8 +251,7 @@ describe("nav-hover-line", () => {
 
       // #1205 option D: the first page tab's fill and line stick out one space-3 (12 px) to the left of the inset line
       for (const [width, inset, out] of [[1440, 40, 12], [800, 24, 12], [400, 16, 0]] as const) {
-        // it.fails until nav-hover-line implementation merges
-        it.fails(`3.9 the first (unselected) page tab at ${width} px: fill and 2 px line start ${out} px left of the inset line (${inset}), label, row line and other tabs do not move (no negative margin)`, async () => {
+        it(`3.9 the first (unselected) page tab at ${width} px: fill and 2 px line start ${out} px left of the inset line (${inset}), label, row line and other tabs do not move (no negative margin)`, async () => {
           const { page, context } = await open({ dark, width, hash: "/alerts/reports" });
           const all = tabs(page);
           const first = all.first();
@@ -304,8 +299,7 @@ describe("nav-hover-line", () => {
         });
       }
 
-      // it.fails until nav-hover-line implementation merges
-      it.fails("3.10 the selected first page tab hovered (1440 px): fill from 28 px, no border-strong pixel on it, accent indicator from 40 px, label does not move", async () => {
+      it("3.10 the selected first page tab hovered (1440 px): fill from 28 px, no border-strong pixel on it, accent indicator from 40 px, label does not move", async () => {
         const { page, context } = await open({ dark, hash: "/alerts" });
         const first = tabs(page).first();
         await first.waitFor();
@@ -329,8 +323,7 @@ describe("nav-hover-line", () => {
         await context.close();
       });
 
-      // it.fails until nav-hover-line implementation merges
-      it.fails("3.10 the second page tab hovers with no outset: the fill starts at its own left edge", async () => {
+      it("3.10 the second page tab hovers with no outset: the fill starts at its own left edge", async () => {
         const { page, context } = await open({ dark, hash: "/alerts" }); // Alerts (first) is selected, Reports is the unselected second tab
         const all = tabs(page);
         await all.first().waitFor();
@@ -349,8 +342,7 @@ describe("nav-hover-line", () => {
         await context.close();
       });
 
-      // it.fails until nav-hover-line implementation merges
-      it.fails("3.11 hovering the first tab changes no layout: no horizontal scroll, the boxes of tabs and the page are equal before and after, also with reduced motion", async () => {
+      it("3.11 hovering the first tab changes no layout: no horizontal scroll, the boxes of tabs and the page are equal before and after, also with reduced motion", async () => {
         for (const reduced of [false, true]) {
           const { page, context } = await open({ dark, reduced, hash: "/alerts/reports" });
           const first = tabs(page).first();
@@ -422,8 +414,7 @@ describe("nav-hover-line", () => {
     }
 
     for (const kind of ["link", "tab"] as const) {
-      // it.fails until nav-hover-line implementation merges
-      it.fails(`${kind}: under reduced motion the line is border-strong once the transition ends, and transparent again after leaving`, async () => {
+      it(`${kind}: under reduced motion the line is border-strong once the transition ends, and transparent again after leaving`, async () => {
         const { page, context } = await open({ reduced: true, hash: kind === "tab" ? "/alerts/reports" : "/dashboards" });
         const loc = kind === "link" ? navLink(page, "Sources") : tabs(page).first();
         await loc.waitFor();
@@ -446,8 +437,7 @@ describe("nav-hover-line", () => {
     });
 
     for (const kind of ["link", "tab"] as const) {
-      // it.fails until nav-hover-line implementation merges
-      it.fails(`3.7 ${kind}: the line's transition changes only its colour over the same duration as the host's colour (motion allowed)`, async () => {
+      it(`3.7 ${kind}: the line's transition changes only its colour over the same duration as the host's colour (motion allowed)`, async () => {
         const { page, context } = await open({ hash: kind === "tab" ? "/alerts/reports" : "/dashboards" });
         const loc = kind === "link" ? navLink(page, "Sources") : tabs(page).first();
         await loc.waitFor();
@@ -511,8 +501,7 @@ describe("nav-hover-line", () => {
       await context.close();
     });
 
-    // it.fails until nav-hover-line implementation merges
-    it.fails("below 640 px the tab list scrolls and the hover line is on the tab's bottom edge inside the scroll box", async () => {
+    it("below 640 px the tab list scrolls and the hover line is on the tab's bottom edge inside the scroll box", async () => {
       const { page, context } = await open({ width: 600, hash: "/alerts/reports" });
       const list = page.getByRole("tablist").first();
       await list.waitFor();
