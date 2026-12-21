@@ -121,7 +121,8 @@ The selectors that use `surface-hover` are, by file in `packages/design-system/s
 - `filter.css`: `.pl-filter-trigger:hover`, `.pl-filter-option:hover`, `.pl-filter-option:focus-visible`, `.pl-filter-menu-item--highlighted`
 - `combobox.css`: `.pl-option:hover`, `.pl-option[data-active]`, `.pl-option:focus-visible`
 - `form.css`: `.pl-select > select option:hover`, `.pl-select > select option:focus-visible`
-- `inspector.css`: `.pl-tabs__tab:hover`
+- `app-nav.css`: `.pl-nav-item:hover` (with a 2 px `border-strong` line on its bottom edge, see `app-navigation` "Top bar")
+- `inspector.css`: `.pl-tabs__tab:hover` (with a 2 px `border-strong` line on its bottom edge, see `widget-inspector` "Tabs")
 - `date-filter.css`: `.pl-date-preset:hover`, `.pl-date-preset:focus-visible`, `.pl-cal-day:hover`
 - `alerts.css`: `.pl-day:hover`, `.pl-alert-item__open:hover`, `.pl-jobs__row:hover`, and the comment above the jobs row that says "surface-sunken on hover"
 - `run-history.css`: `.pl-jobs__row[data-selected]` (the row of the job whose panel is open)
