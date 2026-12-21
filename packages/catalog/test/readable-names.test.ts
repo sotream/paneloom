@@ -46,9 +46,10 @@ describe("readableQueryDetails", () => {
     });
     expect(readableQueryDetails(w(query))).toMatchObject({ aggregation: "Sum of Amount", grouping: "Lead source", filters: ["Lead source is not Partner"], sort: "Total, highest first" });
   });
-  it("a stored label names the measure: a KPI title, a table column label", () => {
-    const kpi = w(q({ measures: [{ agg: "sum", field: "mrr_usd", alias: "mrr" }] }), { title: "MRR, $" }, "KpiCard");
+  it("a stored label names the measure: a table column label; a KPI title is not a label", () => {
+    const kpi = w(q({ measures: [{ agg: "sum", field: "mrr_usd", alias: "mrr" }] }), { title: "Monthly revenue" }, "KpiCard");
     expect(readableQueryDetails(kpi).aggregation).toBe("Sum of MRR, $");
+    expect(readableQueryDetails(w(q({ measures: [{ agg: "sum", field: "amount", alias: "total" }] }), { title: "Leads" }, "KpiCard")).aggregation).toBe("Sum of Amount");
     const table = q({ measures: [{ agg: "sum", field: "amount", alias: "total" }, { agg: "count", alias: "row_count" }, { agg: "avg", field: "mrr_usd", alias: "avg_mrr" }] });
     const t = w(table, { columns: [{ field: "total", label: "Amount, $", type: "currency" }, { field: "avg_mrr", label: "Avg MRR, $", type: "currency" }] }, "DataTable");
     expect(readableQueryDetails(t).aggregation).toBe("Sum of Amount, $; Count of rows; Average of Avg MRR, $");
@@ -114,10 +115,10 @@ describe("emptyTitle in readable words", () => {
 describe("humanColumn, a currency suffix is the format", () => {
   it.each([
     ["mrr_usd", "MRR, $"], ["price_eur", "Price, €"], ["cost_gbp", "Cost, £"], ["revenue_uah", "Revenue, UAH"], ["net_revenue_USD", "Net revenue, $"],
-    ["mrrUsd", "MRR, $"], ["MRR-USD", "MRR, $"], ["amount.eur", "Amount, €"],
+    ["mrrUsd", "MRR, $"], ["MRR-USD", "MRR, $"], ["amount.eur", "Amount, €"], ["amount_pln", "Amount, PLN"], ["fee_chf", "Fee, CHF"], ["tax_cad", "Tax, CAD"], ["sales_aud", "Sales, AUD"], ["price_jpy", "Price, JPY"], ["priceJpy", "Price, JPY"], ["mrr_PLN", "MRR, PLN"],
   ])("%s is %s", (key, name) => expect(humanColumn(key)).toBe(name));
   it.each([
-    ["usd", "Usd"], ["usd_rate", "Usd rate"], ["mrr_usd_2024", "MRR usd 2024"], ["status", "Status"], ["total_all", "Total all"],
+    ["usd", "Usd"], ["pln", "Pln"], ["usd_rate", "Usd rate"], ["jpy_rate", "Jpy rate"], ["amount_try", "Amount try"], ["mrr_usd_2024", "MRR usd 2024"], ["status", "Status"], ["total_all", "Total all"],
   ])("%s is not a suffix: %s", (key, name) => expect(humanColumn(key)).toBe(name));
   it("humanField is unchanged", () => expect(humanField("mrr_usd")).toBe("MRR usd"));
 });
