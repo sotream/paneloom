@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Widget } from "@paneloom/catalog";
-import { dataTableModel } from "../src/canvas/data-widgets.js";
+import { allRowsSource, dataTableSource } from "../src/canvas/data-widgets.js";
+// the rows of a table, made as the canvas makes them one by one
+const materialize = (s: ReturnType<typeof allRowsSource>) => ({ ...s, rows: Array.from({ length: s.rows.length }, (_, i) => s.rows.row(i)) });
+const tableOf = (w: Parameters<typeof dataTableSource>[0], r: Parameters<typeof dataTableSource>[1]) => materialize(dataTableSource(w, r).view(null));
 import { periodText } from "../src/canvas/period.js";
 import { categoryText, formatCell } from "../src/charts/format.js";
 import { alertSummary, clock, dateTime, secretText, shortTime } from "../src/job-texts.js";
@@ -19,7 +22,7 @@ const table = (type: "date" | "text", bucket?: string): Tbl =>
   }) as unknown as Tbl;
 const run = (values: unknown[]): RunResult =>
   ({ columns: [{ alias: "at", kind: "dimension", type: "timestamp" }], rows: values.map((at) => ({ at })), rowCount: values.length, truncated: false, durationMs: 1, sql: "x", params: [] }) as unknown as RunResult;
-const cells = (w: Tbl, values: unknown[]) => dataTableModel(w, run(values), { sort: null, height: null, showAll: false }).rows.map((r) => r["at"]);
+const cells = (w: Tbl, values: unknown[]) => tableOf(w, run(values)).rows.map((r) => r["at"]);
 
 describe("dates in a table cell", () => {
   it("a plain date, a bucket and a category", () => {
