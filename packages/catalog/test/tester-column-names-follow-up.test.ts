@@ -13,12 +13,10 @@ const W = (query: Any, component = "BarChart", props: Any = { title: "T" }): Any
 const kpi = (title: string, field: string): Any => W(Q({ measures: [{ agg: "sum", field, alias: "n" }], limit: 1 }), "KpiCard", { title });
 
 describe("humanColumn: nine currency codes (readable-names)", () => {
-  // it.fails until column-names-follow-up implementation merges
-  it.fails("the five new codes are written as capitals", () => {
+  it("the five new codes are written as capitals", () => {
     expect(["amount_pln", "fee_chf", "tax_cad", "sales_aud", "price_jpy", "mrr_PLN"].map(humanColumn)).toEqual(["Amount, PLN", "Fee, CHF", "Tax, CAD", "Sales, AUD", "Price, JPY", "MRR, PLN"]);
   });
-  // it.fails until column-names-follow-up implementation merges
-  it.fails("camel case: priceJpy", () => {
+  it("camel case: priceJpy", () => {
     expect(humanColumn("priceJpy")).toBe("Price, JPY");
   });
   it("the older codes are unchanged", () => {
@@ -33,16 +31,13 @@ describe("humanColumn: nine currency codes (readable-names)", () => {
 });
 
 describe("Query details of a KPI names the column (query-details)", () => {
-  // it.fails until column-names-follow-up implementation merges
-  it.fails("a KPI titled 'Leads' over amount reads 'Sum of Amount'", () => {
+  it("a KPI titled 'Leads' over amount reads 'Sum of Amount'", () => {
     expect(readable(kpi("Leads", "amount")).aggregation).toBe("Sum of Amount");
   });
-  // it.fails until column-names-follow-up implementation merges
-  it.fails("a KPI titled 'Monthly revenue' over mrr_pln reads 'Sum of MRR, PLN'", () => {
+  it("a KPI titled 'Monthly revenue' over mrr_pln reads 'Sum of MRR, PLN'", () => {
     expect(readable(kpi("Monthly revenue", "mrr_pln")).aggregation).toBe("Sum of MRR, PLN");
   });
-  // it.fails until column-names-follow-up implementation merges
-  it.fails("a KPI titled 'Monthly revenue' over mrr_usd reads 'Sum of MRR, $'", () => {
+  it("a KPI titled 'Monthly revenue' over mrr_usd reads 'Sum of MRR, $'", () => {
     expect(readable(kpi("Monthly revenue", "mrr_usd")).aggregation).toBe("Sum of MRR, $");
   });
   it("a DataTable column labelled 'Amount, $' reads 'Sum of Amount, $'", () => {

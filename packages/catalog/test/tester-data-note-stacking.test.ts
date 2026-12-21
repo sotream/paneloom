@@ -4,7 +4,6 @@ import { humanField, queryDetails } from "../src/index.js";
 
 /*
  * Black-box tests of openspec/changes/data-note-stacking (#1106), from its specs only (readable-names, query-details).
- * it.fails until data-note-stacking is merged: humanColumn is new.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -57,8 +56,7 @@ describe("Query details names a column with humanColumn (query-details)", () => 
     const w = W(Q({ measures: [{ agg: "sum", field: "price_eur", alias: "p" }] }));
     expect(readable(w).aggregation).toBe("Sum of Price, €");
   });
-  // it.fails until column-names-follow-up implementation merges
-  it.fails("a KPI titled 'Leads' over amount reads 'Sum of Amount' (column-names-follow-up)", () => {
+  it("a KPI titled 'Leads' over amount reads 'Sum of Amount' (column-names-follow-up)", () => {
     const w = W(Q({ measures: [{ agg: "sum", field: "amount", alias: "n" }], limit: 1 }), "KpiCard", { title: "Leads" });
     expect(readable(w).aggregation).toBe("Sum of Amount");
   });

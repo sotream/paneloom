@@ -9,7 +9,6 @@ import { signInWithToken } from "./tester-browser-sign-in.js";
  * Black-box browser tests of openspec/changes/data-note-stacking (#1106), from its specs only (data-note, bar-chart, data-notes, query-details).
  * The built app (packages/frontend/dist) is served by the real backend; Chromium comes from `A11Y_BROWSER`. Without a build or a browser
  * the suite is skipped, and says so. The pure functions are in packages/design-system/test and packages/catalog/test (tester-data-note-stacking-*).
- * it.fails until data-note-stacking is merged: stacked notes 4 px apart, the KPI note naming the column, "MRR, $".
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -253,8 +252,7 @@ describe("Query details (query-details)", () => {
     await context.close();
   }, 60_000);
 
-  // it.fails until column-names-follow-up implementation merges
-  it.fails("a KPI titled 'Leads' over amount reads 'Sum of Amount' (column-names-follow-up)", async () => {
+  it("a KPI titled 'Leads' over amount reads 'Sum of Amount' (column-names-follow-up)", async () => {
     const { page, context } = await open(`#/dashboards/${dash.id}`);
     const text = await showQuery(page, T.kpiLeads);
     expect(text).toContain("Sum of Amount");
@@ -262,8 +260,7 @@ describe("Query details (query-details)", () => {
     await context.close();
   }, 60_000);
 
-  // it.fails until column-names-follow-up implementation merges
-  it.fails("a KPI titled 'Monthly revenue' over mrr_usd reads 'Sum of MRR, $' (column-names-follow-up)", async () => {
+  it("a KPI titled 'Monthly revenue' over mrr_usd reads 'Sum of MRR, $' (column-names-follow-up)", async () => {
     const { page, context } = await open(`#/dashboards/${dash.id}`);
     const text = await showQuery(page, T.kpiRev);
     expect(text).toContain("Sum of MRR, $");
@@ -271,8 +268,7 @@ describe("Query details (query-details)", () => {
     await context.close();
   }, 60_000);
 
-  // it.fails until column-names-follow-up implementation merges
-  it.fails("a LineChart over mrr_pln: legend/table read 'MRR, PLN' (column-names-follow-up)", async () => {
+  it("a LineChart over mrr_pln: legend/table read 'MRR, PLN' (column-names-follow-up)", async () => {
     const { page, context } = await open(`#/dashboards/${dash.id}`);
     const t = await textOf(page, T.linePln);
     expect(t).toContain("MRR, PLN");
