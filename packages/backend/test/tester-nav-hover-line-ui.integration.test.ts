@@ -218,7 +218,7 @@ describe("nav-hover-line", () => {
         expect(p.hostColor).toBe(await tok(page, "--color-text-default"));
         expect(p.bg).toBe(css(STRONG[theme]!));
         expect(p.height).toBe(2);
-        expect(p.width).toBeCloseTo(b.w, 0);
+        expect(p.width).toBeCloseTo(b.w + (idx === 0 ? 12 : 0), 0); // the first page tab's line sticks out 12 px (#1205 option D)
         const bottom = Math.round(b.bottom);
         const x = Math.round(b.x + b.w / 2);
         const [r0, rm1, above] = await pixels(page, x, [bottom, bottom - 1, bottom - 2]);
@@ -282,11 +282,14 @@ describe("nav-hover-line", () => {
           expect(on.l, "the label does not move").toBe(before.l);
           expect(on.b, "no tab moves or resizes").toEqual(before.b);
           const x0 = inset - out;
-          const [fill, line] = await pixels(page, x0, [bottom - 5, bottom]);
+          // below 640 px the tab list is a scroll box: the line is drawn fully inside it, on the box's last 2 rows (bottom - 1, bottom - 2)
+          const lineY = width < 640 ? bottom - 1 : bottom;
+          expect((await pseudo(first)).height, "2 px tall").toBe(2);
+          const [fill, line] = await pixels(page, x0, [bottom - 5, lineY]);
           expect(fill, "fill starts out px before the inset line").toEqual(HOVER[theme]);
           expect(line, "line starts there too").toEqual(STRONG[theme]);
           if (out > 0) {
-            const [fillOut, lineOut] = await pixels(page, x0 - 1, [bottom - 5, bottom]);
+            const [fillOut, lineOut] = await pixels(page, x0 - 1, [bottom - 5, lineY]);
             expect(fillOut, "nothing before it").not.toEqual(HOVER[theme]);
             expect(lineOut).not.toEqual(STRONG[theme]);
           }
