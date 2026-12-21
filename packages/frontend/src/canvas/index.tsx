@@ -14,7 +14,7 @@ import { isAlertable, type ThresholdPreview } from "./alerts-tab.js";
 import { useMedia, useTopbarHeight, useWidth } from "../hooks.js";
 import { pushFrom } from "../chat/model.js";
 import type { DashboardRecord, RequestFilter, RunResult, SourceView } from "../types.js";
-import { DataNote, INSPECTOR_PANEL_ID, MergedMarker, WidgetDragChip, WidgetShell, usePresence, type PanelMode, type ShellState } from "@paneloom/design-system";
+import { INSPECTOR_PANEL_ID, MIN_BAR_ROWS_HEIGHT, MIN_LINE_PLOT, MIN_TABLE_SCROLL, MergedMarker, WidgetDragChip, WidgetShell, usePresence, type PanelMode, type ShellState } from "@paneloom/design-system";
 import { columnProblemText, fixRequest, widgetErrorCode } from "./error-codes.js";
 import { BarChart, DataTable, KpiCard } from "./widgets.js";
 import { CanvasFilters } from "./filter-bar.js";
@@ -22,6 +22,8 @@ import { activeFilters, requestFilters, filterNote, type FilterValue } from "./d
 import { gridColumns } from "./grid.js";
 import { dropPlaces, heightBounds, keyTarget, nearest, placeText, steps as dragSteps, widthBounds, type Box, type Drop } from "./arrange.js";
 import { dataNotes } from "./data-notes.js";
+import { Noted } from "./noted.js";
+import { LOW_CONFIDENCE_HINT } from "./hint.js";
 import { withAppliedPeriod } from "./effective.js";
 import { periodText } from "./period.js";
 import { WidgetInspector, type InspectorTab, type Selection } from "./inspector.js";
@@ -572,38 +574,24 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
               }}
               onRetry={() => retry(w.id)}
               onCancel={() => cancel(w.id)}
-              renderBody={(result, table, setTable, drawnOnce) => {
+              renderBody={(result, table, setTable, drawnOnce, shellLow) => {
                 // the server already applied the dashboard filters: an empty result under a filter is said here, not by the shell's period text
                 if (result.rows.length === 0) return <p>No data for this widget.</p>;
                 const notes = dataNotes(w, result);
-                const noted = (body: React.ReactNode, fill = false) => {
-                  const inner = (
-                    <>
-                      {body}
-                      {notes.length > 0 && (
-                        <div className="data-notes">
-                          {notes.map((n) => (
-                            <DataNote key={n} summary={n} />
-                          ))}
-                        </div>
-                      )}
-                    </>
-                  );
-                  return fill ? <div className="noted--fill">{inner}</div> : inner;
-                };
+                const noted = (body: React.ReactNode, min: number) => <Noted notes={notes} min={min}>{body}</Noted>;
                 switch (w.component) {
                   case "KpiCard":
-                    return <KpiCard widget={w} result={result} note={notes[0]} drawnRows={h} />;
+                    return <KpiCard widget={w} result={result} notes={notes} lowConfidence={shellLow} drawnRows={h} />;
                   case "LineChart":
                     return (
                       <ViewSwap table={table}>
-                        {(t) => noted(<LineChart widget={w} result={result} table={t} drawn={drawnOnce} {...(preview?.widgetId === w.id && selection?.widgetId === w.id && selection.tab === "alerts" && { threshold: preview })} />, true)}
+                        {(t) => noted(<LineChart widget={w} result={result} table={t} drawn={drawnOnce} {...(preview?.widgetId === w.id && selection?.widgetId === w.id && selection.tab === "alerts" && { threshold: preview })} />, t ? MIN_TABLE_SCROLL : MIN_LINE_PLOT)}
                       </ViewSwap>
                     );
                   case "BarChart":
-                    return <ViewSwap table={table}>{(t) => noted(<BarChart widget={w} result={result} table={t} onTable={setTable} drawn={drawnOnce} />)}</ViewSwap>;
+                    return <ViewSwap table={table}>{(t) => noted(<BarChart widget={w} result={result} table={t} onTable={setTable} drawn={drawnOnce} />, t ? MIN_TABLE_SCROLL : MIN_BAR_ROWS_HEIGHT)}</ViewSwap>;
                   default:
-                    return noted(<DataTable key={JSON.stringify(w.props)} widget={w as Extract<Widget, { component: "DataTable" }>} result={result} />);
+                    return noted(<DataTable key={JSON.stringify(w.props)} widget={w as Extract<Widget, { component: "DataTable" }>} result={result} />, MIN_TABLE_SCROLL);
                 }
               }}
             />
@@ -736,7 +724,7 @@ function WidgetFrame({
   tab: InspectorTab | undefined;
   /** The AlertBell (the widget has an alert): its state and label. */
   bell?: { state: "ok" | "triggered" | "error"; label: string } | undefined;
-  renderBody: (result: RunResult, table: boolean, setTable: (table: boolean) => void, drawn: MutableRefObject<boolean>) => React.ReactNode;
+  renderBody: (result: RunResult, table: boolean, setTable: (table: boolean) => void, drawn: MutableRefObject<boolean>, low: boolean) => React.ReactNode;
   onOpen: (kind: InspectorTab) => void;
   /** "Change period" of the empty state: opens the Query tab at the Period row. */
   onChangePeriod: () => void;
@@ -780,7 +768,7 @@ function WidgetFrame({
   const body =
     result && !cancelled ? (
       <>
-        {renderBody(result, table, setTable, drawn)}
+        {renderBody(result, table, setTable, drawn, shell === "low_confidence")}
         {result.truncated && <p className="help">{`Showing the first ${result.rowCount} rows. The source has more.`}</p>}
       </>
     ) : undefined;
@@ -826,7 +814,7 @@ function WidgetFrame({
         {...(empty && !outside && covers && { emptyDetail: dataCovers(covers) })}
         {...(empty && !!filterPeriod && { emptyAction: null })}
         {...(empty && period && !filterPeriod && { emptyAction: { label: CHANGE_PERIOD, onClick: onChangePeriod } })}
-        hint={LOW_CONFIDENCE_HINT}
+        {...(widget.component !== "KpiCard" && { hint: LOW_CONFIDENCE_HINT })}
         {...(enter && { appear: enter, staggerIndex: step })}
         {...(wash.phase && { highlight: wash.phase, onHighlightEnd: wash.onEnd })}
         body={body}
@@ -841,4 +829,3 @@ const EMPTY = ["canvas-layout", "canvas", "canvas-grid", "canvas-break", "canvas
 /** A click on these does its own job (Retry, a filter, a sort, Show query, Edit); only the card itself switches the inspector. */
 const INTERACTIVE = "button, input, select, textarea, a, label, [role=tab], [role=option]";
 
-const LOW_CONFIDENCE_HINT = "Low confidence. The model was unsure about this widget. Check the query before relying on it.";

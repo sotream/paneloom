@@ -7,6 +7,7 @@ import { allRowsModel, barChartModel, dataTableModel } from "./data-widgets.js";
 import type { RunResult } from "../types.js";
 import type { FilterValue } from "./dashboard-filters.js";
 import { useDrawOnce } from "./motion.js";
+import { LOW_CONFIDENCE_HINT } from "./hint.js";
 import { mergedLookup, useValueRules } from "../value-rules.js";
 
 export type { FilterValue };
@@ -24,12 +25,18 @@ export function KpiCard({
   widget,
   result,
   note,
+  notes,
+  lowConfidence = false,
   drawnRows = widget.layout.h,
 }: {
   widget: Of<"KpiCard">;
   result: RunResult;
-  /** One line under the value, for example how many rows have no value. */
+  /** One note: the same as `notes` with this one text. */
   note?: string | undefined;
+  /** Every note of the widget, in order: one line with the low-confidence badge, beside the change. */
+  notes?: readonly string[];
+  /** The widget is in the low-confidence state. */
+  lowConfidence?: boolean;
   /** The drawn height in rows: 2 is `inline`, more is `default` (kpi-card "KpiCard grid sizes"); `props.variant` `compact` wins. */
   drawnRows?: number;
 }) {
@@ -54,7 +61,8 @@ export function KpiCard({
       {...(comparison !== undefined && { comparison })}
       {...(values.length >= 2 && { series: values })}
       {...(values.length >= 2 && kpiPartialLast(widget, result) && { seriesPartialEnd: true })}
-      {...(note !== undefined && { note })}
+      {...((notes ?? (note !== undefined ? [note] : [])).length > 0 && { notes: notes ?? [note!] })}
+      {...(lowConfidence && { lowConfidence, lowConfidenceHint: LOW_CONFIDENCE_HINT })}
     />
   );
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { TriangleAlertIcon } from "./icons.js";
 import { computeMeter } from "./kpi.js";
 
@@ -6,13 +7,15 @@ type MeterBase = {
   limit: number;
   /** Default `limit <limit><unit>`. */
   limitText?: string;
+  /** The KPI's line of badge and notes: between the status and the limit, cut first. */
+  line?: ReactNode;
 };
 export type ThresholdMeterProps =
   | (MeterBase & { unit?: "%"; /** Default 100, so a percentage works as it is. */ max?: number })
   | (MeterBase & { /** Any other unit needs its maximum. */ unit: string; max: number });
 
 /** A bar with a limit marker. Colour appears only when the limit is crossed, and the words say the same. */
-export function ThresholdMeter({ current, limit, max = 100, unit = "%", limitText }: ThresholdMeterProps) {
+export function ThresholdMeter({ current, limit, max = 100, unit = "%", limitText, line }: ThresholdMeterProps) {
   const m = computeMeter(current, limit, max);
   const above = m.state === "above";
   return (
@@ -27,6 +30,7 @@ export function ThresholdMeter({ current, limit, max = 100, unit = "%", limitTex
           {above && <TriangleAlertIcon size={24} />}
           {above ? "Above threshold" : "Below threshold"}
         </span>
+        {line}
         <span className="pl-meter__limit pl-t-data">{limitText ?? `limit ${limit}${unit}`}</span>
       </div>
     </div>
