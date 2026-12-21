@@ -11,7 +11,6 @@ import { signInWithToken } from "./tester-browser-sign-in.js";
  * (packages/frontend/dist) with the harness's scripted fake model (no billed call). The ideas come from a route mock of
  * `GET /sources/{id}/suggestions` (the `?all=true` list and the default four), so rows, order and texts are known; one test reads the real route.
  * Chromium comes from `A11Y_BROWSER`; without a build or a browser the suite is skipped, and says so.
- * it.fails until ask-ai-ideas-menu implementation merges: what the change adds. Plain `it`: what already holds on main and must keep holding
  * (no menu for a "/" inside a word or a paste, Enter sends, the placeholders that do not change, a viewer has no field).
  *
  * Assumed (the spec does not fix it):
@@ -208,7 +207,6 @@ const startScreen = (o: Opts = {}) => open("#/dashboards/new", o);
 // ---------------------------------------------------------------- 3.1 trigger
 describe("trigger: when '/' opens the menu", () => {
   it("'/' in an empty field opens the menu above the field, as wide as the field, left edges aligned, first row of the first section active (panel)", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c);
     expect(await val(c)).toBe("/");
@@ -223,7 +221,6 @@ describe("trigger: when '/' opens the menu", () => {
   });
 
   it("'/' in the start screen's field opens it too", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await startScreen();
     await openMenu(c);
     const m = await rect(menu(c.page));
@@ -234,7 +231,6 @@ describe("trigger: when '/' opens the menu", () => {
   });
 
   it("'/' after a space, and after a line break, opens it", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c, "Show /");
     expect(await val(c)).toBe("Show /");
@@ -275,7 +271,6 @@ describe("trigger: when '/' opens the menu", () => {
   });
 
   it("a space after the query closes the menu; the field holds '/rev ' and Enter sends it as typed", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c, "/rev");
     await key(c, "Space");
@@ -289,7 +284,6 @@ describe("trigger: when '/' opens the menu", () => {
   });
 
   it("the caret moved back into '/rev' reopens it; deleting the '/' closes it", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c, "/rev");
     await key(c, "Space");
@@ -309,7 +303,6 @@ describe("trigger: when '/' opens the menu", () => {
   });
 
   it("Escape, then more typing, keeps it closed (and so does Tab); a new '/' after a space opens it again", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c, "/re");
     await key(c, "Escape");
@@ -335,7 +328,6 @@ describe("trigger: when '/' opens the menu", () => {
   });
 
   it("the Ideas button inserts '/' and opens the menu: empty field, and after a word with a space first; focus and caret in the field", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await ideasBtn(c).click();
     await menu(c.page).waitFor();
@@ -361,7 +353,6 @@ describe("trigger: when '/' opens the menu", () => {
   });
 
   it("the Ideas button: tooltip 'Ideas' with the key hint '/'; accessible name 'Ideas'; the start screen has it beside the source trigger", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await ideasBtn(c).hover();
     const tip = c.page.getByRole("tooltip");
@@ -386,7 +377,6 @@ describe("trigger: when '/' opens the menu", () => {
   });
 
   it("under a scoped widget the menu opens with the same rows and the scope chip is unchanged", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const d = await newDash([...W, KPI("mrr", "Total mrr")]);
     const c = await open(`#/dashboards/${d.id}`);
     await c.page.getByRole("button", { name: "Show query for Total mrr", exact: true }).click();
@@ -400,7 +390,6 @@ describe("trigger: when '/' opens the menu", () => {
   });
 
   it("under an open question the menu opens too", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const d = await newDash();
     await apiTurn(d.id, { clarification: { question: "Which stage did you mean?", options: ["won", "lost"] } }, "show stage");
     const c = await open(`#/dashboards/${d.id}`);
@@ -411,7 +400,6 @@ describe("trigger: when '/' opens the menu", () => {
   });
 
   it("while a turn runs the menu still opens (the field takes text) and Enter does not send", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const d = await newDash();
     s.script([{ content: JSON.stringify({ outcome: "message", text: "Slow." }), delayMs: 3000 }]);
     const c = await open(`#/dashboards/${d.id}`);
@@ -433,7 +421,6 @@ async function closedAfter(c: Ctx) {
 // ---------------------------------------------------------------- 3.2 keyboard
 describe("keyboard", () => {
   it("ArrowDown and ArrowUp move the active row and wrap at both ends; the caret does not move", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c, "/am");
     expect(await rows(c.page)).toEqual(["Total amount", "Amount per month", "Amount by status"]);
@@ -450,7 +437,6 @@ describe("keyboard", () => {
   });
 
   it("with sections, ArrowDown skips the section labels (the next row of the next section is active)", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c);
     const order: string[] = [];
@@ -464,7 +450,6 @@ describe("keyboard", () => {
   });
 
   it("Enter picks the active row: the field holds it, the caret at its end, the menu closed, focus in the field, nothing sent", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c, "/rev");
     await key(c, "ArrowDown");
@@ -489,7 +474,6 @@ describe("keyboard", () => {
   });
 
   it("Shift+Enter does not pick: it adds a line break, which ends the token; nothing is sent", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c, "/rev");
     await key(c, "Shift+Enter");
@@ -501,7 +485,6 @@ describe("keyboard", () => {
   });
 
   it("Enter that confirms an IME composition does not pick", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c, "/rev");
     const picked = await c.box.evaluate((el: Any) => {
@@ -517,7 +500,6 @@ describe("keyboard", () => {
   });
 
   it("Escape closes the menu, keeps the text and focus, and the panel stays open (desktop)", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c, "/re");
     await key(c, "Escape");
@@ -531,7 +513,6 @@ describe("keyboard", () => {
   });
 
   it("Escape with the menu open does not reach the sheet: the sheet is as it was, the text stays, focus stays", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const d = await newDash();
     const nc = await openSheet(`#/dashboards/${d.id}`, 700);
     const close = nc.page.getByRole("button", { name: "Close Ask AI" });
@@ -559,7 +540,6 @@ describe("keyboard", () => {
   });
 
   it("Tab closes the menu, keeps the text and moves focus to the next control (the Ideas or the send button)", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c, "/rev");
     await key(c, "Tab");
@@ -572,7 +552,6 @@ describe("keyboard", () => {
   });
 
   it("a click outside closes it (blur); the menu does not take focus and its rows are not tab stops (the scroll container may be focusable for axe)", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c, "/");
     expect(await c.page.evaluate(() => document.querySelectorAll('[role="option"][tabindex]').length)).toBe(0);
@@ -584,7 +563,6 @@ describe("keyboard", () => {
   });
 
   it("a click on a row picks it, focus stays in the field, nothing is sent; the pointer makes the row under it active without moving focus", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c);
     await options(c.page).filter({ hasText: "Amount per month" }).hover();
@@ -600,7 +578,6 @@ describe("keyboard", () => {
   });
 
   it("start screen: Enter picks and does not send, a click picks (the same keys)", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await startScreen();
     await openMenu(c, "/am");
     await key(c, "Enter");
@@ -617,7 +594,6 @@ const openSheet = (hash: string, width: number) => open(hash, { width, height: 8
 // ---------------------------------------------------------------- 3.3 matching and order
 describe("matching, sections and order", () => {
   it("an empty query: sections Numbers, Trends, Breakdowns, Tables in that order, each row with its icon; the first row of the first section active", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c);
     const groups = menu(c.page).getByRole("group");
@@ -640,7 +616,6 @@ describe("matching, sections and order", () => {
   });
 
   it("rows show their type's icon: hash, chart-line, chart-bar, table-2 (lucide)", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c);
     for (const [label, cls] of [["Numbers", "hash"], ["Trends", "chart-line"], ["Breakdowns", "chart-bar"], ["Tables", "table-2"]] as const) {
@@ -652,7 +627,6 @@ describe("matching, sections and order", () => {
   });
 
   it("a section with no row is not shown (no time column, so no 'Trends')", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash({ ideas: ALL.filter((i) => i.type !== "LineChart") });
     await openMenu(c);
     expect(await menu(c.page).getByRole("group").count()).toBe(3);
@@ -669,7 +643,6 @@ describe("matching, sections and order", () => {
     ["rév", ["Total revenue", "Revenue per month", "Revenue by region"]],
   ] as [string, string[]][])
     it(`"/${q}": one flat list with no section label, in the order of the sections; the first active`, async () => {
-      // it.fails until ask-ai-ideas-menu implementation merges
       const c = await panelDash();
       await openMenu(c, `/${q}`);
       expect(await rows(c.page)).toEqual(want);
@@ -681,7 +654,6 @@ describe("matching, sections and order", () => {
 
   for (const q of ["mount", "xyz", "evenue", "numbers", "trends"])
     it(`"/${q}": no match: only the message, no listbox, no option; ArrowDown changes nothing`, async () => {
-      // it.fails until ask-ai-ideas-menu implementation merges
       const c = await panelDash();
       await type(c, `/${q}`);
       await noMatch(c.page, q).waitFor();
@@ -695,7 +667,6 @@ describe("matching, sections and order", () => {
     });
 
   it("the order is stable while typing: each narrower list is the earlier list filtered", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c, "/");
     let prev = await rows(c.page);
@@ -717,7 +688,6 @@ describe("matching, sections and order", () => {
   });
 
   it("14 BarChart ideas show all of them in 'Breakdowns' and the list scrolls at 256 px; the active row stays in view while arrowing", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash({ ideas: BARS14 });
     await openMenu(c);
     const g = menu(c.page).getByRole("group", { name: "Breakdowns", exact: true });
@@ -741,7 +711,6 @@ describe("matching, sections and order", () => {
   });
 
   it("rows keep one line with an ellipsis, and the whole text is the row's title", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash({ ideas: [...ALL, I(LONG, "LineChart")], width: 1440 });
     await openMenu(c, "/revenue");
     const row = options(c.page).filter({ hasText: "Revenue per month by customer" });
@@ -760,7 +729,6 @@ describe("matching, sections and order", () => {
 // ---------------------------------------------------------------- 3.4 pick
 describe("pick", () => {
   it("text before and after the token stays, the caret goes right after the inserted text, nothing is sent", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await c.box.fill("Add /rev and sort it");
     await c.box.focus();
@@ -779,7 +747,6 @@ describe("pick", () => {
   });
 
   it("a pick in the middle of text does not reopen the menu for the inserted text", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c, "/am");
     await key(c, "Enter");
@@ -791,7 +758,6 @@ describe("pick", () => {
   });
 
   it("a pick near the limit cuts the inserted text so that the field holds at most 2000 characters (start screen)", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await startScreen();
     await c.box.fill("a".repeat(1990) + " ");
     await c.box.focus();
@@ -807,7 +773,6 @@ describe("pick", () => {
   });
 
   it("start screen: a pick into an empty field then a source change clears the field; a pick into other text does not", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await startScreen();
     const trig = field(c).getByRole("button", { name: /^Data source/ });
     await openMenu(c);
@@ -835,7 +800,6 @@ describe("pick", () => {
 // ---------------------------------------------------------------- 3.5 send
 describe("send", () => {
   it("with rows shown the send button is aria-disabled with the tooltip 'Pick an idea'; a click does nothing and the menu stays open (empty query and '/rev')", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     for (const q of ["/", "/rev"]) {
       await c.box.fill("");
@@ -856,7 +820,6 @@ describe("send", () => {
   });
 
   it("no match: the send button is active, tooltip 'Send'; a click sends '/xyz' as typed", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await type(c, "/xyz");
     await noMatch(c.page, "xyz").waitFor();
@@ -873,7 +836,6 @@ describe("send", () => {
   });
 
   it("no match: Enter sends '/xyz' as typed", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await type(c, "/xyz");
     await noMatch(c.page, "xyz").waitFor();
@@ -885,7 +847,6 @@ describe("send", () => {
   });
 
   it("after Escape the send button is active, and a click (and Enter) sends '/rev' as typed", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c, "/rev");
     expect(await sendBtn(c).getAttribute("aria-disabled")).toBe("true");
@@ -900,7 +861,6 @@ describe("send", () => {
   });
 
   it("Escape, then Enter, sends '/rev' as typed", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c, "/rev");
     await key(c, "Escape");
@@ -913,7 +873,6 @@ describe("send", () => {
   });
 
   it("after a pick the menu is closed, the send button is active, and a click sends the picked text", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c, "/rev");
     await key(c, "Enter");
@@ -941,7 +900,6 @@ describe("send", () => {
 // ---------------------------------------------------------------- 3.6 a11y
 describe("accessibility, themes, motion, widths", () => {
   it("the field keeps role textbox and carries aria-autocomplete=list, aria-controls = the listbox id, aria-haspopup=listbox, aria-activedescendant = the active option's id", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c);
     await key(c, "ArrowDown");
@@ -972,7 +930,6 @@ describe("accessibility, themes, motion, widths", () => {
   });
 
   it("the attributes are absent while the menu shows only a message, and after Escape", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c, "/rev");
     expect(await c.box.getAttribute("aria-activedescendant")).not.toBeNull();
@@ -987,7 +944,6 @@ describe("accessibility, themes, motion, widths", () => {
   });
 
   it("the no-match, loading and empty messages are in a polite live region", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const live = (c: Ctx, text: string) => c.page.getByText(text, { exact: true }).evaluate((e: Element) => !!e.closest('[aria-live="polite"], [role="status"]'));
     const c = await panelDash();
     await type(c, "/xyz");
@@ -1008,7 +964,6 @@ describe("accessibility, themes, motion, widths", () => {
 
   for (const dark of [false, true])
     it(`axe passes with the menu open: rows, and a message (${dark ? "dark" : "light"}); the active row text reaches 4.5:1`, async () => {
-      // it.fails until ask-ai-ideas-menu implementation merges
       const c = await panelDash({ dark, reduced: true });
       await openMenu(c, "/");
       await settle(c, 400);
@@ -1030,7 +985,6 @@ describe("accessibility, themes, motion, widths", () => {
     });
 
   it("reduced motion: the menu opening and closing runs no transform animation, and the Ideas button's bulb does not animate on hover", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash({ reduced: true });
     await c.page.evaluate(() => {
       const w = window as Any;
@@ -1064,7 +1018,6 @@ describe("accessibility, themes, motion, widths", () => {
   });
 
   it("a hover on the Ideas button plays the bulb gesture once (normal motion)", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash({ reduced: false });
     await c.page.mouse.move(5, 5);
     await ideasBtn(c).hover();
@@ -1078,7 +1031,6 @@ describe("accessibility, themes, motion, widths", () => {
 
   for (const w of [340, 320])
     it(`${w === 340 ? "the 340 px panel" : "a 320 px window with the sheet"}: the menu is as wide as the field, inside the viewport, no horizontal scroll, a long row ends with an ellipsis`, async () => {
-      // it.fails until ask-ai-ideas-menu implementation merges
       const d = await newDash();
       const c = await open(`#/dashboards/${d.id}`, { width: w === 340 ? 1440 : 320, height: 700, ideas: [...ALL, I(LONG, "LineChart")] });
       await openMenu(c, "/revenue");
@@ -1101,7 +1053,6 @@ describe("accessibility, themes, motion, widths", () => {
     });
 
   it("the sheet at 320 px, start-screen-style long list: the menu never makes the page scroll sideways with 30 rows", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const many = Array.from({ length: 30 }, (_, i) => I(`Total column ${i + 1}`, "KpiCard"));
     const d = await newDash();
     const c = await open(`#/dashboards/${d.id}`, { width: 320, height: 600, ideas: many });
@@ -1117,7 +1068,6 @@ describe("accessibility, themes, motion, widths", () => {
 // ---------------------------------------------------------------- 3.7 network
 describe("network", () => {
   it("open, type, pick, send nothing: the only request is GET suggestions?all=true, once; no chat request, no model call; again after a source change", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await startScreen();
     const model0 = s.fake.requests.length;
     await openMenu(c);
@@ -1148,7 +1098,6 @@ describe("network", () => {
   });
 
   it("the real route: the first row of each section is the default answer's idea of that type, the same as the start-screen cards; one request, no model call", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const d = await s.api("GET", `/api/v1/sources/${sourceId}/suggestions`);
     const dflt: Idea[] = d.body.suggestions;
     const model0 = s.fake.requests.length;
@@ -1174,7 +1123,6 @@ describe("network", () => {
   });
 
   it("the panel keeps the list while the page stays on the source: a second opening does not request again", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash();
     await openMenu(c);
     await key(c, "Escape");
@@ -1190,7 +1138,6 @@ describe("network", () => {
 // ---------------------------------------------------------------- 3.8 empty and failure
 describe("empty and failure cases", () => {
   it("a source with no idea: 'No ideas for this source. Enter sends it as typed.', no error; Enter sends '/' as typed", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash({ ideas: [] });
     await type(c, "/");
     await c.page.getByText(MSG_EMPTY, { exact: true }).waitFor();
@@ -1205,7 +1152,6 @@ describe("empty and failure cases", () => {
   });
 
   it("a failed request looks the same: the message, no error notice; with a query it is 'No ideas match'", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash({ ideas: "fail" });
     await type(c, "/");
     await c.page.getByText(MSG_EMPTY, { exact: true }).waitFor();
@@ -1217,7 +1163,6 @@ describe("empty and failure cases", () => {
   });
 
   it("while the list loads 'Loading ideas…' shows, Enter sends the text as typed, and the rows replace it when the list arrives", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const c = await panelDash({ ideas: { slowMs: 2500, list: ALL } });
     await type(c, "/");
     await c.page.getByText("Loading ideas…", { exact: true }).waitFor();
@@ -1244,7 +1189,6 @@ describe("clarifying question with no options, placeholders", () => {
   const btn = (c: Ctx, name: string) => c.page.getByRole("complementary", { name: "Ask AI" }).getByRole("button", { name, exact: true });
 
   it("three source ideas as secondary buttons and the ghost 'More ideas' with a lightbulb under the question; a click on an idea sends it", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const d = await newDash();
     await apiTurn(d.id, ASK, "show numbers");
     const c = await open(`#/dashboards/${d.id}`, NO_OPT);
@@ -1267,7 +1211,6 @@ describe("clarifying question with no options, placeholders", () => {
   });
 
   it("ideas that a widget already carries as its title are left out; with no idea left only 'More ideas' shows", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const d = await newDash([...W, ...DEFAULT4.map((i, k) => KPI(`w${k}`, i.text, 20 + k * 3))]);
     await apiTurn(d.id, ASK, "show numbers");
     const c = await open(`#/dashboards/${d.id}`, NO_OPT);
@@ -1278,7 +1221,6 @@ describe("clarifying question with no options, placeholders", () => {
   });
 
   it("'More ideas' types '/' with focus in the field and opens the menu; nothing is sent", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const d = await newDash();
     await apiTurn(d.id, ASK, "show numbers");
     const c = await open(`#/dashboards/${d.id}`, NO_OPT);
@@ -1304,7 +1246,6 @@ describe("clarifying question with no options, placeholders", () => {
   });
 
   it("a viewer sees no idea buttons and no 'More ideas' under a question with no options", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     // (passes on main for the wrong reason unless the ideas are asserted present for an editor first)
     const d = await newDash();
     await apiTurn(d.id, ASK, "show numbers");
@@ -1320,7 +1261,6 @@ describe("clarifying question with no options, placeholders", () => {
   });
 
   it("placeholders: panel 'Ask for a change, or type / for ideas', start screen 'Describe the dashboard you want, or type / for ideas'", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const p = await panelDash();
     expect(await p.box.getAttribute("placeholder")).toBe("Ask for a change, or type / for ideas");
     await p.context.close();
@@ -1330,7 +1270,6 @@ describe("clarifying question with no options, placeholders", () => {
   });
 
   it("placeholder on an empty dashboard (no widgets): 'Describe the dashboard you want, or type / for ideas'", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
     const d = await newDash([]);
     const c = await open(`#/dashboards/${d.id}`, { anyBox: true });
     const ph = await c.box.getAttribute("placeholder");

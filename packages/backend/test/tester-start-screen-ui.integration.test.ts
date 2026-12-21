@@ -112,7 +112,6 @@ describe("the start screen layout (describe step)", () => {
   });
 
   it("a new dashboard: no Ask AI panel or toggle, no meta line, one h2, the field focused with the trigger inside", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges (the placeholder)
     const { page, context } = await open("#/dashboards/new");
     expect(await panel(page).count()).toBe(0);
     expect(await page.getByRole("button", { name: "Open Ask AI" }).count()).toBe(0);
@@ -206,7 +205,6 @@ describe("the start screen layout (describe step)", () => {
   });
 
   it("keyboard order: field, source trigger, Ideas button, send button, then each idea card", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges (the Ideas button joins the order)
     const { page, context } = await open("#/dashboards/new");
     await ideas(page).getByRole("button").first().waitFor();
     await field(page).focus();

@@ -320,7 +320,6 @@ describe("the Ask AI panel", () => {
 
   // dashboard-start-screen: "When the start screen shows", "The describe step", "The source trigger in the field", "Idea cards"
   it("New dashboard: a draft shows the start screen (no Ask AI panel), the field named by its heading and focused, the source trigger, up to four idea cards; a card fills the field only", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges (the placeholder)
     const { page, context, requests } = await open("#/dashboards");
     const before = (await s.api("GET", "/api/v1/dashboards")).body;
     await page.getByRole("link", { name: "New dashboard" }).or(page.getByRole("button", { name: "New dashboard" })).first().click();
@@ -373,7 +372,6 @@ describe("the Ask AI panel", () => {
   });
 
   it("start screen keyboard order: field, source trigger, Ideas button, send button, then the idea cards", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges (the Ideas button joins the order)
     const { page, context } = await open("#/dashboards/new");
     await startBox(page).waitFor();
     await page.getByRole("group", { name: "Ideas" }).getByRole("button").first().waitFor({ timeout: 10_000 });

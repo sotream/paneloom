@@ -786,7 +786,6 @@ describe("the first request: the timeline at 1440 x 900", () => {
   });
 
   it("the working line is the last to be drawn and the placeholder reads Ask for a change", () => {
-    // it.fails until ask-ai-ideas-menu implementation merges (the placeholder)
     const start = (k: string) =>
       frames.find((f) => f.t > 0 && f.r[k]![0]!.mask !== null && f.r[k]![0]!.mask! < 99.5)!.t;
     expect(start("caption")).toBeGreaterThan(start("composer"));
