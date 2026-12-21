@@ -57,9 +57,9 @@ export function aliasName(w: Pick<Widget, "component" | "props">, alias: string)
   return label ?? humanColumn(alias);
 }
 
-/** The label a widget stores for a measure, as written: the `title` of a KpiCard, the `label` of the DataTable column that shows its alias; undefined when none is stored (a LineChart or BarChart stores none). */
+/** The label a widget stores for a measure, as written: the `label` of the DataTable column that shows its alias; undefined when none is stored (a KpiCard, a LineChart or a BarChart stores none; a KpiCard `title` is free text, not a column name). */
 export function measureLabel(w: Pick<Widget, "component" | "props">, m: { alias: string }): string | undefined {
-  const label = w.component === "KpiCard" ? propsOf(w)["title"] : columnsOf(w).find((c) => c.field === m.alias)?.label;
+  const label = w.component === "KpiCard" ? undefined : columnsOf(w).find((c) => c.field === m.alias)?.label;
   return typeof label === "string" && label !== "" ? label : undefined;
 }
 

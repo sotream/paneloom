@@ -9,20 +9,20 @@ Rules for every group:
 
 ## 1. Suffixes (catalog)
 
-- [ ] 1.1 `packages/catalog/src/describe-query.ts` line 244: `CURRENCY_SIGNS` becomes `{ usd: "$", eur: "€", gbp: "£", uah: "UAH", pln: "PLN", chf: "CHF", cad: "CAD", aud: "AUD", jpy: "JPY" }`. Nothing else in `humanColumn` changes. Update the doc comment of `humanColumn` (line 246) to list the nine codes.
-- [ ] 1.2 Values to hold: `amount_pln` "Amount, PLN", `fee_chf` "Fee, CHF", `tax_cad` "Tax, CAD", `sales_aud` "Sales, AUD", `price_jpy` "Price, JPY", `mrr_PLN` "MRR, PLN", `priceJpy` "Price, JPY"; still plain: `pln` "Pln", `jpy_rate` "Jpy rate", `amount_try` "Amount try", `total_all` "Total all"; `humanField("amount_pln")` "Amount pln".
+- [x] 1.1 `packages/catalog/src/describe-query.ts` line 244: `CURRENCY_SIGNS` becomes `{ usd: "$", eur: "€", gbp: "£", uah: "UAH", pln: "PLN", chf: "CHF", cad: "CAD", aud: "AUD", jpy: "JPY" }`. Nothing else in `humanColumn` changes. Update the doc comment of `humanColumn` (line 246) to list the nine codes.
+- [x] 1.2 Values to hold: `amount_pln` "Amount, PLN", `fee_chf` "Fee, CHF", `tax_cad` "Tax, CAD", `sales_aud` "Sales, AUD", `price_jpy` "Price, JPY", `mrr_PLN` "MRR, PLN", `priceJpy` "Price, JPY"; still plain: `pln` "Pln", `jpy_rate` "Jpy rate", `amount_try` "Amount try", `total_all` "Total all"; `humanField("amount_pln")` "Amount pln".
 
 ## 2. KPI in Query details (catalog, frontend)
 
-- [ ] 2.1 `packages/catalog/src/reading.ts` `measureLabel` (line 61): a `KpiCard` returns `undefined`; only the `DataTable` column `label` is a stored measure label. Update the doc comment of `measureLabel` (it names the KPI `title` today).
-- [ ] 2.2 `packages/frontend/src/canvas/data-notes.ts` line 15: the KPI special case is now redundant; the label is `labelOfField(widget, field) ?? humanColumn(field)` for every widget. Output is unchanged ("9 of 3,436 rows have no Amount").
-- [ ] 2.3 Do not touch `packages/frontend/src/canvas/alerts-tab.tsx` (it reads the KPI `title` itself) or `titleOf`.
-- [ ] 2.4 Table widget headers (`packages/frontend/src/canvas/data-widgets.ts` line 218) already pass the stored `label`: no code change. Do not add a rewrite of a stored label.
+- [x] 2.1 `packages/catalog/src/reading.ts` `measureLabel` (line 61): a `KpiCard` returns `undefined`; only the `DataTable` column `label` is a stored measure label. Update the doc comment of `measureLabel` (it names the KPI `title` today).
+- [x] 2.2 `packages/frontend/src/canvas/data-notes.ts` line 15: the KPI special case is now redundant; the label is `labelOfField(widget, field) ?? humanColumn(field)` for every widget. Output is unchanged ("9 of 3,436 rows have no Amount").
+- [x] 2.3 Do not touch `packages/frontend/src/canvas/alerts-tab.tsx` (it reads the KPI `title` itself) or `titleOf`.
+- [x] 2.4 Table widget headers (`packages/frontend/src/canvas/data-widgets.ts` line 218) already pass the stored `label`: no code change. Do not add a rewrite of a stored label.
 
 ## 3. Checks
 
-- [ ] 3.1 `pnpm -r typecheck`
-- [ ] 3.2 `pnpm lint`
+- [x] 3.1 `pnpm -r typecheck`
+- [x] 3.2 `pnpm lint`
 - [ ] 3.3 `pnpm --filter @paneloom/catalog test`, `pnpm --filter @paneloom/frontend test`, and the other packages' tests that pin names (`grep -rn "Amount pln\|Sum of Leads\|rows have no Leads" packages/*/src packages/*/test`).
 - [ ] 3.4 Storybook layout check for `KpiCard` and the Query tab stories that show "Sum of …" (a KPI story with a title that differs from the column).
 

@@ -10,9 +10,9 @@ import { kpiPartialLast } from "./money.js";
 /** At most two fields are named; the rest are left out. */
 const MAX_FIELDS = 2;
 
-/** "1,100 of 1,500 rows have no Amount, $", one per field that has missing values; the label is the widget's stored one, else `humanColumn` of the field. A KPI's title is free text, not a column name: it always uses `humanColumn`. */
+/** "1,100 of 1,500 rows have no Amount, $", one per field that has missing values; the label is the widget's stored one, else `humanColumn` of the field. */
 export function missingNotes(widget: Widget, result: RunResult): string[] {
-  const label = (field: string) => (widget.component === "KpiCard" ? undefined : labelOfField(widget, field)) ?? humanColumn(field);
+  const label = (field: string) => labelOfField(widget, field) ?? humanColumn(field);
   return (result.missing ?? []).filter((m) => m.missing > 0).slice(0, MAX_FIELDS).map((m) => missingNote(m.missing, m.total, label(m.field)));
 }
 
