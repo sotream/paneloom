@@ -1165,15 +1165,16 @@ describe("list-page-layout-2 (issue #1081)", () => {
     });
   });
 
-  describe("pages that keep 1200 px", () => {
-    it("Dashboards and Sources at 1920 px: from 40, the grid 1200 wide, not centred", async () => {
+  describe("pages that keep 1200 px (the source page; Dashboards and Sources run inset to inset since card-grid-wide)", () => {
+    // it.fails until card-grid-wide is merged
+    it.fails("Dashboards and Sources at 1920 px: from 40 to 1880, the grid 1840 wide, not centred", async () => {
       for (const p of ["/dashboards", "/sources"]) {
         const { page, context } = await visit(p, 1920);
         const g = await layout(page);
         near(g.grid!.left, 40, 1, `${p} left`);
-        near(g.grid!.w, 1200, 1, `${p} width`);
+        near(g.grid!.w, 1840, 1, `${p} width`);
         near(g.toolbar!.left, 40, 1);
-        expect(g.toolbar!.w).toBeLessThanOrEqual(1200.5);
+        expect(g.toolbar!.w).toBeLessThanOrEqual(1840.5);
         await context.close();
       }
     });
