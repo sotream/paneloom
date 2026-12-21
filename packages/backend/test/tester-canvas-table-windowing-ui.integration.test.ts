@@ -97,7 +97,7 @@ async function open(dashId: string, opts: { dark?: boolean; height?: number; bod
   await stubRuns(page, opts.bodies ?? BODY);
   await page.goto(`http://127.0.0.1:${s.port}/#/dashboards/${dashId}`);
   await page.locator("section.widget[data-widget-id]").first().waitFor();
-  if (!opts.noTable) await page.locator("tbody tr td").first().waitFor({ timeout: 30_000 });
+  if (!opts.noTable) await page.locator("tbody tr:not([aria-hidden]) td").first().waitFor({ timeout: 30_000 });
   await frames(page);
   return { page, context };
 }
@@ -601,7 +601,7 @@ describe("canvas table windowing: the 100 ms budget (10,000 x 8, headless Chrome
         let base = -1;
         await stubRuns(page, { big: BODY["big"]! }, async () => { base = await taskMs(cdp); });
         await page.goto(`http://127.0.0.1:${s.port}/#/dashboards/${perf}`);
-        await page.locator("tbody tr td").first().waitFor({ state: "visible", timeout: 60_000 });
+        await page.locator("tbody tr:not([aria-hidden]) td").first().waitFor({ state: "visible", timeout: 60_000 });
         await frames(page);
         const end = await taskMs(cdp);
         times.push(end - base);
@@ -625,7 +625,7 @@ describe("canvas table windowing: the 100 ms budget (10,000 x 8, headless Chrome
       await page.addInitScript(LONG_INIT);
       await stubRuns(page, { big: BODY["big"]! });
       await page.goto(`http://127.0.0.1:${s.port}/#/dashboards/${perf}`);
-      await page.locator("tbody tr td").first().waitFor({ state: "visible", timeout: 60_000 });
+      await page.locator("tbody tr:not([aria-hidden]) td").first().waitFor({ state: "visible", timeout: 60_000 });
       await frames(page);
       await page.waitForTimeout(1000);
       const reg = region(page, "Big table");
