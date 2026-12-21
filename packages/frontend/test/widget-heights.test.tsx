@@ -32,7 +32,7 @@ describe("what is measured stays out of the flow", () => {
   it("the standalone table is a measured box with the table inside it, not the table itself", () => {
     const w = { id: "t", component: "DataTable", props: { title: "T", columns: [{ field: "n", label: "N", type: "number", priority: 1 }] }, query: { source: "s", table: "t", measures: [], dimensions: [{ field: "n", alias: "n" }], filters: [], orderBy: [], limit: 100 }, layout: { col: 0, row: 0, w: 6, h: 5 } } as never;
     const r: RunResult = { columns: [{ alias: "n", kind: "dimension", type: "number" }], rows: Array.from({ length: 100 }, (_, i) => ({ n: i })), rowCount: 100, truncated: false, durationMs: 1, sql: "", params: [] } as unknown as RunResult;
-    const { container } = render(<DataTable widget={w} result={r} />);
+    const { container } = render(<DataTable widget={w} result={r} notes={[]} />);
     expect(container.querySelector(".table-fill > .data-table")).toBeTruthy();
   });
   it("the stylesheet takes the table, the chart table and the line chart out of the flow inside their box", () => {

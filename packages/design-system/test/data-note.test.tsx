@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { DataNote, NOTE_STEP, noteStackHeight } from "../src/index.js";
+import { DataNote, MIN_BAR_ROWS_HEIGHT, MIN_LINE_PLOT, MIN_TABLE_SCROLL, NOTE_STEP, noteRoom, noteStackHeight, notesBlockHeight } from "../src/index.js";
 import { readStyle } from "./helpers.js";
 
 const css = readStyle("data-note.css");
@@ -56,5 +56,44 @@ describe("noteStackHeight", () => {
   it("is 28 for one note and 20 more for each next", () => {
     expect(NOTE_STEP).toBe(20);
     expect([0, 1, 2, 3, -1, 1.5, Number.NaN].map(noteStackHeight)).toEqual([0, 28, 48, 68, 0, 0, 0]);
+  });
+});
+
+describe("notesBlockHeight and noteRoom", () => {
+  it("the block is the 8 px gap and the stack: 0, 36, 56, 76", () => {
+    expect([0, 1, 2, 3].map(notesBlockHeight)).toEqual([0, 36, 56, 76]);
+    expect([MIN_LINE_PLOT, MIN_TABLE_SCROLL, MIN_BAR_ROWS_HEIGHT]).toEqual([96, 64, 56]);
+  });
+  it("a line chart: 252 px with two notes leaves 196, 164 leaves 108, 120 collapses to 84", () => {
+    expect(noteRoom(252, 2, MIN_LINE_PLOT)).toEqual({ collapsed: false, block: 56, room: 196 });
+    expect(noteRoom(252, 1, MIN_LINE_PLOT).room).toBe(216);
+    expect(noteRoom(164, 2, MIN_LINE_PLOT)).toEqual({ collapsed: false, block: 56, room: 108 });
+    expect(noteRoom(120, 2, MIN_LINE_PLOT)).toEqual({ collapsed: true, block: 36, room: 84 });
+  });
+  it("the collapse point is the minimum, exactly", () => {
+    expect(noteRoom(56 + 96, 2, MIN_LINE_PLOT).collapsed).toBe(false);
+    expect(noteRoom(56 + 95, 2, MIN_LINE_PLOT).collapsed).toBe(true);
+    expect(noteRoom(340, 2, MIN_TABLE_SCROLL)).toEqual({ collapsed: false, block: 56, room: 284 });
+    expect(noteRoom(120, 3, MIN_TABLE_SCROLL)).toEqual({ collapsed: true, block: 36, room: 84 });
+    expect(noteRoom(76 + 56, 3, MIN_BAR_ROWS_HEIGHT).collapsed).toBe(false);
+    expect(noteRoom(76 + 55, 3, MIN_BAR_ROWS_HEIGHT).collapsed).toBe(true);
+  });
+  it("one note and no note never collapse; no height measured is not a collapse", () => {
+    expect(noteRoom(60, 1, MIN_LINE_PLOT)).toEqual({ collapsed: false, block: 36, room: 24 });
+    expect(noteRoom(60, 0, MIN_LINE_PLOT)).toEqual({ collapsed: false, block: 0, room: 60 });
+    expect(noteRoom(Number.NaN, 2, MIN_LINE_PLOT).collapsed).toBe(false);
+  });
+});
+
+describe("DataNote detail", () => {
+  it("a collapsed line is focusable and its tooltip lists each note", async () => {
+    const { userEvent } = await import("@testing-library/user-event");
+    const user = userEvent.setup();
+    const { screen } = await import("@testing-library/react");
+    render(<DataNote summary="a · b" detail={"a\nb"} />);
+    await user.tab();
+    const tip = await screen.findByRole("tooltip");
+    expect([...tip.children].map((c) => c.textContent)).toEqual(["a", "b"]);
+    expect(screen.getByText("a · b").getAttribute("tabindex")).toBe("0");
   });
 });

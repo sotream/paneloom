@@ -51,6 +51,20 @@ export const WithNote: Story = {
   render: () => card("Revenue", <KpiCard value="92k" current={92} previous={88} polarity="higher_is_better" comparison="vs Sep" note="no data Aug" series={[40, 44, null, 50, 52, 49, 58, 61]} />),
 };
 
+const NOTES = ["9 of 3,436 rows have no Amount", "Ticket no repeats: 400 rows, 380 distinct"];
+const HINT = "Low confidence. The model was unsure about this widget. Check the query before relying on it.";
+const line = <KpiCard variant="inline" value="$184,260" current={61} previous={52} polarity="higher_is_better" comparison="vs Sep" series={series} lowConfidence lowConfidenceHint={HINT} notes={NOTES} />;
+const lowCard = (cols: number, narrow = false) => (
+  <Frame cols={cols} rows={2}>
+    <div style={narrow ? { width: 207, height: "100%" } : { height: "100%" }}>
+      <WidgetShell title="Won amount" period="Last 8 months" state="low_confidence" columns={cols} body={line} />
+    </div>
+  </Frame>
+);
+
+/** The badge and both notes are one line in the change row: a 3 x 2 card is 160 px high, with no footer hint; at 207 px the line is cut with an ellipsis and its tooltip holds the whole text. Layout-checked in light and dark. */
+export const BadgeAndNotes: Story = { render: () => <Row>{lowCard(3)}{lowCard(3, true)}</Row> };
+
 export const NoComparison: Story = { render: () => card("Revenue", <KpiCard value="92k" series={series} />) };
 
 export const WithThreshold: Story = {

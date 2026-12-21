@@ -18,7 +18,7 @@ export { niceScale, labelWidth, xLabelPlan, segmentsOf, placeTooltip, endLabelYs
 export { BAR_NOTE_HEIGHT, barReserve, BAR_ROW_HEIGHT, barRatios, foldOther, visibleBarCount, type BarItem, type BarKind } from "./bars.js";
 export { ScrollArea, type ScrollAreaProps, type ScrollAreaState } from "./ScrollArea.js";
 export { DataTable, TableCell, TableHeaderCell, type CellValue, type DataTableProps, type DeltaValue, type TableCellProps, type TableHeaderCellProps } from "./DataTable.js";
-export { MAX_COLUMNS, NOTE_STEP, noteStackHeight, columnAlign, columnWidths, nextSort, sortRows, visibleRowCount, type ColumnLayout, type ColumnType, type Priority, type Sort, type SortDirection, type TableColumn } from "./table.js";
+export { MAX_COLUMNS, MIN_BAR_ROWS_HEIGHT, MIN_LINE_PLOT, MIN_TABLE_SCROLL, NOTE_STEP, noteRoom, noteStackHeight, notesBlockHeight, columnAlign, columnWidths, nextSort, sortRows, visibleRowCount, type ColumnLayout, type ColumnType, type Priority, type Sort, type SortDirection, type TableColumn } from "./table.js";
 export { computeDelta, computeMeter, sparklineGeometry, type Polarity, type DeltaResult, type MeterResult } from "./kpi.js";
 export { Tabs, type TabItem, type TabsProps } from "./Tabs.js";
 export { INSPECTOR_PANEL_ID, InspectorPanel, type InspectorPanelProps, type PanelMode } from "./InspectorPanel.js";

@@ -26,6 +26,26 @@ export const NOTE_STEP = 20;
 /** The height of `count` stacked notes: 28, then 20 more for each next; 0 for a count that is not an integer of 1 or more. */
 export const noteStackHeight = (count: number): number => (Number.isInteger(count) && count >= 1 ? NOTE_HEIGHT + NOTE_STEP * (count - 1) : 0);
 
+/** The height of the block of `count` notes: the 8 px gap above it and the stack; 0 for no notes. */
+export const notesBlockHeight = (count: number): number => (Number.isInteger(count) && count >= 1 ? NOTE_GAP + noteStackHeight(count) : 0);
+
+/** What a widget needs at least for what it draws above its notes: a line chart's plot, a table's scroll area (sticky header and a row), the 2 rows of a bar chart. */
+export const MIN_LINE_PLOT = 96;
+export const MIN_TABLE_SCROLL = 64;
+export const MIN_BAR_ROWS_HEIGHT = 56;
+
+/**
+ * The room a body of `bodyHeight` px leaves for what is drawn above `count` notes ("The notes collapse into one line"): when two or more notes would leave
+ * less than `min`, they are one 28 px note (the block is then 36 px). `room` is what is left under the block; it can still be below `min` for the one line.
+ */
+export function noteRoom(bodyHeight: number, count: number, min: number): { collapsed: boolean; block: number; room: number } {
+  const full = notesBlockHeight(count);
+  if (!Number.isFinite(bodyHeight)) return { collapsed: false, block: full, room: 0 };
+  const collapsed = count >= 2 && bodyHeight - full < min;
+  const block = collapsed ? notesBlockHeight(1) : full;
+  return { collapsed, block, room: Math.max(0, bodyHeight - block) };
+}
+
 /** Number, currency, percent, date and delta columns are right-aligned; text columns start. */
 export const columnAlign = (type: ColumnType): "start" | "end" => (type === "text" ? "start" : "end");
 

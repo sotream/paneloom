@@ -355,12 +355,26 @@ describe("progressive loading", () => {
     widgets[0]!.confidence = 0.5;
     widgets[1]!.confidence = 0.6;
     renderCanvas(api, { dashboard: withWidgets(widgets) });
+    // a KPI has the badge in its one line and no footer hint (its tooltip holds the hint); every other widget keeps the footer hint
     const cue = await within(section("Leads")).findByText(/Low confidence/);
-    expect(cue.textContent).toContain("The model was unsure about this widget. Check the query before relying on it.");
+    expect(cue.closest(".pl-kpi__line")).not.toBeNull();
+    expect(section("Leads").querySelector(".pl-shell__footer--hint")).toBeNull();
     expect(section("Leads").querySelector("[data-state]")?.getAttribute("data-state")).toBe("low_confidence");
     expect(section("Leads per month").querySelector("[data-state]")?.getAttribute("data-state")).not.toBe("low_confidence");
     expect(within(section("Leads per month")).queryByText("Low confidence")).toBeNull();
     await within(section("Leads")).findByText("30");
+  });
+
+  it("a low-confidence KPI with no rows keeps the shell's footer hint (no KPI card carries the badge)", async () => {
+    const api = fakeApi();
+    answerAll(api);
+    const widgets = clone(D.widgets);
+    widgets[0]!.confidence = 0.5;
+    api.on("POST", run("leads-total"), { body: { ...RUN["leads-total"]!, rows: [], rowCount: 1 } });
+    renderCanvas(api, { dashboard: withWidgets(widgets) });
+    expect(await within(section("Leads")).findByText("No data for this widget.")).toBeTruthy();
+    expect(section("Leads").querySelector(".pl-kpi__line")).toBeNull();
+    expect(section("Leads").querySelector(".pl-shell__footer--hint")?.textContent).toContain("The model was unsure about this widget");
   });
 
   it("leaving aborts pending runs", async () => {
@@ -624,26 +638,17 @@ describe("components", () => {
       expect(window.localStorage.length).toBe(0);
     });
 
-    it("cuts to the rows that fit and Show all shows every row", async () => {
-      globalThis.ResizeObserver = class {
-        constructor(private cb: (e: { contentRect: { width: number; height: number } }[]) => void) {}
-        observe() {
-          this.cb([{ contentRect: { width: 800, height: 32 + 8 + 28 + 7 * 32 } }]);
-        }
-        unobserve() {}
-        disconnect() {}
-      } as unknown as typeof ResizeObserver;
+    it("draws every row in a scroll area and its own note is the first of the stacked notes (widget-content-fit)", async () => {
       const api = fakeApi();
       answerAll(api);
       const { user } = renderCanvas(api);
       const s = section("Recent leads");
       expect(await within(s).findByText("25 rows · sorted by Created, highest first")).toBeTruthy();
-      expect(within(s).getAllByRole("row")).toHaveLength(8);
-      await user.click(within(s).getByRole("button", { name: "Show all" }));
       expect(within(s).getAllByRole("row")).toHaveLength(26);
-      expect(within(s).getByText("25 rows · sorted by Created, highest first")).toBeTruthy();
-      await user.click(within(s).getByRole("button", { name: "Show fewer" }));
-      expect(within(s).getAllByRole("row")).toHaveLength(8);
+      expect(within(s).getByRole("region", { name: "Recent leads table" })).toBeTruthy();
+      expect(within(s).queryByRole("button", { name: "Show all" })).toBeNull();
+      expect(s.querySelector(".data-notes > .pl-note")).not.toBeNull();
+      await user.click(within(s).getByRole("columnheader", { name: /Created/ }));
     });
   });
 

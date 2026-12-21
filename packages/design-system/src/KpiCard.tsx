@@ -39,12 +39,47 @@ export type KpiCardProps = {
   series?: readonly (number | null)[];
   /** The last point of `series` is a partial period: the sparkline ends in a hollow dot. */
   seriesPartialEnd?: boolean;
-  /** For example "no data Aug", shown beside the change. */
+  /** For example "no data Aug", shown beside the change. The same as `notes` with this one text. */
   note?: string;
+  /** Every note of the widget, in order: with the badge, one line beside the change (cut with an ellipsis; a tooltip lists each on its own line). */
+  notes?: readonly string[];
+  /** The widget is in the low-confidence state: the badge "Low confidence" comes first in the line. */
+  lowConfidence?: boolean;
+  /** The hint, the first line of the line's tooltip when there is a badge. */
+  lowConfidenceHint?: string;
 };
 
+/** The badge, then the notes, as one line; a tooltip and a tab stop when it has a badge or is cut. The text is whole in the page. */
+function KpiLine({ notes, lowConfidence, hint }: { notes: readonly string[]; lowConfidence: boolean; hint: string | undefined }) {
+  const el = useRef<HTMLSpanElement>(null);
+  const noteEl = useRef<HTMLSpanElement>(null);
+  const [cut, setCut] = useState(false);
+  const text = notes.join(" · ");
+  useLayoutEffect(() => {
+    const e = el.current;
+    if (!e) return;
+    const n = noteEl.current;
+    const check = () => setCut(e.scrollWidth > e.clientWidth || (n !== null && n.scrollWidth > n.clientWidth));
+    check();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(check);
+    ro.observe(e);
+    return () => ro.disconnect();
+  }, [text, lowConfidence]);
+  const tip = lowConfidence || cut;
+  const lines = [...(lowConfidence && hint !== undefined ? [hint] : []), ...notes].join("\n");
+  return (
+    <Tooltip text={tip ? lines : ""} anchor>
+      <span className={`pl-kpi__line pl-t-caption${lowConfidence ? " pl-kpi__line--badge" : ""}`} ref={el} {...(tip && { tabIndex: 0 })}>
+        {lowConfidence && <span className="pl-kpi__badge">{text !== "" ? "Low confidence · " : "Low confidence"}</span>}
+        {text !== "" && <span className="pl-kpi__note" ref={noteEl}>{text}</span>}
+      </span>
+    </Tooltip>
+  );
+}
+
 /** The body of a WidgetShell: it fills the shell body and does not format or fetch anything. */
-export function KpiCard({ value, valueTitle, shortValue, variant = "default", current, previous, polarity, comparison, unit, threshold, series, seriesPartialEnd, note }: KpiCardProps) {
+export function KpiCard({ value, valueTitle, shortValue, variant = "default", current, previous, polarity, comparison, unit, threshold, series, seriesPartialEnd, note, notes, lowConfidence = false, lowConfidenceHint }: KpiCardProps) {
   if (threshold && current === undefined) throw new Error("KpiCard: threshold needs current");
   // an unseen twin of the full value is measured against the card, so the choice does not depend on which text is shown
   const box = useRef<HTMLDivElement>(null);
@@ -61,6 +96,8 @@ export function KpiCard({ value, valueTitle, shortValue, variant = "default", cu
     ro.observe(el);
     return () => ro.disconnect();
   }, [value, shortValue, variant]);
+  const all = notes ?? (note !== undefined ? [note] : []);
+  const line = all.length > 0 || lowConfidence ? <KpiLine notes={all} lowConfidence={lowConfidence} hint={lowConfidenceHint} /> : undefined;
   const type = variant === "default" ? "pl-t-kpi-xl" : "pl-t-kpi-m";
   const shown = short && shortValue !== undefined ? shortValue : value;
   const tip = short ? (valueTitle ?? value) : valueTitle !== undefined && valueTitle !== value ? valueTitle : undefined;
@@ -77,15 +114,11 @@ export function KpiCard({ value, valueTitle, shortValue, variant = "default", cu
       )}
       {shortValue !== undefined && <span className={`pl-kpi__twin ${type}`} ref={twin} data-text={value} aria-hidden="true" />}
       {threshold && current !== undefined ? (
-        <ThresholdMeter current={current} {...threshold} />
+        <ThresholdMeter current={current} {...threshold} line={line} />
       ) : (
         <div className="pl-kpi__row">
           <Delta current={current} previous={previous} {...(polarity !== undefined && { polarity })} {...(comparison !== undefined && { comparison })} {...(unit !== undefined && { unit })} />
-          {note !== undefined && (
-            <Tooltip text={note}>
-              <span className="pl-kpi__note pl-t-caption" tabIndex={0}>{note}</span>
-            </Tooltip>
-          )}
+          {line}
         </div>
       )}
     </>

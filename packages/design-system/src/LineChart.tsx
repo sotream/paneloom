@@ -361,6 +361,7 @@ export function LineChart(props: LineChartProps) {
           </div>
         )}
         <div className="pl-lc__sr" aria-live="polite">{active !== null ? summary(active) : ""}</div>
+        <div className="pl-lc__sr-box">
         <table className="pl-lc__sr">
           <caption>{ariaLabel}</caption>
           <thead>
@@ -382,6 +383,7 @@ export function LineChart(props: LineChartProps) {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
       {note && (
         <div className="pl-lc__note">
