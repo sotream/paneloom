@@ -61,7 +61,7 @@ beforeAll(async () => {
   const prio = (c: Any) => ({ ...c, priority: ["units", "share", "change"].includes(c.field) ? 3 : ["mrr", "created"].includes(c.field) ? 2 : 1 });
   // three tables share a row, so the first is about 300 px wide
   side = await mk("Wide", [
-    tableWidget("wide", "Wide table", 300, { col: 0, row: 0, w: 4, h: 5 }, COLS.map(prio)),
+    tableWidget("wide", "Wide table", 9000, { col: 0, row: 0, w: 4, h: 5 }, COLS.map(prio)),
     tableWidget("f1", "Filler one", 7, { col: 4, row: 0, w: 4, h: 5 }),
     tableWidget("f2", "Filler two", 7, { col: 8, row: 0, w: 4, h: 5 }),
   ]);
@@ -76,7 +76,8 @@ beforeAll(async () => {
   BODY["tri"] = JSON.stringify(runBody("tri", 30));
   BODY["f1"] = JSON.stringify(runBody("f1", 7));
   BODY["f2"] = JSON.stringify(runBody("f2", 7));
-  BODY["wide"] = JSON.stringify(runBody("wide", 300));
+  // 9,000 rows so that the 60-character note (row 8999) is in the result: the priority-1 columns then add up to 127 + 78 + 280 px
+  BODY["wide"] = JSON.stringify(runBody("wide", 9000));
   BODY["ln"] = JSON.stringify(chartBody("ln", "line", 5000));
   BODY["bar"] = JSON.stringify(chartBody("bar", "bar", 5000));
   ready = true;
@@ -217,18 +218,18 @@ describe("canvas table windowing: the window", () => {
     } finally { await context.close(); }
   });
 
-  it("no row wraps: a value longer than its column ends with an ellipsis on one line and the row stays 32 px", async () => {
+  it("no row wraps: a value wider than its column (60 characters in 280 px) ends with an ellipsis on one line and the row stays 32 px", async () => {
     const { page, context } = await open(big);
     try {
       const reg = region(page, "Big table");
-      await scrollTo(reg, 499 * ROW);
+      await scrollTo(reg, 8999 * ROW);
       const r = await reg.evaluate((el: HTMLElement) => {
-        const cell = [...el.querySelectorAll("tbody tr:not([aria-hidden]) td:nth-child(3) .pl-td__text")].find((c) => (c.textContent ?? "").startsWith("A rather long note")) as HTMLElement | undefined;
+        const cell = [...el.querySelectorAll("tbody tr:not([aria-hidden]) td:nth-child(3) .pl-td__text")].find((c) => (c.textContent ?? "").startsWith("LLLL")) as HTMLElement | undefined;
         if (!cell) return null;
         const cs = getComputedStyle(cell);
         return { cut: cell.scrollWidth > cell.clientWidth, ws: cs.whiteSpace, to: cs.textOverflow, h: cell.closest("tr")!.getBoundingClientRect().height };
       });
-      expect(r, "row 499 is drawn").not.toBeNull();
+      expect(r, "row 8999 is drawn").not.toBeNull();
       expect(r!.cut, "cut by the column, not wrapped").toBe(true);
       expect(r!.ws).toBe("nowrap");
       expect(r!.to).toBe("ellipsis");
