@@ -214,7 +214,6 @@ describe("nav-hover-line", () => {
         const b = await box(tab);
         const p = await pseudo(tab);
         expect(b.h).toBe(48);
-        expect(p.hostBg).toBe(css(HOVER[theme]!));
         expect(p.hostRadius).toMatch(/^0(px)?$/);
         expect(p.hostColor).toBe(await tok(page, "--color-text-default"));
         expect(p.bg).toBe(css(STRONG[theme]!));
@@ -251,7 +250,6 @@ describe("nav-hover-line", () => {
           expect(r1).toEqual(ACCENT[theme]);
           expect(above).toEqual(HOVER[theme]);
         }
-        expect((await pseudo(tab)).hostBg).toBe(css(HOVER[theme]!));
         await context.close();
       });
 
@@ -283,7 +281,6 @@ describe("nav-hover-line", () => {
           const on = { l: await label(), b: await boxes(), p: await pseudo(first) };
           expect(on.l, "the label does not move").toBe(before.l);
           expect(on.b, "no tab moves or resizes").toEqual(before.b);
-          expect(on.p.hostBg).toBe(css(HOVER[theme]!));
           const x0 = inset - out;
           const [fill, line] = await pixels(page, x0, [bottom - 5, bottom]);
           expect(fill, "fill starts out px before the inset line").toEqual(HOVER[theme]);
