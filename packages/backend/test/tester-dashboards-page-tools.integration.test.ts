@@ -651,8 +651,7 @@ describe("Dashboards toolbar in the browser", () => {
     await context.close();
   });
 
-  // it.fails until card-grid-wide is merged (centre 720 between the insets; main centres in the 1200 area)
-  it.fails("no results: toolbar stays, centred empty state without an illustration; Clear search empties the field and focuses it", async () => {
+  it("no results: toolbar stays, centred empty state without an illustration; Clear search empties the field and focuses it", async () => {
     const { page, context } = await open();
     await type(page, "  invoicez ");
     await page.getByRole("heading", { name: "No dashboards found" }).waitFor();

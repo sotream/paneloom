@@ -147,7 +147,6 @@ const SRC: [number, number, number][] = [
   [2560, 5, 476.8],
 ];
 // main already gives these (the 1200 px frame fits them)
-const SAME_ON_MAIN = new Set([1024, 1280]);
 
 describe("card grid in the wide frame", () => {
   beforeEach((ctx) => {
@@ -159,7 +158,7 @@ describe("card grid in the wide frame", () => {
     ["sources", SRC, 24],
   ] as const) {
     for (const [w, cols, cardW] of table) {
-      const t = SAME_ON_MAIN.has(w) && !(path === "sources" && w === 1440) ? it : it.fails;
+      const t = it;
       t(`${path} at ${w} px: ${cols} columns of ${cardW} px, ${gap} px gap, grid from 40 to ${w - 40}, toolbar row and first card on 40, no horizontal scroll`, async (ctx) => {
         if (!ready) ctx.skip();
         const { page, context } = await open(path, w);
@@ -179,7 +178,7 @@ describe("card grid in the wide frame", () => {
       }, 60_000);
     }
 
-    it.fails(`${path} at 2560 px: five columns, not seven, and the cards fill the row from 40 to 2520`, async (ctx) => {
+    it(`${path} at 2560 px: five columns, not seven, and the cards fill the row from 40 to 2520`, async (ctx) => {
       if (!ready) ctx.skip();
       const { page, context } = await open(path, 2560);
       const m = await measure(page);
@@ -261,7 +260,7 @@ describe("the row above and the empty states", () => {
       near(c, 960, 2, "centre of 40 to 1880");
     }, 60_000);
 
-  it.fails("Dashboards at 1920 px: 'No dashboards found' (a search with no hit) is centred between 40 and 1880, the toolbar row stays on 40", async (ctx) => {
+  it("Dashboards at 1920 px: 'No dashboards found' (a search with no hit) is centred between 40 and 1880, the toolbar row stays on 40", async (ctx) => {
     if (!ready) ctx.skip();
     const { page, context } = await open("dashboards", 1920);
     await page.getByPlaceholder("Search dashboards and widgets").fill("zzzz-no-such-thing");

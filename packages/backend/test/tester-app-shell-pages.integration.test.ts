@@ -301,8 +301,7 @@ describe("the app-shell pages in the browser", () => {
       await context.close();
     });
 
-    // it.fails until card-grid-wide is merged
-    it.fails("the grid: three columns of 432 px with a 32 px column gap and a 48 px row gap at 1440 (card-grid-wide); two at 800; one at 600; the grid runs from 40 to 1880 at 1920", async () => {
+    it("the grid: three columns of 432 px with a 32 px column gap and a 48 px row gap at 1440 (card-grid-wide); two at 800; one at 600; the grid runs from 40 to 1880 at 1920", async () => {
       for (let i = 0; i < 6; i++) await dash(`Grid ${++n}`);
       const measure = async (width: number) => {
         const { page, context } = await open("#/dashboards", { width });
