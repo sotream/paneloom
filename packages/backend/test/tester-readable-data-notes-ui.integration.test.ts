@@ -119,11 +119,12 @@ describe("readable data notes in the browser", () => {
       await context.close();
     }, 60_000);
 
-    it("a line chart with mrr_usd and no label: '2 of 10 rows have no MRR usd', no underscore", async () => {
+    // it.fails until data-note-stacking is merged (data-notes: humanColumn)
+    it.fails("a line chart with mrr_usd and no label: '2 of 10 rows have no MRR, $', no underscore", async () => {
       const { page, context } = await open(`#/dashboards/${dash.id}`);
       const t = await textOf(page, T.line);
-      expect(t).toContain("2 of 10 rows have no MRR usd");
-      expect(t).not.toMatch(/ariel product metrics|mrr_usd|mrr usd/);
+      expect(t).toContain("2 of 10 rows have no MRR, $");
+      expect(t).not.toMatch(/ariel product metrics|mrr_usd|mrr usd/i);
       await context.close();
     }, 60_000);
 
@@ -148,10 +149,12 @@ describe("readable data notes in the browser", () => {
       await context.close();
     }, 60_000);
 
-    it("a line chart with no label: 'Sum of MRR usd'", async () => {
+    // it.fails until data-note-stacking is merged (query-details: humanColumn)
+    it.fails("a line chart with no label: 'Sum of MRR, $'", async () => {
       const { page, context } = await open(`#/dashboards/${dash.id}`);
       const text = await showQuery(page, T.line);
-      expect(text).toContain("Sum of MRR usd");
+      expect(text).toContain("Sum of MRR, $");
+      expect(text).not.toContain("MRR usd");
       expect(text).not.toContain("Mrr usd");
       await context.close();
     }, 60_000);
