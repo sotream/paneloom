@@ -3,9 +3,9 @@ import { resolve } from "node:path";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { ArrowUp, ChartBar, ChartColumn, ChartLine, Hash, Table2 } from "lucide-react";
+import { ArrowUp, ChartBar, ChartColumn, ChartLine, Hash, Lightbulb, Table2 } from "lucide-react";
 import {
-  AlertBell, ArrowUpIcon, Button, ChartBarIcon, ChartColumnIcon, ChartLineIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, CopyButton, DatabaseIcon, FileTextIcon, IconButton,
+  AlertBell, ArrowUpIcon, Button, LightbulbIcon, ChartBarIcon, ChartColumnIcon, ChartLineIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, CopyButton, DatabaseIcon, FileTextIcon, IconButton,
   INSPECTOR_PANEL_ID, InspectorPanel, LayoutGridIcon, LinkIcon, MailIcon, MoonIcon, PasswordField, PauseIcon, PinFilledIcon, PlayIcon, PlugZapIcon, ShowQuery, SortAscIcon, SortDescIcon, SunIcon,
   HashIcon, Table2Icon, TableChartIcon, UploadIcon, WebhookIcon, WidgetShell,
 } from "../src/index.js";
@@ -23,7 +23,7 @@ const cls = (node: React.ReactElement) => {
 };
 
 describe("icon gestures, third set (#543)", () => {
-  const set3 = ["plug-zap", "play", "pause", "upload", "link", "x", "chevron-left", "chevron-right", "arrow-up", "sort-asc", "sort-desc", "table-2", "database", "file-text", "layout-grid", "mail", "webhook", "check", "pin-up", "sun", "moon", "eye", "chart-column", "chart-line", "hash", "chart-bar"];
+  const set3 = ["plug-zap", "play", "pause", "upload", "link", "x", "chevron-left", "chevron-right", "arrow-up", "sort-asc", "sort-desc", "table-2", "database", "file-text", "layout-grid", "mail", "webhook", "check", "pin-up", "sun", "moon", "eye", "chart-column", "chart-line", "hash", "chart-bar", "lightbulb"];
 
   it.each(set3)("%s plays on hover or focus, with the gesture duration and the standard ease, and is still under reduced motion", (name) => {
     const played = [...hover.matchAll(new RegExp(`\\.pl-gesture--${name} ([^{]+)\\{ ([^}]*)\\}`, "g"))];
@@ -67,6 +67,8 @@ describe("icon gestures, third set (#543)", () => {
     expect(hover).toContain(".pl-gesture--chart-bar path:nth-child(3) { animation: pl-gesture-draw var(--motion-duration-gesture) var(--motion-ease-standard) var(--motion-stagger) backwards; --len: 12.1; }");
     expect(hover).toContain(".pl-gesture--chart-bar path:nth-child(2) { animation: pl-gesture-draw var(--motion-duration-gesture) var(--motion-ease-standard) calc(var(--motion-stagger) * 2) backwards; --len: 8.1; }");
     expect(hover).not.toMatch(/\.pl-gesture--chart-bar path:nth-child\(1\)/);
+    expect(hover).toMatch(/\.pl-gesture--lightbulb path:nth-child\(1\) \{ animation: pl-gesture-draw /);
+    expect(hover).not.toMatch(/\.pl-gesture--lightbulb path:nth-child\([23]\)/);
     expect(hover).not.toMatch(/\.pl-gesture--(hash|chart-bar)[^{]*\{[^}]*transform/);
     const sel = (name: string) => [...hover.matchAll(new RegExp(`\\.pl-gesture--${name} ([^{]+)\\{ animation: pl-gesture`, "g"))].length;
     expect(sel("hash")).toBe(4);
@@ -101,7 +103,7 @@ describe("icon gestures, third set (#543)", () => {
       [<SortAscIcon key="10" />, "sort-asc"], [<SortDescIcon key="11" />, "sort-desc"], [<Table2Icon key="12" />, "table-2"], [<DatabaseIcon key="13" />, "database"],
       [<FileTextIcon key="14" />, "file-text"], [<LayoutGridIcon key="15" />, "layout-grid"], [<MailIcon key="16" />, "mail"], [<WebhookIcon key="17" />, "webhook"],
       [<PinFilledIcon key="18" />, "pin-up"], [<SunIcon key="19" />, "sun"], [<MoonIcon key="20" />, "moon"], [<ChartColumnIcon key="21" />, "chart-column"], [<ChartLineIcon key="22" />, "chart-line"],
-      [<HashIcon key="23" />, "hash"], [<ChartBarIcon key="24" />, "chart-bar"],
+      [<HashIcon key="23" />, "hash"], [<ChartBarIcon key="24" />, "chart-bar"], [<LightbulbIcon key="25" />, "lightbulb"],
     ];
     for (const [el, name] of pairs) expect(cls(el), name).toContain(`pl-gesture--${name}`);
     expect(cls(<PlayIcon className="pl-icon x" />)).toContain("pl-gesture--play");
@@ -121,6 +123,7 @@ describe("icon gestures, third set (#543)", () => {
     expect(geometry(<ChartLineIcon />)).toEqual(geometry(<ChartLine size={16} />));
     expect(geometry(<HashIcon />)).toEqual(geometry(<Hash size={16} />));
     expect(geometry(<ChartBarIcon />)).toEqual(geometry(<ChartBar size={16} />));
+    expect(geometry(<LightbulbIcon />)).toEqual(geometry(<Lightbulb size={16} />));
   });
 
   it("a check that marks a state stays still; the tick of a button redraws (the Copied state of CopyButton)", () => {

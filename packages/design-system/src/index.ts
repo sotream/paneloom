@@ -44,7 +44,7 @@ export { FileDrop, formatFileSize, type FileDropProps } from "./FileDrop.js";
 export { FunnelIcon, Table2Icon, ChartColumnIcon, ChartLineIcon, ChartBarIcon, HashIcon, DownloadIcon, GripVerticalIcon, type CheckIconProps, type EyeIconProps } from "./icons.js";
 export * as icons from "./icons.js";
 export { ICON_CATALOGUE, type IconInfo, type IconKind } from "./icon-catalogue.js";
-export { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, MixedIcon, PencilIcon, TrashIcon, MoonIcon, SunIcon, LinkIcon, ArrowUpIcon, SquareIcon, SparklesIcon, PanelCloseIcon, CloseIcon, EyeIcon, UploadIcon, FileTextIcon, CircleAlertIcon, TriangleAlertIcon, PlusIcon, DatabaseIcon, LayoutGridIcon, BellIcon, BellRingIcon, MailIcon, WebhookIcon, PlayIcon, SendIcon, PauseIcon, PlugZapIcon, RotateCcwIcon, SearchIcon, UserIcon, UsersIcon, KeyRoundIcon, LockIcon, CopyIcon, BanIcon } from "./icons.js";
+export { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, MixedIcon, PencilIcon, TrashIcon, MoonIcon, SunIcon, LinkIcon, ArrowUpIcon, SquareIcon, SparklesIcon, PanelCloseIcon, CloseIcon, EyeIcon, UploadIcon, FileTextIcon, CircleAlertIcon, TriangleAlertIcon, PlusIcon, DatabaseIcon, LayoutGridIcon, BellIcon, BellRingIcon, MailIcon, WebhookIcon, PlayIcon, SendIcon, PauseIcon, PlugZapIcon, RotateCcwIcon, SearchIcon, UserIcon, UsersIcon, KeyRoundIcon, LockIcon, CopyIcon, BanIcon, LightbulbIcon } from "./icons.js";
 export { CalendarDay, type CalendarDayKind, type CalendarDayProps } from "./CalendarDay.js";
 export { Calendar, openingMonth, type CalendarProps } from "./Calendar.js";
 export { DateFilterPopover, type DateFilterPopoverProps } from "./DateFilterPopover.js";
@@ -57,6 +57,7 @@ export { Radio, RadioOption, type RadioProps, type RadioOptionProps } from "./Ra
 export { Combobox, ComboboxMenu, ComboboxOption, type ComboboxProps, type ComboboxMenuProps, type ComboboxOptionProps } from "./Combobox.js";
 export { SearchableSelect, SelectMenu, type SearchableSelectProps, type SelectMenuProps, type SelectOption, type SelectAction } from "./SearchableSelect.js";
 export { cutMiddle, MiddleText } from "./MiddleText.js";
+export { IdeasMenu, type IdeasMenuProps, type IdeaRow, type IdeasSection } from "./IdeasMenu.js";
 export { MenuSection, MenuMessage, type MenuSectionProps, type MenuMessageProps } from "./MenuParts.js";
 export { LevelSelect, levelText, type Level, type LevelSelectProps } from "./LevelSelect.js";
 export { GrantRow, type GrantRowProps } from "./GrantRow.js";

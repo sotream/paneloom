@@ -89,7 +89,7 @@ describe("the start screen of a draft", () => {
     expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
     expect(window.location.hash).toBe("#/dashboards/new");
     expect(field.readOnly).toBe(false);
-    expect(field.placeholder).toBe("e.g. revenue by month and the latest orders");
+    expect(field.placeholder).toBe("Describe the dashboard you want, or type / for ideas");
     await waitFor(() => expect(document.activeElement).toBe(field));
     // the trigger is inside the field, and names the source
     expect(triggerOf("Data source CRM").isConnected).toBe(true);

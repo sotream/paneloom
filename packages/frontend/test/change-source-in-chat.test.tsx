@@ -55,7 +55,9 @@ describe("a source change in the chat", () => {
     expect(screen.queryByRole("button", { name: "city" })).toBeNull();
     expect(screen.getByText("Which column?")).toBeTruthy();
     await waitFor(async () => expect(((await box()) as HTMLTextAreaElement).value).toBe("Revenue by region"));
-    expect(await screen.findByRole("button", { name: "Sales idea" })).toBeTruthy();
+    // the new source's idea is on the canvas card and, the question having no options now, under the question too (ideas-menu "Ideas under a clarifying question")
+    expect((await screen.findAllByRole("button", { name: "Sales idea" })).length).toBe(2);
+    expect(screen.getByRole("button", { name: "More ideas" })).toBeTruthy();
     // nothing is sent and no version is saved
     expect(api.callsTo("POST", "/api/v1/dashboards/d9/chat")).toHaveLength(0);
     expect(api.callsTo("PUT", "/api/v1/dashboards/d9")).toHaveLength(0);
