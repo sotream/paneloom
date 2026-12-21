@@ -30,7 +30,7 @@ for (let i = 1; i <= 20; i++) {
   rows.push(`Cat${String(i).padStart(2, "0")},${i === 3 || i === 8 ? "" : i * 10},${i === 2 || i === 9 || i === 14 ? "" : i},2026-${month}-${day}`);
 }
 const CSV = `${rows.join("\n")}\n`;
-const T = { kpiRev: "Monthly revenue", kpiLeads: "Leads", line: "MRR over time", lineAmt: "Amount over time", bar1: "One note bars", bar1Sums: "One note bars" };
+const T = { kpiRev: "Monthly revenue", kpiLeads: "Leads", line: "MRR over time", lineAmt: "Amount over time", lineCount: "Rows over time", bar1: "One note bars", bar1Sums: "One note bars" };
 const HEIGHTS = [3, 4, 5, 6, 7, 8];
 
 beforeAll(async () => {
@@ -56,7 +56,8 @@ beforeAll(async () => {
     w("line", "LineChart", { title: T.line }, 6, q({ measures: [{ agg: "sum", field: "mrr_usd", alias: "mrr" }], ...monthly }), 5),
     w("line-amt", "LineChart", { title: T.lineAmt }, 11, q({ measures: [{ agg: "sum", field: "amount", alias: "total" }], ...monthly }), 5),
   ];
-  let row = 16;
+  widgets.push(w("line-count", "LineChart", { title: T.lineCount }, 16, q({ measures: [{ agg: "count", alias: "n" }], ...monthly }), 5));
+  let row = 21;
   for (const h of HEIGHTS) {
     widgets.push(w(`b1-${h}`, "BarChart", { title: `Bars one ${h}` }, row, q({ measures: [{ agg: "sum", field: "amount", alias: "total" }], ...byCat }), h));
     row += h;
@@ -162,14 +163,14 @@ describe("stacked notes in the browser (data-note, bar-chart)", () => {
     await context.close();
   }, 60_000);
 
-  it.fails("the block of two notes is 20 px higher than the block of one: the first text sits 20 px higher over the widget's bottom edge", async () => {
+  it.fails("the block of two notes is 20 px higher than the block of one (same chart type and size): the first text sits 20 px higher over the widget's bottom edge", async () => {
     const { page, context } = await open(`#/dashboards/${dash.id}`);
     const two = await geometry(page, T.line);
-    const one = await geometry(page, `Bars one 5`);
+    const one = await geometry(page, T.lineCount);
     expect(two.notes.length).toBe(2);
     expect(one.notes.length).toBe(1);
     const fromBottom = (g: Geo, n: number) => g.group.bottom - (g.notes[n] as Geo["notes"][number]).top;
-    // a single note: the same distance from the last text to the bottom as with two (the block ends 6 px under the last text)
+    // a LineChart's notes sit inside the widget box (a BarChart's notes are laid out by #1189, so it is not the reference); the same distance from the last text to the bottom as with two (the block ends 6 px under the last text)
     expect(Math.round(fromBottom(two, 1))).toBe(Math.round(fromBottom(one, 0)));
     expect(Math.round(fromBottom(two, 0) - fromBottom(one, 0))).toBe(20);
     await context.close();
@@ -177,7 +178,7 @@ describe("stacked notes in the browser (data-note, bar-chart)", () => {
 
   it("a single note is one 16 px text", async () => {
     const { page, context } = await open(`#/dashboards/${dash.id}`);
-    const one = await geometry(page, "Bars one 5");
+    const one = await geometry(page, T.lineCount);
     expect(one.notes.length).toBe(1);
     expect(Math.round(one.notes[0]!.bottom - one.notes[0]!.top)).toBe(16);
     await context.close();

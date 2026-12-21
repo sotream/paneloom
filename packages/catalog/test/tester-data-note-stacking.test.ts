@@ -23,8 +23,8 @@ describe("humanColumn (readable-names: A currency suffix in a column name is the
   it.fails("the suffix is any case: mrr_Usd, mrr_usd, MRR_UAH", () => {
     expect(["mrr_Usd", "mrr_usd", "MRR_UAH"].map(col)).toEqual(["MRR, $", "MRR, $", "MRR, UAH"]);
   });
-  it.fails("a camel-case key with two words before the suffix: netRevenueEur", () => {
-    expect(col("netRevenueEur")).toBe("Net revenue, €");
+  it.fails("camel case keeps the case of every letter (readable-names 'Camel case'): netRevenueEur", () => {
+    expect(col("netRevenueEur")).toBe("Net Revenue, €");
   });
   it.fails("it is a function exported from the catalog", () => {
     expect(typeof (catalog as Any).humanColumn).toBe("function");
