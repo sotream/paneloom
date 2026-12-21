@@ -2,7 +2,7 @@
 
 ### Requirement: A currency suffix in a column name is the format
 
-`humanColumn(key)` of `@paneloom/catalog` SHALL name a column: it is `humanField(key)` (the rule above is unchanged and stays the only rule for every other key) with one more step. When the key has at least two words (after step 2 and the camel case split of `humanField`) and its last word is, in any case, `usd`, `eur`, `gbp` or `uah`, that word SHALL be left out of the name and written after a comma and a space as the currency's sign: `usd` "$", `eur` "€", `gbp` "£", `uah` "UAH" (the sign `formatValue` writes for it). Only the last word counts; a key that is only the code, or whose other words are empty, SHALL be named by `humanField`. Everywhere a column of a source is named for a person SHALL use `humanColumn` and not `humanField`: the fallback of `aliasName`, the field names of Query details and of the empty title (`sentenceField`), the label of the missing-values note, and the suggestions made from a column name. A table, a join, a source, a file name and a bucket SHALL keep `humanField`: `nameFromFile("sales_usd.csv")` is "Sales usd". A stored label (`label`, `title`) SHALL still win and SHALL be shown as written.
+`humanColumn(key)` of `@paneloom/catalog` SHALL be `humanField(key)`, except that when the key has two or more words and its last word is, in any case, `usd`, `eur`, `gbp` or `uah`, that word is left out and written after ", " as the sign: "$", "€", "£", "UAH". Only the last word counts; `humanField` and its scenarios do not change.
 
 #### Scenario: A currency suffix
 
@@ -23,6 +23,10 @@
 
 - **WHEN** `humanField` is given `mrr_usd` and `nameFromFile("sales_usd.csv")` is made
 - **THEN** they return "MRR usd" and "Sales usd"
+
+### Requirement: Where a column is named
+
+Every place that names a column of a source for a person SHALL use `humanColumn`: the `aliasName` fallback, Query details, the empty title, the missing-values note and suggestions made from column names. Tables, joins, sources, file names and buckets keep `humanField`. A stored label (`label`, `title`) SHALL win and be shown as written.
 
 #### Scenario: A stored label wins
 
