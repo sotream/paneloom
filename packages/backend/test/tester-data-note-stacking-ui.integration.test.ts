@@ -56,7 +56,7 @@ beforeAll(async () => {
     w("line", "LineChart", { title: T.line }, 6, q({ measures: [{ agg: "sum", field: "mrr_usd", alias: "mrr" }], ...monthly }), 5),
     w("line-amt", "LineChart", { title: T.lineAmt }, 11, q({ measures: [{ agg: "sum", field: "amount", alias: "total" }], ...monthly }), 5),
   ];
-  widgets.push(w("line-pln", "LineChart", { title: T.linePln }, 60, q({ measures: [{ agg: "sum", field: "mrr_pln", alias: "mrr" }], ...monthly }), 5));
+  widgets.push(w("line-pln", "LineChart", { title: T.linePln }, 60, q({ measures: [{ agg: "sum", field: "mrr_pln", alias: "mrr_pln" }], ...monthly }), 5));
   widgets.push(w("tbl", "DataTable", { title: T.tbl, columns: [{ field: "category", label: "Monthly revenue", type: "text", priority: 1 }, { field: "amount", label: "MRR, $", type: "number", priority: 1 }] }, 66, q({ dimensions: [{ field: "category", alias: "category" }], measures: [{ agg: "sum", field: "amount", alias: "amount" }], orderBy: [{ by: "category", dir: "asc" }], limit: 5 }), 5));
   widgets.push(w("line-count", "LineChart", { title: T.lineCount }, 16, q({ measures: [{ agg: "count", alias: "n" }], ...monthly }), 5));
   let row = 21;
