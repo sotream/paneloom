@@ -301,14 +301,14 @@ describe("widget content fits its row (canvas)", () => {
       }
     }, 120_000);
 
-    it.fails(`${state(mode)}: nothing in a widget (notes, badge, plot, rows) reaches outside its box, so none reaches into the next row`, async () => {
+    it(`${state(mode)}: nothing in a widget (notes, badge, plot, rows) reaches outside its box, so none reaches into the next row`, async () => {
       const page = await at(mode);
       const bad: string[] = [];
       for (const [title] of ROWS) for (const o of (await probe(page, title)).outside) bad.push(`${title}: ${o}`);
       expect(bad).toEqual([]);
     }, 120_000);
 
-    it.fails(`${state(mode)}: every note is whole, at least 20 px above the widget's bottom edge, and not covered`, async () => {
+    it(`${state(mode)}: every note is whole, at least 20 px above the widget's bottom edge, and not covered`, async () => {
       const page = await at(mode);
       const bad: string[] = [];
       let seen = 0;
@@ -325,7 +325,7 @@ describe("widget content fits its row (canvas)", () => {
       expect(bad).toEqual([]);
     }, 120_000);
 
-    it.fails(`${state(mode)}: no body clips its content: no scrollHeight above clientHeight except the table's scroll area`, async () => {
+    it(`${state(mode)}: no body clips its content: no scrollHeight above clientHeight except the table's scroll area`, async () => {
       const page = await at(mode);
       const bad: string[] = [];
       for (const [title] of ROWS) for (const c of (await probe(page, title)).clipped) bad.push(`${title}: ${c}`);
@@ -339,13 +339,13 @@ describe("the plot gives room to the notes (line-chart, bar-chart)", () => {
     if (!ready) ctx.skip();
   });
 
-  it.fails("a LineChart 6 × 4 with two notes: the chart is 194 px high and both notes show (28 px block, 20 px more)", async () => {
+  it("a LineChart 6 × 4 with two notes: the chart is 194 px high and both notes show (28 px block, 20 px more)", async () => {
     const p = await probe(await at("1040"), T.line64);
     expect(p.notes.length).toBe(2);
     expect(Math.round(p.svg!.height)).toBe(194);
   }, 60_000);
 
-  it.fails("a LineChart 6 × 4 with one note: the chart is 214 px high, 20 px more than with two", async () => {
+  it("a LineChart 6 × 4 with one note: the chart is 214 px high, 20 px more than with two", async () => {
     const p = await probe(await at("1040"), T.line61);
     expect(p.notes.length).toBe(1);
     expect(Math.round(p.svg!.height)).toBe(214);
@@ -360,7 +360,7 @@ describe("the plot gives room to the notes (line-chart, bar-chart)", () => {
     expect(Math.round(one.svg!.height - two.svg!.height)).toBe(20);
   }, 60_000);
 
-  it.fails("a LineChart 4 × 3 with two notes (body 164 px): the chart is 106 px high and both notes show whole", async () => {
+  it("a LineChart 4 × 3 with two notes (body 164 px): the chart is 106 px high and both notes show whole", async () => {
     const p = await probe(await at("1040"), T.line43);
     expect(p.notes.length).toBe(2);
     expect(Math.round(p.svg!.height)).toBe(106);
@@ -377,7 +377,7 @@ describe("the plot gives room to the notes (line-chart, bar-chart)", () => {
     expect(Math.round(tall.box.bottom - tall.notes[1]!.bottom)).toBeGreaterThanOrEqual(20);
   }, 60_000);
 
-  it.fails("a BarChart 6 × 4 with two notes: 5 rows above the notes (the \"Top N of M\" note keeps its own 36 px under the bars), no row reaches into a note, and the notes are inside the widget", async () => {
+  it("a BarChart 6 × 4 with two notes: 5 rows above the notes (the \"Top N of M\" note keeps its own 36 px under the bars), no row reaches into a note, and the notes are inside the widget", async () => {
     const p = await probe(await at("1040"), T.bars64);
     expect(p.notes.length).toBe(2);
     expect(p.barRows).toBe(5);
@@ -393,7 +393,7 @@ describe("the notes collapse into one line (line-chart)", () => {
     if (!ready) ctx.skip();
   });
 
-  it.fails("a LineChart 4 × 3 in low_confidence with two notes: one note line (both texts joined by ' · '), the plot is the body less the footer and the one line", async () => {
+  it("a LineChart 4 × 3 in low_confidence with two notes: one note line (both texts joined by ' · '), the plot is the body less the footer and the one line", async () => {
     const page = await at("1040");
     const p = await probe(page, T.line43low);
         expect(p.notes.length).toBe(1);
@@ -408,7 +408,7 @@ describe("the notes collapse into one line (line-chart)", () => {
     expect(p.box.bottom - p.notes[0]!.bottom).toBeGreaterThanOrEqual(19.5);
   }, 60_000);
 
-  it.fails("the collapsed line is a tab stop; its tooltip lists each note on its own line, Esc closes it and the focus stays", async () => {
+  it("the collapsed line is a tab stop; its tooltip lists each note on its own line, Esc closes it and the focus stays", async () => {
     const page = await at("1040");
     const handle = await sec(page, T.line43low).evaluateHandle((root: Element) => {
       const all = [...root.querySelectorAll("*")].filter((e) => !e.closest("svg") && /partial/.test(e.textContent ?? "") && /rows have no/.test(e.textContent ?? ""));
@@ -430,7 +430,7 @@ describe("the notes collapse into one line (line-chart)", () => {
     await line!.evaluate((e: HTMLElement) => e.removeAttribute("data-tfit-line"));
   }, 90_000);
 
-  it.fails("dragged to 4 × 4 (a sibling at that size): the plot is the body less the footer and the notes block; the notes are separate unless that leaves under 96 px", async () => {
+  it("dragged to 4 × 4 (a sibling at that size): the plot is the body less the footer and the notes block; the notes are separate unless that leaves under 96 px", async () => {
     const page = await at("1040");
     const p = await probe(page, T.line44low);
         expect(p.footer, "the hint's footer").toBeGreaterThan(30);
@@ -451,7 +451,7 @@ describe("a low-confidence BarChart 6 × 3 (bar-chart)", () => {
     if (!ready) ctx.skip();
   });
 
-  it.fails("two data notes collapse into one line and the bars take what is left under the fold note (1 row with a one-line hint)", async () => {
+  it("two data notes collapse into one line and the bars take what is left under the fold note (1 row with a one-line hint)", async () => {
     const p = await probe(await at("1040"), "Fit bars h3 low");
     expect(p.notes.length, "the data notes are one line").toBe(1);
     expect(p.notes[0]!.text).toContain(" · ");
@@ -468,7 +468,7 @@ describe("the table body scrolls, the notes stay (data-table)", () => {
     if (!ready) ctx.skip();
   });
 
-  it.fails("a DataTable 12 × 5 with 40 rows and two notes (\"40 rows\", the missing amounts): the scroll area is 282 px high and scrolls; both notes are whole under it", async () => {
+  it("a DataTable 12 × 5 with 40 rows and two notes (\"40 rows\", the missing amounts): the scroll area is 282 px high and scrolls; both notes are whole under it", async () => {
     const p = await probe(await at("1040"), T.table125);
     expect(p.notes.map((n) => n.text)).toEqual(["40 rows", "2 of 40 rows have no Amount"]);
     expect(p.scroller, "scroll area").toBeTruthy();
@@ -477,7 +477,7 @@ describe("the table body scrolls, the notes stay (data-table)", () => {
     expect(p.scroller!.bottom).toBeLessThanOrEqual(p.notes[0]!.top + 0.5);
   }, 60_000);
 
-  it.fails("scrolled to the last row: both notes stay in place and whole, and the widget's box does not change", async () => {
+  it("scrolled to the last row: both notes stay in place and whole, and the widget's box does not change", async () => {
     const page = await at("1040");
     const before = await probe(page, T.table125);
     await sec(page, T.table125).evaluate((root: Element) => {
@@ -498,7 +498,7 @@ describe("the table body scrolls, the notes stay (data-table)", () => {
     });
   }, 60_000);
 
-  it.fails("a DataTable 6 × 3 in low_confidence with three notes: 248 px high, the notes are one line, the scroll area is the body less the footer and that line (82 px with a one-line hint)", async () => {
+  it("a DataTable 6 × 3 in low_confidence with three notes: 248 px high, the notes are one line, the scroll area is the body less the footer and that line (82 px with a one-line hint)", async () => {
     const p = await probe(await at("1040"), T.table63low);
     expect(Math.round(p.box.height)).toBe(248);
     expect(p.outside).toEqual([]);
@@ -569,7 +569,7 @@ describe("a KPI's badge and notes are one line (kpi-card, data-notes)", () => {
   });
 
   for (const mode of MODES) {
-    it.fails(`${state(mode)}: the KPI in low_confidence is 160 px high, its badge and both notes are one line, in order, with no footer hint`, async () => {
+    it(`${state(mode)}: the KPI in low_confidence is 160 px high, its badge and both notes are one line, in order, with no footer hint`, async () => {
       const page = await at(mode);
       const p = await probe(page, T.kpiLow);
       expect(Math.round(p.box.height)).toBe(160);
@@ -589,7 +589,7 @@ describe("a KPI's badge and notes are one line (kpi-card, data-notes)", () => {
       expect(hint, "visible footer hint").toBe(0);
     }, 90_000);
 
-    it.fails(`${state(mode)}: the line is cut with an ellipsis (never wrapped), the card does not grow, the badge is whole before the notes`, async () => {
+    it(`${state(mode)}: the line is cut with an ellipsis (never wrapped), the card does not grow, the badge is whole before the notes`, async () => {
       const page = await at(mode);
       const line = await kpiLine(page, T.kpiLow, true);
       const f = await line.evaluate((e: HTMLElement) => {
@@ -624,7 +624,7 @@ describe("a KPI's badge and notes are one line (kpi-card, data-notes)", () => {
     expect(p.box.width).toBeLessThan(220);
   }, 60_000);
 
-  it.fails("Tab reaches the line; its tooltip lists the hint, then each note, on its own line; aria-describedby points at it; Esc closes it and keeps the focus", async () => {
+  it("Tab reaches the line; its tooltip lists the hint, then each note, on its own line; aria-describedby points at it; Esc closes it and keeps the focus", async () => {
     const page = await at("1040");
     await kpiLine(page, T.kpiLow, true);
     expect(await tabTo(page, "[data-tfit-line=k]"), "Tab reaches the line").toBe(true);
@@ -647,7 +647,7 @@ describe("a KPI's badge and notes are one line (kpi-card, data-notes)", () => {
     expect(await page.evaluate(() => document.querySelector("[data-tfit-line=k]")?.contains(document.activeElement) || document.activeElement?.contains(document.querySelector("[data-tfit-line=k]"))), "focus kept").toBe(true);
   }, 90_000);
 
-  it.fails("for assistive technology the card reads 'Low confidence' and both notes whole, with the tooltip closed", async () => {
+  it("for assistive technology the card reads 'Low confidence' and both notes whole, with the tooltip closed", async () => {
     const page = await at("880i");
     const snap = ((await sec(page, T.kpiLow).ariaSnapshot()) as string).replace(/\s+/g, " ");
     expect(snap).toContain("Low confidence");
@@ -655,7 +655,7 @@ describe("a KPI's badge and notes are one line (kpi-card, data-notes)", () => {
     expect(snap).toMatch(/\d+ of 40 rows have no Score/);
   }, 60_000);
 
-  it.fails("one short note and no badge: a KPI line that is whole is plain text, with no tab stop and no tooltip", async () => {
+  it("one short note and no badge: a KPI line that is whole is plain text, with no tab stop and no tooltip", async () => {
     const page = await at("1040");
     const line = await kpiLine(page, T.kpiPlain, false);
     const f = await line.evaluate((e: HTMLElement) => {
@@ -708,7 +708,7 @@ describe("the row height does not follow the data (canvas)", () => {
     expect(f.b1.notes.length, "the filter changes the notes of the chart").not.toBe(f.b0.notes.length);
   }, 120_000);
 
-  it.fails("after a filter that changes the notes the chart's plot is the body less the notes block, before and after", async () => {
+  it("after a filter that changes the notes the chart's plot is the body less the notes block, before and after", async () => {
     const f = await filtered("1040g");
     expect(Math.round(f.b0.svg!.height)).toBe(250 - block(f.b0.notes.length));
     expect(f.b1.notes.length).not.toBe(f.b0.notes.length);

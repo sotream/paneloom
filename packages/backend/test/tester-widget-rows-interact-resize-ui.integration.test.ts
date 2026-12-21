@@ -140,7 +140,7 @@ describe("A row in two lines", () => {
 
 describe("The bodies draw again for the new size, from the result they have", () => {
   // widget-content-fit (#1189): the canvas table always renders every row in a scroll area; made higher it gets a taller scroll area, not more rows. it.fails until that change is merged
-  it.fails("a table's scroll area is taller when it is made higher with every row present, a bar chart not fewer; no query runs", async () => {
+  it("a table's scroll area is taller when it is made higher with every row present, a bar chart not fewer; no query runs", async () => {
     const id = await seedRows(TWO());
     const { page, runs } = await open(id);
     const runsBefore = runs().length;

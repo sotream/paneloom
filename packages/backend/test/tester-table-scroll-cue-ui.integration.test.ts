@@ -115,7 +115,7 @@ const scrollTo = async (reg: Any, to: "end" | "top" | number) => {
 
 for (const dark of [false, true]) {
   describe(`table scroll cue, ${dark ? "dark" : "light"} theme`, () => {
-    it.fails("a long table scrolls with no Show all: a thin scrollbar in its own track, a fade over the bottom edge that does not cover the scrollbar and lets clicks through", async () => {
+    it("a long table scrolls with no Show all: a thin scrollbar in its own track, a fade over the bottom edge that does not cover the scrollbar and lets clicks through", async () => {
       const { page, context } = await open(dark);
       try {
         const g = group(page, "Scrolling leads");
@@ -149,7 +149,7 @@ for (const dark of [false, true]) {
       } finally { await context.close(); }
     });
 
-    it.fails("the note reads 'n rows' at the top, in the middle and at the end of the scroll; the fade is gone at the end", async () => {
+    it("the note reads 'n rows' at the top, in the middle and at the end of the scroll; the fade is gone at the end", async () => {
       const { page, context } = await open(dark);
       try {
         const g = group(page, "Scrolling leads");
@@ -181,7 +181,7 @@ for (const dark of [false, true]) {
       } finally { await context.close(); }
     });
 
-    it.fails("the note does not change in any frame of a scroll, and the fade goes at the end", async () => {
+    it("the note does not change in any frame of a scroll, and the fade goes at the end", async () => {
       const { page, context } = await open(dark);
       try {
         const g = group(page, "Scrolling leads");
@@ -233,7 +233,7 @@ for (const dark of [false, true]) {
       } finally { await context.close(); }
     });
 
-    it.fails("the scrolling region is a keyboard stop with a name, and the arrow keys scroll it", async () => {
+    it("the scrolling region is a keyboard stop with a name, and the arrow keys scroll it", async () => {
       const { page, context } = await open(dark);
       try {
         const g = group(page, "Scrolling leads");
