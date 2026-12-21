@@ -9,13 +9,20 @@
   .pl-tabs__list { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
   .pl-tabs__list::-webkit-scrollbar { display: none; }
   .pl-tabs__tab { flex: none; white-space: nowrap; }
-  .pl-tabs__indicator { bottom: 0; }
   .pl-tabs__tab:focus-visible { box-shadow: inset 0 0 0 2px var(--color-text-default); }
 }
 .pl-tabs__tab {
   --pl-ring: 0 0 0 2px var(--ring-offset, var(--color-surface-default)), 0 0 0 4px var(--color-text-default);
   position: relative; box-sizing: border-box; height: 40px; padding: var(--space-3); margin: 0; background: transparent; cursor: pointer;
   border: 0; border-radius: 0; color: var(--color-text-muted);
+  transition: color var(--motion-duration-hover) var(--motion-ease-standard), background-color var(--motion-duration-hover) var(--motion-ease-standard);
+}
+/* hover: a 2 px border-strong line on the tab's bottom edge, over the row's line; the selected indicator (z-index 2) covers it */
+.pl-tabs__tab::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background-color: transparent; pointer-events: none; transition: background-color var(--motion-duration-hover) var(--motion-ease-standard); }
+.pl-tabs__tab:hover::after { background-color: var(--color-border-strong); }
+/* below 640 px the lines sit on the row's bottom edge inside the scroll box */
+@media (max-width: 639px) {
+  .pl-tabs__tab::after { bottom: 0; }
 }
 /* The one selected indicator of the row: 2 px over the row's line, as wide as the selected tab. Tabs.tsx sets its transform and width; motion.css moves it. */
 /* z-index 2: above the focused tab (z-index 1), so a hovered selected tab keeps it and the focus ring is drawn outside it. */
@@ -24,8 +31,22 @@
 /* the first tab has no left padding: its text and its indicator start on the container's left edge (the page inset line) */
 .pl-tabs--page .pl-tabs__tab:first-of-type { padding-left: 0; }
 .pl-tabs__indicator { position: absolute; left: 0; bottom: -1px; z-index: 2; height: 2px; width: 0; background-color: var(--color-accent-fill); pointer-events: none; }
+@media (max-width: 639px) { .pl-tabs__indicator { bottom: 0; } } /* after the base rule, which sets -1px */
 .pl-tabs__tab:hover { background-color: var(--color-surface-hover); color: var(--color-text-default); }
 .pl-tabs__tab[aria-selected="true"] { color: var(--color-text-default); }
+/* Issue 1205 (option D): only the transient hover of the first page tab sticks out, by space-3 to the left of the inset line. The hover layer is an outset of its
+   ::before (the fill) and ::after (the line), not a margin: the tab's box, label, row line and indicator stay. isolation keeps the ::before (z -1) above the bar. */
+.pl-tabs--page .pl-tabs__tab:first-of-type { isolation: isolate; }
+.pl-tabs--page .pl-tabs__tab:first-of-type:hover { background-color: transparent; }
+.pl-tabs--page .pl-tabs__tab:first-of-type::before { content: ""; position: absolute; top: 0; bottom: 0; right: 0; left: calc(-1 * var(--space-3)); z-index: -1; pointer-events: none; background-color: transparent; transition: background-color var(--motion-duration-hover) var(--motion-ease-standard); }
+.pl-tabs--page .pl-tabs__tab:first-of-type:hover::before { background-color: var(--color-surface-hover); }
+.pl-tabs--page .pl-tabs__tab:first-of-type::after { left: calc(-1 * var(--space-3)); }
+/* the hover line is for unselected tabs only: the selected tab keeps its accent indicator and no hover line */
+.pl-tabs__tab[aria-selected="true"]:hover::after { background-color: transparent; }
+/* below 640 px the tab list is a scroll box that would clip the outset: the first tab's hover starts on its own box */
+@media (max-width: 639px) {
+  .pl-tabs--page .pl-tabs__tab:first-of-type::before, .pl-tabs--page .pl-tabs__tab:first-of-type::after { left: 0; }
+}
 .pl-tabs__tab:focus-visible { outline: none; z-index: 1; border-radius: var(--radius-control); box-shadow: var(--pl-ring); }
 .pl-tabs__count { margin-left: var(--space-2); }
 /* The 4 px inline padding keeps a full-width field's focus ring (outer size 4 px) inside the scroll box; the negative margin gives the padding back, so the content keeps its width. */

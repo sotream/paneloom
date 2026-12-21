@@ -41,12 +41,12 @@ describe("Tabs row and indicator (tabs-row-indicator)", () => {
     expect(tab).not.toMatch(/border-bottom\s*:/);
   });
 
-  it("draws one 2 px accent-fill indicator on the row's line, bottom edge on the line's bottom edge; no ::after per tab", () => {
+  it("draws one 2 px accent-fill indicator on the row's line, bottom edge on the line's bottom edge; the hover line is an ::after", () => {
     const bar = rule(".pl-tabs__indicator");
     expect(bar).toContain("height: 2px");
     expect(bar).toContain("bottom: -1px");
     expect(bar).toContain("background-color: var(--color-accent-fill)");
-    expect(css).not.toContain("::after");
+    expect(rule(".pl-tabs__tab:hover::after")).toContain("background-color: var(--color-border-strong)");
   });
 
   it("moves the indicator with transform and width over motion-duration-base and motion-ease-standard, only while it moves (a selection change)", () => {
