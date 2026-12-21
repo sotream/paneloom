@@ -260,7 +260,8 @@ for (const dark of [false, true]) {
       } finally { await context.close(); }
     });
 
-    it("a line chart's table view is the same table: note 'n rows', no action, rows scroll inside and the card does not grow", async () => {
+    // it.fails until canvas-table-windowing implementation merges
+    it.fails("a line chart's table view is the same table: note 'n rows', no action, rows scroll inside and the card does not grow", async () => {
       const { page, context } = await open(dark);
       try {
         const g = group(page, "Monthly leads");
@@ -271,8 +272,10 @@ for (const dark of [false, true]) {
         await settle(page);
         const note = await noteOf(g);
         expect(note).toMatch(/^\d+ rows/);
-        const rows = await g.locator("tbody tr").count();
-        expect(Number(/(\d+) rows/.exec(note)![1])).toBe(rows);
+        // canvas-table-windowing (#1204): only the rows in view are drawn, so the count is read from aria-rowcount (rows + the header)
+        const rowcount = await g.locator("table").first().getAttribute("aria-rowcount");
+        expect(rowcount, "aria-rowcount on the table").not.toBeNull();
+        expect(Number(/(\d+) rows/.exec(note)![1])).toBe(Number(rowcount) - 1);
         expect(await g.getByRole("button", { name: "Show all" }).count()).toBe(0);
         expect((await page.locator('section.widget[data-widget-id="ln"]').boundingBox()).height, "card does not grow").toBeCloseTo(h0, 0);
         const reg = region(g);

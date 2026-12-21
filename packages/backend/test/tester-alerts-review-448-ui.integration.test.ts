@@ -250,7 +250,8 @@ describe("alerts-review-448 browser", () => {
 
       it(`DataTable row hover fills every cell with surface-hover, rounds the first cell left and the last right (${dark ? "dark" : "light"})`, async () => {
         const { page, context } = await openDash({ dark });
-        const trs = widget(page, "Recent leads").locator("tbody tr");
+        // canvas-table-windowing (#1204): the spacer rows are aria-hidden and are not rows
+        const trs = widget(page, "Recent leads").locator("tbody tr:not([aria-hidden])");
         await trs.first().waitFor();
         const sunken = await probe(page, "background: var(--color-surface-hover); border-radius: var(--radius-control)");
         await trs.nth(1).hover();

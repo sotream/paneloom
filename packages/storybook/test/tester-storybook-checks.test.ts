@@ -155,7 +155,7 @@ describe.skipIf(!built)("Storybook checks", () => {
     it(`DataTable hover: every cell of the row is surface-hover, first cell left radius-control, last cell right; other rows no fill (${theme})`, async () => {
       const p = await open("datatable--sizes", theme);
       const t = await tokens(p, T);
-      const body = p.locator("table:visible").first().locator("tbody tr");
+      const body = p.locator("table:visible").first().locator("tbody tr:not([aria-hidden])");
       const n = await body.count();
       expect(n).toBeGreaterThanOrEqual(3);
       const snap = () => body.evaluateAll((trs) => trs.map((tr) => [...tr.children].map((c, i, a) => { const s = getComputedStyle(c); return { bg: s.backgroundColor, tl: s.borderTopLeftRadius, bl: s.borderBottomLeftRadius, tr: s.borderTopRightRadius, br: s.borderBottomRightRadius, first: i === 0, last: i === a.length - 1 }; })));
@@ -182,7 +182,7 @@ describe.skipIf(!built)("Storybook checks", () => {
     it(`DataTable row fill changes over motion-duration-hover with motion-ease-standard (${theme})`, async () => {
       const p = await open("datatable--sizes", theme);
       const t = await tokens(p, T);
-      const x = await p.locator("table:visible").first().locator("tbody tr").nth(1).locator("td").first().evaluate((e) => { const list = (v: string) => v.split(/,\s*(?![^(]*\))/) as string[]; const s = getComputedStyle(e); return list(s.transitionProperty).map((prop, i) => ({ prop, d: list(s.transitionDuration)[i % list(s.transitionDuration).length]!, e: list(s.transitionTimingFunction)[i % list(s.transitionTimingFunction).length]! })).find((y) => y.prop === "background-color" || y.prop === "all"); });
+      const x = await p.locator("table:visible").first().locator("tbody tr:not([aria-hidden])").nth(1).locator("td").first().evaluate((e) => { const list = (v: string) => v.split(/,\s*(?![^(]*\))/) as string[]; const s = getComputedStyle(e); return list(s.transitionProperty).map((prop, i) => ({ prop, d: list(s.transitionDuration)[i % list(s.transitionDuration).length]!, e: list(s.transitionTimingFunction)[i % list(s.transitionTimingFunction).length]! })).find((y) => y.prop === "background-color" || y.prop === "all"); });
       expect(x).toBeTruthy();
       expect(toMs(x!.d)).toBe(toMs(t["motion-duration-hover"]!));
       expect(x!.e).toBe(t["motion-ease-standard"]);
