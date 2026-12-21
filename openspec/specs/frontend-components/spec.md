@@ -198,7 +198,7 @@ A `DataTable` widget SHALL render the design-system `DataTable` with the widget'
 
 ### Requirement: Table sort and rows that fit
 
-The widget SHALL start in the order of `props.sort`, or in the order returned when there is none. A click on a header SHALL sort every fetched row by that column (`nextSort`, `sortRows`), with missing values last in both directions. The widget SHALL render every fetched row in one scroll area with a sticky header ("The table body scrolls, the notes stay" of `data-table`); it SHALL NOT cut the rows to those that fit and SHALL NOT offer "Show all" or "Show fewer". The note is "The note of a table".
+The widget SHALL start in the order of `props.sort`, or in the order returned when there is none. A click on a header SHALL sort every fetched row by that column (`nextSort`, `sortRows`), with missing values last in both directions, and SHALL show the first row of the new order. The widget SHALL give access to every fetched row in one scroll area under a sticky header ("The table body scrolls, the notes stay" of `data-table`), drawing only the rows in view ("A canvas table draws only the rows in view" of `data-table`); a sort SHALL change the order of the rows and SHALL NOT change the widths of the columns. It SHALL NOT cut the rows to those that fit and SHALL NOT offer "Show all" or "Show fewer". The note is "The note of a table".
 
 #### Scenario: Sort by a header
 
@@ -213,12 +213,17 @@ The widget SHALL start in the order of `props.sort`, or in the order returned wh
 #### Scenario: Rows cut
 
 - **WHEN** 25 rows are fetched and 7 fit the scroll area
-- **THEN** all 25 are in the scroll area, the note says "25 rows" and there is no "Show all"
+- **THEN** all 25 are reachable in the scroll area, the note says "25 rows" and there is no "Show all"
 
 #### Scenario: Show all
 
 - **WHEN** 13 rows are fetched and 6 fit
 - **THEN** the table is a scroll region with a thin scrollbar and a fade over its bottom edge, and the note reads "13 rows" before, during and after scrolling to the last row
+
+#### Scenario: A large result
+
+- **WHEN** 10,000 rows are fetched
+- **THEN** only the rows in view and a few above and below are in the page, the note reads "10,000 rows" at every scroll position, and a click on a header takes under 100 ms of main-thread work
 
 ### Requirement: Sort and show all are view-only
 

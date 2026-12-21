@@ -3,7 +3,7 @@
  * and the text of their notes. Pure: no React, no DOM.
  */
 import type { Widget } from "@paneloom/catalog";
-import { foldOther, sortRows, visibleBarCount, visibleRowCount, type BarChartRow, type CellValue, type MergedMarkerProps, type Priority, type Sort, type TableColumn } from "@paneloom/design-system";
+import { foldOther, measureColumns, sortRows, visibleBarCount, visibleRowCount, type BarChartRow, type CellValue, type MergedMarkerProps, type Priority, type RowSource, type Sort, type TableColumn } from "@paneloom/design-system";
 import { naturalSort } from "./value-order.js";
 import { isMidnightUtc, formatTimestamp, isTimestamp, timestampMs } from "@paneloom/catalog/date-format";
 import { categoryText, formatCell, formatCompact, formatValue, hasFraction, isBlank, type NumberFormat } from "../charts/format.js";
@@ -127,8 +127,11 @@ export function shareText(share: number): string {
 /** The note of a table counts the data, not the view: "15 rows", or "First 10,000 rows" when the query returned fewer rows than exist. */
 const rowsText = (result: RunResult, n: number) => (result.truncated ? `First ${grouped(result.rowCount)} rows` : `${grouped(n)} rows`);
 
-/** Every fetched row of a bar or line chart as a table ("Show all", "Show as table"): the columns of the run result, the alias as header ("Week of" for a week bucket), every measure in the chart's `yFormat`. */
-export function allRowsModel(widget: Of<"BarChart"> | Of<"LineChart">, result: RunResult, merged?: MergedLookup): TableModel {
+/** The table view of a chart, its rows made when asked for: the columns, the rows `{ length, row(i) }` (formatted only when drawn) and the note. */
+export type LazyTableModel = { columns: TableColumn[]; rows: Extract<RowSource<Record<string, CellValue>>, { row: unknown }>; summary: string };
+
+/** Every fetched row of a bar or line chart as a table ("Show all", "Show as table"): the columns of the run result, the alias as header ("Week of" for a week bucket), every measure in the chart's `yFormat`. Rows are formatted when `row(i)` is called. */
+export function allRowsSource(widget: Of<"BarChart"> | Of<"LineChart">, result: RunResult, merged?: MergedLookup): LazyTableModel {
   const yFormat = (widget.props.yFormat as NumberFormat | undefined) ?? "number";
   const columns: TableColumn[] = result.columns.map((c) => {
     const bucket = c.kind === "dimension" ? widget.query.dimensions.find((d) => d.alias === c.alias)?.bucket : undefined;
@@ -138,7 +141,7 @@ export function allRowsModel(widget: Of<"BarChart"> | Of<"LineChart">, result: R
   });
   const measureAliases = result.columns.filter((c) => c.kind === "measure").map((c) => c.alias);
   const fraction = chartFraction(result.rows.flatMap((r) => measureAliases.map((a) => num(r[a]) ?? Number.NaN)));
-  const rows = result.rows.map((r) =>
+  const row = (r: Row) =>
     Object.fromEntries(
       result.columns.map((c) => {
         const v = r[c.alias];
@@ -150,9 +153,14 @@ export function allRowsModel(widget: Of<"BarChart"> | Of<"LineChart">, result: R
         if (missing(v)) return [c.alias, null];
         return [c.alias, formatValue(v, yFormat, { currency: result.currency, fraction })];
       }),
-    ),
-  );
-  return { columns, rows, summary: rowsText(result, result.rows.length) };
+    );
+  return { columns, rows: { length: result.rows.length, row: (i) => row(result.rows[i] as Row) }, summary: rowsText(result, result.rows.length) };
+}
+
+/** `allRowsSource` with every row made. */
+export function allRowsModel(widget: Of<"BarChart"> | Of<"LineChart">, result: RunResult, merged?: MergedLookup): TableModel {
+  const { columns, rows, summary } = allRowsSource(widget, result, merged);
+  return { columns, rows: Array.from({ length: rows.length }, (_, i) => rows.row(i)), summary };
 }
 
 type Column = Of<"DataTable">["props"]["columns"][number];
@@ -205,6 +213,48 @@ export type TableModel = {
   actionLabel?: string;
 };
 
+/** What a canvas table needs from a result: the columns, the formatting of a row, and the sorted rows made when drawn. */
+function tableFormat(widget: Of<"DataTable">, result: RunResult, merged: MergedLookup | undefined, scope: readonly Row[]) {
+  const cols = widget.props.columns;
+  const columns: TableColumn[] = cols.map((c) => ({ field: c.field, label: c.label, type: c.type, priority: c.priority as Priority, ...(c.polarity && { polarity: c.polarity }) }));
+  // one format per currency column: the currency's digits for every value when any value of the column has a fraction, else none
+  const fractions = new Map<string, "full" | "none">();
+  if (result.currency) for (const c of cols) if (c.type === "currency") fractions.set(c.field, result.rows.some((r) => hasFraction(r[c.field], result.currency!)) ? "full" : "none");
+  // a raw timestamp column whose shown values are all at midnight UTC writes the day alone (`date-formats` "A raw timestamp")
+  const dayOnly = new Set(
+    cols
+      .filter((c) => c.type === "date" && !widget.query.dimensions.find((d) => d.alias === c.field)?.bucket)
+      .filter((c) => {
+        const stamps = scope.map((r) => r[c.field]).filter((v): v is string => typeof v === "string" && isTimestamp(v));
+        return stamps.length > 0 && stamps.every((v) => isMidnightUtc(timestampMs(v)!));
+      })
+      .map((c) => c.field),
+  );
+  const format = (r: Row) => Object.fromEntries(cols.map((c) => [c.field, cell(widget, c, r, result.currency, fractions.get(c.field), dayOnly.has(c.field), merged)])) as Record<string, CellValue>;
+  return { cols, columns, format };
+}
+
+const sortText = (cols: readonly Column[], sort: Sort | null) => (sort ? ` · sorted by ${cols.find((c) => c.field === sort.field)?.label ?? sort.field}, ${sort.direction === "desc" ? "highest" : "lowest"} first` : "");
+
+/**
+ * A canvas table of every row, made once per result (and value rules): `measure` is the width rule's input over EVERY row, read once and never from a sorted array;
+ * `view(sort)` is the rows in that order, formatted only when `row(i)` is called (the table draws a few of them).
+ */
+export function dataTableSource(widget: Of<"DataTable">, result: RunResult, merged?: MergedLookup) {
+  const all = result.rows as Row[];
+  const { cols, columns, format } = tableFormat(widget, result, merged, all);
+  let measured: Record<string, number> | undefined;
+  return {
+    columns,
+    /** The longest value of each column over every row (one pass over the formatted cells, the first time it is read). */
+    measure: () => (measured ??= measureColumns(columns, { length: all.length, row: (i) => format(all[i] as Row) })),
+    view: (sort: Sort | null): LazyTableModel => {
+      const sorted = sort ? sortRows(all, sort, (r, f) => sortKey(cols, r, f)) : all;
+      return { columns, rows: { length: sorted.length, row: (i) => format(sorted[i] as Row) }, summary: `${rowsText(result, all.length)}${sortText(cols, sort)}` };
+    },
+  };
+}
+
 /**
  * `height` is the measured height of the body, or null while unknown (all rows show). `sort` is the view state
  * (start it with `props.sort`). Sorting runs over every fetched row, before the rows are cut.
@@ -214,31 +264,14 @@ export function dataTableModel(
   result: RunResult,
   options: { sort: Sort | null; height: number | null; showAll: boolean; merged?: MergedLookup },
 ): TableModel {
-  const cols = widget.props.columns;
-  const columns: TableColumn[] = cols.map((c) => ({ field: c.field, label: c.label, type: c.type, priority: c.priority as Priority, ...(c.polarity && { polarity: c.polarity }) }));
-  // one format per currency column: the currency's digits for every value when any value of the column has a fraction, else none
-  const fractions = new Map<string, "full" | "none">();
-  if (result.currency) for (const c of cols) if (c.type === "currency") fractions.set(c.field, result.rows.some((r) => hasFraction(r[c.field], result.currency!)) ? "full" : "none");
   const n = result.rows.length;
-  const sorted = options.sort ? sortRows(result.rows as Row[], options.sort, (r, f) => sortKey(cols, r, f)) : (result.rows as Row[]);
+  const sorted = options.sort ? sortRows(result.rows as Row[], options.sort, (r, f) => sortKey(widget.props.columns, r, f)) : (result.rows as Row[]);
   const fit = options.height === null ? n : Math.min(n, visibleRowCount(options.height));
   const shown = options.showAll ? n : fit;
   const onScreen = sorted.slice(0, shown);
-  // a raw timestamp column whose shown values are all at midnight UTC writes the day alone (`date-formats` "A raw timestamp")
-  const dayOnly = new Set(
-    cols
-      .filter((c) => c.type === "date" && !widget.query.dimensions.find((d) => d.alias === c.field)?.bucket)
-      .filter((c) => {
-        const stamps = onScreen.map((r) => r[c.field]).filter((v): v is string => typeof v === "string" && isTimestamp(v));
-        return stamps.length > 0 && stamps.every((v) => isMidnightUtc(timestampMs(v)!));
-      })
-      .map((c) => c.field),
-  );
-  const rows = onScreen.map((r) => Object.fromEntries(cols.map((c) => [c.field, cell(widget, c, r, result.currency, fractions.get(c.field), dayOnly.has(c.field), options.merged)])));
-  const sort = options.sort;
-  const label = sort ? (cols.find((c) => c.field === sort.field)?.label ?? sort.field) : "";
-  const sortText = sort ? ` · sorted by ${label}, ${sort.direction === "desc" ? "highest" : "lowest"} first` : "";
-  const summary = `${rowsText(result, n)}${sortText}`;
+  const { columns, format } = tableFormat(widget, result, options.merged, onScreen);
+  const rows = onScreen.map(format);
+  const summary = `${rowsText(result, n)}${sortText(widget.props.columns, options.sort)}`;
   if (fit >= n) return { columns, rows, summary };
   return { columns, rows, summary, actionLabel: options.showAll ? "Show fewer" : "Show all" };
 }

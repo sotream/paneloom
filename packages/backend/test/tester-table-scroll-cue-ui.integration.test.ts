@@ -11,7 +11,7 @@ import { signInWithToken } from "./tester-browser-sign-in.js";
  * and design.md only. Real backend, built app, in a light and a dark theme. Skipped without a build or a browser.
  *
  * Updated for widget-content-fit (#1189): the canvas DataTable always scrolls through every row under a sticky header; it has no "Show all" or "Show fewer". The tests that clicked
- * Show all now find the scroll region at once: it.fails until widget-content-fit is merged.
+ * Show all now find the scroll region at once.
  *
  * Assumed: the scroll region of a table is the one [role=region][tabindex=0] with an aria-label inside the widget's group; the fade is an
  * aria-hidden element with a gradient background near the bottom edge of that region (or of its parent), shown when its display is not none;
@@ -271,8 +271,10 @@ for (const dark of [false, true]) {
         await settle(page);
         const note = await noteOf(g);
         expect(note).toMatch(/^\d+ rows/);
-        const rows = await g.locator("tbody tr").count();
-        expect(Number(/(\d+) rows/.exec(note)![1])).toBe(rows);
+        // canvas-table-windowing (#1204): only the rows in view are drawn, so the count is read from aria-rowcount (rows + the header)
+        const rowcount = await g.locator("table").first().getAttribute("aria-rowcount");
+        expect(rowcount, "aria-rowcount on the table").not.toBeNull();
+        expect(Number(/(\d+) rows/.exec(note)![1])).toBe(Number(rowcount) - 1);
         expect(await g.getByRole("button", { name: "Show all" }).count()).toBe(0);
         expect((await page.locator('section.widget[data-widget-id="ln"]').boundingBox()).height, "card does not grow").toBeCloseTo(h0, 0);
         const reg = region(g);

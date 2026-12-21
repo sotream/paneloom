@@ -200,8 +200,7 @@ describe("a new dashboard is a draft (one source)", () => {
     if (!ready) ctx.skip();
   });
 
-  it.fails("a new dashboard shows the start screen: no Ask AI panel or button, no meta row, heading, line, field, source trigger, ideas, no old copy", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges (the placeholder)
+  it("a new dashboard shows the start screen: no Ask AI panel or button, no meta row, heading, line, field, source trigger, ideas, no old copy", async () => {
     const { page, context, requests } = await open("#/dashboards/new");
     expect(await panel(page).count()).toBe(0);
     expect(await page.getByRole("region", { name: "Ask AI" }).count()).toBe(0);

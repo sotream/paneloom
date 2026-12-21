@@ -144,7 +144,13 @@ describe("The bodies draw again for the new size, from the result they have", ()
     const id = await seedRows(TWO());
     const { page, runs } = await open(id);
     const runsBefore = runs().length;
-    const rows = () => sec(page, "People").locator("tbody tr").count();
+    // canvas-table-windowing (#1204): only the rows in view are drawn, so the rows of the table are read from aria-rowcount (rows + the header)
+    const rows = () =>
+      sec(page, "People").evaluate((root: Element) => {
+        const t = root.querySelector("table")!;
+        const n = t.getAttribute("aria-rowcount");
+        return n === null ? t.querySelectorAll("tbody tr").length : Number(n) - 1;
+      });
     const scrollH = () =>
       sec(page, "People").evaluate((root: Element) => {
         let best = 0;

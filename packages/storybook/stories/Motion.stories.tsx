@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ArrowUpIcon, BarChart, IdeaCard, SourceChoiceCard, BellIcon, BellRingIcon, Button, ChatPanel, ChevronDownIcon, CopyButton, IconButton, PinIcon, PlusIcon, SendIcon, ShowQuery, RotateCcwIcon, DownloadIcon, UndoIcon, KpiCard, LineChart, Menu, MenuDivider, MenuItem, MoonIcon, PencilIcon, SparklesIcon, SunIcon, TrashIcon, WidgetShell, barRatios, ChartColumnIcon, ChartLineIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, DatabaseIcon, FileTextIcon, LayoutGridIcon, LinkIcon, MailIcon, PasswordField, PauseIcon, PinFilledIcon, PlayIcon, PlugZapIcon, SortAscIcon, SortDescIcon, Table2Icon, UploadIcon, WebhookIcon } from "@paneloom/design-system";
+import { LightbulbIcon, ArrowUpIcon, BarChart, IdeaCard, SourceChoiceCard, BellIcon, BellRingIcon, Button, ChatPanel, ChevronDownIcon, CopyButton, IconButton, PinIcon, PlusIcon, SendIcon, ShowQuery, RotateCcwIcon, DownloadIcon, UndoIcon, KpiCard, LineChart, Menu, MenuDivider, MenuItem, MoonIcon, PencilIcon, SparklesIcon, SunIcon, TrashIcon, WidgetShell, barRatios, ChartColumnIcon, ChartLineIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon, DatabaseIcon, FileTextIcon, LayoutGridIcon, LinkIcon, MailIcon, PasswordField, PauseIcon, PinFilledIcon, PlayIcon, PlugZapIcon, SortAscIcon, SortDescIcon, Table2Icon, UploadIcon, WebhookIcon } from "@paneloom/design-system";
 import { Frame, Row, Sized, Stack } from "./frame.js";
 import { motionLeaves, TokenLine, valueText } from "./tokens.js";
 
@@ -275,6 +275,8 @@ export const IconGestures: Story = {
         <Labelled label="Show as table (table-2): the grid redraws"><IconButton icon={<Table2Icon />} aria-label="Show as table" /></Labelled>
         <Labelled label="Chart icon (chart-column): bars grow"><IconButton icon={<ChartColumnIcon />} aria-label="Show as chart" /></Labelled>
         <Labelled label="Chart icon (chart-line): the line draws"><IconButton icon={<ChartLineIcon />} aria-label="Show as chart" /></Labelled>
+        <Labelled label="Ideas (lightbulb): the glass redraws from the base up"><IconButton icon={<LightbulbIcon />} aria-label="Ideas" /></Labelled>
+        <Labelled label="More ideas (lightbulb on a Button)"><Button variant="ghost" size="s" icon={<LightbulbIcon />}>More ideas</Button></Labelled>
         <Labelled label="Menu items: database, file-text, mail, webhook">
           <Menu label="Add source">
             <MenuItem leadingIcon={<FileTextIcon />} onSelect={() => {}}>CSV file</MenuItem>

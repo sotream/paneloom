@@ -77,5 +77,6 @@ export const ICON_CATALOGUE: Readonly<Record<string, IconInfo>> = {
   HashIcon: { lucide: "hash", kind: "action", gesture: "The upright strokes draw, then the crossbars." },
   FunnelIcon: { lucide: "funnel", kind: "status", gesture: "Still: the mark of a Filter (a change row)." },
   ChartBarIcon: { lucide: "chart-bar", kind: "action", gesture: "The bars draw out from the axis one after another." },
+  LightbulbIcon: { lucide: "lightbulb", kind: "action", gesture: "The glass of the bulb redraws from the base up; the two base strokes stay still." },
   GripVerticalIcon: { lucide: "grip-vertical", kind: "status", gesture: "Still: the move grip of a widget (WidgetShell `canMove`)." },
 };

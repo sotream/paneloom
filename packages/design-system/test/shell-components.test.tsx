@@ -26,7 +26,7 @@ describe("NavItem and AppNav", () => {
     const css = readStyle("app-nav.css");
     const stateRules = [...css.matchAll(/(\.pl-nav-item[^{,]*(?::hover|\[aria-current="page"\]|:focus-visible)[^{]*)\{([^}]*)\}/g)];
     expect(stateRules.length).toBeGreaterThanOrEqual(2);
-    for (const [, , body] of stateRules) expect(body).not.toMatch(/font|padding|border|margin|letter-spacing|width/);
+    for (const [, , body] of stateRules) expect(body).not.toMatch(/font|padding|margin|letter-spacing|width|(?<![-\w])border(?!-strong)/);
     expect(css).toMatch(/\.pl-nav-item \{[^}]*min-height: var\(--pl-topbar\)/);
   });
 

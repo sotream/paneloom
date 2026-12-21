@@ -241,9 +241,9 @@ const name = (words: string[]): string => {
 };
 
 /** The currency a last word of a column key stands for, as its sign. */
-const CURRENCY_SIGNS: Record<string, string> = { usd: "$", eur: "€", gbp: "£", uah: "UAH" };
+const CURRENCY_SIGNS: Record<string, string> = { usd: "$", eur: "€", gbp: "£", uah: "UAH", pln: "PLN", chf: "CHF", cad: "CAD", aud: "AUD", jpy: "JPY" };
 
-/** `humanField` of a column, with a currency suffix as the format: "mrr_usd" is "MRR, $" ("Price, €", "Cost, £", "Revenue, UAH"). Only the last word of a key of two or more words counts. See `readable-names`. */
+/** `humanField` of a column, with a currency suffix as the format: "mrr_usd" is "MRR, $" ("Price, €", "Cost, £", "Revenue, UAH", "MRR, PLN"). The nine codes are usd, eur, gbp, uah, pln, chf, cad, aud, jpy. Only the last word of a key of two or more words counts. See `readable-names`. */
 export function humanColumn(key: string): string {
   const words = splitKey(key);
   const sign = words && words.length >= 2 ? CURRENCY_SIGNS[words[words.length - 1]!.toLowerCase()] : undefined;

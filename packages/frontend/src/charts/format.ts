@@ -3,8 +3,14 @@ import { noCategory } from "../messages.js";
 
 export type NumberFormat = "number" | "percent" | "currency";
 
-const nf = (n: number, decimals?: number) =>
-  n.toLocaleString("en-US", { minimumFractionDigits: decimals ?? 0, maximumFractionDigits: decimals ?? 2 });
+// A formatter is built once per option set: building one per cell is what made 80,000 cells cost 300 ms (#1204).
+const formatters = new Map<string, Intl.NumberFormat>();
+const formatter = (key: string, options: Intl.NumberFormatOptions) => {
+  let f = formatters.get(key);
+  if (!f) formatters.set(key, (f = new Intl.NumberFormat("en-US", options)));
+  return f;
+};
+const nf = (n: number, decimals?: number) => formatter(`n${decimals}`, { minimumFractionDigits: decimals ?? 0, maximumFractionDigits: decimals ?? 2 }).format(n);
 
 /**
  * English formats of the catalog: a percent is a fraction shown times 100; `unit` follows number and percent, leads currency.
@@ -27,7 +33,7 @@ export function formatValue(
       try {
         const none = o.fraction === "none" || (o.fraction === "auto" && Math.abs(n) >= 1000);
         const digits = o.decimals !== undefined ? { minimumFractionDigits: o.decimals, maximumFractionDigits: o.decimals } : none ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {};
-        return new Intl.NumberFormat("en-US", { style: "currency", currency: o.currency, ...digits }).format(n);
+        return formatter(`c${o.currency}${JSON.stringify(digits)}`, { style: "currency", currency: o.currency, ...digits }).format(n);
       } catch {
         // an unknown code: the plain number below
       }

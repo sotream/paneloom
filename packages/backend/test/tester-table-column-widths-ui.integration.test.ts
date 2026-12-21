@@ -749,25 +749,29 @@ describe("Table column widths (page-table-widths)", () => {
     }, 60_000);
   });
 
-  describe("The widget DataTable is unchanged", () => {
-    it("a wide card: the table fills it and the text column takes the spare width, as data-table 'Column widths' says", async () => {
+  describe("The widget DataTable follows the page rule (canvas-table-windowing, #1204)", () => {
+    it("a wide card: each column is as wide as its content within 72..280 px and the table does not fill the card", async () => {
       const { page, context } = await open(`/dashboards/${wdash}`);
       await page.getByRole("cell").first().waitFor({ timeout: 20_000 });
       await page.waitForTimeout(600);
       const r = await page.evaluate(() => {
         const t = document.querySelector("table") as HTMLElement;
         const ths = Array.from(t.querySelectorAll("th")) as HTMLElement[];
-        const card = t.parentElement as HTMLElement;
+        const card = t.closest('[role="region"]') as HTMLElement;
+        const longest = (k: number) => Math.max(...Array.from(t.querySelectorAll(`tbody tr:not([aria-hidden]) td:nth-child(${k + 1})`)).map((c) => (c.textContent ?? "").trim().length));
         return {
           table: t.getBoundingClientRect().width,
-          card: card.getBoundingClientRect().width,
-          id: ths[0]!.getBoundingClientRect().width,
-          name: ths[1]!.getBoundingClientRect().width,
+          card: card.clientWidth,
+          widths: ths.map((h) => h.getBoundingClientRect().width),
+          heads: ths.map((h) => (h.textContent ?? "").trim().length),
+          values: ths.map((_, k) => longest(k)),
         };
       });
-      expect(r.id, "the number column is 72 to 120 px").toBeLessThanOrEqual(120);
-      expect(r.table, "fills the card").toBeGreaterThan(r.card - 3);
-      expect(r.name, "the text column takes the spare width").toBeGreaterThan(r.table - r.id - 2);
+      r.widths.forEach((w: number, k: number) => {
+        const want = Math.min(280, Math.max(72, Math.max(7 * r.heads[k]! + 20, 7 * r.values[k]!) + 16));
+        expect(Math.abs(w - want), `column ${k}: ${w} px, content wants ${want}`).toBeLessThanOrEqual(4);
+      });
+      expect(r.table, "does not fill the card").toBeLessThan(r.card - 100);
       await context.close();
     }, 60_000);
   });

@@ -137,7 +137,7 @@ export const operations: Doc = {
       body: ["messageId", "action", "groups?", "names?"], codes: [200, 400, 403, 404, 409, 413, 415, 422, ...err],
     },
   },
-  "/api/v1/sources/{id}/suggestions": { get: { summary: "What to ask for on an empty dashboard, `{ suggestions: [{ text, type }] }` built from the column names of the source (no model call)", codes: [200, 404, 502, ...err] } },
+  "/api/v1/sources/{id}/suggestions": { get: { summary: "What to ask for on an empty dashboard, `{ suggestions: [{ text, type }] }` built from the column names of the source (no model call); `?all=true` gives every idea of every table", codes: [200, 400, 404, 502, ...err] } },
   "/api/v1/generate": {
     post: { summary: "Generate a dashboard from a request", body: ["sourceId", "request", "priorClarifications?"], codes: [200, 400, 404, 413, 415, 502, ...err] },
   },

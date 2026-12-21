@@ -321,10 +321,14 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
     GET: async (req) => {
       const id = (req.params as Params).id;
       if (!isUuid(id)) throw new ApiError(404, "source_not_found", "No such source.");
+      // `all=true`: every idea of every table, for the ideas menu of the message field (the same schema read, no model call); no parameter: at most four, for the start cards
+      const raw = (req.query as Record<string, unknown>)["all"];
+      if (raw !== undefined && raw !== "true") throw invalid([{ path: "/all", message: "Must be true." }]);
+      const all = raw === "true";
       const source = await findSource(pool, id, { actor: req.actor, need: "use" });
       const settings = await getSettings(pool);
       const schema = await introspect(deps, source, { distinct: true, redactColumns: settings.redactColumns, relations: wantsRelations(deps) });
-      return { suggestions: suggestPrompts(schema) };
+      return { suggestions: suggestPrompts(schema, all ? { all: true } : undefined) };
     },
   });
 }

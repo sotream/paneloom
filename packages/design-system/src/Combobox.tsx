@@ -115,13 +115,22 @@ export function Combobox({ label, placeholder, value, onValueChange, open, onOpe
   );
 }
 
-export type ComboboxMenuProps = { children: ReactNode };
+export type ComboboxMenuProps = {
+  children: ReactNode;
+  /** The menu sits above its anchor (the ideas menu of a message field); `reserve` px stay free on its side, and a new `key` places it again. */
+  above?: { reserve: number; key?: unknown };
+  /** An extra class (`pl-ideas`) and the accessible name of the listbox. */
+  className?: string;
+  label?: string;
+  /** A menu that scrolls and holds nothing focusable (the field names the active row) is itself `tabindex="0"`, as axe's `scrollable-region-focusable` asks. The caller closes the menu on Tab before focus moves, so it is never really a stop, and a press on it is prevented. */
+  scrollRegion?: boolean;
+};
 
 /** The popup of a `Combobox`: a listbox in the top layer under the field, as wide as it, at most 320 px high. It holds `ComboboxOption`s, `MenuSection`s and a `MenuMessage`. */
-export function ComboboxMenu({ children }: ComboboxMenuProps) {
+export function ComboboxMenu({ children, above, className, label, scrollRegion }: ComboboxMenuProps) {
   const { menuId, anchor } = useContext(Combo);
   const ref = useRef<HTMLDivElement>(null);
-  useTopLayer(ref, anchor, "fit");
+  useTopLayer(ref, anchor, "fit", true, 0, above);
   // a listbox must hold an option: while there is only a message (searching, no match) the popup is a plain region, so the role is not claimed with nothing in it
   const [options, setOptions] = useState(true);
   useLayoutEffect(() => setOptions(ref.current?.querySelector('[role="option"]') !== null));
@@ -130,8 +139,10 @@ export function ComboboxMenu({ children }: ComboboxMenuProps) {
       ref={ref}
       id={menuId}
       role={options ? "listbox" : undefined}
+      aria-label={options ? label : undefined}
+      tabIndex={scrollRegion ? 0 : undefined}
       {...(hasPopover() && { popover: "manual" })}
-      className="pl-listbox pl-combobox__menu"
+      className={className ? `pl-listbox pl-combobox__menu ${className}` : "pl-listbox pl-combobox__menu"}
       // a press on the menu must not take focus from the field
       onMouseDown={(e) => e.preventDefault()}
     >
@@ -151,6 +162,8 @@ export type ComboboxOptionProps = {
   description?: string;
   /** The whole text, the row's `title` (for a label that is cut). */
   title?: string;
+  /** A fixed `id`, for a caller that names the active row itself (`aria-activedescendant`); by default a generated one. */
+  id?: string;
   /** An action under the list: `aria-selected="false"`, and not a row the list starts on. */
   action?: boolean;
   /** Not choosable: `aria-disabled`, dimmed, no hover, skipped by the arrow keys; a click and Enter do nothing. The `description` still shows (why it is off). */
@@ -160,8 +173,9 @@ export type ComboboxOptionProps = {
 };
 
 /** One row of a `ComboboxMenu`: `surface-hover` while active (by the arrow keys or the pointer). */
-export function ComboboxOption({ icon, trailing, selected, description, title, action, disabled = false, onSelect, children }: ComboboxOptionProps) {
-  const id = useId();
+export function ComboboxOption({ icon, trailing, selected, description, title, action, disabled = false, onSelect, children, id: given }: ComboboxOptionProps) {
+  const generated = useId();
+  const id = given ?? generated;
   const { activeId, setActive } = useContext(Combo);
   const active = activeId === id && !disabled;
   const two = description !== undefined && typeof children === "string";

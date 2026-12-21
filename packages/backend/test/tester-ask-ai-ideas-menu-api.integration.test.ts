@@ -6,7 +6,6 @@ import { withClient } from "./helpers.js";
  * Black-box API tests of openspec/changes/ask-ai-ideas-menu (#1194): `GET /api/v1/sources/{id}/suggestions?all=true` ("Ideas come from the
  * source, with no model call", chat-panel delta). Written from the delta specs and the tester tasks only. No billed model call: the
  * harness's fake model counts what reaches it. Skipped like every integration suite when TEST_DATABASE_URL is not set.
- * it.fails until ask-ai-ideas-menu implementation merges: what `all=true` adds. Plain `it`: what already holds on main (the default answer,
  * the errors).
  */
 
@@ -63,8 +62,7 @@ const texts = (x: Idea[], type?: string) => x.filter((i) => !type || i.type === 
 const dflt = async (key: string): Promise<Idea[]> => (await get(key)).body.suggestions;
 
 describe("GET /sources/{id}/suggestions?all=true (ask-ai-ideas-menu)", () => {
-  it.fails("two measures and two categories: Numbers and Breakdowns (the card idea first in each category); a table with no time column has no LineChart", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
+  it("two measures and two categories: Numbers and Breakdowns (the card idea first in each category); a table with no time column has no LineChart", async () => {
     const r = await all("im_orders");
     expect(texts(r, "KpiCard")).toEqual(["Total amount", "Total quantity"]);
     expect(texts(r, "BarChart")).toEqual(["Quantity by status", "Amount by status", "Quantity by region", "Amount by region"]);
@@ -82,15 +80,13 @@ describe("GET /sources/{id}/suggestions?all=true (ask-ai-ideas-menu)", () => {
     }
   });
 
-  it.fails("a source of seven categories and two measures gives all 14 BarChart ideas, no cap per type", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
+  it("a source of seven categories and two measures gives all 14 BarChart ideas, no cap per type", async () => {
     const bars = texts(await all("im_wide"), "BarChart");
     expect(bars).toHaveLength(14);
     expect(new Set(bars.map((t) => t.toLowerCase())).size).toBe(14);
   });
 
-  it.fails("several tables: the ideas of every table, the main table's first in each type, one DataTable per table, no duplicate text", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
+  it("several tables: the ideas of every table, the main table's first in each type, one DataTable per table, no duplicate text", async () => {
     const a = await all("im_two");
     const d = await dflt("im_two");
     // every table brings its own idea; "Total amount" of orders and refunds is one idea (the first stays)
@@ -119,8 +115,7 @@ describe("GET /sources/{id}/suggestions?all=true (ask-ai-ideas-menu)", () => {
     }
   });
 
-  it.fails("a source with two measures gives more than four ideas (the default stays at four)", async () => {
-    // it.fails until ask-ai-ideas-menu implementation merges
+  it("a source with two measures gives more than four ideas (the default stays at four)", async () => {
     expect((await all("im_orders")).length).toBeGreaterThan(4);
     expect((await dflt("im_orders")).length).toBeLessThanOrEqual(4);
   });

@@ -4,7 +4,7 @@ import { useBox } from "../hooks.js";
 import type { Widget } from "@paneloom/catalog";
 import { kpiCompare, kpiComparisonLabel, kpiComplete, kpiPartialLast, kpiRows, kpiShort, kpiValue } from "./money.js";
 import { MIN_TABLE_SCROLL, BarChart as DsBarChart, DataTable as DsDataTable, KpiCard as DsKpiCard, type Sort } from "@paneloom/design-system";
-import { allRowsModel, barChartModel, dataTableModel } from "./data-widgets.js";
+import { allRowsSource, barChartModel, dataTableSource } from "./data-widgets.js";
 import type { RunResult } from "../types.js";
 import type { FilterValue } from "./dashboard-filters.js";
 import { useDrawOnce } from "./motion.js";
@@ -78,13 +78,16 @@ export function DataTable({ widget, result, notes }: { widget: Of<"DataTable">; 
   const { rules } = useValueRules();
   // every row is in the scroll area (the header stays); the table's own note is the first of the stacked notes under it
   // up to 10,000 rows: the model is built again only when the data, the sort or the value rules change
-  const m = useMemo(() => dataTableModel(widget, result, { sort, height: null, showAll: true, merged: mergedLookup(widget.query, rules) }), [widget, result, sort, rules]);
+  // the widths come from every row, once per result and rules (a sort changes the order, not the widths); only the rows in view are formatted
+  const source = useMemo(() => dataTableSource(widget, result, mergedLookup(widget.query, rules)), [widget, result, rules]);
+  const measure = useMemo(() => source.measure(), [source]);
+  const m = useMemo(() => source.view(sort), [source, sort]);
   const [own, setOwn] = useState(m.summary);
   return (
     <Noted notes={[own, ...notes]} min={MIN_TABLE_SCROLL}>
       <div className="table-fill">
         <div className="data-table">
-          <DsDataTable columns={m.columns} rows={m.rows} sort={sort} onSortChange={setSort} summary={m.summary} scrollLabel={`${widget.props.title ?? "Table"} table`} hideNote onNote={setOwn} />
+          <DsDataTable columns={m.columns} rows={m.rows} measure={measure} sort={sort} onSortChange={setSort} summary={m.summary} scrollLabel={`${widget.props.title ?? "Table"} table`} hideNote onNote={setOwn} />
         </div>
       </div>
     </Noted>
@@ -124,7 +127,7 @@ export function BarChart({ widget, result, table, onTable, drawn }: { widget: Of
  */
 export function ChartTableView({ widget, result }: { widget: Of<"BarChart"> | Of<"LineChart">; result: RunResult }) {
   const { rules } = useValueRules();
-  const m = allRowsModel(widget, result, mergedLookup(widget.query, rules));
+  const m = useMemo(() => allRowsSource(widget, result, mergedLookup(widget.query, rules)), [widget, result, rules]);
   return (
     <div className="chart-table">
       <div className="data-table data-table--all">

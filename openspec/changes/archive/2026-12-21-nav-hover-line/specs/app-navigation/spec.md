@@ -69,3 +69,37 @@ The top bar SHALL be a `banner` 56 px high (its bottom line included) on `surfac
 
 - **WHEN** the line is compared with the bar's `surface-default`
 - **THEN** `border-strong` is 1.96:1 in the light theme and 1.89:1 in the dark theme, and the `surface-hover` fill alone is 1.14:1 and 1.22:1, which is why the line is part of the hover
+
+### Requirement: All text sits on one line
+
+All text of a list page SHALL sit on one line, `layout-page-inset` from the left edge: intro text, the first tab, the toolbar row, and the left edge of every frame ("One table look", "Framed settings lists"). Text inside a frame is further in by its cell padding. Nothing takes a negative inline margin: there SHALL be no `-12px` bleed on a table, a `SettingsRow`, a tab or a heading. The one permitted exception is the transient hover layer of the first page tab ("Tabs" in `widget-inspector`): its hover fill and hover line may start `space-3` before the inset line, as an outset of a pseudo-element and not a margin; at rest and selected nothing sticks out.
+
+#### Scenario: Text on one line
+
+- **WHEN** Webhooks is shown in a 1440 px window with one row
+- **THEN** the brand, the first tab, the intro line, the toolbar row and the left border of the table are all 40 px from the left edge, and the Destination text is further in by the cell padding
+
+#### Scenario: A bordered table
+
+- **WHEN** View data is shown with its table
+- **THEN** the left border of the table is 40 px from the left edge, and its text is further in by the table's own padding
+
+#### Scenario: Settings with a control column
+
+- **WHEN** `#/settings/data-privacy` is shown in a 1440 px window
+- **THEN** the framed list starts 40 px from the left edge and the 88 px control column of each `SettingsRow` is inside it by the row padding, as in Figma 775:8835; see the decision on #528
+
+#### Scenario: Settings
+
+- **WHEN** `#/settings/general` is shown in a 1440 px window
+- **THEN** the "General settings" tab text and the left border of the framed list are 40 px from the left edge, and nothing sticks out to the left of them while no tab is hovered
+
+#### Scenario: No scroll at the narrowest
+
+- **WHEN** a list page is shown in a 320 px window
+- **THEN** the inset is 16 px and the page has no horizontal scroll
+
+#### Scenario: The first tab hover is the only outset
+
+- **WHEN** the pointer is over the first tab on Webhooks in a 1440 px window
+- **THEN** the tab's hover fill and line start 28 px from the left edge, while the label, the row's line, the toolbar and the table stay at 40 px; when the pointer leaves, nothing sticks out
