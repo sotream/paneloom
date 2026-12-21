@@ -79,7 +79,8 @@ describe("navigation links", () => {
   it("the current section has a 2 px accent line under it, not a filled pill", () => {
     expect(nav).toContain(".pl-nav-item:hover, .pl-nav-item[aria-current=\"page\"] { color: var(--color-text-default); }");
     expect(dsRule(".pl-nav-item")).not.toContain("accent");
-    expect(dsRule(".pl-nav-item")).not.toContain("background");
+    // the link has no fill at rest; its hover fill and line are in `.pl-nav-item:hover` and `::after` (nav-hover-line)
+    expect(dsRule(".pl-nav-item")).not.toMatch(/(^|[;{\s])background(-color)?:/);
     expect(dsRule(".pl-appnav__line")).toContain("height: var(--border-width-emphasis)");
     expect(dsRule(".pl-appnav__line")).toContain("background: var(--color-accent-fill)");
     expect(dsRule('.pl-appnav__line[data-ready="true"]')).toContain("var(--motion-duration-fast)");

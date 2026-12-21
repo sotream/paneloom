@@ -20,6 +20,7 @@ describe("No state selector uses surface-sunken", () => {
     "menu.css": [".pl-menu-item:hover"],
     "filter.css": [".pl-filter-trigger:hover:not(:disabled)", ".pl-filter-option:hover", ".pl-filter-option:focus-visible", ".pl-filter-menu-item--highlighted"],
     "combobox.css": [".pl-option:hover"],
+    "app-nav.css": [".pl-nav-item:hover"],
     "inspector.css": [".pl-tabs__tab:hover"],
     "date-filter.css": [".pl-date-preset:hover", ".pl-date-preset:focus-visible", ".pl-cal-day:hover:not(.pl-cal-day--blank)"],
     "alerts.css": [".pl-day:hover", ".pl-alert-item__open:hover", ".pl-jobs__row:hover"],
