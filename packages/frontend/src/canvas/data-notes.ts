@@ -1,6 +1,6 @@
 /** The notes under a widget that come from the run result's data facts. Pure: no React, no DOM. */
 import type { Widget } from "@paneloom/catalog";
-import { humanField, tableNoun } from "@paneloom/catalog/describe-query";
+import { humanColumn, tableNoun } from "@paneloom/catalog/describe-query";
 import { labelOfField } from "@paneloom/catalog/reading";
 import { missingNote, nonPositiveNote, partialNote, repeatsNote } from "../messages.js";
 import type { RunResult } from "../types.js";
@@ -10,9 +10,10 @@ import { kpiPartialLast } from "./money.js";
 /** At most two fields are named; the rest are left out. */
 const MAX_FIELDS = 2;
 
-/** "1,100 of 1,500 rows have no Amount, $", one per field that has missing values; the label is the widget's stored one, else `humanField` of the field. */
+/** "1,100 of 1,500 rows have no Amount, $", one per field that has missing values; the label is the widget's stored one, else `humanColumn` of the field. A KPI's title is free text, not a column name: it always uses `humanColumn`. */
 export function missingNotes(widget: Widget, result: RunResult): string[] {
-  return (result.missing ?? []).filter((m) => m.missing > 0).slice(0, MAX_FIELDS).map((m) => missingNote(m.missing, m.total, labelOfField(widget, m.field) ?? humanField(m.field)));
+  const label = (field: string) => (widget.component === "KpiCard" ? undefined : labelOfField(widget, field)) ?? humanColumn(field);
+  return (result.missing ?? []).filter((m) => m.missing > 0).slice(0, MAX_FIELDS).map((m) => missingNote(m.missing, m.total, label(m.field)));
 }
 
 /** "The first and last months may be partial" for a line chart; nothing for another widget or when no edge is cut. */

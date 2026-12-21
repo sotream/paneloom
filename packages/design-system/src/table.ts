@@ -20,6 +20,11 @@ export const MAX_COLUMNS = 8;
 export const ROW_HEIGHT = 32;
 export const NOTE_HEIGHT = 28;
 export const NOTE_GAP = 8;
+/** What each note after the first adds to a block of stacked notes: a 16 px text line and `space-1`. */
+export const NOTE_STEP = 20;
+
+/** The height of `count` stacked notes: 28, then 20 more for each next; 0 for a count that is not an integer of 1 or more. */
+export const noteStackHeight = (count: number): number => (Number.isInteger(count) && count >= 1 ? NOTE_HEIGHT + NOTE_STEP * (count - 1) : 0);
 
 /** Number, currency, percent, date and delta columns are right-aligned; text columns start. */
 export const columnAlign = (type: ColumnType): "start" | "end" => (type === "text" ? "start" : "end");

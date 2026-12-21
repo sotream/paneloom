@@ -66,7 +66,7 @@ const READABLE_AGG = { sum: "Sum", avg: "Average", min: "Smallest", max: "Larges
 
 /** The naming of `readableQueryDetails`: no alias, no key; `sort` is given by the caller because it reads the widget's column labels. */
 export const readableNaming = (query: QuerySpec, sort: Naming["sort"], label?: (m: QuerySpec["measures"][number]) => string | undefined): Naming => {
-  const field = (r: Ref) => (tableKey(query, r) === "" ? humanField(r.field) : `${humanField(r.field)} (${humanField(tableKey(query, r))})`);
+  const field = (r: Ref) => (tableKey(query, r) === "" ? humanColumn(r.field) : `${humanColumn(r.field)} (${humanField(tableKey(query, r))})`);
   // a stored label (the widget's own) names the measure as written; without one, the human name of the field
   const measure = (m: QuerySpec["measures"][number]): string => {
     if (m.agg === "count" && m.field === undefined) return "Count of rows";
@@ -223,15 +223,31 @@ const ACRONYMS = new Set(["id", "url", "ip", "sku", "uuid", "api", "mrr", "arr",
 
 /** The one rule that turns a key into a name a person reads ("created_at" is "Created at", "SalesOrderID" is "Sales Order ID", "mrr_usd" is "MRR usd"); the acronyms are `ACRONYMS`; see the `readable-names` spec. */
 export function humanField(key: string): string {
-  if (/\s/.test(key) && !/[_\-.]/.test(key)) return key;
+  const words = splitKey(key);
+  return words === undefined ? key : name(words);
+}
+
+/** The words of a key, or undefined for a key `humanField` leaves as written (a spaced phrase, or only separators). */
+function splitKey(key: string): string[] | undefined {
+  if (/\s/.test(key) && !/[_\-.]/.test(key)) return undefined;
   const spaced = key.replace(/[_\-.\s]+/g, " ").trim();
-  if (spaced === "") return key;
-  const words = spaced
-    .replace(/(?<=\p{Ll})(?=\p{Lu})|(?<=\p{Lu})(?=\p{Lu}\p{Ll})/gu, " ")
-    .split(" ")
-    .map((w) => (ACRONYMS.has(w.toLowerCase()) ? w.toUpperCase() : w))
-    .join(" ");
-  return words[0]!.toUpperCase() + words.slice(1);
+  if (spaced === "") return undefined;
+  return spaced.replace(/(?<=\p{Ll})(?=\p{Lu})|(?<=\p{Lu})(?=\p{Lu}\p{Ll})/gu, " ").split(" ");
+}
+
+const name = (words: string[]): string => {
+  const text = words.map((w) => (ACRONYMS.has(w.toLowerCase()) ? w.toUpperCase() : w)).join(" ");
+  return text[0]!.toUpperCase() + text.slice(1);
+};
+
+/** The currency a last word of a column key stands for, as its sign. */
+const CURRENCY_SIGNS: Record<string, string> = { usd: "$", eur: "€", gbp: "£", uah: "UAH" };
+
+/** `humanField` of a column, with a currency suffix as the format: "mrr_usd" is "MRR, $" ("Price, €", "Cost, £", "Revenue, UAH"). Only the last word of a key of two or more words counts. See `readable-names`. */
+export function humanColumn(key: string): string {
+  const words = splitKey(key);
+  const sign = words && words.length >= 2 ? CURRENCY_SIGNS[words[words.length - 1]!.toLowerCase()] : undefined;
+  return words && sign !== undefined ? `${name(words.slice(0, -1))}, ${sign}` : humanField(key);
 }
 
 /** A readable name inside a sentence: a name whose first character is its only capital gets a lower-case first letter. */
@@ -241,7 +257,7 @@ export function inSentence(name: string): string {
 
 /** A field of the empty title: "lead source", or "region (customers)" for a joined table. */
 const sentenceField = (query: QuerySpec, r: Ref): string =>
-  tableKey(query, r) === "" ? inSentence(humanField(r.field)) : `${inSentence(humanField(r.field))} (${inSentence(humanField(tableKey(query, r)))})`;
+  tableKey(query, r) === "" ? inSentence(humanColumn(r.field)) : `${inSentence(humanColumn(r.field))} (${inSentence(humanField(tableKey(query, r)))})`;
 
 /** The title of an empty widget: what was asked, from the query alone ("No leads from 1 to 28 Feb 2025 where stage is won"). */
 export function emptyTitle(query: QuerySpec): string {
