@@ -71,7 +71,7 @@ describe("sources list", () => {
     expect(screen.queryByRole("link", { name: "View data" })).toBeNull();
     expect(document.querySelector(".badge")).toBeNull();
     expect(screen.getByRole("list").className).toBe("pl-card-grid");
-    expect(screen.getByRole("main").className).toContain("screen--page");
+    expect(screen.getByRole("main").className).toContain("screen--wide");
   });
 
   it("the two lines of a card: type, size and currency; Uploaded or Connected, and how many dashboards use it", async () => {
