@@ -301,7 +301,7 @@ describe("the app-shell pages in the browser", () => {
       await context.close();
     });
 
-    it("the grid: three columns of about 378.7 px with a 32 px column gap and a 48 px row gap at 1440; two at 800; one at 600; the page is 1200 wide and centred at 1920", async () => {
+    it("the grid: three columns of 432 px with a 32 px column gap and a 48 px row gap at 1440 (card-grid-wide); two at 800; one at 600; the grid runs from 40 to 1880 at 1920", async () => {
       for (let i = 0; i < 6; i++) await dash(`Grid ${++n}`);
       const measure = async (width: number) => {
         const { page, context } = await open("#/dashboards", { width });
@@ -330,7 +330,7 @@ describe("the app-shell pages in the browser", () => {
       const w1440 = await measure(1440);
       expect([w1440.cols, w1440.width, w1440.colGap, w1440.rowGap]).toEqual([
         3,
-        Math.round((1200 - 2 * 32) / 3),
+        Math.round((1440 - 80 - 2 * 32) / 3),
         "32px",
         "48px",
       ]);
@@ -341,8 +341,8 @@ describe("the app-shell pages in the browser", () => {
       const w600 = await measure(600);
       expect(w600.cols).toBe(1);
       const w1920 = await measure(1920);
-      // the cap is 1200 of content, left-aligned at the 40 px inset (page-layout-inset)
-      expect(w1920.gridWidth).toBe(1200);
+      // card-grid-wide: no maximum width, from the 40 px inset (page-layout-inset) to 40 px from the right edge
+      expect(w1920.gridWidth).toBe(1920 - 80);
       expect(Math.abs(w1920.gridLeft - 40)).toBeLessThanOrEqual(1);
       for (const m of [w1440, w800, w600, w1920]) expect(m.scroll).toBe(false);
     }, 120_000);

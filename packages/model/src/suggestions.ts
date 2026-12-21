@@ -1,4 +1,4 @@
-import { humanField, inSentence } from "@paneloom/catalog";
+import { humanColumn, humanField, inSentence } from "@paneloom/catalog";
 import type { SchemaColumnInput, SchemaInput } from "./types.js";
 
 export type SuggestionType = "KpiCard" | "LineChart" | "BarChart" | "DataTable";
@@ -10,7 +10,7 @@ export interface Suggestion {
 const idLike = (name: string): boolean => /^id$|_id$|^uuid$|_uuid$/i.test(name);
 const NOT_ROWS = new Set(["data", "dataset", "table", "sheet", "export", "file", "csv", "raw", "temp", "tmp", "view"]);
 // inside a sentence a readable name starts in lower case; at the start of an idea it keeps its capital
-const inside = (c: SchemaColumnInput): string => inSentence(humanField(c.name));
+const inside = (c: SchemaColumnInput): string => inSentence(humanColumn(c.name));
 
 /** The last word of the table's readable name when it is a plain word, else "rows". */
 function rowsWord(table: string): string {
@@ -48,8 +48,8 @@ export function suggestPrompts(schema: SchemaInput, max = 4): Suggestion[] {
     if (!out.some((s) => s.text.toLowerCase() === text.toLowerCase())) out.push({ text, type });
   };
   add(m ? `Total ${inside(m)}` : `Number of ${rows}`, "KpiCard");
-  if (t) add(m ? `${humanField(m.name)} per month` : `Number of ${rows} per month`, "LineChart");
-  if (c) add(m ? `${humanField((m2 ?? m).name)} by ${inside(c)}` : `Number of ${rows} by ${inside(c)}`, "BarChart");
+  if (t) add(m ? `${humanColumn(m.name)} per month` : `Number of ${rows} per month`, "LineChart");
+  if (c) add(m ? `${humanColumn((m2 ?? m).name)} by ${inside(c)}` : `Number of ${rows} by ${inside(c)}`, "BarChart");
   // without a date column "latest" would only mean insertion order
   if (t) add(`Latest ${rows}`, "DataTable");
   else if (m) add(`Top 10 ${rows} by ${inside(m)}`, "DataTable");

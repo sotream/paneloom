@@ -1,7 +1,7 @@
 /* The measures of the app shell's components (the designer's component descriptions, Figma 18 November) that no token carries; written once here, as chat.css does for the panel.
    The 1200 px page is the token `--layout-max-page` (in the export since 2026-11-18); the 56 px bar is `--pl-topbar` (chat.css) and the 28 and 32 px controls are `--size-control-*`. */
 :root {
-  --pl-card-min: 320px; /* a card column is at least this wide: three of 384 in the 1200 page, two at 800, one at 600 */
+  --pl-card-min: 320px; /* a card column is at least this wide: two columns at 800 px, one at 600 (the column count of the card grid, see below) */
   --pl-source-card-min: 200px; /* a source card is at least this high */
   --pl-thumb-ratio: 16 / 10; /* the layout thumbnail's frame (384 x 240 at three columns) */
   --pl-empty-max: 440px; /* the widest an empty state grows */
@@ -9,12 +9,18 @@
   --pl-toolbar-gap: var(--space-6); /* from a list page's toolbar row to its list: Dashboards, Sources, the Activity tab (24 px; at 16 px a search field's border ran into the thumbnails') */
   --pl-avatar: 24px; /* the account control's circle */
 }
-/* The grid of the cards, the same columns on the Dashboards and the Sources page (the gap differs, below): columns of at least --pl-card-min (three of 384 in the 1200 page, two at 800, one at 600) and a space-6 gap.
-   The min() lets one column shrink below 320 in a narrow window instead of sticking out of it. */
-.pl-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--pl-card-min), 100%), 1fr)); gap: var(--space-6); }
+/* The grid of the cards, the same rule on the Dashboards and the Sources page (the gap differs, below). Columns of at least --pl-card-min and at most --pl-card-columns-max (5, a designer's measure that no token carries); the minimum is a fifth of the room after the gaps, so a sixth column never fits and a fifth comes as soon as five cards of 320 px and their gaps do.
+   The gap is space-6 here. The min() lets one column shrink below 320 in a narrow window instead of sticking out of it. */
+.pl-card-grid {
+  --pl-card-gap: var(--space-6);
+  --pl-card-columns-max: 5;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(var(--pl-card-min), calc((100% - (var(--pl-card-columns-max) - 1) * var(--pl-card-gap)) / var(--pl-card-columns-max) - 1px))), 1fr));
+  gap: var(--pl-card-gap);
+}
 ul.pl-card-grid, ol.pl-card-grid { list-style: none; margin: 0; padding: 0; }
 /* Dashboards: space-7 between columns, space-8 between rows, because each card has its name and meta line under the thumbnail. The Sources grid keeps space-6. */
-.pl-card-grid--dashboards { column-gap: var(--space-7); row-gap: var(--space-8); }
+.pl-card-grid--dashboards { --pl-card-gap: var(--space-7); row-gap: var(--space-8); }
 
 /* layout-page-inset (the designer's decision, #855) is the space from the window edge to the page's text line: 16px (space-4) below 640px, 24px (space-6) from 640px, 40px from 1024px.
    The export has no responsive modes, so the three values are media queries here; the designer owns the value. */
