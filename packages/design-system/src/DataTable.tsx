@@ -130,13 +130,14 @@ export type DataTableProps = {
 const isDelta = (v: CellValue): v is DeltaValue => typeof v === "object" && v !== null && !("text" in v);
 
 /** The width of the element in `ref`, measured with ResizeObserver; null while unknown or where it is missing. */
-function useMeasuredWidth(ref: React.RefObject<HTMLElement | null>, enabled: boolean): number | null {
+function useMeasuredWidth(ref: React.RefObject<HTMLElement | null>, enabled: boolean, content = false): number | null {
   const [measured, setMeasured] = useState<number | null>(null);
   // a layout effect: the first paint already has the settled columns, not a provisional set
   useLayoutEffect(() => {
     const el = ref.current;
     if (!enabled || !el) return;
-    const w = el.getBoundingClientRect().width;
+    // `content`: the scroll view's content box, which is narrower than the table by the scrollbar track
+    const w = content ? el.clientWidth : el.getBoundingClientRect().width;
     if (w > 0) setMeasured(w);
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver((entries) => {
@@ -159,14 +160,17 @@ const Spacer = ({ rows, columns }: { rows: number; columns: number }) => (
 /** The body of a WidgetShell: a header row, body rows and a note that is always there. */
 export function DataTable({ columns, rows, measure, sort, onSortChange, width, summary, action, scrollLabel, hideNote = false, onNote }: DataTableProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const measured = useMeasuredWidth(ref, width === undefined);
+  const view = useRef<HTMLElement | null>(null);
   const canvas = scrollLabel !== undefined;
+  // a canvas table fits its columns to the scroll view's content box (the stable scrollbar gutter takes the rest), so none is hidden or scrolled for nothing
+  const measured = useMeasuredWidth(canvas ? view : ref, width === undefined, canvas);
   const own = useMemo(() => (canvas && !measure ? measureColumns(columns, rows) : undefined), [canvas, measure, columns, rows]);
   const { columns: shown, widths, hidden } = columnWidths(columns, canvas ? [] : Array.isArray(rows) ? rows : Array.from({ length: rows.length }, (_, i) => rowAt(rows, i)), width ?? measured ?? Number.NaN, measure ?? own);
   const n = rows.length;
   const { start, end, onState } = useRowWindow(n);
-  const view = useRef<HTMLElement | null>(null);
   const toTop = () => view.current && (view.current.scrollTop = 0);
+  // a new result (or order) starts at the first row
+  useLayoutEffect(() => void toTop(), [rows, measure]);
   // ↑ ↓ one row; PgUp PgDn the rows in view less one; Home, End: the scroll moves by whole rows and no row is marked
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     const el = e.currentTarget;

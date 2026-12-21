@@ -121,3 +121,26 @@ describe("a canvas table is windowed", () => {
     expect(screen.queryByText("Show all")).toBeNull();
   });
 });
+
+describe("the fit uses the scroll view's content box", () => {
+  const two: TableColumn[] = [
+    { field: "a", label: "Name", type: "text", priority: 1 },
+    { field: "b", label: "Other", type: "text", priority: 2 },
+  ];
+  const widthOf = (w: number) => {
+    const desc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
+    Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, get() { return (this as HTMLElement).getAttribute("role") === "region" ? w : 0; } });
+    try {
+      render(<DataTable columns={two} rows={[{ a: "x", b: "y" }]} summary="1 row" scrollLabel="B table" />);
+      return screen.queryAllByRole("columnheader").length;
+    } finally {
+      if (desc) Object.defineProperty(HTMLElement.prototype, "clientWidth", desc);
+      cleanup();
+    }
+  };
+  it("a column that fits the content box stays; one pixel less hides the priority 2 column", () => {
+    const need = 72 + 72; // two short columns
+    expect(widthOf(need)).toBe(2);
+    expect(widthOf(need - 1)).toBe(1);
+  });
+});
