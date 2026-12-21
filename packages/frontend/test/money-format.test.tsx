@@ -1,7 +1,11 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Widget } from "@paneloom/catalog";
-import { allRowsModel, barChartModel, dataTableModel } from "../src/canvas/data-widgets.js";
+import { allRowsSource, barChartModel, dataTableSource } from "../src/canvas/data-widgets.js";
+// the rows of a table or of a bar chart shown as a table, made as the canvas makes them one by one
+const materialize = (s: ReturnType<typeof allRowsSource>) => ({ ...s, rows: Array.from({ length: s.rows.length }, (_, i) => s.rows.row(i)) });
+const tableOf = (w: Parameters<typeof dataTableSource>[0], r: Parameters<typeof dataTableSource>[1]) => materialize(dataTableSource(w, r).view(null));
+const allRows = (w: Parameters<typeof allRowsSource>[0], r: Parameters<typeof allRowsSource>[1]) => materialize(allRowsSource(w, r));
 import { kpiValue } from "../src/canvas/money.js";
 import { KpiCard } from "../src/canvas/widgets.js";
 import { exactCurrency, formatValue, hasFraction } from "../src/charts/format.js";
@@ -72,7 +76,7 @@ describe("the KPI value and its exact text", () => {
 describe("a table currency column has one format", () => {
   const widget = { id: "t", component: "DataTable", props: { columns: [{ field: "stage", label: "Stage", type: "text", priority: 1 }, { field: "total", label: "Total", type: "currency", priority: 1 }] }, query: { source: "s", table: "t", measures: [], dimensions: [], filters: [], orderBy: [], limit: 10 }, layout: { col: 0, row: 0, w: 8, h: 4 }, confidence: 0.9 } as never;
   const table = (totals: unknown[], currency: string | null = "EUR") =>
-    dataTableModel(widget, { columns: [], rows: totals.map((total, i) => ({ stage: `s${i}`, total })), rowCount: totals.length, truncated: false, durationMs: 1, sql: "", params: [], currency }, { sort: null, height: null, showAll: false }).rows.map((r) => r["total"]);
+    tableOf(widget, { columns: [], rows: totals.map((total, i) => ({ stage: `s${i}`, total })), rowCount: totals.length, truncated: false, durationMs: 1, sql: "", params: [], currency }).rows.map((r) => r["total"]);
   it("a fraction anywhere gives every value the currency's digits", () => {
     expect(table([1200, 890.4, 5])).toEqual(["€1,200.00", "€890.40", "€5.00"]);
   });
@@ -85,8 +89,7 @@ describe("a table currency column has one format", () => {
   });
   it("the decision looks at every fetched row, also the ones not shown", () => {
     const rows = Array.from({ length: 30 }, (_, i) => ({ stage: `s${i}`, total: i === 29 ? 5.25 : 100 }));
-    const m = dataTableModel(widget, { columns: [], rows, rowCount: 30, truncated: false, durationMs: 1, sql: "", params: [], currency: "EUR" }, { sort: null, height: 200, showAll: false });
-    expect(m.rows.length).toBeLessThan(30);
+    const m = tableOf(widget, { columns: [], rows, rowCount: 30, truncated: false, durationMs: 1, sql: "", params: [], currency: "EUR" });
     expect(m.rows[0]!["total"]).toBe("€100.00");
   });
 });
@@ -154,7 +157,7 @@ describe("a bar chart's labels are compact, each by its own value", () => {
     expect(labels(bar({ yFormat: "number" }), result([1344500, 890.4]))).toEqual(["1.34M", "890"]);
   });
   it("Show all decides once over every fetched row of the measure column", () => {
-    expect(allRowsModel(bar(), result([1344500, 890.4])).rows.map((r) => r["total"])).toEqual(["€1,344,500", "€890"]);
-    expect(allRowsModel(bar(), result([890.4, 12])).rows.map((r) => r["total"])).toEqual(["€890.40", "€12.00"]);
+    expect(allRows(bar(), result([1344500, 890.4])).rows.map((r) => r["total"])).toEqual(["€1,344,500", "€890"]);
+    expect(allRows(bar(), result([890.4, 12])).rows.map((r) => r["total"])).toEqual(["€890.40", "€12.00"]);
   });
 });

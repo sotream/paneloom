@@ -3,7 +3,7 @@
  * and the text of their notes. Pure: no React, no DOM.
  */
 import type { Widget } from "@paneloom/catalog";
-import { foldOther, measureColumns, sortRows, visibleBarCount, visibleRowCount, type BarChartRow, type CellValue, type MergedMarkerProps, type Priority, type RowSource, type Sort, type TableColumn } from "@paneloom/design-system";
+import { foldOther, measureColumns, sortRows, visibleBarCount, type BarChartRow, type CellValue, type MergedMarkerProps, type Priority, type RowSource, type Sort, type TableColumn } from "@paneloom/design-system";
 import { naturalSort } from "./value-order.js";
 import { isMidnightUtc, formatTimestamp, isTimestamp, timestampMs } from "@paneloom/catalog/date-format";
 import { categoryText, formatCell, formatCompact, formatValue, hasFraction, isBlank, type NumberFormat } from "../charts/format.js";
@@ -33,7 +33,7 @@ export type MergedLookup = (alias: string, text: string) => MergedMarkerProps | 
 const chartFraction = (values: readonly number[]): "full" | "none" => (values.some((v) => Math.abs(v) >= 1000) ? "none" : "full");
 
 /**
- * Rows and note of a bar chart. The note's action ("Show all") switches the widget to a table of every row (`allRowsModel`).
+ * Rows and note of a bar chart. The note's action ("Show all") switches the widget to a table of every row (`allRowsSource`).
  * The labels are compact ("UAH 147K"), each by its own value; the exact value rides along when the label is shortened.
  * `options.height` is the measured height of the widget's body: only the rows that fit are shown ("Bars that fit"). `null` (not measured yet)
  * cuts a value-ordered chart at `top` (`DEFAULT_TOP`) and shows every row of a natural-ordered one. `options.notes` (default 1) is the number of notes the body reserves room for.
@@ -156,13 +156,6 @@ export function allRowsSource(widget: Of<"BarChart"> | Of<"LineChart">, result: 
     );
   return { columns, rows: { length: result.rows.length, row: (i) => row(result.rows[i] as Row) }, summary: rowsText(result, result.rows.length) };
 }
-
-/** `allRowsSource` with every row made. */
-export function allRowsModel(widget: Of<"BarChart"> | Of<"LineChart">, result: RunResult, merged?: MergedLookup): TableModel {
-  const { columns, rows, summary } = allRowsSource(widget, result, merged);
-  return { columns, rows: Array.from({ length: rows.length }, (_, i) => rows.row(i)), summary };
-}
-
 type Column = Of<"DataTable">["props"]["columns"][number];
 
 /** The number a sort compares: the value, or for a delta column the change `current - previous`; text and dates as text. */
@@ -205,14 +198,6 @@ function cell(widget: Of<"DataTable">, col: Column, row: Row, currency?: string 
   return tooltip === undefined && !m ? text : { text, ...(tooltip !== undefined && { tooltip }), ...(m && { merged: m }) };
 }
 
-export type TableModel = {
-  columns: TableColumn[];
-  rows: Record<string, CellValue>[];
-  /** The note at the end of the rows. */
-  summary: string;
-  actionLabel?: string;
-};
-
 /** What a canvas table needs from a result: the columns, the formatting of a row, and the sorted rows made when drawn. */
 function tableFormat(widget: Of<"DataTable">, result: RunResult, merged: MergedLookup | undefined, scope: readonly Row[]) {
   const cols = widget.props.columns;
@@ -253,25 +238,4 @@ export function dataTableSource(widget: Of<"DataTable">, result: RunResult, merg
       return { columns, rows: { length: sorted.length, row: (i) => format(sorted[i] as Row) }, summary: `${rowsText(result, all.length)}${sortText(cols, sort)}` };
     },
   };
-}
-
-/**
- * `height` is the measured height of the body, or null while unknown (all rows show). `sort` is the view state
- * (start it with `props.sort`). Sorting runs over every fetched row, before the rows are cut.
- */
-export function dataTableModel(
-  widget: Of<"DataTable">,
-  result: RunResult,
-  options: { sort: Sort | null; height: number | null; showAll: boolean; merged?: MergedLookup },
-): TableModel {
-  const n = result.rows.length;
-  const sorted = options.sort ? sortRows(result.rows as Row[], options.sort, (r, f) => sortKey(widget.props.columns, r, f)) : (result.rows as Row[]);
-  const fit = options.height === null ? n : Math.min(n, visibleRowCount(options.height));
-  const shown = options.showAll ? n : fit;
-  const onScreen = sorted.slice(0, shown);
-  const { columns, format } = tableFormat(widget, result, options.merged, onScreen);
-  const rows = onScreen.map(format);
-  const summary = `${rowsText(result, n)}${sortText(widget.props.columns, options.sort)}`;
-  if (fit >= n) return { columns, rows, summary };
-  return { columns, rows, summary, actionLabel: options.showAll ? "Show fewer" : "Show all" };
 }
