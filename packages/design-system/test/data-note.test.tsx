@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { DataNote } from "../src/index.js";
+import { DataNote, NOTE_STEP, noteStackHeight } from "../src/index.js";
 import { readStyle } from "./helpers.js";
 
 const css = readStyle("data-note.css");
@@ -49,5 +49,12 @@ describe("DataNote", () => {
 
   it("uses the subtle text colour", () => {
     expect(css).toMatch(/\.pl-note__summary \{[^}]*color: var\(--color-text-subtle\)/);
+  });
+});
+
+describe("noteStackHeight", () => {
+  it("is 28 for one note and 20 more for each next", () => {
+    expect(NOTE_STEP).toBe(20);
+    expect([0, 1, 2, 3, -1, 1.5, Number.NaN].map(noteStackHeight)).toEqual([0, 28, 48, 68, 0, 0, 0]);
   });
 });

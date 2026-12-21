@@ -236,6 +236,13 @@ describe("visibleBarCount", () => {
     expect(visibleBarCount(250, 9)).toBe(7);
     expect(visibleBarCount(162, 6)).toBe(4);
   });
+  it("reserves the room of several stacked notes", () => {
+    expect(visibleBarCount(252, 12, 2)).toBe(7);
+    expect(visibleBarCount(250, 12, 2)).toBe(6);
+    expect(visibleBarCount(252, 12, 3)).toBe(6);
+    expect(visibleBarCount(162, 6, 2)).toBe(3);
+    expect(visibleBarCount(252, 12, 1)).toBe(visibleBarCount(252, 12));
+  });
   it("is 0 for no usable height", () => {
     expect(visibleBarCount(30, 5)).toBe(0);
     expect(visibleBarCount(-10, 5)).toBe(0);

@@ -36,9 +36,9 @@ const chartFraction = (values: readonly number[]): "full" | "none" => (values.so
  * Rows and note of a bar chart. The note's action ("Show all") switches the widget to a table of every row (`allRowsModel`).
  * The labels are compact ("UAH 147K"), each by its own value; the exact value rides along when the label is shortened.
  * `options.height` is the measured height of the widget's body: only the rows that fit are shown ("Bars that fit"). `null` (not measured yet)
- * cuts a value-ordered chart at `top` (`DEFAULT_TOP`) and shows every row of a natural-ordered one.
+ * cuts a value-ordered chart at `top` (`DEFAULT_TOP`) and shows every row of a natural-ordered one. `options.notes` (default 1) is the number of notes the body reserves room for.
  */
-export function barChartModel(widget: Of<"BarChart">, result: RunResult, options: { height: number | null; merged?: MergedLookup } = { height: null }): BarModel {
+export function barChartModel(widget: Of<"BarChart">, result: RunResult, options: { height: number | null; notes?: number; merged?: MergedLookup } = { height: null }): BarModel {
   const p = widget.props;
   const dim = result.columns.find((c) => c.kind === "dimension");
   const measure = result.columns.find((c) => c.kind === "measure");
@@ -52,12 +52,13 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult, options
     value: measure ? (num(r[measure.alias]) ?? Number.NaN) : Number.NaN,
   }));
   const n = items.length;
+  const notes = options.notes ?? 1;
   const mark = (category: string, empty: boolean) => {
     const m = dim && !empty ? options.merged?.(dim.alias, category) : undefined;
     return m ? { merged: m } : {};
   };
   // a height that is not measured, or has no room for even one row (a body that is 0 px or hidden), is as good as unknown: no "Top 0 of N"
-  const height = options.height !== null && visibleBarCount(options.height, Math.max(n, 1)) >= 1 ? options.height : null;
+  const height = options.height !== null && visibleBarCount(options.height, Math.max(n, 1), notes) >= 1 ? options.height : null;
   const format = (p.yFormat as NumberFormat | undefined) ?? "number";
   // the compact label, and the exact value when the label is shortened (the tooltip on the bar's value)
   const fmt = (v: unknown) => {
@@ -71,7 +72,7 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult, options
     const first = widget.query.orderBy[0];
     const byMeasure = first !== undefined && widget.query.measures.some((m) => m.alias === first.by);
     const ordered = !dim || byMeasure ? items : naturalSort(items, (i) => i.key, { type: dim.type, enumOrder: dim.enumOrder }, first?.by === dim.alias ? first.dir : "asc");
-    const fit = height === null ? n : visibleBarCount(height, n);
+    const fit = height === null ? n : visibleBarCount(height, n, notes);
     const shown = ordered.slice(0, fit);
     return {
       rows: shown.map((i) => ({ category: i.category, ...fmt(i.raw), amount: i.value, ...(i.empty && { empty: true }), ...mark(i.category, i.empty) })),
@@ -83,8 +84,8 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult, options
   const summable = p.summable === true;
   let top: number;
   if (height === null) top = p.top ?? DEFAULT_TOP;
-  else if (n <= limit && visibleBarCount(height, n) === n) top = n;
-  else top = Math.min(limit, Math.max(0, visibleBarCount(height, n <= limit ? n : Number.POSITIVE_INFINITY) - (summable ? 1 : 0)));
+  else if (n <= limit && visibleBarCount(height, n, notes) === n) top = n;
+  else top = Math.min(limit, Math.max(0, visibleBarCount(height, n <= limit ? n : Number.POSITIVE_INFINITY, notes) - (summable ? 1 : 0)));
   // foldOther knows categories, not rows: keep the item by position in a map keyed on the item itself
   const keyed = items.map((i) => ({ category: `${i.index}`, value: i.value, tie: i.category }));
   const byKey = new Map(items.map((i) => [`${i.index}`, i]));
