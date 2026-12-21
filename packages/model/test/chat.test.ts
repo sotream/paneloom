@@ -311,6 +311,9 @@ describe("suggestions from the columns", () => {
     const s = suggestPrompts(one("paneloom_shop_orders", ["id", "number"], ["ordered_at", "timestamp"], ["status", "text", 5], ["quantity", "number"], ["total_amount", "number"])).map((x) => x.text);
     expect(s).toEqual(["Total quantity", "Quantity per month", "Total amount by status", "Latest orders"]);
   });
+  it("a currency suffix of a measure is the format", () => {
+    expect(suggestPrompts(one("metrics", ["day", "date"], ["mrr_usd", "number"])).map((x) => x.text)).toContain("MRR, $ per month");
+  });
   it("a generic table name reads rows", () => {
     expect(suggestPrompts(one("data", ["amount", "number"])).map((s) => s.text)).toEqual(["Total amount", "Top 10 rows by amount"]);
   });

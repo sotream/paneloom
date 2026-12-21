@@ -57,8 +57,9 @@ it("the source name input is not squeezed in the card's column (flex: none) and 
   expect(ui).toMatch(/\.title-input--card \{[^}]*height: var\(--size-control-s\)/);
 });
 
-it("notes stacked under a widget are space-1 apart, and a settings row has no radius of its own (#1106)", () => {
-  expect(canvas).toMatch(/\.data-notes \{[^}]*gap: var\(--space-1\)/);
+it("notes stacked under a widget are one block (each next overlaps 8 px: texts 4 px apart, #1106), and a settings row has no radius of its own (#1106)", () => {
+  expect(canvas).not.toMatch(/\.data-notes \{[^}]*gap:/);
+  expect(canvas).toMatch(/\.data-notes > \.pl-note \+ \.pl-note \{ margin-top: -8px/);
   const rows = readFileSync(resolve(import.meta.dirname, "../../design-system/src/styles/settings-rows.css"), "utf8");
   expect(rows.match(/^\.pl-settings-row \{[^}]*\}/m)?.[0]).not.toMatch(/border-radius/);
   expect(rows).toMatch(/\.pl-settings-list \{[^}]*border-radius: var\(--radius-widget\)/);

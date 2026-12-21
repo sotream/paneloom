@@ -17,17 +17,17 @@ Rules for every group:
 
 ## 2. Names (catalog and frontend)
 
-- [ ] 2.1 `packages/catalog/src/describe-query.ts`, next to `humanField` (line 225): add and export `humanColumn(key: string): string`. Split the key as `humanField` does (reuse its steps; do not duplicate the camel case regex: extract the split into a small helper both call). When the result has at least two words and the last word lower-cased is in `{ usd: "$", eur: "€", gbp: "£", uah: "UAH" }`, return `humanField` of the key without that word, then `, ` and the sign. Otherwise return `humanField(key)`. Leave `humanField` and `ACRONYMS` as they are. Export from `packages/catalog/src/index.ts` (line 27).
-- [ ] 2.2 Use `humanColumn` instead of `humanField` where a column is named: `describe-query.ts` lines 69, 79 (the field, not `d.bucket`), 244 (`sentenceField`, the column only, not the table key), `reading.ts` line 57 (`aliasName` fallback), `packages/model/src/suggestions.ts` lines 13, 51, 52 (column names only; line 17 names a table). Keep `humanField` for tables, joins, buckets and `nameFromFile` (`packages/frontend/src/source-name.ts`), and `query-tab.tsx` line 84.
-- [ ] 2.3 `packages/frontend/src/canvas/data-notes.ts`, `missingNotes`: for a `KpiCard` the label is `humanColumn(m.field)` (do not call `labelOfField`); for other widgets `labelOfField(widget, m.field) ?? humanColumn(m.field)`. Update the doc comments of `missingNotes` and `missingNote` (`messages.ts` line 298).
-- [ ] 2.4 UI text changes here (the missing-values note, Query details, chart series names): run the Storybook layout check for `KpiCard`, `DataNote` and the Query tab stories that show these texts (a "MRR, $" name is shorter than "MRR usd"; check nothing wraps or cuts), and for a `BarChart` story with two notes.
-- [ ] 2.5 `grep -rn "MRR usd\|Mrr usd" packages/*/test packages/*/src` and update every pin; the texts listed in the specs of this change are the new values.
+- [x] 2.1 `packages/catalog/src/describe-query.ts`, next to `humanField` (line 225): add and export `humanColumn(key: string): string`. Split the key as `humanField` does (reuse its steps; do not duplicate the camel case regex: extract the split into a small helper both call). When the result has at least two words and the last word lower-cased is in `{ usd: "$", eur: "€", gbp: "£", uah: "UAH" }`, return `humanField` of the key without that word, then `, ` and the sign. Otherwise return `humanField(key)`. Leave `humanField` and `ACRONYMS` as they are. Export from `packages/catalog/src/index.ts` (line 27).
+- [x] 2.2 Use `humanColumn` instead of `humanField` where a column is named: `describe-query.ts` lines 69, 79 (the field, not `d.bucket`), 244 (`sentenceField`, the column only, not the table key), `reading.ts` line 57 (`aliasName` fallback), `packages/model/src/suggestions.ts` lines 13, 51, 52 (column names only; line 17 names a table). Keep `humanField` for tables, joins, buckets and `nameFromFile` (`packages/frontend/src/source-name.ts`), and `query-tab.tsx` line 84.
+- [x] 2.3 `packages/frontend/src/canvas/data-notes.ts`, `missingNotes`: for a `KpiCard` the label is `humanColumn(m.field)` (do not call `labelOfField`); for other widgets `labelOfField(widget, m.field) ?? humanColumn(m.field)`. Update the doc comments of `missingNotes` and `missingNote` (`messages.ts` line 298).
+- [x] 2.4 UI text changes here (the missing-values note, Query details, chart series names): run the Storybook layout check for `KpiCard`, `DataNote` and the Query tab stories that show these texts (a "MRR, $" name is shorter than "MRR usd"; check nothing wraps or cuts), and for a `BarChart` story with two notes.
+- [x] 2.5 `grep -rn "MRR usd\|Mrr usd" packages/*/test packages/*/src` and update every pin; the texts listed in the specs of this change are the new values.
 
 ## 3. Checks
 
-- [ ] 3.1 `pnpm -r typecheck`
-- [ ] 3.2 `pnpm lint`
-- [ ] 3.3 `pnpm --filter @paneloom/design-system test`, `pnpm --filter @paneloom/catalog test`, `pnpm --filter @paneloom/frontend test`, `pnpm --filter @paneloom/model test`
+- [x] 3.1 `pnpm -r typecheck`
+- [x] 3.2 `pnpm lint`
+- [x] 3.3 `pnpm --filter @paneloom/design-system test`, `pnpm --filter @paneloom/catalog test`, `pnpm --filter @paneloom/frontend test`, `pnpm --filter @paneloom/model test`
 
 ## Black-box tester tasks
 
