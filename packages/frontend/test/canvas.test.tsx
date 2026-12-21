@@ -365,6 +365,18 @@ describe("progressive loading", () => {
     await within(section("Leads")).findByText("30");
   });
 
+  it("a low-confidence KPI with no rows keeps the shell's footer hint (no KPI card carries the badge)", async () => {
+    const api = fakeApi();
+    answerAll(api);
+    const widgets = clone(D.widgets);
+    widgets[0]!.confidence = 0.5;
+    api.on("POST", run("leads-total"), { body: { ...RUN["leads-total"]!, rows: [], rowCount: 1 } });
+    renderCanvas(api, { dashboard: withWidgets(widgets) });
+    expect(await within(section("Leads")).findByText("No data for this widget.")).toBeTruthy();
+    expect(section("Leads").querySelector(".pl-kpi__line")).toBeNull();
+    expect(section("Leads").querySelector(".pl-shell__footer--hint")?.textContent).toContain("The model was unsure about this widget");
+  });
+
   it("leaving aborts pending runs", async () => {
     const api = fakeApi();
     for (const id of Object.keys(RUN)) api.on("POST", run(id), never);

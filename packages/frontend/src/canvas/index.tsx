@@ -814,7 +814,7 @@ function WidgetFrame({
         {...(empty && !outside && covers && { emptyDetail: dataCovers(covers) })}
         {...(empty && !!filterPeriod && { emptyAction: null })}
         {...(empty && period && !filterPeriod && { emptyAction: { label: CHANGE_PERIOD, onClick: onChangePeriod } })}
-        {...(widget.component !== "KpiCard" && { hint: LOW_CONFIDENCE_HINT })}
+        {...((widget.component !== "KpiCard" || !result || result.rows.length === 0) && { hint: LOW_CONFIDENCE_HINT })}
         {...(enter && { appear: enter, staggerIndex: step })}
         {...(wash.phase && { highlight: wash.phase, onHighlightEnd: wash.onEnd })}
         body={body}

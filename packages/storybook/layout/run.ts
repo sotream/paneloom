@@ -232,6 +232,7 @@ try {
           const notes = [...w.querySelectorAll<HTMLElement>(".data-notes .pl-note")].map((n) => n.getBoundingClientRect());
           const main = w.querySelector<HTMLElement>(".line-chart__box, .table-fill")?.getBoundingClientRect();
           const line = w.querySelector<HTMLElement>(".pl-kpi__line");
+          const badge = w.querySelector<HTMLElement>(".pl-kpi__badge");
           return {
             id: w.dataset["widgetId"]!, height: wr.height, out: out.slice(0, 3),
             bodyOver: intoPadding, who,
@@ -239,6 +240,7 @@ try {
             notesGap: notes.length ? wr.bottom - Math.max(...notes.map((n) => n.bottom)) : null,
             mainOverNotes: main && notes.length ? main.bottom - Math.min(...notes.map((n) => n.top)) : null,
             mainHeight: main?.height ?? null,
+            badge: badge ? { sw: badge.scrollWidth, cw: badge.clientWidth, line: line ? line.getBoundingClientRect().right - badge.getBoundingClientRect().right : 0 } : null,
             footerHint: !!w.querySelector(".pl-shell__footer--hint"),
             kpiLine: line ? { text: line.textContent, oneLine: line.getBoundingClientRect().height <= 20, h: Math.round(line.getBoundingClientRect().height), cut: line.scrollWidth > line.clientWidth } : null,
           };
@@ -274,6 +276,8 @@ try {
         if (w.notesGap !== null && w.notesGap < 20 - 1) problems.push(`${where} ${w.id} the last note ends ${Math.round(w.notesGap)} px above the widget's bottom edge, at least 20`);
         if (w.mainOverNotes !== null && w.mainOverNotes > 1) problems.push(`${where} ${w.id} the plot or table reaches ${Math.round(w.mainOverNotes)} px into the notes`);
         if (spec.component === "KpiCard" && w.footerHint) problems.push(`${where} ${w.id} a KPI draws the footer hint`);
+        // the badge is never cut: the notes take the ellipsis (at 800 px the card is the narrowest, about 170 px)
+        if (w.id === "kpi-low" && (!w.badge || w.badge.sw > w.badge.cw + 0.5 || w.badge.line < -0.5)) problems.push(`${where} kpi-low badge is cut: ${JSON.stringify(w.badge)}`);
         if (w.id === "kpi-low" && (!w.kpiLine || !w.kpiLine.oneLine || !w.kpiLine.text?.startsWith("Low confidence · "))) problems.push(`${where} kpi-low line is ${JSON.stringify(w.kpiLine)}, it should be one line that starts with the badge`);
         {
           // the collapse appears exactly under the minimums: 6 x 4 (body 252) has room for two notes (plot 196), 4 x 3 in low confidence (body 120) does not (one line, plot 84)
@@ -306,6 +310,48 @@ try {
       problems.push(...(await tooltipProblems(page, where)));
       await context.close();
     }
+  }
+  // a table of 10,000 rows x 8 columns (QUERY_MAX_ROWS): it renders, a sort click settles, the header stays and the keyboard scrolls (widget-content-fit)
+  {
+    const context = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width: 1440, height: 1400 } });
+    await route(context);
+    const names = Array.from({ length: 8 }, (_, i) => `c${i + 1}`);
+    const wide = WIDGETS.map((w) => w.id !== "table-two" ? w : { ...w, props: { title: "Table, two notes", columns: names.map((n) => ({ field: n, label: n.toUpperCase(), type: n === "c8" ? "number" : "text", priority: 1 })) }, query: { ...w.query, dimensions: names.map((n) => ({ field: n, alias: n })), orderBy: [{ by: "c1", dir: "asc" }], limit: 10000 } });
+    await context.route(`**/api/v1/dashboards/${ID}`, (r) => r.fulfill(json({ ...record, dashboard: { ...record.dashboard, widgets: wide } })));
+    await context.route("**/widgets/table-two/run", (r) => r.fulfill(json({ widgetId: "table-two", currency: null, durationMs: 1, sql: "SELECT 1", params: [], truncated: false, columns: names.map((n) => ({ alias: n, kind: "dimension", type: n === "c8" ? "number" : "text" })), rows: Array.from({ length: 10_000 }, (_, i) => Object.fromEntries(names.map((n, k) => [n, k === 7 ? i : `${n} row ${String(10_000 - i).padStart(5, "0")}`]))), rowCount: 10_000 })));
+    const page = await context.newPage();
+    const where = "[10,000 rows x 8 columns, 1440 px]";
+    const t0 = Date.now();
+    await page.goto(`${origin}/#/dashboards/${ID}`, { waitUntil: "load" });
+    try {
+      await page.waitForFunction(() => document.querySelectorAll("[data-widget-id='table-two'] tbody tr").length === 10_000, undefined, { timeout: 60_000 });
+      const render = Date.now() - t0;
+      const header = page.locator("[data-widget-id='table-two'] th button").first();
+      const frames = () => page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+      const t1 = Date.now();
+      await header.click();
+      await frames();
+      const sort = Date.now() - t1;
+      const t2 = Date.now();
+      await header.click();
+      await frames();
+      const sortBack = Date.now() - t2;
+      const region = page.locator("[data-widget-id='table-two'] [role=region][tabindex='0']");
+      await region.focus();
+      await page.keyboard.press("End");
+      await page.waitForTimeout(500);
+      const r = await region.evaluate((el) => {
+        const th = el.querySelector("th")!.getBoundingClientRect();
+        const box = el.getBoundingClientRect();
+        return { top: (el as HTMLElement).scrollTop, headerOffset: Math.abs(th.top - box.top), max: el.scrollHeight - el.clientHeight };
+      });
+      console.log(`layout ${where}: rendered in ${render} ms, sort click ${sort} ms and back ${sortBack} ms (two frames), End key scrolled to ${Math.round(r.top)} of ${Math.round(r.max)} px`);
+      if (render > 30_000 || sort > 10_000 || sortBack > 10_000) problems.push(`${where} too slow: render ${render} ms, sort ${sort} ms, back ${sortBack} ms`);
+      if (r.top < r.max - 2 || r.headerOffset > 1) problems.push(`${where} End key reached ${Math.round(r.top)} of ${Math.round(r.max)} px, the sticky header is ${Math.round(r.headerOffset)} px off the top of the scroll area`);
+    } catch (e) {
+      problems.push(`${where} did not render: ${String(e).split("\n")[0]}`);
+    }
+    await context.close();
   }
   // stacking: while a dialog is open, the top bar (and the Ask AI button) is under the scrim, so a click at a link of the bar lands on the scrim
   for (const theme of THEMES) {

@@ -1,4 +1,4 @@
-import { useRef, useState, type MutableRefObject } from "react";
+import { useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Noted } from "./noted.js";
 import { useBox } from "../hooks.js";
 import type { Widget } from "@paneloom/catalog";
@@ -69,21 +69,21 @@ export function KpiCard({
 }
 
 /**
- * The design-system table. The sort and "Show all" are view state (`useState`): not saved, not sent, not stored.
- * The body is measured for the rows that fit; while its height is unknown (first render, no ResizeObserver) all rows show.
- * The table is out of the flow inside a box that takes the widget's height (`.table-fill`): what it holds never makes the box, the grid row or the widgets
- * beside it taller, and the measured height is the box's, not the table's (a table that sets its own height would measure itself).
+ * The design-system table. The sort is view state (`useState`): not saved, not sent, not stored. Every row is in the scroll area (no "Show all").
+ * The table is out of the flow inside a box that takes the height the notes leave (`.table-fill`): what it holds never makes the box, the grid row or the widgets
+ * beside it taller, and its rows scroll inside it.
  */
 export function DataTable({ widget, result, notes }: { widget: Of<"DataTable">; result: RunResult; /** The widget's data notes, under the table's own "40 rows" note: one stack. */ notes: readonly string[] }) {
   const [sort, setSort] = useState<Sort | null>(widget.props.sort ?? null);
   const { rules } = useValueRules();
   // every row is in the scroll area (the header stays); the table's own note is the first of the stacked notes under it
-  const m = dataTableModel(widget, result, { sort, height: null, showAll: true, merged: mergedLookup(widget.query, rules) });
+  // up to 10,000 rows: the model is built again only when the data, the sort or the value rules change
+  const m = useMemo(() => dataTableModel(widget, result, { sort, height: null, showAll: true, merged: mergedLookup(widget.query, rules) }), [widget, result, sort, rules]);
   const [own, setOwn] = useState(m.summary);
   return (
     <Noted notes={[own, ...notes]} min={MIN_TABLE_SCROLL}>
       <div className="table-fill">
-        <div className="data-table data-table--all">
+        <div className="data-table">
           <DsDataTable columns={m.columns} rows={m.rows} sort={sort} onSortChange={setSort} summary={m.summary} scrollLabel={`${widget.props.title ?? "Table"} table`} hideNote onNote={setOwn} />
         </div>
       </div>

@@ -16,7 +16,7 @@ export function Noted({ notes, min, children }: { notes: readonly string[]; min:
       {children}
       {notes.length > 0 && (
         <div className="data-notes">
-          {collapsed ? <DataNote summary={notes.join(" · ")} detail={notes.join("\n")} /> : notes.map((n) => <DataNote key={n} summary={n} />)}
+          {collapsed ? <DataNote summary={notes.join(" · ")} detail={notes.join("\n")} /> : notes.map((n, i) => <DataNote key={`${i}:${n}`} summary={n} />)}
         </div>
       )}
     </div>

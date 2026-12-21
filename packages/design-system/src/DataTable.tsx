@@ -108,7 +108,7 @@ export type DataTableProps = {
   width?: number;
   /** What the table did with the data, for example "5 of 3,412". The hidden columns are added to it. */
   summary: string;
-  /** For example "Show all". */
+  /** One action beside the note, for example "Show all" (a table of a chart). */
   action?: DataNoteProps["action"];
   /**
    * For a table that holds more rows than its height shows (the table view of a chart): the rows scroll inside the table, the header stays,

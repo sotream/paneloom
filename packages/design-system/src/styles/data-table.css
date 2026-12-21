@@ -17,6 +17,8 @@
 .pl-th__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-th__sort { width: var(--size-icon); height: var(--size-icon); }
 
+/* a long table: rows that are off screen skip layout and paint (the row is 32 px) */
+.pl-table__scroll--auto .pl-table__table tbody tr { content-visibility: auto; contain-intrinsic-size: auto 32px; }
 .pl-td { box-sizing: border-box; height: 32px; padding: 0 var(--space-2); border-bottom: 1px solid var(--color-border-default); color: var(--color-text-default); overflow: hidden; transition: background-color var(--motion-duration-hover) var(--motion-ease-standard); }
 @media (hover: hover) {
   .pl-table__table tbody tr:hover > .pl-td { background: var(--color-surface-hover); }

@@ -40,4 +40,8 @@ describe("Noted", () => {
     boxHeight(252);
     expect(render(<Noted notes={[]} min={96}><div /></Noted>).container.querySelector(".data-notes")).toBeNull();
   });
+  it("two notes with the same text are both shown", () => {
+    boxHeight(252);
+    expect(render(<Noted notes={["same", "same"]} min={96}><div /></Noted>).container.querySelectorAll(".data-notes > .pl-note")).toHaveLength(2);
+  });
 });
