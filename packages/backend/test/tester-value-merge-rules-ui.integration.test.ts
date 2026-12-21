@@ -623,14 +623,23 @@ for (const dark of [false, true]) {
       expect(await sh("kpi").locator(".pl-shell__title-row h2, .pl-shell__title-row").count()).toBeGreaterThan(0);
       expect(await marker(sh("other")).count()).toBe(0);
       // table: the cells whose text is the rule's name carry it, the others do not
-      const rows = sh("tbl").locator("tbody tr");
-      const nRows = await rows.count();
-      expect(nRows).toBeGreaterThan(5);
-      for (let i = 0; i < nRows; i++) {
-        const cell = rows.nth(i).locator("td").first();
-        const text = flat(await cell.locator(".pl-td__text").innerText());
-        expect(await marker(cell).count(), `cell ${i} "${text}"`).toBe(text === "Kyiv" ? 1 : 0);
+      // canvas-table-windowing (#1204): only the rows in view are in the page (two aria-hidden spacers aside), so walk the drawn rows at the top and again at the end
+      const rows = sh("tbl").locator("tbody tr:not([aria-hidden])");
+      const reg = sh("tbl").locator('[role="region"][tabindex="0"]').first();
+      let seen = 0;
+      for (const at of ["top", "end"]) {
+        await reg.evaluate((el: HTMLElement, a: string) => { el.scrollTop = a === "end" ? el.scrollHeight : 0; }, at);
+        await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+        const nRows = await rows.count();
+        expect(nRows).toBeGreaterThan(5);
+        seen += nRows;
+        for (let i = 0; i < nRows; i++) {
+          const cell = rows.nth(i).locator("td").first();
+          const text = flat(await cell.locator(".pl-td__text").innerText());
+          expect(await marker(cell).count(), `cell ${i} "${text}" (${at})`).toBe(text === "Kyiv" ? 1 : 0);
+        }
       }
+      expect(seen).toBeGreaterThan(10);
       await context.close();
     });
 
