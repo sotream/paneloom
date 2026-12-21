@@ -579,6 +579,8 @@ export function createApi(env: { fetch: typeof fetch; onUnauthorized: () => void
     deleteWebhook: (id: string) => request<void>("DELETE", `/webhooks/${enc(id)}`),
     /** What to try on an empty dashboard, built from the source's column names (no model call). */
     suggestions: (sourceId: string, signal?: AbortSignal) => request<{ suggestions: Suggestion[] }>("GET", `/sources/${enc(sourceId)}/suggestions`, { signal }),
+    /** Every idea of every table, for the ideas menu of the message field (`?all=true`: the same schema read, no model call). */
+    allSuggestions: (sourceId: string, signal?: AbortSignal) => request<{ suggestions: Suggestion[] }>("GET", `/sources/${enc(sourceId)}/suggestions?all=true`, { signal }),
   };
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { DatabaseIcon, FileTextIcon, IdeaCard, Illustration, MessageBox, SourceChoiceCard } from "@paneloom/design-system";
 import { isAbort } from "../api.js";
+import { useIdeasMenu } from "../chat/ideas-menu.js";
 import { SourceText, SourceTrigger } from "../chat/source-picker.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
@@ -144,6 +145,17 @@ function DescribeStep({
   useLayoutEffect(() => playFirstSourceIn(root.current), []);
   // the field has focus when the step is shown (on opening the page, and after a source was added from the data step)
   useEffect(() => box.current?.focus(), []);
+  const menu = useIdeasMenu({
+    sourceId,
+    text,
+    box,
+    maxLength: 2000,
+    // a field that holds exactly a picked request is an unedited idea, as if it came from a card
+    onText: (t, isIdea) => {
+      idea.current = isIdea;
+      onText(t);
+    },
+  });
   const pick = (picked: string) => {
     idea.current = true;
     onText(picked);
@@ -180,6 +192,7 @@ function DescribeStep({
           }}
           textareaRef={box}
           maxLength={2000}
+          {...menu.props}
           leading={changeable ? <SourceTrigger sources={sources} sourceId={sourceId} onSource={choose} onAdded={onAdded} /> : source && <SourceText source={source} />}
         />
       </div>

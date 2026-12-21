@@ -5,8 +5,9 @@ import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { useValueRules } from "../value-rules.js";
 import { layoutOf, nameError, type FindingBlock, type FindingButton } from "./findings.js";
+import { useIdeasMenu } from "./ideas-menu.js";
 import { SourceTrigger } from "./source-picker.js";
-import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_NEW_PROMPT, CHAT_PICK_FAILED, CHAT_REMOVE_FAILED, CHAT_STALE, CHAT_STOPPED, CHAT_UNDO_FAILED, CHAT_WAIT_UNDO, REMOTE_ASK_ADMIN, REQUEST_VISIBLE, errorText, readFailures, serverTokenName, sourceErrors, sourceLine } from "../messages.js";
+import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_PICK_FAILED, CHAT_PLACEHOLDER, CHAT_PLACEHOLDER_NEW, CHAT_REMOVE_FAILED, CHAT_STALE, CHAT_STOPPED, CHAT_UNDO_FAILED, CHAT_WAIT_UNDO, REMOTE_ASK_ADMIN, REQUEST_VISIBLE, errorText, readFailures, serverTokenName, sourceErrors, sourceLine } from "../messages.js";
 import type { ChatMessageView, Dashboard, FindingDetailView, SourceView } from "../types.js";
 import { Notice } from "../ui/index.js";
 import { titleOf as canvasTitle } from "../canvas/index.js";
@@ -130,6 +131,18 @@ export function AskAi(p: AskAiProps) {
     setText(t);
     if (!id) carried.text = t;
   };
+  // the ideas menu of the box ("/" or the Ideas button); a pick that leaves exactly the request in the box is an unedited idea, as if it came from a card
+  const menu = useIdeasMenu({
+    sourceId: p.sourceId,
+    text,
+    box,
+    maxLength: 2000,
+    onText: (t, isIdea) => {
+      setText(t);
+      ideaInBox.current = isIdea;
+      if (!id) carried.text = t;
+    },
+  });
 
   // the stored conversation: a reload, or another person's turns, show the same thread
   useEffect(() => {
@@ -591,7 +604,12 @@ export function AskAi(p: AskAiProps) {
           </ChatNote>
         )}
         {m.outcome === "changes" && actions(m)}
-        {m.outcome === "clarify" && last?.m.id === m.id && !turn && p.editor && <ChatOptions options={m.detail?.options ?? []} onPick={(o) => void send(o, version, undefined, false, true)} />}
+        {m.outcome === "clarify" && last?.m.id === m.id && !turn && p.editor && (
+          // the model's own options win; with none, up to three ideas of the source that the dashboard does not show yet, and "More ideas" opens the menu
+          (m.detail?.options?.length ?? 0) > 0
+            ? <ChatOptions options={m.detail?.options ?? []} onPick={(o) => void send(o, version, undefined, false, true)} />
+            : <ChatOptions options={suggested.state === "ok" ? dataIdeas(suggested.data.suggestions, widgets.map(canvasTitle)) : []} onPick={(o) => void send(o, version, undefined, false, true)} onMoreIdeas={menu.open} />
+        )}
         {m.outcome === "message" && last?.m.id === m.id && !turn && ideas.length > 0 && <ChatOptions options={ideas} onPick={(o) => void send(o, version, undefined, false, true)} />}
         {(m.outcome === "clarify" || m.outcome === "message") && last?.m.id === m.id && showSource && sourceChange}
         {m.outcome === "propose_remove" && (
@@ -661,7 +679,7 @@ export function AskAi(p: AskAiProps) {
   const rows: ReactNode[] = groups.map((g) => <ChatTurn key={g.key}>{g.nodes}</ChatTurn>);
 
   const state = turn && turn.status !== "stopped" ? turn.status : "idle";
-  const placeholder = asking ? "Or type your answer" : p.scope ? "Describe a change to this widget" : widgets.length === 0 && !turn && messages.length === 0 ? CHAT_NEW_PROMPT : "Ask for a change";
+  const placeholder = asking ? "Or type your answer" : p.scope ? "Describe a change to this widget" : widgets.length === 0 && !turn && messages.length === 0 ? CHAT_PLACEHOLDER_NEW : CHAT_PLACEHOLDER;
 
   if (!p.visible) return null;
   return (
@@ -688,7 +706,7 @@ export function AskAi(p: AskAiProps) {
             <>
               {note && <Notice tone="error">{note}</Notice>}
               {p.scope && <ScopeChip title={p.scope.title} type={p.scope.type} onOpen={() => p.onReveal(p.scope!.id)} onClear={p.onClearScope} />}
-              <MessageBox label="Message to Ask AI" placeholder={placeholder} value={text} onChange={typed} onSend={submit} busy={busy} running={running} saving={saving} onStop={stop} caption={REQUEST_VISIBLE} textareaRef={box} maxLength={2000} />
+              <MessageBox label="Message to Ask AI" placeholder={placeholder} value={text} onChange={typed} onSend={submit} busy={busy} running={running} saving={saving} onStop={stop} caption={REQUEST_VISIBLE} textareaRef={box} maxLength={2000} {...menu.props} />
             </>
           ) : (
             <p className="help">You can view this conversation but can’t send messages.</p>
