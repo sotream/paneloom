@@ -31,7 +31,7 @@ A `LineChart`'s plot SHALL take the height the body leaves under the notes block
 
 ### Requirement: The notes collapse into one line
 
-Under the minimum room (96 px for a `LineChart`, 64 px for a `DataTable` scroll area, 2 rows for a `BarChart`), two or more notes SHALL collapse into one 28 px `DataNote`: joined with " · ", cut at the end, focusable, with a `Tooltip` listing each note on its own line. Every note stays in the page for assistive technology. If one line still leaves less than the minimum, the chart or table takes what is left. The footer hint of `low_confidence` is not truncated: the numbers of this change assume a one-line hint (52 px footer); when it wraps to two lines on a narrow widget (68 px footer) the plot or table takes what is left under it, which may be below the minimum.
+Under the minimum room (96 px for a `LineChart`, 64 px for a `DataTable` scroll area, 2 rows for a `BarChart`), two or more notes SHALL collapse into one 28 px `DataNote`: joined with " · ", cut at the end, focusable, with a `Tooltip` listing each note on its own line. Every note stays in the page for assistive technology. If one line still leaves less than the minimum, the chart or table takes what is left.
 
 #### Scenario: Collapse and tooltip
 
@@ -42,3 +42,12 @@ Under the minimum room (96 px for a `LineChart`, 64 px for a `DataTable` scroll 
 
 - **WHEN** a widget has one note
 - **THEN** the note is a plain 28 px `DataNote` whatever the room
+
+### Requirement: The footer hint is not truncated
+
+The footer hint of `low_confidence` SHALL NOT be truncated. The numbers of this change assume a one-line hint (52 px footer); when it wraps to two lines on a narrow widget (68 px footer) the plot or the table takes what is left under it, which may be below the minimum.
+
+#### Scenario: A two-line hint
+
+- **WHEN** the hint of a 4 × 3 chart with two notes wraps to two lines
+- **THEN** the chart is 66 px high

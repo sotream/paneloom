@@ -14,12 +14,12 @@ The widget SHALL start in the order of `props.sort`, or in the order returned wh
 - **WHEN** a column is sorted in either direction and some rows have no value
 - **THEN** those rows are last
 
-#### Scenario: Every row, scrolling
+#### Scenario: Rows cut
 
 - **WHEN** 25 rows are fetched and 7 fit the scroll area
 - **THEN** all 25 are in the scroll area, the note says "25 rows" and there is no "Show all"
 
-#### Scenario: Scrolling to the last row
+#### Scenario: Show all
 
 - **WHEN** 13 rows are fetched and 6 fit
 - **THEN** the table is a scroll region with a thin scrollbar and a fade over its bottom edge, and the note reads "13 rows" before, during and after scrolling to the last row

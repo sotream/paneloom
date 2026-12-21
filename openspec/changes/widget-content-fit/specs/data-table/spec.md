@@ -2,7 +2,7 @@
 
 ### Requirement: The table body scrolls, the notes stay
 
-A `DataTable` in a widget SHALL give its scroll area the height the body leaves under the notes block (8 px, the first note 28 px, each next 20 px: the geometry of the notes' own change, not redefined here). The table SHALL render every row in that one scroll area under a sticky header; it SHALL NOT cut the rows to those that fit and SHALL NOT offer "Show all" or "Show fewer". The table's own note ("<n> rows") is one of the notes of the block, stacked with the data notes. The notes are outside the scroll and stay visible and whole while the person scrolls. The scroll area SHALL be at least 64 px (the sticky header and one row); below that, the notes collapse as in "The notes collapse into one line". The table never makes its widget taller.
+A `DataTable` in a widget SHALL give its scroll area the height the body leaves under the notes block (8 px, the first note 28 px, each next 20 px: the geometry of the notes' own change, not redefined here). The notes are outside the scroll and stay visible and whole while the person scrolls. The scroll area SHALL be at least 64 px (the sticky header and one row); below that, the notes collapse as in "The notes collapse into one line". The table never makes its widget taller.
 
 #### Scenario: Two notes and a long table
 
@@ -18,3 +18,12 @@ A `DataTable` in a widget SHALL give its scroll area the height the body leaves 
 
 - **WHEN** that widget is made 6 × 5
 - **THEN** the three notes are shown separately again and the scroll area grows (body 338 − 44 = 294; 294 − 76 = 218 px)
+
+### Requirement: A canvas table always scrolls
+
+A `DataTable` in a widget SHALL render every row in one scroll area under a sticky header. It SHALL NOT cut the rows to those that fit and SHALL NOT offer "Show all" or "Show fewer". The table's own note ("<n> rows") is one of the notes of the block, stacked with the data notes.
+
+#### Scenario: Forty rows
+
+- **WHEN** a canvas table has 40 rows
+- **THEN** all 40 are in the scroll area and there is no "Show all"
