@@ -470,11 +470,11 @@ A select of the forms (`SelectInput` of `src/ui`) SHALL have a `readonly` state 
 
 ### Requirement: The searchable select trigger
 
-The trigger SHALL be a `button` that looks like the closed native select in every state (size, frame, text, chevron, hover, focus, error, disabled) and shows `valueText` of the chosen option with an ellipsis, in the `control` text style of the native select and the text fields beside it (decided by the designer on #713; Figma follows the code). While open its border is `accent-fill` with the `open-ring`. It SHALL have `aria-haspopup="listbox"`, `aria-expanded`, `aria-controls` while open, and the name of the label followed by the value. A click, Enter, Space, ArrowDown and ArrowUp open it; disabled, nothing opens.
+The trigger SHALL be a `button` that looks like the closed plain select (the same component without search) in every state (size, frame, text, chevron, hover, focus, error, disabled) and shows `valueText` of the chosen option with an ellipsis, in the `control` text style of the text fields beside it (decided by the designer on #713; Figma follows the code). While open its border is `accent-fill` with the `open-ring`. It SHALL have `aria-haspopup="listbox"`, `aria-expanded`, `aria-controls` while open, and the name of the label followed by the value. A click, Enter, Space, ArrowDown and ArrowUp open it; disabled, nothing opens.
 
-#### Scenario: The closed trigger looks like the native select
+#### Scenario: The closed trigger looks like the plain select
 
-- **WHEN** a searchable "Time zone" showing "Kyiv · UTC+2" and a native "Day of month" are rendered side by side, at rest, hovered, keyboard-focused, with an error and disabled, in the light and the dark theme
+- **WHEN** a searchable "Time zone" showing "Kyiv · UTC+2" and a plain "Day of month" are rendered side by side, at rest, hovered, keyboard-focused, with an error and disabled, in the light and the dark theme
 - **THEN** in each state the two fields have the same height, border, radius, fill, padding, text style and chevron, and the searchable one is a `button` with `aria-haspopup="listbox"`, `aria-expanded="false"` and the accessible name "Time zone Kyiv · UTC+2"
 
 #### Scenario: Open keys

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState, type ReactNode } from "react";
+import { PlainSelect } from "./plain-select.js";
 import { AlertItem, AlertsPanel, Disclosure, FormField, Menu, MenuDivider, MenuItem, Notice, RecipientsField, SegmentedControl, TextField, TrashIcon } from "@paneloom/design-system";
 
 const meta = { title: "Product/AlertsPanel", id: "alertspanel", component: AlertsPanel, parameters: { design: { figma: "AlertsPanel" } } } satisfies Meta<typeof AlertsPanel>;
@@ -63,17 +64,15 @@ function Fields({ edit }: { edit: boolean }) {
   const [noData, setNoData] = useState("error");
   const [quiet, setQuiet] = useState(2);
   const [open, setOpen] = useState(edit);
-  const select = (options: readonly string[], value?: string, disabledFrom?: (i: number) => boolean) => (c: { id: string; "aria-describedby"?: string }) => (
-    <select id={c.id} aria-describedby={c["aria-describedby"]} className="pl-field-native pl-t-control" defaultValue={value}>
-      {options.map((o, i) => <option key={o} disabled={disabledFrom?.(i)}>{o}</option>)}
-    </select>
+  const select = (label: string, options: readonly string[], initial?: string, disabledOptions?: readonly string[]) => (c: { id: string; "aria-describedby"?: string }) => (
+    <PlainSelect field={c} label={label} options={options} {...(initial && { initial })} {...(disabledOptions && { disabledOptions })} />
   );
   return (
     <>
       <FormField label="Name">{(c) => <TextField {...c} defaultValue={edit ? "Revenue dropped" : "Orders today below 100"} />}</FormField>
       {edit && (
         <>
-          <FormField label="Value">{select(["Revenue", "Orders"])}</FormField>
+          <FormField label="Value">{select("Value", ["Revenue", "Orders"])}</FormField>
           <div>
             <SegmentedControl label="Point" options={[{ value: "last", label: "Last point" }, { value: "previous", label: "Previous point" }]} value={point} onChange={setPoint} />
             <p className="pl-field__line pl-t-caption">The last point can still be filling up. The previous point is the last complete one.</p>
@@ -83,14 +82,12 @@ function Fields({ edit }: { edit: boolean }) {
       <FormField label={edit ? "When Revenue (previous point)" : "When Orders today"} help={edit ? "Changing the value, point or condition resets the state to OK." : "Now 1,240 on the card. The server reads the widget without dashboard filters, so its number can differ."}>
         {(c) => (
           <div style={{ display: "flex", gap: "var(--space-2)" }}>
-            <select aria-label="Operator" className="pl-field-native pl-t-control" defaultValue="is below" style={{ flex: "1 1 0" }}>
-              {["is above", "is at or above", "is below", "is at or below", "equals", "doesn't equal"].map((o) => <option key={o}>{o}</option>)}
-            </select>
+            <div style={{ flex: "1 1 0", minWidth: 0 }}><PlainSelect field={{ id: `${c.id}-op` }} label="Operator" options={["is above", "is at or above", "is below", "is at or below", "equals", "doesn't equal"]} initial="is below" /></div>
             <div style={{ flex: "none", width: "calc(var(--layout-row-unit) * 1.556)" }}><TextField {...c} defaultValue={edit ? "5,000" : "100"} /></div>
           </div>
         )}
       </FormField>
-      <FormField label="Check every">{select(["5 minutes", "15 minutes", "30 minutes", "1 hour", "6 hours", "1 day"], edit ? "1 hour" : "15 minutes")}</FormField>
+      <FormField label="Check every">{select("Check every", ["5 minutes", "15 minutes", "30 minutes", "1 hour", "6 hours", "1 day"], edit ? "1 hour" : "15 minutes")}</FormField>
       <RecipientsField value={list} onChange={setList} />
       <fieldset style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)", margin: 0, padding: 0, border: 0 }}>
         <legend className="pl-field__label pl-t-label" style={{ padding: 0, marginBottom: "var(--space-2)" }}>Webhooks</legend>
@@ -98,15 +95,11 @@ function Fields({ edit }: { edit: boolean }) {
         <label className="pl-check-row pl-t-label"><input type="checkbox" className="pl-check" /><span>Incident bot</span><span className="pl-check-row__meta">alerts.example.test:8443</span></label>
       </fieldset>
       <Disclosure label="Advanced" summary="1 check · quiet for 1 h · no data is an error" open={open} onOpenChange={setOpen}>
-        <FormField label="Trigger after" help="One odd reading won't notify anyone.">{select(Array.from({ length: 10 }, (_, i) => `${i + 1} ${i === 0 ? "check" : "checks"} in a row`), edit ? "2 checks in a row" : undefined)}</FormField>
+        <FormField label="Trigger after" help="One odd reading won't notify anyone.">{select("Trigger after", Array.from({ length: 10 }, (_, i) => `${i + 1} ${i === 0 ? "check" : "checks"} in a row`), edit ? "2 checks in a row" : undefined)}</FormField>
         <FormField label="Quiet time after a notice" help="A new trigger within this time changes the state but sends nothing.">
-          {(c) => (
-            <select id={c.id} aria-describedby={c["aria-describedby"]} className="pl-field-native pl-t-control" value={QUIET[quiet]} onChange={(e) => setQuiet(QUIET.indexOf(e.target.value))}>
-              {QUIET.map((o) => <option key={o}>{o}</option>)}
-            </select>
-          )}
+          {(c) => <PlainSelect field={c} label="Quiet time after a notice" options={QUIET} value={QUIET[quiet]!} onChange={(v) => setQuiet(QUIET.indexOf(v))} />}
         </FormField>
-        <FormField label="Remind while triggered">{select(REMIND.map(([l]) => l), edit ? "Every 6 hours" : "Off", (i) => REMIND[i]![1] !== 0 && REMIND[i]![1] < QUIET_MIN[quiet]!)}</FormField>
+        <FormField label="Remind while triggered">{select("Remind while triggered", REMIND.map(([l]) => l), edit ? "Every 6 hours" : "Off", REMIND.filter(([, m]) => m !== 0 && m < QUIET_MIN[quiet]!).map(([l]) => l))}</FormField>
         <div>
           <SegmentedControl label="When there is no data" options={[{ value: "error", label: "Count as error" }, { value: "ignore", label: "Ignore" }]} value={noData} onChange={setNoData} />
           <p className="pl-field__line pl-t-caption">Three empty checks in a row put the alert in Error.</p>

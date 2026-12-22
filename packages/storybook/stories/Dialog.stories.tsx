@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import { Button, SearchableSelect, DayPicker, Dialog, DialogBody, DialogFooter, FileDrop, FormField, Notice, PasswordField, PlayIcon, PlugZapIcon, RecipientsField, SegmentedControl, SendIcon, TextField, TokenValue } from "@paneloom/design-system";
 import { Cards, Stage } from "./stage.js";
 import { Stack } from "./frame.js";
+import { PlainSelect } from "./plain-select.js";
 
 const meta = { title: "Feedback/Dialog", id: "dialog", component: Dialog, parameters: { design: { figma: "Dialog" } } } satisfies Meta<typeof Dialog>;
 export default meta;
@@ -233,7 +234,7 @@ function ReportDialog({ close, edit }: { close: () => void; edit: boolean }) {
       <form onSubmit={(e) => { e.preventDefault(); close(); }} onChange={() => setDirty(true)}>
         <DialogBody>
           <FormField label="Name">{(c) => <TextField {...c} defaultValue="Monday KPIs" />}</FormField>
-          <FormField label="Dashboard">{(c) => <select id={c.id} className="pl-field-native pl-t-control" disabled={edit}><option>Shop sales</option><option>Operations</option></select>}</FormField>
+          <FormField label="Dashboard">{(c) => <PlainSelect field={c} label="Dashboard" options={["Shop sales", "Operations"]} disabled={edit} />}</FormField>
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
             <SegmentedControl label="Cards" options={[{ value: "all", label: "All KPI cards" }, { value: "choose", label: "Choose cards" }]} value={cards} onChange={setCards} />
             {cards === "choose" && CARDS.map((c, i) => <label key={c} className="pl-check-row pl-t-label"><input type="checkbox" className="pl-check" defaultChecked={i < 2} /><span>{c}</span></label>)}
@@ -241,10 +242,10 @@ function ReportDialog({ close, edit }: { close: () => void; edit: boolean }) {
           </div>
           <SegmentedControl label="Repeat" options={[{ value: "daily", label: "Daily" }, { value: "weekly", label: "Weekly" }, { value: "monthly", label: "Monthly" }]} value={repeat} onChange={setRepeat} />
           {repeat === "weekly" && <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}><span className="pl-field__label pl-t-label">Days</span><DayPicker value={days} onChange={setDays} /></div>}
-          {repeat === "monthly" && <FormField label="Day of month">{(c) => <select id={c.id} className="pl-field-native pl-t-control"><option>1st</option><option>Last day</option></select>}</FormField>}
+          {repeat === "monthly" && <FormField label="Day of month">{(c) => <PlainSelect field={c} label="Day of month" options={["1st", "Last day"]} />}</FormField>}
           <div style={{ display: "flex", gap: "var(--space-3)" }}>
             <div style={{ flex: "none", width: "calc(var(--layout-row-unit) * 1.556)" }}><FormField label="Time">{(c) => <TextField {...c} defaultValue="08:30" />}</FormField></div>
-            <div style={{ flex: "1 1 0", minWidth: 0 }}><FormField label="Time zone">{(c) => <select id={c.id} className="pl-field-native pl-t-control"><option>Europe/Kyiv</option><option>Europe/Berlin</option></select>}</FormField></div>
+            <div style={{ flex: "1 1 0", minWidth: 0 }}><FormField label="Time zone">{(c) => <PlainSelect field={c} label="Time zone" options={["Europe/Kyiv", "Europe/Berlin"]} />}</FormField></div>
           </div>
           <RecipientsField value={list} onChange={setList} />
           {edit && (

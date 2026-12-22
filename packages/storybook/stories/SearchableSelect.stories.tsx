@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { DatabaseIcon, Dialog, DialogBody, DialogFooter, FileTextIcon, FormField, SearchableSelect, SegmentedControl, TextField, type SelectOption } from "@paneloom/design-system";
+import { PlainSelect } from "./plain-select.js";
 import { ForcedStates } from "./forced.js";
 import { Box, Column } from "./frame.js";
 
@@ -46,33 +47,27 @@ function Field({ label = "Time zone", initial = "Europe/Kyiv", options = ZONES, 
   );
 }
 
-const Native = ({ error, disabled }: { error?: string; disabled?: boolean }) => (
+const Plain = ({ error, disabled }: { error?: string; disabled?: boolean }) => (
   <FormField label="Day of month" {...(error && { error })}>
-    {(c) => (
-      <span className="pl-select">
-        <select {...c} disabled={disabled} className="pl-field-native pl-t-control" defaultValue="1">
-          <option value="1">1st</option>
-        </select>
-      </span>
-    )}
+    {(c) => <PlainSelect field={c} label="Day of month" options={["1st"]} {...(disabled && { disabled })} />}
   </FormField>
 );
 
-/** The closed trigger beside a native select: the same height, frame, text and chevron at rest, in focus, with an error and disabled. */
+/** The closed searchable trigger beside the plain one: the same height, frame, text and chevron at rest, in focus, with an error and disabled. */
 export const Closed: Story = {
   render: () => (
     <Box>
       <ForcedStates />
       <Column>
-        <Native />
+        <Plain />
         <Field />
         <div className="force-focus">
           <Field label="Time zone, focus" />
         </div>
         <Field label="Time zone, error" error="Choose a time zone." />
         <Field label="Time zone, disabled" disabled />
-        <Native error="Choose a day." />
-        <Native disabled />
+        <Plain error="Choose a day." />
+        <Plain disabled />
       </Column>
     </Box>
   ),
