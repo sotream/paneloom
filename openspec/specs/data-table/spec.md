@@ -296,17 +296,17 @@ The scroll area SHALL take these keys when it is the target of the key (a focuse
 
 ### Requirement: The 100 ms budget (1 of 2)
 
-On a canvas table of 10,000 rows × 8 columns in headless Chrome, the first render of the result and a click on a header (a sort) SHALL each take under 100 ms of main-thread work (`TaskDuration` of the DevTools protocol, measured from the result reaching the page, or from the click, until two animation frames after the first body row is visible), as the median of five.
+On a canvas table of 10,000 rows × 8 columns in headless Chrome, the first render of the result and a click on a header (a sort) SHALL each take under 100 ms of main-thread work (`TaskDuration` of the DevTools protocol, measured from the result reaching the page, or from the click, until two animation frames after the first body row is visible), as the median of five. In CI (`CI` is set; the shared runner is about three times slower than a developer machine) the first render SHALL take under 250 ms; the sort keeps its 100 ms.
 
 #### Scenario: First render
 
 - **GIVEN** a stubbed run result of 10,000 rows × 8 columns
 - **WHEN** a fresh page shows the widget, five times
-- **THEN** the median busy time is under 100 ms
+- **THEN** the median busy time is under 100 ms, and in CI under 250 ms
 
 ### Requirement: The 100 ms budget (2 of 2)
 
-The two figures SHALL contain no long task (over 50 ms). After the sort the table SHALL show the first row of the new order at the top of the scroll area and the widths SHALL be those from before the sort.
+The two figures SHALL contain no long task (over 50 ms); in CI this holds for the sort only. After the sort the table SHALL show the first row of the new order at the top of the scroll area and the widths SHALL be those from before the sort.
 
 #### Scenario: A sort
 

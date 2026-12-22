@@ -1,3 +1,4 @@
+import { lookup } from "node:dns/promises";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createFixtures, startService, type Service } from "./api-harness.js";
 import { DATABASE_URL, freePort, spawnCli } from "./helpers.js";
@@ -21,10 +22,13 @@ const BLOCKED = ["169.254.169.254", "[fd00:ec2::254]", "169.254.1.1", "100.100.1
 
 let s: Service;
 let n: Service;
+/** The database's own address: 127.0.0.1 locally, the service container's address in CI. */
+let dbAddress: string;
 beforeAll(async () => {
   await createFixtures();
   s = await startService();
-  n = await startService({ SOURCE_ALLOWED_NETWORKS: "10.1.0.0/16, 127.0.0.1" }, { reset: false });
+  dbAddress = (await lookup(DB.hostname, 4)).address;
+  n = await startService({ SOURCE_ALLOWED_NETWORKS: `10.1.0.0/16, ${dbAddress}` }, { reset: false });
 }, 180_000);
 afterAll(async () => {
   await n?.stop();
@@ -68,7 +72,7 @@ describe("the host of a source is vetted", () => {
 });
 
 describe("SOURCE_ALLOWED_NETWORKS narrows the hosts", () => {
-  it("with 10.1.0.0/16 and 127.0.0.1: 10.2.0.1 and 203.0.113.5 are refused", async () => {
+  it("with 10.1.0.0/16 and the database address: 10.2.0.1 and 203.0.113.5 are refused", async () => {
     for (const h of ["10.2.0.1", "203.0.113.5"]) {
       const r = await n.api("POST", "/api/v1/sources/test", fields(h));
       expect(isBlocked(r), `${h}: ${r.status} ${JSON.stringify(r.body)}`).toBe(true);
@@ -80,8 +84,8 @@ describe("SOURCE_ALLOWED_NETWORKS narrows the hosts", () => {
     expect(isBlocked(r), JSON.stringify(r.body)).toBe(false);
   }, 90_000);
 
-  it("an address listed by itself (127.0.0.1) still connects", async () => {
-    const r = await n.api("POST", "/api/v1/sources/test", fields("127.0.0.1"));
+  it("an address listed by itself still connects", async () => {
+    const r = await n.api("POST", "/api/v1/sources/test", fields(dbAddress));
     expect(r.status, JSON.stringify(r.body)).toBe(200);
   });
 

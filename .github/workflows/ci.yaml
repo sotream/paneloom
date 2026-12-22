@@ -3,11 +3,9 @@
 name: ci
 
 on:
-  # Paused while GitHub Actions billing is off: CI runs only when started by hand
-  # (Actions, CI, Run workflow). To turn it back on, restore these three lines:
-  #   pull_request:
-  #   push:
-  #     branches: [main]
+  pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -143,12 +141,14 @@ jobs:
         options: >-
           --health-cmd "mysqladmin ping -h 127.0.0.1 -pci-test-password"
           --health-interval 3s --health-timeout 5s --health-retries 40
+      # Health is a TCP ping, as for mysql (the server that sets the data up has no TCP port). healthcheck.sh signs in with a user the
+      # image makes with a random password, and in one run that sign-in was refused until the job failed.
       mariadb:
         image: mariadb:11.8@sha256:f9c8e1499321d4fef75cd16828bfa6e64a108710ab50c27a27e27812f22afc24
         env:
           MARIADB_ROOT_PASSWORD: ci-test-password
         options: >-
-          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-cmd "mariadb-admin ping -h 127.0.0.1 -uroot -pci-test-password"
           --health-interval 3s --health-timeout 5s --health-retries 40
     env:
       TEST_DATABASE_URL: postgres://paneloom:ci-test-password@postgres:5432/paneloom

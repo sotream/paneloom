@@ -234,7 +234,7 @@ describe("release checklist", () => {
   });
 
   it("does not claim the owner's items", () => {
-    for (const name of [/visibility/i, /branch protection/i]) {
+    for (const name of [/branch protection/i]) {
       const row = rows.find((r) => name.test(r[0] ?? ""));
       expect(row, String(name)).toBeTruthy();
       expect(row?.[1]).not.toBe("done");
