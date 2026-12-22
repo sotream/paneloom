@@ -208,6 +208,11 @@ try {
         const widgets = [...document.querySelectorAll<HTMLElement>(".canvas-grid [data-widget-id]")].map((w) => {
           const wr = w.getBoundingClientRect();
           const out: string[] = [];
+          const bodyEl = w.querySelector<HTMLElement>(".pl-shell__body");
+          const bodyRect = bodyEl?.getBoundingClientRect();
+          const room = bodyRect && bodyEl ? bodyRect.bottom - parseFloat(getComputedStyle(bodyEl).paddingBottom) : Infinity;
+          let intoPadding = 0;
+          let who = "";
           for (const el of w.querySelectorAll<HTMLElement>("*")) {
             const r = el.getBoundingClientRect();
             if (r.width === 0 || r.height === 0) continue;
@@ -220,9 +225,25 @@ try {
               if (o.overflowX !== "visible" && o.overflowY !== "visible") { const pr = p.getBoundingClientRect(); if (r.right > pr.right + 1 || r.bottom > pr.bottom + 1) { clipped = true; break; } }
             }
             if (clipped) continue; // the box that clips it is itself measured against the widget (a table narrower than its columns scrolls inside its own box)
+            if (bodyEl && el !== bodyEl && bodyEl.contains(el) && r.bottom - room > intoPadding) { intoPadding = r.bottom - room; who = `${el.tagName.toLowerCase()}.${String(el.className).split(" ")[0]}`; }
             if (r.right > wr.right + 1 || r.left < wr.left - 1 || r.bottom > wr.bottom + 1) out.push(`${el.tagName.toLowerCase()}.${String(el.className).split(" ")[0]} right ${Math.round(r.right - wr.right)} bottom ${Math.round(r.bottom - wr.bottom)}`);
           }
-          return { id: w.dataset["widgetId"]!, height: wr.height, out: out.slice(0, 3) };
+          // widget-content-fit: the body cuts nothing outside a scroll area, the notes are whole inside the box with the padding under them, and the plot or table is not under them
+          const notes = [...w.querySelectorAll<HTMLElement>(".data-notes .pl-note")].map((n) => n.getBoundingClientRect());
+          const main = w.querySelector<HTMLElement>(".line-chart__box, .table-fill")?.getBoundingClientRect();
+          const line = w.querySelector<HTMLElement>(".pl-kpi__line");
+          const badge = w.querySelector<HTMLElement>(".pl-kpi__badge");
+          return {
+            id: w.dataset["widgetId"]!, height: wr.height, out: out.slice(0, 3),
+            bodyOver: intoPadding, who,
+            notes: notes.length,
+            notesGap: notes.length ? wr.bottom - Math.max(...notes.map((n) => n.bottom)) : null,
+            mainOverNotes: main && notes.length ? main.bottom - Math.min(...notes.map((n) => n.top)) : null,
+            mainHeight: main?.height ?? null,
+            badge: badge ? { sw: badge.scrollWidth, cw: badge.clientWidth, line: line ? line.getBoundingClientRect().right - badge.getBoundingClientRect().right : 0 } : null,
+            footerHint: !!w.querySelector(".pl-shell__footer--hint"),
+            kpiLine: line ? { text: line.textContent, oneLine: line.getBoundingClientRect().height <= 20, h: Math.round(line.getBoundingClientRect().height), cut: line.scrollWidth > line.clientWidth } : null,
+          };
         });
         return { cols, unit, gutter, widgets };
       });
@@ -232,7 +253,7 @@ try {
         console.log(await page.evaluate((id) => {
           const lines: string[] = [];
           const walk = (el: Element, depth: number) => {
-            if (depth > 7) return;
+            if (depth > 11) return;
             const r = el.getBoundingClientRect();
             if (r.height > 0) lines.push(`${"  ".repeat(depth)}${el.tagName.toLowerCase()}.${String(el.className).split(" ").join(".")} ${Math.round(r.width)}x${Math.round(r.height)} ${getComputedStyle(el).position}`);
             for (const c of el.children) walk(c, depth + 1);
@@ -245,11 +266,27 @@ try {
       for (const w of m.widgets) {
         const spec = WIDGETS.find((x) => x.id === w.id);
         if (!spec) continue;
-        if (m.cols === 12) {
+        // the widgets of widget-content-fit stand alone in their rows: exactly h rows high at every width (the grid is a flex flow, so `m.cols` is never 12)
+        if (m.cols === 12 || ["line-two", "line-low", "kpi-low", "bar-two", "bar-three", "table-two"].includes(w.id)) {
           const want = spec.layout.h * m.unit + (spec.layout.h - 1) * m.gutter;
           if (Math.abs(w.height - want) > 1) problems.push(`${where} ${w.id} is ${Math.round(w.height)} px high, a ${spec.layout.h}-row widget is ${Math.round(want)} px (row unit ${m.unit}, gutter ${m.gutter})`);
         }
         if (w.out.length > 0) problems.push(`${where} ${w.id} has content past its edges: ${w.out.join("; ")}`);
+        if (w.bodyOver > 1) problems.push(`${where} ${w.id} has ${w.who} ${Math.round(w.bodyOver)} px into the body's bottom padding`);
+        if (w.notesGap !== null && w.notesGap < 20 - 1) problems.push(`${where} ${w.id} the last note ends ${Math.round(w.notesGap)} px above the widget's bottom edge, at least 20`);
+        if (w.mainOverNotes !== null && w.mainOverNotes > 1) problems.push(`${where} ${w.id} the plot or table reaches ${Math.round(w.mainOverNotes)} px into the notes`);
+        if (spec.component === "KpiCard" && w.footerHint) problems.push(`${where} ${w.id} a KPI draws the footer hint`);
+        // the badge is never cut: the notes take the ellipsis (at 800 px the card is the narrowest, about 170 px)
+        if (w.id === "kpi-low" && (!w.badge || w.badge.sw > w.badge.cw + 0.5 || w.badge.line < -0.5)) problems.push(`${where} kpi-low badge is cut: ${JSON.stringify(w.badge)}`);
+        if (w.id === "kpi-low" && (!w.kpiLine || !w.kpiLine.oneLine || !w.kpiLine.text?.startsWith("Low confidence · "))) problems.push(`${where} kpi-low line is ${JSON.stringify(w.kpiLine)}, it should be one line that starts with the badge`);
+        {
+          // the collapse appears exactly under the minimums: 6 x 4 (body 252) has room for two notes (plot 196), 4 x 3 in low confidence (body 120) does not (one line, plot 84)
+          // the numbers of the spec are of a body without the shell's two 1 px borders: 252 less 56 is 196, here 194
+          if (w.id === "line-two" && (w.notes !== 2 || Math.abs((w.mainHeight ?? 0) - 194) > 1)) problems.push(`${where} line-two has ${w.notes} notes and a plot ${Math.round(w.mainHeight ?? 0)} px high, it should be 2 and 194`);
+          // low confidence 4 x 3: the footer hint is one or two lines by the width, so the plot is what is left under the one line (82 with a one-line hint, less with two), never more than 96
+          if (w.id === "line-low" && (w.notes !== 1 || (w.mainHeight ?? 0) >= 96)) problems.push(`${where} line-low has ${w.notes} notes and a plot ${Math.round(w.mainHeight ?? 0)} px high, it should be 1 and under 96`);
+          if (w.id === "table-two" && (w.notes !== 2 || Math.abs((w.mainHeight ?? 0) - 282) > 1)) problems.push(`${where} table-two has ${w.notes} notes and a scroll area ${Math.round(w.mainHeight ?? 0)} px high, it should be 2 and 282`);
+        }
       }
       if (m.widgets.length < WIDGETS.length) problems.push(`${where} only ${m.widgets.length} of ${WIDGETS.length} widgets were drawn`);
       problems.push(...(await panelProblems(page, where, width, state)));
@@ -273,6 +310,48 @@ try {
       problems.push(...(await tooltipProblems(page, where)));
       await context.close();
     }
+  }
+  // a table of 10,000 rows x 8 columns (QUERY_MAX_ROWS): it renders windowed (#1204), a sort click settles, the header stays and the keyboard scrolls (widget-content-fit)
+  {
+    const context = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width: 1440, height: 1400 } });
+    await route(context);
+    const names = Array.from({ length: 8 }, (_, i) => `c${i + 1}`);
+    const wide = WIDGETS.map((w) => w.id !== "table-two" ? w : { ...w, props: { title: "Table, two notes", columns: names.map((n) => ({ field: n, label: n.toUpperCase(), type: n === "c8" ? "number" : "text", priority: 1 })) }, query: { ...w.query, dimensions: names.map((n) => ({ field: n, alias: n })), orderBy: [{ by: "c1", dir: "asc" }], limit: 10000 } });
+    await context.route(`**/api/v1/dashboards/${ID}`, (r) => r.fulfill(json({ ...record, dashboard: { ...record.dashboard, widgets: wide } })));
+    await context.route("**/widgets/table-two/run", (r) => r.fulfill(json({ widgetId: "table-two", currency: null, durationMs: 1, sql: "SELECT 1", params: [], truncated: false, columns: names.map((n) => ({ alias: n, kind: "dimension", type: n === "c8" ? "number" : "text" })), rows: Array.from({ length: 10_000 }, (_, i) => Object.fromEntries(names.map((n, k) => [n, k === 7 ? i : `${n} row ${String(10_000 - i).padStart(5, "0")}`]))), rowCount: 10_000 })));
+    const page = await context.newPage();
+    const where = "[10,000 rows x 8 columns, 1440 px]";
+    const t0 = Date.now();
+    await page.goto(`${origin}/#/dashboards/${ID}`, { waitUntil: "load" });
+    try {
+      await page.waitForFunction(() => document.querySelector("[data-widget-id='table-two'] table")?.getAttribute("aria-rowcount") === "10001" && document.querySelectorAll("[data-widget-id='table-two'] tbody tr").length <= 60, undefined, { timeout: 60_000 });
+      const render = Date.now() - t0;
+      const header = page.locator("[data-widget-id='table-two'] th button").first();
+      const frames = () => page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+      const t1 = Date.now();
+      await header.click();
+      await frames();
+      const sort = Date.now() - t1;
+      const t2 = Date.now();
+      await header.click();
+      await frames();
+      const sortBack = Date.now() - t2;
+      const region = page.locator("[data-widget-id='table-two'] [role=region][tabindex='0']");
+      await region.focus();
+      await page.keyboard.press("End");
+      await page.waitForTimeout(500);
+      const r = await region.evaluate((el) => {
+        const th = el.querySelector("th")!.getBoundingClientRect();
+        const box = el.getBoundingClientRect();
+        return { top: (el as HTMLElement).scrollTop, headerOffset: Math.abs(th.top - box.top), max: el.scrollHeight - el.clientHeight };
+      });
+      console.log(`layout ${where}: rendered in ${render} ms, sort click ${sort} ms and back ${sortBack} ms (two frames), End key scrolled to ${Math.round(r.top)} of ${Math.round(r.max)} px`);
+      if (render > 30_000 || sort > 10_000 || sortBack > 10_000) problems.push(`${where} too slow: render ${render} ms, sort ${sort} ms, back ${sortBack} ms`);
+      if (r.top < r.max - 2 || r.headerOffset > 1) problems.push(`${where} End key reached ${Math.round(r.top)} of ${Math.round(r.max)} px, the sticky header is ${Math.round(r.headerOffset)} px off the top of the scroll area`);
+    } catch (e) {
+      problems.push(`${where} did not render: ${String(e).split("\n")[0]}`);
+    }
+    await context.close();
   }
   // stacking: while a dialog is open, the top bar (and the Ask AI button) is under the scrim, so a click at a link of the bar lands on the scrim
   for (const theme of THEMES) {

@@ -10,6 +10,9 @@ import { signInWithToken } from "./tester-browser-sign-in.js";
  * that it does", frontend-components "Table sort and rows that fit" and "One table mode for every chart", sql-display "A long line wraps")
  * and design.md only. Real backend, built app, in a light and a dark theme. Skipped without a build or a browser.
  *
+ * Updated for widget-content-fit (#1189): the canvas DataTable always scrolls through every row under a sticky header; it has no "Show all" or "Show fewer". The tests that clicked
+ * Show all now find the scroll region at once.
+ *
  * Assumed: the scroll region of a table is the one [role=region][tabindex=0] with an aria-label inside the widget's group; the fade is an
  * aria-hidden element with a gradient background near the bottom edge of that region (or of its parent), shown when its display is not none;
  * the note is the text "<n> rows" (or "First 10,000 rows"; with an optional sort suffix), the same at any scroll position (bar-ties-labels); the scrollbar is real (not hidden) in this run.
@@ -112,14 +115,14 @@ const scrollTo = async (reg: Any, to: "end" | "top" | number) => {
 
 for (const dark of [false, true]) {
   describe(`table scroll cue, ${dark ? "dark" : "light"} theme`, () => {
-    it("Show all: a thin scrollbar in its own track, a fade over the bottom edge that does not cover the scrollbar and lets clicks through", async () => {
+    it("a long table scrolls with no Show all: a thin scrollbar in its own track, a fade over the bottom edge that does not cover the scrollbar and lets clicks through", async () => {
       const { page, context } = await open(dark);
       try {
         const g = group(page, "Scrolling leads");
         expect(await noteOf(g)).toMatch(/^13 rows/);
-        await g.getByRole("button", { name: "Show all" }).click();
         const reg = region(g);
-        await reg.waitFor();
+        await settle(page);
+        expect(await reg.count(), "the table scrolls all its rows on its own (no Show all)").toBe(1);
         await settle(page);
         const p = await probe(reg);
         expect(p.overflowY, "the 13 rows overflow the table").toBeGreaterThan(0);
@@ -151,13 +154,13 @@ for (const dark of [false, true]) {
       try {
         const g = group(page, "Scrolling leads");
         const cut = await noteOf(g);
-        await g.getByRole("button", { name: "Show all" }).click();
         const reg = region(g);
-        await reg.waitFor();
+        await settle(page);
+        expect(await reg.count(), "the table scrolls all its rows on its own (no Show all)").toBe(1);
         await settle(page);
         const note0 = await noteOf(g);
         expect(note0, "the note describes the data").toMatch(/^13 rows/);
-        expect(note0, "same as before Show all").toBe(cut);
+        expect(note0, "same as before scrolling").toBe(cut);
         // a first scroll step: still more below, note and fade unchanged
         await scrollTo(reg, 30);
         await settle(page);
@@ -182,21 +185,25 @@ for (const dark of [false, true]) {
       const { page, context } = await open(dark);
       try {
         const g = group(page, "Scrolling leads");
-        await g.getByRole("button", { name: "Show all" }).click();
         const reg = region(g);
-        await reg.waitFor();
+        await settle(page);
+        expect(await reg.count(), "the table scrolls all its rows on its own (no Show all)").toBe(1);
         await settle(page);
         const bad = await reg.evaluate((el: HTMLElement) => new Promise<string[]>((done) => {
           const issues: string[] = [];
-          const scope = el.parentElement!.parentElement ?? el.parentElement!;
+          // the "n rows" note sits in the stacked notes block under the scroll area, so it is looked for in the whole widget
+          const scope = el.closest("section.widget") ?? document.body;
+          let top0: number | null = null;
           const state = () => {
             const f = [...el.parentElement!.querySelectorAll("*")].some((e) => e.getAttribute("aria-hidden") === "true" && /gradient/.test(getComputedStyle(e).backgroundImage) && getComputedStyle(e).display !== "none");
             const note = [...scope.querySelectorAll("*")].find((e) => e.children.length === 0 && /^(\d+ rows|First [\d,]+ rows)/.test((e.textContent ?? "").trim()));
-            return { fade: f, note: (note?.textContent ?? "").trim(), end: el.scrollTop + el.clientHeight >= el.scrollHeight - 1 };
+            if (note && top0 === null) top0 = note.getBoundingClientRect().top;
+            return { fade: f, note: (note?.textContent ?? "").trim(), moved: note ? Math.abs(note.getBoundingClientRect().top - (top0 ?? 0)) : 0, end: el.scrollTop + el.clientHeight >= el.scrollHeight - 1 };
           };
           let n = 0;
           const tick = () => {
             const st = state();
+            if (st.moved > 0.5) issues.push(`frame ${n}: the note moved by ${st.moved}`);
             if (!/^13 rows/.test(st.note)) issues.push(`frame ${n}: note=${st.note} top=${el.scrollTop}`);
             if (st.end === st.fade) issues.push(`frame ${n}: fade=${st.fade} end=${st.end} top=${el.scrollTop}`);
             n++;
@@ -230,9 +237,9 @@ for (const dark of [false, true]) {
       const { page, context } = await open(dark);
       try {
         const g = group(page, "Scrolling leads");
-        await g.getByRole("button", { name: "Show all" }).click();
         const reg = region(g);
-        await reg.waitFor();
+        await settle(page);
+        expect(await reg.count(), "the table scrolls all its rows on its own (no Show all)").toBe(1);
         expect(((await reg.getAttribute("aria-label")) ?? "").trim()).not.toBe("");
         expect(await reg.getAttribute("tabindex")).toBe("0");
         const handle = await reg.elementHandle();
@@ -264,8 +271,10 @@ for (const dark of [false, true]) {
         await settle(page);
         const note = await noteOf(g);
         expect(note).toMatch(/^\d+ rows/);
-        const rows = await g.locator("tbody tr").count();
-        expect(Number(/(\d+) rows/.exec(note)![1])).toBe(rows);
+        // canvas-table-windowing (#1204): only the rows in view are drawn, so the count is read from aria-rowcount (rows + the header)
+        const rowcount = await g.locator("table").first().getAttribute("aria-rowcount");
+        expect(rowcount, "aria-rowcount on the table").not.toBeNull();
+        expect(Number(/(\d+) rows/.exec(note)![1])).toBe(Number(rowcount) - 1);
         expect(await g.getByRole("button", { name: "Show all" }).count()).toBe(0);
         expect((await page.locator('section.widget[data-widget-id="ln"]').boundingBox()).height, "card does not grow").toBeCloseTo(h0, 0);
         const reg = region(g);

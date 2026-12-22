@@ -1,7 +1,10 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Widget } from "@paneloom/catalog";
-import { barChartModel, dataTableModel } from "../src/canvas/data-widgets.js";
+import { allRowsSource, barChartModel, dataTableSource } from "../src/canvas/data-widgets.js";
+// the rows of a table, made as the canvas makes them one by one
+const materialize = (s: ReturnType<typeof allRowsSource>) => ({ ...s, rows: Array.from({ length: s.rows.length }, (_, i) => s.rows.row(i)) });
+const tableOf = (w: Parameters<typeof dataTableSource>[0], r: Parameters<typeof dataTableSource>[1]) => materialize(dataTableSource(w, r).view(null));
 import { KpiCard } from "../src/canvas/widgets.js";
 import { LineChart } from "../src/canvas/line-chart.js";
 import { formatValue } from "../src/charts/format.js";
@@ -66,7 +69,7 @@ describe("the widgets use the source's currency", () => {
   it("a table's currency columns, not its number columns", () => {
     const widget = { id: "t", component: "DataTable", props: { columns: [{ field: "stage", label: "Stage", type: "text", priority: 1 }, { field: "total", label: "Total", type: "currency", priority: 1 }, { field: "n", label: "N", type: "number", priority: 1 }] }, query: { source: "s", table: "t", measures: [], dimensions: [], filters: [], orderBy: [], limit: 10 }, layout: { col: 0, row: 0, w: 8, h: 4 }, confidence: 0.9 } as never;
     const r = run({ rows: [{ stage: "won", total: 1200.5, n: 1200.5 }], rowCount: 1, currency: "GBP" });
-    const m = dataTableModel(widget, r, { sort: null, height: null, showAll: false });
+    const m = tableOf(widget, r);
     expect(m.rows[0]).toEqual({ stage: "won", total: "£1,200.50", n: "1,200.5" });
   });
 

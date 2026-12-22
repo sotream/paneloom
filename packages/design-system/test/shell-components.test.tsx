@@ -26,7 +26,7 @@ describe("NavItem and AppNav", () => {
     const css = readStyle("app-nav.css");
     const stateRules = [...css.matchAll(/(\.pl-nav-item[^{,]*(?::hover|\[aria-current="page"\]|:focus-visible)[^{]*)\{([^}]*)\}/g)];
     expect(stateRules.length).toBeGreaterThanOrEqual(2);
-    for (const [, , body] of stateRules) expect(body).not.toMatch(/font|padding|border|margin|letter-spacing|width/);
+    for (const [, , body] of stateRules) expect(body).not.toMatch(/font|padding|margin|letter-spacing|width|(?<![-\w])border(?!-strong)/);
     expect(css).toMatch(/\.pl-nav-item \{[^}]*min-height: var\(--pl-topbar\)/);
   });
 
@@ -275,8 +275,14 @@ describe("DashboardCard", () => {
 describe("card grid", () => {
   it("Dashboards has space-7 between columns and space-8 between rows; Sources keeps the space-6 gap", () => {
     const css = readStyle("app-shell.css");
-    expect(css).toMatch(/\.pl-card-grid--dashboards \{ column-gap: var\(--space-7\); row-gap: var\(--space-8\); \}/);
-    expect(css).toMatch(/\.pl-card-grid \{[^}]*gap: var\(--space-6\)/);
+    expect(css).toMatch(/\.pl-card-grid--dashboards \{ --pl-card-gap: var\(--space-7\); row-gap: var\(--space-8\); \}/);
+    expect(css).toMatch(/\.pl-card-grid \{[^}]*--pl-card-gap: var\(--space-6\)/);
+  });
+
+  it("the grid has at most five columns, the minimum follows the gap", () => {
+    const css = readStyle("app-shell.css");
+    expect(css).toMatch(/--pl-card-columns-max: 5;/);
+    expect(css).toMatch(/minmax\(min\(100%, max\(var\(--pl-card-min\), calc\(\(100% - \(var\(--pl-card-columns-max\) - 1\) \* var\(--pl-card-gap\)\) \/ var\(--pl-card-columns-max\) - 1px\)\)\), 1fr\)/);
   });
 });
 

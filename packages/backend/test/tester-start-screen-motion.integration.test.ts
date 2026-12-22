@@ -790,7 +790,7 @@ describe("the first request: the timeline at 1440 x 900", () => {
       frames.find((f) => f.t > 0 && f.r[k]![0]!.mask !== null && f.r[k]![0]!.mask! < 99.5)!.t;
     expect(start("caption")).toBeGreaterThan(start("composer"));
     expect(start("working")).toBeGreaterThan(start("caption"));
-    expect(from(frames, 1500).r.composer![0]!.ph).toBe("Ask for a change");
+    expect(from(frames, 1500).r.composer![0]!.ph).toBe("Ask for a change, or type / for ideas");
     expect(end.panelText).toContain(ANSWER);
   });
 });

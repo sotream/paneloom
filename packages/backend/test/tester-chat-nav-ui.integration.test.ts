@@ -327,7 +327,7 @@ describe("the Ask AI panel", () => {
     await startBox(page).waitFor();
     await settle(page);
     expect(await page.getByRole("heading", { name: "Describe the dashboard you want", level: 2 }).count()).toBe(1);
-    expect(await startBox(page).getAttribute("placeholder")).toBe("e.g. revenue by month and the latest orders");
+    expect(await startBox(page).getAttribute("placeholder")).toBe("Describe the dashboard you want, or type / for ideas");
     expect(await isFocused(startBox(page))).toBe(true);
     expect(await page.getByRole("region", { name: "Ask AI" }).count()).toBe(0);
     expect(await panel(page).count()).toBe(0);
@@ -371,13 +371,15 @@ describe("the Ask AI panel", () => {
     await context.close();
   });
 
-  it("start screen keyboard order: field, source trigger, send button, then the idea cards", async () => {
+  it("start screen keyboard order: field, source trigger, Ideas button, send button, then the idea cards", async () => {
     const { page, context } = await open("#/dashboards/new");
     await startBox(page).waitFor();
     await page.getByRole("group", { name: "Ideas" }).getByRole("button").first().waitFor({ timeout: 10_000 });
     await startBox(page).focus();
     await page.keyboard.press("Tab");
     expect(await isFocused(page.getByRole("button", { name: /^Data source/ }))).toBe(true);
+    await page.keyboard.press("Tab");
+    expect(await isFocused(page.getByRole("button", { name: "Ideas", exact: true }))).toBe(true);
     await page.keyboard.press("Tab");
     expect(await isFocused(page.getByRole("button", { name: "Send" }))).toBe(true);
     await page.keyboard.press("Tab");

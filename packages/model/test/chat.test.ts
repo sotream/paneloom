@@ -311,6 +311,9 @@ describe("suggestions from the columns", () => {
     const s = suggestPrompts(one("paneloom_shop_orders", ["id", "number"], ["ordered_at", "timestamp"], ["status", "text", 5], ["quantity", "number"], ["total_amount", "number"])).map((x) => x.text);
     expect(s).toEqual(["Total quantity", "Quantity per month", "Total amount by status", "Latest orders"]);
   });
+  it("a currency suffix of a measure is the format", () => {
+    expect(suggestPrompts(one("metrics", ["day", "date"], ["mrr_usd", "number"])).map((x) => x.text)).toContain("MRR, $ per month");
+  });
   it("a generic table name reads rows", () => {
     expect(suggestPrompts(one("data", ["amount", "number"])).map((s) => s.text)).toEqual(["Total amount", "Top 10 rows by amount"]);
   });
@@ -327,6 +330,40 @@ describe("suggestions from the columns", () => {
     expect(suggestPrompts(one("a_table", ["a", "number"]), 0)).toEqual([]);
     const s = suggestPrompts(one("deals", ["amount", "number"], ["created_at", "date"], ["stage", "text", 6]));
     expect(new Set(s.map((x) => x.type)).size).toBe(s.length);
+  });
+});
+
+describe("suggestPrompts with all", () => {
+  const table = (name: string, ...c: [string, string, number?][]) => ({ name, columns: c.map(([n, type, distinct]) => ({ name: n, type: type as never, ...(distinct ? { distinct } : {}) })) });
+  const texts = (s: { text: string; type: string }[], type: string) => s.filter((x) => x.type === type).map((x) => x.text);
+  it("more than four: every measure and every category", () => {
+    const s = suggestPrompts({ tables: [table("orders", ["amount", "number"], ["quantity", "number"], ["status", "text", 3], ["region", "text", 4])] }, { all: true });
+    expect(texts(s, "KpiCard")).toEqual(["Total amount", "Total quantity"]);
+    expect(texts(s, "BarChart")).toEqual(["Quantity by status", "Amount by status", "Quantity by region", "Amount by region"]);
+    expect(texts(s, "LineChart")).toEqual([]);
+  });
+  it("two tables: the main one first, no duplicate text", () => {
+    const s = suggestPrompts({ tables: [table("notes", ["body", "text", 99]), table("orders", ["amount", "number"], ["day", "date"]), table("refunds", ["amount", "number"], ["day", "date"], ["reason", "text", 3])] }, { all: true });
+    expect(texts(s, "KpiCard")).toEqual(["Total amount"]);
+    expect(texts(s, "DataTable")).toEqual(["Latest orders", "Latest refunds"]);
+    expect(texts(s, "BarChart")).toEqual(["Amount by reason"]);
+  });
+  it("a safety cap of 500: a huge schema gives exactly 500, the first rows unchanged", () => {
+    const wide = (n: string) => table(n, ["day", "date"], ...Array.from({ length: 30 }, (_, k) => [`m${k}_${n}`, "number"] as [string, string]), ...Array.from({ length: 10 }, (_, k) => [`c${k}`, "text", 3] as [string, string, number]));
+    const schema = { tables: Array.from({ length: 5 }, (_, k) => wide(`t${k}_orders`)) };
+    const s = suggestPrompts(schema, { all: true });
+    expect(s).toHaveLength(500);
+    expect(s.slice(0, 2).map((x) => x.text)).toEqual(["Total m0 t0 orders", "Total m1 t0 orders"]);
+    expect(suggestPrompts({ tables: schema.tables.slice(0, 1) }, { all: true }).length).toBeLessThan(500);
+  });
+  it("the same texts as the cards, and the default call is unchanged", () => {
+    const schema = { tables: [table("orders", ["amount", "number"], ["day", "date"], ["status", "text", 3])] };
+    const cards = suggestPrompts(schema);
+    expect(suggestPrompts(schema, { all: true })).toEqual(cards);
+    const two = { tables: [table("orders", ["amount", "number"], ["quantity", "number"], ["status", "text", 3])] };
+    expect(suggestPrompts(two, { all: true }).find((x) => x.type === "BarChart")).toEqual(suggestPrompts(two).find((x) => x.type === "BarChart"));
+    expect(suggestPrompts(schema, 2)).toEqual(cards.slice(0, 2));
+    expect(suggestPrompts({ tables: [] }, { all: true })).toEqual([]);
   });
 });
 

@@ -344,7 +344,7 @@ describe("Dashboards toolbar in the browser", () => {
     near(se.left, 40, 1, "search on the inset line");
     expect(
       sr.right,
-      "nothing aligned right: Sort ends well before the 1200 block's right edge",
+      "nothing aligned right: Sort ends well before the right edge",
     ).toBeLessThan(40 + 1200 - 400);
     const bar = await page.getByRole("navigation", { name: "Main" }).evaluate((n: HTMLElement) => {
       let el: HTMLElement = n;
@@ -680,7 +680,7 @@ describe("Dashboards toolbar in the browser", () => {
           grid: !!grid && grid.children.length,
         };
       });
-    near(info.centre, 40 + 600, 3, "centred in the 1200 area");
+    near(info.centre, 720, 3, "centred between the insets, 40 to 1400 (card-grid-wide)");
     expect(info.art, "no illustration").toBe(0);
     expect(info.grid || 0).toBe(0);
     await page.getByRole("main").getByRole("button", { name: "Clear search" }).last().click();

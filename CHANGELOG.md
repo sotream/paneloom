@@ -4,6 +4,18 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Card grid width (`card-grid-wide`, #1190)
+
+- **Changed:** Dashboards and Sources use the window width: no 1200 px frame, the page starts and ends at the inset line (40 px from 1024 px). The card grids have columns of at least 320 px, stretch to fill the row, and stop at five columns. Monitoring, Settings and the source page keep their widths.
+
+### Secret key rotation (`secret-key-rotation`, #1170)
+
+- **Added:** `SECRET_KEY_PREVIOUS` (and `SECRET_KEY_PREVIOUS_FILE`): the old key during a rotation, decrypt only, same checks as `SECRET_KEY`; `deploy/compose.yaml` and `deploy/k8s` pass it (optional).
+- **Added:** `paneloom rekey [--dry-run]` re-encrypts the stored source credentials, CA certificates and webhook URLs and secrets under the current key, one row at a time with the service running; it is safe to repeat, prints counts only, and `--dry-run` exits `1` while a value is not under the current key. One `settings` audit entry (actor `cli`) per run that changed something.
+- **Added:** the stored format `v2.<key id>.<iv>.<data>`; the start log names the key ids.
+- **Changed:** this release is not additive for a rollback: once a `v2.` value is written (a source or webhook destination saved, or `rekey`), older images cannot read it, also old replicas during a rolling update. Rolling back past it means restoring the backup taken before the upgrade.
+- **Changed:** new values are written as `v2.`. Existing `v1.` values open as before; there is no migration. Changing `SECRET_KEY` ends every session (everyone signs in again once); see `docs/operations.md`, "Rotating `SECRET_KEY`".
+
 ### Token session and sign-out (`token-session-and-signout`, #1171 #1165)
 
 - **Changed:** in `token` mode the browser no longer keeps the API token. The app sends it once to the new `POST /auth/token-login` and holds an `HttpOnly` session cookie (a `sessions` row, a CSRF value, `POST /auth/logout`), like `oidc` mode. Everyone signed in with a token signs in once after the upgrade; the old `paneloom.token` value in `sessionStorage` is removed and never read. Migration `0031` adds `sessions.actor_kind`. A session ends at `SESSION_TTL` or its API token's expiry, at the next request after the token is revoked, and when `AUTH_TOKEN` changes. `SESSION_TTL` is now valid in `token` mode. Bearer clients are unchanged.

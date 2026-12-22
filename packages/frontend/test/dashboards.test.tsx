@@ -213,7 +213,7 @@ describe("dashboards page", () => {
     expect(list.className).toBe("pl-card-grid pl-card-grid--dashboards");
     expect(within(list).getAllByRole("listitem")).toHaveLength(2);
     expect(within(list).getAllByRole("link").map((l) => l.textContent)).toEqual(["CRM overview", "Pipeline"]);
-    expect(screen.getByRole("main").className).toContain("screen--page");
+    expect(screen.getByRole("main").className).toContain("screen--wide");
   });
 
   it("load fails", async () => {

@@ -67,6 +67,6 @@ describe("an empty category on the canvas", () => {
 describe("the notes under a widget", () => {
   it("share one wrapper with the same spacing under every kind of widget", () => {
     const css = readFileSync(resolve(import.meta.dirname, "../src/canvas/canvas.css"), "utf8");
-    expect(css).toMatch(/\.data-notes \{[^}]*padding: var\(--space-2\) 0/);
+    expect(css).toMatch(/\.data-notes \{[^}]*padding: var\(--space-2\) 0 0/);
   });
 });

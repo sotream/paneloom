@@ -7,12 +7,17 @@ TBD - created by archiving change empty-results-and-data-notes. Update Purpose a
 
 ### Requirement: Notes for partial buckets and missing values
 
-A `LineChart` whose run result has `partialBuckets` with `first` or `last` true SHALL show a `DataNote` with no action that says it in words with the data's dates: "Last <bucket> is partial · data until 25 Mar", "First <bucket> is partial · data from 12 Jan", or, when both ends are cut, "First and last <bucket>s are partial · data 12 Jan – 25 Mar" (an en dash between the dates, no "from" or "until"; dates as "12 Jan", the year added when the data crosses a calendar year). The chart marks the partial ends itself (a dashed segment and a hollow point, see `line-chart`); the note SHALL stay. A widget whose run result has `missing` entries SHALL show, for each of the first two, "<missing> of <total> rows have no <label>" with grouped digits: as the `note` of a `KpiCard` and as a `DataNote` under a `LineChart`, `BarChart` or `DataTable`, stacked with the widget's other notes. The noun SHALL be "rows" (no table has a human name for its records). The label SHALL be the widget's stored label for the first measure of the query with that field (the `label` of the `DataTable` column that shows it, the `title` of a `KpiCard`), as written; with no stored label it SHALL be `humanField` of the field (`readable-names`: "MRR usd" for `mrr_usd`), never the raw name. Nothing SHALL be shown when `missing` is empty or absent.
+A `LineChart` whose run result has `partialBuckets` with `first` or `last` true SHALL show a `DataNote` with no action that says it in words with the data's dates: "Last <bucket> is partial · data until 25 Mar", "First <bucket> is partial · data from 12 Jan", or, when both ends are cut, "First and last <bucket>s are partial · data 12 Jan – 25 Mar" (an en dash between the dates, no "from" or "until"; dates as "12 Jan", the year added when the data crosses a calendar year). The chart marks the partial ends itself (a dashed segment and a hollow point, see `line-chart`); the note SHALL stay. A widget whose run result has `missing` entries SHALL show, for each of the first two, "<missing> of <total> rows have no <label>" with grouped digits: as the `note` of a `KpiCard` and as a `DataNote` under a `LineChart`, `BarChart` or `DataTable`, stacked with the widget's other notes. The noun SHALL be "rows" (no table has a human name for its records). The label SHALL be, on a `DataTable`, the `label` of the column that shows the first measure of the query with that field, as written; on a `LineChart` and a `BarChart` the same stored label where one exists; with no stored label, and always on a `KpiCard` (its `title` is free text and is never the label of a column), `humanColumn` of the field (`readable-names`: "MRR, $" for `mrr_usd`, "Amount" for `amount`), never the raw name. Nothing SHALL be shown when `missing` is empty or absent.
+
+#### Scenario: A KPI names the column, not its title
+
+- **WHEN** a `KpiCard` titled "Leads" sums `amount` over 3,436 rows and 9 have none
+- **THEN** its note reads "9 of 3,436 rows have no Amount", not "9 of 3,436 rows have no Leads"
 
 #### Scenario: A KPI with missing values
 
-- **WHEN** a KPI titled "MRR, $" sums `mrr_usd` over 3,436 rows of `ariel_product_metrics` and 9 have none
-- **THEN** its note reads "9 of 3,436 rows have no MRR, $", with no table name and no "mrr usd"
+- **WHEN** a `KpiCard` titled "Monthly revenue" sums `mrr_usd` over 3,436 rows of `ariel_product_metrics` and 9 have none
+- **THEN** its note reads "9 of 3,436 rows have no MRR, $", with no table name, no "mrr usd" and not the title
 
 #### Scenario: A table column with a label
 
@@ -27,7 +32,7 @@ A `LineChart` whose run result has `partialBuckets` with `first` or `last` true 
 #### Scenario: A line chart with no stored label
 
 - **WHEN** a `LineChart` sums `mrr_usd` over 3,436 rows and 9 have none
-- **THEN** its note reads "9 of 3,436 rows have no MRR usd" (`humanField`, with `mrr` an acronym, see `readable-names`), with no underscores
+- **THEN** its note reads "9 of 3,436 rows have no MRR, $" (`humanColumn`, see `readable-names`), with no underscores
 
 #### Scenario: A weekly chart with a partial last week
 
@@ -51,7 +56,7 @@ A `LineChart` whose run result has `partialBuckets` with `first` or `last` true 
 
 ### Requirement: Notes for repeated ids and non-positive values, at most two with the missing-values note
 
-A widget whose run result has `repeats` SHALL show, for each entry, "<Column as a name> repeats: <rows> rows, <distinct> distinct" (the column named as `humanField` does, digits grouped), and a widget whose result has `nonPositive` SHALL show "<count> <noun> have <field> of 0 or less" (an `avg`, with no article) or "<count> <noun> have a negative <field>" (a `sum`), the noun being the table name and the field written with spaces. Together with the missing-values note a widget SHALL show at most 2 of these data-quality notes. The order SHALL be non-positive, missing, repeats when `nonPositive` is for an `avg` field (`negativeOnly` false), and missing, repeats, non-positive otherwise; the partial-buckets note SHALL NOT count toward the two; a `KpiCard` SHALL still show one note line, the first. Nothing SHALL be shown when a fact is absent.
+A widget whose run result has `repeats` SHALL show, for each entry, "<Column as a name> repeats: <rows> rows, <distinct> distinct" (the column named as `humanField` does, digits grouped), and a widget whose result has `nonPositive` SHALL show "<count> <noun> have <field> of 0 or less" (an `avg`, with no article) or "<count> <noun> have a negative <field>" (a `sum`), the noun being the table name and the field written with spaces. Together with the missing-values note a widget SHALL show at most 2 of these data-quality notes. The order SHALL be non-positive, missing, repeats when `nonPositive` is for an `avg` field (`negativeOnly` false), and missing, repeats, non-positive otherwise; the partial-buckets note SHALL NOT count toward the two; a `KpiCard` SHALL show every note, the partial-buckets note and these at most two, in this order, in its one line ("A KPI's low-confidence badge and notes are one line" of `kpi-card`), not only the first. Nothing SHALL be shown when a fact is absent.
 
 #### Scenario: The ticket count
 

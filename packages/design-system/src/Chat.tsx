@@ -1,8 +1,8 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject, type TextareaHTMLAttributes } from "react";
 import { Button } from "./Button.js";
 import { IconButton } from "./IconButton.js";
 import { MiddleText } from "./MiddleText.js";
-import { ArrowUpIcon, ChartBarIcon, ChartLineIcon, CircleAlertIcon, CloseIcon, FunnelIcon, HashIcon, LayoutGridIcon, PanelCloseIcon, RotateCcwIcon, SparklesIcon, Table2Icon, UndoIcon } from "./icons.js";
+import { ArrowUpIcon, ChartBarIcon, ChartLineIcon, CircleAlertIcon, CloseIcon, FunnelIcon, HashIcon, LayoutGridIcon, LightbulbIcon, PanelCloseIcon, RotateCcwIcon, SparklesIcon, Table2Icon, UndoIcon } from "./icons.js";
 
 export type ChatPanelProps = {
   /** The 48 px strip with one icon button; false is the 340 px panel. */
@@ -295,8 +295,8 @@ export function ChatRemoveRow({ children }: { children: ReactNode }) {
   return <div className="pl-remove-row">{children}</div>;
 }
 
-/** The answers a clarifying question offers: 2 or 3 buttons. */
-export function ChatOptions({ options, onPick, disabled }: { options: readonly string[]; onPick(option: string): void; disabled?: boolean }) {
+/** The answers a clarifying question offers: 2 or 3 buttons. With `onMoreIdeas` a ghost "More ideas" (`lightbulb`) follows them: it types "/" in the field and opens the ideas menu. */
+export function ChatOptions({ options, onPick, disabled, onMoreIdeas }: { options: readonly string[]; onPick(option: string): void; disabled?: boolean; onMoreIdeas?(): void }) {
   return (
     <div className="pl-options" role="group" aria-label="Answers">
       {options.map((o) => (
@@ -304,6 +304,11 @@ export function ChatOptions({ options, onPick, disabled }: { options: readonly s
           {o}
         </Button>
       ))}
+      {onMoreIdeas && (
+        <Button variant="ghost" size="s" icon={<LightbulbIcon />} disabled={disabled} onClick={onMoreIdeas}>
+          More ideas
+        </Button>
+      )}
     </div>
   );
 }
@@ -347,10 +352,14 @@ export function ScopeChip({ title, type, onOpen, onClear }: { title: string; typ
 const LINE_PX = 20;
 export const MAX_LINES = 8;
 
-/** Why the send button cannot send now, as the tooltip's text, or `undefined` when it can. One place for every reason: an empty message comes first, then a conversation that is still loading (`busy`). A running turn is not a reason: the button is Stop then. */
-export function sendDisabledReason({ empty, busy }: { empty: boolean; busy?: boolean }): string | undefined {
+/**
+ * Why the send button cannot send now, as the tooltip's text, or `undefined` when it can. One place for every reason: an empty message comes first, then a conversation that is still
+ * loading (`busy`), then an ideas menu with rows (Enter picks there, so a click must not send "/rev"). A running turn is not a reason: the button is Stop then.
+ */
+export function sendDisabledReason({ empty, busy, ideasOpen }: { empty: boolean; busy?: boolean; ideasOpen?: boolean }): string | undefined {
   if (empty) return "Type a request";
   if (busy) return "Waiting for the answer";
+  if (ideasOpen) return "Pick an idea";
   return undefined;
 }
 
@@ -379,14 +388,26 @@ export type MessageBoxProps = {
   textareaRef?: RefObject<HTMLTextAreaElement | null>;
   maxLength?: number;
   describedBy?: string;
+  /** The ideas menu shows rows (the caller owns it): the field gets `aria-autocomplete`, `aria-controls` (`listboxId`), `aria-haspopup="listbox"` and `aria-activedescendant` (`activeId`), and the send button is inactive with the tooltip "Pick an idea". Absent otherwise. */
+  ideasOpen?: boolean;
+  activeId?: string | undefined;
+  listboxId?: string;
+  /** The ghost "Ideas" `IconButton` (`lightbulb`) at the bottom left, after `leading`; it should type "/" in the field and open the menu. Absent: no button. */
+  onIdeas?(): void;
+  /** The ideas menu (an `IdeasMenu`), rendered inside the field so it shares its stacking context; it anchors on `fieldRef`. */
+  ideasMenu?: ReactNode;
+  fieldRef?: RefObject<HTMLDivElement | null>;
+  /** More attributes and handlers of the textarea (the caller's key, selection and input handlers); its `onKeyDown` runs first, and a prevented key is not Enter's. */
+  textareaProps?: Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, "value" | "onChange" | "className" | "rows" | "maxLength" | "ref">;
 };
 
 /** A labelled textarea, 72 px high when empty, that grows to 8 lines (160 px), then scrolls. Enter sends, Shift+Enter adds a line; an arrow button sits inside the field. */
-export function MessageBox({ value, onChange, onSend, label, labelledBy, placeholder, busy, running, onStop, saving, leading, caption, textareaRef, maxLength, describedBy }: MessageBoxProps) {
+export function MessageBox({ value, onChange, onSend, label, labelledBy, placeholder, busy, running, onStop, saving, leading, caption, textareaRef, maxLength, describedBy, ideasOpen, activeId, listboxId, onIdeas, ideasMenu, fieldRef, textareaProps }: MessageBoxProps) {
   const own = useRef<HTMLTextAreaElement>(null);
   const ref = textareaRef ?? own;
   const empty = value.trim() === "";
-  const reason = sendDisabledReason({ empty, busy });
+  const reason = sendDisabledReason({ empty, busy, ideasOpen });
+  const hasLeading = Boolean(leading) || onIdeas !== undefined;
   // grow with the text up to MAX_LINES; the box is its own scroll beyond that
   useLayoutEffect(() => {
     const el = ref.current;
@@ -395,6 +416,8 @@ export function MessageBox({ value, onChange, onSend, label, labelledBy, placeho
     el.style.height = `${Math.min(el.scrollHeight, MAX_LINES * LINE_PX)}px`;
   }, [value, ref]);
   const keyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    textareaProps?.onKeyDown?.(e);
+    if (e.defaultPrevented) return;
     // Enter sends; Shift+Enter is a new line; Enter that confirms an IME composition is neither
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
     e.preventDefault();
@@ -402,8 +425,9 @@ export function MessageBox({ value, onChange, onSend, label, labelledBy, placeho
   };
   return (
     <div className="pl-msgbox">
-      <div className={`pl-msgbox__field${leading ? " pl-msgbox__field--leading" : ""}`}>
+      <div ref={fieldRef} className={`pl-msgbox__field${hasLeading ? " pl-msgbox__field--leading" : ""}`}>
         <textarea
+          {...textareaProps}
           ref={ref}
           className="pl-msgbox__input pl-t-body"
           aria-label={labelledBy ? undefined : label}
@@ -415,12 +439,22 @@ export function MessageBox({ value, onChange, onSend, label, labelledBy, placeho
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={keyDown}
+          {...(ideasOpen && { "aria-autocomplete": "list" as const, "aria-controls": listboxId, "aria-haspopup": "listbox" as const, "aria-activedescendant": activeId })}
         />
-        {leading && <div className="pl-msgbox__leading">{leading}</div>}
+        {ideasMenu}
+        {hasLeading && (
+          <div className="pl-msgbox__leading">
+            {leading}
+            {onIdeas && (
+              // a press must not take focus from the field: the caret stays where the "/" goes
+              <IconButton className="pl-msgbox__ideas" icon={<LightbulbIcon />} aria-label="Ideas" tooltip="Ideas  /" onMouseDown={(e) => e.preventDefault()} onClick={onIdeas} />
+            )}
+          </div>
+        )}
         {running ? (
           <IconButton className="pl-msgbox__send pl-msgbox__send--stop" icon={<span className="pl-stop-square" aria-hidden="true" />} aria-label="Stop" aria-disabled={saving ? true : undefined} {...(saving && { tooltip: "Saving the dashboard" })} onClick={() => { if (!saving) onStop?.(); }} />
         ) : (
-          <IconButton className="pl-msgbox__send" icon={<ArrowUpIcon />} aria-label="Send" aria-disabled={reason ? true : undefined} tooltip={reason} onClick={() => { if (!reason) onSend(); }} />
+          <IconButton className="pl-msgbox__send" icon={<ArrowUpIcon />} aria-label="Send" aria-disabled={reason ? true : undefined} tooltip={reason} onMouseDown={(e) => { if (ideasOpen) e.preventDefault(); }} onClick={() => { if (!reason) onSend(); }} />
         )}
       </div>
       {caption && (

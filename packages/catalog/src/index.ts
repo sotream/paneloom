@@ -24,7 +24,7 @@ export {
   type SourceSchema,
 } from "./schema.js";
 export { resolveJoins, type ResolvedJoin, type JoinIssue, type ResolveJoinsResult } from "./joins.js";
-export { describeQuery, queryDetails, periodOf, periodFilterIndex, emptyTitle, dataCoversText, dataSpanText, periodOutsideData, shortDateRange, shortDateSpan, humanField, inSentence, tableNoun, type QueryDetails } from "./describe-query.js";
+export { describeQuery, queryDetails, periodOf, periodFilterIndex, emptyTitle, dataCoversText, dataSpanText, periodOutsideData, shortDateRange, shortDateSpan, humanField, humanColumn, inSentence, tableNoun, type QueryDetails } from "./describe-query.js";
 export { LOW_CONFIDENCE, directionLines, storedAssumptions, shownAssumptions, choiceRows, choiceGroups, currentSortText, sortLabel, aliasName, measureLabel, labelOfField, readableQueryDetails, CATEGORY_ORDER_LABEL, NOT_SORTED, type ChoiceRow } from "./reading.js";
 export { issueCodes, type IssueCode, type ValidationIssue } from "./issues.js";
 export { validateDashboard, validateWidget, BAR_CHART_MAX_CATEGORIES, FILTER_TARGET_RULE, type ValidationResult, type WidgetValidationResult, type Positions } from "./validate.js";

@@ -38,9 +38,19 @@ Migration `0017_resource_access.sql` (per-resource access) is additive too: it a
 
 Rolling the image back to the previous digest is not tested: no test runs an older image against a newer schema. It is safe only when the changelog says the migration was additive. When it was not, restore the backup. Never edit migration history by hand.
 
+## Rolling back past the sealed-value format
+
+This release is not "additive" for a rollback. After the first `v2.` value is written (any source or webhook destination saved, or `paneloom rekey`), an older image cannot read that value. This includes old replicas during a rolling update to this release: a `v2.` value written by a new replica is unreadable to an old one until it is replaced. Rolling back past this release means restoring the backup taken before the upgrade, not only the previous image.
+
+## Rotating the key
+
+`SECRET_KEY` is changed with `SECRET_KEY_PREVIOUS` and `paneloom rekey`, not by swapping the value: the steps are in [operations.md](operations.md), "Rotating `SECRET_KEY`". Stored values written by an earlier release (`v1.`) stay readable with no migration; they become `v2.` at the first `rekey`, or when a source or a webhook destination is saved again.
+
 ## What the upgrade test proves
 
 `packages/backend/test/upgrade.integration.test.ts` (run by the CI job `integration`) restores a dump of a store written by the previous version (`packages/backend/test/fixtures/upgrade/`), runs `paneloom migrate` with the current build and checks that the old migrations keep their checksums and the newer ones are applied, that the service becomes ready, that a version 1 dashboard reads as version 2 and every widget runs, that each stored version row stays byte for byte as it was, and that a save and a revert write version 2 rows without touching the old ones. This test is what backs the statement that migrations only go forward. A change that adds a migration or a dashboard version must come with a new fixture generation made by the code before the change; a test fails until it does.
+
+`packages/backend/test/rekey.integration.test.ts` restores the newest fixture, adds a `v1.` webhook destination to its `v1.` source, checks both open with the current build and that `paneloom rekey` turns them into `v2.` and they still open.
 
 ## Dashboards
 

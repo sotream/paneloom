@@ -91,6 +91,20 @@ export const InTheGrid: Story = {
   ),
 };
 
+/** The page's grid at any width: the grid takes the width of its frame (`width: 100%`) and has ten cards; the layout check gives it the page's room (the window minus two 40 px insets) at 1024 to 2560 px. */
+export const WideGrid: Story = {
+  render: () => (
+    <div style={{ width: "100%" }}>
+      <div className="pl-card-grid pl-card-grid--dashboards">
+        {Array.from({ length: 10 }, (_, i) => {
+          const name = `Dashboard ${i + 1}`;
+          return <div key={name}>{card({ name, href: `#/dashboards/d${i}`, menu: menu(name), widgets: mixed, widgetCount: 4 })}</div>;
+        })}
+      </div>
+    </div>
+  ),
+};
+
 /** A restricted dashboard: the `LockIcon` (12 px) and "Restricted · " start the meta line. */
 export const Restricted: Story = {
   render: () => (

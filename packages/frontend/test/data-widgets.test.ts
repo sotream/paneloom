@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Widget } from "@paneloom/catalog";
-import { allRowsModel, barChartModel, dataTableModel, shareText } from "../src/canvas/data-widgets.js";
+import { allRowsSource, barChartModel, dataTableSource, shareText, type LazyTableModel } from "../src/canvas/data-widgets.js";
 import type { RunResult } from "../src/types.js";
 
 type Bar = Extract<Widget, { component: "BarChart" }>;
@@ -21,6 +21,11 @@ const barRun = (values: unknown[]) =>
     values.map((n, i) => ({ stage: `c${i + 1}`, n })),
   );
 const sixteen = barRun(Array.from({ length: 16 }, (_, i) => i + 1));
+
+// the rows of a source, made as the canvas makes them one by one
+const materialize = (s: LazyTableModel) => ({ ...s, rows: Array.from({ length: s.rows.length }, (_, i) => s.rows.row(i)) });
+const tableOf = (w: Tbl, r: RunResult, o: { sort?: { field: string; direction: "asc" | "desc" } | null } = {}) => materialize(dataTableSource(w, r).view(o.sort ?? null));
+const allRows = (w: Bar, r: RunResult) => materialize(allRowsSource(w, r));
 
 describe("barChartModel", () => {
   it("summable: top rows, Other last, note", () => {
@@ -50,14 +55,13 @@ describe("barChartModel", () => {
     expect(m.note).toBeUndefined();
   });
   it("Show all is a table of every row: aliases as headers, the measure in yFormat, a note and a way back", () => {
-    const m = allRowsModel(bar({ yFormat: "percent" }), barRun([0.5, null, 0.25]));
+    const m = allRows(bar({ yFormat: "percent" }), barRun([0.5, null, 0.25]));
     expect(m.columns.map((c) => [c.label, c.type])).toEqual([["Stage", "text"], ["N", "percent"]]);
     expect(m.rows).toHaveLength(3);
     expect(m.rows[0]?.["n"]).toBe("50%");
     expect(m.rows[1]?.["n"]).toBeNull();
     expect(m.summary).toBe("3 rows");
-    expect(m.actionLabel).toBeUndefined(); // no action in the note: the header toggle is the way back
-    expect(allRowsModel(bar(), sixteen).rows).toHaveLength(16);
+    expect(allRows(bar(), sixteen).rows).toHaveLength(16);
     expect(barChartModel(bar({ summable: true, top: 7 }), sixteen).note?.summary).not.toMatch(/largest first/);
   });
   it("formats values with yFormat; a missing value is a dash and sorts last", () => {
@@ -75,7 +79,6 @@ const col = (field: string, type: string, extra: object = {}) => ({ field, label
 const tbl = (props: object, dimensions?: object[]): Tbl =>
   ({ id: "t", component: "DataTable", props, query: query(dimensions), layout }) as unknown as Tbl;
 const cols = (...names: string[]) => names.map((n) => ({ alias: n, kind: "measure" as const, type: "number" }));
-const opts = { sort: null, height: null, showAll: false };
 
 describe("barChartModel, bars that fit", () => {
   const twelve = barRun(Array.from({ length: 12 }, (_, i) => i + 1));
@@ -136,14 +139,14 @@ describe("barChartModel, bars that fit", () => {
   });
 });
 
-describe("dataTableModel cells", () => {
+describe("tableOf cells", () => {
   it("formats by column type, a missing value is null", () => {
     const w = tbl({ columns: [col("name", "text"), col("n", "number"), col("m", "currency"), col("p", "percent"), col("d", "date")] }, [{ field: "d", alias: "d", bucket: "month" }]);
     const r = run(cols("name", "n", "m", "p", "d"), [
       { name: "a", n: 1234567, m: 1200.5, p: 0.425, d: "2026-03-01T00:00:00.000Z" },
       { name: "", n: null, m: undefined, p: "", d: null },
     ]);
-    const m = dataTableModel(w, r, opts);
+    const m = tableOf(w, r);
     expect(m.rows[0]).toEqual({ name: "a", n: "1,234,567", m: "1,200.5", p: "42.5%", d: "Mar 2026" });
     expect(m.rows[1]).toEqual({ name: { text: "(No NAME)", muted: true }, n: null, m: null, p: null, d: null });
     expect(m.columns[1]).toEqual({ field: "n", label: "N", type: "number", priority: 1 });
@@ -151,7 +154,7 @@ describe("dataTableModel cells", () => {
   it("delta from previous; missing previous is null; missing current has no current", () => {
     const w = tbl({ columns: [col("mrr", "delta", { previous: "prev", polarity: "higher_is_better" })] });
     const r = run(cols("mrr", "prev"), [{ mrr: 110, prev: 100 }, { mrr: 110 }, { mrr: 110, prev: "x" }, { prev: 5 }]);
-    const m = dataTableModel(w, r, opts);
+    const m = tableOf(w, r);
     expect(m.rows[0]?.["mrr"]).toEqual({ current: 110, previous: 100 });
     expect(m.rows[1]?.["mrr"]).toEqual({ current: 110, previous: null });
     expect(m.rows[2]?.["mrr"]).toEqual({ current: 110, previous: null });
@@ -161,19 +164,19 @@ describe("dataTableModel cells", () => {
   it("threshold above: strict, only that column, never a missing value", () => {
     const w = tbl({ columns: [col("churn", "percent"), col("other", "number")], threshold: { field: "churn", value: 5, direction: "above" } });
     const r = run(cols("churn", "other"), [{ churn: 6, other: 9 }, { churn: 5, other: 9 }, { churn: null, other: 9 }]);
-    const m = dataTableModel(w, r, opts);
+    const m = tableOf(w, r);
     expect(m.rows[0]).toEqual({ churn: { text: "600%", threshold: true }, other: "9" });
     expect(m.rows[1]?.["churn"]).toBe("500%");
     expect(m.rows[2]?.["churn"]).toBeNull();
   });
   it("threshold below", () => {
     const w = tbl({ columns: [col("n", "number")], threshold: { field: "n", value: 5, direction: "below" } });
-    const m = dataTableModel(w, run(cols("n"), [{ n: 4 }, { n: 5 }, { n: 6 }]), opts);
+    const m = tableOf(w, run(cols("n"), [{ n: 4 }, { n: 5 }, { n: 6 }]));
     expect(m.rows.map((r) => typeof r["n"])).toEqual(["object", "string", "string"]);
   });
 });
 
-describe("dataTableModel sort, fit and note", () => {
+describe("tableOf sort, fit and note", () => {
   const w = tbl({ columns: [col("name", "text"), col("n", "number"), col("mrr", "delta", { previous: "prev" })] });
   const r = run(cols("name", "n", "mrr", "prev"), [
     { name: "a", n: 2, mrr: 10, prev: 9 },
@@ -184,50 +187,33 @@ describe("dataTableModel sort, fit and note", () => {
   const names = (m: { rows: Record<string, unknown>[] }) => m.rows.map((x) => x["name"]);
 
   it("keeps the query order with no sort", () => {
-    const m = dataTableModel(w, r, opts);
+    const m = tableOf(w, r);
     expect(names(m)).toEqual(["a", "b", "c", "d"]);
     expect(m.summary).toBe("4 rows");
-    expect(m.actionLabel).toBeUndefined();
   });
   it("sorts numbers, missing last in both directions", () => {
-    const desc = dataTableModel(w, r, { ...opts, sort: { field: "n", direction: "desc" } });
+    const desc = tableOf(w, r, { sort: { field: "n", direction: "desc" } });
     expect(names(desc)).toEqual(["c", "d", "a", "b"]);
     expect(desc.summary).toBe("4 rows · sorted by N, highest first");
-    const asc = dataTableModel(w, r, { ...opts, sort: { field: "n", direction: "asc" } });
+    const asc = tableOf(w, r, { sort: { field: "n", direction: "asc" } });
     expect(names(asc)).toEqual(["a", "d", "c", "b"]);
     expect(asc.summary).toBe("4 rows · sorted by N, lowest first");
   });
   it("sorts a delta column by the change", () => {
-    const m = dataTableModel(w, r, { ...opts, sort: { field: "mrr", direction: "desc" } });
+    const m = tableOf(w, r, { sort: { field: "mrr", direction: "desc" } });
     expect(names(m)).toEqual(["b", "a", "c", "d"]);
   });
   it("sorts text", () => {
-    expect(names(dataTableModel(w, r, { ...opts, sort: { field: "name", direction: "desc" } }))).toEqual(["d", "c", "b", "a"]);
+    expect(names(tableOf(w, r, { sort: { field: "name", direction: "desc" } }))).toEqual(["d", "c", "b", "a"]);
   });
-  it("sorts every fetched row before cutting", () => {
+  it("sorts every fetched row", () => {
     const rows = Array.from({ length: 25 }, (_, i) => ({ name: `r${i}`, n: i }));
-    const m = dataTableModel(w, run(cols("name", "n"), rows), { sort: { field: "n", direction: "desc" }, height: 32 + 8 + 28 + 7 * 32, showAll: false });
-    expect(names(m)).toEqual(["r24", "r23", "r22", "r21", "r20", "r19", "r18"]);
-  });
-  it("cuts to the rows that fit and offers Show all", () => {
-    const rows = Array.from({ length: 25 }, (_, i) => ({ name: `r${i}`, n: i }));
-    const rr = run(cols("name", "n"), rows);
-    const h = 32 + 8 + 28 + 7 * 32;
-    const cut = dataTableModel(w, rr, { sort: null, height: h, showAll: false });
-    expect(cut.rows).toHaveLength(7);
-    expect(cut.summary).toBe("25 rows");
-    expect(cut.actionLabel).toBe("Show all");
-    const all = dataTableModel(w, rr, { sort: null, height: h, showAll: true });
-    expect(all.rows).toHaveLength(25);
-    expect(all.summary).toBe("25 rows");
-    expect(all.actionLabel).toBe("Show fewer");
-  });
-  it("no action when every row fits, even after Show all", () => {
-    expect(dataTableModel(w, r, { sort: null, height: 1000, showAll: true }).actionLabel).toBeUndefined();
+    const m = tableOf(w, run(cols("name", "n"), rows), { sort: { field: "n", direction: "desc" } });
+    expect(names(m).slice(0, 7)).toEqual(["r24", "r23", "r22", "r21", "r20", "r19", "r18"]);
   });
   it("groups thousands in the note", () => {
     const rows = Array.from({ length: 1234 }, (_, i) => ({ name: `r${i}` }));
-    expect(dataTableModel(w, run(cols("name"), rows), { sort: null, height: 200, showAll: false }).summary).toBe("1,234 rows");
+    expect(tableOf(w, run(cols("name"), rows), { sort: null }).summary).toBe("1,234 rows");
   });
 });
 
@@ -251,33 +237,33 @@ describe("a category with no value is labelled (No <field>)", () => {
     expect(barChartModel(bar({ top: 3 }), r).rows[0]).toMatchObject({ category: "(No stage)", amount: 50, empty: true });
   });
   it("Show all: the dimension cell reads (No stage) in the subtle style, a missing measure keeps the dash value", () => {
-    const m = allRowsModel(bar(), barRun([3, null]));
+    const m = allRows(bar(), barRun([3, null]));
     expect(m.rows[1]).toEqual({ stage: "c2", n: null });
     const r = run([{ alias: "stage", kind: "dimension", type: "text" }, { alias: "n", kind: "measure", type: "number" }], [{ stage: null, n: 4 }]);
-    expect(allRowsModel(bar(), r).rows[0]).toEqual({ stage: { text: "(No stage)", muted: true }, n: "4" });
+    expect(allRows(bar(), r).rows[0]).toEqual({ stage: { text: "(No stage)", muted: true }, n: "4" });
   });
   const nameless = { text: "(No NAME)", muted: true };
   it("a table: a text column reads (No <column label>) for null, an empty string and whitespace; number and date columns keep their display", () => {
     const w = tbl({ columns: [col("name", "text"), col("n", "number"), col("d", "date")] }, [{ field: "d", alias: "d", bucket: "month" }]);
     const r = run(cols("name", "n", "d"), [{ name: null, n: null, d: null }, { name: "", n: 1, d: null }, { name: " ", n: 2, d: null }]);
-    expect(dataTableModel(w, r, opts).rows).toEqual([
+    expect(tableOf(w, r).rows).toEqual([
       { name: nameless, n: null, d: null }, { name: nameless, n: "1", d: null }, { name: nameless, n: "2", d: null },
     ]);
   });
   it("sorting by a text column still puts the missing values last", () => {
     const w = tbl({ columns: [col("name", "text")] });
     const r = run(cols("name"), [{ name: null }, { name: "b" }, { name: "a" }]);
-    const m = dataTableModel(w, r, { sort: { field: "name", direction: "asc" }, height: null, showAll: false });
+    const m = tableOf(w, r, { sort: { field: "name", direction: "asc" } });
     expect(m.rows.map((x) => x.name)).toEqual(["a", "b", { text: "(No NAME)", muted: true }]);
   });
 });
 
-describe("allRowsModel dates", () => {
+describe("allRows dates", () => {
   it("a bucketed date dimension reads like the axis with the year", () => {
     const w = { id: "b", component: "BarChart", props: {}, query: query([{ field: "created", alias: "week", bucket: "week" }]), layout } as unknown as Bar;
     const r = run([{ alias: "week", kind: "dimension", type: "date" }, { alias: "n", kind: "measure", type: "number" }], [{ week: "2025-12-01", n: 3 }]);
-    expect(allRowsModel(w, r).rows[0]).toEqual({ week: "1 Dec 2025", n: "3" });
-    expect(allRowsModel(w, r).columns.map((c) => c.label)).toEqual(["Week of", "N"]);
+    expect(allRows(w, r).rows[0]).toEqual({ week: "1 Dec 2025", n: "3" });
+    expect(allRows(w, r).columns.map((c) => c.label)).toEqual(["Week of", "N"]);
   });
 });
 
@@ -322,14 +308,12 @@ describe("the note of a bar chart: share and ties", () => {
 describe("the note of a table", () => {
   const w = tbl({ columns: [col("name", "text")] });
   const r = (n: number, extra: Partial<RunResult> = {}) => ({ ...run(cols("name"), Array.from({ length: n }, (_, i) => ({ name: `r${i}` }))), ...extra });
-  it("counts the data whatever the height and Show all", () => {
-    expect(dataTableModel(w, r(15), { sort: null, height: 100, showAll: false }).summary).toBe("15 rows");
-    expect(dataTableModel(w, r(15), { sort: null, height: 100, showAll: true }).summary).toBe("15 rows");
-    expect(dataTableModel(w, r(15), { sort: null, height: null, showAll: false }).summary).toBe("15 rows");
+  it("counts the data", () => {
+    expect(tableOf(w, r(15), { sort: null }).summary).toBe("15 rows");
   });
   it("First 10,000 rows when the result is truncated", () => {
     const t = r(3, { truncated: true, rowCount: 10000 });
-    expect(dataTableModel(w, t, { sort: null, height: null, showAll: false }).summary).toBe("First 10,000 rows");
-    expect(allRowsModel(bar(), t).summary).toBe("First 10,000 rows");
+    expect(tableOf(w, t, { sort: null }).summary).toBe("First 10,000 rows");
+    expect(allRows(bar(), t).summary).toBe("First 10,000 rows");
   });
 });

@@ -18,7 +18,7 @@ export { niceScale, labelWidth, xLabelPlan, segmentsOf, placeTooltip, endLabelYs
 export { BAR_NOTE_HEIGHT, barReserve, BAR_ROW_HEIGHT, barRatios, foldOther, visibleBarCount, type BarItem, type BarKind } from "./bars.js";
 export { ScrollArea, type ScrollAreaProps, type ScrollAreaState } from "./ScrollArea.js";
 export { DataTable, TableCell, TableHeaderCell, type CellValue, type DataTableProps, type DeltaValue, type TableCellProps, type TableHeaderCellProps } from "./DataTable.js";
-export { MAX_COLUMNS, columnAlign, columnWidths, nextSort, sortRows, visibleRowCount, type ColumnLayout, type ColumnType, type Priority, type Sort, type SortDirection, type TableColumn } from "./table.js";
+export { MAX_COLUMNS, MIN_BAR_ROWS_HEIGHT, MIN_LINE_PLOT, MIN_TABLE_SCROLL, NOTE_STEP, noteRoom, noteStackHeight, notesBlockHeight, columnAlign, columnWidths, contentWidth, measureColumns, rowAt, type RowSource, nextSort, sortRows, visibleRowCount, type ColumnLayout, type ColumnType, type Priority, type Sort, type SortDirection, type TableColumn } from "./table.js";
 export { computeDelta, computeMeter, sparklineGeometry, type Polarity, type DeltaResult, type MeterResult } from "./kpi.js";
 export { Tabs, type TabItem, type TabsProps } from "./Tabs.js";
 export { INSPECTOR_PANEL_ID, InspectorPanel, type InspectorPanelProps, type PanelMode } from "./InspectorPanel.js";
@@ -44,7 +44,7 @@ export { FileDrop, formatFileSize, type FileDropProps } from "./FileDrop.js";
 export { FunnelIcon, Table2Icon, ChartColumnIcon, ChartLineIcon, ChartBarIcon, HashIcon, DownloadIcon, GripVerticalIcon, type CheckIconProps, type EyeIconProps } from "./icons.js";
 export * as icons from "./icons.js";
 export { ICON_CATALOGUE, type IconInfo, type IconKind } from "./icon-catalogue.js";
-export { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, MixedIcon, PencilIcon, TrashIcon, MoonIcon, SunIcon, LinkIcon, ArrowUpIcon, SquareIcon, SparklesIcon, PanelCloseIcon, CloseIcon, EyeIcon, UploadIcon, FileTextIcon, CircleAlertIcon, TriangleAlertIcon, PlusIcon, DatabaseIcon, LayoutGridIcon, BellIcon, BellRingIcon, MailIcon, WebhookIcon, PlayIcon, SendIcon, PauseIcon, PlugZapIcon, RotateCcwIcon, SearchIcon, UserIcon, UsersIcon, KeyRoundIcon, LockIcon, CopyIcon, BanIcon } from "./icons.js";
+export { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, MixedIcon, PencilIcon, TrashIcon, MoonIcon, SunIcon, LinkIcon, ArrowUpIcon, SquareIcon, SparklesIcon, PanelCloseIcon, CloseIcon, EyeIcon, UploadIcon, FileTextIcon, CircleAlertIcon, TriangleAlertIcon, PlusIcon, DatabaseIcon, LayoutGridIcon, BellIcon, BellRingIcon, MailIcon, WebhookIcon, PlayIcon, SendIcon, PauseIcon, PlugZapIcon, RotateCcwIcon, SearchIcon, UserIcon, UsersIcon, KeyRoundIcon, LockIcon, CopyIcon, BanIcon, LightbulbIcon } from "./icons.js";
 export { CalendarDay, type CalendarDayKind, type CalendarDayProps } from "./CalendarDay.js";
 export { Calendar, openingMonth, type CalendarProps } from "./Calendar.js";
 export { DateFilterPopover, type DateFilterPopoverProps } from "./DateFilterPopover.js";
@@ -57,6 +57,7 @@ export { Radio, RadioOption, type RadioProps, type RadioOptionProps } from "./Ra
 export { Combobox, ComboboxMenu, ComboboxOption, type ComboboxProps, type ComboboxMenuProps, type ComboboxOptionProps } from "./Combobox.js";
 export { SearchableSelect, SelectMenu, type SearchableSelectProps, type SelectMenuProps, type SelectOption, type SelectAction } from "./SearchableSelect.js";
 export { cutMiddle, MiddleText } from "./MiddleText.js";
+export { IdeasMenu, type IdeasMenuProps, type IdeaRow, type IdeasSection } from "./IdeasMenu.js";
 export { MenuSection, MenuMessage, type MenuSectionProps, type MenuMessageProps } from "./MenuParts.js";
 export { LevelSelect, levelText, type Level, type LevelSelectProps } from "./LevelSelect.js";
 export { GrantRow, type GrantRowProps } from "./GrantRow.js";

@@ -132,14 +132,17 @@ describe("data notes (pure)", () => {
     expect(missingNotes(widget("KpiCard"), r)).toEqual(["1,100 of 1,500 rows have no Amount", "3 of 1,500 rows have no Close date"]);
     expect(missingNotes(widget("KpiCard"), result({}))).toEqual([]);
   });
-  it("missing: the stored label of the measure (a KPI title, a table column label), and MRR usd on a line chart", () => {
+  it("missing: the stored label of the measure (a KPI title, a table column label), a KPI never uses its title, and MRR, $ on a line chart", () => {
     const r = result({ missing: [{ field: "mrr_usd", missing: 9, total: 3436 }] });
-    const kpi = { id: "w", component: "KpiCard", props: { title: "MRR, $" }, query: { table: "ariel_product_metrics", filters: [], dimensions: [], measures: [{ agg: "sum", field: "mrr_usd", alias: "mrr" }] } } as never;
+    const kpiOf = (title: string, field: string, alias: string) => ({ id: "w", component: "KpiCard", props: { title }, query: { table: "ariel_product_metrics", filters: [], dimensions: [], measures: [{ agg: "sum", field, alias }] } }) as never;
+    const kpi = kpiOf("MRR, $", "mrr_usd", "mrr");
     expect(missingNotes(kpi, r)).toEqual(["9 of 3,436 rows have no MRR, $"]);
+    expect(missingNotes(kpiOf("Monthly revenue", "mrr_usd", "mrr"), r)).toEqual(["9 of 3,436 rows have no MRR, $"]);
+    expect(missingNotes(kpiOf("Leads", "amount", "total"), result({ missing: [{ field: "amount", missing: 9, total: 3436 }] }))).toEqual(["9 of 3,436 rows have no Amount"]);
     const table = { id: "w", component: "DataTable", props: { columns: [{ field: "total", label: "Amount, $", type: "currency" }] }, query: { table: "orders", filters: [], dimensions: [], measures: [{ agg: "sum", field: "amount", alias: "total" }] } } as never;
     expect(missingNotes(table, result({ missing: [{ field: "amount", missing: 1100, total: 1500 }] }))).toEqual(["1,100 of 1,500 rows have no Amount, $"]);
     const line = { id: "w", component: "LineChart", props: {}, query: { table: "ariel_product_metrics", filters: [], dimensions: [], measures: [{ agg: "sum", field: "mrr_usd", alias: "mrr" }] } } as never;
-    expect(missingNotes(line, r)).toEqual(["9 of 3,436 rows have no MRR usd"]);
+    expect(missingNotes(line, r)).toEqual(["9 of 3,436 rows have no MRR, $"]);
   });
   it("partial: both, first, last, none, only for a line chart", () => {
     expect(partialNote("week", { first: true, last: true })).toBe("First and last weeks are partial");
@@ -154,9 +157,9 @@ describe("data notes (pure)", () => {
     expect(partialBucketsNote(line, result({ partialBuckets: { first: true, last: false, from: "2025-12-14" } }))).toBe("First month is partial · data from 14 Dec");
     expect(partialBucketsNote(widget("BarChart"), result({ partialBuckets: { first: true, last: true } }))).toBeUndefined();
   });
-  it("a KPI card shows one note; a chart shows them all", () => {
+  it("a KPI card and a chart show every note", () => {
     const r = result({ missing: [{ field: "a", missing: 1, total: 2 }, { field: "b", missing: 1, total: 2 }] });
-    expect(dataNotes(widget("KpiCard"), r)).toHaveLength(1);
+    expect(dataNotes(widget("KpiCard"), r)).toHaveLength(2);
     expect(dataNotes(widget("BarChart"), r)).toHaveLength(2);
   });
 });
@@ -173,15 +176,15 @@ describe("data-quality notes (pure)", () => {
     expect(nonPositiveNotes(widget("BarChart"), result({ nonPositive: { field: "amount", count: 1200, negativeOnly: true } }))).toEqual(["1,200 tickets have a negative amount"]);
     expect(nonPositiveNotes(widget("BarChart"), result({ nonPositive: { field: "amount", count: 0, negativeOnly: true } }))).toEqual([]);
   });
-  it("an avg: non-positive first, then missing, then repeats; a KPI shows the first", () => {
+  it("an avg: non-positive first, then missing, then repeats; a KPI shows every note", () => {
     const r = result({ missing: [{ field: "a", missing: 1, total: 2 }], repeats: [{ column: "ticket_no", rows: 4, distinct: 3 }], nonPositive: { field: "b", count: 2, negativeOnly: false } });
     expect(dataNotes(widget("BarChart"), r)).toEqual(["2 tickets have b of 0 or less", "1 of 2 rows have no A"]);
-    expect(dataNotes(widget("KpiCard"), r)).toEqual(["2 tickets have b of 0 or less"]);
+    expect(dataNotes(widget("KpiCard"), r)).toEqual(["2 tickets have b of 0 or less", "1 of 2 rows have no A"]);
   });
   it("at most two data-quality notes, in the order missing, repeats, non-positive for a sum; the partial note is separate", () => {
     const r = result({ missing: [{ field: "a", missing: 1, total: 2 }], repeats: [{ column: "ticket_no", rows: 4, distinct: 3 }], nonPositive: { field: "b", count: 2, negativeOnly: true } });
     expect(dataNotes(widget("BarChart"), r)).toEqual(["1 of 2 rows have no A", "Ticket no repeats: 4 rows, 3 distinct"]);
-    expect(dataNotes(widget("KpiCard"), r)).toHaveLength(1);
+    expect(dataNotes(widget("KpiCard"), r)).toHaveLength(2);
     const line = { ...(widget("LineChart") as object), query: { table: "tickets", filters: [], dimensions: [{ alias: "m", bucket: "month" }], measures: [] } } as never;
     expect(dataNotes(line, result({ ...(r as object), partialBuckets: { first: true, last: false } }))).toHaveLength(3);
   });

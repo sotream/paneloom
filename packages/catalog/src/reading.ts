@@ -1,5 +1,5 @@
 import { formatRange } from "./date-format.js";
-import { humanField, periodOf, queryDetails, readableNaming, type QueryDetails } from "./describe-query.js";
+import { humanColumn, humanField, periodOf, queryDetails, readableNaming, type QueryDetails } from "./describe-query.js";
 import type { Widget } from "./schema.js";
 
 /** A widget with a `confidence` strictly below this is low confidence. */
@@ -54,12 +54,12 @@ const columnsOf = (w: Pick<Widget, "component" | "props">): Column[] => (w.compo
 /** The name of a query alias as a person sees it: the label of the table column with that field, else the alias as a name ("lead_count" is "Lead count"). */
 export function aliasName(w: Pick<Widget, "component" | "props">, alias: string): string {
   const label = columnsOf(w).find((c) => c.field === alias)?.label;
-  return label ?? humanField(alias);
+  return label ?? humanColumn(alias);
 }
 
-/** The label a widget stores for a measure, as written: the `title` of a KpiCard, the `label` of the DataTable column that shows its alias; undefined when none is stored (a LineChart or BarChart stores none). */
+/** The label a widget stores for a measure, as written: the `label` of the DataTable column that shows its alias; undefined when none is stored (a KpiCard, a LineChart or a BarChart stores none; a KpiCard `title` is free text, not a column name). */
 export function measureLabel(w: Pick<Widget, "component" | "props">, m: { alias: string }): string | undefined {
-  const label = w.component === "KpiCard" ? propsOf(w)["title"] : columnsOf(w).find((c) => c.field === m.alias)?.label;
+  const label = w.component === "KpiCard" ? undefined : columnsOf(w).find((c) => c.field === m.alias)?.label;
   return typeof label === "string" && label !== "" ? label : undefined;
 }
 

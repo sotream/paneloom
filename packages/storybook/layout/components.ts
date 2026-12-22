@@ -28,6 +28,8 @@ const THEMES = ["light", "dark"] as const;
 const NOTICE_WIDTHS = [320, 375, 640, 800, 1024, 1280];
 /** The viewport widths of the card grid and the columns each must give (the page's story is 1200 wide at most, minus the story's own 20 px padding): 1280 gives three of 384, 800 two, 600 one, 320 one that fits. */
 const GRID_WIDTHS: [number, number][] = [[1280, 3], [800, 2], [600, 1], [320, 1]];
+/** The page's grid at five widths: [window, Dashboards columns, card width, Sources columns, card width] (design.md, the arithmetic table). */
+const WIDE_WIDTHS: [number, number, number, number, number][] = [[1024, 2, 456, 2, 460], [1280, 3, 378.67, 3, 384], [1440, 3, 432, 4, 322], [1920, 5, 342.4, 5, 348.8], [2560, 5, 470.4, 5, 476.8]];
 const problems: string[] = [];
 
 async function open(page: Page, id: string, theme: string) {
@@ -208,6 +210,21 @@ try {
       }
       await ctx.close();
     }
+    // the page's card grid with ten cards at the five page widths (Card grid columns): the grid gets the page's room, the window minus two 40 px insets; columns = min(5, floor((room + gap) / (320 + gap))), the cards share the room
+    for (const [width, dashCols, dashCard, srcCols, srcCard] of WIDE_WIDTHS) {
+      const ctx = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width, height: 900 }, colorScheme: theme });
+      const g = await ctx.newPage();
+      for (const [id, columns, card] of [["dashboardcard--wide-grid", dashCols, dashCard], ["sourcecard--wide-grid", srcCols, srcCard]] as const) {
+        await open(g, id, theme);
+        await g.locator(".pl-card-grid").evaluate((el) => { (el as HTMLElement).style.width = `${window.innerWidth - 80}px`; });
+        const cells = await g.locator(".pl-card-grid > *").evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), w: r.width }; }));
+        const cols = new Set(cells.map((c) => c.x)).size;
+        if (cols !== columns) problems.push(`[${theme}] ${width} px ${id}: ${cols} columns, it should be ${columns}`);
+        if (cells.some((c) => Math.abs(c.w - card) > 0.5)) problems.push(`[${theme}] ${width} px ${id}: a card is ${cells.map((c) => c.w.toFixed(1)).join(", ")} px wide, it should be ${card}`);
+        if ((await sideways(g)) > 0) problems.push(`[${theme}] ${width} px ${id}: the page scrolls sideways`);
+      }
+      await ctx.close();
+    }
     const shell = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width: 1280, height: 900 }, colorScheme: theme });
     const sp = await shell.newPage();
     await open(sp, "dashboardcard--states", theme);
@@ -262,6 +279,36 @@ try {
       if (Math.abs(acc.h - 28) > 0.5 || acc.avatar.some((v) => Math.abs(v - 24) > 0.5)) problems.push(`[${theme}] ${width} px the account control: ${JSON.stringify(acc)}; it should be 28 high with a 24 px circle`);
       await ctx.close();
     }
+    // the ideas menu (ask-ai-ideas-menu): as wide as the message field, above it (below only with little room above), inside the viewport at 340 and 320 px, the list at most 256 px, one line per row
+    for (const width of [1280, 340, 320]) {
+      const ictx = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width, height: 900 }, colorScheme: theme });
+      const ip = await ictx.newPage();
+      for (const id of ["chat--ideas-menu-sections", "chat--ideas-menu-flat-list", "chat--ideas-menu-no-match", "chat--ideas-menu-loading", "chat--ideas-menu-no-ideas", "chat--ideas-menu-long-row", "chat--ideas-menu-thirty-rows", "chat--ideas-menu-panel-340", "chat--ideas-menu-narrow-320", "chat--ideas-menu-little-room-above"]) {
+        await open(ip, id, theme);
+        const m = await ip.evaluate(() => {
+          const menu = document.querySelector<HTMLElement>(".pl-ideas")?.getBoundingClientRect();
+          const list = document.querySelector<HTMLElement>(".pl-ideas");
+          const field = document.querySelector(".pl-msgbox__field")?.getBoundingClientRect();
+          if (!menu || !field || !list) return undefined;
+          const rows = [...list.querySelectorAll<HTMLElement>(".pl-option")].map((o) => o.getBoundingClientRect().height);
+          const cut = [...list.querySelectorAll<HTMLElement>(".pl-option__label")].every((l) => getComputedStyle(l).whiteSpace === "nowrap");
+          return { menu: { l: menu.left, r: menu.right, t: menu.top, b: menu.bottom, w: menu.width }, field: { l: field.left, t: field.top, b: field.bottom, w: field.width }, content: menu.height, rows, cut, vw: window.innerWidth, vh: window.innerHeight };
+        });
+        if (!m) {
+          problems.push(`[${theme}] ${width} px ${id}: no ideas menu or field`);
+          continue;
+        }
+        const where = `[${theme}] ${width} px ${id}`;
+        if (m.menu.l < -0.5 || m.menu.r > m.vw + 0.5 || m.menu.t < -0.5 || m.menu.b > m.vh + 0.5) problems.push(`${where}: the menu is outside the viewport ${JSON.stringify(m.menu)}`);
+        if (Math.abs(m.menu.w - m.field.w) > 1 || Math.abs(m.menu.l - m.field.l) > 1) problems.push(`${where}: the menu is ${Math.round(m.menu.w)} px wide at ${Math.round(m.menu.l)}, the field ${Math.round(m.field.w)} at ${Math.round(m.field.l)}`);
+        if (m.content > 256 + 1) problems.push(`${where}: the scrolling list is ${m.content} px high, at most 256 px`);
+        const below = id.endsWith("ideas-menu-little-room-above");
+        if (below ? m.menu.t < m.field.b - 0.5 : m.menu.b > m.field.t + 0.5) problems.push(`${where}: the menu should be ${below ? "below" : "above"} the field ${JSON.stringify({ menu: m.menu, field: m.field })}`);
+        if (m.rows.some((h) => h > 33) || !m.cut) problems.push(`${where}: a row is not on one line (${Math.max(0, ...m.rows)} px)`);
+        if ((await sideways(ip)) > 0) problems.push(`${where}: the page scrolls sideways`);
+      }
+      await ictx.close();
+    }
     // the table that scrolls (table-scroll-cue): a thin scrollbar in its own track, the fade at the top and no fade at the end, the note "13 rows" at both (bar-ties-labels); a table that fits has neither
     const tp = await (await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width: 1280, height: 900 }, colorScheme: theme })).newPage();
     await open(tp, "datatable--scrolling", theme);
@@ -299,4 +346,4 @@ if (problems.length > 0) {
   for (const p of problems) console.error(`  ${p}`);
   process.exit(1);
 }
-console.log(`layout (dialog, notice and the shell's components): the five dialogs are 440 or 480 px wide, a tall one scrolls inside the box, at 375 px the dialog is 343 px wide with 16 px margins and nothing scrolls sideways, and a notice fits at ${NOTICE_WIDTHS.length} widths in ${THEMES.length} themes; the card grid gives three, two and one columns (three of 384 px at 1200 on Sources, 379 on Dashboards), the thumbnail is 384 x 240, a source card 200 px high, the bar 56 px high with one 2 px line, a nav item keeps its width, an empty state is at most 440 px wide (the three role pages with an illustration, no tile and no button; centred, 24 px from the illustration to the heading), the summary action word is text-muted and the account control is 28 px high with a 24 px circle at 1440 and 320 px; the report, webhook and secret dialogs are 480, 440 and 440 px, the report dialog scrolls only its body in a short window, the alerts panel, the recipients field, the day picker and the disclosure fit at every notice width and the job tables at 1024 and 1280 px, the job table rows are 32 and 56 px, no column passes 280 px and the table ends at its last column, a JobState is 20 px, a chip 24 in a 32 px field, a day toggle 30; the searchable select menu is 280 px wide 4 px under its trigger with a list of at most 256 px that scrolls, its trailing texts line up whole, and at 375 px it keeps 16 px at each side with no sideways scroll`);
+console.log(`layout (dialog, notice and the shell's components): the five dialogs are 440 or 480 px wide, a tall one scrolls inside the box, at 375 px the dialog is 343 px wide with 16 px margins and nothing scrolls sideways, and a notice fits at ${NOTICE_WIDTHS.length} widths in ${THEMES.length} themes; the card grid gives three, two and one columns (three of 384 px at 1200 on Sources, 379 on Dashboards) and the page grids 2 to 5 columns at 1024 to 2560 px, the thumbnail is 384 x 240, a source card 200 px high, the bar 56 px high with one 2 px line, a nav item keeps its width, an empty state is at most 440 px wide (the three role pages with an illustration, no tile and no button; centred, 24 px from the illustration to the heading), the summary action word is text-muted and the account control is 28 px high with a 24 px circle at 1440 and 320 px; the report, webhook and secret dialogs are 480, 440 and 440 px, the report dialog scrolls only its body in a short window, the alerts panel, the recipients field, the day picker and the disclosure fit at every notice width and the job tables at 1024 and 1280 px, the job table rows are 32 and 56 px, no column passes 280 px and the table ends at its last column, a JobState is 20 px, a chip 24 in a 32 px field, a day toggle 30; the searchable select menu is 280 px wide 4 px under its trigger with a list of at most 256 px that scrolls, its trailing texts line up whole, and at 375 px it keeps 16 px at each side with no sideways scroll`);

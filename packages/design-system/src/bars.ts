@@ -1,5 +1,6 @@
 /** Pure rules of the bar chart. No React, no DOM. */
 import { textWidth } from "./line-chart.js";
+import { noteStackHeight } from "./table.js";
 
 export type BarKind = "default" | "other";
 export type BarItem = { category: string; value: number; kind: BarKind };
@@ -45,9 +46,9 @@ export const BAR_ROW_HEIGHT = 28;
 /** The note under the rows: its 8 px gap and its 28 px. */
 export const BAR_NOTE_HEIGHT = 36;
 
-/** How many rows fit a body `bodyHeight` px high: all `total` when they fit, else the rows that fit above a note (the `other` row included). */
-export function visibleBarCount(bodyHeight: number, total: number): number {
+/** How many rows fit a body `bodyHeight` px high: all `total` when they fit, else the rows that fit above `notes` stacked notes (the `other` row included). */
+export function visibleBarCount(bodyHeight: number, total: number, notes = 1): number {
   if (!Number.isFinite(bodyHeight)) return 0;
   if (total * BAR_ROW_HEIGHT <= bodyHeight) return Math.max(0, total);
-  return Math.min(Math.max(0, Math.floor((bodyHeight - BAR_NOTE_HEIGHT) / BAR_ROW_HEIGHT)), total);
+  return Math.min(Math.max(0, Math.floor((bodyHeight - (8 + noteStackHeight(notes))) / BAR_ROW_HEIGHT)), total);
 }

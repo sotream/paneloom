@@ -70,6 +70,13 @@ spec:
                 secretKeyRef:
                   name: paneloom-database
                   key: secret-key
+            # only while rotating the key: the old SECRET_KEY (docs/operations.md, Rotating secrets); absent means unset
+            - name: SECRET_KEY_PREVIOUS
+              valueFrom:
+                secretKeyRef:
+                  name: paneloom-database
+                  key: secret-key-previous
+                  optional: true
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

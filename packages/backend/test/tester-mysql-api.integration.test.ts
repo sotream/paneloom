@@ -10,7 +10,7 @@ import { openSealed } from "./tester-pg-fakes.js";
  * Black-box tests of the MySQL and MariaDB sources at the API level (group 3), written by the tester from
  * openspec/changes/mysql-adapter (sources-api) and mysql-adapter-corrections only. The MySQL server comes from MYSQL_TEST_URL or
  * MARIADB_TEST_URL (one per run; the suite is skipped without one). Every database and user made here starts with `pt_` and is
- * dropped at the end. A difference from the spec is `it.fails("BUG: ...")`.
+ * dropped at the end. A difference from the spec is `it("BUG: ...")`.
  */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -125,11 +125,11 @@ describe.skipIf(!ADMIN)(`MySQL sources over the API (${LABEL})`, () => {
       expect((await svc().api("GET", `/api/v1/sources/${r.body.id}`)).body).toMatchObject({ type: "mysql", flavor: r.body.flavor });
     });
 
-    it("stored sealed: v1. ciphertext, no CA, type, flavor, the database as pg_schema; moved ciphertexts do not open", async () => {
+    it("stored sealed: v2. ciphertext, no CA, type, flavor, the database as pg_schema; moved ciphertexts do not open", async () => {
       const a = await reg("Sealed A");
       const b = await reg("Sealed B");
       const row = await rowOf(a.body.id);
-      expect(String(row.config_ciphertext)).toMatch(/^v1\./);
+      expect(String(row.config_ciphertext)).toMatch(/^v2\.[A-Za-z0-9_-]{8}\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);
       expect(row.ca_ciphertext).toBeNull();
       expect(row.type).toBe("mysql");
       expect(row.flavor).toBe(isMaria ? "mariadb" : "mysql");

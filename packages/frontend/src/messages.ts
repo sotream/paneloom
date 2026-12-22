@@ -295,7 +295,7 @@ export const dataCovers = (range: string) => `Data covers ${range}`;
 const grouped = (n: number) => n.toLocaleString("en-US");
 /** "Showing first 50 values, A–Z": the list of a Filter is cut at its limit. */
 export const valuesCutNote = (shown: number) => `Showing first ${grouped(shown)} values, A–Z`;
-/** "9 of 3,436 rows have no MRR, $": the noun is always "rows"; `field` is the finished label (the stored one, or `humanField`). */
+/** "9 of 3,436 rows have no MRR, $": the noun is always "rows"; `field` is the finished label (the stored one, or `humanColumn`; never a KPI's title). */
 export const missingNote = (missing: number, total: number, label: string) => `${grouped(missing)} of ${grouped(total)} rows have no ${label}`;
 const spaced = (field: string) => field.replace(/_/g, " ");
 /** "Ticket no repeats: 400 rows, 380 distinct". */
@@ -364,6 +364,13 @@ export const cancelledDetail = (elapsedMs: number | undefined): string =>
 
 // ---- the Ask AI panel
 export const CHAT_NEW_PROMPT = "Describe the dashboard you want";
+/** The placeholders of the field name the ideas menu ("The Ideas button"); a scoped message and an open question keep their own. */
+export const CHAT_PLACEHOLDER_NEW = `${CHAT_NEW_PROMPT}, or type / for ideas`;
+export const CHAT_PLACEHOLDER = "Ask for a change, or type / for ideas";
+// ---- the ideas menu of the field (chat-panel "The ideas menu")
+export const IDEAS_LOADING = "Loading ideas…";
+export const IDEAS_NONE = "No ideas for this source. Enter sends it as typed.";
+export const ideasNoMatch = (query: string): string => `No ideas match “${query}”. Enter sends it as typed.`;
 // ---- the start screen (dashboard-start-screen)
 export const START_DATA_HEADING = "Start with your data";
 export const START_DATA_LINE_ADMIN = "A dashboard is built on one source. Add one, then describe what you want to see.";
@@ -371,7 +378,7 @@ export const START_DATA_LINE_OTHER = "A dashboard is built on one source. Ask an
 export const START_CARD_UPLOAD = { title: "Upload a CSV file", description: "Comma, semicolon or tab separated, up to 50 MB." };
 export const START_CARD_CONNECT = { title: "Connect a database", description: "PostgreSQL or MySQL, read-only. Paneloom never writes to it." };
 export const START_DESCRIBE_LINE = "Paneloom picks the widgets and shows the query behind every number.";
-export const START_PLACEHOLDER = "e.g. revenue by month and the latest orders";
+export const START_PLACEHOLDER = `${CHAT_NEW_PROMPT}, or type / for ideas`;
 export const START_IDEA_HEADING = "Start from an idea";
 export const START_IDEA_LINE = "Pick one to put it in the Ask AI field, then change it as you like.";
 export const DASHBOARD_EMPTY = "This dashboard is empty.";

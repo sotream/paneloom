@@ -323,6 +323,19 @@ describe("suggestions", () => {
     expect((await svc.api("GET", "/api/v1/sources/00000000-0000-4000-8000-000000000000/suggestions")).status).toBe(404);
     expect((await svc.api("GET", "/api/v1/sources/nope/suggestions")).status).toBe(404);
   });
+
+  it("?all=true gives every idea with no model call, needs the same access, and leaves the default answer alone", async () => {
+    const before = modelCalls();
+    const dflt = await svc.api("GET", `/api/v1/sources/${sourceId}/suggestions`);
+    const all = await svc.api("GET", `/api/v1/sources/${sourceId}/suggestions?all=true`);
+    expect(all.status).toBe(200);
+    expect(all.body.suggestions.length).toBeGreaterThanOrEqual(dflt.body.suggestions.length);
+    for (const d of dflt.body.suggestions) expect(all.body.suggestions.map((x: { text: string }) => x.text.toLowerCase())).toContain(d.text.toLowerCase());
+    expect((await svc.api("GET", `/api/v1/sources/${sourceId}/suggestions?all=true`, undefined, { token: viewer })).status).toBe(200);
+    expect((await svc.api("GET", `/api/v1/sources/${sourceId}/suggestions?all=yes`)).status).toBe(400);
+    expect((await svc.api("GET", "/api/v1/sources/00000000-0000-4000-8000-000000000000/suggestions?all=true")).status).toBe(404);
+    expect(modelCalls()).toBe(before);
+  });
 });
 
 describe("a removal records the version that applied it (appliesMessageId)", () => {
