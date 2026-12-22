@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FormField, PasswordField, TextField } from "@paneloom/design-system";
 import { Box, Row } from "./frame.js";
+import { PlainSelect } from "./plain-select.js";
 
 const meta = { title: "Forms/FormField", id: "formfield", component: FormField, parameters: { design: { figma: "FormField" } } } satisfies Meta<typeof FormField>;
 export default meta;
@@ -39,18 +40,13 @@ export const States: Story = {
   ),
 };
 
-/** A native select and textarea in a field, drawn like a `TextField` by the class `pl-field-native` (a design-system Select and TextArea come with the designer's later components). */
+/** The plain select, a read-only input and a native textarea in a field, drawn like a `TextField` by the class `pl-field-native`. */
 export const NativeControls: Story = {
   render: () => (
     <Row>
       <Box>
         <FormField label="Currency" help="Used for amounts of this source.">
-          {(c) => (
-            <select id={c.id} aria-describedby={c["aria-describedby"]} aria-invalid={c["aria-invalid"]} className="pl-field-native pl-t-control" defaultValue="USD">
-              <option>USD</option>
-              <option>EUR</option>
-            </select>
-          )}
+          {(c) => <PlainSelect field={c} label="Currency" options={["USD", "EUR"]} />}
         </FormField>
       </Box>
       <Box>
