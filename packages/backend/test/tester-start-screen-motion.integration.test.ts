@@ -1350,9 +1350,10 @@ for (const mode of ["full motion", "reduced motion"] as const) {
           `card ${i + 1} is 8 px down before its start`,
         ).toBeGreaterThanOrEqual(7.5);
         expect(
-          within(frames, t0 - 34, t0 + 52).some((f) => card(f).op > 0.05),
+          // the first frame from then on: a loaded runner drops frames, and a window of a few frames can be empty
+          card(from(frames, t0 + 50)).op,
           `card ${i + 1} has begun by ${t0 + 50} ms`,
-        ).toBe(true);
+        ).toBeGreaterThan(0.05);
         const done = from(frames, t0 + 622).r.idea![i]!;
         expect(done.op, `card ${i + 1} settled`).toBeGreaterThanOrEqual(0.99);
         expect(Math.abs(done.ty)).toBeLessThan(0.3);
