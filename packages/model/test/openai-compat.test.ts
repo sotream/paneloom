@@ -153,6 +153,9 @@ describe("openai-compatible provider: spacing", () => {
     const sent: number[] = [];
     const real = globalThis.fetch;
     const spy = vi.spyOn(globalThis, "fetch").mockImplementation((...a) => {
+      // the first request leaves late, as on a busy machine: the interval still counts from when it leaves
+      const until = performance.now() + (sent.length === 0 ? 30 : 0);
+      while (performance.now() < until);
       sent.push(performance.now());
       return real(...a);
     });
@@ -163,7 +166,7 @@ describe("openai-compatible provider: spacing", () => {
       spy.mockRestore();
     }
     expect(sent).toHaveLength(2);
-    expect((sent[1] ?? 0) - (sent[0] ?? 0)).toBeGreaterThanOrEqual(400 - 5); // timer granularity only
+    expect((sent[1] ?? 0) - (sent[0] ?? 0)).toBeGreaterThanOrEqual(400);
   });
   it("fails with provider_timeout and sends nothing when the wait alone exceeds the timeout", async () => {
     const { url, seen } = await start((_r, res) => ok(res));
