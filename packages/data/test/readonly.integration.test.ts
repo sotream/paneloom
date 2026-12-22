@@ -51,13 +51,15 @@ describe("layer 2: only compiled queries run", () => {
       { ...compiled }, { ...compiled, sql: "DELETE FROM fx.accounts" }, JSON.parse(JSON.stringify(compiled)), Object.create(compiled), new Proxy(compiled, {}),
       { sql: "DELETE FROM fx.accounts", params: [], columns: [] },
     ];
-    const counter = async () => Number((await adminQuery("SELECT xact_commit + xact_rollback AS n FROM pg_stat_database WHERE datname = $1", [DATA_DB]))[0]!["n"]);
-    await new Promise((r) => setTimeout(r, 700));
-    const before = await counter();
+    // Statements the source's sessions started after `since`. pg_stat_activity is live; the transaction counters of pg_stat_database are
+    // not: a session reports them up to 10 s late, so the introspection of beforeAll could be counted here.
+    const now = async () => String((await adminQuery("SELECT clock_timestamp()::text AS t"))[0]!["t"]);
+    const started = async (since: string) => Number((await adminQuery("SELECT count(*)::int AS n FROM pg_stat_activity WHERE datname = $1 AND usename = 'fx_reader' AND query_start > $2::timestamptz", [DATA_DB, since]))[0]!["n"]);
+    const before = await now();
     for (const f of forgeries) await expect(adapter.execute(reader, f as never, defaultLimits)).rejects.toMatchObject({ code: "invalid_compiled" });
-    await new Promise((r) => setTimeout(r, 700));
-    // the admin queries themselves add transactions; the forgeries add none of their own
-    expect((await counter()) - before).toBeLessThanOrEqual(3);
+    expect(await started(before)).toBe(0);
+    await adapter.execute(reader, compiled, defaultLimits);
+    expect(await started(before), "a real query is seen").toBeGreaterThan(0);
     await intact();
   });
 });
