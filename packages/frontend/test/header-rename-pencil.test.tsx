@@ -358,3 +358,34 @@ describe("review fixes on the dashboard card", () => {
     expect(field.value).toBe("Pipeline");
   });
 });
+
+describe("nothing moves by itself on the dashboard page (seen on slow CI machines)", () => {
+  it("a focus moved right after Enter in the title is kept: the heading takes it only when nothing has focus", async () => {
+    const api = fakeApi();
+    api.on("GET", "/api/v1/session", { body: { version: "1", actor: { kind: "user", role: "editor", label: "Ada" } } });
+    api.on("GET", "/api/v1/sources", { body: { sources: [SRC] } });
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    const field = await screen.findByRole("textbox", { name: "Describe the dashboard you want" });
+    await user.click(screen.getByRole("button", { name: "Rename dashboard" }));
+    fireEvent.change(titleInput(), { target: { value: "Sales" } });
+    fireEvent.keyDown(titleInput(), { key: "Enter" });
+    field.focus();
+    await act(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+    expect(document.activeElement).toBe(field);
+  });
+
+  it("a dashboard loaded before the sources has no 'Loading sources...' above its widgets", async () => {
+    const api = setup();
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    api.on("GET", "/api/v1/sources", async () => {
+      await gate;
+      return { body: { sources: [SRC] } };
+    });
+    renderApp(api, { hash: "#/dashboards/d1" });
+    await waitFor(() => expect(document.querySelector("section.widget[data-widget-id]")).toBeTruthy());
+    expect(screen.queryByText("Loading sources...")).toBeNull();
+    expect(screen.queryByLabelText("Loading sources...")).toBeNull();
+    await act(async () => release());
+  });
+});

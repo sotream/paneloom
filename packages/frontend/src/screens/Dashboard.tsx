@@ -382,7 +382,8 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
         {...(id && shown && { meta: header.meta, menu: header.actions, titleEditor: header.titleEditor, titleAction: header.titleAction, onTitleClick: header.onTitleClick })}
       >
         {id && header.overlays}
-        {sources.state === "loading" && <Skeleton label="Loading sources..." />}
+        {/* not above a dashboard that is drawn already: its widgets would jump up when the sources arrive */}
+        {sources.state === "loading" && layout !== "dashboard" && <Skeleton label="Loading sources..." />}
         {sources.state === "error" && (
           <>
             <Notice tone="error">The sources could not be loaded.</Notice>

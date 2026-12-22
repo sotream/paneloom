@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Timing fixes found by CI (#1230)
+
+- **Fixed:** the widgets of a dashboard no longer jump up when it loads before the list of sources ("Loading sources..." is not shown above a drawn dashboard).
+- **Fixed:** after a rename with Enter the title takes the focus only when nothing else has it.
+- **Fixed:** the minimum interval between model calls (`OPENAI_COMPAT_MIN_INTERVAL_MS`, `ANTHROPIC_MIN_INTERVAL_MS`) counts from when a request leaves.
+
 ### Card grid width (`card-grid-wide`, #1190)
 
 - **Changed:** Dashboards and Sources use the window width: no 1200 px frame, the page starts and ends at the inset line (40 px from 1024 px). The card grids have columns of at least 320 px, stretch to fill the row, and stop at five columns. Monitoring, Settings and the source page keep their widths.

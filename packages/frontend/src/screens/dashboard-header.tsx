@@ -239,8 +239,6 @@ export function RenameField({ title, busy, onSave, onCancel, placeholder }: { ti
   const input = useRef<HTMLInputElement>(null);
   // one save or cancel per opening: Enter, then the blur it causes, must not save twice; a failed save re-arms the field
   const done = useRef(false);
-  // Enter and Escape close the field from the keyboard: then the heading takes focus; a blur keeps the focus where the user put it
-  const byKey = useRef(false);
   const wasBusy = useRef(false);
   useEffect(() => {
     input.current?.focus();
@@ -256,20 +254,20 @@ export function RenameField({ title, busy, onSave, onCancel, placeholder }: { ti
     const a = document.activeElement;
     if (wasBusy.current && (!a || a === document.body)) input.current?.focus();
   }, [busy]);
+  // a field closed from the keyboard leaves nothing focused: then the heading takes focus; a focus the user has moved meanwhile stays where it is
   useEffect(
     () => () => {
       requestAnimationFrame(() => {
         const a = document.activeElement;
-        if (byKey.current || !a || a === document.body) document.querySelector<HTMLElement>("main h1")?.focus();
+        if (!a || a === document.body) document.querySelector<HTMLElement>("main h1")?.focus();
       });
     },
     [],
   );
   const t = draft.trim();
-  const commit = (key: boolean) => {
+  const commit = () => {
     if (done.current) return;
     done.current = true;
-    byKey.current = key;
     if (t === "" || t === title) onCancel();
     else onSave(t);
   };
@@ -284,7 +282,7 @@ export function RenameField({ title, busy, onSave, onCancel, placeholder }: { ti
       disabled={busy}
       onChange={(e) => setDraft(e.target.value)}
       onBlur={() => {
-        if (!busy && document.hasFocus()) commit(false);
+        if (!busy && document.hasFocus()) commit();
       }}
       onKeyDown={(e) => {
         // an Enter or Escape that ends an IME composition is not a save or a cancel
@@ -292,11 +290,10 @@ export function RenameField({ title, busy, onSave, onCancel, placeholder }: { ti
         if (e.key === "Escape") {
           e.preventDefault();
           done.current = true;
-          byKey.current = true;
           onCancel();
         } else if (e.key === "Enter") {
           e.preventDefault();
-          commit(true);
+          commit();
         }
       }}
     />
