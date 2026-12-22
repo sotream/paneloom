@@ -105,8 +105,7 @@ export function createAnthropicProvider(config: AnthropicProviderConfig): ModelP
         let res;
         try {
           const sdk = await getClient();
-          spacer.started();
-          res = await sdk.messages.create(
+          const sent = sdk.messages.create(
             {
               model,
               max_tokens: maxTokens,
@@ -116,6 +115,8 @@ export function createAnthropicProvider(config: AnthropicProviderConfig): ModelP
             },
             { signal: controller.signal },
           );
+          spacer.started();
+          res = await sent;
         } catch (err) {
           throw fail(err);
         }

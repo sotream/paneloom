@@ -93,7 +93,12 @@ describe("CSV bounds (audit M1)", () => {
     const m = await measured(async () => {
       const scan = await scanCsv(input);
       let n = 0;
-      for (const row of scan.rows()) if (row.length === 5) n++;
+      let read = 0;
+      for (const row of scan.rows()) {
+        if (row.length === 5) n++;
+        // reading every row in one go would block the loop by the test's own doing: the gap measured is that of the scan
+        if (++read % 10_000 === 0) await new Promise((r) => setImmediate(r));
+      }
       return { scan, n };
     });
     if (m.result.status !== "fulfilled") throw m.result.reason;

@@ -32,7 +32,7 @@ export function createSpacer(intervalMs: number) {
       }
       lastStart = performance.now();
     },
-    /** Call right before the request leaves. */
+    /** Call right after the request is handed over: marked before it, a pause in between (a busy machine) would let the next call start too early. */
     started(): void {
       lastStart = performance.now();
     },

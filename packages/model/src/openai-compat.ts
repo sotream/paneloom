@@ -152,8 +152,9 @@ export function createOpenAiCompatProvider(config: OpenAiCompatProviderConfig): 
         if (apiKey !== undefined) headers["authorization"] = `Bearer ${apiKey}`;
         let res: Response;
         try {
+          const sent = fetch(url, { method: "POST", headers, body: requestBody(request), redirect: "manual", signal: controller.signal });
           spacer.started();
-          res = await fetch(url, { method: "POST", headers, body: requestBody(request), redirect: "manual", signal: controller.signal });
+          res = await sent;
         } catch (err) {
           throw fail(err);
         }

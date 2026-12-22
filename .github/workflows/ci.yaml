@@ -108,7 +108,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # build first: the evals CLI tests drive dist/cli.js as a process
       - run: pnpm build
-      - run: pnpm check
+      # `pnpm check` with the packages' tests one after another: side by side they fight for the runner's cores, and tests that
+      # measure time fail (a different one in each run)
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm -r --workspace-concurrency=1 test
       - run: node packages/evals/dist/cli.js run --provider scripted --out /tmp/eval-report
 
   integration:
