@@ -1,7 +1,7 @@
 # Paneloom: technical spec
 
 Name: Paneloom (chosen 2026-10-27; npm, PyPI and the GitHub handle were free, domains not registered yet). Status: built and maintained through the OpenSpec flow (section 9 has the state); each change is approved by the owner before it is implemented.
-Source: the designer brief of 2026-10-25 and the designer chat of the same day. The repository is private for now and opens later if the result is strong.
+Source: the designer brief of 2026-10-25 and the designer chat of the same day. The repository is public.
 Goal (owner, 2026-10-27): a complete open-source project that others can integrate and run in production, not a demo. Section 11 turns that into requirements.
 
 ## 1. What it is
@@ -146,7 +146,7 @@ Where to start next session:
 
 Decisions taken during the build: image size limit is 350 MB of `docker image inspect` size (raised from 250 MB by the owner on 2026-11-21 for the Node 26 base on Debian 13; the exported filesystem is about 215 MB); `min` and `max` accept number, date and timestamp; new packages `@paneloom/data`, `@paneloom/model` (eight workspace packages); integration tests run through a wrapper that owns and removes its container; CI jobs `check`, `integration`, `audit`, `image`, `manifests`, `data`, `evals`.
 
-Still open for the owner: repository visibility, domains. The runtime moved to Node 26 LTS (owner, 2026-11-20).
+Still open for the owner: domains. The repository is public. The runtime moved to Node 26 LTS (owner, 2026-11-20).
 
 ## 10. Open decisions
 

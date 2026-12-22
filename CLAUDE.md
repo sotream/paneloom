@@ -4,7 +4,7 @@ Read `docs/spec.md` first. It is the source of truth; if code and spec disagree,
 
 - No implementation without an approved OpenSpec change for the task group. The owner approves specs and merges pull requests.
 - Commits and pull requests carry no Claude or AI attribution (no `Co-Authored-By`, no "Generated with"). Author is the owner's git identity.
-- The repository is private until the owner opens it. Never publish, change visibility or add collaborators.
+- Never publish, change the repository's visibility or add collaborators.
 - Never place or touch real credentials; never read or print `.env` files. Use fixtures and documented test values.
 - Read-only toward user data sources by construction (spec section 6). Never add a write path.
 - Telemetry stays off. Fonts and assets are self-hosted; no CDN.
