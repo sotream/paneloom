@@ -22,14 +22,23 @@ export async function withClient<T>(fn: (c: pg.Client) => Promise<T>): Promise<T
 export const resetDatabase = () =>
   withClient((c) => c.query("DROP SCHEMA public CASCADE; CREATE SCHEMA public;"));
 
+/**
+ * A free port below the ranges the systems give to outgoing connections (Linux from 32768, macOS from 49152). A port from
+ * `listen(0)` is in that range, so a database connection could take it before the service listened (EADDRINUSE in CI).
+ */
 export const freePort = async (): Promise<number> => {
-  const s = net.createServer();
-  s.listen(0, "127.0.0.1");
-  await once(s, "listening");
-  const { port } = s.address() as net.AddressInfo;
-  s.close();
-  await once(s, "close");
-  return port;
+  for (;;) {
+    const port = 20_000 + Math.floor(Math.random() * 12_000);
+    const s = net.createServer();
+    const free = await new Promise<boolean>((r) => {
+      s.once("error", () => r(false));
+      s.listen(port, () => r(true));
+    });
+    if (!free) continue;
+    s.close();
+    await once(s, "close");
+    return port;
+  }
 };
 
 export interface Proc {
