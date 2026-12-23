@@ -13,7 +13,7 @@
     "layout": "pnpm --filter @paneloom/frontend build && pnpm build-storybook && node layout/run.ts && node layout/components.ts && node layout/topbar.ts && node layout/contract.ts && node layout/nav-hover.ts"
   },
   "devDependencies": {
-    "@axe-core/playwright": "4.14.0",
+    "@axe-core/playwright": "4.14.1",
     "@paneloom/catalog": "workspace:*",
     "@paneloom/design-system": "workspace:*",
     "@storybook/react-vite": "11.0.1",
