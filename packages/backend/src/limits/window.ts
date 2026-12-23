@@ -39,6 +39,11 @@ export class SlidingWindow {
     return true;
   }
 
+  /** Takes back the newest hit of the key: what it was counted for turned out not to count. */
+  giveBack(key: string): void {
+    this.live(key).pop();
+  }
+
   /** Whole seconds until the oldest hit leaves the window, at least 1. */
   retryAfter(key: string): number {
     const list = this.live(key);
