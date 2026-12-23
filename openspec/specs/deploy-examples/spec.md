@@ -7,7 +7,7 @@ TBD - created by archiving change add-skeleton-and-container. Update Purpose aft
 
 ### Requirement: Layout and placeholders
 
-Deployment examples SHALL live under `deploy/`: `deploy/compose.yaml`, `deploy/k8s/` (kustomize), `deploy/ecs/`, and `deploy/README.md`. Where an example needs the application image it SHALL use the placeholder `ghcr.io/sotream/paneloom@sha256:` followed by 64 zeros, except the Compose file, which builds from the repository `Dockerfile`. No file under `deploy/` SHALL contain a real credential; example secrets SHALL be obviously fake values. `deploy/README.md` SHALL explain: run `paneloom migrate` before the new version takes traffic (Job, init container or one-off task), never rely on `AUTO_MIGRATE` outside the Compose quick start, and keep the orchestrator's stop timeout above `SHUTDOWN_TIMEOUT`.
+Deployment examples SHALL live under `deploy/`: `deploy/compose.yaml`, `deploy/k8s/` (kustomize), `deploy/ecs/`, and `deploy/README.md`. Where an example needs the application image it SHALL use `ghcr.io/sotream/paneloom@sha256:` followed by the digest of a published release, the same in every file (64 zeros until the first release), except the Compose file, which builds from the repository `Dockerfile`. No file under `deploy/` SHALL contain a real credential; example secrets SHALL be obviously fake values. `deploy/README.md` SHALL explain: run `paneloom migrate` before the new version takes traffic (Job, init container or one-off task), never rely on `AUTO_MIGRATE` outside the Compose quick start, and keep the orchestrator's stop timeout above `SHUTDOWN_TIMEOUT`.
 
 #### Scenario: Files exist
 
@@ -215,3 +215,12 @@ The Compose file SHALL pass `SECRET_KEY_PREVIOUS: ${PANELOOM_SECRET_KEY_PREVIOUS
 
 - **WHEN** `deploy/k8s/deployment.yaml` is read
 - **THEN** `SECRET_KEY_PREVIOUS` is a `secretKeyRef` with `optional: true`, and kubeconform passes
+
+### Requirement: README links the deploy guide
+
+`deploy/README.md` SHALL link `docs/deploy-guide.md` near its top and SHALL keep saying that the image reference in `k8s/` and `ecs/` is a placeholder until the first release. `docs/README.md` SHALL list the guide.
+
+#### Scenario: Links
+
+- **WHEN** the relative links of `deploy/README.md` and `docs/README.md` are resolved
+- **THEN** the guide is among them and the target exists

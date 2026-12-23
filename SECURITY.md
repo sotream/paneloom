@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Paneloom has no release yet. Until the first release only the latest commit of `main` is supported. See [`docs/support.md`](docs/support.md) for what is tested and what is not promised.
+The newest release and the latest commit of `main` are supported; a fix goes to `main` and into the next release. See [`docs/support.md`](docs/support.md) for what is tested and what is not promised.
 
 ## Reporting a vulnerability
 

@@ -1,6 +1,6 @@
 # Upgrade
 
-There is no release yet, so no version is promised: until the first release, `main` is the supported version and every change is listed in [../CHANGELOG.md](../CHANGELOG.md) under "Unreleased". From the first release versions follow semantic versioning, and a breaking change bumps the major version.
+The first release is `v0.1.0`. Every change is listed in [../CHANGELOG.md](../CHANGELOG.md), under its version or under "Unreleased". Versions follow semantic versioning, and a breaking change bumps the major version.
 
 ## Steps
 

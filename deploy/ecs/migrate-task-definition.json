@@ -10,7 +10,7 @@
   "containerDefinitions": [
     {
       "name": "paneloom-migrate",
-      "image": "ghcr.io/sotream/paneloom@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "image": "ghcr.io/sotream/paneloom@sha256:d521d938ea1f004f005a8451f15ae5827330498c6f65629e81bee51ceb42c5b5",
       "essential": true,
       "user": "65532",
       "readonlyRootFilesystem": true,

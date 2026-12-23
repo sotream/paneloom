@@ -4,6 +4,7 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+- **Changed (deploy examples and docs):** `deploy/k8s` and `deploy/ecs` name the published image of `v0.1.0` by its digest, and the documents say where the image is and how to verify it.
 - **Fixed (release pipeline):** the arm64 image is pulled by its own digest, so the check of the second platform no longer stops the release, and the build provenance is attested as SLSA v1, the version BuildKit writes.
 
 ## [0.1.0] - 2026-12-23

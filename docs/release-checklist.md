@@ -51,23 +51,23 @@ take) and `open: later` (needs its own change). What stands between a green repo
 | Rate limits | done | `packages/backend/test/limits.test.ts`, `docs/operations.md`. Per replica; there are no per-user identities until access control. |
 | Per-source query budgets, model token budgets | done | `packages/backend/test/budgets.integration.test.ts`, `docs/operations.md`. Off by default. |
 | Metrics and tracing hooks | done | `packages/backend/test/metrics.test.ts`, `docs/operations.md`, `deploy/monitoring/paneloom.rules.yaml`. Prometheus text and `traceparent`; no tracing SDK. Alert rules and a runbook, checked by `promtool` in CI. |
-| SBOM for the image | done | The CI job `image` writes an SPDX document for the scanned amd64 image, `scripts/check-sbom.sh` checks it and it is kept as the build artifact `sbom-spdx` for 30 days. Not signed, not published. |
-| Signed container images, SBOM published with them | open: owner | The pipeline is `.github/workflows/release.yaml` (checks both platforms, promotes one digest to GHCR, signs keyless, attaches SBOM and provenance) and the guide is `docs/deploy-guide.md`; it has never run. It needs the first tag and the post-release verification below, and is `done` only when the row "Verify the published image" in "After the first release" is. |
-| Support policy | done | `docs/support.md`, linked from `SECURITY.md`; a docs test keeps its Node and PostgreSQL versions true. It promises nothing beyond the latest commit of `main` until a first release. |
+| SBOM for the image | done | The CI job `image` writes an SPDX document for the scanned amd64 image, `scripts/check-sbom.sh` checks it and it is kept as the build artifact `sbom-spdx` for 30 days. Not signed, not published; the release attests its own. |
+| Signed container images, SBOM published with them | done | `.github/workflows/release.yaml` (checks both platforms, promotes one digest to GHCR, signs keyless, attaches SBOM and provenance); `v0.1.0` is published with it. How to verify: `docs/deploy-guide.md`. |
+| Support policy | done | `docs/support.md`, linked from `SECURITY.md`; a docs test keeps its Node and PostgreSQL versions true. It promises nothing beyond the newest release and the latest commit of `main`. |
 | WCAG 2.2 AA and light and dark checked in CI for the design system | done | CI job `a11y`: axe-core over every story in both themes (`docs/design-system.md`, "Accessibility check"). Known findings are reported to the designer and allowlisted; a tool covers only part of WCAG, so a person's keyboard and screen-reader review stays a separate step. The interim app theme has a contrast test (`packages/frontend/test/theme.test.ts`). |
 | Docs site (D7) | open: later | Tooling not chosen. |
 
 ## After the first release
 
-Nothing is published yet, so no row here is `done`. The release is cut by the owner after the repository is public (keyless signing writes the repository name to the public Rekor log). Until then the placeholder digests stay in `deploy/` and the sentences that say nothing is published stay true.
+`v0.1.0` was published on 2026-12-23, at the owner's request, after a rehearsal (a manual run with `publish` off).
 
 | Item | State | Evidence or reason |
 | --- | --- | --- |
-| Replace the placeholder digest | open: owner | In `deploy/k8s/deployment.yaml`, `deploy/k8s/migrate-job.yaml`, `deploy/ecs/task-definition.json` and `deploy/ecs/migrate-task-definition.json`: put the released digest (from the GitHub release) in all four, in one pull request. `kubectl kustomize deploy/k8s`, `scripts/check-ecs.sh` and the CI job `manifests` stay green. |
-| Update the sentences that say nothing is published | open: owner | `deploy/README.md` (top), `docs/install.md`, `docs/upgrade.md`, `docs/support.md` and the header of `CHANGELOG.md`. |
-| Set the package visibility | open: owner | A GHCR package setting. Then check an anonymous `docker pull` and `cosign verify`. |
-| Verify the published image | open: owner | Run the commands of `docs/deploy-guide.md` ("Verify the image") once against the published image and write the date and digest here. It is the only test of keyless signing there will be. |
-| Flip "Signed container images, SBOM published with them" to `done` | open: owner | With `.github/workflows/release.yaml` and `docs/deploy-guide.md` as evidence, after the row above. |
+| Replace the placeholder digest | done | In `deploy/k8s/deployment.yaml`, `deploy/k8s/migrate-job.yaml`, `deploy/ecs/task-definition.json` and `deploy/ecs/migrate-task-definition.json`: all four name the digest of `v0.1.0`; a later release replaces it in one pull request. `kubectl kustomize deploy/k8s`, `scripts/check-ecs.sh` and the CI job `manifests` stay green. |
+| Update the sentences that say nothing is published | done | `README.md`, `SECURITY.md`, `deploy/README.md`, `docs/install.md`, `docs/upgrade.md`, `docs/support.md` and `docs/deploy-guide.md`. |
+| Set the package visibility | done | Nothing had to be set: the package was public when it appeared. An anonymous `docker pull` and `cosign verify` (`docs/deploy-guide.md`) passed on 2026-12-23. |
+| Verify the published image | done | 2026-12-23, `sha256:d521d938ea1f004f005a8451f15ae5827330498c6f65629e81bee51ceb42c5b5`: the commands of `docs/deploy-guide.md` ("Verify the image") pass for the index, both platforms and all four attestations, another identity is refused, and `scripts/smoke-image.sh` passes on the pulled arm64 image. |
+| Flip "Signed container images, SBOM published with them" to `done` | done | With `.github/workflows/release.yaml` and `docs/deploy-guide.md` as evidence, after the row above. |
 
 ## Before every release
 

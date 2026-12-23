@@ -1,10 +1,10 @@
 # Support policy
 
-These are intentions of a project with one maintainer, not promises. Paneloom has no release yet.
+These are intentions of a project with one maintainer, not promises. The first release is `v0.1.0`.
 
 ## What is supported
 
-Before the first release, only the latest commit of `main`. Older commits get no fixes. After a first release the maintainer will decide which versions are supported and say so here and in [SECURITY.md](../SECURITY.md); until then, nothing else is.
+The newest release and the latest commit of `main`. A fix goes to `main` and into the next release; older releases and commits get none. A change of this is written here and in [SECURITY.md](../SECURITY.md).
 
 ## What is tested
 

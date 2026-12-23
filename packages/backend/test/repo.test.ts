@@ -332,6 +332,12 @@ describe("kubernetes", () => {
     expect(yaml(`${dir}/secret.example.yaml`).kind).toBe("Secret");
   });
 
+  it("the Kubernetes and ECS examples name one published digest, the same everywhere", () => {
+    const files = ["deploy/k8s/deployment.yaml", "deploy/k8s/migrate-job.yaml", "deploy/ecs/task-definition.json", "deploy/ecs/migrate-task-definition.json"];
+    const digests = files.map((f) => /ghcr\.io\/sotream\/paneloom@(sha256:[0-9a-f]{64})/.exec(read(f))?.[1]);
+    expect(new Set(digests).size).toBe(1);
+    expect(digests[0]).toMatch(/^sha256:(?!0{64}$)/);
+  });
   it("deployment and job follow the restricted profile", () => {
     for (const d of [kind("Deployment"), kind("Job")]) {
       const spec = d.spec.template.spec;
@@ -347,7 +353,7 @@ describe("kubernetes", () => {
           allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] },
         });
         expect(c.securityContext.privileged).toBeUndefined();
-        expect(c.image).toBe(`ghcr.io/sotream/paneloom@sha256:${"0".repeat(64)}`);
+        expect(c.image).toMatch(/^ghcr\.io\/sotream\/paneloom@sha256:[0-9a-f]{64}$/);
         for (const r of ["requests", "limits"]) expect(Object.keys(c.resources[r]).sort()).toEqual(["cpu", "memory"]);
       }
     }
