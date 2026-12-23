@@ -571,6 +571,8 @@ describe("ci", () => {
     for (const e of ["npm", "docker", "docker-compose", "github-actions"]) expect(eco).toContainEqual([e, "weekly"]);
     const dir = (e: string) => d.updates.find((u: Any) => u["package-ecosystem"] === e).directory;
     expect([dir("npm"), dir("docker"), dir("docker-compose")]).toEqual(["/", "/", "/deploy"]);
+    // Storybook's packages are updated together
+    expect(d.updates.find((u: Any) => u["package-ecosystem"] === "npm").groups.storybook.patterns).toEqual(["storybook", "@storybook/*"]);
     // the tested MySQL and MariaDB lines stay: only digest and patch updates are proposed
     const images = d.updates.find((u: Any) => u.directory === "/packages/data/test/images");
     for (const name of ["mysql", "mariadb"]) {

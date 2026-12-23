@@ -8,13 +8,15 @@ import { noticeFromSearch, withoutNotice } from "../src/screens/sign-in/notices.
 import { Threads, makeLoom } from "../src/screens/sign-in/threads.js";
 import { NoAccess } from "../src/screens/NoAccess.js";
 import { T, fakeApi, renderApp, tokenSignIn } from "./helpers.js";
+import { viewport } from "./canvas-helpers.js";
 
 const OIDC = { body: { mode: "oidc", providerName: "Acme" } };
 const SESSION = { body: { ok: true, version: "1", actor: { kind: "user", role: "editor", label: "Ariel" }, csrf: "c" } };
-const width = (w: number) => Object.defineProperty(window, "innerWidth", { configurable: true, value: w });
+const realMedia = window.matchMedia;
 
 afterEach(() => {
-  width(1024);
+  viewport(1024);
+  window.matchMedia = realMedia;
   window.history.replaceState(null, "", "/");
 });
 
@@ -293,7 +295,7 @@ describe("the entrance", () => {
 
 describe("the width switch", () => {
   it("839 is compact (the logo block and the subtitle) and 840 is the full layout", async () => {
-    width(839);
+    viewport(839);
     const r = renderApp(out(), { signedIn: false });
     await screen.findByLabelText("Access token");
     expect(document.querySelector("main")!.getAttribute("data-compact")).toBe("true");
@@ -301,7 +303,7 @@ describe("the width switch", () => {
     // the compact card of Figma 537:15131 shows the subtitle
     expect(screen.getByText("Use the access token your admin gave you.")).toBeTruthy();
     r.unmount();
-    width(840);
+    viewport(840);
     renderApp(out(), { signedIn: false });
     await screen.findByLabelText("Access token");
     expect(document.querySelector("main")!.getAttribute("data-compact")).toBe("false");
