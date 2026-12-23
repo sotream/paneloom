@@ -164,6 +164,22 @@ describe("release workflow", () => {
     expect(text.indexOf("docker login")).toBeGreaterThan(text.indexOf("scripts/smoke-image.sh"));
     expect(text).not.toContain("--push --tag ghcr.io");
   });
+  it("pulls each platform by its own digest: the runner keeps one image per digest, so the index digest cannot be pulled twice", () => {
+    const check = String(wf.jobs.publish.steps.find((st: Any) => /Check each platform/.test(String(st.name))).run);
+    expect(check).toContain('d="$(cat "platform-$p.digest")"');
+    expect(check.match(/docker (?:pull|tag) .*/g)).toEqual([
+      'docker pull --quiet --platform "linux/$p" "$LOCAL_IMAGE@$d"',
+      'docker tag "$LOCAL_IMAGE@$d" "paneloom:release-$p"',
+    ]);
+    expect(check).not.toContain("candidate.digest");
+  });
+  it("attests the provenance as the SLSA version it asks BuildKit for, and the guide names the same type", () => {
+    expect(text).toContain("--provenance=mode=max,version=v1 ");
+    expect(wf.env.PROVENANCE_TYPE).toBe("slsaprovenance1");
+    expect(text).toContain(".SLSA | select(.buildDefinition and .runDetails)");
+    expect(read("docs/deploy-guide.md")).toContain("for type in spdxjson slsaprovenance1; do");
+    expect(read("docs/deploy-guide.md")).not.toContain("slsaprovenance02");
+  });
   it("pushes and names `latest` only under the computed condition (stable and highest), never unconditionally", () => {
     expect(unguardedLatest(text)).toEqual([]);
     expect(text.match(/"\$LATEST" = true/g)?.length).toBe(3); // the tag, the release notes, the release flag

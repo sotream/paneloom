@@ -4,6 +4,8 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+- **Fixed (release pipeline):** the arm64 image is pulled by its own digest, so the check of the second platform no longer stops the release, and the build provenance is attested as SLSA v1, the version BuildKit writes.
+
 ## [0.1.0] - 2026-12-23
 
 The first release. Paneloom builds dashboards from a description in words, over your own data, and only ever reads that data.

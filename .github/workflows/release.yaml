@@ -59,8 +59,9 @@ env:
   # What a signature must say: this workflow, this repository, a v tag or main.
   OIDC_ISSUER: https://token.actions.githubusercontent.com
   IDENTITY_RE: '^https://github\.com/sotream/paneloom/\.github/workflows/release\.yaml@refs/(tags/v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?|heads/main)$'
-  # The predicate type the pinned BuildKit writes (slsaprovenance1 when it is told version=v1); read it from the attestation.
-  PROVENANCE_TYPE: slsaprovenance02
+  # The predicate type of the provenance: the build asks for version=v1, so it does not depend on BuildKit's default, and
+  # the attest step refuses a predicate of another shape. docs/deploy-guide.md names the same type.
+  PROVENANCE_TYPE: slsaprovenance1
 
 jobs:
   preflight:
@@ -148,7 +149,7 @@ jobs:
           docker buildx create --name release --driver docker-container --driver-opt network=host --driver-opt "image=$BUILDKIT_IMAGE" --use
       - name: Build both platforms once, into the local registry
         run: |
-          docker buildx build --platform linux/amd64,linux/arm64 --provenance=mode=max \
+          docker buildx build --platform linux/amd64,linux/arm64 --provenance=mode=max,version=v1 \
             --build-arg "VERSION=$VERSION" --build-arg "REVISION=$SHA" --build-arg "CREATED=$CREATED" \
             --tag "$LOCAL_IMAGE:candidate" --push .
           docker buildx imagetools inspect "$LOCAL_IMAGE:candidate" --format '{{json .Manifest}}' > candidate.json
@@ -162,10 +163,12 @@ jobs:
       - name: Check each platform (Trivy, SPDX, labels, smoke test)
         run: |
           mkdir -p sbom
-          digest="$(cat candidate.digest)"
           for p in amd64 arm64; do
-            docker pull --platform "linux/$p" "$LOCAL_IMAGE@$digest"
-            docker tag "$LOCAL_IMAGE@$digest" "paneloom:release-$p"
+            # by the platform's own digest (it is in the index): the runner's image store keeps one image per digest, so a
+            # second pull of the index digest for another platform fails with "cannot overwrite digest"
+            d="$(cat "platform-$p.digest")"
+            docker pull --quiet --platform "linux/$p" "$LOCAL_IMAGE@$d"
+            docker tag "$LOCAL_IMAGE@$d" "paneloom:release-$p"
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/.trivyignore:/.trivyignore:ro" \
               "$TRIVY_IMAGE" \
               image --ignorefile /.trivyignore --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 "paneloom:release-$p"
@@ -227,7 +230,7 @@ jobs:
         run: |
           docker buildx imagetools inspect "$LOCAL_IMAGE@$(cat candidate.digest)" --format '{{json .Provenance}}' > provenance.json
           for p in amd64 arm64; do
-            jq -e --arg p "linux/$p" '.[$p].SLSA' provenance.json > "provenance-$p.json"
+            jq -e --arg p "linux/$p" '.[$p].SLSA | select(.buildDefinition and .runDetails)' provenance.json > "provenance-$p.json"
             d="$(cat "platform-$p.digest")"
             cosign attest --yes --type spdxjson --predicate "sbom/paneloom-$p.spdx.json" "$IMAGE@$d"
             cosign attest --yes --type "$PROVENANCE_TYPE" --predicate "provenance-$p.json" "$IMAGE@$d"
