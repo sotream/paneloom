@@ -37,6 +37,8 @@ const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 export function useDashboardHeader(p: {
   record: HeaderRecord | null;
   sourceName: string;
+  /** The list that names the source is still loading: the meta row keeps its height and is empty, so its text does not move when the name comes. */
+  sourcePending?: boolean;
   /** The source's View data page when the caller can open it (the source is in their list): the name in the meta row is a link to it; else plain text. */
   sourceHref?: string;
   /** The caller may use the dashboard's source (unknown counts as yes): a copy is a new dashboard on it. */
@@ -143,7 +145,7 @@ export function useDashboardHeader(p: {
   const limited = record?.access?.level === "view" && (me?.role === "editor" || me?.role === "admin");
 
   const name = p.sourceHref ? <a href={p.sourceHref}>{p.sourceName}</a> : p.sourceName;
-  const meta: ReactNode = record && !p.hideMeta && (p.building ? (
+  const meta: ReactNode = record && !p.hideMeta && (p.sourcePending ? "\u00a0" : p.building ? (
     <>
       {p.sourceName && <>{name}{" · "}</>}
       {BUILDING_FIRST}

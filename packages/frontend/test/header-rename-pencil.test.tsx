@@ -386,6 +386,18 @@ describe("nothing moves by itself on the dashboard page (seen on slow CI machine
     await waitFor(() => expect(document.querySelector("section.widget[data-widget-id]")).toBeTruthy());
     expect(screen.queryByText("Loading sources...")).toBeNull();
     expect(screen.queryByLabelText("Loading sources...")).toBeNull();
+    // the row under the title is there and empty: a widget count shown now would move when the source's name comes before it
+    const row = document.querySelector(".pl-page-header__meta")!.textContent!;
+    expect(row).toContain("\u00a0");
+    expect(row).not.toMatch(/\d+ widget/);
     await act(async () => release());
+    await waitFor(() => expect(document.querySelector(".pl-page-header__meta")!.textContent).toMatch(new RegExp(`${SRC.name} · \\d+ widget`)));
+  });
+
+  it("when the sources cannot be loaded the row shows the rest without the name", async () => {
+    const api = setup();
+    api.on("GET", "/api/v1/sources", { status: 500, body: { error: "x" } });
+    renderApp(api, { hash: "#/dashboards/d1" });
+    await waitFor(() => expect(document.querySelector(".pl-page-header__meta")?.textContent).toMatch(/\d+ widget/));
   });
 });
