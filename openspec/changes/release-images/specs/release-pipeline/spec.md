@@ -28,7 +28,7 @@
 
 ### Requirement: Tag, commit and changelog checks
 
-`preflight` SHALL fail the run, before any job with a write right starts, unless: the tag matches the SemVer pattern with a `v` prefix of `design.md` decision 3; the tag's commit is an ancestor of `origin/main`; `CHANGELOG.md` at that commit has a heading `## [VERSION] - YYYY-MM-DD` with a non-empty body and nothing but blank lines between `## [Unreleased]` and it. The tag and the dispatch input SHALL reach a script only through `env:`. `VERSION` (the tag without `v`) SHALL be the `VERSION` build argument, the commit SHA the `REVISION` and the commit time the `CREATED` argument.
+`preflight` SHALL fail the run, before any job with a write right starts, unless: the tag matches the SemVer pattern with a `v` prefix of `design.md` decision 3; the tag's commit is an ancestor of `origin/main`; `CHANGELOG.md` at that commit has a heading `## [VERSION] - YYYY-MM-DD` with a non-empty body of at most 100,000 bytes (GitHub refuses a longer release text, and only after the image is published) and nothing but blank lines between `## [Unreleased]` and it. The tag and the dispatch input SHALL reach a script only through `env:`. `VERSION` (the tag without `v`) SHALL be the `VERSION` build argument, the commit SHA the `REVISION` and the commit time the `CREATED` argument.
 
 #### Scenario: Malformed tag
 
@@ -42,7 +42,7 @@
 
 #### Scenario: Changelog
 
-- **WHEN** the heading for the version is missing, or its body is empty, or entries remain under `[Unreleased]`
+- **WHEN** the heading for the version is missing, or its body is empty or too long, or entries remain under `[Unreleased]`
 - **THEN** `preflight` fails
 
 ### Requirement: Build once, check, then promote

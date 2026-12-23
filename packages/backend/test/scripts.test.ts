@@ -259,6 +259,7 @@ describe("scripts/release-preflight.sh", () => {
     ["an empty body", log("", "## [1.2.3] - 2026-02-03\n\n\n"), /empty/],
     ["entries left under Unreleased", log("- Added: left behind.\n\n", entry("1.2.3")), /no '## \[1\.2\.3\]/],
     ["a heading without a date", log("", "## [1.2.3]\n\n- x\n"), /no '## \[1\.2\.3\]/],
+    ["a section too long for a GitHub release", log("", entry("1.2.3", "- x\n".repeat(30_000))), /too long/],
     ["no Unreleased section", "# Changelog\n\n" + entry("1.2.3"), /no '## \[1\.2\.3\]/],
   ])("rejects a changelog with %s", (_n, changelog, msg) => {
     const r = run(repo([{ changelog, tag: "v1.2.3" }]).dir, "v1.2.3");

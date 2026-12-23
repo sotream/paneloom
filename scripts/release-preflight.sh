@@ -58,6 +58,8 @@ if [ "$section" = "@@NOSECTION" ] || [[ "$section" == *@@NOSECTION ]]; then
   fail "CHANGELOG.md has no '## [$version] - YYYY-MM-DD' heading directly below '## [Unreleased]' (move the entries, nothing may stay under Unreleased)"
 fi
 [ -n "$(printf '%s' "$section" | tr -d '[:space:]')" ] || fail "the changelog section of $version is empty"
+# GitHub refuses a release text over 125000 characters, and that would be found only after the image is published
+[ "$(printf '%s' "$section" | wc -c)" -le 100000 ] || fail "the changelog section of $version is over 100000 bytes, too long for a GitHub release (shorten it)"
 printf '%s\n' "$section" > "$notes"
 
 # 5. which moving tags this version may take

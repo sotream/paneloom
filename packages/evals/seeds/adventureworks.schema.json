@@ -405,21 +405,24 @@
       "type": "number",
       "nativeType": "integer",
       "nullable": false,
-      "redacted": true
+      "redacted": true,
+      "hiddenBy": "pattern"
      },
      {
       "name": "cardtype",
       "type": "text",
       "nativeType": "character varying(50)",
       "nullable": false,
-      "redacted": true
+      "redacted": true,
+      "hiddenBy": "pattern"
      },
      {
       "name": "cardnumber",
       "type": "text",
       "nativeType": "character varying(25)",
       "nullable": false,
-      "redacted": true
+      "redacted": true,
+      "hiddenBy": "pattern"
      },
      {
       "name": "expmonth",
@@ -1201,14 +1204,16 @@
       "type": "text",
       "nativeType": "character varying(128)",
       "nullable": false,
-      "redacted": true
+      "redacted": true,
+      "hiddenBy": "pattern"
      },
      {
       "name": "passwordsalt",
       "type": "text",
       "nativeType": "character varying(10)",
       "nullable": false,
-      "redacted": true
+      "redacted": true,
+      "hiddenBy": "pattern"
      },
      {
       "name": "rowguid",
@@ -1356,7 +1361,8 @@
       "type": "number",
       "nativeType": "integer",
       "nullable": false,
-      "redacted": true
+      "redacted": true,
+      "hiddenBy": "pattern"
      },
      {
       "name": "modifieddate",
@@ -2671,14 +2677,16 @@
       "type": "number",
       "nativeType": "integer",
       "nullable": true,
-      "redacted": true
+      "redacted": true,
+      "hiddenBy": "pattern"
      },
      {
       "name": "creditcardapprovalcode",
       "type": "text",
       "nativeType": "character varying(15)",
       "nullable": true,
-      "redacted": true
+      "redacted": true,
+      "hiddenBy": "pattern"
      },
      {
       "name": "currencyrateid",

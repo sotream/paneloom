@@ -153,11 +153,13 @@ describe("documents", () => {
     expect(md).toMatch(/no [a-z ]*image is published|not published|nothing is published/i);
   });
 
-  it("the changelog lists the groups and claims no version", () => {
+  it("the changelog lists the groups, and the text of its newest version fits a GitHub release", () => {
     const md = read("CHANGELOG.md");
     expect(md).toContain("## [Unreleased]");
     for (const g of ["Group 1", "Group 2", "Group 3", "Group 4", "Group 6a", "Group 6b", "Group 7"]) expect(md, g).toContain(g);
-    expect(md).not.toMatch(/^## \[\d+\.\d+\.\d+\]/m);
+    const newest = md.split(/^## /m)[2] ?? "";
+    expect(newest).toMatch(/^\[\d+\.\d+\.\d+\] - \d{4}-\d\d-\d\d\n/);
+    expect(newest.length).toBeLessThan(100_000);
   });
 });
 

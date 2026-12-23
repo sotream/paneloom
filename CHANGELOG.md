@@ -1,8 +1,29 @@
 # Changelog
 
-All notable changes are listed here, in the layout of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). There is no release yet; from the first release versions follow [Semantic Versioning](https://semver.org/).
+All notable changes are listed here, in the layout of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+## [0.1.0] - 2026-12-23
+
+The first release. Paneloom builds dashboards from a description in words, over your own data, and only ever reads that data.
+
+- **Sources:** PostgreSQL, MySQL and MariaDB through a read-only path, and CSV files in a sandbox database of their own.
+- **Building:** an AI model (Ollama, Claude or an OpenAI-compatible service) answers with a structured description, and a validator lets only parts of a fixed catalog through. Dashboards are built in a conversation, edited one widget at a time, versioned and undone. Every number shows the query behind it.
+- **Sharing:** sign-in with one shared token or an OpenID Connect provider, the roles viewer, editor and admin, access per dashboard and source, API tokens and an activity log.
+- **Alerts and reports:** by email and by signed webhooks.
+- **Running it:** one image for `linux/amd64` and `linux/arm64`, non-root and with a read-only filesystem, with examples for Docker Compose, Kubernetes and ECS. The image is signed and carries a software bill of materials and its provenance.
+
+Know before you use it:
+
+- This is an early version by one maintainer: see `docs/support.md`. Sign-in is tested with Keycloak only.
+- In `token` mode the shared token is an administrator. Use OpenID Connect or API tokens when more than one person uses the service.
+- By default the model gets the request, table and column names, row counts and the distinct values of category columns, never query results. A model outside your network is refused until you allow it. See `docs/security.md`.
+- The known gaps are in `docs/threat-model.md`, and what to check before production is in `docs/go-live.md`.
+
+## Before 0.1.0
+
+The development log up to the first release.
 
 ### Limit on failed OIDC sign-ins (`oidc-callback-limit`, #1241)
 
