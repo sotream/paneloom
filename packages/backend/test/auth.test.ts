@@ -1,3 +1,4 @@
+import { createLimits } from "../src/limits/index.js";
 import { createPublicKey } from "node:crypto";
 import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
@@ -408,6 +409,77 @@ describe("sign-in fails closed (security-before-public)", () => {
     expect(res.headers.location).toBe("/?notice=oidc_failed");
     expect(rows.size).toBe(0);
     expect([res.headers["set-cookie"]].flat().join(";")).not.toContain("paneloom_session=");
+  });
+});
+
+describe("failed sign-ins at the callback are limited (oidc-callback-limit)", () => {
+  /** The callback against a provider that `answer` plays; `calls` counts the token requests it got. */
+  const setup = async (limit: number) => {
+    let t = NOW * 1000;
+    const s = { calls: 0, limited: 0, answer: (): Response => new Response("{}", { status: 400 }), tick: (ms: number) => { t += ms; } };
+    const good = () => new Response(JSON.stringify({ id_token: signJwt({ ...base, nonce: "n" }, { key: rsa }) }));
+    const fetchFn = (async (url: string) => {
+      if (url.endsWith("/j")) return new Response(JSON.stringify({ keys: [jwkOf(rsa)] }));
+      s.calls++;
+      await new Promise((r) => setTimeout(r, 5));
+      return s.answer();
+    }) as unknown as typeof fetch;
+    const r = new OidcRuntime({ issuer: ISS, clientId: AUD, publicUrl: "https://app.example.com", scopes: "openid", roleClaim: "groups", groupClaim: "groups", roleMap: [], defaultRole: "viewer", providerName: "A", sessionTtl: 3600 }, { authorization: `${ISS}/a`, token: `${ISS}/t`, jwks: `${ISS}/j` }, Buffer.alloc(32, 1), store(new Set<string>()), fetchFn, () => NOW * 1000);
+    const log = { warn() {}, info() {}, error() {} } as never;
+    const limits = createLimits({ limits: { requests: 0, model: 0, authFailures: limit, sourceTest: 0, sourceTestGlobal: 0, export: 0, jobActions: 0, trust: undefined, runsPerActor: 4, runsPerSource: 8 }, budgets: { sourceQueries: 0, modelTokens: 0 } }, {} as never, log, () => t);
+    const app = Fastify();
+    r.register(app, log, undefined, undefined, { limits, metrics: { rateLimited: (l: string) => { if (l === "auth_failures") s.limited++; } } as never });
+    const login = seal(deriveKey(Buffer.alloc(32, 1), "session"), "login", { state: "s", nonce: "n", verifier: "v", exp: NOW + 600 });
+    const call = (o: { from?: string; state?: string } = {}) => app.inject({ url: `/auth/callback?code=c&state=${o.state ?? "s"}`, remoteAddress: o.from ?? "203.0.113.1", headers: { cookie: `__Secure-paneloom_login=${login}` } });
+    return { s, call, good, limits };
+  };
+
+  it("made-up codes: the provider is called up to the limit, then the same refusal with retry-after", async () => {
+    const { s, call, limits } = await setup(3);
+    const all = [await call(), await call(), await call(), await call()];
+    for (const r of all) {
+      expect([r.statusCode, r.headers.location, r.body]).toEqual([302, "/?notice=oidc_failed", ""]);
+      expect(String(r.headers["set-cookie"])).toMatch(/^__Secure-paneloom_login=; Max-Age=0/);
+    }
+    expect(all.map((r) => r.headers["retry-after"])).toEqual([undefined, undefined, undefined, "60"]);
+    expect([s.calls, s.limited]).toEqual([3, 1]);
+    // the window that refuses the valid sessions and tokens of an address is not touched
+    expect(limits.authFailures!.count("203.0.113.1")).toBe(0);
+  });
+
+  it("a burst does not pass", async () => {
+    const { s, call } = await setup(3);
+    await Promise.all(Array.from({ length: 10 }, () => call()));
+    expect([s.calls, s.limited]).toEqual([3, 7]);
+  });
+
+  it("sign-ins do not count, and another address is counted apart", async () => {
+    const { s, call, good } = await setup(3);
+    s.answer = good;
+    for (let i = 0; i < 5; i++) expect((await call()).headers.location, String(i)).toBe("/");
+    s.answer = () => new Response("{}", { status: 400 });
+    for (let i = 0; i < 4; i++) await call();
+    s.answer = good;
+    expect((await call()).headers.location).toBe("/?notice=oidc_failed");
+    expect((await call({ from: "203.0.113.2" })).headers.location).toBe("/");
+  });
+
+  it("a callback that never reaches the provider does not count; an outage does; a minute later it calls again", async () => {
+    const { s, call } = await setup(3);
+    for (let i = 0; i < 5; i++) await call({ state: "wrong" });
+    expect([s.calls, s.limited]).toEqual([0, 0]);
+    s.answer = () => { throw new Error("down"); };
+    for (let i = 0; i < 4; i++) await call();
+    expect([s.calls, s.limited]).toEqual([3, 1]);
+    s.tick(60_001);
+    await call();
+    expect(s.calls).toBe(4);
+  });
+
+  it("0 is no limit", async () => {
+    const { s, call } = await setup(0);
+    for (let i = 0; i < 15; i++) await call();
+    expect([s.calls, s.limited]).toEqual([15, 0]);
   });
 });
 

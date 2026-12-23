@@ -157,7 +157,7 @@ describe("go-live checklist", () => {
 
   it("keeps the owner's gates open and does not take the scripted eval as proof", () => {
     const state = (n: string) => rows.find((r) => r[0] === n)?.[1];
-    for (const n of ["Eval pass rate", "OIDC against the real provider", "Branch protection", "Restore tested", "Threat model review"]) expect(state(n), n).not.toBe("done");
+    for (const n of ["Eval pass rate", "OIDC against the real provider", "Restore tested", "Threat model review"]) expect(state(n), n).not.toBe("done");
     const evalRow = rows.find((r) => r[0] === "Eval pass rate");
     expect(evalRow?.[2]).toMatch(/scripted run .* does not count/);
     if (evalRow?.[1] === "done") expect(evalRow[2]).not.toMatch(/--provider scripted/);

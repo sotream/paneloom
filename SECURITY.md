@@ -33,9 +33,9 @@ In scope: a way to write to a connected data source; a way around the validation
 credential, the access token or sample values; cross-site scripting in the app; server-side request forgery;
 authentication bypass; a vulnerability in the image or the deploy examples that we ship.
 
-Out of scope: findings that need a malicious administrator (they hold the access token and the secret key);
+Out of scope: findings that need a malicious administrator (an administrator can connect sources and change every setting);
 denial of service by sending a very large amount of traffic; missing features that are listed as known gaps in
-[`docs/threat-model.md`](docs/threat-model.md) (for example roles that are global and a single shared token in `token` mode); problems in
+[`docs/threat-model.md`](docs/threat-model.md) (for example the single shared token in `token` mode); problems in
 third-party software that is not part of this repository, which you should report to its authors.
 
 How Paneloom protects your data is described in [`docs/security.md`](docs/security.md).

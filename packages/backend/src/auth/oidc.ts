@@ -1,6 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { ApiDeps } from "../api/context.js";
 import type { OidcConfig } from "../config.js";
+import { addressKey, clientAddress } from "../limits/address.js";
 import type { Log } from "../logger.js";
 import { JwksKeys, verifyJwt, type Claims, type Keys } from "./jwt.js";
 import { isRole, rank, type AccessRole, type Actor, type Role } from "./roles.js";
@@ -210,7 +212,7 @@ export class OidcRuntime {
   }
 
   /** Routes of the sign-in flow. They exist only in `oidc` mode. */
-  register(app: FastifyInstance, log: Log, onSignIn?: (id: string, label: string, role: AccessRole, groups: string[]) => Promise<void>, rpLogout: () => Promise<boolean> = async () => false): void {
+  register(app: FastifyInstance, log: Log, onSignIn?: (id: string, label: string, role: AccessRole, groups: string[]) => Promise<void>, rpLogout: () => Promise<boolean> = async () => false, guard?: Pick<ApiDeps, "limits" | "metrics">): void {
     const cfg = this.config;
     const loginCleared = () => cookie(this.cookies.login, "", { maxAge: 0, path: "/auth", secure: this.secure() });
     // every refusal of the callback: no body, no input echoed, the sign-in screen shows the notice
@@ -236,6 +238,15 @@ export class OidcRuntime {
       const login = raw ? unseal<Login>(this.sessionKey, "login", raw) : undefined;
       if (!login || login.exp <= this.nowS() || q["error"] !== undefined || typeof q["state"] !== "string" || q["state"] !== login.state || typeof q["code"] !== "string" || q["code"] === "")
         return refuse(reply);
+      // a place is taken before the provider is called, so a burst cannot pass, and given back after a sign-in
+      const failures = guard?.limits.callbackFailures;
+      const forwarded = req.headers["x-forwarded-for"];
+      const address = addressKey(clientAddress(req.socket.remoteAddress ?? "", typeof forwarded === "string" ? forwarded : undefined, guard?.limits.trust));
+      if (failures && !failures.take(address)) {
+        guard?.metrics.rateLimited("auth_failures");
+        log.warn({ limit: "auth_failures", actor: "unknown" }, "rate limited");
+        return refuse(reply.header("retry-after", String(failures.retryAfter(address))));
+      }
       let claims: Claims | undefined;
       let idToken: string | undefined;
       try {
@@ -274,6 +285,7 @@ export class OidcRuntime {
         log.warn("sign-in refused: the session could not be stored");
         return refuse(reply);
       }
+      failures?.giveBack(address);
       return reply.header("set-cookie", set).redirect("/", 302);
     });
 

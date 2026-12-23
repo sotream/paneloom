@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Limit on failed OIDC sign-ins (`oidc-callback-limit`, #1241)
+
+- **Security:** `/auth/callback` calls the provider for at most `RATE_LIMIT_AUTH_FAILURES` failed sign-ins a minute from one address (10 by default, `0` is off). Before, made-up codes could make the service call the provider without a limit. Requests of people who are signed in are not affected.
+
 ### Timing fixes found by CI (#1230)
 
 - **Fixed:** the widgets of a dashboard no longer jump up when it loads before the list of sources ("Loading sources..." is not shown above a drawn dashboard).

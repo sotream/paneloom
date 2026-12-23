@@ -300,6 +300,33 @@ async function restart(): Promise<Service> {
   return s;
 }
 
+describe("failed sign-ins at the callback (oidc-callback-limit)", () => {
+  it("stops calling the provider over the limit, and a person who is signed in from the same address is not affected", async () => {
+    await createFixtures();
+    const s = await startService(ENV({ RATE_LIMIT_AUTH_FAILURES: "3" }));
+    try {
+      const base = `http://127.0.0.1:${s.port}`;
+      const { session } = await signIn({ groups: ["platform"] }, s);
+      expect(session).toBeDefined();
+      const made = async () => {
+        const login = await fetch(`${base}/auth/login`, { redirect: "manual" });
+        const state = new URL(login.headers.get("location")!).searchParams.get("state");
+        return fetch(`${base}/auth/callback?code=made-up&state=${state}`, { redirect: "manual", headers: { cookie: cookiesOf(login)[0]!.split(";")[0]! } });
+      };
+      const all = [];
+      for (let i = 0; i < 4; i++) all.push(await made());
+      expect(all.map((r) => [r.status, r.headers.get("location")])).toEqual(Array(4).fill([302, "/?notice=oidc_failed"]));
+      expect(all.map((r) => r.headers.has("retry-after"))).toEqual([false, false, false, true]);
+      expect((await fetch(`${base}/api/v1/session`, { headers: { cookie: session!.cookie } })).status).toBe(200);
+      // the right code waits for the window too
+      expect((await signIn({ groups: ["platform"] }, s)).session).toBeUndefined();
+    } finally {
+      await s.stop();
+    }
+    svc = await restart();
+  });
+});
+
 describe("roles", () => {
   it("lets a viewer read and run, and refuses the rest before the body is read", async () => {
     const { session } = await signIn({ groups: ["eng"] });

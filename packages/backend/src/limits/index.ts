@@ -13,6 +13,8 @@ export interface Limits {
   requests: SlidingWindow | undefined;
   model: SlidingWindow | undefined;
   authFailures: SlidingWindow | undefined;
+  /** Calls of `/auth/callback` to the provider that did not end in a sign-in, per address. Apart from `authFailures`, which also refuses the valid sessions of an address. */
+  callbackFailures: SlidingWindow | undefined;
   /** `POST /sources/test` and `POST /sources` (they open a connection to a host the caller names), per actor. */
   sourceTest: SlidingWindow | undefined;
   /** `POST /sources/test` only, one window for all actors (an admin can make any number of tokens). */
@@ -36,6 +38,7 @@ export function createLimits(config: LimitConfig, pool: pg.Pool, log: Log, now: 
     requests: make(config.limits.requests, now),
     model: make(config.limits.model, now),
     authFailures: make(config.limits.authFailures, now),
+    callbackFailures: make(config.limits.authFailures, now),
     sourceTest: make(config.limits.sourceTest, now),
     sourceTestGlobal: make(config.limits.sourceTestGlobal, now),
     export: make(config.limits.export, now),

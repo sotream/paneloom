@@ -208,7 +208,7 @@ Requests wait for a connection to the internal store. First: `curl -s "http://$M
 
 ### PaneloomSignInFailures
 
-Failed sign-ins are being refused. First: `curl -s "http://$METRICS/metrics" | grep 'limit="auth_failures"'` and the log: `jq -c 'select(.statusCode == 429 or .statusCode == 401) | {path,statusCode}'`. A steady rate is a guessing client or a client with an old token; behind a proxy without `TRUST_PROXY` every client shares one window, so one bad client locks every other client out until the window moves. First fix: set `TRUST_PROXY` to the real proxies, block the address at the proxy, or rotate `AUTH_TOKEN` if a leak is possible.
+Failed sign-ins are being refused. First: `curl -s "http://$METRICS/metrics" | grep 'limit="auth_failures"'` and the log: `jq -c 'select(.statusCode == 429 or .statusCode == 401) | {path,statusCode}'`. A steady rate is a guessing client or a client with an old token; behind a proxy without `TRUST_PROXY` every client shares one window, so one bad client locks every other client out until the window moves. First fix: set `TRUST_PROXY` to the real proxies, block the address at the proxy, or rotate `AUTH_TOKEN` if a leak is possible. In `oidc` mode the same series also counts sign-ins refused at `/auth/callback`; they answer `302`, so look for `rate limited` in the log, and check that the provider answers.
 
 ### PaneloomRateLimited
 
