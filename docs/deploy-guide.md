@@ -70,7 +70,7 @@ The signature covers the index digest and each platform manifest. Each platform 
 
 ```sh
 docker buildx imagetools inspect ghcr.io/sotream/paneloom@sha256:<digest> --format '{{json .Manifest.Manifests}}'   # platform digests; ignore the entries whose platform is "unknown" (attestations)
-for type in spdxjson slsaprovenance02; do
+for type in spdxjson slsaprovenance1; do
   cosign verify-attestation --type "$type" \
     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
     --certificate-identity-regexp '^https://github\.com/sotream/paneloom/\.github/workflows/release\.yaml@refs/(tags/v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?|heads/main)$' \
@@ -78,7 +78,7 @@ for type in spdxjson slsaprovenance02; do
 done
 ```
 
-The SPDX files attached to a GitHub release are copies for convenience; verify the attestation, not the file. The provenance type string is the one the pipeline's BuildKit writes; the release notes state it if it changes.
+The SPDX files attached to a GitHub release are copies for convenience; verify the attestation, not the file. The provenance is SLSA v1 (`slsaprovenance1`), the version the pipeline asks BuildKit for; the release notes state it if it changes.
 
 ## PostgreSQL for the internal store
 
