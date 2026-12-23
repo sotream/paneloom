@@ -7,7 +7,7 @@ TBD - created by archiving change add-hardening-and-docs. Update Purpose after a
 
 ### Requirement: Release checklist
 
-`docs/release-checklist.md` SHALL list every item of the release checklist of `docs/spec.md` section 11 ("licence, designer credit approved, threat model reviewed, secrets history scan, README with a screenshot or GIF, `docker compose up` verified from a fresh clone, security policy link working, branch protection on"), and the other open-source hygiene items (Dependabot, CI actions, Trivy and audit in CI, SECURITY, CONTRIBUTING, conduct, templates, changelog), each with a state `done`, `open: owner` (a decision or an action only the owner can take) or `open: later` (a later change), a one-line evidence or reason, and where it is `done`, the path or CI job that shows it. Items that this change makes true SHALL be `done`; licence, designer credit, a README screenshot (needs the designed look), repository visibility and branch protection SHALL be `open: owner` or `open: later` with the reason. It SHALL also list the production requirements of section 11 that are not built (OIDC and roles, rate limits and budgets, metrics and tracing, signed images and SBOM, support policy) as `open: later`.
+`docs/release-checklist.md` SHALL list every item of the release checklist of `docs/spec.md` section 11 ("licence, designer credit approved, threat model reviewed, secrets history scan, README with a screenshot or GIF, `docker compose up` verified from a fresh clone, security policy link working, branch protection on"), and the other open-source hygiene items (Dependabot, CI actions, Trivy and audit in CI, SECURITY, CONTRIBUTING, conduct, templates, changelog), each with a state `done`, `open: owner` (a decision or an action only the owner can take) or `open: later` (a later change), a one-line evidence or reason, and where it is `done`, the path or CI job that shows it. Items that this change makes true SHALL be `done`; licence, designer credit, a README screenshot (needs the designed look), repository visibility and branch protection SHALL be `open: owner` or `open: later` with the reason until the owner has done them or has had them done. It SHALL also list the production requirements of section 11 that are not built (OIDC and roles, rate limits and budgets, metrics and tracing, signed images and SBOM, support policy) as `open: later`.
 
 #### Scenario: Every item has a state
 
@@ -21,8 +21,8 @@ TBD - created by archiving change add-hardening-and-docs. Update Purpose after a
 
 #### Scenario: Owner items are not claimed
 
-- **WHEN** the rows for licence, designer credit, visibility and branch protection are read
-- **THEN** none is `done`
+- **WHEN** a row needs a decision or an action of the owner that has not happened
+- **THEN** it is not `done`
 
 ### Requirement: Secrets scan
 

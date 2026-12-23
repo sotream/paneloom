@@ -15,7 +15,7 @@ take) and `open: later` (needs its own change). What stands between a green repo
 | README with a screenshot or GIF | done | `README.md` shows the whole page of the app (top bar, chat panel, dashboard) in light and dark (`docs/images/dashboard-light.png`, `dashboard-dark.png`, 1440 px wide, from a built app on the helpdesk eval seed; no token or connection string in them). Retake them when the look changes. |
 | `docker compose up` verified from a fresh clone | done | `scripts/smoke-compose.sh`, run by the CI job `compose`. |
 | Security policy link working | open: owner | `SECURITY.md` exists; the link and private reporting can only be checked once the repository is public. |
-| Branch protection on | open: owner | A repository setting. The exact steps and the required checks are in [ci-gates.md](ci-gates.md); this stays open until the owner says they are done and the failing-pull-request check was made. |
+| Branch protection on | done | On since 2026-12-23; the settings and the check with a failing pull request (#1240) are in `docs/ci-gates.md`. |
 | Repository visibility | done | The repository is public (switched by the owner); `README.md` says so. |
 
 ## Open-source hygiene

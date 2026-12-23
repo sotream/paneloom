@@ -30,7 +30,7 @@ A run on `main` is looked at too: after a merge the run for that commit is the p
 
 ## Owner steps in the GitHub settings
 
-Done by the owner in the browser, after the first green CI run (a check name appears in the picker only after the job has run in the repository). No script, workflow or agent does them or calls the settings API. The menu wording follows the current GitHub UI and may differ a little; a private repository needs a plan that includes branch protection.
+Done by the owner in the browser, after the first green CI run (a check name appears in the picker only after the job has run in the repository). No script or workflow does them or calls the settings API. The menu wording follows the current GitHub UI and may differ a little; a private repository needs a plan that includes branch protection.
 
 Owner decisions (2026-11-09): 0 required approvals, "Require branches to be up to date before merging" on.
 
@@ -43,7 +43,7 @@ Owner decisions (2026-11-09): 0 required approvals, "Require branches to be up t
 7. Settings, Code security: turn on Dependabot alerts, secret scanning and push protection when the plan has them.
 8. Check: open a pull request that breaks a test on purpose, confirm the merge button is blocked, close it unmerged.
 
-Until the owner has done these steps and the check of step 8, "Branch protection on" stays `open: owner` in [release-checklist.md](release-checklist.md).
+Done on 2026-12-23, at the owner's request, with a classic rule for `main`: `ci-ok` required, up to date on, 0 approvals, no bypass, no force push, no deletion. The check of step 8 is pull request #1240: one failing test, merge blocked, closed unmerged.
 
 ## Release workflow
 
