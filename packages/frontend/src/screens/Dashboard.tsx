@@ -303,6 +303,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
   const header = useDashboardHeader({
     record: id ? shown : null,
     sourceName,
+    sourcePending: sources.state === "loading" && !!shown?.sourceId,
     ...(sources.state === "ok" && shown?.sourceId && sourceKnown && { sourceHref: `#/sources/${encodeURIComponent(shown.sourceId)}` }),
     hasUse,
     updatedAt: shown?.updatedAt,

@@ -25,6 +25,10 @@ Know before you use it:
 
 The development log up to the first release.
 
+### Steady row under the dashboard title (#1248)
+
+- **Fixed:** the row under the title no longer moves when the list of sources loads after the dashboard: it appears with the source's name.
+
 ### Limit on failed OIDC sign-ins (`oidc-callback-limit`, #1241)
 
 - **Security:** `/auth/callback` calls the provider for at most `RATE_LIMIT_AUTH_FAILURES` failed sign-ins a minute from one address (10 by default, `0` is off). Before, made-up codes could make the service call the provider without a limit. Requests of people who are signed in are not affected.
