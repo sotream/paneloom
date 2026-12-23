@@ -31,9 +31,9 @@ TBD - created by archiving change add-hardening-and-docs. Update Purpose after a
 
 ### Requirement: Changelog
 
-`CHANGELOG.md` SHALL follow the Keep a Changelog layout with a section "Unreleased" listing, by group, what each merged task group added, and SHALL say that versions follow semantic versioning from the first release. `docs/upgrade.md` SHALL link it.
+`CHANGELOG.md` SHALL follow the Keep a Changelog layout with a section "Unreleased", a section per released version, and below them the development log before the first release, by group, and SHALL say that versions follow semantic versioning. `docs/upgrade.md` SHALL link it.
 
 #### Scenario: Groups listed
 
 - **WHEN** `CHANGELOG.md` is read
-- **THEN** "Unreleased" has an entry for each of groups 1, 2, 3, 4, 6a, 6b and 7, and no version number is claimed
+- **THEN** it has an entry for each of groups 1, 2, 3, 4, 6a, 6b and 7, and the text of the newest version is short enough for a GitHub release

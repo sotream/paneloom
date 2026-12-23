@@ -43,7 +43,7 @@ For development: `pnpm install && pnpm check` (lint, typecheck, unit tests; no D
 - Builds dashboards by conversation and edits them one widget at a time; asks a question when the request is ambiguous.
 - Shows the SQL behind every widget and lets you undo an AI change.
 - Reads PostgreSQL, MySQL or MariaDB through a read-only path, or a CSV you upload into a separate sandbox database.
-- Shows what leaves your machine: only the request text and table and column names go to the model, sample values only if you turn them on, query results never. See [`docs/security.md`](docs/security.md).
+- Shows what leaves your machine: the request text, table and column names, row counts and the distinct values of category columns go to the model (an admin can turn the last two off), sample values only if you turn them on, query results never. See [`docs/security.md`](docs/security.md).
 - Runs as one hardened container (non-root, read-only filesystem) that fits Kubernetes, ECS and plain Docker.
 
 ## Documentation

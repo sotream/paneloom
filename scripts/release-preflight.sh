@@ -45,19 +45,22 @@ g merge-base --is-ancestor "$commit" refs/remotes/origin/main || fail "the tag i
 
 # 4. the changelog at that commit: ## [VERSION] - date directly below ## [Unreleased], with a body
 changelog="$(g show "$commit:CHANGELOG.md" 2>/dev/null)" || fail "CHANGELOG.md does not exist at the tag"
+# awk reads to the end on purpose: an early exit closes the pipe, and with pipefail a long changelog then ends the script with no message
 section="$(printf '%s\n' "$changelog" | awk -v v="$version" '
   BEGIN { state = 0 }
   state == 0 { if ($0 == "## [Unreleased]") state = 1; next }
   state == 1 { if ($0 ~ /^[[:space:]]*$/) next
                if (index($0, "## [" v "] - ") == 1 && $0 ~ /^## \[.*\] - [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) { state = 2; next }
-               state = -1; exit }
-  state == 2 { if ($0 ~ /^## /) exit; print }
-  END { if (state == 1) state = -1; if (state != 2) print "@@NOSECTION" }
+               state = -1; next }
+  state == 2 { if ($0 ~ /^## /) { state = 3; next } print }
+  END { if (state != 2 && state != 3) print "@@NOSECTION" }
 ')"
 if [ "$section" = "@@NOSECTION" ] || [[ "$section" == *@@NOSECTION ]]; then
   fail "CHANGELOG.md has no '## [$version] - YYYY-MM-DD' heading directly below '## [Unreleased]' (move the entries, nothing may stay under Unreleased)"
 fi
 [ -n "$(printf '%s' "$section" | tr -d '[:space:]')" ] || fail "the changelog section of $version is empty"
+# GitHub refuses a release text over 125000 characters, and that would be found only after the image is published
+[ "$(printf '%s' "$section" | wc -c)" -le 100000 ] || fail "the changelog section of $version is over 100000 bytes, too long for a GitHub release (shorten it)"
 printf '%s\n' "$section" > "$notes"
 
 # 5. which moving tags this version may take
