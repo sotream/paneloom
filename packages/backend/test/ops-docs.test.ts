@@ -38,10 +38,11 @@ describe("ci-gates", () => {
     for (const [id, job] of Object.entries(parsed.jobs)) expect(job.name, id).toBeUndefined();
   });
 
-  it("the owner steps name every required check and the decisions", () => {
+  it("the owner steps require ci-ok alone and name the decisions", () => {
     const md = read("docs/ci-gates.md");
     const steps = md.slice(md.indexOf("## Owner steps"));
-    for (const j of jobs) expect(steps, j).toContain(`\`${j}\``);
+    const step = steps.split("\n").find((l) => l.includes("Require status checks to pass")) ?? "";
+    expect(ticked(step)).toEqual(["ci-ok"]);
     expect(steps).toMatch(/\*\*0\*\*/);
     expect(steps).toMatch(/up to date.*\*\*on\*\*/);
     expect(steps).toMatch(/squash/);

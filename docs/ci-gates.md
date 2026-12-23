@@ -1,6 +1,6 @@
 # CI gates and branch protection
 
-A pull request is merged to `main` only when the jobs below pass. The names are the job ids of `.github/workflows/ci.yaml` (no job sets `name:`, so GitHub shows the id). A test (`packages/backend/test/ops-docs.test.ts`) fails when this list and the workflow differ, so a protection rule cannot keep waiting for a name that no longer reports, and a new job cannot be left off the list.
+A pull request is merged to `main` only when the jobs below pass or are skipped by `scope`. Branch protection requires one of them, `ci-ok`, which waits for all the others. The names are the job ids of `.github/workflows/ci.yaml` (no job sets `name:`, so GitHub shows the id). A test (`packages/backend/test/ops-docs.test.ts`) fails when this list and the workflow differ, so a new job cannot be left off the list; another (`packages/backend/test/repo.test.ts`) fails when `ci-ok` does not wait for every other job.
 
 The workflow has no checkout action. Each job clones with plain git and gives `GITHUB_TOKEN` to the `clone` and `fetch` commands as a scoped HTTP header (the `http.extraheader` setting of that git command only, given with `-c`), so the token is not in the remote URL or in `.git/config` while a pull request's tests run. `packages/backend/test/repo.test.ts` ("CI credentials") fails on a token in a URL, on a git command without the header, on `git push` and on a checkout action without `persist-credentials: false`.
 
@@ -8,7 +8,8 @@ The workflow has no checkout action. Each job clones with plain git and gives `G
 
 | Check | What it proves |
 | --- | --- |
-| `scope` | Decides which jobs a change needs. A job skipped by its `if:` counts as passed, so when `scope` fails and its dependent jobs are skipped the pull request would look green: `scope` itself is required. |
+| `ci-ok` | The only check to require in the GitHub settings. Runs always, after every other job, and fails when one failed or was cancelled; a skipped job is fine. `integration` cannot be required by name: it is split in four and reports as `integration (1)` to `integration (4)` when it runs, and as `integration` when it is skipped. |
+| `scope` | Decides which jobs a change needs. When it fails, the jobs that depend on it are skipped, and `ci-ok` is red because `scope` failed. |
 | `check` | Lint, types, unit tests, build, scripted eval. Always runs. |
 | `audit` | `pnpm audit --audit-level=high` and `scripts/scan-secrets.sh`. Always runs. |
 | `integration` | `pnpm test:integration` against a digest-pinned PostgreSQL service, including the upgrade test of a store written by the previous version. Skipped for a change that touches no server code. |
@@ -35,7 +36,7 @@ Owner decisions (2026-11-09): 0 required approvals, "Require branches to be up t
 
 1. Repository, Settings, Branches (or Rules, Rulesets): add a rule for the branch `main`.
 2. Turn on "Require a pull request before merging". Required approvals: **0** (one maintainer; this is a choice, written down here).
-3. Turn on "Require status checks to pass before merging" and add every check of the table above: `scope`, `check`, `audit`, `integration`, `data`, `oidc-provider`, `evals`, `eval-gate`, `image`, `manifests`, `compose`, `restore`, `store-upgrade`, `a11y`. Skipped jobs pass, so all of them can be listed.
+3. Turn on "Require status checks to pass before merging" and add one check: `ci-ok`. Do not add the others: a job that runs in parts or is skipped changes its name, and the merge button would wait for it forever.
 4. Turn on "Require branches to be up to date before merging" (**on**). It costs a rerun after each merge and stops two changes that pass alone from failing together.
 5. Turn on "Do not allow bypassing the above settings", so the owner's own account is held to the list, and block force pushes and deletion of `main`.
 6. Settings, General, Pull Requests: allow squash merging only (the project rule).
