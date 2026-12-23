@@ -611,3 +611,20 @@ jobs:
           docker pull "$(sed -n 's/^old_image="\(.*\)"$/\1/p' scripts/upgrade-store.sh)"
       - name: Store upgrade test
         run: bash scripts/upgrade-store-test.sh
+
+  # The one check that branch protection requires. The matrix job reports as "integration (1)" to "(4)" when it runs and as
+  # "integration" when it is skipped, so neither name can be required; this job has one name and always reports.
+  # A skipped job is fine (scope decided it is not needed); a failed or cancelled one is not.
+  ci-ok:
+    needs: [scope, check, integration, data, oidc-provider, evals, eval-gate, a11y, audit, image, manifests, compose, restore, store-upgrade]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+          BAD: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: |
+          echo "$RESULTS"
+          [ "$BAD" = "false" ]

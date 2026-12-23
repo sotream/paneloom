@@ -509,6 +509,14 @@ describe("ci", () => {
     }
     for (const j of ["check", "audit"]) expect(wf.jobs[j].if, j).toBeUndefined();
   });
+  it("ci-ok waits for every other job and is red for a failed or a cancelled one", () => {
+    const job = wf.jobs["ci-ok"];
+    expect([...job.needs].sort()).toEqual(Object.keys(wf.jobs).filter((j) => j !== "ci-ok").sort());
+    expect(job.if).toBe("always()");
+    expect(job.strategy).toBeUndefined();
+    expect(job.steps[0].env.BAD).toBe("${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}");
+    expect(job.steps[0].run).toContain('[ "$BAD" = "false" ]');
+  });
   it("pins third-party actions and publishes nothing", () => {
     for (const m of text.matchAll(/^\s*-?\s*uses:\s*(\S+)/gm)) {
       if (!m[1]?.startsWith("./")) expect(m[1]).toMatch(/@[0-9a-f]{40}/);
@@ -539,8 +547,8 @@ describe("ci", () => {
     expect(upload.with["if-no-files-found"]).toBe("error");
     expect(upload.with.path).toBe("sbom/paneloom.spdx.json");
   });
-  it("has the fourteen jobs (the thirteen checks and the scope job) and both architectures", () => {
-    expect(Object.keys(wf.jobs).sort()).toEqual(["a11y", "audit", "check", "compose", "data", "eval-gate", "evals", "image", "integration", "manifests", "oidc-provider", "restore", "scope", "store-upgrade"]);
+  it("has the fifteen jobs (the thirteen checks, the scope job and ci-ok) and both architectures", () => {
+    expect(Object.keys(wf.jobs).sort()).toEqual(["a11y", "audit", "check", "ci-ok", "compose", "data", "eval-gate", "evals", "image", "integration", "manifests", "oidc-provider", "restore", "scope", "store-upgrade"]);
     expect(text).toContain("--platform linux/amd64,linux/arm64");
     expect(text).toContain("pnpm audit --audit-level=high");
     expect(text).toContain("--ignore-unfixed --severity HIGH,CRITICAL --exit-code 1");
