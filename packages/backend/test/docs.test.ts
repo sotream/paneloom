@@ -150,7 +150,7 @@ describe("documents", () => {
     expect(commands.length).toBeLessThanOrEqual(5);
     expect(section).toContain("PANELOOM_AUTH_TOKEN");
     expect(md).toMatch(/Apache-2\.0|not (yet )?(decided|licen[sc]ed)|licen[sc]e is not decided|To be decided/i);
-    expect(md).toMatch(/no [a-z ]*image is published|not published|nothing is published/i);
+    expect(md).toMatch(/a signed container image is published/i);
   });
 
   it("the changelog lists the groups, and the text of its newest version fits a GitHub release", () => {

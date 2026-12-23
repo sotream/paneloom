@@ -123,7 +123,7 @@ The backend serves the app with a strict Content Security Policy (no inline scri
 
 ## What is not here yet
 
-In `token` mode one shared token and no roles, so nothing is per resource: the token sees everything. No TLS in the service itself, no published signed image. Run it on a trusted network or behind a proxy that adds these. They are listed in [release-checklist.md](release-checklist.md).
+In `token` mode one shared token and no roles, so nothing is per resource: the token sees everything. No TLS in the service itself. Run it on a trusted network or behind a proxy that adds these. They are listed in [release-checklist.md](release-checklist.md).
 
 What remains of per-resource access: a group or role removed at the identity provider is seen at the next sign-in, not at once, and the jobs of a person who left and never signs in again keep running until an admin pauses or takes them over (stated under "Stale sessions" and "Jobs and restricted dashboards"); `GET /api/v1/settings` still names the hidden columns to every role; there are no share links and no per-column access; the app has no sharing screen yet, so grants and modes are managed through the API ([api.md](api.md)).
 

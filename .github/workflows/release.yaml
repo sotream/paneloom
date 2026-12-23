@@ -1,12 +1,12 @@
 # Release: builds one multi-platform image, checks both platforms, then promotes the same digest to GHCR, signs it
 # keyless with cosign, attaches the SBOM and provenance attestations and creates the GitHub release.
-# Spec: openspec/changes/release-images (design.md, release-pipeline). Steps for the owner: docs/ci-gates.md, "Release workflow".
+# Spec: openspec/specs/release-pipeline. Steps for the owner: docs/ci-gates.md, "Release workflow".
 #
 # Policy of ci.yaml: no third-party actions. Every tool runs from a digest-pinned container image, and the repository is
 # fetched with plain git (the token reaches git as a header of that one command, never in .git/config). The only `uses:`
 # are GitHub's own upload-artifact and download-artifact, each pinned by commit sha. cosign runs as a container; if its
 # OIDC hand-off does not work on a hosted runner, the fallback is sigstore/cosign-installer pinned by sha, and the exception
-# is then written here. Nothing here has run yet.
+# is then written here.
 #
 # Triggers: a tag v* (SemVer, checked in preflight) or a manual run. A manual run must be started on main, names a tag that
 # exists, and by default only rehearses: every check runs, nothing is logged in to GHCR or written (publish: false).

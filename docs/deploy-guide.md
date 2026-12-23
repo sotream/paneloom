@@ -4,7 +4,7 @@ From "I have the image" to a running service on Kubernetes (EKS), ECS on Fargate
 
 ## Before you start
 
-- **No image is published yet.** Until the first release, build it yourself (next section). The image reference in `deploy/k8s` and `deploy/ecs` is a placeholder (`ghcr.io/sotream/paneloom@sha256:` and zeros); you override it with your own digest as shown below, and it is replaced in the repository only after the first release ([release-checklist.md](release-checklist.md), "After the first release").
+- The image is published as `ghcr.io/sotream/paneloom`, and `deploy/k8s` and `deploy/ecs` name `v0.1.0` by its digest. Verify it before you run it ("Verify the image" below). To run a newer release or a build of your own, override the digest as shown below.
 - The image is one process, `paneloom serve`, with the entrypoint `["/nodejs/bin/node","/app/dist/cli.js"]`, user `65532`, port `8080`, a read-only root file system and no shell. `paneloom migrate` applies the migrations of the internal store and exits; `paneloom healthcheck [livez|readyz|startupz]` is the container health check.
 - Required to start `serve`: `DATABASE_URL` (or `DATABASE_URL_FILE`), `AUTH_TOKEN` (or `AUTH_TOKEN_FILE`) and `SECRET_KEY` (during a key rotation also `SECRET_KEY_PREVIOUS`, see [operations.md](operations.md)). Also set `PUBLIC_URL` to the origin people open (any other `Host` is answered `421`) and `TRUST_PROXY` behind a proxy. The rest, with defaults, is in [configuration.md](configuration.md). The examples set none of `SANDBOX_WRITER_URL` and `SANDBOX_READER_URL`, so CSV upload is off in `deploy/k8s` and `deploy/ecs`.
 - Migrations run on their own step before a new version takes traffic, never from the replicas (`AUTO_MIGRATE` is for the Compose quick start only). They are forward-only: see [upgrade.md](upgrade.md).
@@ -41,11 +41,11 @@ docker buildx build --platform linux/amd64,linux/arm64 --tag <account>.dkr.ecr.<
 docker buildx imagetools inspect <your-image>:<tag>     # the line "Digest:" is what you deploy
 ```
 
-In the manifests below, `ghcr.io/sotream/paneloom` stands for your image name and the digest for yours.
+In the manifests below, `ghcr.io/sotream/paneloom` stands for the image name: keep it for the published image, or use your own name and digest.
 
 ## Pull the published image
 
-Once a release exists (see [../CHANGELOG.md](../CHANGELOG.md) and the GitHub release page):
+No login is needed. The digest is on the [GitHub release page](https://github.com/sotream/paneloom/releases):
 
 ```sh
 docker pull ghcr.io/sotream/paneloom@sha256:<digest>
@@ -55,7 +55,7 @@ A release carries the tags `vX.Y.Z`, `X.Y` (the newest patch of that line) and `
 
 ## Verify the image
 
-Releases are signed without a key: the workflow `.github/workflows/release.yaml` signs with its GitHub identity (keyless, through Sigstore), and the signature is recorded in the public Rekor log. That is why the first release comes after the repository is public. Verify with [cosign](https://docs.sigstore.dev/cosign/overview/) 3.x (the pipeline signs with v3.1.4; the flags below are the ones of its `verify` and `verify-attestation`), by digest:
+Releases are signed without a key: the workflow `.github/workflows/release.yaml` signs with its GitHub identity (keyless, through Sigstore), and the signature is recorded in the public Rekor log. Verify with [cosign](https://docs.sigstore.dev/cosign/overview/) 3.x (the pipeline signs with v3.1.4; the flags below are the ones of its `verify` and `verify-attestation`), by digest:
 
 ```sh
 cosign verify \
@@ -64,7 +64,7 @@ cosign verify \
   ghcr.io/sotream/paneloom@sha256:<digest>
 ```
 
-A pass means: the digest was signed by that workflow file, in `sotream/paneloom`, on a `v` tag or on `main`, through GitHub Actions. It does not mean the code is free of bugs. A failure means the image is not from this pipeline (another repository, another workflow, no signature, or a changed digest): do not run it. A stricter check pins the exact tag with `--certificate-identity https://github.com/sotream/paneloom/.github/workflows/release.yaml@refs/tags/vX.Y.Z`.
+A pass means: the digest was signed by that workflow file, in `sotream/paneloom`, on a `v` tag or on `main`, through GitHub Actions. `v0.1.0` was signed by a manual run on `main`, so its identity ends in `refs/heads/main`. It does not mean the code is free of bugs. A failure means the image is not from this pipeline (another repository, another workflow, no signature, or a changed digest): do not run it. For a release signed by its tag, a stricter check pins the exact tag with `--certificate-identity https://github.com/sotream/paneloom/.github/workflows/release.yaml@refs/tags/vX.Y.Z`.
 
 The signature covers the index digest and each platform manifest. Each platform manifest also has two attestations, the SPDX bill of materials and the build provenance:
 

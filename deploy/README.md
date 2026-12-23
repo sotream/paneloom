@@ -1,7 +1,7 @@
 # Deployment examples
 
-All examples use the same image. The image reference in `k8s/` and `ecs/` is a placeholder
-(`ghcr.io/sotream/paneloom@sha256:` followed by zeros): nothing is published yet.
+All examples use the same image. The image reference in `k8s/` and `ecs/` is the published `v0.1.0`, pinned by digest;
+Compose builds the image from this repository.
 The step-by-step guide for building, verifying and deploying the image (Kubernetes, EKS, ECS, Compose, PostgreSQL) is
 [../docs/deploy-guide.md](../docs/deploy-guide.md).
 
