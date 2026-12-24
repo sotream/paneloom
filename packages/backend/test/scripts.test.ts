@@ -115,7 +115,7 @@ describe("scripts/check-image.sh labels", () => {
     "org.opencontainers.image.created": "1970-01-01T00:00:00Z",
     "org.opencontainers.image.title": "Paneloom",
     "org.opencontainers.image.source": "https://github.com/sotream/paneloom",
-    "org.opencontainers.image.licenses": "NOASSERTION",
+    "org.opencontainers.image.licenses": "Apache-2.0",
     "org.opencontainers.image.description": "d",
     "org.opencontainers.image.base.name": "gcr.io/distroless/nodejs26-debian13:nonroot",
     ...over,
