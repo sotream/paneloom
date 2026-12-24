@@ -46,7 +46,7 @@ label() { cfg .Config.Labels | jq -r --arg k "org.opencontainers.image.$1" '.[$k
 [ "$(label created)" = "$want_created" ] || fail "label created is not $want_created"
 [ "$(label title)" = "Paneloom" ] || fail "label title"
 [ "$(label source)" = "https://github.com/sotream/paneloom" ] || fail "label source"
-[ "$(label licenses)" = "NOASSERTION" ] || fail "label licenses"
+[ "$(label licenses)" = "Apache-2.0" ] || fail "label licenses"
 [ -n "$(label description)" ] || fail "label description is empty"
 label base.name | grep -q distroless || fail "label base.name does not name the distroless base"
 pass "labels"
