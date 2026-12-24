@@ -364,7 +364,12 @@ describe("designer-review-5 group 4", () => {
       await page.waitForTimeout(500);
       const dt = await text(dlg);
       // version-history-list: day groups and clock times (HH:mm) in the meta, never relative times
-      expect(dt, dt).toContain("Today");
+      // the browser runs 25 min ahead, so within 25 min before its midnight the new version belongs to Yesterday
+      const { versions } = (await s.api("GET", `/api/v1/dashboards/${d.id}/versions`)).body;
+      const createdAt = versions[0].createdAt as string;
+      const today = await page.evaluate((iso: string) => new Date(iso).toDateString() === new Date().toDateString(), createdAt);
+      expect(dt, dt).toContain(today ? "Today" : "Yesterday");
+      expect(dt, dt).not.toContain(today ? "Yesterday" : "Today");
       expect(dt, dt).toMatch(/([01]\d|2[0-3]):[0-5]\d/);
       expect(dt).not.toMatch(/just now|\d+ (min|h|d) ago|\d+ days ago|\bnow\b/);
       await dlg.getByRole("button", { name: "Close", exact: true }).click();

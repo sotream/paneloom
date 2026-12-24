@@ -1179,7 +1179,7 @@ describe("alerts-ui screens", () => {
           await c.end();
         }
       };
-      const usage = async () => JSON.stringify(await q("SELECT * FROM usage ORDER BY 1"));
+      const usage = async () => JSON.stringify(await q("SELECT * FROM usage ORDER BY kind, key, bucket_start"));
       const manual = async () =>
         ((await api("GET", `/reports/${ids.report}/runs`)).runs as Any[]).filter(
           (r) => r.trigger === "manual",
