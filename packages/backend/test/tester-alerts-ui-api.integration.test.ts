@@ -492,7 +492,7 @@ describe("jobs-api: Nothing is run by the views", () => {
     const sum = (name: string) => text.split("\n").filter((l) => l.startsWith(name)).reduce((n, l) => n + Number(l.split(" ").at(-1)), 0);
     const tables = (await q("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND (table_name ILIKE '%budget%' OR table_name = 'usage') ORDER BY 1")).map((r) => r.table_name as string);
     const budget: Record<string, string> = {};
-    for (const t of tables) budget[t] = JSON.stringify(await q(`SELECT * FROM "${t}" ORDER BY 1`));
+    for (const t of tables) budget[t] = JSON.stringify(await q(`SELECT * FROM "${t}" t ORDER BY t::text`));
     return { jobRuns: sum("paneloom_job_runs_total"), sourceQueries: sum("paneloom_source_queries_total"), runs: sum("paneloom_runs_total"), stored: Number((await q("SELECT count(*)::int AS n FROM job_runs"))[0].n), budget };
   };
 

@@ -1124,10 +1124,12 @@ describe("settings-and-view-data", () => {
       const opts = (await list2.getByRole("option").allTextContents()).map((t: string) =>
         t.replace(/\s+/g, " ").trim(),
       );
-      const today = fmt(new Date());
+      // the dates of the two dashboards, not of "now": midnight may have passed since they were created
+      const days = items.filter((d) => d.title === "Sales overview").map((d) => fmt(new Date(d.createdAt)));
       const sales = opts.filter((o: string) => o.startsWith("Sales overview"));
       expect(sales.length).toBe(2);
-      for (const o of sales) expect(o).toContain(today);
+      for (const o of sales) expect(days.some((day) => o.includes(day)), o).toBe(true);
+      for (const day of days) expect(sales.join(" | ")).toContain(day);
       expect(opts.find((o: string) => o.startsWith("Shop sales"))).toBe("Shop sales");
       await context.close();
     });
