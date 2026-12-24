@@ -41,8 +41,8 @@ LABEL org.opencontainers.image.title="Paneloom" \
       org.opencontainers.image.version="${VERSION}" \
       org.opencontainers.image.revision="${REVISION}" \
       org.opencontainers.image.created="${CREATED}" \
-      org.opencontainers.image.licenses="NOASSERTION" \
-      org.opencontainers.image.base.name="gcr.io/distroless/nodejs26-debian13:nonroot@sha256:1d736cf8b5716c07a245301f92717143215d248fd55771ee1936ef4b3302e531"
+      org.opencontainers.image.licenses="Apache-2.0" \
+      org.opencontainers.image.base.name="gcr.io/distroless/nodejs26-debian13:nonroot"
 WORKDIR /app
 COPY --from=build /out/ /app/
 USER 65532:65532

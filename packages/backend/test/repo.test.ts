@@ -219,6 +219,12 @@ describe("configuration docs", () => {
 
 describe("Dockerfile", () => {
   const df = read("Dockerfile");
+  it("labels the image with the project's licence and with the runtime base of the FROM line", () => {
+    expect(df).toContain('org.opencontainers.image.licenses="Apache-2.0"');
+    const base = /^FROM\s+(\S+?)@sha256:\S+\s+AS\s+runtime$/m.exec(df)?.[1];
+    expect(base).toBeTruthy();
+    expect(df).toContain(`org.opencontainers.image.base.name="${base}"`);
+  });
   it("pins every base image by digest and has the three stages", () => {
     const froms = [...df.matchAll(/^FROM\s+(\S+)(?:\s+AS\s+(\S+))?/gim)];
     expect(froms.map((m) => m[2])).toEqual(["deps", "build", "runtime"]);
