@@ -7,6 +7,7 @@ import { withClient } from "./helpers.js";
  * source, with no model call", chat-panel delta). Written from the delta specs and the tester tasks only. No billed model call: the
  * harness's fake model counts what reaches it. Skipped like every integration suite when TEST_DATABASE_URL is not set.
  * the errors).
+ * Repeated texts follow openspec/changes/ideas-repeated-table-name ("Repeated idea texts carry the table name").
  */
 
 type Idea = { text: string; type: string };
@@ -26,6 +27,14 @@ const SCHEMAS: Record<string, string> = {
     INSERT INTO im_two.refunds SELECT g, (ARRAY['late','broken','other'])[1 + g % 3], now() - g * interval '1 day' FROM generate_series(1, 30) g;
     CREATE TABLE im_two.credits (credit_value numeric, created_at timestamptz);
     INSERT INTO im_two.credits SELECT g, now() - g * interval '1 day' FROM generate_series(1, 30) g;`,
+  // both tables yield "Total amount", only orders yields "Total quantity"
+  im_repeat: `CREATE TABLE im_repeat.orders (amount numeric, quantity integer); CREATE TABLE im_repeat.refunds (amount numeric);`,
+  // two tables with the same readable name "orders"
+  im_same: `CREATE TABLE im_same.orders (amount numeric); CREATE TABLE im_same."Orders" (amount numeric);`,
+  // several-word and acronym table names; "AMOUNT" repeats "amount" only case-insensitively
+  im_names: `CREATE TABLE im_names.api_calls (amount numeric); CREATE TABLE im_names.customer_refunds ("AMOUNT" numeric); CREATE TABLE im_names.sales_orders (amount numeric);`,
+  // 101 tables x 5 measures: more than 500 ideas
+  im_many: Array.from({ length: 101 }, (_, i) => `CREATE TABLE im_many.t_${i} (m1 numeric, m2 numeric, m3 numeric, m4 numeric, m5 numeric);`).join(" "),
   // two measures x seven categories = 14 BarChart ideas
   im_wide: `CREATE TABLE im_wide.sales (amount numeric, quantity integer, ${CATS.map((c) => `${c} text`).join(", ")});
     INSERT INTO im_wide.sales SELECT g * 10, g, ${CATS.map((_, i) => `(ARRAY['a','b','c'])[1 + (g + ${i}) % 3]`).join(", ")} FROM generate_series(1, 30) g;`,
@@ -75,7 +84,8 @@ describe("GET /sources/{id}/suggestions?all=true (ask-ai-ideas-menu)", () => {
     for (const k of ["im_orders", "im_two", "im_wide", "crm"]) {
       const d = await dflt(k);
       const a = await all(k);
-      for (const i of d) expect(texts(a, i.type)[0], `${k}: ${i.type}`).toBe(i.text);
+      // the same text before any table name
+      for (const i of d) expect(texts(a, i.type)[0]!.replace(/, .*$/, ""), `${k}: ${i.type}`).toBe(i.text);
       expect(a.length, k).toBeGreaterThanOrEqual(d.length);
     }
   });
@@ -86,19 +96,39 @@ describe("GET /sources/{id}/suggestions?all=true (ask-ai-ideas-menu)", () => {
     expect(new Set(bars.map((t) => t.toLowerCase())).size).toBe(14);
   });
 
-  it("several tables: the ideas of every table, the main table's first in each type, one DataTable per table, no duplicate text", async () => {
+  it("several tables: the ideas of every table, the main table's first in each type, one DataTable per table, repeated texts named by table", async () => {
     const a = await all("im_two");
     const d = await dflt("im_two");
-    // every table brings its own idea; "Total amount" of orders and refunds is one idea (the first stays)
-    expect(texts(a, "KpiCard").filter((t) => t.toLowerCase() === "total amount")).toHaveLength(1);
-    expect(texts(a, "KpiCard").length).toBeGreaterThanOrEqual(2);
-    expect(texts(a, "DataTable").length).toBeGreaterThanOrEqual(3);
-    expect(texts(a, "KpiCard")[0]).toBe(d.find((i) => i.type === "KpiCard")!.text);
+    // "Total amount" and "Amount per month" come from orders and refunds: both stay, each named; other texts stay plain
+    // credits is the main table (first in schema order with a measure and a time): its card idea is first
+    expect(texts(a, "KpiCard")[0]).toBe("Total credit value");
+    expect(texts(a, "KpiCard").sort()).toEqual(["Total amount, orders", "Total amount, refunds", "Total credit value"]);
+    expect(texts(a, "LineChart").sort()).toEqual(["Amount per month, orders", "Amount per month, refunds", "Credit value per month"]);
+    expect(texts(a, "DataTable").sort()).toEqual(["Latest credits", "Latest orders", "Latest refunds"]);
+    // the default answer has no table name
+    expect(d.find((i) => i.type === "KpiCard")!.text).toBe("Total credit value");
     const lower = a.map((i) => i.text.toLowerCase());
     expect(new Set(lower).size).toBe(lower.length);
-    // a time column gives a LineChart per measure with the first time column
-    expect(texts(a, "LineChart").every((t) => /per month$/.test(t))).toBe(true);
-    expect(texts(a, "LineChart").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("only repeated texts get the table name (Numbers of the scenario, in this order)", async () => {
+    expect(texts(await all("im_repeat"), "KpiCard")).toEqual(["Total amount, orders", "Total quantity", "Total amount, refunds"]);
+  });
+
+  it("two tables with the same readable name: the repeated text shows once, with no table name", async () => {
+    const a = await all("im_same");
+    expect(texts(a, "KpiCard")).toEqual(["Total amount"]);
+    expect(a.every((i) => !i.text.includes(", "))).toBe(true);
+  });
+
+  it("the table name is the whole readable name as inside a sentence, never the raw name; repeats are found case-insensitively", async () => {
+    const a = await all("im_names");
+    expect(texts(a, "KpiCard").sort()).toEqual(["Total AMOUNT, customer refunds", "Total amount, API calls", "Total amount, sales orders"]);
+    expect(a.filter((i) => /_/.test(i.text))).toEqual([]);
+  });
+
+  it("the limit of 500 ideas is unchanged", async () => {
+    expect(await all("im_many")).toHaveLength(500);
   });
 
   it("the answer has the same shape as the default one: { suggestions: [{ text, type }] }, every type one of the four, no other fields", async () => {
