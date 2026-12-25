@@ -342,11 +342,17 @@ describe("suggestPrompts with all", () => {
     expect(texts(s, "BarChart")).toEqual(["Quantity by status", "Amount by status", "Quantity by region", "Amount by region"]);
     expect(texts(s, "LineChart")).toEqual([]);
   });
-  it("two tables: the main one first, no duplicate text", () => {
+  it("two tables: the main one first, a repeated text carries the table name", () => {
     const s = suggestPrompts({ tables: [table("notes", ["body", "text", 99]), table("orders", ["amount", "number"], ["day", "date"]), table("refunds", ["amount", "number"], ["day", "date"], ["reason", "text", 3])] }, { all: true });
-    expect(texts(s, "KpiCard")).toEqual(["Total amount"]);
+    expect(texts(s, "KpiCard")).toEqual(["Total amount, orders", "Total amount, refunds"]);
+    expect(texts(s, "LineChart")).toEqual(["Amount per month, orders", "Amount per month, refunds"]);
     expect(texts(s, "DataTable")).toEqual(["Latest orders", "Latest refunds"]);
     expect(texts(s, "BarChart")).toEqual(["Amount by reason"]);
+  });
+  it("the table name is the whole readable name; equal readable names stay one idea", () => {
+    const amount = (name: string) => table(name, ["amount", "number"]);
+    expect(texts(suggestPrompts({ tables: [amount("shop_orders"), amount("web_orders")] }, { all: true }), "KpiCard")).toEqual(["Total amount, shop orders", "Total amount, web orders"]);
+    expect(texts(suggestPrompts({ tables: [amount("web_orders"), amount("Web Orders")] }, { all: true }), "KpiCard")).toEqual(["Total amount"]);
   });
   it("a safety cap of 500: a huge schema gives exactly 500, the first rows unchanged", () => {
     const wide = (n: string) => table(n, ["day", "date"], ...Array.from({ length: 30 }, (_, k) => [`m${k}_${n}`, "number"] as [string, string]), ...Array.from({ length: 10 }, (_, k) => [`c${k}`, "text", 3] as [string, string, number]));

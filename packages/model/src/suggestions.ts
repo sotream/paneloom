@@ -24,7 +24,7 @@ function rowsWord(table: string): string {
  * What to try on an empty dashboard, from the columns of the source and nothing else: no model call, no value from the data.
  * The ideas come from one main table, one idea per type (KPI, line, bar, table), each with its `type`. A redacted column and an id never appear. At most `max` ideas (default 4), each a short request in English.
  * With `{ all: true }` (the ideas menu of the message field) the cap and the single main table go: every table in schema order, the main one first, gives every measure a
- * KPI, every measure with the first time column a line, every category × measure a bar and one table idea; the same text is one idea.
+ * KPI, every measure with the first time column a line, every category × measure a bar and one table idea; a text of several tables carries each table's name.
  */
 export function suggestPrompts(schema: SchemaInput, opts: number | { all?: boolean; max?: number } = 4): Suggestion[] {
   const all = typeof opts === "object" && opts.all === true;
@@ -46,17 +46,20 @@ export function suggestPrompts(schema: SchemaInput, opts: number | { all?: boole
     info[0];
   if (!main) return [];
   if (all) {
-    const out: Suggestion[] = [];
+    const out: (Suggestion & { from: string })[] = [];
     const seen = new Set<string>();
+    let from = "";
     const add = (text: string, type: SuggestionType) => {
-      if (out.length < ALL_CAP && !seen.has(text.toLowerCase())) {
-        seen.add(text.toLowerCase());
-        out.push({ text, type });
+      const key = `${text}\n${from}`.toLowerCase();
+      if (out.length < ALL_CAP && !seen.has(key)) {
+        seen.add(key);
+        out.push({ text, type, from });
       }
     };
     for (const i of [main, ...info.filter((x) => x !== main)]) {
       if (out.length >= ALL_CAP) break;
       if (i !== main && i.measures.length + i.times.length + i.categories.length === 0) continue;
+      from = inSentence(humanField(i.table.name));
       const rows = rowsWord(i.table.name);
       const t = i.times[0];
       const ms = i.measures.length ? i.measures : [undefined];
@@ -68,7 +71,10 @@ export function suggestPrompts(schema: SchemaInput, opts: number | { all?: boole
       if (t) add(`Latest ${rows}`, "DataTable");
       else if (i.measures[0]) add(`Top 10 ${rows} by ${inside(i.measures[0])}`, "DataTable");
     }
-    return out;
+    // a text that more than one table gives carries the table's name, on each of its rows
+    const times = new Map<string, number>();
+    for (const s of out) times.set(s.text.toLowerCase(), (times.get(s.text.toLowerCase()) ?? 0) + 1);
+    return out.map(({ text, type, from }) => ({ text: times.get(text.toLowerCase())! > 1 ? `${text}, ${from}` : text, type }));
   }
   const rows = rowsWord(main.table.name);
   const [m, m2] = main.measures;
