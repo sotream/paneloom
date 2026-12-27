@@ -255,7 +255,7 @@ function Shell({ hash, bounce, me, withToken, signOutFailed, onSignOut, onNaviga
               <Logo type="full" />
             </span>
           }
-          links={narrow ? undefined : <SectionLinks active={sectionOf(route)} onNavigate={navigate} />}
+          links={narrow ? undefined : <SectionLinks active={sectionOf(route, me?.role)} onNavigate={navigate} />}
           primary={narrow ? undefined : <NewDashboardTop onNavigate={navigate} />}
           actions={
             narrow ? (
@@ -271,7 +271,7 @@ function Shell({ hash, bounce, me, withToken, signOutFailed, onSignOut, onNaviga
         {narrow && open && (
           <div className="topbar-panel">
             <nav id="main-nav" aria-label="Main">
-              <SectionLinks active={sectionOf(route)} onNavigate={navigate} />
+              <SectionLinks active={sectionOf(route, me?.role)} onNavigate={navigate} />
             </nav>
             <div className="topbar-end">
               <NewDashboardTop onNavigate={navigate} />
@@ -315,7 +315,7 @@ function Screens({ route }: { route: Route }) {
     case "settings":
       return <Settings tab={route.tab} />;
     case "alerts":
-      return <Alerts tab={route.tab} />;
+      return <Alerts tab={route.tab} source={route.source} />;
     default:
       return <NotFound />;
   }

@@ -140,6 +140,7 @@ export type ActivityEntry = {
   reason?: string;
   durationMs: number;
   dashboardId: string | null;
+  sourceId?: string | null;
   widgetId?: string;
   widgetTitle?: string;
   text?: string;
@@ -564,8 +565,8 @@ export function createApi(env: { fetch: typeof fetch; onUnauthorized: () => void
     listRuns: (kind: "alert" | "report", id: string, offset: number, signal?: AbortSignal) =>
       request<{ runs: RunView[]; next: number | null }>("GET", `/${kind === "alert" ? "alerts" : "reports"}/${enc(id)}/runs`, { query: { limit: 50, ...(offset > 0 && { offset }) }, signal }),
     /** Read only (admin): 50 entries, newest first; `before` is the `next` of the page before. */
-    listActivity: (f: { before?: string; kind?: string; dashboardId?: string }, signal?: AbortSignal) =>
-      request<{ runs: ActivityEntry[]; next: string | null }>("GET", "/runs", { query: { limit: 50, before: f.before, kind: f.kind, dashboardId: f.dashboardId }, signal }),
+    listActivity: (f: { before?: string; kind?: string; dashboardId?: string; sourceId?: string }, signal?: AbortSignal) =>
+      request<{ runs: ActivityEntry[]; next: string | null }>("GET", "/runs", { query: { limit: 50, before: f.before, kind: f.kind, dashboardId: f.dashboardId, sourceId: f.sourceId }, signal }),
     /** Every dashboard the caller may see, all pages (`limit` 200, then `offset=<next>` until `next` is null): the Dashboards page searches and counts them in the browser. */
     listAllDashboardRows: (signal?: AbortSignal) => all<DashboardSummary>("/dashboards", "dashboards", signal),
     /** The id and title of every dashboard of the admin, all pages. */

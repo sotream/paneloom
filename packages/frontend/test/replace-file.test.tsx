@@ -78,6 +78,7 @@ describe("Replace file: the menu", () => {
     expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual([
       "Rename",
       "Currency…",
+      "Activity",
       "Delete source",
     ]);
     await user.keyboard("{Escape}");
@@ -86,6 +87,7 @@ describe("Replace file: the menu", () => {
       "Rename",
       "Currency…",
       "Replace file",
+      "Activity",
       "Delete source",
     ]);
   });

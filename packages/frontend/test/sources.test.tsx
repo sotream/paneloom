@@ -1065,8 +1065,8 @@ describe("source card menu", () => {
     await user.click(await screen.findByRole("button", { name: "Actions for CRM" }));
     const items = screen.getAllByRole("menuitem");
     // View data is the card's link, not a second place in the menu; Replace file is for a CSV only
-    expect(items.map((i) => i.textContent)).toEqual(["Rename", "Currency…", "Delete source"]);
-    const del = items[2]!;
+    expect(items.map((i) => i.textContent)).toEqual(["Rename", "Currency…", "Activity", "Delete source"]);
+    const del = items[3]!;
     expect(del.className).toContain("pl-menu-item--danger");
     expect(del.querySelector("svg")).not.toBeNull();
   });
