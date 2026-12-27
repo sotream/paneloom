@@ -265,6 +265,8 @@ export interface FindingGroupView {
   status: "pending" | "merged" | "kept";
   /** A new-spelling group: the id of the rule its values join. */
   add?: string;
+  /** Merged by a rule that another dashboard made. */
+  elsewhere?: boolean;
 }
 
 /** The `detail` of a message of outcome `propose_merge`, made by the server's code (every caller reads it; for a column that is hidden, the groups are dropped). */
@@ -282,6 +284,10 @@ export interface FindingDetailView {
   /** A group that a model suggested (`value-synonyms`): one group, the card says so. */
   origin?: "ai";
   groups: FindingGroupView[];
+  /** The finding still takes picks. */
+  open?: boolean;
+  /** The other dashboards a merge would change. */
+  others?: number;
 }
 
 /** A rule of a source that merges spellings of one text column (`GET /sources/{id}/value-rules`). */
@@ -330,6 +336,8 @@ export interface ChatMessageView {
     partial?: true;
     requested?: true;
     origin?: "ai";
+    open?: boolean;
+    others?: number;
     /** `propose_merge`: the rows read; `merged`: the change rows as text ("city · 4 spellings — merged"). */
     rows?: number | string[];
     /** `merged`: how many spellings the pick took. */
