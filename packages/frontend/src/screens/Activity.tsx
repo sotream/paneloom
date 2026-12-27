@@ -1,25 +1,42 @@
-import { Fragment, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityCode, ActivityDay, ActivityRow, ActivityTable, Button as DsButton, RunDetail, RunDetails, SearchableSelect, type SelectOption } from "@paneloom/design-system";
 import type { ActivityEntry } from "../api.js";
-import { ACTIVITY_FAILED, ACTIVITY_NONE, ACTIVITY_NO_MATCH, KIND_WORDS, byText, dashboardCell, eventLines, kindText, statusView, tookText } from "../activity-texts.js";
+import { ACTIVITY_FAILED, ACTIVITY_NONE, ACTIVITY_NO_MATCH, KIND_WORDS, byText, eventLines, eventTitle, statusView, tookText, whereCell } from "../activity-texts.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { dayText } from "../messages.js";
 import { clock, dayHeading } from "../job-texts.js";
 import { Button, CopyButton, Notice, PlainSelect, Skeleton } from "../ui/index.js";
 
-/** Settings · Activity (activity-log): the audit log for an admin, read only. It sends only `GET` requests and shows a fixed set of fields, never `actor.id`. */
-export function Activity() {
-  const { api } = useEnv();
+/** Monitoring · Activity (activity-log): the audit log for an admin, read only. It sends only `GET` requests and shows a fixed set of fields, never `actor.id`. */
+export function Activity({ source }: { source?: string | undefined }) {
+  const { api, replace } = useEnv();
   const [kind, setKind] = useState("");
-  const [dashboardId, setDashboardId] = useState("");
-  const [dash, reloadDash] = useLoad(async (s) => (await api.listAllDashboards(s)).sort((a, b) => a.title.localeCompare(b.title)), []);
-  const titles = useMemo(() => new Map(dash.state === "ok" ? dash.data.map((d) => [d.id, d.title]) : []), [dash]);
-  const filtered = kind !== "" || dashboardId !== "";
+  // the Where choice: "" everywhere, "d:<dashboard id>" or "s:<source id>"
+  const [where, setWhere] = useState(source ? `s:${source}` : "");
+  // `?source=` (a source card's menu) is applied once, then the address drops it
+  useEffect(() => {
+    if (!source) return;
+    setWhere(`s:${source}`);
+    replace("#/alerts/activity");
+  }, [source, replace]);
+  const [things, reloadThings] = useLoad(async (s) => {
+    const [dashboards, { sources }] = await Promise.all([api.listAllDashboards(s), api.listSources(s)]);
+    return { dashboards: dashboards.sort((a, b) => a.title.localeCompare(b.title)), sources: [...sources].sort((a, b) => a.name.localeCompare(b.name)) };
+  }, []);
+  const data = things.state === "ok" ? things.data : undefined;
+  const titles = useMemo(() => new Map(data?.dashboards.map((d) => [d.id, d.title])), [data]);
+  const sourceNames = useMemo(() => new Map(data?.sources.map((x) => [x.id, x.name])), [data]);
+  const filtered = kind !== "" || where !== "";
   const clear = () => {
     setKind("");
-    setDashboardId("");
+    setWhere("");
   };
+  const dashboards = dashboardOptions(data?.dashboards ?? []);
+  const taken = new Set(dashboards.map((d) => d.label));
+  const sources: SelectOption[] = (data?.sources ?? []).map((x) => ({ value: `s:${x.id}`, label: x.name, ...(taken.has(x.name) && { trailing: "Source" }) }));
+  // the first group is the "suggested" one; with no dashboard the sources take its place, so they keep their heading
+  const [first, rest] = dashboards.length > 0 ? [dashboards, sources] : [sources, dashboards];
   return (
     <section aria-label="Activity" className="activity-tab">
       <div className="screen-toolbar">
@@ -31,19 +48,21 @@ export function Activity() {
             ))}
           </PlainSelect>
           <SearchableSelect
-            label="Dashboard"
-            value={dashboardId}
-            onChange={setDashboardId}
-            leading={{ value: "", label: "All dashboards" }}
-            options={dashboardOptions(dash.state === "ok" ? dash.data : [])}
-            searchLabel="Search dashboards"
-            noMatch="No dashboards match"
+            label="Where"
+            value={where}
+            onChange={setWhere}
+            leading={{ value: "", label: "Everywhere" }}
+            options={[...first, ...rest]}
+            suggested={first.map((o) => o.value)}
+            sectionLabels={dashboards.length > 0 ? { suggested: "Dashboards", rest: "Sources" } : { suggested: "Sources", rest: "Dashboards" }}
+            searchLabel="Search dashboards and sources"
+            noMatch="Nothing matches"
           />
         </div>
       </div>
-      {dash.state === "loading" && <Skeleton />}
-      {dash.state === "error" && <Failed onRetry={reloadDash} />}
-      {dash.state === "ok" && <ActivityList kind={kind} dashboardId={dashboardId} titles={titles} filtered={filtered} onClear={clear} />}
+      {things.state === "loading" && <Skeleton />}
+      {things.state === "error" && <Failed onRetry={reloadThings} />}
+      {data && <ActivityList kind={kind} where={where} titles={titles} sources={sourceNames} filtered={filtered} onClear={clear} />}
     </section>
   );
 }
@@ -52,7 +71,7 @@ export function Activity() {
 function dashboardOptions(dashboards: { id: string; title: string; createdAt?: string }[]): SelectOption[] {
   const count = new Map<string, number>();
   for (const d of dashboards) count.set(d.title, (count.get(d.title) ?? 0) + 1);
-  return dashboards.map((d) => ({ value: d.id, label: d.title, ...((count.get(d.title) ?? 0) > 1 && d.createdAt && { trailing: dayText(d.createdAt) }) }));
+  return dashboards.map((d) => ({ value: `d:${d.id}`, label: d.title, ...((count.get(d.title) ?? 0) > 1 && d.createdAt && { trailing: dayText(d.createdAt) }) }));
 }
 
 function Failed({ onRetry }: { onRetry: () => void }) {
@@ -65,11 +84,12 @@ function Failed({ onRetry }: { onRetry: () => void }) {
 }
 
 /** The list for one choice of filters. A change of filters starts again from the first page, and the rows shown stay on screen until the new first page arrives (no collapse and regrow). */
-function ActivityList({ kind, dashboardId, titles, filtered, onClear }: { kind: string; dashboardId: string; titles: ReadonlyMap<string, string>; filtered: boolean; onClear: () => void }) {
+function ActivityList({ kind, where, titles, sources, filtered, onClear }: { kind: string; where: string; titles: ReadonlyMap<string, string>; sources: ReadonlyMap<string, string>; filtered: boolean; onClear: () => void }) {
   const { api, now } = useEnv();
-  const filter = { ...(kind && { kind }), ...(dashboardId && { dashboardId }) };
-  const [load, reload] = useLoad((s) => api.listActivity(filter, s), [kind, dashboardId]);
-  const fkey = `${kind}|${dashboardId}`;
+  const id = where.slice(2);
+  const filter = { ...(kind && { kind }), ...(where.startsWith("d:") && { dashboardId: id }), ...(where.startsWith("s:") && { sourceId: id }) };
+  const [load, reload] = useLoad((s) => api.listActivity(filter, s), [kind, where]);
+  const fkey = `${kind}|${where}`;
   const [olderAll, setOlder] = useState<{ key: string; runs: ActivityEntry[]; next: string | null }>();
   const older = olderAll?.key === fkey ? olderAll : undefined;
   const prev = useRef<{ runs: ActivityEntry[]; next: string | null } | undefined>(undefined);
@@ -117,14 +137,14 @@ function ActivityList({ kind, dashboardId, titles, filtered, onClear }: { kind: 
         {head}
         <ActivityRow
           time={time}
-          event={eventLines(e, titles)}
+          event={eventLines(e)}
           by={byText(e.actor)}
-          dashboard={dashboardCell(e, titles)}
+          dashboard={whereCell(e, titles, sources)}
           status={{ text: status.text, error: status.error }}
           took={tookText(e.durationMs)}
           open={open.has(e.id)}
           onToggle={() => flip(e.id)}
-          toggleLabel={`Details of the ${time} ${kindText(e.kind)}`}
+          toggleLabel={`Details of the ${time} ${eventTitle(e)}`}
           details={<Details e={e} />}
         />
       </Fragment>

@@ -11,6 +11,7 @@ import {
 } from "../job-texts.js";
 import { Button, ConfirmDelete, Count, Menu, MenuDivider, MenuItem, Notice, Screen, Skeleton } from "../ui/index.js";
 import { alertsCount, reportsCount } from "../job-counts.js";
+import { Activity } from "./Activity.js";
 import { NotFound } from "./NotFound.js";
 import { ReportDialog } from "./report-dialog.js";
 import { RunHistory } from "./run-history.js";
@@ -37,8 +38,10 @@ export function RowResult({ note, onClose }: { note: RowNote; onClose: () => voi
 /** The lines of a result after "<name>: ". */
 export const named = (name: string, lines: string[]): string[] => [rowResult(name, lines[0] ?? ""), ...lines.slice(1)];
 
-/** `#/alerts` and `#/alerts/reports`: an editor's and an admin's; a viewer gets the not-found page and makes no call. */
-export function Alerts({ tab }: { tab: "alerts" | "reports" }) {
+type Tab = "alerts" | "reports" | "activity";
+
+/** `#/alerts` and `#/alerts/reports`: an editor's and an admin's; `#/alerts/activity`: an admin's. Anyone else gets the not-found page and makes no call. */
+export function Alerts({ tab, source }: { tab: Tab; source?: string | undefined }) {
   const { me } = useEnv();
   const jobs = useJobs();
   if (me === undefined)
@@ -47,22 +50,27 @@ export function Alerts({ tab }: { tab: "alerts" | "reports" }) {
         <Skeleton />
       </Screen>
     );
-  if (!jobs) return <NotFound />;
-  return <AlertsPage tab={tab} />;
+  if (!jobs || (tab === "activity" && me.role !== "admin")) return <NotFound />;
+  return <AlertsPage tab={tab} source={source} />;
 }
 
-function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
+function AlertsPage({ tab, source }: { tab: Tab; source?: string | undefined }) {
   const { api, replace, navigate, now } = useEnv();
   const admin = useCan("admin");
   // the tabs carry the same counts as the nav item: the Alerts tab the two alert counts, the Reports tab the report count
   const { counts, refresh } = useAttention();
   const alertCount = counts?.alerts ?? 0;
   const reportCount = counts?.reports ?? 0;
+  // the Activity tab reads no alerts and no reports
+  const onActivity = tab === "activity";
   const [load, reload] = useLoad(async (s) => {
+    if (onActivity) return undefined;
     const [alerts, reports, hooks] = await Promise.all([api.listAlerts(s), api.listReports(s), api.listWebhooks(s).catch(() => ({ webhooks: [] }))]);
     const settings = await api.getSettings(s).catch(() => undefined);
     return { alerts: alerts.sort(byAlertOrder), reports: reports.sort(byReportOrder), names: new Map(hooks.webhooks.map((w) => [w.id, w.name])), hosts: settings?.jobs?.webhooks.allowedHosts.join(", ") ?? "" };
-  }, []);
+  }, [onActivity]);
+  // undefined until the lists are read, and on the render right after leaving Activity
+  const data = load.state === "ok" ? load.data : undefined;
   const [note, setNote] = useState<RowNote>();
   const [deleting, setDeleting] = useState<{ kind: "alert" | "report"; id: string; name: string }>();
   const [deleteError, setDeleteError] = useState<string>();
@@ -82,10 +90,10 @@ function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
   };
   // a panel does not outlive its tab
   useEffect(() => setHistory(undefined), [tab]);
-  const runJob = load.state === "ok" && history ? (history.kind === "alert" ? load.data.alerts.find((a) => a.id === history.id) : load.data.reports.find((r) => r.id === history.id)) : undefined;
+  const runJob = data && history ? (history.kind === "alert" ? data.alerts.find((a) => a.id === history.id) : data.reports.find((r) => r.id === history.id)) : undefined;
 
-  const names = load.state === "ok" ? load.data.names : new Map<string, string>();
-  const hosts = load.state === "ok" ? load.data.hosts : "";
+  const names = data ? data.names : new Map<string, string>();
+  const hosts = data ? data.hosts : "";
   async function act(job: AlertView | ReportView, kind: "alert" | "report", what: "run" | "test" | "toggle") {
     setNote(undefined);
     try {
@@ -115,13 +123,13 @@ function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
 
   // the toolbar row, only while the open tab has an item: the Alerts tab its count (alerts start from a widget, so no action), the Reports tab "New report" and its count
   const toolbar =
-    load.state !== "ok" ? undefined : tab === "alerts" ? (
-      load.data.alerts.length > 0 && <Count>{alertsCount(load.data.alerts.length, load.data.alerts.filter((a) => jobState(a) === "triggered").length, load.data.alerts.filter((a) => jobState(a) === "error").length)}</Count>
+    !data || onActivity ? undefined : tab === "alerts" ? (
+      data.alerts.length > 0 && <Count>{alertsCount(data.alerts.length, data.alerts.filter((a) => jobState(a) === "triggered").length, data.alerts.filter((a) => jobState(a) === "error").length)}</Count>
     ) : (
-      load.data.reports.length > 0 && (
+      data.reports.length > 0 && (
         <>
           <Button icon={<PlusIcon />} onClick={() => setDialog({})}>New report</Button>
-          <Count>{reportsCount(load.data.reports.length)}</Count>
+          <Count>{reportsCount(data.reports.length)}</Count>
         </>
       )
     );
@@ -136,27 +144,29 @@ function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
         items: [
           { id: "alerts", label: "Alerts", count: alertCount, countLabel: needLabel(alertCount) },
           { id: "reports", label: "Reports", count: reportCount, countLabel: needLabel(reportCount) },
+          ...(admin ? [{ id: "activity", label: "Activity" }] : []),
         ],
         value: tab,
-        onChange: (id) => replace(id === "reports" ? "#/alerts/reports" : "#/alerts"),
+        onChange: (id) => replace(id === "alerts" ? "#/alerts" : `#/alerts/${id}`),
       }}
       toolbar={toolbar}
     >
-        {note && <RowResult note={note} onClose={() => setNote(undefined)} />}
-        {load.state === "loading" && <Skeleton />}
-        {load.state === "error" && (
+        {note && !onActivity && <RowResult note={note} onClose={() => setNote(undefined)} />}
+        {onActivity && <Activity source={source} />}
+        {!onActivity && !data && load.state !== "error" && <Skeleton />}
+        {!onActivity && load.state === "error" && (
           <>
             <Notice tone="error">{tab === "alerts" ? "The alerts could not be loaded." : "The reports could not be loaded."}</Notice>
             <Button onClick={reload}>Try again</Button>
           </>
         )}
-        {load.state === "ok" && tab === "alerts" &&
-          (load.data.alerts.length === 0 ? (
+        {data && tab === "alerts" &&
+          (data.alerts.length === 0 ? (
             <EmptyState page="alerts" onAction={() => navigate("#/dashboards")} />
           ) : (
             <div className="jobs-table">
               <JobTable label="Alerts" header={<AlertRow header />}>
-                {load.data.alerts.map((a) => (
+                {data.alerts.map((a) => (
                   <AlertRow
                     key={a.id}
                     state={jobState(a)}
@@ -185,15 +195,15 @@ function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
               </JobTable>
             </div>
           ))}
-        {load.state === "ok" && tab === "reports" &&
-          (load.data.reports.length === 0 ? (
+        {data && tab === "reports" &&
+          (data.reports.length === 0 ? (
             <EmptyState illustration="paneloom-06" heading="No reports yet" actions={<Button icon={<PlusIcon />} onClick={() => setDialog({})}>New report</Button>}>
               {REPORTS_EMPTY_LINE}
             </EmptyState>
           ) : (
             <div className="jobs-table">
               <JobTable label="Reports" header={<ReportRow header />}>
-                {load.data.reports.map((r) => (
+                {data.reports.map((r) => (
                   <ReportRow
                     key={r.id}
                     state={jobState(r) === "triggered" ? "ok" : (jobState(r) as "ok" | "error" | "paused")}

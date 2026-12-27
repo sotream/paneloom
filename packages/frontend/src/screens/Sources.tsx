@@ -150,7 +150,7 @@ function CurrencyDialog({ source, onSaved, onCancel }: { source: SourceView; onS
 }
 
 export function Sources() {
-  const { api, now, me } = useEnv();
+  const { api, now, me, navigate } = useEnv();
   const admin = useCan("admin");
   const editor = useCan("editor");
   const [load, reload, set] = useLoad(async (signal) => ({ sources: (await api.listSources(signal)).sources }), []);
@@ -329,6 +329,7 @@ export function Sources() {
                         </MenuItem>
                       )}
                       {me?.kind === "user" && <MenuItem onSelect={() => setAccessOf(s)}>Access…</MenuItem>}
+                      <MenuItem onSelect={() => navigate(`#/alerts/activity?source=${encodeURIComponent(s.id)}`)}>Activity</MenuItem>
                       <MenuDivider />
                       <MenuItem icon={<TrashIcon />} tone="danger"
                         onSelect={() =>

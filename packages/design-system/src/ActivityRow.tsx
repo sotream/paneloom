@@ -11,7 +11,7 @@ export type ActivityRowProps =
       /** Line 1: the kind in words. Line 2 (`label` / `text-subtle`, wraps): the entry's text, widget or dashboard. */
       event: { title: string; subtitle?: string };
       by: string;
-      /** The dashboard's title; `muted` draws it in `text-muted` ("Deleted dashboard"). */
+      /** The "Where" cell: a dashboard's or source's name; `muted` draws it in `text-muted` ("Deleted dashboard"). */
       dashboard: { text: string; muted?: boolean };
       /** The status word; `error` draws it in `status-error`. */
       status: { text: string; error?: boolean };
@@ -24,9 +24,9 @@ export type ActivityRowProps =
       details?: ReactNode;
     };
 
-const COLUMNS = [["Time", "time"], ["Event", "event"], ["By", "by"], ["Dashboard", "dashboard"], ["Status", "status"], ["Took", "took"]] as const;
+const COLUMNS = [["Time", "time"], ["Event", "event"], ["By", "by"], ["Where", "dashboard"], ["Status", "status"], ["Took", "took"]] as const;
 
-/** A row of the Activity table (`kind=header` or `kind=row`): Time, Event, By, Dashboard, Status, Took and a chevron whose `aria-expanded` follows the details row below it. */
+/** A row of the Activity table (`kind=header` or `kind=row`): Time, Event, By, Where, Status, Took and a chevron whose `aria-expanded` follows the details row below it. */
 export function ActivityRow(p: ActivityRowProps) {
   const id = useId();
   if (p.header)

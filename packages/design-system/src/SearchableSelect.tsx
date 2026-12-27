@@ -255,7 +255,7 @@ export function SelectMenu<O extends SelectOption = SelectOption>({ listId, labe
             <>
               {lead}
               <MenuSection label={sectionLabels.suggested}>{first.map(row)}</MenuSection>
-              <MenuSection label={sectionLabels.rest}>{rest.map(row)}</MenuSection>
+              {rest.length > 0 && <MenuSection label={sectionLabels.rest}>{rest.map(row)}</MenuSection>}
             </>
           ) : (
             <>

@@ -10,7 +10,6 @@ import { modelName, providerName } from "../model-name.js";
 import { useTheme, type ThemeChoice } from "../theme.js";
 import { AccessTokens } from "./Access.js";
 import { Webhooks } from "./Webhooks.js";
-import { Activity } from "./Activity.js";
 import { NotFound } from "./NotFound.js";
 import { Button, Dialog, DialogBody, DialogFooter, Notice, Screen, Skeleton } from "../ui/index.js";
 
@@ -19,7 +18,6 @@ const TABS: { id: SettingsTab; label: string }[] = [
   { id: "data-privacy", label: "Data & privacy" },
   { id: "access-tokens", label: "Access tokens" },
   { id: "webhooks", label: "Webhooks" },
-  { id: "activity", label: "Activity" },
 ];
 
 export function Settings({ tab }: { tab: SettingsTab }) {
@@ -46,14 +44,10 @@ export function Settings({ tab }: { tab: SettingsTab }) {
   useEffect(() => setAdding(undefined), [tab]);
   if (tab === "access-tokens" && !admin) return <NotFound />;
   if (tab === "webhooks" && me !== undefined && !jobs) return <NotFound />;
-  // Activity is for an admin whose role is known: anyone else gets the not-found screen and no request to /runs (activity-log "The Activity tab")
-  if (tab === "activity" && me !== undefined && me.role !== "admin") return <NotFound />;
-  const items = TABS.filter((t) => (t.id !== "access-tokens" || admin) && (t.id !== "webhooks" || jobs) && (t.id !== "activity" || me?.role === "admin"));
+  const items = TABS.filter((t) => (t.id !== "access-tokens" || admin) && (t.id !== "webhooks" || jobs));
   return (
     <Screen title="Settings" width="page" list tabs={{ label: "Settings", items, value: tab, onChange: (id) => replace(`#/settings/${id}`) }}>
-      {tab === "activity" ? (
-        me === undefined ? <Skeleton /> : <Activity />
-      ) : tab === "access-tokens" ? (
+      {tab === "access-tokens" ? (
         <AccessTokens load={tokens} reload={reloadTokens} creating={adding === "token"} onCreate={() => setAdding("token")} onCreateClose={() => setAdding(undefined)} />
       ) : tab === "webhooks" ? (
         me === undefined || load.state === "loading" ? <Skeleton /> : <Webhooks jobs={load.state === "ok" ? load.data.jobs : undefined} adding={adding === "webhook"} onAdd={() => setAdding("webhook")} onAddClose={() => setAdding(undefined)} />

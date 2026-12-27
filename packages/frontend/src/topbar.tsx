@@ -17,10 +17,11 @@ const SECTIONS = [
 ] as const;
 
 /** Which section a route belongs to; Settings and the not-found screen belong to none. */
-export function sectionOf(route: Route): "dashboards" | "sources" | "alerts" | undefined {
+export function sectionOf(route: Route, role?: string): "dashboards" | "sources" | "alerts" | undefined {
   if (route.name === "dashboards" || route.name === "new" || route.name === "dashboard") return "dashboards";
   if (route.name === "sources" || route.name === "source") return "sources";
-  if (route.name === "alerts") return "alerts";
+  // Activity for a role without it is a wrong address: no section is current (app-navigation "The not-found screens")
+  if (route.name === "alerts") return route.tab === "activity" && role !== undefined && role !== "admin" ? undefined : "alerts";
   return undefined;
 }
 
