@@ -4,7 +4,7 @@ import { animates } from "./presence.js";
 import { MergedMarker, type MergedMarkerProps } from "./MergedMarker.js";
 import {
   BASELINE_GAP, CAPTION_BLOCK, END_LABEL_GAP, END_NARROW, LEGEND_BLOCK, MAX_SERIES, NOTE_BLOCK, PLOT_TOP, TOOLTIP_MIN_WIDTH,
-  axisTexts, breachNote, breaches, endLabelYs, nearestIndex, niceScale, plotLeftFor, textWidth, placeTooltip, segmentsOf, xAxisPlan, xOf, seriesSlot, type LineSize, type Pt,
+  axisTexts, breachNote, breaches, endLabelYs, nearestIndex, niceScale, plotLeftFor, textWidth, placeTooltip, partialTail, segmentsOf, xAxisPlan, xOf, seriesSlot, type LineSize, type Pt,
 } from "./line-chart.js";
 
 const seriesVar = (n: number): CSSProperties => ({ "--pl-series": `var(--data-series-${n})` }) as CSSProperties;
@@ -84,7 +84,7 @@ export type LineChartProps = {
   /** The currency text of the value axis ("UAH"): drawn once above the axis on its own 16 px row; no row without it. */
   yCaption?: string;
   /** Which ends are partial, and the tooltip note for each. */
-  partial?: { first: boolean; last: boolean; firstNote?: string; lastNote?: string };
+  partial?: { first: boolean; last: boolean; lastCount?: number; firstNote?: string; lastNote?: string };
   /** The limit, what it is called, and which side is bad. */
   threshold?: { value: number; label: string; bad: "above" | "below" };
   /** What the chart did with the data; pinned under the plot, only when given. */
@@ -109,7 +109,7 @@ export function LineChart(props: LineChartProps) {
   const { width, height, size = "6x4", labels = "none", xLabels, titles, formatY, threshold, note, ariaLabel } = props;
   const compact = size === "4x3";
   const series = props.series.slice(0, compact ? 1 : MAX_SERIES);
-  const partial = props.partial ?? NO_PARTIAL;
+  const partial: NonNullable<LineChartProps["partial"]> = props.partial ?? NO_PARTIAL;
   const n = xLabels.length;
   const ends = labels === "end" && series.length > 1 && !compact;
   // with end labels, a legend line holds only the merged series (their marker cannot sit in SVG text)
@@ -152,7 +152,7 @@ export function LineChart(props: LineChartProps) {
   const notesAt = (i: number) => {
     const out: string[] = [];
     if (partial.first && i === 0 && partial.firstNote) out.push(partial.firstNote);
-    if (partial.last && i === n - 1 && partial.lastNote) out.push(partial.lastNote);
+    if (i >= n - partialTail(partial) && partial.lastNote) out.push(partial.lastNote);
     if (showThreshold) {
       const names = series.filter((s) => breaches(s.values[i] ?? null, threshold)).map((s) => s.name);
       if (names.length) out.push(series.length === 1 ? breachNote(threshold.label, threshold.bad) : `${names.join(", ")} ${lowerFirst(breachNote(threshold.label, threshold.bad))}`);
@@ -317,7 +317,7 @@ export function LineChart(props: LineChartProps) {
               ))}
               {showThreshold &&
                 points[k]!.map((q, i) =>
-                  q && breaches(series[k]!.values[i] ?? null, threshold) && !(partial.first && i === 0) && !(partial.last && i === n - 1) ? (
+                  q && breaches(series[k]!.values[i] ?? null, threshold) && !(partial.first && i === 0) && !(i >= n - partialTail(partial)) ? (
                     <circle key={i} cx={q.x} cy={q.y} r={5.5} className="pl-lc__breach" />
                   ) : null,
                 )}

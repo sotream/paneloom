@@ -5,7 +5,7 @@ import { labelOfField } from "@paneloom/catalog/reading";
 import { missingNote, nonPositiveNote, partialNote, repeatsNote } from "../messages.js";
 import type { RunResult } from "../types.js";
 import { shortDate } from "./line-model.js";
-import { kpiPartialLast } from "./money.js";
+import { kpiPartialTail } from "./money.js";
 
 /** At most two fields are named; the rest are left out. */
 const MAX_FIELDS = 2;
@@ -22,7 +22,7 @@ export function partialBucketsNote(widget: Widget, result: RunResult): string | 
   if (widget.component === "KpiCard") {
     const bucket = widget.query.dimensions.find((d) => d.bucket !== undefined)?.bucket;
     const until = result.partialBuckets?.until;
-    return kpiPartialLast(widget, result) && result.rows.length === 1 && bucket !== undefined ? `Partial ${bucket}${until ? ` · data until ${shortDate(until)}` : ""}` : undefined;
+    return result.rows.length > 0 && result.rows.length <= kpiPartialTail(widget, result) && bucket !== undefined ? `Partial ${bucket}${until ? ` · data until ${shortDate(until)}` : ""}` : undefined;
   }
   if (widget.component !== "LineChart" || !result.partialBuckets) return undefined;
   const bucket = widget.query.dimensions.find((d) => d.bucket !== undefined)?.bucket;
