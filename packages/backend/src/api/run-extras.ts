@@ -9,7 +9,9 @@ export type RunFacts = {
   /** `from` and `until`: the first day of the filtered data and its latest day not after today (ISO, UTC), present when an end is partial. `lastCount`: how many trailing buckets are partial, only when 2 or more. */
   partialBuckets?: { first: boolean; last: boolean; lastCount?: number; from?: string; until?: string };
   /** For sum and avg of a field: how many of the filtered rows have no value, only where some do not. */
-  missing?: { field: string; missing: number; total: number }[];
+  missing?: { field: string; missing: number; total: number; /** sum_last only: the used days (YYYY-MM-DD) with a gap; `total` is their rows. */ days?: string[] }[];
+  /** For a cleaning filter (see `cleaningFilters`): how many rows that pass the other filters it left out as negative (`zeroToo`: 0 or less). Only above 0. */
+  leftOut?: { field: string; count: number; zeroToo: boolean }[];
   /** For a widget that counts rows: the id-like columns of its table that repeat (`rows` above `distinct`), under its filters. */
   repeats?: { column: string; rows: number; distinct: number }[];
   /** For an avg (rows where the field is 0 or less) or else a sum (only negative rows) field: how many filtered rows. Only above 0. */
@@ -58,11 +60,99 @@ const realTable = (q: Query, r: { table?: string | undefined }): string => (r.ta
 const nameOf = (q: Query, r: Ref): string => (tableOf(q, r).table === undefined ? r.field : `${r.table}.${r.field}`);
 const sameRef = (q: Query, a: Ref, b: Ref): boolean => a.field === b.field && (tableOf(q, a).table ?? "") === (tableOf(q, b).table ?? "");
 
+/** The filters that clean the data: `gte 0` or `gt 0` on a column that a sum, avg or sum_last measure of the query reads. */
+function cleaningFilters(q: Query) {
+  return q.filters.filter(
+    (f) =>
+      (f.op === "gte" || f.op === "gt") && f.value === 0 && q.measures.some((m) => (m.agg === "sum" || m.agg === "avg" || m.agg === "sum_last") && sameRef(q, f, { field: m.field, table: m.table })),
+  );
+}
+const otherFilters = (q: Query) => {
+  const cleaning: unknown[] = cleaningFilters(q);
+  return q.filters.filter((f) => !cleaning.includes(f));
+};
+
+/** One query within the time that remains until `deadline`; throws when none remains. */
+async function execute(adapter: Adapter, conn: Connection, schema: Schema, spec: object, limits: Limits, options: ExtrasOptions): Promise<QueryResult> {
+  const left = options.deadline === undefined ? limits.timeoutMs : Math.min(limits.timeoutMs, options.deadline - performance.now());
+  if (left < 1) throw new Error("no time left");
+  return adapter.execute(conn, adapter.compile(spec, schema), { ...limits, timeoutMs: Math.floor(left) });
+}
+
+/** One single-row count for each of the first two cleaning filters: the rows the other filters keep and this one dropped as negative (or 0). */
+async function leftOutFact(adapter: Adapter, conn: Connection, schema: Schema, widget: Widget, limits: Limits, options: ExtrasOptions): Promise<RunFacts["leftOut"]> {
+  if (widget.component === "Filter") return undefined;
+  const q = widget.query;
+  const out: NonNullable<RunFacts["leftOut"]> = [];
+  for (const f of cleaningFilters(q).slice(0, 2)) {
+    const zeroToo = f.op === "gt";
+    try {
+      const spec = { source: q.source, table: q.table, ...joinsOf(q), measures: [{ agg: "count", alias: "n_out" }], dimensions: [], filters: [...otherFilters(q), { field: f.field, ...tableOf(q, f), op: zeroToo ? "lte" : "lt", value: 0 }], orderBy: [], limit: 1 };
+      const count = Number(((await execute(adapter, conn, schema, spec, limits, options)).rows[0] as Record<string, unknown> | undefined)?.["n_out"]);
+      if (Number.isFinite(count) && count > 0) out.push({ field: nameOf(q, f), count, zeroToo });
+    } catch {
+      // this entry is left out
+    }
+  }
+  return out.length > 0 ? out : undefined;
+}
+
+/**
+ * The gaps of the sum_last measures on the days the shown values use: the latest day with data of each row of the result (its dimension values),
+ * from one query grouped by those dimensions and the day. A truncated answer says nothing, since older groups would be missing from it.
+ */
+async function lastDayGaps(adapter: Adapter, conn: Connection, schema: Schema, widget: Widget, result: QueryResult, partial: RunFacts["partialBuckets"], limits: Limits, options: ExtrasOptions): Promise<NonNullable<RunFacts["missing"]>> {
+  const q = widget.query;
+  const fields: Ref[] = [];
+  let date: Ref | undefined;
+  for (const m of q.measures) {
+    if (m.agg !== "sum_last") continue;
+    date ??= { field: m.dateField, ...tableOf(q, m) };
+    if (!fields.some((f) => sameRef(q, f, { field: m.field, table: m.table }))) fields.push({ field: m.field, ...tableOf(q, m) });
+  }
+  if (!date) return [];
+  const spec = {
+    source: q.source,
+    table: q.table,
+    ...joinsOf(q),
+    measures: [{ agg: "count", alias: "n_total" }, ...fields.map((f, i) => ({ agg: "count", ...f, alias: `n_f${i}` }))],
+    dimensions: [...q.dimensions, { ...date, alias: "n_day", bucket: "day" }],
+    filters: [...otherFilters(q), { ...date, op: "is_not_null" }],
+    orderBy: [{ by: "n_day", dir: "desc" }],
+    limit: 10000,
+  };
+  const answer = await execute(adapter, conn, schema, spec, limits, options);
+  if (answer.truncated || answer.rows.length >= 10000) return [];
+
+  // the rows of the result whose values are shown; a KpiCard with a time bucket shows one bucket (see the canvas `kpiComplete`), or the whole date range
+  let shown = result.rows as Record<string, unknown>[];
+  const time = widget.component === "KpiCard" ? q.dimensions.find((d) => d.bucket !== undefined) : undefined;
+  if (time) {
+    const sorted = [...shown].sort((a, b) => String(a[time.alias] ?? "").localeCompare(String(b[time.alias] ?? "")));
+    const tail = !options.dateRange && partial?.last ? (partial.lastCount ?? 1) : 0;
+    shown = sorted.slice(0, Math.max(1, sorted.length - tail)).slice(-1);
+  }
+  const key = (r: Record<string, unknown>) => JSON.stringify(q.dimensions.map((d) => r[d.alias]));
+  const wanted = new Set(shown.map(key));
+  const used: Record<string, unknown>[] = [];
+  // newest first: the first row of a group is its latest day
+  for (const r of answer.rows as Record<string, unknown>[]) if (wanted.delete(key(r))) used.push(r);
+
+  return fields.flatMap((f, i) => {
+    const gaps = used.map((r) => ({ day: day(r["n_day"])!, total: Number(r["n_total"]), missing: Number(r["n_total"]) - Number(r[`n_f${i}`]) })).filter((g) => g.missing > 0);
+    if (gaps.length === 0) return [];
+    const days = [...new Set(gaps.map((g) => g.day))].sort();
+    // the rows of those days, over every used group
+    const total = used.filter((r) => days.includes(day(r["n_day"])!)).reduce((n, r) => n + Number(r["n_total"]), 0);
+    return [{ field: nameOf(q, f), missing: gaps.reduce((n, g) => n + g.missing, 0), total, days }];
+  });
+}
+
 /**
  * Up to two extra single-row aggregate queries for a run, after the main query has returned and inside the same source call:
  * the data bounds for an empty result with a period, else one that carries the counts and bounds a time series, a sum/avg widget
  * or a row count needs (missing values, distinct ids), and one that counts the non-positive rows of one avg field (always) or else sum field (when fewer than two data-quality
- * notes are known). Each gets only the time that remains until `deadline` and is skipped if none
+ * notes are known). Besides these: one count per cleaning filter (at most two) and one grouped query for sum_last gaps. Each gets only the time that remains until `deadline` and is skipped if none
  * remains; any failure leaves its facts out. It never fails the run and never delays it past the run's own time limit.
  */
 export async function runExtras(adapter: Adapter, conn: Connection, schema: Schema, widget: Widget, result: QueryResult, limits: Limits, options: ExtrasOptions = {}): Promise<RunFacts> {
@@ -70,7 +160,8 @@ export async function runExtras(adapter: Adapter, conn: Connection, schema: Sche
   // under a date range the canvas must tell a range wholly outside the data from an empty one (a count over no rows is still a row of 0): the bounds of the period column
   const bounds = facts.dataBounds === undefined ? await boundsFact(adapter, conn, schema, widget, limits, options) : undefined;
   const comparison = await comparisonFact(adapter, conn, schema, widget, limits, options);
-  return { ...facts, ...(bounds && { dataBounds: bounds }), ...(comparison && { comparison }) };
+  const leftOut = await leftOutFact(adapter, conn, schema, widget, limits, options);
+  return { ...facts, ...(leftOut && { leftOut }), ...(bounds && { dataBounds: bounds }), ...(comparison && { comparison }) };
 }
 
 /** The table's own first and last day of the range's column, no filter, for a widget a date range was applied to (not a Filter, whose own run is that aggregate); never fails the run. */
@@ -132,11 +223,9 @@ async function ownFacts(adapter: Adapter, conn: Connection, schema: Schema, widg
   try {
     const q = widget.query;
     const base = { source: q.source, table: q.table, ...joinsOf(q), dimensions: [], orderBy: [], limit: 1 };
-    const one = async (spec: object): Promise<Record<string, unknown> | undefined> => {
-      const left = options.deadline === undefined ? limits.timeoutMs : Math.min(limits.timeoutMs, options.deadline - performance.now());
-      if (left < 1) throw new Error("no time left");
-      return (await adapter.execute(conn, adapter.compile(spec, schema), { ...limits, timeoutMs: Math.floor(left) })).rows[0] as Record<string, unknown> | undefined;
-    };
+    const one = async (spec: object) => (await execute(adapter, conn, schema, spec, limits, options)).rows[0] as Record<string, unknown> | undefined;
+    // missing values and repeats (and the data's dates) are counted before the cleaning filters, which would hide them
+    const filters = otherFilters(q);
 
     // a Filter lists values: nothing more is asked of the source (its list is cut by the extra row of its own run)
     if (widget.component === "Filter") return {};
@@ -166,7 +255,7 @@ async function ownFacts(adapter: Adapter, conn: Connection, schema: Schema, widg
       if (timeSeries) measures.push({ agg: "min", field: series.field, ...tableOf(q, series), alias: "n_min" }, { agg: "max", field: series.field, ...tableOf(q, series), alias: "n_max" });
       fields.forEach((f, i) => measures.push({ agg: "count", field: f.field, ...tableOf(q, f), alias: `n_f${i}` }));
       ids.forEach((c, i) => measures.push({ agg: "count_distinct", field: c, alias: `n_d${i}` }));
-      const row = await one({ ...base, measures, filters: q.filters });
+      const row = await one({ ...base, measures, filters });
       if (row) {
         if (timeSeries) {
           const values = result.rows.map((r) => day(r[series.alias])).filter((v): v is string => v !== null).sort();
@@ -178,7 +267,7 @@ async function ownFacts(adapter: Adapter, conn: Connection, schema: Schema, widg
             if (hi > today) {
               try {
                 const upTo = { field: series.field, ...tableOf(q, series), op: "lte", value: today };
-                until = day((await one({ ...base, measures: [{ agg: "max", field: series.field, ...tableOf(q, series), alias: "n_until" }], filters: [...q.filters, upTo] }))?.["n_until"]);
+                until = day((await one({ ...base, measures: [{ agg: "max", field: series.field, ...tableOf(q, series), alias: "n_until" }], filters: [...filters, upTo] }))?.["n_until"]);
               } catch {
                 until = null;
               }
@@ -202,6 +291,13 @@ async function ownFacts(adapter: Adapter, conn: Connection, schema: Schema, widg
         const repeats = ids.map((column, i) => ({ column, rows: total, distinct: Number(row[`n_d${i}`]) })).filter((r) => Number.isFinite(r.distinct) && r.distinct < r.rows);
         if (repeats.length > 0) facts.repeats = repeats;
       }
+    }
+
+    try {
+      const gaps = await lastDayGaps(adapter, conn, schema, widget, result, facts.partialBuckets, limits, options);
+      if (gaps.length > 0) facts.missing = gaps;
+    } catch {
+      // this fact is left out; the ones already known stay
     }
 
     // count the non-positive rows of the first avg field (always: its note comes first and fits the cap), else of the first sum field (only when fewer than two notes are known)

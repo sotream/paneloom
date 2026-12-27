@@ -24,6 +24,7 @@ beforeAll(async () => {
     widget("sum-won", "KpiCard", { title: "W" }, q({ measures: [{ agg: "sum", field: "amount", alias: "total" }], filters: [{ field: "id", op: "gt", value: 20 }], limit: 1 }), 15),
     widget("count-only", "KpiCard", { title: "C" }, q({ limit: 1 }), 18),
     widget("avg-by-stage", "BarChart", { title: "A" }, q({ measures: [{ agg: "avg", field: "amount", alias: "average" }], dimensions: [stage] }), 21),
+    widget("last-amount", "KpiCard", { title: "L" }, q({ measures: [{ agg: "sum_last", field: "amount", dateField: "created_at", alias: "total" }], filters: [{ field: "id", op: "lte", value: 12 }], limit: 1 }), 24),
   ];
   const d = await svc.api("POST", "/api/v1/dashboards", { sourceId: src, dashboard: { version: 2, title: "Extras", widgets } });
   expect(d.status, JSON.stringify(d.body).slice(0, 300)).toBe(201);
@@ -69,6 +70,12 @@ describe("the run result's data facts", () => {
   it("a count measure and a grouped average: the totals are exact whatever the grouping", async () => {
     expect((await run("count-only")).missing).toBeUndefined();
     expect((await run("avg-by-stage")).missing).toEqual([{ field: "amount", missing: 12, total: 30 }]);
+  });
+
+  it("a sum_last with a gap on the day it uses says how many rows, and on which day", async () => {
+    const [m] = (await run("last-amount")).missing;
+    expect(m).toMatchObject({ field: "amount", days: [expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)] });
+    expect(m.missing).toBe(m.total);
   });
 
   it("the SQL of the result is the widget's own query, and the extras take no audit row of their own", async () => {

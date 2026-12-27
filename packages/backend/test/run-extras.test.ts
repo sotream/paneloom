@@ -299,3 +299,56 @@ describe("a bucket that today has not left is partial", () => {
     expect((await run("2027-01-02", MONTHS.slice(0, 3), "2026-12-31")).pb).toEqual({ first: false, last: false });
   });
 });
+
+describe("cleaning filters", () => {
+  const limits = { timeoutMs: 1000, maxRows: 10000 };
+  const result = (rows: object[]) => ({ columns: [], rows, rowCount: rows.length, truncated: false, durationMs: 1 }) as never;
+  type Spec = { filters: object[]; dimensions: object[]; measures: { alias: string }[] };
+  const run = async (widget: Widget, answer: (s: Spec) => object[] | Error, rows: object[] = [{ total: 1 }]) => {
+    const specs: Spec[] = [];
+    const adapter = { compile: (s: unknown) => { specs.push(s as never); return s; }, execute: async (_c: unknown, s: Spec) => { const a = answer(s); if (a instanceof Error) throw a; return { rows: a }; } } as never;
+    return { facts: await runExtras(adapter, {} as never, { tables: [] } as never, widget, result(rows), limits), specs };
+  };
+  const widget = (measure: object, filters: object[], component = "KpiCard") =>
+    ({ id: "w", component, props: {}, query: { source: "s", table: "t", measures: [measure], dimensions: [], filters, orderBy: [], limit: 1 } }) as unknown as Widget;
+  const sum = { agg: "sum", field: "amount", alias: "total" };
+  const email = { field: "channel", op: "eq", value: "email" };
+  const clean = { field: "amount", op: "gte", value: 0 };
+  const answers = (out: number) => (s: Spec) => [s.measures[0]!.alias === "n_out" ? { n_out: out } : s.measures[0]!.alias === "n_total" ? { n_total: 8978, n_f0: 8792 } : { n_bad: 0 }];
+
+  it("missing is counted under the other filters only; the left-out rows are counted below 0", async () => {
+    const { facts, specs } = await run(widget(sum, [email, clean]), answers(54));
+    expect(facts).toEqual({ missing: [{ field: "amount", missing: 186, total: 8978 }], leftOut: [{ field: "amount", count: 54, zeroToo: false }] });
+    expect(specs.find((s) => s.measures[0]!.alias === "n_total")!.filters).toEqual([email]);
+    expect(specs.find((s) => s.measures[0]!.alias === "n_bad")!.filters.slice(0, 2)).toEqual([email, clean]);
+    expect(specs.find((s) => s.measures[0]!.alias === "n_out")!.filters).toEqual([email, { field: "amount", op: "lt", value: 0 }]);
+  });
+  it("gt counts 0 too; nothing removed or a failure leaves leftOut absent; other filters are not cleaning ones", async () => {
+    expect((await run(widget(sum, [{ ...clean, op: "gt" }]), answers(3))).facts.leftOut).toEqual([{ field: "amount", count: 3, zeroToo: true }]);
+    expect((await run(widget(sum, [clean]), answers(0))).facts.leftOut).toBeUndefined();
+    expect((await run(widget(sum, [clean]), (s) => (s.measures[0]!.alias === "n_out" ? new Error("timeout") : answers(1)(s)))).facts).not.toHaveProperty("leftOut");
+    for (const f of [{ ...clean, value: 1 }, { ...clean, field: "other" }]) expect((await run(widget(sum, [f]), answers(5))).facts.leftOut, JSON.stringify(f)).toBeUndefined();
+  });
+
+  const last = { agg: "sum_last", field: "mrr_usd", dateField: "day", alias: "mrr" };
+  const byPlan = { ...widget(last, [], "BarChart"), query: { ...widget(last, []).query, dimensions: [{ field: "plan", alias: "plan" }] } } as unknown as Widget;
+  const days = [
+    { plan: "a", n_day: "2026-10-31", n_total: 3, n_f0: 1 },
+    { plan: "b", n_day: "2026-10-31", n_total: 2, n_f0: 2 },
+    { plan: "a", n_day: "2026-10-12", n_total: 9, n_f0: 0 },
+  ];
+  it("sum_last: gaps only on the latest day of each shown group", async () => {
+    const { facts, specs } = await run(byPlan, () => days, [{ plan: "a" }, { plan: "b" }]);
+    expect(facts.missing).toEqual([{ field: "mrr_usd", missing: 2, total: 5, days: ["2026-10-31"] }]);
+    expect(specs[0]!.dimensions).toEqual([{ field: "plan", alias: "plan" }, { field: "day", alias: "n_day", bucket: "day" }]);
+    expect((await run(byPlan, () => days.map((d) => (d.n_day === "2026-10-31" ? { ...d, n_f0: d.n_total } : d)), [{ plan: "a" }])).facts.missing).toBeUndefined();
+  });
+  it("sum_last: a KpiCard counts the shown bucket, not the partial last one", async () => {
+    const card = { ...widget(last, []), query: { ...widget(last, []).query, dimensions: [{ field: "day", alias: "m", bucket: "month" }] } } as unknown as Widget;
+    const answer = (s: Spec) =>
+      s.measures[0]!.alias === "n_total" && s.dimensions.length === 0
+        ? [{ n_total: 5, n_min: "2026-09-01", n_max: "2026-10-12" }]
+        : [{ m: "2026-10-01", n_day: "2026-10-12", n_total: 4, n_f0: 1 }, { m: "2026-09-01", n_day: "2026-09-30", n_total: 4, n_f0: 3 }];
+    expect((await run(card, answer, [{ m: "2026-10-01" }, { m: "2026-09-01" }])).facts.missing).toEqual([{ field: "mrr_usd", missing: 1, total: 4, days: ["2026-09-30"] }]);
+  });
+});

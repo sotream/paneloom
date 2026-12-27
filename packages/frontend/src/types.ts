@@ -228,7 +228,9 @@ export interface RunResult {
   /** Which dashboard filters the server applied to this widget and which it skipped; present when filters with a value were sent. */
   dashboardFilters?: DashboardFilters;
   /** The fields of sum and avg measures that some of the filtered rows lack (only where `missing` is above 0). */
-  missing?: { field: string; missing: number; total: number }[];
+  missing?: { field: string; missing: number; total: number; /** sum_last: the used days (ISO) that have a gap. */ days?: string[] }[];
+  /** Rows a cleaning filter left out as negative (`zeroToo`: 0 or less), counted under the other filters. */
+  leftOut?: { field: string; count: number; zeroToo: boolean }[];
   /** Id-like columns of the widget's table that repeat (distinct below rows). Counts only, never values. */
   repeats?: { column: string; rows: number; distinct: number }[];
   /** Rows of the first avg (else sum) field that are 0 or less (negative only for a sum); only above 0. */
