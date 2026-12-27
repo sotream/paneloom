@@ -323,14 +323,16 @@ describe("picks: merge, merge all, keep, add", () => {
     await turn(w, "again");
     expect((await findings(w)).length).toBe(n1); // nothing new to find
   });
-  it("Keep separate on one group of three keeps only that group; the rest come back", async () => {
+  it("Keep separate on one group of three keeps only that group; the rest stay pending on the open finding", async () => {
     const w = await world({ status: STATUS });
     const f = await first(w);
     expect((await pick(w, { messageId: f.id, action: "keep", groups: [0] })).status).toBe(200);
     await turn(w, "again");
-    const next = await lastFinding(w);
-    expect(next.id).not.toBe(f.id);
-    expect(next.text).toBe("In “status” I found 2 groups of spellings of one value. Merge them?");
+    // keep-finding-open: the finding stays open for the other two groups, so the turn stores no second one
+    const all = await findings(w);
+    expect(all.map((x) => x.id)).toEqual([f.id]);
+    expect(all[0].detail.groups.map((g: Any) => g.status)).toEqual(["kept", "pending", "pending"]);
+    expect(all[0].detail.open ?? all[0].open).toBe(true);
   });
   it("a decided group is 409 finding_decided and nothing is stored", async () => {
     const { w, f } = await merged();
