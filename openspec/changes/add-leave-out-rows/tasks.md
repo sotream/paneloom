@@ -1,0 +1,26 @@
+Needs `add-unusual-row-notes` merged.
+
+## 1. Store and compiler
+
+- [ ] 1.1 `packages/backend/migrations/0032_row_rules.sql` (take the next free number): table `row_rules` as `specs/row-rules` says, unique on (source, table, column, test, value); add `propose_rows`, `rows_decided` to the `dashboard_messages.outcome` check (see `0028_value_rules.sql`). Add the upgrade fixture as the earlier ones in `packages/backend/test/fixtures/upgrade/`.
+- [ ] 1.2 `packages/data/src/types.ts`: `Schema.leaveOuts?: { table, column, after?: string, not?: number[] }[]`. `compile.ts`: add the conditions to both `WHERE` builders (normal and `sum_last`); PostgreSQL and MySQL tests, and SQL unchanged without entries. Check `check-sql.ts` accepts the form.
+
+## 2. Backend
+
+- [ ] 2.1 `src/api/row-rules.ts`: load, activity texts, `GET`/`DELETE` routes (copy `value-rules.ts`), register in `index.ts`, `openapi.ts`, `auth/roles.ts`.
+- [ ] 2.2 In `withValueRules` (`value-rules.ts`) also set `leaveOuts` (`after` = UTC today). Not in `withPromptRulesOf`. Grep every caller of `withValueRules` and check the result.
+- [ ] 2.3 `src/api/row-findings.ts`: make the finding with `unusual.ts` (deadline as `FINDING_DEADLINE_MS`), call it in `chat.ts` where `findingAfterTurn` returns nothing; routes `POST …/chat/rows` and `GET …/chat/rows/:messageId` (mirror `findingRoutes`).
+- [ ] 2.4 `chat.ts`: strip values from a stored row finding of a hidden column, as for spelling findings.
+- [ ] 2.5 `dashboards.ts` revert: where `undoMerge` runs, also delete the row rules of that version.
+- [ ] 2.6 `run-extras.ts`: for active leave-outs of the widget's table, count the matching rows with `leaveOuts` removed from the schema; report `unusual` entries with `leftOut: true`.
+
+## 3. Frontend
+
+- [ ] 3.1 `chat/panel.tsx`: the card (add a text-only variant in design-system `FindingCard.tsx` with a story), `Show rows` dialog with `DataTable`, picks, result and Undo; `types.ts`, `api.ts`.
+- [ ] 3.2 `canvas/data-notes.ts`: the "left out" texts.
+- [ ] 3.3 `screens/SourceOverview.tsx`: the "Left-out rows" section (follow `value-rules-list.tsx`).
+
+## 4. Checks
+
+- [ ] 4.1 Tests per scenario; `NULL` rows stay; Undo restores counts.
+- [ ] 4.2 `verify` skill, `pnpm -r typecheck`, UI suites with `A11Y_BROWSER`.

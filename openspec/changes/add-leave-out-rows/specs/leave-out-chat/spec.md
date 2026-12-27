@@ -1,0 +1,65 @@
+## ADDED Requirements
+
+### Requirement: A row finding is made by code after a turn
+
+After a chat turn that may make a spelling finding (`value-merge-chat`) and made none, the server SHALL store at most one assistant message of outcome `propose_rows` for the first unusual-row finding (`unusual-rows`, over the whole table) on a column the dashboard's widgets read that has no row rule. It SHALL NOT be repeated while the latest one of the dashboard is undecided for the same finding. A failed or slow read makes none.
+
+#### Scenario: Future tickets
+
+- **WHEN** an editor's turn ends as `changes` and 3 tickets are after today
+- **THEN** a message "3 tickets are dated 5–7 Jan 2027. Leave them out?" follows
+
+#### Scenario: A viewer
+
+- **WHEN** the turn is a viewer's
+- **THEN** no finding is stored
+
+### Requirement: The words of a row finding
+
+The text SHALL be "<n> <noun> are dated <first>–<last>. Leave them out?" (one date when they are equal) or "<n> <noun> have <column> of <value>. Leave them out?", singular for 1 ("is", "has", "Leave it out?"). It SHALL state the fact and never call the rows errors.
+
+#### Scenario: Nines
+
+- **WHEN** 4 tickets hold 99999 in `first_response_minutes`
+- **THEN** the text reads "4 tickets have first response minutes of 99,999. Leave them out?"
+
+### Requirement: Show rows
+
+`GET /api/v1/dashboards/:id/chat/rows/:messageId` SHALL answer, to a caller who can edit the dashboard and use the source, at most 20 rows of the finding, with the tested column first and at most 8 columns, never a hidden one. It SHALL store nothing and send nothing to a model.
+
+#### Scenario: Three rows
+
+- **WHEN** an editor presses `Show rows`
+- **THEN** a dialog shows the 3 tickets
+
+### Requirement: Keep and Leave out
+
+`POST /api/v1/dashboards/:id/chat/rows` `{ messageId, action: "keep" | "leave_out" }` SHALL store the rule, the pick as a user message and an answer of outcome `rows_decided` composed by code, in one transaction. A second pick for the same finding is `409` `finding_decided`; a caller who cannot edit is `403`. No model is called.
+
+#### Scenario: Leave out
+
+- **WHEN** an editor presses `Leave out`
+- **THEN** the answer reads "Left out 3 tickets dated after today.", a rule and a new version exist, and widgets run without the rows
+
+#### Scenario: Keep
+
+- **WHEN** an editor presses `Keep`
+- **THEN** the answer reads "Kept 3 tickets dated after today.", no version is made, and the question is not asked again
+
+### Requirement: Undo of a leave out
+
+The version of a `leave_out` pick SHALL have the reason `merge` and leave the document unchanged. Its Undo (`revert` with `undoTurn`) SHALL delete the row rules that version made, in the same transaction, and write the Activity row. A restore of another version SHALL NOT change rules.
+
+#### Scenario: Undo
+
+- **WHEN** the editor presses Undo on the answer
+- **THEN** the rule is gone, the rows count again and the finding can be made again
+
+### Requirement: The model never sees a row finding
+
+Messages of outcome `propose_rows` and `rows_decided` and the person's picks SHALL NOT be part of the conversation sent to a model. When the column is hidden later, the stored message SHALL be served without its values and dates.
+
+#### Scenario: History for the model
+
+- **WHEN** the next request is sent
+- **THEN** it holds none of the finding or the pick
