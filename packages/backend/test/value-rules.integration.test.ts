@@ -133,6 +133,51 @@ describe("the routes", () => {
     expect((await svc.api("GET", `/api/v1/sources/${srcId}/value-rules`)).body.rules).toEqual([]);
   });
 
+  it("a rename cannot take another rule's name or a raw value; own spellings are allowed", async () => {
+    await clear();
+    const id = await rule(SPELLINGS, "Kyiv");
+    await rule(["x"], "email");
+    const patch = (name: string) => svc.api("PATCH", `/api/v1/sources/${srcId}/value-rules/${id}`, { name }, { token: editor });
+    for (const name of [" Email ", "kiev", "X"]) {
+      const r = await patch(name);
+      expect([r.status, r.body.error, r.body.issues[0].path], name).toEqual([409, "name_taken", "/name"]);
+    }
+    expect(((await svc.api("GET", `/api/v1/sources/${srcId}/value-rules`)).body.rules as any[]).map((r) => r.name).sort()).toEqual(["Kyiv", "email"]);
+    expect((await patch("Capital")).status).toBe(200);
+    expect((await patch("kyiv")).status).toBe(200);
+  });
+
+  it("the name check never guesses: hidden column, column over the caps, source down; an inactive rule meets rules only", async () => {
+    await clear();
+    const id = await rule();
+    const patch = (ruleId: string, name: string, src = srcId) => svc.api("PATCH", `/api/v1/sources/${src}/value-rules/${ruleId}`, { name }, { token: editor });
+    const code = async (r: ReturnType<typeof patch>) => { const x = await r; return [x.status, x.body.error]; };
+    await svc.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: ["dirty.city"] });
+    try {
+      expect(await code(patch(id, "new"))).toEqual([422, "column_hidden"]);
+    } finally {
+      await svc.api("PUT", "/api/v1/settings", { includeSamples: true, redactColumns: [] });
+    }
+    await admin("ALTER TABLE crm.dirty ADD COLUMN big text; UPDATE crm.dirty SET big = repeat('a', 101) WHERE id = 1", "pa_src");
+    try {
+      expect(await code(patch(await rule(["b"], "B", "big"), "new"))).toEqual([422, "column_too_large"]);
+    } finally {
+      await admin("ALTER TABLE crm.dirty DROP COLUMN big", "pa_src");
+    }
+    const gone = await rule(["c"], "C", "gone");
+    await rule(["d"], "D", "gone");
+    expect(await code(patch(gone, "d"))).toEqual([409, "name_taken"]);
+    expect((await patch(gone, "Kiev")).status).toBe(200);
+    await admin("ALTER ROLE pa_reader NOLOGIN; SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = 'pa_reader'", "pa_src");
+    try {
+      expect(await code(patch(id, "new"))).toEqual([422, "source_unreachable"]);
+    } finally {
+      await admin("ALTER ROLE pa_reader LOGIN", "pa_src");
+    }
+    expect((await withClient((c) => c.query("SELECT name FROM value_rules WHERE id = $1", [id]))).rows[0].name).toBe("Kyiv");
+    await clear();
+  });
+
   it("a rule goes with its source", async () => {
     const other = (await svc.api("POST", "/api/v1/sources", { ...crmBody, key: "crm2", name: "CRM two" })).body.id;
     await withClient((c) => c.query("INSERT INTO value_rules (source_id, kind, table_name, column_name, name, \"values\") VALUES ($1, 'merge', 'dirty', 'city', 'K', '[\"a\"]')", [other]));

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Button, ChatActions, ChatRemoveRow, ChevronRightIcon, CloseIcon, FindingActions, FindingCard, FindingLine, FindingSummary, PencilIcon, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatSourceLine, ChatSummary, ChatTurn, ChatWorking, ChatWorkingMark, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
-import { ApiError, isAbort } from "../api.js";
+import { ApiError, nameTakenMessage, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { useValueRules } from "../value-rules.js";
@@ -95,7 +95,7 @@ export function AskAi(p: AskAiProps) {
   const rules = useValueRules();
   // a pick of a finding is in flight (the row is disabled); the name field open in a card; the findings in a review
   const [picking, setPicking] = useState(false);
-  const [editing, setEditing] = useState<{ id: string; index: number; value: string }>();
+  const [editing, setEditing] = useState<{ id: string; index: number; value: string; taken?: string }>();
   const [reviewing, setReviewing] = useState<ReadonlySet<string>>(new Set());
   // the model's provider, from the settings, asked once when a first turn starts: a local one (`ollama`) gets its second working line
   const [provider, setProvider] = useState<string>();
@@ -411,7 +411,11 @@ export function AskAi(p: AskAiProps) {
         if (h) setMessages(h.messages.map((x) => ({ key: x.id, m: x, fresh: false })));
         setEditing(undefined);
         rules.changed(d.table, d.column);
-      } else setNote(CHAT_PICK_FAILED);
+      } else {
+        const taken = nameTakenMessage(e);
+        if (taken && name !== undefined) setEditing((x) => (x ? { ...x, taken } : x));
+        else setNote(CHAT_PICK_FAILED);
+      }
     }
     setPicking(false);
   }
@@ -541,10 +545,10 @@ export function AskAi(p: AskAiProps) {
           </FindingSummary>
         );
       const open = editing?.id === m.id && editing.index === b.index ? editing : undefined;
-      const error = open ? nameError(open.value) : undefined;
+      const error = open ? (nameError(open.value) ?? open.taken) : undefined;
       const edit = open && {
         value: open.value,
-        onChange: (value: string) => setEditing({ ...open, value }),
+        onChange: (value: string) => setEditing({ id: open.id, index: open.index, value }),
         onCancel: () => setEditing(undefined),
         onSubmit: () => void pick(m, { id: "merge", act: "merge", label: "Merge", groups: [b.index] }, open.value.trim()),
         disabled: picking,

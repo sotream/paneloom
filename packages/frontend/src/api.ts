@@ -193,6 +193,9 @@ export class ApiError extends Error {
   }
 }
 
+/** The server's line of a refused name (`409` `name_taken`), else undefined. */
+export const nameTakenMessage = (e: unknown): string | undefined => (e instanceof ApiError && e.code === "name_taken" && typeof e.body?.["message"] === "string" ? e.body["message"] : undefined);
+
 const text = (v: unknown, max: number): v is string => typeof v === "string" && v.length > 0 && v.length <= max;
 /** The `hints` of a run answer or a `query_too_expensive` body: at most 4 indexes, bounded strings, finite numbers; whatever does not fit is ignored. `undefined` when nothing is left. */
 export function parseHints(raw: unknown): Hints | undefined {

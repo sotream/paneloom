@@ -343,6 +343,22 @@ describe("a finding in the chat", () => {
     expect(api.callsTo("POST", `${chat}/finding`)[0]!.body).toEqual({ messageId: "f1", action: "merge", groups: [0], names: { 0: "Kyiv city" } });
   });
 
+  it("a taken name keeps the field open with the server's line until the text changes", async () => {
+    const { api, user } = await opened(d1());
+    const message = "“Email” is already a value here. Choose another name.";
+    api.on("POST", `${chat}/finding`, { status: 409, body: { error: "name_taken", message } });
+    const panel = screen.getByRole("complementary", { name: "Ask AI" });
+    await user.click(within(panel).getByRole("button", { name: "Edit name" }));
+    const field = within(panel).getByLabelText("Name shown on charts");
+    await user.clear(field);
+    await user.type(field, "Email");
+    await user.click(within(panel).getByRole("button", { name: "Merge" }));
+    expect(await within(panel).findByText(message)).toBeTruthy();
+    expect((field as HTMLInputElement).value).toBe("Email");
+    await user.type(field, "s");
+    expect(within(panel).queryByText(message)).toBeNull();
+  });
+
   it("a 409 shows what the conversation holds now", async () => {
     const { api, user } = await opened(d1());
     api.on("POST", `${chat}/finding`, { status: 409, body: { error: "finding_decided" } });
@@ -399,6 +415,28 @@ describe("the Value rules list of a source", () => {
     await user.click(within(section).getByRole("button", { name: "Save" }));
     expect(await within(section).findByText("Closed")).toBeTruthy();
     expect(api.callsTo("PATCH", `${P}/value-rules/r1`)[0]!.body).toEqual({ name: "Closed" });
+  });
+
+  it("a taken name keeps the field open with the server's line until the text changes", async () => {
+    const { api, user } = await open([RULE]);
+    const message = "“email” is already a value here. Choose another name.";
+    api.on("PATCH", `${P}/value-rules/r1`, { status: 409, body: { error: "name_taken", message } });
+    const section = await screen.findByRole("region", { name: "Value rules" });
+    await user.click(within(section).getByRole("button", { name: "Edit name: Won" }));
+    const field = within(section).getByLabelText("Name shown on charts");
+    await user.clear(field);
+    await user.type(field, "email");
+    await user.click(within(section).getByRole("button", { name: "Save" }));
+    expect(await within(section).findByText(message)).toBeTruthy();
+    expect(within(section).queryByText("The change was not saved. Try again.")).toBeNull();
+    await user.type(field, "s");
+    expect(within(section).queryByText(message)).toBeNull();
+  });
+
+  it("active rules of one column with exactly the same name are marked", async () => {
+    await open([RULE, { ...RULE, id: "r2" }, { ...RULE, id: "r3", name: "won" }, { ...RULE, id: "r4", column: "city" }]);
+    const section = await screen.findByRole("region", { name: "Value rules" });
+    expect(within(section).getAllByText(/Same name as another rule\. Their rows are counted together\./)).toHaveLength(2);
   });
 
   it("a rule whose column is gone is marked and has Remove only", async () => {

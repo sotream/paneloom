@@ -238,6 +238,41 @@ describe("part 3, a merge by hand", () => {
   });
 });
 
+describe("a name the column has", () => {
+  const names = async () => Object.fromEntries((await rules()).map((r: any) => [r.name, r.values.map((v: any) => v.value).sort()]));
+  const card = async (text: string) => (await send(text)).body.assistant.id as string;
+
+  it("Edit name on a card: another rule's name and a raw value are 409 and store nothing; an own spelling merges", async () => {
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+    expect((await pick({ messageId: await card("merge lviv and Lviv"), action: "merge" }, editor)).status).toBe(200);
+    const id = await card("treat Kiev and Київ as Kyiv");
+    const n = (await versions()).length;
+    for (const name of ["LVIV", "kyiv"]) {
+      const r = await pick({ messageId: id, action: "merge", groups: [0], names: { 0: name } }, editor);
+      expect([r.status, r.body.error, r.body.issues?.[0].path], name).toEqual([409, "name_taken", "/names/0"]);
+    }
+    expect((await versions()).length).toBe(n);
+    expect(Object.keys(await names())).toHaveLength(1);
+    expect((await pick({ messageId: id, action: "merge", groups: [0], names: { 0: "kiev" } }, editor)).status).toBe(200);
+  });
+
+  it("a merge into a name a rule has joins that rule, with one version and an Undo", async () => {
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+    expect((await pick({ messageId: await card("treat Kyiv and KYIV as Kyiv"), action: "merge" }, editor)).status).toBe(200);
+    const id = await card("treat Kiev and Київ as Kyiv");
+    const before = (await versions())[0].version;
+    const r = await pick({ messageId: id, action: "merge" }, editor);
+    expect(r.body.assistant.text).toBe("Added 2 spellings to “Kyiv”.");
+    expect((await versions())[0]).toMatchObject({ version: before + 1, reason: "merge" });
+    expect(await names()).toEqual({ Kyiv: ["KYIV", "Kiev", "Kyiv", "Київ"] });
+    const again = await pick({ messageId: await card("treat Kiev and Київ as Kyiv"), action: "merge" }, editor);
+    expect([again.status, again.body.error]).toEqual([409, "finding_decided"]);
+    await svc.api("POST", `/api/v1/dashboards/${dashId}/revert`, { toVersion: before, undoTurn: true }, { token: editor });
+    expect(await names()).toEqual({ Kyiv: ["KYIV", "Kyiv"] });
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+  });
+});
+
 describe("the guard", () => {
   it("a request to merge that the model answered in words gets the fixed text, whatever the model wrote", async () => {
     svc.script([say("Merged the spelling variants of Kyiv, counting orders from either spelling as one city.")]);
