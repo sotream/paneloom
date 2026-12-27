@@ -15,8 +15,8 @@ import {
   CONNECT_FAILED,
   connectFailure,
   connectFocus,
-  CSV_HINT,
   CSV_REQUIRED,
+  CSV_UPLOAD_HINT,
   csvFailure,
   csvFileProblem,
   CURRENCY_ALL,
@@ -150,7 +150,7 @@ function CurrencyDialog({ source, onSaved, onCancel }: { source: SourceView; onS
 }
 
 export function Sources() {
-  const { api, now, me } = useEnv();
+  const { api, now, me, navigate } = useEnv();
   const admin = useCan("admin");
   const editor = useCan("editor");
   const [load, reload, set] = useLoad(async (signal) => ({ sources: (await api.listSources(signal)).sources }), []);
@@ -329,6 +329,7 @@ export function Sources() {
                         </MenuItem>
                       )}
                       {me?.kind === "user" && <MenuItem onSelect={() => setAccessOf(s)}>Access…</MenuItem>}
+                      <MenuItem onSelect={() => navigate(`#/alerts/activity?source=${encodeURIComponent(s.id)}`)}>Activity</MenuItem>
                       <MenuDivider />
                       <MenuItem icon={<TrashIcon />} tone="danger"
                         onSelect={() =>
@@ -693,10 +694,9 @@ function UploadForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDon
       <form ref={f.form} noValidate onSubmit={(e) => void submit(e)}>
         <DialogBody>
           {notice && <Notice tone="error">{notice}</Notice>}
-          <FileInput label="CSV file" required help={CSV_HINT} accept={CSV_ACCEPT} file={file ?? null} uploading={!!busy} onFiles={onFiles} onCancel={() => busy?.abort()} {...(fileError !== undefined && { error: fileError })} />
+          <FileInput label="CSV file" required help={CSV_UPLOAD_HINT} accept={CSV_ACCEPT} file={file ?? null} uploading={!!busy} onFiles={onFiles} onCancel={() => busy?.abort()} {...(fileError !== undefined && { error: fileError })} />
           <TextInput label="Name" required help={nameHint(f.values.name, keys)} {...f.field("name")} />
           <CurrencySelect value={currency} onChange={setCurrency} />
-          <Notice>The file is stored in this server's sandbox database. Formulas are not run.</Notice>
         </DialogBody>
         <DialogFooter>
           <Button onClick={onCancel}>Cancel</Button>

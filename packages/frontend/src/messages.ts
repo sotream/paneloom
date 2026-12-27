@@ -309,11 +309,15 @@ export const nonPositiveNote = (count: number, noun: string, field: string, nega
 /**
  * "Last week is partial · data until 25 Mar", "First month is partial · data from 14 Jan",
  * "First and last weeks are partial · data 12 Jan – 25 Mar"; without dates just "Last week is partial".
- * `from` and `until` are written by the caller ("25 Mar").
+ * `from` and `until` are written by the caller ("25 Mar"). With `lastCount` N: "Last N months are partial".
  */
-export function partialNote(bucket: string, p: { first: boolean; last: boolean }, dates: { from?: string | undefined; until?: string | undefined } = {}): string | undefined {
+export function partialNote(bucket: string, p: { first: boolean; last: boolean; lastCount?: number }, dates: { from?: string | undefined; until?: string | undefined } = {}): string | undefined {
   const { from, until } = dates;
-  if (p.first && p.last) return `First and last ${bucket}s are partial${from && until ? ` · data ${from} – ${until}` : ""}`;
+  const range = from && until ? ` · data ${from} – ${until}` : "";
+  const many = p.last && p.lastCount !== undefined && p.lastCount > 1 ? p.lastCount : undefined;
+  if (p.first && many) return `First ${bucket} and last ${many} ${bucket}s are partial${range}`;
+  if (many) return `Last ${many} ${bucket}s are partial${until ? ` · data until ${until}` : ""}`;
+  if (p.first && p.last) return `First and last ${bucket}s are partial${range}`;
   if (p.first) return `First ${bucket} is partial${from ? ` · data from ${from}` : ""}`;
   if (p.last) return `Last ${bucket} is partial${until ? ` · data until ${until}` : ""}`;
   return undefined;
@@ -406,6 +410,8 @@ export const SETTINGS_INVALID = "The setting was not saved and is unchanged.";
 
 // ---- Upload CSV: what the screen checks before it sends, and what each failure of the server says (design of `form-components`, section 8)
 export const CSV_HINT = "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns.";
+/** The hint of Upload CSV only: the one consequence worth knowing before "Upload". */
+export const CSV_UPLOAD_HINT = `${CSV_HINT} Paneloom keeps a copy: later changes to your file won't show here until you replace it.`;
 /** What the file chooser offers, for the upload and the replacement. */
 export const CSV_ACCEPT = ".csv,.tsv,text/csv,text/tab-separated-values";
 export const CSV_MAX_BYTES = 52_428_800;

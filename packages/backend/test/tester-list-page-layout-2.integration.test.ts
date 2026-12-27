@@ -414,7 +414,7 @@ describe("list-page-layout-2 (issue #1081)", () => {
     "/settings/data-privacy",
     "/settings/access-tokens",
     "/settings/webhooks",
-    "/settings/activity",
+    "/alerts/activity",
   ];
 
   describe("the tab bar holds the tabs only, the line runs inset to inset", () => {
@@ -445,7 +445,7 @@ describe("list-page-layout-2 (issue #1081)", () => {
     });
 
     for (const w of [1440, 2560]) {
-      it(`the line is unchanged when the tab changes (Settings at ${w} px, all five tabs, and Monitoring)`, async () => {
+      it(`the line is unchanged when the tab changes (Settings at ${w} px, all four tabs, and Monitoring)`, async () => {
         const { page, context } = await visit("/settings/general", w);
         const seen: string[] = [];
         for (const tab of [
@@ -453,7 +453,6 @@ describe("list-page-layout-2 (issue #1081)", () => {
           "Data & privacy",
           "Access tokens",
           "Webhooks",
-          "Activity",
           "General settings",
         ]) {
           await page.getByRole("tab", { name: tab }).click();
@@ -516,6 +515,8 @@ describe("list-page-layout-2 (issue #1081)", () => {
     it("one tab stop and the arrow keys stay: Tab leaves the tab list for the toolbar row, ArrowRight wraps", async () => {
       const { page, context } = await visit("/alerts/reports");
       await page.getByRole("tab", { name: "Reports" }).focus();
+      await page.keyboard.press("ArrowRight");
+      expect(await page.evaluate(() => document.activeElement?.textContent?.trim())).toBe("Activity");
       await page.keyboard.press("ArrowRight");
       expect(await page.evaluate(() => document.activeElement?.textContent?.trim())).toBe("Alerts");
       await page.keyboard.press("Tab");
@@ -670,7 +671,7 @@ describe("list-page-layout-2 (issue #1081)", () => {
     }, 90_000);
 
     it("Activity: the filters at the left of the row, no action, no count, table 12 px under the row, 32 under the tab bar", async () => {
-      const { page, context, g } = await row("/settings/activity");
+      const { page, context, g } = await row("/alerts/activity");
       near(g.items[0]!.left, 40, 1);
       expect(g.items.map((i) => i.text).join(" ")).not.toMatch(/\d+ (events|items)/);
       expect(
@@ -859,7 +860,7 @@ describe("list-page-layout-2 (issue #1081)", () => {
       ["Alerts", "/alerts"],
       ["Reports", "/alerts/reports"],
       ["Webhooks", "/settings/webhooks"],
-      ["Activity", "/settings/activity"],
+      ["Activity", "/alerts/activity"],
       ["Access tokens", "/settings/access-tokens"],
       ["View data", `/sources/@SRC@`],
     ];
@@ -940,7 +941,7 @@ describe("list-page-layout-2 (issue #1081)", () => {
     }
 
     it("Activity: no divider under the last visible row", async () => {
-      const { page, context } = await visit("/settings/activity");
+      const { page, context } = await visit("/alerts/activity");
       await page.locator("main table").first().waitFor();
       expect((await frame(page)).lastBottom).toBe(0);
       await context.close();
@@ -990,7 +991,7 @@ describe("list-page-layout-2 (issue #1081)", () => {
         ["/alerts", ".pl-jobs-wrap"],
         ["/alerts/reports", ".pl-jobs-wrap"],
         ["/settings/webhooks", ".pl-jobs-wrap"],
-        ["/settings/activity", ".pl-activity-wrap"],
+        ["/alerts/activity", ".pl-activity-wrap"],
         ["/settings/access-tokens", "main table"],
       ] as const) {
         const w = await visit(p, 2560);

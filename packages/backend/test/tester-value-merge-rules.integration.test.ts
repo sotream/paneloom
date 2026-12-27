@@ -591,14 +591,26 @@ describe("value rules: the routes", () => {
     expect(await versions(w)).toHaveLength(vBefore); // PATCH and DELETE make no version
     expect(tally((await run(w, "by-city")).body.rows, "city")["Kyiv"]).toBe(5); // four spellings again, nothing stored in the dashboard changed
   });
-  it("a name is trimmed and may be any character: Київ and New York are valid", async () => {
+  it("a name is trimmed and may be any character: Харків and New York are valid", async () => {
     const { w } = await merged();
     const id = (await rulesOf(w))[0].id;
-    for (const [name, want] of [["  Київ  ", "Київ"], ["New York", "New York"], ["a".repeat(100), "a".repeat(100)], ["x'; DROP TABLE y; --", "x'; DROP TABLE y; --"]]) {
+    for (const [name, want] of [["  Харків  ", "Харків"], ["New York", "New York"], ["a".repeat(100), "a".repeat(100)], ["x'; DROP TABLE y; --", "x'; DROP TABLE y; --"]]) {
       const p = await api("PATCH", `/api/v1/sources/${w.src}/value-rules/${id}`, { name });
       expect(p.status, name).toBe(200);
       expect(p.body.name).toBe(want);
     }
+  });
+  it("a rename cannot take a raw value outside the rule: 409 name_taken at /name, nothing stored; an own spelling is 200", async () => {
+    const { w } = await merged();
+    const id = (await rulesOf(w))[0].id;
+    for (const name of ["Київ", "  lviv ", "ODESA"]) {
+      const p = await api("PATCH", `/api/v1/sources/${w.src}/value-rules/${id}`, { name });
+      expect([p.status, p.body.error], name).toEqual([409, "name_taken"]);
+      expect(p.body.issues[0].path).toBe("/name");
+      expect(JSON.stringify(p.body)).toContain(`“${name.trim()}” is already a value here. Choose another name.`);
+      expect((await rulesOf(w))[0].name).toBe("Kyiv");
+    }
+    expect((await api("PATCH", `/api/v1/sources/${w.src}/value-rules/${id}`, { name: "kyiv" })).status).toBe(200);
   });
   it("a viewer cannot PATCH or DELETE (403 forbidden), the rule unchanged", async () => {
     const { w } = await merged();

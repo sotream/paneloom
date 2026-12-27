@@ -128,12 +128,12 @@ export const operations: Doc = {
   },
   "/api/v1/sources/{id}/value-rules": { get: { summary: "The value rules of a source that merge spellings of a text column (viewer too, who can use the source): { rules: [{ id, table, column, name, values: [{ value, rows }], active, actor, createdAt }] }; rows is from a bounded read of the column, 0 when not found; active is false when the column is gone", codes: [200, 404, ...err] } },
   "/api/v1/sources/{id}/value-rules/{ruleId}": {
-    patch: { summary: "Editor: rename a rule (name: 1 to 100 characters, trimmed, no control character); answers the rule; one Activity row of kind settings", body: ["name"], codes: [200, 400, 403, 404, 413, 415, ...err] },
+    patch: { summary: "Editor: rename a rule (name: 1 to 100 characters, trimmed, no control character); answers the rule; one Activity row of kind settings; 409 name_taken for a name another rule of the column has or a raw value outside the rule (case and spaces ignored); 422 source_unreachable, column_too_large or column_hidden when the values cannot be read", body: ["name"], codes: [200, 400, 403, 404, 409, 413, 415, 422, ...err] },
     delete: { summary: "Editor: remove a rule; the widgets change on their next run, no dashboard version; one Activity row of kind settings", codes: [204, 403, 404, ...err] },
   },
   "/api/v1/dashboards/{id}/chat/finding": {
     post: {
-      summary: "Editor: pick on a finding of the chat (a message of outcome propose_merge): merge (creates the rules and a dashboard version of reason merge), keep (a kept record, no version) or add (new spellings join a rule); groups are indexes of the finding (default all pending), names a name by index; the answer is composed by the code, no model is called; 409 finding_decided for a group already decided",
+      summary: "Editor: pick on a finding of the chat (a message of outcome propose_merge): merge (creates the rules and a dashboard version of reason merge), keep (a kept record, no version) or add (new spellings join a rule); groups are indexes of the finding (default all pending), names a name by index; the answer is composed by the code, no model is called; 409 finding_decided for a group already decided; a changed name is checked as a rename (409 name_taken at /names/<index>, the same 422 codes); a merge whose name a rule already has adds to that rule",
       body: ["messageId", "action", "groups?", "names?"], codes: [200, 400, 403, 404, 409, 413, 415, 422, ...err],
     },
   },
@@ -158,7 +158,7 @@ export const operations: Doc = {
     patch: { summary: "Admin: set the source open or restricted; restricted is 409 dashboards_open with { dashboards: [{ id, title, jobs }], jobs } while a dashboard of it is open, unless restrictDashboards is true, which restricts them in the same transaction (one audit entry each)", body: ["mode", "restrictDashboards?"], codes: [200, 400, 403, 404, 409, 413, 415, ...err] },
   },
   "/api/v1/people": { get: { summary: "Editor: people who signed in, as { people: [{ id, label, role }] } (at most 20, label contains q; role is viewer, editor, admin or null; never an email address)", query: ["q?"], codes: [200, 400, 403, ...err] } },
-  "/api/v1/runs": { get: { summary: "Read the audit log; an entry has reason (budget_exceeded or query_rejected) when its status is rejected, and widgetTitle (the widget's title in the dashboard's current version) when its widget still exists; an entry with sql also has copySql, the query with its parameters filled in as literals (read only, computed on read, not stored)", query: ["limit?", "before?", "dashboardId?", "kind?"], codes: [200, 400, ...err] } },
+  "/api/v1/runs": { get: { summary: "Read the audit log; an entry has reason (budget_exceeded or query_rejected) when its status is rejected, and widgetTitle (the widget's title in the dashboard's current version) when its widget still exists; an entry with sql also has copySql, the query with its parameters filled in as literals (read only, computed on read, not stored)", query: ["limit?", "before?", "dashboardId?", "sourceId?", "kind?"], codes: [200, 400, ...err] } },
   "/api/v1/openapi.json": { get: { summary: "This document", codes: [200] } },
 };
 

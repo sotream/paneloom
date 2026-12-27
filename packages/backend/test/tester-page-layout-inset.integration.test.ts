@@ -529,7 +529,7 @@ describe("page-layout-inset (issue #855)", () => {
         "/alerts/reports",
         "/settings/general",
         "/settings/webhooks",
-        "/settings/activity",
+        "/alerts/activity",
         "/sources",
         "/dashboards",
       ]) {
@@ -596,7 +596,7 @@ describe("page-layout-inset (issue #855)", () => {
     });
 
     it("Alerts, Activity and Reports: the frame on the line, first-column text inside it by the cell padding, no bleed", async () => {
-      for (const p of ["/alerts", "/settings/activity", "/alerts/reports"]) {
+      for (const p of ["/alerts", "/alerts/activity", "/alerts/reports"]) {
         const { page, context } = await open(p, 1440);
         await page.getByRole("table").first().waitFor();
         await settle(page);
@@ -660,7 +660,7 @@ describe("page-layout-inset (issue #855)", () => {
         ["/alerts/reports", 32],
         ["/settings/general", 32],
         ["/settings/webhooks", 32],
-        ["/settings/activity", 32],
+        ["/alerts/activity", 32],
         ["/settings/data-privacy", 32],
         ["/settings/access-tokens", 32],
       ] as [string, number][]) {
@@ -733,7 +733,7 @@ describe("page-layout-inset (issue #855)", () => {
         "/alerts",
         "/settings/general",
         "/settings/data-privacy",
-        "/settings/activity",
+        "/alerts/activity",
       ]) {
         const { page, context } = await open(p, 1440);
         await page.getByRole("tablist").waitFor();
@@ -742,7 +742,7 @@ describe("page-layout-inset (issue #855)", () => {
         expect(g.tabs!.action, `${p} action`).toBeNull();
         expect(await page.getByText(/New alert/i).count(), `${p} New alert`).toBe(0);
         expect(await page.locator(".screen-toolbar").count(), `${p} toolbar row`).toBe(
-          p === "/alerts" || p === "/settings/activity" ? 1 : 0,
+          p === "/alerts" || p === "/alerts/activity" ? 1 : 0,
         );
         await context.close();
       }
@@ -828,13 +828,13 @@ describe("page-layout-inset (issue #855)", () => {
       await context.close();
     });
 
-    it("the tab bar stays the same while the tab changes: Access tokens -> Webhooks -> Activity, always the same 48 px tab height, the toolbar row's first item follows the tab", async () => {
+    it("the tab bar stays the same while the tab changes: Access tokens -> Webhooks -> General settings, always the same 48 px tab height, the toolbar row's first item follows the tab", async () => {
       const { page, context } = await open("/settings/access-tokens", 1440);
       await page.getByRole("tablist").waitFor();
       const want: [string, string | null][] = [
         ["Access tokens", "Create token"],
         ["Webhooks", "Add webhook"],
-        ["Activity", null],
+        ["General settings", null],
       ];
       for (const [tab, act] of want) {
         await page.getByRole("tab", { name: tab }).click();
@@ -858,6 +858,8 @@ describe("page-layout-inset (issue #855)", () => {
       await a.page.getByRole("tablist").waitFor();
       await a.page.waitForTimeout(600);
       await a.page.getByRole("tab", { name: "Reports" }).focus();
+      await a.page.keyboard.press("ArrowRight");
+      expect(await a.page.evaluate(() => document.activeElement?.textContent?.trim())).toBe("Activity");
       await a.page.keyboard.press("ArrowRight");
       expect(await a.page.evaluate(() => document.activeElement?.textContent?.trim())).toBe(
         "Alerts",
@@ -973,7 +975,7 @@ describe("page-layout-inset (issue #855)", () => {
     });
 
     it("Activity: the filters are at the left of a toolbar row above the table, 12 px above it (Spacing of a list page); the tab bar holds the tabs only", async () => {
-      const { page, context } = await open("/settings/activity", 1440);
+      const { page, context } = await open("/alerts/activity", 1440);
       await page.getByRole("table").first().waitFor();
       await settle(page);
       const m = await page.evaluate(() => {

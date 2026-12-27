@@ -1292,13 +1292,14 @@ describe("share-ui: menus, meta and view-only", () => {
       "Currency…",
       "Replace file",
       "Access…",
+      "Activity",
       "|",
       "Delete source",
     ]);
     await a.page.keyboard.press("Escape");
     await a.page.getByRole("menu").waitFor({ state: "detached" });
     await a.page.getByRole("button", { name: "Actions for Su Menu PG" }).click();
-    expect(await menuLayout(a.page)).toEqual(["Rename", "Currency…", "Access…", "|", "Delete source"]);
+    expect(await menuLayout(a.page)).toEqual(["Rename", "Currency…", "Access…", "Activity", "|", "Delete source"]);
     await a.context.close();
     const e = await openAs("nina", "#/sources");
     await e.page.getByRole("link", { name: /View data of Su Menu PG/ }).waitFor();
@@ -1388,7 +1389,7 @@ describe("share-ui: token mode", () => {
     await page.keyboard.press("Escape");
     await page.goto(`http://127.0.0.1:${s.port}/#/sources`);
     await page.getByRole("button", { name: "Actions for Tok PG" }).click();
-    expect(await menuLayout(page)).toEqual(["Rename", "Currency…", "|", "Delete source"]);
+    expect(await menuLayout(page)).toEqual(["Rename", "Currency…", "Activity", "|", "Delete source"]);
     await context.close();
   });
 });

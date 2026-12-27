@@ -279,16 +279,16 @@ for (const dark of [false, true]) {
         messageId: f.id,
         action: "merge",
       });
-      const { page, context } = await open("#/settings/activity", { dark });
+      const { page, context } = await open("#/alerts/activity", { dark });
       const row = page
         .getByRole("row")
         .filter({ hasText: "Value rule added" })
         .filter({ hasText: "suggested by AI" })
         .first();
       await row.waitFor({ timeout: 15_000 });
-      expect(flat(await row.innerText())).toContain(
-        "3 spellings merged in “city” (Shop orders) (suggested by AI)",
-      );
+      // activity-in-monitoring: the source is in Where, not repeated on line 2
+      expect(flat(await row.innerText())).toContain("3 spellings merged in “city” (suggested by AI)");
+      expect(flat(await row.innerText())).toContain("Shop orders");
       await context.close();
     });
   });

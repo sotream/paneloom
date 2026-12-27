@@ -264,3 +264,38 @@ describe("the bounds of a widget under a date range", () => {
     expect((await go(kpi5, { dateRange: range, deadline: performance.now() - 1 })).facts).not.toHaveProperty("dataBounds");
   });
 });
+
+describe("a bucket that today has not left is partial", () => {
+  const line = { id: "w", component: "LineChart", props: {}, query: { source: "s", table: "t", measures: [{ agg: "count", alias: "n" }], dimensions: [{ field: "created_at", alias: "m", bucket: "month" }], filters: [], orderBy: [], limit: 20 } } as unknown as Widget;
+  const run = async (today: string, months: string[], hi: string, until?: string | Error) => {
+    const specs: { filters: object[] }[] = [];
+    const adapter = {
+      compile: (s: unknown) => { specs.push(s as never); return s; },
+      execute: async () => {
+        if (specs.length === 1) return { rows: [{ n_total: 5, n_min: "2026-10-01", n_max: hi }] };
+        if (until instanceof Error) throw until;
+        return { rows: [{ n_until: until }] };
+      },
+    } as never;
+    const result = { columns: [], rows: months.map((m) => ({ m })), rowCount: months.length, truncated: false, durationMs: 1 } as never;
+    const facts = await runExtras(adapter, {} as never, { tables: [] } as never, line, result, { timeoutMs: 1000, maxRows: 100 }, { today });
+    return { pb: facts.partialBuckets, specs };
+  };
+  const MONTHS = ["2026-10-01", "2026-11-01", "2026-12-01", "2027-01-01"];
+  it("rows dated in the future: two partial months, data until the latest date not after today", async () => {
+    const { pb, specs } = await run("2026-12-27", MONTHS, "2027-01-07", "2026-12-02");
+    expect(pb).toEqual({ first: false, last: true, lastCount: 2, from: "2026-10-01", until: "2026-12-02" });
+    expect(specs[1]!.filters).toEqual([{ field: "created_at", op: "lte", value: "2026-12-27" }]);
+  });
+  it("a failed lookup leaves until out and keeps the calendar rule", async () => {
+    expect((await run("2026-12-27", MONTHS, "2027-01-07", new Error("timeout"))).pb).toEqual({ first: false, last: true, lastCount: 2, from: "2026-10-01" });
+  });
+  it("the current month on its last day is partial; no additional query", async () => {
+    const { pb, specs } = await run("2026-12-31", MONTHS.slice(0, 3), "2026-12-31");
+    expect(pb).toEqual({ first: false, last: true, from: "2026-10-01", until: "2026-12-31" });
+    expect(specs).toHaveLength(1);
+  });
+  it("a finished month is not partial", async () => {
+    expect((await run("2027-01-02", MONTHS.slice(0, 3), "2026-12-31")).pb).toEqual({ first: false, last: false });
+  });
+});

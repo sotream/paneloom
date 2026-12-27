@@ -32,6 +32,11 @@ export function runRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): v
         params.push(q["dashboardId"]);
         where.push(`dashboard_id = $${params.length}`);
       }
+      if (q["sourceId"] !== undefined) {
+        if (!isUuid(q["sourceId"])) throw invalid([{ path: "/sourceId", message: "Must be a source id." }]);
+        params.push(q["sourceId"]);
+        where.push(`source_id = $${params.length}`);
+      }
       if (q["kind"] !== undefined) {
         if (typeof q["kind"] !== "string" || !KINDS.includes(q["kind"])) throw invalid([{ path: "/kind", message: `Must be ${KIND_LIST}.` }]);
         params.push(q["kind"]);

@@ -232,7 +232,7 @@ async function open(
   await context.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => undefined);
   const page = await context.newPage();
   await signInWithToken(page, `http://127.0.0.1:${s.port}`, o.token ?? tok[role]);
-  await page.goto(`http://127.0.0.1:${s.port}/${o.hash ?? "#/settings/activity"}`);
+  await page.goto(`http://127.0.0.1:${s.port}/${o.hash ?? "#/alerts/activity"}`);
   return { page, context };
 }
 const norm = (t: string) => t.replace(/\s+/g, " ").trim();
@@ -643,7 +643,7 @@ describe("The line under the tabs", () => {
       };
     });
   const tabs: [string, string, string | undefined, string][] = [
-    ["Activity", "#/settings/activity", undefined, ""],
+    ["Activity", "#/alerts/activity", undefined, ""],
     ["Alerts", "#/alerts", undefined, ""],
     ["Reports", "#/alerts", "Reports", ""],
     ["Webhooks", "#/settings", "Webhooks", ""],

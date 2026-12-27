@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Noted } from "./noted.js";
 import { useBox } from "../hooks.js";
 import type { Widget } from "@paneloom/catalog";
-import { kpiCompare, kpiComparisonLabel, kpiComplete, kpiPartialLast, kpiRows, kpiShort, kpiValue } from "./money.js";
+import { kpiCompare, kpiComparisonLabel, kpiComplete, kpiPartialTail, kpiRows, kpiShort, kpiValue } from "./money.js";
 import { MIN_TABLE_SCROLL, BarChart as DsBarChart, DataTable as DsDataTable, KpiCard as DsKpiCard, type Sort } from "@paneloom/design-system";
 import { allRowsSource, barChartModel, dataTableSource } from "./data-widgets.js";
 import type { RunResult } from "../types.js";
@@ -20,7 +20,7 @@ const num = (v: unknown) => (v === null || v === undefined || v === "" || !Numbe
 /**
  * The design-system KPI card. The comparison label is not set because the widget props do not carry one; `polarity` is the widget's, neutral when unset.
  * Rows are read in time order, oldest first, when the query has a dimension with a time bucket, whatever order the query returned them in:
- * `current` is the last complete row's value and `previous` the complete row before it (a partial last bucket is left out, see `kpiComplete`); the sparkline series needs at least two rows.
+ * `current` is the last complete row's value and `previous` the complete row before it (trailing partial buckets are left out, see `kpiComplete`); the sparkline series needs at least two rows.
  */
 export function KpiCard({
   widget,
@@ -61,7 +61,7 @@ export function KpiCard({
       {...(previous !== undefined && { previous })}
       {...(comparison !== undefined && { comparison })}
       {...(values.length >= 2 && { series: values })}
-      {...(values.length >= 2 && kpiPartialLast(widget, result) && { seriesPartialEnd: true })}
+      {...(values.length >= 2 && { seriesPartialEnd: kpiPartialTail(widget, result) })}
       {...((notes ?? (note !== undefined ? [note] : [])).length > 0 && { notes: notes ?? [note!] })}
       {...(lowConfidence && { lowConfidence, lowConfidenceHint: LOW_CONFIDENCE_HINT })}
     />

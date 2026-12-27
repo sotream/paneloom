@@ -522,6 +522,26 @@ describe("one conversation builds and edits", () => {
     expect(screen.queryByText(/This dashboard is empty/)).toBeNull();
   });
 
+  it.each([[false, 1], [true, 0]])("scrolls to the answer's change unless the person scrolled meanwhile (%s)", async (moved, calls) => {
+    const had = HTMLElement.prototype.scrollIntoView;
+    const spy = vi.fn();
+    HTMLElement.prototype.scrollIntoView = spy;
+    try {
+      const api = setup();
+      let release!: (a: Answer) => void;
+      api.on("POST", chat, () => new Promise<Answer>((r) => (release = r)));
+      const { user } = renderApp(api, { hash: "#/dashboards/new" });
+      await send(user, "Leads by stage");
+      await waitFor(() => expect(panel().getAttribute("data-state")).toBe("thinking"));
+      if (moved) fireEvent.scroll(window);
+      await act(async () => release({ body: changesAnswer(2) }));
+      await screen.findByRole("region", { name: "Leads" });
+      expect(spy.mock.contexts.filter((el) => (el as HTMLElement).matches(".widget"))).toHaveLength(calls);
+    } finally {
+      HTMLElement.prototype.scrollIntoView = had;
+    }
+  });
+
   it("while the model works the panel is thinking with a working step, then idle", async () => {
     const api = setup();
     let release!: (a: Answer) => void;

@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { PoolClient } from "pg";
-import { withPromptRules, type Schema, type SchemaValueRule } from "@paneloom/data";
+import { variantKey, withPromptRules, type Schema, type SchemaValueRule } from "@paneloom/data";
 import { insertAudit, inTransaction, introspect, withSource } from "./access.js";
 import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
 import type { Route } from "./sources.js";
@@ -47,6 +47,41 @@ export function ruleName(v: unknown, path = "/name"): { name: string } | { issue
 /** The values of a rule: 1 to 100 distinct strings of 1 to 100 characters, kept exactly as given. */
 export const validValues = (values: readonly string[]): boolean =>
   values.length >= 1 && values.length <= RULE_LIMITS.values && new Set(values).size === values.length && values.every((v) => len(v) >= 1 && len(v) <= RULE_LIMITS.chars);
+
+/**
+ * Whether a new name of a rule would take a value the column has (`value-rules`, "A rename cannot take a value the column has"): another rule's name or a raw value
+ * outside the rule, by `variantKey`. The current name and the rule's own spellings are always allowed.
+ */
+export function nameTaken(name: string, { currentName, own, otherNames, raw }: { currentName: string | null; own: readonly string[]; otherNames: readonly (string | null)[]; raw: readonly string[] }): boolean {
+  if (name === currentName) return false;
+  const key = variantKey(name);
+  const same = (v: string | null): boolean => v !== null && variantKey(v) === key;
+  return !own.some(same) && (otherNames.some(same) || raw.some(same));
+}
+
+export const nameTakenError = (name: string, path = "/name"): ApiError => {
+  const message = `“${name}” is already a value here. Choose another name.`;
+  return new ApiError(409, "name_taken", message, { issues: [{ path, message }] });
+};
+
+/** The raw values of a column for the name check, which never guesses: a `422` when they cannot be read. None for a column that is gone (an inactive rule). */
+export async function namedValues(deps: ApiDeps, source: SourceRow, table: string, column: string): Promise<string[]> {
+  const unreachable = () => new ApiError(422, "source_unreachable", "The data source could not be reached.");
+  const schema = await introspect(deps, source, { redactColumns: (await getSettings(deps.pool)).redactColumns }).catch(() => {
+    throw unreachable();
+  });
+  // a hidden column is refused before any read, so the answer says nothing about its values
+  if (schema.tables.find((t) => t.name === table)?.columns.find((c) => c.name === column)?.redacted === true) throw new ApiError(422, "column_hidden", "The column is hidden, so the name cannot be checked.");
+  if (!ruleActive(schema, { table_name: table, column_name: column })) return [];
+  const adapter = adapterFor(deps, source);
+  const read = adapter.readValues;
+  if (!read) throw unreachable();
+  const got = await withSource(deps, source, (conn) => read.call(adapter, conn, table, column, { timeoutMs: 5000 })).catch(() => {
+    throw unreachable();
+  });
+  if (!got) throw new ApiError(422, "column_too_large", "The column has too many values to check the name.");
+  return got.map((g) => g.value);
+}
 
 export type NewRecord = { kind: "merge" | "kept"; table: string; column: string; name?: string; values: string[] };
 
@@ -199,7 +234,15 @@ export function valueRuleRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const body = bodyObject(req.body, ["name"], ["name"]);
       const n = ruleName(body["name"]);
       if ("issue" in n) throw invalid([n.issue]);
+      const changed = n.name !== rule.name;
+      const raw = changed ? await namedValues(deps, source, rule.table_name, rule.column_name) : [];
       await inTransaction(pool, async (c) => {
+        if (changed) {
+          await c.query("SELECT 1 FROM sources WHERE id = $1 FOR UPDATE", [source.id]);
+          const others = (await loadRecords(c, source.id)).filter((r) => r.kind === "merge" && r.id !== rule.id && r.table_name === rule.table_name && r.column_name === rule.column_name);
+          // other rules' spellings are raw values too, also those past the rows that were read
+          if (nameTaken(n.name, { currentName: rule.name, own: rule.values, otherNames: others.map((r) => r.name), raw: [...raw.filter((x) => !rule.values.includes(x)), ...others.flatMap((r) => r.values)] })) throw nameTakenError(n.name);
+        }
         await c.query("UPDATE value_rules SET name = $2 WHERE id = $1", [rule.id, n.name]);
         await audited(c, source, req.actor, req.traceId, null, ruleAudit.renamed(rule.column_name, source.name));
       });

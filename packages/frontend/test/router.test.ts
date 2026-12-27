@@ -20,6 +20,9 @@ describe("parseHash", () => {
     ["#/settings/webhooks", { name: "settings", tab: "webhooks" }],
     ["#/alerts", { name: "alerts", tab: "alerts" }],
     ["#/alerts/reports", { name: "alerts", tab: "reports" }],
+    ["#/alerts/activity", { name: "alerts", tab: "activity" }],
+    ["#/alerts/activity?source=s1", { name: "alerts", tab: "activity", source: "s1" }],
+    ["#/settings/activity", { name: "notfound" }],
     ["#/alerts/nope", { name: "notfound" }],
     ["#/dashboards/d1/alerts/w1", { name: "dashboard", id: "d1", alerts: { widgetId: "w1" } }],
     ["#/dashboards/d1/alerts/w1/a1", { name: "dashboard", id: "d1", alerts: { widgetId: "w1", alertId: "a1" } }],
@@ -42,6 +45,7 @@ describe("legacyTarget", () => {
     ["#/build/a%20b", "#/dashboards/a%20b"],
     ["#/access", "#/settings/access-tokens"],
     ["#/settings", "#/settings/general"],
+    ["#/settings/activity", "#/alerts/activity"],
   ])("%s -> %s", (old, now) => expect(legacyTarget(old)).toBe(now));
 
   it("leaves the new addresses alone", () => {

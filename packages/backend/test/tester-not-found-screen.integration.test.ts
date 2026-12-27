@@ -248,6 +248,8 @@ describe("not-found-screen: a Settings tab the role cannot open is the screen of
     ["viewer", "#/settings/access-tokens"],
     ["editor", "#/settings/activity"],
     ["viewer", "#/settings/activity"],
+    ["editor", "#/alerts/activity"],
+    ["viewer", "#/alerts/activity"],
   ] as [string, string][])
     it(`${role} opens ${hash}: the same text and markup as #/nope`, async () => {
       if (!ready) return;

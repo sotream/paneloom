@@ -191,6 +191,20 @@ describe("mergeLayout", () => {
     expect([out.k1, out.k2, out.k3, out.k4]).toEqual([[0, 0, 3, 2], [3, 0, 3, 2], [6, 0, 3, 2], [9, 0, 3, 2]]);
     expect([out.a, out.b]).toEqual([[0, 2, 6, 4], [6, 2, 6, 4]]);
   });
+  it("a second KPI card asked 12 wide shares the row and draws as one line", () => {
+    const stored = toLayout(layoutRows([wd("k1", "KpiCard", 0, 0, 12, 2)]));
+    const rows = layoutRows(mergeLayout(stored, [...stored, wd("k2", "KpiCard", 0, 2, 12, 2)]));
+    expect(rows.map((r) => r.w)).toEqual([[6, 6]]);
+    expect(rowLines(rows[0]!, 1200)).toHaveLength(1);
+  });
+  it("a third KPI card asked 6 wide: equal shares", () => {
+    const stored = toLayout(layoutRows([wd("k1", "KpiCard", 0, 0, 6, 2), wd("k2", "KpiCard", 6, 0, 6, 2)]));
+    expect(layoutRows(mergeLayout(stored, [...stored, wd("k3", "KpiCard", 0, 2, 6, 2)])).map((r) => r.w)).toEqual([[4, 4, 4]]);
+  });
+  it("a KPI card beside a chart keeps the width asked for", () => {
+    const stored = toLayout(layoutRows([wd("b", "BarChart", 0, 0, 12, 4)]));
+    expect(lay(mergeLayout(stored, [...stored, wd("k", "KpiCard", 8, 0, 4, 2)])).k![2]).toBe(4);
+  });
   it("a chart beside a lonely chart; a table in a new last row", () => {
     const stored = toLayout(layoutRows([wd("k", "KpiCard", 0, 0, 12, 2), wd("b", "BarChart", 0, 2, 12, 4)]));
     expect(lay(mergeLayout(stored, [...stored, wd("l", "LineChart", 0, 6, 6, 4)]))).toMatchObject({ b: [0, 2, 6, 4], l: [6, 2, 6, 4] });

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Widget } from "@paneloom/catalog";
 import { LineChart } from "../src/canvas/line-chart.js";
 import type { RunResult } from "../src/types.js";
+import { dataNotes } from "../src/canvas/data-notes.js";
 
 type Line = Extract<Widget, { component: "LineChart" }>;
 const measures = ["leads", "deals", "wins", "lost", "stalled", "other"];
@@ -82,6 +83,12 @@ describe("the line chart widget", () => {
     await screen.findByRole("group");
     expect(container.querySelectorAll(".pl-lc__line--partial")).toHaveLength(1);
     expect(container.querySelectorAll("circle.pl-lc__hollow")).toHaveLength(1);
+  });
+  it("two partial buckets: the note names both, the year when the data crosses one", () => {
+    const r = { ...result(1), partialBuckets: { first: false, last: true, lastCount: 2, from: "2025-12-05", until: "2026-12-02" } };
+    expect(dataNotes(widget(1), r)).toEqual(["Last 2 weeks are partial · data until 2 Dec 2026"]);
+    expect(dataNotes(widget(1), { ...r, partialBuckets: { first: true, last: true, lastCount: 2, from: "2026-01-05", until: "2026-01-28" } })).toEqual(["First week and last 2 weeks are partial · data 5 Jan – 28 Jan"]);
+    expect(dataNotes(widget(1), { ...r, partialBuckets: { first: false, last: true, lastCount: 2 } })).toEqual(["Last 2 weeks are partial"]);
   });
   it("no ResizeObserver: the 6x4 body of the design", () => {
     const { container } = render(<LineChart widget={widget(1)} result={result(1)} />);

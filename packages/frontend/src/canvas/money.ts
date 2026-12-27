@@ -31,13 +31,18 @@ export function kpiRows(widget: Extract<Widget, { component: "KpiCard" }>, resul
 export const kpiPartialLast = (widget: Extract<Widget, { component: "KpiCard" }>, result: RunResult): boolean =>
   result.comparison === undefined && result.partialBuckets?.last === true && widget.query.dimensions.some((d) => d.bucket !== undefined);
 
+/** How many rows at the end of a KPI card's series are partial (0 for none). */
+export const kpiPartialTail = (widget: Extract<Widget, { component: "KpiCard" }>, result: RunResult): number =>
+  kpiPartialLast(widget, result) ? (result.partialBuckets?.lastCount ?? 1) : 0;
+
 /**
- * The rows a KPI card reads its value and its change from: `kpiRows` without a partial last bucket (never a partial period against a full one). When the
- * partial bucket is the only one it stays: its value, with nothing to compare. The sparkline keeps every row.
+ * The rows a KPI card reads its value and its change from: `kpiRows` without the trailing partial buckets (never a partial period against a full one). When no
+ * bucket is complete the earliest one stays: its value, with nothing to compare. The sparkline keeps every row.
  */
 export function kpiComplete(widget: Extract<Widget, { component: "KpiCard" }>, result: RunResult): Record<string, unknown>[] {
   const rows = kpiRows(widget, result);
-  return kpiPartialLast(widget, result) && rows.length >= 2 ? rows.slice(0, -1) : rows;
+  const tail = kpiPartialTail(widget, result);
+  return tail > 0 ? rows.slice(0, Math.max(1, rows.length - tail)) : rows;
 }
 
 /** "vs Sep": the bucket the change is against, named only when a partial last bucket was left out of the comparison (else the card has no label of its own). */

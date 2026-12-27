@@ -349,7 +349,7 @@ describe("tabs and the General tab", () => {
     expect(screen.queryByRole("tab", { name: "General" })).toBeNull();
   });
 
-  it("has General settings, Data & privacy and (for an admin) Access tokens, Webhooks and Activity; the hash carries the tab", async () => {
+  it("has General settings, Data & privacy and (for an admin) Access tokens and Webhooks; the hash carries the tab", async () => {
     const api = setup();
     api.on("GET", "/api/v1/session", { body: { version: "1", actor: { kind: "user", role: "admin", label: "Ada" } } });
     api.on("GET", "/api/v1/tokens", { body: { tokens: [] } });
@@ -360,7 +360,7 @@ describe("tabs and the General tab", () => {
     expect(screen.queryByRole("heading", { name: "Model" })).toBeNull();
     expect(screen.queryByText("llama3.1:8b · Ollama")).toBeNull();
     const tabs = screen.getAllByRole("tab");
-    expect(tabs.map((t) => t.textContent)).toEqual(["General settings", "Data & privacy", "Access tokens", "Webhooks", "Activity"]);
+    expect(tabs.map((t) => t.textContent)).toEqual(["General settings", "Data & privacy", "Access tokens", "Webhooks"]);
     expect(tabs.filter((t) => t.getAttribute("tabindex") === "0")).toHaveLength(1);
     await user.click(screen.getByRole("tab", { name: "Data & privacy" }));
     expect(window.location.hash).toBe("#/settings/data-privacy");
