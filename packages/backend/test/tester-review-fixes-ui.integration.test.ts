@@ -426,7 +426,7 @@ describe("review fixes in the browser", () => {
   });
 
   describe("sources", () => {
-    it("Upload CSV: a human Name from the file name, the key hint, Show money values in with its help, the sandbox sentence as an info notice", async () => {
+    it("Upload CSV: a human Name from the file name, the key hint, Show money values in with its help, the copy hint and no sandbox notice", async () => {
       const { page, context } = await open("#/sources");
       await openAdd(page, "Upload CSV");
       const d = page.getByRole("dialog", { name: "Upload CSV" });
@@ -438,8 +438,8 @@ describe("review fixes in the browser", () => {
       expect(hint).toMatch(/Key: ariel_product_metrics$/);
       expect(await d.getByRole("button", { name: /^Show money values in / }).count()).toBe(1);
       expect(((await d.textContent()) ?? "")).toContain("Money values show as plain numbers: 1,240.5");
-      const note = d.getByRole("status").filter({ hasText: "The file is stored in this server's sandbox database. Formulas are not run." });
-      expect(await note.count()).toBe(1);
+      expect((await d.textContent()) ?? "").not.toMatch(/sandbox database|Formulas are not run/);
+      expect((await d.textContent()) ?? "").toContain("Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns. Paneloom keeps a copy: later changes to your file won't show here until you replace it.");
       for (const [file, want] of [["sales.csv", "Sales"], ["q4--report..final.csv", "Q4 report final"], ["Shop orders.csv", "Shop orders"]] as const) {
         await d.locator("input[type=file]").setInputFiles({ name: file, mimeType: "text/csv", buffer: Buffer.from("a\n1\n") });
         expect(await name.inputValue(), file).toBe(want);
@@ -458,7 +458,7 @@ describe("review fixes in the browser", () => {
       await page.keyboard.press("Escape");
       await settle(page);
       await page.getByRole("button", { name: "Actions for CRM" }).click();
-      expect(await page.getByRole("menu").getByRole("menuitem").allTextContents()).toEqual(["Rename", "Currency…", "Delete source"]);
+      expect(await page.getByRole("menu").getByRole("menuitem").allTextContents()).toEqual(["Rename", "Currency…", "Activity", "Delete source"]);
       await context.close();
     });
 

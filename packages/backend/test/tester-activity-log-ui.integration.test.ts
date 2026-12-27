@@ -12,7 +12,7 @@ import { signInWithToken } from "./tester-browser-sign-in.js";
  * the store's table (no billed model call). The viewer's time zone is UTC. Both themes, axe-core (WCAG 2.2 AA).
  * Skipped without a build or a browser.
  *
- * Assumed: the Selects are found by their accessible names "Event" and "Dashboard"; a row's chevron is the only
+ * Assumed: the Selects are found by their accessible names "Event" and "Where"; a row's chevron is the only
  * button with aria-expanded in it; the not-found screen reads "Page not found" (docs/ui.md); a status or dashboard
  * cell is "red" or "muted" when its colour differs from the default colour of the same cell on an "OK" row.
  */
@@ -108,7 +108,7 @@ async function open(role: string, o: { dark?: boolean; hash?: string; width?: nu
   });
   await signInWithToken(page, `http://127.0.0.1:${s.port}`, tok[role]);
   await o.before?.(page);
-  await page.goto(`http://127.0.0.1:${s.port}/${o.hash ?? "#/settings/activity"}`);
+  await page.goto(`http://127.0.0.1:${s.port}/${o.hash ?? "#/alerts/activity"}`);
   return { page, context, reqs };
 }
 const settle = (page: Any) => page.waitForLoadState("networkidle").catch(() => undefined);
@@ -133,26 +133,29 @@ describe("The Activity tab", () => {
     else await seed(MIXED);
   });
 
-  it("An admin: the tabs end with Activity, choosing it sets #/settings/activity and reads /runs?limit=50", async () => {
-    const { page, context, reqs } = await open("admin", { hash: "#/settings" });
+  it("An admin: Monitoring's tabs are Alerts, Reports, Activity; choosing the last sets #/alerts/activity and reads /runs?limit=50", async () => {
+    const { page, context, reqs } = await open("admin", { hash: "#/alerts" });
     const tabs = page.getByRole("tablist").first().getByRole("tab");
     await tabs.first().waitFor();
-    const names = (await tabs.allTextContents()).map(norm);
-    expect(names.at(-1)).toBe("Activity");
-    expect(names.at(-2)).toBe("Webhooks");
+    const names = (await tabs.allTextContents()).map((t: string) => norm(t).replace(/\s*\d+$/, ""));
+    expect(names).toEqual(["Alerts", "Reports", "Activity"]);
     await tabs.last().click();
-    await page.waitForFunction(() => location.hash.startsWith("#/settings/activity"));
+    await page.waitForFunction(() => location.hash.startsWith("#/alerts/activity"));
     await waitList(page);
     expect(reqs.some((u) => new URL(u).search === "?limit=50")).toBe(true);
+    await page.goto(`http://127.0.0.1:${s.port}/#/settings`);
+    await page.getByRole("tab", { name: "General settings" }).waitFor();
+    expect((await tabs.allTextContents()).map(norm)).not.toContain("Activity");
     await context.close();
   });
 
   for (const role of ["editor", "viewer"])
-    it(`Not an admin (${role}): no Activity tab, #/settings/activity is Page not found, no request to /runs`, async () => {
-      const { page, context, reqs } = await open(role, { hash: "#/settings" });
-      await page.getByRole("tablist").first().getByRole("tab").first().waitFor();
-      expect((await page.getByRole("tablist").first().getByRole("tab").allTextContents()).map(norm)).not.toContain("Activity");
-      await page.goto(`http://127.0.0.1:${s.port}/#/settings/activity`);
+    it(`Not an admin (${role}): no Activity tab, #/alerts/activity is Page not found, no request to /runs`, async () => {
+      const { page, context, reqs } = await open(role, { hash: "#/alerts" });
+      await page.locator("main h1").first().waitFor();
+      await settle(page);
+      expect(await page.getByRole("tab", { name: "Activity" }).count()).toBe(0);
+      await page.goto(`http://127.0.0.1:${s.port}/#/alerts/activity`);
       await page.getByText("Page not found").first().waitFor({ timeout: 10_000 });
       await settle(page);
       expect(reqs).toEqual([]);
@@ -170,7 +173,7 @@ describe("The Activity list", () => {
     const { page, context } = await open("admin");
     await waitList(page);
     const heads = page.getByRole("columnheader");
-    expect((await heads.allTextContents()).map(norm).filter(Boolean)).toEqual(["Time", "Event", "By", "Dashboard", "Status", "Took"]);
+    expect((await heads.allTextContents()).map(norm).filter(Boolean)).toEqual(["Time", "Event", "By", "Where", "Status", "Took"]);
     // per column: the width of its content box, and the widest natural (unwrapped) text of the header and the body cells
     const measure = (page: Any) =>
       page.evaluate(() => {
@@ -210,7 +213,7 @@ describe("The Activity list", () => {
     expect(cols.some((c) => c.ellipsis), "wraps, no ellipsis").toBe(false);
     const t = await page.locator("table").first().boundingBox();
     expect(t.width, "the table is not stretched to the content area (1440 - 2 x 40)").toBeLessThan(1360 - 20);
-    for (const label of ["Event", "Dashboard"]) {
+    for (const label of ["Event", "Where"]) {
       const b = await page.getByLabel(label, { exact: true }).first().boundingBox();
       expect(Math.round(b.width), label).toBe(200);
     }
@@ -293,15 +296,17 @@ describe("The Activity list", () => {
     await context.close();
   });
 
-  it("the Event cell: words, the text, else widgetTitle, else the dashboard's title", async () => {
+  it("the Event cell: words, the text, else widgetTitle, else nothing", async () => {
     const { page, context } = await open("admin");
     await waitList(page);
     const rep = await rowText(page, "File replaced");
-    expect(rep).toContain("Replaced the file of Shop orders (3 rows, 3 columns; 1 added, 0 removed, 0 retyped, 0 affected widgets)");
+    // activity-in-monitoring: line 2 drops what line 1 and Where already say
+    expect(rep).toContain("3 rows, 3 columns; 1 added, 0 removed, 0 retyped, 0 affected widgets");
+    expect(rep).not.toContain("Replaced the file of");
     // widgetTitle of leads-total (current version of Shop sales) is "Leads"
     expect(await rowText(page, "07:10")).toMatch(/Query Leads/);
-    // no text, no widget: the dashboard's title
-    expect(await rowText(page, "07:20")).toMatch(/Query Shop sales/);
+    // activity-in-monitoring: no text, no widget: nothing, never the dashboard's title (it is in Where)
+    expect((await rowText(page, "07:20")).split("Shop sales"), "the title once, in Where").toHaveLength(2);
     expect(await rowText(page, "12:00")).toMatch(/Edited Moved a widget/);
     expect(await rowText(page, "07:30")).toMatch(/Access Shared with Bo/);
     await context.close();
@@ -392,21 +397,25 @@ describe("The Activity filters", () => {
     else await seed(MIXED);
   });
 
-  it("the Event Select offers All events and the kinds in order; the Dashboard Select All dashboards and the titles", async () => {
+  it("the Event Select offers All events and the kinds in order; the Where Select Everywhere, the dashboards and the sources", async () => {
     const { page, context } = await open("admin");
     await waitList(page);
     await page.getByLabel("Event", { exact: true }).first().click();
-    // the page may keep both lists in the DOM: split at the second "All ..."
+    // the page may keep both lists in the DOM: split at "Everywhere"
     const opts = async () => (await page.getByRole("option").allTextContents()).map(norm);
     const all = await opts();
-    const kinds = all.indexOf("All dashboards") < 0 ? all : all.slice(0, all.indexOf("All dashboards"));
+    const kinds = all.indexOf("Everywhere") < 0 ? all : all.slice(0, all.indexOf("Everywhere"));
     expect(kinds).toEqual(["All events", "Generated", "Edited", "Query", "Deleted", "Chat", "File replaced", "Exported", "Alert check", "Report", "Notification", "Alert or report changed", "Access", "Settings changed"]);
     await page.keyboard.press("Escape");
-    await page.getByLabel("Dashboard", { exact: true }).first().click();
+    await page.getByLabel("Where", { exact: true }).first().click();
     const after = await opts();
-    const dash = after.slice(after.indexOf("All dashboards"));
-    expect(dash[0]).toBe("All dashboards");
-    expect(dash).toEqual(expect.arrayContaining(["Shop sales", "Other dash"]));
+    const where = after.slice(after.indexOf("Everywhere"));
+    expect(where[0]).toBe("Everywhere");
+    expect(where).toEqual(expect.arrayContaining(["Shop sales", "Other dash", "CRM"]));
+    const list = norm(await page.getByRole("listbox").filter({ hasText: "Everywhere" }).last().innerText());
+    const lower = list.toLowerCase();
+    expect(lower.indexOf("dashboards"), list).toBeGreaterThanOrEqual(0);
+    expect(lower.lastIndexOf("sources"), "the Sources group after the dashboards").toBeGreaterThan(lower.indexOf("shop sales"));
     await context.close();
   });
 
@@ -428,7 +437,7 @@ describe("The Activity filters", () => {
     const { page, context, reqs } = await open("admin");
     await waitList(page);
     await pick(page, "Event", "Alert check");
-    await pick(page, "Dashboard", "Shop sales");
+    await pick(page, "Where", "Shop sales");
     const u = new URL(reqs.at(-1)!);
     expect(u.searchParams.get("kind")).toBe("alert");
     expect(u.searchParams.get("dashboardId")).toBe(shopId);

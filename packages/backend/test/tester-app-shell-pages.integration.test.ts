@@ -554,13 +554,14 @@ describe("the app-shell pages in the browser", () => {
         "Rename",
         "Currency…",
         "Replace file",
+        "Activity",
         "---",
         "Delete source",
       ]);
       await ad.page.keyboard.press("Escape");
       await ad.page.getByRole("menu").waitFor({ state: "detached" });
       await ad.page.getByRole("button", { name: "Actions for CRM" }).click();
-      expect(await menuItems(ad.page)).toEqual(["Rename", "Currency…", "---", "Delete source"]);
+      expect(await menuItems(ad.page)).toEqual(["Rename", "Currency…", "Activity", "---", "Delete source"]);
       await ad.context.close();
       for (const role of ["editor", "viewer"]) {
         const o = await open("#/sources", { role });

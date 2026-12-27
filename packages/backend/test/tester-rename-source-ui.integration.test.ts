@@ -130,11 +130,11 @@ for (const dark of [false, true]) {
       const { src } = await fresh(`Menu ${++n} ${dark}`);
       const a = await open("#/sources", { dark });
       await menuBtn(a.page, src.name).click();
-      expect(await menuItems(a.page)).toEqual(["Rename", "Currency…", "Replace file", "---", "Delete source"]);
+      expect(await menuItems(a.page)).toEqual(["Rename", "Currency…", "Replace file", "Activity", "---", "Delete source"]);
       await a.page.keyboard.press("Escape");
       await a.page.getByRole("menu").waitFor({ state: "detached" });
       await menuBtn(a.page, "RS Postgres").click();
-      expect(await menuItems(a.page)).toEqual(["Rename", "Currency…", "---", "Delete source"]);
+      expect(await menuItems(a.page)).toEqual(["Rename", "Currency…", "Activity", "---", "Delete source"]);
       await a.context.close();
       for (const who of ["editor", "viewer"]) {
         const o = await open("#/sources", { who, dark });

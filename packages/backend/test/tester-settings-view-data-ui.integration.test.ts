@@ -1097,7 +1097,7 @@ describe("settings-and-view-data", () => {
       await putSettings({ redactColumns: [] });
     });
 
-    it("(b) Activity: dashboards with the same title show their creation date in the Dashboard filter, a unique title shows none", async () => {
+    it("(b) Activity: dashboards with the same title show their creation date in the Where filter, a unique title shows none", async () => {
       const mk = async (title: string) => {
         const r = await s.api("POST", "/api/v1/dashboards", {
           sourceId: shopId,
@@ -1115,9 +1115,9 @@ describe("settings-and-view-data", () => {
         items.every((d) => typeof d.createdAt === "string"),
         "GET /dashboards returns createdAt",
       ).toBe(true);
-      const { page, context } = await open("static", "#/settings/activity");
+      const { page, context } = await open("static", "#/alerts/activity");
       await page.getByRole("tabpanel").waitFor();
-      const filter = page.getByRole("button", { name: /^Dashboard/ });
+      const filter = page.getByRole("button", { name: /^Where/ });
       await filter.click();
       const list2 = page.getByRole("listbox").first();
       await list2.waitFor();
