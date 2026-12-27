@@ -295,17 +295,27 @@ export const dataCovers = (range: string) => `Data covers ${range}`;
 const grouped = (n: number) => n.toLocaleString("en-US");
 /** "Showing first 50 values, A–Z": the list of a Filter is cut at its limit. */
 export const valuesCutNote = (shown: number) => `Showing first ${grouped(shown)} values, A–Z`;
-/** "9 of 3,436 rows have no MRR, $": the noun is always "rows"; `field` is the finished label (the stored one, or `humanColumn`; never a KPI's title). */
-export const missingNote = (missing: number, total: number, label: string) => `${grouped(missing)} of ${grouped(total)} rows have no ${label}`;
+const rowsOf = (n: number) => `${grouped(n)} ${n === 1 ? "row" : "rows"}`;
+const has = (n: number) => (n === 1 ? "has" : "have");
+/**
+ * "9 of 3,436 rows have no MRR, $", "1 of 5 rows has no amount"; for a sum_last gap "2 rows on 31 Oct have no MRR, $" (`days` are written by the caller).
+ * `label` is the finished label (the stored one, or the column's name; never a KPI's title).
+ */
+export const missingNote = (missing: number, total: number, label: string, days: readonly string[] = []) =>
+  days.length === 0
+    ? `${grouped(missing)} of ${grouped(total)} rows ${has(missing)} no ${label}`
+    : `${rowsOf(missing)} on ${days.length === 1 ? days[0] : `${grouped(days.length)} days`} ${has(missing)} no ${label}`;
+/** "54 rows with a negative amount left out", "1 row with amount of 0 or less left out". */
+export const leftOutNote = (count: number, label: string, zeroToo: boolean) => `${rowsOf(count)} with ${zeroToo ? `${label} of 0 or less` : `a negative ${label}`} left out`;
 const spaced = (field: string) => field.replace(/_/g, " ");
 /** "Ticket no repeats: 400 rows, 380 distinct". */
 export const repeatsNote = (column: string, rows: number, distinct: number) => {
   const name = spaced(column);
   return `${name.charAt(0).toUpperCase()}${name.slice(1)} repeats: ${grouped(rows)} rows, ${grouped(distinct)} distinct`;
 };
-/** "23 support tickets have resolution minutes of 0 or less" (avg), "2 leads have a negative amount" (sum). */
-export const nonPositiveNote = (count: number, noun: string, field: string, negativeOnly: boolean) =>
-  negativeOnly ? `${grouped(count)} ${noun} have a negative ${spaced(field)}` : `${grouped(count)} ${noun} have ${spaced(field)} of 0 or less`;
+/** "23 rows have resolution minutes of 0 or less" (avg), "1 row has a negative amount" (sum). */
+export const nonPositiveNote = (count: number, label: string, negativeOnly: boolean) =>
+  `${rowsOf(count)} ${has(count)} ${negativeOnly ? `a negative ${label}` : `${label} of 0 or less`}`;
 /**
  * "Last week is partial · data until 25 Mar", "First month is partial · data from 14 Jan",
  * "First and last weeks are partial · data 12 Jan – 25 Mar"; without dates just "Last week is partial".
