@@ -306,6 +306,13 @@ export const repeatsNote = (column: string, rows: number, distinct: number) => {
 /** "23 support tickets have resolution minutes of 0 or less" (avg), "2 leads have a negative amount" (sum). */
 export const nonPositiveNote = (count: number, noun: string, field: string, negativeOnly: boolean) =>
   negativeOnly ? `${grouped(count)} ${noun} have a negative ${spaced(field)}` : `${grouped(count)} ${noun} have ${spaced(field)} of 0 or less`;
+// ponytail: an English plural rule good enough for table names; a table whose name is no regular plural reads oddly at 1
+const singular = (noun: string) => noun.replace(/ies$/, "y").replace(/(ss|us|x|ch|sh)es$/, "$1").replace(/([^s])s$/, "$1");
+/** "3 tickets are dated after today". */
+export const afterTodayNote = (count: number, noun: string) => (count === 1 ? `1 ${singular(noun)} is dated after today` : `${grouped(count)} ${noun} are dated after today`);
+/** "4 values of 99,999 raise the averages" (a sum: "raise the total"). */
+export const ninesNote = (count: number, value: number, agg: "avg" | "sum") =>
+  `${grouped(count)} ${count === 1 ? "value" : "values"} of ${grouped(value)} ${count === 1 ? "raises" : "raise"} ${agg === "avg" ? "the averages" : "the total"}`;
 /**
  * "Last week is partial · data until 25 Mar", "First month is partial · data from 14 Jan",
  * "First and last weeks are partial · data 12 Jan – 25 Mar"; without dates just "Last week is partial".

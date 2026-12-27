@@ -237,6 +237,8 @@ export interface RunResult {
   /** Suggested SQL of a joined run (see `Hints`); ephemeral, held with the answer. */
   hints?: Hints;
   comparison?: { previous: { from: string; to: string; value: number | null }; total?: number | null };
+  /** Rows dated after today and repeated values made of nines, under the widget's filters. */
+  unusual?: ({ kind: "after_today"; column: string; count: number; from: string; to: string } | { kind: "nines"; column: string; value: number; count: number; agg: "avg" | "sum" })[];
 }
 
 export interface Trace {

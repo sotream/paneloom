@@ -81,7 +81,8 @@ describe("data-quality facts", () => {
   const run = (rows: Record<string, unknown>[][], widget = w, hidden: string[] = [], schema = S2) => {
     const specs: { filters: { op: string }[] }[] = [];
     const adapter = { compile: (s: unknown) => { specs.push(s as never); return s; }, execute: async () => ({ rows: rows[specs.length - 1] ?? [] }) } as never;
-    return runExtras(adapter, {} as never, schema, widget, res, limits, { hidden }).then((facts) => ({ facts, specs }));
+    // the data-quality queries only: the check for unusual rows (its `in` list) is outside their limit of two
+    return runExtras(adapter, {} as never, schema, widget, res, limits, { hidden }).then((facts) => ({ facts, specs: specs.filter((s) => !s.filters.some((f) => f.op === "in")) }));
   };
   it("a repeating id-like column is reported with rows and distinct", async () => {
     const { facts, specs } = await run([[{ n_total: 400, n_d0: 380, n_d1: 400 }]]);
@@ -92,6 +93,12 @@ describe("data-quality facts", () => {
     expect((await run([[{ n_total: 5, n_d0: 5, n_d1: 5 }]])).facts).toEqual({});
     const { specs } = await run([[{ n_total: 5, n_d0: 5 }]], w, ["tickets.ticket_no"]);
     expect(JSON.stringify(specs)).not.toContain("ticket_no");
+  });
+  it("repeats are noted on a sum and on a distinct count too", async () => {
+    for (const measure of [{ agg: "sum", field: "resolution_minutes", alias: "a" }, { agg: "count_distinct", field: "ticket_no", alias: "a" }]) {
+      const total = { ...w, component: "KpiCard", query: { ...q, dimensions: [], measures: [measure] } } as unknown as Widget;
+      expect((await run([[{ n_total: 117, n_f0: 117, n_d0: 116, n_d1: 117 }]], total)).facts.repeats).toEqual([{ column: "ticket_no", rows: 117, distinct: 116 }]);
+    }
   });
   it("a dimension of the widget is not compared", async () => {
     const dim = { ...w, query: { ...q, dimensions: [{ field: "ticket_no", alias: "t" }] } } as unknown as Widget;
