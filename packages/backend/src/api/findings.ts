@@ -8,7 +8,7 @@ import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
 import type { Route } from "./sources.js";
 import { addVersion, findDashboard, getSettings, sourceOfAuthorized } from "./store.js";
 import { synonymFinding } from "./synonyms.js";
-import { addRecords, auditRule, loadRecords, ruleAudit, ruleName, validValues, RULE_LIMITS, type Move, type RuleRecord } from "./value-rules.js";
+import { addRecords, auditRule, loadRecords, namedValues, nameTaken, nameTakenError, ruleAudit, ruleName, validValues, RULE_LIMITS, type Move, type RuleRecord } from "./value-rules.js";
 import { ApiError, actorOf, bodyObject, invalid, isRecord, isUuid, type Issue } from "./util.js";
 import type { Actor } from "../auth/roles.js";
 
@@ -305,6 +305,28 @@ export async function handMerge(deps: ApiDeps, source: SourceRow, message: strin
   }
 }
 
+/** Adds spellings to a rule inside the caller's transaction; a string that another rule of the column holds moves here. */
+async function extendRule(c: pg.PoolClient, sourceId: string, table: string, column: string, ruleId: string | undefined, values: readonly string[]): Promise<{ fresh: string[]; moves: Move[] }> {
+  await c.query("SELECT 1 FROM sources WHERE id = $1 FOR UPDATE", [sourceId]);
+  const rule = (await c.query<{ id: string; values: string[] }>('SELECT id, "values" FROM value_rules WHERE id = $1 AND source_id = $2 AND kind = \'merge\' FOR UPDATE', [ruleId, sourceId])).rows[0];
+  if (!rule) throw decided();
+  const fresh = values.filter((v) => !rule.values.includes(v));
+  const all = [...rule.values, ...fresh];
+  if (!validValues(all)) throw new ApiError(422, "limit_reached", "The limit of value rules is reached.");
+  const moves: Move[] = [];
+  for (const o of (await c.query<RuleRecord>('SELECT id, kind, table_name, column_name, name, "values", actor_id, actor_kind, actor_label, dashboard_id, version, created_at FROM value_rules WHERE source_id = $1 AND kind = \'merge\' AND table_name = $2 AND column_name = $3 AND id <> $4', [sourceId, table, column, rule.id])).rows) {
+    const left = o.values.filter((v) => !fresh.includes(v));
+    if (left.length === o.values.length) continue;
+    const { values: _all, ...row } = o;
+    void _all;
+    moves.push({ ruleId: o.id, values: o.values.filter((v) => fresh.includes(v)), ...(left.length === 0 && { deleted: row }) });
+    if (left.length === 0) await c.query("DELETE FROM value_rules WHERE id = $1", [o.id]);
+    else await c.query('UPDATE value_rules SET "values" = $2 WHERE id = $1', [o.id, JSON.stringify(left)]);
+  }
+  await c.query('UPDATE value_rules SET "values" = $2 WHERE id = $1', [rule.id, JSON.stringify(all)]);
+  return { fresh, moves };
+}
+
 // ---- the pick -------------------------------------------------------------------------------------------------------------------------
 
 const ACTIONS = ["merge", "keep", "add"] as const;
@@ -366,12 +388,16 @@ export function findingRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route
           pick.action === "keep" ? "Keep separate"
           : pick.action === "add" ? `Add to “${picked[0]!.g.name}”`
           : picked.length > 1 ? `Merge all ${picked.length}` : "Merge";
-        const text =
+        // a name the person changed is checked as a rename (`value-rules`); the values are read before the transaction
+        const renamed = pick.action === "merge" ? picked.filter((p) => p.name !== p.g.name) : [];
+        for (const p of renamed) if (picked.some((o) => o !== p && variantKey(o.name) === variantKey(p.name))) throw nameTakenError(p.name, `/names/${p.i}`);
+        const raw = renamed.length > 0 ? await namedValues(deps, source, detail.table, detail.column) : [];
+        let text =
           pick.action === "keep" ? `Kept ${picked.length} ${plural(picked.length, "group", "groups")} in “${detail.column}” separate.`
           : pick.action === "add" ? `Added ${spellings(n)} to “${picked[0]!.g.name}”.`
           : picked.length > 1 ? `Merged ${picked.length} groups in “${detail.column}”, ${n} spellings in all.`
           : `Merged ${spellings(n)} of “${detail.column}” as “${picked[0]!.name}”.`;
-        const row = pick.action === "keep" ? undefined : picked.length > 1 ? `${detail.column} · ${picked.length} groups — merged` : `${detail.column} · ${spellings(n)} — ${pick.action === "add" ? "added" : "merged"}`;
+        let row = pick.action === "keep" ? undefined : picked.length > 1 ? `${detail.column} · ${picked.length} groups — merged` : `${detail.column} · ${spellings(n)} — ${pick.action === "add" ? "added" : "merged"}`;
         const user: Pending = { role: "user", text: label, detail: { codeMade: true }, ...(actor && { actor }) };
 
         // one transaction: re-check the finding under its lock, store the rules or kept records, mark the groups, store the messages and the audit rows
@@ -380,46 +406,55 @@ export function findingRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route
           if (!locked || targets.some((i) => locked.detail.groups[i]?.status !== "pending")) throw decided();
           const by = { actor: req.actor, dashboardId: d.id, version };
           const next = structuredClone(locked.detail);
-          let added: { ruleId: string; values: string[] } | undefined;
+          const added: { ruleId: string; values: string[] }[] = [];
           let moves: Move[] = [];
+          let count = n;
           if (pick.action === "keep") {
             const { ids } = await addRecords(c, source.id, picked.map((p) => ({ kind: "kept" as const, table: detail.table, column: detail.column, values: p.g.values.map((v) => v.value) })), by);
             picked.forEach((p, k) => { next.groups[p.i]!.status = "kept"; next.groups[p.i]!.ruleId = ids[k]!; });
             await auditRule(c, source, req.actor, req.traceId, d.id, ruleAudit.kept(detail.column, source.name, picked.length));
           } else if (pick.action === "add") {
             const g = picked[0]!.g;
-            const rule = (await c.query<{ id: string; values: string[] }>('SELECT id, "values" FROM value_rules WHERE id = $1 AND source_id = $2 AND kind = \'merge\' FOR UPDATE', [g.add, source.id])).rows[0];
-            if (!rule) throw decided();
-            const fresh = g.values.map((v) => v.value).filter((v) => !rule.values.includes(v));
-            const all = [...rule.values, ...fresh];
-            if (!validValues(all)) throw new ApiError(422, "limit_reached", "The limit of value rules is reached.");
-            // a string that another rule of the column holds moves here
-            await c.query("SELECT 1 FROM sources WHERE id = $1 FOR UPDATE", [source.id]);
-            for (const o of (await c.query<RuleRecord>('SELECT id, kind, table_name, column_name, name, "values", actor_id, actor_kind, actor_label, dashboard_id, version, created_at FROM value_rules WHERE source_id = $1 AND kind = \'merge\' AND table_name = $2 AND column_name = $3 AND id <> $4', [source.id, detail.table, detail.column, rule.id])).rows) {
-              const left = o.values.filter((v) => !fresh.includes(v));
-              if (left.length === o.values.length) continue;
-              const { values: _all, ...row } = o;
-              void _all;
-              moves.push({ ruleId: o.id, values: o.values.filter((v) => fresh.includes(v)), ...(left.length === 0 && { deleted: row }) });
-              if (left.length === 0) await c.query("DELETE FROM value_rules WHERE id = $1", [o.id]);
-              else await c.query('UPDATE value_rules SET "values" = $2 WHERE id = $1', [o.id, JSON.stringify(left)]);
-            }
-            await c.query('UPDATE value_rules SET "values" = $2 WHERE id = $1', [rule.id, JSON.stringify(all)]);
+            const { fresh, moves: taken } = await extendRule(c, source.id, detail.table, detail.column, g.add, g.values.map((v) => v.value));
+            moves = taken;
             next.groups[picked[0]!.i]!.status = "merged";
-            next.groups[picked[0]!.i]!.ruleId = rule.id;
-            added = { ruleId: rule.id, values: fresh };
+            next.groups[picked[0]!.i]!.ruleId = g.add!;
+            added.push({ ruleId: g.add!, values: fresh });
             await auditRule(c, source, req.actor, req.traceId, d.id, ruleAudit.added(detail.column, source.name, fresh.length, 1, detail.origin === "ai"));
           } else {
-            const made = await addRecords(c, source.id, picked.map((p) => ({ kind: "merge" as const, table: detail.table, column: detail.column, name: p.name, values: p.g.values.map((v) => v.value) })), by);
-            moves = made.moves;
-            const ids = made.ids;
-            picked.forEach((p, k) => { next.groups[p.i]!.status = "merged"; next.groups[p.i]!.ruleId = ids[k]!; if (p.name !== p.g.name) next.groups[p.i]!.name = p.name; });
-            await auditRule(c, source, req.actor, req.traceId, d.id, ruleAudit.added(detail.column, source.name, n, picked.length, detail.origin === "ai"));
+            await c.query("SELECT 1 FROM sources WHERE id = $1 FOR UPDATE", [source.id]);
+            const rules = (await loadRecords(c, source.id)).filter((r) => r.kind === "merge" && r.table_name === detail.table && r.column_name === detail.column);
+            for (const p of renamed) {
+              const own = p.g.values.map((v) => v.value);
+              // a rule that holds a value of the group may give its name: the group then joins it
+              const others = rules.filter((r) => !r.values.some((v) => own.includes(v)));
+              if (nameTaken(p.name, { currentName: p.g.name, own, otherNames: others.map((r) => r.name), raw: [...raw.filter((v) => !own.includes(v)), ...others.flatMap((r) => r.values)] })) throw nameTakenError(p.name, `/names/${p.i}`);
+            }
+            // a group whose name a rule has joins that rule (first, so the new rules below cannot empty it)
+            const targets = picked.map((p) => ({ p, rule: rules.find((r) => variantKey(r.name!) === variantKey(p.name)) }));
+            for (const { p, rule } of targets) {
+              if (!rule) continue;
+              const joined = await extendRule(c, source.id, detail.table, detail.column, rule.id, p.g.values.map((v) => v.value));
+              if (joined.fresh.length === 0) throw decided();
+              added.push({ ruleId: rule.id, values: joined.fresh });
+              moves.push(...joined.moves);
+              Object.assign(next.groups[p.i]!, { status: "merged", ruleId: rule.id, name: rule.name! });
+              if (picked.length === 1) {
+                count = joined.fresh.length;
+                text = `Added ${spellings(count)} to “${rule.name}”.`;
+                row = `${detail.column} · ${spellings(count)} — added`;
+              }
+            }
+            const fresh = targets.filter((t) => !t.rule).map((t) => t.p);
+            const made = await addRecords(c, source.id, fresh.map((p) => ({ kind: "merge" as const, table: detail.table, column: detail.column, name: p.name, values: p.g.values.map((v) => v.value) })), by);
+            moves.push(...made.moves);
+            fresh.forEach((p, k) => { next.groups[p.i]!.status = "merged"; next.groups[p.i]!.ruleId = made.ids[k]!; if (p.name !== p.g.name) next.groups[p.i]!.name = p.name; });
+            await auditRule(c, source, req.actor, req.traceId, d.id, ruleAudit.added(detail.column, source.name, count, picked.length, detail.origin === "ai"));
           }
           await c.query("UPDATE dashboard_messages SET detail = $2 WHERE id = $1", [msg.id, JSON.stringify(next)]);
           const stored = await append(c, d.id, [user, {
             role: "assistant", text, outcome: "merged", ...(version !== null && { version }),
-            detail: { codeMade: true, finding: msg.id, action: pick.action, table: detail.table, column: detail.column, groups: picked.length, spellings: n, rows: row === undefined ? [] : [row], ...(added && { added }), ...(moves.length > 0 && { moves }) },
+            detail: { codeMade: true, finding: msg.id, action: pick.action, table: detail.table, column: detail.column, groups: picked.length, spellings: count, rows: row === undefined ? [] : [row], ...(added.length > 0 && { added }), ...(moves.length > 0 && { moves }) },
           }]);
           const finding = (await c.query<Row>(`SELECT ${COLUMNS} FROM dashboard_messages WHERE id = $1`, [msg.id])).rows[0]!;
           return { finding, user: stored[0]!, assistant: stored[1]! };
@@ -444,14 +479,16 @@ export function findingRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route
 /** The Undo of a version of reason `merge` (`undoTurn`): in the revert's transaction, deletes the rules the version made, takes back what it added to a rule and writes the audit row. */
 export async function undoMerge(c: pg.PoolClient, source: Pick<SourceRow, "id" | "name">, dashboardId: string, version: number, actor: Actor | null, traceId?: string): Promise<void> {
   const rules = (await c.query<{ id: string; column_name: string }>("DELETE FROM value_rules WHERE source_id = $1 AND dashboard_id = $2 AND version = $3 RETURNING id, column_name", [source.id, dashboardId, version])).rows;
-  type Made = { added?: { ruleId: string; values: string[] }; moves?: Move[]; column: string; table: string };
+  // `added` is a list; a message stored before it was holds one object
+  type Added = { ruleId: string; values: string[] };
+  type Made = { added?: Added | Added[]; moves?: Move[]; column: string; table: string };
   const made = (await c.query<{ detail: Made }>("SELECT detail FROM dashboard_messages WHERE dashboard_id = $1 AND version = $2 AND outcome = 'merged'", [dashboardId, version])).rows;
   const columns = new Set(rules.map((r) => r.column_name));
   for (const m of made) {
     const d = m.detail;
-    if (d?.added) {
-      const r = (await c.query<{ values: string[] }>('SELECT "values" FROM value_rules WHERE id = $1 FOR UPDATE', [d.added.ruleId])).rows[0];
-      if (r) await c.query('UPDATE value_rules SET "values" = $2 WHERE id = $1', [d.added.ruleId, JSON.stringify(r.values.filter((v) => !d.added!.values.includes(v)))]);
+    for (const a of [d?.added ?? []].flat()) {
+      const r = (await c.query<{ values: string[] }>('SELECT "values" FROM value_rules WHERE id = $1 FOR UPDATE', [a.ruleId])).rows[0];
+      if (r) await c.query('UPDATE value_rules SET "values" = $2 WHERE id = $1', [a.ruleId, JSON.stringify(r.values.filter((v) => !a.values.includes(v)))]);
       columns.add(d.column);
     }
     // what the pick took from other rules goes back: to the rule, or to the rule as it was when it was left empty and deleted; never a value another rule holds now

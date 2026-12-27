@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, CloseIcon, FINDING_CHIPS_MAX, PencilIcon, SettingsRow, TrashIcon, groupedCount, hasInvisibleDifference, spellingText } from "@paneloom/design-system";
 import { nameError } from "../chat/findings.js";
+import { nameTakenMessage } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import type { ValueRuleView } from "../types.js";
 import { TextInput } from "../ui/index.js";
 
 const NOT_SAVED = "The change was not saved. Try again.";
+const SAME_NAME = "Same name as another rule. Their rows are counted together.";
 
 /** The spellings of a rule: each with its rows, an invisible difference in quotes and the monospace style (at most 5, then "and k more"). */
 function Spellings({ values }: { values: ValueRuleView["values"] }) {
@@ -33,7 +35,7 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
   const canEdit = me !== undefined && me.role !== "viewer";
   const [load, , set] = useLoad((s) => api.valueRules(sourceId, s), [sourceId]);
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
-  const [editing, setEditing] = useState<{ id: string; value: string }>();
+  const [editing, setEditing] = useState<{ id: string; value: string; taken?: string }>();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string>();
   const opened = useRef(false);
@@ -82,8 +84,11 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
       if (load.state === "ok") set({ rules: load.data.rules.map((x) => (x.id === r.id ? { ...x, name: next.name } : x)) });
       setEditing(undefined);
       setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== r.id)));
-    } catch {
-      setErrors((e) => ({ ...e, [r.id]: NOT_SAVED }));
+    } catch (e) {
+      const taken = nameTakenMessage(e);
+      // the field stays open with the server's line until the text changes
+      if (taken) setEditing((x) => (x?.id === r.id && x.value.trim() === name ? { ...x, taken } : x));
+      setErrors((all) => (taken ? Object.fromEntries(Object.entries(all).filter(([k]) => k !== r.id)) : { ...all, [r.id]: NOT_SAVED }));
     }
     setBusy(undefined);
   }
@@ -92,12 +97,13 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
     const open = editing?.id === r.id ? editing : undefined;
     const error = errors[r.id];
     const missing = csv ? "column not in the file" : "column not in the source";
+    const shared = r.active && rules.some((x) => x.id !== r.id && x.active && x.table === r.table && x.column === r.column && x.name === r.name);
     return (
       <div key={r.id} className="value-rule" data-inactive={r.active ? undefined : "true"}>
         <SettingsRow
           control="segmented"
           label={r.name}
-          {...(error ? { error } : { help: <><Spellings values={r.values} />{!r.active && <> · {missing}</>}</> })}
+          {...(error ? { error } : { help: <><Spellings values={r.values} />{!r.active && <> · {missing}</>}{shared && <> · {SAME_NAME}</>}</> })}
         >
           {open ? (
             <div className="value-rule__edit">
@@ -106,7 +112,7 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
                 value={open.value}
                 maxLength={100}
                 autoFocus
-                error={nameError(open.value)}
+                error={nameError(open.value) ?? open.taken}
                 onChange={(e) => setEditing({ id: r.id, value: e.target.value })}
                 onKeyDown={(e) => {
                   if (e.key === "Escape") setEditing(undefined);

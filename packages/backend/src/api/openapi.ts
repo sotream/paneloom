@@ -128,12 +128,12 @@ export const operations: Doc = {
   },
   "/api/v1/sources/{id}/value-rules": { get: { summary: "The value rules of a source that merge spellings of a text column (viewer too, who can use the source): { rules: [{ id, table, column, name, values: [{ value, rows }], active, actor, createdAt }] }; rows is from a bounded read of the column, 0 when not found; active is false when the column is gone", codes: [200, 404, ...err] } },
   "/api/v1/sources/{id}/value-rules/{ruleId}": {
-    patch: { summary: "Editor: rename a rule (name: 1 to 100 characters, trimmed, no control character); answers the rule; one Activity row of kind settings", body: ["name"], codes: [200, 400, 403, 404, 413, 415, ...err] },
+    patch: { summary: "Editor: rename a rule (name: 1 to 100 characters, trimmed, no control character); answers the rule; one Activity row of kind settings; 409 name_taken for a name another rule of the column has or a raw value outside the rule (case and spaces ignored); 422 source_unreachable, column_too_large or column_hidden when the values cannot be read", body: ["name"], codes: [200, 400, 403, 404, 409, 413, 415, 422, ...err] },
     delete: { summary: "Editor: remove a rule; the widgets change on their next run, no dashboard version; one Activity row of kind settings", codes: [204, 403, 404, ...err] },
   },
   "/api/v1/dashboards/{id}/chat/finding": {
     post: {
-      summary: "Editor: pick on a finding of the chat (a message of outcome propose_merge): merge (creates the rules and a dashboard version of reason merge), keep (a kept record, no version) or add (new spellings join a rule); groups are indexes of the finding (default all pending), names a name by index; the answer is composed by the code, no model is called; 409 finding_decided for a group already decided",
+      summary: "Editor: pick on a finding of the chat (a message of outcome propose_merge): merge (creates the rules and a dashboard version of reason merge), keep (a kept record, no version) or add (new spellings join a rule); groups are indexes of the finding (default all pending), names a name by index; the answer is composed by the code, no model is called; 409 finding_decided for a group already decided; a changed name is checked as a rename (409 name_taken at /names/<index>, the same 422 codes); a merge whose name a rule already has adds to that rule",
       body: ["messageId", "action", "groups?", "names?"], codes: [200, 400, 403, 404, 409, 413, 415, 422, ...err],
     },
   },
