@@ -1,5 +1,6 @@
 import { periodOf, type Widget } from "@paneloom/catalog";
 import { idLikeColumns, isHiddenColumn, type Connection, type DataSourceAdapter, type Limits, type QueryResult, type Schema } from "@paneloom/data";
+import { unusualRows, type Unusual } from "./unusual.js";
 
 /** What a run can tell besides its rows (`empty-results-and-data-notes`). Every field is optional and may be left out. */
 export type RunFacts = {
@@ -18,6 +19,8 @@ export type RunFacts = {
   nonPositive?: { field: string; count: number; negativeOnly: boolean };
   /** For a KpiCard under a date range with both ends: the measure over the previous period of the same length, and, for a card with a time bucket, over the range itself. */
   comparison?: { previous: { from: string; to: string; value: number | null }; total?: number | null };
+  /** Rows dated after today and repeated values made of nines (`unusual-rows`), under the widget's filters; absent when there is none. */
+  unusual?: Unusual[];
 };
 
 /** What the extras may use besides the widget: the columns that are hidden (never looked at) and the moment the run must be done by. */
@@ -150,9 +153,9 @@ async function lastDayGaps(adapter: Adapter, conn: Connection, schema: Schema, w
 
 /**
  * Up to two extra single-row aggregate queries for a run, after the main query has returned and inside the same source call:
- * the data bounds for an empty result with a period, else one that carries the counts and bounds a time series, a sum/avg widget
- * or a row count needs (missing values, distinct ids), and one that counts the non-positive rows of one avg field (always) or else sum field (when fewer than two data-quality
- * notes are known). Besides these: one count per cleaning filter (at most two) and one grouped query for sum_last gaps. Each gets only the time that remains until `deadline` and is skipped if none
+ * the data bounds for an empty result with a period, else one that carries the counts and bounds a time series, a sum/avg widget,
+ * a row count or a total needs (missing values, distinct ids), and one that counts the non-positive rows of one avg field (always) or else sum field (when fewer than two data-quality
+ * notes are known). Besides these: one count per cleaning filter (at most two), one grouped query for sum_last gaps, and the unusual-row checks. Each gets only the time that remains until `deadline` and is skipped if none
  * remains; any failure leaves its facts out. It never fails the run and never delays it past the run's own time limit.
  */
 export async function runExtras(adapter: Adapter, conn: Connection, schema: Schema, widget: Widget, result: QueryResult, limits: Limits, options: ExtrasOptions = {}): Promise<RunFacts> {
@@ -161,7 +164,17 @@ export async function runExtras(adapter: Adapter, conn: Connection, schema: Sche
   const bounds = facts.dataBounds === undefined ? await boundsFact(adapter, conn, schema, widget, limits, options) : undefined;
   const comparison = await comparisonFact(adapter, conn, schema, widget, limits, options);
   const leftOut = await leftOutFact(adapter, conn, schema, widget, limits, options);
-  return { ...facts, ...(leftOut && { leftOut }), ...(bounds && { dataBounds: bounds }), ...(comparison && { comparison }) };
+  const unusual = result.rowCount === 0 ? [] : await unusualFact(adapter, conn, schema, widget, limits, options);
+  return { ...facts, ...(leftOut && { leftOut }), ...(bounds && { dataBounds: bounds }), ...(comparison && { comparison }), ...(unusual.length > 0 && { unusual }) };
+}
+
+function unusualFact(adapter: Adapter, conn: Connection, schema: Schema, widget: Widget, limits: Limits, options: ExtrasOptions): Promise<Unusual[]> {
+  const ask = async (spec: object) => {
+    const left = options.deadline === undefined ? limits.timeoutMs : Math.min(limits.timeoutMs, options.deadline - performance.now());
+    if (left < 1) throw new Error("no time left");
+    return (await adapter.execute(conn, adapter.compile(spec, schema), { ...limits, timeoutMs: Math.floor(left) })).rows as Record<string, unknown>[];
+  };
+  return unusualRows(ask, schema, widget, options.hidden ?? [], options.today ?? new Date().toISOString().slice(0, 10));
 }
 
 /** The table's own first and last day of the range's column, no filter, for a widget a date range was applied to (not a Filter, whose own run is that aggregate); never fails the run. */
@@ -245,8 +258,8 @@ async function ownFacts(adapter: Adapter, conn: Connection, schema: Schema, widg
     const facts: RunFacts = bucketed !== undefined && !timeSeries ? { partialBuckets: { first: false, last: false } } : {};
     const fields: Ref[] = [];
     for (const m of q.measures) if ((m.agg === "sum" || m.agg === "avg") && m.field !== undefined && !fields.some((f) => sameRef(q, f, { field: m.field!, table: m.table }))) fields.push({ field: m.field, ...tableOf(q, m) });
-    // a widget that counts rows can tell when an id-like column of its table repeats; a dimension of the widget is left out
-    const countsRows = q.measures.some((m) => m.agg === "count" && m.field === undefined);
+    // a widget that counts rows, sums or counts distinct values can tell when an id-like column of its table repeats; a dimension of the widget is left out
+    const countsRows = q.measures.some((m) => (m.agg === "count" && m.field === undefined) || m.agg === "sum" || m.agg === "count_distinct");
     const table = schema.tables.find((t) => t.name === q.table);
     const ids = countsRows && table ? idLikeColumns(table, options.hidden ?? [], q.dimensions.filter((d) => tableOf(q, d).table === undefined).map((d) => d.field)) : [];
 

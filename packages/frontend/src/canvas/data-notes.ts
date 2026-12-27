@@ -6,6 +6,7 @@ import { leftOutNote, missingNote, nonPositiveNote, partialNote, repeatsNote } f
 import type { RunResult } from "../types.js";
 import { shortDate } from "./line-model.js";
 import { kpiPartialTail } from "./money.js";
+import { unusualNotes } from "./unusual-notes.js";
 
 /** At most two fields are named; the rest are left out. */
 const MAX_FIELDS = 2;
@@ -57,11 +58,11 @@ export function nonPositiveNotes(widget: Widget, result: RunResult): string[] {
 /** At most two data-quality notes per widget, the left-out ones first; then for an avg non-positive, missing, repeats (its nulls are left out of the average, its 0-or-less rows skew it); otherwise missing, repeats, non-positive. */
 const MAX_QUALITY = 2;
 
-/** Every note of a widget, in the order they are shown: the partial-buckets note, then up to two data-quality notes. */
+/** Every note of a widget, in the order they are shown: the partial-buckets note, the unusual rows, then up to two data-quality notes. */
 export function dataNotes(widget: Widget, result: RunResult): string[] {
   const partial = partialBucketsNote(widget, result);
   const [missing, repeats, bad] = [missingNotes(widget, result), repeatsNotes(result), nonPositiveNotes(widget, result)];
   const rest = result.nonPositive?.negativeOnly === false ? [...bad, ...missing, ...repeats] : [...missing, ...repeats, ...bad];
   const quality = [...leftOutNotes(widget, result), ...rest].slice(0, MAX_QUALITY);
-  return [...(partial ? [partial] : []), ...quality];
+  return [...(partial ? [partial] : []), ...unusualNotes(widget, result), ...quality];
 }
