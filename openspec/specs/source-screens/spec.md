@@ -94,7 +94,7 @@ TBD - created by archiving change add-app-frontend. Update Purpose after archive
 
 ### Requirement: Upload a CSV
 
-"Upload CSV" SHALL open a form (`role="dialog"`, name "Upload CSV") with the file drop zone `FileDrop` labelled "CSV file" (`accept=".csv,.tsv,text/csv,text/tab-separated-values"`, required, hint "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns."), "Name" (required, prefilled with the readable name of the file name without its extension (`readable-names`), so `ariel_product_metrics.csv` is "Ariel product metrics"; with the hint of "Name" in "Connect PostgreSQL", the key shown as there), the currency select (labelled "Show money values in", see "An admin sets a source's currency"), an `info` `Notice` "The file is stored in this server's sandbox database. Formulas are not run." and the buttons "Upload" and "Cancel". "Upload" SHALL NOT be disabled by missing values, only while a request is in flight; on submit with no file the zone shows "Choose a CSV file to upload." and focus goes to it, with an empty Name shown as in "Connect PostgreSQL". There SHALL be no "Key" field. Submitting SHALL call `POST /api/v1/sources/csv?name=<name>` (value URL-encoded; `currency` only when chosen; no `key`, so the server derives it) with `Content-Type: text/csv`, the header `x-paneloom-filename` (the file name; also for a `.tsv` file, the server finds the separator itself) and the file as the body, put the zone in its uploading state (the file name, an indeterminate progress bar and a button "Cancel" that aborts the request), and on `201` close the form and add the source with the line "<n> rows, <m> columns" in its list item. A failure SHALL be shown with the message and the advice of the table in the design of `form-components` (what is wrong and how to fix it, never a code): a problem of the file is the error of the zone; a `400` that names `/name` is the error of Name; a problem of the server is a `role="alert"` `Notice` at the top of the form.
+"Upload CSV" SHALL open a `dialog` of that name with a required `FileDrop` "CSV file", a required "Name" (prefilled from the file name, `readable-names`), the currency select "Show money values in", "Upload" and "Cancel". No "Key" field; no `Notice` unless there is an error. The file field hint SHALL be: "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns. Paneloom keeps a copy: later changes to your file won't show here until you replace it."
 
 #### Scenario: Upload
 
@@ -109,7 +109,7 @@ TBD - created by archiving change add-app-frontend. Update Purpose after archive
 #### Scenario: A tab separated file
 
 - **WHEN** the user picks `sales.tsv` and presses "Upload"
-- **THEN** the call is `POST /api/v1/sources/csv?name=Sales` with `content-type: text/csv` and `x-paneloom-filename: sales.tsv`, and the hint under the zone reads "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns."
+- **THEN** the call is `POST /api/v1/sources/csv?name=Sales` with `content-type: text/csv` and `x-paneloom-filename: sales.tsv`, and the hint under the zone reads "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns. Paneloom keeps a copy: later changes to your file won't show here until you replace it."
 
 #### Scenario: A name from a file name
 
@@ -594,7 +594,7 @@ A person who is not an admin (an editor or a viewer) SHALL see the `EmptyState` 
 
 "Replace file" in the ⋯ menu of a CSV source (admin only, see `source-delete-cascade`, "Source row menu") SHALL start a flow of two dialogs, both the `Dialog` of the design system (`dialog-notice`) (Figma `PTD-Components`, page Dashboards & Sources: step 1 `861-10042`, step 2 with nothing broken `861-10312`, with broken widgets `861-10552`, the dark screens to the right of the light ones; designer issue #883): step 1 `type="upload"` (a `dialog`) and step 2 `type="confirm"` (an `alertdialog`, 480 px wide). Each has the "Close" button in its header and a `DialogFooter` (the main action last, on the right). This requirement says what the dialogs hold; their frame, spacing, motion, colours, close rules and initial focus are those of the Dialog component (Escape closes both; a click on the scrim closes the confirm, and closes the upload dialog while no file is chosen, its `dirty` being "a file is chosen"). The number of dashboards N and the widgets come from the `dashboards` of the preview; every number SHALL be written with thousands grouped by a comma ("4,112"), singular for 1 ("1 row", "1 column", "1 widget").
 
-**Step 1, choose the file.** The title SHALL read `Replace the file of “<source name>”` (curly quotes). Above the field, one paragraph: when N is above 0, "Upload a newer version of this data. The dashboards, alerts and reports stay and read the new file. Keep the column names the same."; when N is 0, "Upload a newer version of this data." Under it one `FileDrop` in a `FormField` labelled "CSV file" with the hint of "Upload CSV" ("Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns."), accepting `.csv`, `.tsv`, `text/csv` and `text/tab-separated-values`, with the same client checks and messages as the upload (one file, a `.csv` or `.tsv` name or a CSV or TSV type, not empty, at most 52428800 bytes). N is the number of dashboards of the source; step 1 SHALL read it from `dashboardCount` of the source (`GET /api/v1/sources`), so it needs no request of its own. The footer SHALL hold "Cancel" and "Replace file", the second `disabled` in this step (a chosen file is checked at once and leads to step 2, as before). Focus SHALL start on the file button. Choosing or dropping an accepted file SHALL call `POST /api/v1/sources/<id>/csv/preview` at once (`Content-Type: text/csv`, `x-paneloom-filename` the file name, the file as the body) and put the zone in its `uploading` state (its Cancel aborts the request and returns the zone to `selected`, status "Upload cancelled."). A failure of the file (`413`, `415`, `422`) SHALL be the error of the zone with the messages of the upload's table, and a failure of the server (`503`, `403`, `429`, no answer, another status) an `error` `Notice` in the dialog, with the file kept so the person can choose another or try again; no message holds a code. A `404` SHALL close the flow and remove the source from the list (it is gone).
+**Step 1, choose the file.** The title SHALL read `Replace the file of “<source name>”` (curly quotes). Above the field, one paragraph: when N is above 0, "Upload a newer version of this data. The dashboards, alerts and reports stay and read the new file. Keep the column names the same."; when N is 0, "Upload a newer version of this data." Under it one `FileDrop` in a `FormField` labelled "CSV file" with the limits hint ("Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns."), accepting `.csv`, `.tsv`, `text/csv` and `text/tab-separated-values`, with the same client checks and messages as the upload (one file, a `.csv` or `.tsv` name or a CSV or TSV type, not empty, at most 52428800 bytes). N is the number of dashboards of the source; step 1 SHALL read it from `dashboardCount` of the source (`GET /api/v1/sources`), so it needs no request of its own. The footer SHALL hold "Cancel" and "Replace file", the second `disabled` in this step (a chosen file is checked at once and leads to step 2, as before). Focus SHALL start on the file button. Choosing or dropping an accepted file SHALL call `POST /api/v1/sources/<id>/csv/preview` at once (`Content-Type: text/csv`, `x-paneloom-filename` the file name, the file as the body) and put the zone in its `uploading` state (its Cancel aborts the request and returns the zone to `selected`, status "Upload cancelled."). A failure of the file (`413`, `415`, `422`) SHALL be the error of the zone with the messages of the upload's table, and a failure of the server (`503`, `403`, `429`, no answer, another status) an `error` `Notice` in the dialog, with the file kept so the person can choose another or try again; no message holds a code. A `404` SHALL close the flow and remove the source from the list (it is gone).
 
 **Step 2, confirm.** When the preview succeeds the first dialog SHALL close and the second SHALL open, titled `Replace the file of “<source name>”?`. Its body SHALL be, in this order, inside the dialog's description:
 
@@ -839,3 +839,50 @@ The new name SHALL show wherever the source's name is shown, without a reload: t
 - **GIVEN** a source "sales_Q3" used by a dashboard
 - **WHEN** it is renamed to "Sales Q4"
 - **THEN** the Sources card, the dashboard's meta line, the Source filter and the Ask AI source select show "Sales Q4", and Copy for AI names the source "Sales Q4"
+
+### Requirement: Upload a CSV sends the file
+
+"Upload" SHALL be disabled only while a request is in flight. Submit SHALL call `POST /api/v1/sources/csv?name=<name>` (URL-encoded; `currency` only when chosen; no `key`) with `Content-Type: text/csv` (for `.tsv` too), `x-paneloom-filename` and the file as body. In flight the zone SHALL show the file name, an indeterminate bar and "Cancel", which aborts. On `201` the form SHALL close and the source SHALL be listed with "<n> rows, <m> columns".
+
+#### Scenario: In flight
+
+- **GIVEN** an upload that does not finish
+- **WHEN** the user presses "Upload"
+- **THEN** "Upload" is disabled and the zone shows the progress bar and "Cancel"
+
+### Requirement: Upload a CSV shows its failures in place
+
+With no file, submit SHALL show "Choose a CSV file to upload." on the zone and focus it; an empty Name SHALL be shown as in "Connect PostgreSQL". A failure SHALL show the message and advice of the table in the design of `form-components`, never a code: a problem of the file as the zone's error, a `400` naming `/name` on Name, a problem of the server as a `role="alert"` `Notice` at the top of the form.
+
+#### Scenario: A server problem
+
+- **GIVEN** `API` answers `503`
+- **THEN** a `role="alert"` `Notice` is at the top of the form
+
+### Requirement: Replace file shows the limits hint only
+
+The hint under the file field of "Replace the file of a CSV source" SHALL stay "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns." and SHALL NOT say that Paneloom keeps a copy.
+
+#### Scenario: Step 1 of Replace file
+
+- **WHEN** an admin opens "Replace file"
+- **THEN** the hint under the zone reads exactly "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns."
+
+### Requirement: The name field shows a refused name
+
+When saving a rule's name is answered `409` `name_taken`, the Value rules list SHALL keep the field open with the typed text and show under it: “<name>” is already a value here. Choose another name. The line goes when the text changes. The app makes no check of its own.
+
+#### Scenario: Refused
+
+- **GIVEN** rules `email` and `in_app`
+- **WHEN** an editor saves “email” as the name of `in_app`
+- **THEN** the field stays open with the line, and the chart still shows both channels
+
+### Requirement: Rules that share a name are marked
+
+Each active rule of a column whose name is exactly that of another active rule of the column SHALL show: Same name as another rule. Their rows are counted together. The rules are not changed.
+
+#### Scenario: Two rules named email
+
+- **GIVEN** two rules named `email` stored before this change
+- **THEN** both rows show the mark

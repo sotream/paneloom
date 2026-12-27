@@ -978,7 +978,7 @@ On Sources, "Add source" SHALL stay in the toolbar row, at its left. The Activit
 
 #### Scenario: Activity filters
 
-- **WHEN** an admin opens `#/settings/activity`
+- **WHEN** an admin opens `#/alerts/activity`
 - **THEN** the filters are at the left of the toolbar row above the table, and the tab bar holds the tabs only
 
 ### Requirement: The empty state is centred in its block
@@ -1240,10 +1240,19 @@ Below 640 px the tabs scroll sideways.
 
 #### Scenario: Switching tabs keeps the bar
 
-- **WHEN** an admin on Settings goes from Access tokens to Webhooks and then to Activity
+- **WHEN** an admin on Monitoring goes from Alerts to Reports and then to Activity
 - **THEN** the tab bar holds the tabs only on each, always 48 px high, and the one tab stop and the arrow keys are the tabs'
 
 #### Scenario: A narrow screen
 
 - **WHEN** Monitoring is shown in a 400 px window
 - **THEN** the tabs scroll sideways and the page has no horizontal scroll
+
+### Requirement: Activity is a Monitoring page
+
+This extends "The Alerts section": `#/alerts/activity` is Monitoring on its Activity tab (`activity-log`), and the top bar's Monitoring item is current there. `#/settings/activity` SHALL redirect to it, replacing the history entry.
+
+#### Scenario: An old link
+
+- **WHEN** an admin opens `#/settings/activity`
+- **THEN** the address becomes `#/alerts/activity`, the Activity tab shows, and Back does not return to the old address

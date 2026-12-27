@@ -6,7 +6,7 @@
 ## 2. Tests
 
 - [x] 2.1 In `packages/frontend/test/sources.test.tsx`, describe "upload a CSV": expect the new hint in "shows the hint, chooses a file and prefills the name"; in "uploads", replace the Notice assertion with one that the dialog holds no `.pl-notice`. `packages/frontend/test/replace-file.test.tsx` must pass unchanged.
-- [ ] 2.2 (tester) In `packages/backend/test/tester-review-fixes-ui.integration.test.ts`, "Upload CSV: a human Name ...": assert that the dialog has no `.pl-notice`, and rename the test (it says "the sandbox sentence as an info notice").
+- [x] 2.2 (tester) In `packages/backend/test/tester-review-fixes-ui.integration.test.ts`, "Upload CSV: a human Name ...": assert that the dialog has no `.pl-notice`, and rename the test (it says "the sandbox sentence as an info notice").
 
 ## 3. Docs and checks
 
@@ -15,4 +15,4 @@
 
 ## 4. At archive
 
-- [ ] 4.1 In `openspec/specs/source-screens/spec.md`, "Replace the file of a CSV source", step 1: change `with the hint of "Upload CSV" (` to `with the limits hint (`.
+- [x] 4.1 In `openspec/specs/source-screens/spec.md`, "Replace the file of a CSV source", step 1: change `with the hint of "Upload CSV" (` to `with the limits hint (`.
