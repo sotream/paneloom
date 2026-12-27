@@ -274,13 +274,81 @@ describe("a name the column has", () => {
 });
 
 describe("the guard", () => {
-  it("a request to merge that the model answered in words gets the fixed text, whatever the model wrote", async () => {
-    svc.script([say("Merged the spelling variants of Kyiv, counting orders from either spelling as one city.")]);
+  it("a request to merge that the model answered in words gets the pending finding, and with none the fixed text, whatever the model wrote", async () => {
+    const claim = say("Merged the spelling variants of Kyiv, counting orders from either spelling as one city.");
+    svc.script([claim]);
+    const pending = await send("remove duplicates");
+    expect(pending.body.outcome, JSON.stringify(pending.body)).toBe("propose_merge");
+    expect(JSON.stringify(pending.body)).not.toContain("Merged the spelling");
+    // nothing left to decide: every spelling is kept apart, and the old cards are gone
+    const cities = pending.body.assistant.detail.groups.flatMap((g: any) => g.values.map((v: any) => v.value));
+    await withClient((c) => c.query("DELETE FROM dashboard_messages"));
+    await withClient((c) => c.query("INSERT INTO value_rules (source_id, kind, table_name, column_name, \"values\") VALUES ($1, 'kept', 'dirty', 'city', $2)", [srcId, JSON.stringify(cities)]));
+    svc.script([claim]);
     const r = await send("remove duplicates");
     expect(r.body.assistant.text).toBe("I can’t merge values like that yet. I can merge spellings that differ only in case or spaces when I find them, or you can write “treat Kiev and Київ as Kyiv”.");
     expect(JSON.stringify(r.body)).not.toContain("Merged the spelling");
     svc.script([say("Hello there.")]);
     expect((await send("hello")).body.assistant.text).toBe("Hello there.");
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+  });
+});
+
+describe("a finding stays open (keep-finding-open)", () => {
+  const all = async () => (await thread()).filter((m) => m.outcome === "propose_merge");
+  const second = async () => {
+    const widgets = [{ id: "by-city", component: "BarChart", props: { title: "By city" }, query: q(), layout: { col: 0, row: 0, w: 6, h: 3 }, confidence: 0.9 }];
+    return (await svc.api("POST", "/api/v1/dashboards", { sourceId: srcId, dashboard: { version: 2, title: "Cities too", widgets } })).body.id as string;
+  };
+
+  it("later messages keep it open and do not repeat it; a written request brings it back with no model call; the other dashboard's merge folds it", async () => {
+    await withClient((c) => c.query("DELETE FROM value_rules; DELETE FROM dashboard_messages"));
+    await admin("UPDATE crm.dirty SET ship_city = NULL", "pa_src");
+    await dropCache();
+    svc.script([say("ok")]);
+    const first = (await send("sort by city")).body.finding;
+    expect(first.detail).toMatchObject({ open: true, others: 0 });
+    const other = await second();
+    svc.script([say("ok")]);
+    expect((await send("tickets per month")).body.finding).toBeUndefined();
+    expect((await all()).map((m) => m.detail.open)).toEqual([true]);
+    expect((await all())[0].detail.others).toBe(1);
+
+    const calls = modelCalls();
+    for (const text of ["merge the city spellings", "merge the spellings"]) {
+      const r = await send(text);
+      expect([r.body.outcome, r.body.assistant.detail.open], JSON.stringify(r.body)).toEqual(["propose_merge", true]);
+      expect((await all()).map((m) => m.detail.open).filter(Boolean)).toHaveLength(1);
+      expect((await thread()).at(-1).id).toBe(r.body.assistant.id);
+    }
+    expect(modelCalls()).toBe(calls);
+    // another phrasing: the model answers, the code puts the pending finding in place of the fixed text
+    svc.script([say("Merged them.")]);
+    const guarded = await send("can you clean up the duplicates");
+    expect(guarded.body.outcome).toBe("propose_merge");
+    const mine = guarded.body.assistant.id;
+
+    // the same finding in the other dashboard is merged there
+    const there = await svc.api("POST", `/api/v1/dashboards/${other}/chat`, { message: "merge the city spellings", baseVersion: 1 });
+    expect(there.body.outcome).toBe("propose_merge");
+    expect((await svc.api("POST", `/api/v1/dashboards/${other}/chat/finding`, { messageId: there.body.assistant.id, action: "merge" }, { token: editor })).status).toBe(200);
+    const read = (await all()).at(-1);
+    expect(read.detail.open).toBe(false);
+    expect(read.detail.groups[0]).toMatchObject({ status: "merged", elsewhere: true });
+    const before = (await versions())[0].version;
+    const stale = await pick({ messageId: mine, action: "merge" }, editor);
+    expect([stale.status, stale.body.error]).toEqual([409, "finding_decided"]);
+    expect((await versions())[0].version).toBe(before);
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+  });
+
+  it("a finding from before a source change is not open and takes no pick", async () => {
+    const f = (await send("merge the city spellings")).body.assistant;
+    await withClient((c) => c.query("UPDATE dashboards SET chat_from_seq = (SELECT max(seq) FROM dashboard_messages WHERE dashboard_id = $1) WHERE id = $1", [dashId]));
+    expect((await all()).at(-1).detail.open).toBe(false);
+    const r = await pick({ messageId: f.id, action: "merge" }, editor);
+    expect([r.status, r.body.error]).toEqual([409, "finding_decided"]);
+    await withClient((c) => c.query("UPDATE dashboards SET chat_from_seq = NULL"));
   });
 });
 

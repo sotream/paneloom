@@ -120,7 +120,7 @@ export const operations: Doc = {
     post: { summary: "Edit one widget with the model; pinned fields are kept and listed in restored", body: ["instruction", "priorClarifications?"], codes: [200, 400, 404, 413, 415, 502, ...err] },
   },
   "/api/v1/dashboards/{id}/chat": {
-    get: { summary: "The conversation of a dashboard (up to 500 messages, oldest first) and the current version", codes: [200, 404, ...err] },
+    get: { summary: "The conversation of a dashboard (up to 500 messages, oldest first) and the current version; the detail of a propose_merge message is read now: groups decided by a rule or kept record (elsewhere: true when another dashboard made the rule), open, and others on an open finding (other dashboards of the source that read the column)", codes: [200, 404, ...err] },
     post: {
       summary: "Send a message: the model changes the dashboard (a new version), asks a question, answers in words or proposes to remove widgets (outcome changes, clarify, message, propose_remove); widgetId limits it to one widget; 409 version_changed when baseVersion is not current",
       body: ["message", "baseVersion", "widgetId?"], codes: [200, 400, 404, 409, 413, 415, 502, ...err],
@@ -133,7 +133,7 @@ export const operations: Doc = {
   },
   "/api/v1/dashboards/{id}/chat/finding": {
     post: {
-      summary: "Editor: pick on a finding of the chat (a message of outcome propose_merge): merge (creates the rules and a dashboard version of reason merge), keep (a kept record, no version) or add (new spellings join a rule); groups are indexes of the finding (default all pending), names a name by index; the answer is composed by the code, no model is called; 409 finding_decided for a group already decided; a changed name is checked as a rename (409 name_taken at /names/<index>, the same 422 codes); a merge whose name a rule already has adds to that rule",
+      summary: "Editor: pick on a finding of the chat (a message of outcome propose_merge): merge (creates the rules and a dashboard version of reason merge), keep (a kept record, no version) or add (new spellings join a rule); groups are indexes of the finding (default all pending), names a name by index; the answer is composed by the code, no model is called; 409 finding_decided for a group already decided (by this finding, or by a rule or kept record made elsewhere) and for a finding from before a source change; the detail of a finding carries open, others and elsewhere; a changed name is checked as a rename (409 name_taken at /names/<index>, the same 422 codes); a merge whose name a rule already has adds to that rule",
       body: ["messageId", "action", "groups?", "names?"], codes: [200, 400, 403, 404, 409, 413, 415, 422, ...err],
     },
   },

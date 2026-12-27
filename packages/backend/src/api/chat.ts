@@ -6,7 +6,7 @@ import { isHiddenColumn } from "@paneloom/data";
 import { chatTurn, ModelError, promptLimits, suggestPrompts, type ChatResult } from "@paneloom/model";
 import { laidOut } from "./model-layout.js";
 import { append, COLUMNS, MAX_MESSAGES, view, type Pending, type Row } from "./chat-messages.js";
-import { asksToMerge, findingAfterTurn, handMerge, MERGE_NOT_SUPPORTED } from "./findings.js";
+import { asksToMerge, findingAfterTurn, handMerge, MERGE_NOT_SUPPORTED, parseMergeRequest, pendingAnswer, readFindings, type CodeAnswer } from "./findings.js";
 export { MAX_MESSAGES };
 import { audit, inTransaction, introspect, wantsRelations } from "./access.js";
 import { modelTraceparent, reserveModelTokens, settleTokens } from "./budgets.js";
@@ -165,8 +165,9 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
     GET: async (req) => {
       const d = await findDashboard(pool, (req.params as Params).id, { actor: req.actor, need: "view" });
       // the stored assistant turns were written after the model saw the schema: the source grant is needed too (design 4)
-      await sourceOfAuthorized(pool, d, "use", req.actor);
-      const { rows } = await pool.query<Row>(`SELECT ${COLUMNS} FROM dashboard_messages WHERE dashboard_id = $1 ORDER BY seq LIMIT ${MAX_MESSAGES}`, [d.id]);
+      const source = await sourceOfAuthorized(pool, d, "use", req.actor);
+      const stored = await pool.query<Row>(`SELECT ${COLUMNS} FROM dashboard_messages WHERE dashboard_id = $1 ORDER BY seq LIMIT ${MAX_MESSAGES}`, [d.id]);
+      const rows = await readFindings(pool, source.id, d.id, stored.rows);
       const widgets = await widgetsOf(pool, d.id, d.document, rows);
       // a code-made message lists raw spellings of a column (a finding's groups, a pick's added and moved values, the candidates of a question): for every caller,
       // a viewer included, they go for a column that is hidden (the Settings list or the default pattern), as in `value-rules`; the rest of the detail stays
@@ -192,20 +193,33 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       if (scope !== undefined && !d.document.widgets.some((w) => w.id === scope)) throw new ApiError(404, "widget_not_found", "No such widget.");
       const entry = { sourceId: source.id, dashboardId: d.id, ...(scope !== undefined && { widgetId: scope as string }), text: message, traceId: req.traceId, actor: req.actor };
 
-      // a merge by hand (value-merge-chat part 3), or the column picked after its question: answered by code, no model call, nothing of it is sent to the model later
+      // an answer of the code in place of a turn: both messages are marked, so nothing of them is sent to the model later
+      const answerByCode = async (code: CodeAnswer, started: number, trace?: ChatResult["trace"]) => {
+        const actor = actorOf(req);
+        const stored = await inTransaction(pool, (c) => append(c, d.id, [{ role: "user", text: message, baseVersion: base as number, ...(scope !== undefined && { widgetId: scope as string }), detail: { codeMade: true }, ...(actor && { actor }) }, code]));
+        await audit(deps, { kind: "chat", status: code.outcome === "clarify" ? "clarification" : "ok", durationMs: performance.now() - started, ...entry });
+        const [u, a] = await readFindings(pool, source.id, d.id, stored);
+        const widgets = await widgetsOf(pool, d.id, d.document, [u!]);
+        return {
+          status: "ok", outcome: code.outcome, version: d.current_version, user: view(u!, req.actor?.id, widgets.get(u!.id)), assistant: view(a!, req.actor?.id),
+          trace: trace ?? { flow: "chat", provider: "", model: "", promptIds: [], attempts: [], totalMs: 0, promptTruncated: false },
+        };
+      };
+
+      // a request to see a pending finding again ("merge the channel spellings"), with a widget selected too: code, no model call
+      const again = parseMergeRequest(message);
+      if (again) {
+        const started = performance.now();
+        const code = await pendingAnswer(deps, source, d, message, again.column);
+        if (code) return answerByCode(code, started);
+      }
+
+      // a merge by hand (value-merge-chat part 3), or the column picked after its question: answered by code, no model call
       if (scope === undefined) {
         const lastMessage = (await pool.query<Row>(`SELECT ${COLUMNS} FROM dashboard_messages WHERE dashboard_id = $1 ORDER BY seq DESC LIMIT 1`, [d.id])).rows[0];
         const started = performance.now();
         const hand = await handMerge(deps, source, message, lastMessage);
-        if (hand) {
-          const actor = actorOf(req);
-          const stored = await inTransaction(pool, (c) => append(c, d.id, [{ role: "user", text: message, baseVersion: base as number, detail: { codeMade: true }, ...(actor && { actor }) }, hand]));
-          await audit(deps, { kind: "chat", status: hand.outcome === "clarify" ? "clarification" : "ok", durationMs: performance.now() - started, ...entry });
-          return {
-            status: "ok", outcome: hand.outcome, version: d.current_version, user: view(stored[0]!, req.actor?.id), assistant: view(stored[1]!, req.actor?.id),
-            trace: { flow: "chat", provider: "", model: "", promptIds: [], attempts: [], totalMs: 0, promptTruncated: false },
-          };
-        }
+        if (hand) return answerByCode(hand, started);
       }
 
       // the last turns after the dashboard's last source change (`chat_from_seq`), oldest first; a question that was answered by a question twice in a row is the last one allowed
@@ -256,8 +270,13 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       // a refusal (the scoped prompt tells the model to say the selection must be cleared) gets the fixed sentence; nothing else is replaced
       if (scope !== undefined && result.outcome === "message" && /\bselect(ed|ion)\b/i.test(result.text)) result.text = SCOPED_REFUSAL;
 
-      // a reply about merging is composed from what was applied: a model turn applies no rule, so a request to merge that changed no widget gets the fixed text (the 11 December case)
-      if (result.outcome === "message" && asksToMerge(message)) result.text = MERGE_NOT_SUPPORTED;
+      // a reply about merging is composed from what was applied: a model turn applies no rule, so a request to merge that changed no widget gets the pending finding,
+      // and only when there is none the fixed text (the 11 December case)
+      if (result.outcome === "message" && asksToMerge(message)) {
+        const code = await pendingAnswer(deps, source, d, message, again?.column);
+        if (code) return answerByCode(code, started, result.trace);
+        result.text = MERGE_NOT_SUPPORTED;
+      }
 
       // AI names a dashboard once; any other title of the answer is dropped (#943)
       if (result.outcome === "changes" && scope === undefined && result.dashboard.title !== d.document.title
@@ -306,8 +325,9 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       const widgets = await widgetsOf(pool, d.id, result.outcome === "changes" ? result.dashboard : d.document, [u!]);
       // after a turn that ended as changes or a message, a finding of spellings of one value for a column the widgets read (code, no model)
       const found = result.outcome === "changes" || result.outcome === "message" ? await findingAfterTurn(deps, d, result.outcome === "changes" ? result.dashboard : d.document, source, undefined, { traceId: req.traceId, actor: req.actor }) : undefined;
+      const finding = found && (await readFindings(pool, source.id, d.id, [found]))[0]!;
       return {
-        ...(found && { finding: view(found, req.actor?.id) }),
+        ...(finding && { finding: view(finding, req.actor?.id) }),
         status: "ok", outcome: result.outcome, version, user: view(u!, req.actor?.id, widgets.get(u!.id)), assistant: view(a!, req.actor?.id),
         ...(result.outcome === "changes" && { dashboard: result.dashboard, changes: result.changes, restored: result.restored }),
         ...(result.selection && { selection: result.selection }),
