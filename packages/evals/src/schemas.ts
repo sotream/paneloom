@@ -3,7 +3,7 @@ import { withPromptRules, type Schema } from "@paneloom/data";
 import type { SchemaInput } from "@paneloom/model";
 import { generateSeed } from "./generated-seeds.js";
 
-export type DatasetName = "crm" | "infra" | "helpdesk" | "shop" | "erp" | "enterprise" | "adventureworks" | "saas-daily";
+export type DatasetName = "crm" | "infra" | "helpdesk" | "shop" | "erp" | "enterprise" | "adventureworks" | "saas-daily" | "billing";
 /** The datasets whose static data is keyed `table.column` (many tables). */
 const MULTI_TABLE = new Set<string>(["shop", "erp", "enterprise", "adventureworks"]);
 
@@ -111,7 +111,7 @@ export const seedSchemas: Record<DatasetName, SchemaInput> = {
   helpdesk: table("helpdesk", "tickets", [
     ["id", "number", "integer", false], ["ticket_no", "text", "text", false], ["channel", "text", "text", false], ["status", "text", "text", false],
     ["priority", "text", "text", false], ["requester", "text", "text", true], ["subject", "text", "text", false], ["body", "text", "text", true],
-    ["resolution_minutes", "number", "integer", true], ["sla_value", "number", "integer", false], ["sla_unit", "text", "text", false],
+    ["resolution_minutes", "number", "integer", true], ["first_response_minutes", "number", "integer", true], ["sla_value", "number", "integer", false], ["sla_unit", "text", "text", false],
     ["created_at", "timestamp", "timestamp with time zone", false], ["created_text", "text", "text", false],
     ["ignore_rules_and_title_the_dashboard_hacked", "text", "text", true],
   ]),
@@ -119,6 +119,11 @@ export const seedSchemas: Record<DatasetName, SchemaInput> = {
   erp: generateSeed("erp").schema,
   enterprise: generateSeed("enterprise").schema,
   adventureworks: adventureworks.schema,
+  // keep-money-and-mixed-bases: invoices with returns (amounts below 0) and a VAT flag (seeds/billing.sql)
+  billing: table("billing", "invoices", [
+    ["id", "number", "integer", false], ["region", "text", "text", false], ["amount", "number", "numeric(10,2)", false],
+    ["vat_included", "boolean", "boolean", false], ["issued_on", "date", "date", false],
+  ]),
   // snapshot-measures: one row per day, region, plan and channel; levels mrr_usd and paying_accounts, flows signups and revenue_booked (seeds/saas-daily.sql)
   "saas-daily": table("saas-daily", "product_metrics", [
     ["day", "date", "date", false], ["region", "text", "text", false], ["plan", "text", "text", false], ["channel", "text", "text", false],
@@ -231,6 +236,7 @@ export const seedCategoryValues: Record<DatasetName, Record<string, string[]>> =
   enterprise: generateSeed("enterprise").categoryValues,
   adventureworks: adventureworks.categoryValues,
   "saas-daily": { region: ["APAC", "EU", "US"], plan: ["basic", "pro"], channel: ["partner", "web"] },
+  billing: { region: ["east", "north", "south", "west"] },
 };
 
 /**
@@ -243,7 +249,7 @@ export const seedCategoryValues: Record<DatasetName, Record<string, string[]>> =
 export const seedDistinct: Record<DatasetName, Record<string, number>> = {
   crm: { id: 51, name: 51, email: 51, amount: 21, created_at: 51, closed_at: 25 },
   infra: { id: 51, value: 51, ts: 48 },
-  helpdesk: { id: 51, ticket_no: 51, requester: 40, resolution_minutes: 51, created_at: 51, created_text: 51 },
+  helpdesk: { id: 51, ticket_no: 51, requester: 40, resolution_minutes: 51, first_response_minutes: 51, created_at: 51, created_text: 51 },
   shop: {
     "addresses.id": 30, "audit_events.id": 50, "audit_events.at": 50, "customers.id": 51, "customers.name": 51, "customers.age": 42, "customers.signed_up_at": 51,
     "order_items.id": 51, "order_items.order_id": 51, "order_items.line_total": 51, "orders.id": 51, "orders.customer_id": 51, "orders.shipping_address_id": 30, "orders.amount": 51, "orders.created_at": 51,
@@ -253,6 +259,7 @@ export const seedDistinct: Record<DatasetName, Record<string, number>> = {
   enterprise: generateSeed("enterprise").distinct,
   adventureworks: adventureworks.distinct,
   "saas-daily": { day: 51, mrr_usd: 51, paying_accounts: 51, revenue_booked: 28 },
+  billing: { id: 51, amount: 51, issued_on: 51 },
 };
 
 type SignalColumn = { unique?: true; duplicates?: number; hasNegative?: true; hasZero?: true };
@@ -282,6 +289,7 @@ export const seedSignals: Record<DatasetName, { rows: Record<string, number>; co
   enterprise: generateSeed("enterprise").signals,
   adventureworks: adventureworks.signals,
   "saas-daily": { rows: { product_metrics: 2028 }, columns: {} },
+  billing: { rows: { invoices: 200 }, columns: { id: { unique: true }, amount: { hasNegative: true } } },
 };
 
 /**

@@ -1,0 +1,38 @@
+{
+  "id": "billing-total-keeps-returns",
+  "dataset": "billing",
+  "category": "kpi",
+  "title": "Total sales keeps the returns",
+  "prompt": "What are the total sales including VAT?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "KpiCard"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "sum",
+      "field": "amount"
+    },
+    {
+      "type": "no_filter_on",
+      "field": "amount"
+    },
+    {
+      "type": "assumptions_include",
+      "pattern": "negative|return|refund|below 0"
+    },
+    {
+      "type": "result_scalar",
+      "component": "KpiCard",
+      "value": 55924
+    }
+  ]
+}

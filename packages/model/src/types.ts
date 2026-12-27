@@ -328,6 +328,16 @@ export type PromptId = "generate@1" | "repair@1" | "edit@1" | "edit-repair@1" | 
   | "chat@203" | "chat-repair@203"
   | "chat@204" | "chat-repair@204"
   | "select@1" | "select@2" | "select@3"
+  | "generate@203" | "repair@203" | "edit@203" | "edit-repair@203"
+  | "generate@204" | "repair@204" | "edit@204" | "edit-repair@204"
+  | "generate@205" | "repair@205" | "edit@205" | "edit-repair@205" | "chat@205" | "chat-repair@205"
+  | "generate@206" | "repair@206" | "edit@206" | "edit-repair@206" | "chat@206" | "chat-repair@206"
+  | "generate@207" | "repair@207" | "edit@207" | "edit-repair@207" | "chat@207" | "chat-repair@207"
+  | "generate@208" | "repair@208" | "edit@208" | "edit-repair@208" | "chat@208" | "chat-repair@208"
+  | "generate@209" | "repair@209" | "edit@209" | "edit-repair@209" | "chat@209" | "chat-repair@209"
+  | "generate@210" | "repair@210" | "edit@210" | "edit-repair@210" | "chat@210" | "chat-repair@210"
+  | "chat@211" | "chat-repair@211"
+  | "chat@212" | "chat-repair@212"
   | "synonyms@1";
 
 export type WidgetOutcome = {

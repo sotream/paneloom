@@ -1,0 +1,36 @@
+{
+  "id": "hd-first-response-by-channel",
+  "dataset": "helpdesk",
+  "category": "comparison",
+  "title": "Average first response time by channel",
+  "prompt": "What is the average first response time by channel?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ]
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "avg",
+      "field": "first_response_minutes"
+    },
+    {
+      "type": "uses_column",
+      "column": "channel"
+    },
+    {
+      "type": "no_filter_on",
+      "field": "first_response_minutes"
+    }
+  ]
+}

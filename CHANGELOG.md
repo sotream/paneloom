@@ -4,6 +4,7 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+- **Changed (model):** negative money (returns, refunds) stays in a sum or average unless you ask to leave it out; the model asks when one column mixes amounts with and without tax or in two currencies, and marks a mix it builds anyway as low confidence; it no longer says "all" for a filtered query (#1259).
 - **Fixed (image labels):** the label `licenses` says `Apache-2.0` instead of `NOASSERTION`, and `base.name` names the base image without a digest that went stale.
 - **Changed (deploy examples and docs):** `deploy/k8s` and `deploy/ecs` name the published image of `v0.1.0` by its digest, and the documents say where the image is and how to verify it.
 - **Fixed (release pipeline):** the arm64 image is pulled by its own digest, so the check of the second platform no longer stops the release, and the build provenance is attested as SLSA v1, the version BuildKit writes.
