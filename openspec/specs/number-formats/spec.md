@@ -65,7 +65,7 @@ A value in the source's currency (no widget `unit`, no explicit `decimals`) on a
 
 ### Requirement: A bar chart's labels share one format
 
-The value labels of a bar chart in the source's currency (no `unit`, no explicit `decimals`) SHALL be written by the compact format of "Compact format of chart labels", each label by its own value (the format has at most 3 significant digits, so no shared fraction rule is needed). The measure column of the chart's "Show all" table SHALL keep full numbers by one decision over every fetched row: no fraction digits when the largest absolute value among them is 1,000 or more, otherwise the currency's own fraction digits. An explicit `decimals` SHALL still win, and a value with no currency, a `unit` or a `number` or `percent` format SHALL be unchanged. This replaces the per-label rule and the shared fraction rule for the labels of a bar chart; the KPI card, the table column and the line axis rules are unchanged.
+A bar chart's value labels in the source's currency (no `unit`, no `decimals`) SHALL use the compact format ("Compact format of chart labels"); labels under 1,000 then follow "Bar labels share one number of decimals". The "Show all" measure column SHALL keep full numbers by one decision over every fetched row: no fraction digits when the largest absolute value is 1,000 or more, else the currency's own. A value with a `unit` or no currency keeps its own format there.
 
 #### Scenario: A large value decides
 
@@ -172,3 +172,36 @@ A share of a total in a note ("40% of total") SHALL be written in whole percent 
 
 - **WHEN** the rest sums to 0
 - **THEN** it reads "100%"
+
+### Requirement: Bar labels share one number of decimals
+
+All bar value labels of one chart that are written without K, M or B SHALL show the same number of decimals, 0 by default, for number, percent and currency, rounded half away from zero. The number SHALL be the fewest at which no non-zero value reads as 0 and no two adjacent bars with different compact labels read equal. It never exceeds what the compact label would show. K, M and B labels are unchanged.
+
+#### Scenario: The smallest bar
+
+- **GIVEN** the values 424, 413, 331, 225, 105 and 29.9
+- **THEN** the labels read “424”, “413”, “331”, “225”, “105” and “30”
+
+#### Scenario: Neighbours would look equal
+
+- **GIVEN** adjacent values 30 and 29.9
+- **THEN** they read “30.0” and “29.9”, and every other label under 1,000 of the chart has one decimal
+
+#### Scenario: A value would read zero
+
+- **GIVEN** the values 12 and 0.4
+- **THEN** they read “12.0” and “0.4”
+
+#### Scenario: Equal values
+
+- **GIVEN** two adjacent values of 29.9
+- **THEN** they read “30” and “30”
+
+### Requirement: The exact value stays beside a rounded bar label
+
+A bar label rounded by "Bar labels share one number of decimals" SHALL keep the value in its tooltip and accessible name, and the "Show all" table SHALL be unchanged. The note under the bars ("tied at", "all at") SHALL write values with the same number of decimals as the labels.
+
+#### Scenario: Tooltip
+
+- **WHEN** a person hovers a bar labelled “30” whose value is 29.9
+- **THEN** the tooltip reads “29.9”

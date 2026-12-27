@@ -169,7 +169,7 @@ The `KpiCard` props SHALL accept an optional `polarity` with the values `higher_
 
 ### Requirement: A KPI compares complete periods
 
-A KpiCard with a time bucket of week to year whose last bucket is partial SHALL show the last complete bucket and its delta to the one before, and the Sparkline SHALL draw the partial end as a hollow dot. A range with both ends is unchanged.
+A KpiCard with a time bucket of week to year SHALL skip every trailing partial bucket: it shows the last complete one and its delta to the one before, and the Sparkline draws the partial end dashed with a hollow dot. With no complete bucket it shows the earliest partial one. A range with both ends is unchanged.
 
 #### Scenario: November is partial
 
@@ -190,6 +190,11 @@ A KpiCard with a time bucket of week to year whose last bucket is partial SHALL 
 
 - **WHEN** the last bucket is complete
 - **THEN** the card is as before
+
+#### Scenario: Two partial buckets
+
+- **GIVEN** October and November complete, December and January partial
+- **THEN** the card shows November against October
 
 ### Requirement: A KPI's low-confidence badge and notes are one line
 
@@ -233,3 +238,23 @@ The one line SHALL have a `Tooltip`: first the canvas's low-confidence hint when
 
 - **WHEN** a screen reader reads the card with a badge and two notes
 - **THEN** it reads "Low confidence", then both notes, whole, even where the eye sees them cut
+
+### Requirement: The change is never cut by the note
+
+In the change row the `Delta` with its comparison SHALL never be cut or shrunk. The line of badge and notes SHALL take the width left beside it, at the right. When less than 8.5 times the `caption` font size is left, the whole line SHALL go to its own line under the change, still one line with an ellipsis. This replaces "never wrapped" of "A KPI's low-confidence badge and notes are one line". The card SHALL stay inside its widget at every size.
+
+#### Scenario: Room for both
+
+- **WHEN** a card 360 px wide shows "+14.6%" "vs Sep" and a long note
+- **THEN** the change is whole and the note is beside it, cut with an ellipsis
+
+#### Scenario: Not enough room
+
+- **WHEN** the same card is 210 px wide
+- **THEN** "+14.6% vs Sep" is whole, and the note is on its own line under it
+
+#### Scenario: A card two rows high
+
+- **GIVEN** a KPI widget 160 px high
+- **WHEN** its note is on its own line
+- **THEN** the value, the change and the note are all visible, none clipped
