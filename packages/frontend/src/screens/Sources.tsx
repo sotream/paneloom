@@ -15,8 +15,8 @@ import {
   CONNECT_FAILED,
   connectFailure,
   connectFocus,
-  CSV_HINT,
   CSV_REQUIRED,
+  CSV_UPLOAD_HINT,
   csvFailure,
   csvFileProblem,
   CURRENCY_ALL,
@@ -693,10 +693,9 @@ function UploadForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDon
       <form ref={f.form} noValidate onSubmit={(e) => void submit(e)}>
         <DialogBody>
           {notice && <Notice tone="error">{notice}</Notice>}
-          <FileInput label="CSV file" required help={CSV_HINT} accept={CSV_ACCEPT} file={file ?? null} uploading={!!busy} onFiles={onFiles} onCancel={() => busy?.abort()} {...(fileError !== undefined && { error: fileError })} />
+          <FileInput label="CSV file" required help={CSV_UPLOAD_HINT} accept={CSV_ACCEPT} file={file ?? null} uploading={!!busy} onFiles={onFiles} onCancel={() => busy?.abort()} {...(fileError !== undefined && { error: fileError })} />
           <TextInput label="Name" required help={nameHint(f.values.name, keys)} {...f.field("name")} />
           <CurrencySelect value={currency} onChange={setCurrency} />
-          <Notice>The file is stored in this server's sandbox database. Formulas are not run.</Notice>
         </DialogBody>
         <DialogFooter>
           <Button onClick={onCancel}>Cancel</Button>

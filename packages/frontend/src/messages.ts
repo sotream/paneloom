@@ -406,6 +406,8 @@ export const SETTINGS_INVALID = "The setting was not saved and is unchanged.";
 
 // ---- Upload CSV: what the screen checks before it sends, and what each failure of the server says (design of `form-components`, section 8)
 export const CSV_HINT = "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns.";
+/** The hint of Upload CSV only: the one consequence worth knowing before "Upload". */
+export const CSV_UPLOAD_HINT = `${CSV_HINT} Paneloom keeps a copy: later changes to your file won't show here until you replace it.`;
 /** What the file chooser offers, for the upload and the replacement. */
 export const CSV_ACCEPT = ".csv,.tsv,text/csv,text/tab-separated-values";
 export const CSV_MAX_BYTES = 52_428_800;
