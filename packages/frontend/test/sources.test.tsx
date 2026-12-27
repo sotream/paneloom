@@ -834,7 +834,7 @@ describe("upload a CSV", () => {
   it("shows the hint, chooses a file and prefills the name; there is no Key field", async () => {
     const { user } = await openUpload(setup(), null);
     expect(screen.getByRole("group", { name: "CSV file" })).toBeTruthy();
-    expect(zoneLine()).toBe("Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns.");
+    expect(zoneLine()).toBe("Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns. Paneloom keeps a copy: later changes to your file won't show here until you replace it.");
     expect(document.activeElement).toBe(fileInput());
     await user.upload(fileInput(), csv());
     expect(screen.getByText("sales.csv")).toBeTruthy();
@@ -853,7 +853,7 @@ describe("upload a CSV", () => {
     const api = setup();
     api.on("POST", `${S}/csv`, { status: 201, body: { ...SALES, dataset: { table: "sales", rowCount: 2, columns: [1, 2, 3] } } });
     const { user } = await openUpload(api);
-    expect(screen.getByText("The file is stored in this server's sandbox database. Formulas are not run.").closest(".pl-notice--info")).toBeTruthy();
+    expect(document.querySelector(".pl-notice")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Upload" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const c = (await api.waitForCalls("POST", `${S}/csv`, 1))[0];
