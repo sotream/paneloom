@@ -223,8 +223,8 @@ export interface RunResult {
   /** An empty result with a period: the first and last date of the period's column over the whole table. */
   dataBounds?: { column: string; min: string | null; max: string | null };
   /** A line chart with week, month, quarter or year buckets: whether the first and the last bucket are cut. */
-  /** `from` and `until` (ISO days, UTC): the data's first and last day, present when an end is partial. */
-  partialBuckets?: { first: boolean; last: boolean; from?: string; until?: string };
+  /** `from` and `until` (ISO days, UTC): the data's first day and its latest day not after today, present when an end is partial. `lastCount`: trailing partial buckets, when 2 or more. */
+  partialBuckets?: { first: boolean; last: boolean; lastCount?: number; from?: string; until?: string };
   /** Which dashboard filters the server applied to this widget and which it skipped; present when filters with a value were sent. */
   dashboardFilters?: DashboardFilters;
   /** The fields of sum and avg measures that some of the filtered rows lack (only where `missing` is above 0). */

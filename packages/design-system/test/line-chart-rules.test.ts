@@ -107,6 +107,12 @@ describe("segmentsOf", () => {
     expect(s.dashed).toEqual([[p(2), p(3)]]);
     expect(s.hollow).toEqual([p(3)]);
   });
+  it("two partial points: both segments from the last complete point dashed, both points hollow", () => {
+    const s = segmentsOf([p(0), p(1), p(2), p(3)], { first: false, last: true, lastCount: 2 });
+    expect(s.solid).toEqual([[p(0), p(1)]]);
+    expect(s.dashed).toEqual([[p(1), p(2)], [p(2), p(3)]]);
+    expect(s.hollow).toEqual([p(2), p(3)]);
+  });
   it("both ends partial", () => {
     const s = segmentsOf([p(0), p(1), p(2), p(3)], { first: true, last: true });
     expect(s.dashed).toEqual([[p(0), p(1)], [p(2), p(3)]]);

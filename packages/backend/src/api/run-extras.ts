@@ -6,8 +6,8 @@ export type RunFacts = {
   /** The data's own range, for an empty result with a period: min and max of the period's column over the whole table. */
   dataBounds?: { column: string; min: string | null; max: string | null };
   /** For a time series (a LineChart, or a KpiCard with a time bucket) of week, month, quarter or year buckets: whether the first and the last bucket are cut. */
-  /** `from` and `until`: the first and last day (ISO, UTC) of the filtered data, present when an end is partial. */
-  partialBuckets?: { first: boolean; last: boolean; from?: string; until?: string };
+  /** `from` and `until`: the first day of the filtered data and its latest day not after today (ISO, UTC), present when an end is partial. `lastCount`: how many trailing buckets are partial, only when 2 or more. */
+  partialBuckets?: { first: boolean; last: boolean; lastCount?: number; from?: string; until?: string };
   /** For sum and avg of a field: how many of the filtered rows have no value, only where some do not. */
   missing?: { field: string; missing: number; total: number }[];
   /** For a widget that counts rows: the id-like columns of its table that repeat (`rows` above `distinct`), under its filters. */
@@ -19,7 +19,7 @@ export type RunFacts = {
 };
 
 /** What the extras may use besides the widget: the columns that are hidden (never looked at) and the moment the run must be done by. */
-export type ExtrasOptions = { hidden?: readonly string[]; deadline?: number; dateRange?: { field: string; from: string; to: string } };
+export type ExtrasOptions = { hidden?: readonly string[]; deadline?: number; dateRange?: { field: string; from: string; to: string }; /** YYYY-MM-DD (UTC); defaults to now. */ today?: string };
 
 const COARSE = new Set(["week", "month", "quarter", "year"]);
 const day = (v: unknown): string | null => (v === null || v === undefined ? null : String(v).slice(0, 10));
@@ -172,8 +172,28 @@ async function ownFacts(adapter: Adapter, conn: Connection, schema: Schema, widg
           const values = result.rows.map((r) => day(r[series.alias])).filter((v): v is string => v !== null).sort();
           const [lo, hi] = [day(row["n_min"]), day(row["n_max"])];
           if (values.length > 0 && lo !== null && hi !== null) {
-            const p = partialOf(series.bucket!, values[0]!, values[values.length - 1]!, lo, hi);
-            facts.partialBuckets = p.first || p.last ? { ...p, from: lo, until: hi } : p;
+            const today = options.today ?? new Date().toISOString().slice(0, 10);
+            // the latest date that is not after today; asked for only when the data goes past today
+            let until: string | null = hi;
+            if (hi > today) {
+              try {
+                const upTo = { field: series.field, ...tableOf(q, series), op: "lte", value: today };
+                until = day((await one({ ...base, measures: [{ agg: "max", field: series.field, ...tableOf(q, series), alias: "n_until" }], filters: [...q.filters, upTo] }))?.["n_until"]);
+              } catch {
+                until = null;
+              }
+            }
+            // a trailing bucket is partial when today has not left it, or when it ends after the data does
+            const buckets = [...new Set(values)];
+            let tail = 0;
+            while (tail < buckets.length) {
+              const end = lastDayOf(series.bucket!, buckets[buckets.length - 1 - tail]!);
+              if (end < today && !(until !== null && end > until)) break;
+              tail++;
+            }
+            const first = partialOf(series.bucket!, values[0]!, values[values.length - 1]!, lo, hi).first;
+            const p = { first, last: tail > 0, ...(tail > 1 && { lastCount: tail }) };
+            facts.partialBuckets = p.first || p.last ? { ...p, from: lo, ...(until !== null && { until }) } : p;
           }
         }
         const total = Number(row["n_total"]);
