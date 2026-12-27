@@ -136,3 +136,8 @@ export const Inline: Story = {
 export const DefaultFourRows: Story = {
   render: () => <Row>{card("Leads (4 rows)", <KpiCard value="1,284" current={61} previous={52} polarity="higher_is_better" comparison="vs Sep" series={series} />, 3, 4)}</Row>,
 };
+
+const longNote = <KpiCard variant="inline" value="$184,260" current={184260} previous={160784} polarity="higher_is_better" comparison="vs Sep" notes={["9 of 3,436 rows have no Amount"]} />;
+
+/** The change is never cut by the note: beside it in a 360 px card, on its own line under it in a 210 px one, all inside a card two rows high. */
+export const LongNote: Story = { render: () => <Row>{sized("Won amount (360 px)", longNote, 360, 2)}{sized("Won amount (210 px)", longNote, 210, 2)}</Row> };
