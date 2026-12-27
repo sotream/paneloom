@@ -57,7 +57,7 @@ export interface AskAiProps {
   /** The panel is shown (the layouts of `dashboard-start-screen`); while it is not, the component stays mounted (it loads the conversation) and draws nothing. */
   visible: boolean;
   /** The conversation as the page needs it to choose a layout: whether it is loaded, how many messages it has, whether a turn is on screen (running or failed). */
-  onConversation: (c: { id: string | undefined; settled: boolean; count: number; turn: boolean }) => void;
+  onConversation: (c: { id: string | undefined; settled: boolean; count: number; turn: boolean; /** The panel is an open sheet, over the canvas. */ covering: boolean }) => void;
   /** The first request, sent from the start screen: a new `n` sends `text` at once (the panel opens, expanded or as a sheet, with the message and the running answer). */
   first?: { text: string; n: number; /** An unedited idea from the start screen. */ plain?: boolean } | undefined;
   /** The panel has taken `first`: the page forgets it. */
@@ -176,9 +176,9 @@ export function AskAi(p: AskAiProps) {
   // the stored messages count from the load itself: `messages` is filled by an effect a render later, and a layout must not flash between the two
   const count = cleared ? messages.length : Math.max(chat.state === "ok" && chat.data ? chat.data.messages.length : 0, messages.length);
   useEffect(() => {
-    p.onConversation({ id, settled, count, turn: turn !== undefined });
+    p.onConversation({ id, settled, count, turn: turn !== undefined, covering: p.sheet && open });
     // the callback is the page's setter
-  }, [id, settled, count, turn !== undefined]);
+  }, [id, settled, count, turn !== undefined, p.sheet && open]);
   // the first request, from the start screen: the panel opens at once with the message and the running answer, and the box takes focus. A layout effect, so the running turn
   // is in the DOM in the same synchronous commit as the panel (the motion of the switch measures it)
   useLayoutEffect(() => {
