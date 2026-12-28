@@ -2,7 +2,7 @@
 
 ### Requirement: Negative money stays in
 
-Over item 2 of 'The prompt uses row counts, repeated identifiers and negative values', the rule SHALL NOT list a price or an amount paid among columns that cannot be below 0. It SHALL say that negative money (a return, a refund) stays in, with an assumption that negative values are included, unless the person asks to leave them out. Durations, ages, quantities and counts are filtered as before.
+Over item 2 of 'The prompt uses row counts, repeated identifiers and negative values', the rule SHALL NOT list a price or an amount paid among columns that cannot be below 0. It SHALL say that negative money (a return, a refund) stays in, with an assumption that negative values are included, unless the person asks to leave them out. Durations, ages, quantities and counts are filtered as before. The rule and its example SHALL call the dropped negative values "excluded".
 
 #### Scenario: Sales with returns
 
