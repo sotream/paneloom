@@ -271,6 +271,8 @@ export interface FindingGroupView {
   add?: string;
   /** Merged by a rule that another dashboard made. */
   elsewhere?: boolean;
+  /** Decided together with other groups by one pick: no line of its own. */
+  bulk?: true;
 }
 
 /** The `detail` of a message of outcome `propose_merge`, made by the server's code (every caller reads it; for a column that is hidden, the groups are dropped). */
@@ -304,6 +306,12 @@ export interface ValueRuleView {
   /** False when the column is no longer a text column of the source. */
   active: boolean;
   actor: { id: string; kind: string; label: string } | null;
+  /** The name is not one of the spellings. */
+  renamed: boolean;
+  /** Who renamed it; null when not renamed or unknown. */
+  renamedBy: { id: string; kind: string; label: string } | null;
+  /** How many dashboards of the source read the column. */
+  dashboards: number;
   createdAt: string;
 }
 

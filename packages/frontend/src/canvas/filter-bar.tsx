@@ -6,13 +6,13 @@ import { useCanEdit, useEnv } from "../env.js";
 import { naturalSort } from "./value-order.js";
 import { filterOptions, type ActiveFilter, type FilterValue } from "./dashboard-filters.js";
 import type { WState } from "./runs.js";
-import { markerOf, ruleNamed, useValueRules } from "../value-rules.js";
+import { markerOf, ruleNamed, useValueRules, type MarkerViewer } from "../value-rules.js";
 import type { ValueRuleView } from "../types.js";
 
 export type FilterWidget = Extract<Widget, { component: "Filter" }>;
 
 /** The values of a Filter's last run in the natural order of its column (enum order, numbers by size, dates in time, text A to Z), "(No <label>)" last. */
-export function choicesOf(widget: FilterWidget, state: WState | undefined, rules: readonly ValueRuleView[] = []): FilterChoice[] | undefined {
+export function choicesOf(widget: FilterWidget, state: WState | undefined, rules: readonly ValueRuleView[] = [], viewer: MarkerViewer = {}): FilterChoice[] | undefined {
   if (state?.status !== "ready" || !state.result) return undefined;
   const { values, blank } = filterOptions(state.result.rows, widget.query.dimensions[0]?.alias ?? "", widget.props.control);
   const text = (v: string) => (blank.has(v) ? noCategory(widget.props.label) : v);
@@ -21,7 +21,7 @@ export function choicesOf(widget: FilterWidget, state: WState | undefined, rules
   const d = widget.query.dimensions[0];
   const own = d !== undefined && d.bucket === undefined && (d.table === undefined || d.table === widget.query.table);
   return [...ordered, ...values.filter((v) => blank.has(v))].map((v) => {
-    const merged = own && !blank.has(v) ? markerOf(ruleNamed(rules, widget.query.table, d.field, v)) : undefined;
+    const merged = own && !blank.has(v) ? markerOf(ruleNamed(rules, widget.query.table, d.field, v), viewer) : undefined;
     return { value: v, label: text(v), ...(merged && { merged }) };
   });
 }
@@ -70,8 +70,8 @@ function One({ widget, state, value, onChange, today, peek }: { peek: boolean; w
       />
     );
   }
-  const { rules } = useValueRules();
-  const options = choicesOf(widget, state, rules.length === 0 ? undefined : rules);
+  const { rules, sourceId, me } = useValueRules();
+  const options = choicesOf(widget, state, rules.length === 0 ? undefined : rules, { me, sourceId });
   const note = cutNote(widget, state);
   const unavailable = !state || state.status === "loading" ? "Loading" : !options || options.length === 0 ? "No values" : undefined;
   if (control === "select") {

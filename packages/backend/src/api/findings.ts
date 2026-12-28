@@ -8,7 +8,7 @@ import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
 import type { Route } from "./sources.js";
 import { addVersion, findDashboard, getSettings, readDocument, sourceOfAuthorized } from "./store.js";
 import { synonymFinding } from "./synonyms.js";
-import { addRecords, auditRule, loadRecords, namedValues, nameTaken, nameTakenError, ruleAudit, ruleName, validValues, RULE_LIMITS, type Move, type RuleRecord } from "./value-rules.js";
+import { addRecords, auditRule, loadRecords, namedValues, nameTaken, nameTakenError, ruleAudit, ruleName, validValues, RECORD_COLUMNS, RULE_LIMITS, type Move, type RuleRecord } from "./value-rules.js";
 import { ApiError, actorOf, bodyObject, invalid, isRecord, isUuid, type Issue } from "./util.js";
 import type { Actor } from "../auth/roles.js";
 
@@ -32,6 +32,8 @@ export type FindingGroup = {
   /** A new-spelling group: the rule the values join. */
   add?: string;
   ruleId?: string;
+  /** Decided together with other groups by one pick: the finding draws no line for it. */
+  bulk?: true;
   /** Added at read time: merged by a rule that another dashboard made. */
   elsewhere?: true;
 };
@@ -473,7 +475,7 @@ async function extendRule(c: pg.PoolClient, sourceId: string, table: string, col
   const all = [...rule.values, ...fresh];
   if (!validValues(all)) throw new ApiError(422, "limit_reached", "The limit of value rules is reached.");
   const moves: Move[] = [];
-  for (const o of (await c.query<RuleRecord>('SELECT id, kind, table_name, column_name, name, "values", actor_id, actor_kind, actor_label, dashboard_id, version, created_at FROM value_rules WHERE source_id = $1 AND kind = \'merge\' AND table_name = $2 AND column_name = $3 AND id <> $4', [sourceId, table, column, rule.id])).rows) {
+  for (const o of (await c.query<RuleRecord>(`SELECT ${RECORD_COLUMNS} FROM value_rules WHERE source_id = $1 AND kind = 'merge' AND table_name = $2 AND column_name = $3 AND id <> $4`, [sourceId, table, column, rule.id])).rows) {
     const left = o.values.filter((v) => !fresh.includes(v));
     if (left.length === o.values.length) continue;
     const { values: _all, ...row } = o;
@@ -616,6 +618,7 @@ export function findingRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route
             fresh.forEach((p, k) => { next.groups[p.i]!.status = "merged"; next.groups[p.i]!.ruleId = made.ids[k]!; if (p.name !== p.g.name) next.groups[p.i]!.name = p.name; });
             await auditRule(c, source, req.actor, req.traceId, d.id, ruleAudit.added(detail.column, source.name, count, picked.length, detail.origin === "ai"));
           }
+          if (picked.length > 1) for (const p of picked) next.groups[p.i]!.bulk = true;
           await c.query("UPDATE dashboard_messages SET detail = $2 WHERE id = $1", [msg.id, JSON.stringify(next)]);
           const stored = await append(c, d.id, [user, {
             role: "assistant", text, outcome: "merged", ...(version !== null && { version }),
@@ -666,8 +669,8 @@ export async function undoMerge(c: pg.PoolClient, source: Pick<SourceRow, "id" |
       else if (mv.deleted) {
         const o = mv.deleted;
         await c.query(
-          'INSERT INTO value_rules (id, source_id, kind, table_name, column_name, name, "values", actor_id, actor_kind, actor_label, dashboard_id, version, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)',
-          [mv.ruleId, source.id, o.kind, o.table_name, o.column_name, o.name, JSON.stringify(back), o.actor_id, o.actor_kind, o.actor_label, o.dashboard_id, o.version, o.created_at],
+          'INSERT INTO value_rules (id, source_id, kind, table_name, column_name, name, "values", actor_id, actor_kind, actor_label, dashboard_id, version, created_at, renamed_by_id, renamed_by_kind, renamed_by_label) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)',
+          [mv.ruleId, source.id, o.kind, o.table_name, o.column_name, o.name, JSON.stringify(back), o.actor_id, o.actor_kind, o.actor_label, o.dashboard_id, o.version, o.created_at, o.renamed_by_id, o.renamed_by_kind, o.renamed_by_label],
         );
       }
       columns.add(d.column);

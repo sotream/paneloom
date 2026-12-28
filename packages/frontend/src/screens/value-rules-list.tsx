@@ -1,30 +1,31 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Button, CloseIcon, FINDING_CHIPS_MAX, PencilIcon, SettingsRow, TrashIcon, groupedCount, hasInvisibleDifference, spellingText } from "@paneloom/design-system";
+import { Button, CloseIcon, PencilIcon, TrashIcon, groupedCount, hasInvisibleDifference, pageColumnWidths, spellingText } from "@paneloom/design-system";
 import { nameError } from "../chat/findings.js";
 import { nameTakenMessage } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import type { ValueRuleView } from "../types.js";
-import { TextInput } from "../ui/index.js";
+import { Menu, MenuItem, Table, TextInput } from "../ui/index.js";
+import { NOT_SAVED, RemoveRulesDialog } from "../remove-rules-dialog.js";
 
-const NOT_SAVED = "The change was not saved. Try again.";
 const SAME_NAME = "Same name as another rule. Their rows are counted together.";
 
-/** The spellings of a rule: each with its rows, an invisible difference in quotes and the monospace style (at most 5, then "and k more"). */
+/** Every spelling of a rule with its rows, " · " between them; an invisible difference in quotes and the monospace style. */
 function Spellings({ values }: { values: ValueRuleView["values"] }) {
-  const shown = values.slice(0, FINDING_CHIPS_MAX);
   return (
     <>
-      {shown.map((v, i) => (
+      {values.map((v, i) => (
         <span key={v.value}>
-          {i > 0 && ", "}
+          {i > 0 && " · "}
           <span className={hasInvisibleDifference(v.value) ? "pl-t-code" : undefined}>{spellingText(v.value)}</span> {groupedCount(v.rows)}
         </span>
       ))}
-      {values.length > shown.length && `, and ${values.length - shown.length} more`}
     </>
   );
 }
+
+/** "Edit name" and the ⋯ button side by side, or "Save" and "Cancel", with the cell's padding. */
+const ACTIONS_COLUMN = 200;
 
 /**
  * The "Value rules" list of a source page (`source-screens`): the rules by column, each with its spellings; an editor or an admin renames or removes one.
@@ -35,11 +36,12 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
   const canEdit = me !== undefined && me.role !== "viewer";
   const [load, , set] = useLoad((s) => api.valueRules(sourceId, s), [sourceId]);
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
+  const [removing, setRemoving] = useState<ValueRuleView>();
   const [editing, setEditing] = useState<{ id: string; value: string; taken?: string }>();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string>();
   const opened = useRef(false);
-  const target = useRef<HTMLElement>(null);
+  const target = useRef<HTMLDivElement>(null);
   const rules = load.state === "ok" ? load.data.rules.filter((r) => !gone.has(r.id)) : [];
 
   const columns = new Map<string, { table: string; column: string; rules: ValueRuleView[] }>();
@@ -62,21 +64,6 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
 
   if (rules.length === 0) return null;
 
-  async function remove(r: ValueRuleView) {
-    setGone((s) => new Set(s).add(r.id));
-    setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== r.id)));
-    try {
-      await api.removeValueRule(sourceId, r.id);
-    } catch {
-      setGone((s) => {
-        const n = new Set(s);
-        n.delete(r.id);
-        return n;
-      });
-      setErrors((e) => ({ ...e, [r.id]: NOT_SAVED }));
-    }
-  }
-
   async function save(r: ValueRuleView, name: string) {
     setBusy(r.id);
     try {
@@ -93,69 +80,105 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
     setBusy(undefined);
   }
 
+  const widths = pageColumnWidths([
+    // the label of the name field, so the column does not widen when it opens
+    { header: "Name", lines: ["Name shown on charts", ...rules.map((r) => r.name)] },
+    { header: "Spellings", lines: rules.map((r) => r.values.map((v) => `${spellingText(v.value)} ${groupedCount(v.rows)}`).join(" · ")) },
+    { header: "Actions", lines: [] },
+  ]);
+  widths[2] = ACTIONS_COLUMN;
+
   function row(r: ValueRuleView): ReactNode {
     const open = editing?.id === r.id ? editing : undefined;
     const error = errors[r.id];
     const missing = csv ? "column not in the file" : "column not in the source";
     const shared = r.active && rules.some((x) => x.id !== r.id && x.active && x.table === r.table && x.column === r.column && x.name === r.name);
     return (
-      <div key={r.id} className="value-rule" data-inactive={r.active ? undefined : "true"}>
-        <SettingsRow
-          control="segmented"
-          label={r.name}
-          {...(error ? { error } : { help: <><Spellings values={r.values} />{!r.active && <> · {missing}</>}{shared && <> · {SAME_NAME}</>}</> })}
-        >
+      <tr key={r.id} className="value-rule" data-inactive={r.active ? undefined : "true"}>
+        <td>
           {open ? (
-            <div className="value-rule__edit">
-              <TextInput
-                label="Name shown on charts"
-                value={open.value}
-                maxLength={100}
-                autoFocus
-                error={nameError(open.value) ?? open.taken}
-                onChange={(e) => setEditing({ id: r.id, value: e.target.value })}
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") setEditing(undefined);
-                  else if (e.key === "Enter" && !nameError(open.value) && busy === undefined) void save(r, open.value.trim());
-                }}
-              />
-              <div className="value-rule__actions">
-                <Button variant="ghost" size="s" icon={<CloseIcon />} onClick={() => setEditing(undefined)}>
-                  Cancel
-                </Button>
-                <Button size="s" disabled={!!nameError(open.value) || busy !== undefined} onClick={() => void save(r, open.value.trim())}>
-                  Save
-                </Button>
-              </div>
-            </div>
+            <TextInput
+              label="Name shown on charts"
+              value={open.value}
+              maxLength={100}
+              autoFocus
+              error={nameError(open.value) ?? open.taken}
+              onChange={(e) => setEditing({ id: r.id, value: e.target.value })}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setEditing(undefined);
+                else if (e.key === "Enter" && !nameError(open.value) && busy === undefined) void save(r, open.value.trim());
+              }}
+            />
           ) : (
-            canEdit && (
-              <div className="value-rule__actions">
-                {r.active && (
-                  <Button variant="ghost" size="s" icon={<PencilIcon />} aria-label={`Edit name: ${r.name}`} onClick={() => setEditing({ id: r.id, value: r.name })}>
-                    Edit name
-                  </Button>
-                )}
-                <Button variant="ghost" size="s" icon={<TrashIcon />} aria-label={`Remove: ${r.name}`} onClick={() => void remove(r)}>
-                  Remove
-                </Button>
-              </div>
-            )
+            <span className="value-rule__name">{r.name}</span>
           )}
-        </SettingsRow>
-      </div>
+          {shared && <p className="help">{SAME_NAME}</p>}
+          {error && <p className="value-rule__error" role="alert">{error}</p>}
+        </td>
+        <td>
+          <Spellings values={r.values} />
+          {!r.active && <> · {missing}</>}
+        </td>
+        <td>
+          {canEdit && (
+            <div className="value-rule__actions">
+              {open ? (
+                <>
+                  <Button variant="ghost" size="s" icon={<CloseIcon />} onClick={() => setEditing(undefined)}>
+                    Cancel
+                  </Button>
+                  <Button size="s" disabled={!!nameError(open.value) || busy !== undefined} onClick={() => void save(r, open.value.trim())}>
+                    Save
+                  </Button>
+                </>
+              ) : (
+                <>
+                  {r.active && (
+                    <Button variant="ghost" size="s" icon={<PencilIcon />} aria-label={`Edit name: ${r.name}`} onClick={() => setEditing({ id: r.id, value: r.name })}>
+                      Edit name
+                    </Button>
+                  )}
+                  <Menu label={`Actions for ${r.name}`}>
+                    <MenuItem tone="danger" leadingIcon={<TrashIcon />} onSelect={() => setRemoving(r)}>
+                      Remove rule
+                    </MenuItem>
+                  </Menu>
+                </>
+              )}
+            </div>
+          )}
+        </td>
+      </tr>
     );
   }
 
   return (
-    <section aria-labelledby="value-rules">
+    <section aria-labelledby="value-rules" className="value-rules">
       <h2 id="value-rules">Value rules</h2>
-      {[...columns.entries()].map(([k, c]) => (
-        <div key={k} ref={k === focusKey ? (target as React.RefObject<HTMLDivElement>) : undefined} className="value-rules__column">
-          <h3 className="pl-t-body-strong">{csv ? c.column : `${c.table}.${c.column}`}</h3>
-          {c.rules.map(row)}
-        </div>
-      ))}
+      {[...columns.entries()].map(([k, c]) => {
+        const title = csv ? c.column : `${c.table}.${c.column}`;
+        return (
+          <div key={k} ref={k === focusKey ? target : undefined} className="value-rules__column">
+            <h3 className="pl-t-body-strong">{title}</h3>
+            <Table caption={`Value rules of ${title}`} head={["Name", "Spellings", <span key="a" className="sr-only">Actions</span>]} widths={widths} body={c.rules.map(row)} />
+          </div>
+        );
+      })}
+      {removing && (
+        <RemoveRulesDialog
+          sourceId={sourceId}
+          csv={csv}
+          rules={[removing]}
+          onFailed={() => setErrors((e) => ({ ...e, [removing.id]: NOT_SAVED }))}
+          onClose={(changed) => {
+            if (changed) {
+              setGone((s) => new Set(s).add(removing.id));
+              setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== removing.id)));
+            }
+            setRemoving(undefined);
+          }}
+        />
+      )}
     </section>
   );
 }

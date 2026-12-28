@@ -285,10 +285,20 @@ code { font-family: var(--typography-code-font-family); }
 
 /* the Value rules list of a source page: one row per rule, its buttons under the spellings; a rule whose column is gone is muted */
 .value-rules__column { margin-block-end: var(--space-4); }
-.value-rule[data-inactive] .pl-settings-row__label,
-.value-rule[data-inactive] .pl-settings-row__line { color: var(--color-text-muted); }
-.value-rule__actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
-.value-rule__edit { display: flex; flex-direction: column; gap: var(--space-3); }
+/* The table is as wide as its columns (no 560 px frame, no spare to share): the actions sit next to the spellings. Narrow, the columns take what there is and the text wraps. */
+.value-rules .pl-table-frame { width: fit-content; max-width: 100%; min-width: 0; }
+.value-rules .pl-table-frame > table { min-width: 0; }
+.value-rules td { vertical-align: top; overflow-wrap: anywhere; }
+.value-rules td:first-child { overflow-wrap: break-word; }
+.value-rule[data-inactive] td { color: var(--color-text-muted); }
+.value-rule__error { margin: var(--space-1) 0 0; color: var(--color-status-error); }
+.value-rule__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-1); }
+@media (max-width: 719px) {
+  .value-rules .pl-table-frame, .value-rules .pl-table-frame > table.page-table { width: 100% !important; }
+  .value-rules table.page-table { table-layout: auto; }
+  .value-rules col { width: auto !important; }
+  .value-rules td:first-child > * { min-width: 7rem; }
+}
 /* View data keeps the width of its page: the frame is as wide as the page (at most 1200 px) and its fill column takes the rest */
 .pl-table-frame--wide { width: 100%; max-width: 100%; }
 .shell-notice { padding: var(--space-4) var(--space-4) 0; max-width: 1400px; width: 100%; margin: 0 auto; }

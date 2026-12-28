@@ -50,7 +50,7 @@ describe("MergedMarker", () => {
     expect(document.activeElement).toBe(b);
     expect(b.getAttribute("aria-expanded")).toBe("true");
     const pop = screen.getByRole("group", { name: "Merged from 4 spellings" });
-    expect(pop.textContent).toContain("Your decision. Up to 5 shown; full list in Choices.");
+    expect(pop.querySelector(".pl-popover__note")?.textContent).toBe("Merged manually");
     const items = [...pop.querySelectorAll("li")].map((li) => li.textContent);
     expect(items).toEqual(["Kyiv5", "kyiv3", "KYIV2", '"Kyiv "1']);
     await user.keyboard("{Escape}");
@@ -65,6 +65,29 @@ describe("MergedMarker", () => {
     const pop = screen.getByRole("group", { name: "Merged from 7 spellings" });
     expect(pop.querySelectorAll("li").length).toBe(5);
     expect(pop.textContent).toContain("and 2 more");
+  });
+
+  it("takes a title and a byline, and links to the full list only past five", () => {
+    const seven = Array.from({ length: 7 }, (_, i) => ({ value: `v${i}`, rows: 10 - i }));
+    const { unmount } = render(<MergedMarker spellings={seven} title="Renamed from v0" byline="Renamed by you" listHref="#/sources/s1" defaultOpen />);
+    expect(screen.getByRole("button", { name: "Renamed from v0" })).toBeTruthy();
+    expect(screen.getByRole("group").querySelector(".pl-popover__note")?.textContent).toBe("Renamed by you. Full list in Value rules");
+    const link = screen.getByRole("link", { name: "Value rules" });
+    expect(link.getAttribute("href")).toBe("#/sources/s1");
+    act(() => link.focus());
+    fireEvent.keyDown(link, { key: "Escape" });
+    expect(screen.getByRole("button", { name: "Renamed from v0" }).getAttribute("aria-expanded")).toBe("false");
+    unmount();
+    render(<MergedMarker spellings={SPELLINGS} byline="Merged by Ana" listHref="#/sources/s1" defaultOpen />);
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("stays open while Tab moves to the link", async () => {
+    const user = userEvent.setup();
+    render(<MergedMarker spellings={SPELLINGS} count={7} listHref="#/sources/s1" />);
+    await user.tab();
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("link", { name: "Value rules" }));
   });
 
   it("opens on hover, stays open after a press, closes on a second press", async () => {

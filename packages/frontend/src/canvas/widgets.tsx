@@ -75,11 +75,11 @@ export function KpiCard({
  */
 export function DataTable({ widget, result, notes }: { widget: Of<"DataTable">; result: RunResult; /** The widget's data notes, under the table's own "40 rows" note: one stack. */ notes: readonly string[] }) {
   const [sort, setSort] = useState<Sort | null>(widget.props.sort ?? null);
-  const { rules } = useValueRules();
+  const { rules, sourceId, me } = useValueRules();
   // every row is in the scroll area (the header stays); the table's own note is the first of the stacked notes under it
   // up to 10,000 rows: the model is built again only when the data, the sort or the value rules change
   // the widths come from every row, once per result and rules (a sort changes the order, not the widths); only the rows in view are formatted
-  const source = useMemo(() => dataTableSource(widget, result, mergedLookup(widget.query, rules)), [widget, result, rules]);
+  const source = useMemo(() => dataTableSource(widget, result, mergedLookup(widget.query, rules, { me, sourceId })), [widget, result, rules, me, sourceId]);
   const measure = useMemo(() => source.measure(), [source]);
   const m = useMemo(() => source.view(sort), [source, sort]);
   const [own, setOwn] = useState(m.summary);
@@ -105,8 +105,8 @@ export function BarChart({ widget, result, table, onTable, drawn }: { widget: Of
   // the body is measured as the table's is: a box that takes the widget's height, out of the flow ("Bars that fit")
   const ref = useRef<HTMLDivElement>(null);
   const height = useBox(ref, table)?.height ?? null;
-  const { rules } = useValueRules();
-  const { rows, note } = barChartModel(widget, result, { height, merged: mergedLookup(widget.query, rules) });
+  const { rules, sourceId, me } = useValueRules();
+  const { rows, note } = barChartModel(widget, result, { height, merged: mergedLookup(widget.query, rules, { me, sourceId }) });
   if (table) return <ChartTableView widget={widget} result={result} />;
   return (
     <div className="table-fill" ref={ref}>
@@ -126,8 +126,8 @@ export function BarChart({ widget, result, table, onTable, drawn }: { widget: Of
  * height (it scrolls), with the note "All <n> rows" and no action: the way back is the header's toggle ("Show as chart").
  */
 export function ChartTableView({ widget, result }: { widget: Of<"BarChart"> | Of<"LineChart">; result: RunResult }) {
-  const { rules } = useValueRules();
-  const m = useMemo(() => allRowsSource(widget, result, mergedLookup(widget.query, rules)), [widget, result, rules]);
+  const { rules, sourceId, me } = useValueRules();
+  const m = useMemo(() => allRowsSource(widget, result, mergedLookup(widget.query, rules, { me, sourceId })), [widget, result, rules, me, sourceId]);
   return (
     <div className="chart-table">
       <div className="data-table data-table--all">

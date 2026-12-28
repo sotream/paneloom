@@ -75,6 +75,7 @@ export const ICON_CATALOGUE: Readonly<Record<string, IconInfo>> = {
   SortedDescIcon: { lucide: "arrow-down", kind: "status", gesture: "Still: the column is sorted descending." },
   CircleDashedIcon: { lucide: "circle-dashed", kind: "status", gesture: "Still: the hint line of a widget state." },
   HashIcon: { lucide: "hash", kind: "action", gesture: "The upright strokes draw, then the crossbars." },
+  MergeIcon: { lucide: "merge", kind: "status", gesture: "Still: the mark of a value rule (a change row)." },
   FunnelIcon: { lucide: "funnel", kind: "status", gesture: "Still: the mark of a Filter (a change row)." },
   ChartBarIcon: { lucide: "chart-bar", kind: "action", gesture: "The bars draw out from the axis one after another." },
   LightbulbIcon: { lucide: "lightbulb", kind: "action", gesture: "The glass of the bulb redraws from the base up; the two base strokes stay still." },

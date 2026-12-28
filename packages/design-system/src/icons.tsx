@@ -1,5 +1,5 @@
 import { useId } from "react";
-import { Lightbulb, Funnel, GripVertical, ArrowDown, Ban, Download, ArrowDownWideNarrow, ArrowRight, CircleDashed, Code, Ellipsis, RotateCw, ChartBar, ChartColumn, ChartLine, Hash, Info, Table2, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, Database, FileText, KeyRound, LayoutGrid, Link, LoaderCircle, Lock, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Search, Send, Sparkles, Square, Sun, Trash2, TriangleAlert, Undo2, Upload, User, Users, Webhook, X } from "lucide-react";
+import { Lightbulb, Funnel, Merge, GripVertical, ArrowDown, Ban, Download, ArrowDownWideNarrow, ArrowRight, CircleDashed, Code, Ellipsis, RotateCw, ChartBar, ChartColumn, ChartLine, Hash, Info, Table2, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Copy, Database, FileText, KeyRound, LayoutGrid, Link, LoaderCircle, Lock, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Search, Send, Sparkles, Square, Sun, Trash2, TriangleAlert, Undo2, Upload, User, Users, Webhook, X } from "lucide-react";
 
 export type IconProps = { size?: number; className?: string };
 
@@ -177,6 +177,9 @@ export const DownloadIcon = ({ size = 16, className = "pl-icon" }: IconProps) =>
 export const HashIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Hash size={size} className={withGesture(className, "hash")} aria-hidden="true" />;
 /** Lucide `funnel`: the mark of a Filter (a change row). Status: it marks a kind and stays still. */
 export const FunnelIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Funnel size={size} className={className} aria-hidden="true" />;
+
+/** Lucide `merge`: the mark of a value rule (a change row). Status: it marks a kind and stays still. */
+export const MergeIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Merge size={size} className={className} aria-hidden="true" />;
 
 /** Lucide `chart-bar`: the glyph of a bar chart idea (an IdeaCard, `BarChart`). The bars draw out from the axis one after another. */
 export const ChartBarIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChartBar size={size} className={withGesture(className, "chart-bar")} aria-hidden="true" />;

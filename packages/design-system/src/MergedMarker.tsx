@@ -11,6 +11,12 @@ export type MergedMarkerProps = {
   /** The spellings of the rule with their rows, as the server gives them; the popover lists the largest five. `count` is how many the rule holds (it may be more than listed). */
   spellings: readonly Spelling[];
   count?: number;
+  /** The popover's title and the button's name; "Merged from <n> spellings" without it. */
+  title?: string;
+  /** The last line: who decided. */
+  byline?: string;
+  /** The Value rules list of the column; with it, and only when there are more spellings than are listed, the last line links there. */
+  listHref?: string;
   /** Start open (for a story or a test), as if pressed. */
   defaultOpen?: boolean;
 };
@@ -18,10 +24,10 @@ export type MergedMarkerProps = {
 /**
  * The small (i) after a merged value: `InfoIcon`, 16 px, `text-muted`, in a button named "Merged from <n> spellings" that carries `aria-expanded`. Hover, keyboard focus and a
  * press open the `Popover`; Escape, blur or a second press close it (a press while it is open by hover keeps it open until the next press). The popover lists the five largest
- * spellings, each in the monospace style with its rows at the right, and says whose decision it is.
+ * spellings, each in the monospace style with its rows at the right, and says who decided (`byline`).
  */
-export function MergedMarker({ spellings, count = spellings.length, defaultOpen = false }: MergedMarkerProps) {
-  const name = `Merged from ${count} ${count === 1 ? "spelling" : "spellings"}`;
+export function MergedMarker({ spellings, count = spellings.length, title, byline = "Merged manually", listHref, defaultOpen = false }: MergedMarkerProps) {
+  const name = title ?? `Merged from ${count} ${count === 1 ? "spelling" : "spellings"}`;
   const [open, setOpen] = useState(defaultOpen);
   const [pinned, setPinned] = useState(defaultOpen);
   const button = useRef<HTMLButtonElement>(null);
@@ -116,7 +122,28 @@ export function MergedMarker({ spellings, count = spellings.length, defaultOpen 
           ))}
         </ul>
         {more > 0 && <p className="pl-popover__more pl-t-label">and {more} more</p>}
-        <p className="pl-popover__note pl-t-caption">Your decision. Up to 5 shown; full list in Choices.</p>
+        <p className="pl-popover__note pl-t-caption">
+          {byline}
+          {more > 0 && listHref && (
+            <>
+              . Full list in{" "}
+              <a
+                href={listHref}
+                // a press must not blur the button first (a browser that does not focus a pressed link would close the popover)
+                onMouseDown={(e) => e.preventDefault()}
+                onKeyDown={(e) => {
+                  if (e.key !== "Escape") return;
+                  e.stopPropagation();
+                  pressed.current = true; // the returned focus must not open it again
+                  button.current?.focus();
+                  close();
+                }}
+              >
+                Value rules
+              </a>
+            </>
+          )}
+        </p>
       </Popover>
     </span>
   );

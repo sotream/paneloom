@@ -5,7 +5,7 @@ import type { RuleRecord } from "../src/api/value-rules.js";
 const v = (value: string, rows: number) => ({ value, rows });
 const rec = (kind: "merge" | "kept", values: string[], name: string | null = "Kyiv"): RuleRecord => ({
   id: kind + values.join(), kind, table_name: "orders", column_name: "city", name: kind === "kept" ? null : name, values,
-  actor_id: null, actor_kind: null, actor_label: null, dashboard_id: null, version: 1, created_at: new Date(0),
+  actor_id: null, actor_kind: null, actor_label: null, renamed_by_id: null, renamed_by_kind: null, renamed_by_label: null, dashboard_id: null, version: 1, created_at: new Date(0),
 });
 const variants = (groups: { name: string; values: { value: string; rows: number }[] }[]) => ({
   rows: 40, groups: groups.map((g) => ({ ...g, rows: g.values.reduce((n, x) => n + x.rows, 0) })),
