@@ -1,4 +1,4 @@
-import { componentNames, validateDashboard, validateWidget, widgetTitle, type Dashboard, type ValidationIssue } from "@paneloom/catalog";
+import { componentNames, layoutRules, validateDashboard, validateWidget, widgetTitle, type Dashboard, type ValidationIssue } from "@paneloom/catalog";
 import { ModelError } from "./errors.js";
 import { afterSelection, checkProvider, emptyTrace, fitStepTwo, makeEmit, normalizeOptions, runEngine, runSelection, settleSelection, withSelection, type FlowOptions, type SelectionRun } from "./flow.js";
 import { nullsOut } from "./nulls.js";
@@ -27,7 +27,7 @@ export type ChatRestored = { widgetId: string; paths: string[] };
 
 /** One outcome per turn. `text` is what the panel shows as the answer. */
 export type ChatResult =
-  | { status: "ok"; outcome: "changes"; text: string; dashboard: Dashboard; changes: ChatChange[]; restored: ChatRestored[]; trace: Trace; selection?: Selection }
+  | { status: "ok"; outcome: "changes"; text: string; dashboard: Dashboard; changes: ChatChange[]; restored: ChatRestored[]; /** New widgets the answer listed that are not stored (broken, or past the limit). */ dropped: number; trace: Trace; selection?: Selection }
   | { status: "ok"; outcome: "clarify"; text: string; clarification: Clarification; trace: Trace; selection?: Selection }
   | { status: "ok"; outcome: "message"; text: string; trace: Trace; selection?: Selection }
   | { status: "ok"; outcome: "propose_remove"; text: string; widgetIds: string[]; trace: Trace; selection?: Selection }
@@ -44,12 +44,14 @@ const bad = (code: ValidationIssue["code"], path: string, message: string): Vali
 // eslint-disable-next-line no-control-regex
 const CONTROL = new RegExp("[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F\\u200B-\\u200D\\u202A-\\u202E\\u2066-\\u2069\\uFEFF]", "g");
 const clean = (v: unknown, max: number): string => (typeof v === "string" ? v.replace(CONTROL, " ").trim().slice(0, max) : "");
+export const DASHBOARD_FULL = `A dashboard can hold up to ${layoutRules.maxWidgets} widgets. Remove one to add another.`;
 const key = (i: ValidationIssue) => `${i.widgetId ?? ""}|${i.code}|${i.path}`;
 
 /**
  * One turn of the conversation: the model answers with changes (widgets added or replaced), a question, words or a proposal to
  * remove widgets. A change is validated like a generation and an edit are; a pinned field of a replaced widget is put back;
- * with `widgetId` only that widget may change. An invalid answer is repaired once.
+ * with `widgetId` only that widget may change. An invalid answer is repaired once. New widgets past the dashboard's limit are
+ * left out; when no answer is valid, the changes of one whose only faults are in new widgets are stored (`dropped`).
  */
 export async function chatTurn(input: ChatInput): Promise<ChatResult> {
   if (typeof input !== "object" || input === null) throw new ModelError("invalid_input", "The input must be an object.");
@@ -124,12 +126,24 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
     selection = settled.selection;
     selTrace = settled.trace;
   }
+  // never a call with a schema that holds no table (the first prompt, or step 2 of a selection)
+  const NO_TABLE = "No table fits beside this dashboard.";
+  if (first.stats.tablesIncluded === 0) {
+    emit({ type: "done", status: "failed" });
+    const none = emptyTrace("chat", provider);
+    return tag({ status: "failed", error: { code: "prompt_too_large", message: NO_TABLE }, trace: ran && selTrace ? withSelection(none, { ...ran, trace: selTrace }) : none });
+  }
 
   const schema = sourceSchemaOf(input.schema, input.source);
   // problems that the dashboard already has are not the model's to fix
   const before = validateDashboard(dashboard, { schema, positions: "order" });
   const baseline = new Set(before.ok ? [] : before.errors.map(key));
   const known = new Set(dashboard.widgets.map((w) => w.id));
+  const capacity = layoutRules.maxWidgets - dashboard.widgets.length;
+  // the most new widgets any answer of the turn listed, and the best answer whose only faults are in new widgets
+  let listed = 0;
+  let salvage: (Extract<Success, { outcome: "changes" }> & { added: number }) | undefined;
+  const addedIn = (changes: ChatChange[]) => changes.filter((c) => c.action === "added").length;
 
   const evaluate = (raw: Record<string, unknown>): { issues: ValidationIssue[]; success?: Success } => {
     // the replacement of a scoped turn is asked for as "widget"; "widgets" (a list) and the widget alone (the shape of an edit) are accepted too
@@ -158,7 +172,10 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
     }
 
     const list = single ? [raw["widget"]] : bare ? [raw] : raw["widgets"];
-    if (!Array.isArray(list) || list.length < 1 || list.length > 24) return { issues: [bad("invalid_value", "/widgets", "Must be a list of 1 to 24 widgets.")] };
+    const badList = { issues: [bad("invalid_value", "/widgets", "Must be a list of 1 to 24 widgets.")] };
+    if (!Array.isArray(list) || list.length < 1) return badList;
+    let fresher = 0; // new widgets listed
+    let newFaults = 0; // the issues that belong to them
     const issues: ValidationIssue[] = [];
     const next = [...dashboard.widgets];
     const changes: ChatChange[] = [];
@@ -168,10 +185,15 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
       const at = (p: string) => `${single ? "/widget" : `/widgets/${i}`}${p}`;
       // with a selection the widget is known: one that leaves out its id is the selected one
       const item = nullsOut(target && isObject(given) && given["id"] === undefined ? { ...given, id: target.id } : given);
+      const isNew = !target && !(isObject(item) && typeof item["id"] === "string" && known.has(item["id"]));
+      // new widgets past the limit are left out before anything is checked
+      if (isNew && fresher++ >= capacity) return;
       if (!isObject(item) || typeof item["id"] !== "string") {
         issues.push(bad("invalid_type", at(""), "A widget is an object with an id."));
+        if (isNew) newFaults++;
         return;
       }
+      const before = issues.length;
       const id = item["id"];
       if (target && id !== target.id) issues.push({ ...bad("invalid_value", at("/id"), "Only the selected widget may change; keep its id."), expected: target.id, received: id });
       if (seen.has(id)) issues.push(bad("duplicate_id", at("/id"), "A widget id is listed twice."));
@@ -182,6 +204,11 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
       const w = validateWidget(put.widget, { schema, requireReason: true, positions: "order" });
       if (!w.ok) {
         issues.push(...w.errors.map((e) => ({ ...e, widgetIndex: i, path: at(e.path) })));
+        if (isNew) newFaults += issues.length - before;
+        return;
+      }
+      if (isNew && issues.length > before) {
+        newFaults += issues.length - before;
         return;
       }
       const index = next.findIndex((x) => x.id === id);
@@ -190,6 +217,9 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
       changes.push({ id, action: old ? "replaced" : "added", title: widgetTitle(w.value), type: w.value.component });
       if (put.restored.length > 0) restored.push({ widgetId: id, paths: put.restored });
     });
+    const overflow = Math.max(0, fresher - capacity);
+    if (list.length - overflow > layoutRules.maxWidgets) return badList;
+    if (!target) listed = Math.max(listed, fresher);
     let title = dashboard.title;
     if (raw["title"] !== undefined) {
       const t = clean(raw["title"], 121);
@@ -197,13 +227,30 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
       else if (t === "" || t.length > 120) issues.push(bad("invalid_value", "/title", "Must be 1 to 120 characters."));
       else title = t;
     }
-    if (issues.length > 0) return { issues: issues.slice(0, 50) };
+    // every listed widget was past the limit and nothing else changes: words, not an empty version
+    if (issues.length === 0 && changes.length === 0 && title === dashboard.title) return { issues: [], success: { outcome: "message", text: DASHBOARD_FULL } };
     const after: Dashboard = { ...dashboard, title, widgets: next };
     const v = validateDashboard(after, { schema, positions: "order" });
     const fresh = v.ok ? [] : v.errors.filter((e) => !baseline.has(key(e)));
-    if (fresh.length > 0) return { issues: fresh.slice(0, 50) };
     const text = clean(raw["text"], 200) || `Changed ${changes.length === 1 ? "1 widget" : `${changes.length} widgets`}.`;
-    return { issues: [], success: { outcome: "changes", text, dashboard: v.ok ? v.value : after, changes, restored } };
+    const success = { outcome: "changes" as const, text, dashboard: v.ok ? v.value : after, changes, restored };
+    if (issues.length > 0) {
+      const added = addedIn(changes);
+      if (!target && issues.length === newFaults && changes.length > 0 && fresh.length === 0 && (!salvage || added > salvage.added)) salvage = { ...success, added };
+      return { issues: issues.slice(0, 50) };
+    }
+    if (fresh.length > 0) return { issues: fresh.slice(0, 50) };
+    return { issues: [], success };
+  };
+
+  /** A change that leaves new widgets out says so in words of the code, not of the model. */
+  const stored = ({ outcome, text, dashboard: d, changes, restored }: Extract<Success, { outcome: "changes" }>) => {
+    const added = addedIn(changes);
+    const dropped = Math.max(0, listed - added);
+    const over = Math.max(0, listed - capacity);
+    const broken = dropped - over;
+    const said = [`Added ${added} of ${listed} widgets.`, ...(broken > 0 ? [`${broken} could not be built.`] : []), ...(over > 0 ? [`A dashboard can hold up to ${layoutRules.maxWidgets}.`] : [])].join(" ");
+    return { outcome, text: dropped > 0 ? said : text, dashboard: d, changes, restored, dropped };
   };
 
   const engine = await runEngine<Success>({
@@ -211,7 +258,9 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
     repair: (previousOutput, issues) => {
       // a repair has less room (the previous answer): it is fitted on the selection's schema again, so it leaves out no chosen table either
       const build = (s: SchemaInput) => buildPrompt({ kind: "chat-repair", ...commonFor(s), previousOutput, issues });
-      return ran ? fitStepTwo(ran, input.message, build).prompt : build(schemaIn);
+      const prompt = ran ? fitStepTwo(ran, input.message, build).prompt : build(schemaIn);
+      if (prompt.stats.tablesIncluded === 0) throw new ModelError("prompt_too_large", NO_TABLE);
+      return prompt;
     },
     evaluate,
   });
@@ -221,9 +270,11 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
     emit({ type: "done", status: r.status === "ok" ? r.outcome : r.status });
     return tag(r);
   };
+  // no valid answer, and not because of Stop: keep what can be kept
+  if (salvage && (ended.type === "exhausted" || (ended.type === "failed" && ended.error.code !== "cancelled"))) return done({ status: "ok", ...stored(salvage), trace });
   switch (ended.type) {
     case "success":
-      return done({ status: "ok", ...ended.value, trace } as ChatResult);
+      return done({ status: "ok", ...(ended.value.outcome === "changes" ? stored(ended.value) : ended.value), trace });
     case "clarification":
       return done(clarifyResult(ended.clarification, trace));
     case "failed":
