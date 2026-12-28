@@ -42,10 +42,11 @@ describe("grid placement", () => {
     answerAll(api);
     viewport(800);
     const a = renderCanvas(api);
-    // at 800 px the KPI card would be 196 px beside the chart: a line of its own, 160 px high; the chart the next line, 4 rows; the second row one line
+    // at 800 px the KPI card would be 196 px in proportion: the first row is drawn at equal widths (392 each), 4 rows; the second row one line
     const breaks = (c: HTMLElement) => [...c.querySelectorAll(".canvas-grid > :not(.canvas-gutter--w)")].map((e) => (e.classList.contains("widget") ? e.getAttribute("aria-label") : "|"));
-    expect(breaks(a.container)).toEqual(["Leads", "|", "Leads per month", "|", "Leads by stage", "Recent leads", "|"]);
-    expect(section("Leads").style.height).toBe("calc(var(--layout-row-unit) * 2 + var(--layout-gutter) * 1)");
+    expect(breaks(a.container)).toEqual(["Leads", "Leads per month", "|", "Leads by stage", "Recent leads", "|"]);
+    expect(section("Leads").style.flexGrow).toBe(section("Leads per month").style.flexGrow);
+    expect(section("Leads").style.height).toBe("calc(var(--layout-row-unit) * 4 + var(--layout-gutter) * 3)");
     expect(section("Leads per month").style.height).toBe("calc(var(--layout-row-unit) * 4 + var(--layout-gutter) * 3)");
     a.unmount();
     viewport(400);

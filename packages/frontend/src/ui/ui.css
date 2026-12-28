@@ -41,8 +41,9 @@ a { color: var(--color-accent-text); }
 .screen--page { max-width: calc(var(--layout-max-page) + 2 * var(--layout-page-inset)); margin-inline: 0; padding: var(--space-7) var(--layout-page-inset) var(--space-6); }
 /* wide (Dashboards, Sources): the same frame with no maximum width; the card grid fills the window minus the two insets (app-shell "Card grid columns") */
 .screen--wide { max-width: none; margin-inline: 0; padding: var(--space-7) var(--layout-page-inset) var(--space-6); }
-/* the dashboard page: the canvas has space-6 around it (the top bar still uses the inset) */
+/* the dashboard page: the canvas has space-6 around it (the top bar still uses the inset); at most 1920 px with that padding, starting at the left, next to the chat */
 .screen--canvas { padding: var(--space-6); }
+.screen--canvas { max-width: 1920px; margin-inline: 0; }
 @media (max-width: 639px) { .screen--canvas { padding-inline: var(--space-4); } }
 /* list pages: no header; space-7 above a list (the padding above), space-8 above an empty state, --pl-toolbar-gap (space-6) from the toolbar row to the list */
 .screen--list:has(> .pl-empty) { padding-top: var(--space-8); max-width: none; } /* an empty page is centred between the insets, not in the 1200 px of its list */

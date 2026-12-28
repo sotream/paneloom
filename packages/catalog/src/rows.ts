@@ -167,14 +167,19 @@ const inOrder = <W extends RowWidget>(widgets: readonly W[], laid: readonly W[])
 /** "Lines at a narrow width": how a row is drawn at a canvas width. A drawing only. */
 export function rowLines(row: Row, widthPx: number): RowLine[] {
   const n = row.widgets.length;
+  const fits = (l: RowLine) => l.px.every((px, i) => px >= rowRules.minWidthPx[kind(row.widgets[row.ids.indexOf(l.ids[i]!)]!)]);
+  // in proportion, else at equal widths; a line that fits neither comes back in proportion, and `fits` refuses it
   const lineOf = (from: number, to: number, several: boolean): RowLine => {
     const ws = row.w.slice(from, to);
     const sum = ws.reduce((s, x) => s + x, 0);
     const free = widthPx - (ws.length - 1) * GUTTER_PX;
     const kpiOnly = row.widgets.slice(from, to).every((x) => x.component === "KpiCard");
-    return { ids: row.ids.slice(from, to), w: ws, px: ws.map((x) => (free * x) / sum), h: several && kpiOnly ? rowRules.defaultH.KpiCard : row.h };
+    const at = (w: number[]): RowLine => ({ ids: row.ids.slice(from, to), w, px: w.map((x) => (free * x) / sum), h: several && kpiOnly ? rowRules.defaultH.KpiCard : row.h });
+    const inProportion = at(ws);
+    if (fits(inProportion)) return inProportion;
+    const equal = at(ws.map(() => sum / ws.length));
+    return fits(equal) ? equal : inProportion;
   };
-  const fits = (l: RowLine) => l.px.every((px, i) => px >= rowRules.minWidthPx[kind(row.widgets[row.ids.indexOf(l.ids[i]!)]!)]);
   const linesOf = (k: number): RowLine[] => {
     let at = 0;
     return share(n, k).map((s) => lineOf(at, (at += s), k > 1));

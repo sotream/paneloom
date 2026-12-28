@@ -55,18 +55,16 @@ export const STRIP_WIDTH = 48;
 export const INSPECTOR_WIDTH = 400;
 /** The inspector moves the canvas aside only while the canvas keeps at least this width; otherwise it floats over it. */
 export const CANVAS_MIN = 600;
-/** The page keeps `space-6` (24 px) on each side of the canvas, and the canvas is at most 1400 px wide with them (`.screen--canvas`). */
-const SCREEN_MAX = 1400;
+/** The page keeps `space-6` (24 px) on each side of the canvas. */
 const SCREEN_PADDING = 48;
 
 /**
  * The window width from which the inspector may sit beside the canvas (`push`): the canvas, which is the window minus the panel (340 px, 48 px collapsed,
- * nothing for a sheet) up to the page's maximum, minus the page's padding, must still be at least CANVAS_MIN wide after the inspector's 400 px.
+ * nothing for a sheet), minus the page's padding, must still be at least CANVAS_MIN wide after the inspector's 400 px.
  * Narrower, the inspector floats (`overlay`) and the canvas does not shrink for it.
  */
 export function pushFrom(panelWidth: number): number {
-  const needed = Math.min(SCREEN_MAX, CANVAS_MIN + INSPECTOR_WIDTH + SCREEN_PADDING);
-  return panelWidth + needed;
+  return panelWidth + CANVAS_MIN + INSPECTOR_WIDTH + SCREEN_PADDING;
 }
 
 // ---- how a turn fails (ask-ai-panel-states): one function from the cause to the message, whether Retry can help and whether the message links to Settings

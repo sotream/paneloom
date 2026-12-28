@@ -48,7 +48,7 @@ const CHAT = {
 };
 const record = { id: ID, sourceId: "src", title: "Layout", version: 1, updatedAt: "2026-03-26T00:00:00.000Z", dashboard: { version: 2, title: "Layout", widgets: WIDGETS } };
 
-const WIDTHS = [1800, 1440, 1280, 1024, 800, 640, 320];
+const WIDTHS = [3440, 1800, 1440, 1280, 1024, 800, 640, 320];
 const STATES = ["open", "collapsed"] as const;
 const THEMES = ["light", "dark"] as const;
 /** Widths at which the grid has 12 columns: the canvas is at least this wide. The runner reads it from the grid itself, not from this list. */
@@ -100,10 +100,15 @@ async function panelProblems(page: import("playwright-core").Page, where: string
   await inspector.waitFor();
   await page.waitForTimeout(100);
   const canvasAfter = (await page.locator(".canvas").boundingBox())?.width ?? 0;
-  const room = Math.min(1400, width - panelWidth) - 32;
+  const room = Math.min(1920, width - panelWidth) - 32;
   const expected = width < 640 ? "sheet" : room - 400 >= 600 ? "push" : "overlay";
   const cls = (await inspector.getAttribute("class")) ?? "";
   if (!cls.includes(`pl-inspector--${expected}`)) out.push(`${where} the inspector is ${cls.replace("pl-inspector ", "")}, with a canvas of ${room} px it should be ${expected}`);
+  // beside the canvas the page gives up only what the inspector covers: at 3440 px nothing, at 1440 px with the panel open 400 (1052 to 652)
+  if (expected === "push") {
+    const want = Math.min(1920, width - panelWidth - 400) - 48;
+    if (Math.abs(canvasAfter - want) > 1) out.push(`${where} the canvas is ${Math.round(canvasAfter)} px with the inspector beside it, it should be ${want}`);
+  }
   if (expected === "overlay") {
     if (Math.abs(canvasAfter - before) > 1) out.push(`${where} the canvas went from ${Math.round(before)} to ${Math.round(canvasAfter)} px for a floating inspector`);
     const shadow = await inspector.evaluate((el) => getComputedStyle(el).boxShadow);
