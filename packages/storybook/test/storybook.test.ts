@@ -156,6 +156,7 @@ const SHOWN_IN: Record<string, string> = {
   InfoIcon: "Icons",
   ChatRemoveRow: "Chat",
   FindingCard: "Chat",
+  RowFindingCard: "Chat",
   FindingSummary: "Chat",
   FindingActions: "Chat",
   FindingLine: "Chat",

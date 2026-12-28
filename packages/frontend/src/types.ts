@@ -240,7 +240,7 @@ export interface RunResult {
   hints?: Hints;
   comparison?: { previous: { from: string; to: string; value: number | null }; total?: number | null };
   /** Rows dated after today and repeated values made of nines, under the widget's filters. */
-  unusual?: ({ kind: "after_today"; column: string; count: number; from: string; to: string } | { kind: "nines"; column: string; value: number; count: number; agg: "avg" | "sum" })[];
+  unusual?: (({ kind: "after_today"; column: string; count: number; from: string; to: string } | { kind: "nines"; column: string; value: number; count: number; agg: "avg" | "sum" }) & { /** A row rule excluded these rows. */ leftOut?: true })[];
 }
 
 export interface Trace {
@@ -255,7 +255,7 @@ export interface Selection {
   total: number;
 }
 
-export type ChatOutcome = "changes" | "clarify" | "message" | "propose_remove" | "propose_merge" | "merged";
+export type ChatOutcome = "changes" | "clarify" | "message" | "propose_remove" | "propose_merge" | "merged" | "propose_rows" | "rows_decided";
 
 /** One group of spellings of a finding (`value-merge-chat`): what a merge of it would make. */
 export interface FindingGroupView {
@@ -308,6 +308,40 @@ export interface ValueRuleView {
 }
 
 /** A message of the conversation as `GET /dashboards/{id}/chat` gives it. */
+/** The `detail` of a message of outcome `propose_rows`; `value`, `from` and `to` are dropped for a column that is hidden. */
+export interface RowFindingDetailView {
+  codeMade: true;
+  table: string;
+  column: string;
+  test: "after_today" | "nines";
+  value?: number;
+  count: number;
+  total: number;
+  open?: boolean;
+  others?: number;
+  agg?: "avg" | "sum";
+}
+
+/** The rows of a row finding (`Show rows`), values as stored. */
+export interface FindingRows {
+  total: number;
+  columns: string[];
+  rows: (string | number | boolean | null)[][];
+}
+
+export interface RowRuleView {
+  id: string;
+  table: string;
+  column: string;
+  test: "after_today" | "nines";
+  value: number | null;
+  active: boolean;
+  actor: { id: string; kind: string; label: string } | null;
+  createdAt: string;
+  rows: number;
+  dashboards: number;
+}
+
 export interface ChatMessageView {
   id: string;
   role: "user" | "assistant";

@@ -1,3 +1,4 @@
+import { singularNoun } from "@paneloom/catalog/describe-query";
 import { formatDay, formatDayTime, formatTime, isoDayOf } from "@paneloom/catalog/date-format";
 import { ApiError } from "./api.js";
 import { tooExpensiveSentence, words, type TooExpensive } from "./canvas/error-codes.js";
@@ -316,12 +317,11 @@ export const repeatsNote = (column: string, rows: number, distinct: number) => {
 /** "23 rows have resolution minutes of 0 or less" (avg), "1 row has a negative amount" (sum). */
 export const nonPositiveNote = (count: number, label: string, negativeOnly: boolean) =>
   `${rowsOf(count)} ${has(count)} ${negativeOnly ? `a negative ${label}` : `${label} of 0 or less`}`;
-// ponytail: an English plural rule good enough for table names; a table whose name is no regular plural reads oddly at 1
-// "es" goes only after these; anything else loses just the "s" ("warehouses", "caches")
-const takesEs = /(ss|x|(?<!ca|heada|ni)ch|sh|status|(?<![a-z])bus|bonus|campus|virus)es$/;
-const singular = (noun: string) => (takesEs.test(noun) ? noun.slice(0, -2) : noun.replace(/ies$/, "y").replace(/([^s])s$/, "$1"));
+/** "3 tickets dated after today excluded", "4 values of 99,999 excluded". */
+export const excludedAfterTodayNote = (count: number, noun: string) => `${grouped(count)} ${count === 1 ? singularNoun(noun) : noun} dated after today excluded`;
+export const excludedNinesNote = (count: number, value: number) => `${grouped(count)} ${count === 1 ? "value" : "values"} of ${grouped(value)} excluded`;
 /** "3 tickets are dated after today". */
-export const afterTodayNote = (count: number, noun: string) => (count === 1 ? `1 ${singular(noun)} is dated after today` : `${grouped(count)} ${noun} are dated after today`);
+export const afterTodayNote = (count: number, noun: string) => (count === 1 ? `1 ${singularNoun(noun)} is dated after today` : `${grouped(count)} ${noun} are dated after today`);
 /** "4 values of 99,999 raise the averages" (a sum: "raise the total"). */
 export const ninesNote = (count: number, value: number, agg: "avg" | "sum") =>
   `${grouped(count)} ${count === 1 ? "value" : "values"} of ${grouped(value)} ${count === 1 ? "raises" : "raise"} ${agg === "avg" ? "the averages" : "the total"}`;

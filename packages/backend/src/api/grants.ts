@@ -151,6 +151,8 @@ export const NEEDS: Record<string, Need> = {
   [`GET ${P}/sources/:id/value-rules`]: S,
   [`PATCH ${P}/sources/:id/value-rules/:ruleId`]: S,
   [`DELETE ${P}/sources/:id/value-rules/:ruleId`]: S,
+  [`GET ${P}/sources/:id/row-rules`]: S,
+  [`DELETE ${P}/sources/:id/row-rules/:ruleId`]: S,
   [`GET ${P}/dashboards/:id`]: D("view"),
   [`GET ${P}/dashboards/:id/chat`]: D("view", true),
   [`GET ${P}/dashboards/:id/versions`]: D("view"),
@@ -170,6 +172,8 @@ export const NEEDS: Record<string, Need> = {
   [`POST ${P}/dashboards/:id/chat`]: D("edit", true),
   // a pick on a finding stores rules of the source, so it needs use on it
   [`POST ${P}/dashboards/:id/chat/finding`]: D("edit", true),
+  [`POST ${P}/dashboards/:id/chat/rows`]: D("edit", true),
+  [`GET ${P}/dashboards/:id/chat/rows/:messageId`]: D("edit", true),
   // the routes this change adds (design 9, 17)
   [`GET ${P}/dashboards/:id/grants`]: D("manage"),
   [`POST ${P}/dashboards/:id/grants`]: D("manage"),

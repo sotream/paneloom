@@ -1,14 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Button, ChatActions, ChatRemoveRow, ChevronRightIcon, CloseIcon, FindingActions, FindingCard, FindingLine, FindingSummary, PencilIcon, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatSourceLine, ChatSummary, ChatTurn, ChatWorking, ChatWorkingMark, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
+import { Button, ChatActions, ChatRemoveRow, ChevronRightIcon, CloseIcon, FindingActions, FindingCard, RowFindingCard, FindingLine, FindingSummary, PencilIcon, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatSourceLine, ChatSummary, ChatTurn, ChatWorking, ChatWorkingMark, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
 import { ApiError, nameTakenMessage, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { useValueRules } from "../value-rules.js";
+import { FindingRowsDialog, rowCardText, rowCardTitle } from "./row-finding.js";
 import { layoutOf, nameError, type FindingBlock, type FindingButton } from "./findings.js";
 import { useIdeasMenu } from "./ideas-menu.js";
 import { SourceTrigger } from "./source-picker.js";
 import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_PICK_FAILED, CHAT_PLACEHOLDER, CHAT_PLACEHOLDER_NEW, CHAT_REMOVE_FAILED, CHAT_STALE, CHAT_STOPPED, CHAT_UNDO_FAILED, CHAT_WAIT_UNDO, REMOTE_ASK_ADMIN, REQUEST_VISIBLE, errorText, readFailures, serverTokenName, sourceErrors, sourceLine } from "../messages.js";
-import type { ChatMessageView, Dashboard, FindingDetailView, SourceView } from "../types.js";
+import type { ChatMessageView, Dashboard, FindingDetailView, RowFindingDetailView, SourceView } from "../types.js";
 import { Notice } from "../ui/index.js";
 import { titleOf as canvasTitle } from "../canvas/index.js";
 import { VIEWS_HINT, VIEWS_HINT_FROM, asksAboutData, carried, dataIdeas, modelFailureOf, removalDone, removalRows, requestFailureOf, restoredLines, selectionLine, summaryRows, withoutWidgets, type Failure } from "./model.js";
@@ -97,6 +98,8 @@ export function AskAi(p: AskAiProps) {
   const [picking, setPicking] = useState(false);
   const [editing, setEditing] = useState<{ id: string; index: number; value: string; taken?: string }>();
   const [reviewing, setReviewing] = useState<ReadonlySet<string>>(new Set());
+  // the finding whose rows are shown in the dialog
+  const [showing, setShowing] = useState<ChatMessageView>();
   // the model's provider, from the settings, asked once when a first turn starts: a local one (`ollama`) gets its second working line
   const [provider, setProvider] = useState<string>();
   const asked = useRef(false);
@@ -371,7 +374,7 @@ export function AskAi(p: AskAiProps) {
     }
     // the findings stored before a source change are not open
     setMessages((ms) => ms.map((i, n) => {
-      if (i.m.outcome === "propose_merge") return { ...i, m: { ...i.m, detail: { ...i.m.detail, open: false } } };
+      if (i.m.outcome === "propose_merge" || i.m.outcome === "propose_rows") return { ...i, m: { ...i.m, detail: { ...i.m.detail, open: false } } };
       return n === ms.length - 1 && i.m.detail?.options ? { ...i, m: { ...i.m, detail: { ...i.m.detail, options: [] } } } : i;
     }));
     if (request !== undefined && text.trim() === "") {
@@ -391,6 +394,8 @@ export function AskAi(p: AskAiProps) {
       p.onRecord({ id: r.id, version: r.version, layoutRevision: r.layoutRevision ?? 0, dashboard: r.dashboard });
       // the server deleted the rules of that version: the widgets that read the column run again without them
       if (m.outcome === "merged" && m.detail?.table && m.detail.column) rules.changed(m.detail.table, m.detail.column);
+      // excluded rows count again in every widget of the table
+      if (m.outcome === "rows_decided" && m.detail?.table) rules.changed(m.detail.table, "*");
     } catch {
       setNote(CHAT_UNDO_FAILED);
     }
@@ -430,6 +435,33 @@ export function AskAi(p: AskAiProps) {
         if (taken && name !== undefined) setEditing((x) => (x ? { ...x, taken } : x));
         else setNote(CHAT_PICK_FAILED);
       }
+    }
+    setPicking(false);
+  }
+
+  /** `Keep` or `Exclude` of a row finding, from the card or from the dialog. */
+  async function pickRows(m: ChatMessageView, action: "keep" | "leave_out") {
+    setShowing(undefined);
+    if (!id || picking) return;
+    const table = (m.detail as unknown as RowFindingDetailView).table;
+    setPicking(true);
+    setNote(undefined);
+    try {
+      const r = await api.pickRows(id, { messageId: m.id, action });
+      if (!live.current) return;
+      setMessages((ms) => [...ms.map((i) => (i.m.id === m.id ? { ...i, m: r.finding } : i)), { key: r.user.id, m: r.user, fresh: true }, { key: r.assistant.id, m: r.assistant, fresh: true }]);
+      if (action === "leave_out") {
+        p.onRecord({ id, version: r.version, layoutRevision: 0, dashboard: latest.current.record!.dashboard });
+        rules.changed(table, "*");
+      }
+    } catch (e) {
+      if (!live.current) return;
+      if (e instanceof ApiError && e.code === "finding_decided") {
+        const h = await api.getChat(id).catch(() => undefined);
+        if (!live.current) return;
+        if (h) setMessages(h.messages.map((x) => ({ key: x.id, m: x, fresh: false })));
+        rules.changed(table, "*");
+      } else setNote(CHAT_PICK_FAILED);
     }
     setPicking(false);
   }
@@ -567,7 +599,41 @@ export function AskAi(p: AskAiProps) {
     });
   }
 
+  const canDecide = (m: ChatMessageView) => p.editor && !turn && (m.detail as unknown as RowFindingDetailView).open === true;
+  const rowButtons = (m: ChatMessageView) => (
+    <>
+      <Button variant="ghost" size="s" icon={<CloseIcon />} disabled={picking} onClick={() => void pickRows(m, "keep")}>Keep</Button>
+      <Button size="s" variant="secondary" disabled={picking} onClick={() => void pickRows(m, "leave_out")}>Exclude</Button>
+    </>
+  );
+  const csv = p.sources.find((x) => x.id === p.sourceId)?.type === "csv";
+
   function answer({ key, m, fresh }: Item): ReactNode {
+    if (m.outcome === "propose_rows") {
+      const d = m.detail as unknown as RowFindingDetailView;
+      return (
+        <ChatMessage key={key} from="assistant" enter={fresh}>
+          <span>{m.text}</span>
+          {d.count !== undefined && (d.test === "after_today" || d.value !== undefined) && (
+            <RowFindingCard title={rowCardTitle(d)} rows={`${d.count.toLocaleString("en-US")} of ${d.total.toLocaleString("en-US")} rows`} text={rowCardText(d, csv)}>
+              {canDecide(m) && (
+                <FindingActions>
+                  <Button variant="ghost" size="s" icon={<ChevronRightIcon />} disabled={picking} onClick={() => setShowing(m)}>Show rows</Button>
+                  {rowButtons(m)}
+                </FindingActions>
+              )}
+            </RowFindingCard>
+          )}
+        </ChatMessage>
+      );
+    }
+    if (m.outcome === "rows_decided")
+      return (
+        <ChatMessage key={key} from="assistant" enter={fresh}>
+          <span>{m.text}</span>
+          {actions(m)}
+        </ChatMessage>
+      );
     if (m.outcome === "propose_merge")
       return (
         <ChatMessage key={key} from="assistant" enter={fresh}>
@@ -730,6 +796,9 @@ export function AskAi(p: AskAiProps) {
         )}
         <ChatLog scrollKey={`${messages.length}:${turn?.status ?? ""}`}>{rows}</ChatLog>
       </ChatPanel>
+      {showing && id && (
+        <FindingRowsDialog dashboardId={id} message={showing} csv={csv} onClose={() => setShowing(undefined)} actions={canDecide(showing) ? rowButtons(showing) : null} />
+      )}
     </>
   );
 }

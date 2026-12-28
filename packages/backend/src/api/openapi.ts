@@ -137,6 +137,15 @@ export const operations: Doc = {
       body: ["messageId", "action", "groups?", "names?"], codes: [200, 400, 403, 404, 409, 413, 415, 422, ...err],
     },
   },
+  "/api/v1/sources/{id}/row-rules": { get: { summary: "The excluded rows of a source (viewer too, who can use the source): { rules: [{ id, table, column, test, value, active, actor, createdAt, rows, dashboards }] }; rows is what the rule drops now; dashboards counts the dashboards of the source that read the table", codes: [200, 404, ...err] } },
+  "/api/v1/sources/{id}/row-rules/{ruleId}": { delete: { summary: "Editor: include the rows again (removes the rule); no dashboard version; one Activity row of kind settings", codes: [204, 403, 404, ...err] } },
+  "/api/v1/dashboards/{id}/chat/rows": {
+    post: {
+      summary: "Editor: pick on a row finding of the chat (a message of outcome propose_rows): keep (stops the question, no version) or leave_out (the rows are skipped by every query of the table, a dashboard version of reason merge); no model is called; 409 finding_decided for a finding already decided",
+      body: ["messageId", "action"], codes: [200, 400, 403, 404, 409, 413, 415, 422, ...err],
+    },
+  },
+  "/api/v1/dashboards/{id}/chat/rows/{messageId}": { get: { summary: "Editor: the rows of a row finding, { total, columns, rows }: at most 20 rows and 8 columns, the finding's column first, hidden columns left out, values as stored; nothing is stored", codes: [200, 400, 403, 404, 422, ...err] } },
   "/api/v1/sources/{id}/suggestions": { get: { summary: "What to ask for on an empty dashboard, `{ suggestions: [{ text, type }] }` built from the column names of the source (no model call); `?all=true` gives every idea of every table", codes: [200, 400, 404, 502, ...err] } },
   "/api/v1/generate": {
     post: { summary: "Generate a dashboard from a request", body: ["sourceId", "request", "priorClarifications?"], codes: [200, 400, 404, 413, 415, 502, ...err] },

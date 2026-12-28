@@ -3,8 +3,8 @@ import type { Widget } from "@paneloom/catalog";
 import { isHiddenColumn, type Schema } from "@paneloom/data";
 
 export type Unusual =
-  | { kind: "after_today"; column: string; count: number; from: string; to: string }
-  | { kind: "nines"; column: string; value: number; count: number; agg: "avg" | "sum" };
+  | { kind: "after_today"; column: string; count: number; from: string; to: string; /** The rows are excluded by a row rule. */ leftOut?: true }
+  | { kind: "nines"; column: string; value: number; count: number; agg: "avg" | "sum"; leftOut?: true };
 
 /** 4 to 9 nines, held by at least this many rows, at least this many times the largest other value. */
 const NINES = [9999, 99999, 999999, 9999999, 99999999, 999999999];
@@ -17,8 +17,8 @@ type Row = Record<string, unknown>;
 /** Runs one aggregate within what is left of the run; throws when it fails or no time is left. */
 export type Ask = (spec: object) => Promise<Row[]>;
 
-/** `today` is YYYY-MM-DD (UTC). A check that fails leaves its entry out; a `Filter` is not checked. */
-export async function unusualRows(ask: Ask, schema: Schema, widget: Widget, hidden: readonly string[], today: string): Promise<Unusual[]> {
+/** `today` is YYYY-MM-DD (UTC). A check that fails leaves its entry out; a `Filter` is not checked. `whole`: counted over the whole table, not under the widget's filters. */
+export async function unusualRows(ask: Ask, schema: Schema, widget: Widget, hidden: readonly string[], today: string, options: { whole?: boolean } = {}): Promise<Unusual[]> {
   if (widget.component === "Filter") return [];
   const q = widget.query;
   const table = schema.tables.find((t) => t.name === q.table);
@@ -26,7 +26,7 @@ export async function unusualRows(ask: Ask, schema: Schema, widget: Widget, hidd
   const column = (name: string) => (isHiddenColumn(q.table, name, hidden) ? undefined : table?.columns.find((c) => c.name === name && c.redacted !== true));
   const whole = { source: q.source, table: q.table, dimensions: [], filters: [], orderBy: [], limit: 1 };
   /** Over the rows the widget reads: its joins and filters. */
-  const read = (filter: object) => ({ ...whole, ...(q.joins?.length && { joins: q.joins }), filters: [...q.filters, filter] });
+  const read = (filter: object) => (options.whole ? { ...whole, filters: [filter] } : { ...whole, ...(q.joins?.length && { joins: q.joins }), filters: [...q.filters, filter] });
   const found: Unusual[] = [];
 
   const dates = [...new Set([...q.dimensions, ...q.filters].filter((r) => own(r) && ["date", "timestamp"].includes(column(r.field)?.type ?? "")).map((r) => r.field))];

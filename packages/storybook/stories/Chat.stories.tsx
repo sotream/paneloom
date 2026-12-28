@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef, useState, type ReactNode } from "react";
 import { ForcedStates } from "./forced.js";
 import { Stack } from "./frame.js";
-import { IdeasMenu, type IdeaRow, type IdeasSection, Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatRemoveRow, ChatSourceLine, ChatSummary, SearchableSelect, ChatTurn, ChatWorking, ChatTypeIcon, ChatWorkingDots, ChatWorkingMark, CloseIcon, ChevronRightIcon, FindingActions, FindingCard, FindingLine, FindingSummary, MessageBox, PencilIcon, ScopeChip, SparklesIcon, differenceNote } from "@paneloom/design-system";
+import { IdeasMenu, type IdeaRow, type IdeasSection, Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatRemoveRow, ChatSourceLine, ChatSummary, SearchableSelect, ChatTurn, ChatWorking, ChatTypeIcon, ChatWorkingDots, ChatWorkingMark, CloseIcon, ChevronRightIcon, FindingActions, FindingCard, FindingLine, FindingSummary, RowFindingCard, MessageBox, PencilIcon, ScopeChip, SparklesIcon, differenceNote } from "@paneloom/design-system";
 
 const meta = { title: "Product/Chat", id: "chat", component: ChatPanel, parameters: { design: { figma: "ChatPanel" } } } satisfies Meta<typeof ChatPanel>;
 export default meta;
@@ -288,6 +288,22 @@ export const Finding: Story = {
       <FindingCard lead="4 spellings" name="Kyiv" rows={rowsText(11)} spellings={KYIV} note={differenceNote(KYIV.map((v) => v.value))}>
         <Buttons />
       </FindingCard>
+    </ChatMessage>,
+  ),
+};
+
+/** A finding about unusual rows: the question, then the card with a sentence and three actions. */
+export const FindingRows: Story = {
+  render: () => panel(
+    <ChatMessage from="assistant">
+      <span>3 tickets are dated 5–7 Jan 2027. Exclude them?</span>
+      <RowFindingCard title="After today" rows="3 of 8,978 rows" text="Excluding them changes the numbers in this dashboard and 1 other. The rows stay in your file, so you can include them again.">
+        <FindingActions>
+          <Button variant="ghost" size="s" icon={<ChevronRightIcon />}>Show rows</Button>
+          <Button variant="ghost" size="s" icon={<CloseIcon />}>Keep</Button>
+          <Button variant="secondary" size="s">Exclude</Button>
+        </FindingActions>
+      </RowFindingCard>
     </ChatMessage>,
   ),
 };

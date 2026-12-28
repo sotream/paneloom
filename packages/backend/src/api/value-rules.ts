@@ -3,6 +3,7 @@ import type { PoolClient } from "pg";
 import { variantKey, withPromptRules, type Schema, type SchemaValueRule } from "@paneloom/data";
 import { insertAudit, inTransaction, introspect, withSource } from "./access.js";
 import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
+import { leaveOutsOf, loadRowRules, utcToday } from "./row-rules.js";
 import type { Route } from "./sources.js";
 import { findSource, getSettings } from "./store.js";
 import { ApiError, bodyObject, invalid, isUuid, publicLabel, type Issue } from "./util.js";
@@ -134,7 +135,9 @@ export function ruleActive(schema: Schema, r: Pick<RuleRecord, "table_name" | "c
 /** The schema with the active rules of the source on it, for the compiler (`value-rules`, "Every run of the source applies its rules"): read at the time of the run. */
 export async function withValueRules(deps: ApiDeps, source: Pick<SourceRow, "id">, schema: Schema): Promise<Schema> {
   const valueRules = await activeRules(deps, source, schema);
-  return valueRules.length === 0 ? schema : { ...schema, valueRules };
+  // the excluded rows too (`row-rules`), never in a model prompt (`withPromptRulesOf`)
+  const leaveOuts = leaveOutsOf(schema, await loadRowRules(deps.pool, source.id), utcToday());
+  return { ...schema, ...(valueRules.length > 0 && { valueRules }), ...(leaveOuts.length > 0 && { leaveOuts }) };
 }
 
 const activeRules = async (deps: ApiDeps, source: Pick<SourceRow, "id">, schema: Schema): Promise<SchemaValueRule[]> =>
