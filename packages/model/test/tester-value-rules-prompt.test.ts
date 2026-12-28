@@ -201,14 +201,14 @@ describe("the data block", () => {
 
 describe("ids and sizes", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 203, 205],
-    ["joinPromptVersions", 204, 206],
-    ["signalPromptVersions", 205, 207],
-    ["signalJoinPromptVersions", 206, 208],
-    ["clarifyPromptVersions", 207, 209],
-    ["clarifyJoinPromptVersions", 208, 210],
-    ["clarifySignalPromptVersions", 209, 211],
-    ["clarifySignalJoinPromptVersions", 210, 212],
+    ["promptVersions", 211, 213],
+    ["joinPromptVersions", 212, 214],
+    ["signalPromptVersions", 213, 215],
+    ["signalJoinPromptVersions", 214, 216],
+    ["clarifyPromptVersions", 215, 217],
+    ["clarifyJoinPromptVersions", 216, 218],
+    ["clarifySignalPromptVersions", 217, 219],
+    ["clarifySignalJoinPromptVersions", 218, 220],
   ];
   it.each(T)("the table %s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -233,7 +233,7 @@ describe("ids and sizes", () => {
       for (const s of SHAPES)
         for (const p of [0, 1, 2]) built.add(Number(build(s, schema, p).id.split("@")[1]));
     for (let n = 123; n <= 194; n++) expect(built.has(n), `${n}`).toBe(false);
-    for (const n of built) expect(n >= 203 && n <= 212, `${n}`).toBe(true);
+    for (const n of built) expect(n >= 211 && n <= 220, `${n}`).toBe(true);
   });
   it("promptLimits stay 24 500", () => {
     expect(M.promptLimits.budgetChars).toBe(24500);

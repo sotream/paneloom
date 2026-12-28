@@ -135,14 +135,14 @@ describe("the catalog description of widget-rows", () => {
 
 describe("prompt versions of widget-rows", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 203, 205],
-    ["joinPromptVersions", 204, 206],
-    ["signalPromptVersions", 205, 207],
-    ["signalJoinPromptVersions", 206, 208],
-    ["clarifyPromptVersions", 207, 209],
-    ["clarifyJoinPromptVersions", 208, 210],
-    ["clarifySignalPromptVersions", 209, 211],
-    ["clarifySignalJoinPromptVersions", 210, 212],
+    ["promptVersions", 211, 213],
+    ["joinPromptVersions", 212, 214],
+    ["signalPromptVersions", 213, 215],
+    ["signalJoinPromptVersions", 214, 216],
+    ["clarifyPromptVersions", 215, 217],
+    ["clarifyJoinPromptVersions", 216, 218],
+    ["clarifySignalPromptVersions", 217, 219],
+    ["clarifySignalJoinPromptVersions", 218, 220],
   ];
   it.each(T)("the eight tables: %s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -157,13 +157,13 @@ describe("prompt versions of widget-rows", () => {
   it.each(FAMS)("%s: the ids built with a question allowed and with none", (f) => {
     const i = FAMS.indexOf(f);
     for (const p of [0, 1]) {
-      for (const k of GENS) expect(build(k, f, p).id).toBe(`${k}@${207 + i}`);
-      for (const k of ["chat", "chat-scoped"]) expect(build(k, f, p).id).toBe(`chat@${209 + i}`);
-      expect(build("chat-repair", f, p).id).toBe(`chat-repair@${209 + i}`);
+      for (const k of GENS) expect(build(k, f, p).id).toBe(`${k}@${215 + i}`);
+      for (const k of ["chat", "chat-scoped"]) expect(build(k, f, p).id).toBe(`chat@${217 + i}`);
+      expect(build("chat-repair", f, p).id).toBe(`chat-repair@${217 + i}`);
     }
-    for (const k of GENS) expect(build(k, f, 2).id).toBe(`${k}@${203 + i}`);
-    expect(build("chat", f, 2).id).toBe(`chat@${205 + i}`);
-    expect(build("chat-repair", f, 2).id).toBe(`chat-repair@${205 + i}`);
+    for (const k of GENS) expect(build(k, f, 2).id).toBe(`${k}@${211 + i}`);
+    expect(build("chat", f, 2).id).toBe(`chat@${213 + i}`);
+    expect(build("chat-repair", f, 2).id).toBe(`chat-repair@${213 + i}`);
   });
   it("the ids @111 to @114, @119 to @122 and chat @109 to @116 are no longer built", () => {
     const built = new Set<string>();

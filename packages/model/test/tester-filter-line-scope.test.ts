@@ -171,14 +171,14 @@ describe("the V3 generate line", () => {
 
 describe("ids and tables of filter-line-scope", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 203, 205],
-    ["joinPromptVersions", 204, 206],
-    ["signalPromptVersions", 205, 207],
-    ["signalJoinPromptVersions", 206, 208],
-    ["clarifyPromptVersions", 207, 209],
-    ["clarifyJoinPromptVersions", 208, 210],
-    ["clarifySignalPromptVersions", 209, 211],
-    ["clarifySignalJoinPromptVersions", 210, 212],
+    ["promptVersions", 211, 213],
+    ["joinPromptVersions", 212, 214],
+    ["signalPromptVersions", 213, 215],
+    ["signalJoinPromptVersions", 214, 216],
+    ["clarifyPromptVersions", 215, 217],
+    ["clarifyJoinPromptVersions", 216, 218],
+    ["clarifySignalPromptVersions", 217, 219],
+    ["clarifySignalJoinPromptVersions", 218, 220],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -195,12 +195,12 @@ describe("ids and tables of filter-line-scope", () => {
     (f) => {
       const i = FAMS.indexOf(f);
       for (const p of [0, 1]) {
-        for (const k of GENS) expect(build(k, f, p).id).toBe(`${k}@${207 + i}`);
-        for (const k of ["chat", "chat-scoped"]) expect(build(k, f, p).id).toBe(`chat@${209 + i}`);
-        expect(build("chat-repair", f, p).id).toBe(`chat-repair@${209 + i}`);
+        for (const k of GENS) expect(build(k, f, p).id).toBe(`${k}@${215 + i}`);
+        for (const k of ["chat", "chat-scoped"]) expect(build(k, f, p).id).toBe(`chat@${217 + i}`);
+        expect(build("chat-repair", f, p).id).toBe(`chat-repair@${217 + i}`);
       }
-      for (const k of GENS) expect(build(k, f, 2).id).toBe(`${k}@${203 + i}`);
-      expect(build("chat", f, 2).id).toBe(`chat@${205 + i}`);
+      for (const k of GENS) expect(build(k, f, 2).id).toBe(`${k}@${211 + i}`);
+      expect(build("chat", f, 2).id).toBe(`chat@${213 + i}`);
     },
   );
   it("generate, repair, edit and edit-repair @119 to @122 and chat @113 to @116 are built for no input; @203-@210 and chat @205-@212 are", () => {
@@ -208,12 +208,12 @@ describe("ids and tables of filter-line-scope", () => {
     for (const [s, f, p] of rows(SHAPES, [0, 1, 2, 3])) built.add(build(s, f, p).id);
     for (const k of GENS) {
       for (let n = 111; n <= 122; n++) expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(false);
-      for (const n of [203, 204, 205, 206, 207, 208, 209, 210])
+      for (const n of [211, 212, 213, 214, 215, 216, 217, 218])
         expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(true);
     }
     for (const k of ["chat", "chat-repair"]) {
       for (let n = 109; n <= 116; n++) expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(false);
-      for (let n = 205; n <= 212; n++) expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(true);
+      for (let n = 213; n <= 220; n++) expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(true);
     }
   });
   it("PromptId holds the 32 ids of widget-rows and keeps every earlier one (checked by the compiler)", () => {

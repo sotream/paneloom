@@ -472,7 +472,7 @@ describe("The report shows errored runs", () => {
     expect(sha(md)).toBe("a6c3f1433ce40cca40978a902c52488ea8ecf6d6c6b7b14eb0be896ec16d5ece");
     const json = JSON.parse(readFileSync(join(dir, "report.json"), "utf8"));
     expect(sha(JSON.stringify(strip(json)))).toBe(
-      "1badb01dd5198a9e545c53a0acb63b53a1ba734c8f11290289f760282b8ccc25",
+      "ede40134c89650e9fc9a84d5bde8a01a09eb293911c810b4646f01856ad20139",
     );
     expect(json.summary.erroredRuns).toBeUndefined();
   });
