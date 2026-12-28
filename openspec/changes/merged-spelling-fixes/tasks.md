@@ -13,8 +13,8 @@ Paths are under `packages/`. Start after `keep-finding-open` is merged; rebase o
 
 ## 2. Popover
 
-- [ ] 2.1 `design-system/src/MergedMarker.tsx`: take `title?` (default "Merged from n spellings", also the button name) and `byline`; show ". Full list in Choices" after the byline only when there are more than 5. Update its test and story.
-- [ ] 2.2 `frontend/src/value-rules.ts`: `markerOf(rule, me)` builds title and byline ("Merged by"/"Renamed by", `mine`, "… manually"); pass `me` from `canvas/index.tsx`, `canvas/widgets.tsx`, `canvas/filter-bar.tsx` and `mergedLookup`.
+- [ ] 2.1 `design-system/src/MergedMarker.tsx`: take `title?` (default "Merged from n spellings", also the button name) and `byline`; take an optional `listHref` and show ". Full list in Value rules" after the byline, "Value rules" a link, only when there are more than 5 and `listHref` is set; the popover stays open while the link has focus or pointer. Update its test and story.
+- [ ] 2.2 `frontend/src/value-rules.ts`: `markerOf(rule, me)` builds title and byline ("Merged by"/"Renamed by", `mine`, "… manually"); pass `me` from `canvas/index.tsx`, `canvas/widgets.tsx`, `canvas/filter-bar.tsx` and `mergedLookup`; pass `listHref` (the `#/sources/<id>?table=&column=` address of `router.ts`).
 
 ## 3. Choices
 
@@ -23,8 +23,8 @@ Paths are under `packages/`. Start after `keep-finding-open` is merged; rebase o
 
 ## 4. Value rules list and dialog
 
-- [ ] 4.1 New small dialog component in `frontend/src` over `ConfirmDelete` with the texts of "What the removal dialog says"; use it for `Remove` and for Choices `Undo`; send `DELETE` only on confirm, show the error in the dialog.
-- [ ] 4.2 `screens/value-rules-list.tsx`: one page table per column (widths with `pageColumnWidths`, as `screens/Access.tsx`), name field in the Name cell, buttons in the actions cell, all spellings joined with " · ", inactive mark in the Spellings cell.
+- [ ] 4.1 New small dialog component in `frontend/src` over `ConfirmDelete` with the texts of "What the removal dialog says"; use it for `Remove rule` and for Choices `Undo`; send `DELETE` only on confirm, show the error in the dialog.
+- [ ] 4.2 `screens/value-rules-list.tsx`: one page table per column (widths with `pageColumnWidths`, as `screens/Access.tsx`), name field in the Name cell, `Edit name` and a ⋯ `Menu` (`Remove rule`, `danger`; inactive rule: menu only) in the actions cell, all spellings joined with " · ", inactive mark in the Spellings cell.
 - [ ] 4.3 Tests in `frontend/test/value-rules.test.tsx`: Choices buttons by role, dialog texts and Cancel, table content; no horizontal cut at 360 px (check in the browser).
 
 ## 5. Chat

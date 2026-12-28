@@ -2,7 +2,7 @@
 
 ### Requirement: The Query tab lists Choices
 
-The Query tab SHALL show a "Choices" section with the subtitle "What AI decided and what you set. Check these first.", listing in order the widget's value-rule rows, stored assumptions, generated direction lines, and one row "<field label>: <value>" per pinned Settings field (Title, Sort) that is not a direction. A pinned direction SHALL be the direction line only. The rows SHALL be one list on `surface-sunken`, `radius-control`, 1 px `border-default`, dividers between. With no row: "Nothing to check here.".
+The Query tab SHALL show a "Choices" section with the subtitle "What AI decided and what you set. Check these first.", listing the widget's value-rule rows, stored assumptions, direction lines, and one row "<field label>: <value>" per pinned Settings field (Title, Sort) that is not a direction. A pinned direction SHALL be the direction line only. Rows SHALL be one list on `surface-sunken`, `radius-control`, 1 px `border-default`, dividers between. With no row: "Nothing to check here.".
 
 #### Scenario: A mixed widget
 
