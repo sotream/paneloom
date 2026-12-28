@@ -1,0 +1,23 @@
+{
+  "before": [
+    "docs/eval-runs/snapshot-measures/full-h-s",
+    "docs/eval-runs/snapshot-measures/full-h-n",
+    "docs/eval-runs/value-rules-in-prompt/full-h-n",
+    "docs/eval-runs/snapshot-measures/full-h-aw",
+    "docs/eval-runs/snapshot-measures/full-s-s",
+    "docs/eval-runs/snapshot-measures/full-s-n",
+    "docs/eval-runs/value-rules-in-prompt/full-s-n",
+    "docs/eval-runs/snapshot-measures/full-s-aw"
+  ],
+  "after": [
+    "docs/eval-runs/keep-money-and-mixed-bases/full-h-s",
+    "docs/eval-runs/keep-money-and-mixed-bases/full-h-n",
+    "docs/eval-runs/keep-money-and-mixed-bases/full-h-aw",
+    "docs/eval-runs/keep-money-and-mixed-bases/full-s-s",
+    "docs/eval-runs/keep-money-and-mixed-bases/full-s-n",
+    "docs/eval-runs/keep-money-and-mixed-bases/full-s-aw"
+  ],
+  "rerun": [
+    "docs/eval-runs/keep-money-and-mixed-bases/rerun-s"
+  ]
+}
