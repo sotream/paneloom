@@ -92,20 +92,20 @@ export const ClarifyLongOption: Story = {
 
 const ChangeSource = () => <SearchableSelect label="Data source" options={[{ value: "a", label: "Shop" }]} value="a" onChange={() => {}} searchLabel="Search sources" noMatch="No sources" trigger="button" triggerName="Change source" valueText={() => "Change source"} />;
 
-/** The line under the latest answer: "Source: <name>" (cut in the middle when it does not fit) and the ghost `s` button "Change source" (the select with `trigger="button"`). */
+/** The row under the latest answer: the ghost `s` button "Change source" with its chevron (the select with `trigger="button"`). */
 export const SourceLine: Story = {
   render: () => (
     <div style={{ width: 340, padding: "var(--space-4)" }}>
       <ChatMessage from="assistant">
         <span>There is no such data in this source.</span>
-        <ChatSourceLine text="Source: Shop" title="Shop">
+        <ChatSourceLine>
           <ChangeSource />
         </ChatSourceLine>
       </ChatMessage>
       <ChatMessage from="assistant">
         <span>Which one did you mean?</span>
         <ChatOptions options={["city", "channel"]} onPick={() => {}} />
-        <ChatSourceLine text="Source: quarterly_revenue_export_all_regions_final_reviewed_by_finance_2024-Q3_v12.csv" title="quarterly_revenue_export_all_regions_final_reviewed_by_finance_2024-Q3_v12.csv">
+        <ChatSourceLine>
           <ChangeSource />
         </ChatSourceLine>
       </ChatMessage>

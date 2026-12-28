@@ -4,7 +4,7 @@ import { fakeApi, never, renderApp, SRC } from "./helpers.js";
 import { answerAll, viewport } from "./canvas-helpers.js";
 import { forgetDraftMemory } from "../src/new-dashboard.js";
 
-// change-source-in-chat (#930): the line and the button under the latest answer, and the clearing rule of the start screen.
+// change-source-in-chat (#930): the row and the button under the latest answer, and the clearing rule of the start screen.
 const real = window.matchMedia;
 beforeEach(() => {
   forgetDraftMemory();
@@ -45,13 +45,13 @@ const pick = async (user: ReturnType<typeof renderApp>["user"], name: string) =>
 const box = () => screen.findByLabelText("Message to Ask AI") as Promise<HTMLTextAreaElement>;
 
 describe("a source change in the chat", () => {
-  it("shows the line and the button under a question's options; choosing another source keeps the chat, drops the options and puts the request back", async () => {
+  it("shows the button, and no source name beside it, under a question's options; choosing another source keeps the chat, drops the options and puts the request back", async () => {
     const { api, user } = open([ask, question]);
-    expect(await screen.findByText("Source: CRM")).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "CRM" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "city" })).toBeTruthy();
     await pick(user, "Sales");
     expect((await api.waitForCalls("POST", "/api/v1/dashboards/d9/source", 1))[0]?.body).toEqual({ baseVersion: 3, sourceId: "s2" });
-    expect(await screen.findByText("Source: Sales")).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Sales" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "city" })).toBeNull();
     expect(screen.getByText("Which column?")).toBeTruthy();
     await waitFor(async () => expect(((await box()) as HTMLTextAreaElement).value).toBe("Revenue by region"));
@@ -63,12 +63,19 @@ describe("a source change in the chat", () => {
     expect(api.callsTo("PUT", "/api/v1/dashboards/d9")).toHaveLength(0);
   });
 
+  it("the button stands alone, with a chevron", async () => {
+    open([ask, question]);
+    const button = await screen.findByRole("button", { name: "Change source" });
+    expect(button.querySelector(".pl-searchable__chevron")).toBeTruthy();
+    expect(button.closest(".pl-source-line")?.textContent).not.toContain("CRM");
+  });
+
   it("is under a plain text too, and does not put the request back when the box has text", async () => {
     const { user } = open([ask, plain]);
-    expect(await screen.findByText("Source: CRM")).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "CRM" })).toBeTruthy();
     await user.type(await box(), "Orders by status");
     await pick(user, "Sales");
-    expect(await screen.findByText("Source: Sales")).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Sales" })).toBeTruthy();
     expect(((await box()) as HTMLTextAreaElement).value).toBe("Orders by status");
   });
 
@@ -76,27 +83,27 @@ describe("a source change in the chat", () => {
     const changes = { id: "m2", role: "assistant", text: "Done.", at, outcome: "changes", version: 2, detail: { changes: [] } };
     const a = open([ask, changes]);
     await box();
-    expect(screen.queryByText(/^Source: /)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Change source" })).toBeNull();
     a.unmount();
     const b = open([ask, plain], { over: { sourceLocked: true } });
     await screen.findByText("There is no such data.");
-    expect(screen.queryByText(/^Source: /)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Change source" })).toBeNull();
     b.unmount();
   });
 
   it("shows the server's refusal and keeps the old source and the options", async () => {
     const { api, user } = open([ask, question]);
     api.on("POST", "/api/v1/dashboards/d9/source", { status: 409, body: { error: "source_locked", message: "x" } });
-    await screen.findByText("Source: CRM");
+    await screen.findByRole("link", { name: "CRM" });
     await pick(user, "Sales");
     expect(await screen.findByText("This dashboard has had a widget, so its source can no longer change.")).toBeTruthy();
-    expect(screen.getByText("Source: CRM")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "CRM" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "city" })).toBeTruthy();
   });
 
   it("a restricted old source clears the chat: the start screen shows with the request in its field", async () => {
     const { user } = open([ask, question], { cleared: true });
-    await screen.findByText("Source: CRM");
+    await screen.findByRole("link", { name: "CRM" });
     // no render between the click and the start screen shows the panel layout's canvas ("Start from an idea")
     let flashed = false;
     const watch = new MutationObserver(() => {
@@ -168,5 +175,34 @@ describe("the working row reserves the Source line (#1067)", () => {
   it("has none when the source is locked", async () => {
     await working({ sourceLocked: true });
     expect(document.querySelector(".chat-source-reserve")).toBeNull();
+  });
+});
+
+describe("the canvas while the AI waits for an answer", () => {
+  const WAITING = "Answer in Ask AI, and your first widget will appear here.";
+
+  it("shows one line and no idea card while a question is unanswered, also while the answer is worked on", async () => {
+    const { api, user } = open([ask, question]);
+    expect(await screen.findByText(WAITING)).toBeTruthy();
+    expect(screen.queryByText("Start from an idea")).toBeNull();
+    expect(screen.queryByRole("group", { name: "Ideas" })).toBeNull();
+    api.on("POST", "/api/v1/dashboards/d9/chat", never);
+    await user.click(screen.getByRole("button", { name: "city" }));
+    await screen.findByText("Working on your request");
+    expect(screen.getByText(WAITING)).toBeTruthy();
+  });
+
+  it("ends when a source change removes the question's options", async () => {
+    const { user } = open([ask, question]);
+    await screen.findByText(WAITING);
+    await pick(user, "Sales");
+    expect(await screen.findByRole("heading", { name: "Start from an idea" })).toBeTruthy();
+    expect(screen.queryByText(WAITING)).toBeNull();
+  });
+
+  it("is not shown after a text answer", async () => {
+    open([ask, plain]);
+    expect(await screen.findByRole("heading", { name: "Start from an idea" })).toBeTruthy();
+    expect(screen.queryByText(WAITING)).toBeNull();
   });
 });

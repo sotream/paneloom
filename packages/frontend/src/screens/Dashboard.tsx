@@ -52,7 +52,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
   // the first request is running: the canvas stays empty and the meta row says so
   const [building, setBuilding] = useState(false);
   // what the Ask AI component knows of the conversation, for the choice of layout
-  const [conv, setConv] = useState<{ id: string | undefined; settled: boolean; count: number; turn: boolean; covering: boolean }>();
+  const [conv, setConv] = useState<{ id: string | undefined; settled: boolean; count: number; turn: boolean; waiting: boolean; covering: boolean }>();
   const [reloadKey, setReloadKey] = useState(0);
   const valueRules = useValueRulesState(id ? shown?.sourceId : undefined, (sid, signal) => api.valueRules(sid, signal), me);
   const [scopeId, setScopeId] = useState<string>();
@@ -434,7 +434,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
           />
         )}
         {layout === "viewer" && <EmptyForViewer />}
-        {layout === "conv" && !building && (canSend ? <IdeaCanvas sourceId={startSourceId} onPick={ideaToPanel} /> : <EmptyForViewer />)}
+        {layout === "conv" && !building && (canSend ? <IdeaCanvas sourceId={startSourceId} waiting={convHere && conv.waiting} onPick={ideaToPanel} /> : <EmptyForViewer />)}
         {shown && panelShown && (
           <DashboardCanvas
             key={shown.id}

@@ -314,16 +314,9 @@ export function ChatOptions({ options, onPick, disabled, onMoreIdeas }: { option
   );
 }
 
-/** The line under the latest answer that names the source ("Source: Shop") with the button that changes it (`children`). The text is cut in the middle when it does not fit; `title` is the whole name. */
-export function ChatSourceLine({ text, title, children }: { text: string; title: string; children?: ReactNode }) {
-  return (
-    <div className="pl-source-line">
-      <span className="pl-source-line__text pl-t-label" title={title}>
-        <MiddleText text={text} oneLine />
-      </span>
-      {children}
-    </div>
-  );
+/** The row under the latest answer that holds the button that changes the source ("Change source", `children`). */
+export function ChatSourceLine({ children }: { children?: ReactNode }) {
+  return <div className="pl-source-line">{children}</div>;
 }
 
 /** The selected widget, above the box: "▤ Sales by category ×". The glyph and the title are one button (`onOpen`: the canvas scrolls to the widget); the × clears it. */

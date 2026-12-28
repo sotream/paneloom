@@ -8,7 +8,7 @@ import { FindingRowsDialog, rowCardText, rowCardTitle } from "./row-finding.js";
 import { layoutOf, nameError, type FindingBlock, type FindingButton } from "./findings.js";
 import { useIdeasMenu } from "./ideas-menu.js";
 import { SourceTrigger } from "./source-picker.js";
-import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_PICK_FAILED, CHAT_PLACEHOLDER, CHAT_PLACEHOLDER_NEW, CHAT_REMOVE_FAILED, CHAT_STALE, CHAT_STOPPED, CHAT_UNDO_FAILED, CHAT_WAIT_UNDO, REMOTE_ASK_ADMIN, REQUEST_VISIBLE, errorText, readFailures, serverTokenName, sourceErrors, sourceLine, roomLine } from "../messages.js";
+import { CHAT_CHANGED, CHAT_LOAD_FAILED, CHAT_PICK_FAILED, CHAT_PLACEHOLDER, CHAT_PLACEHOLDER_NEW, CHAT_REMOVE_FAILED, CHAT_STALE, CHAT_STOPPED, CHAT_UNDO_FAILED, CHAT_WAIT_UNDO, REMOTE_ASK_ADMIN, REQUEST_VISIBLE, errorText, readFailures, serverTokenName, sourceErrors, roomLine } from "../messages.js";
 import type { ChatMessageView, Dashboard, FindingDetailView, RowFindingDetailView, SourceView } from "../types.js";
 import { Notice } from "../ui/index.js";
 import { titleOf as canvasTitle } from "../canvas/index.js";
@@ -58,7 +58,7 @@ export interface AskAiProps {
   /** The panel is shown (the layouts of `dashboard-start-screen`); while it is not, the component stays mounted (it loads the conversation) and draws nothing. */
   visible: boolean;
   /** The conversation as the page needs it to choose a layout: whether it is loaded, how many messages it has, whether a turn is on screen (running or failed). */
-  onConversation: (c: { id: string | undefined; settled: boolean; count: number; turn: boolean; /** The panel is an open sheet, over the canvas. */ covering: boolean }) => void;
+  onConversation: (c: { id: string | undefined; settled: boolean; count: number; turn: boolean; /** The latest stored answer is a question still unanswered ("The canvas while the AI waits for an answer"). */ waiting: boolean; /** The panel is an open sheet, over the canvas. */ covering: boolean }) => void;
   /** The first request, sent from the start screen: a new `n` sends `text` at once (the panel opens, expanded or as a sheet, with the message and the running answer). */
   first?: { text: string; n: number; /** An unedited idea from the start screen. */ plain?: boolean } | undefined;
   /** The panel has taken `first`: the page forgets it. */
@@ -120,6 +120,8 @@ export function AskAi(p: AskAiProps) {
   const [sourceError, setSourceError] = useState<string>();
   // the server cleared the chat with a source change: the stored messages that were loaded no longer count
   const [cleared, setCleared] = useState(false);
+  // the question whose options a source change removed: it no longer counts as one the AI waits on (until a reload)
+  const [dropped, setDropped] = useState<string>();
   const live = useRef(true);
   // StrictMode mounts, unmounts and mounts again: the flag is set on every mount, not only once
   useEffect(() => {
@@ -178,10 +180,13 @@ export function AskAi(p: AskAiProps) {
   const settled = chat.state !== "loading";
   // the stored messages count from the load itself: `messages` is filled by an effect a render later, and a layout must not flash between the two
   const count = cleared ? messages.length : Math.max(chat.state === "ok" && chat.data ? chat.data.messages.length : 0, messages.length);
+  // the latest stored answer, from the load itself for the same reason as `count`; a running, failed or stopped turn stores none, so the canvas does not flash
+  const lastAnswer = [...(messages.length > 0 || cleared ? messages.map((i) => i.m) : chat.state === "ok" && chat.data ? chat.data.messages : [])].reverse().find((m) => m.role === "assistant");
+  const waiting = lastAnswer?.outcome === "clarify" && lastAnswer.id !== dropped;
   useEffect(() => {
-    p.onConversation({ id, settled, count, turn: turn !== undefined, covering: p.sheet && open });
+    p.onConversation({ id, settled, count, turn: turn !== undefined, waiting, covering: p.sheet && open });
     // the callback is the page's setter
-  }, [id, settled, count, turn !== undefined, p.sheet && open]);
+  }, [id, settled, count, turn !== undefined, p.sheet && open, waiting]);
   // the first request, from the start screen: the panel opens at once with the message and the running answer, and the box takes focus. A layout effect, so the running turn
   // is in the DOM in the same synchronous commit as the panel (the motion of the switch measures it)
   useLayoutEffect(() => {
@@ -372,6 +377,8 @@ export function AskAi(p: AskAiProps) {
       setText("");
       return;
     }
+    const asked = known.current[known.current.length - 1]?.m;
+    if (asked?.detail?.options?.length) setDropped(asked.id);
     // the findings stored before a source change are not open
     setMessages((ms) => ms.map((i, n) => {
       if (i.m.outcome === "propose_merge" || i.m.outcome === "propose_rows") return { ...i, m: { ...i.m, detail: { ...i.m.detail, open: false } } };
@@ -518,7 +525,6 @@ export function AskAi(p: AskAiProps) {
   }
 
   // "A source change in the chat": under the latest answer when it is a question or a text, nothing runs, the dashboard never had a widget and there is a source to choose
-  const sourceName = p.sources.find((x) => x.id === p.sourceId)?.name ?? "";
   const showSourceNow = p.editor && !p.sourceLocked && (!!id || !!p.onStore) && p.sources.some((x) => x.id === p.sourceId) && (p.sources.some((x) => x.id !== p.sourceId) || admin);
   const showSource = showSourceNow && !turn && !!id;
   // the line grows in; a log that scrolls stays at its end while it does (frame by frame, so the newest line never steps)
@@ -539,7 +545,7 @@ export function AskAi(p: AskAiProps) {
   const sourceChange = (
     <div className="chat-source" ref={sourceEl}>
       <div className="chat-source__inner">
-      <ChatSourceLine text={sourceLine(sourceName)} title={sourceName}>
+      <ChatSourceLine>
         <SourceTrigger
           sources={p.sources}
           sourceId={p.sourceId}

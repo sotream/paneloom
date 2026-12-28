@@ -408,6 +408,7 @@ export const START_DESCRIBE_LINE = "Paneloom picks the widgets and shows the que
 export const START_PLACEHOLDER = `${CHAT_NEW_PROMPT}, or type / for ideas`;
 export const START_IDEA_HEADING = "Start from an idea";
 export const START_IDEA_LINE = "Pick one to put it in the Ask AI field, then change it as you like.";
+export const START_WAITING_LINE = "Answer in Ask AI, and your first widget will appear here.";
 export const DASHBOARD_EMPTY = "This dashboard is empty.";
 export const BUILDING_FIRST = "building the first widgets";
 export const CHAT_CHANGED = "The dashboard changed";
@@ -545,6 +546,5 @@ export const SOURCE_SEARCH = "Search sources";
 export const SOURCE_ACTION_UPLOAD = "Upload CSV…";
 /** "A source change in the chat": the button under the latest answer and the line before it. */
 export const SOURCE_CHANGE = "Change source";
-export const sourceLine = (name: string) => `Source: ${name}`;
 export const SOURCE_ACTION_CONNECT = "Connect database…";
 export const sourceNoMatch = (query: string) => `No sources match “${query}”.`;
