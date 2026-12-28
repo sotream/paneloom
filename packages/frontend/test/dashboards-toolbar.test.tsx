@@ -160,7 +160,7 @@ describe("the Dashboards toolbar", () => {
     expect(opts.at(-1)).toBe("Other sources");
     await user.click(screen.getByRole("option", { name: "Other sources" }));
     expect(titles()).toEqual(["Hidden"]);
-    expect(document.querySelector(".pl-dcard__meta")?.textContent).toContain("Another source");
+    expect(document.querySelector(".pl-dcard__source")?.textContent).toContain("Another source");
   });
 
   it("reads every page of the list and shows the error with no partial list when one fails", async () => {

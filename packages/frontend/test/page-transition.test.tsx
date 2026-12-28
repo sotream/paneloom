@@ -147,7 +147,7 @@ describe("page transition", () => {
     const cards = readFileSync(resolve(import.meta.dirname, "../../design-system/src/styles/cards.css"), "utf8");
     expect(cards).toMatch(/@media \(hover: hover\) and \(prefers-reduced-motion: no-preference\) \{[^@]*\.pl-dcard--tilting \.pl-dcard__thumb \{[^}]*transform: rotateX/);
     expect(cards).not.toContain("translateY(-2px)");
-    expect(cards).toMatch(/\.pl-dcard \.pl-thumb, \.pl-scard \{ transition: border-color var\(--motion-duration-hover\) var\(--motion-ease-standard\), box-shadow/);
+    expect(cards).toMatch(/\.pl-dcard, \.pl-scard \{ transition: border-color var\(--motion-duration-hover\) var\(--motion-ease-standard\), box-shadow/);
     expect(css).not.toContain(".dcard");
   });
 });

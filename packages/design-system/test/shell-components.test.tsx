@@ -4,7 +4,7 @@ import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import {
   AccountButton, AppNav, Button, DashboardCard, DatabaseIcon, EmptyState, Menu, MenuItem, NavItem, PageHeader, PlusIcon, SOURCE_TYPES, SourceCard,
-  dashboardMeta, initialOf, sourceTypeLabel,
+  initialOf, sourceTypeLabel,
 } from "../src/index.js";
 import { readStyle } from "./helpers.js";
 
@@ -183,14 +183,7 @@ describe("EmptyState", () => {
 });
 
 describe("DashboardCard", () => {
-  it("the meta line: source, widget count and update time; no widget says so in place of the count", () => {
-    expect(dashboardMeta({ source: "Sales CRM", widgetCount: 4, updated: "1 h ago" })).toBe("Sales CRM · 4 widgets · Updated 1 h ago");
-    expect(dashboardMeta({ source: "Sales CRM", widgetCount: 1, updated: "now" })).toBe("Sales CRM · 1 widget · Updated now");
-    expect(dashboardMeta({ source: "Sales CRM", widgetCount: 0, updated: "just now" })).toBe("Sales CRM · No widgets yet · Updated just now");
-    expect(dashboardMeta({ source: "", widgetCount: 2, updated: "just now" })).toBe("2 widgets · Updated just now");
-  });
-
-  it("is one link named by its title, with the thumbnail and the meta line; the ⋯ is a sibling of the link, not inside it", () => {
+  it("is one link named by its title, with the thumbnail and two lines of text; the ⋯ is a sibling of the link, not inside it", () => {
     const { container } = render(
       <DashboardCard name="Sales pipeline" href="#/dashboards/d1" widgets={[{ x: 0, y: 0, w: 12, h: 4, type: "LineChart" }]} widgetCount={1} source="Sales CRM" updated="1 h ago" menu={<Menu label="Actions for Sales pipeline"><MenuItem>Rename</MenuItem></Menu>} />,
     );
@@ -201,24 +194,41 @@ describe("DashboardCard", () => {
     expect(link.contains(button)).toBe(false);
     expect(container.querySelector(".pl-dcard")!.contains(button)).toBe(true);
     expect(container.querySelector(".pl-thumb")!.getAttribute("aria-hidden")).toBe("true");
-    expect(screen.getByText("Sales CRM · 1 widget · Updated 1 h ago")).toBeTruthy();
+    expect([...container.querySelectorAll(".pl-dcard__row")].map((r) => r.textContent)).toEqual(["Sales pipeline1 h ago", "Sales CRM1 widget"]);
     expect(container.querySelector(".pl-thumb--empty")).toBeNull();
   });
 
-  it("needsEditing adds one line after the meta line and before the match line; 0 or absent adds none; the card stays one link", () => {
-    const base = { name: "Sales pipeline", href: "#/dashboards/d1", widgets: [], widgetCount: 0, source: "Sales CRM", updated: "1 h ago" };
+  it("needsEditing stands in place of the count, with the warning texts; 0 or absent keeps the count; the card stays one link", () => {
+    const base = { name: "Sales pipeline", href: "#/dashboards/d1", widgets: [], widgetCount: 4, source: "Sales CRM", updated: "1 h ago" };
     const { container, rerender } = render(<DashboardCard {...base} needsEditing={2} match="KPI: Revenue" />);
-    const lines = [...container.querySelectorAll(".pl-dcard__text > p")].map((p) => p.className.split(" ")[0]);
-    expect(lines).toEqual(["pl-dcard__meta", "pl-dcard__fix", "pl-dcard__match"]);
-    expect(container.querySelector(".pl-dcard__fix")!.textContent).toBe("2 widgets need editing");
-    expect(container.querySelector(".pl-dcard__fix svg")!.getAttribute("aria-hidden")).toBe("true");
+    const fix = () => container.querySelector(".pl-dcard__fix");
+    expect(fix()!.textContent).toBe("2 of 4 need editing");
+    expect(fix()!.querySelector("svg")!.getAttribute("aria-hidden")).toBe("true");
+    expect(container.querySelector(".pl-dcard__count")).toBeNull();
+    expect(container.querySelector(".pl-dcard__text")!.lastElementChild!.className).toContain("pl-dcard__match");
     expect(screen.getAllByRole("link")).toHaveLength(1);
-    rerender(<DashboardCard {...base} needsEditing={1} />);
-    expect(container.querySelector(".pl-dcard__fix")!.textContent).toBe("1 widget needs editing");
+    rerender(<DashboardCard {...base} widgetCount={31} needsEditing={1} />);
+    expect(fix()!.textContent).toBe("1 of 31 needs editing");
+    rerender(<DashboardCard {...base} widgetCount={1} needsEditing={1} />);
+    expect(fix()!.textContent).toBe("1 widget needs editing");
     rerender(<DashboardCard {...base} needsEditing={0} />);
-    expect(container.querySelector(".pl-dcard__fix")).toBeNull();
-    rerender(<DashboardCard {...base} />);
-    expect(container.querySelector(".pl-dcard__fix")).toBeNull();
+    expect(fix()).toBeNull();
+    expect(container.querySelector(".pl-dcard__count")!.textContent).toBe("4 widgets");
+  });
+
+  it("the lock is named Restricted; a click on the time, lock or source opens the dashboard, with Ctrl or the middle button in a new tab", () => {
+    const onClick = vi.fn((e: { preventDefault(): void }) => e.preventDefault());
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    render(<DashboardCard name="A" href="#/d" onClick={onClick} widgets={[]} widgetCount={0} source="Sales CRM" updated="1 h ago" restricted />);
+    const lock = screen.getByRole("img", { name: "Restricted" });
+    expect(lock.getAttribute("title")).toBe("Restricted");
+    for (const el of [screen.getByText("1 h ago"), lock, screen.getByTitle("Sales CRM")]) fireEvent.click(el);
+    expect(onClick).toHaveBeenCalledTimes(3);
+    fireEvent.click(screen.getByText("1 h ago"), { ctrlKey: true });
+    fireEvent(screen.getByText("1 h ago"), new MouseEvent("auxclick", { bubbles: true, button: 1 }));
+    expect(onClick).toHaveBeenCalledTimes(3);
+    expect(open.mock.calls).toEqual([["#/d", "_blank", "noopener"], ["#/d", "_blank", "noopener"]]);
+    open.mockRestore();
   });
 
   it("a dashboard with no widget has the dashed thumbnail; Rename in place replaces the link", () => {
@@ -230,9 +240,9 @@ describe("DashboardCard", () => {
 
   it("one hover language, and the tilt: border-strong and shadow-popover on both cards, focus-ring-canvas, the tilt only with a mouse-capable device and without a reduced-motion preference, no lift", () => {
     const css = readStyle("cards.css");
-    expect(css).toMatch(/\.pl-dcard:hover \.pl-thumb, \.pl-scard:hover \{ border-color: var\(--color-border-strong\); box-shadow: var\(--effect-shadow-popover\)/);
-    expect(css).toMatch(/\.pl-dcard \.pl-thumb, \.pl-scard \{ transition: border-color var\(--motion-duration-hover\)[^;]*, box-shadow var\(--motion-duration-hover\)/);
-    expect(css).toMatch(/\.pl-dcard:has\(\.pl-dcard__link:focus-visible\) \.pl-thumb, \.pl-scard:has\(\.pl-scard__link:focus-visible\) \{ box-shadow: var\(--effect-focus-ring-canvas\)/);
+    expect(css).toMatch(/\.pl-dcard:hover, \.pl-scard:hover \{ border-color: var\(--color-border-strong\); box-shadow: var\(--effect-shadow-popover\)/);
+    expect(css).toMatch(/\.pl-dcard, \.pl-scard \{ transition: border-color var\(--motion-duration-hover\)[^;]*, box-shadow var\(--motion-duration-hover\)/);
+    expect(css).toMatch(/\.pl-dcard:has\(\.pl-dcard__link:focus-visible\), \.pl-scard:has\(\.pl-scard__link:focus-visible\) \{ box-shadow: var\(--effect-focus-ring-canvas\)/);
     expect(css).toMatch(/@media \(hover: hover\) and \(prefers-reduced-motion: no-preference\) \{[^@]*\.pl-dcard--tilting \.pl-dcard__thumb \{[^}]*transform: rotateX\(var\(--pl-tilt-x\)\) rotateY\(var\(--pl-tilt-y\)\) scale\(var\(--pl-tilt-scale\)\); transition-duration: var\(--motion-duration-fast\)/);
     expect(css).toMatch(/\.pl-dcard__thumb \{ transition: transform var\(--motion-duration-slow\)/);
     expect(css).toMatch(/transition: --pl-rim var\(--motion-duration-base\)/);

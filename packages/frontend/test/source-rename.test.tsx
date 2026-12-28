@@ -143,6 +143,6 @@ describe("renaming a source in place", () => {
       window.location.hash = "#/dashboards";
     });
     const card = (await screen.findByRole("link", { name: "Q" })).closest("li")!;
-    expect(card.querySelector(".pl-dcard__meta")!.textContent).toMatch(/^Sales Q4 · /);
+    expect(card.querySelector(".pl-dcard__source")!.textContent).toBe("Sales Q4");
   });
 });
