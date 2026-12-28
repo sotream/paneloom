@@ -27,6 +27,13 @@ function sampleCells(values: readonly unknown[]) {
   ));
 }
 
+/** The text of a Sample values cell as it is drawn, for the column's width. */
+const sampleText = (values: readonly unknown[]) => values.map((v) => (hasInvisibleDifference(String(v)) ? spellingText(cut(v)) : cut(v))).join(", ");
+
+/** The narrowest Sample values gets before the table scrolls inside its frame, and the narrowest frame (560 less its border). */
+const MIN_SAMPLES_WIDTH = 120;
+const MIN_TABLE_WIDTH = 558;
+
 /** Why a column the built-in pattern hides is hidden (the pattern also catches names like `card_type`). */
 const PATTERN_REASON = "Always hidden: the name looks like a password, token or card number.";
 
@@ -98,19 +105,24 @@ export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column
   }
 
   const csv = source.state === "ok" && source.data.type === "csv";
-  // the tables of a source share their column widths, from the longest value across all of them; Samples fills when it is shown
+  // the tables of a source share their column widths, from the longest value across all of them; Sample values is as wide as its longest cell, with no cap
   const columns = shown ? shown.data.tables.flatMap((t) => t.columns) : [];
   const shownSamples = shown?.samples ?? samples;
   const hideHead = admin ? "Hide from model" : "Hidden from model";
   const head = shownSamples ? ["Column", hideHead, "Type", "Sample values"] : ["Column", hideHead, "Type"];
-  const widths = pageColumnWidths(
+  const natural = pageColumnWidths(
     head.map((header, i) => ({
       header,
-      lines: i === 0 ? columns.map((c) => c.name) : i === 1 ? (admin ? [] : ["Always hidden"]) : i === 2 ? columns.map((c) => c.type) : [],
+      lines: i === 0 ? columns.map((c) => c.name) : i === 1 ? (admin ? [] : ["Always hidden"]) : i === 2 ? columns.map((c) => c.type) : columns.map((c) => sampleText(c.samples ?? [])),
       ...(i === 2 && { mono: true }),
-      ...(i === 3 && { fill: true }),
+      // a quoted spelling is set in the mono font
+      ...(i === 3 && { cap: false, mono: columns.some((c) => c.samples?.some((v) => hasInvisibleDifference(String(v)))) }),
     })),
   );
+  // with samples the last column takes what the 560 px frame has to spare, and gives way (down to 120 px) when the table is wider than the page
+  const total = natural.reduce((a, b) => a + b, 0);
+  const widths = shownSamples ? [...natural.slice(0, 3), natural[3]! + Math.max(0, MIN_TABLE_WIDTH - total)] : natural;
+  const minWidth = Math.min(total, total - (natural[3] ?? 0) + MIN_SAMPLES_WIDTH);
 
   const row = (table: string, c: SchemaColumn) => {
     const key = `${table}.${c.name}`;
@@ -178,7 +190,7 @@ export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column
                   {t.kind === "view" && <span className="view-mark">{" view"}</span>}
                 </h2>
               )}
-              <Table caption={csv ? t.name : undefined} head={head} widths={widths} {...(shownSamples ? { fill: 3, wide: true } : { fill: 2 })} body={t.columns.map((c) => row(t.name, c))} />
+              <Table caption={csv ? t.name : undefined} head={head} widths={widths} wide {...(shownSamples ? { fill: 3, minWidth } : { fill: 2 })} body={t.columns.map((c) => row(t.name, c))} />
             </section>
           ))}
           <ValueRules sourceId={sid} csv={csv} focus={rules} />

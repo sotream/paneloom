@@ -303,8 +303,9 @@ code { font-family: var(--typography-code-font-family); }
   .value-rules col { width: auto !important; }
   .value-rules td:first-child > * { min-width: 7rem; }
 }
-/* View data keeps the width of its page: the frame is as wide as the page (at most 1200 px) and its fill column takes the rest */
-.pl-table-frame--wide { width: 100%; max-width: 100%; }
+/* View data: as wide as its table, at most its page (1200 px) and not 960 */
+.pl-table-frame--wide { max-width: 100%; }
+.page-table .pl-colrow__samples { overflow-wrap: anywhere; }
 .shell-notice { padding: var(--space-4) var(--space-4) 0; max-width: 1400px; width: 100%; margin: 0 auto; }
 /* The scroll to what an answer changed stops below the sticky header (the dashboard page sets its height). */
 .widget, .filter-item { scroll-margin-top: var(--pl-topbar, 0px); }
