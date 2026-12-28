@@ -53,3 +53,12 @@ When another table could also answer the request, the rule for `assumptions` SHA
 
 - **WHEN** "Orders by status" is asked of a source with sales orders and purchase orders and the model picks one
 - **THEN** an assumption says which kind of order was counted
+
+### Requirement: A unit column is grouped, not asked about
+
+For a column that only gives the unit of one quantity that converts by a fixed factor, the rule SHALL tell the model not to ask, and to answer and group by that column as well.
+
+#### Scenario: Targets in hours or minutes
+
+- **WHEN** "What is the SLA target per priority?" is asked of targets with a unit column of hours and minutes
+- **THEN** the answer is grouped by priority and by the unit, and nothing is asked

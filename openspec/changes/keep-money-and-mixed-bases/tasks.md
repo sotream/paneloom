@@ -11,6 +11,6 @@
 
 ## 3. Measure and document
 
-- [ ] 3.1 Ask the owner to start the billed run; then the full Haiku and Sonnet run, compare, and commit the record under `docs/eval-runs/`.
+- [x] 3.1 Ask the owner to start the billed run; then the full Haiku and Sonnet run, compare, and commit the record under `docs/eval-runs/`.
 - [x] 3.2 Update `docs/model.md`.
 - [x] 3.3 Run the `verify` skill and `pnpm -r typecheck`.
