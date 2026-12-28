@@ -1263,16 +1263,19 @@ describe("share-ui: menus, meta and view-only", () => {
     await context.close();
   });
 
-  it("The Dashboards page: a restricted dashboard's meta line starts with 'Restricted · ' and a lock, an open one has neither", async () => {
+  it("The Dashboards page: a restricted dashboard's name is followed by a lock named Restricted, an open one has none, no visible 'Restricted'", async () => {
     const sc = await src("Su Meta");
     await dash("Su restricted card", { source: sc.id, restricted: true });
     await dash("Su open card", { source: sc.id });
     const { page, context } = await openAs("ada", "#/dashboards");
     await page.getByRole("link", { name: "Su restricted card" }).waitFor();
-    const main = await text(page.locator("main"));
-    expect(main).toContain("Restricted · Su Meta");
-    expect(main).toContain("Su open cardSu Meta · ");
-    expect(main).toContain("Su restricted cardRestricted · Su Meta");
+    const card = (name: string) => page.locator("main .pl-dcard").filter({ has: page.getByRole("link", { name, exact: true }) });
+    const lock = card("Su restricted card").getByRole("img", { name: "Restricted", exact: true });
+    expect(await lock.getAttribute("title")).toBe("Restricted");
+    expect(await card("Su open card").getByRole("img", { name: "Restricted" }).count()).toBe(0);
+    expect(await card("Su restricted card").getByText("Restricted", { exact: true }).count()).toBe(0);
+    expect(await text(card("Su restricted card"))).not.toContain("Restricted ·");
+    expect(await text(card("Su restricted card"))).toContain("Su Meta");
     await context.close();
   });
 

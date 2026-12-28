@@ -639,7 +639,7 @@ describe("Dashboards toolbar in the browser", () => {
     await choose(page, "Source", "Other sources");
     expect(await titles(page)).toEqual(["Zeta report"]);
     expect(await countText(page)).toBe("1 of 9 dashboards");
-    expect((await matchLine(page, "Zeta report")).join(" ")).toContain("Another source · ");
+    expect((await matchLine(page, "Zeta report")).join(" ")).toContain("Another source");
     await context.close();
   });
 
