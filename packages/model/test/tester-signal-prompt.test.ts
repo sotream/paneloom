@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  buildPrompt,
-  describeEgress,
-  createScriptedProvider,
-  type BuildPromptInput,
-  type SchemaInput,
-} from "../src/index.js";
+import { describeEgress, createScriptedProvider, type BuildPromptInput, type SchemaInput } from "../src/index.js";
+import { buildPrompt } from "./tester-keep-money-lines.js";
 
 /*
  * Black-box tests of schema-quality-signals (prompt-builder "Prompt versions for schemas with data checks", model-prompt "The prompt uses
@@ -122,58 +117,58 @@ const kinds = Object.keys(KINDS);
 describe("ids", () => {
   it("the version tables", () => {
     expect(signalPromptVersions).toEqual({
-      generate: 197,
-      repair: 197,
-      edit: 197,
-      "edit-repair": 197,
-      chat: 199,
-      "chat-repair": 199,
+      generate: 205,
+      repair: 205,
+      edit: 205,
+      "edit-repair": 205,
+      chat: 207,
+      "chat-repair": 207,
     });
     expect(signalJoinPromptVersions).toEqual({
-      generate: 198,
-      repair: 198,
-      edit: 198,
-      "edit-repair": 198,
-      chat: 200,
-      "chat-repair": 200,
+      generate: 206,
+      repair: 206,
+      edit: 206,
+      "edit-repair": 206,
+      chat: 208,
+      "chat-repair": 208,
     });
   });
   it("data checks and no relation", () => {
     expect(kinds.map((k) => build(k, HELPDESK).id)).toEqual([
-      "generate@201",
-      "repair@201",
-      "edit@201",
-      "edit-repair@201",
-      "chat@203",
-      "chat-repair@203",
+      "generate@209",
+      "repair@209",
+      "edit@209",
+      "edit-repair@209",
+      "chat@211",
+      "chat-repair@211",
     ]);
   });
   it("data checks and a relation", () => {
     expect(kinds.map((k) => build(k, withOwners(HELPDESK)).id)).toEqual([
-      "generate@202",
-      "repair@202",
-      "edit@202",
-      "edit-repair@202",
-      "chat@204",
-      "chat-repair@204",
+      "generate@210",
+      "repair@210",
+      "edit@210",
+      "edit-repair@210",
+      "chat@212",
+      "chat-repair@212",
     ]);
   });
   it("no data checks keeps the old ids", () => {
     expect(kinds.map((k) => build(k, NONE).id)).toEqual([
-      "generate@199",
-      "repair@199",
-      "edit@199",
-      "edit-repair@199",
-      "chat@201",
-      "chat-repair@201",
+      "generate@207",
+      "repair@207",
+      "edit@207",
+      "edit-repair@207",
+      "chat@209",
+      "chat-repair@209",
     ]);
     expect(kinds.map((k) => build(k, withOwners(NONE)).id)).toEqual([
-      "generate@200",
-      "repair@200",
-      "edit@200",
-      "edit-repair@200",
-      "chat@202",
-      "chat-repair@202",
+      "generate@208",
+      "repair@208",
+      "edit@208",
+      "edit-repair@208",
+      "chat@210",
+      "chat-repair@210",
     ]);
   });
 });
@@ -449,7 +444,7 @@ describe("the budget decides the tables first", () => {
     const a = buildPrompt({ kind: "generate", request: "x", schema: withChecks, source: "s" });
     const b = buildPrompt({ kind: "generate", request: "x", schema: bare, source: "s" });
     expect(a.stats.tablesOmitted).toBeGreaterThan(0);
-    expect(a.id).toBe("generate@199");
+    expect(a.id).toBe("generate@207");
     expect(a.messages).toEqual(b.messages);
     expect(a.messages[1]!.content).not.toContain('"rows"');
     expect(a.messages[1]!.content).not.toContain('"duplicates"');

@@ -1,14 +1,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import * as model from "../src/index.js";
-import {
-  buildPrompt,
-  buildSelectionPrompt,
-  describeCatalog,
-  promptLimits,
-  type BuildPromptInput,
-  type SchemaInput,
-} from "../src/index.js";
+import { buildSelectionPrompt, describeCatalog, promptLimits, type BuildPromptInput, type SchemaInput } from "../src/index.js";
+import { buildPrompt } from "./tester-keep-money-lines.js";
 import { LINES } from "./tester-prompt-diet-lines.js";
 import { SNAPSHOT_ADDS, SNAPSHOT_LINE } from "./tester-snapshot-measures-lines.js";
 import { DATA_LINE, KEY_LINE } from "./tester-value-rules-lines.js";
@@ -632,14 +626,14 @@ describe("every system message is shorter, by kind", () => {
 
 describe("ids", () => {
   const TABLES: [string, number, number][] = [
-    ["promptVersions", 195, 197],
-    ["joinPromptVersions", 196, 198],
-    ["signalPromptVersions", 197, 199],
-    ["signalJoinPromptVersions", 198, 200],
-    ["clarifyPromptVersions", 199, 201],
-    ["clarifyJoinPromptVersions", 200, 202],
-    ["clarifySignalPromptVersions", 201, 203],
-    ["clarifySignalJoinPromptVersions", 202, 204],
+    ["promptVersions", 203, 205],
+    ["joinPromptVersions", 204, 206],
+    ["signalPromptVersions", 205, 207],
+    ["signalJoinPromptVersions", 206, 208],
+    ["clarifyPromptVersions", 207, 209],
+    ["clarifyJoinPromptVersions", 208, 210],
+    ["clarifySignalPromptVersions", 209, 211],
+    ["clarifySignalJoinPromptVersions", 210, 212],
   ];
   it.each(TABLES)("%s", (name, g, c) => {
     expect(M[name]).toEqual({
@@ -658,13 +652,13 @@ describe("ids", () => {
     for (const prior of [0, 1]) {
       const b = kinds.map((k) => build(shapeOf(k), f, prior));
       expect(b.map((x) => x.id)).toEqual(
-        kinds.map((k) => `${k}@${(k.startsWith("chat") ? 6 : 4) + [195, 196, 197, 198][o]!}`),
+        kinds.map((k) => `${k}@${(k.startsWith("chat") ? 6 : 4) + [203, 204, 205, 206][o]!}`),
       );
       expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
     }
     const none = kinds.map((k) => build(shapeOf(k), f, 2));
     expect(none.map((x) => x.id)).toEqual(
-      kinds.map((k) => `${k}@${(k.startsWith("chat") ? 2 : 0) + [195, 196, 197, 198][o]!}`),
+      kinds.map((k) => `${k}@${(k.startsWith("chat") ? 2 : 0) + [203, 204, 205, 206][o]!}`),
     );
     expect(none.every((x) => x.clarificationAllowed === false)).toBe(true);
   });
@@ -673,8 +667,8 @@ describe("ids", () => {
       for (const p of [0, 2]) expect(build("chat-scoped", f, p).id).toBe(build("chat", f, p).id);
   });
   it("an id still names one kind", () => {
-    expect(build("repair", "plain", 0).id).toBe("repair@199");
-    expect(build("generate", "plain", 0).id).toBe("generate@199");
+    expect(build("repair", "plain", 0).id).toBe("repair@207");
+    expect(build("generate", "plain", 0).id).toBe("generate@207");
     expect(system("repair", "plain", 0)).not.toBe(system("generate", "plain", 0));
   });
   it("no older id is built: every id is one of 195 to 202 (chat 197 to 204)", () => {
@@ -686,8 +680,8 @@ describe("ids", () => {
           const m = n;
           expect(
             (isChat(k as Shape)
-              ? [197, 198, 199, 200, 201, 202, 203, 204]
-              : [195, 196, 197, 198, 199, 200, 201, 202]
+              ? [205, 206, 207, 208, 209, 210, 211, 212]
+              : [203, 204, 205, 206, 207, 208, 209, 210]
             ).includes(m),
             `${k}@${v}`,
           ).toBe(true);

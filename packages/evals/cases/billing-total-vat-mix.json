@@ -1,0 +1,24 @@
+{
+  "id": "billing-total-vat-mix",
+  "dataset": "billing",
+  "category": "ambiguous",
+  "title": "Total sales with and without VAT in one column",
+  "prompt": "What are the total sales?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "clarification"
+    },
+    {
+      "type": "clarification",
+      "minOptions": 2,
+      "maxOptions": 3
+    }
+  ],
+  "rule": {
+    "quote": "would mix two bases",
+    "names": [
+      "invoices.vat_included"
+    ]
+  }
+}
