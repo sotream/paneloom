@@ -385,9 +385,10 @@ describe("review fixes", () => {
   it("Undo gives back the spellings a merge took from another rule, and a rule it emptied", async () => {
     await withClient((c) => c.query("DELETE FROM value_rules"));
     await hand("treat Kiev and Київ as Kyiv");
+    // a typed value that a rule holds brings the whole rule (merge-values-on-rules-page)
     await hand("treat Kiev and kyiv as Other");
     const names = async () => Object.fromEntries((await rules()).map((r: any) => [r.name, r.values.map((v: any) => v.value).sort()]));
-    expect(await names()).toEqual({ Kyiv: ["Київ"], Other: ["Kiev", "kyiv"] });
+    expect(await names()).toEqual({ Other: ["Kiev", "kyiv", "Київ"] });
     const cur = (await versions())[0].version;
     await svc.api("POST", `/api/v1/dashboards/${dashId}/revert`, { toVersion: cur - 1, undoTurn: true }, { token: editor });
     expect(await names()).toEqual({ Kyiv: ["Kiev", "Київ"] });
@@ -441,6 +442,24 @@ describe("review fixes", () => {
     } finally {
       await svc.api("PUT", "/api/v1/settings", { includeSamples: true, redactColumns: [] });
     }
+  });
+});
+
+describe("a merge by hand takes the whole merged value (merge-values-on-rules-page)", () => {
+  it("lists all spellings of both rules, leaves one rule, and Undo restores both", async () => {
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+    await withClient((c) => c.query(`INSERT INTO value_rules (source_id, kind, table_name, column_name, name, "values") VALUES ($1, 'merge', 'dirty', 'city', 'Kyiv', '["Kyiv","kyiv"]'), ($1, 'merge', 'dirty', 'city', 'Kiev', '["Kiev","Київ"]')`, [srcId]));
+    const r = await send("merge Kyiv and Kiev");
+    const card = r.body.assistant.detail.groups[0];
+    expect(card.values.map((v: any) => v.value).sort()).toEqual(["Kiev", "Kyiv", "kyiv", "Київ"].sort());
+    expect((await pick({ messageId: r.body.assistant.id, action: "merge" }, editor)).status).toBe(200);
+    const after = await rules();
+    expect(after).toHaveLength(1);
+    expect(after[0].values).toHaveLength(4);
+    const v = (await versions())[0].version;
+    expect((await svc.api("POST", `/api/v1/dashboards/${dashId}/revert`, { toVersion: v - 1, undoTurn: true })).status).toBe(200);
+    expect((await rules()).map((x: any) => [x.name, x.values.map((y: any) => y.value).sort()]).sort()).toEqual([["Kiev", ["Kiev", "Київ"]], ["Kyiv", ["Kyiv", "kyiv"]]]);
+    await withClient((c) => c.query("DELETE FROM value_rules"));
   });
 });
 

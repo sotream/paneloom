@@ -292,6 +292,8 @@ code { font-family: var(--typography-code-font-family); }
 .value-rules td:first-child { overflow-wrap: break-word; }
 .value-rule[data-inactive] td { color: var(--color-text-muted); }
 .value-rule__error { margin: var(--space-1) 0 0; color: var(--color-status-error); }
+.value-rule__link { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.merge-values__list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-2); overflow-wrap: anywhere; }
 .value-rule__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-1); }
 @media (max-width: 719px) {
   .value-rules .pl-table-frame, .value-rules .pl-table-frame > table.page-table { width: 100% !important; }

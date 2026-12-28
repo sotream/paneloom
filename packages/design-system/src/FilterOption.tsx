@@ -1,4 +1,5 @@
 import { CheckIcon, MixedIcon } from "./icons.js";
+import { groupedCount } from "./spellings.js";
 import { MergedMarker, type MergedMarkerProps } from "./MergedMarker.js";
 
 export type FilterOptionProps = {
@@ -36,7 +37,7 @@ export function FilterOption({ label, checked, kind = "value", count, showCount 
         {checked === "mixed" && <MixedIcon size={12} className="pl-icon" />}
       </span>
       <span className="pl-filter-option__label">{label}</span>
-      {showCount && count !== undefined && <span className="pl-filter-option__count">{count}</span>}
+      {showCount && count !== undefined && <span className="pl-filter-option__count">{groupedCount(count)}</span>}
     </button>
   );
   return merged ? (

@@ -57,6 +57,7 @@ describe("permission table", () => {
       "POST /api/v1/generate", "PUT /api/v1/dashboards/:id", "PUT /api/v1/dashboards/:id/layout",
       "DELETE /api/v1/dashboards/:id/grants/:grantId", "GET /api/v1/dashboards/:id/grants", "POST /api/v1/dashboards/:id/grants", "PATCH /api/v1/dashboards/:id/access", "GET /api/v1/people",
       "DELETE /api/v1/sources/:id/row-rules/:ruleId", "DELETE /api/v1/sources/:id/value-rules/:ruleId", "PATCH /api/v1/sources/:id/value-rules/:ruleId",
+      "GET /api/v1/sources/:id/value-rules/:ruleId/merge-options", "POST /api/v1/sources/:id/value-rules/:ruleId/merge", "POST /api/v1/sources/:id/value-rules/:ruleId/unmerge",
     ].sort());
     // the table of jobs is merged: five admin rows (the destinations) and eighteen editor rows, none for a viewer
     expect([jobs("admin").length, jobs("editor").length, jobs("viewer").length]).toEqual([5, 18, 0]);

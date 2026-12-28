@@ -496,10 +496,10 @@ describe("the Value rules list of a source", () => {
     await user.clear(field);
     await user.type(field, "email");
     await user.click(within(section).getByRole("button", { name: "Save" }));
-    expect(await within(section).findByText(message)).toBeTruthy();
+    expect((await within(section).findByRole("alert")).textContent).toBe("“email” is already a value here. Choose another name, or merge them.");
     expect(within(section).queryByText("The change was not saved. Try again.")).toBeNull();
     await user.type(field, "s");
-    expect(within(section).queryByText(message)).toBeNull();
+    expect(within(section).queryByRole("alert")).toBeNull();
   });
 
   it("active rules of one column with exactly the same name are marked", async () => {
