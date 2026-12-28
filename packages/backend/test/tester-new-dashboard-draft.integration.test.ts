@@ -679,7 +679,7 @@ describe("the source of a draft (several sources)", () => {
     await context.close();
   });
 
-  it("the source is named by the trigger on the draft, then by the meta line and the chat's 'Source: <name>' line (change-source-in-chat, replaces #523): no start-screen picker, no chip", async () => {
+  it("the source is named by the trigger on the draft, then by the meta line; the chat has only 'Change source' (chat-waiting-and-page-polish): no start-screen picker, no chip", async () => {
     svc().script([say("ok")]);
     const { page, context } = await open("#/dashboards/new");
     await choose(page, "Shop");
@@ -690,7 +690,8 @@ describe("the source of a draft (several sources)", () => {
     await panel(page).getByText("ok").waitFor();
     expect(await picker(page).count()).toBe(0);
     expect(await page.locator("#ask-ai-source").count()).toBe(0);
-    expect(await panel(page).getByText(/^Source: Shop$/).count()).toBe(1);
+    expect(await panel(page).getByText(/Source:/).count()).toBe(0);
+    expect(await panel(page).getByRole("button", { name: "Change source", exact: true }).count()).toBe(1);
     await page.getByText(/^Shop · /).first().waitFor();
     await context.close();
   });

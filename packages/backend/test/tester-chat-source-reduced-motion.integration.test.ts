@@ -9,7 +9,7 @@ import { signInWithToken } from "./tester-browser-sign-in.js";
  * Black-box browser tests of openspec/changes/chat-source-reduced-motion (#1067): chat-panel "The Source line and reduced motion",
  * written by the tester from the delta spec and design.md only. The real backend serves the built app; the model is the harness's
  * scripted fake (no billed call). A sampler in the page records, per animation frame from the first frame that has the answer, the
- * height of the "Source: <name>" line's box, the top of the answer bubble, the log's scrollTop and the line's effective opacity.
+ * height of the box of the row of "Change source", the top of the answer bubble, the log's scrollTop and the line's effective opacity.
  * Skipped without a build or a browser (A11Y_BROWSER).
  */
 
@@ -79,7 +79,7 @@ async function probe(reduced: boolean): Promise<Run> {
     await page.goto(`http://127.0.0.1:${s.port}/#/dashboards/${id}`);
     const panel = page.getByRole("complementary", { name: "Ask AI" });
     const box = page.getByRole("textbox", { name: "Message to Ask AI" });
-    await panel.getByText(/^Source: /).waitFor({ timeout: 15_000 });
+    await panel.getByRole("button", { name: "Change source", exact: true }).waitFor({ timeout: 15_000 });
     await page.waitForTimeout(1500); // the earlier line's own opening is over
     expect(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(reduced);
     s.script([{ content: JSON.stringify({ outcome: "message", text: ANSWER }), delayMs: 400 }]);
@@ -109,7 +109,7 @@ async function probe(reduced: boolean): Promise<Run> {
             const ans = leaf(new RegExp(answer.slice(0, 30)));
             if (ans && t0 < 0) t0 = now;
             if (t0 >= 0) {
-              const src = leaf(/^Source: /);
+              const src = [...document.querySelectorAll("aside button")].find((e) => e.textContent?.trim() === "Change source");
               let h = -1;
               let op = 1;
               if (src) {
@@ -143,7 +143,7 @@ describe("chat-panel: The Source line and reduced motion (#1067)", () => {
   it("normal motion keeps the growing line: the height grows from 0 over the reveal duration", async () => {
     const { frames } = await probe(false);
     const withLine = frames.filter((f) => f.h >= 0);
-    expect(withLine.length, "the Source line never appeared").toBeGreaterThan(0);
+    expect(withLine.length, "the Change source row never appeared").toBeGreaterThan(0);
     expect(withLine[0]!.h, "first frame with the line").toBeLessThan(5);
     const last = withLine[withLine.length - 1]!;
     expect(last.h).toBeGreaterThan(10);

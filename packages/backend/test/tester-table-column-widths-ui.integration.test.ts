@@ -41,6 +41,7 @@ let ready = false;
 let tok = "";
 let srcId = "";
 let src2Id = "";
+let shortId = "";
 let wdash = "";
 const LONGCOL = "customer_lifetime_value_in_us_dollars_for_all_orders_total";
 const q = (sql: string, args: unknown[] = []) =>
@@ -111,7 +112,11 @@ beforeAll(async () => {
     CREATE TABLE tw860.orders (id int NOT NULL, order_total_x numeric, status text);
     CREATE TABLE tw860.customer_events (id int NOT NULL, ${LONGCOL} text, ok boolean);
     INSERT INTO tw860.orders VALUES (1, 5, 'paid'); INSERT INTO tw860.customer_events VALUES (1, 'a long sample value that runs on and on and on and on and on and on and on and on and on', true);
-    GRANT USAGE ON SCHEMA tw860 TO pa_reader; GRANT SELECT ON ALL TABLES IN SCHEMA tw860 TO pa_reader;`);
+    INSERT INTO tw860.customer_events VALUES (2, repeat('second long sample value ', 4), false), (3, repeat('third long sample value ', 4), true);
+    GRANT USAGE ON SCHEMA tw860 TO pa_reader; GRANT SELECT ON ALL TABLES IN SCHEMA tw860 TO pa_reader;
+    DROP SCHEMA IF EXISTS tw1271 CASCADE; CREATE SCHEMA tw1271; CREATE TABLE tw1271.cities (id int NOT NULL, city text);
+    INSERT INTO tw1271.cities VALUES (1, 'Kyiv'), (2, 'Lviv'), (3, 'Odesa');
+    GRANT USAGE ON SCHEMA tw1271 TO pa_reader; GRANT SELECT ON ALL TABLES IN SCHEMA tw1271 TO pa_reader;`);
   await su.end();
   const src2 = await s.api("POST", "/api/v1/sources", {
     name: "Events",
@@ -122,6 +127,9 @@ beforeAll(async () => {
   });
   expect(src2.status, JSON.stringify(src2.body)).toBe(201);
   src2Id = src2.body.id;
+  const short = await s.api("POST", "/api/v1/sources", { name: "Cities", key: "cities", type: "postgres", url: SRC_URL, schema: "tw1271" });
+  expect(short.status, JSON.stringify(short.body)).toBe(201);
+  shortId = short.body.id;
   const t = await s.api("POST", "/api/v1/tokens", {
     name: "pt-admin",
     role: "admin",
@@ -605,46 +613,56 @@ describe("Table column widths (page-table-widths)", () => {
       await context.close();
     }, 60_000);
 
-    it("samples on: Column, Hide from model and Type fit, Sample values is the one fill column and takes the rest of the width", async () => {
-      await api("PUT", "/settings", {
-        includeSamples: true,
-        redactColumns: [],
-        categoryValues: true,
-      });
-      const { page, context } = await view(srcId, 1440, true);
-      const m = await measure(page);
-      expect(m.cols.map((c) => c.head)).toEqual([
-        "Column",
-        "Hide from model",
-        "Type",
-        "Sample values",
-      ]);
-      for (const c of m.cols.slice(0, 3)) fits(c);
-      const sum = m.cols.reduce((a, c) => a + c.w, 0);
-      expect(
-        Math.abs(m.table.w - m.wrap.w),
-        "the table fills the content width",
-      ).toBeLessThanOrEqual(2);
-      expect(m.cols[3]!.w, "Samples takes the rest").toBeGreaterThan(
-        m.wrap.w - m.cols.slice(0, 3).reduce((a, c) => a + c.w, 0) - 4,
-      );
-      expect(Math.abs(sum - m.table.w)).toBeLessThanOrEqual(2);
-      // a wider window: only Samples grows
-      await page.setViewportSize({ width: 1900, height: 900 });
-      await page.waitForTimeout(300);
-      const w = await measure(page);
-      for (const k of [0, 1, 2])
-        expect(Math.abs(w.cols[k]!.w - m.cols[k]!.w), m.cols[k]!.head).toBeLessThanOrEqual(1);
-      await context.close();
-      // turned off again: three columns, the table shrinks back
-      const off = await view(srcId, 1440, false);
-      expect((await measure(off.page)).cols).toHaveLength(3);
-      await off.context.close();
-      await api("PUT", "/settings", {
-        includeSamples: false,
-        redactColumns: [],
-        categoryValues: true,
-      });
+    // chat-waiting-and-page-polish (#1271 point 7): no fill column; Sample values is as wide as its longest value, at most the page
+    const samplesSettings = (on: boolean) =>
+      api("PUT", "/settings", { includeSamples: on, redactColumns: [], categoryValues: true });
+    const HEADS = ["Column", "Hide from model", "Type", "Sample values"];
+
+    it("short samples: every column as wide as its content, the table narrower than the page and at the left edge, no wider in a wider window", async () => {
+      await samplesSettings(true);
+      try {
+        const { page, context } = await view(shortId, 1900, true);
+        const m = await measure(page);
+        expect(m.cols.map((c) => c.head)).toEqual(HEADS);
+        for (const c of m.cols.slice(0, 2)) fits(c);
+        // the 560 px minimum gives its spare width to the last column
+        expect(m.table.w, "at least 560").toBeGreaterThanOrEqual(556);
+        expect(m.table.w, "not stretched to the 1200 px page").toBeLessThan(900);
+        expect(m.cols[3]!.w).toBeGreaterThanOrEqual(m.cols[3]!.natural + m.cols[3]!.pad - 3);
+        expect(Math.abs(m.table.x - m.wrap.x), "at the left edge").toBeLessThanOrEqual(1);
+        await context.close();
+      } finally {
+        await samplesSettings(false);
+      }
+    }, 90_000);
+
+    it("long samples: no 280 px cap; at page width only Sample values gives way and wraps; very narrow, the frame scrolls and samples keep 120 px", async () => {
+      await samplesSettings(true);
+      try {
+        const { page, context } = await view(src2Id, 1900, true);
+        const wide = await measure(page, "table", 0);
+        expect(wide.cols.map((c) => c.head)).toEqual(HEADS);
+        expect(wide.cols[3]!.w, "no 280 px cap").toBeGreaterThan(300);
+        expect(wide.table.w, "at most the page (1200)").toBeLessThanOrEqual(1202);
+        await page.setViewportSize({ width: 1100, height: 900 });
+        await page.waitForTimeout(400);
+        const m = await measure(page, "table", 0);
+        expect(m.pageScrolls).toBe(false);
+        expect(Math.abs(m.table.w - m.wrap.w), "as wide as the page").toBeLessThanOrEqual(2);
+        expect(m.cols[3]!.wrapped, "the long cell wraps").toBe(true);
+        expect(m.cols[3]!.ellipsis).toBe(false);
+        for (const k of [0, 1, 2])
+          expect(Math.abs(m.cols[k]!.w - wide.cols[k]!.w), `${m.cols[k]!.head} does not give way`).toBeLessThanOrEqual(1);
+        await page.setViewportSize({ width: 420, height: 900 });
+        await page.waitForTimeout(400);
+        const n = await measure(page, "table", 0);
+        expect(n.cols[3]!.w, "samples keep 120 px").toBeGreaterThanOrEqual(119);
+        expect(n.wrapScrolls, "the table scrolls inside its frame").toBe(true);
+        expect(n.pageScrolls).toBe(false);
+        await context.close();
+      } finally {
+        await samplesSettings(false);
+      }
     }, 90_000);
 
     it("the tables of one source share column widths, from the longest value over all of them, with samples off and on", async () => {

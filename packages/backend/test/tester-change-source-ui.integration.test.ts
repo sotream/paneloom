@@ -10,7 +10,7 @@ import { signInWithToken } from "./tester-browser-sign-in.js";
  * Black-box browser tests of openspec/changes/change-source-in-chat (#930): chat-panel "A source change in the chat" and
  * dashboard-start-screen "The source trigger in the field", written by the tester from the delta specs only. The real backend serves
  * the built app; the model is the harness's scripted fake (no billed call). Skipped without a build or a browser (A11Y_BROWSER).
- * Located by what the specs name: the line "Source: <name>" and the button "Change source" in the region "Ask AI", the message box
+ * chat-waiting-and-page-polish (#1271): the "Source: <name>" text is gone, the button stands alone. Located by the button "Change source" in the region "Ask AI", the message box
  * "Message to Ask AI", the start screen's field "Describe the dashboard you want" with its trigger "Data source <name>", the
  * cards in the group "Ideas", the source rows `[role=option][title]`.
  */
@@ -98,7 +98,10 @@ const box = (page: Any) => page.getByRole("textbox", { name: "Message to Ask AI"
 const field = (page: Any) => page.getByRole("textbox", { name: "Describe the dashboard you want" });
 const trigger = (page: Any) => page.getByRole("button", { name: /^Data source/ });
 const changeBtn = (page: Any) => panel(page).getByRole("button", { name: "Change source", exact: true });
-const lineOf = (page: Any) => panel(page).getByText(/^Source: /);
+/** chat-waiting-and-page-polish "Change source stands alone": there is no "Source: <name>" text in the chat. */
+const noSourceText = async (page: Any) => expect(await panel(page).getByText(/Source:/).count()).toBe(0);
+/** The meta line under the title names the source. */
+const metaName = (page: Any, name: string) => page.locator("main").getByText(new RegExp(`^${name} · `)).first().waitFor();
 const ideas = (page: Any) => page.getByRole("group", { name: "Ideas" });
 const search = (page: Any) => page.getByRole("combobox", { name: "Search sources" });
 const row = (page: Any, name: string) => page.locator(`[role=option][title="${name}"]`);
@@ -214,22 +217,36 @@ describe("the line and the button", () => {
     if (!(await fresh(true))) ctx.skip();
   });
 
-  it("under a question: after its options, 'Source: Shop' in label and text-subtle and a ghost s button; Tab goes from the options to the button and on to the box", async () => {
+  it("under a question: after its options, only a ghost s button 'Change source' with a chevron, its text on the answer's axis, no source name; Tab goes from the options to the button and on to the box", async () => {
     const d = await seed(ids.Shop!, [["Sales by region", ask("Which column do you mean?")]]);
     const { page, context } = await open(`#/dashboards/${d.id}`);
-    await panel(page).getByText("Which column do you mean?").waitFor();
-    await lineOf(page).waitFor();
-    expect((await lineOf(page).innerText()).trim()).toBe("Source: Shop");
+    const answer = panel(page).getByText("Which column do you mean?");
+    await answer.waitFor();
     await changeBtn(page).waitFor();
+    await noSourceText(page);
+    expect((await changeBtn(page).innerText()).trim()).toBe("Change source");
+    expect(await changeBtn(page).locator("svg").count(), "a chevron").toBe(1);
     const opt = panel(page).getByRole("button", { name: "revenue", exact: true });
-    const [oy, ly, by] = await Promise.all([opt.boundingBox(), lineOf(page).boundingBox(), changeBtn(page).boundingBox()]);
-    expect(ly!.y, "the line is under the options").toBeGreaterThan(oy!.y + oy!.height - 1);
-    expect(by!.y + by!.height / 2, "the button is on the line's row").toBeGreaterThan(ly!.y - 4);
-    expect(by!.x, "the button is after the line").toBeGreaterThan(ly!.x);
-    const st = await lineOf(page).evaluate((e: Element) => { const c = getComputedStyle(e); return { size: c.fontSize, color: c.color }; });
-    expect(st.size).toBe("12px");
-    const probe = await page.evaluate(() => { const p = document.createElement("div"); document.body.append(p); p.style.color = "var(--color-text-subtle)"; const c = getComputedStyle(p).color; p.remove(); return c; });
-    expect(st.color).toBe(probe);
+    const textLeft = (l: Any) =>
+      l.evaluate((e: Element) => {
+        const walker = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+        for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+          if (!t.textContent?.trim()) continue;
+          const r = document.createRange();
+          r.selectNodeContents(t);
+          return r.getClientRects()[0]!.left;
+        }
+        return -1;
+      });
+    const [oy, by, chev] = await Promise.all([opt.boundingBox(), changeBtn(page).boundingBox(), changeBtn(page).locator("svg").boundingBox()]);
+    expect(by!.y, "under the options").toBeGreaterThan(oy!.y + oy!.height - 1);
+    expect(by!.height, "size s").toBeCloseTo(28, 0);
+    const ax = await textLeft(answer);
+    expect(Math.abs((await textLeft(changeBtn(page))) - ax), "the text is on the answer's axis").toBeLessThanOrEqual(1);
+    expect(Math.abs(ax - by!.x - 8), "the button starts 8 px left of the answer").toBeLessThanOrEqual(1);
+    expect(chev!.x, "the chevron is at the right of the text").toBeGreaterThan(await textLeft(changeBtn(page)));
+    expect(chev!.x + chev!.width / 2).toBeGreaterThan(by!.x + by!.width / 2);
+    expect(await changeBtn(page).evaluate((e: Element) => getComputedStyle(e).backgroundColor), "ghost").toBe("rgba(0, 0, 0, 0)");
     // keyboard: the last option, then the button, then the message box
     await opt.focus();
     await page.keyboard.press("Tab");
@@ -260,7 +277,7 @@ describe("the line and the button", () => {
     const d = await seed(ids.Shop!, [["Revenue by region", text("There is no such data in this source.")]]);
     const { page, context } = await open(`#/dashboards/${d.id}`);
     await panel(page).getByText("There is no such data in this source.").waitFor();
-    expect((await lineOf(page).innerText()).trim()).toBe("Source: Shop");
+    await noSourceText(page);
     expect(await changeBtn(page).count()).toBe(1);
     await context.close();
   });
@@ -283,7 +300,6 @@ describe("the line and the button", () => {
     const w = await seed(ids.Shop!, [["Count the rows", json({ outcome: "changes", text: "Added a count.", widgets: [KPI("rows")] })]]);
     let o = await open(`#/dashboards/${w.id}`);
     await o.page.getByText("Added a count.").waitFor();
-    expect(await lineOf(o.page).count()).toBe(0);
     expect(await changeBtn(o.page).count()).toBe(0);
     await o.context.close();
     // emptied again, with its conversation: locked
@@ -293,7 +309,6 @@ describe("the line and the button", () => {
     await svc().api("POST", `/api/v1/dashboards/${w.id}/chat`, { message: "What now?", baseVersion: cur.version + 1 });
     o = await open(`#/dashboards/${w.id}`);
     await o.page.getByText("Nothing to add.").waitFor();
-    expect(await lineOf(o.page).count()).toBe(0);
     expect(await changeBtn(o.page).count()).toBe(0);
     await o.context.close();
     // a turn runs: gone while it runs, back when the answer settles
@@ -304,11 +319,11 @@ describe("the line and the button", () => {
     await box(o.page).fill("Another request");
     await box(o.page).press("Enter");
     await o.page.getByText("Working on your request").waitFor();
-    expect(await lineOf(o.page).count()).toBe(0);
     expect(await changeBtn(o.page).count()).toBe(0);
     await o.page.getByText("Second answer.").waitFor({ timeout: 10_000 });
     await changeBtn(o.page).waitFor();
-    expect((await lineOf(o.page).innerText()).trim()).toBe("Source: Shop");
+    await metaName(o.page, "Shop");
+    await noSourceText(o.page);
     await o.context.close();
     // a failed turn
     const f = await seed(ids.Shop!, [["Revenue by region", text("No such data.")]]);
@@ -317,7 +332,6 @@ describe("the line and the button", () => {
     await box(o.page).fill("This one fails");
     await box(o.page).press("Enter");
     await settle(o.page, 1500);
-    expect(await lineOf(o.page).count(), "after a failed turn").toBe(0);
     expect(await changeBtn(o.page).count()).toBe(0);
     await o.context.close();
   });
@@ -326,7 +340,6 @@ describe("the line and the button", () => {
     const d = await seed(ids.Shop!, [["Revenue by region", text("No such data.")]]);
     const { page, context } = await open(`#/dashboards/${d.id}`, { role: "viewer" });
     await panel(page).getByText("No such data.").waitFor();
-    expect(await lineOf(page).count()).toBe(0);
     expect(await changeBtn(page).count()).toBe(0);
     await context.close();
   });
@@ -355,7 +368,6 @@ describe("one source only", () => {
     const { page, context } = await open(`#/dashboards/${d.id}`, { role: "editor" });
     await panel(page).getByText("No such data.").waitFor();
     await settle(page);
-    expect(await lineOf(page).count()).toBe(0);
     expect(await changeBtn(page).count()).toBe(0);
     await context.close();
   });
@@ -366,14 +378,14 @@ describe("choosing another source in the chat", () => {
     if (!(await fresh(true))) ctx.skip();
   });
 
-  it("stays in the chat: one POST /source with the version and the source, no chat POST, options gone, text and messages stay, the line, the meta line and the canvas ideas follow, the request is in the focused box with the caret at its end, no version, no toast; a reload shows the new source and an empty box", async () => {
+  it("stays in the chat: one POST /source with the version and the source, no chat POST, options gone, text and messages stay, the meta line and the canvas ideas follow, no source name in the chat, the request is in the focused box with the caret at its end, no version, no toast; a reload shows the new source and an empty box", async () => {
     const d = await seed(ids.Shop!, [["Revenue by region", ask("Which column do you mean?")]]);
     const { page, context, requests } = await open(`#/dashboards/${d.id}`);
     await changeBtn(page).waitFor();
     expect(await box(page).inputValue()).toBe("");
     await panel(page).getByRole("button", { name: "revenue", exact: true }).waitFor();
     await choose(page, "CRM");
-    await page.waitForFunction(() => /Source: CRM/.test(document.body.innerText));
+    await metaName(page, "CRM");
     expect(sourcePosts(requests)).toHaveLength(1);
     expect(sourcePosts(requests)[0]!.body).toEqual({ baseVersion: d.version, sourceId: ids.CRM });
     expect(chatPosts(requests)).toHaveLength(0);
@@ -384,7 +396,8 @@ describe("choosing another source in the chat", () => {
     expect(pt).toContain("Which column do you mean?");
     expect(pt).toContain("Revenue by region");
     expect(pt).not.toMatch(/Source changed|changed the source/i);
-    expect((await lineOf(page).innerText()).trim()).toBe("Source: CRM");
+    await metaName(page, "CRM");
+    await noSourceText(page);
     expect(((await page.locator("main").innerText()) ?? "").replace(/\s+/g, " ")).toContain("CRM");
     await expectIdeas(page, await suggestions(ids.CRM!));
     expect(await box(page).inputValue()).toBe("Revenue by region");
@@ -396,13 +409,14 @@ describe("choosing another source in the chat", () => {
     // reload: the same messages, no mark, the new source, the box empty
     await page.reload();
     await page.getByText("Which column do you mean?").waitFor();
-    await lineOf(page).waitFor();
-    expect((await lineOf(page).innerText()).trim()).toBe("Source: CRM");
+    await changeBtn(page).waitFor();
+    await metaName(page, "CRM");
+    await noSourceText(page);
     expect(await box(page).inputValue()).toBe("");
     const t = await ptext(page);
     expect(t).toContain("Revenue by region");
     expect(t).not.toMatch(/Source changed/i);
-    // the line is still offered (a source can change again before any widget)
+    // the button is still offered (a source can change again before any widget)
     expect(await changeBtn(page).count()).toBe(1);
     await context.close();
   });
@@ -413,7 +427,7 @@ describe("choosing another source in the chat", () => {
     await changeBtn(page).waitFor();
     await box(page).fill("Orders by status");
     await choose(page, "Orders");
-    await page.waitForFunction(() => /Source: Orders/.test(document.body.innerText));
+    await metaName(page, "Orders");
     expect(await box(page).inputValue()).toBe("Orders by status");
     expect(chatPosts(requests)).toHaveLength(0);
     await context.close();
@@ -427,7 +441,7 @@ describe("choosing another source in the chat", () => {
     await panel(page).getByText("There is no such column.").waitFor();
     await changeBtn(page).waitFor();
     await choose(page, "CRM");
-    await page.waitForFunction(() => /Source: CRM/.test(document.body.innerText));
+    await metaName(page, "CRM");
     expect(await box(page).inputValue()).toBe("");
     expect(chatPosts(requests)).toHaveLength(1);
     await context.close();
@@ -442,7 +456,7 @@ describe("choosing another source in the chat", () => {
     await panel(page).getByText("Which one?").waitFor();
     await changeBtn(page).waitFor();
     await choose(page, "CRM");
-    await page.waitForFunction(() => /Source: CRM/.test(document.body.innerText));
+    await metaName(page, "CRM");
     expect(await box(page).inputValue()).toBe("");
     expect(await panel(page).getByRole("button", { name: "a-opt", exact: true }).count()).toBe(0);
     expect(chatPosts(requests)).toHaveLength(1);
@@ -461,7 +475,7 @@ describe("choosing another source in the chat", () => {
     await panel(page).getByText("No such data.").waitFor();
     await changeBtn(page).waitFor();
     await choose(page, "Orders");
-    await page.waitForFunction(() => /Source: Orders/.test(document.body.innerText));
+    await metaName(page, "Orders");
     expect(await box(page).inputValue()).toBe(`${shop[0]} by quarter`);
     await context.close();
   });
@@ -471,9 +485,9 @@ describe("choosing another source in the chat", () => {
     const { page, context, requests } = await open(`#/dashboards/${d.id}`);
     await changeBtn(page).waitFor();
     await choose(page, "CRM");
-    await page.waitForFunction(() => /Source: CRM/.test(document.body.innerText));
+    await metaName(page, "CRM");
     await choose(page, "Orders");
-    await page.waitForFunction(() => /Source: Orders/.test(document.body.innerText));
+    await metaName(page, "Orders");
     expect(sourcePosts(requests)).toHaveLength(2);
     expect(await box(page).inputValue(), "the box already has text the second time").toBe("Revenue by region");
     expect(await versionsOf(d.id)).toBe(1);
@@ -495,7 +509,7 @@ describe("choosing another source in the chat", () => {
     expect(await ptext(page), "nothing changed yet").toBe(before);
     expect(await box(page).inputValue()).toBe("");
     release();
-    await page.waitForFunction(() => /Source: CRM/.test(document.body.innerText));
+    await metaName(page, "CRM");
     expect(await changeBtn(page).isDisabled()).toBe(false);
     await context.close();
   });
@@ -508,7 +522,8 @@ describe("choosing another source in the chat", () => {
     await changeBtn(page).waitFor();
     await choose(page, "CRM");
     await panel(page).getByText("This dashboard has had a widget, so its source can no longer change.").waitFor();
-    expect((await lineOf(page).innerText()).trim()).toBe("Source: Shop");
+    await metaName(page, "Shop");
+    await noSourceText(page);
     expect(await panel(page).getByRole("button", { name: "revenue", exact: true }).count()).toBe(1);
     expect(await box(page).inputValue()).toBe("");
     await context.close();
@@ -520,7 +535,8 @@ describe("choosing another source in the chat", () => {
     await changeBtn(page).waitFor();
     await choose(page, "Shop");
     await settle(page);
-    expect((await lineOf(page).innerText()).trim()).toBe("Source: Shop");
+    await metaName(page, "Shop");
+    await noSourceText(page);
     expect(await panel(page).getByRole("button", { name: "revenue", exact: true }).count()).toBe(1);
     expect(await box(page).inputValue()).toBe("");
     await context.close();
@@ -541,14 +557,14 @@ describe("choosing another source in the chat", () => {
       const tick = () => {
         if (document.body.innerText.includes("Describe the dashboard you want")) w.__seen.start = true;
         if (!el.isConnected) w.__seen.panelGone = true;
-        else if (w.__armed && !/Source: /.test(el.innerText) && /Revenue by region/.test(el.innerText)) w.__seen.empty++;
+        else if (w.__armed && !/Change source/.test(el.innerText) && /Revenue by region/.test(el.innerText)) w.__seen.empty++;
         w.__raf = requestAnimationFrame(tick);
       };
       w.__raf = requestAnimationFrame(tick);
     }, handle);
     await page.evaluate(() => ((window as Any).__armed = true));
     await choose(page, "CRM");
-    await page.waitForFunction(() => /Source: CRM/.test(document.body.innerText));
+    await metaName(page, "CRM");
     await settle(page, 700);
     const seen = await page.evaluate(() => (window as Any).__seen);
     expect(seen.start, "the start screen never flashes").toBe(false);
