@@ -27,6 +27,7 @@ Issue: https://github.com/sotream/paneloom/issues/1260. Buttons are limited by `
 - The panel reads the history again after a response that carries a finding, instead of copying the supersede rule.
 - A narrow grammar before the model keeps "merge these two widgets" with the model. The guard after the model covers other phrasings.
 - "Bring back" reads the groups again rather than copying the stored card: counts are fresh, and it also works after Undo.
+- Owner, 2026-12-28: a card of a merge by hand (`requested`) whose values one rule holds under a different name is not "merged". It stays pending and a pick renames and regroups, as before this change. The same name (compared as the pick compares names, `variantKey`) reads as merged.
 - A group decided by a pick keeps its stored state, so Undo or Remove does not reopen old buttons; a written request offers it again.
 - Pending answers to open questions (defaults): count only dashboards that read the column; ask when several columns are pending; a group kept elsewhere shows the usual "Kept “<column>” spellings separate." line; a group merged by another card of this dashboard shows the usual "Merged …" line.
 

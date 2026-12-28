@@ -126,7 +126,8 @@ export function resolveFindings(rows: Row[], records: readonly RuleRecord[], das
       if (g.status !== "pending") continue;
       const held = mine.find((x) => g.values.every((v) => x.values.includes(v.value)));
       if (held?.kind === "kept") g.status = "kept";
-      else if (held) Object.assign(g, { status: "merged", ruleId: held.id, name: held.name!, ...(held.dashboard_id !== dashboardId && { elsewhere: true }) });
+      // a merge by hand under another name is still to do: the pick renames and regroups
+      else if (held && !(d.requested && variantKey(g.name) !== variantKey(held.name!))) Object.assign(g, { status: "merged", ruleId: held.id, name: held.name!, ...(held.dashboard_id !== dashboardId && { elsewhere: true }) });
     }
     return { ...r, detail: d };
   });
