@@ -346,7 +346,7 @@ export interface RowRuleView {
   active: boolean;
   actor: { id: string; kind: string; label: string } | null;
   createdAt: string;
-  rows: number;
+  rows: number | null;
   dashboards: number;
 }
 

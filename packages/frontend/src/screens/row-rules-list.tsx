@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { rowsPhrase } from "@paneloom/catalog/describe-query";
 import { Button } from "@paneloom/design-system";
+import { ApiError } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { serverTokenName } from "../messages.js";
@@ -9,6 +10,14 @@ import { Dialog, DialogBody, DialogFooter, Notice, Table } from "../ui/index.js"
 
 const changes = (r: RowRuleView, csv: boolean) =>
   `${r.dashboards > 0 ? `The numbers will change in ${r.dashboards} ${r.dashboards === 1 ? "dashboard" : "dashboards"}. ` : ""}Your ${csv ? "file" : "database"} stays as it is.`;
+
+/** The title of the confirmation: with no number when the count is unknown or 0. */
+function includeTitle(r: RowRuleView): string {
+  // a hidden column: its number of nines is not sent
+  if (r.test === "nines" && r.value === null) return "Include these rows again?";
+  const phrase = rowsPhrase(r.table, r.column, r.test, r.value, r.rows ?? 0);
+  return `Include ${r.rows ? phrase : phrase.replace(/^0 /, "")} again?`;
+}
 
 /** The "Excluded rows" list of a source page (`source-screens`): one row per exclusion; an editor or an admin includes the rows again, after a confirmation. */
 export function RowRules({ sourceId, csv }: { sourceId: string; csv: boolean }) {
@@ -29,7 +38,10 @@ export function RowRules({ sourceId, csv }: { sourceId: string; csv: boolean }) 
   async function include(r: RowRuleView) {
     setBusy(true);
     try {
-      await api.removeRowRule(sourceId, r.id);
+      await api.removeRowRule(sourceId, r.id).catch((e: unknown) => {
+        // already gone is what was asked for
+        if (!(e instanceof ApiError && e.status === 404)) throw e;
+      });
       setGone((s) => new Set(s).add(r.id));
       close();
     } catch {
@@ -47,7 +59,7 @@ export function RowRules({ sourceId, csv }: { sourceId: string; csv: boolean }) 
           <tr key={r.id} className="row-rule" data-inactive={r.active ? undefined : "true"}>
             <td>{csv ? r.column : `${r.table}.${r.column}`}</td>
             <td>{r.test === "after_today" ? "Dated after today" : r.value?.toLocaleString("en-US")}</td>
-            <td>{r.rows.toLocaleString("en-US")}</td>
+            <td>{r.rows?.toLocaleString("en-US")}</td>
             <td>{r.actor && serverTokenName(r.actor.label)}</td>
             {canEdit && (
               <td>
@@ -58,7 +70,7 @@ export function RowRules({ sourceId, csv }: { sourceId: string; csv: boolean }) 
         ))}
       />
       {asking && (
-        <Dialog type="confirm" title={`Include ${rowsPhrase(asking.table, asking.column, asking.test, asking.value, asking.rows)} again?`} onClose={close}>
+        <Dialog type="confirm" title={includeTitle(asking)} onClose={close}>
           <DialogBody>
             <p>{changes(asking, csv)}</p>
             {failed && <Notice tone="error">The change was not saved. Try again.</Notice>}

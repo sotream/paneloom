@@ -7,7 +7,7 @@ import { isHiddenColumn, type Schema } from "@paneloom/data";
 import { inTransaction, introspect } from "./access.js";
 import { append, COLUMNS, view, type Pending, type Row } from "./chat-messages.js";
 import type { ApiDeps, SourceRow } from "./context.js";
-import { auditRows, countSpec, dashboardsReadingTable, loadRowRules, matching, utcToday, withAsk, type RowTest } from "./row-rules.js";
+import { auditRows, countSpec, dashboardsReadingTable, loadRowRules, matching, rowRuleActive, utcToday, withAsk, type RowTest } from "./row-rules.js";
 import type { Route } from "./sources.js";
 import { addVersion, findDashboard, getSettings, sourceOfAuthorized } from "./store.js";
 import { unusualRows } from "./unusual.js";
@@ -51,6 +51,9 @@ export function rowFindingText(d: RowFindingDetail): string {
     : `${n} ${noun} ${one ? "has" : "have"} ${inSentence(humanColumn(d.column))} of ${d.value!.toLocaleString("en-US")}.`;
   return `${fact} Exclude ${one ? "it" : "them"}?`;
 }
+
+/** Whether a rule of this finding would be active: the column is there, not hidden and of a fitting type. */
+const usable = (schema: Schema, d: RowFindingDetail) => rowRuleActive(schema, { table_name: d.table, column_name: d.column, test: d.test });
 
 const schemaOf = async (deps: ApiDeps, source: SourceRow): Promise<{ schema: Schema; hidden: string[] }> => {
   const hidden = (await getSettings(deps.pool)).redactColumns;
@@ -114,17 +117,18 @@ export async function readRowFindings(deps: ApiDeps, source: SourceRow, d: { id:
     if (r.outcome !== "propose_rows" || !isRecord(r.detail)) return r;
     const detail = r.detail as unknown as RowFindingDetail;
     const open = r.id === latest && !detail.decided && Number(r.seq) > fromSeq && !rules.some((x) => same(x, detail));
-    if (!open) return { ...r, detail: { ...detail, open: false } };
+    const closed = { ...r, detail: { ...detail, open: false } };
+    if (!open) return closed;
     let { count, total } = detail;
     try {
-      const { schema, hidden } = await schemaOf(deps, source);
-      if (!isHiddenColumn(detail.table, detail.column, hidden)) {
-        const s = await withValueRules(deps, source, schema);
-        await withAsk(deps, source, s, DEADLINE_MS, async (ask) => {
-          count = Number((await ask(countSpec(source.key, detail.table, matching(detail, utcToday()))))[0]?.["n"]);
-          total = Number((await ask(countSpec(source.key, detail.table)))[0]?.["n"]);
-        });
-      }
+      const { schema } = await schemaOf(deps, source);
+      // a pick would be refused (`column_hidden`, `column_gone`): no buttons
+      if (!usable(schema, detail)) return closed;
+      const s = await withValueRules(deps, source, schema);
+      await withAsk(deps, source, s, DEADLINE_MS, async (ask) => {
+        count = Number((await ask(countSpec(source.key, detail.table, matching(detail, utcToday()))))[0]?.["n"]);
+        total = Number((await ask(countSpec(source.key, detail.table)))[0]?.["n"]);
+      });
     } catch {
       // the numbers of the time it was found stay
     }
@@ -151,6 +155,7 @@ export function rowFindingRoutes(_app: FastifyInstance, deps: ApiDeps, route: Ro
     return msg;
   };
   const columnHidden = () => new ApiError(422, "column_hidden", "The column is hidden.");
+  const columnGone = () => new ApiError(422, "column_gone", "The column is not in the source.");
 
   route("/api/v1/dashboards/:id/chat/rows/:messageId", {
     GET: async (req) => {
@@ -161,7 +166,7 @@ export function rowFindingRoutes(_app: FastifyInstance, deps: ApiDeps, route: Ro
       const { schema, hidden } = await schemaOf(deps, source);
       if (isHiddenColumn(detail.table, detail.column, hidden)) throw columnHidden();
       const all = schema.tables.find((t) => t.name === detail.table)?.columns.filter((c) => c.redacted !== true && c.type !== "other") ?? [];
-      if (!all.some((c) => c.name === detail.column)) throw new ApiError(422, "column_gone", "The column is not in the source.");
+      if (!usable(schema, detail)) throw columnGone();
       const columns = [detail.column, ...all.map((c) => c.name).filter((n) => n !== detail.column)].slice(0, SHOWN_COLUMNS);
       // the schema as introspected: no value rule and no exclusion, so the values are as stored
       const filter = matching(detail, utcToday());
@@ -193,6 +198,7 @@ export function rowFindingRoutes(_app: FastifyInstance, deps: ApiDeps, route: Ro
         if (await isDecided(pool, detail)) throw decided();
         const read = await schemaOf(deps, source).catch(() => undefined);
         if (read && isHiddenColumn(detail.table, detail.column, read.hidden)) throw columnHidden();
+        if (read && !usable(read.schema, detail)) throw columnGone();
         // the answer says how many rows the pick is about now; an unreadable source does not block a pick
         const count = read ? await withAsk(deps, source, read.schema, DEADLINE_MS, async (ask) => Number((await ask(countSpec(source.key, detail.table, matching(detail, utcToday()))))[0]?.["n"])).catch(() => detail.count) : detail.count;
         const what = rowsPhrase(detail.table, detail.column, detail.test, detail.value, count);

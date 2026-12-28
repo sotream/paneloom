@@ -284,4 +284,13 @@ describe("who renamed a rule, and what a removal changes (merged-spelling-fixes)
     });
     expect(await list()).toMatchObject([{ renamed: true, renamedBy: { id: "u1", label: "ana" } }]);
   });
+
+  it("a dashboard document that cannot be read does not fail the list", async () => {
+    await clear();
+    await rule(["Kyiv", "kyiv"]);
+    const made = await svc.api("POST", "/api/v1/dashboards", { sourceId: srcId, dashboard: { version: 2, title: "Broken", widgets: [] } });
+    expect(made.status, JSON.stringify(made.body).slice(0, 300)).toBe(201);
+    await withClient((c) => c.query("UPDATE dashboard_versions SET document = '{}' WHERE dashboard_id = $1", [made.body.id]));
+    expect(await list()).toMatchObject([{ dashboards: 1 }]);
+  });
 });

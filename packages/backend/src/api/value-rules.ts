@@ -209,7 +209,13 @@ function readColumns(doc: Dashboard): Set<string> {
 /** What each dashboard of a source reads, those the caller cannot see included: only the number of them leaves the server. */
 async function dashboardColumns(db: Q, sourceId: string): Promise<Set<string>[]> {
   const { rows } = await db.query<{ document: unknown }>("SELECT v.document FROM dashboards d JOIN dashboard_versions v ON v.dashboard_id = d.id AND v.version = d.current_version WHERE d.source_id = $1", [sourceId]);
-  return rows.map((r) => readColumns(readDocument(r.document)));
+  return rows.flatMap((r) => {
+    try {
+      return [readColumns(readDocument(r.document))];
+    } catch {
+      return []; // a document that cannot be read is not counted
+    }
+  });
 }
 
 /** The rows that hold each string of each rule, by one bounded read per column (`readValues`); 0 for a string not found, a hidden column or a read that was not possible. */
