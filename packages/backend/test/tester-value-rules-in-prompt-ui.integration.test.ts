@@ -235,6 +235,11 @@ for (const dark of [false, true]) {
       await openQuery(page, "Orders by city");
       expect(has(await texts(page, "Orders by city"), STORED)).toBe(false);
       await choices(page, "Orders by city").first().getByRole("button", { name: /^Undo/ }).click();
+      // merged-spelling-fixes: Undo asks first
+      const dlg = page.getByRole("alertdialog", { name: "Remove the rule “Kyiv”?" });
+      await dlg.waitFor();
+      expect(await rulesOf(w)).toHaveLength(1);
+      await dlg.getByRole("button", { name: "Remove rule", exact: true }).click();
       await page.waitForTimeout(1000);
       expect(await rulesOf(w)).toEqual([]);
       const rows = await texts(page, "Orders by city");
@@ -309,14 +314,14 @@ for (const dark of [false, true]) {
       await context.close();
     });
 
-    it("a viewer sees the same list: rule row with no buttons, the spelling assumption hidden", async () => {
+    it("a viewer sees the same list: rule row with Show alone, the spelling assumption hidden", async () => {
       const { w } = await merged({ spellings: [{ assumption: 1, column: "city" }] });
       const { page, context } = await openDash(w, dark, viewerToken);
       await openQuery(page, "Orders by city");
       const rows = await texts(page, "Orders by city");
       expect(rows[0]).toContain("spellings merged");
       expect(has(rows, STORED)).toBe(false);
-      expect(await choices(page, "Orders by city").first().getByRole("button").count()).toBe(0);
+      expect((await choices(page, "Orders by city").first().getByRole("button").allInnerTexts()).map(flat)).toEqual(["Show"]);
       await context.close();
     });
 

@@ -8,7 +8,7 @@ import { signInWithToken } from "./tester-browser-sign-in.js";
 /*
  * Black-box browser tests of openspec/changes/value-merge-rules, the frontend groups (chat-panel, value-merge-chat, merged-value-marker,
  * widget-inspector, source-screens, and the privacy of a column hidden after a merge), in the light and the dark theme. Written from the
- * change's delta specs only. The backend and API scenarios are in tester-value-merge-rules, -compile and -variants. The real backend serves
+ * change's delta specs only, and updated for the delta specs of merged-spelling-fixes. The backend and API scenarios are in tester-value-merge-rules, -compile and -variants. The real backend serves
  * the built app; the model is the harness's scripted fake (no billed call). Source tables are named `pt_vmu*`. Skipped (and says so) with no
  * build or no browser (`A11Y_BROWSER`).
  */
@@ -159,6 +159,8 @@ const send = async (page: Any, text: string) => {
   await left;
 };
 const settle = (page: Any, ms = 700) => page.waitForTimeout(ms);
+const dialog = (page: Any) => page.getByRole("dialog").or(page.getByRole("alertdialog"));
+const deletes = (reqs: Req[]) => reqs.filter((r) => r.method === "DELETE" && /value-rules/.test(r.url));
 const logText = async (page: Any) => flat(await panel(page).getByRole("log").innerText());
 const cards = (page: Any) => panel(page).locator(".pl-finding");
 const picks = (reqs: Req[]) => reqs.filter((r) => r.method === "POST" && r.url.endsWith("/chat/finding"));
@@ -332,7 +334,8 @@ for (const dark of [false, true]) {
       await page.getByText("Merged 4 spellings of “city” as “Kyiv”.").waitFor();
       const t = await logText(page);
       expect(t).toContain("Merge");
-      expect(t).toContain("city · 4 spellings — merged");
+      expect(t).toContain("city · 4 spellings merged");
+      expect(t, "no dash in the change row").not.toContain("—");
       expect(t).toMatch(/Version \d+/);
       expect(await btn(panel(page), "Undo").count()).toBe(1);
       expect(picks(requests)).toHaveLength(1);
@@ -433,9 +436,17 @@ for (const dark of [false, true]) {
       expect(await cls(btn(panel(page), "Merge all 3"))).toMatch(/pl-button--secondary/);
       await btn(panel(page), "Merge all 3").click();
       await page.getByText("Merged 3 groups in “status”, 8 spellings in all.").waitFor();
-      expect(await logText(page)).toContain("status · 3 groups — merged");
+      expect(await logText(page)).toContain("status · 3 groups merged");
+      expect(await logText(page)).not.toContain("—");
       expect(await version(w)).toBe(v0 + 1);
       expect(await rulesOf(w)).toHaveLength(3);
+      // a pick of several groups leaves no line on the finding, after a reload too
+      await page.reload();
+      await panel(page).waitFor();
+      await page.getByText("Merged 3 groups in “status”, 8 spellings in all.").waitFor();
+      await settle(page, 900);
+      expect(await logText(page)).not.toMatch(/Merged \d+ spellings as|Kept “status”/);
+      expect(await cards(page).count()).toBe(0);
       await context.close();
     });
 
@@ -516,6 +527,16 @@ for (const dark of [false, true]) {
       expect((await lastActions.getByRole("button").allInnerTexts()).map(flat)).toEqual(["Keep separate", "Merge the rest"]);
       expect(await version(w)).toBe(v0 + 4);
       expect(await rulesOf(w)).toHaveLength(4);
+      // Merge the rest adds no line for the rest; the lines of the groups decided one at a time stay
+      await btn(lastActions, "Merge the rest").click();
+      await page.getByText(`Merged ${left} groups in “kind”`).waitFor();
+      await page.reload();
+      await panel(page).waitFor();
+      await page.getByText(`Merged ${left} groups in “kind”`).waitFor();
+      await settle(page, 900);
+      const after = await logText(page);
+      expect(after.match(/Merged 2 spellings as “cat\d+”\./g)).toHaveLength(4);
+      expect(after.match(/Kept “kind” spellings separate\./g)).toHaveLength(1);
       await context.close();
     });
 
@@ -676,7 +697,8 @@ for (const dark of [false, true]) {
       const t = flat(await pop.innerText());
       expect(t.startsWith("Merged from 4 spellings")).toBe(true);
       expect((await pop.locator("li").allInnerTexts()).map(flat)).toEqual(["Kyiv 5", "kyiv 3", "KYIV 2", "\"Kyiv \" 1"]);
-      expect(t.endsWith("Your decision. Up to 5 shown; full list in Choices.")).toBe(true);
+      expect(t.endsWith("Merged by you"), t).toBe(true);
+      expect(t).not.toMatch(/Your decision|Up to 5 shown|Full list/);
       expect(await pop.locator("li").first().locator("span").first().evaluate((e: HTMLElement) => getComputedStyle(e).fontFamily)).toMatch(/mono|menlo|consolas|courier/i);
       await context.close();
     });
@@ -769,6 +791,41 @@ for (const dark of [false, true]) {
       expect(t.startsWith("Merged from 7 spellings")).toBe(true);
       expect(await pop.locator("li").count()).toBe(5);
       expect(t).toContain("and 2 more");
+      expect(t).toMatch(/Merged by you\. Full list in Value rules\.?$/);
+      // "Value rules" is a link to the source's list
+      await pop.getByRole("link", { name: "Value rules" }).click();
+      await page.waitForFunction(() => location.hash.startsWith("#/sources/"));
+      await page.getByRole("heading", { name: "Value rules" }).waitFor();
+      await context.close();
+    });
+
+    it("Merged by <name> for another person", async () => {
+      const w = await world({ city: CITY }, { widgets: markerWidgets, title: "Marker board" });
+      await turn(w);
+      const f = await lastFinding(w);
+      expect((await s.api("POST", `/api/v1/dashboards/${w.dash}/chat/finding`, { messageId: f.id, action: "merge" }, { token: editorToken })).status).toBe(200);
+      const actor = (await rulesOf(w))[0].actor.label as string;
+      expect(actor).toBeTruthy();
+      const { page, context } = await openDash(w, dark);
+      await marker(page.locator("[data-widget-id=by-city]")).first().click();
+      const pop = page.locator(".pl-popover[popover]").first();
+      await pop.waitFor();
+      expect(flat(await pop.innerText()).endsWith(`Merged by ${actor}`)).toBe(true);
+      await context.close();
+    });
+
+    it("a renamed value: “Renamed from <largest spelling>” and “Renamed by you”", async () => {
+      const w = await mergedWorld({ city: CITY }, { widgets: markerWidgets, title: "Marker board" });
+      const [r] = await rulesOf(w);
+      expect((await s.api("PATCH", `/api/v1/sources/${w.src}/value-rules/${r.id}`, { name: "Kyiv city" })).status).toBe(200);
+      const { page, context } = await openDash(w, dark);
+      await marker(page.locator("[data-widget-id=by-city]")).first().click();
+      const pop = page.locator(".pl-popover[popover]").first();
+      await pop.waitFor();
+      const t = flat(await pop.innerText());
+      expect(t.startsWith("Renamed from Kyiv"), t).toBe(true);
+      expect(t.endsWith("Renamed by you"), t).toBe(true);
+      expect((await pop.locator("li").allInnerTexts()).map(flat)).toEqual(["Kyiv 5", "kyiv 3", "KYIV 2", "\"Kyiv \" 1"]);
       await context.close();
     });
 
@@ -882,20 +939,28 @@ for (const dark of [false, true]) {
       await context.close();
     });
 
-    it("Undo of the row removes the column's rules at once, with no confirmation, and the widget changes on its next run", async () => {
+    it("Undo of a row with one rule asks first (the Remove rule dialog), Cancel focused; confirmed, the rule goes", async () => {
       const w = await mergedWorld({ city: CITY }, { widgets: markerWidgets, title: "Marker board" });
       const { page, context, requests } = await openDash(w, dark);
       await openQuery(page, "Kyiv orders");
       await choices(page, "Kyiv orders").first().getByRole("button", { name: /^Undo/ }).click();
+      const dlg = page.getByRole("alertdialog", { name: "Remove the rule “Kyiv”?" });
+      await dlg.waitFor();
+      await settle(page, 300);
+      expect(await btn(dlg, "Cancel").evaluate((e: HTMLElement) => e === document.activeElement), "Cancel is focused").toBe(true);
+      expect(deletes(requests)).toHaveLength(0);
+      const text = flat(await dlg.innerText());
+      for (const v of ["“Kyiv”", "“kyiv”", "“KYIV”", "“Kyiv ”"]) expect(text).toContain(v);
+      expect(text).toContain("will show as separate values again. The numbers will change in 1 dashboard. Your database stays as it is.");
+      await btn(dlg, "Remove rule").click();
       await settle(page, 1000);
-      expect(await page.getByRole("alertdialog").count() + (await page.getByRole("dialog").count())).toBe(0);
-      expect(requests.filter((r) => r.method === "DELETE" && /value-rules/.test(r.url))).toHaveLength(1);
+      expect(deletes(requests)).toHaveLength(1);
       expect(await rulesOf(w)).toEqual([]);
       expect(flat(await choices(page, "Kyiv orders").first().innerText())).not.toContain("spellings merged");
       await context.close();
     });
 
-    it("Several groups: “3 groups merged, 8 spellings in all.” with Show, Change and Undo; Show opens the Value rules list at the column", async () => {
+    it("Several groups: “3 groups merged, 8 spellings in all.” with Change and Undo and no Show; Change opens the list with no field open; Undo asks to separate all", async () => {
       const w = await mergedWorld({ status: STATUS }, { widgets: (key, table) => [bar(key, table, "status", 0)], title: "Status board" });
       // merge all three: the helper merged the first group only for a 3-group finding? make sure there are three rules
       if ((await rulesOf(w)).length < 3) {
@@ -909,18 +974,40 @@ for (const dark of [false, true]) {
       const row = choices(page, "By status").first();
       expect(flat(await row.innerText())).toContain("“status”: 3 groups merged, 8 spellings in all.");
       const names = (await row.getByRole("button").allInnerTexts()).map(flat);
-      expect(names).toEqual(["Show", "Change", "Undo"]);
-      await row.getByRole("button", { name: /^Show/ }).click();
+      expect(names).toEqual(["Change", "Undo"]);
+      await row.getByRole("button", { name: /^Undo/ }).click();
+      const dlg = page.getByRole("alertdialog", { name: "Separate all 3 groups in “status”?" });
+      await dlg.waitFor();
+      expect(flat(await dlg.innerText())).toContain("They will show as separate values again. The numbers will change in 1 dashboard. Your database stays as it is.");
+      expect(await btn(dlg, "Separate").count()).toBe(1);
+      await btn(dlg, "Cancel").click();
+      await dlg.waitFor({ state: "hidden" });
+      expect(await rulesOf(w)).toHaveLength(3);
+      await row.getByRole("button", { name: /^Change/ }).click();
       await page.waitForFunction(() => location.hash.startsWith("#/sources/"));
       await page.getByRole("heading", { name: "Value rules" }).waitFor();
-      const head = page.locator(".value-rules__column h3").first();
+      await settle(page, 600);
+      const head = page.locator("section[aria-labelledby=value-rules] h3").first();
       const hb = await rect(head);
       expect(hb.top, "scrolled into view").toBeGreaterThanOrEqual(0);
       expect(hb.bottom).toBeLessThanOrEqual(900);
+      expect(await page.getByRole("textbox", { name: "Name shown on charts" }).count()).toBe(0);
+      // one of the three renamed
+      const [r] = await rulesOf(w);
+      expect((await s.api("PATCH", `/api/v1/sources/${w.src}/value-rules/${r.id}`, { name: "renamed one" })).status).toBe(200);
+      await page.goto(`http://127.0.0.1:${s.port}/#/dashboards/${w.dash}`);
+      await page.reload();
+      await panel(page).waitFor();
+      await openQuery(page, "By status");
+      expect(flat(await choices(page, "By status").first().innerText())).toContain("“status”: 3 groups merged, 1 renamed");
+      await choices(page, "By status").first().getByRole("button", { name: /^Undo/ }).click();
+      await btn(dialog(page), "Separate").click();
+      await settle(page, 1500);
+      expect(await rulesOf(w)).toEqual([]);
       await context.close();
     });
 
-    it("a widget that does not read the merged column has no rule row; a viewer sees the row with no Undo, Show or Change", async () => {
+    it("a widget that does not read the merged column has no rule row; a viewer sees the row with Show alone, which opens the list", async () => {
       const w = await mergedWorld({ city: CITY }, { widgets: markerWidgets, title: "Marker board" });
       const { page, context } = await openDash(w, dark, { token: viewerToken });
       await openQuery(page, "Amount total");
@@ -929,7 +1016,22 @@ for (const dark of [false, true]) {
       await openQuery(page, "By city");
       const row = page.getByRole("complementary", { name: "By city" }).locator("li[data-choice=value-rule]");
       expect(flat(await row.innerText())).toContain("“city”: 4 spellings merged as “Kyiv”.");
-      expect(await row.getByRole("button").count()).toBe(0);
+      expect((await row.getByRole("button").allInnerTexts()).map(flat)).toEqual(["Show"]);
+      await row.getByRole("button", { name: /^Show/ }).click();
+      await page.waitForFunction(() => location.hash.startsWith("#/sources/"));
+      await page.getByRole("heading", { name: "Value rules" }).waitFor();
+      await context.close();
+    });
+
+    it("Change on a row of one rule opens the list with its name field focused", async () => {
+      const w = await mergedWorld({ city: CITY }, { widgets: markerWidgets, title: "Marker board" });
+      const { page, context } = await openDash(w, dark);
+      await openQuery(page, "By city");
+      await page.getByRole("complementary", { name: "By city" }).locator("li[data-choice=value-rule]").getByRole("button", { name: /^Change/ }).click();
+      const field = page.getByRole("textbox", { name: "Name shown on charts" });
+      await field.waitFor();
+      await settle(page, 600);
+      expect(await field.evaluate((e: HTMLElement) => e === document.activeElement)).toBe(true);
       await context.close();
     });
   });
@@ -937,7 +1039,14 @@ for (const dark of [false, true]) {
   /* ======================= source-screens ======================= */
   describe(`[${T}] source-screens: the Value rules list and Sample values`, () => {
     const section = (page: Any) => page.locator("section[aria-labelledby=value-rules]");
-    it("Two columns: grouped by column, each rule with its spellings, Edit name and Remove for an editor", async () => {
+    const ruleRows = (page: Any) => section(page).locator("tbody tr");
+    const menu = async (page: Any, row: Any, name: string) => {
+      await row.getByRole("button", { name: `Actions for ${name}`, exact: true }).click();
+      const item = page.getByRole("menuitem", { name: "Remove rule" });
+      await item.waitFor();
+      return item;
+    };
+    it("Two columns: grouped by column, each rule with its spellings, Edit name and a ⋯ menu with Remove rule for an editor", async () => {
       const w = await world({ city: CITY, status: pad(STATUS, CITY.length, "x") }, { title: "Two cols" });
       await turn(w);
       let f = await lastFinding(w);
@@ -950,30 +1059,43 @@ for (const dark of [false, true]) {
       expect((await rulesOf(w)).length).toBe(3);
       const { page, context } = await open(`#/sources/${w.src}`, { dark, token: editorToken });
       await section(page).waitFor();
-      const heads = (await section(page).locator(".value-rules__column h3").allInnerTexts()).map(flat);
+      const heads = (await section(page).locator("h3").allInnerTexts()).map(flat);
       expect(heads).toEqual(["t.city", "t.status"]);
-      const groups = section(page).locator(".value-rules__column");
-      expect(await groups.nth(0).locator(".value-rule").count()).toBe(1);
-      expect(await groups.nth(1).locator(".value-rule").count()).toBe(2);
-      const first = flat(await groups.nth(0).locator(".value-rule").innerText());
-      expect(first).toContain("Kyiv");
-      expect(first.replace(/ ,/g, ",")).toMatch(/Kyiv 5, kyiv 3, KYIV 2, "Kyiv " 1/);
+      const tables = section(page).locator("table");
+      expect(await tables.count()).toBe(2);
+      expect((await tables.nth(0).locator("thead th").allInnerTexts()).map((x: string) => flat(x).toLowerCase()).slice(0, 2)).toEqual(["name", "spellings"]);
+      expect(await tables.nth(0).locator("tbody tr").count()).toBe(1);
+      expect(await tables.nth(1).locator("tbody tr").count()).toBe(2);
+      expect(flat(await tables.nth(0).locator("tbody tr td").nth(1).innerText())).toBe("Kyiv 5 · kyiv 3 · KYIV 2 · \"Kyiv \" 1");
       for (let i = 0; i < 3; i++) {
-        const r = section(page).locator(".value-rule").nth(i);
+        const r = ruleRows(page).nth(i);
         expect(await r.getByRole("button", { name: /^Edit name/ }).count()).toBe(1);
-        expect(await r.getByRole("button", { name: /^Remove/ }).count()).toBe(1);
+        expect(await r.getByRole("button", { name: /^Actions for / }).count()).toBe(1);
+        expect(await r.getByRole("button", { name: /^Remove/ }).count(), "no Remove button in the row").toBe(0);
       }
       expect(await section(page).locator(".pl-t-code", { hasText: "\"Kyiv \"" }).count()).toBe(1);
+      const item = await menu(page, ruleRows(page).first(), "Kyiv");
+      expect((await page.getByRole("menuitem").allInnerTexts()).map(flat)).toEqual(["Remove rule"]);
+      expect(await item.count()).toBe(1);
+      expect((await rulesOf(w)).length, "nothing sent").toBe(3);
+      // the table is as wide as its content
+      const tb = await rect(tables.nth(0));
+      const sb2 = await rect(section(page));
+      expect(tb.width).toBeLessThan(sb2.width - 40);
       await context.close();
     });
 
-    it("Edit name sends a PATCH with Cancel and Save; Remove sends a DELETE with no confirmation and the row goes at once", async () => {
+    it("Edit name sends a PATCH with Cancel and Save; Remove rule asks first, then sends a DELETE", async () => {
       const w = await mergedWorld({ city: CITY });
       const { page, context, requests } = await open(`#/sources/${w.src}`, { dark });
-      const row = section(page).locator(".value-rule").first();
+      const row = ruleRows(page).first();
       await row.getByRole("button", { name: /^Edit name/ }).click();
       const field = row.getByRole("textbox", { name: "Name shown on charts" });
       await field.waitFor();
+      expect(await field.evaluate((e: HTMLElement) => e === document.activeElement && !!e.closest("td") && (e.closest("td") as HTMLTableCellElement).cellIndex === 0), "focused, in the Name cell").toBe(true);
+      await field.press("Escape");
+      expect(await field.count()).toBe(0);
+      await row.getByRole("button", { name: /^Edit name/ }).click();
       expect(await btn(row, "Cancel").count()).toBe(1);
       expect(await btn(row, "Save").count()).toBe(1);
       await btn(row, "Cancel").click();
@@ -985,16 +1107,23 @@ for (const dark of [false, true]) {
       expect(requests.filter((r) => r.method === "PATCH")).toHaveLength(1);
       expect(requests.find((r) => r.method === "PATCH")!.body).toEqual({ name: "Kyiv city" });
       expect((await rulesOf(w))[0].name).toBe("Kyiv city");
-      await section(page).getByRole("button", { name: /^Remove/ }).click();
-      await settle(page, 800);
-      expect(await page.getByRole("alertdialog").count() + (await page.getByRole("dialog").count())).toBe(0);
+      await (await menu(page, ruleRows(page).first(), "Kyiv city")).click();
+      const dlg = page.getByRole("alertdialog", { name: "Remove the rule “Kyiv city”?" });
+      await dlg.waitFor();
+      expect(flat(await dlg.innerText())).toContain("The numbers will change in 1 dashboard. Your database stays as it is.");
+      expect(requests.filter((r) => r.method === "DELETE")).toHaveLength(0);
+      await btn(dlg, "Cancel").click();
+      await dlg.waitFor({ state: "hidden" });
+      expect(requests.filter((r) => r.method === "DELETE")).toHaveLength(0);
+      await (await menu(page, ruleRows(page).first(), "Kyiv city")).click();
+      await btn(dlg, "Remove rule").click();
+      await section(page).waitFor({ state: "detached" });
       expect(requests.filter((r) => r.method === "DELETE")).toHaveLength(1);
       expect(await rulesOf(w)).toEqual([]);
-      expect(await section(page).count(), "no rule: no section").toBe(0);
       await context.close();
     });
 
-    it("A viewer sees the list and no Edit name or Remove; a source with no rule has no section", async () => {
+    it("A viewer sees the list with no Edit name and no ⋯ menu; a source with no rule has no section", async () => {
       const w = await mergedWorld({ city: CITY });
       const v = await open(`#/sources/${w.src}`, { dark, token: viewerToken });
       await section(v.page).waitFor();
@@ -1009,7 +1138,7 @@ for (const dark of [false, true]) {
       await context.close();
     });
 
-    it("A rule whose column is gone is greyed, reads “column not in the file” (CSV) and has Remove only", async () => {
+    it("A rule whose column is gone is greyed, reads “column not in the file” (CSV) and has only Remove rule in its menu; the dialog of a CSV source ends with “Your file stays as it is.”", async () => {
       const csv = (body: string) => ({ raw: body, headers: { "content-type": "text/csv" } });
       const rows = CITY.map((c, i) => `${i + 1},"${c}",${i}`).join("\n");
       const up = await s.api("POST", `/api/v1/sources/csv?name=${encodeURIComponent(`vmu-csv-${++n}`)}`, undefined, csv(`id,city,amount\n${rows}\n`));
@@ -1026,15 +1155,21 @@ for (const dark of [false, true]) {
       expect(rep2.status, JSON.stringify(rep2.body).slice(0, 200)).toBe(200);
       const { page, context } = await open(`#/sources/${src.id}`, { dark });
       await section(page).waitFor();
-      const row = section(page).locator(".value-rule").first();
+      const row = ruleRows(page).first();
       expect(flat(await row.innerText())).toContain("column not in the file");
       expect(await row.getByRole("button", { name: /^Edit name/ }).count()).toBe(0);
-      expect(await row.getByRole("button", { name: /^Remove/ }).count()).toBe(1);
+      const item = await menu(page, row, "Kyiv");
+      expect((await page.getByRole("menuitem").allInnerTexts()).map(flat)).toEqual(["Remove rule"]);
       // for a CSV source the heading is the column name only
-      expect(flat(await section(page).locator(".value-rules__column h3").first().innerText())).toBe("city");
-      const colour = await row.locator(".pl-settings-row__label").evaluate((e: HTMLElement) => getComputedStyle(e).color);
-      const normal = await section(page).locator(".value-rules__column h3").first().evaluate((e: HTMLElement) => getComputedStyle(e).color);
+      expect(flat(await section(page).locator("h3").first().innerText())).toBe("city");
+      const colour = await row.locator("td").first().evaluate((e: HTMLElement) => getComputedStyle(e.querySelector("span, div") ?? e).color);
+      const normal = await section(page).locator("h3").first().evaluate((e: HTMLElement) => getComputedStyle(e).color);
       expect(colour, "greyed (text-muted)").not.toBe(normal);
+      // an inactive rule: only the last sentence
+      await item.click();
+      const text = flat(await dialog(page).innerText());
+      expect(text).toContain("Your file stays as it is.");
+      expect(text).not.toMatch(/separate values|numbers will change/);
       await context.close();
     });
 
