@@ -546,7 +546,7 @@ INSERT INTO public.schema_migrations (version, name, checksum, applied_at) VALUE
 INSERT INTO public.schema_migrations (version, name, checksum, applied_at) VALUES (29, 'rp_logout', '49adaa4691de9cd50ad58b238b47ca4d3908b765168ef760838a95eb0377bab6', '2026-12-19 17:43:33.988263+00');
 INSERT INTO public.schema_migrations (version, name, checksum, applied_at) VALUES (30, 'sessions', '3047ab3d473501d606ba282128a72c1a05793594b4f8f28a690804e0e0afd051', '2026-12-19 22:01:01.111041+00');
 INSERT INTO public.schema_migrations (version, name, checksum, applied_at) VALUES (31, 'token_sessions', '7aa6d5558aa2718bf934293014a66e41173303ae2e4c2b8515c565bde9949ba3', '2026-12-28 11:47:34.064757+00');
-INSERT INTO public.schema_migrations (version, name, checksum, applied_at) VALUES (32, 'value_rule_renamer', '2f534a44264f5c0cb9baae9b0be510da571240d4d931fbef2579545866c4c6e3', '2026-12-28 16:35:45.422682+00');
+INSERT INTO public.schema_migrations (version, name, checksum, applied_at) VALUES (32, 'value_rule_renamer', 'adfe351f3f65e33ed0b7600477dd42f28d4183e83e2e9dc79f3bccba97c3776d', '2026-12-28 16:35:45.422682+00');
 
 
 --
