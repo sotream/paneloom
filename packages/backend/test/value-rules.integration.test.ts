@@ -251,3 +251,37 @@ describe("Replace file", () => {
     expect(await active()).toBe(true);
   });
 });
+
+describe("who renamed a rule, and what a removal changes (merged-spelling-fixes)", () => {
+  const list = async (token = editor) => (await svc.api("GET", `/api/v1/sources/${srcId}/value-rules`, undefined, { token })).body.rules as any[];
+  const rename = (id: string, name: string, token = editor) => svc.api("PATCH", `/api/v1/sources/${srcId}/value-rules/${id}`, { name }, { token });
+
+  it("renamed and renamedBy follow the last rename; renaming back to a spelling clears both", async () => {
+    await clear();
+    const id = await rule(["Kyiv", "kyiv"]);
+    expect(await list()).toMatchObject([{ renamed: false, renamedBy: null }]);
+    const done = await rename(id, "Kyiv city");
+    expect(done.body).toMatchObject({ renamed: true, renamedBy: { kind: "token", label: "ed" }, actor: { label: "static token" }, dashboards: 1 });
+    expect(await list()).toMatchObject([{ renamed: true, renamedBy: { label: "ed" } }]);
+    expect((await rename(id, "kyiv")).body).toMatchObject({ renamed: false, renamedBy: null });
+    expect((await rename(id, "Kyiv city", viewer)).status).toBe(403);
+  });
+
+  it("dashboards counts every dashboard that reads the column", async () => {
+    await clear();
+    await rule(["Kyiv", "kyiv"]);
+    await rule(["a", "A"], "a", "ship_city");
+    const by = Object.fromEntries((await list(viewer)).map((r) => [r.column, r.dashboards]));
+    expect(by).toEqual({ city: 1, ship_city: 0 });
+  });
+
+  it("a rule made under another name keeps its maker as the renamer", async () => {
+    await clear();
+    await withClient(async (c) => {
+      await c.query("BEGIN");
+      await addRecords(c as never, srcId, [{ kind: "merge", table: "dirty", column: "city", name: "Kyiv city", values: ["Kyiv", "kyiv"] }], { actor: { id: "u1", kind: "user", label: "ana", role: "editor" }, dashboardId: null, version: null });
+      await c.query("COMMIT");
+    });
+    expect(await list()).toMatchObject([{ renamed: true, renamedBy: { id: "u1", label: "ana" } }]);
+  });
+});

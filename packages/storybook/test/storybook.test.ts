@@ -36,6 +36,7 @@ const SHOWN_IN: Record<string, string> = {
   Calendar: "DateFilter",
   DateFilterPopover: "DateFilter",
   DateRangeFilter: "DateFilter",
+  MergeIcon: "Icons",
   ChevronLeftIcon: "Icons",
   ChevronRightIcon: "Icons",
   LoaderCircleIcon: "Button",

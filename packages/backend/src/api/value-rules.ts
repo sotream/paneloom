@@ -1,10 +1,11 @@
 import type { FastifyInstance } from "fastify";
+import type { Dashboard } from "@paneloom/catalog";
 import type { PoolClient } from "pg";
 import { variantKey, withPromptRules, type Schema, type SchemaValueRule } from "@paneloom/data";
 import { insertAudit, inTransaction, introspect, withSource } from "./access.js";
 import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
 import type { Route } from "./sources.js";
-import { findSource, getSettings } from "./store.js";
+import { findSource, getSettings, readDocument } from "./store.js";
 import { ApiError, bodyObject, invalid, isUuid, publicLabel, type Issue } from "./util.js";
 import type { Actor } from "../auth/roles.js";
 
@@ -21,6 +22,9 @@ export type RuleRecord = {
   actor_id: string | null;
   actor_kind: string | null;
   actor_label: string | null;
+  renamed_by_id: string | null;
+  renamed_by_kind: string | null;
+  renamed_by_label: string | null;
   dashboard_id: string | null;
   version: number | null;
   created_at: Date;
@@ -28,8 +32,15 @@ export type RuleRecord = {
 
 type Q = Pick<PoolClient, "query">;
 
+/** The columns of a `RuleRecord`. */
+export const RECORD_COLUMNS = 'id, kind, table_name, column_name, name, "values", actor_id, actor_kind, actor_label, renamed_by_id, renamed_by_kind, renamed_by_label, dashboard_id, version, created_at';
+
+/** The renamer columns for `actor`, in the order of `RECORD_COLUMNS`; all null for a name that is one of the spellings. */
+const renamer = (name: string | null | undefined, values: readonly string[], actor: Actor | null): [string | null, string | null, string | null] =>
+  name != null && !values.includes(name) && actor ? [actor.id, actor.kind, publicLabel(actor.label)] : [null, null, null];
+
 export async function loadRecords(db: Q, sourceId: string): Promise<RuleRecord[]> {
-  return (await db.query<RuleRecord>('SELECT id, kind, table_name, column_name, name, "values", actor_id, actor_kind, actor_label, dashboard_id, version, created_at FROM value_rules WHERE source_id = $1 ORDER BY created_at, id', [sourceId])).rows;
+  return (await db.query<RuleRecord>(`SELECT ${RECORD_COLUMNS} FROM value_rules WHERE source_id = $1 ORDER BY created_at, id`, [sourceId])).rows;
 }
 
 // eslint-disable-next-line no-control-regex
@@ -98,7 +109,7 @@ export async function addRecords(c: PoolClient, sourceId: string, recs: readonly
   for (const r of recs) {
     if (r.kind === "merge") {
       if (r.values.length > RULE_LIMITS.values) throw new ApiError(422, "limit_reached", "The limit of value rules is reached.");
-      const held = (await c.query<RuleRecord>('SELECT id, kind, table_name, column_name, name, "values", actor_id, actor_kind, actor_label, dashboard_id, version, created_at FROM value_rules WHERE source_id = $1 AND kind = \'merge\' AND table_name = $2 AND column_name = $3', [sourceId, r.table, r.column])).rows;
+      const held = (await c.query<RuleRecord>(`SELECT ${RECORD_COLUMNS} FROM value_rules WHERE source_id = $1 AND kind = 'merge' AND table_name = $2 AND column_name = $3`, [sourceId, r.table, r.column])).rows;
       const mine = new Set(r.values);
       for (const h of held) {
         const left = h.values.filter((v) => !mine.has(v));
@@ -111,9 +122,9 @@ export async function addRecords(c: PoolClient, sourceId: string, recs: readonly
       }
     }
     const { rows } = await c.query<{ id: string }>(
-      `INSERT INTO value_rules (source_id, kind, table_name, column_name, name, "values", actor_id, actor_kind, actor_label, dashboard_id, version)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
-      [sourceId, r.kind, r.table, r.column, r.name ?? null, JSON.stringify(r.values), by.actor?.id ?? null, by.actor?.kind ?? null, by.actor ? publicLabel(by.actor.label) : null, by.dashboardId, by.version],
+      `INSERT INTO value_rules (source_id, kind, table_name, column_name, name, "values", actor_id, actor_kind, actor_label, dashboard_id, version, renamed_by_id, renamed_by_kind, renamed_by_label)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id`,
+      [sourceId, r.kind, r.table, r.column, r.name ?? null, JSON.stringify(r.values), by.actor?.id ?? null, by.actor?.kind ?? null, by.actor ? publicLabel(by.actor.label) : null, by.dashboardId, by.version, ...renamer(r.name, r.values, by.actor)],
     );
     ids.push(rows[0]!.id);
   }
@@ -159,16 +170,44 @@ export const ruleAudit = {
 };
 export { audited as auditRule };
 
-const ruleView = (r: RuleRecord, active: boolean, counts: Map<string, number>) => ({
-  id: r.id,
-  table: r.table_name,
-  column: r.column_name,
-  name: r.name,
-  values: r.values.map((value) => ({ value, rows: counts.get(`${r.table_name}\0${r.column_name}\0${value}`) ?? 0 })),
-  active,
-  actor: r.actor_id === null ? null : { id: r.actor_id, kind: r.actor_kind, label: r.actor_label },
-  createdAt: r.created_at.toISOString(),
-});
+const person = (id: string | null, kind: string | null, label: string | null) => (id === null ? null : { id, kind, label });
+
+/** `values` is what is listed (none for a hidden column); `renamed` and `dashboards` come from the whole rule. */
+const ruleView = (r: RuleRecord, values: readonly string[], active: boolean, counts: Map<string, number>, dashboards: number) => {
+  const renamed = r.name !== null && !r.values.includes(r.name);
+  return {
+    id: r.id,
+    table: r.table_name,
+    column: r.column_name,
+    name: r.name,
+    values: values.map((value) => ({ value, rows: counts.get(`${r.table_name}\0${r.column_name}\0${value}`) ?? 0 })),
+    active,
+    actor: person(r.actor_id, r.actor_kind, r.actor_label),
+    renamed,
+    renamedBy: renamed ? person(r.renamed_by_id, r.renamed_by_kind, r.renamed_by_label) : null,
+    dashboards,
+    createdAt: r.created_at.toISOString(),
+  };
+};
+
+/** The columns (`table\0column`) a dashboard reads as a dimension or a filter field, of the base table or a joined one (a join is named by `as`, else its table). */
+function readColumns(doc: Dashboard): Set<string> {
+  const out = new Set<string>();
+  for (const w of doc.widgets) {
+    const q = w.query;
+    const joined = new Map((q.joins ?? []).map((j) => [j.as ?? j.table, j.table]));
+    const add = (ref: { table?: string | undefined; field: string }) => out.add(`${ref.table === undefined ? q.table : (joined.get(ref.table) ?? ref.table)}\0${ref.field}`);
+    q.dimensions.forEach((d) => d.bucket === undefined && add(d));
+    q.filters.forEach(add);
+  }
+  return out;
+}
+
+/** What each dashboard of a source reads, those the caller cannot see included: only the number of them leaves the server. */
+async function dashboardColumns(db: Q, sourceId: string): Promise<Set<string>[]> {
+  const { rows } = await db.query<{ document: unknown }>("SELECT v.document FROM dashboards d JOIN dashboard_versions v ON v.dashboard_id = d.id AND v.version = d.current_version WHERE d.source_id = $1", [sourceId]);
+  return rows.map((r) => readColumns(readDocument(r.document)));
+}
 
 /** The rows that hold each string of each rule, by one bounded read per column (`readValues`); 0 for a string not found, a hidden column or a read that was not possible. */
 async function rowCounts(deps: ApiDeps, source: SourceRow, schema: Schema | undefined, rules: RuleRecord[]): Promise<Map<string, number>> {
@@ -199,7 +238,7 @@ async function rowCounts(deps: ApiDeps, source: SourceRow, schema: Schema | unde
 export function valueRuleRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): void {
   const { pool } = deps;
   const ruleOf = async (sourceId: string, ruleId: string): Promise<RuleRecord> => {
-    const r = isUuid(ruleId) ? (await pool.query<RuleRecord>('SELECT id, kind, table_name, column_name, name, "values", actor_id, actor_kind, actor_label, dashboard_id, version, created_at FROM value_rules WHERE id = $1 AND source_id = $2 AND kind = \'merge\'', [ruleId, sourceId])).rows[0] : undefined;
+    const r = isUuid(ruleId) ? (await pool.query<RuleRecord>(`SELECT ${RECORD_COLUMNS} FROM value_rules WHERE id = $1 AND source_id = $2 AND kind = 'merge'`, [ruleId, sourceId])).rows[0] : undefined;
     if (!r) throw new ApiError(404, "rule_not_found", "No such rule.");
     return r;
   };
@@ -212,9 +251,10 @@ export function valueRuleRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       schema = undefined;
     }
     const counts = await rowCounts(deps, source, schema, rules);
+    const reads = await dashboardColumns(pool, source.id);
     // a hidden column keeps its rule but lists no spelling
     const hidden = (r: RuleRecord) => schema?.tables.find((t) => t.name === r.table_name)?.columns.find((c) => c.name === r.column_name)?.redacted === true;
-    return rules.map((r) => (hidden(r) ? { ...ruleView({ ...r, values: [] }, schema === undefined || ruleActive(schema, r), counts) } : ruleView(r, schema === undefined || ruleActive(schema, r), counts)));
+    return rules.map((r) => ruleView(r, hidden(r) ? [] : r.values, schema === undefined || ruleActive(schema, r), counts, reads.filter((d) => d.has(`${r.table_name}\0${r.column_name}`)).length));
   };
 
   route("/api/v1/sources/:id/value-rules", {
@@ -235,6 +275,7 @@ export function valueRuleRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const n = ruleName(body["name"]);
       if ("issue" in n) throw invalid([n.issue]);
       const changed = n.name !== rule.name;
+      const by = renamer(n.name, rule.values, req.actor);
       const raw = changed ? await namedValues(deps, source, rule.table_name, rule.column_name) : [];
       await inTransaction(pool, async (c) => {
         if (changed) {
@@ -243,10 +284,10 @@ export function valueRuleRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
           // other rules' spellings are raw values too, also those past the rows that were read
           if (nameTaken(n.name, { currentName: rule.name, own: rule.values, otherNames: others.map((r) => r.name), raw: [...raw.filter((x) => !rule.values.includes(x)), ...others.flatMap((r) => r.values)] })) throw nameTakenError(n.name);
         }
-        await c.query("UPDATE value_rules SET name = $2 WHERE id = $1", [rule.id, n.name]);
+        await c.query("UPDATE value_rules SET name = $2, renamed_by_id = $3, renamed_by_kind = $4, renamed_by_label = $5 WHERE id = $1", [rule.id, n.name, ...by]);
         await audited(c, source, req.actor, req.traceId, null, ruleAudit.renamed(rule.column_name, source.name));
       });
-      const now = { ...rule, name: n.name };
+      const now = { ...rule, name: n.name, renamed_by_id: by[0], renamed_by_kind: by[1], renamed_by_label: by[2] };
       return (await views(source, [now]))[0];
     },
     DELETE: async (req, reply) => {

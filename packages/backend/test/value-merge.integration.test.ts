@@ -394,11 +394,14 @@ describe("review fixes", () => {
     // a rule left empty by a move comes back whole
     await withClient((c) => c.query("DELETE FROM value_rules"));
     await hand("treat Kiev and Київ as Kyiv");
+    await withClient((c) => c.query("UPDATE value_rules SET renamed_by_id = 'u1', renamed_by_kind = 'user', renamed_by_label = 'ana'"));
     await hand("treat Kiev, Київ and kyiv as Other");
     expect(await names()).toEqual({ Other: ["Kiev", "kyiv", "Київ"] });
     const cur2 = (await versions())[0].version;
     await svc.api("POST", `/api/v1/dashboards/${dashId}/revert`, { toVersion: cur2 - 1, undoTurn: true }, { token: editor });
     expect(await names()).toEqual({ Kyiv: ["Kiev", "Київ"] });
+    // and with who renamed it
+    expect((await withClient((c) => c.query("SELECT renamed_by_id, renamed_by_label FROM value_rules"))).rows).toEqual([{ renamed_by_id: "u1", renamed_by_label: "ana" }]);
     await withClient((c) => c.query("DELETE FROM value_rules"));
   });
 
@@ -438,5 +441,20 @@ describe("review fixes", () => {
     } finally {
       await svc.api("PUT", "/api/v1/settings", { includeSamples: true, redactColumns: [] });
     }
+  });
+});
+
+describe("a pick of several groups (merged-spelling-fixes)", () => {
+  it("marks its groups bulk; a pick of one group does not", async () => {
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+    await admin("INSERT INTO crm.dirty (city) VALUES ('Lviv'), ('lviv'), ('Dnipro'), ('dnipro')", "pa_src");
+    await dropCache();
+    svc.script([say("ok")]);
+    const f = (await send("sort again")).body.finding;
+    expect(f.detail.groups.length).toBeGreaterThanOrEqual(3);
+    const one = await pick({ messageId: f.id, action: "merge", groups: [0] }, editor);
+    expect(one.body.finding.detail.groups[0].bulk).toBeUndefined();
+    const rest = await pick({ messageId: f.id, action: "keep" }, editor);
+    expect(rest.body.finding.detail.groups.map((g: any) => g.bulk ?? false)).toEqual(rest.body.finding.detail.groups.map((_: unknown, i: number) => i > 0));
   });
 });

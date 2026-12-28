@@ -748,7 +748,7 @@ function WidgetFrame({
 }) {
   const title = titleOf(widget);
   const editor = useCanEdit();
-  const { rules } = useValueRules();
+  const { rules, sourceId, me } = useValueRules();
   const [table, setTable] = useState(false);
   // view state, not stored: has the first draw of this widget's chart played
   const drawn = useRef(false);
@@ -756,7 +756,7 @@ function WidgetFrame({
   const low = widget.component !== "Filter" && widget.confidence !== undefined && widget.confidence < LOW_CONFIDENCE;
   const cancelled = state?.status === "cancelled";
   // a card that shows a number only has no per-value label: the marker sits next to its title when its query filters on a value a rule made
-  const kpiMarker = widget.component === "KpiCard" && result && !cancelled ? markerOf(filteredRule(widget.query, rules)) : undefined;
+  const kpiMarker = widget.component === "KpiCard" && result && !cancelled ? markerOf(filteredRule(widget.query, rules), { me, sourceId }) : undefined;
   const failure = state?.status === "error" ? widgetErrorCode(state.code, state.httpStatus, state.tooExpensive) : undefined;
   // a column that is missing or changed says so, with "Ask AI to fix" for who may edit and no action for who may not; every other failure keeps the general state
   const column = state?.status === "error" && state.columnProblem ? columnProblemText(state.columnProblem) : undefined;

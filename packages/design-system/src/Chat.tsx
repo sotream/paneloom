@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { Button } from "./Button.js";
 import { IconButton } from "./IconButton.js";
 import { MiddleText } from "./MiddleText.js";
-import { ArrowUpIcon, ChartBarIcon, ChartLineIcon, CircleAlertIcon, CloseIcon, FunnelIcon, HashIcon, LayoutGridIcon, LightbulbIcon, PanelCloseIcon, RotateCcwIcon, SparklesIcon, Table2Icon, UndoIcon } from "./icons.js";
+import { ArrowUpIcon, ChartBarIcon, ChartLineIcon, CircleAlertIcon, CloseIcon, FunnelIcon, HashIcon, LayoutGridIcon, LightbulbIcon, MergeIcon, PanelCloseIcon, RotateCcwIcon, SparklesIcon, Table2Icon, UndoIcon } from "./icons.js";
 
 export type ChatPanelProps = {
   /** The 48 px strip with one icon button; false is the 340 px panel. */
@@ -200,7 +200,7 @@ export type ChatChangeRow = {
   title: string;
   /** The action word in lower case ("added", "changed", "removed"); a row of a proposal that is not applied has none. */
   action?: string;
-  /** The widget's catalog component name, or `Several` for a row that stands for more than one widget; it draws the 16 px icon. A row with none keeps an empty slot. */
+  /** The widget's catalog component name, `Several` for a row that stands for more than one widget, or `ValueRule`; it draws the 16 px icon. A row with none keeps an empty slot. */
   type?: string;
   /** Low confidence: the assumption, a second line under the title (the same text as the widget's Hint). */
   assumption?: string;
@@ -215,6 +215,7 @@ const TYPE_ICON: Record<string, (size: number) => ReactNode> = {
   DataTable: (size) => <Table2Icon size={size} />,
   Filter: (size) => <FunnelIcon size={size} />,
   Several: (size) => <LayoutGridIcon size={size} />,
+  ValueRule: (size) => <MergeIcon size={size} />,
 };
 
 /** The icon of a widget's catalog component type (the one place of the map: change rows, the scope chip, a scoped message); nothing for an unknown type. */

@@ -576,7 +576,11 @@ export function AskAi(p: AskAiProps) {
         </ChatMessage>
       );
     if (m.outcome === "merged") {
-      const rows = (Array.isArray(m.detail?.rows) ? m.detail.rows : []).map((t) => ({ id: `${m.id}:${t}`, title: t, inert: true }));
+      // the row is stored as "plan · 5 groups — merged": the word after the last dash is the action
+      const rows = (Array.isArray(m.detail?.rows) ? m.detail.rows : []).map((t) => {
+        const at = t.lastIndexOf(" — ");
+        return { id: `${m.id}:${t}`, title: at < 0 ? t : t.slice(0, at), ...(at >= 0 && { action: t.slice(at + 3) }), type: "ValueRule", inert: true };
+      });
       return (
         <ChatMessage key={key} from="assistant" enter={fresh}>
           <span>{m.text}</span>

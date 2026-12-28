@@ -43,7 +43,9 @@ function lineOf(d: FindingDetailView, g: FindingGroupView, i: number): FindingBl
 }
 
 /** The lines of the decided groups: one each, or, when there are many, one per result. */
-function decidedLines(d: FindingDetailView, decided: number[]): FindingBlock[] {
+function decidedLines(d: FindingDetailView, all: number[]): FindingBlock[] {
+  // the groups of a bulk pick are told once, by the answer
+  const decided = all.filter((i) => !d.groups[i]!.bulk);
   if (decided.length <= LINES_MAX) return decided.map((i) => lineOf(d, d.groups[i]!, i));
   const out: FindingBlock[] = [];
   const merged = decided.filter((i) => d.groups[i]!.status === "merged");
