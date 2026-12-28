@@ -44,3 +44,12 @@ The shared rules SHALL say that when a query filters rows, no title, assumption,
 
 - **WHEN** the query filters rows and the model writes its assumptions and chat text
 - **THEN** none says "all invoices" or "every invoice"
+
+### Requirement: The assumption names the table taken
+
+When another table could also answer the request, the rule for `assumptions` SHALL ask the model to say which one was taken, by the full name of its table in words.
+
+#### Scenario: Two kinds of order
+
+- **WHEN** "Orders by status" is asked of a source with sales orders and purchase orders and the model picks one
+- **THEN** an assumption says which kind of order was counted
