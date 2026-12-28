@@ -231,7 +231,7 @@ describe("canvas-reveal-and-kpi-fixes: the scroll after an answer", () => {
     const d = await dash([bars("a", "bars", 0), bars("b", "bars", 3), bars("c", "bars", 6)]);
     const { page, context } = await open(`#/dashboards/${d.id}`, { height: 700 });
     const box = page.getByRole("textbox", { name: "Message to Ask AI" });
-    if (!(await box.isVisible())) await page.getByRole("button", { name: "Ask AI" }).first().click();
+    await box.waitFor();
     const send = async (w: Any) => {
       s.script([changes([w])]);
       await box.fill("change it");

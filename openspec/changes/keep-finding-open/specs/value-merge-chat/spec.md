@@ -17,13 +17,19 @@ A `propose_merge` message SHALL be open while it has a pending group, was stored
 
 ### Requirement: Decisions made elsewhere show on a stored finding
 
-When a finding is read, a pending group whose values are all held by one rule or one `kept` record of the source SHALL be given as `merged` or `kept`, with `elsewhere: true` when a merge rule was made by another dashboard. A pick of such a group SHALL be `409` `finding_decided` and SHALL store nothing. A group that a pick of this finding decided keeps its stored state.
+When a finding is read, a pending group whose values are all held by one rule or one `kept` record of the source SHALL be given as `merged` or `kept`, with `elsewhere: true` when a merge rule was made by another dashboard. A pick of such a group SHALL be `409` `finding_decided` and SHALL store nothing. A group that a pick of this finding decided keeps its stored state. A hand-merge group whose name differs from that rule’s (beyond case and spaces) stays pending.
 
 #### Scenario: Merged in another dashboard
 
 - **GIVEN** two dashboards of one source with the same pending finding
 - **WHEN** the group is merged in the first and the second is read
 - **THEN** its group is `merged` with `elsewhere: true`
+
+#### Scenario: A merge by hand under another name
+
+- **GIVEN** a rule “Kyiv” that holds the values
+- **WHEN** the person writes “merge them as "Kyiv three"”
+- **THEN** the group is pending, and `merge` renames them to “Kyiv three”
 
 #### Scenario: A stale card
 
@@ -64,13 +70,13 @@ The candidates SHALL be the columns the widgets read and the columns of open fin
 
 ### Requirement: A finding says which other dashboards a merge changes
 
-An open finding SHALL carry `others`: the number of other dashboards of the source whose current version reads the column of the finding. The number counts dashboards the person cannot open too, and names none. When it is above 0, the card SHALL say before the merge "This also changes 1 other dashboard." or "This also changes <n> other dashboards.".
+An open finding SHALL carry `others`: the number of other dashboards of the source whose current version reads the column of the finding. The number counts dashboards the person cannot open too, and names none. When it is above 0, the card SHALL say before the merge "The numbers will also change in 1 other dashboard." or "The numbers will also change in <n> other dashboards.".
 
 #### Scenario: One other dashboard
 
 - **GIVEN** a second dashboard of the source with a chart by "channel"
 - **WHEN** the finding on "channel" is read in the first
-- **THEN** it says "This also changes 1 other dashboard."
+- **THEN** it says "The numbers will also change in 1 other dashboard."
 
 #### Scenario: No other dashboard reads the column
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asksToMerge, columnsRead, findingText, parseMerge, undecidedOf } from "../src/api/findings.js";
+import { asksToMerge, columnsRead, findingText, parseMerge, undecidedOf, resolveFindings } from "../src/api/findings.js";
 import type { RuleRecord } from "../src/api/value-rules.js";
 
 const v = (value: string, rows: number) => ({ value, rows });
@@ -82,5 +82,16 @@ describe("columnsRead", () => {
       w({ table: "orders", dimensions: [{ field: "city", alias: "c" }, { field: "name", table: "customers", alias: "n" }], filters: [] }),
     ] } as never;
     expect(columnsRead(doc)).toEqual([{ table: "orders", column: "city" }, { table: "orders", column: "status" }]);
+  });
+});
+
+describe("resolveFindings, a merge by hand", () => {
+  const card = (name: string, requested?: true) => ({ outcome: "propose_merge", seq: 1, detail: { codeMade: true, kind: "merge", table: "t", column: "city", rows: 2, ...(requested && { requested }), groups: [{ name, rows: 2, changeRows: 1, status: "pending", values: [{ value: "Kyiv", rows: 1 }, { value: "KYIV", rows: 1 }] }] } });
+  const rule = [{ id: "r", kind: "merge", table_name: "t", column_name: "city", name: "Kyiv", values: ["Kyiv", "KYIV"], dashboard_id: "d" }];
+  const status = (name: string, requested?: true) => (resolveFindings([card(name, requested)] as never, rule as never, "d", 0)[0]!.detail as { groups: { status: string }[] }).groups[0]!.status;
+  it("stays pending under another name, and reads as merged under the rule's name", () => {
+    expect(status("Kyiv three", true)).toBe("pending");
+    expect(status("Kyiv", true)).toBe("merged");
+    expect(status("Kyiv three")).toBe("merged");
   });
 });

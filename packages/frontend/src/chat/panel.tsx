@@ -276,6 +276,7 @@ export function AskAi(p: AskAiProps) {
       }
       setMessages((ms) => [...ms, { key: t.userKey, m: r.user, fresh: true }, { key: t.asKey, m: r.assistant, fresh: true }, ...(r.finding ? [{ key: r.finding.id, m: r.finding, fresh: true }] : [])]);
       setTurn(undefined);
+      if (r.finding || r.assistant.outcome === "propose_merge") void reread(target.id);
       if (r.outcome === "changes" && r.dashboard) p.onRecord({ id: target.id, version: r.version, layoutRevision: 0, dashboard: r.dashboard }, r.assistant.detail?.changes?.map((c) => c.id) ?? []);
       if (hiddenNow.current) setUnread(true);
     } catch (e) {
@@ -301,6 +302,14 @@ export function AskAi(p: AskAiProps) {
         if (hiddenNow.current) setUnread(true);
       }
     }
+  }
+
+  /** A new finding, or a pick, changes which older cards are open: the server says. Only the messages already shown are updated. */
+  async function reread(dashboardId: string) {
+    const h = await api.getChat(dashboardId).catch(() => undefined);
+    if (!live.current || !h) return;
+    const byId = new Map(h.messages.map((m) => [m.id, m]));
+    setMessages((ms) => ms.map((i) => ({ ...i, m: byId.get(i.m.id) ?? i.m })));
   }
 
   /** After Stop: one reload of the conversation. A version the server stored before the abort shows as an ordinary answer and the request does not come back. */
@@ -360,7 +369,11 @@ export function AskAi(p: AskAiProps) {
       setText("");
       return;
     }
-    setMessages((ms) => ms.map((i, n) => (n === ms.length - 1 && i.m.detail?.options ? { ...i, m: { ...i.m, detail: { ...i.m.detail, options: [] } } } : i)));
+    // the findings stored before a source change are not open
+    setMessages((ms) => ms.map((i, n) => {
+      if (i.m.outcome === "propose_merge") return { ...i, m: { ...i.m, detail: { ...i.m.detail, open: false } } };
+      return n === ms.length - 1 && i.m.detail?.options ? { ...i, m: { ...i.m, detail: { ...i.m.detail, options: [] } } } : i;
+    }));
     if (request !== undefined && text.trim() === "") {
       ideaInBox.current = false;
       putBack(request);
@@ -398,6 +411,7 @@ export function AskAi(p: AskAiProps) {
       if (!live.current) return;
       setEditing(undefined);
       setMessages((ms) => [...ms.map((i) => (i.m.id === m.id ? { ...i, m: r.finding } : i)), { key: r.user.id, m: r.user, fresh: true }, { key: r.assistant.id, m: r.assistant, fresh: true }]);
+      void reread(id);
       if (action !== "keep") {
         p.onRecord({ id, version: r.version, layoutRevision: 0, dashboard: latest.current.record!.dashboard });
         rules.changed(d.table, d.column);
@@ -507,15 +521,6 @@ export function AskAi(p: AskAiProps) {
     </div>
   );
 
-  // the latest finding takes the buttons, while the conversation after it is only the picks it made
-  const latestFinding = (() => {
-    let at = -1;
-    messages.forEach((i, k) => i.m.outcome === "propose_merge" && (at = k));
-    if (at < 0) return undefined;
-    const after = messages.slice(at + 1);
-    return after.every((i, k) => (i.m.role === "assistant" ? i.m.outcome === "merged" : after[k + 1]?.m.outcome === "merged")) ? messages[at]!.m.id : undefined;
-  })();
-
   const buttonsOf = (m: ChatMessageView, list: FindingButton[]) =>
     list.map((b) =>
       b.act === "keep" ? (
@@ -533,7 +538,7 @@ export function AskAi(p: AskAiProps) {
     const d = m.detail as unknown as FindingDetailView;
     // the detail of a column that is hidden now has no groups (the server dropped them for every caller): the text only
     if (!Array.isArray(d.groups)) return null;
-    const canAct = p.editor && !turn && latestFinding === m.id;
+    const canAct = p.editor && !turn && d.open === true;
     const blocks = layoutOf(d, { canAct, reviewing: reviewing.has(m.id) });
     return blocks.map((b: FindingBlock) => {
       if (b.kind === "line") return <FindingLine key={b.key}>{b.text}</FindingLine>;

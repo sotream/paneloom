@@ -1,19 +1,30 @@
 /** The notes under a widget that come from the run result's data facts. Pure: no React, no DOM. */
 import type { Widget } from "@paneloom/catalog";
-import { humanColumn, tableNoun } from "@paneloom/catalog/describe-query";
+import { humanColumn, inSentence } from "@paneloom/catalog/describe-query";
 import { labelOfField } from "@paneloom/catalog/reading";
-import { missingNote, nonPositiveNote, partialNote, repeatsNote } from "../messages.js";
+import { leftOutNote, missingNote, nonPositiveNote, partialNote, repeatsNote } from "../messages.js";
 import type { RunResult } from "../types.js";
 import { shortDate } from "./line-model.js";
 import { kpiPartialTail } from "./money.js";
+import { unusualNotes } from "./unusual-notes.js";
 
 /** At most two fields are named; the rest are left out. */
 const MAX_FIELDS = 2;
 
-/** "1,100 of 1,500 rows have no Amount, $", one per field that has missing values; the label is the widget's stored one, else `humanColumn` of the field. */
+/** The name of a field in a note: the widget's stored label, else the column's name as a word of a sentence; a joined "table.field" is named by its field. */
+function labelOf(widget: Widget, name: string): string {
+  const field = name.slice(name.lastIndexOf(".") + 1);
+  return labelOfField(widget, field) ?? inSentence(humanColumn(field));
+}
+
+/** "54 rows with a negative amount left out", one per cleaning filter that left rows out. */
+export function leftOutNotes(widget: Widget, result: RunResult): string[] {
+  return (result.leftOut ?? []).filter((l) => l.count > 0).map((l) => leftOutNote(l.count, labelOf(widget, l.field), l.zeroToo));
+}
+
+/** "1,100 of 1,500 rows have no Amount, $", one per field that has missing values. */
 export function missingNotes(widget: Widget, result: RunResult): string[] {
-  const label = (field: string) => labelOfField(widget, field) ?? humanColumn(field);
-  return (result.missing ?? []).filter((m) => m.missing > 0).slice(0, MAX_FIELDS).map((m) => missingNote(m.missing, m.total, label(m.field)));
+  return (result.missing ?? []).filter((m) => m.missing > 0).slice(0, MAX_FIELDS).map((m) => missingNote(m.missing, m.total, labelOf(widget, m.field), m.days?.map((d) => shortDate(d))));
 }
 
 /** "The first and last months may be partial" for a line chart; nothing for another widget or when no edge is cut. */
@@ -41,16 +52,17 @@ export function repeatsNotes(result: RunResult): string[] {
 /** The rows of an avg or sum field that are 0 or less. */
 export function nonPositiveNotes(widget: Widget, result: RunResult): string[] {
   const n = result.nonPositive;
-  return n && n.count > 0 ? [nonPositiveNote(n.count, tableNoun(widget.query.table), n.field, n.negativeOnly)] : [];
+  return n && n.count > 0 ? [nonPositiveNote(n.count, labelOf(widget, n.field), n.negativeOnly)] : [];
 }
 
-/** At most two data-quality notes per widget: for an avg non-positive, missing, repeats (its nulls are left out of the average, its 0-or-less rows skew it); otherwise missing, repeats, non-positive. */
+/** At most two data-quality notes per widget, the left-out ones first; then for an avg non-positive, missing, repeats (its nulls are left out of the average, its 0-or-less rows skew it); otherwise missing, repeats, non-positive. */
 const MAX_QUALITY = 2;
 
-/** Every note of a widget, in the order they are shown: the partial-buckets note, then up to two data-quality notes. */
+/** Every note of a widget, in the order they are shown: the partial-buckets note, the unusual rows, then up to two data-quality notes. */
 export function dataNotes(widget: Widget, result: RunResult): string[] {
   const partial = partialBucketsNote(widget, result);
   const [missing, repeats, bad] = [missingNotes(widget, result), repeatsNotes(result), nonPositiveNotes(widget, result)];
-  const quality = (result.nonPositive?.negativeOnly === false ? [...bad, ...missing, ...repeats] : [...missing, ...repeats, ...bad]).slice(0, MAX_QUALITY);
-  return [...(partial ? [partial] : []), ...quality];
+  const rest = result.nonPositive?.negativeOnly === false ? [...bad, ...missing, ...repeats] : [...missing, ...repeats, ...bad];
+  const quality = [...leftOutNotes(widget, result), ...rest].slice(0, MAX_QUALITY);
+  return [...(partial ? [partial] : []), ...unusualNotes(widget, result), ...quality];
 }
