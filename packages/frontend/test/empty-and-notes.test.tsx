@@ -4,7 +4,7 @@ import type { Dashboard } from "@paneloom/catalog";
 import { D, fakeApi } from "./helpers.js";
 import { answerAll, renderCanvas, RUN, viewport } from "./canvas-helpers.js";
 import { dataNotes, leftOutNotes, missingNotes, nonPositiveNotes, partialBucketsNote, repeatsNotes } from "../src/canvas/data-notes.js";
-import { partialNote } from "../src/messages.js";
+import { afterTodayNote, partialNote } from "../src/messages.js";
 
 const real = window.matchMedia;
 beforeEach(() => viewport(1280));
@@ -231,4 +231,9 @@ describe("data notes on the canvas", () => {
     expect(screen.queryByText(/have no /)).toBeNull();
     expect(screen.queryByText(/is partial|are partial/)).toBeNull();
   });
+});
+
+it("the one-row after-today note says the singular of the table name", () => {
+  const cases = { tickets: "ticket", categories: "category", addresses: "address", boxes: "box", batches: "batch", order_statuses: "order_status", buses: "bus", warehouses: "warehouse", houses: "house", caches: "cache" };
+  for (const [table, one] of Object.entries(cases)) expect(afterTodayNote(1, table)).toBe(`1 ${one} is dated after today`);
 });

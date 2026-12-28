@@ -197,7 +197,7 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       const answerByCode = async (code: CodeAnswer, started: number, trace?: ChatResult["trace"]) => {
         const actor = actorOf(req);
         const stored = await inTransaction(pool, (c) => append(c, d.id, [{ role: "user", text: message, baseVersion: base as number, ...(scope !== undefined && { widgetId: scope as string }), detail: { codeMade: true }, ...(actor && { actor }) }, code]));
-        await audit(deps, { kind: "chat", status: code.outcome === "clarify" ? "clarification" : "ok", durationMs: performance.now() - started, ...entry });
+        await audit(deps, { kind: "chat", status: code.outcome === "clarify" ? "clarification" : "ok", durationMs: performance.now() - started, ...entry, ...(trace && { model: trace.model, promptIds: trace.promptIds }) });
         const [u, a] = await readFindings(pool, source.id, d.id, stored);
         const widgets = await widgetsOf(pool, d.id, d.document, [u!]);
         return {

@@ -114,11 +114,14 @@ async function lastDayGaps(adapter: Adapter, conn: Connection, schema: Schema, w
     if (!fields.some((f) => sameRef(q, f, { field: m.field, table: m.table }))) fields.push({ field: m.field, ...tableOf(q, m) });
   }
   if (!date) return [];
+  // the day is the one the shown value uses, so it has a row the cleaning filters keep; the gaps on it are counted without them
+  // ponytail: a max per cleaning filter keeps this one query; with two, different rows of a day could each pass one
+  const cleaning = cleaningFilters(q);
   const spec = {
     source: q.source,
     table: q.table,
     ...joinsOf(q),
-    measures: [{ agg: "count", alias: "n_total" }, ...fields.map((f, i) => ({ agg: "count", ...f, alias: `n_f${i}` }))],
+    measures: [{ agg: "count", alias: "n_total" }, ...fields.map((f, i) => ({ agg: "count", ...f, alias: `n_f${i}` })), ...cleaning.map((f, i) => ({ agg: "max", field: f.field, ...tableOf(q, f), alias: `n_c${i}` }))],
     dimensions: [...q.dimensions, { ...date, alias: "n_day", bucket: "day" }],
     filters: [...otherFilters(q), { ...date, op: "is_not_null" }],
     orderBy: [{ by: "n_day", dir: "desc" }],
@@ -138,8 +141,9 @@ async function lastDayGaps(adapter: Adapter, conn: Connection, schema: Schema, w
   const key = (r: Record<string, unknown>) => JSON.stringify(q.dimensions.map((d) => r[d.alias]));
   const wanted = new Set(shown.map(key));
   const used: Record<string, unknown>[] = [];
-  // newest first: the first row of a group is its latest day
-  for (const r of answer.rows as Record<string, unknown>[]) if (wanted.delete(key(r))) used.push(r);
+  const kept = (r: Record<string, unknown>) => cleaning.every((f, i) => r[`n_c${i}`] !== null && (f.op === "gt" ? Number(r[`n_c${i}`]) > 0 : Number(r[`n_c${i}`]) >= 0));
+  // newest first: the first kept row of a group is its latest day
+  for (const r of (answer.rows as Record<string, unknown>[]).filter(kept)) if (wanted.delete(key(r))) used.push(r);
 
   return fields.flatMap((f, i) => {
     const gaps = used.map((r) => ({ day: day(r["n_day"])!, total: Number(r["n_total"]), missing: Number(r["n_total"]) - Number(r[`n_f${i}`]) })).filter((g) => g.missing > 0);
