@@ -37,6 +37,9 @@ export const promptLimits = {
   dashboardChars: 6000,
 } as const;
 
+/** An unscoped chat turn on a big dashboard (its `<dashboard>` JSON over `bigDashboardChars`): the budget grows up to `maxChars` so that `schemaChars` stay for the tables; old history and then the previous answer of a repair give way first. */
+export const chatRoom = { bigDashboardChars: 3000, schemaChars: 8000, maxChars: 39000, keepTurns: 2, keepPreviousChars: 1000 } as const;
+
 type Kind = "generate" | "repair" | "edit" | "edit-repair" | "chat" | "chat-repair";
 export type HistoryTurn = { role: "user" | "assistant"; text: string };
 export type BuildPromptInput = {
@@ -309,14 +312,14 @@ export function buildPrompt(input: BuildPromptInput): BuiltPrompt {
     othersJson = escapeJson(input.others);
   }
   let historyJson = "";
+  let history: HistoryTurn[] = [];
   let dashboardJson = "";
   if (chat) {
     const turns = input.history ?? [];
     if (!Array.isArray(turns) || !turns.every((t) => isObject(t) && (t["role"] === "user" || t["role"] === "assistant") && typeof t["text"] === "string"))
       throw invalid("history must be an array of { role, text }.");
-    historyJson = escapeJson(
-      turns.slice(-promptLimits.historyTurns).map((t) => ({ role: t.role, text: t.text.replace(new RegExp(FORBIDDEN.source, "g"), " ").slice(0, promptLimits.historyTextChars) })),
-    );
+    history = turns.slice(-promptLimits.historyTurns).map((t) => ({ role: t.role, text: t.text.replace(new RegExp(FORBIDDEN.source, "g"), " ").slice(0, promptLimits.historyTextChars) }));
+    historyJson = escapeJson(history);
     if (!scoped) {
       if (typeof input.dashboardTitle !== "string" || !Array.isArray(input.widgets) || !input.widgets.every(isObject)) throw invalid("dashboardTitle and widgets are needed for an unscoped chat turn.");
       const full = escapeJson({ title: input.dashboardTitle, widgets: input.widgets });
@@ -441,7 +444,20 @@ export function buildPrompt(input: BuildPromptInput): BuiltPrompt {
     sumsS.push(sumsS[i]! + tableLenS[i]!);
   }
   const issuesLen = (kk: number): number => (repair ? `<issues>\n${escapeJson(issues.slice(0, kk))}\n</issues>\nAnswer again with the corrected JSON only.`.length : 0);
-  const budget = chat ? promptLimits.chatBudgetChars : promptLimits.budgetChars;
+  let budget: number = chat ? promptLimits.chatBudgetChars : promptLimits.budgetChars;
+  if (chat && !scoped && dashboardJson.length > chatRoom.bigDashboardChars) {
+    // everything that is not tables, with the longest system text this schema can get
+    const system = systemOf(relations.length > 0, tableObjs.some((t) => t.has)).length;
+    const fixed = (): number => system + firstUser(0, false, false).length - schemaBlock(0, false, false).length + previous.length + issuesLen(issues.length);
+    let over = fixed() + chatRoom.schemaChars - chatRoom.maxChars;
+    while (over > 0 && history.length > chatRoom.keepTurns) {
+      history.shift();
+      historyJson = escapeJson(history);
+      over = fixed() + chatRoom.schemaChars - chatRoom.maxChars;
+    }
+    if (over > 0 && previous.length > chatRoom.keepPreviousChars) previous = `${previous.slice(0, Math.max(chatRoom.keepPreviousChars, previous.length - over - "[cut]".length))}[cut]`;
+    budget = Math.min(chatRoom.maxChars, Math.max(budget, fixed() + chatRoom.schemaChars));
+  }
 
   /** The tables and issues that fit with this system text; `n` is -1 when the parts that are never cut do not fit. */
   const plan = (join: boolean, sig: boolean) => {
