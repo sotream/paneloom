@@ -216,12 +216,12 @@ const SCOPE: Record<Shape, { allowed: number[]; none: number[] }> = {
 /** The lengths after keep-money-and-mixed-bases (plain, relations, data checks, both): the two basis lines, the two-bases ask line, the fixed-factor words and, with data checks, the money and no-hasNegative sentences. */
 const BASES: Record<Shape, { allowed: number[]; none: number[] }> = {
   generate: { allowed: [12660, 14362, 14233, 15935], none: [9590, 11292, 11163, 12865] },
-  repair: { allowed: [11059, 12761, 12632, 14334], none: [9590, 11292, 11163, 12865] },
+  repair: { allowed: [11022, 12724, 12595, 14297], none: [9590, 11292, 11163, 12865] },
   edit: { allowed: [12643, 14345, 14216, 15918], none: [9582, 11284, 11155, 12857] },
-  "edit-repair": { allowed: [11042, 12744, 12615, 14317], none: [9582, 11284, 11155, 12857] },
+  "edit-repair": { allowed: [11005, 12707, 12578, 14280], none: [9582, 11284, 11155, 12857] },
   chat: { allowed: [15487, 17219, 17060, 18792], none: [11052, 12784, 12625, 14357] },
   "chat-scoped": { allowed: [15192, 16924, 16765, 18497], none: [10757, 12489, 12330, 14062] },
-  "chat-repair": { allowed: [13886, 15618, 15459, 17191], none: [11052, 12784, 12625, 14357] },
+  "chat-repair": { allowed: [13849, 15581, 15422, 17154], none: [11052, 12784, 12625, 14357] },
 };
 const at = (table: typeof AFTER, s: Shape, f: string, p: number) => table[s][p < 2 ? "allowed" : "none"][Object.keys(FAMILIES).indexOf(f)]!;
 describe("every system message is within 111 % of its length before prompt-diet (keep-money-and-mixed-bases: the bound moved from 105 % to 111 %, no text was cut)", () => {
