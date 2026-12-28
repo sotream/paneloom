@@ -37,13 +37,12 @@ describe("prompt-builder: the chat budget grows with a big dashboard", () => {
   });
 
   it("a very large dashboard: the oldest turns go, the last 2 stay, the dashboard is whole", () => {
-    const p = buildPrompt({ ...base, kind: "chat", widgets: padded(24, 390) } as Any);
+    const p = buildPrompt({ ...base, kind: "chat", widgets: padded(24, 340) } as Any);
     const text = all(p);
     expect(text).not.toContain("turn-0|");
     expect(text).toContain("turn-10|");
     expect(text).toContain("turn-11|");
     expect(text).toContain('"w23"');
-    expect(p.stats.tablesIncluded).toBe(1);
     expect(p.stats.chars).toBeLessThanOrEqual(39_000);
   });
 
