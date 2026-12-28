@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as model from "../src/index.js";
-import { buildPrompt, type BuildPromptInput, type SchemaInput } from "../src/index.js";
+import { type BuildPromptInput, type SchemaInput } from "../src/index.js";
+import { buildPrompt } from "./tester-keep-money-lines.js";
 import { SNAPSHOT_ADDS, SNAPSHOT_LINE, undoSnapshot } from "./tester-snapshot-measures-lines.js";
 import { KEY_LINE } from "./tester-value-rules-lines.js";
 
@@ -82,8 +83,8 @@ describe("the snapshot line", () => {
 
 describe("ids and bounds of snapshot-measures", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 195, 197], ["joinPromptVersions", 196, 198], ["signalPromptVersions", 197, 199], ["signalJoinPromptVersions", 198, 200],
-    ["clarifyPromptVersions", 199, 201], ["clarifyJoinPromptVersions", 200, 202], ["clarifySignalPromptVersions", 201, 203], ["clarifySignalJoinPromptVersions", 202, 204],
+    ["promptVersions", 203, 205], ["joinPromptVersions", 204, 206], ["signalPromptVersions", 205, 207], ["signalJoinPromptVersions", 206, 208],
+    ["clarifyPromptVersions", 207, 209], ["clarifyJoinPromptVersions", 208, 210], ["clarifySignalPromptVersions", 209, 211], ["clarifySignalJoinPromptVersions", 210, 212],
   ];
   it.each(T)("%s: generate %i, chat %i", (n, g, c) =>
     expect(M[n]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c }),
@@ -92,7 +93,7 @@ describe("ids and bounds of snapshot-measures", () => {
     for (const [s, f, p] of rows) {
       const [k, v] = build(s, FAM[f]!, p).id.split("@");
       const n = Number(v);
-      expect(k!.startsWith("chat") ? n >= 197 && n <= 204 : n >= 195 && n <= 202, `${s}/${f}/${p}`).toBe(true);
+      expect(k!.startsWith("chat") ? n >= 205 && n <= 212 : n >= 203 && n <= 210, `${s}/${f}/${p}`).toBe(true);
     }
   });
   it("the selection prompt and the limits are unchanged", () => {

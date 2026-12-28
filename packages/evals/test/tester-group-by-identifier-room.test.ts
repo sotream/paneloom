@@ -4,7 +4,7 @@ import { promptLimits, type ChatRequest } from "@paneloom/model";
 import { evalCases, runEvals, scriptedProviderForCase, tierOf } from "../src/index.js";
 
 describe("room for the schema", () => {
-  it("the shop join chat cases are at most 22 019 characters and every simple-tier case has at least 2 581 to spare (value-rules-in-prompt, moved by its two lines)", async () => {
+  it("the shop join chat cases are at most 23 840 characters and every simple-tier case has at least 660 to spare (keep-money-and-mixed-bases)", async () => {
     const first = new Map<string, ChatRequest>();
     const cases = evalCases.filter((c) => tierOf(c.dataset) === "simple");
     await runEvals({
@@ -27,16 +27,16 @@ describe("room for the schema", () => {
       "chat-join-add-widget",
       "chat-join-add-by-market",
     ])
-      expect(size(id), id).toBeLessThanOrEqual(22019 + 1033);
+      expect(size(id), id).toBeLessThanOrEqual(23840);
     const spare = cases.map(
       (c) => (c.chat ? promptLimits.chatBudgetChars : promptLimits.budgetChars) - size(c.id),
     );
-    expect(Math.min(...spare)).toBeGreaterThanOrEqual(2581 - 1033);
-    // value-rules-in-prompt: +1 010 in every prompt, the sizes and the least room (21 721 / 21 689 / 21 689, least spare 2 779); snapshot-measures: +1033 in every prompt (the line), room 1033 less
+    expect(Math.min(...spare)).toBeGreaterThanOrEqual(660);
+    // value-rules-in-prompt: +1 010 in every prompt, the sizes and the least room; snapshot-measures and keep-money-and-mixed-bases moved them (23 840 / 23 808 / 23 808, least spare 660)
     expect(
       ["chat-join-replace-selected", "chat-join-add-widget", "chat-join-add-by-market"].map(size),
-    ).toEqual([21721 + 1033, 21689 + 1033, 21689 + 1033]);
-    expect(Math.min(...spare)).toBe(2779 - 1033);
-    expect(spare[cases.findIndex((c) => c.id === "chat-join-replace-selected")]).toBe(2779 - 1033);
+    ).toEqual([23840, 23808, 23808]);
+    expect(Math.min(...spare)).toBe(660);
+    expect(spare[cases.findIndex((c) => c.id === "chat-join-replace-selected")]).toBe(660);
   });
 });

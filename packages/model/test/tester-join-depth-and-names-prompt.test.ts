@@ -2,14 +2,8 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { MAX_JOIN_DEPTH } from "@paneloom/catalog";
 import * as model from "../src/index.js";
-import {
-  buildPrompt,
-  buildSelectionPrompt,
-  selectionLimits,
-  type BuildPromptInput,
-  type PromptId,
-  type SchemaInput,
-} from "../src/index.js";
+import { buildSelectionPrompt, selectionLimits, type BuildPromptInput, type PromptId, type SchemaInput } from "../src/index.js";
+import { buildPrompt } from "./tester-keep-money-lines.js";
 import { SNAPSHOT_ADDS, undoSnapshot } from "./tester-snapshot-measures-lines.js";
 import { undoValueRules } from "./tester-value-rules-lines.js";
 
@@ -274,14 +268,14 @@ describe("the three join lines", () => {
 
 describe("ids", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 195, 197],
-    ["joinPromptVersions", 196, 198],
-    ["signalPromptVersions", 197, 199],
-    ["signalJoinPromptVersions", 198, 200],
-    ["clarifyPromptVersions", 199, 201],
-    ["clarifyJoinPromptVersions", 200, 202],
-    ["clarifySignalPromptVersions", 201, 203],
-    ["clarifySignalJoinPromptVersions", 202, 204],
+    ["promptVersions", 203, 205],
+    ["joinPromptVersions", 204, 206],
+    ["signalPromptVersions", 205, 207],
+    ["signalJoinPromptVersions", 206, 208],
+    ["clarifyPromptVersions", 207, 209],
+    ["clarifyJoinPromptVersions", 208, 210],
+    ["clarifySignalPromptVersions", 209, 211],
+    ["clarifySignalJoinPromptVersions", 210, 212],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -297,8 +291,8 @@ describe("ids", () => {
   const kinds = ["generate", "repair", "edit", "edit-repair", "chat", "chat-repair"];
   it.each(Object.keys(FAM))("%s: ids with 0, 1 and 2 earlier clarifications", (f) => {
     const i = FAM[f]!.i;
-    const allowed = [195, 196, 197, 198][i]!;
-    const none = [195, 196, 197, 198][i]!;
+    const allowed = [203, 204, 205, 206][i]!;
+    const none = [203, 204, 205, 206][i]!;
     for (const p of [0, 1]) {
       const b = kinds.map((k) => build(k, f, p));
       expect(b.map((x) => x.id)).toEqual(

@@ -1,15 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { SNAPSHOT_ADDS } from "./tester-snapshot-measures-lines.js";
 import * as model from "../src/index.js";
-import {
-  buildPrompt,
-  chatTurn,
-  createScriptedProvider,
-  parseModelOutput,
-  type BuildPromptInput,
-  type PromptId,
-  type SchemaInput,
-} from "../src/index.js";
+import { chatTurn, createScriptedProvider, parseModelOutput, type BuildPromptInput, type PromptId, type SchemaInput } from "../src/index.js";
+import { buildPrompt, undoKeepMoney } from "./tester-keep-money-lines.js";
 import { EXAMPLE_DASHBOARD, SCHEMA, SOURCE, json } from "./helpers.js";
 
 /*
@@ -269,14 +262,14 @@ describe("P3: the chat question carries its outcome in the prompt", () => {
 
 describe("the eight tables and the ids", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 195, 197],
-    ["joinPromptVersions", 196, 198],
-    ["signalPromptVersions", 197, 199],
-    ["signalJoinPromptVersions", 198, 200],
-    ["clarifyPromptVersions", 199, 201],
-    ["clarifyJoinPromptVersions", 200, 202],
-    ["clarifySignalPromptVersions", 201, 203],
-    ["clarifySignalJoinPromptVersions", 202, 204],
+    ["promptVersions", 203, 205],
+    ["joinPromptVersions", 204, 206],
+    ["signalPromptVersions", 205, 207],
+    ["signalJoinPromptVersions", 206, 208],
+    ["clarifyPromptVersions", 207, 209],
+    ["clarifyJoinPromptVersions", 208, 210],
+    ["clarifySignalPromptVersions", 209, 211],
+    ["clarifySignalJoinPromptVersions", 210, 212],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -292,9 +285,9 @@ describe("the eight tables and the ids", () => {
   it.each(FAMS)("%s: ids built with a question allowed (0 and 1 earlier) and none (2)", (f) => {
     const i = FAMS.indexOf(f);
     for (const [prior, base] of [
-      [0, [195, 196, 197, 198]],
-      [1, [195, 196, 197, 198]],
-      [2, [195, 196, 197, 198]],
+      [0, [203, 204, 205, 206]],
+      [1, [203, 204, 205, 206]],
+      [2, [203, 204, 205, 206]],
     ] as const) {
       expect(kinds.map((k) => build(k, f, prior).id)).toEqual(
         kinds.map(
@@ -499,7 +492,7 @@ describe("the chat reads the wrapped and the plain question the same", () => {
   it("the system message of that turn shows the wrapped form and the first call carries it", async () => {
     const p = scripted(WRAP);
     await turn(p);
-    const sysMsg = (p.calls[0]!.messages as { role: string; content: string }[])[0]!.content;
+    const sysMsg = undoKeepMoney((p.calls[0]!.messages as { role: string; content: string }[])[0]!.content);
     expect(sysMsg).toContain(CLARIFY);
     expect(sysMsg).toContain(ASSUME);
   });
