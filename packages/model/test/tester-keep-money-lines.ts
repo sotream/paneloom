@@ -10,6 +10,9 @@ export const ASK_BASES = "- Also ask when a column says that a sum or average wo
 export const BASIS_MIX = "- A widget that still adds up or averages amounts of two bases (tax included or not, more than one currency), because no question is allowed or in a repair or an edit, has \"confidence\" below 0.6 and its first assumption names the mix, such as \"The fines are added with and without tax.\"";
 export const NO_ALL = "- When a query filters rows, no title, assumption, question or \"text\" says it covers all of them (\"over all loans\"): it says which rows are counted.";
 export const TABLE_PHRASE = ", when another table could answer too, which one was taken, by the full name of its table in words";
+// The two additions of spelling-assumption-entry, taken out the same way.
+export const SPELLINGS_STORED = " An assumption that says values are shown \"as stored\" or that spellings stay apart is such an assumption too and always has its entry: \"Fine types are shown as stored.\" at index 0 carries \"spellings\": [{ \"assumption\": 0, \"column\": \"fine_type\" }].";
+export const NO_EXCLUSIONS = " (no sentence when nothing is)";
 /** [new, old] */
 export const REPLACED: [string, string][] = [
   [SIGNAL_NUMBER, "- A number column may list \"hasNegative\" or \"hasZero\". To sum or average a \"hasNegative\" column that cannot be below 0 by its meaning (a duration, age, quantity, price, amount paid, count), filter it gte 0 with an assumption that negative values are left out as placeholders or errors; one that can (a balance, profit, change, temperature) is kept whole, with an assumption that negative values are included. To average a \"hasZero\" column, an assumption says whether rows with 0 are included. Never leave rows out without an assumption."],
@@ -18,6 +21,8 @@ export const REPLACED: [string, string][] = [
   [`${ASK_BASES}\n`, ""],
   [`${BASIS_MIX}\n${NO_ALL}\n`, ""],
   [TABLE_PHRASE, ""],
+  [SPELLINGS_STORED, ""],
+  [NO_EXCLUSIONS, ""],
 ];
 export const undoKeepMoney = (t: string): string => REPLACED.reduce((s, [a, b]) => s.replace(a, () => b), t);
 
