@@ -210,14 +210,14 @@ describe("on the page", () => {
     await turn(b, "a later message");
     const first = await open(b);
     const box = first.page.getByRole("textbox", { name: "Message to Ask AI" });
-    if (!(await box.isVisible())) await first.page.getByRole("button", { name: "Ask AI" }).first().click();
+    await box.waitFor();
     await first.page.getByRole("button", { name: "Merge", exact: true }).waitFor();
     await first.page.getByText("The numbers will also change in 1 other dashboard.").waitFor();
     await first.context.close();
     expect((await pick(a, (await findings(a))[0].id)).status).toBe(200);
     const second = await open(b);
     const box2 = second.page.getByRole("textbox", { name: "Message to Ask AI" });
-    if (!(await box2.isVisible())) await second.page.getByRole("button", { name: "Ask AI" }).first().click();
+    await box2.waitFor();
     await second.page.getByText("Merged in another dashboard.").waitFor();
     expect(await second.page.getByRole("button", { name: "Merge", exact: true }).count()).toBe(0);
     await second.context.close();
