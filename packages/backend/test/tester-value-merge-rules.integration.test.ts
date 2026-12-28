@@ -844,7 +844,8 @@ describe("Activity entries of a rule", () => {
     const texts = rows.map((r) => r.text);
     expect(texts).toContain(`Value rule added: ${f.detail.groups[0].values.length} spellings merged in “city” (Shop orders)`);
     expect(texts).toContain("Value rule renamed in “city” (Shop orders)");
-    expect(texts).toContain("Value rule removed in “city” (Shop orders)");
+    const n = rules0[0].values.length;
+    expect(texts).toContain(`Value rule removed (${n} spelling${n === 1 ? "" : "s"}) in “city” (Shop orders)`);
     expect(texts.some((t) => /^Kept separate: \d+ groups? in “city” \(Shop orders\)$/.test(t))).toBe(true);
     const add = rows.find((r) => r.text.startsWith("Value rule added"));
     expect(add.dashboardId).toBe(w.dash);
