@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { isDeepStrictEqual } from "node:util";
 import type pg from "pg";
-import { widgetTitle, type Dashboard } from "@paneloom/catalog";
+import { layoutRules, widgetTitle, type Dashboard } from "@paneloom/catalog";
 import { isHiddenColumn } from "@paneloom/data";
 import { chatTurn, ModelError, promptLimits, suggestPrompts, type ChatResult } from "@paneloom/model";
 import { laidOut } from "./model-layout.js";
@@ -64,16 +64,19 @@ async function widgetsOf(pool: pg.Pool, dashboardId: string, current: Doc, rows:
 /** What the panel draws from an answer, besides its text. */
 function detailOf(r: Extract<ChatResult, { status: "ok" }>, titles: Map<string, string>, types: Map<string, string>): unknown {
   const d = detailBase(r, titles, types);
-  // the answer came from the repair when its last attempt used the chat-repair prompt (never stored as false)
-  const repaired = r.trace.attempts.at(-1)?.promptId.startsWith("chat-repair@") === true;
+  // the answer came from the repair when its last attempt used the chat-repair prompt (never stored as false); not for a partial answer
+  const repaired = !(r.outcome === "changes" && r.dropped > 0) && r.trace.attempts.at(-1)?.promptId.startsWith("chat-repair@") === true;
   if (!r.selection && !repaired) return d;
   return { ...(d as object | undefined), ...(repaired && { repaired: true }), ...(r.selection && { selection: r.selection }) };
 }
 
 function detailBase(r: Extract<ChatResult, { status: "ok" }>, titles: Map<string, string>, types: Map<string, string>): unknown {
   switch (r.outcome) {
-    case "changes":
-      return { changes: r.changes, ...(r.restored.length > 0 && { restored: r.restored }) };
+    case "changes": {
+      // how many widgets can still be added, said once an answer that adds some leaves room for 4 or fewer
+      const room = layoutRules.maxWidgets - r.dashboard.widgets.length;
+      return { changes: r.changes, ...(r.restored.length > 0 && { restored: r.restored }), ...(room <= 4 && r.changes.some((c) => c.action === "added") && { room }) };
+    }
     case "clarify":
       return { options: r.clarification.options };
     case "propose_remove":
