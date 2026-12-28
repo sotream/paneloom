@@ -24,6 +24,7 @@ beforeAll(async () => {
     widget("sum-won", "KpiCard", { title: "W" }, q({ measures: [{ agg: "sum", field: "amount", alias: "total" }], filters: [{ field: "id", op: "gt", value: 20 }], limit: 1 }), 15),
     widget("count-only", "KpiCard", { title: "C" }, q({ limit: 1 }), 18),
     widget("avg-by-stage", "BarChart", { title: "A" }, q({ measures: [{ agg: "avg", field: "amount", alias: "average" }], dimensions: [stage] }), 21),
+    widget("last-clean", "KpiCard", { title: "LC" }, q({ measures: [{ agg: "sum_last", field: "amount", dateField: "created_at", alias: "total" }], filters: [{ field: "amount", op: "gte", value: 0 }], limit: 1 }), 27),
     widget("last-amount", "KpiCard", { title: "L" }, q({ measures: [{ agg: "sum_last", field: "amount", dateField: "created_at", alias: "total" }], filters: [{ field: "id", op: "lte", value: 12 }], limit: 1 }), 24),
   ];
   const d = await svc.api("POST", "/api/v1/dashboards", { sourceId: src, dashboard: { version: 2, title: "Extras", widgets } });
@@ -76,6 +77,16 @@ describe("the run result's data facts", () => {
     const [m] = (await run("last-amount")).missing;
     expect(m).toMatchObject({ field: "amount", days: [expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)] });
     expect(m.missing).toBe(m.total);
+  });
+
+  it("a sum_last under a cleaning filter reports the day the value uses, not a later one with no value", async () => {
+    // the last day has one row with a value and one without; a later day has only a row without
+    await admin("INSERT INTO crm.leads (id, created_at, amount, stage) VALUES (101, '2026-11-01', 5, 'won'), (102, '2026-11-01', NULL, 'won'), (103, '2026-11-02', NULL, 'won')", "pa_src");
+    try {
+      expect((await run("last-clean")).missing).toEqual([{ field: "amount", missing: 1, total: 2, days: ["2026-11-01"] }]);
+    } finally {
+      await admin("DELETE FROM crm.leads WHERE created_at >= '2026-11-01'", "pa_src");
+    }
   });
 
   it("the SQL of the result is the widget's own query, and the extras take no audit row of their own", async () => {

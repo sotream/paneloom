@@ -317,7 +317,9 @@ export const repeatsNote = (column: string, rows: number, distinct: number) => {
 export const nonPositiveNote = (count: number, label: string, negativeOnly: boolean) =>
   `${rowsOf(count)} ${has(count)} ${negativeOnly ? `a negative ${label}` : `${label} of 0 or less`}`;
 // ponytail: an English plural rule good enough for table names; a table whose name is no regular plural reads oddly at 1
-const singular = (noun: string) => noun.replace(/ies$/, "y").replace(/(ss|us|x|ch|sh)es$/, "$1").replace(/([^s])s$/, "$1");
+// "es" goes only after these; anything else loses just the "s" ("warehouses", "caches")
+const takesEs = /(ss|x|(?<!ca|heada|ni)ch|sh|status|(?<![a-z])bus|bonus|campus|virus)es$/;
+const singular = (noun: string) => (takesEs.test(noun) ? noun.slice(0, -2) : noun.replace(/ies$/, "y").replace(/([^s])s$/, "$1"));
 /** "3 tickets are dated after today". */
 export const afterTodayNote = (count: number, noun: string) => (count === 1 ? `1 ${singular(noun)} is dated after today` : `${grouped(count)} ${noun} are dated after today`);
 /** "4 values of 99,999 raise the averages" (a sum: "raise the total"). */

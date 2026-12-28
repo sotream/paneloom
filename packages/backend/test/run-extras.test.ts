@@ -350,6 +350,17 @@ describe("cleaning filters", () => {
     expect(specs[0]!.dimensions).toEqual([{ field: "plan", alias: "plan" }, { field: "day", alias: "n_day", bucket: "day" }]);
     expect((await run(byPlan, () => days.map((d) => (d.n_day === "2026-10-31" ? { ...d, n_f0: d.n_total } : d)), [{ plan: "a" }])).facts.missing).toBeUndefined();
   });
+  it("sum_last: the day is picked under the cleaning filters, its gaps are counted without them", async () => {
+    const card = widget(last, [{ field: "mrr_usd", op: "gte", value: 0 }]);
+    // 31 Oct has nothing the filter keeps (all empty), so the value uses 30 Oct
+    const grouped = [
+      { n_day: "2026-10-31", n_total: 2, n_f0: 0, n_c0: null },
+      { n_day: "2026-10-30", n_total: 3, n_f0: 2, n_c0: 5 },
+    ];
+    const { facts, specs } = await run(card, (s) => (s.dimensions.length > 0 ? grouped : [{ n_out: 0, n_total: 5, n_bad: 0 }]));
+    expect(facts.missing).toEqual([{ field: "mrr_usd", missing: 1, total: 3, days: ["2026-10-30"] }]);
+    expect(specs.find((s) => s.dimensions.length > 0)!.filters).toEqual([{ field: "day", op: "is_not_null" }]);
+  });
   it("sum_last: a KpiCard counts the shown bucket, not the partial last one", async () => {
     const card = { ...widget(last, []), query: { ...widget(last, []).query, dimensions: [{ field: "day", alias: "m", bucket: "month" }] } } as unknown as Widget;
     const answer = (s: Spec) =>

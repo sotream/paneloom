@@ -444,12 +444,12 @@ export async function pendingAnswer(deps: ApiDeps, source: SourceRow, d: { id: s
       if (!col || col.type !== "text" || col.redacted === true) return [];
       const read = col.variants && undecidedOf(w.table, w.column, col.variants, records);
       if (read) return [read];
-      // a suggestion of a model cannot be read again without the model: the open one is copied, its undecided groups only
-      const ai = open.findLast((o) => o.origin === "ai" && o.table === w.table && o.column === w.column);
-      if (!ai) return [];
-      const { open: _open, ...copy } = ai;
+      // a suggestion of a model or a merge by hand cannot be read again from the source alone: the open one is copied, its undecided groups only
+      const card = open.findLast((o) => (o.origin === "ai" || o.requested) && o.table === w.table && o.column === w.column);
+      if (!card) return [];
+      const { open: _open, ...copy } = card;
       void _open;
-      return [{ ...copy, groups: ai.groups.filter((g) => g.status === "pending") }];
+      return [{ ...copy, groups: card.groups.filter((g) => g.status === "pending") }];
     });
     if (found.length === 0) return undefined;
     if (found.length === 1) {

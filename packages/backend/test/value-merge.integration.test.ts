@@ -276,6 +276,8 @@ describe("a name the column has", () => {
 describe("the guard", () => {
   it("a request to merge that the model answered in words gets the pending finding, and with none the fixed text, whatever the model wrote", async () => {
     const claim = say("Merged the spelling variants of Kyiv, counting orders from either spelling as one city.");
+    // a card asked for by hand on ship_city is still open and would make this a question of two columns
+    await withClient((c) => c.query("DELETE FROM dashboard_messages WHERE detail->>'column' = 'ship_city'"));
     svc.script([claim]);
     const pending = await send("remove duplicates");
     expect(pending.body.outcome, JSON.stringify(pending.body)).toBe("propose_merge");
@@ -327,6 +329,10 @@ describe("a finding stays open (keep-finding-open)", () => {
     const guarded = await send("can you clean up the duplicates");
     expect(guarded.body.outcome).toBe("propose_merge");
     const mine = guarded.body.assistant.id;
+    // the model was called, so the audit row of the turn says so
+    const row = (await svc.api("GET", "/api/v1/runs?kind=chat&limit=200")).body.runs.find((x: any) => x.text === "can you clean up the duplicates");
+    expect(row.model, JSON.stringify(row)).toBeTruthy();
+    expect(row.promptIds).not.toHaveLength(0);
 
     // the same finding in the other dashboard is merged there
     const there = await svc.api("POST", `/api/v1/dashboards/${other}/chat`, { message: "merge the city spellings", baseVersion: 1 });
@@ -339,6 +345,21 @@ describe("a finding stays open (keep-finding-open)", () => {
     const stale = await pick({ messageId: mine, action: "merge" }, editor);
     expect([stale.status, stale.body.error]).toEqual([409, "finding_decided"]);
     expect((await versions())[0].version).toBe(before);
+    await withClient((c) => c.query("DELETE FROM value_rules"));
+  });
+
+  it("a written request brings an open merge by hand back", async () => {
+    await withClient((c) => c.query("DELETE FROM value_rules; DELETE FROM dashboard_messages"));
+    // the spellings the code finds by itself are kept apart: only the card asked for by hand is left to decide
+    const variants = ["Kyiv", "kyiv", "KYIV", "Kyiv ", "KYIV ", "Lviv", "lviv"];
+    await withClient((c) => c.query("INSERT INTO value_rules (source_id, kind, table_name, column_name, \"values\") VALUES ($1, 'kept', 'dirty', 'city', $2)", [srcId, JSON.stringify(variants)]));
+    await dropCache();
+    expect((await send("treat Kiev and Київ as Kyiv")).body.outcome).toBe("propose_merge");
+    const calls = modelCalls();
+    const r = await send("merge the city spellings");
+    expect(modelCalls()).toBe(calls);
+    expect(r.body.assistant.detail, JSON.stringify(r.body)).toMatchObject({ requested: true, open: true });
+    expect(r.body.assistant.detail.groups.map((g: any) => g.values.map((v: any) => v.value))).toEqual([["Kiev", "Київ"]]);
     await withClient((c) => c.query("DELETE FROM value_rules"));
   });
 
