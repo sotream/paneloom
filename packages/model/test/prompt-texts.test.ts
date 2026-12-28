@@ -215,13 +215,13 @@ const SCOPE: Record<Shape, { allowed: number[]; none: number[] }> = {
 };
 /** The lengths after keep-money-and-mixed-bases (plain, relations, data checks, both): the two basis lines, the two-bases ask line, the fixed-factor words and, with data checks, the money and no-hasNegative sentences. */
 const BASES: Record<Shape, { allowed: number[]; none: number[] }> = {
-  generate: { allowed: [12623, 14325, 14196, 15898], none: [9590, 11292, 11163, 12865] },
-  repair: { allowed: [11022, 12724, 12595, 14297], none: [9590, 11292, 11163, 12865] },
-  edit: { allowed: [12606, 14308, 14179, 15881], none: [9582, 11284, 11155, 12857] },
-  "edit-repair": { allowed: [11005, 12707, 12578, 14280], none: [9582, 11284, 11155, 12857] },
-  chat: { allowed: [15450, 17182, 17023, 18755], none: [11052, 12784, 12625, 14357] },
-  "chat-scoped": { allowed: [15155, 16887, 16728, 18460], none: [10757, 12489, 12330, 14062] },
-  "chat-repair": { allowed: [13849, 15581, 15422, 17154], none: [11052, 12784, 12625, 14357] },
+  generate: { allowed: [12660, 14362, 14233, 15935], none: [9590, 11292, 11163, 12865] },
+  repair: { allowed: [11059, 12761, 12632, 14334], none: [9590, 11292, 11163, 12865] },
+  edit: { allowed: [12643, 14345, 14216, 15918], none: [9582, 11284, 11155, 12857] },
+  "edit-repair": { allowed: [11042, 12744, 12615, 14317], none: [9582, 11284, 11155, 12857] },
+  chat: { allowed: [15487, 17219, 17060, 18792], none: [11052, 12784, 12625, 14357] },
+  "chat-scoped": { allowed: [15192, 16924, 16765, 18497], none: [10757, 12489, 12330, 14062] },
+  "chat-repair": { allowed: [13886, 15618, 15459, 17191], none: [11052, 12784, 12625, 14357] },
 };
 const at = (table: typeof AFTER, s: Shape, f: string, p: number) => table[s][p < 2 ? "allowed" : "none"][Object.keys(FAMILIES).indexOf(f)]!;
 describe("every system message is within 111 % of its length before prompt-diet (keep-money-and-mixed-bases: the bound moved from 105 % to 111 %, no text was cut)", () => {
@@ -229,17 +229,17 @@ describe("every system message is within 111 % of its length before prompt-diet 
     expect(system(s, f, p).length).toBe(at(BASES, s, f, p));
     expect(system(s, f, p).length).toBeLessThanOrEqual(at(BEFORE, s, f, p) * 1.11);
   });
-  it("the bound is the lowest whole percent that holds: 109 % does not", () => {
-    expect(ROWS.some(([s, f, p]) => system(s, f, p).length > at(BEFORE, s, f, p) * 1.09)).toBe(true);
+  it("the bound is the lowest whole percent that holds: 110 % does not", () => {
+    expect(ROWS.some(([s, f, p]) => system(s, f, p).length > at(BEFORE, s, f, p) * 1.1)).toBe(true);
   });
   it.each(ROWS)("%s / %s / prior %d: exactly the one line (1 033 characters) longer in snapshot-measures than after value-rules-in-prompt, which was the two lines longer than after dashboard-name-once", (s, f, p) => {
     expect(at(SNAPSHOT, s, f, p) - at(AFTER, s, f, p)).toBe(SNAPSHOT_LINE.length + 1);
     expect(at(AFTER, s, f, p) - at(NAME_ONCE, s, f, p)).toBe(MERGED_LINES.join("\n").length + 1);
     expect(at(AFTER, s, f, p) - at(SCOPE, s, f, p)).toBe((s === "chat" || s === "chat-repair" ? 428 : 330) + 1010);
   });
-  it("the measured lengths with a question allowed: generate plain 12 605, scoped chat plain 15 137", () => {
-    expect(system("generate", "plain", 0).length).toBe(12623);
-    expect(system("chat-scoped", "plain", 0).length).toBe(15155);
+  it("the measured lengths with a question allowed: generate plain 12 660, scoped chat plain 15 192", () => {
+    expect(system("generate", "plain", 0).length).toBe(12660);
+    expect(system("chat-scoped", "plain", 0).length).toBe(15192);
     expect(describeCatalog()).toHaveLength(3271);
   });
 });
