@@ -115,6 +115,14 @@ describe("rowLines", () => {
     expect(row.w).toEqual([3, 5, 4]);
     expect(rowLines(row, 600).map((l) => [l.ids, l.h, l.px.reduce((s, x) => s + x, 0) + (l.ids.length - 1) * 16])).toEqual([[["k", "a"], 4, 600], [["b"], 4, 600]]);
   });
+  it("equal widths before a break", () => {
+    const two = layoutRows([wd("a", "BarChart", 0, 0, 8, 4), wd("b", "BarChart", 8, 0, 4, 4)])[0]!;
+    expect(rowLines(two, 652)).toEqual([{ ids: ["a", "b"], w: [6, 6], px: [318, 318], h: 4 }]);
+    expect(two.w).toEqual([8, 4]);
+    expect(rowLines(two, 916).map((l) => l.w)).toEqual([[8, 4]]);
+    const uneven = layoutRows([wd("a", "LineChart", 0, 0, 3, 4), wd("b", "LineChart", 3, 0, 9, 4)])[0]!;
+    expect(rowLines(uneven, 800).map((l) => l.px)).toEqual([[392, 392]]);
+  });
   it("a KPI card left alone is 2 rows; below 600 one column", () => {
     const row = layoutRows([wd("k1", "KpiCard", 0, 0, 3, 4), wd("k2", "KpiCard", 3, 0, 3, 4), wd("c", "LineChart", 6, 0, 6, 4)])[0]!;
     expect(rowLines(row, 500).map((l) => [l.ids, l.h])).toEqual([[["k1"], 2], [["k2"], 2], [["c"], 4]]);
