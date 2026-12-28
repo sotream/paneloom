@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Button, CloseIcon, PencilIcon, TrashIcon, groupedCount, hasInvisibleDifference, pageColumnWidths, spellingText } from "@paneloom/design-system";
+import { Button, CloseIcon, PencilIcon, TrashIcon, UndoIcon, groupedCount, hasInvisibleDifference, pageColumnWidths, spellingText } from "@paneloom/design-system";
 import { nameError } from "../chat/findings.js";
 import { nameTakenMessage } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import type { ValueRuleView } from "../types.js";
-import { Menu, MenuItem, Table, TextInput } from "../ui/index.js";
+import { Menu, MenuDivider, MenuItem, Table, TextInput } from "../ui/index.js";
+import { MergeValuesDialog } from "./merge-values-dialog.js";
 import { NOT_SAVED, RemoveRulesDialog } from "../remove-rules-dialog.js";
 
 const SAME_NAME = "Same name as another rule. Their rows are counted together.";
 
 /** Every spelling of a rule with its rows, " · " between them; an invisible difference in quotes and the monospace style. */
-function Spellings({ values }: { values: ValueRuleView["values"] }) {
+export function Spellings({ values }: { values: ValueRuleView["values"] }) {
   return (
     <>
       {values.map((v, i) => (
@@ -24,8 +25,9 @@ function Spellings({ values }: { values: ValueRuleView["values"] }) {
   );
 }
 
-/** "Edit name" and the ⋯ button side by side, or "Save" and "Cancel", with the cell's padding. */
+/** "Edit name" and the ⋯ button side by side, or "Save" and "Cancel", with the cell's padding; wider with "Undo merge". */
 const ACTIONS_COLUMN = 200;
+const UNDO_ACTIONS_COLUMN = 320;
 
 /**
  * The "Value rules" list of a source page (`source-screens`): the rules by column, each with its spellings; an editor or an admin renames or removes one.
@@ -37,6 +39,7 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
   const [load, , set] = useLoad((s) => api.valueRules(sourceId, s), [sourceId]);
   const [gone, setGone] = useState<ReadonlySet<string>>(new Set());
   const [removing, setRemoving] = useState<ValueRuleView>();
+  const [merging, setMerging] = useState<{ rule: ValueRuleView; taken?: string }>();
   const [editing, setEditing] = useState<{ id: string; value: string; taken?: string }>();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string>();
@@ -80,13 +83,32 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
     setBusy(undefined);
   }
 
+  // the list is read again in place: a reload would show nothing for a moment
+  async function refresh() {
+    set(await api.valueRules(sourceId));
+  }
+
+  async function undo(r: ValueRuleView) {
+    setBusy(r.id);
+    try {
+      await api.unmergeValueRule(sourceId, r.id);
+      await refresh();
+      setErrors((e) => Object.fromEntries(Object.entries(e).filter(([k]) => k !== r.id)));
+    } catch {
+      setErrors((e) => ({ ...e, [r.id]: NOT_SAVED }));
+    }
+    setBusy(undefined);
+  }
+
+  const lines = (r: ValueRuleView) => (r.canUndo && r.merged ? r.merged.map((m) => m.values) : [r.values]);
+
   const widths = pageColumnWidths([
     // the label of the name field, so the column does not widen when it opens
     { header: "Name", lines: ["Name shown on charts", ...rules.map((r) => r.name)] },
-    { header: "Spellings", lines: rules.map((r) => r.values.map((v) => `${spellingText(v.value)} ${groupedCount(v.rows)}`).join(" · ")) },
+    { header: "Spellings", lines: rules.flatMap((r) => lines(r).map((values, i) => (i > 0 ? "Merged with " : "") + values.map((v) => `${spellingText(v.value)} ${groupedCount(v.rows)}`).join(" · "))) },
     { header: "Actions", lines: [] },
   ]);
-  widths[2] = ACTIONS_COLUMN;
+  widths[2] = rules.some((r) => r.canUndo) ? UNDO_ACTIONS_COLUMN : ACTIONS_COLUMN;
 
   function row(r: ValueRuleView): ReactNode {
     const open = editing?.id === r.id ? editing : undefined;
@@ -102,7 +124,7 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
               value={open.value}
               maxLength={100}
               autoFocus
-              error={nameError(open.value) ?? open.taken}
+              error={nameError(open.value) ?? ""}
               onChange={(e) => setEditing({ id: r.id, value: e.target.value })}
               onKeyDown={(e) => {
                 if (e.key === "Escape") setEditing(undefined);
@@ -112,11 +134,28 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
           ) : (
             <span className="value-rule__name">{r.name}</span>
           )}
+          {open?.taken && !nameError(open.value) && (
+            <p className="value-rule__error" role="alert">
+              “{open.value.trim()}” is already a value here. Choose another name, or{" "}
+              <button type="button" className="value-rule__link" onClick={() => setMerging({ rule: r, taken: open.value.trim() })}>
+                merge them
+              </button>
+              .
+            </p>
+          )}
           {shared && <p className="help">{SAME_NAME}</p>}
           {error && <p className="value-rule__error" role="alert">{error}</p>}
         </td>
         <td>
-          <Spellings values={r.values} />
+          {lines(r).map((values, i) =>
+            i === 0 ? (
+              <Spellings key={i} values={values} />
+            ) : (
+              <div key={i}>
+                Merged with <Spellings values={values} />
+              </div>
+            ),
+          )}
           {!r.active && <> · {missing}</>}
         </td>
         <td>
@@ -133,12 +172,19 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
                 </>
               ) : (
                 <>
+                  {r.canUndo && (
+                    <Button variant="ghost" size="s" icon={<UndoIcon />} disabled={busy !== undefined} aria-label={`Undo merge: ${r.name}`} onClick={() => void undo(r)}>
+                      Undo merge
+                    </Button>
+                  )}
                   {r.active && (
                     <Button variant="ghost" size="s" icon={<PencilIcon />} aria-label={`Edit name: ${r.name}`} onClick={() => setEditing({ id: r.id, value: r.name })}>
                       Edit name
                     </Button>
                   )}
                   <Menu label={`Actions for ${r.name}`}>
+                    {r.active && <MenuItem onSelect={() => setMerging({ rule: r })}>Merge with…</MenuItem>}
+                    {r.active && <MenuDivider />}
                     <MenuItem tone="danger" leadingIcon={<TrashIcon />} onSelect={() => setRemoving(r)}>
                       Remove rule
                     </MenuItem>
@@ -164,6 +210,20 @@ export function ValueRules({ sourceId, csv, focus }: { sourceId: string; csv: bo
           </div>
         );
       })}
+      {merging && (
+        <MergeValuesDialog
+          sourceId={sourceId}
+          csv={csv}
+          rule={merging.rule}
+          taken={merging.taken}
+          onClose={() => setMerging(undefined)}
+          onMerged={() => {
+            setMerging(undefined);
+            setEditing(undefined);
+            void refresh().catch(() => setErrors((e) => ({ ...e, [merging.rule.id]: NOT_SAVED })));
+          }}
+        />
+      )}
       {removing && (
         <RemoveRulesDialog
           sourceId={sourceId}

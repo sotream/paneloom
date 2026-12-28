@@ -313,6 +313,18 @@ export interface ValueRuleView {
   /** How many dashboards of the source read the column. */
   dashboards: number;
   createdAt: string;
+  /** A merge made on the Value rules page can be undone. */
+  canUndo?: boolean;
+  /** What the undoable merges brought together, largest first; only with `canUndo`. */
+  merged?: { values: ValueRuleView["values"] }[];
+}
+
+/** What a rule can be merged with: another rule of the column (`ruleId`) or a raw value no rule holds (`value`). */
+export interface MergeOption {
+  ruleId?: string;
+  value?: string;
+  name: string;
+  values: ValueRuleView["values"];
 }
 
 /** A message of the conversation as `GET /dashboards/{id}/chat` gives it. */
