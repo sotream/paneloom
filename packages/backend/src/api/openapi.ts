@@ -137,7 +137,7 @@ export const operations: Doc = {
       body: ["messageId", "action", "groups?", "names?"], codes: [200, 400, 403, 404, 409, 413, 415, 422, ...err],
     },
   },
-  "/api/v1/sources/{id}/row-rules": { get: { summary: "The excluded rows of a source (viewer too, who can use the source): { rules: [{ id, table, column, test, value, active, actor, createdAt, rows, dashboards }] }; rows is what the rule drops now; dashboards counts the dashboards of the source that read the table", codes: [200, 404, ...err] } },
+  "/api/v1/sources/{id}/row-rules": { get: { summary: "The excluded rows of a source (viewer too, who can use the source): { rules: [{ id, table, column, test, value, active, actor, createdAt, rows, dashboards }] }; rows is what the rule drops now, null when it cannot be read; value is null for a hidden column; dashboards counts the dashboards of the source that read the table", codes: [200, 404, ...err] } },
   "/api/v1/sources/{id}/row-rules/{ruleId}": { delete: { summary: "Editor: include the rows again (removes the rule); no dashboard version; one Activity row of kind settings", codes: [204, 403, 404, ...err] } },
   "/api/v1/dashboards/{id}/chat/rows": {
     post: {

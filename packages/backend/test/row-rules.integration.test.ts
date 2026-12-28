@@ -1,5 +1,6 @@
+import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { admin, createFixtures, json, SRC_URL, startService, type Service } from "./api-harness.js";
+import { admin, createFixtures, json, SRC_URL, SUPER_SRC_URL, startService, type Service } from "./api-harness.js";
 
 /* add-leave-out-rows: the row finding, its picks, the run result, Undo and the row-rules routes. The model is the harness's scripted fake. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -101,4 +102,38 @@ describe("leave out rows", () => {
     expect((await s.api("DELETE", `/api/v1/sources/${sourceId}/row-rules/${rule.id}`)).status).toBe(404);
     expect(value(await run(d))).toBe(16);
   });
+
+  it("a column hidden or gone since: no buttons, no pick, no value and no unknown count", async () => {
+    const d = (await s.api("POST", "/api/v1/dashboards", { sourceId, dashboard: { version: 2, title: "Gone", widgets } })).body.id as string;
+    const found = (await turn(d)).finding;
+    expect(found.detail).toMatchObject({ test: "nines", open: true });
+    const open = async () => ((await s.api("GET", `/api/v1/dashboards/${d}/chat`)).body.messages as Any[]).find((m) => m.id === found.id).detail.open;
+    const listed = async () => (await s.api("GET", `/api/v1/sources/${sourceId}/row-rules`)).body.rules.find((r: Any) => r.test === "nines");
+    const hide = (redactColumns: string[]) => s.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns });
+
+    for (const change of ["RENAME COLUMN first_response_minutes TO gone", "ALTER COLUMN first_response_minutes TYPE text"]) {
+      await admin(`ALTER TABLE pt_rows.tickets ${change}`, "pa_src");
+      expect(await open(), change).toBe(false);
+      for (const action of ["leave_out", "keep"]) expect((await pick(d, found.id, action)).body.error, change).toBe("column_gone");
+      await admin(`ALTER TABLE pt_rows.tickets ${change.startsWith("RENAME") ? "RENAME COLUMN gone TO first_response_minutes" : "ALTER COLUMN first_response_minutes TYPE int USING first_response_minutes::int"}`, "pa_src");
+    }
+    expect((await hide(["first_response_minutes"])).status).toBe(200);
+    expect(await open()).toBe(false);
+    await hide([]);
+    expect(await open()).toBe(true);
+
+    expect((await pick(d, found.id, "leave_out")).status).toBe(200);
+    // a locked table: the schema is read, the count is not
+    const lock = new pg.Client({ connectionString: SUPER_SRC_URL });
+    await lock.connect();
+    try {
+      await lock.query("BEGIN; LOCK TABLE pt_rows.tickets IN ACCESS EXCLUSIVE MODE");
+      expect(await listed()).toMatchObject({ active: true, rows: null, value: 99999 });
+    } finally {
+      await lock.end();
+    }
+    await hide(["first_response_minutes"]);
+    expect(await listed()).toMatchObject({ active: false, rows: 0, value: null });
+    await hide([]);
+  }, 60_000);
 });

@@ -1,7 +1,7 @@
 /** Row rules (`row-rules`): a person's stored decision about unusual rows of a source, and where a `leave_out` one applies. */
 import type { FastifyInstance } from "fastify";
 import type { PoolClient } from "pg";
-import type { Schema, SchemaLeaveOut } from "@paneloom/data";
+import { isHiddenColumn, type Schema, type SchemaLeaveOut } from "@paneloom/data";
 import { insertAudit, inTransaction, introspect, withSource } from "./access.js";
 import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
 import type { Route } from "./sources.js";
@@ -101,9 +101,10 @@ export function rowRuleRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route
       const rules = (await loadRowRules(pool, source.id)).filter((r) => r.kind === "leave_out");
       if (rules.length === 0) return { rules: [] };
       // a source that cannot be read: every rule is shown as active with no rows
+      const hidden = (await getSettings(pool)).redactColumns;
       let schema: Schema | undefined;
       try {
-        schema = await introspect(deps, source, { redactColumns: (await getSettings(pool)).redactColumns });
+        schema = await introspect(deps, source, { redactColumns: hidden });
       } catch {
         schema = undefined;
       }
@@ -127,11 +128,12 @@ export function rowRuleRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route
           table: r.table_name,
           column: r.column_name,
           test: r.test,
-          value: r.test === "nines" ? r.value : null,
+          value: r.test === "nines" && !isHiddenColumn(r.table_name, r.column_name, hidden) ? r.value : null,
           active: schema === undefined || rowRuleActive(schema, r),
           actor: r.actor_id === null ? null : { id: r.actor_id, kind: r.actor_kind, label: r.actor_label },
           createdAt: r.created_at.toISOString(),
-          rows: counts.get(r.id) ?? 0,
+          // an inactive rule drops nothing; a count that could not be read is unknown
+          rows: counts.get(r.id) ?? (schema && !rowRuleActive(schema, r) ? 0 : null),
           dashboards: dashboards.get(r.table_name)!,
         })),
       };
