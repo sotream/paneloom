@@ -1025,6 +1025,8 @@ describe("a merge by hand: the grammar", () => {
     expect(rules.find((r) => r.name === "Kyiv two")!.values.map((v: Any) => v.value).sort()).toEqual(["Kiev", "kyiv"]);
     await hand(w, 'merge Kyiv, KYIV, "Kyiv " as "Kyiv three"');
     const g = await lastFinding(w);
+    // the rule “Kyiv” holds all these values, but the name differs: the card stays pending and the pick renames
+    expect(g.detail.groups[0]).toMatchObject({ name: "Kyiv three", status: "pending" });
     expect((await pick(w, { messageId: g.id, action: "merge" })).status).toBe(200);
     rules = await rulesOf(w);
     expect(rules.map((r) => r.name).sort()).toEqual(["Kyiv three", "Kyiv two"]);

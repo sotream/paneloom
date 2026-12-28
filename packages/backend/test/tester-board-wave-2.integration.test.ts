@@ -187,12 +187,12 @@ describe("on the page", () => {
     return { page, context };
   }
 
-  it("one widget shows the left-out note together with the unusual-row notes", async (ctx) => {
+  it("one widget shows the excluded-rows note together with the unusual-row notes", async (ctx) => {
     if (!browser) ctx.skip();
     const d = await dash([w("l", "LineChart", q({ ...byMonth, ...nonNegative }))]);
     const { page, context } = await open(d);
     const card = page.getByRole("group", { name: "W l", exact: true });
-    await card.getByText("3 rows with a negative amount left out").waitFor();
+    await card.getByText("3 rows with a negative amount excluded").waitFor();
     await card.getByText("2 orders are dated after today").waitFor();
     await card.getByText("2 values of 99,999 raise the total").waitFor();
     await context.close();
@@ -212,7 +212,7 @@ describe("on the page", () => {
     const box = first.page.getByRole("textbox", { name: "Message to Ask AI" });
     if (!(await box.isVisible())) await first.page.getByRole("button", { name: "Ask AI" }).first().click();
     await first.page.getByRole("button", { name: "Merge", exact: true }).waitFor();
-    await first.page.getByText("This also changes 1 other dashboard.").waitFor();
+    await first.page.getByText("The numbers will also change in 1 other dashboard.").waitFor();
     await first.context.close();
     expect((await pick(a, (await findings(a))[0].id)).status).toBe(200);
     const second = await open(b);
