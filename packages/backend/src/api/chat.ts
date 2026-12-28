@@ -3,7 +3,7 @@ import { isDeepStrictEqual } from "node:util";
 import type pg from "pg";
 import { layoutRules, widgetTitle, type Dashboard } from "@paneloom/catalog";
 import { isHiddenColumn } from "@paneloom/data";
-import { chatTurn, ModelError, promptLimits, suggestPrompts, type ChatResult } from "@paneloom/model";
+import { chatTurn, DASHBOARD_FULL, ModelError, promptLimits, suggestPrompts, type ChatResult } from "@paneloom/model";
 import { laidOut } from "./model-layout.js";
 import { append, COLUMNS, MAX_MESSAGES, view, type Pending, type Row } from "./chat-messages.js";
 import { asksToMerge, findingAfterTurn, handMerge, MERGE_NOT_SUPPORTED, parseMergeRequest, pendingAnswer, readFindings, type CodeAnswer } from "./findings.js";
@@ -284,7 +284,7 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       // AI names a dashboard once; any other title of the answer is dropped (#943)
       if (result.outcome === "changes" && scope === undefined && result.dashboard.title !== d.document.title
         && !titleApplies(d.document, result.dashboard, result.changes.some((c) => c.action === "added"), message, result.text)) {
-        if (isDeepStrictEqual(result.dashboard.widgets, d.document.widgets)) result = { status: "ok", outcome: "message", text: RENAME_HINT, trace: result.trace };
+        if (isDeepStrictEqual(result.dashboard.widgets, d.document.widgets)) result = { status: "ok", outcome: "message", text: result.dropped > 0 && d.document.widgets.length >= layoutRules.maxWidgets ? DASHBOARD_FULL : RENAME_HINT, trace: result.trace };
         else result.dashboard = { ...result.dashboard, title: d.document.title };
       }
 

@@ -14,7 +14,7 @@ export { describeCatalog } from "./catalog-description.js";
 export { parseModelOutput, type ParseResult } from "./parse.js";
 export { generateDashboard, type GenerateInput } from "./generate.js";
 export { editWidget, type EditInput } from "./edit.js";
-export { chatTurn, type ChatInput, type ChatResult, type ChatChange, type ChatRestored } from "./chat.js";
+export { chatTurn, DASHBOARD_FULL, type ChatInput, type ChatResult, type ChatChange, type ChatRestored } from "./chat.js";
 export { suggestPrompts, type Suggestion, type SuggestionType } from "./suggestions.js";
 export type {
   ChatMessage, ChatRequest, ChatResponse, StreamEvent, CallOptions, ProviderCapabilities, Egress, ModelProvider, SchemaInput, Clarification,
