@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"clarification\":{\"question\":\"Some amounts include VAT and some do not. Which do you want?\",\"options\":[\"With VAT\",\"Without VAT\"]}}"
+  ]
+}

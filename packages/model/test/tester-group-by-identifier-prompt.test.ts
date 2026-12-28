@@ -1,14 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { SNAPSHOT_ADDS } from "./tester-snapshot-measures-lines.js";
 import * as model from "../src/index.js";
-import {
-  buildPrompt,
-  buildSelectionPrompt,
-  describeCatalog,
-  promptLimits,
-  type BuildPromptInput,
-  type SchemaInput,
-} from "../src/index.js";
+import { buildSelectionPrompt, describeCatalog, promptLimits, type BuildPromptInput, type SchemaInput } from "../src/index.js";
+import { buildPrompt } from "./tester-keep-money-lines.js";
 import { REQUEST, SCHEMA, SOURCE } from "./helpers.js";
 
 /*
@@ -155,14 +149,14 @@ describe("the empty-group sentence", () => {
 
 describe("ids", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 195, 197],
-    ["joinPromptVersions", 196, 198],
-    ["signalPromptVersions", 197, 199],
-    ["signalJoinPromptVersions", 198, 200],
-    ["clarifyPromptVersions", 199, 201],
-    ["clarifyJoinPromptVersions", 200, 202],
-    ["clarifySignalPromptVersions", 201, 203],
-    ["clarifySignalJoinPromptVersions", 202, 204],
+    ["promptVersions", 203, 205],
+    ["joinPromptVersions", 204, 206],
+    ["signalPromptVersions", 205, 207],
+    ["signalJoinPromptVersions", 206, 208],
+    ["clarifyPromptVersions", 207, 209],
+    ["clarifyJoinPromptVersions", 208, 210],
+    ["clarifySignalPromptVersions", 209, 211],
+    ["clarifySignalJoinPromptVersions", 210, 212],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -180,13 +174,13 @@ describe("ids", () => {
     for (const p of [0, 1]) {
       const b = kinds.map((k) => build(k, f, p));
       expect(b.map((x) => x.id)).toEqual(
-        kinds.map((k) => `${k}@${(k.startsWith("chat") ? 6 : 4) + [195, 196, 197, 198][o]!}`),
+        kinds.map((k) => `${k}@${(k.startsWith("chat") ? 6 : 4) + [203, 204, 205, 206][o]!}`),
       );
       expect(b.every((x) => x.clarificationAllowed)).toBe(true);
     }
     const n = kinds.map((k) => build(k, f, 2));
     expect(n.map((x) => x.id)).toEqual(
-      kinds.map((k) => `${k}@${(k.startsWith("chat") ? 2 : 0) + [195, 196, 197, 198][o]!}`),
+      kinds.map((k) => `${k}@${(k.startsWith("chat") ? 2 : 0) + [203, 204, 205, 206][o]!}`),
     );
     expect(n.every((x) => x.clarificationAllowed === false)).toBe(true);
   });

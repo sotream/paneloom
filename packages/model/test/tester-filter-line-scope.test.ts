@@ -1,12 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { SNAPSHOT_ADDS } from "./tester-snapshot-measures-lines.js";
 import * as model from "../src/index.js";
-import {
-  buildPrompt,
-  type BuildPromptInput,
-  type PromptId,
-  type SchemaInput,
-} from "../src/index.js";
+import { type BuildPromptInput, type PromptId, type SchemaInput } from "../src/index.js";
+import { buildPrompt } from "./tester-keep-money-lines.js";
 
 /*
  * Black-box tests of filter-line-scope (model-prompt "The prompt says when not to build a Filter" and "The assumptions checklist names
@@ -175,14 +171,14 @@ describe("the V3 generate line", () => {
 
 describe("ids and tables of filter-line-scope", () => {
   const T: [string, number, number][] = [
-    ["promptVersions", 195, 197],
-    ["joinPromptVersions", 196, 198],
-    ["signalPromptVersions", 197, 199],
-    ["signalJoinPromptVersions", 198, 200],
-    ["clarifyPromptVersions", 199, 201],
-    ["clarifyJoinPromptVersions", 200, 202],
-    ["clarifySignalPromptVersions", 201, 203],
-    ["clarifySignalJoinPromptVersions", 202, 204],
+    ["promptVersions", 203, 205],
+    ["joinPromptVersions", 204, 206],
+    ["signalPromptVersions", 205, 207],
+    ["signalJoinPromptVersions", 206, 208],
+    ["clarifyPromptVersions", 207, 209],
+    ["clarifyJoinPromptVersions", 208, 210],
+    ["clarifySignalPromptVersions", 209, 211],
+    ["clarifySignalJoinPromptVersions", 210, 212],
   ];
   it.each(T)("%s", (n, g, c) =>
     expect(M[n]).toEqual({
@@ -195,29 +191,29 @@ describe("ids and tables of filter-line-scope", () => {
     }),
   );
   it.each(FAMS)(
-    "%s: generate kinds @199-@202 with a question, chat @201-@204, none @195-@198 and @197-@200",
+    "%s: generate kinds @207-@210 with a question, chat @209-@212, none @203-@206 and @205-@208",
     (f) => {
       const i = FAMS.indexOf(f);
       for (const p of [0, 1]) {
-        for (const k of GENS) expect(build(k, f, p).id).toBe(`${k}@${199 + i}`);
-        for (const k of ["chat", "chat-scoped"]) expect(build(k, f, p).id).toBe(`chat@${201 + i}`);
-        expect(build("chat-repair", f, p).id).toBe(`chat-repair@${201 + i}`);
+        for (const k of GENS) expect(build(k, f, p).id).toBe(`${k}@${207 + i}`);
+        for (const k of ["chat", "chat-scoped"]) expect(build(k, f, p).id).toBe(`chat@${209 + i}`);
+        expect(build("chat-repair", f, p).id).toBe(`chat-repair@${209 + i}`);
       }
-      for (const k of GENS) expect(build(k, f, 2).id).toBe(`${k}@${195 + i}`);
-      expect(build("chat", f, 2).id).toBe(`chat@${197 + i}`);
+      for (const k of GENS) expect(build(k, f, 2).id).toBe(`${k}@${203 + i}`);
+      expect(build("chat", f, 2).id).toBe(`chat@${205 + i}`);
     },
   );
-  it("generate, repair, edit and edit-repair @119 to @122 and chat @113 to @116 are built for no input; @195-@202 and chat @197-@204 are", () => {
+  it("generate, repair, edit and edit-repair @119 to @122 and chat @113 to @116 are built for no input; @203-@210 and chat @205-@212 are", () => {
     const built = new Set<string>();
     for (const [s, f, p] of rows(SHAPES, [0, 1, 2, 3])) built.add(build(s, f, p).id);
     for (const k of GENS) {
       for (let n = 111; n <= 122; n++) expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(false);
-      for (const n of [195, 196, 197, 198, 199, 200, 201, 202])
+      for (const n of [203, 204, 205, 206, 207, 208, 209, 210])
         expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(true);
     }
     for (const k of ["chat", "chat-repair"]) {
       for (let n = 109; n <= 116; n++) expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(false);
-      for (let n = 197; n <= 204; n++) expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(true);
+      for (let n = 205; n <= 212; n++) expect(built.has(`${k}@${n}`), `${k}@${n}`).toBe(true);
     }
   });
   it("PromptId holds the 32 ids of widget-rows and keeps every earlier one (checked by the compiler)", () => {

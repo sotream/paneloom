@@ -1,0 +1,111 @@
+{
+  "reportVersion": 1,
+  "provider": "anthropic",
+  "model": "claude-sonnet-5-5",
+  "mode": "execute",
+  "deterministic": false,
+  "summary": {
+    "total": 1,
+    "passed": 0,
+    "failed": 1,
+    "errored": 0,
+    "skippedChecks": 0,
+    "runs": 5,
+    "passedRuns": 4,
+    "passRate": 0.8,
+    "byDataset": {
+      "crm": {
+        "total": 1,
+        "passed": 0
+      },
+      "infra": {
+        "total": 0,
+        "passed": 0
+      },
+      "helpdesk": {
+        "total": 0,
+        "passed": 0
+      },
+      "shop": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "byTier": {
+      "simple": {
+        "total": 1,
+        "passed": 0
+      },
+      "medium": {
+        "total": 0,
+        "passed": 0
+      },
+      "heavy": {
+        "total": 0,
+        "passed": 0
+      },
+      "real": {
+        "total": 0,
+        "passed": 0
+      }
+    },
+    "byCategory": {
+      "comparison": {
+        "total": 1,
+        "passed": 0,
+        "runs": 5,
+        "passedRuns": 4
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "crm-funnel-by-stage",
+      "dataset": "crm",
+      "category": "comparison",
+      "outcome": "failed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "failed",
+          "detail": "no measure uses count"
+        },
+        {
+          "type": "result_values",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 4,
+      "issueCodes": {
+        "check:uses_aggregation": 1
+      },
+      "tokens": {
+        "input": 1750,
+        "output": 1469,
+        "cacheRead": 18652
+      },
+      "durationMs": 14494.928124999999
+    }
+  ],
+  "repeat": 5,
+  "promptVersions": [
+    "generate@209"
+  ],
+  "categoryValues": true,
+  "qualitySignals": true
+}

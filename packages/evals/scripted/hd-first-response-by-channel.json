@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\":2,\"title\":\"First response\",\"widgets\":[{\"id\":\"first-response\",\"component\":\"BarChart\",\"props\":{\"title\":\"Average first response by channel\"},\"query\":{\"source\":\"helpdesk\",\"table\":\"tickets\",\"measures\":[{\"agg\":\"avg\",\"field\":\"first_response_minutes\",\"alias\":\"minutes\"}],\"dimensions\":[{\"field\":\"channel\",\"alias\":\"channel\"}],\"filters\":[],\"orderBy\":[{\"by\":\"minutes\",\"dir\":\"desc\"}],\"limit\":10},\"layout\":{\"col\":0,\"row\":0,\"w\":6,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"First response time is the average of first response minutes per channel.\"]}]}"
+  ]
+}
