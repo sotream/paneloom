@@ -32,8 +32,8 @@ const labels = (d: FindingDetailView, o = { canAct: true, reviewing: false }) =>
 
 describe("the layout of a finding", () => {
   it("other dashboards: a line above the merge buttons of an open finding", () => {
-    expect(labels(finding([group("Kyiv", 11)], { open: true, others: 1 }))[0]).toBe("This also changes 1 other dashboard.");
-    expect(labels(finding(many(12), { open: true, others: 2 }))).toContain("This also changes 2 other dashboards.");
+    expect(labels(finding([group("Kyiv", 11)], { open: true, others: 1 }))[0]).toBe("The numbers will also change in 1 other dashboard.");
+    expect(labels(finding(many(12), { open: true, others: 2 }))).toContain("The numbers will also change in 2 other dashboards.");
     expect(labels(finding([group("Kyiv", 11)], { open: true, others: 0 }))[0]).toBe("card Kyiv");
   });
 

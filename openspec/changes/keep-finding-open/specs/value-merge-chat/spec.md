@@ -70,13 +70,13 @@ The candidates SHALL be the columns the widgets read and the columns of open fin
 
 ### Requirement: A finding says which other dashboards a merge changes
 
-An open finding SHALL carry `others`: the number of other dashboards of the source whose current version reads the column of the finding. The number counts dashboards the person cannot open too, and names none. When it is above 0, the card SHALL say before the merge "This also changes 1 other dashboard." or "This also changes <n> other dashboards.".
+An open finding SHALL carry `others`: the number of other dashboards of the source whose current version reads the column of the finding. The number counts dashboards the person cannot open too, and names none. When it is above 0, the card SHALL say before the merge "The numbers will also change in 1 other dashboard." or "The numbers will also change in <n> other dashboards.".
 
 #### Scenario: One other dashboard
 
 - **GIVEN** a second dashboard of the source with a chart by "channel"
 - **WHEN** the finding on "channel" is read in the first
-- **THEN** it says "This also changes 1 other dashboard."
+- **THEN** it says "The numbers will also change in 1 other dashboard."
 
 #### Scenario: No other dashboard reads the column
 

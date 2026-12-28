@@ -197,12 +197,12 @@ describe("left-out, singular and day notes (pure)", () => {
   const widget = { id: "w", component: "BarChart", props: {}, query: { table: "importer_sales_net_gross", filters: [], dimensions: [], measures: [] } } as never;
   const result = (over: object): never => ({ columns: [], rows: [], rowCount: 1, truncated: false, durationMs: 1, sql: "", params: [], ...over }) as never;
   it("left out: negative or 0 and less, one row, the column's name and never the table's", () => {
-    expect(leftOutNotes(widget, result({ leftOut: [{ field: "amount", count: 54, zeroToo: false }, { field: "sales.amount_net", count: 1, zeroToo: true }] }))).toEqual(["54 rows with a negative amount left out", "1 row with amount net of 0 or less left out"]);
+    expect(leftOutNotes(widget, result({ leftOut: [{ field: "amount", count: 54, zeroToo: false }, { field: "sales.amount_net", count: 1, zeroToo: true }] }))).toEqual(["54 rows with a negative amount excluded", "1 row with amount net of 0 or less excluded"]);
     expect(nonPositiveNotes(widget, result({ nonPositive: { field: "amount", count: 1, negativeOnly: true } }))).toEqual(["1 row has a negative amount"]);
   });
   it("left out comes first and counts towards the cap", () => {
     const r = result({ leftOut: [{ field: "a", count: 2, zeroToo: false }], missing: [{ field: "a", missing: 3, total: 9 }], nonPositive: { field: "a", count: 2, negativeOnly: false } });
-    expect(dataNotes(widget, r)).toEqual(["2 rows with a negative a left out", "2 rows have a of 0 or less"]);
+    expect(dataNotes(widget, r)).toEqual(["2 rows with a negative a excluded", "2 rows have a of 0 or less"]);
   });
   it("sum_last gaps name the day or the number of days", () => {
     const note = (missing: number, days: string[]) => missingNotes(widget, result({ missing: [{ field: "mrr_usd", missing, total: 9, days }] }))[0];

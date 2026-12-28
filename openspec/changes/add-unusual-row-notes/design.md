@@ -10,7 +10,7 @@ Source: https://github.com/sotream/paneloom/issues/1264. The same block covers b
 - Code finds these rows, not the model. It states a fact and never says the rows are errors.
 - The widget has a data note: "3 tickets are dated after today", "4 values of 99,999 raise the averages".
 - The chat offers one card per finding, in the pattern of the spelling merge card (#1017): "3 tickets are dated 5–7 Jan 2027. Leave them out?" with `Show rows`, `Keep` and `Leave out`.
-- `Leave out` adds a filter to the query. The source does not change. It makes a version with Undo, and the widget keeps a note: "3 tickets dated after today left out".
+- `Leave out` adds a filter to the query. The source does not change. It makes a version with Undo, and the widget keeps a note: "3 tickets dated after today excluded".
 - `Keep` is remembered, and the same finding is not offered again.
 - Nothing is left out before the person decides.
 - This is not low confidence. Low confidence means the AI is not sure how it read the request. Here the request is clear and the data is unusual.

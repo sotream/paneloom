@@ -13,7 +13,7 @@
 
 - [x] 2.1 `src/types.ts`: add `open?`, `others?` to `FindingDetailView`, `elsewhere?` to the group view.
 - [x] 2.2 `src/chat/panel.tsx`: replace `latestFinding` with `detail.open`; read the history again after a response with a finding.
-- [x] 2.3 `src/chat/findings.ts` `layoutOf`: one "Merged in another dashboard." line for the `elsewhere` groups; the "This also changes <n> other dashboard(s)." line above the merge buttons when `others > 0`.
+- [x] 2.3 `src/chat/findings.ts` `layoutOf`: one "Merged in another dashboard." line for the `elsewhere` groups; the "The numbers will also change in <n> other dashboard(s)." line above the merge buttons when `others > 0`.
 
 ## 3. Checks
 

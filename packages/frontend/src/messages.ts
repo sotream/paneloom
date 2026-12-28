@@ -306,7 +306,7 @@ export const missingNote = (missing: number, total: number, label: string, days:
     ? `${grouped(missing)} of ${grouped(total)} rows ${has(missing)} no ${label}`
     : `${rowsOf(missing)} on ${days.length === 1 ? days[0] : `${grouped(days.length)} days`} ${has(missing)} no ${label}`;
 /** "54 rows with a negative amount left out", "1 row with amount of 0 or less left out". */
-export const leftOutNote = (count: number, label: string, zeroToo: boolean) => `${rowsOf(count)} with ${zeroToo ? `${label} of 0 or less` : `a negative ${label}`} left out`;
+export const leftOutNote = (count: number, label: string, zeroToo: boolean) => `${rowsOf(count)} with ${zeroToo ? `${label} of 0 or less` : `a negative ${label}`} excluded`;
 const spaced = (field: string) => field.replace(/_/g, " ");
 /** "Ticket no repeats: 400 rows, 380 distinct". */
 export const repeatsNote = (column: string, rows: number, distinct: number) => {

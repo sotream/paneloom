@@ -10,7 +10,7 @@ Issue: https://github.com/sotream/paneloom/issues/1260. Buttons are limited by `
 - A finding keeps its buttons until every group is decided, wherever it is in the conversation.
 - "Merge the channel spellings" (a merge request that names a column, or no column when one finding is pending) brings the pending finding back as the latest message, with its buttons. The older copy loses them.
 - The fixed "I can’t merge values like that yet" text is used only when nothing is pending.
-- A rule belongs to the source, so a merge changes every dashboard on it. When there are others, the card says so before the merge: "This also changes 1 other dashboard."
+- A rule belongs to the source, so a merge changes every dashboard on it. When there are others, the card says so before the merge: "The numbers will also change in 1 other dashboard."
 - In those dashboards a pending card for the same groups folds into one line: "Merged in another dashboard."
 
 **Why**

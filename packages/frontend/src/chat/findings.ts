@@ -107,7 +107,7 @@ export function layoutOf(d: FindingDetailView, o: { canAct: boolean; reviewing: 
     if (!d.open || pending.length === 0 || n <= 0) return blocks;
     let at = blocks.findIndex((b) => b.kind === "summary" || (b.kind === "card" && b.variant === "full"));
     if (at < 0) at = blocks.findIndex((b) => b.kind === "actions");
-    blocks.splice(at < 0 ? blocks.length : at, 0, { kind: "line", key: "others", text: `This also changes ${n} other ${plural(n, "dashboard", "dashboards")}.` });
+    blocks.splice(at < 0 ? blocks.length : at, 0, { kind: "line", key: "others", text: `The numbers will also change in ${n} other ${plural(n, "dashboard", "dashboards")}.` });
     return blocks;
   };
 

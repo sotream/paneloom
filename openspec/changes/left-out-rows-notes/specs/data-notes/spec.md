@@ -2,12 +2,12 @@
 
 ### Requirement: The left-out note
 
-For each `leftOut` entry a widget SHALL show "<count> rows with a negative <label> left out", or with `zeroToo` "<count> rows with <label> of 0 or less left out". The label is the stored one, else `humanColumn` of the field in sentence case (`inSentence`). One row reads "1 row". It is shown as the other data notes are.
+For each `leftOut` entry a widget SHALL show "<count> rows with a negative <label> excluded", or with `zeroToo` "<count> rows with <label> of 0 or less excluded". The label is the stored one, else `humanColumn` of the field in sentence case (`inSentence`). One row reads "1 row". It is shown as the other data notes are.
 
 #### Scenario: Returns
 
 - **WHEN** 54 rows of `amount` were left out
-- **THEN** the note reads "54 rows with a negative amount left out"
+- **THEN** the note reads "54 rows with a negative amount excluded"
 
 ### Requirement: Repeat and non-positive notes
 
