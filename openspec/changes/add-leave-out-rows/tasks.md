@@ -7,18 +7,18 @@ Needs `add-unusual-row-notes` merged.
 
 ## 2. Backend
 
-- [ ] 2.1 `src/api/row-rules.ts`: load, activity texts, `GET`/`DELETE` routes (copy `value-rules.ts`), register in `index.ts`, `openapi.ts`, `auth/roles.ts`.
+- [ ] 2.1 `src/api/row-rules.ts`: load, activity texts, `GET`/`DELETE` routes with `rows` and `dashboards` (copy `value-rules.ts`), register in `index.ts`, `openapi.ts`, `auth/roles.ts`.
 - [ ] 2.2 In `withValueRules` (`value-rules.ts`) also set `leaveOuts` (`after` = UTC today). Not in `withPromptRulesOf`. Grep every caller of `withValueRules` and check the result.
-- [ ] 2.3 `src/api/row-findings.ts`: make the finding with `unusual.ts` (deadline as `FINDING_DEADLINE_MS`), call it in `chat.ts` where `findingAfterTurn` returns nothing; routes `POST …/chat/rows` and `GET …/chat/rows/:messageId` (mirror `findingRoutes`).
+- [ ] 2.3 `src/api/row-findings.ts`: make the finding with `unusual.ts` (deadline as `FINDING_DEADLINE_MS`), call it in `chat.ts` where `findingAfterTurn` returns nothing; routes `POST …/chat/rows` and `GET …/chat/rows/:messageId` (total, 20 rows, column order; mirror `findingRoutes`); on history read add the row totals and `others`.
 - [ ] 2.4 `chat.ts`: strip values from a stored row finding of a hidden column, as for spelling findings.
 - [ ] 2.5 `dashboards.ts` revert: where `undoMerge` runs, also delete the row rules of that version.
 - [ ] 2.6 `run-extras.ts`: for active leave-outs of the widget's table, count the matching rows with `leaveOuts` removed from the schema; report `unusual` entries with `leftOut: true`.
 
 ## 3. Frontend
 
-- [ ] 3.1 `chat/panel.tsx`: the card (add a text-only variant in design-system `FindingCard.tsx` with a story), `Show rows` dialog with `DataTable`, picks, result and Undo; `types.ts`, `api.ts`.
-- [ ] 3.2 `canvas/data-notes.ts`: the "left out" texts.
-- [ ] 3.3 `screens/SourceOverview.tsx`: the "Left-out rows" section (follow `value-rules-list.tsx`).
+- [ ] 3.1 `chat/panel.tsx`: the card (add a variant with header texts and a sentence in design-system `FindingCard.tsx` with a story), the 1040 px `Show rows` dialog (`Dialog` width, `DataTable`, sticky first column, footer `Keep`/`Exclude`), picks, result and Undo; `types.ts`, `api.ts`.
+- [ ] 3.2 `canvas/data-notes.ts`: the "excluded" texts.
+- [ ] 3.3 `screens/SourceOverview.tsx`: the "Excluded rows" table and the `Include again` confirm dialog (follow `value-rules-list.tsx`).
 
 ## 4. Checks
 

@@ -2,21 +2,21 @@
 
 ### Requirement: The Value rules list
 
-`#/sources/<id>` SHALL show, under the tables and only when the source has a rule, a section “Value rules” with every rule of the rules list, grouped by column (heading: table and column; for CSV the column only). A rule with `active: false` SHALL be greyed (`text-muted`), marked “column not in the file” (CSV) or “column not in the source”, and have `Remove` only. A viewer SHALL see no button. A Choices row opens the page scrolled to its column. No call writes to the source.
+`#/sources/<id>` SHALL show, under the tables and only when the source has a rule, a section “Value rules” with every rule of the rules list, grouped by column (heading: table and column; for CSV the column only). A rule with `active: false` SHALL be greyed (`text-muted`), marked “column not in the file” (CSV) or “column not in the source”, and have only `Remove rule` in its ⋯ menu. A viewer SHALL see no button and no menu. A Choices row opens it at its column. Nothing writes to the source.
 
 #### Scenario: Two columns
 
 - **GIVEN** one rule on `city` and two on `status`
-- **THEN** two groups, `city` with a table of one row and `status` of two, each row with its spellings and counts, and `Edit name` and `Remove` for an editor
+- **THEN** two groups, `city` with a table of one row and `status` of two, each row with its spellings and counts, and `Edit name` and a ⋯ menu for an editor
 
 #### Scenario: A rule whose column is gone
 
 - **GIVEN** a rule on `city` and a file with no `city`
-- **THEN** the row is greyed, reads “column not in the file”, and has `Remove` only
+- **THEN** the row is greyed, reads “column not in the file”, and its ⋯ menu holds only `Remove rule`
 
 #### Scenario: Remove
 
-- **WHEN** an editor presses `Remove` and then `Remove rule` in the dialog
+- **WHEN** an editor picks `Remove rule` in the ⋯ menu and then presses `Remove rule` in the dialog
 - **THEN** a `DELETE` is sent, the row is gone, and the widgets that used the rule change on their next run
 
 #### Scenario: No rule
@@ -27,7 +27,7 @@
 #### Scenario: A viewer
 
 - **WHEN** a viewer opens the source page
-- **THEN** the list shows and no `Edit name` or `Remove` does
+- **THEN** the list shows with no `Edit name` and no ⋯ menu
 
 ## ADDED Requirements
 
@@ -45,6 +45,15 @@ Each column's rules SHALL be a table like the other page tables (`page-table-wid
 - **WHEN** the page is wider than the table
 - **THEN** the table does not stretch and the actions sit next to the Spellings column
 
+### Requirement: The actions of a Value rules row
+
+For an `editor` or `admin` a row SHALL show one button, `Edit name`, and a ⋯ menu button named “Actions for <name>”. The menu holds `Remove rule` (danger tone); other changes add their items above it. An inactive rule has no `Edit name`. No `Remove` button is in the row.
+
+#### Scenario: Open the menu
+
+- **WHEN** an editor opens the ⋯ menu of the rule `email`
+- **THEN** it holds `Remove rule` and nothing has been sent
+
 ### Requirement: Editing a name in the Value rules table
 
 `Edit name` SHALL open the field “Name shown on charts” in the Name cell, with `Save` and `Cancel` in the actions cell; `Save` is a `PATCH`, `Escape` cancels and `Enter` saves. A failed save or removal SHALL show "The change was not saved. Try again." in that rule's row.
@@ -56,11 +65,11 @@ Each column's rules SHALL be a table like the other page tables (`page-table-wid
 
 ### Requirement: Removing rules asks first
 
-`Remove` in the list and `Undo` in Choices SHALL send nothing until confirmed in a dialog with `Cancel` (focused) and one danger button. One rule: title “Remove the rule “<name>”?”, button `Remove rule`. `Undo` of two or more rules: title “Separate all <g> groups in “<column>”?”, button `Separate`; confirming removes every rule of the column.
+`Remove rule` in a row's menu and `Undo` in Choices SHALL send nothing until confirmed in a dialog with `Cancel` (focused) and one danger button. One rule: title “Remove the rule “<name>”?”, button `Remove rule`. `Undo` of two or more rules: title “Separate all <g> groups in “<column>”?”, button `Separate`; confirming removes every rule of the column.
 
 #### Scenario: Remove one rule
 
-- **WHEN** an editor presses `Remove` on the rule `email`
+- **WHEN** an editor picks `Remove rule` for the rule `email`
 - **THEN** the dialog “Remove the rule “email”?” opens and no `DELETE` has been sent
 
 #### Scenario: Undo of six groups
@@ -71,16 +80,16 @@ Each column's rules SHALL be a table like the other page tables (`page-table-wid
 #### Scenario: Undo of one rule
 
 - **WHEN** an editor presses `Undo` on a row of one rule `email`
-- **THEN** the dialog of `Remove` for `email` opens
+- **THEN** the dialog of `Remove rule` for `email` opens
 
 ### Requirement: What the removal dialog says
 
-For one rule the text SHALL be “<spellings> will show as separate values again.” (quoted, at most 5, then "and N more"; one spelling: “… will show again as stored.”). For several groups: “They will show as separate values again.” Then, when `dashboards` > 0, “This changes <n> dashboard(s).”, then “Your file doesn’t change.” (CSV) or “Your data source doesn’t change.”. An inactive rule shows only the last sentence.
+For one rule the text SHALL be “<spellings> will show as separate values again.” (quoted, at most 5, then "and N more"; one spelling: “… will show again as stored.”). For several groups: “They will show as separate values again.” Then, when `dashboards` > 0, “The numbers will change in <n> dashboard(s).”, then “Your file stays as it is.” (CSV) or “Your database stays as it is.”. An inactive rule shows only the last sentence.
 
 #### Scenario: Two spellings in two dashboards
 
 - **GIVEN** a CSV source and the rule `email` of `email` and `email `, read by 2 dashboards
-- **THEN** the text reads “email” and “email ” will show as separate values again. This changes 2 dashboards. Your file doesn’t change.
+- **THEN** the text reads “email” and “email ” will show as separate values again. The numbers will change in 2 dashboards. Your file stays as it is.
 
 #### Scenario: No dashboard
 

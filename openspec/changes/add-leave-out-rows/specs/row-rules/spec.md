@@ -14,7 +14,7 @@ A row rule SHALL hold the source, table, column, `test` (`after_today`, or `nine
 
 Every place that applies value rules SHALL also apply the active `leave_out` rules of the source: runs, filter options, exports, alerts, reports, cost checks, Show query and Copy for AI. A rule is read at the time of the run. `after_today` SHALL compare with the UTC day of that run, so a row counts again once its day has come.
 
-#### Scenario: Leave out future tickets
+#### Scenario: Exclude future tickets
 
 - **GIVEN** a rule `after_today` on `tickets.created_at`
 - **WHEN** a count of tickets runs on 27 Dec 2026
@@ -36,7 +36,7 @@ A rule whose table or column is gone, hidden, or no longer of a fitting type (`d
 
 ### Requirement: Routes of row rules
 
-`GET /api/v1/sources/:id/row-rules` SHALL list the `leave_out` rules with `id`, `table`, `column`, `test`, `value`, `active`, `actor`, `createdAt`, to anyone who can use the source. `DELETE …/row-rules/:ruleId` SHALL need `editor` or `admin` with use access, answer `204` and write an Activity row; an unknown rule is `404` `rule_not_found`. No route creates a rule.
+`GET /api/v1/sources/:id/row-rules` SHALL list the `leave_out` rules with `id`, `table`, `column`, `test`, `value`, `active`, `actor`, `createdAt`, `rows` (rows it drops now) and `dashboards` (dashboards of the source that read the table, hidden ones counted, none named), to anyone who can use the source. `DELETE …/row-rules/:ruleId` SHALL need `editor` or `admin` with use access, answer `204` and write an Activity row; an unknown rule is `404` `rule_not_found`. No route creates a rule.
 
 #### Scenario: A viewer
 
@@ -45,18 +45,18 @@ A rule whose table or column is gone, hidden, or no longer of a fitting type (`d
 
 ### Requirement: Row rules in Activity
 
-A leave out, a keep, a remove and an undo SHALL each write one audit row of kind `settings` with the text "Rows left out by “<column>” (<source>)", "Rows kept by “<column>” (<source>)", "Row rule removed in “<column>” (<source>)" or "Row rule undone in “<column>” (<source>)". The text SHALL hold no value and no count.
+An exclusion, a keep, an include-again and an undo SHALL each write one audit row of kind `settings` with the text "Rows excluded by “<column>” (<source>)", "Rows kept by “<column>” (<source>)", "Rows included again by “<column>” (<source>)" or "Row rule undone in “<column>” (<source>)". The text SHALL hold no value and no count.
 
-#### Scenario: A leave out
+#### Scenario: An exclusion
 
-- **WHEN** an editor leaves rows out
+- **WHEN** an editor excludes rows
 - **THEN** Activity has the first text, with the actor and the dashboard
 
 ### Requirement: The run result says what was left out
 
 For each active rule on the widget's base table that drops rows of its query, the run result's `unusual` SHALL carry the entry of `unusual-rows` with `leftOut: true` and `count` the rows dropped under the widget's own filters, in place of the unflagged entry for the same finding. A `Filter` widget carries none. A failed count leaves the entry out and never fails the run.
 
-#### Scenario: A KPI after Leave out
+#### Scenario: A KPI after Exclude
 
 - **WHEN** a count of tickets is run with 3 rows dropped
 - **THEN** `unusual` has one `after_today` entry with `leftOut: true` and `count` 3
