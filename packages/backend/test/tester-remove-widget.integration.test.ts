@@ -1,4 +1,5 @@
 import { buildPrompt, describeCatalog } from "@paneloom/model";
+import { REPLACED, undoKeepMoney } from "../../model/test/tester-keep-money-lines.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createFixtures, D, json, SRC_URL, startService, type Service } from "./api-harness.js";
 
@@ -403,7 +404,7 @@ describe("The prompts changed only by the catalog description", () => {
     );
   });
 
-  it("a plain generate system message is 11 922 characters: the old length plus the 330 of the description (and the 1 010 of the two lines of value-rules-in-prompt, and the 1 033 of the snapshot line of snapshot-measures) and nothing else", () => {
+  it("a plain generate system message is 12 758 characters: the 836 of the wording of keep-money-and-mixed-bases, and under it 11 922, the old length plus the 330 of the description (and the 1 010 of the two lines of value-rules-in-prompt, and the 1 033 of the snapshot line of snapshot-measures) and nothing else", () => {
     const schema = {
       namespace: "s",
       tables: [
@@ -418,7 +419,12 @@ describe("The prompts changed only by the catalog description", () => {
       source: "s",
       priorClarifications: 0,
     } as Any);
-    expect(built.messages[0]!.content).toHaveLength(11922);
-    expect(built.messages[0]!.content).toContain(describeCatalog());
+    const content = built.messages[0]!.content;
+    // the schema carries no data check, so the two signal lines (the first two pairs) are not in this message
+    for (const [added] of REPLACED.slice(0, 2)) expect(content).not.toContain(added);
+    for (const [added] of REPLACED.slice(2)) expect(content).toContain(added);
+    expect(undoKeepMoney(content)).toHaveLength(11922);
+    expect(content).toHaveLength(11922 + 836);
+    expect(content).toContain(describeCatalog());
   });
 });
