@@ -4,10 +4,10 @@ Slice 1 (`add-unusual-row-notes`) says that rows are unusual, but the person wou
 
 ## What Changes
 
-- A chat card per finding with `Show rows`, `Keep`, `Leave out`.
-- A decision stored per source. `Leave out` makes every query of that table skip the rows (a `WHERE` condition; the source is never written), with a dashboard version and Undo. `Keep` stops the question.
-- Widgets say "3 tickets dated after today left out".
-- A list with `Remove` on the source page.
+- A chat card per finding with `Show rows`, `Keep`, `Exclude`.
+- A decision stored per source. `Exclude` makes every query of that table skip the rows (a `WHERE` condition; the source is never written), with a dashboard version and Undo. `Keep` stops the question.
+- Widgets say "3 tickets dated after today excluded".
+- An "Excluded rows" table on the source page with `Include again`, which asks first.
 
 ## Capabilities
 

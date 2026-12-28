@@ -7,11 +7,11 @@ Issue #1262 (found on build d9d2496): the merge is right, what surrounds it is n
 ## What Changes
 
 - Choices merge row: actions on a second row; editor `Change` and `Undo`, viewer `Show`.
-- Value rules list: a table (Name, Spellings, actions) per column.
-- Popover: "Merged by you / <name> / manually"; "Full list in Choices" only with "and N more".
+- Value rules list: a table (Name, Spellings, actions) per column; the row shows `Edit name`, and `Remove rule` is in a ⋯ menu.
+- Popover: "Merged by you / <name> / manually"; "Full list in Value rules" (a link) only with "and N more".
 - Chat: one sentence and one change row after a bulk merge; no per-group lines.
 - Renamed values: popover "Renamed from …", Choices "1 renamed"; the rule keeps who renamed it.
-- `Remove` and `Undo` in Choices ask first and say how many dashboards change.
+- `Remove` and `Undo` in Choices ask first and say in how many dashboards the numbers will change.
 
 Item 7 of the issue (decimals) is the change `bar-label-decimals`.
 
