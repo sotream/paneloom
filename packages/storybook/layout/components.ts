@@ -130,6 +130,35 @@ try {
     const table = await j.locator(".pl-jobs").evaluate((el) => ({ table: Math.round(el.getBoundingClientRect().width), wrap: Math.round(el.parentElement!.getBoundingClientRect().width) }));
     if (cols.some((w) => w > 280 + 1)) problems.push(`[${theme}] the alert columns are ${cols.join(", ")} px; none should pass 280`);
     if (table.table >= table.wrap) problems.push(`[${theme}] the alert table is ${table.table} px in a ${table.wrap} px page; with no fill column it should end at its last column`);
+    // activity-log "Fixed columns", "A narrow window"; app-navigation "A pinned actions column"
+    await j.setViewportSize({ width: 1440, height: 900 });
+    await open(j, "activityrow--list", theme);
+    const activity = () => j.locator(".pl-activity-wrap").evaluate((w) => {
+      const chevron = w.querySelector("tbody .pl-activity__toggle")!.getBoundingClientRect();
+      const box = w.getBoundingClientRect();
+      return {
+        frame: Math.round(box.width), sideways: w.scrollWidth - w.clientWidth, chevronInside: chevron.right <= box.right && chevron.left >= box.left,
+        cols: [...w.querySelectorAll("thead tr > *")].map((c) => Math.round(c.getBoundingClientRect().width)),
+      };
+    });
+    const before = await activity();
+    await j.locator(".pl-activity__col--dashboard > .pl-activity__text").first().evaluate((el) => (el.textContent = "A source with a very long name ".repeat(3)));
+    const after = await activity();
+    const [time, event, ...rest] = before.cols;
+    if (before.frame !== 960 || before.sideways > 0 || !before.chevronInside || time !== 56 || Math.abs(event! - 370) > 1 || rest.join() !== "128,176,112,64,52" || after.cols.join() !== before.cols.join())
+      problems.push(`[${theme}] the Activity table at 1440 px: ${JSON.stringify({ before, after })}; a 960 px frame, columns 56, 370, 128, 176, 112, 64, 52 that a long value does not move`);
+    await j.setViewportSize({ width: 700, height: 900 });
+    const narrow = await activity();
+    if (narrow.sideways <= 0 || !narrow.chevronInside || narrow.cols[1] !== 240 || (await sideways(j)) > 0) problems.push(`[${theme}] the Activity table at 700 px: ${JSON.stringify(narrow)}; Event 240, the frame scrolls, the chevron stays in it`);
+    await open(j, "alertrow--reports", theme);
+    const pinned = await j.locator(".pl-jobs-wrap").evaluate((w) => {
+      const box = w.getBoundingClientRect();
+      const menu = w.querySelector("tbody .pl-jobs__menu button")!;
+      const m = menu.getBoundingClientRect();
+      return { sideways: w.scrollWidth - w.clientWidth, inside: m.right <= box.right && menu.contains(document.elementFromPoint(m.x + m.width / 2, m.y + m.height / 2)) };
+    });
+    if (pinned.sideways <= 0 || !pinned.inside) problems.push(`[${theme}] the ⋯ of Reports at 700 px: ${JSON.stringify(pinned)}; the frame scrolls and ⋯ stays in it at scroll 0`);
+    await j.setViewportSize({ width: 1280, height: 900 });
     await open(j, "jobstate--variants", theme);
     const chipH = await j.locator(".pl-job-state").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
     if (chipH.some((h) => Math.abs(h - 20) > 0.5)) problems.push(`[${theme}] a JobState is ${chipH.join(", ")} px high, it should be 20`);

@@ -52,12 +52,12 @@ export function ActivityRow(p: ActivityRowProps) {
             {p.event.subtitle !== undefined && <span className="pl-activity__secondary">{p.event.subtitle}</span>}
           </div>
         </td>
-        <td className="pl-activity__cell pl-activity__col--by"><span className="pl-activity__text">{p.by}</span></td>
+        <td className="pl-activity__cell pl-activity__col--by"><span className="pl-activity__text" title={p.by}>{p.by}</span></td>
         <td className="pl-activity__cell pl-activity__col--dashboard">
-          <span className="pl-activity__text" data-muted={p.dashboard.muted || undefined}>{p.dashboard.text}</span>
+          <span className="pl-activity__text" data-muted={p.dashboard.muted || undefined} title={p.dashboard.text}>{p.dashboard.text}</span>
         </td>
         <td className="pl-activity__cell pl-activity__col--status">
-          <span className="pl-activity__text" data-error={p.status.error || undefined}>{p.status.text}</span>
+          <span className="pl-activity__text" data-error={p.status.error || undefined} title={p.status.text}>{p.status.text}</span>
         </td>
         <td className="pl-activity__cell pl-activity__col--took pl-t-data">{p.took}</td>
         <td className="pl-activity__cell pl-activity__col--toggle">

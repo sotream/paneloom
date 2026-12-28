@@ -148,12 +148,12 @@ export async function withPromptRulesOf(deps: ApiDeps, source: Pick<SourceRow, "
 const audited = (c: Q, source: SourceRow, actor: Actor | null, traceId: string | undefined, dashboardId: string | null, text: string) =>
   insertAudit(c as never, { kind: "settings", status: "ok", durationMs: 0, sourceId: source.id, dashboardId, text, ...(traceId !== undefined && { traceId }), actor });
 
-/** The one audit row of a change of a rule: the words of `value-rules`, the column's name the only data word; no spelling, no rule name, no count of rows. */
+/** The one audit row of a change of a rule: the words of `value-rules`, the column's name the only data word; no spelling, no rule name, no count of rows (a removal counts its spellings). */
 export const ruleAudit = {
   added: (column: string, source: string, n: number, groups = 1, ai = false) =>
     (groups > 1 ? `Value rules added: ${groups} groups, ${n} spellings in “${column}” (${source})` : `Value rule added: ${n} spellings merged in “${column}” (${source})`) + (ai ? " (suggested by AI)" : ""),
   renamed: (column: string, source: string) => `Value rule renamed in “${column}” (${source})`,
-  removed: (column: string, source: string) => `Value rule removed in “${column}” (${source})`,
+  removed: (column: string, source: string, n: number) => `Value rule removed (${n} ${n === 1 ? "spelling" : "spellings"}) in “${column}” (${source})`,
   kept: (column: string, source: string, groups: number) => `Kept separate: ${groups} groups in “${column}” (${source})`,
   undone: (column: string, source: string) => `Value rule undone in “${column}” (${source})`,
 };
@@ -255,7 +255,7 @@ export function valueRuleRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const rule = await ruleOf(source.id, p.ruleId);
       await inTransaction(pool, async (c) => {
         await c.query("DELETE FROM value_rules WHERE id = $1", [rule.id]);
-        await audited(c, source, req.actor, req.traceId, null, ruleAudit.removed(rule.column_name, source.name));
+        await audited(c, source, req.actor, req.traceId, null, ruleAudit.removed(rule.column_name, source.name, rule.values.length));
       });
       return reply.code(204).send();
     },

@@ -51,9 +51,9 @@ const DASHBOARD_JOBS = /^Deleted dashboard ([\s\S]*?)(?:, and (\d+) alerts and r
 const SOURCE_DASHBOARDS = /^Deleted source ([\s\S]*) with (\d+) (dashboards?)$/;
 
 /** Line 1: what happened to what; other kinds keep their word. */
-export function eventTitle(e: Pick<ActivityEntry, "kind" | "dashboardId" | "sourceId">): string {
+export function eventTitle(e: Pick<ActivityEntry, "kind" | "dashboardId" | "sourceId" | "text">): string {
   if (e.kind === "delete") return e.dashboardId ? "Dashboard deleted" : "Source deleted";
-  if (e.kind === "settings" && e.sourceId) return "Source changed";
+  if (e.kind === "settings" && e.sourceId) return e.text?.startsWith("Added source ") ? "Source added" : "Source changed";
   return kindText(e.kind);
 }
 
@@ -78,7 +78,7 @@ function detailText(kind: string, text: string): string {
     if (s) return s[2] === "0" ? "" : `With ${s[2]} ${s[3]}`;
   } else if (kind === "settings") {
     const added = /^Added source [\s\S]* \(([^()]*)\)$/.exec(text);
-    if (added) return `Added (${added[1]})`;
+    if (added) return added[1]!;
     if (text.startsWith("Renamed source ")) return text.replace("Renamed source ", "Renamed ");
     const rule = /^((?:Value rules? |Kept separate: )[\s\S]*?”) \([\s\S]*?\)( \(suggested by AI\))?$/.exec(text);
     if (rule) return `${rule[1]}${rule[2] ?? ""}`;
