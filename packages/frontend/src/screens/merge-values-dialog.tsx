@@ -50,6 +50,9 @@ export function MergeValuesDialog({ sourceId, csv, rule, taken, onClose, onMerge
   const title = step === 1 ? `Merge “${rule.name}” with…` : picks.length === 1 ? `Merge “${rule.name}” and “${picks[0]!.name}”?` : `Merge ${picks.length + 1} values?`;
   const shown = options.filter((o) => !query.trim() || [o.name, ...o.values.map((v) => v.value)].some((s) => loose(s).includes(loose(query))));
 
+  // a refused name opens at step 2: nothing is shown until its value is known, or step 1 would flash first
+  if (taken !== undefined && load.state === "loading") return null;
+
   async function merge() {
     setBusy(true);
     setError({});

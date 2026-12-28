@@ -57,8 +57,13 @@ describe("merge on the Value rules page", () => {
     const field = screen.getByRole("textbox", { name: "Name shown on charts" });
     await user.clear(field);
     await user.type(field, "email{Enter}");
+    const titles = new Set<string>();
+    const watch = new MutationObserver(() => document.querySelectorAll('[role="dialog"] h2').forEach((h) => titles.add(h.textContent!)));
+    watch.observe(document.body, { childList: true, subtree: true, characterData: true });
     await user.click(await screen.findByRole("button", { name: "merge them" }));
     expect(await screen.findByRole("dialog", { name: "Merge “in_app” and “email”?" })).toBeTruthy();
+    watch.disconnect();
+    expect([...titles]).toEqual(["Merge “in_app” and “email”?"]); // step 1 was never on screen
   });
 
   it("a merged row lists what was merged and can be undone", async () => {
