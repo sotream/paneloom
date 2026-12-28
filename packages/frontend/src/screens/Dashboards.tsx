@@ -180,7 +180,8 @@ export function Dashboards({ q = "", source: sourceParam, sort: sortParam }: { q
                   match={widgets.length ? matchLine(widgets) : undefined}
                   source={load.data.names.get(d.sourceId) ?? NEUTRAL_SOURCE}
                   updated={
-                    <time dateTime={d.updatedAt} title={fullTime(d.updatedAt)}>
+                    <time dateTime={d.updatedAt} title={`Updated ${fullTime(d.updatedAt)}`}>
+                      <span className="sr-only">Updated </span>
                       {relativeTime(new Date(d.updatedAt).getTime(), now())}
                     </time>
                   }

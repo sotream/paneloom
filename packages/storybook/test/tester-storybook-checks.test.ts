@@ -905,7 +905,7 @@ describe.skipIf(!built)("dashboard-card-tilt", () => {
     await close(p);
   });
 
-  it("keyboard focus: focus-ring-canvas on the thumbnail, no lean, no rim", async () => {
+  it("keyboard focus: focus-ring-canvas on the card (dashboard-card-frame), no lean, no rim", async () => {
     const p = await open("dashboardcard--in-the-grid");
     for (let i = 0; i < 4; i++) {
       await p.keyboard.press("Tab");
@@ -916,7 +916,7 @@ describe.skipIf(!built)("dashboard-card-tilt", () => {
     const s = await state(p);
     expect(s.none, "no transform on the thumbnail").toBe(true);
     expect(s.rim).toBe(0);
-    const ring = await p.evaluate(() => { const probe = document.createElement("div"); document.body.appendChild(probe); probe.style.boxShadow = "var(--effect-focus-ring-canvas)"; const v = getComputedStyle(probe).boxShadow; probe.remove(); return [v, getComputedStyle(document.querySelector(".pl-dcard .pl-thumb")!).boxShadow]; });
+    const ring = await p.evaluate(() => { const probe = document.createElement("div"); document.body.appendChild(probe); probe.style.boxShadow = "var(--effect-focus-ring-canvas)"; const v = getComputedStyle(probe).boxShadow; probe.remove(); return [v, getComputedStyle(document.querySelector(".pl-dcard")!).boxShadow]; });
     expect(ring[1]).toBe(ring[0]);
     await close(p);
   });
@@ -948,18 +948,18 @@ describe.skipIf(!built)("dashboard-card-tilt", () => {
     expect(s.rim).toBe(0);
     expect(s.cardTop).toBe((await state(p)).cardTop);
     const want = await p.evaluate(() => { const pr = document.createElement("div"); document.body.appendChild(pr); pr.style.borderColor = "var(--color-border-strong)"; pr.style.boxShadow = "var(--effect-shadow-popover)"; const o = [getComputedStyle(pr).borderTopColor, getComputedStyle(pr).boxShadow]; pr.remove(); return o; });
-    const got = await p.evaluate(() => { const cs = getComputedStyle(document.querySelector(".pl-dcard .pl-thumb")!); return [cs.borderTopColor, cs.boxShadow]; });
+    const got = await p.evaluate(() => { const cs = getComputedStyle(document.querySelector(".pl-dcard")!); return [cs.borderTopColor, cs.boxShadow]; });
     expect(got).toEqual(want);
     await close(p);
   });
 
   for (const theme of THEMES) {
-    it(`one hover language (${theme}): the source card and the dashboard thumbnail take the same border-strong and shadow-popover, and the ⋯ shows on both`, async () => {
+    it(`one hover language (${theme}): the source card and the dashboard card take the same border-strong and shadow-popover, and the ⋯ shows on both`, async () => {
       const probe = (p: Page) => p.evaluate(() => { const pr = document.createElement("div"); document.body.appendChild(pr); pr.style.borderColor = "var(--color-border-strong)"; pr.style.boxShadow = "var(--effect-shadow-popover)"; const o = { border: getComputedStyle(pr).borderTopColor, shadow: getComputedStyle(pr).boxShadow }; pr.remove(); return o; });
       const frame = (p: Page, sel: string) => p.evaluate((s) => { const el = document.querySelector(s)!; const cs = getComputedStyle(el); const btn = el.closest(".pl-dcard, .pl-scard")!.querySelector("button[aria-label^='Actions for']")!; return { border: cs.borderTopColor, shadow: cs.boxShadow, transform: getComputedStyle(el.closest(".pl-dcard, .pl-scard")!).transform, menu: getComputedStyle(btn).color }; }, sel);
       const out: Record<string, Awaited<ReturnType<typeof frame>> & { before: Awaited<ReturnType<typeof frame>> }> = {};
       let want = { border: "", shadow: "" };
-      for (const [story, sel] of [["dashboardcard--states", ".pl-dcard .pl-thumb"], ["sourcecard--states", ".pl-scard"]] as const) {
+      for (const [story, sel] of [["dashboardcard--states", ".pl-dcard"], ["sourcecard--states", ".pl-scard"]] as const) {
         const p = await open(story, theme);
         want = await probe(p);
         const before = await frame(p, sel);

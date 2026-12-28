@@ -346,7 +346,7 @@ describe("one date format in the browser", () => {
         expect(m, t).not.toBeNull();
         expect(!!m![1], `+${days} d: ${m![0]}`).toBe(expectYear);
         const tip = await page.locator(`[title*="${day} ${upd.getUTCFullYear()}"]`).first().getAttribute("title");
-        expect(tip).toBe(`${day} ${upd.getUTCFullYear()}, ${hh}`);
+        expect(tip).toBe(`Updated ${day} ${upd.getUTCFullYear()}, ${hh}`); // a dashboard card puts "Updated " first (dashboard-card-frame)
         expect(tip).not.toMatch(/AM|PM|\//);
         await context.close();
       }

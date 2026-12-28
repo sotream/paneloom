@@ -48,7 +48,7 @@ export const Empty: Story = {
   ),
 };
 
-/** What the scaling does. A one-row layout is drawn from the top at the height of a row of a three-row one; a long layout is scaled down to fit; a `Filter` is not drawn; a widget of an unknown type is an empty cell. The icons `DatabaseIcon` (a database source) and `LayoutGridIcon` (the empty label) are used by the cards and the empty states. */
+/** What the scaling does. A one-row layout is drawn from the top at the height of a row of a three-row one; a long layout is scaled down to fit, up to 12 rows (the next story shows more); a `Filter` is not drawn; a widget of an unknown type is an empty cell. The icons `DatabaseIcon` (a database source) and `LayoutGridIcon` (the empty label) are used by the cards and the empty states. */
 export const Scaling: Story = {
   render: () => (
     <Row>
@@ -72,6 +72,15 @@ export const Tall: Story = {
           w(0, 8, 12, 4, "DataTable"),
         ]}
       />
+    </div>
+  ),
+};
+
+/** More than 12 rows: the rows keep the height they have in a 12-row layout, the frame's bottom edge cuts the drawing and cells wholly below it are not drawn. */
+export const Large: Story = {
+  render: () => (
+    <div style={card}>
+      <LayoutThumbnail widgets={[w(0, 0, 4, 2, "KpiCard"), w(4, 0, 4, 2, "KpiCard"), w(8, 0, 4, 2, "KpiCard"), w(0, 2, 8, 4, "LineChart"), w(8, 2, 4, 4, "BarChart"), w(0, 6, 12, 5, "DataTable"), w(0, 11, 6, 4, "BarChart"), w(6, 11, 6, 4, "LineChart"), w(0, 15, 12, 5, "DataTable")]} />
     </div>
   ),
 };

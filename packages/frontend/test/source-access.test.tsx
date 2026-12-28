@@ -111,7 +111,7 @@ describe("the source access dialog", () => {
 });
 
 describe("a restricted dashboard card", () => {
-  it("starts its meta line with the lock and Restricted ·", async () => {
+  it("has a lock named Restricted after the name", async () => {
     const api = fakeApi();
     api.on("GET", "/api/v1/dashboards", {
       body: {
@@ -123,11 +123,9 @@ describe("a restricted dashboard card", () => {
     });
     api.on("GET", "/api/v1/sources", { body: { sources: [CRM] } });
     renderApp(api, { hash: "#/dashboards" });
-    const meta = (await screen.findByRole("link", { name: "Sales pipeline" })).closest("li")!.querySelector(".pl-dcard__meta")!;
-    expect(meta.textContent).toMatch(/^Restricted · Sales CRM · 4 widgets · Updated /);
-    expect(meta.querySelector("svg.pl-dcard__lock")).not.toBeNull();
-    const open = screen.getByRole("link", { name: "Open one" }).closest("li")!.querySelector(".pl-dcard__meta")!;
-    expect(open.textContent).not.toContain("Restricted");
-    expect(open.querySelector("svg")).toBeNull();
+    const card = (await screen.findByRole("link", { name: "Sales pipeline" })).closest("li")!;
+    expect(within(card).getByRole("img", { name: "Restricted" }).getAttribute("title")).toBe("Restricted");
+    expect(card.textContent).not.toContain("Restricted");
+    expect(screen.getByRole("link", { name: "Open one" }).closest("li")!.querySelector(".pl-dcard__lock")).toBeNull();
   });
 });

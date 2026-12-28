@@ -74,7 +74,7 @@ export { Illustration, type IllustrationName, type IllustrationProps } from "./I
 export { IdeaCard, type IdeaCardProps, type IdeaType } from "./IdeaCard.js";
 export { SourceChoiceCard, type SourceChoiceCardProps } from "./SourceChoiceCard.js";
 export { EmptyState, type EmptyStateProps } from "./EmptyState.js";
-export { DashboardCard, dashboardMeta, type DashboardCardProps } from "./DashboardCard.js";
+export { DashboardCard, type DashboardCardProps } from "./DashboardCard.js";
 export { SourceCard, SOURCE_TYPES, sourceTypeLabel, type SourceCardProps, type SourceTypeEntry } from "./SourceCard.js";
 export { ChatPanel, ChatLog, ChatMessage, ChatSummary, ChatNote, ChatActions, ChatTurn, ChatOptions, ChatRemoveRow, ChatSourceLine, ScopeChip, MessageBox, sendDisabledReason, MAX_LINES, ChatWorkingDots, ChatWorkingMark, ChatTypeIcon, ChatWorking, ChatEnded, formatElapsed, WORKING_COUNTER_FROM, WORKING_LOCAL_FROM, type ChatWorkingProps, type ChatEndedProps, type ChatPanelProps, type ChatChangeRow, type MessageBoxProps } from "./Chat.js";
 export { JobState, JOB_STATE_WORDS, type JobStateKind, type JobStateProps } from "./JobState.js";
