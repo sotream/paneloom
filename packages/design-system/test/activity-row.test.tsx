@@ -24,7 +24,7 @@ describe("ActivityRow", () => {
   it("is a table with the six column headers, a day heading and a named chevron", () => {
     render(<Table />);
     const table = screen.getByRole("table", { name: "Activity" });
-    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Time", "Event", "By", "Dashboard", "Status", "Took"]);
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Time", "Event", "By", "Where", "Status", "Took"]);
     expect(within(table).getByText("Today").closest("th")?.getAttribute("scope")).toBe("rowgroup");
     expect(screen.getByText("Timeout").getAttribute("data-error")).toBe("true");
     expect(screen.getByText("Deleted dashboard").getAttribute("data-muted")).toBe("true");

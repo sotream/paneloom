@@ -112,13 +112,17 @@ export function xAxisPlan(labels: readonly string[], years: readonly number[] | 
 
 export type Segments = { solid: Pt[][]; dashed: [Pt, Pt][]; hollow: Pt[] };
 
+/** How many points at the end are partial. */
+export const partialTail = (p: { last: boolean; lastCount?: number }): number => (p.last ? (p.lastCount ?? 1) : 0);
+
 /**
- * The drawn parts of one series. A missing value (null) breaks the line. The segment into a partial end is dashed, the partial point is
+ * The drawn parts of one series. A missing value (null) breaks the line. The segments into a partial end are dashed, its points are
  * hollow, no other point is drawn.
  */
-export function segmentsOf(points: readonly (Pt | null)[], partial: { first: boolean; last: boolean }): Segments {
+export function segmentsOf(points: readonly (Pt | null)[], partial: { first: boolean; last: boolean; lastCount?: number }): Segments {
   const n = points.length;
   const out: Segments = { solid: [], dashed: [], hollow: [] };
+  const tail = partialTail(partial);
   let run: Pt[] = [];
   const flush = () => {
     if (run.length > 1) out.solid.push(run);
@@ -131,7 +135,7 @@ export function segmentsOf(points: readonly (Pt | null)[], partial: { first: boo
       flush();
       continue;
     }
-    if ((partial.first && i === 0) || (partial.last && i === n - 2)) {
+    if ((partial.first && i === 0) || i >= n - 1 - tail && tail > 0) {
       flush();
       out.dashed.push([a, b]);
       continue;
@@ -141,7 +145,7 @@ export function segmentsOf(points: readonly (Pt | null)[], partial: { first: boo
   }
   flush();
   if (partial.first && points[0]) out.hollow.push(points[0]);
-  if (partial.last && n > 1 && points[n - 1]) out.hollow.push(points[n - 1]!);
+  if (n > 1) for (let i = Math.max(partial.first ? 1 : 0, n - tail); i < n; i++) if (points[i]) out.hollow.push(points[i]!);
   return out;
 }
 

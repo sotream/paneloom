@@ -50,7 +50,7 @@ The result of `POST /api/v1/dashboards/:id/widgets/:widgetId/run` SHALL include 
 
 ### Requirement: The run result can carry two data-quality facts
 
-For a non-empty result, the run result SHALL be able to carry **`repeats`** `[{ column, rows, distinct }]` and **`nonPositive`** `{ field, count, negativeOnly }`, as `data-quality-notes` defines them, with one change to when the second extra aggregate (the count of the non-positive rows with one more filter) runs: it SHALL run whenever the target is an `avg` field, whatever data-quality notes are already known, and for a `sum` target only when fewer than two data-quality notes are known from the first aggregate. Everything else SHALL stay as defined there: at most two extra aggregates per run in all, executed after the main query inside the run's source call with its row limit and abort signal and only the time that remains of the run's timeout, no budget unit, no audit row, a failed or skipped extra query leaves its facts out without failing the run, the widget's `sql`, `displaySql` and `params` unchanged, and no use of the facts by a model or in Copy for AI.
+A non-empty run result MAY carry `repeats` `[{ column, rows, distinct }]` and `nonPositive` `{ field, count, negativeOnly }`, as `data-quality-notes` defines them. The `nonPositive` query SHALL run for an `avg` target whatever notes are known, and for a `sum` target only when fewer than two data-quality notes are known. Apart from the checks of `unusual-rows`, a run SHALL send at most two extra aggregates, bounded as "The limits of the data-fact queries" says.
 
 #### Scenario: An average with two notes known
 
@@ -237,3 +237,92 @@ The run extras SHALL report `partialBuckets` for a KpiCard with a week, month, q
 
 - **WHEN** the bucket is day or hour
 - **THEN** nothing is partial
+
+### Requirement: A bucket that today has not left is partial
+
+For `week`, `month`, `quarter` and `year` buckets, `partialBuckets.last` SHALL be true, whatever 'The run result can carry three data facts' says of the maximum date, when the last bucket holds today (UTC) or is after it, or ends after `until`. `until` SHALL be the latest date of the filtered rows that is not after today, absent when there is none. It applies to `LineChart` and `KpiCard`.
+
+#### Scenario: Rows dated in the future
+
+- **GIVEN** today is 27 Dec 2026, monthly data up to 2 Dec 2026 and three rows of 5 to 7 Jan 2027
+- **WHEN** the chart runs
+- **THEN** `partialBuckets` has `last: true`, `lastCount: 2` and `until: "2026-12-02"`
+
+#### Scenario: The current month with no future rows
+
+- **WHEN** today is 31 Dec 2026 and the data runs until 31 Dec 2026
+- **THEN** December is partial
+
+#### Scenario: A finished month
+
+- **WHEN** today is 2 Jan 2027 and the data runs until 31 Dec 2026
+- **THEN** December is not partial
+
+### Requirement: The run result counts the trailing partial buckets
+
+`partialBuckets` SHALL carry `lastCount`, the number of trailing result buckets that are partial, only when it is 2 or more; `last: true` without it means one. A trailing bucket is partial by the rule of 'A bucket that today has not left is partial'.
+
+#### Scenario: One partial bucket
+
+- **WHEN** only the last bucket is partial
+- **THEN** `lastCount` is absent
+
+### Requirement: Finding the latest date that is not after today
+
+Only when the maximum date of the filtered rows is after today, the run extras SHALL send one more single-row aggregate, the maximum of the bucket's column with the added filter "not after today", beyond the limit of extra queries in 'The run result can carry two data-quality facts'. It follows the same time, budget, audit and failure rules as the other extra queries. When it fails, `until` is absent and the calendar rule still applies.
+
+#### Scenario: No future date
+
+- **WHEN** no date of the filtered rows is after today
+- **THEN** no additional query is sent
+
+### Requirement: What a cleaning filter is
+
+A cleaning filter is a query filter `gte 0` or `gt 0` on a column that a `sum`, `avg` or `sum_last` measure of the same query reads. The `missing` and `repeats` facts SHALL be counted under the widget's other filters only. Every other filter still applies. `nonPositive` stays counted under all filters. The widget's own query, rows, SQL and audit row SHALL NOT change.
+
+#### Scenario: A cleaning filter hid the empty rows
+
+- **GIVEN** an average of `first_response_minutes` with that column `gte 0`, over 8,978 rows of which 186 are empty and none negative
+- **THEN** `missing` says 186 of 8,978
+
+#### Scenario: A filter the person asked for
+
+- **WHEN** the query also filters `channel` to "email"
+- **THEN** the counts are of email rows only
+
+### Requirement: The run result says how many rows a cleaning filter left out
+
+For each of the first two cleaning filters the run result SHALL carry in `leftOut` `{ field, count, zeroToo }`: the rows that pass the other filters and are below 0 (`gte`), or 0 or less (`gt`, `zeroToo` true); only when `count` is above 0. Each takes one single-row aggregate under the rules of the other extra queries, beyond their limit of two; a failure leaves that entry out.
+
+#### Scenario: Returns left out
+
+- **WHEN** a sum of `amount` filters `amount gte 0` and 54 rows are negative
+- **THEN** `leftOut` is `[{ field: "amount", count: 54, zeroToo: false }]`
+
+#### Scenario: Nothing removed
+
+- **WHEN** no row is below 0
+- **THEN** `leftOut` is absent
+
+### Requirement: Gaps of a sum_last measure on the days it uses
+
+For `sum_last`, `missing` SHALL count only rows on the days the shown values use: in each group and time bucket, the last day with data. An entry carries `days` (those with a gap), `missing` and `total` (the rows of those days). A `KpiCard` with a time bucket counts only the bucket whose value it shows. One extra query; a truncated answer or a failure leaves the fact out.
+
+#### Scenario: A gap on the last day
+
+- **WHEN** 2 rows of 31 Oct have no `mrr_usd` and October's value uses 31 Oct
+- **THEN** `missing` has `missing: 2` and `days: ["2026-10-31"]`
+
+#### Scenario: A gap on another day
+
+- **WHEN** the only empty values are on 12 Oct
+- **THEN** `missing` is absent
+
+### Requirement: The limits of the data-fact queries
+
+The extra queries of the data-quality facts SHALL run after the main query, inside the run's source call, with its row limit and abort signal and only the time left of the run's timeout. They take no budget unit and write no audit row. A failed or skipped one leaves its facts out without failing the run, `sql`, `displaySql` and `params` stay unchanged, and no model and no Copy for AI text uses the facts.
+
+#### Scenario: A rejected extra query
+
+- **WHEN** the source rejects an extra query
+- **THEN** the run succeeds without that fact

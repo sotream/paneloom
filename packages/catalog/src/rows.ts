@@ -382,7 +382,9 @@ export function mergeLayout<W extends RowWidget>(stored: readonly W[], answer: r
     if (before.has(x.id)) continue;
     const r = rows.find((o) => o.widgets.includes(x))!;
     const want: { w?: number; h?: number } = {};
-    if (x.layout.w !== r.w[r.widgets.indexOf(x)]) want.w = x.layout.w;
+    // a new KPI card joining KPI cards shares the row equally: its answered width is not a size asked for
+    const shares = r.widgets.length > 1 && r.widgets.every((o) => o.component === "KpiCard");
+    if (!shares && x.layout.w !== r.w[r.widgets.indexOf(x)]) want.w = x.layout.w;
     if (x.layout.h !== rowRules.defaultH[kind(x)]) want.h = x.layout.h;
     if (want.w !== undefined || want.h !== undefined) asked.set(x.id, want);
   }

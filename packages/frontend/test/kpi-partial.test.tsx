@@ -48,6 +48,15 @@ describe("a KPI with a partial last bucket", () => {
     expect(container.textContent).toContain("No comparison");
     expect(container.textContent).toContain("Partial month · data until 16 Nov");
   });
+  it("two partial buckets: the last complete month against the one before, the dashed end spans both", () => {
+    const rows = [...SEP_OCT_NOV, { month: "2026-12-01", total: 9 }, { month: "2027-01-01", total: 1 }];
+    const r = { ...result(rows), partialBuckets: { first: false, last: true, lastCount: 2 } } as RunResult;
+    const { container } = render(<KpiCard widget={widget} result={r} />);
+    expect(container.querySelector(".pl-kpi__value")!.textContent).toBe("44");
+    expect(container.textContent).toContain("vs Oct");
+    expect(container.querySelector(".pl-spark__line--partial")!.getAttribute("points")!.split(" ")).toHaveLength(3);
+    expect(dataNotes(widget, r)).toEqual([]);
+  });
   it("a complete last bucket is as before", () => {
     const { container } = render(<KpiCard widget={widget} result={result(SEP_OCT_NOV, false)} />);
     expect(container.querySelector(".pl-kpi__value")!.textContent).toBe("44");

@@ -52,7 +52,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
   // the first request is running: the canvas stays empty and the meta row says so
   const [building, setBuilding] = useState(false);
   // what the Ask AI component knows of the conversation, for the choice of layout
-  const [conv, setConv] = useState<{ id: string | undefined; settled: boolean; count: number; turn: boolean }>();
+  const [conv, setConv] = useState<{ id: string | undefined; settled: boolean; count: number; turn: boolean; covering: boolean }>();
   const [reloadKey, setReloadKey] = useState(0);
   const valueRules = useValueRulesState(id ? shown?.sourceId : undefined, (sid, signal) => api.valueRules(sid, signal));
   const [scopeId, setScopeId] = useState<string>();
@@ -88,7 +88,16 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
     if (shown.dashboard.widgets.some((w) => w.id === widget)) reveal(widget);
     replace(`#/dashboards/${encodeURIComponent(id)}`);
   }, [id, widget, shown?.id]);
-  const [washed, setWashed] = useState<{ ids: string[] }>();
+  const [washed, setWashed] = useState<{ ids: string[]; scrolled: boolean }>();
+  // whether the person scrolled the page since the running turn began (the chat log's own scroll does not reach `window`)
+  const scrolled = useRef(false);
+  useEffect(() => {
+    if (!conv?.turn) return;
+    scrolled.current = false;
+    const onScroll = () => (scrolled.current = true);
+    window.addEventListener("scroll", onScroll);
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [conv?.turn]);
   const [draft, setDraft] = useState<{ text: string; n: number; idea?: boolean }>();
   const [collapsed, setCollapsedState] = useState(() => readStored(COLLAPSED_KEY) === "1");
   const setCollapsed = (c: boolean) => {
@@ -137,6 +146,8 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
     }
     // the dashboard this page's own first request stored is already on screen (and its conversation is this page's)
     if (shown?.id === id) return;
+    // another dashboard: the last answer's changes are not washed or scrolled to on it
+    setWashed(undefined);
     setStarted(false);
     setBuilding(false);
     const c = new AbortController();
@@ -264,7 +275,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
   // a new version (a chat turn, an undo, an applied removal, a manual save, a rename) is dated now: the list answers with the server's time when the page is next opened
   const onRecord = (r: Pick<DashboardRecord, "id" | "version" | "dashboard" | "layoutRevision">, changed?: string[]) => {
     setShown((s) => (s ? { ...s, ...r, title: r.dashboard.title, updatedAt: new Date(now()).toISOString(), sourceLocked: s.sourceLocked || r.dashboard.widgets.length > 0 } : s));
-    if (changed && changed.length > 0) setWashed({ ids: changed });
+    if (changed && changed.length > 0) setWashed({ ids: changed, scrolled: scrolled.current });
   };
   async function reload(): Promise<number | undefined> {
     if (!shown) return undefined;
@@ -435,6 +446,7 @@ export function Dashboard({ id, alerts, widget }: { id?: string; /** A deep link
             hoverId={hoverId}
             onLowChange={setLowIds}
             washed={washed}
+            covered={conv?.covering === true}
             filtersRef={chosenFilters}
             alertsLink={alerts}
             sourceList={sources.state === "ok" ? list : undefined}

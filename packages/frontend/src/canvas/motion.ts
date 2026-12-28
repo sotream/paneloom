@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MutableRefObject } from "react";
+import { useEffect, useRef, useState, type MutableRefObject, type RefObject } from "react";
 
 /** How long the wash of a widget changed through the chat is held, in ms. The designer's value; it has no motion token, so it is here and not in a stylesheet. */
 export const HIGHLIGHT_HOLD_MS = 1200;
@@ -46,6 +46,18 @@ export function useDrawOnce(drawn: MutableRefObject<boolean>, shown: boolean): b
     if (shown) drawn.current = true;
   }, [shown, drawn]);
   return decided.current === true;
+}
+
+/** Whether at least half of the element has been seen in the window at this moment. Without `IntersectionObserver` it counts as in view. */
+export function useInView(ref: RefObject<Element | null>): boolean {
+  const [inView, setInView] = useState(typeof IntersectionObserver === "undefined");
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined" || !ref.current) return;
+    const o = new IntersectionObserver((entries) => setInView(entries[entries.length - 1]!.intersectionRatio >= 0.5), { threshold: 0.5 });
+    o.observe(ref.current);
+    return () => o.disconnect();
+  }, [ref]);
+  return inView;
 }
 
 /**

@@ -5,8 +5,8 @@
 
 ## 2. API
 
-- [ ] 2.1 `value-rules.ts`: `GET .../merge-options` (read with `readValues`; count all dashboards of the source that read the column, reusing the function of `keep-finding-open` if it is merged)
-- [ ] 2.2 `value-rules.ts`: `POST .../merge` (name check via `nameTaken`, lock the source row) and `POST .../unmerge`; `canUndo` in `ruleView`; select `previous`
+- [ ] 2.1 `value-rules.ts`: `GET .../merge-options` (read with `readValues`; count all dashboards of the source that read the column, extend `dashboardsReading` in `findings.ts`, `exceptId` optional)
+- [ ] 2.2 `value-rules.ts`: `POST .../merge` (name check via `nameTaken`, lock the source row) and `POST .../unmerge`; `with` is a list; `canUndo` and `merged` in `ruleView`; select `previous`; store `absorbed` and `raw` in `previous`
 - [ ] 2.3 Register the three routes in `packages/backend/src/auth/roles.ts` (editor), `api/grants.ts`, `api/openapi.ts`; document in `docs/api.md`
 - [ ] 2.4 Integration tests in `packages/backend/test/value-rules.integration.test.ts` for each scenario
 
@@ -16,9 +16,11 @@
 
 ## 4. Frontend
 
-- [ ] 4.1 `packages/frontend/src/api.ts`, `types.ts`: the three calls and `canUndo`
-- [ ] 4.2 `screens/value-rules-list.tsx`: "Merge with…" (Dialog, value list, `FindingCard` from the design system), "Undo merge", the "merge them" link in the refusal
-- [ ] 4.3 Frontend tests; keyboard and screen-reader names of the new actions
+- [ ] 4.1 `packages/frontend/src/api.ts`, `types.ts`: the three calls, `canUndo`, `merged`
+- [ ] 4.2 `packages/design-system/src/Dialog.tsx` and its CSS: a 440 px two-step type, if none fits; story and test
+- [ ] 4.3 New `packages/frontend/src/screens/merge-values-dialog.tsx`: steps 1 and 2 with `FilterOption` rows, the effect line, `Back`
+- [ ] 4.4 `screens/value-rules-list.tsx`: `Merge with…` and divider in the row's `Menu`, `Undo merge` before `Edit name`, the "Merged with" lines, the "merge them" link under the row
+- [ ] 4.5 Frontend tests; keyboard and screen-reader names of the new actions
 
 ## 5. Check
 

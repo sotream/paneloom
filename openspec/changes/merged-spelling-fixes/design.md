@@ -13,7 +13,7 @@ Goal: items 1 to 6 of the issue. Not here: item 7 (`bar-label-decimals`), rename
 
 ## Decisions
 
-All designer blocks are from [#1262](https://github.com/sotream/paneloom/issues/1262).
+All designer blocks are from [#1262](https://github.com/sotream/paneloom/issues/1262). Her comments of 2026-12-27 replace parts of the first text; the replaced words are updated in place and her comment blocks follow block 6.
 
 ### 1. The merge row in Choices
 
@@ -46,7 +46,7 @@ Rejected: none given.
 
 Decision
 - "Merged by you", or "Merged by <name>" for everybody else. With no known author: "Merged manually".
-- "Full list in Choices" only together with "and N more", when there are more than 5 spellings.
+- "Full list in Value rules" (first written as "Full list in Choices") only together with "and N more", when there are more than 5 spellings.
 
 Why
 - A colleague reads "Your decision" about something they did not decide.
@@ -81,7 +81,7 @@ Rejected
 ### 6. Removing rules asks first
 
 Decision
-- `Remove` opens a confirm dialog. Title: Remove the rule “email”? Text: “email” and “email ” will show as separate values again. This changes 2 dashboards. Your file doesn’t change. Buttons: Cancel, Remove rule.
+- `Remove` opens a confirm dialog. Title: Remove the rule “email”? Text: “email” and “email ” will show as separate values again. The numbers will change in 2 dashboards. Your file stays as it is. Buttons: Cancel, Remove rule.
 - `Undo` in Choices opens the same dialog. Title: Separate all 6 groups in “channel”? Button: Separate.
 
 Why
@@ -89,6 +89,37 @@ Why
 
 Rejected
 - Only an Undo after the action: it helps to go back, but does not say what will happen.
+
+### Her correction to point 3
+
+[Comment](https://github.com/sotream/paneloom/issues/1262), 2026-12-27.
+
+Decision
+- The text is "Full list in Value rules", not "Full list in Choices". It still shows only together with "and N more". For a person who can open Value rules, "Value rules" is a link to that list. For everybody else, "and N more" stands alone.
+
+Why
+- Choices does not list the spellings. My text sent people to a place where the list is not.
+
+Rejected
+- Adding the full list to Choices: the panel is about how the number was made, and the list already has its own page.
+
+### Her changes to points 2 and 6
+
+[Comment](https://github.com/sotream/paneloom/issues/1262), 2026-12-27. Figma, PTD-Components, page "Settings & access": list 1106:24925, menu 1107:4636.
+
+Decision
+- Point 2: the row shows only `Edit name`. `Remove` moves to the ⋯ menu of the row as `Remove rule`, next to `Merge with…` from #1265. A rule whose column is not in the file has only `Remove rule` in the menu.
+- Point 6, the confirm dialogs: "The numbers will change in 2 dashboards. Your file stays as it is." instead of "This changes 2 dashboards. Your file doesn’t change."
+- The same on the merge card of #1260: "The numbers will also change in 1 other dashboard." instead of "This also changes 1 other dashboard."
+
+Why
+- With #1265 a row would have three or four text actions. If #1262 is built first, use the menu from the start.
+- "This changes 2 dashboards" does not say what changes, and next to "your file doesn’t change" it reads as a contradiction.
+
+Rejected
+- `Remove` in the row now and in a menu later: the same row would be built twice.
+
+The merge-card sentence is built by `keep-finding-open` and is not changed here.
 
 ### Engineering
 
@@ -98,6 +129,9 @@ Rejected
 - The chat row string stays as stored ("plan · 5 groups — merged"); the panel splits it at the last " — ". Old messages are fixed too, with no data change.
 - A bulk pick marks its groups `bulk: true` in the finding's `detail` JSON; the panel draws no line for them. No migration; older findings keep their lines.
 - The change row icon is Lucide `merge`, self-hosted as `MergeIcon`.
+- The ⋯ menu is the design system `Menu` with a `danger` `MenuItem`. `merge-values-on-rules-page` adds its items to it.
+- Everyone who gets the rules (use of the source) can open the list today, so the link is for every popover in the app. `MergedMarker` takes an optional link target; without it the sentence is not drawn.
+- "database" replaces "file" for a database source, as she says for the texts of #1264.
 - The dialog is the existing `ConfirmDelete`. It stays open with its error line when the call fails, so the list no longer removes a row before the answer.
 - The merge row keeps the badge beside the text; only the buttons move down.
 - The Spellings cell lists every spelling, not 5: the popover now sends a person to a "full list", and no screen has one today.
@@ -106,7 +140,7 @@ Rejected
 
 - [`keep-finding-open` adds "The result of a pick" with the dashed row] → this change modifies it, so it merges and archives after that one.
 - [`rename-refuses-existing-value` adds "Same name as another rule"] → it goes under the name in the new Name cell.
-- [`merge-values-on-rules-page` adds "Merge with…" and "Undo merge"] → more buttons in the actions cell; also a migration, so take the next free number.
+- [`merge-values-on-rules-page` adds "Merge with…" and "Undo merge"] → one more menu item and one more button; build this change first; also a migration, so take the next free number.
 - [Six rows × 100 spellings] → the cell wraps; 100 is the existing cap.
 
 ## Open Questions
@@ -114,7 +148,7 @@ Rejected
 Answered with defaults, for the owner and designer.
 
 - The designer says "No space before the separator" and shows "8,111 · Free": default is " · " with a space on each side, as in her example.
-- "Full list in Choices": Choices lists no spellings. Default: keep her words; the Value rules table (reached from Choices) lists all.
 - Choices, one renamed rule: default keeps "“channel”: 2 spellings merged as “in app”."; only rows of two or more say "r renamed" (and drop the spelling total, as in her example).
-- Dialog text she did not give: Undo of several groups ("They will show as separate values again. …"), one spelling, database sources ("Your data source doesn’t change."), inactive rules. `Undo` of a single rule shows the Remove dialog.
+- Dialog text she did not give: Undo of several groups ("They will show as separate values again. …"), one spelling, database sources ("Your database stays as it is."), inactive rules. `Undo` of a single rule shows the Remove dialog.
 - Dashboards the person cannot open: counted (default) or not.
+- Figma not read: ⋯ button look and visibility, table column widths, menu and dialog spacing.

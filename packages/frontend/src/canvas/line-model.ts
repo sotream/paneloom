@@ -84,7 +84,7 @@ export type LineModel = {
   formatY: (n: number) => string;
   /** The currency code above the value axis; absent when the values are not currency or the source has no currency. */
   yCaption?: string;
-  partial: { first: boolean; last: boolean; firstNote?: string; lastNote?: string };
+  partial: { first: boolean; last: boolean; lastCount?: number; firstNote?: string; lastNote?: string };
   /** How many measure columns the result has (the chart draws at most four, one at the small size). */
   total: number;
   bucket: string | undefined;
@@ -113,6 +113,7 @@ export function lineModel(widget: Line, result: RunResult): LineModel {
   const partial = {
     first: pb?.first === true,
     last: pb?.last === true,
+    ...(pb?.lastCount !== undefined && { lastCount: pb.lastCount }),
     ...(pb?.first && { firstNote: `Partial ${word}${pb.from ? ` · data from ${date(pb.from)}` : ""}` }),
     ...(pb?.last && { lastNote: `Partial ${word}${pb.until ? ` · data until ${date(pb.until)}` : ""}` }),
   };

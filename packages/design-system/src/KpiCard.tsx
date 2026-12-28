@@ -37,8 +37,8 @@ export type KpiCardProps = {
   threshold?: KpiThreshold;
   /** The series over the period for the sparkline; `null` is a missing value. */
   series?: readonly (number | null)[];
-  /** The last point of `series` is a partial period: the sparkline ends in a hollow dot. */
-  seriesPartialEnd?: boolean;
+  /** The last point of `series` (or the last N points) is a partial period: the sparkline ends dashed, in a hollow dot. */
+  seriesPartialEnd?: boolean | number;
   /** For example "no data Aug", shown beside the change. The same as `notes` with this one text. */
   note?: string;
   /** Every note of the widget, in order: with the badge, one line beside the change (cut with an ellipsis; a tooltip lists each on its own line). */
@@ -128,12 +128,12 @@ export function KpiCard({ value, valueTitle, shortValue, variant = "default", cu
       {variant === "inline" && series !== undefined && series.length > 0 ? (
         <div className="pl-kpi__inline">
           <div className="pl-kpi__main">{parts}</div>
-          <Sparkline values={series} partialEnd={seriesPartialEnd === true} />
+          <Sparkline values={series} partialEnd={seriesPartialEnd ?? false} />
         </div>
       ) : (
         parts
       )}
-      {variant === "default" && <Sparkline values={series ?? []} partialEnd={seriesPartialEnd === true} />}
+      {variant === "default" && <Sparkline values={series ?? []} partialEnd={seriesPartialEnd ?? false} />}
     </div>
   );
 }

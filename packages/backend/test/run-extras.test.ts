@@ -81,7 +81,8 @@ describe("data-quality facts", () => {
   const run = (rows: Record<string, unknown>[][], widget = w, hidden: string[] = [], schema = S2) => {
     const specs: { filters: { op: string }[] }[] = [];
     const adapter = { compile: (s: unknown) => { specs.push(s as never); return s; }, execute: async () => ({ rows: rows[specs.length - 1] ?? [] }) } as never;
-    return runExtras(adapter, {} as never, schema, widget, res, limits, { hidden }).then((facts) => ({ facts, specs }));
+    // the data-quality queries only: the check for unusual rows (its `in` list) is outside their limit of two
+    return runExtras(adapter, {} as never, schema, widget, res, limits, { hidden }).then((facts) => ({ facts, specs: specs.filter((s) => !s.filters.some((f) => f.op === "in")) }));
   };
   it("a repeating id-like column is reported with rows and distinct", async () => {
     const { facts, specs } = await run([[{ n_total: 400, n_d0: 380, n_d1: 400 }]]);
@@ -92,6 +93,12 @@ describe("data-quality facts", () => {
     expect((await run([[{ n_total: 5, n_d0: 5, n_d1: 5 }]])).facts).toEqual({});
     const { specs } = await run([[{ n_total: 5, n_d0: 5 }]], w, ["tickets.ticket_no"]);
     expect(JSON.stringify(specs)).not.toContain("ticket_no");
+  });
+  it("repeats are noted on a sum and on a distinct count too", async () => {
+    for (const measure of [{ agg: "sum", field: "resolution_minutes", alias: "a" }, { agg: "count_distinct", field: "ticket_no", alias: "a" }]) {
+      const total = { ...w, component: "KpiCard", query: { ...q, dimensions: [], measures: [measure] } } as unknown as Widget;
+      expect((await run([[{ n_total: 117, n_f0: 117, n_d0: 116, n_d1: 117 }]], total)).facts.repeats).toEqual([{ column: "ticket_no", rows: 117, distinct: 116 }]);
+    }
   });
   it("a dimension of the widget is not compared", async () => {
     const dim = { ...w, query: { ...q, dimensions: [{ field: "ticket_no", alias: "t" }] } } as unknown as Widget;
@@ -262,5 +269,104 @@ describe("the bounds of a widget under a date range", () => {
     for (const hidden of ["created_at", "leads.created_at", "*.created_at"]) expect((await go(kpi5, { dateRange: range, hidden: [hidden] })).facts, hidden).not.toHaveProperty("dataBounds");
     expect((await go(kpi5, { dateRange: range, fail: true })).facts).not.toHaveProperty("dataBounds");
     expect((await go(kpi5, { dateRange: range, deadline: performance.now() - 1 })).facts).not.toHaveProperty("dataBounds");
+  });
+});
+
+describe("a bucket that today has not left is partial", () => {
+  const line = { id: "w", component: "LineChart", props: {}, query: { source: "s", table: "t", measures: [{ agg: "count", alias: "n" }], dimensions: [{ field: "created_at", alias: "m", bucket: "month" }], filters: [], orderBy: [], limit: 20 } } as unknown as Widget;
+  const run = async (today: string, months: string[], hi: string, until?: string | Error) => {
+    const specs: { filters: object[] }[] = [];
+    const adapter = {
+      compile: (s: unknown) => { specs.push(s as never); return s; },
+      execute: async () => {
+        if (specs.length === 1) return { rows: [{ n_total: 5, n_min: "2026-10-01", n_max: hi }] };
+        if (until instanceof Error) throw until;
+        return { rows: [{ n_until: until }] };
+      },
+    } as never;
+    const result = { columns: [], rows: months.map((m) => ({ m })), rowCount: months.length, truncated: false, durationMs: 1 } as never;
+    const facts = await runExtras(adapter, {} as never, { tables: [] } as never, line, result, { timeoutMs: 1000, maxRows: 100 }, { today });
+    return { pb: facts.partialBuckets, specs };
+  };
+  const MONTHS = ["2026-10-01", "2026-11-01", "2026-12-01", "2027-01-01"];
+  it("rows dated in the future: two partial months, data until the latest date not after today", async () => {
+    const { pb, specs } = await run("2026-12-27", MONTHS, "2027-01-07", "2026-12-02");
+    expect(pb).toEqual({ first: false, last: true, lastCount: 2, from: "2026-10-01", until: "2026-12-02" });
+    expect(specs[1]!.filters).toEqual([{ field: "created_at", op: "lte", value: "2026-12-27" }]);
+  });
+  it("a failed lookup leaves until out and keeps the calendar rule", async () => {
+    expect((await run("2026-12-27", MONTHS, "2027-01-07", new Error("timeout"))).pb).toEqual({ first: false, last: true, lastCount: 2, from: "2026-10-01" });
+  });
+  it("the current month on its last day is partial; no additional query", async () => {
+    const { pb, specs } = await run("2026-12-31", MONTHS.slice(0, 3), "2026-12-31");
+    expect(pb).toEqual({ first: false, last: true, from: "2026-10-01", until: "2026-12-31" });
+    expect(specs).toHaveLength(1);
+  });
+  it("a finished month is not partial", async () => {
+    expect((await run("2027-01-02", MONTHS.slice(0, 3), "2026-12-31")).pb).toEqual({ first: false, last: false });
+  });
+});
+
+describe("cleaning filters", () => {
+  const limits = { timeoutMs: 1000, maxRows: 10000 };
+  const result = (rows: object[]) => ({ columns: [], rows, rowCount: rows.length, truncated: false, durationMs: 1 }) as never;
+  type Spec = { filters: object[]; dimensions: object[]; measures: { alias: string }[] };
+  const run = async (widget: Widget, answer: (s: Spec) => object[] | Error, rows: object[] = [{ total: 1 }]) => {
+    const specs: Spec[] = [];
+    const adapter = { compile: (s: unknown) => { specs.push(s as never); return s; }, execute: async (_c: unknown, s: Spec) => { const a = answer(s); if (a instanceof Error) throw a; return { rows: a }; } } as never;
+    return { facts: await runExtras(adapter, {} as never, { tables: [] } as never, widget, result(rows), limits), specs };
+  };
+  const widget = (measure: object, filters: object[], component = "KpiCard") =>
+    ({ id: "w", component, props: {}, query: { source: "s", table: "t", measures: [measure], dimensions: [], filters, orderBy: [], limit: 1 } }) as unknown as Widget;
+  const sum = { agg: "sum", field: "amount", alias: "total" };
+  const email = { field: "channel", op: "eq", value: "email" };
+  const clean = { field: "amount", op: "gte", value: 0 };
+  const answers = (out: number) => (s: Spec) => [s.measures[0]!.alias === "n_out" ? { n_out: out } : s.measures[0]!.alias === "n_total" ? { n_total: 8978, n_f0: 8792 } : { n_bad: 0 }];
+
+  it("missing is counted under the other filters only; the left-out rows are counted below 0", async () => {
+    const { facts, specs } = await run(widget(sum, [email, clean]), answers(54));
+    expect(facts).toEqual({ missing: [{ field: "amount", missing: 186, total: 8978 }], leftOut: [{ field: "amount", count: 54, zeroToo: false }] });
+    expect(specs.find((s) => s.measures[0]!.alias === "n_total")!.filters).toEqual([email]);
+    expect(specs.find((s) => s.measures[0]!.alias === "n_bad")!.filters.slice(0, 2)).toEqual([email, clean]);
+    expect(specs.find((s) => s.measures[0]!.alias === "n_out")!.filters).toEqual([email, { field: "amount", op: "lt", value: 0 }]);
+  });
+  it("gt counts 0 too; nothing removed or a failure leaves leftOut absent; other filters are not cleaning ones", async () => {
+    expect((await run(widget(sum, [{ ...clean, op: "gt" }]), answers(3))).facts.leftOut).toEqual([{ field: "amount", count: 3, zeroToo: true }]);
+    expect((await run(widget(sum, [clean]), answers(0))).facts.leftOut).toBeUndefined();
+    expect((await run(widget(sum, [clean]), (s) => (s.measures[0]!.alias === "n_out" ? new Error("timeout") : answers(1)(s)))).facts).not.toHaveProperty("leftOut");
+    for (const f of [{ ...clean, value: 1 }, { ...clean, field: "other" }]) expect((await run(widget(sum, [f]), answers(5))).facts.leftOut, JSON.stringify(f)).toBeUndefined();
+  });
+
+  const last = { agg: "sum_last", field: "mrr_usd", dateField: "day", alias: "mrr" };
+  const byPlan = { ...widget(last, [], "BarChart"), query: { ...widget(last, []).query, dimensions: [{ field: "plan", alias: "plan" }] } } as unknown as Widget;
+  const days = [
+    { plan: "a", n_day: "2026-10-31", n_total: 3, n_f0: 1 },
+    { plan: "b", n_day: "2026-10-31", n_total: 2, n_f0: 2 },
+    { plan: "a", n_day: "2026-10-12", n_total: 9, n_f0: 0 },
+  ];
+  it("sum_last: gaps only on the latest day of each shown group", async () => {
+    const { facts, specs } = await run(byPlan, () => days, [{ plan: "a" }, { plan: "b" }]);
+    expect(facts.missing).toEqual([{ field: "mrr_usd", missing: 2, total: 5, days: ["2026-10-31"] }]);
+    expect(specs[0]!.dimensions).toEqual([{ field: "plan", alias: "plan" }, { field: "day", alias: "n_day", bucket: "day" }]);
+    expect((await run(byPlan, () => days.map((d) => (d.n_day === "2026-10-31" ? { ...d, n_f0: d.n_total } : d)), [{ plan: "a" }])).facts.missing).toBeUndefined();
+  });
+  it("sum_last: the day is picked under the cleaning filters, its gaps are counted without them", async () => {
+    const card = widget(last, [{ field: "mrr_usd", op: "gte", value: 0 }]);
+    // 31 Oct has nothing the filter keeps (all empty), so the value uses 30 Oct
+    const grouped = [
+      { n_day: "2026-10-31", n_total: 2, n_f0: 0, n_c0: null },
+      { n_day: "2026-10-30", n_total: 3, n_f0: 2, n_c0: 5 },
+    ];
+    const { facts, specs } = await run(card, (s) => (s.dimensions.length > 0 ? grouped : [{ n_out: 0, n_total: 5, n_bad: 0 }]));
+    expect(facts.missing).toEqual([{ field: "mrr_usd", missing: 1, total: 3, days: ["2026-10-30"] }]);
+    expect(specs.find((s) => s.dimensions.length > 0)!.filters).toEqual([{ field: "day", op: "is_not_null" }]);
+  });
+  it("sum_last: a KpiCard counts the shown bucket, not the partial last one", async () => {
+    const card = { ...widget(last, []), query: { ...widget(last, []).query, dimensions: [{ field: "day", alias: "m", bucket: "month" }] } } as unknown as Widget;
+    const answer = (s: Spec) =>
+      s.measures[0]!.alias === "n_total" && s.dimensions.length === 0
+        ? [{ n_total: 5, n_min: "2026-09-01", n_max: "2026-10-12" }]
+        : [{ m: "2026-10-01", n_day: "2026-10-12", n_total: 4, n_f0: 1 }, { m: "2026-09-01", n_day: "2026-09-30", n_total: 4, n_f0: 3 }];
+    expect((await run(card, answer, [{ m: "2026-10-01" }, { m: "2026-09-01" }])).facts.missing).toEqual([{ field: "mrr_usd", missing: 1, total: 4, days: ["2026-09-30"] }]);
   });
 });

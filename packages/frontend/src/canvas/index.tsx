@@ -28,7 +28,8 @@ import { withAppliedPeriod } from "./effective.js";
 import { periodText } from "./period.js";
 import { WidgetInspector, type InspectorTab, type Selection } from "./inspector.js";
 import { useRuns, type WState } from "./runs.js";
-import { staggerSteps, useEnter, useHighlight } from "./motion.js";
+import { staggerSteps, useEnter, useHighlight, useInView } from "./motion.js";
+import { reducedMotion } from "../screens/start-motion.js";
 import { ViewSwap } from "./view-swap.js";
 import { columnsRead, filteredRule, markerOf, useValueRules } from "../value-rules.js";
 
@@ -56,7 +57,9 @@ export interface DashboardCanvasProps {
   /** The widgets the canvas shows in the `low_confidence` state now (they have a result): the chat rows of those show their assumption. */
   onLowChange?: (ids: ReadonlySet<string>) => void;
   /** Widgets a chat turn added or replaced: each is washed once it shows its data. A new object is a new turn. */
-  washed?: { ids: string[] } | undefined;
+  washed?: { ids: string[]; /** The person scrolled the page while the turn ran: the canvas does not scroll to the change. */ scrolled?: boolean } | undefined;
+  /** The Ask AI sheet of a narrow window is over the canvas: no wash plays under it. */
+  covered?: boolean;
   /** "Change" on an assumption of the Query tab: the sentence goes to the chat box, scoped to that widget. With `keep` (Ask AI to fix) text already in the box stays. */
   onAsk?: (widgetId: string, text: string, keep?: boolean) => void;
   /** Kept up to date with the dashboard filters that have a value, for the page's menu ("Copy for AI" on the whole dashboard); emptied when the canvas goes. */
@@ -71,7 +74,7 @@ export const titleOf = (w: Widget) => [("label" in w.props ? w.props.label : w.p
 
 const byPosition = (a: Widget, b: Widget) => a.layout.row - b.layout.row || a.layout.col - b.layout.col;
 
-export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onScope, hoverId, onLowChange, washed, onAsk, filtersRef, alertsLink, sourceList }: DashboardCanvasProps) {
+export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onScope, hoverId, onLowChange, washed, covered, onAsk, filtersRef, alertsLink, sourceList }: DashboardCanvasProps) {
   const { api } = useEnv();
   const [low, setLow] = useState<ReadonlySet<string>>(new Set());
   const reportLow = (id: string, on: boolean) => setLow((prev) => (prev.has(id) === on ? prev : new Set(on ? [...prev, id] : [...prev].filter((x) => x !== id))));
@@ -172,7 +175,12 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
   const [changed, setChanged] = useState<Record<string, number>>({});
   const bump = (ids: string[]) => setChanged((c) => ({ ...c, ...Object.fromEntries(ids.map((i) => [i, (c[i] ?? 0) + 1])) }));
   useEffect(() => {
-    if (washed) bump(washed.ids);
+    if (!washed) return;
+    bump(washed.ids);
+    if (washed.scrolled) return;
+    // to the topmost changed card, else (only filters changed) to the filter bar; `nearest` does nothing for a widget wholly in view
+    const target = widgets.filter((w) => washed.ids.includes(w.id)).sort((a, b) => Number(a.component === "Filter") - Number(b.component === "Filter") || byPosition(a, b))[0];
+    if (target) layoutRef.current?.querySelector(`[data-widget-id="${CSS.escape(target.id)}"]`)?.scrollIntoView?.({ block: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
   }, [washed]);
   // the inspector stays mounted, inert, while it leaves, and shows what it showed
   const panel = usePresence<HTMLDivElement>(!!(selected && selection));
@@ -543,6 +551,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
               note={filterNote(state?.filtersInfo, active)}
               step={steps.current.get(w.id) ?? 0}
               highlight={changed[w.id] ?? 0}
+              covered={covered === true}
               style={style}
               placeholder={drag?.id === w.id}
               hand={
@@ -672,6 +681,7 @@ function WidgetFrame({
   note,
   step,
   highlight,
+  covered,
   style,
   placeholder,
   hand,
@@ -697,6 +707,7 @@ function WidgetFrame({
   step: number;
   /** How many times this widget was changed through the chat (the wash plays once the new data is shown). */
   highlight: number;
+  covered: boolean;
   style: CSSProperties;
   /** The widget is being moved: its place stays as an empty box. */
   placeholder?: boolean;
@@ -779,9 +790,11 @@ function WidgetFrame({
     // the callback is the canvas's setter
   }, [widget.id, isLow]);
   const enter = useEnter(!!body && (shell === "ready" || shell === "low_confidence"));
-  const wash = useHighlight(highlight, enter !== undefined);
+  const section = useRef<HTMLElement>(null);
+  const inView = useInView(section);
+  const wash = useHighlight(highlight, enter !== undefined && inView && !covered);
   return (
-    <section aria-label={title} style={style} className={placeholder ? "widget widget--placeholder" : "widget"} data-widget-id={widget.id} onClick={(e) => !(e.target as Element).closest(INTERACTIVE) && onSelect()}>
+    <section ref={section} aria-label={title} style={style} className={placeholder ? "widget widget--placeholder" : "widget"} data-widget-id={widget.id} onClick={(e) => !(e.target as Element).closest(INTERACTIVE) && onSelect()}>
       <WidgetShell
         {...hand}
         state={shell}

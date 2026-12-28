@@ -70,6 +70,8 @@ describe("frontend stylesheets and the tokens", () => {
   const sheet = (f: string) => readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   // the stacking layers (`--z-*`) are the family of variables the frontend defines itself (the export has none)
   for (const m of sheets.map(sheet).join("\n").matchAll(/(--z-[a-z-]+)\s*:/g)) defined.add(m[1] as string);
+  // and the height of the sticky header, which the dashboard page measures and sets on itself
+  defined.add("--pl-topbar");
 
   it("has no theme file of its own", () => {
     expect(readdirSync(src)).not.toContain("theme.css");

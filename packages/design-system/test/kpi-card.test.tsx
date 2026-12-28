@@ -428,7 +428,8 @@ describe("the line of badge and notes of a KPI card", () => {
     const css = readStyle("kpi-card.css");
     expect(css).toMatch(/\.pl-kpi__line \{[^}]*display: flex[^}]*min-width: 0[^}]*overflow: hidden[^}]*white-space: nowrap/);
     expect(css).toMatch(/\.pl-kpi__note \{[^}]*min-width: 0[^}]*overflow: hidden[^}]*text-overflow: ellipsis/);
-    expect(css).toMatch(/\.pl-kpi__row > \.pl-delta \{[^}]*flex: 0 1 auto/);
+    expect(css).toMatch(/\.pl-kpi__row > \.pl-delta \{ flex: none; \}/);
+    expect(css).toMatch(/\.pl-kpi__row \{ flex-wrap: wrap; row-gap: 0; \}/);
   });
   it("a short note with no badge is plain text: no tab stop, no tooltip", () => {
     const { container } = render(<KpiCard value="$1.2M" current={5} previous={undefined} note="110 of 200 leads have an amount" />);

@@ -210,10 +210,10 @@ describe("the missing-values note names the column (data-notes)", () => {
     await context.close();
   }, 60_000);
 
-  it("a KPI titled 'Leads' on amount: '2 of 20 rows have no Amount', not 'Leads'", async () => {
+  it("a KPI titled 'Leads' on amount: '2 of 20 rows have no amount', not 'Leads'", async () => {
     const { page, context } = await open(`#/dashboards/${dash.id}`);
     const t = await textOf(page, T.kpiLeads);
-    expect(t).toContain("2 of 20 rows have no Amount");
+    expect(t).toContain("2 of 20 rows have no amount");
     expect(t).not.toContain("have no Leads");
     await context.close();
   }, 60_000);
@@ -226,15 +226,15 @@ describe("the missing-values note names the column (data-notes)", () => {
     await context.close();
   }, 60_000);
 
-  it("a LineChart on amount: '2 of 20 rows have no Amount'", async () => {
+  it("a LineChart on amount: '2 of 20 rows have no amount'", async () => {
     const { page, context } = await open(`#/dashboards/${dash.id}`);
-    expect(await textOf(page, T.lineAmt)).toContain("2 of 20 rows have no Amount");
+    expect(await textOf(page, T.lineAmt)).toContain("2 of 20 rows have no amount");
     await context.close();
   }, 60_000);
 
-  it("a BarChart on amount: '2 of 20 rows have no Amount'", async () => {
+  it("a BarChart on amount: '2 of 20 rows have no amount'", async () => {
     const { page, context } = await open(`#/dashboards/${dash.id}`);
-    expect(await textOf(page, "Bars one 5")).toContain("2 of 20 rows have no Amount");
+    expect(await textOf(page, "Bars one 5")).toContain("2 of 20 rows have no amount");
     await context.close();
   }, 60_000);
 });

@@ -46,15 +46,50 @@ export function tookText(ms: number | null | undefined): string {
   return ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
 }
 
-/** The Dashboard cell: its title, "Deleted dashboard" (muted) when it is not among the dashboards, "—" when the entry has none. */
-export function dashboardCell(e: Pick<ActivityEntry, "dashboardId">, titles: ReadonlyMap<string, string>): { text: string; muted?: boolean } {
-  if (!e.dashboardId) return { text: NONE };
-  const t = titles.get(e.dashboardId);
-  return t === undefined ? { text: DELETED_DASHBOARD, muted: true } : { text: t };
+const DELETED_SOURCE = "Deleted source";
+const DASHBOARD_JOBS = /^Deleted dashboard ([\s\S]*?)(?:, and (\d+) alerts and reports)?$/;
+const SOURCE_DASHBOARDS = /^Deleted source ([\s\S]*) with (\d+) (dashboards?)$/;
+
+/** Line 1: what happened to what; other kinds keep their word. */
+export function eventTitle(e: Pick<ActivityEntry, "kind" | "dashboardId" | "sourceId">): string {
+  if (e.kind === "delete") return e.dashboardId ? "Dashboard deleted" : "Source deleted";
+  if (e.kind === "settings" && e.sourceId) return "Source changed";
+  return kindText(e.kind);
 }
 
-/** The Event cell: the kind in words over the entry's text, else its widget's title, else the dashboard's title, else nothing. */
-export function eventLines(e: ActivityEntry, titles: ReadonlyMap<string, string>): { title: string; subtitle?: string } {
-  const subtitle = e.text || e.widgetTitle || (e.dashboardId ? titles.get(e.dashboardId) : undefined);
-  return { title: kindText(e.kind), ...(subtitle ? { subtitle } : {}) };
+/** The Where cell: the source for a source event, else the dashboard, else the source; "—" when the entry has neither. A deleted thing is named by its delete entry's text, else muted. */
+export function whereCell(e: Pick<ActivityEntry, "kind" | "dashboardId" | "sourceId" | "text">, titles: ReadonlyMap<string, string>, sources: ReadonlyMap<string, string>): { text: string; muted?: boolean } {
+  const sourceEvent = e.kind === "replace" || (e.kind === "settings" && !!e.sourceId) || (e.kind === "delete" && !e.dashboardId);
+  const useSource = !!e.sourceId && (sourceEvent || !e.dashboardId);
+  const id = useSource ? e.sourceId : e.dashboardId;
+  if (!id) return { text: NONE };
+  const name = (useSource ? sources : titles).get(id);
+  if (name !== undefined) return { text: name };
+  const stored = e.kind === "delete" ? (useSource ? SOURCE_DASHBOARDS : DASHBOARD_JOBS).exec(e.text ?? "")?.[1] : undefined;
+  return stored ? { text: stored } : { text: useSource ? DELETED_SOURCE : DELETED_DASHBOARD, muted: true };
+}
+
+/** Line 2 is the stored text without what line 1 and Where already say; a text of another shape is shown as it is. "" means there is nothing left to say. */
+function detailText(kind: string, text: string): string {
+  if (kind === "delete") {
+    const d = DASHBOARD_JOBS.exec(text);
+    if (d) return d[2] ? `With ${d[2]} alerts and reports` : "";
+    const s = SOURCE_DASHBOARDS.exec(text);
+    if (s) return s[2] === "0" ? "" : `With ${s[2]} ${s[3]}`;
+  } else if (kind === "settings") {
+    const added = /^Added source [\s\S]* \(([^()]*)\)$/.exec(text);
+    if (added) return `Added (${added[1]})`;
+    if (text.startsWith("Renamed source ")) return text.replace("Renamed source ", "Renamed ");
+    const rule = /^((?:Value rules? |Kept separate: )[\s\S]*?”) \([\s\S]*?\)( \(suggested by AI\))?$/.exec(text);
+    if (rule) return `${rule[1]}${rule[2] ?? ""}`;
+  } else if (kind === "replace") {
+    return /^Replaced the file of [\s\S]* \((\d+ rows,[^()]*)\)$/.exec(text)?.[1] ?? text;
+  }
+  return text;
+}
+
+/** The Event cell: line 1 over the entry's text, else (no text) its widget's title, else nothing. */
+export function eventLines(e: ActivityEntry): { title: string; subtitle?: string } {
+  const subtitle = e.text ? detailText(e.kind, e.text) : e.widgetTitle;
+  return { title: eventTitle(e), ...(subtitle ? { subtitle } : {}) };
 }

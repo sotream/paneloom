@@ -20,7 +20,7 @@ import { signInWithToken } from "./tester-browser-sign-in.js";
  * - The notes are found by their text ("... rows have no ...", "... of 0 or less", "... partial"); a KPI's line is the smallest element holding "Low confidence" and a note.
  * - "Dragging taller" and "a filter" are read from sibling widgets of the same type and data at the taller size, and from the dashboard's Filter widget.
  * - The notes are two per widget by data: a partial last month and "3 of 40 rows have no MRR, $" (LineChart); `avg` of a score with zeros and gaps,
- *   "<n> ... of 0 or less" then "<n> of 40 rows have no Score" (BarChart, KpiCard); "no Amount" and "no MRR, $" (DataTable).
+ *   "<n> ... of 0 or less" then "<n> of 40 rows have no score" (BarChart, KpiCard); "no Amount" and "no MRR, $" (DataTable).
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
@@ -67,7 +67,7 @@ const boxH = (h: number) => h * 72 + (h - 1) * 16;
 // with a footer the body keeps 2 (borders) + 56 (header) + 8 + 12 (the padding under the footer's content) of the box; the footer takes the rest, measured (the hint may wrap)
 const BODY_LOW = 78;
 const block = (n: number) => (n === 0 ? 0 : 8 + 28 + 20 * (n - 1));
-const MISSING_SCORE = /rows have no Score/;
+const MISSING_SCORE = /rows have no score/;
 const NON_POS = /of 0 or less/;
 const HINT = "Low confidence. The model was unsure about this widget. Check the query before relying on it.";
 
@@ -581,7 +581,7 @@ describe("a KPI's badge and notes are one line (kpi-card, data-notes)", () => {
         const r = e.getBoundingClientRect();
         return { text: e.innerText.replace(/\s+/g, " ").trim(), height: r.height, spread: Math.max(...rects.map((x) => x.top)) - Math.min(...rects.map((x) => x.top)) };
       });
-      expect(f.text).toMatch(/^Low confidence · .*of 0 or less.* · .*rows have no Score$/);
+      expect(f.text).toMatch(/^Low confidence · .*of 0 or less.* · .*rows have no score$/);
       expect(f.height, "one line high").toBeLessThanOrEqual(24);
       expect(f.spread, "one line box").toBeLessThan(6);
       // no footer hint: the canvas's hint sentence is not drawn anywhere in the card before a tooltip is open
@@ -652,7 +652,7 @@ describe("a KPI's badge and notes are one line (kpi-card, data-notes)", () => {
     const snap = ((await sec(page, T.kpiLow).ariaSnapshot()) as string).replace(/\s+/g, " ");
     expect(snap).toContain("Low confidence");
     expect(snap).toMatch(/\d+ \w[\w ]* have \w+ of 0 or less/);
-    expect(snap).toMatch(/\d+ of 40 rows have no Score/);
+    expect(snap).toMatch(/\d+ of 40 rows have no score/);
   }, 60_000);
 
   it("one short note and no badge: a KPI line that is whole is plain text, with no tab stop and no tooltip", async () => {

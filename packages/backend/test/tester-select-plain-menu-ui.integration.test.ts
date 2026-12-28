@@ -128,7 +128,7 @@ for (const dark of [false, true]) {
     });
 
     it("Activity filter: all 14 rows, no search row, no scrolling, 32 px rows, the check on the right of the chosen row, the theme's surface", async () => {
-      const { page, context } = await open("#/settings/activity", { dark, height: 1000 });
+      const { page, context } = await open("#/alerts/activity", { dark, height: 1000 });
       await openEvent(page);
       expect(await optionTexts(page)).toEqual(EVENTS);
       // no search row: no visible text input and no "Search" field in the menu surface
@@ -171,7 +171,7 @@ for (const dark of [false, true]) {
     });
 
     it("a short window (320 px high): the menu lies inside, its list scrolls, and the last row is reachable", async () => {
-      const { page, context } = await open("#/settings/activity", { dark, height: 320 });
+      const { page, context } = await open("#/alerts/activity", { dark, height: 320 });
       await openEvent(page);
       const m = await page.evaluate(() => {
         const lb = document.querySelector('[role="listbox"]') as HTMLElement;
@@ -197,7 +197,7 @@ for (const dark of [false, true]) {
     });
 
     it("a short window: scrolling the list (wheel) reaches the last row, the fade goes at the end, and the list keeps its place", async () => {
-      const { page, context } = await open("#/settings/activity", { dark, height: 320 });
+      const { page, context } = await open("#/alerts/activity", { dark, height: 320 });
       await openEvent(page);
       const lb = listbox(page);
       const cue = () => page.evaluate(() => document.querySelector('[role="listbox"]')?.closest("[data-more]")?.getAttribute("data-more") ?? "");
@@ -214,7 +214,7 @@ for (const dark of [false, true]) {
     });
 
     it("a short window: the keys move the active row and scroll it into view (End, then ArrowUp)", async () => {
-      const { page, context } = await open("#/settings/activity", { dark, height: 320 });
+      const { page, context } = await open("#/alerts/activity", { dark, height: 320 });
       await openEvent(page);
       const seen = () => page.evaluate(() => { const v = document.querySelector('[role="listbox"]') as HTMLElement; const a = document.getElementById(document.querySelector('[role="combobox"][aria-activedescendant]')?.getAttribute("aria-activedescendant") ?? "") as HTMLElement; const r = a.getBoundingClientRect(); const vr = v.getBoundingClientRect(); return { inside: r.top >= vr.top - 1 && r.bottom <= vr.bottom + 1, name: (a.textContent ?? "").trim() }; });
       await page.keyboard.press("End");
@@ -230,7 +230,7 @@ for (const dark of [false, true]) {
     });
 
     it("a 320 px wide window: the menu stays inside horizontally", async () => {
-      const { page, context } = await open("#/settings/activity", { dark, width: 320, height: 700 });
+      const { page, context } = await open("#/alerts/activity", { dark, width: 320, height: 700 });
       await page.getByRole("row").nth(1).waitFor({ timeout: 15_000 }).catch(() => undefined);
       await trig(page, "Event").click();
       await listbox(page).waitFor();
@@ -241,7 +241,7 @@ for (const dark of [false, true]) {
     });
 
     it("opens upward when there is more room above (the trigger at the bottom of a window)", async () => {
-      const { page, context } = await open("#/settings/activity", { dark, height: 900 });
+      const { page, context } = await open("#/alerts/activity", { dark, height: 900 });
       await page.getByRole("row").nth(1).waitFor({ timeout: 15_000 }).catch(() => undefined);
       // move the trigger near the bottom edge of the window by padding the page above it
       const t = trig(page, "Event");
@@ -256,7 +256,7 @@ for (const dark of [false, true]) {
     });
 
     it("typeahead: 'ex' makes Exported active, hides no row, and Enter chooses it", async () => {
-      const { page, context } = await open("#/settings/activity", { dark });
+      const { page, context } = await open("#/alerts/activity", { dark });
       await openEvent(page);
       await page.keyboard.type("ex");
       expect(await activeText(page)).toBe("Exported");
@@ -268,7 +268,7 @@ for (const dark of [false, true]) {
     });
 
     it("typeahead matches the start of the text only: 'p' (inside 'Report') matches nothing and the active row stays", async () => {
-      const { page, context } = await open("#/settings/activity", { dark });
+      const { page, context } = await open("#/alerts/activity", { dark });
       await openEvent(page);
       const before = await activeText(page);
       await page.keyboard.type("p");
@@ -278,7 +278,7 @@ for (const dark of [false, true]) {
     });
 
     it("a repeated letter cycles through the rows that start with it", async () => {
-      const { page, context } = await open("#/settings/activity", { dark });
+      const { page, context } = await open("#/alerts/activity", { dark });
       await openEvent(page);
       const seen: string[] = [];
       for (let i = 0; i < 5; i++) {
@@ -293,7 +293,7 @@ for (const dark of [false, true]) {
     });
 
     it("the typed text is kept for 700 ms and reset after a pause", async () => {
-      const { page, context } = await open("#/settings/activity", { dark });
+      const { page, context } = await open("#/alerts/activity", { dark });
       await openEvent(page);
       await page.keyboard.type("e");
       expect(await activeText(page)).toBe("Edited");
@@ -308,7 +308,7 @@ for (const dark of [false, true]) {
     });
 
     it("Home and End move to the first and last row, ArrowDown and ArrowUp one row, Space chooses", async () => {
-      const { page, context } = await open("#/settings/activity", { dark });
+      const { page, context } = await open("#/alerts/activity", { dark });
       await openEvent(page);
       await page.keyboard.press("End");
       expect(await activeText(page)).toBe("Settings changed");
@@ -326,7 +326,7 @@ for (const dark of [false, true]) {
     });
 
     it("Escape closes and gives focus back to the trigger; Tab closes", async () => {
-      const { page, context } = await open("#/settings/activity", { dark });
+      const { page, context } = await open("#/alerts/activity", { dark });
       await openEvent(page);
       await page.keyboard.press("Escape");
       await closed(page);
@@ -340,7 +340,7 @@ for (const dark of [false, true]) {
     });
 
     it("the combobox, listbox and aria-selected: the trigger names label and value, the list is named by the label", async () => {
-      const { page, context } = await open("#/settings/activity", { dark });
+      const { page, context } = await open("#/alerts/activity", { dark });
       await page.getByRole("row").nth(1).waitFor({ timeout: 15_000 }).catch(() => undefined);
       const t = trig(page, "Event");
       expect(await t.getAttribute("aria-haspopup")).toBe("listbox");
@@ -370,7 +370,7 @@ for (const dark of [false, true]) {
     });
 
     it("every Select of the app is the custom button: the alert form, SSL mode, Activity Event and the inspector sort; no native <select> anywhere", async () => {
-      const { page, context } = await open("#/settings/activity", { dark });
+      const { page, context } = await open("#/alerts/activity", { dark });
       await page.getByRole("row").nth(1).waitFor({ timeout: 15_000 }).catch(() => undefined);
       expect(await nativeSelects(page), "Activity").toBe(0);
       expect(await page.locator('button[aria-haspopup="listbox"]').count()).toBeGreaterThan(0);

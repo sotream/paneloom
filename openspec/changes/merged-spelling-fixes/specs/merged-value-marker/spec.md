@@ -37,7 +37,7 @@ The marker's popover (`Popover`, design system) SHALL be in the browser's top la
 #### Scenario: Seven spellings
 
 - **GIVEN** a rule of seven spellings
-- **THEN** the popover lists the five largest and “and 2 more”, the title reads “Merged from 7 spellings”, and the last line ends with “Full list in Choices”
+- **THEN** the popover lists the five largest and “and 2 more”, the title reads “Merged from 7 spellings”, and the last line ends with “Full list in Value rules”, a link
 
 #### Scenario: Reduced motion
 
@@ -66,7 +66,7 @@ The popover SHALL hold, in order: its title (`label`); up to 5 spellings, monosp
 
 ### Requirement: The popover says who decided
 
-The last line SHALL be “Merged by you” for the maker of the rule, “Merged by <name>” for everybody else, and “Merged manually” with no known author. For a renamed rule it is “Renamed by you”, “Renamed by <name>” or “Renamed manually”, from `renamedBy`. Only with “and <k> more” it SHALL continue “. Full list in Choices”. “Your decision” and “Up to 5 shown” are not shown.
+The last line SHALL be “Merged by you” for the maker of the rule, “Merged by <name>” for everybody else, and “Merged manually” with no known author. For a renamed rule it is “Renamed by you”, “Renamed by <name>” or “Renamed manually”, from `renamedBy`. Only with “and <k> more”, and only for a person who can open the Value rules list, it SHALL continue “. Full list in Value rules”. “Your decision” and “Up to 5 shown” are not shown.
 
 #### Scenario: A colleague
 
@@ -78,3 +78,18 @@ The last line SHALL be “Merged by you” for the maker of the rule, “Merged 
 
 - **GIVEN** a rule with no actor
 - **THEN** the last line is “Merged manually”
+
+### Requirement: Value rules in the popover is a link
+
+In “Full list in Value rules”, “Value rules” SHALL be a link to the source's Value rules list, scrolled to the rule's column, reachable by pointer and keyboard without the popover closing. A person who cannot open that list SHALL see “and <k> more” alone, with no such sentence.
+
+#### Scenario: Follow the link
+
+- **GIVEN** a rule of seven spellings
+- **WHEN** the person presses “Value rules” in the popover
+- **THEN** the source page opens at the column's rules
+
+#### Scenario: No access to the list
+
+- **WHEN** the person cannot open the Value rules list
+- **THEN** the popover shows “and 2 more” and no “Full list in Value rules”

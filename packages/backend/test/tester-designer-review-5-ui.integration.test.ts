@@ -106,7 +106,7 @@ const answer = async (page: Any, reply: Any) => {
   await box(page).press("Enter");
   await summaryRow(page, "UI count").waitFor();
 };
-const CHANGE = { outcome: "changes", text: "Added a lead count.", widgets: [...D.widgets, KPI("ui-count", "UI count")] };
+const CHANGE = { outcome: "changes", text: "Added a lead count.", widgets: [KPI("ui-count", "UI count")] }; // only what changed: an echoed widget counts as changed (canvas scroll and wash)
 const settle = (page: Any, ms = 450) => page.waitForTimeout(ms);
 
 describe("designer-review-5 group 4", () => {

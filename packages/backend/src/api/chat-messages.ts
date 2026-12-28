@@ -16,6 +16,8 @@ export type Row = {
   actor_id: string | null;
   actor_label: string | null;
   at: Date;
+  /** The order of the conversation (`bigint`, as text). */
+  seq: string;
 };
 
 /** A message as the panel draws it. No actor id leaves the server: `you` and the label, as for `choices`. */
@@ -32,7 +34,7 @@ export const view = (r: Row, me: string | undefined, widget?: { title: string; t
   ...(r.role === "user" && r.actor_id !== null && { actor: { you: r.actor_id === me, label: r.actor_label ?? "" } }),
 });
 
-export const COLUMNS = "id, role, text, outcome, widget_id, version, base_version, detail, actor_id, actor_label, at";
+export const COLUMNS = "id, role, text, outcome, widget_id, version, base_version, detail, actor_id, actor_label, at, seq";
 
 export type Pending = { role: "user" | "assistant"; text: string; outcome?: string; widgetId?: string; version?: number; baseVersion?: number; detail?: unknown; actor?: VersionActor };
 

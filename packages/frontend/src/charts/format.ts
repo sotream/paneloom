@@ -71,27 +71,62 @@ function currencyPrefix(currency: string): string | undefined {
   }
 }
 
+/** `a >= 0` with `d` decimals, half away from zero, when it stays under 1,000; undefined otherwise (the value keeps its label). */
+const roundedUnder1000 = (a: number, d: number): string | undefined => {
+  const s = a.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  return Number(s.replace(/,/g, "")) < 1000 ? s : undefined;
+};
+
 /**
  * The compact label of a chart ("Compact format of chart labels"): K, M, B, at most 3 significant digits, whole numbers from 1,000 to 9,999,
- * en-US; `decimals` is ignored and a `percent` is not compacted. `axis` writes the magnitude alone (the currency is the axis caption).
+ * en-US. `decimals` pads and rounds the values under 1,000 (a `percent` counts times 100); a value that rounds to 1,000 keeps its label.
+ * A `percent` is not compacted. `axis` writes the magnitude alone (the currency is the axis caption).
  */
 export function formatCompact(
   v: unknown,
   format: NumberFormat = "number",
-  o: { unit?: string; currency?: string | null; axis?: boolean } = {},
+  o: { unit?: string; currency?: string | null; axis?: boolean; decimals?: number } = {},
 ): string {
-  if (format === "percent") return formatValue(v, format, o.unit ? { unit: o.unit } : {});
+  if (format === "percent") {
+    const n = v === null || v === undefined || v === "" ? Number.NaN : Number(v);
+    const pct = o.decimals !== undefined && Number.isFinite(n) ? roundedUnder1000(Math.abs(n) * 100, o.decimals) : undefined;
+    if (pct === undefined) return formatValue(v, format, o.unit ? { unit: o.unit } : {});
+    return `${n < 0 && /[1-9]/.test(pct) ? "-" : ""}${pct}%${o.unit ? ` ${o.unit}` : ""}`;
+  }
   if (v === null || v === undefined || v === "") return "–";
   const n = Number(v);
   if (!Number.isFinite(n)) return "–";
-  const mag = compactMagnitude(Math.abs(n));
-  const sign = n < 0 && mag !== "0" ? "-" : "";
+  const a = Math.abs(n);
+  const rounded = o.decimals !== undefined ? roundedUnder1000(a, o.decimals) : undefined;
+  const mag = rounded ?? compactMagnitude(a);
+  const sign = n < 0 && /[1-9]/.test(mag) ? "-" : "";
   if (o.axis) return `${sign}${mag}`;
   if (format === "currency") {
     if (o.unit) return `${o.unit} ${sign}${mag}`;
     return `${sign}${(o.currency ? currencyPrefix(o.currency) : undefined) ?? ""}${mag}`;
   }
   return o.unit ? `${sign}${mag} ${o.unit}` : `${sign}${mag}`;
+}
+
+/** The shared decimals of one chart's bar labels ("Bar labels share one number of decimals"), over the values in shown order; missing values are skipped. */
+export function labelDecimals(values: readonly unknown[], format: NumberFormat = "number"): number {
+  const scale = format === "percent" ? 100 : 1;
+  // only the values under 1,000 (percent: times 100) take the decimals; the others keep their K, M, B or whole-number label
+  const shown = values.map((v) => {
+    const n = v === null || v === undefined || v === "" ? Number.NaN : Number(v) * scale;
+    return Number.isFinite(n) && Math.abs(n) < 1000 ? { n, label: formatCompact(v, format) } : undefined;
+  });
+  const decimalsOf = (label: string) => label.match(/\.(\d+)/)?.[1]?.length ?? 0;
+  const cap = Math.max(0, ...shown.flatMap((s) => (s ? [decimalsOf(s.label)] : []))); // never more than the labels show today
+  const round = (x: number, d: number) => (Math.sign(x) * Math.round(Math.abs(x) * 10 ** d)) / 10 ** d;
+  const fits = (d: number) => {
+    const r = shown.map((s) => (s ? round(s.n, d) : undefined));
+    if (shown.some((s, i) => s && s.n !== 0 && r[i] === 0)) return false;
+    return shown.every((s, i) => !(s && shown[i + 1] && s.label !== shown[i + 1]?.label && r[i] === r[i + 1]));
+  };
+  let d = 0;
+  while (d < cap && !fits(d)) d++;
+  return d;
 }
 
 /** A bucketed date by its bucket ("1 Feb 2026", "Feb 2026", "Q1 2026", "2026", "1 Feb 2026, 14:00"): `date-formats`. */

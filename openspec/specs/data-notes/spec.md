@@ -54,31 +54,76 @@ A `LineChart` whose run result has `partialBuckets` with `first` or `last` true 
 - **WHEN** `missing` is empty and `partialBuckets` is false or absent
 - **THEN** no note is added
 
-### Requirement: Notes for repeated ids and non-positive values, at most two with the missing-values note
+### Requirement: The note for several partial periods
 
-A widget whose run result has `repeats` SHALL show, for each entry, "<Column as a name> repeats: <rows> rows, <distinct> distinct" (the column named as `humanField` does, digits grouped), and a widget whose result has `nonPositive` SHALL show "<count> <noun> have <field> of 0 or less" (an `avg`, with no article) or "<count> <noun> have a negative <field>" (a `sum`), the noun being the table name and the field written with spaces. Together with the missing-values note a widget SHALL show at most 2 of these data-quality notes. The order SHALL be non-positive, missing, repeats when `nonPositive` is for an `avg` field (`negativeOnly` false), and missing, repeats, non-positive otherwise; the partial-buckets note SHALL NOT count toward the two; a `KpiCard` SHALL show every note, the partial-buckets note and these at most two, in this order, in its one line ("A KPI's low-confidence badge and notes are one line" of `kpi-card`), not only the first. Nothing SHALL be shown when a fact is absent.
+When `lastCount` is N, 2 or more, the partial note of a `LineChart` SHALL read "Last N <bucket>s are partial · data until <date>". With a partial first bucket too it SHALL read "First <bucket> and last N <bucket>s are partial · data <from> – <until>". A date that is absent is left out with its words. One partial end reads as before.
 
-#### Scenario: The ticket count
+#### Scenario: Two partial months
 
-- **WHEN** a KPI counts tickets and the result has `repeats` for `ticket_no` with 400 rows and 380 distinct
-- **THEN** its note reads "Ticket no repeats: 400 rows, 380 distinct"
+- **WHEN** `lastCount` is 2 for a month bucket and `until` is 2026-12-02, with data crossing a year
+- **THEN** the note reads "Last 2 months are partial · data until 2 Dec 2026"
 
-#### Scenario: The average resolution
+### Requirement: The left-out note
 
-- **WHEN** a KPI averages `resolution_minutes` and the result has `nonPositive` with count 23 and 16 missing values
-- **THEN** its note reads "23 tickets have resolution minutes of 0 or less", not the missing-values note
+For each `leftOut` entry a widget SHALL show "<count> rows with a negative <label> excluded", or with `zeroToo` "<count> rows with <label> of 0 or less excluded". The label is the stored one, else `humanColumn` of the field in sentence case (`inSentence`). One row reads "1 row". It is shown as the other data notes are.
 
-#### Scenario: The order for an average
+#### Scenario: Returns
 
-- **WHEN** a bar chart's result has a non-positive count for an `avg` field, a missing-values fact and a repeat
-- **THEN** it shows the non-positive note and then the missing-values note
+- **WHEN** 54 rows of `amount` were left out
+- **THEN** the note reads "54 rows with a negative amount excluded"
 
-#### Scenario: The order for a sum or a count
+### Requirement: Repeat and non-positive notes
 
-- **WHEN** a bar chart's result has a missing-values fact for two fields, a repeat and a non-positive count for a `sum` field
-- **THEN** it shows the two missing-values notes only; with one missing-values fact it shows that note and then the repeats note
+A widget SHALL show for each `repeats` entry "<Column> repeats: <rows> rows, <distinct> distinct", and for `nonPositive` "<count> rows have <label> of 0 or less" (`avg`) or "<count> rows have a negative <label>" (`sum`), the label as in 'The left-out note', never the table name. One row reads "1 row has". Nothing is shown for an absent fact.
 
-#### Scenario: Clean data
+#### Scenario: A sum with one negative row
 
-- **WHEN** the result has none of the facts
-- **THEN** no note is added
+- **WHEN** `nonPositive` has count 1 for a `sum` of `amount`
+- **THEN** the note reads "1 row has a negative amount"
+
+#### Scenario: A table with a long name
+
+- **WHEN** 54 rows of table `importer_sales_net_gross` have a negative `amount_net`
+- **THEN** the note reads "54 rows have a negative amount net"
+
+### Requirement: Order and cap of the data-quality notes
+
+At most 2 data-quality notes SHALL show. Left-out notes come first. Then: non-positive, missing, repeats when `nonPositive` is for an `avg`; otherwise missing, repeats, non-positive. The partial note does not count and stays first. A `KpiCard` shows all of them in its one line.
+
+#### Scenario: Left out and missing
+
+- **WHEN** an average has a left-out fact, a missing fact and a non-positive fact
+- **THEN** the left-out note and the non-positive note show
+
+### Requirement: Missing notes for one row and for days
+
+A missing note for one row SHALL read "1 of <total> rows has no <label>". An entry with `days` SHALL read "<missing> rows on <date> have no <label>" for one day, or "<missing> rows on <N> days have no <label>" for several; one row reads "1 row on <date> has no <label>".
+
+#### Scenario: Month end
+
+- **WHEN** `missing` is 2 with `days` `["2026-10-31"]` for `mrr_usd`
+- **THEN** the note reads "2 rows on 31 Oct have no MRR, $"
+
+### Requirement: Notes for unusual rows
+
+For each `unusual` entry a widget SHALL show a note: "<count> <noun> are dated after today", or "<count> values of <value> raise the averages" (`agg` `avg`) or "… raise the total" (`sum`), digits grouped, singular for 1. The noun is the table name. The note SHALL NOT call the rows errors and SHALL NOT change the widget's confidence. These notes follow the partial-buckets note, do not count toward the limit of two data-quality notes, and stack or join the KPI line as other notes do.
+
+#### Scenario: Future tickets
+
+- **WHEN** the result reports 3 rows of `tickets` after today
+- **THEN** a note reads "3 tickets are dated after today"
+
+#### Scenario: Nines in an average
+
+- **WHEN** the result reports 4 rows of 99999 for an `avg`
+- **THEN** a note reads "4 values of 99,999 raise the averages"
+
+### Requirement: Repeated ids are noted on totals too
+
+The "<Column> repeats" note SHALL also be produced for a widget with a `sum` or `count_distinct` measure, for the same id-like columns and by the same rule as for a widget that counts rows. It SHALL only state the fact: no row is removed and nothing is offered in the chat.
+
+#### Scenario: A total with a duplicated order
+
+- **GIVEN** 117 order rows with 116 distinct `order_id`
+- **WHEN** a KPI sums `amount` and another counts distinct `order_id`
+- **THEN** both show "Order id repeats: 117 rows, 116 distinct"

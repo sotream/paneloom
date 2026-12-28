@@ -6,7 +6,7 @@ import type { Widget } from "@paneloom/catalog";
 import { foldOther, measureColumns, sortRows, visibleBarCount, type BarChartRow, type CellValue, type MergedMarkerProps, type Priority, type RowSource, type Sort, type TableColumn } from "@paneloom/design-system";
 import { naturalSort } from "./value-order.js";
 import { isMidnightUtc, formatTimestamp, isTimestamp, timestampMs } from "@paneloom/catalog/date-format";
-import { categoryText, formatCell, formatCompact, formatValue, hasFraction, isBlank, type NumberFormat } from "../charts/format.js";
+import { categoryText, formatCell, formatCompact, formatValue, hasFraction, isBlank, labelDecimals, type NumberFormat } from "../charts/format.js";
 import { noCategory } from "../messages.js";
 import { chartColumnLabel, chartDimensionText } from "./line-model.js";
 import type { RunResult } from "../types.js";
@@ -60,9 +60,9 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult, options
   // a height that is not measured, or has no room for even one row (a body that is 0 px or hidden), is as good as unknown: no "Top 0 of N"
   const height = options.height !== null && visibleBarCount(options.height, Math.max(n, 1), notes) >= 1 ? options.height : null;
   const format = (p.yFormat as NumberFormat | undefined) ?? "number";
-  // the compact label, and the exact value when the label is shortened (the tooltip on the bar's value)
-  const fmt = (v: unknown) => {
-    const value = formatCompact(v, format, { currency: result.currency });
+  // the compact label, and the exact value when the label is shortened (the tooltip on the bar's value); `decimals` is the chart's, see `labelDecimals`
+  const fmt = (v: unknown, decimals?: number) => {
+    const value = formatCompact(v, format, { currency: result.currency, decimals });
     const exact = format === "currency" && result.currency ? formatValue(v, format, { currency: result.currency, fraction: "full" }) : formatValue(v, format);
     return { value, ...(exact.replace(/\s/g, "") !== value.replace(/\s/g, "") && v !== null && v !== undefined && v !== "" && { exact }) };
   };
@@ -74,8 +74,9 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult, options
     const ordered = !dim || byMeasure ? items : naturalSort(items, (i) => i.key, { type: dim.type, enumOrder: dim.enumOrder }, first?.by === dim.alias ? first.dir : "asc");
     const fit = height === null ? n : visibleBarCount(height, n, notes);
     const shown = ordered.slice(0, fit);
+    const decimals = labelDecimals(shown.map((i) => i.raw), format);
     return {
-      rows: shown.map((i) => ({ category: i.category, ...fmt(i.raw), amount: i.value, ...(i.empty && { empty: true }), ...mark(i.category, i.empty) })),
+      rows: shown.map((i) => ({ category: i.category, ...fmt(i.raw, decimals), amount: i.value, ...(i.empty && { empty: true }), ...mark(i.category, i.empty) })),
       ...(fit < n && { note: { summary: `${fit} of ${n} categories`, actionLabel: "Show all" } }),
     };
   }
@@ -90,10 +91,11 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult, options
   const keyed = items.map((i) => ({ category: `${i.index}`, value: i.value, tie: i.category }));
   const byKey = new Map(items.map((i) => [`${i.index}`, i]));
   const folded = foldOther(keyed, { top, summable: p.summable === true });
+  const decimals = labelDecimals(folded.map((f) => (f.kind === "other" ? f.value : byKey.get(f.category)?.raw)), format);
   const rows: BarChartRow[] = folded.map((f) => {
     const item = byKey.get(f.category);
-    if (f.kind === "other") return { category: f.category, ...fmt(f.value), amount: f.value, kind: "other" };
-    return { category: item?.category ?? "", ...(item ? fmt(item.raw) : { value: "–" }), amount: f.value, ...(item?.empty && { empty: true }), ...(item ? mark(item.category, item.empty) : {}) };
+    if (f.kind === "other") return { category: f.category, ...fmt(f.value, decimals), amount: f.value, kind: "other" };
+    return { category: item?.category ?? "", ...(item ? fmt(item.raw, decimals) : { value: "–" }), amount: f.value, ...(item?.empty && { empty: true }), ...(item ? mark(item.category, item.empty) : {}) };
   });
   if (n <= top) return { rows };
   const parts = [`Top ${top} of ${n} categories`];
@@ -101,7 +103,7 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult, options
   const keptItems = items.filter((i) => kept.has(`${i.index}`));
   const rest = items.filter((i) => !kept.has(`${i.index}`));
   const values = items.map((i) => i.value);
-  const valueText = (i: (typeof items)[number] | undefined) => (i ? fmt(i.raw).value : "");
+  const valueText = (i: (typeof items)[number] | undefined) => (i ? fmt(i.raw, decimals).value : "");
   if (n > 1 && values.every((v) => v === values[0] && Number.isFinite(v))) {
     return { rows, note: { summary: `${n} categories, all at ${valueText(items[0])}`, actionLabel: "Show all" } };
   }

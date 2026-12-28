@@ -223,12 +223,14 @@ export interface RunResult {
   /** An empty result with a period: the first and last date of the period's column over the whole table. */
   dataBounds?: { column: string; min: string | null; max: string | null };
   /** A line chart with week, month, quarter or year buckets: whether the first and the last bucket are cut. */
-  /** `from` and `until` (ISO days, UTC): the data's first and last day, present when an end is partial. */
-  partialBuckets?: { first: boolean; last: boolean; from?: string; until?: string };
+  /** `from` and `until` (ISO days, UTC): the data's first day and its latest day not after today, present when an end is partial. `lastCount`: trailing partial buckets, when 2 or more. */
+  partialBuckets?: { first: boolean; last: boolean; lastCount?: number; from?: string; until?: string };
   /** Which dashboard filters the server applied to this widget and which it skipped; present when filters with a value were sent. */
   dashboardFilters?: DashboardFilters;
   /** The fields of sum and avg measures that some of the filtered rows lack (only where `missing` is above 0). */
-  missing?: { field: string; missing: number; total: number }[];
+  missing?: { field: string; missing: number; total: number; /** sum_last: the used days (ISO) that have a gap. */ days?: string[] }[];
+  /** Rows a cleaning filter left out as negative (`zeroToo`: 0 or less), counted under the other filters. */
+  leftOut?: { field: string; count: number; zeroToo: boolean }[];
   /** Id-like columns of the widget's table that repeat (distinct below rows). Counts only, never values. */
   repeats?: { column: string; rows: number; distinct: number }[];
   /** Rows of the first avg (else sum) field that are 0 or less (negative only for a sum); only above 0. */
@@ -237,6 +239,8 @@ export interface RunResult {
   /** Suggested SQL of a joined run (see `Hints`); ephemeral, held with the answer. */
   hints?: Hints;
   comparison?: { previous: { from: string; to: string; value: number | null }; total?: number | null };
+  /** Rows dated after today and repeated values made of nines, under the widget's filters. */
+  unusual?: ({ kind: "after_today"; column: string; count: number; from: string; to: string } | { kind: "nines"; column: string; value: number; count: number; agg: "avg" | "sum" })[];
 }
 
 export interface Trace {
@@ -265,6 +269,8 @@ export interface FindingGroupView {
   status: "pending" | "merged" | "kept";
   /** A new-spelling group: the id of the rule its values join. */
   add?: string;
+  /** Merged by a rule that another dashboard made. */
+  elsewhere?: boolean;
 }
 
 /** The `detail` of a message of outcome `propose_merge`, made by the server's code (every caller reads it; for a column that is hidden, the groups are dropped). */
@@ -282,6 +288,10 @@ export interface FindingDetailView {
   /** A group that a model suggested (`value-synonyms`): one group, the card says so. */
   origin?: "ai";
   groups: FindingGroupView[];
+  /** The finding still takes picks. */
+  open?: boolean;
+  /** The other dashboards a merge would change. */
+  others?: number;
 }
 
 /** A rule of a source that merges spellings of one text column (`GET /sources/{id}/value-rules`). */
@@ -330,6 +340,8 @@ export interface ChatMessageView {
     partial?: true;
     requested?: true;
     origin?: "ai";
+    open?: boolean;
+    others?: number;
     /** `propose_merge`: the rows read; `merged`: the change rows as text ("city · 4 spellings — merged"). */
     rows?: number | string[];
     /** `merged`: how many spellings the pick took. */

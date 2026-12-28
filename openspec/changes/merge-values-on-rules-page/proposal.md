@@ -4,7 +4,8 @@ After `rename-refuses-existing-value` (#1257) a rename no longer merges, and the
 
 ## What Changes
 
-- Each rule on the Value rules page gets "Merge with…": pick another value of the column, confirm on the finding card (counts, name, how many dashboards change).
+- Each rule on the Value rules page gets "Merge with…" in its ⋯ menu: a two-step dialog, pick one or several values of the column, then confirm (counts, name, in how many dashboards the numbers change).
+- A merged row lists what was merged.
 - The result is one rule with all spellings.
 - "Undo merge" brings back the rules as they were.
 - The refused-name line leads there.
@@ -22,4 +23,4 @@ After `rename-refuses-existing-value` (#1257) a rename no longer merges, and the
 
 ## Impact
 
-Depends on `rename-refuses-existing-value` (archive it first). Database migration (`value_rules.previous`). API: three new routes. No model prompt change, no billed run. Code: `packages/backend/migrations/`, `packages/backend/src/api/{value-rules,findings,grants,openapi}.ts`, `packages/backend/src/auth/roles.ts`, `packages/frontend/src/{api.ts,types.ts,screens/value-rules-list.tsx}`, `docs/api.md`.
+Depends on `rename-refuses-existing-value` (archive it first) and on `merged-spelling-fixes` (table and ⋯ menu). Database migration (`value_rules.previous`). API: three new routes. No model prompt change, no billed run. Code: `packages/backend/migrations/`, `packages/backend/src/api/{value-rules,findings,grants,openapi}.ts`, `packages/backend/src/auth/roles.ts`, `packages/frontend/src/{api.ts,types.ts,screens/value-rules-list.tsx}`, `docs/api.md`.

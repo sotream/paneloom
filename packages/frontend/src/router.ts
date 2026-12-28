@@ -1,4 +1,4 @@
-export const SETTINGS_TABS = ["general", "data-privacy", "access-tokens", "webhooks", "activity"] as const;
+export const SETTINGS_TABS = ["general", "data-privacy", "access-tokens", "webhooks"] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 export type Route =
@@ -12,8 +12,8 @@ export type Route =
   | { name: "new" }
   /** `alerts`: `#/dashboards/<id>/alerts/<widgetId>[/<alertId>]`, the widget selected with its Alerts tab open (and that alert's form). */
   | { name: "dashboard"; id: string; alerts?: { widgetId: string; alertId?: string }; widget?: string }
-  /** `#/alerts` and `#/alerts/reports`: the Alerts page on its tab. */
-  | { name: "alerts"; tab: "alerts" | "reports" }
+  /** `#/alerts`, `#/alerts/reports` and `#/alerts/activity[?source=<id>]`: the Monitoring page on its tab. */
+  | { name: "alerts"; tab: "alerts" | "reports" | "activity"; source?: string }
   | { name: "settings"; tab: SettingsTab }
   | { name: "notfound" };
 
@@ -30,6 +30,7 @@ export function legacyTarget(hash: string): string | undefined {
   if (a === "build") return b === undefined ? "#/dashboards/new" : `#/dashboards/${encodeURIComponent(b)}`;
   if (a === "access" && b === undefined) return "#/settings/access-tokens";
   if (a === "settings" && b === undefined) return "#/settings/general";
+  if (a === "settings" && b === "activity") return "#/alerts/activity";
   return undefined;
 }
 
@@ -50,6 +51,10 @@ export function parseHash(hash: string): Route {
   if (a === "dashboards" && b !== undefined && b !== "new" && more[0] === "alerts" && more[1] !== undefined && more.length <= 3)
     return { name: "dashboard", id: b, alerts: { widgetId: more[1], ...(more[2] !== undefined && { alertId: more[2] }) } };
   if (more.length) return { name: "notfound" };
+  if (a === "alerts" && b === "activity") {
+    const source = new URLSearchParams(hash.split("?")[1] ?? "").get("source");
+    return { name: "alerts", tab: "activity", ...(source && { source }) };
+  }
   if (a === "alerts") return b === undefined ? { name: "alerts", tab: "alerts" } : b === "reports" ? { name: "alerts", tab: "reports" } : { name: "notfound" };
   if (a === "sources" && b !== undefined) {
     const p = new URLSearchParams(hash.split("?")[1] ?? "");

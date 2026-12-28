@@ -137,8 +137,8 @@ describe("a bar chart's labels are compact, each by its own value", () => {
     expect(labels(bar(), result([890.4, 12]))).toEqual(["€890", "€12"]);
   });
   it("exactly 1,000 decides none, and the sign does not matter", () => {
-    expect(labels(bar(), result([1000, 5.5]))).toEqual(["€1,000", "€5.5"]);
-    expect(labels(bar(), result([-1500, 5.5]))).toEqual(["€5.5", "-€1,500"]);
+    expect(labels(bar(), result([1000, 5.5]))).toEqual(["€1,000", "€6"]); // one decimal only when a label would read 0 or look equal
+    expect(labels(bar(), result([-1500, 5.5]))).toEqual(["€6", "-€1,500"]);
   });
   it("the Other row reads its own sum", () => {
     const totals = [900, 800, 700, 600, 500, 400, 300, 200.5, 100.5, 50.5];
@@ -147,10 +147,10 @@ describe("a bar chart's labels are compact, each by its own value", () => {
     expect(other.value).toBe("€2,152"); // 600 + 500 + 400 + 300 + 200.5 + 100.5 + 50.5
     expect(other.exact).toBe("€2,151.50");
     const small = barChartModel(bar({ summable: true, top: 3 }), result([9.5, 8.5, 7.5, 1.25, 1.25, 1.25]));
-    expect(small.rows.map((r) => r.value)).toEqual(["€9.5", "€8.5", "€7.5", "€3.75"]);
+    expect(small.rows.map((r) => r.value)).toEqual(["€10", "€9", "€8", "€4"]); // one number of decimals per chart
   });
   it("natural order", () => {
-    expect(labels(bar({ categoryOrder: "natural" }), result([5.5, 1200, 7]))).toEqual(["€5.5", "€1,200", "€7"]);
+    expect(labels(bar({ categoryOrder: "natural" }), result([5.5, 1200, 7]))).toEqual(["€6", "€1,200", "€7"]);
   });
   it("no currency is the plain number, and another format is untouched", () => {
     expect(labels(bar(), result([1344500, 890.4], null))).toEqual(["1.34M", "890"]);

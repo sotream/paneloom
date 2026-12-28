@@ -111,11 +111,11 @@ describe("readable data notes in the browser", () => {
       await context.close();
     }, 60_000);
 
-    it("a bar chart with no stored label: '4 of 10 rows have no Amount'", async () => {
+    it("a bar chart with no stored label: '4 of 10 rows have no amount'", async () => {
       const { page, context } = await open(`#/dashboards/${dash.id}`);
       const t = await textOf(page, T.bar);
-      expect(t).toContain("4 of 10 rows have no Amount");
-      expect(t).not.toMatch(/ariel product metrics|\bamount\b/);
+      expect(t).toContain("4 of 10 rows have no amount");
+      expect(t).not.toMatch(/ariel product metrics|have no Amount/);
       await context.close();
     }, 60_000);
 

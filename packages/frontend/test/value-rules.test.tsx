@@ -25,12 +25,24 @@ const group = (name: string, rows: number, extra: Partial<FindingGroupView> = {}
   status: "pending",
   ...extra,
 });
-const finding = (groups: FindingGroupView[], extra: Partial<FindingDetailView> = {}): FindingDetailView => ({ codeMade: true, kind: "merge", table: "leads", column: "city", rows: 1000, groups, ...extra });
+const finding = (groups: FindingGroupView[], extra: Partial<FindingDetailView> = {}): FindingDetailView => ({ codeMade: true, kind: "merge", table: "leads", column: "city", rows: 1000, open: true, groups, ...extra });
 const many = (n: number) => Array.from({ length: n }, (_, i) => group(`G${i}`, 100 - i));
 const labels = (d: FindingDetailView, o = { canAct: true, reviewing: false }) =>
   layoutOf(d, o).flatMap((b) => (b.kind === "actions" ? b.buttons.map((x) => x.label) : b.kind === "line" ? [b.text] : b.kind === "card" ? [`card ${b.name}`, ...b.buttons.map((x) => x.label)] : [b.headline, ...b.buttons.map((x) => x.label)]));
 
 describe("the layout of a finding", () => {
+  it("other dashboards: a line above the merge buttons of an open finding", () => {
+    expect(labels(finding([group("Kyiv", 11)], { open: true, others: 1 }))[0]).toBe("The numbers will also change in 1 other dashboard.");
+    expect(labels(finding(many(12), { open: true, others: 2 }))).toContain("The numbers will also change in 2 other dashboards.");
+    expect(labels(finding([group("Kyiv", 11)], { open: true, others: 0 }))[0]).toBe("card Kyiv");
+  });
+
+  it("groups merged in another dashboard fold into one line, with no card and no button", () => {
+    const gone = { status: "merged" as const, elsewhere: true };
+    expect(labels(finding([group("Kyiv", 11, gone)], { others: 1 }))).toEqual(["Merged in another dashboard."]);
+    expect(labels(finding([group("Kyiv", 11, gone), group("Lviv", 5)], { open: true }))).toEqual(["Merged in another dashboard.", "card Lviv", "Keep separate", "Edit name", "Merge"]);
+  });
+
   it("one group: a full card with Keep separate, Edit name and Merge", () => {
     expect(labels(finding([group("Kyiv", 11)]))).toEqual(["card Kyiv", "Keep separate", "Edit name", "Merge"]);
   });
@@ -318,6 +330,8 @@ describe("a finding in the chat", () => {
         trace,
       },
     });
+    // the history is read again after a pick
+    api.on("GET", chat, { body: { version: 2, messages: [done] } });
     const panel = screen.getByRole("complementary", { name: "Ask AI" });
     expect(within(panel).getByRole("button", { name: "Keep separate" })).toBeTruthy();
     expect(within(panel).getByRole("button", { name: "Edit name" })).toBeTruthy();
@@ -341,6 +355,22 @@ describe("a finding in the chat", () => {
     await user.click(within(panel).getByRole("button", { name: "Merge" }));
     await waitFor(() => expect(api.callsTo("POST", `${chat}/finding`)).toHaveLength(1));
     expect(api.callsTo("POST", `${chat}/finding`)[0]!.body).toEqual({ messageId: "f1", action: "merge", groups: [0], names: { 0: "Kyiv city" } });
+  });
+
+  it("a taken name keeps the field open with the server's line until the text changes", async () => {
+    const { api, user } = await opened(d1());
+    const message = "“Email” is already a value here. Choose another name.";
+    api.on("POST", `${chat}/finding`, { status: 409, body: { error: "name_taken", message } });
+    const panel = screen.getByRole("complementary", { name: "Ask AI" });
+    await user.click(within(panel).getByRole("button", { name: "Edit name" }));
+    const field = within(panel).getByLabelText("Name shown on charts");
+    await user.clear(field);
+    await user.type(field, "Email");
+    await user.click(within(panel).getByRole("button", { name: "Merge" }));
+    expect(await within(panel).findByText(message)).toBeTruthy();
+    expect((field as HTMLInputElement).value).toBe("Email");
+    await user.type(field, "s");
+    expect(within(panel).queryByText(message)).toBeNull();
   });
 
   it("a 409 shows what the conversation holds now", async () => {
@@ -399,6 +429,28 @@ describe("the Value rules list of a source", () => {
     await user.click(within(section).getByRole("button", { name: "Save" }));
     expect(await within(section).findByText("Closed")).toBeTruthy();
     expect(api.callsTo("PATCH", `${P}/value-rules/r1`)[0]!.body).toEqual({ name: "Closed" });
+  });
+
+  it("a taken name keeps the field open with the server's line until the text changes", async () => {
+    const { api, user } = await open([RULE]);
+    const message = "“email” is already a value here. Choose another name.";
+    api.on("PATCH", `${P}/value-rules/r1`, { status: 409, body: { error: "name_taken", message } });
+    const section = await screen.findByRole("region", { name: "Value rules" });
+    await user.click(within(section).getByRole("button", { name: "Edit name: Won" }));
+    const field = within(section).getByLabelText("Name shown on charts");
+    await user.clear(field);
+    await user.type(field, "email");
+    await user.click(within(section).getByRole("button", { name: "Save" }));
+    expect(await within(section).findByText(message)).toBeTruthy();
+    expect(within(section).queryByText("The change was not saved. Try again.")).toBeNull();
+    await user.type(field, "s");
+    expect(within(section).queryByText(message)).toBeNull();
+  });
+
+  it("active rules of one column with exactly the same name are marked", async () => {
+    await open([RULE, { ...RULE, id: "r2" }, { ...RULE, id: "r3", name: "won" }, { ...RULE, id: "r4", column: "city" }]);
+    const section = await screen.findByRole("region", { name: "Value rules" });
+    expect(within(section).getAllByText(/Same name as another rule\. Their rows are counted together\./)).toHaveLength(2);
   });
 
   it("a rule whose column is gone is marked and has Remove only", async () => {

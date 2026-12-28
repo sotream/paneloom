@@ -86,18 +86,30 @@ const bySize = (d: FindingDetailView) => d.groups.map((_, i) => i).sort((a, b) =
 
 /**
  * What the panel shows for a finding: a list of blocks (cards, lines, action rows) decided by the number of groups, the groups' states and the person's pick of a review.
- * `canAct`: the buttons show (the latest finding, no turn running, an editor). `reviewing`: the person pressed `Review each` / `Review top 5` (kept in the panel; a reload shows a review by the states).
+ * `canAct`: the buttons show (an open finding, no turn running, an editor). `reviewing`: the person pressed `Review each` / `Review top 5` (kept in the panel; a reload shows a review by the states).
  */
 export function layoutOf(d: FindingDetailView, o: { canAct: boolean; reviewing: boolean }): FindingBlock[] {
-  const total = d.groups.length;
+  // the groups merged in another dashboard fold into one line; the rest is drawn as if they were not there
+  const here = d.groups.map((_, i) => i).filter((i) => !d.groups[i]!.elsewhere);
+  const total = here.length;
   const pending = bySize(d).filter((i) => d.groups[i]!.status === "pending");
-  const decided = d.groups.map((_, i) => i).filter((i) => d.groups[i]!.status !== "pending");
+  const decided = here.filter((i) => d.groups[i]!.status !== "pending");
   const blocks: FindingBlock[] = [];
   const act = (key: string, buttons: FindingButton[]) => {
     if (o.canAct && pending.length > 0) blocks.push({ kind: "actions", key, buttons });
   };
   const all = (n: number): FindingButton => ({ id: "all", act: "merge", label: `Merge all ${n}`, groups: pending, main: true });
   const inReview = decided.length > 0 || o.reviewing;
+  if (here.length < d.groups.length) blocks.push({ kind: "line", key: "elsewhere", text: "Merged in another dashboard." });
+  /** The line about other dashboards, above what merges. */
+  const done = () => {
+    const n = d.others ?? 0;
+    if (!d.open || pending.length === 0 || n <= 0) return blocks;
+    let at = blocks.findIndex((b) => b.kind === "summary" || (b.kind === "card" && b.variant === "full"));
+    if (at < 0) at = blocks.findIndex((b) => b.kind === "actions");
+    blocks.splice(at < 0 ? blocks.length : at, 0, { kind: "line", key: "others", text: `The numbers will also change in ${n} other ${plural(n, "dashboard", "dashboards")}.` });
+    return blocks;
+  };
 
   if (d.kind === "add" || (!inReview && total <= 3)) {
     for (const i of d.kind === "add" ? decided.concat(pending) : [...pending]) {
@@ -105,7 +117,7 @@ export function layoutOf(d: FindingDetailView, o: { canAct: boolean; reviewing: 
       else blocks.push(lineOf(d, d.groups[i]!, i));
     }
     if (d.kind !== "add" && pending.length >= 2) act("all", [all(pending.length)]);
-    return blocks;
+    return done();
   }
 
   if (!inReview) {
@@ -116,9 +128,9 @@ export function layoutOf(d: FindingDetailView, o: { canAct: boolean; reviewing: 
       const rest = sorted.slice(COMPACT_SHOWN);
       if (rest.length > 0) blocks.push({ kind: "line", key: "more", text: `${rest.length} more ${plural(rest.length, "group", "groups")} · ${rowsText(rest.reduce((n, i) => n + changing(i), 0))} to change` });
       act("set", [KEEP(pending), { id: "review", act: "review", label: "Review each", groups: pending }, all(pending.length)]);
-      return blocks;
+      return done();
     }
-    const sum = d.groups.reduce((n, g) => n + g.rows, 0);
+    const sum = here.reduce((n, i) => n + d.groups[i]!.rows, 0);
     const top = sorted.slice(0, 3).map((i) => ({ title: `“${d.groups[i]!.name}”`, meta: `${spellingsOf(d.groups[i]!)} · ${rowsText(d.groups[i]!.rows)}` }));
     const limit = [d.more ? "The numbers are for the groups read, not for the whole column." : undefined, d.partial ? "The column was read over its first 100,000 rows." : undefined].filter(Boolean).join(" ");
     blocks.push({
@@ -130,18 +142,18 @@ export function layoutOf(d: FindingDetailView, o: { canAct: boolean; reviewing: 
       limit: limit || undefined,
       buttons: o.canAct ? [KEEP(pending), { id: "reviewTop", act: "reviewTop", label: `Review top ${VALUE_FINDING_REVIEW_TOP}`, groups: pending }, all(pending.length)] : [],
     });
-    return blocks;
+    return done();
   }
 
   // in review: what was decided as lines, then the next group, or, after the top five of a long list, what is left
   blocks.push(...decidedLines(d, decided));
-  if (pending.length === 0) return blocks;
+  if (pending.length === 0) return done();
   if (total > VALUE_FINDING_COMPACT_MAX && decided.length >= VALUE_FINDING_REVIEW_TOP) {
     const rows = pending.reduce((n, i) => n + d.groups[i]!.changeRows, 0);
     blocks.push({ kind: "line", key: "left", text: `${pending.length} ${plural(pending.length, "group", "groups")} left, ${rowsText(rows)} to change` });
     act("rest", [KEEP(pending), { id: "rest", act: "merge", label: "Merge the rest", groups: pending, main: true }]);
-    return blocks;
+    return done();
   }
   blocks.push(cardOf(d, pending[0]!, "full", o.canAct));
-  return blocks;
+  return done();
 }

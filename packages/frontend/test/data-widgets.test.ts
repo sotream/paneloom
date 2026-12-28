@@ -317,3 +317,21 @@ describe("the note of a table", () => {
     expect(allRows(bar(), t).summary).toBe("First 10,000 rows");
   });
 });
+
+describe("barChartModel, one number of decimals per chart", () => {
+  it("the smallest bar reads 30 beside 29.9 in a 1-decimal chart; the other bars keep 0 decimals", () => {
+    const m = barChartModel(bar({ categoryOrder: "natural" }), barRun([424, 413, 331, 225, 105, 29.9]));
+    expect(m.rows.map((r) => r.value)).toEqual(["424", "413", "331", "225", "105", "30"]);
+    expect(m.rows[5]).toMatchObject({ value: "30", exact: "29.9", amount: 29.9 });
+  });
+  it("a value that would read 0 gets one decimal in the whole chart", () => {
+    const m = barChartModel(bar({ categoryOrder: "natural" }), barRun([12, 0.4]));
+    expect(m.rows.map((r) => r.value)).toEqual(["12.0", "0.4"]);
+  });
+  it("the Other row takes part, and the note uses the same decimals", () => {
+    const m = barChartModel(bar({ summable: true, top: 2 }), barRun([29.9, 29.9, 29.9, 29.9]));
+    expect(m.rows.map((r) => r.value)).toEqual(["30", "30", "60"]);
+    expect(m.note?.summary).toBe("4 categories, all at 30");
+  });
+});
+

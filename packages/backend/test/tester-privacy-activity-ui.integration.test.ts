@@ -80,7 +80,7 @@ describe("Activity: Settings changed", () => {
 
   for (const dark of [false, true])
     it(`a settings entry reads Settings changed over its text, By, Dashboard "—", Status OK, axe (${dark ? "dark" : "light"})`, async () => {
-      const { page, context } = await open("#/settings/activity", dark);
+      const { page, context } = await open("#/alerts/activity", dark);
       await page.getByRole("row").nth(1).waitFor({ timeout: 15_000 });
       const row = page.getByRole("row").filter({ hasText: "Sample values: on" }).first();
       const t = norm(await row.innerText());
@@ -96,7 +96,7 @@ describe("Activity: Settings changed", () => {
     });
 
   it("the Event filter ends with Settings changed; choosing it sends kind=settings and lists only those", async () => {
-    const { page, context, reqs } = await open("#/settings/activity");
+    const { page, context, reqs } = await open("#/alerts/activity");
     await page.getByRole("row").nth(1).waitFor({ timeout: 15_000 });
     await page.getByLabel("Event", { exact: true }).first().click();
     const opts = (await page.getByRole("option").allTextContents()).map(norm);
@@ -121,7 +121,7 @@ describe("Activity: Settings changed", () => {
     const put = page.waitForResponse((r: Any) => r.url().includes("/api/v1/settings") && r.request().method() === "PUT");
     await sw.click();
     await put;
-    await page.goto(`http://127.0.0.1:${s.port}/#/settings/activity`);
+    await page.goto(`http://127.0.0.1:${s.port}/#/alerts/activity`);
     const now = ((await s.api("GET", "/api/v1/settings")).body as Any).categoryValues as boolean;
     await page.getByRole("row").filter({ hasText: `Category values: ${now ? "on" : "off"}` }).first().waitFor({ timeout: 15_000 });
     await context.close();

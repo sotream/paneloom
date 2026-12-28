@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Button, ChatActions, ChatRemoveRow, ChevronRightIcon, CloseIcon, FindingActions, FindingCard, FindingLine, FindingSummary, PencilIcon, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatSourceLine, ChatSummary, ChatTurn, ChatWorking, ChatWorkingMark, MessageBox, ScopeChip, SparklesIcon } from "@paneloom/design-system";
-import { ApiError, isAbort } from "../api.js";
+import { ApiError, nameTakenMessage, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { useValueRules } from "../value-rules.js";
@@ -57,7 +57,7 @@ export interface AskAiProps {
   /** The panel is shown (the layouts of `dashboard-start-screen`); while it is not, the component stays mounted (it loads the conversation) and draws nothing. */
   visible: boolean;
   /** The conversation as the page needs it to choose a layout: whether it is loaded, how many messages it has, whether a turn is on screen (running or failed). */
-  onConversation: (c: { id: string | undefined; settled: boolean; count: number; turn: boolean }) => void;
+  onConversation: (c: { id: string | undefined; settled: boolean; count: number; turn: boolean; /** The panel is an open sheet, over the canvas. */ covering: boolean }) => void;
   /** The first request, sent from the start screen: a new `n` sends `text` at once (the panel opens, expanded or as a sheet, with the message and the running answer). */
   first?: { text: string; n: number; /** An unedited idea from the start screen. */ plain?: boolean } | undefined;
   /** The panel has taken `first`: the page forgets it. */
@@ -95,7 +95,7 @@ export function AskAi(p: AskAiProps) {
   const rules = useValueRules();
   // a pick of a finding is in flight (the row is disabled); the name field open in a card; the findings in a review
   const [picking, setPicking] = useState(false);
-  const [editing, setEditing] = useState<{ id: string; index: number; value: string }>();
+  const [editing, setEditing] = useState<{ id: string; index: number; value: string; taken?: string }>();
   const [reviewing, setReviewing] = useState<ReadonlySet<string>>(new Set());
   // the model's provider, from the settings, asked once when a first turn starts: a local one (`ollama`) gets its second working line
   const [provider, setProvider] = useState<string>();
@@ -176,9 +176,9 @@ export function AskAi(p: AskAiProps) {
   // the stored messages count from the load itself: `messages` is filled by an effect a render later, and a layout must not flash between the two
   const count = cleared ? messages.length : Math.max(chat.state === "ok" && chat.data ? chat.data.messages.length : 0, messages.length);
   useEffect(() => {
-    p.onConversation({ id, settled, count, turn: turn !== undefined });
+    p.onConversation({ id, settled, count, turn: turn !== undefined, covering: p.sheet && open });
     // the callback is the page's setter
-  }, [id, settled, count, turn !== undefined]);
+  }, [id, settled, count, turn !== undefined, p.sheet && open]);
   // the first request, from the start screen: the panel opens at once with the message and the running answer, and the box takes focus. A layout effect, so the running turn
   // is in the DOM in the same synchronous commit as the panel (the motion of the switch measures it)
   useLayoutEffect(() => {
@@ -276,6 +276,7 @@ export function AskAi(p: AskAiProps) {
       }
       setMessages((ms) => [...ms, { key: t.userKey, m: r.user, fresh: true }, { key: t.asKey, m: r.assistant, fresh: true }, ...(r.finding ? [{ key: r.finding.id, m: r.finding, fresh: true }] : [])]);
       setTurn(undefined);
+      if (r.finding || r.assistant.outcome === "propose_merge") void reread(target.id);
       if (r.outcome === "changes" && r.dashboard) p.onRecord({ id: target.id, version: r.version, layoutRevision: 0, dashboard: r.dashboard }, r.assistant.detail?.changes?.map((c) => c.id) ?? []);
       if (hiddenNow.current) setUnread(true);
     } catch (e) {
@@ -301,6 +302,14 @@ export function AskAi(p: AskAiProps) {
         if (hiddenNow.current) setUnread(true);
       }
     }
+  }
+
+  /** A new finding, or a pick, changes which older cards are open: the server says. Only the messages already shown are updated. */
+  async function reread(dashboardId: string) {
+    const h = await api.getChat(dashboardId).catch(() => undefined);
+    if (!live.current || !h) return;
+    const byId = new Map(h.messages.map((m) => [m.id, m]));
+    setMessages((ms) => ms.map((i) => ({ ...i, m: byId.get(i.m.id) ?? i.m })));
   }
 
   /** After Stop: one reload of the conversation. A version the server stored before the abort shows as an ordinary answer and the request does not come back. */
@@ -360,7 +369,11 @@ export function AskAi(p: AskAiProps) {
       setText("");
       return;
     }
-    setMessages((ms) => ms.map((i, n) => (n === ms.length - 1 && i.m.detail?.options ? { ...i, m: { ...i.m, detail: { ...i.m.detail, options: [] } } } : i)));
+    // the findings stored before a source change are not open
+    setMessages((ms) => ms.map((i, n) => {
+      if (i.m.outcome === "propose_merge") return { ...i, m: { ...i.m, detail: { ...i.m.detail, open: false } } };
+      return n === ms.length - 1 && i.m.detail?.options ? { ...i, m: { ...i.m, detail: { ...i.m.detail, options: [] } } } : i;
+    }));
     if (request !== undefined && text.trim() === "") {
       ideaInBox.current = false;
       putBack(request);
@@ -398,6 +411,7 @@ export function AskAi(p: AskAiProps) {
       if (!live.current) return;
       setEditing(undefined);
       setMessages((ms) => [...ms.map((i) => (i.m.id === m.id ? { ...i, m: r.finding } : i)), { key: r.user.id, m: r.user, fresh: true }, { key: r.assistant.id, m: r.assistant, fresh: true }]);
+      void reread(id);
       if (action !== "keep") {
         p.onRecord({ id, version: r.version, layoutRevision: 0, dashboard: latest.current.record!.dashboard });
         rules.changed(d.table, d.column);
@@ -411,7 +425,11 @@ export function AskAi(p: AskAiProps) {
         if (h) setMessages(h.messages.map((x) => ({ key: x.id, m: x, fresh: false })));
         setEditing(undefined);
         rules.changed(d.table, d.column);
-      } else setNote(CHAT_PICK_FAILED);
+      } else {
+        const taken = nameTakenMessage(e);
+        if (taken && name !== undefined) setEditing((x) => (x ? { ...x, taken } : x));
+        else setNote(CHAT_PICK_FAILED);
+      }
     }
     setPicking(false);
   }
@@ -503,15 +521,6 @@ export function AskAi(p: AskAiProps) {
     </div>
   );
 
-  // the latest finding takes the buttons, while the conversation after it is only the picks it made
-  const latestFinding = (() => {
-    let at = -1;
-    messages.forEach((i, k) => i.m.outcome === "propose_merge" && (at = k));
-    if (at < 0) return undefined;
-    const after = messages.slice(at + 1);
-    return after.every((i, k) => (i.m.role === "assistant" ? i.m.outcome === "merged" : after[k + 1]?.m.outcome === "merged")) ? messages[at]!.m.id : undefined;
-  })();
-
   const buttonsOf = (m: ChatMessageView, list: FindingButton[]) =>
     list.map((b) =>
       b.act === "keep" ? (
@@ -529,7 +538,7 @@ export function AskAi(p: AskAiProps) {
     const d = m.detail as unknown as FindingDetailView;
     // the detail of a column that is hidden now has no groups (the server dropped them for every caller): the text only
     if (!Array.isArray(d.groups)) return null;
-    const canAct = p.editor && !turn && latestFinding === m.id;
+    const canAct = p.editor && !turn && d.open === true;
     const blocks = layoutOf(d, { canAct, reviewing: reviewing.has(m.id) });
     return blocks.map((b: FindingBlock) => {
       if (b.kind === "line") return <FindingLine key={b.key}>{b.text}</FindingLine>;
@@ -541,10 +550,10 @@ export function AskAi(p: AskAiProps) {
           </FindingSummary>
         );
       const open = editing?.id === m.id && editing.index === b.index ? editing : undefined;
-      const error = open ? nameError(open.value) : undefined;
+      const error = open ? (nameError(open.value) ?? open.taken) : undefined;
       const edit = open && {
         value: open.value,
-        onChange: (value: string) => setEditing({ ...open, value }),
+        onChange: (value: string) => setEditing({ id: open.id, index: open.index, value }),
         onCancel: () => setEditing(undefined),
         onSubmit: () => void pick(m, { id: "merge", act: "merge", label: "Merge", groups: [b.index] }, open.value.trim()),
         disabled: picking,
