@@ -314,6 +314,8 @@ export interface ChatMessageView {
     changes?: { id: string; action: "added" | "replaced"; title: string; type?: string }[];
     /** The stored answer came from the repair attempt. */
     repaired?: boolean;
+    /** `changes` that added a widget: how many more fit, when 4 or fewer. */
+    room?: number;
     restored?: { widgetId: string; paths: string[] }[];
     options?: string[];
     widgets?: { id: string; title: string; type?: string }[];
