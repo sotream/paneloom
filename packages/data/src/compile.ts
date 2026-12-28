@@ -246,11 +246,24 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
   // ORDER BY names an alias of the select list (checked above: every `by` is an alias of the query, and without a measure the aliases are the dimensions), as SELECT DISTINCT requires
   const distinct = options.distinct === true && q.dimensions.length > 0 && q.measures.length === 0;
   const groupAll = distinct && dialect.groupDistinct;
+  // `row-rules`: the rows a person excluded, on the base table, after the query's own filters (a `?` is bound in the order of the text)
+  const leftOut = (): string[] =>
+    (schema.leaveOuts ?? []).flatMap((l) => {
+      const column = l.table === q.table ? table.columns.find((c) => c.name === l.column && c.redacted !== true) : undefined;
+      if (!column) return [];
+      const col = qcol({}, l.column);
+      let keep: string | undefined;
+      if (l.after !== undefined && (column.type === "date" || column.type === "timestamp")) {
+        const end = column.type === "timestamp" ? nextDay(l.after) : undefined;
+        keep = `${col} ${end === undefined ? "<=" : "<"} ${param(dialect.dateValue(end ?? l.after))}`;
+      } else if (l.not !== undefined && column.type === "number") keep = dialect.inList(col, l.not, true, param);
+      return keep === undefined ? [] : [`(${col} IS NULL OR ${keep})`];
+    });
   if (snapshot?.agg === "sum_last") {
     // three levels in one SELECT: the sum per group and day; the day's rank within the dimensions (by their aliases: a bucket carries a bound value in Postgres, so the same text twice would be two expressions); the rank 1 only
     const day = quote(dayAlias);
     const names = [...q.dimensions, ...q.measures].map((c) => quote(c.alias));
-    const where = [...q.filters.map((f: Condition, k) => condition(f, valueCol(f, f.field, types.filters[k]!, param), param, types.filters[k]!, dialect)), `${qcol(snapshot, snapshot.dateField)} IS NOT NULL`].join(" AND ");
+    const where = [...q.filters.map((f: Condition, k) => condition(f, valueCol(f, f.field, types.filters[k]!, param), param, types.filters[k]!, dialect)), `${qcol(snapshot, snapshot.dateField)} IS NOT NULL`, ...leftOut()].join(" AND ");
     const groupBy = Array.from({ length: q.dimensions.length + 1 }, (_, i) => String(i + 1)).join(", ");
     const partition = q.dimensions.length === 0 ? "" : `PARTITION BY ${q.dimensions.map((d) => quote(d.alias)).join(", ")} `;
     const inner = `SELECT ${select.join(", ")} FROM ${fromClause(dialect, schema.namespace, q.table, steps)} WHERE ${where} GROUP BY ${groupBy}`;
@@ -261,7 +274,8 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
     return freezeCompiled(top, params, out);
   }
   let sql = `SELECT ${distinct && !groupAll ? "DISTINCT " : ""}${select.join(", ")} FROM ${fromClause(dialect, schema.namespace, q.table, steps)}`;
-  if (q.filters.length > 0) sql += " WHERE " + q.filters.map((f: Condition, k) => condition(f, valueCol(f, f.field, types.filters[k]!, param), param, types.filters[k]!, dialect)).join(" AND ");
+  const where = [...q.filters.map((f: Condition, k) => condition(f, valueCol(f, f.field, types.filters[k]!, param), param, types.filters[k]!, dialect)), ...leftOut()];
+  if (where.length > 0) sql += " WHERE " + where.join(" AND ");
   if ((q.measures.length > 0 && q.dimensions.length > 0) || groupAll) sql += " GROUP BY " + q.dimensions.map((_, i) => String(i + 1)).join(", ");
   const grouped = (q.measures.length > 0 && q.dimensions.length > 0) || groupAll;
   const orderExpression = (o: { by: string }): string | undefined => {

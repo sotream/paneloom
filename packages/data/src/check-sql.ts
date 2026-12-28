@@ -1,7 +1,7 @@
 import { DataError } from "./errors.js";
 
 const KEYWORDS = new Set(
-  "SELECT FROM WHERE AND GROUP BY ORDER ASC DESC NULLS LAST LIMIT AS DISTINCT IS NOT NULL ILIKE ANY ALL BETWEEN TEXT LEFT JOIN ON CASE WHEN THEN ELSE END OVER PARTITION".split(" "),
+  "SELECT FROM WHERE AND OR GROUP BY ORDER ASC DESC NULLS LAST LIMIT AS DISTINCT IS NOT NULL ILIKE ANY ALL BETWEEN TEXT LEFT JOIN ON CASE WHEN THEN ELSE END OVER PARTITION".split(" "),
 );
 const FUNCTIONS = new Set(["count", "sum", "avg", "min", "max", "date_trunc", "row_number"]);
 const MAX_LENGTH = 100_000;
@@ -65,8 +65,19 @@ function closeOf(toks: readonly string[], open: number): number {
   return -1;
 }
 
+/** `OR` only in the one condition of an excluded row (`row-rules`): `( col IS NULL OR col <= P | col < P | col <> ALL ( P ) | col NOT IN ( P, ... ) )` (a token has no name, so the check is of the shape). */
+function assertOr(toks: readonly string[]): void {
+  toks.forEach((t, i) => {
+    if (t !== "OR") return;
+    const before = /\( (?:Q \. )?Q IS NULL$/.exec(toks.slice(Math.max(0, i - 6), i).join(" "));
+    const after = /^(?:Q \. )?Q (?:<= P|< P|<> ALL \( P \)|NOT IN \( P(?: , P)* \)) \)/.exec(toks.slice(i + 1, i + 60).join(" "));
+    if (!before || !after) fail();
+  });
+}
+
 /** A flat statement (`assertFromClause`), or the one nested form `sum_last` compiles to, checked over the tokens (see below). */
 function assertShape(toks: readonly string[]): void {
+  assertOr(toks);
   const selects = toks.filter((t) => t === "SELECT").length;
   const windowed = toks.some((t) => t === "OVER" || t === "PARTITION" || t === "ROW_NUMBER");
   if (selects === 1) return windowed ? fail() : assertFromClause(toks);
@@ -176,7 +187,7 @@ export function assertSingleSelect(sql: unknown, dialect: "postgres" | "mysql" =
 }
 
 const MYSQL_KEYWORDS = new Set(
-  "SELECT FROM WHERE AND GROUP BY ORDER ASC DESC LIMIT AS DISTINCT IS NOT NULL LIKE IN BETWEEN CAST DATETIME INTERVAL DAY HOUR MONTH LEFT JOIN ON CASE WHEN THEN ELSE END BINARY OVER PARTITION".split(" "),
+  "SELECT FROM WHERE AND OR GROUP BY ORDER ASC DESC LIMIT AS DISTINCT IS NOT NULL LIKE IN BETWEEN CAST DATETIME INTERVAL DAY HOUR MONTH LEFT JOIN ON CASE WHEN THEN ELSE END BINARY OVER PARTITION".split(" "),
 );
 const MYSQL_FUNCTIONS = new Set("count sum avg min max row_number lower isnull date date_sub date_add weekday dayofmonth year quarter hour makedate".split(" "));
 

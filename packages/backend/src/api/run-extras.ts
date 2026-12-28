@@ -168,7 +168,13 @@ export async function runExtras(adapter: Adapter, conn: Connection, schema: Sche
   const bounds = facts.dataBounds === undefined ? await boundsFact(adapter, conn, schema, widget, limits, options) : undefined;
   const comparison = await comparisonFact(adapter, conn, schema, widget, limits, options);
   const leftOut = await leftOutFact(adapter, conn, schema, widget, limits, options);
-  const unusual = result.rowCount === 0 ? [] : await unusualFact(adapter, conn, schema, widget, limits, options);
+  const excluded = await excludedFact(adapter, conn, schema, widget, limits, options);
+  // an excluded finding stands in place of its unflagged entry
+  const unusual = [
+    ...excluded,
+    ...(result.rowCount === 0 ? [] : await unusualFact(adapter, conn, schema, widget, limits, options))
+      .filter((u) => !excluded.some((e) => e.kind === u.kind && e.column === u.column && (e.kind !== "nines" || (u.kind === "nines" && u.value === e.value)))),
+  ];
   return { ...facts, ...(leftOut && { leftOut }), ...(bounds && { dataBounds: bounds }), ...(comparison && { comparison }), ...(unusual.length > 0 && { unusual }) };
 }
 
@@ -179,6 +185,32 @@ function unusualFact(adapter: Adapter, conn: Connection, schema: Schema, widget:
     return (await adapter.execute(conn, adapter.compile(spec, schema), { ...limits, timeoutMs: Math.floor(left) })).rows as Record<string, unknown>[];
   };
   return unusualRows(ask, schema, widget, options.hidden ?? [], options.today ?? new Date().toISOString().slice(0, 10));
+}
+
+/** The rows each row rule of the widget's table dropped under the widget's own filters (`row-rules`): counted with the exclusions taken off the schema. */
+async function excludedFact(adapter: Adapter, conn: Connection, schema: Schema, widget: Widget, limits: Limits, options: ExtrasOptions): Promise<Unusual[]> {
+  if (widget.component === "Filter") return [];
+  const q = widget.query;
+  const { leaveOuts, ...bare } = schema;
+  const out: Unusual[] = [];
+  for (const l of leaveOuts ?? []) {
+    if (l.table !== q.table) continue;
+    try {
+      const value = l.not?.[0];
+      const filter = value === undefined ? { field: l.column, op: "gt", value: l.after! } : { field: l.column, op: "eq", value };
+      const measures = [{ agg: "count", alias: "n" }, ...(value === undefined ? [{ agg: "min", field: l.column, alias: "lo" }, { agg: "max", field: l.column, alias: "hi" }] : [])];
+      const spec = { source: q.source, table: q.table, ...joinsOf(q), measures, dimensions: [], filters: [...q.filters, filter], orderBy: [], limit: 1 };
+      const row = (await execute(adapter, conn, bare, spec, limits, options)).rows[0] as Record<string, unknown> | undefined;
+      const count = Number(row?.["n"]);
+      if (!(count > 0)) continue;
+      out.push(value === undefined
+        ? { kind: "after_today", column: l.column, count, from: day(row!["lo"])!, to: day(row!["hi"])!, leftOut: true }
+        : { kind: "nines", column: l.column, value, count, agg: q.measures.some((m) => m.field === l.column && m.agg === "avg") ? "avg" : "sum", leftOut: true });
+    } catch {
+      // this entry is left out
+    }
+  }
+  return out;
 }
 
 /** The table's own first and last day of the range's column, no filter, for a widget a date range was applied to (not a Filter, whose own run is that aggregate); never fails the run. */

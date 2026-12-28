@@ -71,6 +71,8 @@ export const PERMISSIONS: Record<string, Role> = {
   "GET /api/v1/dashboards": V,
   "GET /api/v1/dashboards/:id": V,
   "GET /api/v1/dashboards/:id/chat": V,
+  "GET /api/v1/sources/:id/row-rules": V,
+  "DELETE /api/v1/sources/:id/row-rules/:ruleId": E,
   "GET /api/v1/sources/:id/suggestions": V,
   "GET /api/v1/dashboards/:id/versions": V,
   "GET /api/v1/dashboards/:id/versions/:version": V,
@@ -89,6 +91,8 @@ export const PERMISSIONS: Record<string, Role> = {
   "POST /api/v1/dashboards/:id/widgets/:widgetId/edit": E,
   "POST /api/v1/dashboards/:id/chat": E,
   "POST /api/v1/dashboards/:id/chat/finding": E,
+  "POST /api/v1/dashboards/:id/chat/rows": E,
+  "GET /api/v1/dashboards/:id/chat/rows/:messageId": E,
   "POST /api/v1/generate": E,
   // the grants of a dashboard need `manage` on it by the table of needs (grants.ts); a source's are admin only; the role is checked first
   "GET /api/v1/dashboards/:id/grants": E,

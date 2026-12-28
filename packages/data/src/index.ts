@@ -14,7 +14,7 @@ export type { DataErrorCode } from "./errors.js";
 export { defaultLimits } from "./types.js";
 export type {
   DataSourceAdapter, CompileOptions, Connection, Capabilities, Schema, SchemaTable, SchemaColumn, Compiled, Limits, QueryResult,
-  ResultColumn, JsonValue, IntrospectOptions, SessionInfo, SchemaRelation, SchemaValueRule, Guard, GuardEvent, Estimate, EstimateOptions, PlanNode, IndexAdvice, VariantGroup, VariantsOfColumn,
+  ResultColumn, JsonValue, IntrospectOptions, SessionInfo, SchemaRelation, SchemaValueRule, SchemaLeaveOut, Guard, GuardEvent, Estimate, EstimateOptions, PlanNode, IndexAdvice, VariantGroup, VariantsOfColumn,
 } from "./types.js";
 export { withPromptRules } from "./prompt-rules.js";
 export { indexAdvice } from "./advice.js";

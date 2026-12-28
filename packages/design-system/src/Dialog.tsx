@@ -5,7 +5,7 @@ import { CloseIcon } from "./icons.js";
 import { IconButton } from "./IconButton.js";
 import { animates } from "./presence.js";
 
-export type DialogType = "confirm" | "danger" | "connect" | "upload" | "token" | "list" | "share" | "report" | "webhook" | "webhook-secret" | "currency";
+export type DialogType = "confirm" | "danger" | "connect" | "upload" | "token" | "list" | "share" | "report" | "webhook" | "webhook-secret" | "currency" | "rows";
 
 type Common = {
   /** The name of the dialog: an `h2` in the `title` text style, and the dialog's accessible name. */
@@ -30,6 +30,8 @@ export type DialogProps =
   | (Common & { type: "danger"; onClose: () => void; role?: never; dirty?: never })
   /** `list` (Version history): 480 wide, `role="dialog"`, no footer, focus on Close; Escape and the scrim close it. Its `DialogBody` is at most 372 px high and scrolls. */
   | (Common & { type: "list"; onClose: () => void; role?: never; dirty?: never })
+  /** `rows` (Show rows of a finding): 1040 wide for a table that scrolls sideways; Escape and the scrim close it. */
+  | (Common & { type: "rows"; onClose: () => void; role?: never; dirty?: never })
   /** `share` (Share, source access): 480 wide, `role="dialog"`, focus on the checked mode radio; Escape and the scrim close it. Every change is sent when it is made, so there is no `dirty` and no Cancel. */
   | (Common & { type: "share"; onClose: () => void; role?: never; dirty?: never })
   | (Common & {

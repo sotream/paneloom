@@ -149,8 +149,10 @@ describe("the table of needs", () => {
     const withUse = Object.entries(NEEDS).filter(([, n]) => n.on === "dashboard" && n.use).map(([k]) => k).sort();
     expect(withUse).toEqual([
       "GET /api/v1/dashboards/:id/chat",
+      "GET /api/v1/dashboards/:id/chat/rows/:messageId",
       "POST /api/v1/dashboards/:id/chat",
       "POST /api/v1/dashboards/:id/chat/finding",
+      "POST /api/v1/dashboards/:id/chat/rows",
       "POST /api/v1/dashboards/:id/source",
       "POST /api/v1/dashboards/:id/widgets/:widgetId/edit",
       "PUT /api/v1/dashboards/:id",

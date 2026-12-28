@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { ColumnRow, Identifier, pageColumnWidths, hasInvisibleDifference, spellingText } from "@paneloom/design-system";
+import { RowRules } from "./row-rules-list.js";
 import { ValueRules } from "./value-rules-list.js";
 import { ApiError } from "../api.js";
 import { useEnv } from "../env.js";
@@ -181,6 +182,7 @@ export function SourceOverview({ id, rules }: { id?: string; /** `?table=&column
             </section>
           ))}
           <ValueRules sourceId={sid} csv={csv} focus={rules} />
+          <RowRules sourceId={sid} csv={csv} />
         </>
       )}
     </Screen>

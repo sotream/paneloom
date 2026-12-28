@@ -103,6 +103,31 @@ export function FindingCard({ lead, name, rows, spellings, more = 0, note, varia
   );
 }
 
+export type RowFindingCardProps = {
+  /** "After today" or the value. */
+  title: string;
+  /** "3 of 8,978 rows". */
+  rows: string;
+  /** What excluding them does. */
+  text: string;
+  /** The actions (a `FindingActions` row). */
+  children?: ReactNode;
+};
+
+/** The card of a finding about unusual rows: the look of a spelling merge, with a sentence in place of the chips. */
+export function RowFindingCard({ title, rows, text, children }: RowFindingCardProps) {
+  return (
+    <div className="pl-finding" data-variant="rows" role="group" aria-label={title}>
+      <div className="pl-finding__head">
+        <p className="pl-finding__title pl-t-body-strong">{title}</p>
+        <p className="pl-finding__rows pl-t-label">{rows}</p>
+      </div>
+      <p className="pl-finding__text pl-t-label">{text}</p>
+      {children}
+    </div>
+  );
+}
+
 export type FindingSummaryProps = {
   /** "47 groups · 1,204 rows · 13%" (or "50+ groups · … · 13% of the rows read"). */
   headline: string;
