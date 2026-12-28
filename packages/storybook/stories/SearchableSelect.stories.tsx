@@ -208,6 +208,16 @@ export const GhostOpen: Story = { render: () => <div style={{ width: 340, minHei
 /** A long name in the ghost trigger is cut in the middle (`MiddleText`), so "v12.csv" stays. */
 export const GhostLongName: Story = { render: () => <div style={{ width: 240 }}><GhostField initial="q" /></div> };
 
+const DATE_NAME = "Importer sales net gross 27-12-2026";
+/** A name with a date: when it takes two lines it breaks at a space and the date stays whole (the layout check narrows the label). */
+export const SourceDateName: Story = {
+  render: () => (
+    <div style={{ width: 280, minHeight: 240 }}>
+      <SearchableSelect label="Data source" options={[{ value: "a", label: DATE_NAME, title: DATE_NAME, description: "CSV · 1,204 rows" }]} value="a" onChange={() => {}} searchLabel="Search sources" defaultOpen />
+    </div>
+  ),
+};
+
 /** Someone who is not an admin: no divider and no actions. */
 export const SourceNoActions: Story = { render: () => <div style={{ width: 340, minHeight: 460 }}><SourceField defaultOpen admin={false} /></div> };
 export const SourceNoActionsNoMatch: Story = { render: () => <div style={{ width: 340, minHeight: 200 }}><SourceField defaultOpen admin={false} defaultQuery="invoices" /></div> };

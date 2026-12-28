@@ -363,6 +363,12 @@ try {
     if (end.fade !== "none" || !end.note.startsWith("13 rows")) problems.push(`[${theme}] a scrolling table at the end: ${JSON.stringify({ ...end, view: undefined })}`);
     const fits = await state(1);
     if (fits.scrollable || fits.fade !== "none" || !fits.note.startsWith("3 rows")) problems.push(`[${theme}] a table that fits: ${JSON.stringify({ ...fits, view: undefined })}`);
+    // a two-line label breaks at spaces first: the date of a name stays on one line
+    await open(tp, "searchableselect--source-date-name", theme);
+    await tp.locator(".pl-option__body").evaluate((el) => { el.style.flex = "none"; el.style.width = "180px"; });
+    await tp.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const words = await tp.locator(".pl-option__name .pl-cut__word").evaluateAll((els) => els.map((el) => ({ word: el.textContent, lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)), top: el.getBoundingClientRect().top })));
+    if (words.some((w) => w.lines !== 1) || new Set(words.map((w) => w.top)).size !== 2) problems.push(`[${theme}] a name with a date breaks inside a word or is not two lines: ${JSON.stringify(words)}`);
     await tp.context().close();
   }
 } finally {

@@ -15,19 +15,21 @@ export type PageColumn = {
   fill?: boolean;
   /** The column is set in the mono font, whose characters are wider (7.5 px at 12 px): the estimate must not be short for it. */
   mono?: boolean;
+  /** `false`: the column is as wide as its longest line, with no 280 px cap (View data's Sample values). */
+  cap?: boolean;
 };
 
 /**
  * ponytail: 7 px a character is the estimate for Geist 12 px; a larger root font or a wider script underestimates. Measure the rendered text if that matters.
  *
  * A width in px for each column: the longest line (header included) at 7 px a character plus 16 px of padding,
- * from 72 to 280 px; the fill column gets its 120 px minimum.
+ * from 72 to 280 px (no 280 with `cap: false`); the fill column gets its 120 px minimum.
  */
 export function pageColumnWidths(columns: readonly PageColumn[]): number[] {
   return columns.map((c) => {
     if (c.fill) return MIN_TEXT_WIDTH;
     const chars = Math.max(c.header.length, ...c.lines.map((l) => l.length));
-    return Math.min(MAX_PAGE_COLUMN_WIDTH, Math.max(MIN_CONTENT_WIDTH, Math.ceil((c.mono ? MONO_CHAR_WIDTH : CHAR_WIDTH) * chars) + CELL_PADDING));
+    return Math.min(c.cap === false ? Infinity : MAX_PAGE_COLUMN_WIDTH, Math.max(MIN_CONTENT_WIDTH, Math.ceil((c.mono ? MONO_CHAR_WIDTH : CHAR_WIDTH) * chars) + CELL_PADDING));
   });
 }
 
