@@ -1046,7 +1046,7 @@ for (const dark of [false, true]) {
       await item.waitFor();
       return item;
     };
-    it("Two columns: grouped by column, each rule with its spellings, Edit name and a ⋯ menu with Remove rule for an editor", async () => {
+    it("Two columns: grouped by column, each rule with its spellings, Edit name and a ⋯ menu with Merge with… and Remove rule for an editor", async () => {
       const w = await world({ city: CITY, status: pad(STATUS, CITY.length, "x") }, { title: "Two cols" });
       await turn(w);
       let f = await lastFinding(w);
@@ -1075,7 +1075,8 @@ for (const dark of [false, true]) {
       }
       expect(await section(page).locator(".pl-t-code", { hasText: "\"Kyiv \"" }).count()).toBe(1);
       const item = await menu(page, ruleRows(page).first(), "Kyiv");
-      expect((await page.getByRole("menuitem").allInnerTexts()).map(flat)).toEqual(["Remove rule"]);
+      expect((await page.getByRole("menuitem").allInnerTexts()).map(flat)).toEqual(["Merge with…", "Remove rule"]);
+      expect(await page.getByRole("menu").getByRole("separator").count()).toBe(1);
       expect(await item.count()).toBe(1);
       expect((await rulesOf(w)).length, "nothing sent").toBe(3);
       // the table is as wide as its content
