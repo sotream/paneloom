@@ -4,7 +4,7 @@ A widget can drop 54 return rows and say nothing: the negative-row note counts a
 
 ## What Changes
 
-- A note "54 rows with a negative amount left out".
+- A note "54 rows with a negative amount excluded".
 - Missing and repeat notes count before cleaning filters.
 - Notes say "rows" with the readable column name, with a singular.
 - Gaps of `sum_last` measures on the days used are noted.

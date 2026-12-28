@@ -6,7 +6,7 @@ import { inTransaction, insertAudit, introspect, introspectWithVariants, withSou
 import { append, COLUMNS, view, type Pending, type Row } from "./chat-messages.js";
 import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
 import type { Route } from "./sources.js";
-import { addVersion, findDashboard, getSettings, sourceOfAuthorized } from "./store.js";
+import { addVersion, findDashboard, getSettings, readDocument, sourceOfAuthorized } from "./store.js";
 import { synonymFinding } from "./synonyms.js";
 import { addRecords, auditRule, loadRecords, namedValues, nameTaken, nameTakenError, ruleAudit, ruleName, validValues, RULE_LIMITS, type Move, type RuleRecord } from "./value-rules.js";
 import { ApiError, actorOf, bodyObject, invalid, isRecord, isUuid, type Issue } from "./util.js";
@@ -32,6 +32,8 @@ export type FindingGroup = {
   /** A new-spelling group: the rule the values join. */
   add?: string;
   ruleId?: string;
+  /** Added at read time: merged by a rule that another dashboard made. */
+  elsewhere?: true;
 };
 export type FindingDetail = {
   codeMade: true;
@@ -47,6 +49,9 @@ export type FindingDetail = {
   /** A group that a model suggested (`value-synonyms`): the card says so and the Activity text ends with "(suggested by AI)". */
   origin?: "ai";
   groups: FindingGroup[];
+  /** Added at read time, never stored: the finding takes picks, and the other dashboards a merge would change. */
+  open?: boolean;
+  others?: number;
 };
 
 const bytes = (a: string, b: string): number => Buffer.compare(Buffer.from(a), Buffer.from(b));
@@ -104,10 +109,114 @@ export function findingText(d: FindingDetail, replaced = false): string {
   return `In “${d.column}” I found ${d.groups.length} groups of spellings of one value. Merge them?`;
 }
 
+// ---- what is open, read at the time of the read ---------------------------------------------------------------------------------------
+
+const pendingValues = (d: FindingDetail): string[] => d.groups.flatMap((g) => (g.status === "pending" ? g.values.map((v) => v.value) : []));
+
+/**
+ * The finding rows with each pending group resolved from the records (`merged`, `kept`, `elsewhere`) and `detail.open` set ("A finding stays open until its groups are decided").
+ * `rows` are in conversation order and hold every finding of the dashboard (a newer one closes an older one); other messages pass as they are.
+ */
+export function resolveFindings(rows: Row[], records: readonly RuleRecord[], dashboardId: string, fromSeq: number): Row[] {
+  const out = rows.map((r) => {
+    if (r.outcome !== "propose_merge" || !isRecord(r.detail) || !Array.isArray(r.detail["groups"])) return r;
+    const d = structuredClone(r.detail) as unknown as FindingDetail;
+    const mine = records.filter((x) => x.table_name === d.table && x.column_name === d.column);
+    for (const g of d.groups) {
+      if (g.status !== "pending") continue;
+      const held = mine.find((x) => g.values.every((v) => x.values.includes(v.value)));
+      if (held?.kind === "kept") g.status = "kept";
+      // a merge by hand under another name is still to do: the pick renames and regroups
+      else if (held && !(d.requested && variantKey(g.name) !== variantKey(held.name!))) Object.assign(g, { status: "merged", ruleId: held.id, name: held.name!, ...(held.dashboard_id !== dashboardId && { elsewhere: true }) });
+    }
+    return { ...r, detail: d };
+  });
+  const newer: FindingDetail[] = [];
+  for (let i = out.length - 1; i >= 0; i--) {
+    const r = out[i]!;
+    if (r.outcome !== "propose_merge" || !isRecord(r.detail) || !Array.isArray(r.detail["groups"])) continue;
+    const d = r.detail as unknown as FindingDetail;
+    const left = pendingValues(d);
+    const closed = newer.some((n) => n.table === d.table && n.column === d.column && (!n.requested || d.requested) && left.every((v) => n.groups.some((g) => g.values.some((x) => x.value === v))));
+    d.open = left.length > 0 && Number(r.seq) > fromSeq && !closed;
+    newer.push(d);
+  }
+  return out;
+}
+
+type Db = Pick<pg.PoolClient, "query">;
+const chatFromSeq = async (db: Db, dashboardId: string): Promise<number> => Number((await db.query<{ n: string | null }>("SELECT chat_from_seq AS n FROM dashboards WHERE id = $1", [dashboardId])).rows[0]?.n ?? 0);
+
+/** Every finding of the dashboard, resolved. */
+async function findingsOf(db: Db, sourceId: string, dashboardId: string): Promise<Row[]> {
+  const rows = (await db.query<Row>(`SELECT ${COLUMNS} FROM dashboard_messages WHERE dashboard_id = $1 AND outcome = 'propose_merge' ORDER BY seq`, [dashboardId])).rows;
+  if (rows.length === 0) return rows;
+  return resolveFindings(rows, await loadRecords(db, sourceId), dashboardId, await chatFromSeq(db, dashboardId));
+}
+
+const openFindings = async (db: Db, sourceId: string, dashboardId: string): Promise<FindingDetail[]> =>
+  (await findingsOf(db, sourceId, dashboardId)).map((r) => r.detail as unknown as FindingDetail).filter((d) => d?.open === true);
+
+/** Whether every value of the finding is already pending on open findings of its column: it is not stored again. */
+function alreadyOpen(d: FindingDetail, open: readonly FindingDetail[]): boolean {
+  const shown = new Set(open.filter((o) => o.table === d.table && o.column === d.column).flatMap(pendingValues));
+  return pendingValues(d).every((v) => shown.has(v));
+}
+
+/** How many other dashboards of the source have a current version with a widget whose query reads the column (dimension, filter or measure, joined tables included). */
+export async function dashboardsReading(db: Db, sourceId: string, table: string, column: string, exceptId: string): Promise<number> {
+  const { rows } = await db.query<{ document: unknown }>(
+    "SELECT v.document FROM dashboards d JOIN dashboard_versions v ON v.dashboard_id = d.id AND v.version = d.current_version WHERE d.source_id = $1 AND d.id <> $2",
+    [sourceId, exceptId],
+  );
+  return rows.filter((r) => {
+    let doc: Dashboard;
+    try {
+      doc = readDocument(r.document);
+    } catch {
+      return false; // a document that cannot be read is not counted, never a failed GET
+    }
+    return doc.widgets.some(({ query: q }) => {
+      const reads = (field: string | undefined, ref: string | undefined) =>
+        field === column && (ref === undefined || ref === q.table ? q.table : q.joins?.find((j) => (j.as ?? j.table) === ref)?.table) === table;
+      return q.dimensions.some((x) => reads(x.field, x.table)) || q.filters.some((x) => reads(x.field, x.table))
+        || q.measures.some((x) => reads(x.field, x.table) || (x.agg === "sum_last" && reads(x.dateField, x.table)));
+    });
+  }).length;
+}
+
+/** The messages as a reader gets them: every finding resolved, and `others` on an open one. */
+export async function readFindings(db: Db, sourceId: string, dashboardId: string, rows: Row[]): Promise<Row[]> {
+  if (!rows.some((r) => r.outcome === "propose_merge")) return rows;
+  const found = new Map((await findingsOf(db, sourceId, dashboardId)).map((r) => [r.id, r]));
+  const counts = new Map<string, number>();
+  const out: Row[] = [];
+  for (const row of rows) {
+    const r = found.get(row.id) ?? row;
+    const d = r.detail as unknown as FindingDetail | null;
+    if (r.outcome !== "propose_merge" || d?.open !== true) {
+      out.push(r);
+      continue;
+    }
+    const key = `${d.table}\0${d.column}`;
+    if (!counts.has(key)) counts.set(key, await dashboardsReading(db, sourceId, d.table, d.column, dashboardId));
+    out.push({ ...r, detail: { ...d, others: counts.get(key)! } });
+  }
+  return out;
+}
+
+/** An `add` finding says so when the source's file was replaced after the rule was made. */
+async function replacedSince(deps: ApiDeps, source: SourceRow, detail: FindingDetail, records: readonly RuleRecord[]): Promise<boolean> {
+  if (detail.kind !== "add") return false;
+  const rule = records.find((r) => r.id === detail.groups[0]!.add);
+  const at = (await deps.pool.query<{ at: Date | null }>("SELECT max(at) AS at FROM audit WHERE kind = 'replace' AND source_id = $1 AND status = 'ok'", [source.id])).rows[0]?.at;
+  return !!(rule && at && at > rule.created_at);
+}
+
 /**
  * A finding after a chat turn (`value-merge-chat`, "A finding is a chat message made by code"): the first text column that the widgets read and that has an undecided group.
- * Stored as an assistant message of outcome `propose_merge`; undefined (and no error) for a source that cannot be read, a column with no group, or when the latest finding of the
- * dashboard is the same column and is still undecided (it is not repeated).
+ * Stored as an assistant message of outcome `propose_merge`; undefined (and no error) for a source that cannot be read, a column with no group, or when the values are all pending
+ * on open findings (it is not repeated).
  */
 export const FINDING_DEADLINE_MS = 2500;
 
@@ -128,23 +237,16 @@ export async function findingAfterTurn(deps: ApiDeps, d: { id: string }, doc: Da
       if (!col || col.type !== "text" || col.redacted === true || !col.variants) continue;
       const detail = undecidedOf(w.table, w.column, col.variants, records);
       if (!detail) continue;
-      const last = (await deps.pool.query<{ detail: FindingDetail | null }>("SELECT detail FROM dashboard_messages WHERE dashboard_id = $1 AND outcome = 'propose_merge' ORDER BY seq DESC LIMIT 1", [d.id])).rows[0]?.detail;
-      if (last && !last.requested && last.table === w.table && last.column === w.column && last.groups.every((g) => g.status === "pending")) return undefined;
-      let replaced = false;
-      if (detail.kind === "add") {
-        const rule = records.find((r) => r.id === detail.groups[0]!.add);
-        const at = (await deps.pool.query<{ at: Date | null }>("SELECT max(at) AS at FROM audit WHERE kind = 'replace' AND source_id = $1 AND status = 'ok'", [source.id])).rows[0]?.at;
-        replaced = !!(rule && at && at > rule.created_at);
-      }
+      if (alreadyOpen(detail, await openFindings(deps.pool, source.id, d.id))) return undefined;
+      const replaced = await replacedSince(deps, source, detail, records);
       return await inTransaction(deps.pool, async (c) => (await append(c, d.id, [{ role: "assistant", text: findingText(detail, replaced), outcome: "propose_merge", detail }]))[0]!);
     }
     // the code found nothing to decide: a model's suggestion of synonyms for a city column, one group (`value-synonyms`); a failure is no finding
-    const latest = async (table: string, column: string): Promise<boolean> => {
-      const last = (await deps.pool.query<{ detail: FindingDetail | null }>("SELECT detail FROM dashboard_messages WHERE dashboard_id = $1 AND outcome = 'propose_merge' ORDER BY seq DESC LIMIT 1", [d.id])).rows[0]?.detail;
-      return !!last && !last.requested && last.table === table && last.column === column && last.groups.every((g) => g.status === "pending");
-    };
-    const ai = await synonymFinding(deps, source, schema, wanted, settings, records, { dashboardId: d.id, actor: ctx.actor ?? null, skip: latest, ...(ctx.traceId !== undefined && { traceId: ctx.traceId }) });
-    if (ai) return await inTransaction(deps.pool, async (c) => (await append(c, d.id, [{ role: "assistant", text: findingText(ai), outcome: "propose_merge", detail: ai }]))[0]!);
+    const open = await openFindings(deps.pool, source.id, d.id);
+    // an open suggestion of the column: no second request
+    const shown = async (table: string, column: string): Promise<boolean> => open.some((o) => o.origin === "ai" && o.table === table && o.column === column);
+    const ai = await synonymFinding(deps, source, schema, wanted, settings, records, { dashboardId: d.id, actor: ctx.actor ?? null, skip: shown, ...(ctx.traceId !== undefined && { traceId: ctx.traceId }) });
+    if (ai && !alreadyOpen(ai, open)) return await inTransaction(deps.pool, async (c) => (await append(c, d.id, [{ role: "assistant", text: findingText(ai), outcome: "propose_merge", detail: ai }]))[0]!);
   } catch (err) {
     deps.log.warn({ err: { name: (err as Error).name } }, "finding not made");
   }
@@ -305,6 +407,63 @@ export async function handMerge(deps: ApiDeps, source: SourceRow, message: strin
   }
 }
 
+// ---- a request to see a pending finding again ----------------------------------------------------------------------------------------
+
+/** `<merge verb> [the] [<column>] spellings|values|duplicates|typos [in <column>]`: narrow, so that "merge these two widgets" stays with the model. */
+const REQUEST = /^(?:(?:please|can you|could you)\s+)*(?:merge|combine|unify|dedupe|deduplicate|normali[sz]e)\s+(?:(?:all|the|these|those|my|duplicate|similar)\s+)*(?:(.+?)\s+)??(?:spellings?|values|duplicates|typos)(?:\s+(?:in|of)\s+(?:the\s+)?(.+?))?(?:\s+column)?(?:\s+please)?\s*[.!?]*$/i;
+export function parseMergeRequest(message: string): { column?: string } | undefined {
+  const m = REQUEST.exec(message.trim());
+  if (!m) return undefined;
+  const column = m[1] ?? m[2];
+  return column === undefined ? {} : { column: column.replace(/\s+column$/i, "") };
+}
+
+const spaced = (s: string): string => s.toLowerCase().replace(/_/g, " ").replace(/\s+/g, " ");
+
+/**
+ * "Which finding a request means": the pending finding of the column the person names (or of the only column that has one) as a new message, a question when several columns have one,
+ * undefined when none does or the source cannot be read. `named`: the column of the request grammar; without it a column whose name the message holds is taken as named.
+ */
+export async function pendingAnswer(deps: ApiDeps, source: SourceRow, d: { id: string; document: Dashboard }, message: string, named?: string): Promise<CodeAnswer | undefined> {
+  try {
+    const open = await openFindings(deps.pool, source.id, d.id);
+    const all = [...new Map([...columnsRead(d.document), ...open].map((c) => [`${c.table}\0${c.column}`, { table: c.table, column: c.column }])).values()];
+    const is = (c: { table: string; column: string }, name: string) => spaced(c.column) === spaced(name) || spaced(`${c.table}.${c.column}`) === spaced(name);
+    let wanted = named !== undefined ? all.filter((c) => is(c, named)) : all.filter((c) => ` ${spaced(message).replace(/[^\p{L}\p{N}.]+/gu, " ")} `.includes(` ${spaced(c.column)} `));
+    if (wanted.length === 0) {
+      if (named !== undefined) return undefined;
+      wanted = all;
+    }
+    if (wanted.length === 0) return undefined;
+    const settings = await getSettings(deps.pool);
+    // no deadline: the person asked for it
+    const schema = await introspectWithVariants(deps, source, { redactColumns: settings.redactColumns });
+    const records = await loadRecords(deps.pool, source.id);
+    const found = wanted.flatMap((w) => {
+      const col = schema.tables.find((t) => t.name === w.table)?.columns.find((c) => c.name === w.column);
+      if (!col || col.type !== "text" || col.redacted === true) return [];
+      const read = col.variants && undecidedOf(w.table, w.column, col.variants, records);
+      if (read) return [read];
+      // a suggestion of a model or a merge by hand cannot be read again from the source alone: the open one is copied, its undecided groups only
+      const card = open.findLast((o) => (o.origin === "ai" || o.requested) && o.table === w.table && o.column === w.column);
+      if (!card) return [];
+      const { open: _open, ...copy } = card;
+      void _open;
+      return [{ ...copy, groups: card.groups.filter((g) => g.status === "pending") }];
+    });
+    if (found.length === 0) return undefined;
+    if (found.length === 1) {
+      const detail = found[0]!;
+      return { role: "assistant", text: findingText(detail, await replacedSince(deps, source, detail, records)), outcome: "propose_merge", detail };
+    }
+    const label = (x: FindingDetail) => (found.filter((o) => o.column === x.column).length > 1 ? `${x.table}.${x.column}` : x.column);
+    return { role: "assistant", text: "Which column do you mean?", outcome: "clarify", detail: { codeMade: true, options: found.map((x) => `Merge the ${label(x)} spellings`) } };
+  } catch (err) {
+    deps.log.warn({ err: { name: (err as Error).name } }, "pending finding not read");
+    return undefined;
+  }
+}
+
 /** Adds spellings to a rule inside the caller's transaction; a string that another rule of the column holds moves here. */
 async function extendRule(c: pg.PoolClient, sourceId: string, table: string, column: string, ruleId: string | undefined, values: readonly string[]): Promise<{ fresh: string[]; moves: Move[] }> {
   await c.query("SELECT 1 FROM sources WHERE id = $1 FOR UPDATE", [sourceId]);
@@ -371,7 +530,10 @@ export function findingRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route
         const source = await sourceOfAuthorized(pool, d, "use", req.actor);
         const msg = (await pool.query<Row>(`SELECT ${COLUMNS} FROM dashboard_messages WHERE id = $1 AND dashboard_id = $2 AND outcome = 'propose_merge'`, [pick.messageId, d.id])).rows[0];
         if (!msg || !isRecord(msg.detail)) throw invalid([{ path: "/messageId", message: "Must be a finding of this dashboard." }]);
-        const detail = msg.detail as unknown as FindingDetail;
+        // the groups as they are now: one that a rule or a kept record holds is decided, and so is every group of a finding from before a source change
+        const read = (await readFindings(pool, source.id, d.id, [msg]))[0]!;
+        const detail = read.detail as unknown as FindingDetail;
+        if (Number(read.seq) <= (await chatFromSeq(pool, d.id))) throw decided();
         const targets = pick.groups ?? detail.groups.flatMap((g, i) => (g.status === "pending" ? [i] : []));
         if (targets.some((i) => detail.groups[i] === undefined)) throw invalid([{ path: "/groups", message: "Unknown group." }]);
         if (targets.length === 0 || targets.some((i) => detail.groups[i]!.status !== "pending")) throw decided();
@@ -404,6 +566,10 @@ export function findingRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route
         const work = async (c: pg.PoolClient, version: number | null): Promise<{ finding: Row; user: Row; assistant: Row }> => {
           const locked = (await c.query<{ detail: FindingDetail }>("SELECT detail FROM dashboard_messages WHERE id = $1 FOR UPDATE", [msg.id])).rows[0];
           if (!locked || targets.some((i) => locked.detail.groups[i]?.status !== "pending")) throw decided();
+          // again under the source's lock: another dashboard may have made the rule meanwhile, or the source may have changed
+          await c.query("SELECT 1 FROM sources WHERE id = $1 FOR UPDATE", [source.id]);
+          const now = resolveFindings([{ ...msg, detail: locked.detail }], await loadRecords(c, source.id), d.id, await chatFromSeq(c, d.id))[0]!.detail as unknown as FindingDetail;
+          if (Number(msg.seq) <= (await chatFromSeq(c, d.id)) || targets.some((i) => now.groups[i]?.status !== "pending")) throw decided();
           const by = { actor: req.actor, dashboardId: d.id, version };
           const next = structuredClone(locked.detail);
           const added: { ruleId: string; values: string[] }[] = [];
@@ -422,7 +588,6 @@ export function findingRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route
             added.push({ ruleId: g.add!, values: fresh });
             await auditRule(c, source, req.actor, req.traceId, d.id, ruleAudit.added(detail.column, source.name, fresh.length, 1, detail.origin === "ai"));
           } else {
-            await c.query("SELECT 1 FROM sources WHERE id = $1 FOR UPDATE", [source.id]);
             const rules = (await loadRecords(c, source.id)).filter((r) => r.kind === "merge" && r.table_name === detail.table && r.column_name === detail.column);
             for (const p of renamed) {
               const own = p.g.values.map((v) => v.value);
@@ -457,7 +622,7 @@ export function findingRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route
             detail: { codeMade: true, finding: msg.id, action: pick.action, table: detail.table, column: detail.column, groups: picked.length, spellings: count, rows: row === undefined ? [] : [row], ...(added.length > 0 && { added }), ...(moves.length > 0 && { moves }) },
           }]);
           const finding = (await c.query<Row>(`SELECT ${COLUMNS} FROM dashboard_messages WHERE id = $1`, [msg.id])).rows[0]!;
-          return { finding, user: stored[0]!, assistant: stored[1]! };
+          return { finding: (await readFindings(c, source.id, d.id, [finding]))[0]!, user: stored[0]!, assistant: stored[1]! };
         };
 
         let out: Awaited<ReturnType<typeof work>> | undefined;

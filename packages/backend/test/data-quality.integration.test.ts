@@ -56,11 +56,12 @@ describe("data-quality facts in the run result", () => {
     expect(r.nonPositive).toEqual({ field: "resolution_minutes", count: 23, negativeOnly: false });
   });
 
-  it("a sum field reports only the negative rows", async () => {
+  it("a sum field reports missing values and repeats", async () => {
     const r = await run(hdDash, "sum-minutes");
-    expect(r.nonPositive).toEqual({ field: "resolution_minutes", count: 23, negativeOnly: true });
+    // a total notes the repeats too; with two notes known the non-positive count of a sum is not asked for
+    expect(r.repeats).toEqual([{ column: "ticket_no", rows: 400, distinct: 380 }]);
+    expect(r.nonPositive).toBeUndefined();
     expect(r.missing).toEqual([{ field: "resolution_minutes", missing: 16, total: 400 }]);
-    expect(r.repeats).toBeUndefined();
   });
 
   it("a widget that groups by the id-like column does not compare it", async () => {

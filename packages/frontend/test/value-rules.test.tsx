@@ -25,12 +25,24 @@ const group = (name: string, rows: number, extra: Partial<FindingGroupView> = {}
   status: "pending",
   ...extra,
 });
-const finding = (groups: FindingGroupView[], extra: Partial<FindingDetailView> = {}): FindingDetailView => ({ codeMade: true, kind: "merge", table: "leads", column: "city", rows: 1000, groups, ...extra });
+const finding = (groups: FindingGroupView[], extra: Partial<FindingDetailView> = {}): FindingDetailView => ({ codeMade: true, kind: "merge", table: "leads", column: "city", rows: 1000, open: true, groups, ...extra });
 const many = (n: number) => Array.from({ length: n }, (_, i) => group(`G${i}`, 100 - i));
 const labels = (d: FindingDetailView, o = { canAct: true, reviewing: false }) =>
   layoutOf(d, o).flatMap((b) => (b.kind === "actions" ? b.buttons.map((x) => x.label) : b.kind === "line" ? [b.text] : b.kind === "card" ? [`card ${b.name}`, ...b.buttons.map((x) => x.label)] : [b.headline, ...b.buttons.map((x) => x.label)]));
 
 describe("the layout of a finding", () => {
+  it("other dashboards: a line above the merge buttons of an open finding", () => {
+    expect(labels(finding([group("Kyiv", 11)], { open: true, others: 1 }))[0]).toBe("The numbers will also change in 1 other dashboard.");
+    expect(labels(finding(many(12), { open: true, others: 2 }))).toContain("The numbers will also change in 2 other dashboards.");
+    expect(labels(finding([group("Kyiv", 11)], { open: true, others: 0 }))[0]).toBe("card Kyiv");
+  });
+
+  it("groups merged in another dashboard fold into one line, with no card and no button", () => {
+    const gone = { status: "merged" as const, elsewhere: true };
+    expect(labels(finding([group("Kyiv", 11, gone)], { others: 1 }))).toEqual(["Merged in another dashboard."]);
+    expect(labels(finding([group("Kyiv", 11, gone), group("Lviv", 5)], { open: true }))).toEqual(["Merged in another dashboard.", "card Lviv", "Keep separate", "Edit name", "Merge"]);
+  });
+
   it("one group: a full card with Keep separate, Edit name and Merge", () => {
     expect(labels(finding([group("Kyiv", 11)]))).toEqual(["card Kyiv", "Keep separate", "Edit name", "Merge"]);
   });
@@ -318,6 +330,8 @@ describe("a finding in the chat", () => {
         trace,
       },
     });
+    // the history is read again after a pick
+    api.on("GET", chat, { body: { version: 2, messages: [done] } });
     const panel = screen.getByRole("complementary", { name: "Ask AI" });
     expect(within(panel).getByRole("button", { name: "Keep separate" })).toBeTruthy();
     expect(within(panel).getByRole("button", { name: "Edit name" })).toBeTruthy();

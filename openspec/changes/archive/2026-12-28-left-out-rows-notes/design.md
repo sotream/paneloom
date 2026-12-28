@@ -4,7 +4,7 @@
 
 **Decision**
 1. Negative money amounts stay in a sum unless the person asks to leave them out. The rule that drops negatives stays for things that cannot be below 0 (durations, ages, counts).
-2. When the AI leaves rows out, the widget says so: "54 rows with a negative amount left out". Today the note counts negative rows after the filter, so it disappears exactly when rows were dropped.
+2. When the AI leaves rows out, the widget says so: "54 rows with a negative amount excluded". Today the note counts negative rows after the filter, so it disappears exactly when rows were dropped.
 3. When a column says that a measure mixes two bases (VAT included or not, two currencies), the AI asks, as it does for net and gross. If it builds anyway, the widget is low confidence and the reason is that mix.
 4. A sentence never says "all invoices" when the query filters rows, in the chat or in Choices.
 5. The note uses "rows" and the readable column name: "54 rows have a negative net amount", not "54 importer sales net gross have a negative amount net".
