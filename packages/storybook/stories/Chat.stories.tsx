@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef, useState, type ReactNode } from "react";
 import { ForcedStates } from "./forced.js";
 import { Stack } from "./frame.js";
-import { IdeasMenu, type IdeaRow, type IdeasSection, Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatRemoveRow, ChatSourceLine, ChatSummary, SearchableSelect, ChatTurn, ChatWorking, ChatTypeIcon, ChatWorkingDots, ChatWorkingMark, CloseIcon, ChevronRightIcon, FindingActions, FindingCard, FindingLine, FindingSummary, RowFindingCard, MessageBox, PencilIcon, ScopeChip, SparklesIcon, differenceNote } from "@paneloom/design-system";
+import { IdeasMenu, type IdeaRow, type IdeasSection, Button, ChatActions, ChatEnded, ChatLog, ChatMessage, ChatNote, ChatOptions, ChatPanel, ChatRemoveRow, ChatSourceLine, ChatSummary, SearchableSelect, ChatTurn, ChatWorking, ChatTypeIcon, ChatWorkingDots, ChatWorkingMark, CloseIcon, ChevronRightIcon, FindingActions, FindingCard, FindingLine, FindingSummary, RowFindingCard, ValueCard, MessageBox, PencilIcon, ScopeChip, SparklesIcon, differenceNote } from "@paneloom/design-system";
 
 const meta = { title: "Product/Chat", id: "chat", component: ChatPanel, parameters: { design: { figma: "ChatPanel" } } } satisfies Meta<typeof ChatPanel>;
 export default meta;
@@ -299,13 +299,18 @@ export const FindingRows: Story = {
       <span>3 tickets are dated 5–7 Jan 2027. Exclude them?</span>
       <RowFindingCard title="After today" rows="3 of 8,978 rows" text="Excluding them changes the numbers in this dashboard and 1 other. The rows stay in your file, so you can include them again.">
         <FindingActions>
-          <Button variant="ghost" size="s" icon={<ChevronRightIcon />}>Show rows</Button>
-          <Button variant="ghost" size="s" icon={<CloseIcon />}>Keep</Button>
+          <Button variant="ghost" size="s">Show rows</Button>
+          <Button variant="ghost" size="s">Keep</Button>
           <Button variant="secondary" size="s">Exclude</Button>
         </FindingActions>
       </RowFindingCard>
     </ChatMessage>,
   ),
+};
+
+/** One value of a merge, step 2 of "Merge with…" on the Value rules page. */
+export const MergeValue: Story = {
+  render: () => <ValueCard name="Kyiv" rows={rowsText(11)} spellings={KYIV} />,
 };
 
 /** A suggestion of a model (value-synonyms): the same card and buttons, the note line says it is a judgement (for review by the designer). */

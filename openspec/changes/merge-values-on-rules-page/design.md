@@ -90,3 +90,7 @@ Answer from the code: nothing exists to reuse. `undoMerge` needs a dashboard ver
 - "or merge them" on the chat card's `Edit name` too (default: no, the card has nowhere to lead).
 - After two merges in turn: "Merged with" lines for both (default), or only for the latest.
 - Figma not read: how a value looks in step 2 (name line, spelling chips or text), row height and dividers in both steps, place of "Merged with" lines and their colour, the ⋯ button, the refusal line's width and colour, the empty search state, the narrow window.
+
+## Mockup pass
+
+- A ghost button may have no icon where the mockup draws none (mockup, owner 29 Dec).

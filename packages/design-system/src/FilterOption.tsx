@@ -9,6 +9,8 @@ export type FilterOptionProps = {
   /** The count of rows is drawn only when `showCount` is true. The Filter widget never has one. */
   count?: number;
   showCount?: boolean;
+  /** A word after the count ("rows"). */
+  unit?: string;
   active?: boolean;
   tabIndex?: number;
   onToggle(): void;
@@ -19,7 +21,7 @@ export type FilterOptionProps = {
 };
 
 /** One row of a `FilterPopover`: a 16 px box, the text and, when asked for, a count. A button with `role="checkbox"`. */
-export function FilterOption({ label, checked, kind = "value", count, showCount = false, tabIndex = -1, onToggle, onFocus, id, merged }: FilterOptionProps) {
+export function FilterOption({ label, checked, kind = "value", count, showCount = false, unit, tabIndex = -1, onToggle, onFocus, id, merged }: FilterOptionProps) {
   const option = (
     <button
       type="button"
@@ -37,7 +39,7 @@ export function FilterOption({ label, checked, kind = "value", count, showCount 
         {checked === "mixed" && <MixedIcon size={12} className="pl-icon" />}
       </span>
       <span className="pl-filter-option__label">{label}</span>
-      {showCount && count !== undefined && <span className="pl-filter-option__count">{groupedCount(count)}</span>}
+      {showCount && count !== undefined && <span className="pl-filter-option__count">{groupedCount(count)}{unit && ` ${unit}`}</span>}
     </button>
   );
   return merged ? (

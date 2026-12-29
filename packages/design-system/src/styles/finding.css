@@ -58,4 +58,7 @@
 .pl-filter > .pl-merged { margin-left: var(--space-2); }
 .pl-filter-menu-item .pl-merged-marker { cursor: inherit; }
 .pl-filter:has(> .pl-merged) { display: inline-flex; align-items: center; }
-.pl-finding__text { margin: 0; color: var(--color-text-default); }
+.pl-finding__text { margin: 0; color: var(--color-text-muted); }
+/* the card about unusual rows: an 8 px radius, 10 px above and below, 18 px lines */
+.pl-finding[data-variant="rows"] { border-radius: calc(var(--radius-control) * 2); padding-block: calc(var(--space-2) + 2px); }
+.pl-finding[data-variant="rows"] .pl-finding__text, .pl-finding[data-variant="rows"] .pl-finding__rows { line-height: 18px; }

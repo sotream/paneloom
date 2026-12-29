@@ -32,6 +32,7 @@ const SHOWN_IN: Record<string, string> = {
   ScrollArea: "DataTable",
   MiddleText: "SearchableSelect",
   ChatSourceLine: "Chat",
+  ValueCard: "Chat",
   CalendarDay: "DateFilter",
   Calendar: "DateFilter",
   DateFilterPopover: "DateFilter",

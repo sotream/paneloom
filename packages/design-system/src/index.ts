@@ -89,5 +89,5 @@ export { RunTag, RunRow, RunDetails, RunDetail, RunGroup, RunHistoryPanel, type 
 export { SettingsRow, ColumnRow, TokenRow, type SettingsRowProps, type ColumnRowProps, type TokenRowProps } from "./SettingsRows.js";
 export { Popover, type PopoverProps } from "./PopoverPanel.js";
 export { MergedMarker, MERGED_POPOVER_MAX, type MergedMarkerProps } from "./MergedMarker.js";
-export { FindingCard, RowFindingCard, FindingSummary, FindingActions, FindingLine, FINDING_CHIPS_MAX, type FindingCardProps, type RowFindingCardProps, type FindingEdit, type FindingSummaryProps } from "./FindingCard.js";
+export { FindingCard, RowFindingCard, ValueCard, FindingSummary, FindingActions, FindingLine, FINDING_CHIPS_MAX, type FindingCardProps, type RowFindingCardProps, type ValueCardProps, type FindingEdit, type FindingSummaryProps } from "./FindingCard.js";
 export { differenceNote, hasInvisibleDifference, spellingText, groupedCount, type Spelling } from "./spellings.js";
