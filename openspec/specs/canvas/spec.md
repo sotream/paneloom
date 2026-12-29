@@ -7,7 +7,7 @@ TBD - created by archiving change add-app-frontend. Update Purpose after archive
 
 ### Requirement: Grid placement
 
-The canvas SHALL render each widget as a `section` with an accessible name equal to its `props.title` (or `props.label` for a `Filter`), drawn in rows: the canvas reads the stored layout with `layoutRows` and draws each row with `rowLines` at the canvas width (`layout-rules` "Rows of a layout" and "Lines at a narrow width"), not the viewport width. Each line SHALL be a block of its own, its widgets side by side in the proportions of their `w` and filling the canvas width, with `--layout-gutter` between widgets and between lines; the row unit, gutter and padding come from `--layout-row-unit`, `--layout-gutter` and `--layout-widget-padding`. The widgets of a line SHALL have the same height, exactly `h × --layout-row-unit + (h − 1) × --layout-gutter` for the line's `h` (a line of KPI cards only is 2 rows, 160 px, when the row is drawn in several lines), and SHALL NOT grow with their content; the body of a widget fits its content to that height as it does today at 12 columns. The height SHALL NOT depend on the canvas width, except through the lines of a row. From 600 px of canvas width a row is drawn in one line when every widget fits its minimum width, otherwise in two or more; below 600 px every widget is a line of its own. The DOM order SHALL be the reading order of the rows (row by row, left to right) at every width, so the reading and tab order match what is drawn. Drawing SHALL NOT change the stored layout.
+The canvas SHALL render each widget as a `section` named by its `props.title` (`props.label` for a `Filter`), in rows: `layoutRows` of the stored layout, each drawn by `rowLines` at the canvas width, not the viewport width (`layout-rules`). The DOM order SHALL be the reading order of the rows at every width, so reading and tab order match what is drawn. Drawing SHALL NOT change the stored layout.
 
 #### Scenario: Wide
 
@@ -17,7 +17,7 @@ The canvas SHALL render each widget as a `section` with an accessible name equal
 #### Scenario: Tablet and phone
 
 - **GIVEN** the same dashboard on canvases of 800 px and 400 px
-- **THEN** at 800 px "Leads total" is a line of its own, 160 px high, "Leads per month" the next line, 336 px high, and the second row one line; at 400 px every section is a line of its own; the order is unchanged
+- **THEN** at 800 px "Leads total" and "Leads per month" share the first line at equal widths, both 336 px high, and the second row is one line; at 400 px every section is a line of its own; the order is unchanged
 
 #### Scenario: Breakpoints by canvas width
 
@@ -702,3 +702,22 @@ The canvas SHALL NOT scroll when the widget is already wholly in view, or when t
 
 - **WHEN** the canvas scrolls after an answer sent from the message field
 - **THEN** the focus is still in the message field, no widget is selected and no scope chip appears
+
+### Requirement: The size of a drawn line
+
+A line's widgets SHALL sit side by side filling the canvas width, at the widths `rowLines` gives, with `--layout-gutter` between widgets and lines. They SHALL all be `h × --layout-row-unit + (h − 1) × --layout-gutter` high for the line's `h` and SHALL NOT grow with their content; the body fits that height. The row unit, gutter and widget padding come from the `--layout-*` tokens. Height depends on the canvas width only through the lines.
+
+#### Scenario: Equal widths
+
+- **WHEN** a line is drawn with equal widths
+- **THEN** its widgets have the same width and the row's height
+
+### Requirement: Resizing a row drawn equally
+
+A row drawn in one line at equal widths SHALL keep its width handles and separators, and a resize SHALL change the stored `w` as before; the drawing stays equal until the new proportions give every widget its minimum width.
+
+#### Scenario: Back to proportions
+
+- **GIVEN** a row `[8, 4]` of charts drawn equally at 652 px
+- **WHEN** the window widens so that 4 of 12 is 300 px or more
+- **THEN** the row is drawn 8 to 4

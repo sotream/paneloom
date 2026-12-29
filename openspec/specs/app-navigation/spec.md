@@ -191,27 +191,27 @@ Settings SHALL be one screen with the tabs "General settings", "Data & privacy" 
 
 ### Requirement: Dashboards page
 
-The Dashboards page SHALL follow "List page layout": no visible title, the visually hidden `h1` "Dashboards", the toolbar row of `dashboards-toolbar` (search, Source, the count and Sort; drawn only when there is at least one dashboard, and "New dashboard" stays in the top bar), and the grid of dashboard cards (the grid of "Page frame and grid") `space-7` under the top bar (under the toolbar row, `space-6`, "List page layout"). A card SHALL be its layout thumbnail with no frame around it, and under it, `space-3` below, a name row 28 px high with the title in `title` (one line, an ellipsis when it is long) and, at the right, the ⋯ menu button, then one meta line in `label` and `text-subtle`: the source's name, the widget count and the update time ("Shop orders · 4 widgets · Updated 1 h ago"); a dashboard with no widget says "No widgets yet" in place of the count. When a search matched inside the widgets, a match line SHALL follow the meta line ("dashboards-toolbar" "The match line"); `DashboardCard` SHALL take it as an optional `match`. A dashboard whose row has `restricted: true` SHALL start its meta line with the `lock` icon (12 px, `text-subtle`, `aria-hidden`, `space-1` before the text) and "Restricted · " ("Restricted · Sales CRM · 4 widgets · Updated 2 h ago"); the word is text, so it is read and copied with the line, and the line keeps one line with an ellipsis at its end. `DashboardCard` SHALL take the boolean `restricted` for this. The card SHALL link to the dashboard (the title is the link, stretched over the thumbnail and the text). The thumbnail SHALL be the `LayoutThumbnail` of "Layout thumbnail": 16:10, the layout drawn as a schematic, no title, query or data, hidden from assistive technology. On hover and on keyboard focus the card SHALL behave as "One hover language for cards" says, and with a mouse its thumbnail SHALL tilt as "Dashboard card tilt" says; the card SHALL NOT lift. The card's ⋯ menu button SHALL show on hover and on focus within the card (always where there is no hover) and SHALL be a sibling of the link, not inside it. The list endpoint SHALL return each dashboard's `layout` and `widgetCount`. Rename and Delete dashboard in a card's ⋯ menu SHALL be present only for the roles that may use them (`editor`, `admin`) and, when the row carries `level`, only when it is `edit` or `manage`; a row with no `level` (an older server) follows the role alone. Duplicate follows the role alone: a person who has `use` on the source and the editor role may duplicate a dashboard they only `view`, which creates their own new dashboard from data they can already see. A page with no dashboards SHALL show the `EmptyState` of "Empty pages": for an editor and an admin "Build your first dashboard" with a primary New dashboard button, or, with no source, "Add your data" with a button to Sources.
+The Dashboards page SHALL follow "List page layout": no visible title, the visually hidden `h1` "Dashboards", the toolbar row of `dashboards-toolbar` (drawn only with at least one dashboard), and `space-6` under it the grid of dashboard cards of "Page frame and grid". Each card SHALL be that of "Dashboard card frame" and SHALL link to its dashboard. The card SHALL NOT lift. With no dashboards the page SHALL show "The Dashboards page with no dashboards".
 
 #### Scenario: A card
 
 - **WHEN** a dashboard has a KPI at the top and a wide chart below
-- **THEN** its thumbnail shows a KPI cell above a wide line-chart cell in the same proportions as the grid, and the card has no border of its own
+- **THEN** its thumbnail shows a KPI cell above a wide line-chart cell in the same proportions as the grid, inside the card's frame
 
 #### Scenario: The meta line
 
 - **WHEN** a dashboard "Sales pipeline" on the source "Sales CRM" has 4 widgets and was updated an hour ago
-- **THEN** the card shows "Sales pipeline" and the one line "Sales CRM · 4 widgets · Updated 1 h ago"
+- **THEN** the card shows "Sales pipeline" with "1 h ago" at its right, and under it "Sales CRM" with "4 widgets" at its right, and no visible "Updated"
 
 #### Scenario: A restricted dashboard (Figma 593:22146 light, 593:22321 dark)
 
-- **WHEN** the row of "Sales pipeline" on "Sales CRM" has `restricted: true`, 4 widgets, and was updated 2 hours ago
-- **THEN** its meta line shows the lock icon, then "Restricted · Sales CRM · 4 widgets · Updated 2 h ago", and an open dashboard's line has no lock and no "Restricted"
+- **WHEN** the row of "Sales pipeline" has `restricted: true`
+- **THEN** a lock follows the name, its tooltip and accessible name are "Restricted", no visible text says "Restricted", and an open dashboard's card has no lock
 
 #### Scenario: Hover and focus
 
 - **WHEN** the pointer is over a card, and when a card's link has keyboard focus
-- **THEN** the thumbnail has `border-strong` and `shadow-popover` on hover, and `focus-ring-canvas` on focus, and the ⋯ button is visible in both; the card does not move up
+- **THEN** the card has `border-strong` and `shadow-popover` on hover, and `focus-ring-canvas` on focus, and the ⋯ button is visible in both; the card does not move up
 
 #### Scenario: Menu on a card
 
@@ -221,7 +221,7 @@ The Dashboards page SHALL follow "List page layout": no visible title, the visua
 #### Scenario: An empty dashboard
 
 - **WHEN** a dashboard has no widget
-- **THEN** its thumbnail is the dashed `empty` variant with "No widgets yet" and its meta line reads "<source> · No widgets yet · Updated <time>"
+- **THEN** its thumbnail is the dashed `empty` variant with "No widgets yet" and its second line has the source's name and nothing at the right
 
 #### Scenario: No sources
 
@@ -248,7 +248,7 @@ The Dashboards page SHALL follow "List page layout": no visible title, the visua
 
 - **GIVEN** a search for "revenue"
 - **WHEN** a dashboard "Sales pipeline" has a KPI card titled "Revenue" and a line chart titled "Revenue by month"
-- **THEN** the card shows the name row, the meta line "Sales CRM · 4 widgets · Updated 1 h ago" and under it, in `label` and `text-default`, "KPI: Revenue · Line chart: Revenue by month"
+- **THEN** under the card's second line stands, in `label` and `text-default`, "KPI: Revenue · Line chart: Revenue by month"
 
 ### Requirement: Dashboard page header
 
@@ -511,7 +511,7 @@ Every page SHALL have a page header whose title is the page's `h1`. On the list 
 
 ### Requirement: Layout thumbnail
 
-The `LayoutThumbnail` SHALL be a 16:10 frame (384 × 240 at three columns in a 1200 page) on `surface-sunken` with a 1 px `border-default` and `radius-widget`, hidden from assistive technology, with no text and no data. It SHALL draw the dashboard's layout as a schematic: each widget as a cell at its place on the 12-column grid with a 4 px gap, in the glyph of its component: `KpiCard` a label bar and a value bar, `LineChart` a polyline, `BarChart` horizontal bars that shorten downwards, `DataTable` a header bar and row bars; cells SHALL be `surface-default` with `border-default` and `radius-control`, bars and lines `border-strong`. A `Filter` widget SHALL NOT be drawn. Rows that no drawn widget covers SHALL close up: a row index that no drawn widget covers is dropped and every cell below it moves up by the number of dropped rows above it, so the drawing has no empty band (this is stated here on its own, with the same effect as the canvas rule); the scaling counts the rows left after closing. The drawing SHALL fill the frame's inner area: its rows are scaled to the height, with a floor of three rows' worth, and a layout taller than that is scaled down to fit. The `empty` variant, for a dashboard with no widget, SHALL draw dashed `border-strong` outlines of a typical layout at 70% opacity and, centred, a label on `surface-default` with a 1 px `border-default` showing the `layout-grid` icon and "No widgets yet" in `label` and `text-subtle`. Every glyph SHALL lie inside its cell, and no bar, line point or row ends closer than 4 px to the cell's bottom edge. A `KpiCard` glyph has three states by the cell's height: full (the drawn paddings, 10 px), tight (the paddings shrink first, never below 4 px, label and value kept), and value-only (the label bar is dropped and the value bar is drawn centred vertically); the thresholds are in design.md. The thumbnail SHALL use token variables only.
+The `LayoutThumbnail` SHALL be a 16:10 frame as wide as its container, on `surface-sunken` with a 1 px `border-default` and `radius-widget`, hidden from assistive technology, with no text and no data, using token variables only. It SHALL draw the dashboard's layout as a schematic by "Layout thumbnail glyphs", "Layout thumbnail rows and scale", "Layout thumbnail of a large dashboard" and, with no widget, "Layout thumbnail empty variant".
 
 #### Scenario: A mixed layout
 
@@ -639,26 +639,7 @@ Below 640 px, when the attention count (the sum the Alerts item carries) is abov
 
 ### Requirement: Relative time
 
-A time shown as "ago" SHALL be written by one function, from the person's local time zone. This covers:
-
-- a dashboard's update time;
-- a source's "Uploaded" and "Connected";
-- a version;
-- a History entry;
-- an alert's check time ("checked 4 min ago").
-
-The function SHALL write:
-
-- under 1 minute: "just now";
-- under 1 hour: "<n> min ago" (n whole minutes, 1 to 59);
-- at least 1 hour and on the same calendar day: "<n> h ago" (n whole hours);
-- on the day before: "Yesterday". The boundary is midnight in the person's zone, not 24 hours: 2 hours before can already be "Yesterday";
-- 2 to 7 calendar days before: "<n> days ago";
-- earlier: a date as "12 Nov" (the day without a leading zero, then the English month abbreviation, "date-formats" "A day"). The year is added, "12 Nov 2025", when it is not the current year ("date-formats" "The year").
-
-A time in the future (a clock that differs from the server's) SHALL read "just now". The full date and time SHALL stay in the `title` of the element where it already is, written as "4 Dec 2026, 14:30" ("date-formats" "A date with a time", the year always, 24-hour time in the viewer's time zone), never by the browser's locale ("12/4/2026, 2:30:00 PM").
-
-The design system's examples of such a time (doc comments, stories and tests) SHALL use these words: "Updated just now" and "2 days ago", never "Updated now" or "2 d ago".
+A time shown as "ago" SHALL be written by one function, from the person's local time zone, in the words of "Relative time words": a dashboard's update time, a source's "Uploaded" and "Connected", a version, a History entry and an alert's check time. The full date and time SHALL stay in the `title` of its element, as "4 Dec 2026, 14:30" ("date-formats"), never by the browser's locale. A dashboard card's `title` puts "Updated " before it.
 
 #### Scenario: Minutes and hours
 
@@ -681,7 +662,7 @@ The design system's examples of such a time (doc comments, stories and tests) SH
 #### Scenario: Under a minute
 
 - **WHEN** a time is 0 and 59 seconds before the clock
-- **THEN** it reads "just now", so a card says "Uploaded just now", "Updated just now" and "Connected just now"
+- **THEN** it reads "just now", so the cards say "Uploaded just now", "just now" (a dashboard) and "Connected just now"
 
 #### Scenario: The future
 
@@ -691,22 +672,22 @@ The design system's examples of such a time (doc comments, stories and tests) SH
 #### Scenario: Design-system examples
 
 - **WHEN** the `DashboardCard` story and tests show a card updated under a minute ago
-- **THEN** its meta line reads "… · Updated just now"
+- **THEN** its time reads "just now"
 
 #### Scenario: The tooltip of an update time
 
-- **GIVEN** it is 4 Dec 2026 and a dashboard card says "Updated 1 h ago"
+- **GIVEN** it is 4 Dec 2026 and a dashboard card says "1 h ago"
 - **WHEN** the person hovers the time and the dashboard was updated at 14:30 local time
-- **THEN** the `title` of its `time` element reads "4 Dec 2026, 14:30" and `dateTime` holds the ISO instant
+- **THEN** the `title` of its `time` element reads "Updated 4 Dec 2026, 14:30", `dateTime` holds the ISO instant and a screen reader reads "Updated 1 h ago"
 
 ### Requirement: One hover language for cards
 
-`DashboardCard` and `SourceCard` SHALL share one hover language. The framed part of the card (the thumbnail of a `DashboardCard`, the whole card of a `SourceCard`) SHALL take the `border-strong` border and `shadow-popover` while the pointer is over the card (the name row and meta line of a `DashboardCard` included), changing over `--motion-duration-hover` with `--motion-ease-standard`; the ⋯ menu button SHALL show on hover and on focus within the card (always where there is no hover); and on keyboard focus (`:focus-visible` on the card's link) the framed part SHALL show `focus-ring-canvas`. Both frames SHALL also show the metallic rim of "Dashboard card tilt" (on the thumbnail of a `DashboardCard`, on the whole card of a `SourceCard`). Only the thumbnail of a `DashboardCard` SHALL tilt; a `SourceCard` SHALL NOT tilt or scale.
+`DashboardCard` and `SourceCard` SHALL share one hover language on the whole card: `border-strong` and `shadow-popover` while the pointer is over it, over `--motion-duration-hover` with `--motion-ease-standard`, and `focus-ring-canvas` when the card's link has `:focus-visible`. The ⋯ button SHALL show on hover and focus within, always where there is no hover. The rim of "Dashboard card tilt" is on a `DashboardCard`'s thumbnail and round a whole `SourceCard`. Only that thumbnail tilts.
 
 #### Scenario: A source card hovers like a dashboard card
 
 - **WHEN** the pointer is over a source card, and over a dashboard card
-- **THEN** the source card has `border-strong`, `shadow-popover` and the metallic rim, the dashboard card's thumbnail has the same three, and the ⋯ button is visible on both
+- **THEN** both cards have `border-strong` and `shadow-popover` and show the ⋯ button, and the metallic rim is on the source card and on the dashboard card's thumbnail
 
 #### Scenario: A source card does not tilt
 
@@ -716,7 +697,7 @@ The design system's examples of such a time (doc comments, stories and tests) SH
 #### Scenario: Keyboard focus
 
 - **WHEN** the link of a dashboard card, and the link of a source card, take focus with the keyboard
-- **THEN** the dashboard card's thumbnail and the source card show `focus-ring-canvas`
+- **THEN** the dashboard card and the source card show `focus-ring-canvas`
 
 ### Requirement: Dashboard card tilt
 
@@ -1005,32 +986,32 @@ An `EmptyState` SHALL be centred between the insets of the page: on a tabbed pag
 
 ### Requirement: A dashboard card marks widgets that need editing
 
-`DashboardCard` SHALL take the number `needsEditing` (the row's `brokenWidgets`, absent for a person who may not edit the dashboard, see `dashboards-api`). When it is above 0 the card SHALL show one more line under the meta line: the `triangle-alert` icon at 12 px in `status-warning` (`aria-hidden`), `space-1` before the text "<n> widgets need editing" ("1 widget needs editing"), in `label` and `text-default`, one line with an ellipsis. Where the Dashboards page shows a search match line (`dashboards-page-tools`), that line SHALL come after this one. When `needsEditing` is `0` or absent no line and no space is added, so cards without it keep their height. The line is text, not a button: the card stays one link to the dashboard.
+With `needsEditing` above 0 (the row's `brokenWidgets`, see `dashboards-api`) `DashboardCard` SHALL show, in place of the widget count, `triangle-alert` at 12 px (`aria-hidden`) and "<needsEditing> of <widgetCount> need editing", icon and text in `status-warning`; a dashboard with one widget says "1 widget needs editing". With 0 or absent the count stays. The warning is text, not a button.
 
 #### Scenario: Two widgets
 
-- **WHEN** a card has `needsEditing` `2`
-- **THEN** it shows, under "Shop orders · 4 widgets · Updated 1 h ago", the line "2 widgets need editing" with the warning icon
+- **WHEN** a card has `needsEditing` `2` and `widgetCount` `4`
+- **THEN** the right of its second line reads "2 of 4 need editing" with the warning icon, and no "4 widgets"
 
 #### Scenario: One widget
 
-- **WHEN** `needsEditing` is `1`
-- **THEN** the line reads "1 widget needs editing"
+- **WHEN** `needsEditing` is `1` with `widgetCount` `31`, and with `widgetCount` `1`
+- **THEN** the lines read "1 of 31 needs editing" and "1 widget needs editing"
 
 #### Scenario: Nothing to fix, or not an editor
 
 - **WHEN** `needsEditing` is `0` or absent
-- **THEN** the card has no such line
+- **THEN** the second line has the widget count and no warning
 
 #### Scenario: With a search match
 
 - **WHEN** the card has `needsEditing` `2` and a search match line
-- **THEN** the order under the meta line is the marker, then the match line
+- **THEN** the warning is on the second line and the match line is under it
 
 #### Scenario: It goes away
 
 - **WHEN** the widgets are edited to fit or removed and the Dashboards page is shown again
-- **THEN** the card has no marker
+- **THEN** the card has no warning
 
 ### Requirement: The not-found screens
 
@@ -1123,7 +1104,7 @@ The look of "One table look" SHALL apply to each of the six tables by the same d
 
 ### Requirement: Table width
 
-A page table SHALL keep its natural width ("A column is as wide as its content" of `page-table-widths`), at least 560 px (so that the toolbar row fits above it) and at most 960 px, from the inset line. A table narrower than 560 px SHALL give the spare width to the column before ⋯ (or before the last action column), so that ⋯ stays at the right edge of the frame: Secret in Webhooks. The table of View data keeps its fill column and the 1200 px of its page.
+A page table SHALL keep its natural width (`page-table-widths`), at least 560 px and at most 960 px, from the inset line. A table narrower than 560 px SHALL give the spare width to the column before ⋯ (or the last action column): Secret in Webhooks. View data keeps its fill column and its page's 1200 px. The Activity table is always 960 px where the window has room.
 
 #### Scenario: A narrow table
 
@@ -1256,3 +1237,113 @@ This extends "The Alerts section": `#/alerts/activity` is Monitoring on its Acti
 
 - **WHEN** an admin opens `#/settings/activity`
 - **THEN** the address becomes `#/alerts/activity`, the Activity tab shows, and Back does not return to the old address
+
+### Requirement: A pinned actions column
+
+In Alerts and Reports, when the table scrolls sideways inside its frame, the ⋯ column, header cell included, SHALL stay pinned at the right edge over the scrolled columns, with the row's own background (hover included). Its menu SHALL work at any scroll position. The same design-system rule MAY apply to Webhooks.
+
+#### Scenario: A narrow window
+
+- **WHEN** Reports is shown in a 700 px window and the table is at its start
+- **THEN** the ⋯ of every row is visible at the right edge and opens its menu
+
+### Requirement: Dashboard card frame
+
+A `DashboardCard` SHALL be `surface-default` with a 1 px `border-default`, `radius-widget` and `space-3` padding, holding the `LayoutThumbnail` and, `space-3` below, the text. The grid does not change. The title is the link, stretched over the whole card. Cards of one grid row SHALL be equally high. The frame and the text SHALL NOT move when the thumbnail tilts.
+
+#### Scenario: A match in one card of a row
+
+- **WHEN** a search gives one card of a grid row a match line
+- **THEN** every card of that row is as high as that card
+
+### Requirement: Dashboard card text
+
+The text SHALL be two lines, `space-1` apart. Line 1: the name (`title`, one line, ellipsis), the lock if restricted (12 px, `text-subtle`), and at the right the relative update time (`label`, `text-subtle`), never cut. Line 2: the source's name (`label`, `text-muted`), cut in the middle, its full name in a tooltip, and at the right the widget count (`label`, `text-subtle`) or the warning; a dashboard with no widget has nothing there. A match line is a third line.
+
+#### Scenario: A long name and source on a narrow card
+
+- **GIVEN** a card 320 px wide, restricted, with a long name, a source name of 60 characters and 2 of 4 widgets to fix
+- **WHEN** it is shown
+- **THEN** it has two lines: the lock, the whole time and the whole warning show, the name ends with an ellipsis and the source keeps its start and end
+
+#### Scenario: A click on the time, the lock or the source
+
+- **WHEN** a person clicks the time, the lock or the source name of a card
+- **THEN** the dashboard opens, in a new tab with Ctrl, Cmd or the middle button
+
+### Requirement: Dashboard card menu and rename
+
+The ⋯ button SHALL sit at the top right of the thumbnail, `space-2` from its edges, outside the tilting layer: 28 px, `surface-default`, 1 px `border-default`, shown on hover and focus within the card, always on touch, and a sibling of the link. During rename the input SHALL take line 1, with the time and lock hidden, and the card's height SHALL NOT change.
+
+#### Scenario: The menu while the thumbnail tilts
+
+- **WHEN** a mouse moves over a card
+- **THEN** the thumbnail leans and the ⋯ button does not move
+
+#### Scenario: Rename keeps the height
+
+- **WHEN** an editor chooses Rename on a restricted card
+- **THEN** line 1 is the input alone and the card is as high as before
+
+### Requirement: The Dashboards page with no dashboards
+
+A page with no dashboards SHALL show the `EmptyState` of "Empty pages": for an editor and an admin "Build your first dashboard" with a primary New dashboard button, or, with no source, "Add your data" with a button to Sources.
+
+#### Scenario: An admin with no source
+
+- **WHEN** an admin with no source and no dashboard opens the page
+- **THEN** it shows "Add your data" with a button to Sources
+
+### Requirement: Dashboard card data and actions
+
+`GET /api/v1/dashboards` SHALL give each dashboard's `layout` and `widgetCount`. Rename and Delete dashboard in a card's ⋯ menu SHALL be there only for `editor` and `admin` and, when the row has `level`, only with `edit` or `manage`. Duplicate follows the role alone: it makes the person's own dashboard from data they can already see.
+
+#### Scenario: A row without a level
+
+- **WHEN** an editor opens the menu of a card whose row has no `level`
+- **THEN** it has Rename and Delete dashboard
+
+### Requirement: Relative time words
+
+The function of "Relative time" SHALL write "just now" under 1 minute and for a time in the future; "<n> min ago" under 1 hour; "<n> h ago" for the same calendar day; "Yesterday" for the day before (the boundary is local midnight); "<n> days ago" for 2 to 7 calendar days; earlier "12 Nov", with the year when it is not this one ("date-formats"). Design-system examples SHALL use these words, never "now" or "2 d ago".
+
+#### Scenario: Two hours across midnight
+
+- **WHEN** it is 00:30 and the time is 22:30
+- **THEN** it reads "Yesterday"
+
+### Requirement: Layout thumbnail glyphs
+
+Each widget SHALL be a cell at its place on the 12-column grid, 4 px gaps: `KpiCard` label and value bars, `LineChart` a polyline, `BarChart` bars shortening downwards, `DataTable` header and row bars. Cells are `surface-default`, `border-default`, `radius-control`; bars and lines `border-strong`. Glyphs stay inside their cell, 4 px off its bottom. A low KPI cell first shrinks its paddings (not below 4 px), then keeps only the value bar.
+
+#### Scenario: A table
+
+- **WHEN** a layout holds a `DataTable`
+- **THEN** its cell has a header bar and row bars
+
+### Requirement: Layout thumbnail rows and scale
+
+A `Filter` SHALL NOT be drawn. A row that no drawn widget covers closes up: the cells below move up. Up to 12 rows counted after that, the rows are scaled to fill the frame's height inside its inset, with a floor of three rows' height.
+
+#### Scenario: Eleven and twelve rows
+
+- **WHEN** a layout has 11 or 12 covered rows
+- **THEN** every cell is whole inside the frame
+
+### Requirement: Layout thumbnail of a large dashboard
+
+With more than 12 covered rows the rows SHALL have the height they have in a 12-row layout, drawn from the top. The drawing runs to the frame's bottom edge with no inset there. A cell the edge crosses is cut, not shortened; a cell wholly below is not drawn. No fade and no count label.
+
+#### Scenario: Twenty-one widgets
+
+- **WHEN** a dashboard with 21 widgets covers more than 12 rows
+- **THEN** its top rows are drawn at the 12-row height, the last visible cells are cut by the frame's bottom edge and no cell lies wholly below it
+
+### Requirement: Layout thumbnail empty variant
+
+With no widget the thumbnail SHALL draw dashed `border-strong` outlines of a typical layout at 70% and, centred, a label on `surface-default` with a 1 px `border-default`: the `layout-grid` icon and "No widgets yet" in `label` and `text-subtle`.
+
+#### Scenario: The empty drawing
+
+- **WHEN** a dashboard has no widget
+- **THEN** five dashed outlines stand behind the label

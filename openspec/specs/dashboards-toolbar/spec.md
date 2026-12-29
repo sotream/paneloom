@@ -72,13 +72,13 @@ The search field SHALL have the placeholder "Search dashboards and widgets". It 
 
 ### Requirement: The match line
 
-When a search matches inside a dashboard's widgets, its card SHALL show one more line under the meta line, in `label` and `text-default`: the widget types and titles that matched, as "KPI: Revenue, Orders", the widgets of one type grouped after its name and separated by ", ", the groups joined with " · " in the order of the types' first appearance in the dashboard ("KPI: Revenue, Orders · Line chart: Revenue by month"). The line SHALL be one line with an ellipsis. A widget is shown when its type or its title contains a word that the name and the source did not already match; only widgets with a title are listed ("KPI: Orders"), and when none of the matched widgets of a type has a title the type stands alone ("KPI", "Filter"), never "KPI: Orders + 1" or "KPI: KPI, Orders" (the designer's decision, #878). There SHALL be no line when the name or the source matched on its own (every word matched the name or the source) and no line with no search.
+When a search matches inside a dashboard's widgets, its card SHALL show one more line under its second line, in `label` and `text-default`, naming them as "Which widgets the match line names" says, as "KPI: Revenue, Orders": the widgets of one type after its name, separated by ", ", the groups joined with " · " in the order the types first appear. The line SHALL be one line with an ellipsis. There SHALL be no line with no search.
 
 #### Scenario: Type and titles
 
 - **GIVEN** a dashboard "Sales" with KPI cards "Revenue" and "Orders" and a line chart "Margin"
 - **WHEN** a person types "kpi"
-- **THEN** its card shows "KPI: Revenue, Orders" under the meta line, and the line chart is not named
+- **THEN** its card shows "KPI: Revenue, Orders" under the second line, and the line chart is not named
 
 #### Scenario: Only named widgets
 
@@ -236,3 +236,12 @@ After a rename, a duplicate or a delete on a card, the list SHALL be recomputed 
 - **GIVEN** one dashboard and no search
 - **WHEN** it is deleted
 - **THEN** the empty page is shown and no toolbar row
+
+### Requirement: Which widgets the match line names
+
+A widget is named when its type or title holds a word that the name and the source did not already match. Only titled widgets are listed; when no matched widget of a type has a title the type stands alone ("KPI"), never "KPI: Orders + 1" or "KPI: KPI, Orders" (#878). There SHALL be no line when every word matched the name or the source.
+
+#### Scenario: The source matched
+
+- **WHEN** every word typed is in the source's name
+- **THEN** the card has no match line
